@@ -46,6 +46,7 @@
  *      这一条:失败也必须让读者拿到一份完整旧值,而不是半截。清理失败如实带在 `cleanupError`,
  *      不静默(静默 = 下一个读锁目录的人看见一个无人认领的半成品)。
  */
+import { sleepSync } from './script-utils.mjs'
 import {
   chmodSync,
   closeSync,
@@ -153,9 +154,6 @@ export function tmpPathFor(
 }
 
 /** 同步退避:调用方(锁心跳 / 巡检)本就是同步落盘,不引入 async 以免签名扩散。 */
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 function errCode(e) {
   return typeof e === 'object' && e !== null && 'code' in e ? String(e.code) : undefined
@@ -193,7 +191,9 @@ function assertNotReparsePoint(F, absPath) {
     throw new SymlinkTargetError(absPath, target)
   }
   if (st.isDirectory()) {
-    throw new Error(`写入目标是一个目录,不是文件:${absPath}(裸写在这一格给 EISDIR,本出口同样不静默)`)
+    throw new Error(
+      `写入目标是一个目录,不是文件:${absPath}(裸写在这一格给 EISDIR,本出口同样不静默)`,
+    )
   }
   return st
 }
@@ -231,7 +231,10 @@ function writeOutFull(F, fd, payload, encoding, wantBytes) {
       const n = F.writeSync(fd, payload, offset, payload.byteLength - offset, offset)
       // 返回 0 不是"稍后再说"—— 同步写不会背压,0 就是写不进去。必须有界退出,否则本函数死循环。
       if (!Number.isFinite(n) || n <= 0) {
-        if (++guard > 8) throw new Error(`写入停滞:已写 ${offset}/${payload.byteLength} 字节,writeSync 连续返回 ${n}`)
+        if (++guard > 8)
+          throw new Error(
+            `写入停滞:已写 ${offset}/${payload.byteLength} 字节,writeSync 连续返回 ${n}`,
+          )
         continue
       }
       offset += n
@@ -268,7 +271,9 @@ export function atomicWriteFileSync(targetPath, data, opts = {}) {
   }
   const isString = typeof data === 'string'
   if (!isString && !Buffer.isBuffer(data) && !(data instanceof Uint8Array)) {
-    throw new TypeError(`atomicWriteFileSync: 载荷必须是 string/Buffer/Uint8Array,实得 ${typeof data}`)
+    throw new TypeError(
+      `atomicWriteFileSync: 载荷必须是 string/Buffer/Uint8Array,实得 ${typeof data}`,
+    )
   }
   const F = opts.fs ?? nodeFs
   const encoding = opts.encoding ?? 'utf8'
@@ -322,7 +327,10 @@ export function atomicWriteFileSync(targetPath, data, opts = {}) {
   }
 
   // ③ 原子可见
-  const renameAttempts = renameWithRetry(F, tmp, targetPath, { backoff: opts.backoff, sleep: opts.sleep })
+  const renameAttempts = renameWithRetry(F, tmp, targetPath, {
+    backoff: opts.backoff,
+    sleep: opts.sleep,
+  })
   return { bytes: wantBytes, renameAttempts }
 }
 
@@ -335,7 +343,10 @@ export function atomicWriteFileSync(targetPath, data, opts = {}) {
  */
 export const DEFAULT_BARE_WRITE_SHAPES = Object.freeze([
   { name: 'writeFileSync(metaFile(…)', re: /writeFileSync\s*\(\s*metaFile\s*\(/g },
-  { name: "writeFileSync(join(…, 'meta.json')", re: /writeFileSync\s*\(\s*join\([^)]*['"]meta\.json['"]/g },
+  {
+    name: "writeFileSync(join(…, 'meta.json')",
+    re: /writeFileSync\s*\(\s*join\([^)]*['"]meta\.json['"]/g,
+  },
   { name: 'writeFileSync(STATE…)', re: /writeFileSync\s*\(\s*STATE\b/g },
   { name: 'writeFileSync(UNDEL…)', re: /writeFileSync\s*\(\s*UNDEL\b/g },
   {
@@ -359,7 +370,11 @@ export const DEFAULT_BARE_WRITE_SHAPES = Object.freeze([
  * @param {{bareWriteShapes?:Array<{name:string,re:RegExp}>}} [opts] 要管的裸写形态(默认上面那份名单)
  * @returns {string[]} 问题清单;空数组 = 合规
  */
-export function auditAtomicWriteSource(src, label, { bareWriteShapes = DEFAULT_BARE_WRITE_SHAPES } = {}) {
+export function auditAtomicWriteSource(
+  src,
+  label,
+  { bareWriteShapes = DEFAULT_BARE_WRITE_SHAPES } = {},
+) {
   const problems = []
   if (!/atomicWriteFileSync\(/.test(src)) {
     problems.push(`${label}: 未调用 lib 的原子写出口 ⇒ 写盘回到了裸 writeFileSync 那一型`)

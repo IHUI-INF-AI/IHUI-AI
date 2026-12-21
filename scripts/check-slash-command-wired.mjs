@@ -43,10 +43,17 @@
  * (--root 是镜像/换仓的测试通道,只换根不换判据;生产调用不带。)
  */
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, assertRepoRoot, catBatch, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { blankStrings, maskComments, scanSpans } from './lib/code-mask.mjs'
 
@@ -98,12 +105,6 @@ export function readFaceInputs(repoRoot, face) {
 // ────────────────────────────────────────────────────────────────────────
 // 位置小工具(masked 与 struct 等长 ⇒ 下标可互换、行号可直接算)
 // ────────────────────────────────────────────────────────────────────────
-
-function lineOf(text, index) {
-  let n = 1
-  for (let i = 0; i < index && i < text.length; i++) if (text[i] === '\n') n += 1
-  return n
-}
 
 function skipWs(text, i) {
   while (i < text.length && /\s/.test(text[i])) i += 1
@@ -159,7 +160,7 @@ function keyTails(p, key, from, to) {
   const re = new RegExp(`(^|[^\\w$])${key}\\s*:`, 'g')
   const out = []
   const slice = p.struct.slice(from, to)
-  for (let m; (m = re.exec(slice)); ) out.push(from + m.index + m[0].length)
+  for (let m; (m = re.exec(slice));) out.push(from + m.index + m[0].length)
   return out
 }
 
@@ -181,9 +182,11 @@ export function extractRegistryTokens(text) {
   const decl = new RegExp(`\\bconst\\s+${REGISTRY_EXPORT}\\b[^=]*=`).exec(p.struct)
   if (!decl) return { names: [], aliases: [], error: `找不到 ${REGISTRY_EXPORT} 声明` }
   const open = p.struct.indexOf('[', decl.index + decl[0].length)
-  if (open < 0) return { names: [], aliases: [], error: `${REGISTRY_EXPORT} 声明后找不到数组起始 [` }
+  if (open < 0)
+    return { names: [], aliases: [], error: `${REGISTRY_EXPORT} 声明后找不到数组起始 [` }
   const close = matchBalanced(p.struct, open, '[', ']')
-  if (close < 0) return { names: [], aliases: [], error: `${REGISTRY_EXPORT} 数组配平不到 ](写法超出解析面)` }
+  if (close < 0)
+    return { names: [], aliases: [], error: `${REGISTRY_EXPORT} 数组配平不到 ](写法超出解析面)` }
 
   const names = []
   for (const tail of keyTails(p, 'name', open, close)) {
@@ -193,16 +196,23 @@ export function extractRegistryTokens(text) {
   const aliases = []
   const aliasRe = /(^|[^\w$])aliases\s*:\s*\[/g
   const asSlice = p.struct.slice(open, close + 1)
-  for (let m; (m = aliasRe.exec(asSlice)); ) {
+  for (let m; (m = aliasRe.exec(asSlice));) {
     const bracketOpen = open + m.index + m[0].length - 1
     const bracketClose = matchBalanced(p.struct, bracketOpen, '[', ']')
     if (bracketClose < 0) continue
     for (const s of p.strings)
       if (s.start > bracketOpen && s.end <= bracketClose)
-        aliases.push({ name: p.masked.slice(s.bodyStart, s.bodyEnd), line: lineOf(p.masked, s.start) })
+        aliases.push({
+          name: p.masked.slice(s.bodyStart, s.bodyEnd),
+          line: lineOf(p.masked, s.start),
+        })
   }
   if (names.length === 0)
-    return { names, aliases, error: `${REGISTRY_EXPORT} 数组里一个 name 字面量都没解析到(判据失明,不是"没有命令")` }
+    return {
+      names,
+      aliases,
+      error: `${REGISTRY_EXPORT} 数组里一个 name 字面量都没解析到(判据失明,不是"没有命令")`,
+    }
   return { names, aliases, error: null }
 }
 
@@ -214,7 +224,7 @@ export function extractRegistryTokens(text) {
 function findSwitches(p) {
   const list = []
   const re = /\bswitch\b/g
-  for (let m; (m = re.exec(p.struct)); ) {
+  for (let m; (m = re.exec(p.struct));) {
     const switchAt = m.index
     let q = skipWs(p.struct, switchAt + m[0].length)
     if (p.struct[q] !== '(') continue
@@ -240,7 +250,7 @@ function collectSwitchBody(p, sw) {
   let defaults = 0
   const base = p.depth[sw.blockOpen]
   const re = /(^|[^\w$])case\b/g
-  for (let m; (m = re.exec(p.struct.slice(sw.blockOpen + 1, sw.blockClose))); ) {
+  for (let m; (m = re.exec(p.struct.slice(sw.blockOpen + 1, sw.blockClose)));) {
     const at = sw.blockOpen + 1 + m.index + m[0].length
     if (p.depth[at] !== base + 1) continue
     const got = readStringAfter(p, at)
@@ -249,7 +259,7 @@ function collectSwitchBody(p, sw) {
     cases.push({ name: got.value, line: lineOf(p.masked, got.at) })
   }
   const dr = /(^|[^\w$])default\s*:/g
-  for (let m; (m = dr.exec(p.struct.slice(sw.blockOpen + 1, sw.blockClose))); ) {
+  for (let m; (m = dr.exec(p.struct.slice(sw.blockOpen + 1, sw.blockClose)));) {
     const at = sw.blockOpen + 1 + m.index + m[0].length
     if (p.depth[at] !== base + 1) continue
     defaults += 1
@@ -260,7 +270,7 @@ function collectSwitchBody(p, sw) {
 /** 包含 idx 的最外层 function 声明区间(把"等价 if 比较"限定在分派函数体内,不猜)。 */
 function enclosingFunctionSpan(p, idx) {
   const re = /^(?:export\s+)?(?:async\s+)?function\s+[\w$]+[^\n]*\{/gm
-  for (let m; (m = re.exec(p.struct)); ) {
+  for (let m; (m = re.exec(p.struct));) {
     const braceAt = m.index + m[0].length - 1
     if (braceAt > idx) return null
     const end = matchBalanced(p.struct, braceAt, '{', '}')
@@ -276,7 +286,7 @@ function collectIfBranches(p, subject, span) {
   const out = []
   const esc = reEsc(subject)
   const re = new RegExp(`(^|[^\\w$])${esc}\\s*={2,3}\\s*`, 'g')
-  for (let m; (m = re.exec(p.struct.slice(span.start, span.end))); ) {
+  for (let m; (m = re.exec(p.struct.slice(span.start, span.end)));) {
     const got = readStringAfter(p, span.start + m.index + m[0].length)
     if (got) out.push({ name: got.value, line: lineOf(p.masked, got.at) })
   }
@@ -308,7 +318,9 @@ export function extractDispatchBranches(text, knownTokens) {
   let nestedSwitches = 0
   let qualified = 0
   for (const sw of switches) {
-    nestedSwitches += switches.filter((n) => n !== sw && n.switchAt > sw.blockOpen && n.switchAt < sw.blockClose).length
+    nestedSwitches += switches.filter(
+      (n) => n !== sw && n.switchAt > sw.blockOpen && n.switchAt < sw.blockClose,
+    ).length
     const body = collectSwitchBody(p, sw)
     if (!body.cases.some((c) => knownTokens.has(c.name))) continue // 不是斜杠命令的分派块(状态词表等)
     qualified += 1
@@ -317,7 +329,9 @@ export function extractDispatchBranches(text, knownTokens) {
     defaultCount += body.defaults
     const span = enclosingFunctionSpan(p, sw.switchAt)
     if (span)
-      branches.push(...collectIfBranches(p, sw.subject, span).map((c) => ({ ...c, kind: 'if-compare' })))
+      branches.push(
+        ...collectIfBranches(p, sw.subject, span).map((c) => ({ ...c, kind: 'if-compare' })),
+      )
   }
   if (qualified === 0)
     return {
@@ -327,7 +341,14 @@ export function extractDispatchBranches(text, knownTokens) {
       nestedSwitches,
       error: '没有任何 switch 的 case 命中注册名(判据失明,不是"没有分支")',
     }
-  if (branches.length === 0) return { branches, defaultCount, subjects, nestedSwitches, error: '分派集合为空(命中了注册名却取不到 case)' }
+  if (branches.length === 0)
+    return {
+      branches,
+      defaultCount,
+      subjects,
+      nestedSwitches,
+      error: '分派集合为空(命中了注册名却取不到 case)',
+    }
   return { branches, defaultCount, subjects, nestedSwitches, error: null }
 }
 
@@ -366,25 +387,51 @@ export function judge({ registry, dispatch, strict = false }) {
 
   for (const t of registered)
     if (!branchSet.has(t.name))
-      red.push({ code: 'W1', name: t.name, line: t.line, where: REGISTRY_REL, why: '注册表登记了该名字,repl 的分派里没有活的 case/if 分支' })
+      red.push({
+        code: 'W1',
+        name: t.name,
+        line: t.line,
+        where: REGISTRY_REL,
+        why: '注册表登记了该名字,repl 的分派里没有活的 case/if 分支',
+      })
 
   const seen = new Map()
   for (const t of registered) {
     const prev = seen.get(t.name)
     if (prev)
-      red.push({ code: 'W2', name: t.name, line: t.line, firstLine: prev, where: REGISTRY_REL, why: '注册名重复(/help 列两遍、findByName 只回第一条 ⇒ 第二条形同虚设)' })
+      red.push({
+        code: 'W2',
+        name: t.name,
+        line: t.line,
+        firstLine: prev,
+        where: REGISTRY_REL,
+        why: '注册名重复(/help 列两遍、findByName 只回第一条 ⇒ 第二条形同虚设)',
+      })
     else seen.set(t.name, t.line)
   }
 
   for (const b of dispatch.branches) {
     if (registeredSet.has(b.name)) continue
-    const item = { code: 'W3', name: b.name, line: b.line, where: REPL_REL, kind: b.kind, why: '分派里有该分支,注册表查无此名(名字漂移:用户 /help 看不见它)' }
+    const item = {
+      code: 'W3',
+      name: b.name,
+      line: b.line,
+      where: REPL_REL,
+      kind: b.kind,
+      why: '分派里有该分支,注册表查无此名(名字漂移:用户 /help 看不见它)',
+    }
     if (strict) red.push(item)
     else notice.push(item)
   }
 
   if (dispatch.defaultCount === 0)
-    red.push({ code: 'W4', name: '(default)', line: 0, where: REPL_REL, why: '分派 switch 顶层没有 default ⇒ 未知命令被静默吞掉' })
+    red.push({
+      code: 'W4',
+      name: '(default)',
+      line: 0,
+      where: REPL_REL,
+      why: '分派 switch 顶层没有 default ⇒ 未知命令被静默吞掉',
+    })
 
   counts.red = red.length
   counts.notice = notice.length
@@ -401,7 +448,14 @@ export function analyze(repoRoot, face, strict = false) {
     input = readFaceInputs(repoRoot, face)
   } catch (e) {
     const why = e instanceof Undetermined ? e.message : `取材失败:${e.message}`
-    return { face, exit: 2, red: [], notice: [], undetermined: [{ code: 'U0', reason: why }], counts: {} }
+    return {
+      face,
+      exit: 2,
+      red: [],
+      notice: [],
+      undetermined: [{ code: 'U0', reason: why }],
+      counts: {},
+    }
   }
   const registry = extractRegistryTokens(input.registry)
   const known = new Set([...registry.names, ...registry.aliases].map((t) => t.name))
@@ -415,7 +469,9 @@ export function analyze(repoRoot, face, strict = false) {
 
 function print(r, strict) {
   const c = r.counts
-  console.log(`[${GATE_LABEL}] 面:${FACE_LABEL[r.face] || r.face}${strict ? ' · --strict(W3 判红)' : ' · W3 只报数'}`)
+  console.log(
+    `[${GATE_LABEL}] 面:${FACE_LABEL[r.face] || r.face}${strict ? ' · --strict(W3 判红)' : ' · W3 只报数'}`,
+  )
   if (r.exit === 2) {
     console.log('❌ 无法判定(不冒红也不记绿):')
     for (const u of r.undetermined) console.log(`   ${u.code} ${u.reason}`)
@@ -430,20 +486,26 @@ function print(r, strict) {
     for (const f of r.red) console.log(`   ${f.code} ${f.name} @ ${f.where}:${f.line} —— ${f.why}`)
     console.log(`   紧急跳过:${SKIP_ENV}=1 git commit …(该提交对本门整体失效,勿当默认路径)`)
   } else
-    console.log(`✅ W1/W2/W4 零红:${c.names + c.aliases} 个注册名全部有活分支、注册名多重集无重复、兜底在位`)
+    console.log(
+      `✅ W1/W2/W4 零红:${c.names + c.aliases} 个注册名全部有活分支、注册名多重集无重复、兜底在位`,
+    )
   if (r.notice.length) {
     console.log(`ℹ️ W3 只报数 ${r.notice.length} 条(分派有、注册表无;--strict 才判红):`)
     for (const n of r.notice) console.log(`   ${n.name} @ ${n.where}:${n.line}(${n.kind})`)
-    console.log('   解阻前置:逐条补注册或删分支后把 W3 升为判红 —— 存量未清就 blocking 就是恒红门(§12e)')
+    console.log(
+      '   解阻前置:逐条补注册或删分支后把 W3 升为判红 —— 存量未清就 blocking 就是恒红门(§12e)',
+    )
   }
 }
 
 function selfTest() {
   const results = []
-  const ok = (name, cond, extra = '') => results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
+  const ok = (name, cond, extra = '') =>
+    results.push(`${cond ? '✅' : '❌'} ${name}${extra ? ` → ${extra}` : ''}`)
 
   const body = (rows) => (Array.isArray(rows) ? rows.join('\n') : rows)
-  const REG = (rows) => `export const SLASH_COMMANDS: readonly SlashCommandMeta[] = [\n${body(rows)}\n];\n`
+  const REG = (rows) =>
+    `export const SLASH_COMMANDS: readonly SlashCommandMeta[] = [\n${body(rows)}\n];\n`
   const ENTRY = (n) => `  { name: '${n}', description: 'd', usage: '/${n}', category: 'basic' },`
   const DISPATCH = (names) =>
     `async function handleSlashCommand(input: string) {\n  const cmd = input.slice(1);\n  switch (cmd) {\n${names
@@ -457,7 +519,11 @@ function selfTest() {
 
   const s1 = build(['help', 'exit'], ['help', 'exit'])
   const v1 = judge(s1)
-  ok('S1 两个注册名各有 case ⇒ 零红零报数', v1.red.length === 0 && v1.notice.length === 0, JSON.stringify(v1.counts))
+  ok(
+    'S1 两个注册名各有 case ⇒ 零红零报数',
+    v1.red.length === 0 && v1.notice.length === 0,
+    JSON.stringify(v1.counts),
+  )
 
   const v2 = judge(build(['help', 'exit'], ['help']))
   ok(
@@ -467,34 +533,79 @@ function selfTest() {
   )
 
   // S3a 被删的 case 只写在注释里 ⇒ 不得被读成"已接线"(S2 的红必须还在)
-  const commented = DISPATCH(['help']).replace('    default:', "    // case 'exit': 先注释着\n    default:")
-  const v3a = judge({ registry: extractRegistryTokens(REG([ENTRY('help'), ENTRY('exit')].join('\n'))), dispatch: extractDispatchBranches(commented, new Set(['help', 'exit'])) })
-  ok('S3a case 只写进注释 ⇒ 仍判红(注释不是活分支)', v3a.red.some((f) => f.code === 'W1' && f.name === 'exit'))
+  const commented = DISPATCH(['help']).replace(
+    '    default:',
+    "    // case 'exit': 先注释着\n    default:",
+  )
+  const v3a = judge({
+    registry: extractRegistryTokens(REG([ENTRY('help'), ENTRY('exit')].join('\n'))),
+    dispatch: extractDispatchBranches(commented, new Set(['help', 'exit'])),
+  })
+  ok(
+    'S3a case 只写进注释 ⇒ 仍判红(注释不是活分支)',
+    v3a.red.some((f) => f.code === 'W1' && f.name === 'exit'),
+  )
 
   // S3b 散文里的 case 形态 ⇒ 不得翻红(门不判自己的解释文字)
-  const prose = DISPATCH(['help', 'exit']).replace('    default:', "    // case 'ghost':\n    default:")
-  const v3b = judge({ registry: extractRegistryTokens(REG([ENTRY('help'), ENTRY('exit')].join('\n'))), dispatch: extractDispatchBranches(prose, new Set(['help', 'exit'])) })
-  ok('S3b 注释里的 ghost 分支 ⇒ 既不计分支也不判红', !v3b.red.some((f) => f.name === 'ghost') && !v3b.notice.some((f) => f.name === 'ghost'))
+  const prose = DISPATCH(['help', 'exit']).replace(
+    '    default:',
+    "    // case 'ghost':\n    default:",
+  )
+  const v3b = judge({
+    registry: extractRegistryTokens(REG([ENTRY('help'), ENTRY('exit')].join('\n'))),
+    dispatch: extractDispatchBranches(prose, new Set(['help', 'exit'])),
+  })
+  ok(
+    'S3b 注释里的 ghost 分支 ⇒ 既不计分支也不判红',
+    !v3b.red.some((f) => f.name === 'ghost') && !v3b.notice.some((f) => f.name === 'ghost'),
+  )
 
-  const v4 = judge({ registry: extractRegistryTokens(REG([ENTRY('help'), ENTRY('help')].join('\n'))), dispatch: extractDispatchBranches(DISPATCH(['help']), new Set(['help'])) })
-  ok('S4 同一 name 登记两遍 ⇒ W2 红', v4.red.some((f) => f.code === 'W2'))
+  const v4 = judge({
+    registry: extractRegistryTokens(REG([ENTRY('help'), ENTRY('help')].join('\n'))),
+    dispatch: extractDispatchBranches(DISPATCH(['help']), new Set(['help'])),
+  })
+  ok(
+    'S4 同一 name 登记两遍 ⇒ W2 红',
+    v4.red.some((f) => f.code === 'W2'),
+  )
 
-  const collideReg = extractRegistryTokens(REG([ENTRY('help'), `  { name: 'x', aliases: ['help'], description: 'd', usage: '/x', category: 'basic' },`].join('\n')))
-  ok('S5 名与别名相撞 ⇒ W2 红', judge({ registry: collideReg, dispatch: extractDispatchBranches(DISPATCH(['help', 'x']), new Set(['help', 'x'])) }).red.some((f) => f.code === 'W2'))
+  const collideReg = extractRegistryTokens(
+    REG(
+      [
+        ENTRY('help'),
+        `  { name: 'x', aliases: ['help'], description: 'd', usage: '/x', category: 'basic' },`,
+      ].join('\n'),
+    ),
+  )
+  ok(
+    'S5 名与别名相撞 ⇒ W2 红',
+    judge({
+      registry: collideReg,
+      dispatch: extractDispatchBranches(DISPATCH(['help', 'x']), new Set(['help', 'x'])),
+    }).red.some((f) => f.code === 'W2'),
+  )
 
   const drift = build(['help'], ['help', 'ghost'])
   const v6 = judge(drift)
   const v6s = judge({ ...drift, strict: true })
   ok(
     'S6 未注册分支 ⇒ 默认档进 notice 不判红;--strict 才判红',
-    v6.red.length === 0 && v6.notice.length === 1 && v6s.red.some((f) => f.code === 'W3' && f.name === 'ghost'),
+    v6.red.length === 0 &&
+      v6.notice.length === 1 &&
+      v6s.red.some((f) => f.code === 'W3' && f.name === 'ghost'),
   )
 
   const bad = extractRegistryTokens('export const SOMETHING_ELSE: string[] = []')
-  ok('S7 注册表声明改名 ⇒ U1 未判定,不出合格证', judge({ registry: bad, dispatch: drift.dispatch }).undetermined.length === 1)
+  ok(
+    'S7 注册表声明改名 ⇒ U1 未判定,不出合格证',
+    judge({ registry: bad, dispatch: drift.dispatch }).undetermined.length === 1,
+  )
 
   const noSwitch = extractDispatchBranches('function a() { return 1 }', new Set(['help']))
-  ok('S8 分派面无 switch ⇒ U2 未判定(空扫不记绿)', judge({ registry: drift.registry, dispatch: noSwitch }).undetermined.length === 1)
+  ok(
+    'S8 分派面无 switch ⇒ U2 未判定(空扫不记绿)',
+    judge({ registry: drift.registry, dispatch: noSwitch }).undetermined.length === 1,
+  )
 
   // S9 嵌套 switch 的 case 不得算成分派名(子命令词不是斜杠命令)
   const nested = DISPATCH(['help']).replace(
@@ -509,19 +620,58 @@ function selfTest() {
   )
 
   const noDefault = DISPATCH(['help']).replace(/\n {4}default:[\s\S]*?\n {2}\}\n\}/, '\n  }\n}')
-  ok('S10 分派缺 default ⇒ W4 红', judge({ registry: drift.registry, dispatch: extractDispatchBranches(noDefault, new Set(['help'])) }).red.some((f) => f.code === 'W4'))
+  ok(
+    'S10 分派缺 default ⇒ W4 红',
+    judge({
+      registry: drift.registry,
+      dispatch: extractDispatchBranches(noDefault, new Set(['help'])),
+    }).red.some((f) => f.code === 'W4'),
+  )
   ok('S10b 夹具确实剥掉了 default', !/default/.test(noDefault))
 
   // S11/S12 遮噪两向:串里的方括号不得破坏配平;串里的 name: 不得算注册名
-  const s11 = extractRegistryTokens(REG([`  { name: 'tasks', description: 'd', usage: '/tasks [list|add <id>|done <id>]', category: 'basic' },`]))
-  ok('S11 usage 含 [ ] 不破坏数组配平', s11.error === null && s11.names.length === 1, String(s11.error))
-  const s12 = extractRegistryTokens(REG([ENTRY('help'), `  { name: 'x', description: 'the name: y thing', usage: '/x', category: 'basic' },`]))
-  ok('S12 串内 name: 不算注册名', s12.names.length === 2 && !s12.names.some((n) => n.name === 'y'), JSON.stringify(s12.names.map((n) => n.name)))
+  const s11 = extractRegistryTokens(
+    REG([
+      `  { name: 'tasks', description: 'd', usage: '/tasks [list|add <id>|done <id>]', category: 'basic' },`,
+    ]),
+  )
+  ok(
+    'S11 usage 含 [ ] 不破坏数组配平',
+    s11.error === null && s11.names.length === 1,
+    String(s11.error),
+  )
+  const s12 = extractRegistryTokens(
+    REG([
+      ENTRY('help'),
+      `  { name: 'x', description: 'the name: y thing', usage: '/x', category: 'basic' },`,
+    ]),
+  )
+  ok(
+    'S12 串内 name: 不算注册名',
+    s12.names.length === 2 && !s12.names.some((n) => n.name === 'y'),
+    JSON.stringify(s12.names.map((n) => n.name)),
+  )
 
   // S13 别名也是命令
-  const aliasReg = extractRegistryTokens(REG([`  { name: 'exit', aliases: ['quit'], description: 'd', usage: '/exit', category: 'basic' },`]))
-  ok('S13 别名缺分支 ⇒ W1 点名 quit', judge({ registry: aliasReg, dispatch: extractDispatchBranches(DISPATCH(['exit']), new Set(['exit', 'quit'])) }).red.some((f) => f.code === 'W1' && f.name === 'quit'))
-  ok('S13b 别名有 case ⇒ 零红', judge({ registry: aliasReg, dispatch: extractDispatchBranches(DISPATCH(['exit', 'quit']), new Set(['exit', 'quit'])) }).red.length === 0)
+  const aliasReg = extractRegistryTokens(
+    REG([
+      `  { name: 'exit', aliases: ['quit'], description: 'd', usage: '/exit', category: 'basic' },`,
+    ]),
+  )
+  ok(
+    'S13 别名缺分支 ⇒ W1 点名 quit',
+    judge({
+      registry: aliasReg,
+      dispatch: extractDispatchBranches(DISPATCH(['exit']), new Set(['exit', 'quit'])),
+    }).red.some((f) => f.code === 'W1' && f.name === 'quit'),
+  )
+  ok(
+    'S13b 别名有 case ⇒ 零红',
+    judge({
+      registry: aliasReg,
+      dispatch: extractDispatchBranches(DISPATCH(['exit', 'quit']), new Set(['exit', 'quit'])),
+    }).red.length === 0,
+  )
 
   // S14/S15 等价 if 比较两向都认
   const ifForm = `async function handleSlashCommand(input: string) {
@@ -538,32 +688,68 @@ function selfTest() {
 `
   ok(
     "S14 cmd === 'exit' 被认作活分支(if-compare)",
-    extractDispatchBranches(ifForm, new Set(['help', 'exit'])).branches.some((b) => b.name === 'exit' && b.kind === 'if-compare'),
+    extractDispatchBranches(ifForm, new Set(['help', 'exit'])).branches.some(
+      (b) => b.name === 'exit' && b.kind === 'if-compare',
+    ),
   )
-  ok("S15 'exit' === cmd 同认", extractDispatchBranches(ifForm.replace("cmd === 'exit'", "'exit' === cmd"), new Set(['help', 'exit'])).branches.some((b) => b.name === 'exit'))
+  ok(
+    "S15 'exit' === cmd 同认",
+    extractDispatchBranches(
+      ifForm.replace("cmd === 'exit'", "'exit' === cmd"),
+      new Set(['help', 'exit']),
+    ).branches.some((b) => b.name === 'exit'),
+  )
 
   // S16 遮噪方向的前提:maskComments 之后字符串仍在
-  ok("S16 剥注释保字符串 ⇒ 仍读得到 case 'help'", /case\s+'help'/.test(maskComments(DISPATCH(['help']))))
+  ok(
+    "S16 剥注释保字符串 ⇒ 仍读得到 case 'help'",
+    /case\s+'help'/.test(maskComments(DISPATCH(['help']))),
+  )
 
   // S17 真仓阳性对照:看不见存量不算通过 ⇒ 注册名必须现读出非零量且 W1/W2/W4 零红
   const realHead = analyze(ROOT, 'head', false)
   ok(
     'S17 真仓 HEAD 面:注册名 ≥30、W1/W2/W4 零红、RC=0',
     realHead.exit === 0 && realHead.counts.names >= 30 && realHead.red.length === 0,
-    JSON.stringify({ exit: realHead.exit, names: realHead.counts.names, aliases: realHead.counts.aliases, branches: realHead.counts.branches, red: realHead.red.length, notice: realHead.notice.length }),
+    JSON.stringify({
+      exit: realHead.exit,
+      names: realHead.counts.names,
+      aliases: realHead.counts.aliases,
+      branches: realHead.counts.branches,
+      red: realHead.red.length,
+      notice: realHead.notice.length,
+    }),
   )
   // S18 真仓 W3 存量(实测 2 条)必须在报数侧而不是红侧 —— 否则本门把自己立项那一型造成为恒红门
-  ok('S18 真仓默认档 W3 不进 red,且逐条点名', realHead.red.every((f) => f.code !== 'W3') && realHead.notice.every((f) => f.code === 'W3' && !!f.name), JSON.stringify(realHead.notice.map((n) => n.name)))
+  ok(
+    'S18 真仓默认档 W3 不进 red,且逐条点名',
+    realHead.red.every((f) => f.code !== 'W3') &&
+      realHead.notice.every((f) => f.code === 'W3' && !!f.name),
+    JSON.stringify(realHead.notice.map((n) => n.name)),
+  )
   // S19 --strict 让同一份输入的 W3 翻进红侧(判据有牙,且只动 W3 一维)
   const realStrict = analyze(ROOT, 'head', true)
-  ok('S19 真仓 --strict ⇒ W3 进红、其余维仍零红', realStrict.red.length === realHead.notice.length && realStrict.red.every((f) => f.code === 'W3'), JSON.stringify({ strict: realStrict.red.length, notice: realHead.notice.length }))
+  ok(
+    'S19 真仓 --strict ⇒ W3 进红、其余维仍零红',
+    realStrict.red.length === realHead.notice.length &&
+      realStrict.red.every((f) => f.code === 'W3'),
+    JSON.stringify({ strict: realStrict.red.length, notice: realHead.notice.length }),
+  )
   // S20 索引档与 HEAD 档在同一条干净仓库上结论一致(两面同判据的等价对照)
   const realStaged = analyze(ROOT, 'staged', false)
-  ok('S20 干净仓库上索引档与 HEAD 档读数同值', JSON.stringify(realStaged.counts) === JSON.stringify(realHead.counts), JSON.stringify({ staged: realStaged.counts.names, head: realHead.counts.names }))
+  ok(
+    'S20 干净仓库上索引档与 HEAD 档读数同值',
+    JSON.stringify(realStaged.counts) === JSON.stringify(realHead.counts),
+    JSON.stringify({ staged: realStaged.counts.names, head: realHead.counts.names }),
+  )
 
   for (const r of results) console.log(r)
   const failed = results.filter((r) => r.startsWith('❌')).length
-  console.log(failed ? `self-test 失败 ${failed}/${results.length} 条` : `✅ self-test 全通过(${results.length} 条)`)
+  console.log(
+    failed
+      ? `self-test 失败 ${failed}/${results.length} 条`
+      : `✅ self-test 全通过(${results.length} 条)`,
+  )
   process.exit(failed ? 1 : 0)
 }
 
@@ -582,7 +768,11 @@ function main() {
     ROOT = resolve(rootFlag.value)
     assertRepoRoot(ROOT, GATE_LABEL)
   }
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const picked = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2

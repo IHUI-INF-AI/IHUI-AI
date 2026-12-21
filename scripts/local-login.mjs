@@ -36,6 +36,7 @@
  *
  * 退出码:0 写入成功 / 1 写入失败 / 2 参数·输入·环境未判定。
  */
+import { sleepSync } from './lib/script-utils.mjs'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -232,10 +233,6 @@ function backupOf(file) {
 }
 
 /** 同步等待(不 fork 子进程 —— Atomics.wait 阻塞当前线程即可) */
-function sleepSync(ms) {
-  if (!(ms > 0)) return
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /**
  * 原子写:临时文件写完再 rename,避免半截 JSON 被客户端读走。
@@ -271,7 +268,10 @@ function readJsonObject(file, label) {
   try {
     text = fs.readFileSync(file, 'utf8')
   } catch (e) {
-    throw new WriteError(`读不了 ${label}:${file}(${e instanceof Error ? e.message : String(e)})`, 'target-shape')
+    throw new WriteError(
+      `读不了 ${label}:${file}(${e instanceof Error ? e.message : String(e)})`,
+      'target-shape',
+    )
   }
   let parsed
   try {
@@ -279,12 +279,20 @@ function readJsonObject(file, label) {
   } catch {
     throw new WriteError(`${label} 不是合法 JSON:${file} ⇒ 拒绝覆盖(先人工确认)`, 'target-shape')
   }
-  if (!asObj(parsed)) throw new WriteError(`${label} 顶层不是对象:${file} ⇒ 拒绝覆盖`, 'target-shape')
+  if (!asObj(parsed))
+    throw new WriteError(`${label} 顶层不是对象:${file} ⇒ 拒绝覆盖`, 'target-shape')
   return parsed
 }
 
 function writeResult(providerCode, file, backupFile, extra = {}) {
-  return { ok: true, providerCode, targetFile: file, backupFile: backupFile ?? '', notes: [], ...extra }
+  return {
+    ok: true,
+    providerCode,
+    targetFile: file,
+    backupFile: backupFile ?? '',
+    notes: [],
+    ...extra,
+  }
 }
 
 /**
@@ -403,7 +411,9 @@ export function closeClientForWrite(provider, env = process.env) {
     const main = scanned.find((r) => !/--type=/.test(r.commandLine)) ?? scanned[0]
     hit = {
       image: main.image,
-      pids: uniq(scanned.filter((r) => r.image.toLowerCase() === main.image.toLowerCase()).map((r) => r.pid)),
+      pids: uniq(
+        scanned.filter((r) => r.image.toLowerCase() === main.image.toLowerCase()).map((r) => r.pid),
+      ),
       exePath: main.exePath,
     }
   }
@@ -515,7 +525,11 @@ export function relaunchClient(info, env = process.env) {
   if (!info?.wasRunning || !info.closed) return { restarted: false, error: '' }
   const helperPath = path.resolve(HERE, '..', 'apps', 'api', 'scripts', 'run-as-user.ps1')
   const launched = launchProduct(info.exePath, { product: info.product, helperPath, env })
-  return { restarted: launched.launched === true, error: launched.error || '', via: launched.via || '' }
+  return {
+    restarted: launched.launched === true,
+    error: launched.error || '',
+    via: launched.via || '',
+  }
 }
 
 /**
@@ -537,7 +551,11 @@ function firstExisting(candidates) {
 
 /** 候选目录里第一个存在目录的落点(文件还没建过时也能定位到正确目录) */
 function firstUsableDir(candidates) {
-  return candidates.find((p) => fs.existsSync(p)) ?? candidates.find((p) => fs.existsSync(path.dirname(p))) ?? ''
+  return (
+    candidates.find((p) => fs.existsSync(p)) ??
+    candidates.find((p) => fs.existsSync(path.dirname(p))) ??
+    ''
+  )
 }
 
 // =============================================================================
@@ -597,7 +615,9 @@ export function applyCodex(payload, opts = {}) {
   }
   tokens.access_token = payload.token
   const accountId =
-    asText(payload.secrets.accountId) || asText(tokens.account_id) || (payload.uid.startsWith('auto:') ? '' : payload.uid)
+    asText(payload.secrets.accountId) ||
+    asText(tokens.account_id) ||
+    (payload.uid.startsWith('auto:') ? '' : payload.uid)
   if (accountId) tokens.account_id = accountId
   else delete tokens.account_id
   if (payload.refreshToken) tokens.refresh_token = payload.refreshToken
@@ -611,7 +631,10 @@ export function applyCodex(payload, opts = {}) {
 
   const backupFile = backupOf(file)
   atomicWrite(file, `${JSON.stringify(out, null, 2)}\n`)
-  assertReadBack('Codex auth.json', () => asText(readJsonObject(file, 'Codex auth.json').tokens?.access_token) === payload.token)
+  assertReadBack(
+    'Codex auth.json',
+    () => asText(readJsonObject(file, 'Codex auth.json').tokens?.access_token) === payload.token,
+  )
   return writeResult('codex', file, backupFile, {
     uid: payload.uid,
     replacedUid,
@@ -623,7 +646,15 @@ export function applyCodex(payload, opts = {}) {
 // OpenCode — %USERPROFILE%\.local\share\opencode\auth.json
 // =============================================================================
 
-const OPENCODE_CRED_KEYS = ['key', 'access', 'accessToken', 'refresh', 'refreshToken', 'expires', 'expiresAt']
+const OPENCODE_CRED_KEYS = [
+  'key',
+  'access',
+  'accessToken',
+  'refresh',
+  'refreshToken',
+  'expires',
+  'expiresAt',
+]
 
 const ULID_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
@@ -662,13 +693,21 @@ function newCredentialId() {
 function applyOpencodeV2(payload, opts, dbFile) {
   const template = templateOf(payload)
   const providerID =
-    asText(payload.secrets?.providerID) || asText(template?.providerID) || asText(payload.secrets?.integrationID) || 'opencode'
+    asText(payload.secrets?.providerID) ||
+    asText(template?.providerID) ||
+    asText(payload.secrets?.integrationID) ||
+    'opencode'
   assertTemplateUid(template, payload.uid)
   const authType =
-    asText(payload.secrets?.authType) || asText(template?.type) || (payload.refreshToken ? 'oauth' : 'key')
+    asText(payload.secrets?.authType) ||
+    asText(template?.type) ||
+    (payload.refreshToken ? 'oauth' : 'key')
   // 池内 OpenCode 票多为 API key(oc_sk_ 前缀,extra_metadata.auth.key);缺凭证直接拒写,不猜
   if (!asText(payload.token)) {
-    throw new WriteError('该号没有可用凭证(token 为空)⇒ 无法写 OpenCode credential,请重新 --from opencode 导入', 'no-template')
+    throw new WriteError(
+      '该号没有可用凭证(token 为空)⇒ 无法写 OpenCode credential,请重新 --from opencode 导入',
+      'no-template',
+    )
   }
 
   let value
@@ -678,7 +717,11 @@ function applyOpencodeV2(payload, opts, dbFile) {
     if (meta && Object.keys(meta).length > 0) value.metadata = meta
   } else {
     const expMs = toEpochMs(payload.expiresAt)
-    value = { type: 'oauth', methodID: asText(template?.methodID) || 'device', access: payload.token }
+    value = {
+      type: 'oauth',
+      methodID: asText(template?.methodID) || 'device',
+      access: payload.token,
+    }
     if (payload.refreshToken) value.refresh = payload.refreshToken
     // expires 用 epoch ms;0 = 不过期(客户端约定)
     value.expires = expMs === null ? 0 : expMs
@@ -717,7 +760,9 @@ function applyOpencodeV2(payload, opts, dbFile) {
     db.exec('BEGIN IMMEDIATE')
     const now = Date.now()
     const existing = db
-      .prepare('SELECT id, label FROM credential WHERE integration_id = ? ORDER BY time_created ASC')
+      .prepare(
+        'SELECT id, label FROM credential WHERE integration_id = ? ORDER BY time_created ASC',
+      )
       .all(providerID)
     const keep = existing.length > 0 ? String(existing[0].id) : ''
     if (keep) {
@@ -727,7 +772,9 @@ function applyOpencodeV2(payload, opts, dbFile) {
         'UPDATE credential SET label = ?, value = ?, connector_id = NULL, method_id = NULL, active = 1, time_updated = ? WHERE id = ?',
       ).run(label, JSON.stringify(value), now, keep)
       if (existing.length > 1) {
-        const stmt = db.prepare('UPDATE credential SET active = 0, time_updated = ? WHERE integration_id = ? AND id <> ?')
+        const stmt = db.prepare(
+          'UPDATE credential SET active = 0, time_updated = ? WHERE integration_id = ? AND id <> ?',
+        )
         stmt.run(now, providerID, keep)
       }
     } else {
@@ -736,7 +783,9 @@ function applyOpencodeV2(payload, opts, dbFile) {
       db.prepare(
         'INSERT INTO credential (id, integration_id, label, value, connector_id, method_id, active, time_created, time_updated) VALUES (?, ?, ?, ?, NULL, NULL, 1, ?, ?)',
       ).run(rowId, providerID, label, JSON.stringify(value), now, now)
-      const stmt = db.prepare('UPDATE credential SET active = 0, time_updated = ? WHERE integration_id = ? AND id <> ?')
+      const stmt = db.prepare(
+        'UPDATE credential SET active = 0, time_updated = ? WHERE integration_id = ? AND id <> ?',
+      )
       stmt.run(now, providerID, rowId)
     }
     db.exec('COMMIT')
@@ -758,7 +807,9 @@ function applyOpencodeV2(payload, opts, dbFile) {
   assertReadBack('OpenCode credential', () => {
     const ro = new DatabaseSync(dbFile, { readOnly: true })
     try {
-      const row = ro.prepare('SELECT value, label, active, integration_id FROM credential WHERE id = ?').get(rowId)
+      const row = ro
+        .prepare('SELECT value, label, active, integration_id FROM credential WHERE id = ?')
+        .get(rowId)
       if (!row) return false
       const parsed = JSON.parse(String(row.value))
       const got = parsed.type === 'key' ? parsed.key : parsed.access
@@ -780,7 +831,6 @@ function applyOpencodeV2(payload, opts, dbFile) {
     restartHint: 'CLI 已实时读库(auth list 立刻可见);桌面端若界面未刷新,重开对话或重启客户端即可',
   })
 }
-
 
 export function applyOpencode(payload, opts = {}) {
   const extract = opts.extract
@@ -807,7 +857,10 @@ export function applyOpencode(payload, opts = {}) {
       ''
   }
   if (!dataDir) {
-    throw new WriteError('解析不出 OpenCode 数据目录(XDG_DATA_HOME/USERPROFILE/HOME 全缺)', 'no-target')
+    throw new WriteError(
+      '解析不出 OpenCode 数据目录(XDG_DATA_HOME/USERPROFILE/HOME 全缺)',
+      'no-target',
+    )
   }
   file = path.join(dataDir, 'auth.json')
   /**
@@ -839,7 +892,9 @@ export function applyOpencode(payload, opts = {}) {
   const replacedUid = asText(prev?.accountId) || null
 
   const authType =
-    asText(payload.secrets.authType) || asText(template?.type) || (payload.refreshToken ? 'oauth' : 'api')
+    asText(payload.secrets.authType) ||
+    asText(template?.type) ||
+    (payload.refreshToken ? 'oauth' : 'api')
   const base = requireTemplate(template, 'opencode')
   const entry = {}
   for (const [k, v] of Object.entries(base)) {
@@ -848,12 +903,15 @@ export function applyOpencode(payload, opts = {}) {
   }
   entry.type = authType
   const accountId =
-    asText(payload.secrets.accountId) || asText(template?.accountId) || (payload.uid.startsWith('auto:') ? '' : payload.uid)
+    asText(payload.secrets.accountId) ||
+    asText(template?.accountId) ||
+    (payload.uid.startsWith('auto:') ? '' : payload.uid)
   if (accountId) entry.accountId = accountId
   else delete entry.accountId
   if (authType === 'api') {
     entry.key = payload.token
-    for (const k of ['access', 'accessToken', 'refresh', 'refreshToken', 'expires', 'expiresAt']) delete entry[k]
+    for (const k of ['access', 'accessToken', 'refresh', 'refreshToken', 'expires', 'expiresAt'])
+      delete entry[k]
   } else {
     entry.access = payload.token
     for (const k of ['key', 'accessToken']) delete entry[k]
@@ -870,8 +928,11 @@ export function applyOpencode(payload, opts = {}) {
   assertReadBack(
     'OpenCode auth.json',
     () =>
-      asText(readJsonObject(file, 'OpenCode auth.json')?.[providerID]?.[authType === 'api' ? 'key' : 'access']) ===
-      payload.token,
+      asText(
+        readJsonObject(file, 'OpenCode auth.json')?.[providerID]?.[
+          authType === 'api' ? 'key' : 'access'
+        ],
+      ) === payload.token,
   )
   return writeResult('opencode', file, backupFile, {
     uid: payload.uid,
@@ -897,7 +958,7 @@ export function applyMinimax(payload, opts = {}) {
       }
     }
     const preferred = asText(payload.secrets.sourcePath)
-    file = preferred && fs.existsSync(preferred) ? preferred : uniq(hits)[0] ?? ''
+    file = preferred && fs.existsSync(preferred) ? preferred : (uniq(hits)[0] ?? '')
   }
   if (!file) {
     throw new WriteError(
@@ -910,7 +971,8 @@ export function applyMinimax(payload, opts = {}) {
   }
   const doc = readJsonObject(file, 'MiniMax auth.json')
   const records = asObj(doc.records)
-  if (!records) throw new WriteError('MiniMax auth.json 缺 records 对象 ⇒ 无法定位会话', 'target-shape')
+  if (!records)
+    throw new WriteError('MiniMax auth.json 缺 records 对象 ⇒ 无法定位会话', 'target-shape')
 
   const template = templateOf(payload)
   assertTemplateUid(template, payload.uid)
@@ -950,7 +1012,8 @@ export function applyMinimax(payload, opts = {}) {
   // 形态守卫(2026-11-10 实测):池内同号两枚可能一枚是 OAuth 票(mmoat_/mmort_)、
   // 另一枚是 API key(sk-api-i…,126 字符,无 refreshToken)。把 API key 写进
   // accessToken 会把 OAuth 会话降级成客户端不认的形状 ⇒ fail-closed 拒写。
-  const localIsOauth = Boolean(asText(local?.refreshToken)) || /^mmoat_/.test(asText(local?.accessToken))
+  const localIsOauth =
+    Boolean(asText(local?.refreshToken)) || /^mmoat_/.test(asText(local?.accessToken))
   const targetIsApiKey = /^sk-/.test(String(payload.token ?? '')) && !payload.refreshToken
   if (targetIsApiKey) {
     throw new WriteError(
@@ -981,7 +1044,8 @@ export function applyMinimax(payload, opts = {}) {
   assertReadBack('MiniMax auth.json', () => {
     const reread = asObj(readJsonObject(file, 'MiniMax auth.json')?.records)?.[recordKey]
     if (asText(reread?.accessToken) !== String(payload.token)) return false
-    if (payload.refreshToken && asText(reread?.refreshToken) !== String(payload.refreshToken)) return false
+    if (payload.refreshToken && asText(reread?.refreshToken) !== String(payload.refreshToken))
+      return false
     if (Number.isFinite(expMs) && Number(reread?.expiresAtMs) !== expMs) return false
     return true
   })
@@ -1002,7 +1066,9 @@ export function applyMinimax(payload, opts = {}) {
         state.expiresAtMs = expMs
         stateBackup = backupOf(stateFile) ?? ''
         atomicWrite(stateFile, `${JSON.stringify(state, null, 2)}\n`)
-        notes.push(`auth-state.json 的 expiresAtMs 已同步(${stateBackup ? `备份 ${stateBackup}` : '无原文件可备份'})`)
+        notes.push(
+          `auth-state.json 的 expiresAtMs 已同步(${stateBackup ? `备份 ${stateBackup}` : '无原文件可备份'})`,
+        )
       }
       if (generationBefore !== undefined) {
         notes.push(
@@ -1043,9 +1109,9 @@ export function applyZcode(payload, opts = {}) {
   let keyEnv = opts.env ?? process.env
   if (!file) {
     for (const env of clientEnvs(opts)) {
-      const hit = uniq(extract.zcodeCandidateRoots({ env }).map((r) => path.join(r, 'v2', 'credentials.json'))).find(
-        (p) => fs.existsSync(p),
-      )
+      const hit = uniq(
+        extract.zcodeCandidateRoots({ env }).map((r) => path.join(r, 'v2', 'credentials.json')),
+      ).find((p) => fs.existsSync(p))
       if (hit) {
         file = hit
         keyEnv = env
@@ -1090,7 +1156,9 @@ export function applyZcode(payload, opts = {}) {
     'zcodejwttoken',
     ...Object.keys(base).filter((k) => k.startsWith('project-key-location:v1:')),
   ]
-  const tokenKey = tokenKeys.find((k) => asText(base[k]) === payload.token) ?? tokenKeys.find((k) => asText(base[k]))
+  const tokenKey =
+    tokenKeys.find((k) => asText(base[k]) === payload.token) ??
+    tokenKeys.find((k) => asText(base[k]))
   if (!tokenKey) {
     throw new WriteError(
       '该号没有 ZCode 凭据图(导入时未采集本机 credentials.json)⇒ 无法判定写哪枚 token',
@@ -1112,7 +1180,9 @@ export function applyZcode(payload, opts = {}) {
     const reread = readJsonObject(file, 'ZCode credentials.json')
     const raw = reread[tokenKey]
     const plain =
-      typeof raw === 'string' && raw.startsWith(ZCODE_ENC_PREFIX) ? extract.zcodeDecryptValue(raw, cipherKey) : raw
+      typeof raw === 'string' && raw.startsWith(ZCODE_ENC_PREFIX)
+        ? extract.zcodeDecryptValue(raw, cipherKey)
+        : raw
     return asText(plain) === payload.token
   })
   return writeResult('zcode', file, backupFile, {
@@ -1162,7 +1232,9 @@ export function applyCodearts(payload, opts = {}) {
   const target = payload.target ? path.resolve(payload.target) : ''
   let roamingDirs = []
   if (target) {
-    roamingDirs = [fs.existsSync(target) && fs.statSync(target).isFile() ? codeartsRoamingDir(target) : target]
+    roamingDirs = [
+      fs.existsSync(target) && fs.statSync(target).isFile() ? codeartsRoamingDir(target) : target,
+    ]
   } else {
     roamingDirs = extract.codeartsCandidateRoamingDirs(opts.env ?? process.env)
   }
@@ -1188,7 +1260,11 @@ export function applyCodearts(payload, opts = {}) {
     const rows = []
     for (const b of blobs) {
       try {
-        rows.push({ key: b.key, blob: b.blob, session: extract.decryptSafeStorageBlob(b.blob, key) })
+        rows.push({
+          key: b.key,
+          blob: b.blob,
+          session: extract.decryptSafeStorageBlob(b.blob, key),
+        })
       } catch {
         /* 单条解不开(旧 key 轮换等)跳过,不冒绿 */
       }
@@ -1212,13 +1288,16 @@ export function applyCodearts(payload, opts = {}) {
     const base = requireTemplate(template, 'codearts')
     const next = cloneJson(base)
 
-    const tokenKeys = ['securitytoken', 'security_token', 'cloud_dragon_token'].filter((k) => k in base)
+    const tokenKeys = ['securitytoken', 'security_token', 'cloud_dragon_token'].filter(
+      (k) => k in base,
+    )
     const writeKeys = tokenKeys.length > 0 ? tokenKeys : ['securitytoken']
     for (const k of writeKeys) next[k] = payload.token
     if (asText(payload.secrets.accessKeyId)) next.accessKey = payload.secrets.accessKeyId
     if (asText(payload.secrets.secretAccessKey)) next.secretKey = payload.secrets.secretAccessKey
     if (payload.refreshToken) {
-      if ('refreshToken' in base && !('refresh_token' in base)) next.refreshToken = payload.refreshToken
+      if ('refreshToken' in base && !('refresh_token' in base))
+        next.refreshToken = payload.refreshToken
       else next.refresh_token = payload.refreshToken
     } else {
       delete next.refreshToken
@@ -1302,7 +1381,11 @@ function qoderAppDirs(env, template) {
   try {
     dirs = fs
       .readdirSync(base, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && (d.name.startsWith('com.qoder.app.') || d.name.startsWith('com.qodercn.app.')))
+      .filter(
+        (d) =>
+          d.isDirectory() &&
+          (d.name.startsWith('com.qoder.app.') || d.name.startsWith('com.qodercn.app.')),
+      )
       .map((d) => {
         const full = path.join(base, d.name)
         return { full, edition: d.name.startsWith('com.qodercn.') ? 'cn' : 'intl' }
@@ -1434,7 +1517,9 @@ function probeWorkbuddyHotApply(env, uid) {
     const dir = path.join(home, root, 'logs', ymd)
     let names = []
     try {
-      names = fs.readdirSync(dir).filter((n) => n.startsWith('workbuddyMainThread__') && n.endsWith('.log'))
+      names = fs
+        .readdirSync(dir)
+        .filter((n) => n.startsWith('workbuddyMainThread__') && n.endsWith('.log'))
     } catch {
       continue
     }
@@ -1506,7 +1591,8 @@ export async function applyWorkbuddy(payload, opts = {}) {
    */
   const procControl = String(env.IHUI_LOCAL_LOGIN_PROC_CONTROL ?? '').trim() === '1'
   /** 客户端跨进程写盘锁(proper-lockfile 目录锁):抢住它再 rename,避免与刷新那次 store 对撞 */
-  const wbLockDir = (target) => path.join(path.dirname(target), `.${path.basename(target)}.workbuddy.lock`)
+  const wbLockDir = (target) =>
+    path.join(path.dirname(target), `.${path.basename(target)}.workbuddy.lock`)
 
   // 1) 取钥:必须有且只有一个运行中的主进程
   const mains = extract.listWorkbuddyMainProcesses()
@@ -1531,10 +1617,15 @@ export async function applyWorkbuddy(payload, opts = {}) {
   const { pid, userDataDir } = mains[0]
   const edition = asText(payload.secrets.edition) || extract.resolveEdition(userDataDir)
   if (!edition) throw new WriteError(`无法判定 WorkBuddy 版本: ${userDataDir}`, 'target-shape')
-  let file = asText(payload.target) ? path.resolve(payload.target) : asText(payload.secrets.authFile)
+  let file = asText(payload.target)
+    ? path.resolve(payload.target)
+    : asText(payload.secrets.authFile)
   if (!file) file = extract.workbuddyAuthFilePath(edition)
   if (!fs.existsSync(file)) {
-    throw new WriteError(`本机没有 WorkBuddy 登录会话文件:${file} ⇒ 请先在本机登录一次任意账号`, 'no-target')
+    throw new WriteError(
+      `本机没有 WorkBuddy 登录会话文件:${file} ⇒ 请先在本机登录一次任意账号`,
+      'no-target',
+    )
   }
   let key
   let keyId
@@ -1613,12 +1704,14 @@ export async function applyWorkbuddy(payload, opts = {}) {
       for (const p of sealedPaths) {
         if (extract.wbCredentialPaths.includes(p)) continue
         const v = extract.getPathByJsonPath(tree, p)
-        if (typeof v === 'string') extract.setPathByJsonPath(tree, p, extract.sealField(v, key, keyId))
+        if (typeof v === 'string')
+          extract.setPathByJsonPath(tree, p, extract.sealField(v, key, keyId))
       }
     }
     if (!asObj(tree.auth)) tree.auth = {}
     tree.auth.accessToken = extract.sealField(payload.token, key, keyId)
-    if (payload.refreshToken) tree.auth.refreshToken = extract.sealField(payload.refreshToken, key, keyId)
+    if (payload.refreshToken)
+      tree.auth.refreshToken = extract.sealField(payload.refreshToken, key, keyId)
     /**
      * 时刻族必须是 **number(epoch ms)**,不能透传号池的 ISO 字符串 ——
      * 客户端按数值参与算术,ISO 会变 NaN(setTimeout(NaN)=0 ⇒ 立即刷新循环)。
@@ -1672,10 +1765,15 @@ export async function applyWorkbuddy(payload, opts = {}) {
     }
     // 4) 写后自检:按客户端读法解密,凭证与账号必须都是目标号
     assertReadBack('WorkBuddy 会话文件', () => {
-      const reread = extract.decryptSessionTree(JSON.parse(fs.readFileSync(file, 'utf8')), key, keyId)
+      const reread = extract.decryptSessionTree(
+        JSON.parse(fs.readFileSync(file, 'utf8')),
+        key,
+        keyId,
+      )
       return (
         asText(asObj(reread?.auth)?.accessToken) === payload.token &&
-        (!payload.refreshToken || asText(asObj(reread?.auth)?.refreshToken) === payload.refreshToken) &&
+        (!payload.refreshToken ||
+          asText(asObj(reread?.auth)?.refreshToken) === payload.refreshToken) &&
         asText(asObj(reread?.account)?.uid) === String(payload.uid)
       )
     })
@@ -1763,7 +1861,8 @@ function chromiumNowUs() {
 function asBlob(rawEv) {
   if (rawEv === null || rawEv === undefined) return null
   if (Buffer.isBuffer(rawEv)) return rawEv
-  if (ArrayBuffer.isView(rawEv)) return Buffer.from(rawEv.buffer, rawEv.byteOffset, rawEv.byteLength)
+  if (ArrayBuffer.isView(rawEv))
+    return Buffer.from(rawEv.buffer, rawEv.byteOffset, rawEv.byteLength)
   return rawEv.data ? Buffer.from(rawEv.data) : null
 }
 
@@ -1788,7 +1887,10 @@ const DOUBAO_COOKIE_META = Object.freeze({
   ttwid: { isSecure: 1, isHttpOnly: 1, sameSite: 0, ttlDays: 365 },
 })
 const DOUBAO_COOKIE_META_FALLBACK = Object.freeze({
-  isSecure: 1, isHttpOnly: 1, sameSite: 0, ttlDays: 30,
+  isSecure: 1,
+  isHttpOnly: 1,
+  sameSite: 0,
+  ttlDays: 30,
 })
 
 /** msToken 是无魔数二进制票,不能套豆包 32 字节头;其余键套头 */
@@ -1837,9 +1939,15 @@ export function applyDoubao(payload, opts = {}) {
   let profileSource = ''
   const failures = []
   if (payload.target) {
-    const r = resolveDoubaoProfile({ userDataDir: path.resolve(payload.target), profile: requestedProfile })
+    const r = resolveDoubaoProfile({
+      userDataDir: path.resolve(payload.target),
+      profile: requestedProfile,
+    })
     if (!r.ok) {
-      throw new WriteError(`指定豆包数据目录下 profile 解析失败:[${r.code}] ${r.message}`, 'no-target')
+      throw new WriteError(
+        `指定豆包数据目录下 profile 解析失败:[${r.code}] ${r.message}`,
+        'no-target',
+      )
     }
     userDataDir = r.userDataDir
     profile = r.profile
@@ -1903,15 +2011,39 @@ export function applyDoubao(payload, opts = {}) {
         const meta = doubaoCookieRowMeta(e.name, nowUs)
         const expStr = String(meta.expires_utc)
         const r = upd.run(
-          blob, nowUs, nowUs, expStr, meta.is_secure, meta.is_httponly, meta.same_site,
-          e.host, e.name,
+          blob,
+          nowUs,
+          nowUs,
+          expStr,
+          meta.is_secure,
+          meta.is_httponly,
+          meta.same_site,
+          e.host,
+          e.name,
         )
         if (Number(r.changes ?? 0) === 0) {
           // 行不存在 ⇒ 用该键的原生元数据族新建(NOT NULL 全列补齐)
           ins.run(
-            nowUs, e.host, '', e.name, '', blob, '/',
-            expStr, meta.is_secure, meta.is_httponly, nowUs, 1, 1, 1, meta.same_site,
-            2, 443, nowUs, 1, 0,
+            nowUs,
+            e.host,
+            '',
+            e.name,
+            '',
+            blob,
+            '/',
+            expStr,
+            meta.is_secure,
+            meta.is_httponly,
+            nowUs,
+            1,
+            1,
+            1,
+            meta.same_site,
+            2,
+            443,
+            nowUs,
+            1,
+            0,
           )
         }
         written.push(`${e.host}/${e.name}`)
@@ -1940,7 +2072,10 @@ export function applyDoubao(payload, opts = {}) {
           if (!doubaoNeedsAppPrefix(e.name) && plain.length === e.value.length) {
             let byteEqual = true
             for (let i = 0; i < plain.length; i++) {
-              if (plain.charCodeAt(i) !== (e.value.charCodeAt(i) & 0xff)) { byteEqual = false; break }
+              if (plain.charCodeAt(i) !== (e.value.charCodeAt(i) & 0xff)) {
+                byteEqual = false
+                break
+              }
             }
             if (byteEqual) continue
           }
@@ -2047,7 +2182,11 @@ function newestLeveldbLog(dir) {
 function assertLoomyTemplateUid(template, uid) {
   const raw = template?.userid
   const found =
-    typeof raw === 'string' ? raw.trim() : typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : ''
+    typeof raw === 'string'
+      ? raw.trim()
+      : typeof raw === 'number' && Number.isFinite(raw)
+        ? String(raw)
+        : ''
   if (found && !String(uid).startsWith('auto:') && found !== String(uid)) {
     throw new WriteError(
       `会话模板的账号(${found})与目标 uid(${uid})不一致 ⇒ 拒绝写入(模板与账号错配)`,
@@ -2108,7 +2247,11 @@ export function applyLoomy(payload, opts = {}) {
       const prev = JSON.parse(prevPlain)
       const raw = prev?.userid
       replacedUid =
-        typeof raw === 'string' ? raw.trim() : typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : null
+        typeof raw === 'string'
+          ? raw.trim()
+          : typeof raw === 'number' && Number.isFinite(raw)
+            ? String(raw)
+            : null
     } catch {
       /* 现值不是合法 JSON ⇒ 只说明写前形状异常,不阻塞写 */
     }
@@ -2121,7 +2264,10 @@ export function applyLoomy(payload, opts = {}) {
     const v = asText(companions[name])
     if (v) writes.push({ name, plain: v })
   }
-  const entries = writes.map((w) => ({ key: lv.lsValueKey(w.name), value: lv.encodeStoredValue(w.plain) }))
+  const entries = writes.map((w) => ({
+    key: lv.lsValueKey(w.name),
+    value: lv.encodeStoredValue(w.plain),
+  }))
   const nextSeq = lv.maxBatchSeq(beforeBuf) + 1n
   const batch = lv.buildBatch(nextSeq, entries)
 
@@ -2178,7 +2324,11 @@ function raccoonProfileAuthTarget(home) {
       return { ok: false, code: 'profile-invalid', reason: 'profile 根不是独立目录' }
     }
   } catch (e) {
-    return { ok: false, code: 'profile-invalid', reason: e instanceof Error ? e.message : String(e) }
+    return {
+      ok: false,
+      code: 'profile-invalid',
+      reason: e instanceof Error ? e.message : String(e),
+    }
   }
   const marker = path.join(root, RACCOON_PROFILE_MARKER)
   if (!fs.existsSync(marker)) {
@@ -2193,7 +2343,11 @@ function raccoonProfileAuthTarget(home) {
       return { ok: false, code: 'profile-invalid', reason: 'marker 内容不是当前客户端规范' }
     }
   } catch (e) {
-    return { ok: false, code: 'profile-invalid', reason: e instanceof Error ? e.message : String(e) }
+    return {
+      ok: false,
+      code: 'profile-invalid',
+      reason: e instanceof Error ? e.message : String(e),
+    }
   }
   return { ok: true, file: path.join(root, RACCOON_AUTH_REL.replace(/^\.office-raccoon[\\/]/, '')) }
 }
@@ -2295,17 +2449,18 @@ export const ADAPTERS = Object.freeze({
 })
 
 async function loadExtract() {
-  const [codex, opencode, minimax, zcode, codearts, workbuddy, doubao, loomy, raccoon] = await Promise.all([
-    import(pathToFileURL(path.join(HERE, 'lib', 'codex-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'opencode-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'minimax-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'zcode-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'codearts-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'workbuddy-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'doubao-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'loomy-auth-extract.mjs')).href),
-    import(pathToFileURL(path.join(HERE, 'lib', 'raccoon-auth-extract.mjs')).href),
-  ])
+  const [codex, opencode, minimax, zcode, codearts, workbuddy, doubao, loomy, raccoon] =
+    await Promise.all([
+      import(pathToFileURL(path.join(HERE, 'lib', 'codex-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'opencode-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'minimax-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'zcode-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'codearts-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'workbuddy-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'doubao-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'loomy-auth-extract.mjs')).href),
+      import(pathToFileURL(path.join(HERE, 'lib', 'raccoon-auth-extract.mjs')).href),
+    ])
   return {
     resolveCodexHome: codex.resolveCodexHome,
     candidateDataDirs: opencode.candidateDataDirs,
@@ -2353,7 +2508,9 @@ function printSummary(result, json) {
   process.stdout.write(
     `✅ 已把 uid=${result.uid} 的登录态写进本机 ${label}\n` +
       `   落点: ${result.targetFile}\n` +
-      (result.backupFile ? `   备份: ${result.backupFile}\n` : '   备份: (原文件不存在,本次为新建)\n') +
+      (result.backupFile
+        ? `   备份: ${result.backupFile}\n`
+        : '   备份: (原文件不存在,本次为新建)\n') +
       `   替换前登录: ${result.replacedUid ?? '(解析不到或原未登录)'}\n` +
       clientLine +
       result.notes.map((n) => `   ${n}\n`).join('') +
@@ -2382,7 +2539,9 @@ export async function main(argv) {
   try {
     payloadText = await readStdin()
   } catch (e) {
-    process.stderr.write(`❌ 读标准输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(
+      `❌ 读标准输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+    )
     return 2
   }
   if (!payloadText.trim()) {
@@ -2408,7 +2567,9 @@ export async function main(argv) {
   try {
     extract = await loadExtract()
   } catch (e) {
-    process.stderr.write(`❌ 提取器加载失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(
+      `❌ 提取器加载失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+    )
     return 2
   }
   let client = null

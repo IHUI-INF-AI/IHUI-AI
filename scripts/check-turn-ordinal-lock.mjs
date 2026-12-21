@@ -46,11 +46,21 @@
 //   node scripts/check-turn-ordinal-lock.mjs --root <目录>   # 镜像测试通道(值必须存在、非空、不以 - 开头)
 // 退出码:0 过(全量档红只报数)/ 1 判红(--staged)/ 2 判不了。紧急跳过:HUSKY_SKIP_TURN_ORDINAL_LOCK=1
 
+import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { maskCommentsAndStrings, scanSpans } from './lib/code-mask.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, listFaceFiles, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -102,11 +112,6 @@ export function maskCommentsKeepTemplates(src) {
 }
 
 /** 行号(1 起):idx 之前的换行数 + 1。两视图等长 ⇒ 直通原文件行号。 */
-export function lineOf(view, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < view.length; i++) if (view[i] === '\n') line++
-  return line
-}
 
 /**
  * 括号平衡切体树(视图A上扫):字符串/模板/注释已遮 ⇒ 剩下的大括号都是真代码。
@@ -176,8 +181,14 @@ export function hasLockInRange(viewA, prefix, body) {
 export function judgeSource(code) {
   const viewB = maskCommentsKeepTemplates(code)
   const viewA = maskCommentsAndStrings(code)
-  const maxPoints = [...viewB.matchAll(MAX_AGG_RE)].map((m) => ({ idx: m.index, line: lineOf(viewB, m.index) }))
-  const insertPoints = [...viewB.matchAll(INSERT_RE)].map((m) => ({ idx: m.index, line: lineOf(viewB, m.index) }))
+  const maxPoints = [...viewB.matchAll(MAX_AGG_RE)].map((m) => ({
+    idx: m.index,
+    line: lineOf(viewB, m.index),
+  }))
+  const insertPoints = [...viewB.matchAll(INSERT_RE)].map((m) => ({
+    idx: m.index,
+    line: lineOf(viewB, m.index),
+  }))
   const out = {
     maxPoints: maxPoints.map((p) => p.line),
     insertPoints: insertPoints.map((p) => p.line),
@@ -255,11 +266,9 @@ export function analyze(root, face) {
   let targets = null
   if (face === 'staged') {
     // 只咬本次改动动过的文件(ACMR:A新增/M改/C拷/R改名;D删除不在其列,无内容可判)
-    targets = gitRaw(
-      ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
-      root,
-      { timeout: GIT_TIMEOUT },
-    )
+    targets = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
+      timeout: GIT_TIMEOUT,
+    })
       .split('\0')
       .filter(inScanRoot)
     if (targets.length === 0) {
@@ -281,7 +290,11 @@ export function analyze(root, face) {
     }
     perFile.set(file, judgeSource(code))
   }
-  return { ...decide({ perFile, undetermined, mode: fellBack ? 'full' : effFace }), face: effFace, fellBack }
+  return {
+    ...decide({ perFile, undetermined, mode: fellBack ? 'full' : effFace }),
+    face: effFace,
+    fellBack,
+  }
 }
 
 /** 判据自检:纯函数 + 构造面,零副作用(--self-test 连跑两次 rc=0 由镜像测试再锁一遍)。 */
@@ -297,7 +310,8 @@ function selfTest() {
       console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
     } else console.log(`  ✅ ${label}`)
   }
-  const t = (n, body) => `import { chatMessages } from './schema'\nimport { db } from './db'\n\n${body}`
+  const t = (n, body) =>
+    `import { chatMessages } from './schema'\nimport { db } from './db'\n\n${body}`
 
   // 真形态缩略(与 HEAD 三处同构;行号按夹具数好)
   const LOCKED_TX =
@@ -350,11 +364,9 @@ function selfTest() {
     '  },\n' +
     '}\n'
   const FAKE_IN_STRING =
-    "const doc = 'max(${chatMessages.turnOrdinal}) db.insert(chatMessages)'\n" +
-    'const x = 1\n'
+    "const doc = 'max(${chatMessages.turnOrdinal}) db.insert(chatMessages)'\n" + 'const x = 1\n'
   const FAKE_IN_COMMENT =
-    '// max(${chatMessages.turnOrdinal}) 与 db.insert(chatMessages) 同体\n' +
-    'const x = 1\n'
+    '// max(${chatMessages.turnOrdinal}) 与 db.insert(chatMessages) 同体\n' + 'const x = 1\n'
   const NON_MAX_USAGE =
     'const rows = await db.select().from(chatMessages).where(eq(chatMessages.turnOrdinal, 1))\n' +
     'const n = db.insert(chatMessages).values({ turnOrdinal: 1 })\n'
@@ -417,7 +429,9 @@ function selfTest() {
 
 function main(argv) {
   if (process.env[SELF_SKIP] === '1') {
-    console.log(`⏭️  ${SELF_SKIP}=1,本门跳过(跳过即放弃"分配点上锁"这格不变量,须在提交信息里写明理由)`)
+    console.log(
+      `⏭️  ${SELF_SKIP}=1,本门跳过(跳过即放弃"分配点上锁"这格不变量,须在提交信息里写明理由)`,
+    )
     return 0
   }
   if (argv.includes('--self-test')) return selfTest()
@@ -447,7 +461,9 @@ function main(argv) {
   try {
     assertRepoRoot(root, '本门')
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`,
+    )
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
@@ -455,7 +471,9 @@ function main(argv) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`,
+    )
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
@@ -469,7 +487,7 @@ function main(argv) {
     console.error(`❌ 检出 ${out.reds.length} 处 turn 序号分配点同体未上锁(${tag}):`)
     for (const r of out.reds) console.error(`   ${r.file}:${r.line} —— ${r.why}`)
     console.error(
-      '   出路:把 max 读取与 insert 一并包进 db.transaction,并先对会话行 .for(\'update\')',
+      "   出路:把 max 读取与 insert 一并包进 db.transaction,并先对会话行 .for('update')",
       '(参照 apps/api/src/db/chat-queries.ts createMessage 与 apps/api/src/routes/message.ts 的既有形态);',
     )
     console.error(
@@ -508,3 +526,7 @@ export const __test__ = {
   analyze,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function lineOf(view, idx) {
+  return lineNumberAt(view, idx)
+}

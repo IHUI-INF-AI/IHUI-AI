@@ -12,8 +12,17 @@
  *   4. 门集合以 EXPECTED_GATES 为唯一期望面，缺门/多门/换脚本/换参数都判红。
  */
 
+import { sha256Hex as sha256HexShared } from './script-utils.mjs'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { catBatchOids, gitRaw, resolveRemoteHead } from './face-reader.mjs'
 
@@ -48,13 +57,33 @@ export const EXPECTED_GATES = Object.freeze([
   { id: 'T1', script: 'check-typecheck.mjs', args: [], mode: 'blocking' },
   { id: '193', script: 'check-git-stdio-discipline.mjs', args: [], mode: 'blocking' },
   { id: '47p', script: 'check-watermark-coverage.mjs', args: ['--push-scope'], mode: 'blocking' },
-  { id: 'IG', script: 'check-immutable-guard.mjs', args: ['--range', 'origin/main..HEAD'], mode: 'blocking' },
+  {
+    id: 'IG',
+    script: 'check-immutable-guard.mjs',
+    args: ['--range', 'origin/main..HEAD'],
+    mode: 'blocking',
+  },
   { id: '299', script: 'check-miniapp-shell-form.mjs', args: [], mode: 'blocking' },
   { id: '300', script: 'check-api-endpoint-delta.mjs', args: [], mode: 'blocking' },
   { id: '301', script: 'check-web-mp-route-carriers.mjs', args: [], mode: 'blocking' },
-  { id: '302p', script: 'check-cross-end-parity-drift.mjs', args: ['--gate', '--push'], mode: 'blocking' },
-  { id: '303p', script: 'check-i18n-cross-end-wording.mjs', args: ['--gate', '--push'], mode: 'blocking' },
-  { id: '304p', script: 'check-shared-layer-duplication.mjs', args: ['--platform-purity'], mode: 'blocking' },
+  {
+    id: '302p',
+    script: 'check-cross-end-parity-drift.mjs',
+    args: ['--gate', '--push'],
+    mode: 'blocking',
+  },
+  {
+    id: '303p',
+    script: 'check-i18n-cross-end-wording.mjs',
+    args: ['--gate', '--push'],
+    mode: 'blocking',
+  },
+  {
+    id: '304p',
+    script: 'check-shared-layer-duplication.mjs',
+    args: ['--platform-purity'],
+    mode: 'blocking',
+  },
   { id: '306p', script: 'gen-knip-taro-entries.mjs', args: ['--check'], mode: 'blocking' },
   { id: '307p', script: 'gen-tool-name-sets.mjs', args: ['--check'], mode: 'blocking' },
   { id: '308p', script: 'gen-rn-shell-scaffold.mjs', args: ['--all'], mode: 'blocking' },
@@ -79,10 +108,6 @@ const TOP_KEYS = [
   'gateSet',
   'signature',
 ]
-
-export function sha256Hex(text) {
-  return createHash('sha256').update(text).digest('hex')
-}
 
 export function receiptDir(root) {
   return join(root, RECEIPT_DIR_REL)
@@ -114,9 +139,18 @@ export function canonicalGate(g) {
   }
 }
 
-export function buildGateCacheKey({ treeSha, id, runnerBlob, executorBlob, scriptBlob, nodeVersion }) {
+export function buildGateCacheKey({
+  treeSha,
+  id,
+  runnerBlob,
+  executorBlob,
+  scriptBlob,
+  nodeVersion,
+}) {
   return sha256Hex(
-    [treeSha, String(id), RUNNER_VERSION, runnerBlob, executorBlob, scriptBlob, nodeVersion].join('\0'),
+    [treeSha, String(id), RUNNER_VERSION, runnerBlob, executorBlob, scriptBlob, nodeVersion].join(
+      '\0',
+    ),
   )
 }
 
@@ -132,14 +166,19 @@ function buildPayload(receipt) {
     expiresAt: receipt.expiresAt,
     worktreeClean: receipt.worktreeClean,
     pushedTreePolicy: receipt.pushedTreePolicy,
-    runnerClosure: (receipt.runnerClosure || []).map((x) => ({ path: String(x.path), blob: String(x.blob) })),
+    runnerClosure: (receipt.runnerClosure || []).map((x) => ({
+      path: String(x.path),
+      blob: String(x.blob),
+    })),
     gateSetHash: receipt.gateSetHash,
     gateSet: (receipt.gateSet || []).map(canonicalGate),
   }
 }
 
 export function signReceipt(receipt, key) {
-  return createHmac('sha256', key).update(JSON.stringify(buildPayload(receipt))).digest('hex')
+  return createHmac('sha256', key)
+    .update(JSON.stringify(buildPayload(receipt)))
+    .digest('hex')
 }
 
 function exactKeys(obj, keys) {
@@ -244,9 +283,7 @@ export function evaluateRefs(refs, headSha) {
 }
 
 export function gatherContext(root, pushRefsRaw = process.env.PUSH_REFS || '') {
-  const headOut = gitRaw(['rev-parse', 'HEAD', 'HEAD^{tree}'], root)
-    .trim()
-    .split(/\r?\n/)
+  const headOut = gitRaw(['rev-parse', 'HEAD', 'HEAD^{tree}'], root).trim().split(/\r?\n/)
   if (headOut.length < 2) throw new Error('rev-parse 输出不足')
   const [headSha, treeSha] = headOut.map((s) => s.trim())
   // 远端基线位置只许走层(ls-remote 当次真值),不拿会被宿主清理层删掉的跟踪 ref 落槌;
@@ -280,7 +317,8 @@ export function gatherContext(root, pushRefsRaw = process.env.PUSH_REFS || '') {
 
 function judgeByBlobs(root, receipt, ctx) {
   for (const item of receipt.runnerClosure || []) {
-    if (ctx.blobs[item.path] !== item.blob) return { ok: false, code: 'runner-blob-mismatch', detail: item.path }
+    if (ctx.blobs[item.path] !== item.blob)
+      return { ok: false, code: 'runner-blob-mismatch', detail: item.path }
   }
   const expectedById = new Map(EXPECTED_GATES.map((g) => [g.id, g]))
   const seen = new Set()
@@ -290,10 +328,12 @@ function judgeByBlobs(root, receipt, ctx) {
     const exp = expectedById.get(g.id)
     if (!exp) return { ok: false, code: 'gate-unknown', detail: g.id }
     if (exp.script !== g.script) return { ok: false, code: 'gate-script-drift', detail: g.id }
-    if (JSON.stringify(exp.args) !== JSON.stringify(g.args)) return { ok: false, code: 'gate-args-drift', detail: g.id }
+    if (JSON.stringify(exp.args) !== JSON.stringify(g.args))
+      return { ok: false, code: 'gate-args-drift', detail: g.id }
     if (exp.mode !== g.mode) return { ok: false, code: 'gate-mode-drift', detail: g.id }
     const path = `scripts/${g.script}`
-    if (ctx.blobs[path] !== g.scriptBlob) return { ok: false, code: 'gate-script-blob-mismatch', detail: g.id }
+    if (ctx.blobs[path] !== g.scriptBlob)
+      return { ok: false, code: 'gate-script-blob-mismatch', detail: g.id }
     const want = buildGateCacheKey({
       treeSha: receipt.treeSha,
       id: g.id,
@@ -303,8 +343,10 @@ function judgeByBlobs(root, receipt, ctx) {
       nodeVersion: receipt.nodeVersion,
     })
     if (want !== g.cacheKey) return { ok: false, code: 'gate-cache-key-mismatch', detail: g.id }
-    if (!Number.isFinite(g.durationMs) || g.durationMs < 0) return { ok: false, code: 'gate-duration-invalid', detail: g.id }
-    if (exp.mode === 'blocking' && g.rc !== 0) return { ok: false, code: 'gate-not-passed', detail: `${g.id}:rc=${g.rc}` }
+    if (!Number.isFinite(g.durationMs) || g.durationMs < 0)
+      return { ok: false, code: 'gate-duration-invalid', detail: g.id }
+    if (exp.mode === 'blocking' && g.rc !== 0)
+      return { ok: false, code: 'gate-not-passed', detail: `${g.id}:rc=${g.rc}` }
   }
   for (const g of EXPECTED_GATES) {
     if (!seen.has(g.id)) return { ok: false, code: 'gate-missing', detail: g.id }
@@ -347,7 +389,8 @@ export function judgeReceipt({ receipt, context, key, now = Date.now() }) {
   const gotSig = String(receipt.signature.sig || '')
   if (gotSig.length !== wantSig.length) return fail('signature-invalid')
   try {
-    if (!timingSafeEqual(Buffer.from(wantSig, 'hex'), Buffer.from(gotSig, 'hex'))) return fail('signature-invalid')
+    if (!timingSafeEqual(Buffer.from(wantSig, 'hex'), Buffer.from(gotSig, 'hex')))
+      return fail('signature-invalid')
   } catch {
     return fail('signature-invalid')
   }
@@ -360,7 +403,8 @@ export function judgeReceipt({ receipt, context, key, now = Date.now() }) {
 
   if (receipt.commitSha !== context.headSha) return fail('commit-mismatch', receipt.commitSha)
   if (receipt.treeSha !== context.treeSha) return fail('tree-mismatch', receipt.treeSha)
-  if (receipt.remoteBase !== context.originMainSha) return fail('remote-base-mismatch', receipt.remoteBase)
+  if (receipt.remoteBase !== context.originMainSha)
+    return fail('remote-base-mismatch', receipt.remoteBase)
   if (!context.refs || !context.refs.ok) return fail(context.refs?.code || 'refs-invalid')
 
   const byBlobs = judgeByBlobs(context.root, receipt, context)
@@ -460,7 +504,8 @@ export function issueReceipt({ root, ctx, gateRows, now = Date.now() }) {
     if (!row) return fail('gate-missing', exp.id)
     if (row.cached === true) return fail('gate-cached-row', exp.id)
     if (row.script !== exp.script) return fail('gate-script-drift', exp.id)
-    if (row.args && JSON.stringify(row.args) !== JSON.stringify(exp.args)) return fail('gate-args-drift', exp.id)
+    if (row.args && JSON.stringify(row.args) !== JSON.stringify(exp.args))
+      return fail('gate-args-drift', exp.id)
     if (String(row.mode) !== exp.mode) return fail('gate-mode-drift', exp.id)
     const scriptBlob = ctx.blobs[`scripts/${exp.script}`]
     if (!scriptBlob) return fail('gate-script-blob-missing', exp.id)
@@ -480,7 +525,8 @@ export function issueReceipt({ root, ctx, gateRows, now = Date.now() }) {
     }
     if (exp.mode === 'blocking') {
       if (row.rc !== 0) return fail('gate-not-passed', `${exp.id}:rc=${row.rc}`)
-      if (!Number.isFinite(row.durationMs) || row.durationMs < 0) return fail('gate-duration-invalid', exp.id)
+      if (!Number.isFinite(row.durationMs) || row.durationMs < 0)
+        return fail('gate-duration-invalid', exp.id)
     } else if (!Number.isFinite(row.durationMs) || row.durationMs < 0) {
       return fail('gate-duration-invalid', exp.id)
     }
@@ -508,7 +554,11 @@ export function issueReceipt({ root, ctx, gateRows, now = Date.now() }) {
 
   const keyInfo = loadReceiptKey(root)
   if (!keyInfo.ok) return { ok: false, code: keyInfo.code }
-  receipt.signature = { alg: 'hmac-sha256', keyId: keyInfo.keyId, sig: signReceipt(receipt, keyInfo.key) }
+  receipt.signature = {
+    alg: 'hmac-sha256',
+    keyId: keyInfo.keyId,
+    sig: signReceipt(receipt, keyInfo.key),
+  }
 
   const dir = receiptDir(root)
   mkdirSync(dir, { recursive: true })
@@ -546,3 +596,7 @@ export function resolveRootFromModule(moduleUrl) {
   return resolve(here, '..', '..')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function sha256Hex(data) {
+  return sha256HexShared(data)
+}

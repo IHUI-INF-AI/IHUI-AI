@@ -37,10 +37,19 @@
 // 紧急跳过:HUSKY_SKIP_SHARED_NONDE_PURITY=1(该出口由 runner 注册项提供;本文件不自注册,
 //   注册由守门持有人按 AGENTS §12f 统一做)。
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -84,7 +93,13 @@ export const BARE_BUILTINS = [
 ]
 const SHARED_PKG_NAMES = ['@ihui/shared', '@ihui/shared/']
 const SOURCE_EXT_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
-const RESOLVE_CANDIDATES = (base) => [base, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`, `${base}/index.tsx`]
+const RESOLVE_CANDIDATES = (base) => [
+  base,
+  `${base}.ts`,
+  `${base}.tsx`,
+  `${base}/index.ts`,
+  `${base}/index.tsx`,
+]
 /** 预筛:宿主侧至少要提到这两个前缀之一才可能构成 R2(全量 git grep,再逐文件精判) */
 export const HOST_PREFILTER_PATTERNS = ['@ihui/shared', 'packages/shared/']
 const GIT_TIMEOUT = 180000
@@ -175,7 +190,12 @@ export function extractEdges(code) {
   const edges = []
   const push = (spec, typeOnly, index) => {
     if (typeof spec !== 'string' || !spec) return
-    edges.push({ spec, typeOnly: !!typeOnly, builtin: isBuiltinSpec(spec), line: lineOf(code, index) })
+    edges.push({
+      spec,
+      typeOnly: !!typeOnly,
+      builtin: isBuiltinSpec(spec),
+      line: lineOf(code, index),
+    })
   }
   for (const m of code.matchAll(STATIC_FROM_RE)) {
     // `import type ... from 'x'` / `export type ... from 'x'` ⇒ 类型期,不进产物
@@ -192,12 +212,6 @@ export function extractEdges(code) {
     opaque += 1
   }
   return { edges, opaque }
-}
-
-function lineOf(code, index) {
-  let line = 1
-  for (let i = 0; i < index && i < code.length; i++) if (code[i] === '\n') line += 1
-  return line
 }
 
 /** 行内豁免:标记在命中行**或紧邻上一行**,且必须带原因(裸标记不算放行) */
@@ -259,7 +273,12 @@ export function resolveIntoShared(spec, fromRel, knownFiles) {
 
 /** 包外 specifier(其他 @ihui 包 / npm / Node) —— 本门不追,但如实计数 */
 export function isExternalSpec(spec) {
-  return typeof spec === 'string' && !spec.startsWith('.') && !spec.startsWith(`${SHARED_ROOT}/`) && !spec.startsWith('@ihui/shared')
+  return (
+    typeof spec === 'string' &&
+    !spec.startsWith('.') &&
+    !spec.startsWith(`${SHARED_ROOT}/`) &&
+    !spec.startsWith('@ihui/shared')
+  )
 }
 
 // ---------------------------------------------------------------- 核心判据(纯函数)
@@ -308,7 +327,8 @@ export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
       (e) => !e.typeOnly && !isBuiltinSpec(e.spec) && aimsAtShared(e.spec, rel),
     )
     for (const e of wantsShared) {
-      if (!resolveIntoShared(e.spec, rel, known)) unresolved.push({ file: rel, spec: e.spec, line: e.line })
+      if (!resolveIntoShared(e.spec, rel, known))
+        unresolved.push({ file: rel, spec: e.spec, line: e.line })
     }
   }
 
@@ -330,10 +350,11 @@ export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
   const walk = (seeds) => {
     const parent = new Map()
     const queue = []
-    for (const s of seeds) if (known.has(s) && !parent.has(s)) {
-      parent.set(s, null)
-      queue.push(s)
-    }
+    for (const s of seeds)
+      if (known.has(s) && !parent.has(s)) {
+        parent.set(s, null)
+        queue.push(s)
+      }
     for (let i = 0; i < queue.length; i++) {
       const cur = queue[i]
       for (const next of innerEdges(cur)) {
@@ -360,7 +381,9 @@ export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
   // ---- R1:公开入口闭包
   const seeds = entrySeeds({ sharedFiles, masked })
   if (seeds.length === 0) {
-    throw new Undetermined(`${SHARED_ENTRY} 及其 exports 显式目标一个都没取到 ⇒ 无法判定(判据失明不是通过)`)
+    throw new Undetermined(
+      `${SHARED_ENTRY} 及其 exports 显式目标一个都没取到 ⇒ 无法判定(判据失明不是通过)`,
+    )
   }
   const parent = walk(seeds)
   const closure = [...parent.keys()]
@@ -386,7 +409,8 @@ export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
       const target = resolveIntoShared(e.spec, hostRel, known)
       if (!target) {
         // 只有**明显指向 shared** 的说明符解析不到才算未判定;宿主自己的相对路径与 npm 包不参与
-        if (aimsAtShared(e.spec, hostRel)) unresolved.push({ file: hostRel, spec: e.spec, line: e.line })
+        if (aimsAtShared(e.spec, hostRel))
+          unresolved.push({ file: hostRel, spec: e.spec, line: e.line })
         continue
       }
       const nodeInChain = nodeFiles.get(target)
@@ -427,13 +451,23 @@ export function analyzeCore({ sharedFiles, hostFiles, hostDirs = HOST_DIRS }) {
   }
   let opaqueTotal = 0
   for (const n of opaqueByFile.values()) opaqueTotal += n
-  const opaqueFiles = [...opaqueByFile.entries()].filter(([, n]) => n > 0).map(([f, n]) => `${f}(${n})`)
+  const opaqueFiles = [...opaqueByFile.entries()]
+    .filter(([, n]) => n > 0)
+    .map(([f, n]) => `${f}(${n})`)
   if (opaqueTotal || unresolved.length) {
     notices.push(
-      `ℹ️  未判定如实计数:动态/不可解析 import 形态 ${opaqueTotal} 处(${opaqueFiles.slice(0, 6).join(', ') || '无'});指向 shared 但解析不到 ${unresolved.length} 处${unresolved.length ? `:${unresolved.slice(0, 8).map((u) => `${u.file}:${u.line} → ${u.spec}`).join(' | ')}` : ''}`,
+      `ℹ️  未判定如实计数:动态/不可解析 import 形态 ${opaqueTotal} 处(${opaqueFiles.slice(0, 6).join(', ') || '无'});指向 shared 但解析不到 ${unresolved.length} 处${
+        unresolved.length
+          ? `:${unresolved
+              .slice(0, 8)
+              .map((u) => `${u.file}:${u.line} → ${u.spec}`)
+              .join(' | ')}`
+          : ''
+      }`,
     )
   }
-  const exempted = countExemptions(sharedFiles, rawLinesByFile) + countExemptions(hostFiles, rawLinesByFile)
+  const exempted =
+    countExemptions(sharedFiles, rawLinesByFile) + countExemptions(hostFiles, rawLinesByFile)
 
   const exit = red.length > 0 ? 1 : 0
   return {
@@ -545,7 +579,8 @@ export function analyze(root, face) {
   const { paths: sharedPaths, tests: sharedTests } = listSharedPaths(root, face)
   const { paths: hostPaths, tests: hostTests } = listHostPaths(root, face)
   // 候选为 0 ⇒ 判死:空扫绝不等于通过
-  if (sharedPaths.length === 0) throw new Undetermined(`${SHARED_SRC} 在 ${face} 面枚举到 0 个源文件 ⇒ 判据失效,不计通过`)
+  if (sharedPaths.length === 0)
+    throw new Undetermined(`${SHARED_SRC} 在 ${face} 面枚举到 0 个源文件 ⇒ 判据失效,不计通过`)
   const texts = readFace(root, face, [...sharedPaths, ...hostPaths])
   const sharedFiles = new Map()
   const hostFiles = new Map()
@@ -565,16 +600,27 @@ export function analyze(root, face) {
     else unreadable.push(p)
   }
   const out = analyzeCore({ sharedFiles, hostFiles })
-  out.mode = face === 'staged' ? 'staged(索引 blob)' : face === 'worktree' ? 'worktree(磁盘,仅人工)' : 'full(HEAD blob)'
+  out.mode =
+    face === 'staged'
+      ? 'staged(索引 blob)'
+      : face === 'worktree'
+        ? 'worktree(磁盘,仅人工)'
+        : 'full(HEAD blob)'
   // 宿主候选为 0 只可能是预筛失效(仓里 400+ 文件提到 @ihui/shared),不得表现为"宿主面无违规"
   if (hostPaths.length === 0) {
-    throw new Undetermined(`非 Node 宿主候选枚举到 0 个(预筛词 ${HOST_PREFILTER_PATTERNS.join(' / ')})⇒ 判据对宿主面失明,不计通过`)
+    throw new Undetermined(
+      `非 Node 宿主候选枚举到 0 个(预筛词 ${HOST_PREFILTER_PATTERNS.join(' / ')})⇒ 判据对宿主面失明,不计通过`,
+    )
   }
   out.counts.hostTestSkipped = hostTests
   out.counts.sharedTestSkipped = sharedTests
-  out.notices.push(`ℹ️  测试面不参与判定:shared ${sharedTests} 个 / 宿主 ${hostTests} 个(它们不进任何宿主产物)`)
+  out.notices.push(
+    `ℹ️  测试面不参与判定:shared ${sharedTests} 个 / 宿主 ${hostTests} 个(它们不进任何宿主产物)`,
+  )
   if (unreadable.length) {
-    out.notices.push(`ℹ️  取不到内容的候选 ${unreadable.length} 个(多为本次提交删除/重命名),未参与判定:${unreadable.slice(0, 6).join(', ')}`)
+    out.notices.push(
+      `ℹ️  取不到内容的候选 ${unreadable.length} 个(多为本次提交删除/重命名),未参与判定:${unreadable.slice(0, 6).join(', ')}`,
+    )
   }
   return out
 }
@@ -594,7 +640,11 @@ function main(argv) {
     console.error(`❌ 无法判定(exit 2): ${e.message}`)
     return 2
   }
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
   if (error) {
     console.error(`❌ 无法判定(exit 2): ${error}`)
     return 2
@@ -603,7 +653,7 @@ function main(argv) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : e?.message ?? String(e)
+    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ 无法判定(exit 2): ${msg}`)
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
@@ -661,108 +711,257 @@ function selfTest() {
   const REACH = [IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"]
   eq(
     'S1 入口闭包内含 node: 值导入 ⇒ R1 判红并点名链路',
-    run(files(new Map([REACH]))).red.map((r) => `${r.rule}:${r.file}`).sort(),
+    run(files(new Map([REACH])))
+      .red.map((r) => `${r.rule}:${r.file}`)
+      .sort(),
     [`R1:${NODEFILE}`],
   )
-  eq('S2 同一内建导入挪到无人可达的文件 ⇒ 不判红,但必须进"不可达"报数', (() => {
-    const r = run(files(new Map([[IDX, "export * from './utils/clean'\n"]])))
-    return [r.red.length, r.counts.unreachableNodeFiles]
-  })(), [0, 1])
-  eq('S3 注入对照:barrel 加一行 export ⇒ 同一夹具从 0 红变 1 红(可达性判据有牙)', (() => {
-    const bare = run(files(new Map([[IDX, "export * from './utils/clean'\n"]])))
-    const inj = run(files(new Map([[IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"]])))
-    return [bare.red.length, inj.red.length, inj.red[0]?.chain?.join('>')]
-  })(), [0, 1, `${IDX}>${NODEFILE}`])
-  eq('S4 子路径 re-export 也算闭包边(经 utils/index.ts 一跳)', (() => {
-    const m = files(new Map([[IDX, "export * from './utils'\n"], ['packages/shared/src/utils/index.ts', "export * from './nodey'\n"]]))
-    return run(m).red[0]?.chain?.length
-  })(), 3)
-  eq('S5 `import type` 豁免:类型期内建导入不判红', run(new Map([[IDX, "import type { X } from 'node:dns'\nexport type { X }\n"]])).red.length, 0)
-  eq('S6 裸内建名同样算(名单逐条正向证明,不只 node: 前缀)', BARE_BUILTINS.map((n) => isBuiltinSpec(n)).filter(Boolean).length, BARE_BUILTINS.length)
-  eq('S7 node: 前缀与 npm 包区分', [isBuiltinSpec('node:fs'), isBuiltinSpec('fs'), isBuiltinSpec('fs-extra'), isBuiltinSpec('zod'), isBuiltinSpec('@nodeutils/path')], [true, true, false, false, false])
+  eq(
+    'S2 同一内建导入挪到无人可达的文件 ⇒ 不判红,但必须进"不可达"报数',
+    (() => {
+      const r = run(files(new Map([[IDX, "export * from './utils/clean'\n"]])))
+      return [r.red.length, r.counts.unreachableNodeFiles]
+    })(),
+    [0, 1],
+  )
+  eq(
+    'S3 注入对照:barrel 加一行 export ⇒ 同一夹具从 0 红变 1 红(可达性判据有牙)',
+    (() => {
+      const bare = run(files(new Map([[IDX, "export * from './utils/clean'\n"]])))
+      const inj = run(
+        files(new Map([[IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"]])),
+      )
+      return [bare.red.length, inj.red.length, inj.red[0]?.chain?.join('>')]
+    })(),
+    [0, 1, `${IDX}>${NODEFILE}`],
+  )
+  eq(
+    'S4 子路径 re-export 也算闭包边(经 utils/index.ts 一跳)',
+    (() => {
+      const m = files(
+        new Map([
+          [IDX, "export * from './utils'\n"],
+          ['packages/shared/src/utils/index.ts', "export * from './nodey'\n"],
+        ]),
+      )
+      return run(m).red[0]?.chain?.length
+    })(),
+    3,
+  )
+  eq(
+    'S5 `import type` 豁免:类型期内建导入不判红',
+    run(new Map([[IDX, "import type { X } from 'node:dns'\nexport type { X }\n"]])).red.length,
+    0,
+  )
+  eq(
+    'S6 裸内建名同样算(名单逐条正向证明,不只 node: 前缀)',
+    BARE_BUILTINS.map((n) => isBuiltinSpec(n)).filter(Boolean).length,
+    BARE_BUILTINS.length,
+  )
+  eq(
+    'S7 node: 前缀与 npm 包区分',
+    [
+      isBuiltinSpec('node:fs'),
+      isBuiltinSpec('fs'),
+      isBuiltinSpec('fs-extra'),
+      isBuiltinSpec('zod'),
+      isBuiltinSpec('@nodeutils/path'),
+    ],
+    [true, true, false, false, false],
+  )
   eq(
     'S8 R2:宿主直连含内建依赖的 shared 子路径 ⇒ 判红(绕过 barrel 那条路)',
-    run(files(new Map([REACH])), new Map([['apps/miniapp-taro/src/pages/a.tsx', "import { b } from '@ihui/shared/utils/nodey'\nexport const p = b\n"]])).red.map((r) => r.rule),
+    run(
+      files(new Map([REACH])),
+      new Map([
+        [
+          'apps/miniapp-taro/src/pages/a.tsx',
+          "import { b } from '@ihui/shared/utils/nodey'\nexport const p = b\n",
+        ],
+      ]),
+    ).red.map((r) => r.rule),
     ['R1', 'R2'],
   )
-  eq('S9 R2 反向:宿主直连自身干净的文件 ⇒ 不判红(判据不是"宿主 import 了 shared")', (() => {
-    const hosts = new Map([['apps/miniapp-taro/src/pages/a.tsx', "import { a } from '@ihui/shared/utils/clean'\nexport const p = a\n"]])
-    const r = run(files(new Map([[IDX, "export * from './utils/clean'\n"]])), hosts)
-    return r.red.length
-  })(), 0)
-  eq('S10 R2 经下游闭包(宿主 → 干净文件 → 含内建文件)也判红', (() => {
-    // clean 不经 barrel 导出 ⇒ R1 不会红,只有 R2 抓得到"宿主摸进一条含内建依赖的链"
-    const shared = new Map([
-      [IDX, 'export const nothing = 1\n'],
-      [CLEAN, "import { b } from './nodey'\nexport const a = b\n"],
-      [NODEFILE, "import { lookup } from 'node:dns/promises'\nexport const b = lookup\n"],
-    ])
-    const hosts = new Map([['apps/web/app/x.tsx', "import { a } from '@ihui/shared/utils/clean'\nexport const p = a\n"]])
-    const r = analyzeCore({ sharedFiles: shared, hostFiles: hosts })
-    return [r.red.filter((x) => x.rule === 'R1').length, r.red.filter((x) => x.rule === 'R2').length, r.counts.unreachableNodeFiles]
-  })(), [0, 1, 1])
-  eq('S11 相对路径摸进 packages/shared 同样算(不能只认包名说明符)', (() => {
-    const hosts = new Map([['packages/app/src/features/x.ts', "import { b } from '../../../shared/src/utils/nodey'\nexport const p = b\n"]])
-    return run(files(new Map([REACH])), hosts).red.filter((r) => r.rule === 'R2').length
-  })(), 1)
+  eq(
+    'S9 R2 反向:宿主直连自身干净的文件 ⇒ 不判红(判据不是"宿主 import 了 shared")',
+    (() => {
+      const hosts = new Map([
+        [
+          'apps/miniapp-taro/src/pages/a.tsx',
+          "import { a } from '@ihui/shared/utils/clean'\nexport const p = a\n",
+        ],
+      ])
+      const r = run(files(new Map([[IDX, "export * from './utils/clean'\n"]])), hosts)
+      return r.red.length
+    })(),
+    0,
+  )
+  eq(
+    'S10 R2 经下游闭包(宿主 → 干净文件 → 含内建文件)也判红',
+    (() => {
+      // clean 不经 barrel 导出 ⇒ R1 不会红,只有 R2 抓得到"宿主摸进一条含内建依赖的链"
+      const shared = new Map([
+        [IDX, 'export const nothing = 1\n'],
+        [CLEAN, "import { b } from './nodey'\nexport const a = b\n"],
+        [NODEFILE, "import { lookup } from 'node:dns/promises'\nexport const b = lookup\n"],
+      ])
+      const hosts = new Map([
+        [
+          'apps/web/app/x.tsx',
+          "import { a } from '@ihui/shared/utils/clean'\nexport const p = a\n",
+        ],
+      ])
+      const r = analyzeCore({ sharedFiles: shared, hostFiles: hosts })
+      return [
+        r.red.filter((x) => x.rule === 'R1').length,
+        r.red.filter((x) => x.rule === 'R2').length,
+        r.counts.unreachableNodeFiles,
+      ]
+    })(),
+    [0, 1, 1],
+  )
+  eq(
+    'S11 相对路径摸进 packages/shared 同样算(不能只认包名说明符)',
+    (() => {
+      const hosts = new Map([
+        [
+          'packages/app/src/features/x.ts',
+          "import { b } from '../../../shared/src/utils/nodey'\nexport const p = b\n",
+        ],
+      ])
+      return run(files(new Map([REACH])), hosts).red.filter((r) => r.rule === 'R2').length
+    })(),
+    1,
+  )
   eq(
     'S12 宿主清单被写空 ⇒ R2 全部隐身(本条就是"反向对照"的那把尺子:清单一空红数必变)',
     (() => {
-      const hosts = new Map([['apps/miniapp-taro/src/pages/a.tsx', "import { b } from '@ihui/shared/utils/nodey'\nexport const p = b\n"]])
-      const withDirs = run(files(new Map([REACH])), hosts, HOST_DIRS).red.filter((r) => r.rule === 'R2').length
-      const empty = run(files(new Map([REACH])), hosts, []).red.filter((r) => r.rule === 'R2').length
+      const hosts = new Map([
+        [
+          'apps/miniapp-taro/src/pages/a.tsx',
+          "import { b } from '@ihui/shared/utils/nodey'\nexport const p = b\n",
+        ],
+      ])
+      const withDirs = run(files(new Map([REACH])), hosts, HOST_DIRS).red.filter(
+        (r) => r.rule === 'R2',
+      ).length
+      const empty = run(files(new Map([REACH])), hosts, []).red.filter(
+        (r) => r.rule === 'R2',
+      ).length
       return [withDirs, empty]
     })(),
     [1, 0],
   )
   eq('S13 宿主清单在位且五个宿主逐个点名(判据不得被悄悄削窄)', HOST_DIRS.length, 5)
-  eq('S14 五个非 Node 宿主必须各自在位', HOST_DIRS.filter((d) => ['apps/miniapp-taro/src', 'apps/mobile-rn/src', 'packages/app/src', 'apps/web', 'apps/extension'].includes(d)).length, 5)
+  eq(
+    'S14 五个非 Node 宿主必须各自在位',
+    HOST_DIRS.filter((d) =>
+      [
+        'apps/miniapp-taro/src',
+        'apps/mobile-rn/src',
+        'packages/app/src',
+        'apps/web',
+        'apps/extension',
+      ].includes(d),
+    ).length,
+    5,
+  )
   eq(
     'S15 行内豁免须带原因:有原因 ⇒ 不判红且计数;裸标记 ⇒ 仍判红',
     (() => {
-      const ok = files(new Map([[IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"], [NODEFILE, "// nonde-purity-exempt: 平台注入前暂留\nimport { lookup } from 'node:dns/promises'\n"]]))
-      const bad = files(new Map([[IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"], [NODEFILE, "// nonde-purity-exempt: */\nimport { lookup } from 'node:dns/promises'\n"]]))
+      const ok = files(
+        new Map([
+          [IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"],
+          [
+            NODEFILE,
+            "// nonde-purity-exempt: 平台注入前暂留\nimport { lookup } from 'node:dns/promises'\n",
+          ],
+        ]),
+      )
+      const bad = files(
+        new Map([
+          [IDX, "export * from './utils/clean'\nexport * from './utils/nodey'\n"],
+          [NODEFILE, "// nonde-purity-exempt: */\nimport { lookup } from 'node:dns/promises'\n"],
+        ]),
+      )
       return [run(ok).red.length, run(ok).counts.exempted, run(bad).red.length]
     })(),
     [0, 1, 1],
   )
   eq(
     'S16 注释里的 node: 字样不算调用(遮噪后不可见)',
-    run(new Map([[IDX, "// 这里说明 node:fs 是什么\nexport const a = 1\n"]])).counts.nodeFiles,
+    run(new Map([[IDX, '// 这里说明 node:fs 是什么\nexport const a = 1\n']])).counts.nodeFiles,
     0,
   )
-  eq('S17 动态拼接 import ⇒ 只计未判定,绝不静默成绿', (() => {
-    const m = new Map([[IDX, 'const mod = "node:fs"\nconst x = require(mod)\n']])
-    const r = analyzeCore({ sharedFiles: m, hostFiles: new Map() })
-    return [r.counts.opaque >= 1, r.red.length]
-  })(), [true, 0])
-  eq('S18 解析不到的 shared 子路径 ⇒ 计入未判定并点名', (() => {
-    const m = new Map([[IDX, "export * from './utils/does-not-exist'\n"]])
-    const r = analyzeCore({ sharedFiles: m, hostFiles: new Map() })
-    return [r.counts.unresolved, r.notices.some((n) => n.includes('解析不到'))]
-  })(), [1, true])
-  eq('S19 一个入口种子都取不到 ⇒ 抛 Undetermined(判据失明不是通过)', (() => {
-    try {
-      analyzeCore({ sharedFiles: new Map([['packages/shared/src/other.ts', 'export const a = 1\n']]), hostFiles: new Map() })
-      return 'no-throw'
-    } catch (e) {
-      return e instanceof Undetermined ? 'undetermined' : 'other'
-    }
-  })(), 'undetermined')
-  eq('S20 require 与 side-effect import 两种形态都算值边', (() => {
-    const m = new Map([[IDX, "require('fs')\nimport 'node:net'\n"]])
-    return analyzeCore({ sharedFiles: m, hostFiles: new Map() }).counts.nodeFiles
-  })(), 1)
-  eq('S21 多行 import 与别名不逃过提取', (() => {
-    const m = new Map([[IDX, "import {\n  readFile,\n} from 'node:fs'\nexport const a = readFile\n"]])
-    return analyzeCore({ sharedFiles: m, hostFiles: new Map() }).counts.nodeFiles
-  })(), 1)
-  eq('S22 包外 @ihui 边不追但如实计数(不得表现为"闭包里没有")', (() => {
-    const m = new Map([[IDX, "import { zed } from '@ihui/types'\nexport const a = zed\n"]])
-    return analyzeCore({ sharedFiles: m, hostFiles: new Map() }).counts.externalSpecFiles
-  })(), 1)
-  eq('S23 退出码方向:有红 1、无红 0', [run(files(new Map([REACH]))).exit, run(new Map([[IDX, 'export const a = 1\n']])).exit], [1, 0])
-  console.log(fail ? `\n❌ 自检 ${fail}/${ran} 例失败` : `\n全部 ${ran} 例通过(R1 可达性 + R2 宿主直连 + R3 只报数 + 豁免三态 + 退出码方向)`)
+  eq(
+    'S17 动态拼接 import ⇒ 只计未判定,绝不静默成绿',
+    (() => {
+      const m = new Map([[IDX, 'const mod = "node:fs"\nconst x = require(mod)\n']])
+      const r = analyzeCore({ sharedFiles: m, hostFiles: new Map() })
+      return [r.counts.opaque >= 1, r.red.length]
+    })(),
+    [true, 0],
+  )
+  eq(
+    'S18 解析不到的 shared 子路径 ⇒ 计入未判定并点名',
+    (() => {
+      const m = new Map([[IDX, "export * from './utils/does-not-exist'\n"]])
+      const r = analyzeCore({ sharedFiles: m, hostFiles: new Map() })
+      return [r.counts.unresolved, r.notices.some((n) => n.includes('解析不到'))]
+    })(),
+    [1, true],
+  )
+  eq(
+    'S19 一个入口种子都取不到 ⇒ 抛 Undetermined(判据失明不是通过)',
+    (() => {
+      try {
+        analyzeCore({
+          sharedFiles: new Map([['packages/shared/src/other.ts', 'export const a = 1\n']]),
+          hostFiles: new Map(),
+        })
+        return 'no-throw'
+      } catch (e) {
+        return e instanceof Undetermined ? 'undetermined' : 'other'
+      }
+    })(),
+    'undetermined',
+  )
+  eq(
+    'S20 require 与 side-effect import 两种形态都算值边',
+    (() => {
+      const m = new Map([[IDX, "require('fs')\nimport 'node:net'\n"]])
+      return analyzeCore({ sharedFiles: m, hostFiles: new Map() }).counts.nodeFiles
+    })(),
+    1,
+  )
+  eq(
+    'S21 多行 import 与别名不逃过提取',
+    (() => {
+      const m = new Map([
+        [IDX, "import {\n  readFile,\n} from 'node:fs'\nexport const a = readFile\n"],
+      ])
+      return analyzeCore({ sharedFiles: m, hostFiles: new Map() }).counts.nodeFiles
+    })(),
+    1,
+  )
+  eq(
+    'S22 包外 @ihui 边不追但如实计数(不得表现为"闭包里没有")',
+    (() => {
+      const m = new Map([[IDX, "import { zed } from '@ihui/types'\nexport const a = zed\n"]])
+      return analyzeCore({ sharedFiles: m, hostFiles: new Map() }).counts.externalSpecFiles
+    })(),
+    1,
+  )
+  eq(
+    'S23 退出码方向:有红 1、无红 0',
+    [run(files(new Map([REACH]))).exit, run(new Map([[IDX, 'export const a = 1\n']])).exit],
+    [1, 0],
+  )
+  console.log(
+    fail
+      ? `\n❌ 自检 ${fail}/${ran} 例失败`
+      : `\n全部 ${ran} 例通过(R1 可达性 + R2 宿主直连 + R3 只报数 + 豁免三态 + 退出码方向)`,
+  )
   process.exit(fail ? 1 : 0)
 }
 

@@ -55,7 +55,8 @@
  *       node scripts/check-identity-principal-source.mjs --self-test
  * 退出码:0 = 无判红 / 1 = 判红 / 2 = 未判定(面旗矛盾、取材失败、候选为 0)
  */
-import {  readFileSync, existsSync } from 'node:fs'
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 // 遮罩只有一台(§横向口径):静态 import,不留"库式调用方拿到未遮罩判据"这条暗道 ——
@@ -100,7 +101,9 @@ function judgeW1(src) {
 function judgeW2(src) {
   const code = maskForJudge(src)
   const hits = []
-  const clientSide = new RegExp(String.raw`\b(?:${CLIENT_ROOT})\s*(?:\?\.)?\.(?:${IDENTITY_FIELD})\b`)
+  const clientSide = new RegExp(
+    String.raw`\b(?:${CLIENT_ROOT})\s*(?:\?\.)?\.(?:${IDENTITY_FIELD})\b`,
+  )
   const tokenSide = new RegExp(String.raw`(?:${TOKEN_ROOT})\b`)
   const lines = code.split('\n')
   const orig = src.split('\n')
@@ -133,12 +136,12 @@ function maskForJudge(src) {
   return maskCommentsAndStrings(src)
 }
 
-function lineOf(src, idx) {
-  return src.slice(0, idx).split('\n').length
-}
 function snippet(src, idx) {
   const start = src.lastIndexOf('\n', idx) + 1
-  return src.slice(start, src.indexOf('\n', idx) < 0 ? undefined : src.indexOf('\n', idx)).trim().slice(0, 120)
+  return src
+    .slice(start, src.indexOf('\n', idx) < 0 ? undefined : src.indexOf('\n', idx))
+    .trim()
+    .slice(0, 120)
 }
 
 /**
@@ -151,7 +154,11 @@ function git(args, opts = {}) {
     const stdout = gitRaw(args, ROOT, opts.input === undefined ? {} : { input: opts.input })
     return { status: 0, stdout, stderr: '' }
   } catch (e) {
-    return { status: typeof e.status === 'number' ? e.status : 1, stdout: '', stderr: gitErrText(e) }
+    return {
+      status: typeof e.status === 'number' ? e.status : 1,
+      stdout: '',
+      stderr: gitErrText(e),
+    }
   }
 }
 
@@ -252,12 +259,17 @@ async function collect(face, files) {
     if (rec.cur.length) {
       const aSrc = anchorTexts.get(file) ?? null
       const anchor =
-        aSrc === null ? { face: null, count: null } : { face: anchorFace, count: judgeW2(aSrc).length }
-      if (anchor.count === null) undetermined.push({ dim: 'W2', file, reason: `锚点面(${anchor.face})取不到` })
+        aSrc === null
+          ? { face: null, count: null }
+          : { face: anchorFace, count: judgeW2(aSrc).length }
+      if (anchor.count === null)
+        undetermined.push({ dim: 'W2', file, reason: `锚点面(${anchor.face})取不到` })
       else if (rec.cur.length > anchor.count)
         for (const h of rec.cur)
           findings.push({ dim: 'W2', file, line: h.line, text: h.text, anchor: anchor.count })
-      else for (const h of rec.cur) stock.push({ dim: 'W2', file, line: h.line, text: h.text, anchor: anchor.count })
+      else
+        for (const h of rec.cur)
+          stock.push({ dim: 'W2', file, line: h.line, text: h.text, anchor: anchor.count })
     }
   }
   return { findings, stock, undetermined, unreadable }
@@ -272,7 +284,8 @@ async function main() {
     console.error('❌ 两面旗同给(§0.4 禁止):不回落另一个面 ⇒ 未判定')
     return 2
   }
-  const face = faceFlags[0] === '--staged' ? 'staged' : faceFlags[0] === '--worktree' ? 'worktree' : 'head'
+  const face =
+    faceFlags[0] === '--staged' ? 'staged' : faceFlags[0] === '--worktree' ? 'worktree' : 'head'
   if (!existsSync(path.join(ROOT, 'scripts', 'lib', 'code-mask.mjs'))) {
     console.error('❌ 取不到 scripts/lib/code-mask.mjs(全仓唯一遮罩实现)⇒ 未判定,不降级裸判')
     return 2
@@ -297,18 +310,32 @@ async function main() {
   const { findings, stock, undetermined, unreadable } = collected
   const label = { head: 'HEAD blob', staged: '索引 blob', worktree: '工作树(人工逃生舱)' }[face]
   const w2Files = new Set(stock.map((s) => s.file))
-  console.log(`[identity-principal] 面=${label} 候选 ${listed.files.length} 个 / 取材失败 ${unreadable} 个`)
+  console.log(
+    `[identity-principal] 面=${label} 候选 ${listed.files.length} 个 / 取材失败 ${unreadable} 个`,
+  )
   for (const f of findings) console.log(`  ❌ ${f.dim} ${f.file}:${f.line}  ${f.text}`)
   if (stock.length) {
     console.log(`  ⚠ W2 存量(只报数,§12e 不逼跳门)${stock.length} 处 / ${w2Files.size} 个文件:`)
     for (const s of stock) console.log(`     ${s.file}:${s.line}  ${s.text}`)
   }
   if (argv.includes('--json')) {
-    console.log(JSON.stringify({ face, candidates: listed.files.length, unreadable, findings, stock, undetermined }))
+    console.log(
+      JSON.stringify({
+        face,
+        candidates: listed.files.length,
+        unreadable,
+        findings,
+        stock,
+        undetermined,
+      }),
+    )
   }
   if (unreadable > 0 || undetermined.length > 0) {
-    for (const u of undetermined) console.error(`  ❓ ${u.dim} ${u.file} 未判定:${u.reason}(不记绿也不冒红)`)
-    console.error(`❌ 取材失败 ${unreadable} 个 / 锚点未判定 ${undetermined.length} 个 ⇒ 未判定,不出具合格证`)
+    for (const u of undetermined)
+      console.error(`  ❓ ${u.dim} ${u.file} 未判定:${u.reason}(不记绿也不冒红)`)
+    console.error(
+      `❌ 取材失败 ${unreadable} 个 / 锚点未判定 ${undetermined.length} 个 ⇒ 未判定,不出具合格证`,
+    )
     return 2
   }
   if (findings.length) {
@@ -319,7 +346,9 @@ async function main() {
     )
     return 1
   }
-  console.log(`✅ 无判红(W1 身份第二名字 0 / W3 假 oracle 0;W2 存量 ${stock.length} 处待清偿,只拦新增)`)
+  console.log(
+    `✅ 无判红(W1 身份第二名字 0 / W3 假 oracle 0;W2 存量 ${stock.length} 处待清偿,只拦新增)`,
+  )
   return 0
 }
 
@@ -348,15 +377,29 @@ function selfTest() {
   const w2NoAdmin = `    const userId = true ? q.userId || '' : authUser\n`
   ok('W2 放过 isSystemAdmin 显式特权分支', judgeW2(w2Admin).length === 0)
   ok('W2 摘掉具名谓词即翻红(出口不是白名单)', judgeW2(w2NoAdmin).length === 1)
-  ok('W2 报表取原文而非遮罩后的文本', judgeW2(`const userId = q.userId || authUser // 说明\n`).every((h) => h.text.includes('authUser')))
+  ok(
+    'W2 报表取原文而非遮罩后的文本',
+    judgeW2(`const userId = q.userId || authUser // 说明\n`).every((h) =>
+      h.text.includes('authUser'),
+    ),
+  )
   // 链起点盲区反向锁(2026-10-25 由镜像测试抓出):变量名里没有 userId 时,
   // 按"身份词起链"的旧扫法会整条漏判 —— 整行双端探测才咬得住。
-  ok('W2 变量名不含身份词也必须抓到', judgeW2('        const u = q.userId || authUser\n').length === 1)
+  ok(
+    'W2 变量名不含身份词也必须抓到',
+    judgeW2('        const u = q.userId || authUser\n').length === 1,
+  )
   ok('W2 同形但右侧是字面量的不算越权', judgeW2("        const u = q.userId || ''\n").length === 0)
   // 假阳反向锁:`q` 是 `req` 的子串,缺词边界时 req.userId 会被读成客户端自报
   // (实测把 rate-limit 的 req.userId || req.ip 也算成越权 ⇒ 噪声即缺陷)。
-  ok('W2 不把 req.userId 里的 q 当客户端读数', judgeW2("  const u = req.userId ?? 'x'\n").length === 0)
-  ok('W2 放过 rate-limit key 取 ip', judgeW2("  keyGenerator: (req) => req.userId || req.ip,\n").length === 0)
+  ok(
+    'W2 不把 req.userId 里的 q 当客户端读数',
+    judgeW2("  const u = req.userId ?? 'x'\n").length === 0,
+  )
+  ok(
+    'W2 放过 rate-limit key 取 ip',
+    judgeW2('  keyGenerator: (req) => req.userId || req.ip,\n').length === 0,
+  )
 
   const w3Bad = `    request.user = admin\n`
   const w3Good = `    request.userId = admin.userId\n    request.jwtPayload = admin\n`
@@ -381,7 +424,9 @@ function selfTest() {
 
 export const __test__ = { judgeW1, judgeW2, judgeW3, maskForJudge, SCOPE }
 
-const isDirectRun = process.argv[1] && import.meta.url === new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`).href
+const isDirectRun =
+  process.argv[1] &&
+  import.meta.url === new URL(`file:///${process.argv[1].replace(/\\/g, '/')}`).href
 if (isDirectRun) {
   main()
     .then((rc) => process.exit(rc))

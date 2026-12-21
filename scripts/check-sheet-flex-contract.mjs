@@ -46,6 +46,7 @@
  *   --worktree = 人工逃生舱(磁盘)。
  * 接入:guardian-runner 门 217(pre-commit,blocking;原注 213/214 两度撞号让位顺延)+ package.json check:sheet-flex。
  */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { catBatch, gitRaw, readWorktreeFile, selectFace, FACE_LABEL } from './lib/face-reader.mjs'
@@ -91,7 +92,8 @@ const BOUNDED_HINT_RE = /\b(maxHeight|height)\s*:/
 /** 弹性契约信号:flex:1 / 确定高度(\b 保证 flexGrow/flexShrink/minHeight/lineHeight 不误判) */
 const CONTRACT_HINT_RE = /\b(flex|maxHeight|height)\b/i
 /** 列表标签(原生 + 白名单业务) */
-const LIST_TAG_RE = /<(FlatList|SectionList|ScrollView|KeyboardAwareScrollView|ModelList|MaterialList|AgentList|ModelPickerList)\b/g
+const LIST_TAG_RE =
+  /<(FlatList|SectionList|ScrollView|KeyboardAwareScrollView|ModelList|MaterialList|AgentList|ModelPickerList)\b/g
 /** 豁免注释 */
 const OK_RE = /sheet-flex-ok\s*[:：]\s*([^\n*]{0,80})/
 
@@ -160,10 +162,6 @@ function findBlockEnd(src, startIdx) {
   return -1 // 无闭合(语法异常),放弃该块
 }
 
-function lineOf(src, idx) {
-  return src.slice(0, idx).split('\n').length
-}
-
 const violations = []
 const seen = new Set()
 
@@ -175,7 +173,10 @@ function listFaceFiles(f) {
     return files.map((p) => relative(REPO_ROOT, p).replaceAll('\\', '/'))
   }
   if (f === 'staged') {
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM', '--', SRC_REL], REPO_ROOT)
+    return gitRaw(
+      ['diff', '--cached', '--name-only', '--diff-filter=ACM', '--', SRC_REL],
+      REPO_ROOT,
+    )
       .split('\n')
       .map((s) => s.trim())
       .filter((p) => p && /\.tsx$/.test(p))
@@ -214,7 +215,9 @@ function faceText(f, rel, prefetched) {
     process.exit(2)
   }
   if (f === 'staged') {
-    console.error(`[sheet-flex-contract] ❌ ${FACE_LABEL.staged} 取不到 ${rel} —— --staged 面无法判定(exit 2,不回退磁盘、不静默跳过)`)
+    console.error(
+      `[sheet-flex-contract] ❌ ${FACE_LABEL.staged} 取不到 ${rel} —— --staged 面无法判定(exit 2,不回退磁盘、不静默跳过)`,
+    )
     process.exit(2)
   }
   return readWorktreeFile(REPO_ROOT, rel)
@@ -228,15 +231,17 @@ for (const fileRel of files) {
   if (src === null) continue // head 面回退后仍无(两面都没有)→ 不判、不猜
   if (!/(?:[Ss]tyles\s*=|StyleSheet\.create)/.test(src)) continue
   // 展示路径:--src 时保持首版口径(只带 fixture 文件名);仓库面即仓库相对路径
-  const rel = (SRC_ARG
-    ? relative(DISPLAY_BASE, resolve(REPO_ROOT, fileRel))
-    : fileRel
-  ).replaceAll('\\', '/')
+  const rel = (SRC_ARG ? relative(DISPLAY_BASE, resolve(REPO_ROOT, fileRel)) : fileRel).replaceAll(
+    '\\',
+    '/',
+  )
 
   const styleBodies = collectStyleBodies(src)
 
   // bounded 容器键:定义体含 maxHeight(任意形态)/height(定高)
-  const boundedKeys = [...styleBodies].filter(([, body]) => BOUNDED_HINT_RE.test(body)).map(([k]) => k)
+  const boundedKeys = [...styleBodies]
+    .filter(([, body]) => BOUNDED_HINT_RE.test(body))
+    .map(([k]) => k)
   if (boundedKeys.length === 0) continue
 
   for (const key of boundedKeys) {
@@ -249,7 +254,8 @@ for (const fileRel of files) {
       // 若引用挂在 Pressable/Text 等非 View 元素上,标签平衡会跨界误包远处的列表(实锤:
       // collapseBtn/previewShareBtn 等按钮键曾把不相干的 FlatList 卷进块内)
       const tagStart = src.lastIndexOf('<', use.index)
-      if (tagStart < 0 || !/^<(\w+\.)?View(?=[\s/>])/.test(src.slice(tagStart, tagStart + 40))) continue
+      if (tagStart < 0 || !/^<(\w+\.)?View(?=[\s/>])/.test(src.slice(tagStart, tagStart + 40)))
+        continue
       const end = findBlockEnd(src, use.index)
       if (end < 0) continue
       const block = src.slice(use.index, end)
@@ -405,7 +411,6 @@ if (!SRC_ARG) {
     }
   }
 }
-
 
 if (violations.length > 0) {
   console.error(`\n[sheet-flex-contract] 违规 ${violations.length} 处:`)

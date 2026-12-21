@@ -35,6 +35,7 @@
  *
  * 退出码: 0 = 隔离组全部断言通过;1 = 隔离组有断言失败;2 = 夹具/派生失败(未判定)。
  */
+import { sleepSync } from './lib/script-utils.mjs'
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -78,10 +79,6 @@ function git(args, root, extra = {}) {
     err: String(r.stderr || '').trim(),
     error: r.error || null,
   }
-}
-
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
 }
 
 /** 一次性夹具:两组各建一份,几何逐字相同,互不污染。 */

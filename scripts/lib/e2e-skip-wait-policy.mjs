@@ -15,6 +15,7 @@
  *
  * 本文件只做纯文本判定,不碰 git/磁盘;仓面读取在 CLI 侧。
  */
+import { lineNumberAt as lineOf } from './script-utils.mjs'
 import { maskCommentsStringsAndRegex, scanLiterals } from './code-mask.mjs'
 import { localDayKey } from './today.mjs'
 
@@ -43,7 +44,12 @@ export const WAIT_RULES = Object.freeze([
   'wait-expired',
 ])
 
-export const ORPHAN_RULES = Object.freeze(['orphan-skip', 'orphan-timing', 'orphan-defect', 'orphan-env-ref'])
+export const ORPHAN_RULES = Object.freeze([
+  'orphan-skip',
+  'orphan-timing',
+  'orphan-defect',
+  'orphan-env-ref',
+])
 
 /** 本地日期(Asia/Shanghai 或宿主本地)——复审日期比较用,避免 UTC 跨日误判。 */
 export function localIsoDate(now = new Date()) {
@@ -79,12 +85,6 @@ function findClose(masked, open) {
   return -1
 }
 
-function lineOf(text, index) {
-  let line = 1
-  for (let i = 0; i < index && i < text.length; i += 1) if (text[i] === '\n') line += 1
-  return line
-}
-
 function lineInfo(text, index) {
   const line = lineOf(text, index)
   let start = index
@@ -97,7 +97,10 @@ export function reasonFromArgs(argsRaw) {
   const strings = scanLiterals(argsRaw).strings
   let best = null
   for (const s of strings) {
-    const body = String(s.body ?? '').replace(/\[SKIP:[^\]]*\]/g, '').replace(/\s+/g, ' ').trim()
+    const body = String(s.body ?? '')
+      .replace(/\[SKIP:[^\]]*\]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
     if (body.length < MIN_REASON) continue
     if (best === null || body.length > best.length) best = body
   }
@@ -132,7 +135,9 @@ export function extractSkipCalls(text) {
       continue
     }
     const argsRaw = src.slice(open + 1, close)
-    const tokens = [...argsRaw.matchAll(/\[SKIP:([^\]]+)\]/g)].map((x) => x[1].trim()).filter(Boolean)
+    const tokens = [...argsRaw.matchAll(/\[SKIP:([^\]]+)\]/g)]
+      .map((x) => x[1].trim())
+      .filter(Boolean)
     out.push({
       line: lineOf(src, m.index),
       index: m.index,
@@ -189,7 +194,11 @@ export function extractWaitCalls(text) {
   let m
   while ((m = re.exec(masked)) !== null) {
     const info = lineInfo(src, m.index)
-    out.push({ line: info.line, index: m.index, annotation: findWaitAnnotation(lines, info.lineIdx, info.col) })
+    out.push({
+      line: info.line,
+      index: m.index,
+      annotation: findWaitAnnotation(lines, info.lineIdx, info.col),
+    })
   }
   return out
 }
@@ -205,7 +214,8 @@ export function validateRegisterShape(doc) {
     return { ok: false, problems: [{ code: 'register-shape', detail: '台账不是对象' }] }
   }
   if (doc.schemaVersion !== 1) bad('register-shape', 'schemaVersion 必须为 1')
-  if (!doc.envRefs || typeof doc.envRefs !== 'object' || Array.isArray(doc.envRefs)) bad('register-shape', 'envRefs 必须为对象')
+  if (!doc.envRefs || typeof doc.envRefs !== 'object' || Array.isArray(doc.envRefs))
+    bad('register-shape', 'envRefs 必须为对象')
   for (const key of ['defects', 'skips', 'timings']) {
     if (!Array.isArray(doc[key])) bad('register-shape', `${key} 必须为数组`)
   }
@@ -234,7 +244,8 @@ export function validateRegisterShape(doc) {
   for (const e of doc.defects) {
     add(e.id, 'defect', DEFECT_ID_RE)
     if (!isValidText(e.title)) bad('register-entry', `defect ${e.id} 缺 ≥${MIN_REASON} 字标题`)
-    if (!['open', 'fixed', 'closed'].includes(e.status)) bad('register-entry', `defect ${e.id} status 非法`)
+    if (!['open', 'fixed', 'closed'].includes(e.status))
+      bad('register-entry', `defect ${e.id} status 非法`)
     if (!isValidText(e.owner, 2)) bad('register-entry', `defect ${e.id} 缺 owner`)
     if (!isIsoDate(e.reviewBy)) bad('register-entry', `defect ${e.id} 缺合法 reviewBy(YYYY-MM-DD)`)
   }
@@ -285,7 +296,8 @@ export function evaluatePolicy({ files, register, today = localIsoDate() }) {
       }
       if (c.argsRaw.trim() === '') red('skip-bare', f.path, c.line, '裸 skip(无参数/无理由)')
       if (c.tokens.length === 0) red('skip-no-ref', f.path, c.line, '缺 [SKIP:<id>] 关联编号')
-      if (c.tokens.length > 1) red('skip-multi-ref', f.path, c.line, `一条 skip 只能挂一个编号,实际 ${c.tokens.length}`)
+      if (c.tokens.length > 1)
+        red('skip-multi-ref', f.path, c.line, `一条 skip 只能挂一个编号,实际 ${c.tokens.length}`)
       if (!c.reason) red('skip-no-reason', f.path, c.line, `缺 ≥${MIN_REASON} 字可读理由`)
       for (const id of c.tokens) {
         referencedSkips.add(id)
@@ -295,56 +307,99 @@ export function evaluatePolicy({ files, register, today = localIsoDate() }) {
           continue
         }
         if (entry.category !== 'ENV' && entry.category !== 'BUG') {
-          red('skip-category', f.path, c.line, `编号 ${id} category=${entry.category} 不允许用于 skip`)
+          red(
+            'skip-category',
+            f.path,
+            c.line,
+            `编号 ${id} category=${entry.category} 不允许用于 skip`,
+          )
           continue
         }
         const [prefix, key] = String(entry.ref ?? '').split(':')
         if (prefix !== entry.category) {
-          red('skip-category', f.path, c.line, `编号 ${id} ref=${entry.ref} 与 category=${entry.category} 不一致`)
+          red(
+            'skip-category',
+            f.path,
+            c.line,
+            `编号 ${id} ref=${entry.ref} 与 category=${entry.category} 不一致`,
+          )
           continue
         }
         if (entry.category === 'ENV') {
-          if (!envMap.has(key)) red('skip-env-ref-missing', f.path, c.line, `编号 ${id} 引用 ENV:${key} 不存在`)
+          if (!envMap.has(key))
+            red('skip-env-ref-missing', f.path, c.line, `编号 ${id} 引用 ENV:${key} 不存在`)
         } else {
           const defect = defectMap.get(key)
-          if (!defect) red('skip-defect-missing', f.path, c.line, `编号 ${id} 引用缺陷 ${key} 不存在`)
-          else if (defect.status !== 'open') red('skip-defect-closed', f.path, c.line, `编号 ${id} 的缺陷 ${key} 非 open(${defect.status})`)
+          if (!defect)
+            red('skip-defect-missing', f.path, c.line, `编号 ${id} 引用缺陷 ${key} 不存在`)
+          else if (defect.status !== 'open')
+            red(
+              'skip-defect-closed',
+              f.path,
+              c.line,
+              `编号 ${id} 的缺陷 ${key} 非 open(${defect.status})`,
+            )
         }
-        if (isExpired(entry.reviewBy, today)) red('skip-expired', f.path, c.line, `编号 ${id} reviewBy=${entry.reviewBy} 已过期`)
+        if (isExpired(entry.reviewBy, today))
+          red('skip-expired', f.path, c.line, `编号 ${id} reviewBy=${entry.reviewBy} 已过期`)
       }
     }
 
     for (const w of extractWaitCalls(f.text)) {
       waitCalls += 1
       if (!w.annotation) {
-        red('wait-no-annotation', f.path, w.line, '固定等待缺紧邻的 // WAIT-POLICY:<TIMING-id> 注解')
+        red(
+          'wait-no-annotation',
+          f.path,
+          w.line,
+          '固定等待缺紧邻的 // WAIT-POLICY:<TIMING-id> 注解',
+        )
         continue
       }
       referencedTimings.add(w.annotation.id)
       const entry = timingMap.get(w.annotation.id)
       if (!entry) {
-        red('wait-unknown-ref', f.path, w.line, `TIMING 编号 ${w.annotation.id} 不在台账 timings 中`)
+        red(
+          'wait-unknown-ref',
+          f.path,
+          w.line,
+          `TIMING 编号 ${w.annotation.id} 不在台账 timings 中`,
+        )
         continue
       }
       if (!isValidText(w.annotation.reason)) {
         red('wait-no-reason', f.path, w.line, `注解理由不足 ${MIN_REASON} 字`)
       }
-      if (isExpired(entry.reviewBy, today)) red('wait-expired', f.path, w.line, `TIMING 编号 ${w.annotation.id} reviewBy=${entry.reviewBy} 已过期`)
+      if (isExpired(entry.reviewBy, today))
+        red(
+          'wait-expired',
+          f.path,
+          w.line,
+          `TIMING 编号 ${w.annotation.id} reviewBy=${entry.reviewBy} 已过期`,
+        )
     }
   }
 
   for (const e of register.skips) {
-    if (!referencedSkips.has(e.id)) red('orphan-skip', 'skip-register.json', 0, `台账 skip ${e.id} 未被任何 skip 引用`)
+    if (!referencedSkips.has(e.id))
+      red('orphan-skip', 'skip-register.json', 0, `台账 skip ${e.id} 未被任何 skip 引用`)
   }
   for (const e of register.timings) {
-    if (!referencedTimings.has(e.id)) red('orphan-timing', 'skip-register.json', 0, `台账 timing ${e.id} 未被任何固定等待引用`)
+    if (!referencedTimings.has(e.id))
+      red('orphan-timing', 'skip-register.json', 0, `台账 timing ${e.id} 未被任何固定等待引用`)
   }
   for (const d of register.defects) {
-    const used = register.skips.some((s) => referencedSkips.has(s.id) && s.category === 'BUG' && String(s.ref).split(':')[1] === d.id)
+    const used = register.skips.some(
+      (s) =>
+        referencedSkips.has(s.id) && s.category === 'BUG' && String(s.ref).split(':')[1] === d.id,
+    )
     if (!used) red('orphan-defect', 'skip-register.json', 0, `缺陷 ${d.id} 未被任何 skip 引用`)
   }
   for (const key of envMap.keys()) {
-    const used = register.skips.some((s) => referencedSkips.has(s.id) && s.category === 'ENV' && String(s.ref).split(':')[1] === key)
+    const used = register.skips.some(
+      (s) =>
+        referencedSkips.has(s.id) && s.category === 'ENV' && String(s.ref).split(':')[1] === key,
+    )
     if (!used) red('orphan-env-ref', 'skip-register.json', 0, `envRefs ${key} 未被任何 skip 引用`)
   }
 

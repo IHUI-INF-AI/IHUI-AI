@@ -96,6 +96,7 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_HAIRLINE_SEPARATOR=1 git commit ...
  */
+import { assertOk as ok } from './lib/script-utils.mjs'
 import { relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -233,7 +234,12 @@ export function bgNeutrality(classHead) {
     return isNeutralColorRef(colorPart.replace(/^\[/, '').replace(/\]$/, ''))
   }
   if (NON_COLOR_BG_RE.test(colorPart)) return null
-  if (/^(?:line-(?:divider|container|container-strong)|stroke-(?:subtle|default|strong|field))$/.test(colorPart)) return true
+  if (
+    /^(?:line-(?:divider|container|container-strong)|stroke-(?:subtle|default|strong|field))$/.test(
+      colorPart,
+    )
+  )
+    return true
   if (/^(?:line|stroke)-/.test(colorPart)) return false
   if (NEUTRAL_BG_ROOTS.has(colorPart)) return true
   if (NEUTRAL_SHADE_RE.test(colorPart)) return true
@@ -640,7 +646,9 @@ export async function run({ staged, worktree }) {
   console.log(`${C.dim}修复方法(与守门 11d 同一套出口):${C.reset}`)
   console.log(`  1. 列表/区块之间用 space-y-* 间距分隔(§4 允许)`)
   console.log(`  2. 或用 bg-muted / bg-card 区块底色对比区分(§4 允许)`)
-  console.log(`  3. 菜单内分隔 ⇒ 用 DropdownMenu.Label 分组 + 间距(2026-11-11 起 Radix Separator 菜单线不再豁免;型①只认带交互特征的 role="separator" 拖拽手柄)`)
+  console.log(
+    `  3. 菜单内分隔 ⇒ 用 DropdownMenu.Label 分组 + 间距(2026-11-11 起 Radix Separator 菜单线不再豁免;型①只认带交互特征的 role="separator" 拖拽手柄)`,
+  )
   console.log(`  4. 确属时间线/树导引轨 ⇒ absolute + top/bottom 撑满(型②),不要裸 h-px`)
   console.log(`  5. 确属面板分割 ⇒ 走 pane-split-container(型③),不要各页自画`)
   console.log('')
@@ -670,10 +678,6 @@ export async function run({ staged, worktree }) {
 
 // ───────────────────────────── 自检 ─────────────────────────────
 
-function ok(cond, msg) {
-  if (!cond) throw new Error(msg || '断言不成立')
-}
-
 /**
  * 判据自检(成对给夹具:每条"放过"都配同形状的"判红"对照)。
  * 必达覆盖:三型结构件各一例放过 + 真分隔线一例判红 + 一例未判定 + 棘轮算术 +
@@ -685,36 +689,42 @@ export function selfTest() {
   const scan = (body, rel = 'apps/web/src/components/x.tsx') => scanSource(rel, body)
   const kindOf = (body, rel) => scan(body, rel).hits[0]
 
-  t('T01 型①交互式手柄:role="separator" + 拖拽交互特征 ⇒ 放过;裸 role=separator 菜单线判红(2026-11-11 收窄)', () => {
-    const h = kindOf(
-      'export const M = () => <div role="separator" aria-orientation="horizontal" tabIndex={0} className="my-0.5 h-px bg-line-container" />\n',
-    )
-    ok(h && h.kind === 'exempt' && h.type === 'semantic-separator', JSON.stringify(h))
-    // 反向锁:同是 role="separator" 但没有任何交互特征 ⇒ 菜单线那一型,收窄后照判
-    const r = kindOf(
-      'export const M = () => <div role="separator" className="my-0.5 h-px bg-line-container" aria-hidden />\n',
-    )
-    ok(r && r.kind === 'divider', JSON.stringify(r))
-  })
-  t('T02 型①交互式手柄:*Separator 宿主必须同时带交互特征;菜单 Separator 定义行判红(2026-11-11 收窄)', () => {
-    const pass = kindOf(
-      '  <DropdownMenuSeparator aria-orientation="horizontal" onPointerDown={grab} className="h-px bg-line-container" />\n',
-    )
-    ok(pass && pass.kind === 'exempt' && pass.type === 'semantic-separator', JSON.stringify(pass))
-    // 旧夹具(Radix 包装定义行,JSX 行不写 role、无交互特征)⇒ 现在是清零对象,照判
-    const src = [
-      'const DropdownMenuSeparator = React.forwardRef(({ className, ...props }, ref) => (',
-      '  <DropdownMenuPrimitive.Separator',
-      '    ref={ref}',
-      "    className={cn('-mx-1 my-1 h-px bg-line-container', className)}",
-      '    {...props}',
-      '  />',
-      '))',
-      '',
-    ].join('\n')
-    const h = kindOf(src)
-    ok(h && h.kind === 'divider', JSON.stringify(h))
-  })
+  t(
+    'T01 型①交互式手柄:role="separator" + 拖拽交互特征 ⇒ 放过;裸 role=separator 菜单线判红(2026-11-11 收窄)',
+    () => {
+      const h = kindOf(
+        'export const M = () => <div role="separator" aria-orientation="horizontal" tabIndex={0} className="my-0.5 h-px bg-line-container" />\n',
+      )
+      ok(h && h.kind === 'exempt' && h.type === 'semantic-separator', JSON.stringify(h))
+      // 反向锁:同是 role="separator" 但没有任何交互特征 ⇒ 菜单线那一型,收窄后照判
+      const r = kindOf(
+        'export const M = () => <div role="separator" className="my-0.5 h-px bg-line-container" aria-hidden />\n',
+      )
+      ok(r && r.kind === 'divider', JSON.stringify(r))
+    },
+  )
+  t(
+    'T02 型①交互式手柄:*Separator 宿主必须同时带交互特征;菜单 Separator 定义行判红(2026-11-11 收窄)',
+    () => {
+      const pass = kindOf(
+        '  <DropdownMenuSeparator aria-orientation="horizontal" onPointerDown={grab} className="h-px bg-line-container" />\n',
+      )
+      ok(pass && pass.kind === 'exempt' && pass.type === 'semantic-separator', JSON.stringify(pass))
+      // 旧夹具(Radix 包装定义行,JSX 行不写 role、无交互特征)⇒ 现在是清零对象,照判
+      const src = [
+        'const DropdownMenuSeparator = React.forwardRef(({ className, ...props }, ref) => (',
+        '  <DropdownMenuPrimitive.Separator',
+        '    ref={ref}',
+        "    className={cn('-mx-1 my-1 h-px bg-line-container', className)}",
+        '    {...props}',
+        '  />',
+        '))',
+        '',
+      ].join('\n')
+      const h = kindOf(src)
+      ok(h && h.kind === 'divider', JSON.stringify(h))
+    },
+  )
   t('T03 型②导引轨:absolute + top/bottom 成对 + w-px ⇒ 放过', () => {
     const h = kindOf('<span className="absolute top-0 bottom-0 w-px bg-line-container" />\n')
     ok(h && h.kind === 'exempt' && h.type === 'guide-rail', JSON.stringify(h))
@@ -836,8 +846,14 @@ export function selfTest() {
     ok(SCAN_GLOBS.includes('*.tsx') && SCAN_GLOBS.includes('*.ts'), JSON.stringify(SCAN_GLOBS))
   })
   t('T16 注释里的不算(判据读的是遮罩面)', () => {
-    ok(scan('// 旧写法:<div className="h-px bg-line-container" />\nexport const x = 1\n').hits.length === 0)
-    ok(scan('/* <span className="w-px bg-line-container" /> */\nexport const x = 1\n').hits.length === 0)
+    ok(
+      scan('// 旧写法:<div className="h-px bg-line-container" />\nexport const x = 1\n').hits
+        .length === 0,
+    )
+    ok(
+      scan('/* <span className="w-px bg-line-container" /> */\nexport const x = 1\n').hits
+        .length === 0,
+    )
   })
   t('T17 没写底色 ⇒ 不是本族(不抢 11d 的描边面)', () => {
     ok(scan('<div className="h-px w-full" />\n').hits.length === 0)

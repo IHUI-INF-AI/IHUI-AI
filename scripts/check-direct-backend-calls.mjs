@@ -86,6 +86,7 @@
  *   node scripts/check-direct-backend-calls.mjs --help
  */
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -383,12 +384,6 @@ export function stripComments(src) {
 // ──────────────────────────────────────────────────────────────────────────────
 // 调用点提取
 // ──────────────────────────────────────────────────────────────────────────────
-
-function lineOf(text, idx) {
-  let n = 1
-  for (let i = 0; i < idx; i++) if (text[i] === '\n') n++
-  return n
-}
 
 /** 从 openIdx(左括号下标)读配平的整段,返回 [内部文本, 结束下标] */
 function readBalanced(text, openIdx) {

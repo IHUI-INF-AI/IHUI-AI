@@ -1,3 +1,4 @@
+import { lineNumberAt } from './script-utils.mjs'
 import { regexLiteralEnd } from './js-regex.mjs'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
@@ -11,8 +12,6 @@ import { regexLiteralEnd } from './js-regex.mjs'
  * 的 800 行上限;③ 镜像测试与守门打的是**同一份**实现(§22c 消"两份真相")。
  * 本层**不读任何被审内容** —— 取材在守门侧,一律走 `scripts/lib/face-reader.mjs`(门 118 专判半接线)。
  */
-
-
 
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
 
@@ -29,13 +28,22 @@ export const TEST_DIR_RE = /(^|\/)(tests?|__tests__|e2e)\//
  * 而后者误判成前者就是一片假红。只认回环与容器内部名 —— 依据是 config.py 的 `api_service_url`
  * 默认值、apps/api 的 `AI_SERVICE_URL` 默认值、hub 的降级档三处实测。
  */
-export const SELF_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', '[::1]', '::1', 'host.docker.internal']
+export const SELF_HOSTS = [
+  'localhost',
+  '127.0.0.1',
+  '0.0.0.0',
+  '[::1]',
+  '::1',
+  'host.docker.internal',
+]
 export const VERBS = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options']
 export const INSTANCE = 'server|app|fastify|instance'
 export const GENERIC_CLIENT_RE = new RegExp(
   `(?:\\bfetch\\s*\\(|\\baxios\\s*\\.\\s*(?:${VERBS.join('|')})\\s*\\(|\\b(?:httpx|aiohttp|requests)\\s*\\.\\s*(?:${VERBS.join('|')}|request)\\s*\\(|\\b(?:client|session|self)\\s*\\.\\s*(?:${VERBS.join('|')}|request)\\s*\\(|\\.request\\s*\\()`,
 )
-export const SELF_URL_RE = new RegExp(`^https?://(?:${SELF_HOSTS.map(escapeRe).join('|')})(?::\\d+)?(?:[/'"\`\\\\]|$)`)
+export const SELF_URL_RE = new RegExp(
+  `^https?://(?:${SELF_HOSTS.map(escapeRe).join('|')})(?::\\d+)?(?:[/'"\`\\\\]|$)`,
+)
 export const ANY_URL_RE = /^https?:\/\//
 export const API_PATH_RE = /^\/api\/[^\s'"`]*$/
 export const EMPTY_SET = new Set()
@@ -55,11 +63,6 @@ export function normalizePosix(p) {
     else out.push(seg)
   }
   return (abs ? '/' : '') + out.join('/')
-}
-export function lineOf(src, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < src.length; i++) if (src[i] === '\n') line += 1
-  return line
 }
 
 /* --------------------------- 遮噪 --------------------------- */
@@ -253,9 +256,7 @@ export function maskComments(src, lang) {
  * 那条真缺陷就隐身了(实测 hub 6 条因此只报出 4 条,已由自检 R2 钉住)。
  */
 export function pathSegs(p) {
-  const clean = String(p)
-    .split('?')[0]
-    .replace(/\/+$/, '')
+  const clean = String(p).split('?')[0].replace(/\/+$/, '')
   const body = clean.startsWith('/') ? clean.slice(1) : clean
   if (body === '') return []
   return body.split('/').map((seg) => {
@@ -286,9 +287,14 @@ export function scanApiLiterals(line) {
     const body = line.slice(i + 1, j)
     const fpre = /[fF]/.test(line[i - 1] || '') || c === '`'
     let rest = body
-    while (/^(?:\$\{[^}]*\}|\{[^}]*\})/.test(rest)) rest = rest.replace(/^(?:\$\{[^}]*\}|\{[^}]*\})/, '')
+    while (/^(?:\$\{[^}]*\}|\{[^}]*\})/.test(rest))
+      rest = rest.replace(/^(?:\$\{[^}]*\}|\{[^}]*\})/, '')
     const interpolated = rest !== body
-    const cand = API_PATH_RE.test(rest) ? rest : API_PATH_RE.test(body) && !interpolated ? body : null
+    const cand = API_PATH_RE.test(rest)
+      ? rest
+      : API_PATH_RE.test(body) && !interpolated
+        ? body
+        : null
     if (cand) {
       found.push({
         path: cand,
@@ -330,7 +336,10 @@ export function deriveBaseNames(src, lang) {
   }
   const fieldRe = /\b([a-z_][\w]*)\s*:\s*[\w[\]|. ]+=\s*["'`](https?:\/\/[^"'`\n]*)["'`]/g
   while ((m = fieldRe.exec(code)) !== null) put(m[1], m[2])
-  const fnRe = lang === 'py' ? /^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)/ : /^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/
+  const fnRe =
+    lang === 'py'
+      ? /^\s*(?:async\s+)?def\s+([A-Za-z_]\w*)/
+      : /^\s*(?:export\s+)?(?:async\s+)?function\s+([A-Za-z_$][\w$]*)/
   let current = null
   for (const line of code.split('\n')) {
     const fm = fnRe.exec(line)
@@ -361,7 +370,8 @@ export function deriveBaseNames(src, lang) {
 
 /** 同行是否出现某 self base 标识符(`settings.api_service_url` / `config.AI_SERVICE_URL` 这类带前缀写法同视) */
 export function lineHasSelfBase(line, selfNames) {
-  for (const tok of selfNames) if (new RegExp(`(?:\\b|[.])${escapeRe(tok)}\\b`).test(line)) return tok
+  for (const tok of selfNames)
+    if (new RegExp(`(?:\\b|[.])${escapeRe(tok)}\\b`).test(line)) return tok
   return null
 }
 
@@ -531,7 +541,8 @@ export function segsMatchStrict(declSegs, regSegs) {
 
 /* ------------------------------- 声明面 ------------------------------- */
 
-export const TABLE_NAME_RE = /(_?[A-Z][A-Z0-9_]*(?:PATHS|ENDPOINTS|URLS|ROUTES)|\b[A-Za-z][\w]*(?:Paths|Endpoints|Urls|Routes))\b/
+export const TABLE_NAME_RE =
+  /(_?[A-Z][A-Z0-9_]*(?:PATHS|ENDPOINTS|URLS|ROUTES)|\b[A-Za-z][\w]*(?:Paths|Endpoints|Urls|Routes))\b/
 export const REG_LINE_RE = new RegExp(
   `(?:^\\s*@|\\.include_router\\s*\\(|\\.mount\\s*\\(|\\b(?:${INSTANCE})\\.(?:${VERBS.join('|')}|route|all|register)\\s*[<(]|\\bprefix\\s*[:=])`,
 )
@@ -567,7 +578,9 @@ export function collectPathTables(lines) {
 /** 表是否真被用来拼出站 URL:表名或一跳别名出现在 selfbase 行 / 出站调用行 / `url = f"…{别名}…"` 行 */
 export function isTableUsedForEgress(lines, tName, selfNames, wrappers) {
   const aliases = new Set([tName])
-  const aliasRe = new RegExp(`\\b([A-Za-z_]\\w*)\\s*(?::[^=]+)?=\\s*${escapeRe(tName)}\\s*(?:\\.get\\s*\\(|\\[|$)`)
+  const aliasRe = new RegExp(
+    `\\b([A-Za-z_]\\w*)\\s*(?::[^=]+)?=\\s*${escapeRe(tName)}\\s*(?:\\.get\\s*\\(|\\[|$)`,
+  )
   for (const line of lines) {
     const m = aliasRe.exec(line)
     if (m) aliases.add(m[1])
@@ -625,7 +638,8 @@ export function extractDeclarations(files, opts = {}) {
     const tables = collectPathTables(lines)
     const tableLines = new Map()
     for (const [name, rows] of tables) {
-      if (isTableUsedForEgress(lines, name, selfNames, wrappers)) for (const r of rows) tableLines.set(r, name)
+      if (isTableUsedForEgress(lines, name, selfNames, wrappers))
+        for (const r of rows) tableLines.set(r, name)
     }
     lines.forEach((line, idx) => {
       const lits = scanApiLiterals(line)
@@ -640,7 +654,8 @@ export function extractDeclarations(files, opts = {}) {
       lits.forEach((lit) => {
         if (!API_PATH_RE.test(lit.path)) return
         let evidence = null
-        if (selfTok && (lit.interpolated || lit.before.includes(selfTok))) evidence = 'selfbase-line'
+        if (selfTok && (lit.interpolated || lit.before.includes(selfTok)))
+          evidence = 'selfbase-line'
         else if (egressCall) evidence = 'egress-call'
         else if (tableName) evidence = 'path-table'
         if (!evidence) {
@@ -697,7 +712,8 @@ export function decide({ decls, reg, exempted, strict }) {
     }
     const res = matchDeclared(d, reg)
     if (res.hit) covered.push({ ...d, via: res.via })
-    else if (res.via === 'opaque') opaqueCovered.push({ ...d, opaque: res.evidence, why: '注册面在该前缀下不透明' })
+    else if (res.via === 'opaque')
+      opaqueCovered.push({ ...d, opaque: res.evidence, why: '注册面在该前缀下不透明' })
     else if (res.via === 'tail-dynamic')
       opaqueCovered.push({ ...d, opaque: '(末段是插值)', why: '路径尾部由变量拼出,结构上判不了' })
     else unmatched.push(d)
@@ -719,5 +735,8 @@ export function decide({ decls, reg, exempted, strict }) {
   }
 }
 
-
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function lineOf(src, idx) {
+  return lineNumberAt(src, idx)
+}

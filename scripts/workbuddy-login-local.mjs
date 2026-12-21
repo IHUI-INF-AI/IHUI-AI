@@ -29,6 +29,7 @@
  *
  * 退出码:0 成功 / 1 写入失败(含写后自检失败) / 2 未判定(参数·环境·进程裁决·写前拒绝)。
  */
+import { sleepSync } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -104,7 +105,10 @@ export function normalizePayload(raw) {
   const edition = asText(raw.edition)
   if (!uid) throw new WriteError('缺 uid(未判定)', 'payload-shape')
   if (edition !== 'workbuddy' && edition !== 'workbuddy-ai') {
-    throw new WriteError(`edition 必须是 workbuddy 或 workbuddy-ai(收到 "${edition}")`, 'payload-shape')
+    throw new WriteError(
+      `edition 必须是 workbuddy 或 workbuddy-ai(收到 "${edition}")`,
+      'payload-shape',
+    )
   }
   const template = raw.sessionTemplate
   if (!template || typeof template !== 'object' || Array.isArray(template)) {
@@ -119,7 +123,10 @@ export function normalizePayload(raw) {
     sealedPaths.length === 0 ||
     sealedPaths.some((p) => typeof p !== 'string' || !p)
   ) {
-    throw new WriteError('sealedPaths 必须是非空字符串数组(本机字段密封面,未判定)', 'no-sealed-paths')
+    throw new WriteError(
+      'sealedPaths 必须是非空字符串数组(本机字段密封面,未判定)',
+      'no-sealed-paths',
+    )
   }
   const credentials =
     raw.credentials && typeof raw.credentials === 'object' && !Array.isArray(raw.credentials)
@@ -127,9 +134,12 @@ export function normalizePayload(raw) {
       : {}
   const accessToken = asText(credentials.accessToken)
   if (!accessToken) throw new WriteError('credentials.accessToken 缺失(未判定)', 'payload-shape')
-  const expiry = raw.expiry && typeof raw.expiry === 'object' && !Array.isArray(raw.expiry) ? raw.expiry : {}
+  const expiry =
+    raw.expiry && typeof raw.expiry === 'object' && !Array.isArray(raw.expiry) ? raw.expiry : {}
   const tplUid =
-    template.account?.uid === undefined || template.account?.uid === null ? '' : String(template.account.uid)
+    template.account?.uid === undefined || template.account?.uid === null
+      ? ''
+      : String(template.account.uid)
   if (tplUid !== uid) {
     throw new WriteError(
       `会话模板的 account.uid(${tplUid || '空'})与目标 uid(${uid})不一致 ⇒ 拒绝写入(模板与账号错配)`,
@@ -223,10 +233,21 @@ function powershellCandidates(env) {
   const override = String(env.IHUI_PWSH_PATH ?? '').trim()
   if (override) list.push(override)
   const pf = String(env.ProgramFiles ?? '').trim() || 'C:\\Program Files'
-  for (const rel of [['PowerShell', '7', 'pwsh.exe'], ['PowerShell', '6', 'pwsh.exe']]) {
+  for (const rel of [
+    ['PowerShell', '7', 'pwsh.exe'],
+    ['PowerShell', '6', 'pwsh.exe'],
+  ]) {
     list.push(path.join(pf, ...rel))
   }
-  list.push(path.join(env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'))
+  list.push(
+    path.join(
+      env.SystemRoot || 'C:\\Windows',
+      'System32',
+      'WindowsPowerShell',
+      'v1.0',
+      'powershell.exe',
+    ),
+  )
   return list.filter((p) => {
     try {
       return fs.existsSync(p)
@@ -282,7 +303,11 @@ export function resolveWorkbuddyExeFromRegistry(env = process.env) {
         { encoding: 'utf8', windowsHide: true, timeout: 12_000, env },
       )
       for (const line of String(out).split(/\r?\n/)) {
-        const cleaned = line.trim().replace(/,\d+\s*$/, '').replace(/^"+|"+$/g, '').trim()
+        const cleaned = line
+          .trim()
+          .replace(/,\d+\s*$/, '')
+          .replace(/^"+|"+$/g, '')
+          .trim()
         if (!/workbuddy\.exe$/i.test(cleaned)) continue
         try {
           if (fs.existsSync(cleaned)) return cleaned
@@ -298,9 +323,6 @@ export function resolveWorkbuddyExeFromRegistry(env = process.env) {
 }
 
 /** 同步等待:Atomics.wait 不 fork 子进程(同 trae-login-local) */
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 /** 原子写:同目录 tmp + rename;Windows 上 rename 偶发 EPERM/EBUSY ⇒ 退避重试 */
 function atomicWrite(file, text) {
@@ -381,7 +403,11 @@ async function coldLaunchAndProbe(deps) {
     if (Array.isArray(list) && list.length > 0) {
       try {
         const bootstrap = await readBootstrap(list[0].pid)
-        if (bootstrap && typeof bootstrap.atRestSecretKey === 'string' && bootstrap.atRestSecretKey) {
+        if (
+          bootstrap &&
+          typeof bootstrap.atRestSecretKey === 'string' &&
+          bootstrap.atRestSecretKey
+        ) {
           return { ok: true, mains: list, bootstrap }
         }
       } catch {
@@ -654,7 +680,9 @@ export async function main(argv) {
   try {
     payloadText = await readStdin()
   } catch (e) {
-    process.stderr.write(`❌ 读标准输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`)
+    process.stderr.write(
+      `❌ 读标准输入失败(未判定): ${e instanceof Error ? e.message : String(e)}\n`,
+    )
     return 2
   }
   if (!payloadText.trim()) {

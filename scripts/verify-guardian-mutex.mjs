@@ -22,6 +22,7 @@
  * `undetermined` 一律不得记绿。
  */
 
+import { isPidAlive } from './lib/script-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -69,7 +70,13 @@ function parseLogRows(text, since) {
     const ts = Date.parse(m[1])
     if (!Number.isFinite(ts) || ts < since) continue
     // 同 minute 同语义要证明"两个载体",必须能读到 pid;日志行没有 pid 时记 0,不臆断。
-    rows.push({ ts, iso: m[1], msg: m[2], pid: Number(String(m[2]).match(/pid=(\d+)/)?.[1] ?? 0) || 0, line })
+    rows.push({
+      ts,
+      iso: m[1],
+      msg: m[2],
+      pid: Number(String(m[2]).match(/pid=(\d+)/)?.[1] ?? 0) || 0,
+      line,
+    })
   }
   return rows
 }
@@ -161,7 +168,8 @@ export function decideVerdict({
   const role = String(lock?.role ?? '')
   const lockPid = Number(lock?.pid) || 0
   const lockHeldByRound = held && role === 'git-guardian:round'
-  const lockHeldByOtherPid = held && lockPid > 0 && daemonPids.length > 0 && !daemonPids.includes(lockPid)
+  const lockHeldByOtherPid =
+    held && lockPid > 0 && daemonPids.length > 0 && !daemonPids.includes(lockPid)
   const twoPidDup = Number(strictDup?.twoPidGroups) > 0
   if (carriers > 1 || twoPidDup || refusalHits > 0 || lockHeldByRound || lockHeldByOtherPid) {
     return 'double-run-unmitigated'
@@ -254,15 +262,6 @@ function readPidFile() {
   return { exists: true, raw: text.trim(), pid, alive }
 }
 
-function isPidAlive(pid) {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (e) {
-    return e?.code === 'EPERM'
-  }
-}
-
 function probeProcesses() {
   if (process.platform !== 'win32') return { ok: false, why: `非 win32(${process.platform})` }
   const script = [
@@ -272,12 +271,16 @@ function probeProcesses() {
     `| ConvertTo-Json -Compress`,
   ].join(' ')
   try {
-    const out = execFileSync(resolvePowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], {
-      encoding: 'utf8',
-      windowsHide: true,
-      timeout: 30_000,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
+    const out = execFileSync(
+      resolvePowerShell(),
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      {
+        encoding: 'utf8',
+        windowsHide: true,
+        timeout: 30_000,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
     const trimmed = out.trim()
     if (trimmed === '') return { ok: true, list: [] }
     const parsed = JSON.parse(trimmed)
@@ -313,118 +316,149 @@ const isDirectRun =
 
 // CLI 只读探针:被测试 import 时只导出纯判据,不跑任何真探针。
 if (isDirectRun) {
-const logText = readText(LOG_FILE)
-if (typeof logText !== 'string') {
-  console.error(`❌ 日志读不到(${LOG_FILE}):${logText.error} —— 结论不可用`)
-  process.exit(1)
-}
-const logSize = statSync(LOG_FILE).size
-const rows = parseLogRows(logText, sinceMs)
-const allDup = duplicateStats(rows)
-const strictDup = duplicateStats(rows, { onlyStrict: true })
-const align = alignRepeats(rows, alignGapMs)
-
-const ledgerText = readText(LEDGER_FILE)
-const ledger = typeof ledgerText === 'string' ? ledgerStats(ledgerText, dedupeHours) : { unreadable: ledgerText.error }
-
-const procs = probeProcesses()
-const lock = inspectGuardianLock({ path: LOCK_FILE, env: process.env })
-const pidFile = readPidFile()
-const wiring = sourceWiring()
-
-const daemonCount = procs.ok ? procs.list.filter((p) => p.daemon).length : null
-const taskCount = procs.ok ? procs.list.filter((p) => !p.daemon).length : null
-const carriers = procs.ok ? procs.list.length : null
-
-const refusalRows = rows.filter(
-  (r) => r.msg.includes('🛑 守护启动被拒') || r.msg.includes('🛑 轮级锁已失去'),
-)
-const daemonPids = procs.ok ? procs.list.filter((p) => p.daemon).map((p) => p.pid) : []
-const verdict = decideVerdict({
-  carriers,
-  daemonCount,
-  daemonPids,
-  lock,
-  strictDup,
-  refusalHits: refusalRows.length,
-  logReadable: true,
-})
-
-const report = {
-  generatedAt: new Date(nowMs).toISOString(),
-  windowHours,
-  log: {
-    path: LOG_FILE,
-    sizeBytes: logSize,
-    validRows: rows.length,
-    sameMinuteAll: { groups: allDup.groups, extras: allDup.extras, twoPidGroups: allDup.twoPidGroups, top: allDup.top },
-    sameMinuteStrict: { groups: strictDup.groups, extras: strictDup.extras, twoPidGroups: strictDup.twoPidGroups, top: strictDup.top },
-    refusal: { hits: refusalRows.length, top: refusalRows.slice(0, 3).map((r) => r.line) },
-    align: { messages: align.count, repeatPairsUnderGap: align.repeatPairs, gapMs: alignGapMs, examples: align.pairs },
-  },
-  carriers: {
-    probeOk: procs.ok,
-    why: procs.why ?? null,
-    total: carriers,
-    daemon: daemonCount,
-    task: taskCount,
-    list: procs.ok ? procs.list : [],
-    pidFile,
-    lock,
-  },
-  sourceWiring: wiring,
-  mailLedger: ledger,
-  verdict,
-}
-
-if (asJson) {
-  console.log(JSON.stringify(report, null, 2))
-} else {
-  const fmt = (n) => (n === null || n === undefined ? '?' : String(n))
-  const lockLine = lock.exists
-    ? `存在 state=${lock.state} pid=${fmt(lock.pid)} heartbeatAge=${lock.heartbeatAgeMs === null ? '?' : `${Math.round(lock.heartbeatAgeMs / 1000)}s`}`
-    : `不存在 state=${lock.state}`
-  console.log('【双跑互斥验收 / 只读】')
-  console.log(`窗口:最近 ${windowHours}h(自 ${new Date(sinceMs).toISOString()})`)
-  console.log('')
-  console.log(`载体进程:${fmt(carriers)}(daemon=${fmt(daemonCount)}, 计划任务轮次=${fmt(taskCount)})`)
-  if (procs.ok) {
-    for (const p of procs.list) console.log(`  - pid=${p.pid} parent=${p.parentPid} daemon=${p.daemon} :: ${p.commandLine}`)
-  } else {
-    console.log(`  - 进程表未判定:${procs.why}`)
+  const logText = readText(LOG_FILE)
+  if (typeof logText !== 'string') {
+    console.error(`❌ 日志读不到(${LOG_FILE}):${logText.error} —— 结论不可用`)
+    process.exit(1)
   }
-  console.log(`pid 台账:${pidFile.exists ? `pid=${pidFile.pid} alive=${pidFile.alive}` : '不存在'}`)
-  console.log(`轮级锁:${lockLine}`)
-  console.log(`源码接线:acquireGuardianLock=${wiring.readable ? wiring.acquireCalls : '读不到'} 处,main=${wiring.mainGuarded},daemon=${wiring.daemonGuarded}`)
-  console.log('')
-  console.log(
-    `同分钟同语义:${allDup.groups} 组 / ${allDup.extras} 条多余(附注;严格 ✅/❌:${strictDup.groups} 组 / ${strictDup.extras} 条,其中两 pid ${strictDup.twoPidGroups} 组)`,
+  const logSize = statSync(LOG_FILE).size
+  const rows = parseLogRows(logText, sinceMs)
+  const allDup = duplicateStats(rows)
+  const strictDup = duplicateStats(rows, { onlyStrict: true })
+  const align = alignRepeats(rows, alignGapMs)
+
+  const ledgerText = readText(LEDGER_FILE)
+  const ledger =
+    typeof ledgerText === 'string'
+      ? ledgerStats(ledgerText, dedupeHours)
+      : { unreadable: ledgerText.error }
+
+  const procs = probeProcesses()
+  const lock = inspectGuardianLock({ path: LOCK_FILE, env: process.env })
+  const pidFile = readPidFile()
+  const wiring = sourceWiring()
+
+  const daemonCount = procs.ok ? procs.list.filter((p) => p.daemon).length : null
+  const taskCount = procs.ok ? procs.list.filter((p) => !p.daemon).length : null
+  const carriers = procs.ok ? procs.list.length : null
+
+  const refusalRows = rows.filter(
+    (r) => r.msg.includes('🛑 守护启动被拒') || r.msg.includes('🛑 轮级锁已失去'),
   )
-  console.log(`硬双跑证据:🛑 拒锁/失锁 ${refusalRows.length} 条`)
-  for (const g of allDup.top) {
-    console.log(`  - x${g.count} gap=${Math.round(g.gapMs / 1000)}s ${g.first.iso} 与 ${g.second.iso}`)
-    console.log(`      ${g.first.line}`)
-    console.log(`      ${g.second.line}`)
+  const daemonPids = procs.ok ? procs.list.filter((p) => p.daemon).map((p) => p.pid) : []
+  const verdict = decideVerdict({
+    carriers,
+    daemonCount,
+    daemonPids,
+    lock,
+    strictDup,
+    refusalHits: refusalRows.length,
+    logReadable: true,
+  })
+
+  const report = {
+    generatedAt: new Date(nowMs).toISOString(),
+    windowHours,
+    log: {
+      path: LOG_FILE,
+      sizeBytes: logSize,
+      validRows: rows.length,
+      sameMinuteAll: {
+        groups: allDup.groups,
+        extras: allDup.extras,
+        twoPidGroups: allDup.twoPidGroups,
+        top: allDup.top,
+      },
+      sameMinuteStrict: {
+        groups: strictDup.groups,
+        extras: strictDup.extras,
+        twoPidGroups: strictDup.twoPidGroups,
+        top: strictDup.top,
+      },
+      refusal: { hits: refusalRows.length, top: refusalRows.slice(0, 3).map((r) => r.line) },
+      align: {
+        messages: align.count,
+        repeatPairsUnderGap: align.repeatPairs,
+        gapMs: alignGapMs,
+        examples: align.pairs,
+      },
+    },
+    carriers: {
+      probeOk: procs.ok,
+      why: procs.why ?? null,
+      total: carriers,
+      daemon: daemonCount,
+      task: taskCount,
+      list: procs.ok ? procs.list : [],
+      pidFile,
+      lock,
+    },
+    sourceWiring: wiring,
+    mailLedger: ledger,
+    verdict,
   }
-  console.log(`幻影漂移对齐:${align.count} 条,相邻 <${Math.round(alignGapMs / 1000)}s 的重复 ${align.repeatPairs} 组`)
-  for (const p of align.pairs) {
-    console.log(`  - gap=${(p.gapMs / 1000).toFixed(1)}s ${p.first.iso} 与 ${p.second.iso}`)
-    console.log(`      ${p.first.line}`)
-    console.log(`      ${p.second.line}`)
-  }
-  if (ledger.unreadable) {
-    console.log(`邮件台账:读不到(${ledger.unreadable})`)
+
+  if (asJson) {
+    console.log(JSON.stringify(report, null, 2))
   } else {
+    const fmt = (n) => (n === null || n === undefined ? '?' : String(n))
+    const lockLine = lock.exists
+      ? `存在 state=${lock.state} pid=${fmt(lock.pid)} heartbeatAge=${lock.heartbeatAgeMs === null ? '?' : `${Math.round(lock.heartbeatAgeMs / 1000)}s`}`
+      : `不存在 state=${lock.state}`
+    console.log('【双跑互斥验收 / 只读】')
+    console.log(`窗口:最近 ${windowHours}h(自 ${new Date(sinceMs).toISOString()})`)
+    console.log('')
     console.log(
-      `邮件台账:delivered ${ledger.deliveredRows} 条 / ${ledger.alertIds} 个 alertId;同一 alertId ${dedupeHours}h 内 delivered>1 的 ${ledger.violations} 组,最多 ${ledger.maxDeliveredWithinWindow} 条`,
+      `载体进程:${fmt(carriers)}(daemon=${fmt(daemonCount)}, 计划任务轮次=${fmt(taskCount)})`,
     )
-    for (const v of ledger.top) {
-      console.log(`  - ${v.deliveredWithin4h} 条 / ${dedupeHours}h(总 ${v.totalDelivered}) gap=${v.minAdjacentGapMs === null ? '?' : `${(v.minAdjacentGapMs / 1000).toFixed(1)}s`} :: ${v.alertId}`)
-      console.log(`      ${v.firstAt} → ${v.lastAt}`)
+    if (procs.ok) {
+      for (const p of procs.list)
+        console.log(`  - pid=${p.pid} parent=${p.parentPid} daemon=${p.daemon} :: ${p.commandLine}`)
+    } else {
+      console.log(`  - 进程表未判定:${procs.why}`)
     }
+    console.log(
+      `pid 台账:${pidFile.exists ? `pid=${pidFile.pid} alive=${pidFile.alive}` : '不存在'}`,
+    )
+    console.log(`轮级锁:${lockLine}`)
+    console.log(
+      `源码接线:acquireGuardianLock=${wiring.readable ? wiring.acquireCalls : '读不到'} 处,main=${wiring.mainGuarded},daemon=${wiring.daemonGuarded}`,
+    )
+    console.log('')
+    console.log(
+      `同分钟同语义:${allDup.groups} 组 / ${allDup.extras} 条多余(附注;严格 ✅/❌:${strictDup.groups} 组 / ${strictDup.extras} 条,其中两 pid ${strictDup.twoPidGroups} 组)`,
+    )
+    console.log(`硬双跑证据:🛑 拒锁/失锁 ${refusalRows.length} 条`)
+    for (const g of allDup.top) {
+      console.log(
+        `  - x${g.count} gap=${Math.round(g.gapMs / 1000)}s ${g.first.iso} 与 ${g.second.iso}`,
+      )
+      console.log(`      ${g.first.line}`)
+      console.log(`      ${g.second.line}`)
+    }
+    console.log(
+      `幻影漂移对齐:${align.count} 条,相邻 <${Math.round(alignGapMs / 1000)}s 的重复 ${align.repeatPairs} 组`,
+    )
+    for (const p of align.pairs) {
+      console.log(`  - gap=${(p.gapMs / 1000).toFixed(1)}s ${p.first.iso} 与 ${p.second.iso}`)
+      console.log(`      ${p.first.line}`)
+      console.log(`      ${p.second.line}`)
+    }
+    if (ledger.unreadable) {
+      console.log(`邮件台账:读不到(${ledger.unreadable})`)
+    } else {
+      console.log(
+        `邮件台账:delivered ${ledger.deliveredRows} 条 / ${ledger.alertIds} 个 alertId;同一 alertId ${dedupeHours}h 内 delivered>1 的 ${ledger.violations} 组,最多 ${ledger.maxDeliveredWithinWindow} 条`,
+      )
+      for (const v of ledger.top) {
+        console.log(
+          `  - ${v.deliveredWithin4h} 条 / ${dedupeHours}h(总 ${v.totalDelivered}) gap=${v.minAdjacentGapMs === null ? '?' : `${(v.minAdjacentGapMs / 1000).toFixed(1)}s`} :: ${v.alertId}`,
+        )
+        console.log(`      ${v.firstAt} → ${v.lastAt}`)
+      }
+    }
+    console.log('')
+    console.log(`结论:${verdict}`)
   }
-  console.log('')
-  console.log(`结论:${verdict}`)
-}
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

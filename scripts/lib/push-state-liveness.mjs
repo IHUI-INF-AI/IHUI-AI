@@ -21,6 +21,7 @@
  * 方向说明:本判据的目的不是"少推一次",而是"不许静默空转"。因此有凭据却核不上时
  * 选择中止(可能多推一次,由 worker 串行化与 non-FF 兜住),而不是把无法核验当成在途。
  */
+import { isPidAlive as isPidAliveShared } from './script-utils.mjs'
 import { hostname } from 'node:os'
 
 import { processStartEpoch, verifyHolder } from './proc-identity.mjs'
@@ -29,17 +30,6 @@ import { processStartEpoch, verifyHolder } from './proc-identity.mjs'
 export const PUSH_STATE_STALE_MS = 5 * 60 * 1000
 
 /** pid 存活探测(signal 0)。EPERM = 活着但不属于本会话。空 pid 一律判死(旧实现返回 true = fail-open)。 */
-export function isPidAlive(pid) {
-  const n = Number(pid)
-  if (!Number.isFinite(n) || n <= 0) return false
-  if (n === process.pid) return true
-  try {
-    process.kill(n, 0)
-    return true
-  } catch (e) {
-    return e.code === 'EPERM'
-  }
-}
 
 /**
  * 写侧身份凭据:记「判活所问那个 pid」的启动时刻 + 主机名(不是当前进程)。
@@ -51,7 +41,9 @@ export function identityFieldsForPid(pid, { run, host = hostname(), highPrecisio
   return {
     host,
     ...(Number.isFinite(res.epoch) && res.epoch > 0 ? { pidStart: res.epoch } : {}),
-    ...(typeof res.precise === 'string' && res.precise !== '' ? { pidStartPrecise: res.precise } : {}),
+    ...(typeof res.precise === 'string' && res.precise !== ''
+      ? { pidStartPrecise: res.precise }
+      : {}),
   }
 }
 
@@ -67,7 +59,11 @@ export function judgeRunningState(
   { headSha = null, now = Date.now(), isAlive = isPidAlive, identity = verifyHolder } = {},
 ) {
   if (!st || typeof st !== 'object' || st.status !== 'running') {
-    return { active: false, kind: 'not-running', why: `状态不是 running(status=${st?.status ?? '无'})` }
+    return {
+      active: false,
+      kind: 'not-running',
+      why: `状态不是 running(status=${st?.status ?? '无'})`,
+    }
   }
   if (headSha && st.headSha !== headSha) {
     return {
@@ -100,7 +96,11 @@ export function judgeRunningState(
     return { active: true, kind: 'match', why: `pid ${st.pid} 存活且启动时刻一致` }
   }
   if (verdict.kind === 'mismatch') {
-    return { active: false, kind: 'reused', why: `pid ${st.pid} 已被复用(${verdict.why ?? '启动时刻不符'})` }
+    return {
+      active: false,
+      kind: 'reused',
+      why: `pid ${st.pid} 已被复用(${verdict.why ?? '启动时刻不符'})`,
+    }
   }
   return {
     active: false,
@@ -111,3 +111,7 @@ export function judgeRunningState(
 
 export const __test__ = { isPidAlive, identityFieldsForPid, judgeRunningState }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export function isPidAlive(pid) {
+  return isPidAliveShared(pid)
+}

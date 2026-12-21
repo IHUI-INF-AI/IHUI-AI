@@ -78,6 +78,7 @@
  *
  * 跳过方法(紧急):HUSKY_SKIP_NO_DIVIDER=1 git commit ...
  */
+import { assertOk as ok } from './lib/script-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1934,10 +1935,6 @@ export async function run({ staged, worktree, ci = false }) {
 }
 
 // ───────────────────────────── 自检 ─────────────────────────────
-
-function ok(cond, msg) {
-  if (!cond) throw new Error(msg || '断言不成立')
-}
 
 /**
  * 判据自检。成对给夹具(每条"放过"都必须有同形状的"判红"对照),并覆盖主判定

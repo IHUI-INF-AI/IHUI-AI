@@ -118,6 +118,7 @@
  * 紧急跳过:HUSKY_SKIP_GLYPH_ARROW_ICON=1 git commit ...
  */
 /* eslint-disable no-console -- 守门脚本为 CLI 工具,需 console 输出诊断信息 */
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -255,7 +256,8 @@ const MAX_ANCESTORS = 8
  *    单个「返回」,是带宾语的按钮标签,换成裸箭头反而不表意。
  *  - 字面量 `<Text>返回</Text>` 同判(不走 i18n 的写法更该拦)。
  */
-const BACK_LABEL_EXPR_RE = /^\{\s*(?:[\w$]+\.)?(?:tt?|i18nT)\s*\(\s*['"][^'"]*(?:\bback|[a-z]Back)\d*['"]/
+const BACK_LABEL_EXPR_RE =
+  /^\{\s*(?:[\w$]+\.)?(?:tt?|i18nT)\s*\(\s*['"][^'"]*(?:\bback|[a-z]Back)\d*['"]/
 const BACK_TEXT_LITERAL_RE = /^[「『]?返回[」』]?$/
 
 /**
@@ -441,12 +443,6 @@ function stripCommentsAndStrings(src) {
   return out
 }
 
-function lineOf(text, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < text.length; i++) if (text[i] === '\n') line++
-  return line
-}
-
 /**
  * 逐行生效、必须带原因;裸标记不生效。marker 不同 ⇒ 两条独立豁免通道(GA1 / GA4)。
  * 原因取自 `re` 的**捕获组**(整条标记名连同冒号一起被消费掉),再剥注释闭合符/标点,
@@ -618,7 +614,8 @@ const BACK_GLYPH_PREFIX_RE = /^[‹←«‹]\s*返回$/
  * 而现有预筛的 `[bB]ack[0-9]*["']` 带引号尾 ⇒ 纳不进去,硬加 ASCII `Back` 会取消预筛的意义。
  */
 const BACK_GLYPH_OBJECT_RE = /^[‹←«]\s*返回/
-const BACK_CALL_ON_LINE_RE = /\{\s*(?:[\w$]+\.)?(?:tt?|i18nT)\s*\(\s*['"][^'"]*(?:\bback|[a-z]Back)\d*['"]/
+const BACK_CALL_ON_LINE_RE =
+  /\{\s*(?:[\w$]+\.)?(?:tt?|i18nT)\s*\(\s*['"][^'"]*(?:\bback|[a-z]Back)\d*['"]/
 const LONE_BACK_GLYPH_RE = /(^|[>\s{])\s*([‹←«])\s*(?=[\s<{]|$)/
 
 /** 该子内容是否为「返回」类文案(GA4 判据);返回命中的形态名或 null */
@@ -626,7 +623,8 @@ export function classifyBackLabel(tr, strMask, pos) {
   if (BACK_TEXT_LITERAL_RE.test(tr)) return isOutsideString(strMask, pos) ? 'text-literal' : null
   if (BACK_GLYPH_PREFIX_RE.test(tr)) return isOutsideString(strMask, pos) ? 'glyph-plus-text' : null
   // GA8 必须排在 GA5-A 之后:整格逐字 `← 返回` 已由 GA5-A 计,两条共用同一遍遍历不得重复计债。
-  if (BACK_GLYPH_OBJECT_RE.test(tr)) return isOutsideString(strMask, pos) ? 'glyph-plus-back-object' : null
+  if (BACK_GLYPH_OBJECT_RE.test(tr))
+    return isOutsideString(strMask, pos) ? 'glyph-plus-back-object' : null
   if (!tr.startsWith('{') || !tr.endsWith('}')) return null
   return BACK_LABEL_EXPR_RE.test(tr) ? 'i18n-call' : null
 }
@@ -1075,7 +1073,10 @@ export function auditFile(rel, text) {
           line,
           msg: `字形箭头与**带宾语的**返回文案同格「${cell}」(整格唯一子内容装在 ${tagText
             .replace(/\s+/g, ' ')
-            .slice(0, 48)} 里)—— 页头/链接的返回箭头位必须用矢量图标(web/RN:ChevronLeft;小程序:<BackChevron />)+ 同行 span 文案,同一光学尺寸、禁止负 margin/translateY`,
+            .slice(
+              0,
+              48,
+            )} 里)—— 页头/链接的返回箭头位必须用矢量图标(web/RN:ChevronLeft;小程序:<BackChevron />)+ 同行 span 文案,同一光学尺寸、禁止负 margin/translateY`,
         })
       }
     })
@@ -1193,7 +1194,7 @@ export function findChromeDuplicates(readFile, files) {
       out.push({
         file: rel,
         line: 1,
-        msg: `该页是原生导航栏(${cfgPath} 未写、${GLOBAL_APP_CONFIG} 也没有 navigationStyle:'custom'),却又渲染${viaNavBar ? ' <NavBar/>(它内部 showBack 默认 true 会再画一个返回键,并按胶囊按钮给状态栏留位 ⇒ 双层 chrome + 正文被再推一档)' : '页内 <BackChevron/>'} ⇒ 同屏两个返回箭头。${viaNavBar ? "改法只有把该页设 navigationStyle:'custom'(NavBar 本就是为 custom 页写的)" : '改法:该页设 navigationStyle:\'custom\',或删掉页内 <BackChevron/>(标题行留着)'} —— 只把 showBack 设 false 会留下空的固定标题条,那是半修`,
+        msg: `该页是原生导航栏(${cfgPath} 未写、${GLOBAL_APP_CONFIG} 也没有 navigationStyle:'custom'),却又渲染${viaNavBar ? ' <NavBar/>(它内部 showBack 默认 true 会再画一个返回键,并按胶囊按钮给状态栏留位 ⇒ 双层 chrome + 正文被再推一档)' : '页内 <BackChevron/>'} ⇒ 同屏两个返回箭头。${viaNavBar ? "改法只有把该页设 navigationStyle:'custom'(NavBar 本就是为 custom 页写的)" : "改法:该页设 navigationStyle:'custom',或删掉页内 <BackChevron/>(标题行留着)"} —— 只把 showBack 设 false 会留下空的固定标题条,那是半修`,
       })
     }
   }
@@ -1204,7 +1205,12 @@ export function findChromeDuplicates(readFile, files) {
 export function withPageConfigs(files) {
   const extra = []
   for (const f of files) {
-    if (!f.startsWith('apps/miniapp-taro/src/') || !f.endsWith('.tsx') || f.includes('/components/')) continue
+    if (
+      !f.startsWith('apps/miniapp-taro/src/') ||
+      !f.endsWith('.tsx') ||
+      f.includes('/components/')
+    )
+      continue
     const cfg = f.replace(/\.tsx$/, '.config.ts')
     if (!files.includes(cfg)) extra.push(cfg)
   }
@@ -1288,16 +1294,21 @@ function headerRenders(tags, localHeaders) {
  */
 export function privateHeaderNames(code) {
   const defs = []
-  for (const m of code.matchAll(/^[ \t]*(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z][A-Za-z0-9_]*)/gm)) {
+  for (const m of code.matchAll(
+    /^[ \t]*(?:export\s+)?(?:default\s+)?(?:function|const)\s+([A-Z][A-Za-z0-9_]*)/gm,
+  )) {
     defs.push({ name: m[1], start: m.index })
   }
   // 屏组件本身不算"私有页头载体":本档要认的是**被宿主渲染的局部页头**,而屏自己从来不在自己文件里
   // 被 `<屏名 …>` 使用(它只会出现在导航表/宿主里)。不收这条,`function ChatRoomScreen({ onBack })`
   // 这种"屏自己画一个 ChevronLeft 当返回键"也会被登记成载体,清单里 42 个命中里绝大多数即此型噪声。
   const defaultNames = new Set(
-    [...code.matchAll(/export\s+default\s+(?:function|class)\s+([A-Z][A-Za-z0-9_]*)/g)].map((m) => m[1]),
+    [...code.matchAll(/export\s+default\s+(?:function|class)\s+([A-Z][A-Za-z0-9_]*)/g)].map(
+      (m) => m[1],
+    ),
   )
-  for (const m of code.matchAll(/export\s+default\s+([A-Z][A-Za-z0-9_]*)\s*[;(,\n]/g)) defaultNames.add(m[1])
+  for (const m of code.matchAll(/export\s+default\s+([A-Z][A-Za-z0-9_]*)\s*[;(,\n]/g))
+    defaultNames.add(m[1])
   const names = new Set()
   for (let i = 0; i < defs.length; i++) {
     if (defaultNames.has(defs[i].name)) continue
@@ -1379,7 +1390,14 @@ export function resolveRelPath(fromRel, spec) {
 
 /** TS 解析顺序的同形探针:原样 → .tsx → .ts → .js → /index.tsx → /index.ts;ENOENT=null,其它异常照抛 */
 function probeExt(base, read) {
-  for (const cand of [base, `${base}.tsx`, `${base}.ts`, `${base}.js`, `${base}/index.tsx`, `${base}/index.ts`]) {
+  for (const cand of [
+    base,
+    `${base}.tsx`,
+    `${base}.ts`,
+    `${base}.js`,
+    `${base}/index.tsx`,
+    `${base}/index.ts`,
+  ]) {
     let v
     try {
       v = read(cand)
@@ -1498,7 +1516,9 @@ export function findRnDoubleHeaders(readFile, files) {
         if (new RegExp(`(?:function|const|class)\\s+${t.name}\\b`).test(code)) continue
         const imp = imap.get(t.name)
         if (!imp) {
-          undetermined.push(`${rel}:<${t.name}> 传了 onBack 但本文件解不出它的 import 来源 ⇒ 子屏是否自绘页头未判定`)
+          undetermined.push(
+            `${rel}:<${t.name}> 传了 onBack 但本文件解不出它的 import 来源 ⇒ 子屏是否自绘页头未判定`,
+          )
           continue
         }
         let target = null
@@ -1549,7 +1569,6 @@ export function findRnDoubleHeaders(readFile, files) {
   }
   return { findings, undetermined }
 }
-
 
 // ── 扫描(纯函数:自检直接喂内存 reader,不做任何 git 写) ──────────────────────────────
 export function scan(readFile, files, opts = {}) {
@@ -1783,10 +1802,13 @@ function report(res, meta) {
         `(修法:换矢量 ChevronLeft + 同行 span 文案,同一光学尺寸、禁止负 margin)`,
     )
   for (const b of notes.backBlind.slice(0, 12)) lines.push(`      · ${b.file}:${b.line}`)
-    if (notes.backBlind.length > 12) lines.push(`      …另有 ${notes.backBlind.length - 12} 处`)
+  if (notes.backBlind.length > 12) lines.push(`      …另有 ${notes.backBlind.length - 12} 处`)
   if (notes.chromeUndetermined.length)
     lines.push(
-      `  ⚠️ GA6 导航栏形态未判定:${notes.chromeUndetermined.length} 个页面(页面 config 与 app.config 都取不到 ⇒ 这一型本轮没看守,不是通过):${notes.chromeUndetermined.map((h) => h.file).slice(0, 6).join(', ')}`,
+      `  ⚠️ GA6 导航栏形态未判定:${notes.chromeUndetermined.length} 个页面(页面 config 与 app.config 都取不到 ⇒ 这一型本轮没看守,不是通过):${notes.chromeUndetermined
+        .map((h) => h.file)
+        .slice(0, 6)
+        .join(', ')}`,
     )
   if (notes.rnDoubleUndetermined.length)
     lines.push(
@@ -1998,8 +2020,7 @@ function main(argv) {
     console.log(`   紧急跳过:${SELF_SKIP}=1 git commit ...`)
     return 1
   }
-  if (total === 0)
-    console.log('✅ 无文本箭头字形、无文字返回键、无字号倒挂、共享矢量实现在位')
+  if (total === 0) console.log('✅ 无文本箭头字形、无文字返回键、无字号倒挂、共享矢量实现在位')
   else
     console.log(
       `\n✅ 提交链口径无新增(GA1/GA2 为 HEAD 存量,按文件棘轮容忍 ${tolerated} 处;清理办法是把命中行的箭头换成矢量)`,
@@ -2016,7 +2037,7 @@ const MECH_SNIPPETS = {
   'apps/miniapp-taro/src/components/LineIcon/icons.ts':
     "export const ICONS = {\n  'chevron-right': '<svg><path d=\"m9 18 6-6-6-6\" /></svg>',\n}\n",
   'apps/miniapp-taro/src/components/BackChevron.tsx':
-    "import LineIcon from '@/components/LineIcon'\nexport default function BackChevron({ onTap }) {\n  return <View onClick={onTap}><LineIcon name=\"chevron-left\" size={40} /></View>\n}\n",
+    'import LineIcon from \'@/components/LineIcon\'\nexport default function BackChevron({ onTap }) {\n  return <View onClick={onTap}><LineIcon name="chevron-left" size={40} /></View>\n}\n',
   'packages/app/src/components/BackChevron.tsx':
     "import { Pressable } from 'react-native'\nimport { ChevronLeft } from 'lucide-react-native'\nexport function BackChevron({ onPress }) {\n  return <Pressable onPress={onPress}><ChevronLeft size={18} /></Pressable>\n}\n",
   // 聚焦描边唯一实现:夹具必须真把墨档画在聚焦边框上,否则"机制在位"这一判据是在验空气
@@ -2078,11 +2099,11 @@ function selfTest() {
     // 旧实现(`c === "<"` 无条件 return null)会让带 `<=` 那一支整个文件的遍历静默失配。
     only({
       'packages/app/src/features/probe/A.tsx':
-        'export const P = ({ page, go }) => (\n  <Pressable onPress={go}>\n    <Text style={[a, page <= 1 && b]}>\n      {t(\'common.back\')}\n    </Text>\n  </Pressable>\n)\n',
+        "export const P = ({ page, go }) => (\n  <Pressable onPress={go}>\n    <Text style={[a, page <= 1 && b]}>\n      {t('common.back')}\n    </Text>\n  </Pressable>\n)\n",
     }).n4 +
       only({
         'packages/app/src/features/probe/A.tsx':
-          'export const P = ({ page, go }) => (\n  <Pressable onPress={go}>\n    <Text style={[a, page === 1 && b]}>\n      {t(\'common.back\')}\n    </Text>\n  </Pressable>\n)\n',
+          "export const P = ({ page, go }) => (\n  <Pressable onPress={go}>\n    <Text style={[a, page === 1 && b]}>\n      {t('common.back')}\n    </Text>\n  </Pressable>\n)\n",
       }).n4 ===
       2,
   )
@@ -2090,7 +2111,7 @@ function selfTest() {
     '盲区探针不得虚报:walker 正常咨询到的整格 ⇒ backBlind 必须为 0(虚报会让真盲区没人看)',
     only({
       'packages/app/src/features/probe/B.tsx':
-        'export const P = ({ go }) => (\n  <Pressable onPress={go}>\n    <Text>\n      {t(\'common.back\')}\n    </Text>\n  </Pressable>\n)\n',
+        "export const P = ({ go }) => (\n  <Pressable onPress={go}>\n    <Text>\n      {t('common.back')}\n    </Text>\n  </Pressable>\n)\n",
     }).blind === 0,
   )
   // ── 跨行自闭合标签的属性区必须被咨询(CourseScreen:113 那一型,2026-09-26 修)──────────────
@@ -2103,7 +2124,7 @@ function selfTest() {
   // attrs 里有没有 `<`,进不了筛串),所以它新够到的格子必须仍被 PREFILTER 收进候选 ——
   // 否则判据修好了,文件却在预筛那一步就被丢掉,等于没修。
   const DESCEND_BACK =
-    'export const P = ({ go, page }) => (\n  <FlatList\n    data={items}\n    renderItem={() => <TouchableOpacity onPress={go} />}\n    ListFooterComponent={\n      <Pressable onPress={() => onPage(page - 1)}>\n        <Text>\n          {t(\'common.back\')}\n        </Text>\n      </Pressable>\n    }\n  />\n)\n'
+    "export const P = ({ go, page }) => (\n  <FlatList\n    data={items}\n    renderItem={() => <TouchableOpacity onPress={go} />}\n    ListFooterComponent={\n      <Pressable onPress={() => onPage(page - 1)}>\n        <Text>\n          {t('common.back')}\n        </Text>\n      </Pressable>\n    }\n  />\n)\n"
   t(
     '阳性对照:跨行自闭合标签的 prop 体里,整格「返回」渲染位现在判得到(旧遍历在此失明)',
     only({ 'packages/app/src/features/probe/D1.tsx': DESCEND_BACK }).n4 === 1,
@@ -2119,14 +2140,14 @@ function selfTest() {
     '反向对照:prop 宿主不得算作 prop 体的祖先 —— 唯一的 onPress 在**另一个 prop** 里(renderItem)⇒ 不得判(算上外层就是假阳回流)',
     only({
       'packages/app/src/features/probe/D3.tsx':
-        'export const P = ({ go }) => (\n  <FlatList\n    renderItem={() => <TouchableOpacity onPress={go} />}\n    ListFooterComponent={<View><Text>{t(\'common.back\')}</Text></View>}\n  />\n)\n',
+        "export const P = ({ go }) => (\n  <FlatList\n    renderItem={() => <TouchableOpacity onPress={go} />}\n    ListFooterComponent={<View><Text>{t('common.back')}</Text></View>}\n  />\n)\n",
     }).n4 === 0,
   )
   t(
     '回归:开标签的属性里带 JSX 时,它自己的**子内容**仍按外层祖先取证(下探不得把已有行为弄坏)',
     only({
       'packages/app/src/features/probe/D4.tsx':
-        'export const P = ({ go }) => (\n  <TouchableOpacity onPress={go} icon={<Icon />}>\n    <Text>\n      {t(\'common.back\')}\n    </Text>\n  </TouchableOpacity>\n)\n',
+        "export const P = ({ go }) => (\n  <TouchableOpacity onPress={go} icon={<Icon />}>\n    <Text>\n      {t('common.back')}\n    </Text>\n  </TouchableOpacity>\n)\n",
     }).n4 === 1,
   )
   t(
@@ -2191,10 +2212,10 @@ function selfTest() {
   t(
     'GA1 阳性:原生 <a href> 里的整格字形必须当图标判(2026-09-26 补;生产 DOM 实测 7 个渲染实例)',
     only({
-      'apps/web/app/x/a.tsx':
-        'export const Card = () => (<a href="/d/1"><span>→</span></a>)\n',
+      'apps/web/app/x/a.tsx': 'export const Card = () => (<a href="/d/1"><span>→</span></a>)\n',
     }).n1 === 1 &&
-      only({ 'apps/web/app/x/b.tsx': 'export const C = () => (<button><span>›</span></button>)\n' }).n1 === 1,
+      only({ 'apps/web/app/x/b.tsx': 'export const C = () => (<button><span>›</span></button>)\n' })
+        .n1 === 1,
   )
   t(
     'GA1 反向:比较运算符 / 泛型尖括号 / JSX 属性语法都不判',
@@ -2250,8 +2271,7 @@ function selfTest() {
   t(
     'GA1 阳性对照:← 与 ‹ 同形认',
     only({
-      'apps/miniapp-taro/src/x2.tsx':
-        'export const X = ({ go }) => <Text onPress={go}>←</Text>\n',
+      'apps/miniapp-taro/src/x2.tsx': 'export const X = ({ go }) => <Text onPress={go}>←</Text>\n',
     }).n1 === 1,
   )
   t(
@@ -2287,7 +2307,8 @@ function selfTest() {
   t(
     'GA4 阳性对照:字面量 返回(不走 i18n 更要拦)',
     only({
-      'apps/miniapp-taro/src/p4.tsx': "export const P = ({ go }) => <Text onPress={go}>返回</Text>\n",
+      'apps/miniapp-taro/src/p4.tsx':
+        'export const P = ({ go }) => <Text onPress={go}>返回</Text>\n',
     }).n4 === 1,
   )
   t(
@@ -2319,12 +2340,12 @@ function selfTest() {
     'GA4 反向:非整格的正文含字(返回首页查看订单)不判',
     only({
       'apps/miniapp-taro/src/n3.tsx':
-        "export const P = ({ go }) => <Text onClick={go}>返回上一页继续查看</Text>\n",
+        'export const P = ({ go }) => <Text onClick={go}>返回上一页继续查看</Text>\n',
     }).n4 === 0,
   )
   t(
     'GA4 反向:整链无可点证据(纯文案出现「返回」)⇒ 放过',
-    only({ 'apps/miniapp-taro/src/n4.tsx': "export const P = () => <Text>返回</Text>\n" }).n4 === 0,
+    only({ 'apps/miniapp-taro/src/n4.tsx': 'export const P = () => <Text>返回</Text>\n' }).n4 === 0,
   )
   t(
     'GA4 反向:i18n 资源文件里的 返回 文案不算渲染位(非 .tsx 不判)',
@@ -2342,11 +2363,11 @@ function selfTest() {
     'GA4 豁免:同行带原因 ⇒ 放过,且裸标记不生效',
     only({
       'apps/miniapp-taro/src/e1.tsx':
-        "export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* back-label-exempt: 错误态卡片按钮,文字即标签 */}\n",
+        'export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* back-label-exempt: 错误态卡片按钮,文字即标签 */}\n',
     }).n4 === 0 &&
       only({
         'apps/miniapp-taro/src/e2.tsx':
-          "export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* back-label-exempt: */}\n",
+          'export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* back-label-exempt: */}\n',
       }).n4 === 1,
   )
   t(
@@ -2367,14 +2388,14 @@ function selfTest() {
     'GA4 豁免:一行救不了别处(标记只覆盖命中行与其紧邻上行,整文件免检就是洞)',
     only({
       'apps/miniapp-taro/src/e4.tsx':
-        "export const P = ({ go }) => (\n  <View onClick={go}>\n    <Text>返回</Text>{/* back-label-exempt: 原因 */}\n    <Text>占位</Text>\n    <Text onClick={go}>返回</Text>\n  </View>\n)\n",
+        'export const P = ({ go }) => (\n  <View onClick={go}>\n    <Text>返回</Text>{/* back-label-exempt: 原因 */}\n    <Text>占位</Text>\n    <Text onClick={go}>返回</Text>\n  </View>\n)\n',
     }).n4 === 1,
   )
   t(
     '两条豁免通道互不串门:glyph-arrow-exempt 救不了 GA4(否则给 GA1 开了第二道口)',
     only({
       'apps/miniapp-taro/src/e5.tsx':
-        "export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* glyph-arrow-exempt: 原因 */}\n",
+        'export const P = ({ go }) => <Text onClick={go}>返回</Text> {/* glyph-arrow-exempt: 原因 */}\n',
     }).n4 === 1,
   )
   t(
@@ -2399,7 +2420,10 @@ function selfTest() {
     ].join('\n')
     const r8 = auditFile('apps/web/app/x/page.tsx', one)
     const hit = (r8.findings ?? []).filter((f) => f.rule === 'GA8')
-    t('GA8 单行形态必须判红(整格 = 字形 + 带宾语返回文案,且 <a> 是可证 affordance)', hit.length === 1)
+    t(
+      'GA8 单行形态必须判红(整格 = 字形 + 带宾语返回文案,且 <a> 是可证 affordance)',
+      hit.length === 1,
+    )
     const vec = [
       'export default function P() {',
       '  return (',
@@ -2416,7 +2440,8 @@ function selfTest() {
     const rv = auditFile('apps/web/app/y/page.tsx', vec)
     t(
       'GA8 矢量 + 文案的正当形态不得判红(修法本身被自己的判据认可)',
-      (rv.findings ?? []).filter((f) => f.rule === 'GA8' || f.rule === 'GA4' || f.rule === 'GA5').length === 0,
+      (rv.findings ?? []).filter((f) => f.rule === 'GA8' || f.rule === 'GA4' || f.rule === 'GA5')
+        .length === 0,
     )
     const multi = [
       'export default function P() {',
@@ -2459,7 +2484,7 @@ function selfTest() {
   // GA5:字形与「返回」混写 —— GA1 只看整格字形、GA4 只看整格文案,这一型两条都不纳
   const g5a = only({
     'apps/miniapp-taro/src/mix-a.tsx':
-      "export const P = ({ go }) => <Text onClick={go}>← 返回</Text>\n",
+      'export const P = ({ go }) => <Text onClick={go}>← 返回</Text>\n',
   })
   t(
     'GA5-A 阳性对照:整格「← 返回」必红,且只记一条(不得同时算成 GA1 字形或 GA4 文案)',
@@ -2470,7 +2495,7 @@ function selfTest() {
     'GA5-A 反向:字形 + **带宾语**的标签(← 首页)不纳 —— 与 GA4 的 backHome 例外同一取向',
     only({
       'apps/miniapp-taro/src/mix-a-ok.tsx':
-        "export const P = ({ go }) => <Text onClick={go}>← 首页</Text>\n",
+        'export const P = ({ go }) => <Text onClick={go}>← 首页</Text>\n',
     }).n5 === 0,
   )
   const g5b = only({
@@ -2501,8 +2526,8 @@ function selfTest() {
   )
   t(
     '预筛必须是判据字面量的超集:GA5 的 « 与 GA6 的三个标识符少一个,门就在自己立项的那一型上失明;GA7 同 —— headerShown/onBack 漏一个,H3 整型隐身、H2 候选全被筛掉',
-    ['«', 'BackChevron', 'NavBar', 'navigationStyle', 'headerShown', 'onBack', 'ChevronLeft'].every((lit) =>
-      PREFILTER.includes(lit),
+    ['«', 'BackChevron', 'NavBar', 'navigationStyle', 'headerShown', 'onBack', 'ChevronLeft'].every(
+      (lit) => PREFILTER.includes(lit),
     ),
   )
   // 2026-09-26 补的锁 —— 上面那条**只查字符集与标识符**,所以它一路绿灯地放过了下面这个洞:
@@ -2513,9 +2538,10 @@ function selfTest() {
   t(
     '预筛必须覆盖 GA4 的**键名形态**(文件只含 {t("common.back")}、不含中文「返回」也要能筛到)—— 旧模式串在这一条上是红的',
     (() => {
-      const probe = '          <span>{t(\'common.back\')}</span>\n'
+      const probe = "          <span>{t('common.back')}</span>\n"
       const hitByCurrent = new RegExp(PREFILTER).test(probe)
-      const oldPattern = '›|»|→|》|‹|←|«|返回|fontSize|font-size|\'>\'|">"|BackChevron|NavBar|navigationStyle'
+      const oldPattern =
+        '›|»|→|》|‹|←|«|返回|fontSize|font-size|\'>\'|">"|BackChevron|NavBar|navigationStyle'
       const hitByOld = new RegExp(oldPattern).test(probe)
       return hitByCurrent === true && hitByOld === false && !probe.includes('返回')
     })(),
@@ -2525,7 +2551,7 @@ function selfTest() {
     'GA5 豁免:back-label-exempt 带原因 ⇒ 放过(A 型与 GA4 共用同一条人工出口)',
     only({
       'apps/miniapp-taro/src/mix-ex.tsx':
-        "export const P = ({ go }) => <Text onClick={go}>← 返回{/* back-label-exempt: 原因 */}</Text>\n",
+        'export const P = ({ go }) => <Text onClick={go}>← 返回{/* back-label-exempt: 原因 */}</Text>\n',
     }).n5 === 0,
   )
 
@@ -2535,8 +2561,7 @@ function selfTest() {
   const PAGE_SRC =
     "import BackChevron from '@/components/BackChevron'\nexport default function P() {\n  return <View><BackChevron /></View>\n}\n"
   const NATIVE_CFG = "export default definePageConfig({\n navigationBarTitleText: '标题',\n})\n"
-  const CUSTOM_CFG =
-    "export default definePageConfig({\n  navigationStyle: 'custom',\n})\n"
+  const CUSTOM_CFG = "export default definePageConfig({\n  navigationStyle: 'custom',\n})\n"
   const APP_CFG = "export default defineAppConfig({\n  window: {navigationBarTitleText: 'I'},\n})\n"
   t(
     'GA6 阳性对照:页内渲染 <BackChevron/> 而页面 config 是原生栏 ⇒ 判红(web 模型是 chrome 拥有唯一返回键)',
@@ -2562,7 +2587,8 @@ function selfTest() {
   t(
     'GA6 覆盖 <NavBar/> 型:它按胶囊算状态栏高度、本就是 custom 页写的,挂原生栏等于双层 chrome',
     only({
-      [PAGE]: "import NavBar from '@/components/NavBar'\nexport default function P() {\n  return <NavBar />\n}\n",
+      [PAGE]:
+        "import NavBar from '@/components/NavBar'\nexport default function P() {\n  return <NavBar />\n}\n",
       [PCFG]: NATIVE_CFG,
       'apps/miniapp-taro/src/app.config.ts': APP_CFG,
     }).n6 === 1,
@@ -2577,8 +2603,7 @@ function selfTest() {
   t(
     'GA6 豁免:文件级 nav-chrome-exempt **必须带原因**,裸标记不生效(与另两条通道同形)',
     only({
-      [PAGE]:
-        "// nav-chrome-exempt: 该页由 webview 套壳,自管返回\n" + PAGE_SRC,
+      [PAGE]: '// nav-chrome-exempt: 该页由 webview 套壳,自管返回\n' + PAGE_SRC,
       [PCFG]: NATIVE_CFG,
       'apps/miniapp-taro/src/app.config.ts': APP_CFG,
     }).n6 === 0 &&
@@ -2593,13 +2618,13 @@ function selfTest() {
   const WRAP = 'apps/mobile-rn/src/screens/g7/WrapperScreen.tsx'
   const CHILD = 'packages/app/src/features/g7/G7ChildScreen.tsx'
   const BARREL_TXT = "export { G7ChildScreen } from './features/g7/G7ChildScreen'\n"
-  const NAVBAR_TXT = "export const NavBar = 1\n"
+  const NAVBAR_TXT = 'export const NavBar = 1\n'
   const WRAP_NAVBAR_BACK =
     "import { NavBar } from '../../components/NavBar'\nimport { G7ChildScreen } from '@ihui/rn-app'\nexport default function W() {\n  return <View><NavBar title=\"设置\" onBack={go} rightActions={ra}><G7ChildScreen onBack={go} /></NavBar></View>\n}\n"
   const CHILD_WITH_HEADER =
     "import { BackChevron } from '../../components/BackChevron'\nexport function G7ChildScreen({ onBack }) {\n  return <View><BackChevron onPress={onBack} /><Text>设置</Text></View>\n}\n"
   const CHILD_NO_HEADER =
-    "export function G7ChildScreen({ onBack }) {\n  return <View><FlatList data={rows} /></View>\n}\n"
+    'export function G7ChildScreen({ onBack }) {\n  return <View><FlatList data={rows} /></View>\n}\n'
   const G7_FIX = {
     [WRAP]: WRAP_NAVBAR_BACK,
     [CHILD]: CHILD_WITH_HEADER,
@@ -2608,7 +2633,8 @@ function selfTest() {
   }
   t(
     'GA7-H2 阳性对照:wrapper 自绘 NavBar(onBack)+ 把 onBack 传给经 barrel 一跳解析后自绘 <BackChevron/> 的子屏 ⇒ 判红(phone-set2.png 那一型)',
-    only(G7_FIX).n7 === 1 && only(G7_FIX).ga7.some((f) => f.file === WRAP && /G7ChildScreen/.test(f.msg)),
+    only(G7_FIX).n7 === 1 &&
+      only(G7_FIX).ga7.some((f) => f.file === WRAP && /G7ChildScreen/.test(f.msg)),
   )
   // 可见性开关成对(2026-12-13):宿主显式关掉子屏页头时同屏只有一条返回键 —— 判据看不见这个开关
   // 就是假阳(NotificationSettingsScreen 实测早已传 showHeader={false} 却仍被判红)。
@@ -2629,7 +2655,10 @@ function selfTest() {
   t(
     'GA7-H2 未判定:barrel 在所选取材面取不到 ⇒ 不记绿也不冒红,必须计 rnDoubleUndetermined 点名(静默成 0 就是洞)',
     (() => {
-      const r = only({ [WRAP]: WRAP_NAVBAR_BACK, 'apps/mobile-rn/src/components/NavBar.tsx': NAVBAR_TXT })
+      const r = only({
+        [WRAP]: WRAP_NAVBAR_BACK,
+        'apps/mobile-rn/src/components/NavBar.tsx': NAVBAR_TXT,
+      })
       return r.n7 === 0 && r.nru === 1
     })(),
   )
@@ -2651,8 +2680,7 @@ function selfTest() {
   )
   // 票「GA7 对 render-prop 宿主组合失明」的两臂成对:上限放开 + 抑制语义(缺一即假阳/失明)
   const LONG_CFG = `[${Array(2000).fill('1,').join('')}]`
-  const WRAP_LONG =
-    `import { NavBar } from '../../components/NavBar'\nimport { G7ChildScreen } from '@ihui/rn-app'\nexport default function W() {\n  return <View><NavBar title="设置" onBack={go}><G7ChildScreen onBack={go} cfg={${LONG_CFG}} /></NavBar></View>\n}\n`
+  const WRAP_LONG = `import { NavBar } from '../../components/NavBar'\nimport { G7ChildScreen } from '@ihui/rn-app'\nexport default function W() {\n  return <View><NavBar title="设置" onBack={go}><G7ChildScreen onBack={go} cfg={${LONG_CFG}} /></NavBar></View>\n}\n`
   const WRAP_RENDER_HEADER =
     "import { NavBar } from '../../components/NavBar'\nimport { G7ChildScreen } from '@ihui/rn-app'\nexport default function W() {\n  return <View><NavBar title=\"分享\" onBack={go} /><G7ChildScreen onBack={go} renderHeader={() => <Text>宿主自绘标题</Text>} /></View>\n}\n"
   const CHILD_HEADER_GATED_BY_PROP =
@@ -2678,12 +2706,12 @@ function selfTest() {
   )
   // 载体档(2026-10-16 定档):文件内私有页头组件以裸 <ChevronLeft> 当返回载体
   const PRIVATE_HEADER_DEF =
-    "function Header({ title, onBack, styles }) {\n  return <View style={styles.headerBar}><TouchableOpacity onPress={onBack}><ChevronLeft size={22} /></TouchableOpacity><Text>{title}</Text></View>\n}\n"
+    'function Header({ title, onBack, styles }) {\n  return <View style={styles.headerBar}><TouchableOpacity onPress={onBack}><ChevronLeft size={22} /></TouchableOpacity><Text>{title}</Text></View>\n}\n'
   t(
     'GA7 载体档阳性:私有页头 Header(签名带 onBack ∧ 体含 <ChevronLeft)在**同一 return 分支**被用两次 ⇒ 判双层页头(这一档没纳入时这里恒 0,就是票面那块失明)',
     only({
       [WRAP]:
-        "export default function W() {\n  return <View><Header title=\"a\" onBack={go} styles={s} /><Header title=\"b\" onBack={go} styles={s} /></View>\n}\n" +
+        'export default function W() {\n  return <View><Header title="a" onBack={go} styles={s} /><Header title="b" onBack={go} styles={s} /></View>\n}\n' +
         PRIVATE_HEADER_DEF,
     }).n7 === 1,
   )
@@ -2691,18 +2719,19 @@ function selfTest() {
     'GA7 载体档反向锁:同文件"定义一处 + 使用一处"是正当形态(定义体里的 <ChevronLeft> 不是第二个页头,用法点也不得被当成跨文件子屏)⇒ 不得判红',
     only({
       [WRAP]:
-        "export default function W() {\n  if (loading) return <Spinner />\n  return <View><Header title=\"a\" onBack={go} styles={s} /></View>\n}\n" +
+        'export default function W() {\n  if (loading) return <Spinner />\n  return <View><Header title="a" onBack={go} styles={s} /></View>\n}\n' +
         PRIVATE_HEADER_DEF,
     }).n7 === 0,
   )
   t(
     'GA7 载体档识别边界(三条同时锁):①体里画了 <ChevronLeft> 但签名段没有 onBack ⇒ 不算;②定义+同文件使用+onBack ⇒ 算;③只有定义、**同文件里没有用法点**(屏组件自己就是这一型)⇒ 不算(否则登记面被 40 余行噪声泡掉)',
-    privateHeaderNames("const Icon = ({ size }) => <ChevronLeft size={size} />\n")?.has('Icon') === false &&
+    privateHeaderNames('const Icon = ({ size }) => <ChevronLeft size={size} />\n')?.has('Icon') ===
+      false &&
       privateHeaderNames(
-        "const Header = ({ title, onBack }) => <View><ChevronLeft onPress={onBack} /></View>\nexport default function S() { return <View><Header title=\"t\" onBack={go} /></View> }\n",
+        'const Header = ({ title, onBack }) => <View><ChevronLeft onPress={onBack} /></View>\nexport default function S() { return <View><Header title="t" onBack={go} /></View> }\n',
       ).has('Header') === true &&
       privateHeaderNames(
-        "export function ChatScreen({ onBack }) {\n  return <View><ChevronLeft onPress={onBack} /><Text>标题</Text></View>\n}\n",
+        'export function ChatScreen({ onBack }) {\n  return <View><ChevronLeft onPress={onBack} /><Text>标题</Text></View>\n}\n',
       ).size === 0,
   )
   t(
@@ -2716,24 +2745,34 @@ function selfTest() {
   )
   t(
     'GA7-H3:headerShown:true 在 RN 面回潮 ⇒ 判红;headerShown:false 不判;web 面同字面量不判(射程只 RN)',
-    only({ 'apps/mobile-rn/src/navigation/G7Probe.tsx': 'export const O = { headerShown: true }\n' }).n7 === 1 &&
-      only({ 'apps/mobile-rn/src/navigation/G7Probe.tsx': 'export const O = { headerShown: false }\n' }).n7 === 0 &&
+    only({
+      'apps/mobile-rn/src/navigation/G7Probe.tsx': 'export const O = { headerShown: true }\n',
+    }).n7 === 1 &&
+      only({
+        'apps/mobile-rn/src/navigation/G7Probe.tsx': 'export const O = { headerShown: false }\n',
+      }).n7 === 0 &&
       only({ 'apps/web/src/g7.tsx': 'export const O = { headerShown: true }\n' }).n7 === 0,
   )
   t(
     'GA7 豁免复用文件级 nav-chrome-exempt(带原因才生效;不开第四通道)',
-    only({ ...G7_FIX, [WRAP]: "// nav-chrome-exempt: 双栈迁移过渡期,子屏页头暂留\n" + WRAP_NAVBAR_BACK }).n7 === 0 &&
+    only({
+      ...G7_FIX,
+      [WRAP]: '// nav-chrome-exempt: 双栈迁移过渡期,子屏页头暂留\n' + WRAP_NAVBAR_BACK,
+    }).n7 === 0 &&
       only({ ...G7_FIX, [WRAP]: '// nav-chrome-exempt\n' + WRAP_NAVBAR_BACK }).n7 === 1,
   )
   t(
     'GA7 只在屏目录判:packages/app/src/components/ 不算屏(机制/共享组件文件不自判)',
-    only({ 'packages/app/src/components/G7Widget.tsx': CHILD_WITH_HEADER, [RN_APP_BARREL]: BARREL_TXT }).n7 === 0,
+    only({
+      'packages/app/src/components/G7Widget.tsx': CHILD_WITH_HEADER,
+      [RN_APP_BARREL]: BARREL_TXT,
+    }).n7 === 0,
   )
   t(
     'GA7 不继承 GA4/GA5 的跨行自闭合栈失配盲区:同文件双返回键写成跨多行自闭合标签仍要判到',
     only({
       [CHILD]:
-        "import { BackChevron } from '../../../components/BackChevron'\nexport function G7ChildScreen({ onBack }) {\n  return (\n    <View>\n      <BackChevron\n        onPress={onBack}\n        colorScheme=\"light\"\n      />\n      <BackChevron onPress={onBack} />\n    </View>\n  )\n}\n",
+        'import { BackChevron } from \'../../../components/BackChevron\'\nexport function G7ChildScreen({ onBack }) {\n  return (\n    <View>\n      <BackChevron\n        onPress={onBack}\n        colorScheme="light"\n      />\n      <BackChevron onPress={onBack} />\n    </View>\n  )\n}\n',
       'packages/app/src/components/BackChevron.tsx': 'export const BackChevron = 1\n',
     }).n7 === 1,
   )
@@ -2782,7 +2821,6 @@ function selfTest() {
       // 已列出的 config 不得被重复追加(reader 路径集去重靠 Set,但顺序变了会改输出行数)
       withPageConfigs([PAGE, PCFG]).length === 2,
   )
-
 
   // GA2:阳性对照与反向对
   const cssRun = (css) => only({ 'apps/miniapp-taro/src/pages/p.css': css })
@@ -2983,7 +3021,9 @@ function selfTest() {
   // 消费点:求值只发生在这里(共用出口的报告函数)。
   const { fail, cases } = report()
   for (const c of cases)
-    console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.got !== 'true' && c.got !== 'false' ? ' — ' + c.got : ''}`)
+    console.log(
+      `${c.pass ? '✅' : '❌'} ${c.name}${c.got !== 'true' && c.got !== 'false' ? ' — ' + c.got : ''}`,
+    )
   console.log(`${cases.length - fail}/${cases.length} 通过`)
   return fail ? 1 : 0
 }

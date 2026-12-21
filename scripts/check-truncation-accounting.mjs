@@ -62,11 +62,20 @@
  * 退出码:0 过(全量档红只报数)/ 1 判红(--staged)/ 2 判不了(面取不到/空扫/括号配不平)。
  */
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -100,11 +109,6 @@ export const SYNTH_RE = /\.length\s*\+\s*([A-Za-z_$][\w$]*)/g
 const SYNTH_NAME_RE = /(?:unlisted|count|total|omitted|dropped|hidden|excluded)/i
 
 /** 行号(1 起)。两视图等长 ⇒ 直通原文件行号。 */
-function lineOf(view, idx) {
-  let line = 1
-  for (let i = 0; i < idx && i < view.length; i++) if (view[i] === '\n') line++
-  return line
-}
 
 /**
  * 纯判据核心(镜像主战场):对一个 TS 源文件判"truncated 声明块有没有计数兄弟"。
@@ -112,7 +116,8 @@ function lineOf(view, idx) {
  * tripwire 咬**代码标识符**(viewA),tripwireMentions 在**原文**(含注释/字符串)上扫、只报数。
  */
 export function judgeSource(src) {
-  if (typeof src !== 'string') return { sites: [], unbalanced: false, synthesis: [], tripwire: [], tripwireMentions: [] }
+  if (typeof src !== 'string')
+    return { sites: [], unbalanced: false, synthesis: [], tripwire: [], tripwireMentions: [] }
   const viewA = maskCommentsAndStrings(src)
   const out = { sites: [], unbalanced: false, synthesis: [], tripwire: [], tripwireMentions: [] }
   const stack = []
@@ -128,7 +133,10 @@ export function judgeSource(src) {
       const interior = viewA.slice(open + 1, i)
       // 廉价预筛:块内根本没有 truncated 声明就不解析成员(大文件性能 + 判据只咬这一型)
       if (!/\btruncated\s*\??\s*:/.test(interior)) continue
-      const prefix = viewA.slice(Math.max(0, open - 140), open).replace(/\s+/g, ' ').trim()
+      const prefix = viewA
+        .slice(Math.max(0, open - 140), open)
+        .replace(/\s+/g, ' ')
+        .trim()
       if (!BLOCK_HEADER_RE.test(prefix)) continue // 函数体/if 块里的同名局部不判
       const members = []
       MEMBER_RE.lastIndex = 0
@@ -152,8 +160,7 @@ export function judgeSource(src) {
   SYNTH_RE.lastIndex = 0
   let s
   while ((s = SYNTH_RE.exec(viewA)) !== null)
-    if (SYNTH_NAME_RE.test(s[1]))
-      out.synthesis.push({ line: lineOf(viewA, s.index), name: s[1] })
+    if (SYNTH_NAME_RE.test(s[1])) out.synthesis.push({ line: lineOf(viewA, s.index), name: s[1] })
   let t
   // 绊线咬**代码标识符**(viewA:注释/字符串/模板全遮)—— 存量里 b76-08a 的连接级能力位
   // `deliveryProfile` 是字符串槽位 + 注释提及("宿主暂无等值生产点"),不是已落地的砍字段
@@ -187,7 +194,9 @@ export function listFace(root, face) {
     return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
       .split('\0')
       .filter((p) => inTsRoots(p) || inPyRoots(p))
-  return gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter((p) => inTsRoots(p) || inPyRoots(p))
+  return gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT })
+    .split('\0')
+    .filter((p) => inTsRoots(p) || inPyRoots(p))
 }
 
 export function readFace(root, face, paths) {
@@ -217,7 +226,8 @@ export function decide({ perFile, undetermined, mode, filesScanned }) {
   }
   let exit = 0
   if (undetermined.length) exit = 2
-  else if (filesScanned === 0) exit = 2 // 空扫不记绿(尺子失明那一族)
+  else if (filesScanned === 0)
+    exit = 2 // 空扫不记绿(尺子失明那一族)
   else if (mode === 'staged' && (sites.length || tripwire.length)) exit = 1
   return { exit, sites, tripwire, mentions, undetermined, mode, counts }
 }
@@ -227,11 +237,9 @@ export function analyze(root, face) {
   let targets = null
   let fellBack = false
   if (face === 'staged') {
-    targets = gitRaw(
-      ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'],
-      root,
-      { timeout: GIT_TIMEOUT },
-    )
+    targets = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
+      timeout: GIT_TIMEOUT,
+    })
       .split('\0')
       .filter((p) => inTsRoots(p) || inPyRoots(p))
     if (targets.length === 0) {
@@ -252,13 +260,24 @@ export function analyze(root, face) {
       continue
     }
     if (inPyRoots(file)) {
-      perFile.set(file, { pyTruncated: countTruncatedPy(code), sites: [], synthesis: [], tripwire: [], unbalanced: false })
+      perFile.set(file, {
+        pyTruncated: countTruncatedPy(code),
+        sites: [],
+        synthesis: [],
+        tripwire: [],
+        unbalanced: false,
+      })
       continue
     }
     perFile.set(file, judgeSource(code))
   }
   return {
-    ...decide({ perFile, undetermined, mode: fellBack ? 'full' : effFace, filesScanned: perFile.size }),
+    ...decide({
+      perFile,
+      undetermined,
+      mode: fellBack ? 'full' : effFace,
+      filesScanned: perFile.size,
+    }),
     face: effFace,
     fellBack,
   }
@@ -327,36 +346,83 @@ function selfTest() {
     '}\n'
   eq('P6 词表外兄弟不顶账', judgeSource(WRONG_NAME).sites.length, 1)
   // P7 合成读点(G-998101 (c),只报数):计数名命中 / 非计数名不命中
-  eq('P7 length+unlisted 命中', judgeSource('const all = list.length + unlistedCount\n').synthesis.length, 1)
+  eq(
+    'P7 length+unlisted 命中',
+    judgeSource('const all = list.length + unlistedCount\n').synthesis.length,
+    1,
+  )
   eq('P7b length+1 不算合成', judgeSource('const n = list.length + 1\n').synthesis.length, 0)
   // P8 G-998100 绊线:咬**代码标识符**(viewA);注释/字符串槽位只进提及桶(只报数)
   eq('P8 代码标识符 ⇒ 绊线红', judgeSource('const p = req.deliveryProfile\n').tripwire.length, 1)
-  eq('P8b 注释提及只报数', judgeSource('// deliveryProfile: 移动端不订 thinking 增量\n').tripwireMentions.length, 1)
+  eq(
+    'P8b 注释提及只报数',
+    judgeSource('// deliveryProfile: 移动端不订 thinking 增量\n').tripwireMentions.length,
+    1,
+  )
   eq('P8c 注释不进绊线红桶', judgeSource('// deliveryProfile: x\n').tripwire.length, 0)
-  eq('P8d 字符串槽位不进绊线红桶', judgeSource("const f = obj['deliveryProfile']\n").tripwire.length, 0)
+  eq(
+    'P8d 字符串槽位不进绊线红桶',
+    judgeSource("const f = obj['deliveryProfile']\n").tripwire.length,
+    0,
+  )
   eq('P8e 干净面零命中', judgeSource(BARE).tripwire.length, 0)
   // P9 括号配平失败 ⇒ unbounded 未判定(不猜不记绿)
-  eq('P9 配不平 ⇒ unbalanced', judgeSource('export interface X {\n  truncated?: boolean\n').unbalanced, true)
+  eq(
+    'P9 配不平 ⇒ unbalanced',
+    judgeSource('export interface X {\n  truncated?: boolean\n').unbalanced,
+    true,
+  )
   // P10 Python 面裸计数(只报数)
   eq('P10 python 计数', countTruncatedPy('x = {"truncated": True}\ny = truncated\n'), 2)
   // P11 退出码三臂(纯函数)
   const PF = new Map([['packages/types/src/a.ts', judgeSource(BARE)]])
-  eq('P11 --staged 站点 ⇒ 1', decide({ perFile: PF, undetermined: [], mode: 'staged', filesScanned: 1 }).exit, 1)
-  eq('P11b 全量档只报数 ⇒ 0', decide({ perFile: PF, undetermined: [], mode: 'full', filesScanned: 1 }).exit, 0)
-  eq('P11c 未判定 ⇒ 2', decide({ perFile: PF, undetermined: ['x'], mode: 'staged', filesScanned: 1 }).exit, 2)
-  eq('P11d 空扫判死 ⇒ 2', decide({ perFile: new Map(), undetermined: [], mode: 'full', filesScanned: 0 }).exit, 2)
-  eq('P11e --staged 绊线 ⇒ 1', (() => {
-    const pf = new Map([['packages/types/src/a.ts', judgeSource('const p = req.deliveryProfile\n')]])
-    return decide({ perFile: pf, undetermined: [], mode: 'staged', filesScanned: 1 }).exit
-  })(), 1)
-  eq('P11f --staged 仅提及不判红 ⇒ 0', (() => {
-    const pf = new Map([['packages/types/src/a.ts', judgeSource('// deliveryProfile: x\n')]])
-    return decide({ perFile: pf, undetermined: [], mode: 'staged', filesScanned: 1 }).exit
-  })(), 0)
+  eq(
+    'P11 --staged 站点 ⇒ 1',
+    decide({ perFile: PF, undetermined: [], mode: 'staged', filesScanned: 1 }).exit,
+    1,
+  )
+  eq(
+    'P11b 全量档只报数 ⇒ 0',
+    decide({ perFile: PF, undetermined: [], mode: 'full', filesScanned: 1 }).exit,
+    0,
+  )
+  eq(
+    'P11c 未判定 ⇒ 2',
+    decide({ perFile: PF, undetermined: ['x'], mode: 'staged', filesScanned: 1 }).exit,
+    2,
+  )
+  eq(
+    'P11d 空扫判死 ⇒ 2',
+    decide({ perFile: new Map(), undetermined: [], mode: 'full', filesScanned: 0 }).exit,
+    2,
+  )
+  eq(
+    'P11e --staged 绊线 ⇒ 1',
+    (() => {
+      const pf = new Map([
+        ['packages/types/src/a.ts', judgeSource('const p = req.deliveryProfile\n')],
+      ])
+      return decide({ perFile: pf, undetermined: [], mode: 'staged', filesScanned: 1 }).exit
+    })(),
+    1,
+  )
+  eq(
+    'P11f --staged 仅提及不判红 ⇒ 0',
+    (() => {
+      const pf = new Map([['packages/types/src/a.ts', judgeSource('// deliveryProfile: x\n')]])
+      return decide({ perFile: pf, undetermined: [], mode: 'staged', filesScanned: 1 }).exit
+    })(),
+    0,
+  )
   // P12 射程边界
   eq(
     'P12 只咬 DTO 面',
-    (() => [inTsRoots('packages/types/src/a.ts'), inTsRoots('apps/api/src/services/a.ts'), inTsRoots('apps/web/src/a.ts'), inPyRoots('apps/ai-service/app/core/x.py')])(),
+    (() => [
+      inTsRoots('packages/types/src/a.ts'),
+      inTsRoots('apps/api/src/services/a.ts'),
+      inTsRoots('apps/web/src/a.ts'),
+      inPyRoots('apps/ai-service/app/core/x.py'),
+    ])(),
     [true, true, false, true],
   )
 
@@ -370,10 +436,16 @@ function main(argv) {
   try {
     assertRepoRoot(root, GATE)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`,
+    )
     return 2
   }
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -382,7 +454,9 @@ function main(argv) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : e?.message ?? String(e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`,
+    )
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
@@ -392,9 +466,10 @@ function main(argv) {
   }
   if (out.sites.length) {
     const tag = out.mode === 'staged' ? '本次改动动过的文件里' : '存量(全量档只报数,不判红)'
-    console.error(`❌ 检出 ${out.sites.length} 处 truncated 声明块裸奔(数组成员在场、无计数/总量型数值兄弟)(${tag}):`)
-    for (const s of out.sites.slice(0, 40))
-      console.error(`   ${s.file}:${s.line} ${s.excerpt}`)
+    console.error(
+      `❌ 检出 ${out.sites.length} 处 truncated 声明块裸奔(数组成员在场、无计数/总量型数值兄弟)(${tag}):`,
+    )
+    for (const s of out.sites.slice(0, 40)) console.error(`   ${s.file}:${s.line} ${s.excerpt}`)
     console.error(
       '   出路:同块补计数/总量键(total/unlisted/omitted/…,票 G-998101 (a));零计数整键缺席属运行时语义,',
       '由消费侧对账(判据格 (b) 静态看不见)。参照正型 packages/types/src/api-contracts.ts BoundedListProjection。',
@@ -411,7 +486,9 @@ function main(argv) {
     )
   }
   if (out.mentions.length) {
-    console.error(`ℹ️ 设计提及(原文含注释/字符串,只报数 —— 绊线咬代码,提及不判)${out.mentions.length} 处:`)
+    console.error(
+      `ℹ️ 设计提及(原文含注释/字符串,只报数 —— 绊线咬代码,提及不判)${out.mentions.length} 处:`,
+    )
     for (const t of out.mentions.slice(0, 10)) console.error(`   ${t.file}:${t.line} ${t.word}`)
   }
   const c = out.counts

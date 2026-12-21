@@ -70,10 +70,18 @@
 // 立项时那句话保留作存档:注册由主会话用 `scripts/gate-registry-insert.mjs` 统一接线,
 //   接线那一笔必须同把 `inbound-strict-exempt` 挂进守门 108 的豁免存活期表(否则豁免只有出生没有死亡)。
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import {
   deltaParents,
@@ -152,12 +160,6 @@ export function matchClose(s, openIdx) {
     }
   }
   return -1
-}
-
-function lineOf(text, idx) {
-  let n = 1
-  for (let i = 0; i < idx && i < text.length; i++) if (text[i] === '\n') n++
-  return n
 }
 
 /**
@@ -558,7 +560,10 @@ export function inboundAnchors({ result, parents }) {
   for (const dim of Object.keys(rk)) {
     out[dim] = effectiveAnchorCount(
       rk[dim].length,
-      newOccurrences(rk[dim], pk.map((x) => x[dim])).length,
+      newOccurrences(
+        rk[dim],
+        pk.map((x) => x[dim]),
+      ).length,
     )
   }
   return out

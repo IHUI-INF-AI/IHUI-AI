@@ -36,10 +36,19 @@
 //   node scripts/check-tool-arg-routing-identity.mjs --update-baseline
 // 紧急跳过:HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY=1
 
+import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -182,9 +191,11 @@ export function maskNoise(text) {
 export function parseNameList(text, label = NAME_SOURCE) {
   if (typeof text !== 'string') throw new Undetermined(`${label} 在本判定面取不到 ⇒ 键清单无从取得`)
   const at = text.search(/export\s+const\s+ROUTING_IDENTITY_KEYS\b/)
-  if (at < 0) throw new Undetermined(`${label} 里没有 export const ROUTING_IDENTITY_KEYS ⇒ 唯一清单源被摘线`)
+  if (at < 0)
+    throw new Undetermined(`${label} 里没有 export const ROUTING_IDENTITY_KEYS ⇒ 唯一清单源被摘线`)
   const lb = text.indexOf('[', at)
-  if (lb < 0) throw new Undetermined(`${label} 的 ROUTING_IDENTITY_KEYS 不是数组字面量形态 ⇒ 无法判定`)
+  if (lb < 0)
+    throw new Undetermined(`${label} 的 ROUTING_IDENTITY_KEYS 不是数组字面量形态 ⇒ 无法判定`)
   let depth = 0
   let rb = -1
   for (let k = lb; k < text.length; k++) {
@@ -197,11 +208,14 @@ export function parseNameList(text, label = NAME_SOURCE) {
       }
     }
   }
-  if (rb < 0) throw new Undetermined(`${label} 的 ROUTING_IDENTITY_KEYS 数组字面量不闭合 ⇒ 无法判定`)
+  if (rb < 0)
+    throw new Undetermined(`${label} 的 ROUTING_IDENTITY_KEYS 数组字面量不闭合 ⇒ 无法判定`)
   const seg = text.slice(lb + 1, rb)
   const keys = [...seg.matchAll(/['"]([A-Za-z0-9_]+)['"]/g)].map((m) => m[1])
   if (keys.length === 0)
-    throw new Undetermined(`${label} 的 ROUTING_IDENTITY_KEYS 解析到 0 个键 —— 清单腐烂成空会让本门恒绿,按无法判定处理`)
+    throw new Undetermined(
+      `${label} 的 ROUTING_IDENTITY_KEYS 解析到 0 个键 —— 清单腐烂成空会让本门恒绿,按无法判定处理`,
+    )
   return keys
 }
 
@@ -263,36 +277,37 @@ export function collectSchemaKeys(masked) {
     const at = m.index + name.length + lead[0].length
     const c = masked[at]
     if (c === '{') {
-      for (const k of topLevelKeys(masked, at)) found.push({ key: k.raw, index: k.index, holder: name })
+      for (const k of topLevelKeys(masked, at))
+        found.push({ key: k.raw, index: k.index, holder: name })
       continue
     }
     const tail = masked.slice(at)
     const ident = /^[A-Za-z_$][A-Za-z0-9_$]*/.exec(tail)
     if (ident) {
-      const decl = new RegExp(`(?:const|let|var)\\s+${ident[0]}\\s*(?::[^=;]*)?=\\s*\\{`).exec(masked)
+      const decl = new RegExp(`(?:const|let|var)\\s+${ident[0]}\\s*(?::[^=;]*)?=\\s*\\{`).exec(
+        masked,
+      )
       if (decl) {
         const open = masked.indexOf('{', decl.index)
-        for (const k of topLevelKeys(masked, open)) found.push({ key: k.raw, index: k.index, holder: `${name}→${ident[0]}` })
+        for (const k of topLevelKeys(masked, open))
+          found.push({ key: k.raw, index: k.index, holder: `${name}→${ident[0]}` })
         continue
       }
       const afterIdent = tail.slice(ident[0].length)
-      const isTypeAnnotation = /^\s*</.test(afterIdent) || (/^[A-Z]/.test(ident[0]) && !/^\s*\(/.test(afterIdent))
+      const isTypeAnnotation =
+        /^\s*</.test(afterIdent) || (/^[A-Z]/.test(ident[0]) && !/^\s*\(/.test(afterIdent))
       if (isTypeAnnotation) {
         typeAnnotations.push(`${name}: ${ident[0]}`)
         continue
       }
-      dynamic.push(`${name}: ${ident[0]}${/^\s*\(/.test(afterIdent) ? '(调用返回值)' : '(同文件解析不到字面量)'}`)
+      dynamic.push(
+        `${name}: ${ident[0]}${/^\s*\(/.test(afterIdent) ? '(调用返回值)' : '(同文件解析不到字面量)'}`,
+      )
       continue
     }
     dynamic.push(`${name}: 非对象字面量形态(展开/计算/动态)`)
   }
   return { found, dynamic, typeAnnotations }
-}
-
-function lineOf(text, index) {
-  let n = 1
-  for (let i = 0; i < index && i < text.length; i++) if (text[i] === '\n') n++
-  return n
 }
 
 /**
@@ -308,7 +323,10 @@ export function exemptedLines(text) {
     const rest = lines[i].slice(at + EXEMPT_MARK_TEXT.length)
     const until = EXEMPT_UNTIL_RE.exec(rest)
     if (!until) continue // 不带到期日 ⇒ 不算豁免
-    const reason = rest.slice(0, until.index).replace(/\*\/\s*$/, '').trim()
+    const reason = rest
+      .slice(0, until.index)
+      .replace(/\*\/\s*$/, '')
+      .trim()
     if (reason.length >= 4) {
       ok.add(i + 1)
       ok.add(i + 2)
@@ -386,19 +404,28 @@ export function handleWitnessFailure(maskedLines, decl) {
   if (bad.length) return bad
   const { key, mint, registry } = decl
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const mintDef = new RegExp(`(function\\s+${esc(mint)}\\s*\\(|(const|let)\\s+${esc(mint)}\\s*[:=])`)
-  const mintImported = new RegExp(`import\\s*\\{[^}]*\\b${esc(mint)}\\b[^}]*\\}`).test(maskedLines.join('\n'))
+  const mintDef = new RegExp(
+    `(function\\s+${esc(mint)}\\s*\\(|(const|let)\\s+${esc(mint)}\\s*[:=])`,
+  )
+  const mintImported = new RegExp(`import\\s*\\{[^}]*\\b${esc(mint)}\\b[^}]*\\}`).test(
+    maskedLines.join('\n'),
+  )
   // 调用点必须**不是定义行**:否则 `function genId(): string {` 自身就含 `genId(`，
   // 会让"从未被调用"这一条永远测不出来(自检 HG3 第一次就是这么过的假绿)。
   const mintCallRe = new RegExp(`\\b${esc(mint)}\\s*\\(`)
   const mintCall = maskedLines.some((l) => mintCallRe.test(l) && !mintDef.test(l))
   if (!mintDef.test(maskedLines.join('\n')) && !mintImported)
     bad.push(`minted-by=${mint} 在本文件里既没定义也没 import(无从判断它是谁铸造的)`)
-  else if (!mintCall) bad.push(`minted-by=${mint} 有定义/导入却从未在本文件被调用(登记表里的 id 不是它铸造的)`)
-  const regDecl = new RegExp(`(const|let)\\s+${esc(registry)}\\s*=\\s*new\\s+(Map|Set)\\b`).test(maskedLines.join('\n'))
+  else if (!mintCall)
+    bad.push(`minted-by=${mint} 有定义/导入却从未在本文件被调用(登记表里的 id 不是它铸造的)`)
+  const regDecl = new RegExp(`(const|let)\\s+${esc(registry)}\\s*=\\s*new\\s+(Map|Set)\\b`).test(
+    maskedLines.join('\n'),
+  )
   if (!regDecl) bad.push(`registry=${registry} 不是本文件里的 new Map/Set(进程内登记表不成立)`)
   else {
-    const getAt = maskedLines.findIndex((l) => new RegExp(`${esc(registry)}\\s*\\.\\s*(get|has)\\s*\\(`).test(l))
+    const getAt = maskedLines.findIndex((l) =>
+      new RegExp(`${esc(registry)}\\s*\\.\\s*(get|has)\\s*\\(`).test(l),
+    )
     if (getAt < 0) bad.push(`${registry} 上找不到 .get()/.has() 查询`)
     else {
       const window = maskedLines.slice(getAt, getAt + 7).join('\n')
@@ -418,7 +445,15 @@ export function scanFile(rel, text, keySet) {
   const handles = []
   const handleRot = []
   if (typeof text !== 'string')
-    return { violations, exempted, dynamic, typeAnnotations, handles, handleRot, unreadable: [`${rel}: 内容取不到`] }
+    return {
+      violations,
+      exempted,
+      dynamic,
+      typeAnnotations,
+      handles,
+      handleRot,
+      unreadable: [`${rel}: 内容取不到`],
+    }
   const masked = maskNoise(text)
   const maskedLines = masked.split('\n')
   const { found, dynamic: dyn, typeAnnotations: ta } = collectSchemaKeys(masked)
@@ -430,7 +465,11 @@ export function scanFile(rel, text, keySet) {
   const witness = new Map()
   for (const d of decls) {
     if (!d.key) {
-      handleRot.push({ file: rel, line: d.line, why: '句柄标记缺 key=(无法与任何参数配对,等于一张空头条款)' })
+      handleRot.push({
+        file: rel,
+        line: d.line,
+        why: '句柄标记缺 key=(无法与任何参数配对,等于一张空头条款)',
+      })
       continue
     }
     const norm = normalizeKey(d.key)
@@ -452,17 +491,27 @@ export function scanFile(rel, text, keySet) {
     const w = witness.get(norm)
     if (w && w.ok) {
       witnessed.add(norm)
-      handles.push({ ...entry, minted: declByKey.get(norm).mint, registry: declByKey.get(norm).registry })
+      handles.push({
+        ...entry,
+        minted: declByKey.get(norm).mint,
+        registry: declByKey.get(norm).registry,
+      })
       continue
     }
-    if (w && !w.ok) handleRot.push({ file: rel, line, key: f.key, why: `自称进程内句柄但见证不成立: ${w.why}` })
+    if (w && !w.ok)
+      handleRot.push({ file: rel, line, key: f.key, why: `自称进程内句柄但见证不成立: ${w.why}` })
     violations.push(entry)
   }
   // H2 清单腐烂:登记了某个键,但该键在本文件里已不再是违规(参数改名/删掉了)
   for (const [norm, d] of declByKey) {
     const w = witness.get(norm)
     if (w?.ok && !witnessed.has(norm))
-      handleRot.push({ file: rel, line: d.line, key: d.key, why: `登记的句柄声明 key=${d.key} 在本文件已无对应的 schema 违规(清单腐烂,须删或改名)` })
+      handleRot.push({
+        file: rel,
+        line: d.line,
+        key: d.key,
+        why: `登记的句柄声明 key=${d.key} 在本文件已无对应的 schema 违规(清单腐烂,须删或改名)`,
+      })
   }
   return { violations, exempted, dynamic, typeAnnotations, handles, handleRot, unreadable: [] }
 }
@@ -480,7 +529,8 @@ export function auditProjection(text) {
   const literalKeys = [...src.matchAll(/properties\[\s*['"][^'"]+['"]\s*\]\s*=/g)].length
   const dotted = [...src.matchAll(/properties\.[A-Za-z_$][\w$]*\s*=[^=]/g)].length
   const renamed = /properties\[[^\]]*(?:rename|alias|prefix|mapKey)/.test(src)
-  if (!entries || !keyed) return { verdict: 'undetermined', why: '解析不出投影输出的键取自哪个集合(不得当成通过)' }
+  if (!entries || !keyed)
+    return { verdict: 'undetermined', why: '解析不出投影输出的键取自哪个集合(不得当成通过)' }
   if (literalKeys || dotted || renamed)
     return {
       verdict: 'renaming-or-added',
@@ -502,7 +552,9 @@ export function loadBaseline(root) {
   try {
     parsed = JSON.parse(raw)
   } catch (e) {
-    throw new Undetermined(`基线 ${BASELINE_REL} 不是合法 JSON —— 坏清单不得静默当空清单: ${e.message}`)
+    throw new Undetermined(
+      `基线 ${BASELINE_REL} 不是合法 JSON —— 坏清单不得静默当空清单: ${e.message}`,
+    )
   }
   const counts = parsed && typeof parsed.counts === 'object' && parsed.counts ? parsed.counts : {}
   return { counts, absent: false }
@@ -512,7 +564,20 @@ export function loadBaseline(root) {
  * 棘轮 + 退出码聚合(纯函数,自检与镜像测试都靠**构造输入**证明它有牙)。
  * 优先级:无法判定(2)> 判红(1)> 通过(0)。基线缺项 = 额度 0(零容忍)。
  */
-export function decide({ violations, baseline = {}, undetermined = [], scannedFiles = 0, projection = null, face = 'head', fellBack = false, exempted = [], dynamic = [], typeAnnotations = [], handleRot = [], handles = [] }) {
+export function decide({
+  violations,
+  baseline = {},
+  undetermined = [],
+  scannedFiles = 0,
+  projection = null,
+  face = 'head',
+  fellBack = false,
+  exempted = [],
+  dynamic = [],
+  typeAnnotations = [],
+  handleRot = [],
+  handles = [],
+}) {
   const counts = new Map()
   for (const v of violations) {
     const k = `${v.file}\u0000${normalizeKey(v.key)}`
@@ -523,13 +588,37 @@ export function decide({ violations, baseline = {}, undetermined = [], scannedFi
     const [file, normKey] = k.split('\u0000')
     const allowed = baseline?.[file]?.[normKey]
     const cap = typeof allowed === 'number' ? allowed : 0
-    if (n > cap) red.push({ file, normKey, n, cap, lines: violations.filter((v) => `${v.file}\u0000${normalizeKey(v.key)}` === k).map((v) => v.line) })
+    if (n > cap)
+      red.push({
+        file,
+        normKey,
+        n,
+        cap,
+        lines: violations
+          .filter((v) => `${v.file}\u0000${normalizeKey(v.key)}` === k)
+          .map((v) => v.line),
+      })
   }
   // 句柄声明的两种失败(自称句柄但见证不成立 / 登记了却已无对应违规)与违规并列判红。
   // 刻意**不吃基线额度**:那不是"存量违规",而是"这个出口本身被用坏了"，给额度等于留一台可伪造的门。
-  for (const h of handleRot) red.push({ file: h.file, normKey: h.key ?? '(缺 key=)', n: 1, lines: [h.line], why: h.why })
+  for (const h of handleRot)
+    red.push({ file: h.file, normKey: h.key ?? '(缺 key=)', n: 1, lines: [h.line], why: h.why })
   const exit = undetermined.length ? 2 : red.length ? 1 : 0
-  return { exit, red, undetermined, exempted, handles, handleRot, dynamic, typeAnnotations, scannedFiles, face, fellBack: !!fellBack, projection, counts: Object.fromEntries([...counts].map(([k, v]) => [k.replace('\u0000', '::'), v])) }
+  return {
+    exit,
+    red,
+    undetermined,
+    exempted,
+    handles,
+    handleRot,
+    dynamic,
+    typeAnnotations,
+    scannedFiles,
+    face,
+    fellBack: !!fellBack,
+    projection,
+    counts: Object.fromEntries([...counts].map(([k, v]) => [k.replace('\u0000', '::'), v])),
+  }
 }
 
 export function inScanRoot(p) {
@@ -537,9 +626,16 @@ export function inScanRoot(p) {
 }
 
 export function listFace(root, face) {
-  if (face === 'head') return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
+  if (face === 'head')
+    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
+      .split('\0')
+      .filter(Boolean)
   if (face === 'staged')
-    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
+    return gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR', '-z'], root, {
+      timeout: GIT_TIMEOUT,
+    })
+      .split('\0')
+      .filter(Boolean)
   return gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
 }
 
@@ -578,10 +674,18 @@ export function readRulerSource(root, face, rel, requireMarker = null) {
       missed.push(`${FACE_NAME[f]}(无 ${requireMarker.name || '标记'})`)
       continue
     }
-    if (f !== face) notices.push(`${rel}: 尺子源在 ${FACE_NAME[face]} 取不到(该面缺清单常量)⇒ 已降级到 ${FACE_NAME[f]} 取;判定内容仍按 ${FACE_NAME[face]}`)
+    if (f !== face)
+      notices.push(
+        `${rel}: 尺子源在 ${FACE_NAME[face]} 取不到(该面缺清单常量)⇒ 已降级到 ${FACE_NAME[f]} 取;判定内容仍按 ${FACE_NAME[face]}`,
+      )
     return { text, used: f, notices, missed }
   }
-  return { text: null, used: null, notices: [`${rel}: 各面都取不到可用尺子源(${missed.join(' / ')});按无法判定处理`], missed }
+  return {
+    text: null,
+    used: null,
+    notices: [`${rel}: 各面都取不到可用尺子源(${missed.join(' / ')});按无法判定处理`],
+    missed,
+  }
 }
 
 const hasListMarker = (text) => /export\s+const\s+ROUTING_IDENTITY_KEYS\b/.test(text)
@@ -598,11 +702,17 @@ export function analyze(root, face) {
     tools.length = 0
     tools.push(...again.filter(inScanRoot))
   }
-  if (tools.length === 0) throw new Undetermined(`${effFace} 面在 ${SCAN_ROOT} 下枚举到 0 个 .ts —— 判据失效不得表现为"扫 0 记绿"`)
+  if (tools.length === 0)
+    throw new Undetermined(
+      `${effFace} 面在 ${SCAN_ROOT} 下枚举到 0 个 .ts —— 判据失效不得表现为"扫 0 记绿"`,
+    )
 
   const keySrc = readRulerSource(root, effFace, NAME_SOURCE, hasListMarker)
   if (typeof keySrc.text !== 'string') throw new Undetermined(keySrc.notices.join('; '))
-  const keys = parseNameList(keySrc.text, `${NAME_SOURCE}(可用面:${FACE_NAME[keySrc.used] ?? '无'})`)
+  const keys = parseNameList(
+    keySrc.text,
+    `${NAME_SOURCE}(可用面:${FACE_NAME[keySrc.used] ?? '无'})`,
+  )
   const keySet = new Set(keys.map(normalizeKey))
   const projSrc = readRulerSource(root, effFace, PROJECTION_SOURCE)
   const projection = auditProjection(projSrc.text)
@@ -626,9 +736,24 @@ export function analyze(root, face) {
     handles.push(...r.handles)
     handleRot.push(...r.handleRot)
   }
-  for (const p of tools) if (typeof texts.get(p) !== 'string') undetermined.push(`${p}: ${effFace} 面取不到内容`)
-  if (projection.verdict !== 'name-preserving') undetermined.push(`投影出口侧未判到:${projection.why}`)
-  const res = decide({ violations, baseline: loadBaseline(root).counts, undetermined, scannedFiles: tools.length, projection, face: effFace, fellBack, exempted, dynamic, typeAnnotations, handleRot, handles })
+  for (const p of tools)
+    if (typeof texts.get(p) !== 'string') undetermined.push(`${p}: ${effFace} 面取不到内容`)
+  if (projection.verdict !== 'name-preserving')
+    undetermined.push(`投影出口侧未判到:${projection.why}`)
+  const res = decide({
+    violations,
+    baseline: loadBaseline(root).counts,
+    undetermined,
+    scannedFiles: tools.length,
+    projection,
+    face: effFace,
+    fellBack,
+    exempted,
+    dynamic,
+    typeAnnotations,
+    handleRot,
+    handles,
+  })
   return { ...res, keys, notices: rulerNotices, dynamic, typeAnnotations }
 }
 
@@ -641,7 +766,11 @@ export function main(argv) {
   }
   const root = rootArg.value !== null ? resolve(rootArg.value) : ROOT
   assertRepoRoot(root, '本门')
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = selectFace({
+    staged: argv.includes('--staged'),
+    worktree: argv.includes('--worktree'),
+    def: 'head',
+  })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -650,7 +779,7 @@ export function main(argv) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : e?.message ?? String(e)
+    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ 无法判定(exit 2): ${msg}`)
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
@@ -669,7 +798,8 @@ export function main(argv) {
     }
     const body = JSON.stringify(
       {
-        comment: '守门 check-tool-arg-routing-identity 的基线:每文件每键计数,只减不增。键名口径 = normalizeKey(小写 + 去下划线/连字符)。清单唯一源 = packages/types/src/tool-contract.ts 的 ROUTING_IDENTITY_KEYS。',
+        comment:
+          '守门 check-tool-arg-routing-identity 的基线:每文件每键计数,只减不增。键名口径 = normalizeKey(小写 + 去下划线/连字符)。清单唯一源 = packages/types/src/tool-contract.ts 的 ROUTING_IDENTITY_KEYS。',
         counts,
       },
       null,
@@ -677,30 +807,42 @@ export function main(argv) {
     )
     const abs = join(root, BASELINE_REL)
     writeFileSync(abs, body + '\n', 'utf8')
-    if (readFileSync(abs, 'utf8') !== body + '\n') throw new Undetermined(`基线写入后回读不一致:${abs}`)
+    if (readFileSync(abs, 'utf8') !== body + '\n')
+      throw new Undetermined(`基线写入后回读不一致:${abs}`)
     console.log(`✅ 已写基线:${BASELINE_REL}(${Object.keys(counts).length} 个文件)`)
     return 0
   }
 
   if (argv.includes('--json')) {
-    console.log(JSON.stringify({ ...out, exemptLines: out.exempted.map((e) => `${e.file}:${e.line} ${e.key}`) }, null, 2))
+    console.log(
+      JSON.stringify(
+        { ...out, exemptLines: out.exempted.map((e) => `${e.file}:${e.line} ${e.key}`) },
+        null,
+        2,
+      ),
+    )
     return out.exit
   }
 
   if (out.red.length) {
-    console.error(`❌ 检出 ${out.red.length} 项「路由身份键进了模型可见 schema / 句柄声明不成立」(面=${FACE_NAME[out.face]},扫描 ${out.scannedFiles} 文件):`)
-    for (const r of out.red)
-      console.error(`   ${r.file}  键 ${r.key ?? r.normKey} × ${r.n}(零容忍)  行 ${r.lines.join(',')}${r.why ? `  —— ${r.why}` : ''}`)
     console.error(
-      '   出路:该参数从 parameters/properties 里删掉,由宿主在 closure / ctx 绑定;'
-        + '确属正当再写行内标记(族名 routing-identity-exempt,须带一句话原因与 until YYYY-MM-DD 到期日);'
-        + '若它其实是**宿主自己铸造的进程内句柄**,改写 routing-handle 标记(须带 key=/minted-by=/registry=/原因),'
-        + '本门会去核"本地铸造 + 进程内登记表 + 查不到即拒绝"三条见证,核不过照样红。',
+      `❌ 检出 ${out.red.length} 项「路由身份键进了模型可见 schema / 句柄声明不成立」(面=${FACE_NAME[out.face]},扫描 ${out.scannedFiles} 文件):`,
+    )
+    for (const r of out.red)
+      console.error(
+        `   ${r.file}  键 ${r.key ?? r.normKey} × ${r.n}(零容忍)  行 ${r.lines.join(',')}${r.why ? `  —— ${r.why}` : ''}`,
+      )
+    console.error(
+      '   出路:该参数从 parameters/properties 里删掉,由宿主在 closure / ctx 绑定;' +
+        '确属正当再写行内标记(族名 routing-identity-exempt,须带一句话原因与 until YYYY-MM-DD 到期日);' +
+        '若它其实是**宿主自己铸造的进程内句柄**,改写 routing-handle 标记(须带 key=/minted-by=/registry=/原因),' +
+        '本门会去核"本地铸造 + 进程内登记表 + 查不到即拒绝"三条见证,核不过照样红。',
     )
   }
   if (out.handles?.length) {
     console.log(`ℹ️  进程内句柄(已核三条见证,不计违规)${out.handles.length} 处:`)
-    for (const h of out.handles) console.log(`   · ${h.file}:${h.line} ${h.key}(mint=${h.minted} registry=${h.registry})`)
+    for (const h of out.handles)
+      console.log(`   · ${h.file}:${h.line} ${h.key}(mint=${h.minted} registry=${h.registry})`)
   }
   if (out.exempted.length) {
     console.log(`ℹ️  已带原因豁免 ${out.exempted.length} 处(不判红,逐条列出以防清单腐烂):`)
@@ -712,10 +854,15 @@ export function main(argv) {
   }
   if (out.fellBack) console.log('ℹ️  --staged 暂存集在扫描面内为空 ⇒ 退回全量(HEAD),防"空暂存恒绿"')
   for (const n of out.notices || []) console.log(`ℹ️  取材口径:${n}`)
-  if (out.dynamic?.length) console.log(`ℹ️  静态判不出的动态形态 ${out.dynamic.length} 处(只报数不判红 —— MCP/hub 透传类永远长这样,判红即恒红门):`)
+  if (out.dynamic?.length)
+    console.log(
+      `ℹ️  静态判不出的动态形态 ${out.dynamic.length} 处(只报数不判红 —— MCP/hub 透传类永远长这样,判红即恒红门):`,
+    )
   for (const d of out.dynamic?.slice(0, 12) || []) console.log(`   · ${d}`)
-  if (out.typeAnnotations?.length) console.log(`ℹ️  类型标注形态 ${out.typeAnnotations.length} 处(不是值,无键可取,不计判不出)`)
-  const verdict = out.exit === 0 ? '✅ 通过' : out.exit === 2 ? '❌ 无法判定(exit 2)' : '❌ 判红(exit 1)'
+  if (out.typeAnnotations?.length)
+    console.log(`ℹ️  类型标注形态 ${out.typeAnnotations.length} 处(不是值,无键可取,不计判不出)`)
+  const verdict =
+    out.exit === 0 ? '✅ 通过' : out.exit === 2 ? '❌ 无法判定(exit 2)' : '❌ 判红(exit 1)'
   console.log(
     `${verdict}(面=${FACE_NAME[out.face]} ${out.scannedFiles} 文件 / 违规 ${out.red.reduce((a, r) => a + r.n, 0)} / 豁免 ${out.exempted.length} / 判不出 ${out.undetermined.length} / 键清单 ${out.keys.length} 项 / 投影出口 ${out.projection?.verdict})`,
   )
@@ -749,11 +896,16 @@ function selfTest() {
     }
   }
 
-  const LIST = "export const ROUTING_IDENTITY_KEYS = ['sessionId','session_id','userId','user_id','turnId'] as const\n"
+  const LIST =
+    "export const ROUTING_IDENTITY_KEYS = ['sessionId','session_id','userId','user_id','turnId'] as const\n"
   const set = new Set(parseNameList(LIST).map(normalizeKey))
 
   // ① 成对:P1 进 parameters ⇒ 红;P2 同键带原因豁免 ⇒ 绿
-  const bad = scanFile('apps/cli/src/tools/x.ts', "const T = {\n  parameters: {\n    sessionId: { type: 'string' },\n  },\n}\n", set)
+  const bad = scanFile(
+    'apps/cli/src/tools/x.ts',
+    "const T = {\n  parameters: {\n    sessionId: { type: 'string' },\n  },\n}\n",
+    set,
+  )
   eq('P1 sessionId 出现在 parameters 键位 ⇒ 1 红', bad.violations.length, 1)
   const good = scanFile(
     'apps/cli/src/tools/x.ts',
@@ -770,7 +922,11 @@ function selfTest() {
     [noUntil.violations.length, noUntil.exempted.length],
     [1, 0],
   )
-  eq('P2 同键 + 带原因**与到期日**豁免 ⇒ 0 红且计入豁免', [good.violations.length, good.exempted.length], [0, 1])
+  eq(
+    'P2 同键 + 带原因**与到期日**豁免 ⇒ 0 红且计入豁免',
+    [good.violations.length, good.exempted.length],
+    [0, 1],
+  )
   // ② 成对:豁免没带原因 ⇒ 不算豁免
   const noReason = scanFile(
     'apps/cli/src/tools/x.ts',
@@ -779,37 +935,155 @@ function selfTest() {
   )
   eq('P3 豁免无原因 ⇒ 仍判红(不得用它清账)', noReason.violations.length, 1)
   // ③ 成对:注释里的键 / TS interface 字段 ⇒ 不判(它们不是 schema 位)
-  eq('P4 只在注释里出现 ⇒ 0 红', scanFile('apps/cli/src/tools/x.ts', "// 按 sessionId 分片\nconst T = { parameters: { path: { type: 'string' } } }\n", set).violations.length, 0)
-  eq('P5 TS interface 字段(非 parameters/properties 位)⇒ 0 红', scanFile('apps/cli/src/tools/y.ts', 'export interface Opts {\n  sessionId?: string;\n}\n', set).violations.length, 0)
+  eq(
+    'P4 只在注释里出现 ⇒ 0 红',
+    scanFile(
+      'apps/cli/src/tools/x.ts',
+      "// 按 sessionId 分片\nconst T = { parameters: { path: { type: 'string' } } }\n",
+      set,
+    ).violations.length,
+    0,
+  )
+  eq(
+    'P5 TS interface 字段(非 parameters/properties 位)⇒ 0 红',
+    scanFile('apps/cli/src/tools/y.ts', 'export interface Opts {\n  sessionId?: string;\n}\n', set)
+      .violations.length,
+    0,
+  )
   // ④ 归一化:snake / 大小写 / 连字符 同视
-  eq('P6 session_id 与 SessionID 同视', [normalizeKey('session_id'), normalizeKey('SessionID'), normalizeKey('session-id')], ['sessionid', 'sessionid', 'sessionid'])
-  eq('P7 内容引用键(messageId/tool_call_id)⇒ 不判红', scanFile('apps/cli/src/tools/z.ts', "const T = { parameters: { messageId: { type: 'string' }, tool_call_id: { type: 'string' } } }\n", set).violations.length, 0)
+  eq(
+    'P6 session_id 与 SessionID 同视',
+    [normalizeKey('session_id'), normalizeKey('SessionID'), normalizeKey('session-id')],
+    ['sessionid', 'sessionid', 'sessionid'],
+  )
+  eq(
+    'P7 内容引用键(messageId/tool_call_id)⇒ 不判红',
+    scanFile(
+      'apps/cli/src/tools/z.ts',
+      "const T = { parameters: { messageId: { type: 'string' }, tool_call_id: { type: 'string' } } }\n",
+      set,
+    ).violations.length,
+    0,
+  )
   // ⑤ 嵌套 holder
-  eq('P8 嵌套 properties 里的 userId ⇒ 命中', scanFile('apps/cli/src/tools/n.ts', "const T = { parameters: { todos: { type: 'array', items: { properties: { userId: { type: 'string' } } } } } }\n", set).violations.length, 1)
+  eq(
+    'P8 嵌套 properties 里的 userId ⇒ 命中',
+    scanFile(
+      'apps/cli/src/tools/n.ts',
+      "const T = { parameters: { todos: { type: 'array', items: { properties: { userId: { type: 'string' } } } } } }\n",
+      set,
+    ).violations.length,
+    1,
+  )
   // ⑥ 反向对照:判据失效不得表现为"扫 0 记绿"
-  eq('R1 空候选集 ⇒ decide 判不出优先于绿(exit 2)', decide({ violations: [], undetermined: ['枚举到 0 个候选文件'], scannedFiles: 0 }).exit, 2)
-  eq('R2 全量面扫到 0 文件而判据无提示 ⇒ 由 analyze 抛(此条验 inScanRoot 仍认路径)', inScanRoot('apps/cli/src/tools/a.ts'), true)
+  eq(
+    'R1 空候选集 ⇒ decide 判不出优先于绿(exit 2)',
+    decide({ violations: [], undetermined: ['枚举到 0 个候选文件'], scannedFiles: 0 }).exit,
+    2,
+  )
+  eq(
+    'R2 全量面扫到 0 文件而判据无提示 ⇒ 由 analyze 抛(此条验 inScanRoot 仍认路径)',
+    inScanRoot('apps/cli/src/tools/a.ts'),
+    true,
+  )
   throws('R3 清单源被摘线 ⇒ 大声抛,不返回空集合', () => parseNameList('export const OTHER = [1]\n'))
-  throws('R4 清单腐烂成空数组 ⇒ 抛(否则本门恒绿)', () => parseNameList('export const ROUTING_IDENTITY_KEYS = [] as const\n'))
+  throws('R4 清单腐烂成空数组 ⇒ 抛(否则本门恒绿)', () =>
+    parseNameList('export const ROUTING_IDENTITY_KEYS = [] as const\n'),
+  )
   // ⑦ 投影出口审计
-  eq('Q1 名字保全形态 ⇒ name-preserving', auditProjection('const p={};for (const [name,d] of Object.entries(parameters)) { p[name]=x(d) };const properties={};for (const [name] of Object.entries(parameters)) properties[name]=1').verdict, 'name-preserving')
-  eq('Q2 出口新增字面量键 ⇒ 判 renaming(不得由声明侧覆盖)', auditProjection("const properties={};for (const [name] of Object.entries(parameters)) properties[name]=1;properties['extra']=2").verdict, 'renaming-or-added')
-  eq('Q3 解析不出来源 ⇒ undetermined(不记绿)', auditProjection('export function f(){ return {} }').verdict, 'undetermined')
+  eq(
+    'Q1 名字保全形态 ⇒ name-preserving',
+    auditProjection(
+      'const p={};for (const [name,d] of Object.entries(parameters)) { p[name]=x(d) };const properties={};for (const [name] of Object.entries(parameters)) properties[name]=1',
+    ).verdict,
+    'name-preserving',
+  )
+  eq(
+    'Q2 出口新增字面量键 ⇒ 判 renaming(不得由声明侧覆盖)',
+    auditProjection(
+      "const properties={};for (const [name] of Object.entries(parameters)) properties[name]=1;properties['extra']=2",
+    ).verdict,
+    'renaming-or-added',
+  )
+  eq(
+    'Q3 解析不出来源 ⇒ undetermined(不记绿)',
+    auditProjection('export function f(){ return {} }').verdict,
+    'undetermined',
+  )
   // ⑧ 棘轮方向
   const v = (file, key) => ({ file, key, line: 1 })
-  eq('H1 基线里没有该文件该键的额度 ⇒ 零容忍,判红(反向对照)', decide({ violations: [v('f.ts', 'sessionId'), v('f.ts', 'userId')], baseline: { f: {} }, undetermined: [] }).exit, 1)
-  eq('H2 基线给了额度 ⇒ 齐平即绿', decide({ violations: [v('f.ts', 'sessionId')], baseline: { 'f.ts': { sessionid: 1 } }, undetermined: [] }).exit, 0)
-  eq('H3 基线 2 而现值 3 ⇒ 红(新增即拦)', decide({ violations: [v('f.ts', 'sessionId'), v('f.ts', 'session_id'), v('f.ts', 'SessionID')], baseline: { 'f.ts': { sessionid: 2 } }, undetermined: [] }).exit, 1)
-  eq('H4 基线 2 而现值 1 ⇒ 绿(只减不增,不追存量)', decide({ violations: [v('f.ts', 'sessionId')], baseline: { 'f.ts': { sessionid: 2 } }, undetermined: [] }).exit, 0)
+  eq(
+    'H1 基线里没有该文件该键的额度 ⇒ 零容忍,判红(反向对照)',
+    decide({
+      violations: [v('f.ts', 'sessionId'), v('f.ts', 'userId')],
+      baseline: { f: {} },
+      undetermined: [],
+    }).exit,
+    1,
+  )
+  eq(
+    'H2 基线给了额度 ⇒ 齐平即绿',
+    decide({
+      violations: [v('f.ts', 'sessionId')],
+      baseline: { 'f.ts': { sessionid: 1 } },
+      undetermined: [],
+    }).exit,
+    0,
+  )
+  eq(
+    'H3 基线 2 而现值 3 ⇒ 红(新增即拦)',
+    decide({
+      violations: [v('f.ts', 'sessionId'), v('f.ts', 'session_id'), v('f.ts', 'SessionID')],
+      baseline: { 'f.ts': { sessionid: 2 } },
+      undetermined: [],
+    }).exit,
+    1,
+  )
+  eq(
+    'H4 基线 2 而现值 1 ⇒ 绿(只减不增,不追存量)',
+    decide({
+      violations: [v('f.ts', 'sessionId')],
+      baseline: { 'f.ts': { sessionid: 2 } },
+      undetermined: [],
+    }).exit,
+    0,
+  )
   // ⑨ 标识符形态
-  eq('I1 parameters 指向同文件 const 字面量 ⇒ 仍能取到键', scanFile('apps/cli/src/tools/d.ts', "const PARAMS = { turnId: { type: 'string' } }\nexport const T = { parameters: PARAMS }\n", set).violations.length, 1)
-  eq('I2 parameters 指向解析不到的变量 ⇒ 计"动态形态"(报数),不计判不出', collectSchemaKeys(maskNoise('export const T = { parameters: externalMap }')).dynamic.length, 1)
-  eq('I3 动态形态不得把 exit 顶成 2(恒红防护)', decide({ violations: [], undetermined: [], dynamic: ['a.ts · parameters: tool.parameters'] }).exit, 0)
-  eq('I4 类型标注(properties: Record<…>)既不判红也不计判不出', (() => {
-    const r = scanFile('apps/cli/src/tools/t.ts', 'export interface X {\n  f(properties: Record<string, ToolShapeDescriptor>): void\n}\n', set)
-    const c = collectSchemaKeys(maskNoise('const A = { properties: Record<string, string>, parameters: ToolParams }'))
-    return [r.violations.length, c.dynamic.length + c.typeAnnotations.length]
-  })(), [0, 2])
+  eq(
+    'I1 parameters 指向同文件 const 字面量 ⇒ 仍能取到键',
+    scanFile(
+      'apps/cli/src/tools/d.ts',
+      "const PARAMS = { turnId: { type: 'string' } }\nexport const T = { parameters: PARAMS }\n",
+      set,
+    ).violations.length,
+    1,
+  )
+  eq(
+    'I2 parameters 指向解析不到的变量 ⇒ 计"动态形态"(报数),不计判不出',
+    collectSchemaKeys(maskNoise('export const T = { parameters: externalMap }')).dynamic.length,
+    1,
+  )
+  eq(
+    'I3 动态形态不得把 exit 顶成 2(恒红防护)',
+    decide({ violations: [], undetermined: [], dynamic: ['a.ts · parameters: tool.parameters'] })
+      .exit,
+    0,
+  )
+  eq(
+    'I4 类型标注(properties: Record<…>)既不判红也不计判不出',
+    (() => {
+      const r = scanFile(
+        'apps/cli/src/tools/t.ts',
+        'export interface X {\n  f(properties: Record<string, ToolShapeDescriptor>): void\n}\n',
+        set,
+      )
+      const c = collectSchemaKeys(
+        maskNoise('const A = { properties: Record<string, string>, parameters: ToolParams }'),
+      )
+      return [r.violations.length, c.dynamic.length + c.typeAnnotations.length]
+    })(),
+    [0, 2],
+  )
 
   // ⑩ 句柄声明(routing-handle)—— 每条见证不成立都必须红,且不吃基线额度
   const HG_OK = [
@@ -822,32 +1096,91 @@ function selfTest() {
     '',
   ].join('\n')
   const hg = (src) => scanFile('apps/cli/src/tools/g.ts', src, set)
-  eq('HG1 三条见证齐备 ⇒ 不判违规、计入句柄', [hg(HG_OK).violations.length, hg(HG_OK).handles.length, hg(HG_OK).handleRot.length], [0, 1, 0])
-  eq('HG2 registry 不是 new Map/Set ⇒ 句柄主张不成立(违规 + 点名)', (() => {
-    const r = hg(HG_OK.replace('new Map<string, number>()', '{ x: 1 }'))
-    return [r.violations.length, r.handleRot.length, r.handleRot[0].why.includes('registry=sessions')]
-  })(), [1, 1, true])
-  eq('HG3 minted-by 定义了却从未调用 ⇒ 判红(表里的 id 不是它铸造的)', (() => {
-    const r = hg(HG_OK.replace('const id = genId();', 'const id = "from-model";'))
-    return [r.violations.length, r.handleRot.length]
-  })(), [1, 1])
-  eq('HG4 "查不到即拒绝"的出口被摘掉 ⇒ 判红(未知 id 会直接落效果)', (() => {
-    const r = hg(HG_OK.replace('if (!c) return null;', 'if (!c) c = 0;'))
-    return [r.violations.length, r.handleRot.length]
-  })(), [1, 1])
-  eq('HG5 见证写成注释 ⇒ 等于没有(遮噪后不可见)', (() => {
-    const r = hg(HG_OK.replace('function pick(s: string) { const c = sessions.get(s); if (!c) return null; return c; }', '// function pick(s) { const c = sessions.get(s); if (!c) return null; return c; }'))
-    return [r.violations.length, r.handleRot.length]
-  })(), [1, 1])
-  eq('HG6 清单腐烂:登记了 key 但该键已不是 schema 违规 ⇒ 点名', (() => {
-    const r = hg(HG_OK.replace('{ sessionId: { type: "string" } }', '{ other: { type: "string" } }'))
-    return [r.handleRot.length, r.handleRot[0].why.includes('清单腐烂')]
-  })(), [1, true])
-  eq('HG7 标记缺 key= ⇒ 判红(等于一张空头条款)', hg(HG_OK.replace('key=sessionId ', '')).handleRot.length, 1)
-  eq('HG8 handleRot 进 decide ⇒ exit 1,基线额度救不了它', decide({ violations: [], baseline: { 'apps/cli/src/tools/g.ts': { sessionid: 9 } }, handleRot: [{ file: 'apps/cli/src/tools/g.ts', line: 3, key: 'sessionId', why: 'x' }] }).exit, 1)
-  eq('HG9 违规与句柄都为零 ⇒ 绿(句柄面不得自成恒红源)', decide({ violations: [], handleRot: [], handles: [{ file: 'g.ts', key: 'sessionId', line: 3 }] }).exit, 0)
+  eq(
+    'HG1 三条见证齐备 ⇒ 不判违规、计入句柄',
+    [hg(HG_OK).violations.length, hg(HG_OK).handles.length, hg(HG_OK).handleRot.length],
+    [0, 1, 0],
+  )
+  eq(
+    'HG2 registry 不是 new Map/Set ⇒ 句柄主张不成立(违规 + 点名)',
+    (() => {
+      const r = hg(HG_OK.replace('new Map<string, number>()', '{ x: 1 }'))
+      return [
+        r.violations.length,
+        r.handleRot.length,
+        r.handleRot[0].why.includes('registry=sessions'),
+      ]
+    })(),
+    [1, 1, true],
+  )
+  eq(
+    'HG3 minted-by 定义了却从未调用 ⇒ 判红(表里的 id 不是它铸造的)',
+    (() => {
+      const r = hg(HG_OK.replace('const id = genId();', 'const id = "from-model";'))
+      return [r.violations.length, r.handleRot.length]
+    })(),
+    [1, 1],
+  )
+  eq(
+    'HG4 "查不到即拒绝"的出口被摘掉 ⇒ 判红(未知 id 会直接落效果)',
+    (() => {
+      const r = hg(HG_OK.replace('if (!c) return null;', 'if (!c) c = 0;'))
+      return [r.violations.length, r.handleRot.length]
+    })(),
+    [1, 1],
+  )
+  eq(
+    'HG5 见证写成注释 ⇒ 等于没有(遮噪后不可见)',
+    (() => {
+      const r = hg(
+        HG_OK.replace(
+          'function pick(s: string) { const c = sessions.get(s); if (!c) return null; return c; }',
+          '// function pick(s) { const c = sessions.get(s); if (!c) return null; return c; }',
+        ),
+      )
+      return [r.violations.length, r.handleRot.length]
+    })(),
+    [1, 1],
+  )
+  eq(
+    'HG6 清单腐烂:登记了 key 但该键已不是 schema 违规 ⇒ 点名',
+    (() => {
+      const r = hg(
+        HG_OK.replace('{ sessionId: { type: "string" } }', '{ other: { type: "string" } }'),
+      )
+      return [r.handleRot.length, r.handleRot[0].why.includes('清单腐烂')]
+    })(),
+    [1, true],
+  )
+  eq(
+    'HG7 标记缺 key= ⇒ 判红(等于一张空头条款)',
+    hg(HG_OK.replace('key=sessionId ', '')).handleRot.length,
+    1,
+  )
+  eq(
+    'HG8 handleRot 进 decide ⇒ exit 1,基线额度救不了它',
+    decide({
+      violations: [],
+      baseline: { 'apps/cli/src/tools/g.ts': { sessionid: 9 } },
+      handleRot: [{ file: 'apps/cli/src/tools/g.ts', line: 3, key: 'sessionId', why: 'x' }],
+    }).exit,
+    1,
+  )
+  eq(
+    'HG9 违规与句柄都为零 ⇒ 绿(句柄面不得自成恒红源)',
+    decide({
+      violations: [],
+      handleRot: [],
+      handles: [{ file: 'g.ts', key: 'sessionId', line: 3 }],
+    }).exit,
+    0,
+  )
 
-  console.log(fail ? `\n❌ 自检 ${fail}/${ran} 例失败` : `\n全部 ${ran} 例通过(成对正反例 + 判据失效反向对照 + 投影出口三态 + 棘轮四向 + 标识符回溯 + 句柄三条见证)`)
+  console.log(
+    fail
+      ? `\n❌ 自检 ${fail}/${ran} 例失败`
+      : `\n全部 ${ran} 例通过(成对正反例 + 判据失效反向对照 + 投影出口三态 + 棘轮四向 + 标识符回溯 + 句柄三条见证)`,
+  )
   process.exit(fail ? 1 : 0)
 }
 

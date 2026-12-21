@@ -53,6 +53,7 @@
  *
  * 退出码: 0 成功 / 1 拒绝或业务失败 / 2 用法错或无法判定。
  */
+import { sleepSync } from './lib/script-utils.mjs'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, parse, relative, resolve } from 'node:path'
@@ -214,9 +215,6 @@ const LAND_LOCK_BUSY_RE =
   /cannot lock ref|Unable to create|index\.lock|Another git process|file exists/i
 
 /** 同进程内的短退避(land 抢主线 ref/index 锁失败时用;不引入异步,调用方都是同步派生)。 */
-function sleepSync(ms) {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
-}
 
 function pidAlive(pid) {
   try {
@@ -1044,9 +1042,9 @@ async function main(argv) {
   if (cmd === 'new') {
     // §12d 停用(2026-11-12 机主定案):本项目禁止用 git worktree 做并行开发隔离。
     console.error(
-      '❌ 拒绝创建:本项目已停用开发用 git worktree(§12d,2026-11-12 机主定案)。\n'
-        + '   跨会话现场隔离出路 = `node scripts/isolated-git.mjs`(§12i,pathspec 级隔离,无需后续合并);\n'
-        + '   或等前席收尾再动同一批文件。历史检出的 land / drop / list 仍可用。',
+      '❌ 拒绝创建:本项目已停用开发用 git worktree(§12d,2026-11-12 机主定案)。\n' +
+        '   跨会话现场隔离出路 = `node scripts/isolated-git.mjs`(§12i,pathspec 级隔离,无需后续合并);\n' +
+        '   或等前席收尾再动同一批文件。历史检出的 land / drop / list 仍可用。',
     )
     return EXIT_REFUSED
   }
