@@ -99,12 +99,12 @@ export default function AccountsPanel({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="section-title-sm">微信账号</h2>
-              <span className="text-label text-muted-foreground">
-                在线 {onlineCount} / {accounts.length}
+              <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-label tabular-nums text-muted-foreground">
+                在线 {onlineCount}/{accounts.length}
               </span>
             </div>
-            <p className="mt-0.5 text-label text-muted-foreground">
-              选中账号后在下方管理会话、群与自动化；凭据加密存储。
+            <p className="mt-1 text-label text-muted-foreground">
+              选中后在下方管理会话、群与自动化，凭据加密存储。
             </p>
           </div>
           <CreateAccountDialog onCreated={invalidate} />
@@ -137,29 +137,30 @@ export default function AccountsPanel({
                 <div
                   key={account.id}
                   className={cn(
-                    'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-2.5 py-2 transition-colors',
-                    selected ? 'bg-muted/70' : 'hover:bg-muted/40',
+                    'flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2.5 transition-colors',
+                    selected ? 'bg-muted/60' : 'hover:bg-muted/40',
                   )}
                 >
                   <button
                     type="button"
                     aria-pressed={selected}
                     onClick={() => onSelect(account.id)}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-line-focus"
                   >
-                    <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground">
-                      <MessageSquare className="h-4 w-4" aria-hidden />
+                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-card text-muted-foreground">
+                      <MessageSquare className="h-5 w-5" aria-hidden />
                       <span
                         className={cn(
-                          'absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card',
+                          'absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card',
                           WECHAT_STATUS_DOT_CLASS[account.status],
                         )}
                         aria-hidden
                       />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                         <span className="truncate text-body font-medium">{account.label}</span>
+                        <WechatStatusBadge status={account.status} />
                         {masterEnabled ? (
                           <Tooltip
                             content={
@@ -198,7 +199,6 @@ export default function AccountsPanel({
                   </button>
 
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                    <WechatStatusBadge status={account.status} />
                     {account.status === 'online' ? (
                       <Button
                         size="sm"

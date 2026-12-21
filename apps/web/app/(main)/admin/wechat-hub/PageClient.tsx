@@ -133,7 +133,7 @@ export default function PageClient() {
       <AdminPageHeader
         icon={MessagesSquare}
         title="微信智联"
-        subtitle="管理微信接入、会话与自动化；总管汇报设置也在这里。"
+        subtitle="接入微信，管理会话、群与自动化，并统一设置总管汇报。"
         actions={
           <Button type="button" size="sm" variant="outline" onClick={() => setReportingOpen(true)}>
             <BellRing className="mr-1.5 h-4 w-4" aria-hidden />
