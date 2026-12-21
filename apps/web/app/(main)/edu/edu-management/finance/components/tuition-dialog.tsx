@@ -26,7 +26,7 @@ import {
 
 import { BILLING_CYCLES } from '../constants'
 import type { TuitionFormData } from '../types'
-import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
+import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface TuitionDialogInitial {

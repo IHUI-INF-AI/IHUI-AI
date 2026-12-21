@@ -26,7 +26,7 @@ import { Tooltip } from '@/components/feedback'
 import { applyTermToForm } from '../term-form'
 import { type EduClass, type Term } from '../study-plan/types'
 import { ClassDialogView } from '../class-dialog'
-import { runDialogDelete, makeDialogDeleteHandler } from '@/lib/form-dialog'
+import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export interface ScheduleEntry {

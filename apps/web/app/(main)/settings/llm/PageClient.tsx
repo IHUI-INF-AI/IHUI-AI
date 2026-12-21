@@ -27,6 +27,7 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { Alert } from '@/components/feedback'
+import { PortalPanel } from '@/components/feedback/portal-panel'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -84,27 +85,12 @@ export default function UserLlmConfigsPage() {
     m: UserLlmModel
   } | null>(null)
 
-  // 接入引导：收进页头菜单栏，默认收起；点击“查看引导”展开下拉菜单，不自动弹窗
+  // 接入引导：收进页头菜单栏，默认收起；点击“查看引导”展开下拉浮层，不自动弹窗
+  // 浮层走全站统一 PortalPanel（portal 到 body + 视口 clamp/翻转 + 外点/Esc 关闭），
+  // 不放在页头滚动容器内，避免被 overflow 裁剪或撑出可视区。
   const [guideOpen, setGuideOpen] = React.useState(false)
-  const guideRef = React.useRef<HTMLDivElement>(null)
-
-  React.useEffect(() => {
-    if (!guideOpen) return
-    function handlePointerDown(event: PointerEvent) {
-      if (guideRef.current && !guideRef.current.contains(event.target as Node)) {
-        setGuideOpen(false)
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setGuideOpen(false)
-    }
-    document.addEventListener('pointerdown', handlePointerDown)
-    document.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown)
-      document.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [guideOpen])
+  const guideAnchorRef = React.useRef<HTMLDivElement>(null)
+  const closeGuide = React.useCallback(() => setGuideOpen(false), [])
 
   // 加载模板
   const { data: tplData } = useQuery({
@@ -233,8 +219,8 @@ export default function UserLlmConfigsPage() {
   return (
     <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-5">
       {/* Header */}
-      <header className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
+      <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+        <div className="min-w-[200px] flex-1 space-y-1">
           <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
             <KeyRound className="h-6 w-6 shrink-0 text-primary" />
             <span className="truncate">{t('title')}</span>
@@ -242,8 +228,8 @@ export default function UserLlmConfigsPage() {
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
         <div
-          ref={guideRef}
-          className="relative flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2"
+          ref={guideAnchorRef}
+          className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"
         >
           <Button
             type="button"
@@ -291,124 +277,126 @@ export default function UserLlmConfigsPage() {
             <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
             {tV2('newProvider')}
           </Button>
-          {guideOpen && (
-            <div
-              role="dialog"
-              aria-label={tV2('byok.welcomeTitle')}
-              className="absolute right-0 top-full z-dropdown mt-2 w-[720px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-line-container bg-card text-left shadow-xl"
-            >
-              <div className="border-b border-line-divider px-4 py-3">
-                <div className="flex items-start gap-2">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                  <div className="min-w-0">
-                    <p className="text-body font-semibold text-foreground">
-                      {tV2('byok.welcomeTitle')}
-                    </p>
-                    <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
-                      <span className="font-medium text-foreground">{tV2('byok.modeLabel')}</span>
-                      {tV2('byok.modeDesc')}
-                    </p>
-                  </div>
+          <PortalPanel
+            open={guideOpen}
+            anchorRef={guideAnchorRef}
+            side="bottom"
+            align="end"
+            gap={8}
+            onClose={closeGuide}
+            role="dialog"
+            testId="llm-guide-panel"
+            className="flex w-[620px] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-xl border border-line-container bg-card text-left shadow-xl"
+          >
+            <div className="shrink-0 border-b border-line-divider px-4 py-3">
+              <div className="flex items-start gap-2">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <div className="min-w-0">
+                  <p className="text-body font-semibold text-foreground">
+                    {tV2('byok.welcomeTitle')}
+                  </p>
+                  <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+                    <span className="font-medium text-foreground">{tV2('byok.modeLabel')}</span>
+                    {tV2('byok.modeDesc')}
+                  </p>
                 </div>
               </div>
+            </div>
 
-              <div className="grid max-h-[min(68vh,430px)] gap-3 overflow-y-auto bg-muted/20 p-4 text-body min-[640px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
-                <div className="space-y-3">
-                  <section className="space-y-1">
-                    <p className="text-label font-medium text-foreground">{tV2('byok.whyTitle')}</p>
-                    <p className="text-size-caption leading-relaxed text-muted-foreground">
-                      {tV2('byok.whyDesc')}
-                    </p>
-                  </section>
-                  <section className="space-y-1.5">
-                    <p className="text-label font-medium text-foreground">
-                      {tV2('byok.stepsTitle')}
-                    </p>
-                    <ol className="list-decimal space-y-1 pl-4 text-size-caption leading-snug text-muted-foreground">
-                      <li>{tV2('byok.step1')}</li>
-                      <li>{tV2('byok.step2')}</li>
-                      <li>{tV2('byok.step3')}</li>
-                      <li>{tV2('byok.step4')}</li>
-                      <li>{tV2('byok.step5')}</li>
-                    </ol>
-                  </section>
-                </div>
-
-                <section className="min-w-0 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate text-label font-medium text-foreground">
-                      {tV2('byok.freeProvidersTitle')}
-                    </p>
-                    <span className="flex shrink-0 items-center gap-1 text-size-caption text-muted-foreground">
-                      {freeChannelsLoading && !freeChannelsData ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        tV2('byok.freeProvidersCount', { count: freeChannels.length })
-                      )}
-                    </span>
-                  </div>
-
-                  {freeChannelsLoading && !freeChannelsData ? (
-                    <div className="flex h-[180px] items-center justify-center gap-2 rounded-lg bg-card text-size-caption text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>{tV2('byok.freeProvidersLoading')}</span>
-                    </div>
-                  ) : (
-                    <div className="grid max-h-[270px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 min-[520px]:grid-cols-2">
-                      {freeChannels.map((ch) => (
-                        <a
-                          key={ch.code}
-                          href={ch.signupUrl || undefined}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={ch.quota ? `${ch.name} · ${ch.quota}` : ch.name}
-                          className="group flex min-w-0 flex-col gap-0.5 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 transition-colors hover:border-line-container hover:bg-muted/40"
-                        >
-                          <span className="truncate text-label font-medium text-foreground">
-                            {ch.name}
-                          </span>
-                          <span className="line-clamp-2 text-size-caption leading-snug text-muted-foreground">
-                            <span className="font-medium text-foreground/80">
-                              {ch.zeroCost ? tV2('byok.noKeyBadge') : tV2('byok.freeQuotaBadge')}
-                            </span>
-                            {ch.quota ? ` · ${ch.quota}` : ''}
-                          </span>
-                        </a>
-                      ))}
-                    </div>
-                  )}
-
-                  {freeChannelsError && (
-                    <p className="text-size-caption text-muted-foreground">
-                      {tV2('byok.freeProvidersError')}{' '}
-                      <button
-                        type="button"
-                        onClick={() => void refetchFreeChannels()}
-                        className="font-medium text-foreground underline underline-offset-2"
-                      >
-                        {tc('retry')}
-                      </button>
-                    </p>
-                  )}
+            <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto bg-muted/20 p-4 text-body min-[560px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.18fr)]">
+              <div className="space-y-3">
+                <section className="space-y-1">
+                  <p className="text-label font-medium text-foreground">{tV2('byok.whyTitle')}</p>
+                  <p className="text-size-caption leading-relaxed text-muted-foreground">
+                    {tV2('byok.whyDesc')}
+                  </p>
+                </section>
+                <section className="space-y-1.5">
+                  <p className="text-label font-medium text-foreground">{tV2('byok.stepsTitle')}</p>
+                  <ol className="list-decimal space-y-1 pl-4 text-size-caption leading-snug text-muted-foreground">
+                    <li>{tV2('byok.step1')}</li>
+                    <li>{tV2('byok.step2')}</li>
+                    <li>{tV2('byok.step3')}</li>
+                    <li>{tV2('byok.step4')}</li>
+                    <li>{tV2('byok.step5')}</li>
+                  </ol>
                 </section>
               </div>
 
-              <div className="flex items-center justify-between gap-3 border-t border-line-divider px-4 py-2.5">
-                <p className="min-w-0 flex-1 text-size-caption leading-snug text-muted-foreground">
-                  {tV2('byok.freeNote')}
-                </p>
-                <Button
-                  type="button"
-                  onClick={() => setGuideOpen(false)}
-                  size="xs"
-                  variant="ghost"
-                  className="shrink-0 whitespace-nowrap"
-                >
-                  {tV2('byok.gotIt')}
-                </Button>
-              </div>
+              <section className="min-w-0 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-label font-medium text-foreground">
+                    {tV2('byok.freeProvidersTitle')}
+                  </p>
+                  <span className="flex shrink-0 items-center gap-1 text-size-caption text-muted-foreground">
+                    {freeChannelsLoading && !freeChannelsData ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      tV2('byok.freeProvidersCount', { count: freeChannels.length })
+                    )}
+                  </span>
+                </div>
+
+                {freeChannelsLoading && !freeChannelsData ? (
+                  <div className="flex h-[180px] items-center justify-center gap-2 rounded-lg bg-card text-size-caption text-muted-foreground">
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{tV2('byok.freeProvidersLoading')}</span>
+                  </div>
+                ) : (
+                  <div className="grid max-h-[230px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 min-[520px]:grid-cols-2">
+                    {freeChannels.map((ch) => (
+                      <a
+                        key={ch.code}
+                        href={ch.signupUrl || undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={ch.quota ? `${ch.name} · ${ch.quota}` : ch.name}
+                        className="group flex min-w-0 flex-col gap-0.5 rounded-lg border border-line-divider bg-card px-2.5 py-1.5 transition-colors hover:border-line-container hover:bg-muted/40"
+                      >
+                        <span className="truncate text-label font-medium text-foreground">
+                          {ch.name}
+                        </span>
+                        <span className="line-clamp-2 text-size-caption leading-snug text-muted-foreground">
+                          <span className="font-medium text-foreground/80">
+                            {ch.zeroCost ? tV2('byok.noKeyBadge') : tV2('byok.freeQuotaBadge')}
+                          </span>
+                          {ch.quota ? ` · ${ch.quota}` : ''}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+
+                {freeChannelsError && (
+                  <p className="text-size-caption text-muted-foreground">
+                    {tV2('byok.freeProvidersError')}{' '}
+                    <button
+                      type="button"
+                      onClick={() => void refetchFreeChannels()}
+                      className="font-medium text-foreground underline underline-offset-2"
+                    >
+                      {tc('retry')}
+                    </button>
+                  </p>
+                )}
+              </section>
             </div>
-          )}
+
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line-divider px-4 py-2">
+              <p className="min-w-0 flex-1 text-size-caption leading-snug text-muted-foreground">
+                {tV2('byok.freeNote')}
+              </p>
+              <Button
+                type="button"
+                onClick={() => setGuideOpen(false)}
+                size="xs"
+                variant="ghost"
+                className="shrink-0 whitespace-nowrap"
+              >
+                {tV2('byok.gotIt')}
+              </Button>
+            </div>
+          </PortalPanel>
         </div>
       </header>
 
