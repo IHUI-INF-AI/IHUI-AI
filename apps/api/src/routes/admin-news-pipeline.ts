@@ -30,6 +30,7 @@ import {
 } from '../services/news-pipeline.js'
 import { runNewsRelationBench } from '../services/news-eval.js'
 import { runNewsPrefilterBench, runNewsWritingBench } from '../services/news-quality-eval.js'
+import { getNewsModelTelemetrySummary } from '../services/news-model-telemetry.js'
 import { error, success } from '../utils/response.js'
 
 const configSchema = z.object({
@@ -203,6 +204,28 @@ export const adminNewsPipelineRoutes: FastifyPluginAsync = async (server) => {
       server.log.error({ err }, 'read news pipeline config failed')
       reply.code(500)
       return error(500, '读取流水线配置失败')
+    }
+  })
+
+  server.get('/news/pipeline/model-stats', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = z
+      .object({ limit: z.coerce.number().int().min(1).max(500).optional() })
+      .safeParse(request.query ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '查询参数无效')
+    }
+    try {
+      const config = await getNewsPipelineConfig()
+      const stats = getNewsModelTelemetrySummary({
+        models: config.models,
+        windowSize: parsed.data.limit ?? 200,
+      })
+      return success({ stats, useModel: config.useModel })
+    } catch (err) {
+      server.log.error({ err }, 'read news pipeline model stats failed')
+      reply.code(500)
+      return error(500, '读取模型调用统计失败')
     }
   })
 

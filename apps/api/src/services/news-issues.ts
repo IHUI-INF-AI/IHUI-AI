@@ -283,7 +283,7 @@ export async function generateNewsIssue(input: GenerateNewsIssueInput): Promise<
   const modelName = (input.model ?? '').trim()
   if (input.useModel && modelName) {
     const prompt = newsIssueNarrativePrompt(issue)
-    const result = await callNewsPipelineModel(modelName, prompt.system, prompt.user, 900)
+    const result = await callNewsPipelineModel(modelName, prompt.system, prompt.user, 900, 'issueEditorial')
     const narrative = result ? parseNewsIssueNarrative(result.text) : null
     if (narrative) issue = applyNewsIssueNarrative(issue, narrative, modelName)
   }

@@ -337,7 +337,7 @@ export async function runNewsClusterModelTriage(input: {
     summary.processed += 1
     const prompt = relationPrompt(candidate)
     summary.modelCalls += 1
-    const first = await callNewsPipelineModel(classifyModel, prompt.system, prompt.user, 220)
+    const first = await callNewsPipelineModel(classifyModel, prompt.system, prompt.user, 220, 'clusterClassify')
     if (!first) {
       summary.errors.push(`模型调用失败：${candidate.articleATitle.slice(0, 24)}`)
       continue
@@ -351,7 +351,7 @@ export async function runNewsClusterModelTriage(input: {
     let reviewed = false
     if (decision.confidence < 0.68 && reviewModel && summary.modelCalls < budgetLimit) {
       summary.modelCalls += 1
-      const second = await callNewsPipelineModel(reviewModel, prompt.system, prompt.user, 220)
+      const second = await callNewsPipelineModel(reviewModel, prompt.system, prompt.user, 220, 'clusterReview')
       const parsedSecond = second ? parseRelationPayload(second.text) : null
       if (parsedSecond) {
         decision = parsedSecond

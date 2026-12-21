@@ -25,6 +25,7 @@ import {
   classifyNewsPipelineCategory,
   combineNewsPipelineDualScore,
   evaluateNewsSelectBench,
+  estimateNewsModelTokens,
   normalizeNewsPipelineConfig,
   parseNewsPipelineJson,
   parseNewsPipelineScorePass,
@@ -39,6 +40,7 @@ import {
   type NewsPipelineHumanReview,
   type NewsPipelineInput,
   type NewsPipelineJudgment,
+  type NewsPipelineModelStep,
   type NewsPipelineScorePass,
   type NewsPipelineWriting,
   type NewsSelectBenchResult,
@@ -53,6 +55,7 @@ import {
   ACCOUNT_POOL_SERVICE_SUBJECT,
 } from './account-pool-gateway.js'
 import { parseNewsEngineConfig } from './news-engine.js'
+import { recordNewsModelCall } from './news-model-telemetry.js'
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -120,20 +123,42 @@ interface ModelCallResult {
   counted: boolean
 }
 
+function finiteTokenCount(value: unknown): number | null {
+  const n = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(n) && n >= 0 ? Math.round(n) : null
+}
+
 export async function callNewsPipelineModel(
   model: string,
   system: string,
   user: string,
   maxTokens = 600,
+  step: NewsPipelineModelStep = 'unknown',
 ): Promise<ModelCallResult | null> {
   const trimmed = model.trim()
   if (!trimmed) return null
+  const startedAt = Date.now()
+  const recordFailure = (errorKind: string): null => {
+    recordNewsModelCall({
+      step,
+      model: trimmed,
+      ok: false,
+      durationMs: Date.now() - startedAt,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      tokenSource: 'none',
+      errorKind,
+      recordedAt: new Date().toISOString(),
+    })
+    return null
+  }
   const headers = await buildInternalCallHeaders({
     scope: ACCOUNT_POOL_CHAT_SCOPE,
     subject: ACCOUNT_POOL_SERVICE_SUBJECT,
     extra: { [ACCOUNT_POOL_ONLY_HEADER]: '1' },
   })
-  if (!headers) return { text: '', counted: true }
+  if (!headers) return recordFailure('no_internal_headers')
   try {
     const response = await fetch(`http://127.0.0.1:${apiConfig.PORT}/v1/chat/completions`, {
       method: 'POST',
@@ -150,15 +175,37 @@ export async function callNewsPipelineModel(
       }),
       signal: AbortSignal.timeout(25_000),
     })
-    if (!response.ok) return null
+    if (!response.ok) return recordFailure(`http_${response.status}`)
     const payload = asRecord(await response.json())
     const choices = Array.isArray(payload.choices) ? payload.choices : []
     const first = asRecord(choices[0])
     const message = asRecord(first.message)
     const text = typeof message.content === 'string' ? message.content : ''
-    return text ? { text, counted: true } : null
-  } catch {
-    return null
+    if (!text) return recordFailure('empty_content')
+    const usage = asRecord(payload.usage)
+    const providerPrompt = finiteTokenCount(usage.prompt_tokens)
+    const providerCompletion = finiteTokenCount(usage.completion_tokens)
+    const providerTotal = finiteTokenCount(usage.total_tokens)
+    const hasProviderUsage = providerPrompt !== null || providerCompletion !== null || providerTotal !== null
+    const promptTokens = providerPrompt ?? estimateNewsModelTokens(`${system}\n${user}`)
+    const completionTokens = providerCompletion ?? estimateNewsModelTokens(text)
+    const totalTokens = providerTotal ?? promptTokens + completionTokens
+    recordNewsModelCall({
+      step,
+      model: trimmed,
+      ok: true,
+      durationMs: Date.now() - startedAt,
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      tokenSource: hasProviderUsage ? 'provider' : 'estimated',
+      errorKind: null,
+      recordedAt: new Date().toISOString(),
+    })
+    return { text, counted: true }
+  } catch (err) {
+    const name = err instanceof Error ? err.name : ''
+    return recordFailure(name === 'TimeoutError' || name === 'AbortError' ? 'timeout' : 'network_error')
   }
 }
 
@@ -212,7 +259,7 @@ async function resolvePassWithModel(
   }
   budget.used += 1
   const prompt = scorePrompt(input, pass)
-  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 300)
+  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 300, pass === 'first' ? 'scoreFirst' : 'scoreSecond')
   if (!result) return fallback
   const parsed = parseNewsPipelineScorePass(result.text, pass, 'model')
   return parsed ?? fallback
@@ -232,7 +279,7 @@ async function resolveWriting(
   }
   budget.used += 1
   const prompt = writePrompt(input)
-  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 800)
+  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 800, 'write')
   if (!result) return fallback
   const payload = parseNewsPipelineWritingPayload(result.text)
   if (!payload) return fallback
@@ -253,7 +300,7 @@ async function resolveFactCheck(
   }
   budget.used += 1
   const prompt = factCheckPrompt(input, writing)
-  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 300)
+  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 300, 'factCheck')
   if (!result) return deterministic
   const obj = parseNewsPipelineJson(result.text)
   if (!obj) return deterministic
