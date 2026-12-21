@@ -19,6 +19,8 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { captureRootCreationIdentity, killProcessTreeVerified } from './spawn-isolated.js'
 // 2026-11-23 立(B4-03):形态判据单源 —— 源码态缺加载器曾在这里静默降级(spawn .ts 必失败)。
+import { sleep } from '@ihui/shared/utils/async'
+import { clampNumber } from '@ihui/shared/utils/clamp'
 import { canImportTsx, planSelfRunner, stripTypesSupported } from './run-mode.js'
 
 export type WatchdogVerdict = 'wait' | 'kill' | 'exit' | 'unjudged'
@@ -200,10 +202,6 @@ interface RunnerPayload {
   label: string
 }
 
-function clamp(n: number, lo: number, hi: number): number {
-  return Math.min(hi, Math.max(lo, Math.floor(n)))
-}
-
 /**
  * 父侧入口:为已 spawn 的子进程拉起一个脱离式看门狗(自身模块的 runner 形态)。
  * 一切失败均折成 null(显式降级,不抛错不阻断连接主线):身份采不到 ⇒ 看门狗即使
@@ -228,8 +226,8 @@ export async function spawnParentWatchdog(
     childPid,
     identity,
     startedAtMs: Date.now(),
-    tickIntervalMs: clamp(opts.tickIntervalMs ?? DEFAULT_TICK_MS, MIN_TICK_MS, MAX_TICK_MS),
-    maxLifetimeMs: clamp(opts.maxLifetimeMs ?? MAX_LIFE_DEFAULT_MS, 1_000, MAX_LIFETIME_MS),
+    tickIntervalMs: Math.floor(clampNumber(opts.tickIntervalMs ?? DEFAULT_TICK_MS, MIN_TICK_MS, MAX_TICK_MS)),
+    maxLifetimeMs: Math.floor(clampNumber(opts.maxLifetimeMs ?? MAX_LIFE_DEFAULT_MS, 1_000, MAX_LIFETIME_MS)),
     label: typeof opts.label === 'string' ? opts.label.slice(0, 120) : 'parent-bound',
   }
   const plan = planSelfRunner({
@@ -293,11 +291,6 @@ function parseRunnerPayload(raw: string): RunnerPayload | null {
   return p as unknown as RunnerPayload
 }
 
-function sleep(ms: number): Promise<void> {
-  // 计时器**不 unref**:看门狗的存活本身就靠它撑着(死亡机制见 maxLifetimeMs 档)
-  return new Promise<void>((resolve) => setTimeout(resolve, ms))
-}
-
 /** runner 主循环:每 tick 步进一次;kill/exit 为终态,unjudged/wait 继续看守。 */
 export async function runWatchdogRunner(rawPayload: string): Promise<void> {
   const p = parseRunnerPayload(rawPayload)
@@ -310,6 +303,7 @@ export async function runWatchdogRunner(rawPayload: string): Promise<void> {
     nowMs: () => Date.now(),
   }
   for (;;) {
+    // 计时器不 unref：看门狗的存活本身就靠它撑着（死亡机制见 maxLifetimeMs 档）
     await sleep(p.tickIntervalMs)
     const verdict = await stepWatchdog(deps, {
       childPid: p.childPid,

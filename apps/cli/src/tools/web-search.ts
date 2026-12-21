@@ -19,6 +19,7 @@
  *   - 重定向逐跳复校验(redirect:'manual'),响应体有字节闸(F-112)
  */
 
+import { decodeNewsHtmlEntities } from '@ihui/shared/news/reading'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { Tool, ToolResult } from './index.js';
 import { runPreToolCall, runPostToolCall } from '../hooks/index.js';
@@ -88,17 +89,6 @@ async function readBodyWithLimit(res: Response, limitBytes: number): Promise<Bod
   return { ok: true, text: buf.toString('utf8') };
 }
 
-/** HTML 转义还原(只处理搜索结果中常见实体) */
-function decodeEntities(s: string): string {
-  return s
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ');
-}
-
 /** 从 DuckDuckGo HTML 页面中提取搜索结果(top N) */
 function parseDuckDuckGoResults(html: string, max: number): SearchResult[] {
   const results: SearchResult[] = [];
@@ -117,13 +107,13 @@ function parseDuckDuckGoResults(html: string, max: number): SearchResult[] {
     // 提取 uddg 参数中的真实 URL
     const uddgMatch = rawUrl.match(/uddg=([^&]+)/);
     const url = uddgMatch ? decodeURIComponent(uddgMatch[1] ?? '') : rawUrl;
-    const title = decodeEntities(titleHtml.replace(/<[^>]+>/g, '').trim());
+    const title = decodeNewsHtmlEntities(titleHtml.replace(/<[^>]+>/g, '').trim());
     if (title && url) links.push({ url, title });
   }
 
   const snippets: string[] = [];
   while ((m = snippetRegex.exec(html)) !== null) {
-    const snip = decodeEntities((m[1] ?? '').replace(/<[^>]+>/g, '').trim());
+    const snip = decodeNewsHtmlEntities((m[1] ?? '').replace(/<[^>]+>/g, '').trim());
     snippets.push(snip);
   }
 
