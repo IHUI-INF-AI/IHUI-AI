@@ -9,6 +9,7 @@
 // 自己的脚本对全链失明),故对按名字认不出的 TEMP 文件改按**内容**认(仓库根路径/@ihui/ 包名/水印横幅)。
 
 import { escapeRegExp as esc } from './lib/escape-regex.mjs'
+import { makeExpectEq } from './lib/selftest-registrant.mjs'
 import { execFileSync } from 'node:child_process'
 import { requireWorktreeFace } from './lib/face-reader.mjs'
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -773,9 +774,7 @@ function main(argv) {
 function selfTest() {
   const cases = []
   const t = (name, fn) => cases.push({ name, fn })
-  const eq = (a, b, msg) => {
-    if (a !== b) throw new Error(`${msg}: 期望 ${b},实际 ${a}`)
-  }
+  const eq = makeExpectEq()
 
   t('盘根 IHUI- 前缀识别为自有产物', () => eq(classifyRoot('IHUI-probe-tail.ps1') !== null, true, '命中'))
   t('盘根单字母**目录**判为 MSYS 错位指纹(C:\\c 曾藏 515MB 浅克隆)', () =>

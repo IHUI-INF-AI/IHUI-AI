@@ -32,6 +32,7 @@
 // JS 语法,套 Python 会把多行 docstring 判失配 —— 语言不同,不构成第二份同名实现)。
 
 import { readdirSync } from 'node:fs'
+import { makeBlankSpan } from './lib/code-mask.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -72,9 +73,7 @@ function isTestish(rel) {
 export function maskPythonSurface(src, { strings = true } = {}) {
   if (typeof src !== 'string') return ''
   const out = src.split('')
-  const blank = (from, to) => {
-    for (let k = from; k < to && k < out.length; k++) if (out[k] !== '\n') out[k] = ' '
-  }
+  const blank = makeBlankSpan(out)
   let i = 0
   while (i < src.length) {
     const c = src[i]

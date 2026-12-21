@@ -20,6 +20,7 @@
  *   node scripts/human-gates.mjs --self-test
  */
 import { readFileSync } from 'node:fs'
+import { makeSelfTestAssert } from './lib/selftest-registrant.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagArgValue } from './lib/flag-value.mjs'
@@ -90,9 +91,7 @@ export function summarize(doc) {
 }
 
 function selfTest() {
-  const assert = (c, m) => {
-    if (!c) throw new Error(`self-test 失败:${m}`)
-  }
+  const assert = makeSelfTestAssert()
   const doc = loadHumanGates(
     JSON.stringify({
       autonomous: [{ id: 'code-change', title: '改代码' }],

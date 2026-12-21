@@ -9,6 +9,7 @@
 // 消费方:src/lib/ui-action-registry.ts —— AI 的 navigate 目标必须命中本清单,否则 ROUTE_NOT_ALLOWED。
 
 import { execFileSync } from 'node:child_process'
+import { stripTsComments as stripComments } from '../../../scripts/lib/scan-utils.mjs'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -100,10 +101,6 @@ function collectSourceFiles(dir, acc) {
  * 必须来自真实导航代码,不能被说明文字投票。`[^:]//` 的限定避免误伤 'https://…' 字面量;
  * 宁可有漏判不可有假判:requiresParams 只是给 AI 的提示,漏判不影响页面可跳。
  */
-function stripComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
-}
-
 /**
  * 静态判定「哪些页面是靠 query 传参打开的」。
  * 依据:全端导航一律裸调 Taro.navigateTo/redirectTo 且把参数拼在 url 上(无集中路由表),

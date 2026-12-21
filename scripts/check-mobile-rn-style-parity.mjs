@@ -39,6 +39,7 @@
  */
 
 import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { stripTsComments } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, sep } from 'node:path'
 // 取材层的唯一出口(2026-10-16 迁):批次读 blob、口径标签、面枚举、Undetermined→exit 2
@@ -141,13 +142,6 @@ if (isDirectRun && process.env[SKIP_ENV] === '1') {
 /** 去 BOM。 */
 function stripBom(s) {
   return s.charCodeAt(0) === 0xfeff ? s.slice(1) : s
-}
-
-/** 去除 TS/JS 行注释与块注释(避免把注释里的示例色值当硬编码)。 */
-function stripTsComments(text) {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1')
 }
 
 /** 从正文抽 hex(小写去重);注释先剥,注释内的色值不计。 */

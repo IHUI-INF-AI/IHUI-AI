@@ -23,6 +23,7 @@
  * "没判"绝不写成"判过"(§0.3)。已勾行不进射程(禁令只禁未勾挂账;翻勾是有主票的处置权)。
  */
 import { spawnSync } from 'node:child_process'
+import { makeFailRecorder } from './lib/selftest-registrant.mjs'
 import { readFileSync, appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -151,12 +152,7 @@ function landViaObjectSpace(text) {
 
 export function selfTest() {
   let fails = 0
-  const ok = (cond, msg) => {
-    if (!cond) {
-      fails++
-      console.error(`✗ ${msg}`)
-    }
-  }
+  const ok = makeFailRecorder(() => { fails++ })
   const T1 = '- [ ] **G-900 等条件**:等环境条件。'
   const T2 = '- [ ] **G-901 待拍板**:需用户拍板。'
   const T3 = '- [x] ✅(2026-10-25) **G-902 已结清**(等条件词属结清注记,合法)。'

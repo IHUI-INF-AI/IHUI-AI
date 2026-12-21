@@ -24,6 +24,7 @@
  *   node scripts/green-state.mjs --self-test
  */
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { makeSelfTestAssert } from './lib/selftest-registrant.mjs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagArgValue } from './lib/flag-value.mjs'
@@ -117,9 +118,7 @@ export function resolveMarkSha({ explicitSha = null, logText = '', head = '' } =
 }
 
 function selfTest() {
-  const assert = (c, m) => {
-    if (!c) throw new Error(`self-test 失败:${m}`)
-  }
+  const assert = makeSelfTestAssert()
   const st = parseState(
     '{"sha":"c05ca0d5000e1609f8dbcc60ebb9f770d6e63e56","at":"2026-10-25T10:00:00.000Z"}',
   )

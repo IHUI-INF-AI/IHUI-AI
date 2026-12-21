@@ -25,7 +25,7 @@ import { parseJsonRootArgs } from './lib/dash-args.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { collectSourceFiles } from './lib/scan-utils.mjs'
+import { collectSourceFiles, stripLineComment, maskBlockComments as stripBlockComments } from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -38,16 +38,6 @@ const ABSOLUTE_MEDIA_PREFIXES = ['white', 'black', 'rank', 'vipGoldTint']
 function isAbsoluteMediaKey(key) {
   if (ABSOLUTE_MEDIA_KEYS.has(key)) return true
   return ABSOLUTE_MEDIA_PREFIXES.some((prefix) => key.startsWith(prefix))
-}
-
-/** 把块注释替换成等量空格(保留换行与行号),避免注释里的历史写法误报。 */
-function stripBlockComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
-}
-
-function stripLineComment(line) {
-  const idx = line.indexOf('//')
-  return idx >= 0 ? line.slice(0, idx) : line
 }
 
 /**

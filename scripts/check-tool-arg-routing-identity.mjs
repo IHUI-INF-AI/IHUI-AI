@@ -37,6 +37,7 @@
 // 紧急跳过:HUSKY_SKIP_TOOL_ARG_ROUTING_IDENTITY=1
 
 import { escapeRegExp as esc } from './lib/escape-regex.mjs'
+import { makeBlankSpan } from './lib/code-mask.mjs'
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
@@ -101,9 +102,7 @@ export function normalizeKey(raw) {
  */
 export function maskNoise(text) {
   const out = text.split('')
-  const blank = (a, b) => {
-    for (let i = Math.max(0, a); i < b && i < out.length; i++) if (out[i] !== '\n') out[i] = ' '
-  }
+  const blank = makeBlankSpan(out)
   const prevNonSpace = (i) => {
     for (let j = i - 1; j >= 0; j--) {
       const c = text[j]

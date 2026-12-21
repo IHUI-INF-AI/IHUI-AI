@@ -50,6 +50,7 @@
 // 紧急跳过:HUSKY_SKIP_SUBAGENT_PERMISSION_INHERITED=1
 
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { makeBlankSpan } from './lib/code-mask.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -114,9 +115,7 @@ function skipQuoted(text, i) {
  */
 export function maskComments(text) {
   const out = text.split('')
-  const blank = (a, b) => {
-    for (let i = Math.max(0, a); i < b && i < out.length; i++) if (out[i] !== '\n') out[i] = ' '
-  }
+  const blank = makeBlankSpan(out)
   let i = 0
   while (i < text.length) {
     const c = text[i]

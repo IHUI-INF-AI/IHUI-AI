@@ -359,9 +359,7 @@ export function scanLiterals(text) {
 /** 把给定 span 集合遮成等长文本(换行永远保留 —— 行号是各门回溯归属的坐标)。 */
 function blankSpans(src, kinds, { regex = true } = {}) {
   const out = src.split('')
-  const blank = (from, to) => {
-    for (let k = from; k < to && k < out.length; k++) if (out[k] !== '\n') out[k] = ' '
-  }
+  const blank = makeBlankSpan(out)
   for (const s of scanSpans(src, { regex })) {
     if (!kinds.includes(s.kind)) continue
     // 正则只清体(定界符与 flags 留着,免得把 `/…/` 的形态本身抹成不可识别)
@@ -810,3 +808,10 @@ export function maskPythonComments(src) {
   return out.join('')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 生成把 [from, to) 内非换行字符抹成空格的写入器(保留换行与行号)。 */
+export function makeBlankSpan(out) {
+  return (from, to) => {
+    for (let k = Math.max(0, from); k < to && k < out.length; k++) if (out[k] !== '\n') out[k] = ' '
+  }
+}

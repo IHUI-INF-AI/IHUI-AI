@@ -87,6 +87,7 @@ import { isExcludedDirName } from './lib/exclude-dirs.mjs'
 import { Undetermined, assertRepoRoot, selectFace } from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 import { addedLineNumbers, headAnchors, readSources, sourceCandidates } from './lib/face-scan.mjs'
+import { maskBlockComments } from './lib/scan-utils.mjs'
 
 const ROOT = process.cwd()
 const isStaged = process.argv.includes('--staged')
@@ -1355,9 +1356,7 @@ function rnIndentRail(inner, side) {
  * 块注释遮罩:内容替换为空格、保留换行,行号与原文件逐行对齐。
  * 字符串字面量**不遮** —— 生成器往 HTML 里拼 `border-b` 也是真违规(code-generator.ts 实测即此型)。
  */
-export function maskBlockComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-}
+export { maskBlockComments }
 
 /**
  * CSS 里的属性选择器 `[class*='border-l']` 是在**描述**哪些元素带了那个类,不是自己在画边。
@@ -1935,6 +1934,8 @@ export async function run({ staged, worktree, ci = false }) {
 }
 
 // ───────────────────────────── 自检 ─────────────────────────────
+
+
 
 /**
  * 判据自检。成对给夹具(每条"放过"都必须有同形状的"判红"对照),并覆盖主判定

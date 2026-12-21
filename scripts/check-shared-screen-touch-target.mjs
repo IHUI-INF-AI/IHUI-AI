@@ -21,6 +21,7 @@
  * 退出码:0=无过小触控件;1=有;2=目标目录不存在(未判定)。
  */
 import { parseJsonRootArgs } from './lib/dash-args.mjs'
+import { stripLineComment, maskBlockComments as stripBlockComments } from './lib/scan-utils.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,15 +31,6 @@ export const REPO = resolve(HERE, '..')
 const DEFAULT_TARGET = join(REPO, 'packages', 'app', 'src', 'features')
 export const MIN_TOUCH_TARGET = 44
 const TAGS = ['Pressable', 'TouchableOpacity', 'TouchableHighlight', 'TouchableWithoutFeedback']
-
-function stripBlockComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
-}
-
-function stripLineComment(line) {
-  const idx = line.indexOf('//')
-  return idx >= 0 ? line.slice(0, idx) : line
-}
 
 function collectSourceFiles(root) {
   const out = []

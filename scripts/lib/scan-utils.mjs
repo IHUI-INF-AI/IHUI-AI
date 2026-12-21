@@ -54,6 +54,11 @@ export function stripBlockComments(text) {
   return text.replace(/\/\*[\s\S]*?\*\//g, '')
 }
 
+/** 把块注释替换成等长空白(保留换行与行号)。 */
+export function maskBlockComments(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+}
+
 /** 统一未判定/异常文本(Undetermined 只取人话,其他取栈或字面量)。 */
 export function describeScanError(e) {
   return e instanceof Undetermined ? e.message : (e?.stack ?? String(e))
@@ -423,4 +428,15 @@ export function faceFromArgvUndetermined(argv, UndeterminedCtor = Undetermined) 
 /** 暂存面无射程内文件时回退全量判定;显式点名文件或暂存面有候选则绝不已回退。 */
 export function shouldRetreatToHead({ face, hasOnlyFiles, stagedInScopeCount }) {
   return face === 'staged' && !hasOnlyFiles && stagedInScopeCount === 0
+}
+
+/** 去除 TS/JS 块注释与行注释(保留非冒号前缀字符,避免误伤 http://)。 */
+export function stripTsComments(text) {
+  return stripBlockComments(text).replace(/(^|[^:])\/\/.*$/gm, '$1')
+}
+
+/** 剥掉单行里的 // 行注释。 */
+export function stripLineComment(line) {
+  const idx = line.indexOf('//')
+  return idx >= 0 ? line.slice(0, idx) : line
 }

@@ -35,6 +35,7 @@
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息(与 check-live-doc-merge-recall.mjs 同形) */
 import path from 'node:path'
+import { makeFailRecorder } from './lib/selftest-registrant.mjs'
 import { makeRevExists } from './lib/git-raw-factory.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -92,11 +93,7 @@ const revExists = makeRevExists(gitRaw, ROOT)
 
 function selfTest() {
   let fails = 0
-  const ok = (cond, msg) => {
-    if (cond) return
-    fails++
-    console.error(`✗ ${msg}`)
-  }
+  const ok = makeFailRecorder(() => { fails++ })
   const R1 = '- [ ] G-901 已被摘除的回捞件'
   const R2 = '- [ ] G-902 真活'
   const declared = {

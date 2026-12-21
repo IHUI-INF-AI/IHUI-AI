@@ -461,3 +461,19 @@ export function makeLooseEq() {
 export function makeCasePusher(cases) {
   return (name, cond) => cases.push({ name, pass: Boolean(cond) })
 }
+
+/** 构造严格等值断言器(消息格式「${msg}: 期望 ${b},实际 ${a}」)。 */
+export function makeExpectEq() {
+  return (a, b, msg) => {
+    if (a !== b) throw new Error(`${msg}: 期望 ${b},实际 ${a}`)
+  }
+}
+
+/** 构造失败时回调并打印 ✗ 信息的断言器。 */
+export function makeFailRecorder(onFail) {
+  return (cond, msg) => {
+    if (cond) return
+    onFail()
+    console.error(`✗ ${msg}`)
+  }
+}

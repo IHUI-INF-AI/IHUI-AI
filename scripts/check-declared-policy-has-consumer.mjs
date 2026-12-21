@@ -213,6 +213,7 @@
 // 紧急跳过:HUSKY_SKIP_DECLARED_POLICY_CONSUMER=1
 
 import { makeEqRecorder } from './lib/selftest-registrant.mjs'
+import { makeBlankSpan } from './lib/code-mask.mjs'
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1008,9 +1009,7 @@ export function judgeI18n(files, lexicon, opts = {}) {
  */
 export function maskCommentsKeepStrings(text) {
   const out = text.split('')
-  const blank = (a, b) => {
-    for (let i = Math.max(0, a); i < b && i < out.length; i++) if (out[i] !== '\n') out[i] = ' '
-  }
+  const blank = makeBlankSpan(out)
   let i = 0
   while (i < text.length) {
     const c = text[i]
@@ -1072,9 +1071,7 @@ export function maskCommentsKeepStrings(text) {
 /** 第二层:遮掉字符串/模板**内容**(保留引号与行结构)。用于标识符取用统计与行级声明扫描。 */
 export function blankStringContents(text) {
   const out = text.split('')
-  const blank = (a, b) => {
-    for (let i = Math.max(0, a); i < b && i < out.length; i++) if (out[i] !== '\n') out[i] = ' '
-  }
+  const blank = makeBlankSpan(out)
   let i = 0
   while (i < text.length) {
     const c = text[i]

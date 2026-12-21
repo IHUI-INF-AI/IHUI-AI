@@ -23,7 +23,7 @@ import { parseJsonRootArgs } from './lib/dash-args.mjs'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { collectSourceFiles } from './lib/scan-utils.mjs'
+import { collectSourceFiles, stripLineComment, maskBlockComments as stripBlockComments } from './lib/scan-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 export const REPO = resolve(HERE, '..')
@@ -42,16 +42,6 @@ const COLOR_PROPS = [
   'fill',
   'stroke',
 ]
-
-/** 把块注释替换成等量空格（保留换行与行号），避免注释里的历史色值误报。 */
-function stripBlockComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, (block) => block.replace(/[^\n]/g, ' '))
-}
-
-function stripLineComment(line) {
-  const idx = line.indexOf('//')
-  return idx >= 0 ? line.slice(0, idx) : line
-}
 
 /**
  * @param {{ target?: string, root?: string }} [options]

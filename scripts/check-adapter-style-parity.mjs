@@ -32,6 +32,7 @@
  */
 
 import { writeFileSync, existsSync, readdirSync } from 'node:fs'
+import { stripTsComments } from './lib/scan-utils.mjs'
 import { readTextFile } from './lib/json-file.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -86,13 +87,6 @@ check-adapter-style-parity.mjs — miniapp-taro adapter 层硬编码颜色守门
 }
 
 // ─── 工具函数 ───
-
-/** 去除 TS/JS 行注释与块注释(避免把注释里的示例色值当硬编码)。 */
-function stripTsComments(text) {
-  return text
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/(^|[^:])\/\/.*$/gm, '$1')
-}
 
 /** 收集 adapters 目录下所有 .taro.tsx 文件(不递归,adapter 层为平铺目录)。 */
 function listAdapters(dir) {

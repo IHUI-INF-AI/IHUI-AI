@@ -35,6 +35,7 @@
  *     §26 记过"递归删除顺着 junction 把 D 盘真实目标清空"的事故)。
  */
 import { readdirSync, statSync, lstatSync, rmSync } from 'node:fs'
+import { makeFailRecorder } from './lib/selftest-registrant.mjs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 // §15b 外置根唯一出口:盘根由它推导,本文件不再自己截盘符首字符。
@@ -147,12 +148,7 @@ export function __selfTest() {
   const mk = (name, size = 100, ageMs = day) => ({ name, size, mtimeMs: now - ageMs })
   const rot = (svc, stream, ts) => `svc-${svc}-nssm-${stream}-${ts}.log`
   let fails = 0
-  const ok = (cond, msg) => {
-    if (!cond) {
-      fails++
-      console.error(`✗ ${msg}`)
-    }
-  }
+  const ok = makeFailRecorder(() => { fails++ })
   // 1 每服务每流各留 keep 份
   const e1 = []
   for (let i = 1; i <= 12; i++) e1.push(mk(rot('loki', 'err', `202609${String(i).padStart(2, '0')}T010000`), 1000, i * day))

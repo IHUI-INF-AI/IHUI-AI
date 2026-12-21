@@ -76,6 +76,7 @@
 // 棘轮在此只会多一处会腐烂的分支。存量与新增在报告里同列,不靠棘轮遮盖。
 
 import path from 'node:path'
+import { makeBlankSpan } from './lib/code-mask.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { Undetermined, gitRaw, selectFace, readContentsOf } from './lib/face-reader.mjs'
@@ -162,9 +163,7 @@ export function maskPyNarrative(src) {
   if (typeof src !== 'string') return ''
   const s = src.replace(/\r\n/g, '\n')
   const out = s.split('')
-  const blank = (from, to) => {
-    for (let k = from; k < to && k < out.length; k++) if (out[k] !== '\n') out[k] = ' '
-  }
+  const blank = makeBlankSpan(out)
   let i = 0
   while (i < s.length) {
     const c = s[i]

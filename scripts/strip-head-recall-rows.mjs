@@ -44,6 +44,7 @@
 
 /* eslint-disable no-console -- CLI 工具,需 console 输出诊断信息(与 check-live-doc-merge-recall.mjs 同形) */
 import { spawnSync } from 'node:child_process'
+import { makeFailRecorder } from './lib/selftest-registrant.mjs'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -261,11 +262,7 @@ function safeHead() {
 
 export function selfTest() {
   let fails = 0
-  const ok = (cond, msg) => {
-    if (cond) return
-    fails++
-    console.error(`✗ ${msg}`)
-  }
+  const ok = makeFailRecorder(() => { fails++ })
   // 夹具:一枚在台账里被声明删除的未勾行 + 一枚真活行
   const R1 = '- [ ] G-901 已被摘除的回捞件'
   const R2 = '- [ ] G-902 真活,没被谁处置过'

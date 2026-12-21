@@ -47,7 +47,7 @@
  */
 
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
-import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList, faceFromArgvOf, stripBlockComments as stripCssComments, stripTsComments } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join, relative, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -280,16 +280,6 @@ function exists(p) {
   if (FACE !== 'staged') return existsSync(p)
   ensureFaceIndex()
   return faceIndex.has(relKey(p))
-}
-
-/** 去除 CSS 块注释 /* ... *\/。 */
-function stripCssComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '')
-}
-
-/** 去除 TS/JS 行注释与块注释(用于 tsx 扫描)。 */
-function stripTsComments(text) {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 }
 
 /**
