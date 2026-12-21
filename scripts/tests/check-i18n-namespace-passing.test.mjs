@@ -52,6 +52,7 @@ const {
   NS_HOOK_RE,
   UI_REACT_IMPORT_RE,
   SHARED_LOGIN_COMPONENTS,
+  WEB_ROOTS,
   parseUiReactImports,
   findTPropUsage,
 } = i18nGate
@@ -59,6 +60,12 @@ const {
 // ═══════════════════════════════════════════════════════════════
 // 1. NS_HOOK_RE 单元测试:命中 useTranslations('xxx') 限定命名空间
 // ═══════════════════════════════════════════════════════════════
+
+test('WEB_ROOTS: 默认扫描面同时覆盖 apps/web/src 与 apps/web/app', () => {
+  const roots = WEB_ROOTS.map((p) => p.replace(/\\/g, '/'))
+  assert.ok(roots.some((p) => p.endsWith('/apps/web/src')), '应包含 apps/web/src')
+  assert.ok(roots.some((p) => p.endsWith('/apps/web/app')), '应包含 apps/web/app(页面目录)')
+})
 
 test('NS_HOOK_RE: 命中 const t = useTranslations("auth") → 捕获 varName=t, ns=auth', () => {
   NS_HOOK_RE.lastIndex = 0

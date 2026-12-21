@@ -134,6 +134,19 @@ if (argv.includes('--self-test')) {
     mapRefs[0].value === 'accentRed' &&
     classifyRef(mapRefs[0], { appearanceSettings: { accentRed: '红' } }, []) === 'ok' &&
     classifyRef(mapRefs[0], { appearanceSettings: {} }, []) === 'missing-global'
+  // 第六形态(2026-12-22 补):共享常量表用 valueKey 存完整路径(about.statUsers)时要收,
+  // 但图表字段 valueKey:'items' 这类技术键不得误收。
+  const valueRefs = extractKeyRefs(
+    "export const STATS = [{ valueKey: 'about.statUsers' }, { valueKey: 'items' }]\n",
+    { registeredNamespaces: ['about'] },
+  )
+  const ok11 =
+    valueRefs.refs.length === 1 &&
+    valueRefs.refs[0].value === 'about.statUsers' &&
+    classifyRef(valueRefs.refs[0], { about: { statUsers: '用户' } }, ['about']) === 'ok'
+  const ok12 =
+    extractKeyRefs("export const CHART = { valueKey: 'items' }\n", { orphanDataKeys: true }).refs
+      .length === 0
   const cases = [
     ['字段提取', ok1],
     ['全局缺失档', ok2],
@@ -145,6 +158,8 @@ if (argv.includes('--self-test')) {
     ['未登记数据表开门档', ok8],
     ['容器命中档', ok9],
     ['常量映射表档', ok10],
+    ['valueKey 完整路径档', ok11],
+    ['valueKey 技术字段不误收', ok12],
   ]
   for (const [name, ok] of cases) {
     console.log(`${ok ? '✓' : '✗'} ${name}`)
@@ -164,11 +179,12 @@ function loadMessages(locale) {
   return m
 }
 
-let messages
+const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']
+const messagesByLocale = new Map()
 try {
-  messages = loadMessages('zh-CN')
+  for (const locale of LOCALES) messagesByLocale.set(locale, loadMessages(locale))
 } catch (e) {
-  console.error(`❌ 未判定:读不到 zh-CN 语言包 — ${e.message}`)
+  console.error(`❌ 未判定:读不到五语语言包 — ${e.message}`)
   process.exit(2)
 }
 
@@ -195,67 +211,108 @@ function walk(dir, out) {
 }
 const allFiles = []
 for (const d of SCAN_DIRS) walk(path.join(REPO_ROOT, d), allFiles)
+// 登记表里指向 apps/web 之外的共享数据模块(如 packages/shared/src/constants/about-sections.ts)
+// 也要纳入扫描面，否则共享常量里的动态键整族在射程外。
+for (const relModule of Object.keys(moduleNs)) {
+  if (relModule.startsWith('apps/web/')) continue
+  const abs = path.join(REPO_ROOT, relModule)
+  if (fs.existsSync(abs) && /\.(ts|tsx)$/.test(abs) && !allFiles.includes(abs)) allFiles.push(abs)
+}
 if (!allFiles.length) {
   console.error('❌ 未判定:代码目录读不到或有 0 个 ts/tsx')
   process.exit(2)
 }
 
-/** 暂存区改动文件(仅源码) */
-const files = isStaged ? stagedFilesOf(REPO_ROOT) : allFiles
+/** 暂存区改动文件(仅源码)；只改语言包时按全量数据键重扫，防止删词漏判 */
+const stagedRaw = isStaged ? stagedFilesOf(REPO_ROOT) : null
+const toRel = (f) =>
+  (path.isAbsolute(f) ? path.relative(REPO_ROOT, f) : f).replace(/\\/g, '/')
+const messagesChanged = Boolean(
+  stagedRaw?.some((f) => toRel(f).startsWith('packages/i18n/messages/')),
+)
+const files = isStaged ? (messagesChanged ? allFiles : stagedRaw) : allFiles
 const isSkippable = (rel) =>
-  !rel.startsWith('apps/web/') ||
+  (!rel.startsWith('apps/web/') && !Object.prototype.hasOwnProperty.call(moduleNs, rel)) ||
   rel.includes('__tests__') ||
   rel.includes('/tests/') ||
   rel.endsWith('.test.ts') ||
   rel.endsWith('.test.tsx') ||
   rel.endsWith('.d.ts')
 
+function verdictsByLocale(r, extra) {
+  const bad = []
+  for (const locale of LOCALES) {
+    const verdict = classifyRef(r, messagesByLocale.get(locale), extra)
+    if (verdict !== 'ok' && verdict !== 'undecidable') bad.push({ locale, verdict })
+  }
+  return bad
+}
+function kindOf(bad, fallback) {
+  return bad.some((x) => x.verdict === 'missing-global') ? 'missing-global' : bad[0]?.verdict ?? fallback
+}
+function missingLocalesOf(bad) {
+  return bad.map((x) => x.locale).join(',')
+}
+function literalMissingLocales(ns, key) {
+  const bad = []
+  for (const locale of LOCALES) {
+    if (typeof getMessageByPath(messagesByLocale.get(locale), `${ns}.${key}`) !== 'string') {
+      bad.push(locale)
+    }
+  }
+  return bad
+}
+
 const findings = []
 for (const f of files) {
-  const rel = path.relative(REPO_ROOT, f).replace(/\\/g, '/')
+  const rel = toRel(f)
   if (isSkippable(rel)) continue
   const src = fs.readFileSync(f, 'utf8')
   const extra = moduleNs[rel] ?? []
 
   const { refs } = extractKeyRefs(src, { registeredNamespaces: extra, orphanDataKeys: true })
   for (const r of refs) {
-    const verdict = classifyRef(r, messages, extra)
-    if (verdict === 'ok' || verdict === 'undecidable') continue
+    const bad = verdictsByLocale(r, extra)
+    if (!bad.length) continue
     findings.push({
       // 未登记数据表单列一档:它不是"命名空间写错",而是"这张表没进登记表,消费方在别的文件"
       sig: r.orphanData
         ? `${rel}|orphan|${r.field}|${r.value}`
         : `${rel}|field|${r.field}|${r.value}`,
-      kind: r.orphanData ? 'unregistered-data-module' : verdict,
+      kind: r.orphanData ? 'unregistered-data-module' : kindOf(bad, 'missing-global'),
       file: rel,
       field: r.field,
       value: r.value,
       ns: r.namespaces.map((n) => n ?? '?').join('|'),
+      missingLocales: missingLocalesOf(bad),
     })
   }
 
   for (const l of extractLiteralRefs(src)) {
     if (!l.ns) continue
-    if (typeof getMessageByPath(messages, `${l.ns}.${l.key}`) === 'string') continue
+    const missing = literalMissingLocales(l.ns, l.key)
+    if (!missing.length) continue
     findings.push({
       sig: `${rel}|literal|${l.ns}|${l.key}`,
       kind: 'missing-literal',
       file: rel,
       ns: l.ns,
       value: l.key,
+      missingLocales: missing.join(','),
     })
   }
 
   // 第五形态:常量映射表(t(OBJ[x]) 消费)。值不在实参里、字段名也不是 *Key,前两族都抓不到。
   for (const c of extractConstMapRefs(src)) {
-    const verdict = classifyRef(c, messages, extra)
-    if (verdict === 'ok' || verdict === 'undecidable') continue
+    const bad = verdictsByLocale(c, extra)
+    if (!bad.length) continue
     findings.push({
       sig: `${rel}|constmap|${c.obj}|${c.value}`,
-      kind: verdict,
+      kind: kindOf(bad, 'missing-global'),
       file: rel,
       ns: c.namespaces.map((n) => n ?? '?').join('|'),
       value: c.value,
+      missingLocales: missingLocalesOf(bad),
     })
   }
 }
@@ -297,7 +354,9 @@ console.log(`  基线外新增缺失: ${fresh.length}   基线内已不再命中
 if (fresh.length) {
   console.log('\n== 基线外新增缺失(必须修,否则渲染处就是裸键) ==')
   for (const x of fresh.slice(0, 60)) {
-    console.log(`  ${x.file}  [${x.kind}] ${x.ns}  ${x.value}`)
+    console.log(
+      `  ${x.file}  [${x.kind}] ${x.ns}  ${x.value}${x.missingLocales ? `  (缺:${x.missingLocales})` : ''}`,
+    )
   }
   if (fresh.length > 60) console.log(`  ... 其余 ${fresh.length - 60} 条`)
   console.log(
