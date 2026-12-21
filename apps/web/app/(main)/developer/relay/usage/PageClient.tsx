@@ -108,7 +108,7 @@ function ModeBadge({ byok, relay }: { byok: number; relay: number }) {
   if (byok > 0) {
     return (
       <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-label font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-        BYOK
+        {tMode('modeByok')}
       </span>
     )
   }
@@ -326,7 +326,7 @@ export default function RelayUsagePage() {
           <SelectContent>
             <SelectItem value="all">{tu('modeAll')}</SelectItem>
             <SelectItem value="relay">{tu('modeRelay')}</SelectItem>
-            <SelectItem value="byok">BYOK</SelectItem>
+            <SelectItem value="byok">{tu('modeByok')}</SelectItem>
           </SelectContent>
         </Select>
         <Select value={groupBy} onValueChange={(v) => setGroupBy(v as 'model' | 'day')}>

@@ -247,7 +247,7 @@ export default function PricingConsolePage() {
     onSuccess: (d) => {
       setNotice(
         `历史调用成本补数:待补 ${d.scanned} 条,写入 ${d.updated} 条` +
-          `(真实成本 ${d.byBasis.actual}/反推 ${d.byBasis.derived}/BYOK ${d.byBasis.byok}/缓存 ${d.byBasis.cacheHit})` +
+          `(真实成本 ${d.byBasis.actual}/反推 ${d.byBasis.derived}/自带密钥 ${d.byBasis.byok}/缓存 ${d.byBasis.cacheHit})` +
           `,缺模型成本跳过 ${d.skipped} 条`,
       )
       void qc.invalidateQueries({ queryKey: ['pricing-profit'] })
@@ -819,7 +819,7 @@ export default function PricingConsolePage() {
               <div className="text-size-badge text-muted-foreground">
                 成本按模型采购价反推。「定价前调用」= 模型定价生效之前发生的调用(当时价格为 0,
                 系统按 0 记账,不是免费);「应计未计」按当前售价重算这些调用的应收金额,
-                即漏计费敞口。BYOK 与缓存命中不计上游成本。
+                即漏计费敞口。自带密钥与缓存命中不计上游成本。
               </div>
 
               <DataTable<(typeof channelCost.data)['rows'][number]>

@@ -15459,7 +15459,8 @@
       "cacheWrite": "쓰기 {count}",
       "needLogin": "로그인 후 사용량 확인",
       "dataLoadFailed": "사용량 데이터를 불러오지 못했습니다",
-      "analysisLoadFailed": "사용량 분석을 불러오지 못했습니다"
+      "analysisLoadFailed": "사용량 분석을 불러오지 못했습니다",
+      "modeByok": "자체 키"
     }
   },
   "developerApiDocsPage": {

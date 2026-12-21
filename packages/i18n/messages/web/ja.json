@@ -15459,7 +15459,8 @@
       "cacheWrite": "書き込み {count}",
       "needLogin": "ログイン後、利用量と分析を表示します",
       "dataLoadFailed": "使用量データの読み込みに失敗しました",
-      "analysisLoadFailed": "使用量分析の読み込みに失敗しました"
+      "analysisLoadFailed": "使用量分析の読み込みに失敗しました",
+      "modeByok": "独自のキー"
     }
   },
   "developerApiDocsPage": {

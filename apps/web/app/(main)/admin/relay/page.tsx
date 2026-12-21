@@ -350,7 +350,7 @@ export default function AdminRelayOverviewPage() {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-body">
             <Percent className="h-4 w-4 text-primary" />
-            BYOK 平台抽成配置
+            自带密钥平台抽成配置
           </CardTitle>
           <CardDescription className="text-label">
             用户自带 Key 调用时平台收取的服务费比例(免费 provider 不收费)
@@ -420,7 +420,7 @@ export default function AdminRelayOverviewPage() {
       <Dialog open={editTarget !== null} onOpenChange={(v) => !v && setEditTarget(null)}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>编辑 BYOK 抽成率</DialogTitle>
+            <DialogTitle>编辑自带密钥抽成率</DialogTitle>
             <DialogDescription>
               {editTarget
                 ? `设置 ${editTarget.providerCode} 的平台服务费抽成比例`

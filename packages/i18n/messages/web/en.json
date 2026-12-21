@@ -15425,7 +15425,8 @@
       "cacheWrite": "Write {count}",
       "needLogin": "Please sign in to view usage details and analysis",
       "dataLoadFailed": "Failed to load usage data",
-      "analysisLoadFailed": "Failed to load usage analysis"
+      "analysisLoadFailed": "Failed to load usage analysis",
+      "modeByok": "Own key"
     }
   },
   "developerApiDocsPage": {
