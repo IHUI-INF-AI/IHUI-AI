@@ -5,13 +5,12 @@
 'use client'
 
 import * as React from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Clock3, Copy, ExternalLink, Layers, Sparkles } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import {
   buildNewsEngineEventBrief,
   buildNewsEngineEventMarkdown,
-  formatNewsEngineEventClock,
-  formatNewsEngineEventSpan,
   sortNewsEngineEventItems,
   type NewsEngineCluster,
   type NewsEngineEventOrder,
@@ -21,9 +20,9 @@ import {
 import { EngineHeatBadge, EngineTierBadge, formatEngineTime } from './NewsEngineBadges'
 import { cn } from '@/lib/utils'
 
-const ORDER_OPTIONS: ReadonlyArray<{ value: NewsEngineEventOrder; label: string }> = [
-  { value: 'latest', label: '最新在前' },
-  { value: 'earliest', label: '最早在前' },
+const ORDER_OPTIONS: ReadonlyArray<{ value: NewsEngineEventOrder; labelKey: string }> = [
+  { value: 'latest', labelKey: 'latestFirst' },
+  { value: 'earliest', labelKey: 'earliestFirst' },
 ]
 
 const TIER_BAR: Record<NewsEngineSourceTier, string> = {
@@ -39,6 +38,8 @@ export function NewsEngineEventDialog({
   cluster: NewsEngineCluster | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('newsDialog.event')
+  const locale = useLocale()
   const [order, setOrder] = React.useState<NewsEngineEventOrder>('latest')
   const [copyState, setCopyState] = React.useState<'idle' | 'copied' | 'error'>('idle')
   const clusterId = cluster?.id ?? ''
@@ -72,16 +73,63 @@ export function NewsEngineEventDialog({
 
   const maxSources = Math.max(1, brief.sourceCount)
 
+  const formatSpan = (durationMs: number | null): string => {
+    if (durationMs === null || !Number.isFinite(durationMs) || durationMs < 60_000) {
+      return t('spanUnderHour')
+    }
+    const totalMinutes = Math.floor(durationMs / 60_000)
+    const hours = Math.floor(totalMinutes / 60)
+    if (hours < 1) return t('spanMinutes', { count: totalMinutes })
+    if (hours < 24) {
+      const minutes = totalMinutes % 60
+      return minutes >= 30 ? t('spanHoursMinutes', { hours, minutes }) : t('spanHours', { count: hours })
+    }
+    const days = Math.floor(hours / 24)
+    const remainingHours = hours % 24
+    return remainingHours > 0
+      ? t('spanDaysHours', { days, hours: remainingHours })
+      : t('spanDays', { count: days })
+  }
+  const formatClock = (value: string | number | null | undefined): string => {
+    if (value === null || value === undefined || value === '') return t('timeUnknown')
+    const ms = typeof value === 'number' ? value : Date.parse(value)
+    if (!Number.isFinite(ms)) return t('timeUnknown')
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Shanghai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(new Date(ms))
+    const pick = (type: Intl.DateTimeFormatPartTypes): string =>
+      parts.find((part) => part.type === type)?.value ?? ''
+    return `${pick('year')}-${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
+  }
+  const localizedDigest =
+    locale === 'zh-CN'
+      ? brief.digest
+      : t('digestCompact', {
+          sources: brief.sourceCount,
+          reports: brief.itemCount,
+          mode: brief.multiSource ? t('multiSource') : t('singleSource'),
+          keywords: brief.keywords
+            .slice(0, 4)
+            .map((keyword) => `#${keyword}`)
+            .join(' '),
+        })
+
   return (
     <Dialog open={Boolean(cluster)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[88vh] max-w-4xl grid-cols-1 overflow-x-hidden overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden />
-            事件情报室
+            {t('title')}
           </DialogTitle>
           <DialogDescription>
-            多源覆盖透视、信源视角对照、双时间线报道与可复制事件简报，全部由同一聚簇数据确定性生成
+            {t('desc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -90,16 +138,16 @@ export function NewsEngineEventDialog({
             <EngineHeatBadge label={brief.heatLabel} hotness={brief.hotness} />
             <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
               <Layers className="h-3 w-3" aria-hidden />
-              {brief.multiSource ? '多信源交叉印证' : '单一信源首发'}
+              {brief.multiSource ? t('multiSource') : t('singleSource')}
             </span>
             {brief.firstSeenAt ? (
               <span className="text-caption text-muted-foreground">
-                首报 {formatEngineTime(brief.firstSeenAt)}
+                {t('firstSeen', { time: formatEngineTime(brief.firstSeenAt, locale) })}
               </span>
             ) : null}
             {brief.latestAt ? (
               <span className="text-caption text-muted-foreground">
-                最新 {formatEngineTime(brief.latestAt)}
+                {t('latest', { time: formatEngineTime(brief.latestAt, locale) })}
               </span>
             ) : null}
           </div>
@@ -110,30 +158,30 @@ export function NewsEngineEventDialog({
             <p className="text-body-sm leading-relaxed text-muted-foreground">{brief.summary}</p>
           ) : null}
           <p className="rounded-xl bg-background px-3 py-2.5 text-caption leading-relaxed text-foreground">
-            {brief.digest}
+            {localizedDigest}
           </p>
         </section>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
             {
-              label: '事件热度',
+              label: t('hotness'),
               value: String(brief.hotness),
               tone: 'text-rose-600 dark:text-rose-300',
             },
             {
-              label: '独立信源',
-              value: `${brief.sourceCount} 家`,
+              label: t('sources'),
+              value: t('sourceValue', { count: brief.sourceCount }),
               tone: 'text-emerald-600 dark:text-emerald-300',
             },
             {
-              label: '收录报道',
-              value: `${brief.itemCount} 篇`,
+              label: t('reports'),
+              value: t('reportValue', { count: brief.itemCount }),
               tone: 'text-sky-600 dark:text-sky-300',
             },
             {
-              label: '时间跨度',
-              value: formatNewsEngineEventSpan(brief.durationMs),
+              label: t('span'),
+              value: formatSpan(brief.durationMs),
               tone: 'text-amber-600 dark:text-amber-300',
             },
           ].map((item) => (
@@ -146,11 +194,11 @@ export function NewsEngineEventDialog({
           ))}
         </div>
 
-        <section aria-label="多源覆盖" className="space-y-2">
+        <section aria-label={t('coverage')} className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">多源覆盖</h3>
+            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">{t('coverage')}</h3>
             <span className="text-caption text-muted-foreground">
-              按信源档位统计独立信源与报道篇数
+              {t('coverageDesc')}
             </span>
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -159,7 +207,7 @@ export function NewsEngineEventDialog({
                 <div className="flex items-center justify-between gap-2">
                   <EngineTierBadge tier={item.tier} />
                   <span className="text-caption tabular-nums text-muted-foreground">
-                    {item.sources} 家 · {item.items} 篇
+                    {t('coverageValue', { sources: item.sources, items: item.items })}
                   </span>
                 </div>
                 <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-background">
@@ -173,11 +221,11 @@ export function NewsEngineEventDialog({
           </div>
         </section>
 
-        <section aria-label="信源视角" className="space-y-2">
+        <section aria-label={t('perspectives')} className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">信源视角</h3>
+            <h3 className="text-body-sm font-semibold tracking-tight text-foreground">{t('perspectives')}</h3>
             <span className="text-caption text-muted-foreground">
-              每家信源保留最高分报道，展示各自报道侧重
+              {t('perspectivesDesc')}
             </span>
           </div>
           <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -187,7 +235,7 @@ export function NewsEngineEventDialog({
                   <EngineTierBadge tier={source.tier} />
                   <span className="font-semibold text-foreground">{source.sourceName}</span>
                   <span className="ml-auto tabular-nums text-muted-foreground">
-                    {source.itemCount} 篇 · 最高 {source.bestScore} 分
+                    {t('sourceBest', { items: source.itemCount, score: source.bestScore })}
                   </span>
                 </div>
                 <a
@@ -220,15 +268,15 @@ export function NewsEngineEventDialog({
           </ul>
         </section>
 
-        <section aria-label="报道时间线" className="space-y-2">
+        <section aria-label={t('timeline')} className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-body-sm font-semibold tracking-tight text-foreground">
               <Clock3 className="h-3.5 w-3.5 text-primary" aria-hidden />
-              报道时间线
+              {t('timeline')}
             </h3>
             <div
               role="group"
-              aria-label="报道时间线排序"
+              aria-label={t('orderAria')}
               className="flex rounded-lg bg-muted/60 p-0.5"
             >
               {ORDER_OPTIONS.map((option) => (
@@ -244,27 +292,27 @@ export function NewsEngineEventDialog({
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {option.label}
+                  {t(option.labelKey)}
                 </button>
               ))}
             </div>
           </div>
-          <ol aria-label="报道时间线列表" className="space-y-2">
+          <ol aria-label={t('timelineListAria')} className="space-y-2">
             {timeline.map((item) => (
               <li key={item.id} className="rounded-xl bg-muted/40 p-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-badge text-muted-foreground">
                   <span className="font-semibold tabular-nums text-foreground">
-                    {formatNewsEngineEventClock(item.publishedAt || item.fetchedAt)}
+                    {formatClock(item.publishedAt || item.fetchedAt)}
                   </span>
                   <EngineTierBadge tier={item.sourceTier} />
                   <span>{item.sourceName}</span>
                   {item.participationMode === 'hot_signal' ? (
                     <span className="rounded bg-amber-500/12 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-                      讨论信号
+                      {t('hotSignal')}
                     </span>
                   ) : (
                     <span className="rounded bg-background px-1.5 py-0.5 tabular-nums">
-                      {item.selected ? '精选' : '动态池'} · {item.score} 分
+                      {item.selected ? t('selected') : t('dynamicPool')} · {t('score', { score: item.score })}
                     </span>
                   )}
                 </div>
@@ -288,10 +336,10 @@ export function NewsEngineEventDialog({
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-divider pt-3">
           <p role="status" className="text-caption text-muted-foreground">
             {copyState === 'copied'
-              ? '已复制事件简报 Markdown'
+              ? t('copied')
               : copyState === 'error'
-                ? '复制失败，请检查浏览器剪贴板权限'
-                : '简报包含事件综述、覆盖统计、信源视角与完整时间线'}
+                ? t('copyFailed')
+                : t('copyHint')}
           </p>
           <button
             type="button"
@@ -303,7 +351,7 @@ export function NewsEngineEventDialog({
             ) : (
               <Copy className="h-3.5 w-3.5" aria-hidden />
             )}
-            复制事件简报
+            {t('copyButton')}
           </button>
         </div>
       </DialogContent>

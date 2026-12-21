@@ -6,6 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { CalendarClock, Check, Copy, RefreshCw } from 'lucide-react'
 import {
   Button,
@@ -27,10 +28,10 @@ import { cn } from '@/lib/utils'
 
 type ChronicleSort = 'latest' | 'earliest' | 'importance'
 
-const SORT_OPTIONS: ReadonlyArray<{ value: ChronicleSort; label: string }> = [
-  { value: 'latest', label: '最新在前' },
-  { value: 'earliest', label: '最早在前' },
-  { value: 'importance', label: '按重要度' },
+const SORT_OPTIONS: ReadonlyArray<{ value: ChronicleSort; labelKey: string }> = [
+  { value: 'latest', labelKey: 'sortLatest' },
+  { value: 'earliest', labelKey: 'sortEarliest' },
+  { value: 'importance', labelKey: 'sortImportance' },
 ]
 
 function eventTime(event: NewsTopicChronicleEvent): number {
@@ -51,6 +52,7 @@ function sortEvents(
 }
 
 function ChronicleEventItem({ event }: { event: NewsTopicChronicleEvent }) {
+  const t = useTranslations('newsDialog.chronicle')
   const day = newsChronicleDayKey(event.publishedAt)
   return (
     <li className="relative rounded-xl bg-muted/40 p-3">
@@ -64,20 +66,20 @@ function ChronicleEventItem({ event }: { event: NewsTopicChronicleEvent }) {
         ) : null}
         {event.isSelected ? (
           <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-            精选
+            {t('featured')}
           </span>
         ) : null}
         {event.important ? (
           <span className="rounded bg-sky-500/10 px-1.5 py-0.5 font-medium text-sky-700 dark:text-sky-300">
-            要事
+            {t('important')}
           </span>
         ) : null}
         <span className="rounded bg-background px-1.5 py-0.5 tabular-nums">
-          重要度 {event.importance}
+          {t('importance', { value: event.importance })}
         </span>
         {event.sourceCount > 1 ? (
           <span className="rounded bg-background px-1.5 py-0.5 tabular-nums">
-            {event.sourceCount} 家来源
+            {t('sourceCount', { count: event.sourceCount })}
           </span>
         ) : null}
       </div>
@@ -93,22 +95,22 @@ function ChronicleEventItem({ event }: { event: NewsTopicChronicleEvent }) {
       ) : null}
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-badge text-muted-foreground">
         <span className="min-w-0 truncate">
-          {event.sourceNames.join('、') || event.sourceName}
-          {event.articleCount > 1 ? ` · 合并 ${event.articleCount} 篇报道` : ''}
+          {event.sourceNames.join(t('listSeparator')) || event.sourceName}
+          {event.articleCount > 1 ? t('mergedReports', { count: event.articleCount }) : ''}
         </span>
         {event.storyId ? (
           <Link
             href={`/news/story/${event.storyId}`}
             className="font-medium text-primary hover:underline"
           >
-            查看事件脉络
+            {t('viewStory')}
           </Link>
         ) : null}
         <Link
           href={`/news/${event.articleId}`}
           className="font-medium text-primary hover:underline"
         >
-          阅读条目
+          {t('readItem')}
         </Link>
       </div>
     </li>
@@ -122,6 +124,7 @@ export function TopicChronicleDialog({
   topic: { slug: string; label: string } | null
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('newsDialog.chronicle')
   const [days, setDays] = React.useState<NewsTopicChronicleDays>(30)
   const [sort, setSort] = React.useState<ChronicleSort>('latest')
   const [copyState, setCopyState] = React.useState<'idle' | 'copied' | 'error'>('idle')
@@ -160,38 +163,37 @@ export function TopicChronicleDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarClock className="h-4 w-4 text-primary" aria-hidden />
-            {label || slug} · 大事记
+            {t('title', { label: label || slug })}
           </DialogTitle>
           <DialogDescription>
-            按北京时间汇总该主题近 {days} 天的要事，同一事件合并多来源报道；可切换窗口、排序并复制
-            Markdown 归档。
+            {t('desc', { days })}
           </DialogDescription>
         </DialogHeader>
 
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <div className="rounded-xl bg-muted/50 px-3 py-2">
-            <p className="text-badge text-muted-foreground">收录文章</p>
+            <p className="text-badge text-muted-foreground">{t('statsArticles')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.totalArticles}
             </p>
           </div>
           <div className="rounded-xl bg-muted/50 px-3 py-2">
-            <p className="text-badge text-muted-foreground">归并事件</p>
+            <p className="text-badge text-muted-foreground">{t('statsEvents')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.totalEvents}
               <span className="ml-1 text-badge font-normal text-muted-foreground">
-                要事 {data.stats.majorEvents}
+                {t('statsMajor', { count: data.stats.majorEvents })}
               </span>
             </p>
           </div>
           <div className="rounded-xl bg-muted/50 px-3 py-2">
-            <p className="text-badge text-muted-foreground">活跃天数</p>
+            <p className="text-badge text-muted-foreground">{t('statsActiveDays')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.activeDays}
             </p>
           </div>
           <div className="rounded-xl bg-muted/50 px-3 py-2">
-            <p className="text-badge text-muted-foreground">平均 AI 评分</p>
+            <p className="text-badge text-muted-foreground">{t('statsAvgScore')}</p>
             <p className="text-title-sm font-semibold tabular-nums text-foreground">
               {data.stats.averageScore ?? '—'}
             </p>
@@ -201,7 +203,7 @@ export function TopicChronicleDialog({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
             role="group"
-            aria-label="大事记统计窗口"
+            aria-label={t('rangeAria')}
             className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
           >
             {NEWS_TOPIC_CHRONICLE_RANGES.map((range) => (
@@ -217,14 +219,14 @@ export function TopicChronicleDialog({
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                近 {range} 天
+                {t('lastDays', { count: range })}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             <div
               role="group"
-              aria-label="大事记排序"
+              aria-label={t('sortAria')}
               className="flex flex-wrap items-center gap-1 rounded-lg bg-muted p-1"
             >
               {SORT_OPTIONS.map((option) => (
@@ -240,7 +242,7 @@ export function TopicChronicleDialog({
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {option.label}
+                  {t(option.labelKey)}
                 </button>
               ))}
             </div>
@@ -256,7 +258,7 @@ export function TopicChronicleDialog({
               ) : (
                 <Copy className="h-3.5 w-3.5" aria-hidden />
               )}
-              {copyState === 'copied' ? '已复制 Markdown' : '复制 Markdown'}
+              {copyState === 'copied' ? t('copiedMarkdown') : t('copyMarkdown')}
             </Button>
             <Button
               type="button"
@@ -266,7 +268,7 @@ export function TopicChronicleDialog({
               disabled={isLoading}
             >
               <RefreshCw className={cn('h-3.5 w-3.5', isLoading && 'animate-spin')} aria-hidden />
-              刷新
+              {t('refresh')}
             </Button>
           </div>
         </div>
@@ -276,27 +278,23 @@ export function TopicChronicleDialog({
             role="alert"
             className="rounded-lg bg-destructive/10 px-3 py-2 text-caption text-destructive"
           >
-            当前浏览器不允许写入剪贴板，请刷新后重试或手动复制。
+            {t('copyError')}
           </p>
         ) : null}
 
         {data.stats.peakDate ? (
           <p className="text-caption text-muted-foreground">
-            资讯峰值：<span className="font-semibold text-foreground">{data.stats.peakDate}</span>
-            ，当日{' '}
-            <span className="font-semibold tabular-nums text-foreground">
-              {data.stats.peakCount}
-            </span>{' '}
-            篇；精选{' '}
-            <span className="font-semibold tabular-nums text-foreground">
-              {data.stats.selectedCount}
-            </span>{' '}
-            篇。
+            {t.rich('peak', {
+              date: data.stats.peakDate,
+              count: data.stats.peakCount,
+              selected: data.stats.selectedCount,
+              b: (chunks) => <span className="font-semibold text-foreground">{chunks}</span>,
+            })}
           </p>
         ) : null}
 
         {isLoading && data.events.length === 0 ? (
-          <div className="space-y-2" aria-label="大事记加载中">
+          <div className="space-y-2" aria-label={t('loadingAria')}>
             {Array.from({ length: 3 }).map((_, index) => (
               <div key={index} className="h-24 animate-pulse rounded-xl bg-muted" />
             ))}
@@ -305,21 +303,21 @@ export function TopicChronicleDialog({
           <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/50 px-4 py-10 text-center">
             <p className="text-body-sm text-muted-foreground">{error}</p>
             <Button type="button" variant="secondary" size="sm" onClick={refresh}>
-              重新加载
+              {t('reload')}
             </Button>
           </div>
         ) : events.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/50 px-4 py-10 text-center">
             <CalendarClock className="h-6 w-6 text-muted-foreground" aria-hidden />
-            <p className="text-body-sm font-medium text-foreground">近 {days} 天暂无大事记</p>
+            <p className="text-body-sm font-medium text-foreground">{t('emptyTitle', { count: days })}</p>
             <p className="text-caption text-muted-foreground">
-              可以切换到更长的统计窗口，或先去主题资讯流看看历史内容。
+              {t('emptyHint')}
             </p>
             <Link
               href={`/news?topic=${encodeURIComponent(slug)}`}
               className="text-caption font-medium text-primary hover:underline"
             >
-              查看主题资讯
+              {t('viewTopic')}
             </Link>
           </div>
         ) : (
@@ -331,9 +329,7 @@ export function TopicChronicleDialog({
         )}
 
         <p className="text-badge leading-relaxed text-muted-foreground">
-          要事门槛：入选精选、AI 评分不低于 60，或至少 2
-          家来源；若窗口内没有达标要事，则回退到重要度最高的 8 条事件。重要度 = AI 评分 + 精选加成 +
-          多来源/多报道加成，封顶 100。
+          {t('ruleNote')}
         </p>
       </DialogContent>
     </Dialog>

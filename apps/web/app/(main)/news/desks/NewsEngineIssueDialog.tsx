@@ -6,10 +6,10 @@
 'use client'
 
 import * as React from 'react'
+import { useLocale, useTranslations } from 'next-intl'
 import { CalendarRange, CheckCircle2, Copy, ExternalLink, RefreshCw, TriangleAlert, Wand2 } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import {
-  NEWS_ISSUE_KIND_LABELS,
   newsIssueToMarkdown,
   type NewsEngineIssue,
   type NewsIssueKind,
@@ -18,11 +18,16 @@ import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 
 const KINDS: NewsIssueKind[] = ['daily', 'weekly', 'monthly']
+const KIND_LABEL_KEYS: Record<NewsIssueKind, string> = {
+  daily: 'kindDaily',
+  weekly: 'kindWeekly',
+  monthly: 'kindMonthly',
+}
 
-function formatTime(iso: string | null | undefined): string {
+function formatTime(iso: string | null | undefined, locale: string): string {
   if (!iso) return '—'
   const d = new Date(iso)
-  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString('zh-CN', { hour12: false })
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleString(locale, { hour12: false })
 }
 
 export function NewsEngineIssueDialog({
@@ -32,6 +37,8 @@ export function NewsEngineIssueDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const t = useTranslations('newsDialog.issue')
+  const locale = useLocale()
   const [issues, setIssues] = React.useState<NewsEngineIssue[]>([])
   const [active, setActive] = React.useState<NewsEngineIssue | null>(null)
   const [kind, setKind] = React.useState<NewsIssueKind>('daily')
@@ -47,18 +54,18 @@ export function NewsEngineIssueDialog({
     setLoading(true)
     try {
       const res = await fetchApi<{ issues: NewsEngineIssue[] }>('/api/admin/news/issues?limit=16')
-      if (!res.success) throw new Error(res.error || '读取自动刊物失败')
+      if (!res.success) throw new Error(res.error || t('errLoad'))
       setIssues(res.data.issues)
       const next = prefer ?? res.data.issues[0] ?? null
       setActive(next)
       setTone('ok')
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : '读取自动刊物失败')
+      setMessage(err instanceof Error ? err.message : t('errLoad'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     if (open) void loadList()
@@ -78,14 +85,14 @@ export function NewsEngineIssueDialog({
           model: model.trim() || undefined,
         }),
       })
-      if (!res.success) throw new Error(res.error || '出刊失败')
+      if (!res.success) throw new Error(res.error || t('errGenerate'))
       setActive(res.data.issue)
       setTone('ok')
-      setMessage(`已生成 ${NEWS_ISSUE_KIND_LABELS[res.data.issue.kind]} ${res.data.issue.period}，共 ${res.data.issue.itemCount} 条`)
+      setMessage(t('generated', { kind: t(KIND_LABEL_KEYS[res.data.issue.kind]), period: res.data.issue.period, count: res.data.issue.itemCount }))
       await loadList(res.data.issue)
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : '出刊失败')
+      setMessage(err instanceof Error ? err.message : t('errGenerate'))
     } finally {
       setBusy('')
     }
@@ -99,17 +106,17 @@ export function NewsEngineIssueDialog({
         '/api/admin/news/issues/run-scheduled',
         { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' },
       )
-      if (!res.success) throw new Error(res.error || '执行定时出刊失败')
+      if (!res.success) throw new Error(res.error || t('errScheduled'))
       setTone('ok')
       setMessage(
         res.data.generated.length > 0
-          ? `定时出刊完成：生成 ${res.data.generated.map((g) => `${g.kind}:${g.period}`).join('、')}`
-          : `当前没有到期的期号，跳过 ${res.data.skipped.length} 项`,
+          ? t('scheduledDone', { list: res.data.generated.map((g) => `${g.kind}:${g.period}`).join(t('listSeparator')) })
+          : t('scheduledSkipped', { count: res.data.skipped.length }),
       )
       await loadList()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : '执行定时出刊失败')
+      setMessage(err instanceof Error ? err.message : t('errScheduled'))
     } finally {
       setBusy('')
     }
@@ -120,10 +127,10 @@ export function NewsEngineIssueDialog({
     try {
       await navigator.clipboard.writeText(newsIssueToMarkdown(active))
       setTone('ok')
-      setMessage('Markdown 全文已复制')
+      setMessage(t('copied'))
     } catch {
       setTone('warn')
-      setMessage('复制失败，请检查浏览器剪贴板权限')
+      setMessage(t('copyFailed'))
     }
   }
 
@@ -135,10 +142,10 @@ export function NewsEngineIssueDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarRange className="h-4 w-4 text-primary" aria-hidden />
-            自动成刊 · 日报 / 周报 / 月报
+            {t('title')}
           </DialogTitle>
           <DialogDescription>
-            从自有信源引擎按北京时间自动汇编刊物：一事一条、持续跟踪事件累计计分，每日 08:25 定时出刊，也可随时手动生成或补刊
+            {t('desc')}
           </DialogDescription>
         </DialogHeader>
 
@@ -157,19 +164,19 @@ export function NewsEngineIssueDialog({
 
         <section className="flex flex-wrap items-end gap-2 rounded-2xl bg-muted/40 p-4">
           <label className="space-y-1 text-caption">
-            <span className="text-muted-foreground">刊物类型</span>
+            <span className="text-muted-foreground">{t('kindLabel')}</span>
             <select
               value={kind}
               onChange={(e) => setKind(e.target.value as NewsIssueKind)}
               className="h-8 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus"
             >
               {KINDS.map((item) => (
-                <option key={item} value={item}>{NEWS_ISSUE_KIND_LABELS[item]}</option>
+                <option key={item} value={item}>{t(KIND_LABEL_KEYS[item])}</option>
               ))}
             </select>
           </label>
           <label className="space-y-1 text-caption">
-            <span className="text-muted-foreground">期号（留空自动上一期）</span>
+            <span className="text-muted-foreground">{t('periodLabel')}</span>
             <input
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
@@ -179,14 +186,14 @@ export function NewsEngineIssueDialog({
           </label>
           <label className="inline-flex h-8 items-center gap-1.5 text-caption">
             <input type="checkbox" checked={useModel} onChange={(e) => setUseModel(e.target.checked)} />
-            模型撰写总述
+            {t('useModel')}
           </label>
           <label className="space-y-1 text-caption">
-            <span className="text-muted-foreground">模型（可留空）</span>
+            <span className="text-muted-foreground">{t('modelLabel')}</span>
             <input
               value={model}
               onChange={(e) => setModel(e.target.value)}
-              placeholder="留空用默认模型"
+              placeholder={t('modelPlaceholder')}
               disabled={!useModel}
               className="h-8 w-40 rounded-lg bg-background px-2.5 outline-none focus:ring-2 focus:ring-line-focus disabled:opacity-50"
             />
@@ -198,7 +205,7 @@ export function NewsEngineIssueDialog({
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-caption font-medium text-primary-foreground disabled:opacity-60"
           >
             <Wand2 className="h-3.5 w-3.5" aria-hidden />
-            {busy === 'generate' ? '出刊中…' : '生成刊物'}
+            {busy === 'generate' ? t('generating') : t('generate')}
           </button>
           <button
             type="button"
@@ -207,17 +214,17 @@ export function NewsEngineIssueDialog({
             className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium text-foreground disabled:opacity-60"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', busy === 'scheduled' && 'animate-spin')} aria-hidden />
-            {busy === 'scheduled' ? '判定中…' : '执行定时出刊'}
+            {busy === 'scheduled' ? t('scheduling') : t('scheduled')}
           </button>
         </section>
 
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <section className="space-y-2">
-            <h3 className="text-body-sm font-semibold">刊物归档</h3>
+            <h3 className="text-body-sm font-semibold">{t('archiveTitle')}</h3>
             {loading && issues.length === 0 ? (
-              <div className="h-40 animate-pulse rounded-2xl bg-muted" role="status" aria-label="刊物列表加载中" />
+              <div className="h-40 animate-pulse rounded-2xl bg-muted" role="status" aria-label={t('loadingAria')} />
             ) : issues.length === 0 ? (
-              <p className="rounded-xl bg-muted/40 p-3 text-caption text-muted-foreground">还没有刊物，先生成一期日报试试。</p>
+              <p className="rounded-xl bg-muted/40 p-3 text-caption text-muted-foreground">{t('empty')}</p>
             ) : (
               <ul className="space-y-1.5">
                 {issues.map((issue) => {
@@ -234,10 +241,10 @@ export function NewsEngineIssueDialog({
                       >
                         <span className="flex items-center justify-between gap-2 font-medium">
                           <span>{issue.title}</span>
-                          <span className="shrink-0 text-muted-foreground">{issue.itemCount} 条</span>
+                          <span className="shrink-0 text-muted-foreground">{t('itemCount', { count: issue.itemCount })}</span>
                         </span>
                         <span className="mt-1 block text-[11px] text-muted-foreground">
-                          生成于 {formatTime(issue.generatedAt)}
+                          {t('generatedAt', { time: formatTime(issue.generatedAt, locale) })}
                         </span>
                       </button>
                     </li>
@@ -254,7 +261,10 @@ export function NewsEngineIssueDialog({
                   <div className="min-w-0">
                     <h3 className="text-title-sm font-semibold">{active.title}</h3>
                     <p className="mt-1 text-caption text-muted-foreground">
-                      收录 {active.itemCount} 条 · 覆盖 {active.sourceCount} 家信源 · {active.model ? `模型 ${active.model}` : '规则引擎'}
+                      {t('meta', { items: active.itemCount })}
+                      {active.flashes.length > 0 ? t('flashCount', { count: active.flashes.length }) : ''}
+                      {t('metaTail', { sources: active.sourceCount })}
+                      {active.model ? t('modelUsed', { model: active.model }) : t('ruleEngine')}
                     </p>
                   </div>
                   <button
@@ -263,7 +273,7 @@ export function NewsEngineIssueDialog({
                     className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-background px-3 text-caption font-medium"
                   >
                     <Copy className="h-3.5 w-3.5" aria-hidden />
-                    复制 Markdown
+                    {t('copyMarkdown')}
                   </button>
                 </div>
                 {active.overview ? (
@@ -297,8 +307,8 @@ export function NewsEngineIssueDialog({
                                 </a>
                                 <p className="mt-1 text-caption leading-relaxed text-muted-foreground">{item.summary}</p>
                                 <p className="mt-1 text-[11px] text-muted-foreground">
-                                  {item.sourceName} · {item.sourceTier} · 评分 {item.score}
-                                  {item.recurring ? ` · 持续跟踪 ${item.appearances} 天` : ''}
+                                  {item.sourceName} · {item.sourceTier} · {t('score', { score: item.score })}
+                                  {item.recurring ? t('recurring', { count: item.appearances ?? 0 }) : ''}
                                 </p>
                               </div>
                             </div>
@@ -307,10 +317,35 @@ export function NewsEngineIssueDialog({
                       </ol>
                     </div>
                   ))}
+                  {active.flashes.length > 0 ? (
+                    <div className="space-y-2">
+                      <div>
+                        <h4 className="text-body-sm font-semibold">{t('flashesTitle')}</h4>
+                        <p className="mt-0.5 text-caption text-muted-foreground">{t('flashesDesc')}</p>
+                      </div>
+                      <ul className="space-y-1.5">
+                        {active.flashes.map((item) => (
+                          <li key={item.id} className="flex items-start justify-between gap-3 rounded-lg bg-background/60 px-3 py-2 text-caption">
+                            <a
+                              href={item.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="min-w-0 flex-1 font-medium hover:text-primary"
+                            >
+                              {item.title}
+                            </a>
+                            <span className="shrink-0 text-[11px] text-muted-foreground">
+                              {item.sourceName}{item.reason ? ` · ${item.reason}` : ''}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
                 </div>
               </>
             ) : (
-              <p className="py-10 text-center text-caption text-muted-foreground">选择左侧刊物查看全文，或直接生成一期。</p>
+              <p className="py-10 text-center text-caption text-muted-foreground">{t('emptyDetail')}</p>
             )}
           </section>
         </div>

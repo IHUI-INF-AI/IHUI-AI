@@ -4,8 +4,25 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import React from 'react'
+import { NextIntlClientProvider } from 'next-intl'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { NewsTopicChronicleDays, NewsTopicChroniclePayload } from '@ihui/shared/news'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const zhMessages = JSON.parse(
+  readFileSync(join(here, '../../../../../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+
+function renderDialog() {
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={zhMessages as never}>
+      <TopicChronicleDialog topic={{ slug: 'openai', label: 'OpenAI' }} onOpenChange={() => {}} />
+    </NextIntlClientProvider>,
+  )
+}
 
 const hookState = vi.hoisted(() => ({ slug: '', days: 30, refresh: vi.fn() }))
 
@@ -90,9 +107,7 @@ afterEach(() => {
 
 describe('TopicChronicleDialog', () => {
   it('展示主题大事记统计与事件，支持时间窗和排序切换', () => {
-    render(
-      <TopicChronicleDialog topic={{ slug: 'openai', label: 'OpenAI' }} onOpenChange={() => {}} />,
-    )
+    renderDialog()
 
     expect(screen.getByRole('heading', { name: 'OpenAI · 大事记' })).toBeTruthy()
     expect(screen.getByText('TechCrunch、The Verge · 合并 2 篇报道')).toBeTruthy()
@@ -129,9 +144,7 @@ describe('TopicChronicleDialog', () => {
       configurable: true,
       value: { writeText },
     })
-    render(
-      <TopicChronicleDialog topic={{ slug: 'openai', label: 'OpenAI' }} onOpenChange={() => {}} />,
-    )
+    renderDialog()
 
     fireEvent.click(screen.getByRole('button', { name: '复制 Markdown' }))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
