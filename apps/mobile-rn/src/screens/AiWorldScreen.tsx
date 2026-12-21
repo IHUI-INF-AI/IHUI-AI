@@ -7,7 +7,7 @@
  *
  * 2026-12-21 模型榜收口:
  * - 与 Web `/news/ai-world` 五页签对齐:工具 / 应用 / 资讯 / 论文 / 项目
- * - 模型排行统一收口到 Web 模型中心,入口卡通过系统浏览器打开 `/news/leaderboard?view=authoritative`
+ * - 模型排行统一收口到原生资讯台模型榜,入口卡在应用内直达「模型榜」视图(不再跳系统浏览器)
  * - 应用/工具补国内/海外筛选,列表按 20 条分页并可触底续拉
  * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects})
  */
@@ -16,7 +16,6 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import type { AiWorldCategory } from '@ihui/types'
-import { openExternal } from '@ihui/ui-native'
 import {
   AiWorldScreen as SharedAiWorldScreen,
   type AiWorldEntry,
@@ -193,8 +192,8 @@ export function AiWorldScreen() {
   const categoriesForTab = tab === 'tools' || tab === 'apps' ? categories : []
 
   const openModelCenter = useCallback(() => {
-    void openExternal(`${WEB_BASE_URL.replace(/\/+$/, '')}/news/leaderboard?view=authoritative`)
-  }, [])
+    navigation.navigate('Main', { screen: 'NewsMain', params: { desk: 'leaderboard' } })
+  }, [navigation])
 
   return (
     <SharedAiWorldScreen

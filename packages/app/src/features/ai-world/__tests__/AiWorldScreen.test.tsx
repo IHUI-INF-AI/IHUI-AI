@@ -129,7 +129,7 @@ describe('AiWorldScreen 多端对齐行为', () => {
     expect(baseProps.onPressItem).toHaveBeenCalledWith(toolItem)
   })
 
-  it('统一模型榜入口卡常驻显示,点击打开 Web 模型中心', () => {
+  it('统一模型榜入口卡常驻显示,点击进入原生模型榜视图', () => {
     render(<AiWorldScreen {...baseProps} />)
 
     expect(screen.getByText('aiWorld.benchmarkHint')).toBeTruthy()
