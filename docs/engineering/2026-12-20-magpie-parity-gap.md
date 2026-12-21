@@ -453,3 +453,9 @@
 - **账号池接线**：`findCodexAccountPoolForEmail` 从 `ai_relay_account_pool` 读出 `provider_code='codex'` 行并解密 OAuth 凭据，按 `name/uid/extraMetadata(email,accountEmail,user,alias)` 匹配邮箱；`relay-magpie-remote-serving.ts` 的 `resetCodexQuotaForCaller` 优先走真实账号池与厂商接口，账号池无匹配时保留原 Magpie provider 视图回退（存在但无 OAuth 凭据回答 `no_credit`，不存在回答 `nothing_to_reset`）；并发 409 与完整权限闸保持。
 - **验证读数**：新增 `apps/api/tests/relay-magpie-codex-reset.test.ts`（7 条：credit 容错解析、选择规则、consume 结果与 usage 窗口计数、真实厂商调用头/幂等键/无额度不消费/usage 回查、未知结果与 401 报错），与 `relay-magpie-remote-api-routes.test.ts` 合计 2 文件 17 条通过；Prettier 3 文件；ESLint 3 文件 0 错 0 告警。
 - **边界说明**：当前平台号池没有可联网验证的真实 Codex OAuth 账号，未做线上实弹；数据库无匹配时仍不虚报。其余未落地项：`update-push` 真正签名下载/验签/重启、Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、用量游标不含 agent 会话文件直读与 reported 上行、Counting users（零付费不接外部遥测）。
+
+### 第 196 批（2026-12-22）：Codex 适配器真实额度点查（`/wham/usage` 套餐窗口）
+
+- **额度实现**：`codex-adapter.ts` 新增 `USAGE_URL=/wham/usage` 与 `parseCodexUsageQuota`，优先读取 primary 窗口的 `used_percent`（兼容对象/数组/多层包裹），返回 `used / total=100 / remaining / ratio / unit='%' / resetsAt / subscriptionName`；`resetsAt` 兼容 unix 秒/毫秒/ISO 与 `reset_after_seconds`。`quotaSupported` 改为 `true`，`getQuota` 使用 Bearer + `chatgpt-account-id` + `originator: codex_cli_rs` 真实请求；401/403 标 `authFailed`，网络异常、非 2xx、非 JSON、无可读窗口一律如实未判定，不拿 0 冒充额度。
+- **验证读数**：`apps/api/tests/relay-codex-adapter.test.ts` 单文件 15 条通过（含新增额度窗口解析与请求头用例）；Prettier/ESLint 2 文件 0 错 0 告警。
+- **边界说明**：形态依据 Codex reset/usage 公开接口约定实现并打桩验证，号池当前无真实 Codex OAuth 号可线上实弹；其余未落地项同第 195 批边界说明。

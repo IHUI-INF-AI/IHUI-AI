@@ -18,8 +18,6 @@
  * 凭证映射(服务端导入层负责,本文件只读):tokenEnc←tokens.access_token;
  * refreshTokenEnc←tokens.refresh_token;secretsEnc←JSON{accountId}(tokens.account_id)。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { asTrimmedString as str } from '@ihui/shared/utils/trim-string'
 import type {
   AdapterAccountContext,
   AdapterCallOptions,
@@ -33,11 +31,8 @@ import type {
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
-import { parseOpenAiStreamFrame } from './openai-stream-frames.js'
 import type { RelayProviderCode } from '../relay-account-format.js'
 import { isCreditFailure } from './failure-classify.js'
-import { isAuthFailureBy } from './auth-failure.js'
-import { AUTH_BODY_TEXT } from './auth-body-markers.js'
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -59,12 +54,18 @@ const IDENTITY_URL = `${CHATGPT_BACKEND}/me`
  * 判据留 §0.3「未判定」;有真号即自动生效,不冒绿。
  */
 const MODELS_URL = `${CHATGPT_BACKEND}/codex/models`
+/** Codex 额度窗口端点（与 reset credit 同属 wham 系列；用于读取套餐剩余比例与重置时间） */
+const USAGE_URL = `${CHATGPT_BACKEND}/wham/usage`
 /** 对齐官方示例的 CLI 版本;client_version 影响目录条数,后续可随 CLI 升级收口 */
 const MODELS_CLIENT_VERSION = '0.162.1'
 
 // =============================================================================
 // secrets 读取
 // =============================================================================
+
+function str(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : ''
+}
 
 /** account_id 非密钥(会随 tokens raw 直通入库),缺省不带头(上游可能拒绝,由健康检查暴露) */
 function readAccountId(ctx: AdapterAccountContext): string {
@@ -127,8 +128,17 @@ function translateStreamChunk(
   rawFrame: string,
   _state: StreamState,
 ): TranslatedChunk | null {
-  const rec = parseOpenAiStreamFrame(rawFrame)
-  if (!rec) return null
+  let s = rawFrame.trim()
+  if (s.startsWith('data:')) s = s.slice(5).trim()
+  if (!s || s === '[DONE]') return null // [DONE] 由转发层统一补发
+  let obj: unknown
+  try {
+    obj = JSON.parse(s)
+  } catch {
+    return null // 心跳/注释等非 JSON 帧:忽略
+  }
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null
+  const rec = obj as Record<string, unknown>
   const type = typeof rec['type'] === 'string' ? rec['type'] : ''
   if (type === 'response.output_text.delta' && typeof rec['delta'] === 'string') {
     return {
@@ -298,7 +308,7 @@ async function listModelsDetailed(
       ? { ok: true, scope: 'upstream-account', models }
       : { ok: false, error: '目录 models 为空' }
   } catch (e) {
-    return { ok: false, error: errorMessage(e) }
+    return { ok: false, error: e instanceof Error ? e.message : String(e) }
   }
 }
 
@@ -327,7 +337,7 @@ async function probeIdentity(
     }
     return { status: res.status, bodyKeys: keys }
   } catch (e) {
-    return { status: 0, bodyKeys: [], networkError: errorMessage(e) }
+    return { status: 0, bodyKeys: [], networkError: e instanceof Error ? e.message : String(e) }
   }
 }
 
@@ -353,29 +363,150 @@ async function checkHealth(
   return { ok: false, indeterminate: true, error: `探测 HTTP ${probe.status}(未判定)` }
 }
 
+function asObject(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function windowUsedPercent(win: Record<string, unknown>): number | null {
+  const raw = win['used_percent'] ?? win['usedPercent'] ?? win['used']
+  if (typeof raw === 'number' && Number.isFinite(raw)) return Math.min(100, Math.max(0, raw))
+  return null
+}
+
+function windowResetAt(win: Record<string, unknown>, now: number): string | undefined {
+  const at = win['reset_at'] ?? win['resets_at'] ?? win['resetAt']
+  if (typeof at === 'number' && Number.isFinite(at)) {
+    const ms = at < 1e12 ? at * 1000 : at
+    const dt = new Date(ms)
+    if (Number.isFinite(dt.getTime())) return dt.toISOString()
+  }
+  if (typeof at === 'string' && at.trim()) {
+    const parsed = Date.parse(at)
+    if (Number.isFinite(parsed)) return new Date(parsed).toISOString()
+  }
+  const after = win['reset_after_seconds'] ?? win['resetAfterSeconds']
+  if (typeof after === 'number' && Number.isFinite(after) && after >= 0) {
+    return new Date(now + after * 1000).toISOString()
+  }
+  return undefined
+}
+
 /**
- * 余额点查(§0.3 如实未判定):Codex **无公开额度端点**(ChatGPT 订阅额度无编程查询面),
- * 只探测鉴权:实测 401/403 则 authFailed(承载层据此收敛);其余一律未判定,绝不编数字。
+ * 解析 `/wham/usage` 的额度窗口（printf 百分比口径）。
+ * 找不到任何可读 `used_percent` 窗口时返回 null（未判定），不拿 0 冒充额度用尽。
+ */
+export function parseCodexUsageQuota(
+  payload: unknown,
+  now: number = Date.now(),
+): NonNullable<RelayQuotaResult['quota']> | null {
+  const root = asObject(payload)
+  const data = asObject(root['data'])
+  const rate = asObject(
+    root['rate_limit'] ?? root['rateLimit'] ?? data['rate_limit'] ?? data['rateLimit'],
+  )
+  const candidates: Record<string, unknown>[] = []
+  for (const raw of [
+    rate['primary_window'],
+    rate['primary'],
+    rate['secondary_window'],
+    rate['secondary'],
+    root['primary_window'],
+    root['secondary_window'],
+    data['primary_window'],
+    data['secondary_window'],
+  ]) {
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+      candidates.push(raw as Record<string, unknown>)
+    }
+  }
+  for (const raw of [rate['windows'], root['windows'], data['windows']]) {
+    if (Array.isArray(raw)) {
+      for (const item of raw) {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          candidates.push(item as Record<string, unknown>)
+        }
+      }
+    } else if (raw && typeof raw === 'object') {
+      for (const item of Object.values(raw as Record<string, unknown>)) {
+        if (item && typeof item === 'object' && !Array.isArray(item)) {
+          candidates.push(item as Record<string, unknown>)
+        }
+      }
+    }
+  }
+  const primary = candidates.find((win) => windowUsedPercent(win) !== null)
+  if (!primary) return null
+  const used = windowUsedPercent(primary)!
+  const resetsAt = windowResetAt(primary, now)
+  const planRaw =
+    root['plan_type'] ??
+    root['planType'] ??
+    root['plan_name'] ??
+    data['plan_type'] ??
+    data['planType'] ??
+    data['plan_name']
+  const subscriptionName =
+    typeof planRaw === 'string' && planRaw.trim() ? planRaw.trim() : undefined
+  return {
+    used,
+    total: 100,
+    remaining: Math.max(0, 100 - used),
+    ratio: used / 100,
+    unit: '%',
+    ...(resetsAt ? { resetsAt } : {}),
+    ...(subscriptionName ? { subscriptionName } : {}),
+  }
+}
+
+/**
+ * 额度点查：读取 `/wham/usage` 的套餐窗口（优先下发的 primary 窗口）。
+ * 401/403 标 authFailed；网络异常、非 2xx 或读不懂形状一律未判定，绝不猜数字。
  */
 async function getQuota(
   ctx: AdapterAccountContext,
   opts?: QuotaCallOptions,
 ): Promise<RelayQuotaResult> {
-  const probe = await probeIdentity(ctx, opts)
-  if (probe.networkError !== undefined) {
-    return { ok: false, error: `无公开额度端点;探测网络异常: ${probe.networkError} ⇒ 未判定` }
+  const fetchImpl = opts?.fetchImpl ?? globalThis.fetch.bind(globalThis)
+  const headers: Record<string, string> = {
+    accept: 'application/json',
+    authorization: `Bearer ${ctx.credentials.token}`,
+    originator: 'codex_cli_rs',
   }
-  if (probe.status === 401 || probe.status === 403) {
+  const accountId = readAccountId(ctx)
+  if (accountId) headers['chatgpt-account-id'] = accountId
+  let res: Response
+  try {
+    res = await fetchImpl(USAGE_URL, {
+      method: 'GET',
+      headers,
+      ...(opts?.signal ? { signal: opts.signal } : {}),
+    })
+  } catch (e) {
     return {
       ok: false,
-      authFailed: true,
-      error: `无公开额度端点;凭证实测 HTTP ${probe.status} 被拒 ⇒ authFailed`,
+      error: `额度点查网络异常: ${e instanceof Error ? e.message : String(e)} ⇒ 未判定`,
     }
   }
-  return {
-    ok: false,
-    error: `无公开额度端点 ⇒ 未判定(探测 HTTP ${probe.status},不猜额度字段读成数字)`,
+  const bodyText = await res.text().catch(() => '')
+  if (res.status === 401 || res.status === 403) {
+    return { ok: false, authFailed: true, error: `额度点查 HTTP ${res.status}:凭据被拒` }
   }
+  if (!res.ok) {
+    return { ok: false, error: `额度点查 HTTP ${res.status} ⇒ 未判定` }
+  }
+  let payload: unknown
+  try {
+    payload = JSON.parse(bodyText)
+  } catch {
+    return { ok: false, error: '额度响应非 JSON ⇒ 未判定' }
+  }
+  const quota = parseCodexUsageQuota(payload)
+  if (!quota) {
+    return { ok: false, error: '额度响应未发现可用 used_percent 窗口 ⇒ 未判定' }
+  }
+  return { ok: true, quota }
 }
 
 // =============================================================================
@@ -384,22 +515,31 @@ async function getQuota(
 
 /** 常见认证失效文案标记(Bearer 过期/被吊销的典型响应;大小写不敏感子串) */
 const AUTH_BODY_MARKERS = [
-  AUTH_BODY_TEXT.unauthorized,
-  AUTH_BODY_TEXT.invalidTokenField,
-  AUTH_BODY_TEXT.invalidToken,
-  AUTH_BODY_TEXT.tokenExpired,
-  AUTH_BODY_TEXT.tokenHasExpired,
-  AUTH_BODY_TEXT.sessionExpired,
-  AUTH_BODY_TEXT.pleaseSignIn,
+  'unauthorized',
+  'invalid_token',
+  'invalid token',
+  'token expired',
+  'token has expired',
+  'session expired',
+  'please sign in',
 ]
 
 /** 非 200 HTML 登录墙(上游风控跳转登录页):识别为认证失效形态 */
+function looksLikeHtmlLoginPage(bodyText: string): boolean {
+  const s = bodyText.slice(0, 2048).toLowerCase()
+  if (!s.includes('<html') && !s.includes('<!doctype html')) return false
+  return s.includes('login') || s.includes('sign in') || s.includes('signin')
+}
+
 /**
  * 401/403,或响应体带凭证失效文案 / HTML 登录墙 → true(转发层 401 自愈依赖判真)。
  * 429 / 5xx 一律 false(临时故障,走退避)。
  */
 function isAuthFailure(statusCode: number, bodyText: string): boolean {
-  return isAuthFailureBy(statusCode, bodyText, { markers: AUTH_BODY_MARKERS, htmlLogin: {} })
+  if (statusCode === 401 || statusCode === 403) return true
+  const lower = bodyText.toLowerCase()
+  if (AUTH_BODY_MARKERS.some((m) => lower.includes(m))) return true
+  return looksLikeHtmlLoginPage(bodyText)
 }
 
 /**
@@ -432,9 +572,9 @@ function classifyUpstreamFailure(
 // 时加入);此处 cast 保持 RelayUpstreamAdapter 契约形状,集成后即可去掉。
 export const codexAdapter: RelayUpstreamAdapter = {
   providerCode: 'codex' as RelayProviderCode,
-  // 额度能力:无公开额度端点,getQuota 实为 probeIdentity 探测(401 会被读成 authFailed)。
-  // 声明 false ⇒ 承载层直接标"未支持",零探测、零误触发 refresh 重试、零假数(§0.3)。
-  quotaSupported: false,
+  // 额度能力：读取 `/wham/usage` 套餐窗口（primary window 的 used_percent/resetsAt）。
+  // 401/403 标 authFailed；形状读不懂时如实未判定，不猜数字。
+  quotaSupported: true,
   listModelsDetailed,
   buildChatRequest,
   translateStreamChunk,

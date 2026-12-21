@@ -13,7 +13,7 @@
  * - isAuthFailure:401/403 + 凭证失效文案 / HTML 登录墙
  * - buildChatRequest:Responses API 形状、Bearer、store:false
  * - translateStreamChunk:output_text.delta / completed / error 帧;认不出的帧忽略
- * - checkHealth / getQuota:200 也未判定(形状未实证/无公开额度端点),401 → authFailed
+ * - checkHealth / getQuota:checkHealth 未判定;getQuota 读 /wham/usage 窗口,401 → authFailed
  *
  * fetch 全部打桩,不发真实网络请求。
  */
@@ -171,7 +171,7 @@ describe('codex checkHealth / getQuota(打桩 fetch;形状未实证 ⇒ 200 也�
     expect(q.authFailed).toBe(true)
   })
 
-  it('探测 200 → 未判定(身份/额度形状未实证,不冒绿)', async () => {
+  it('探测 200 → 身份仍未判定；额度端点无窗口时如实未判定(不冒绿)', async () => {
     mockFetch.mockResolvedValue({ status: 200, ok: true, text: async () => '{"id":"me-1"}' })
     const health = await codexAdapter.checkHealth(makeCtx(), {
       fetchImpl: mockFetch as unknown as typeof fetch,
@@ -184,8 +184,41 @@ describe('codex checkHealth / getQuota(打桩 fetch;形状未实证 ⇒ 200 也�
     })
     expect(q.ok).toBe(false)
     expect(q.quota).toBeUndefined()
-    expect(q.error).toContain('无公开额度端点')
     expect(q.error).toContain('未判定')
+  })
+
+  it('额度端点 200：读取 primary 窗口百分比、重置时间与套餐名', async () => {
+    mockFetch.mockResolvedValue({
+      status: 200,
+      ok: true,
+      text: async () =>
+        JSON.stringify({
+          plan_type: 'plus',
+          rate_limit: {
+            primary_window: {
+              used_percent: 88,
+              reset_at: 1_800_000_000,
+            },
+            secondary_window: null,
+          },
+        }),
+    })
+    const q = await codexAdapter.getQuota!(makeCtx(), {
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    })
+    expect(q.ok).toBe(true)
+    expect(q.quota).toMatchObject({
+      used: 88,
+      total: 100,
+      remaining: 12,
+      ratio: 0.88,
+      unit: '%',
+      subscriptionName: 'plus',
+      resetsAt: new Date(1_800_000_000_000).toISOString(),
+    })
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://chatgpt.com/backend-api/wham/usage')
+    expect((init.headers as Record<string, string>)['originator']).toBe('codex_cli_rs')
   })
 
   it('探测 5xx / 网络异常 → indeterminate(不写 down)', async () => {
@@ -225,9 +258,18 @@ describe('codex listModelsDetailed', () => {
     mockFetch.mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify({ models: [{ slug: 'gpt-5.1-codex', name: 'GPT-5.1 Codex' }, { slug: 'gpt-5' }, { slug: 'gpt-5.1-codex' }] }),
+      text: async () =>
+        JSON.stringify({
+          models: [
+            { slug: 'gpt-5.1-codex', name: 'GPT-5.1 Codex' },
+            { slug: 'gpt-5' },
+            { slug: 'gpt-5.1-codex' },
+          ],
+        }),
     })
-    const r = await codexAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })
+    const r = await codexAdapter.listModelsDetailed!(makeCtx(), {
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    })
     expect(r.ok).toBe(true)
     expect(r.scope).toBe('upstream-account')
     expect(r.models).toEqual([
@@ -236,19 +278,45 @@ describe('codex listModelsDetailed', () => {
     ])
     const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
     expect(url).toContain('/backend-api/codex/models?client_version=')
-    expect((init.headers as Record<string,string>)['chatgpt-account-id']).toBe('acc-test-1')
-    expect((init.headers as Record<string,string>)['originator']).toBe('codex_cli_rs')
+    expect((init.headers as Record<string, string>)['chatgpt-account-id']).toBe('acc-test-1')
+    expect((init.headers as Record<string, string>)['originator']).toBe('codex_cli_rs')
   })
 
   it('非 2xx / models 非数组 / 空 / 抛错 → ok:false', async () => {
-    mockFetch.mockImplementationOnce(() => Promise.resolve({ ok: false, status: 401, text: async () => '' }))
-    expect((await codexAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })).ok).toBe(false)
-    mockFetch.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, text: async () => '{"data":[]}' }))
-    expect((await codexAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })).ok).toBe(false)
-    mockFetch.mockImplementationOnce(() => Promise.resolve({ ok: true, status: 200, text: async () => '{"models":[]}' }))
-    expect((await codexAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })).ok).toBe(false)
+    mockFetch.mockImplementationOnce(() =>
+      Promise.resolve({ ok: false, status: 401, text: async () => '' }),
+    )
+    expect(
+      (
+        await codexAdapter.listModelsDetailed!(makeCtx(), {
+          fetchImpl: mockFetch as unknown as typeof fetch,
+        })
+      ).ok,
+    ).toBe(false)
+    mockFetch.mockImplementationOnce(() =>
+      Promise.resolve({ ok: true, status: 200, text: async () => '{"data":[]}' }),
+    )
+    expect(
+      (
+        await codexAdapter.listModelsDetailed!(makeCtx(), {
+          fetchImpl: mockFetch as unknown as typeof fetch,
+        })
+      ).ok,
+    ).toBe(false)
+    mockFetch.mockImplementationOnce(() =>
+      Promise.resolve({ ok: true, status: 200, text: async () => '{"models":[]}' }),
+    )
+    expect(
+      (
+        await codexAdapter.listModelsDetailed!(makeCtx(), {
+          fetchImpl: mockFetch as unknown as typeof fetch,
+        })
+      ).ok,
+    ).toBe(false)
     mockFetch.mockImplementationOnce(() => Promise.reject(new Error('offline')))
-    const r = await codexAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })
+    const r = await codexAdapter.listModelsDetailed!(makeCtx(), {
+      fetchImpl: mockFetch as unknown as typeof fetch,
+    })
     expect(r.ok).toBe(false)
     expect(r.error).toContain('offline')
   })
