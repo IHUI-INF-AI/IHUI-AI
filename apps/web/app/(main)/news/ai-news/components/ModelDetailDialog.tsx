@@ -251,9 +251,7 @@ export function ModelDetailDialog({ entry, open, onClose, searchQuery = '' }: Pr
               {t('capabilityRadar')}
             </h4>
             {caps ? (
-              <div className="rounded-md bg-muted/20 p-3">
-                <CapabilityRadar capabilities={caps} size={200} />
-              </div>
+              <CapabilityRadar capabilities={caps} size={320} />
             ) : (
               <div className="flex h-40 items-center justify-center text-label text-muted-foreground">
                 {t('noCapabilityData')}

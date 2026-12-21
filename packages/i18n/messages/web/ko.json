@@ -11062,7 +11062,7 @@
       "reasoning": "추론",
       "creative": "창의성",
       "chinese": "중국어"
-    },
+    ,"matrixLabel":"5축 역량 매트릭스","overall":"종합 점수"},
     "leaderboardInsights": {
       "sliceBarLabel": "인사이트 슬라이스",
       "showing": "현재 {visible}개 표시 · 전체 {total}개 모델",
