@@ -1,0 +1,415 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+'use client'
+
+import * as React from 'react'
+import { Activity, CheckCircle2, Clock3, History, RefreshCw, X, XCircle } from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { Empty } from '@/components/common/Empty'
+import { cn } from '@/lib/utils'
+import { embeddedBrowserAgent } from '@/lib/tauri-bridge'
+import { useDockDialogFocus } from './use-dock-dialog-focus'
+
+type Translate = (key: string, values?: Record<string, string | number>) => string
+
+export interface DockAiTimelineEntry {
+  seq?: number
+  ts?: number
+  action?: string
+  ok?: boolean
+  durationMs?: number
+  target?: string
+  code?: string
+  error?: string
+}
+
+export interface DockAiControlState {
+  owner?: string
+  phase?: string
+  message?: string | null
+  lastAction?: string | null
+  seq?: number
+}
+
+export interface DockAiHistorySnapshot {
+  actions: DockAiTimelineEntry[]
+  control: DockAiControlState | null
+}
+
+export type DockAiHistoryLoader = () => Promise<DockAiHistorySnapshot>
+
+export interface DockAiTimelineModalProps {
+  t: Translate
+  onClose: () => void
+  /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('history')。 */
+  loadHistory?: DockAiHistoryLoader
+  /** 打开期间自动刷新间隔（毫秒）；<=0 关闭轮询。 */
+  pollMs?: number
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function parseEntry(value: unknown): DockAiTimelineEntry | null {
+  if (!isRecord(value)) return null
+  const entry: DockAiTimelineEntry = {}
+  if (typeof value.seq === 'number') entry.seq = value.seq
+  if (typeof value.ts === 'number') entry.ts = value.ts
+  if (typeof value.action === 'string') entry.action = value.action
+  if (typeof value.ok === 'boolean') entry.ok = value.ok
+  if (typeof value.durationMs === 'number') entry.durationMs = value.durationMs
+  if (typeof value.target === 'string') entry.target = value.target
+  if (typeof value.code === 'string') entry.code = value.code
+  if (typeof value.error === 'string') entry.error = value.error
+  return entry
+}
+
+function parseControl(value: unknown): DockAiControlState | null {
+  if (!isRecord(value)) return null
+  const control: DockAiControlState = {}
+  if (typeof value.owner === 'string') control.owner = value.owner
+  if (typeof value.phase === 'string') control.phase = value.phase
+  if (typeof value.message === 'string' || value.message === null) control.message = value.message
+  if (typeof value.lastAction === 'string' || value.lastAction === null) {
+    control.lastAction = value.lastAction
+  }
+  if (typeof value.seq === 'number') control.seq = value.seq
+  return control
+}
+
+async function defaultLoadHistory(): Promise<DockAiHistorySnapshot> {
+  const res = await embeddedBrowserAgent('history', { limit: 50 })
+  if (res.ok === false) {
+    const rawError = typeof res.error === 'string' ? res.error : ''
+    throw new Error(rawError || 'history failed')
+  }
+  const actions = Array.isArray(res.actions)
+    ? res.actions.map(parseEntry).filter((item): item is DockAiTimelineEntry => item !== null)
+    : []
+  return { actions, control: parseControl(res.control) }
+}
+
+function formatTime(ts: number | undefined): string {
+  if (!ts || !Number.isFinite(ts)) return ''
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(new Date(ts))
+  } catch {
+    return ''
+  }
+}
+
+function actionLabel(action: string | undefined, t: Translate): string {
+  if (!action) return t('aiTimelineUnknownAction')
+  const key = `aiAction.${action}`
+  const label = t(key)
+  return label === key ? action : label
+}
+
+function phaseTone(phase: string | undefined): string {
+  if (phase === 'operating') return 'bg-brand'
+  if (phase === 'waiting_user') return 'bg-amber-500'
+  if (phase === 'user_taken') return 'bg-muted-foreground'
+  return 'bg-emerald-500'
+}
+
+function phaseLabel(phase: string | undefined, t: Translate): string {
+  if (phase === 'operating') return t('aiPhaseOperating')
+  if (phase === 'waiting_user') return t('aiPhaseWaitingUser')
+  if (phase === 'user_taken') return t('aiPhaseUserTaken')
+  if (phase === 'idle' || !phase) return t('aiPhaseIdle')
+  return phase
+}
+
+/** 停靠浏览器 AI 操作记录：控制态 + 最近动作时间线 + 失败筛选 + 自动刷新。 */
+export function DockAiTimelineModal({
+  t,
+  onClose,
+  loadHistory,
+  pollMs = 2000,
+}: DockAiTimelineModalProps) {
+  const loader = React.useMemo<DockAiHistoryLoader>(
+    () => loadHistory ?? defaultLoadHistory,
+    [loadHistory],
+  )
+  const panelRef = React.useRef<HTMLDivElement>(null)
+  const requestSeqRef = React.useRef(0)
+  const inFlightRef = React.useRef(false)
+  const mountedRef = React.useRef(true)
+  const [entries, setEntries] = React.useState<DockAiTimelineEntry[]>([])
+  const [control, setControl] = React.useState<DockAiControlState | null>(null)
+  const [loading, setLoading] = React.useState(true)
+  const [refreshing, setRefreshing] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
+  const [onlyFailed, setOnlyFailed] = React.useState(false)
+
+  useDockDialogFocus(panelRef)
+
+  const refresh = React.useCallback(
+    async (manual = false) => {
+      if (inFlightRef.current) return
+      inFlightRef.current = true
+      const seq = ++requestSeqRef.current
+      if (manual) setRefreshing(true)
+      try {
+        const snapshot = await loader()
+        if (!mountedRef.current || seq !== requestSeqRef.current) return
+        setEntries(snapshot.actions)
+        setControl(snapshot.control)
+        setLoadError(null)
+      } catch (err) {
+        if (!mountedRef.current || seq !== requestSeqRef.current) return
+        setLoadError(err instanceof Error ? err.message : String(err))
+      } finally {
+        if (seq === requestSeqRef.current) {
+          inFlightRef.current = false
+          if (mountedRef.current) {
+            setLoading(false)
+            setRefreshing(false)
+          }
+        }
+      }
+    },
+    [loader],
+  )
+
+  React.useEffect(() => {
+    mountedRef.current = true
+    void refresh()
+    return () => {
+      mountedRef.current = false
+    }
+  }, [refresh])
+
+  React.useEffect(() => {
+    if (pollMs <= 0) return
+    const timer = window.setInterval(() => void refresh(), pollMs)
+    return () => window.clearInterval(timer)
+  }, [pollMs, refresh])
+
+  // 新到最新动作且用户没有翻看历史时，无需额外处理；列表按最新在前展示。
+  const newestFirst = React.useMemo(() => [...entries].reverse(), [entries])
+  const failedCount = newestFirst.filter((item) => item.ok === false).length
+  const visible = onlyFailed ? newestFirst.filter((item) => item.ok === false) : newestFirst
+  const phase = control?.phase ?? 'idle'
+
+  return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- 遮罩点击关闭的鼠标辅助层；面板内已有键盘可达的关闭按钮
+    <div
+      className="absolute inset-0 z-[1200] flex items-start justify-center bg-black/25 p-4 pt-10"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('aiTimelineTitle')}
+        data-testid="dock-ai-timeline-modal"
+        className="flex max-h-[76vh] w-[min(680px,95%)] flex-col overflow-hidden rounded-xl border border-line-container bg-shell-panel shadow-elevation-lg"
+      >
+        <div className="flex items-center justify-between gap-2 border-b border-line-container px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2 text-label font-medium text-foreground">
+            <Activity aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span className="truncate">{t('aiTimelineTitle')}</span>
+            <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
+              {t('aiTimelineCount', { count: newestFirst.length })}
+            </span>
+          </div>
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={t('aiTimelineRefresh')}
+              disabled={refreshing}
+              onClick={() => void refresh(true)}
+            >
+              <RefreshCw aria-hidden="true" className={cn(refreshing && 'animate-spin')} />
+            </Button>
+            <Button
+              type="button"
+              size="icon-2xs"
+              variant="icon-muted"
+              aria-label={t('aiTimelineClose')}
+              data-dock-autofocus=""
+              onClick={onClose}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="border-b border-line-container px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="inline-flex items-center gap-1.5 rounded-md bg-background/70 px-2 py-1 text-[10px] text-foreground">
+              <span
+                aria-hidden="true"
+                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', phaseTone(phase))}
+              />
+              {phaseLabel(phase, t)}
+            </span>
+            {control?.owner ? (
+              <span className="text-[10px] text-muted-foreground">
+                {t('aiTimelineOwner', {
+                  owner:
+                    control.owner === 'agent'
+                      ? t('aiOwnerAgent')
+                      : control.owner === 'user'
+                        ? t('aiOwnerUser')
+                        : control.owner,
+                })}
+              </span>
+            ) : null}
+            {control?.lastAction ? (
+              <span className="text-[10px] text-muted-foreground">
+                {t('aiTimelineLastAction', { action: actionLabel(control.lastAction, t) })}
+              </span>
+            ) : null}
+            {control?.message ? (
+              <span className="truncate text-[10px] text-foreground">{control.message}</span>
+            ) : null}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1" role="group" aria-label={t('aiTimelineFilter')}>
+              <Button
+                type="button"
+                size="2xs"
+                variant={onlyFailed ? 'ghost' : 'secondary'}
+                aria-pressed={!onlyFailed}
+                onClick={() => setOnlyFailed(false)}
+              >
+                {t('aiTimelineFilterAll', { count: newestFirst.length })}
+              </Button>
+              <Button
+                type="button"
+                size="2xs"
+                variant={onlyFailed ? 'secondary' : 'ghost'}
+                aria-pressed={onlyFailed}
+                onClick={() => setOnlyFailed(true)}
+              >
+                {t('aiTimelineFilterFailed', { count: failedCount })}
+              </Button>
+            </div>
+            <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground">
+              <Clock3 aria-hidden="true" className="h-3 w-3" />
+              {t('aiTimelineNewestFirst')}
+            </span>
+          </div>
+        </div>
+
+        <div className="hover-scroll min-h-0 flex-1 overflow-y-auto p-3">
+          {loading ? (
+            <div className="py-8 text-center text-[10px] text-muted-foreground">
+              {t('aiTimelineLoading')}
+            </div>
+          ) : loadError ? (
+            <div
+              role="alert"
+              className="flex flex-col items-center gap-2 rounded-lg bg-danger/5 px-4 py-6 text-center"
+            >
+              <div className="text-label text-danger">
+                {t('aiTimelineLoadFailed', { error: loadError })}
+              </div>
+              <Button type="button" size="2xs" variant="tertiary" onClick={() => void refresh(true)}>
+                {t('aiTimelineRetry')}
+              </Button>
+            </div>
+          ) : visible.length === 0 ? (
+            <Empty
+              variant="dense"
+              icon={History}
+              title={onlyFailed ? t('aiTimelineNoFailed') : t('aiTimelineEmpty')}
+            />
+          ) : (
+            <ol className="space-y-1.5" data-testid="dock-ai-timeline-list">
+              {visible.map((item, index) => {
+                const failed = item.ok === false
+                return (
+                  <li
+                    key={`${item.seq ?? 'no-seq'}-${item.ts ?? index}-${item.action ?? 'unknown'}`}
+                    className={cn(
+                      'flex items-start gap-2.5 rounded-lg px-2.5 py-2',
+                      failed ? 'bg-danger/5' : 'bg-card',
+                    )}
+                  >
+                    <span className="mt-0.5 shrink-0" aria-hidden="true">
+                      {failed ? (
+                        <XCircle className="h-3.5 w-3.5 text-danger" />
+                      ) : (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="text-label font-medium text-foreground">
+                          {actionLabel(item.action, t)}
+                        </span>
+                        <span
+                          className={cn(
+                            'text-[10px]',
+                            failed ? 'text-danger' : 'text-muted-foreground',
+                          )}
+                        >
+                          {failed ? t('aiTimelineFailed') : t('aiTimelineOk')}
+                        </span>
+                        {item.seq !== undefined ? (
+                          <span className="text-[10px] tabular-nums text-muted-foreground">
+                            #{item.seq}
+                          </span>
+                        ) : null}
+                        <span className="ml-auto flex shrink-0 items-center gap-1.5 text-[10px] tabular-nums text-muted-foreground">
+                          {typeof item.durationMs === 'number' ? (
+                            <span>
+                              {item.durationMs < 1000
+                                ? t('aiTimelineMs', { ms: item.durationMs })
+                                : t('aiTimelineSeconds', {
+                                    seconds: (item.durationMs / 1000).toFixed(1),
+                                  })}
+                            </span>
+                          ) : null}
+                          {item.ts ? <span>{formatTime(item.ts)}</span> : null}
+                        </span>
+                      </div>
+                      {item.target ? (
+                        <div
+                          className="mt-0.5 truncate text-[10px] text-muted-foreground"
+                          title={item.target}
+                        >
+                          {item.target}
+                        </div>
+                      ) : null}
+                      {failed && (item.code || item.error) ? (
+                        <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] text-danger">
+                          {item.code ? (
+                            <span className="rounded-xs bg-danger/10 px-1 py-0.5 font-medium">
+                              {item.code}
+                            </span>
+                          ) : null}
+                          {item.error ? <span>{item.error}</span> : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          )}
+        </div>
+
+        <div className="border-t border-line-container px-4 py-2 text-[10px] text-muted-foreground">
+          {t('aiTimelineHint')}
+        </div>
+      </div>
+    </div>
+  )
+}

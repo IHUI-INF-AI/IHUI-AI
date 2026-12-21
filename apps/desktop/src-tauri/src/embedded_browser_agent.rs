@@ -515,6 +515,12 @@ fn is_confirmable_action(action: &str) -> bool {
     )
 }
 
+/// 是否应写入 AI 操作时间线:读取时间线本身属于自省查询,
+/// 既不是对页面的操作,又会被前端轮询反复触发,写入会把真实动作挤出历史。
+fn should_record_action(action: &str) -> bool {
+    action != "history"
+}
+
 /// 推给页面确认条的公开快照(不吐凭据/指纹)。
 pub(crate) fn confirm_public() -> Value {
     let s = confirm_lock();
@@ -2211,15 +2217,24 @@ pub async fn embedded_browser_agent(
     let log_params = params.clone().unwrap_or_else(|| json!({}));
     let result = embedded_browser_agent_inner(app, action, params).await;
     let duration_ms = started.elapsed().as_millis() as u64;
-    match &result {
-        Ok(value) => {
-            let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(true);
-            let code = value.get("code").and_then(Value::as_str);
-            let error = value.get("error").and_then(Value::as_str);
-            agent_tools::record_action(&log_action, &log_params, ok, duration_ms, code, error);
-        }
-        Err(err) => {
-            agent_tools::record_action(&log_action, &log_params, false, duration_ms, None, Some(err));
+    if should_record_action(&log_action) {
+        match &result {
+            Ok(value) => {
+                let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(true);
+                let code = value.get("code").and_then(Value::as_str);
+                let error = value.get("error").and_then(Value::as_str);
+                agent_tools::record_action(&log_action, &log_params, ok, duration_ms, code, error);
+            }
+            Err(err) => {
+                agent_tools::record_action(
+                    &log_action,
+                    &log_params,
+                    false,
+                    duration_ms,
+                    None,
+                    Some(err),
+                );
+            }
         }
     }
     // 失败即收「AI 操作中」(2026-12-03):动作走 `?` 提前返回时,胶囊还亮着蓝紫
@@ -2723,6 +2738,17 @@ mod tests {
         }
         for a in ["click", "type", "hover", "press_key", "drag", "upload_file", "dialog"] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
+        }
+    }
+
+    #[test]
+    fn history_action_is_not_recorded_into_timeline() {
+        for a in AGENT_ACTIONS {
+            assert_eq!(
+                should_record_action(a),
+                *a != "history",
+                "{a} 的时间线记录判定不符"
+            );
         }
     }
 

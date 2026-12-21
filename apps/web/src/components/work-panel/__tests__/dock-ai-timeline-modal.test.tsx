@@ -1,0 +1,152 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { DockAiTimelineModal } from '../dock-ai-timeline-modal'
+
+const t = (key: string, values?: Record<string, string | number>): string => {
+  const map: Record<string, string> = {
+    aiTimelineOpen: 'AI 操作记录',
+    aiTimelineTitle: 'AI 操作记录',
+    aiTimelineCount: '共 {count} 条',
+    aiTimelineRefresh: '刷新 AI 操作记录',
+    aiTimelineClose: '关闭 AI 操作记录',
+    aiPhaseOperating: 'AI 操作中',
+    aiPhaseWaitingUser: '等待你确认',
+    aiPhaseUserTaken: '你已接管',
+    aiPhaseIdle: '空闲',
+    aiTimelineOwner: '控制方：{owner}',
+    aiOwnerAgent: 'AI',
+    aiOwnerUser: '你',
+    aiTimelineLastAction: '最近动作：{action}',
+    aiTimelineFilter: '时间线筛选',
+    aiTimelineFilterAll: '全部 {count}',
+    aiTimelineFilterFailed: '失败 {count}',
+    aiTimelineNewestFirst: '最新在前',
+    aiTimelineLoading: '正在读取 AI 操作记录…',
+    aiTimelineLoadFailed: '读取 AI 操作记录失败：{error}',
+    aiTimelineRetry: '重试',
+    aiTimelineEmpty: '暂无 AI 操作记录',
+    aiTimelineNoFailed: '没有失败的操作',
+    aiTimelineOk: '成功',
+    aiTimelineFailed: '失败',
+    aiTimelineMs: '{ms} 毫秒',
+    aiTimelineSeconds: '{seconds} 秒',
+    aiTimelineHint: '仅记录动作名称、目标与耗时，不记录输入内容和密码。',
+    aiTimelineUnknownAction: '未知操作',
+    'aiAction.click': '点击元素',
+    'aiAction.wait_for': '等待条件满足',
+    'aiAction.failed': '操作失败',
+  }
+  const raw = map[key] ?? key
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
+}
+
+afterEach(cleanup)
+
+describe('DockAiTimelineModal', () => {
+  it('展示控制态与最新在前的时间线，支持失败筛选和手动刷新', async () => {
+    const onClose = vi.fn()
+    const loadHistory = vi.fn(async () => ({
+      control: {
+        owner: 'agent',
+        phase: 'operating',
+        lastAction: 'click',
+        message: '正在操作页面',
+      },
+      actions: [
+        {
+          seq: 1,
+          ts: 1_700_000_000_000,
+          action: 'click',
+          ok: true,
+          durationMs: 120,
+          target: 'ref=el:abc:1',
+        },
+        {
+          seq: 2,
+          ts: 1_700_000_001_000,
+          action: 'wait_for',
+          ok: false,
+          durationMs: 1500,
+          target: 'selector=#done',
+          code: 'WAIT_TIMEOUT',
+          error: '等待超时',
+        },
+      ],
+    }))
+
+    render(
+      <DockAiTimelineModal t={t} onClose={onClose} loadHistory={loadHistory} pollMs={0} />,
+    )
+
+    expect(await screen.findByText('点击元素')).toBeTruthy()
+    expect(screen.getByText('等待条件满足')).toBeTruthy()
+    expect(screen.getByText('AI 操作中')).toBeTruthy()
+    expect(screen.getByText('控制方：AI')).toBeTruthy()
+    expect(screen.getByText('最近动作：点击元素')).toBeTruthy()
+    expect(screen.getByText('正在操作页面')).toBeTruthy()
+    expect(screen.getByText('120 毫秒')).toBeTruthy()
+    expect(screen.getByText('1.5 秒')).toBeTruthy()
+    expect(screen.getByText('WAIT_TIMEOUT')).toBeTruthy()
+    expect(screen.getByText('等待超时')).toBeTruthy()
+
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]?.textContent).toContain('等待条件满足')
+    expect(items[1]?.textContent).toContain('点击元素')
+
+    fireEvent.click(screen.getByRole('button', { name: '失败 1' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByText('点击元素')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: '全部 2' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+
+    fireEvent.click(screen.getByRole('button', { name: '刷新 AI 操作记录' }))
+    await waitFor(() => expect(loadHistory).toHaveBeenCalledTimes(2))
+    fireEvent.click(screen.getByRole('button', { name: '关闭 AI 操作记录' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('读取失败显示错误与重试，重试成功恢复列表', async () => {
+    const loadHistory = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('桥接断开'))
+      .mockResolvedValueOnce({
+        control: { owner: 'agent', phase: 'idle' },
+        actions: [{ seq: 3, action: 'click', ok: true, durationMs: 80 }],
+      })
+
+    render(
+      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
+    )
+
+    expect(await screen.findByText('读取 AI 操作记录失败：桥接断开')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '重试' }))
+    expect(await screen.findByText('点击元素')).toBeTruthy()
+    expect(screen.getByText('空闲')).toBeTruthy()
+    expect(loadHistory).toHaveBeenCalledTimes(2)
+  })
+
+  it('控制态最近动作为内部失败标记时显示本地化文案', async () => {
+    const loadHistory = vi.fn(async () => ({
+      control: { owner: 'agent', phase: 'idle', lastAction: 'failed' },
+      actions: [],
+    }))
+    render(
+      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
+    )
+    expect(await screen.findByText('最近动作：操作失败')).toBeTruthy()
+    expect(screen.getByText('空闲')).toBeTruthy()
+  })
+
+  it('无操作记录时显示空态', async () => {
+    const loadHistory = vi.fn(async () => ({ control: null, actions: [] }))
+    render(
+      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
+    )
+    expect(await screen.findByText('暂无 AI 操作记录')).toBeTruthy()
+  })
+})

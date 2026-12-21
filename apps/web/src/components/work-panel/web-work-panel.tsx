@@ -25,6 +25,7 @@ import {
   ExternalLink,
   Pause,
   Play,
+  Activity,
   Settings,
   BookOpen,
   Camera,
@@ -147,6 +148,7 @@ import type {
 } from '@/lib/tauri-bridge'
 import { DockPermissionPrompt, DockSourceModal } from './dock-browser-overlays'
 import { DockSettingsModal } from './dock-settings-modal'
+import { DockAiTimelineModal } from './dock-ai-timeline-modal'
 import { DockQrDialog } from './dock-qr-dialog'
 import { DockLibraryModal } from './dock-library-modal'
 import { DockSyncPanel } from './dock-sync-panel'
@@ -957,6 +959,7 @@ export function WebWorkPanel() {
   const [downloadsOpen, setDownloadsOpen] = React.useState(false)
   const [permissionsOpen, setPermissionsOpen] = React.useState(false)
   const [settingsOpen, setSettingsOpen] = React.useState(false)
+  const [aiTimelineOpen, setAiTimelineOpen] = React.useState(false)
   const [libraryOpen, setLibraryOpen] = React.useState(false)
   const [libraryInitialTab, setLibraryInitialTab] = React.useState<'bookmarks' | 'history'>(
     'bookmarks',
@@ -1008,6 +1011,7 @@ export function WebWorkPanel() {
     downloadsOpen ||
     permissionsOpen ||
     settingsOpen ||
+    aiTimelineOpen ||
     libraryOpen ||
     sourceOpen ||
     qrOpen ||
@@ -1303,6 +1307,10 @@ export function WebWorkPanel() {
         event.preventDefault()
         event.stopImmediatePropagation()
         setSourceOpen(false)
+      } else if (aiTimelineOpen) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setAiTimelineOpen(false)
       } else if (settingsOpen) {
         event.preventDefault()
         event.stopImmediatePropagation()
@@ -1340,6 +1348,7 @@ export function WebWorkPanel() {
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [
+    aiTimelineOpen,
     downloadsOpen,
     favoritesDropdownOpen,
     isDockedMode,
@@ -1356,11 +1365,13 @@ export function WebWorkPanel() {
 
   const openDownloads = React.useCallback(() => {
     setPermissionsOpen(false)
+    setAiTimelineOpen(false)
     setDownloadsOpen(true)
     void getDockedBrowserDownloads().then(setDownloads)
   }, [])
   const openPermissions = React.useCallback(() => {
     setDownloadsOpen(false)
+    setAiTimelineOpen(false)
     setPermissionsOpen(true)
     setPermissionHint('')
     void getDockedBrowserPermissions().then((p) => {
@@ -1440,8 +1451,17 @@ export function WebWorkPanel() {
     setDownloadsOpen(false)
     setPermissionsOpen(false)
     setLibraryOpen(false)
+    setAiTimelineOpen(false)
     setSettingsOpen(true)
     void getBrowserSettings().then(setBrowserSettingsState)
+  }, [])
+
+  const openAiTimeline = React.useCallback(() => {
+    setDownloadsOpen(false)
+    setPermissionsOpen(false)
+    setSettingsOpen(false)
+    setLibraryOpen(false)
+    setAiTimelineOpen(true)
   }, [])
 
   const openLibrary = React.useCallback(
@@ -1449,6 +1469,7 @@ export function WebWorkPanel() {
       setDownloadsOpen(false)
       setPermissionsOpen(false)
       setSettingsOpen(false)
+      setAiTimelineOpen(false)
       setLibraryInitialTab(tab)
       setLibraryOpen(true)
       void refreshDockLibrary()
@@ -2784,6 +2805,17 @@ export function WebWorkPanel() {
             <BookOpen />
           </Button>
         </Tooltip>
+        <Tooltip content={tw('aiTimelineOpen')}>
+          <Button
+            type="button"
+            size="icon-2xs"
+            variant="icon-muted"
+            aria-label={tw('aiTimelineOpen')}
+            onClick={openAiTimeline}
+          >
+            <Activity />
+          </Button>
+        </Tooltip>
         <Tooltip content={tw('browserSettingsTitle')}>
           <Button
             type="button"
@@ -4017,6 +4049,9 @@ export function WebWorkPanel() {
             })()}
           </div>
         </>
+      ) : null}
+      {aiTimelineOpen ? (
+        <DockAiTimelineModal t={tr} onClose={() => setAiTimelineOpen(false)} />
       ) : null}
       {settingsOpen ? (
         <DockSettingsModal
