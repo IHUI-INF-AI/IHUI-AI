@@ -650,6 +650,24 @@ def _read_env_values(path: Path) -> dict[str, str]:
     return {str(k): str(v) for k, v in (values or {}).items() if v is not None}
 
 
+def _parse_windows_service_env(raw: object) -> dict[str, str]:
+    """解析 NSSM AppEnvironmentExtra，兼容正常多行块与单行空白拼接的畸形块。"""
+    chunks = raw if isinstance(raw, (list, tuple)) else (raw,)
+    result: dict[str, str] = {}
+    # NSSM 的 AppEnvironmentExtra 正常是一条 REG_MULTI_SZ；但历史上出现过整块被写成
+    # 单个字符串、多条 KEY=VALUE 用空白拼在同一行的畸形块（见 check-service-binary-paths）。
+    # 按赋值项扫描而不是按整行切分，既能读正常多行块，也能从单行畸形块里取出精确值。
+    for chunk in chunks:
+        for match in re.finditer(
+            r"(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=([^\s]*)",
+            str(chunk or ""),
+        ):
+            key, value = match.group(1), match.group(2)
+            if key:
+                result[key] = value
+    return result
+
+
 def _read_windows_service_env(service_name: str) -> dict[str, str]:
     """读取 Windows 服务 NSSM 的 AppEnvironmentExtra 环境块（非 Windows/无权返回空）。"""
     try:
@@ -662,16 +680,7 @@ def _read_windows_service_env(service_name: str) -> dict[str, str]:
             raw, _typ = winreg.QueryValueEx(key, "AppEnvironmentExtra")
     except OSError:
         return {}
-    lines = raw if isinstance(raw, (list, tuple)) else str(raw).splitlines()
-    result: dict[str, str] = {}
-    for line in lines:
-        text = str(line or "").strip()
-        if not text or "=" not in text:
-            continue
-        key, value = text.split("=", 1)
-        if key.strip():
-            result[key.strip()] = value.strip()
-    return result
+    return _parse_windows_service_env(raw)
 
 
 def collect_jwt_secret_candidates() -> list[tuple[str, str]]:
