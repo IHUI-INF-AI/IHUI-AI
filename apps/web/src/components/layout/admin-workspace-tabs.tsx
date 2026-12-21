@@ -412,7 +412,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
   return (
     <nav
       aria-label={t('workspaceNav')}
-      className="bg-shell-panel sticky top-0 z-20 -mx-4 mb-4 px-4 py-2"
+      className="admin-workspace-nav bg-shell-panel sticky top-0 z-20 mb-4 py-2"
     >
       <PageTabBar>
         {visible.map((item) => {
