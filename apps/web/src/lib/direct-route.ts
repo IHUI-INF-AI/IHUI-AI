@@ -25,19 +25,33 @@
  * 由 `resolveWsApiBaseUrl()` / `detectWsOrigin()` 统一回到 fast 同源(见 api-base-url.ts)。
  */
 
-export const FAST_DIRECT_ORIGIN = 'https://fast.aizhs.top:8443'
+import {
+  DIRECT_HEALTH_FAIL_THRESHOLD,
+  DIRECT_HEALTH_INTERVAL_MS,
+  DIRECT_PROBE_PATH,
+  DIRECT_PROBE_TIMEOUT_MS,
+  DIRECT_ROUTE_COOKIE,
+  DIRECT_ROUTE_PROXY_TTL_SECONDS,
+  FAST_DIRECT_ORIGIN,
+  PROXY_WEB_ORIGIN,
+  buildDirectRouteBootScript,
+} from '../../../../deploy/win/lib/direct-route-boot-script.mjs'
+
+export {
+  DIRECT_HEALTH_FAIL_THRESHOLD,
+  DIRECT_HEALTH_INTERVAL_MS,
+  DIRECT_PROBE_PATH,
+  DIRECT_PROBE_TIMEOUT_MS,
+  DIRECT_ROUTE_COOKIE,
+  DIRECT_ROUTE_PROXY_TTL_SECONDS,
+  FAST_DIRECT_ORIGIN,
+  PROXY_WEB_ORIGIN,
+  buildDirectRouteBootScript,
+}
+
 export const FAST_DIRECT_HOST = 'fast.aizhs.top'
 export const FAST_DIRECT_PORT = '8443'
-export const PROXY_WEB_ORIGIN = 'https://www.aizhs.top'
 export const PROXY_WEB_HOST = 'www.aizhs.top'
-
-/** 直连失败冷却 Cookie:值 = proxy,域 = aizhs.top(www/fast 共享) */
-export const DIRECT_ROUTE_COOKIE = 'ihui_direct_route'
-export const DIRECT_ROUTE_PROXY_TTL_SECONDS = 300
-export const DIRECT_PROBE_PATH = '/api/health'
-export const DIRECT_PROBE_TIMEOUT_MS = 2000
-export const DIRECT_HEALTH_INTERVAL_MS = 30000
-export const DIRECT_HEALTH_FAIL_THRESHOLD = 2
 
 export interface DirectRouteLocationLike {
   protocol: string
@@ -108,68 +122,6 @@ export function buildRouteSwitchUrl(
   return `${targetOrigin.replace(/\/+$/, '')}${pathname}${loc.search ?? ''}${loc.hash ?? ''}`
 }
 
-/** 生成根布局 <head> 内的同步启动脚本(字符串形式,便于单测断言与 SSR 内联) */
-export function buildDirectRouteBootScript(): string {
-  return `(function(){try{
-var loc=window.location;
-var FAST=${JSON.stringify(FAST_DIRECT_ORIGIN)};
-var WWW=${JSON.stringify(PROXY_WEB_ORIGIN)};
-var COOKIE=${JSON.stringify(DIRECT_ROUTE_COOKIE)};
-var TIMEOUT=${DIRECT_PROBE_TIMEOUT_MS};
-var INTERVAL=${DIRECT_HEALTH_INTERVAL_MS};
-var FAILS=${DIRECT_HEALTH_FAIL_THRESHOLD};
-if(window.top!==window)return;
-var ua=String(navigator.userAgent||'');
-if(/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora link preview|whatsapp|telegrambot|discordbot|google-read-aloud|lighthouse|pagespeed/i.test(ua))return;
-var host=String(loc.hostname||'').toLowerCase();
-if(('__TAURI_INTERNALS__' in window)&&!/IHUI-DESKTOP-DIRECT/.test(ua)){
-if(loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443'){
-var p=String(loc.pathname||'/');var q=String(loc.search||'');var h=String(loc.hash||'');
-loc.replace(WWW+p+q+(q?'&':'?')+'_ihui_desktop=1'+h);
-}
-return;
-}
-function isFast(){return loc.protocol==='https:'&&host==='fast.aizhs.top'&&loc.port==='8443';}
-function isProxy(){return loc.protocol==='https:'&&host==='www.aizhs.top'&&(loc.port===''||loc.port==='443');}
-if(!isFast()&&!isProxy())return;
-function domainSuffix(){return (host==='aizhs.top'||host.slice(-10)==='.aizhs.top')?'; Domain=aizhs.top':'';}
-function hasProxyCookie(){try{var parts=String(document.cookie||'').split(';');for(var i=0;i<parts.length;i++){if(parts[i].trim().indexOf(COOKIE+'=proxy')===0)return true;}}catch(e){}return false;}
-function markProxy(){try{document.cookie=COOKIE+'=proxy; Path=/'+domainSuffix()+'; Max-Age=300; Secure; SameSite=Lax';}catch(e){}}
-function clearProxy(){try{document.cookie=COOKIE+'=; Path=/'+domainSuffix()+'; Max-Age=0; Secure; SameSite=Lax';}catch(e){}}
-function switchUrl(base){return base+String(loc.pathname||'/')+String(loc.search||'')+String(loc.hash||'');}
-function probe(url,sameOrigin,cb){
-  var settled=false;
-  var ctrl=null;
-  function finish(ok){if(settled)return;settled=true;clearTimeout(timer);cb(ok);}
-  var timer=setTimeout(function(){try{if(ctrl)ctrl.abort();}catch(e){}finish(false);},TIMEOUT);
-  if(typeof fetch!=='function'){finish(false);return;}
-  try{ctrl=typeof AbortController==='function'?new AbortController():null;}catch(e){ctrl=null;}
-  try{
-    fetch(url,{method:'GET',mode:sameOrigin?'same-origin':'no-cors',credentials:'omit',cache:'no-store',signal:ctrl?ctrl.signal:undefined}).then(function(){finish(true);},function(){finish(false);});
-  }catch(e){finish(false);}
-}
-if(isFast()){
-  var failed=0;
-  var checking=false;
-  function checkFast(){
-    if(checking||(document.visibilityState&&document.visibilityState==='hidden'))return;
-    checking=true;
-    probe('/api/health',true,function(ok){
-      checking=false;
-      if(ok){failed=0;clearProxy();return;}
-      failed+=1;
-      if(failed>=FAILS){markProxy();loc.replace(switchUrl(WWW));}
-    });
-  }
-  setTimeout(checkFast,400);
-  setInterval(checkFast,INTERVAL);
-  if(document.addEventListener){document.addEventListener('visibilitychange',function(){if(!document.hidden)checkFast();});}
-  return;
-}
-if(hasProxyCookie())return;
-probe(FAST+'/api/health',false,function(ok){if(ok)loc.replace(switchUrl(FAST));});
-}catch(e){}})();`
-}
 
 /** 与 buildDirectRouteBootScript() 等值的常量,供 layout.tsx 直接内联 */
 export const DIRECT_ROUTE_BOOT_SCRIPT = buildDirectRouteBootScript()
