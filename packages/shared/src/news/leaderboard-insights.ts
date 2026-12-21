@@ -318,7 +318,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   agent: '智能体',
 }
 
-export function leaderboardCategoryLabel(category: string): string {
+export function leaderboardInsightCategoryLabel(category: string): string {
   return CATEGORY_LABELS[category] ?? category
 }
 
@@ -430,7 +430,7 @@ export function buildLeaderboardMarkdown(
       continue
     }
     const leader = category === 'overall' ? overall[0] ?? null : topCategoryLeader(unique, category)
-    if (leader) categoryRows.push([leaderboardCategoryLabel(category), leader.modelName, leader.vendor, leader.arenaScore ?? '-'])
+    if (leader) categoryRows.push([leaderboardInsightCategoryLabel(category), leader.modelName, leader.vendor, leader.arenaScore ?? '-'])
   }
   lines.push(...markdownTable(['分类', '榜首模型', '厂商', 'Arena 分'], categoryRows))
   lines.push('')
@@ -443,7 +443,7 @@ export function buildLeaderboardMarkdown(
       open.slice(0, 15).map((entry) => [
         entry.modelName,
         entry.vendor,
-        leaderboardCategoryLabel(entry.category),
+        leaderboardInsightCategoryLabel(entry.category),
         entry.arenaScore ?? '-',
         entry.license ?? '-',
         entry.inputPrice ?? '-',
@@ -461,7 +461,7 @@ export function buildLeaderboardMarkdown(
       domestic.slice(0, 15).map((entry) => [
         entry.modelName,
         entry.vendor,
-        leaderboardCategoryLabel(entry.category),
+        leaderboardInsightCategoryLabel(entry.category),
         entry.arenaScore ?? '-',
         entry.license ?? '-',
         entry.inputPrice ?? '-',
@@ -479,7 +479,7 @@ export function buildLeaderboardMarkdown(
       lowCost.slice(0, 15).map((entry) => [
         entry.modelName,
         entry.vendor,
-        leaderboardCategoryLabel(entry.category),
+        leaderboardInsightCategoryLabel(entry.category),
         entry.arenaScore ?? '-',
         entry.inputPrice ?? '-',
         entry.outputPrice ?? '-',
@@ -496,7 +496,7 @@ export function buildLeaderboardMarkdown(
       value.slice(0, 10).map((item) => [
         item.entry.modelName,
         item.entry.vendor,
-        leaderboardCategoryLabel(item.entry.category),
+        leaderboardInsightCategoryLabel(item.entry.category),
         item.entry.arenaScore ?? '-',
         item.entry.inputPrice ?? '-',
         item.traits.valueScore ?? '-',
@@ -517,7 +517,7 @@ export function buildLeaderboardMarkdown(
         row.avgScore ?? '-',
         row.openCount,
         row.domestic ? '是' : '否',
-        row.categories.map(leaderboardCategoryLabel).join(' / '),
+        row.categories.map(leaderboardInsightCategoryLabel).join(' / '),
       ]),
     ),
   )
@@ -550,7 +550,7 @@ export function buildLeaderboardMarkdown(
     }
     const top = byScoreDesc(unique.filter((entry) => !entry.isOverall && entry.category === category)).slice(0, 3)
     if (top.length === 0) continue
-    lines.push(`### ${leaderboardCategoryLabel(category)}`)
+    lines.push(`### ${leaderboardInsightCategoryLabel(category)}`)
     lines.push('')
     lines.push(
       ...markdownTable(

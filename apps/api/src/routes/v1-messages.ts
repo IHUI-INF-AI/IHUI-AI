@@ -48,6 +48,7 @@ import {
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
   privacyMaskSummary,
+  privacyMaskMeta,
   type PrivacyMaskSession,
   type PrivacyStreamUnmasker,
 } from '../services/relay-privacy-mask.js'
@@ -234,10 +235,7 @@ async function streamAnthropicMessages(
   const privacyStream: PrivacyStreamUnmasker | null = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => {
-    const s = privacyMaskSummary(opts.privacySession)
-    return s ? { privacyMasked: s } : {}
-  }
+  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
   const raw = reply.raw
   raw.writeHead(200, {
     'Content-Type': 'text/event-stream',

@@ -28,6 +28,7 @@
  * 加上 stats 层每 5 分钟按 provider 量容量归零(ihui_relay_account_pool_zero_capacity
  * + warn),不需要动它一根手指。
  */
+import { createIntervalController } from '@ihui/shared/utils/timer-slot'
 import type { SelectedChannelKey } from './relay-channel-router.js'
 export type { SelectedChannelKey }
 import { selectChannelCandidates, recordChannelResult } from './relay-channel-router.js'
@@ -1433,12 +1434,9 @@ export async function pipeChannelStream(
   let sawDoneFrame = false
   // 空闲心跳(见 DEFAULT_STREAM_HEARTBEAT_MS 头注):只对 verbatim 模式生效,writeLine 即写口。
   let lastWriteAt = startedAt
-  let heartbeatTimer: ReturnType<typeof setInterval> | null = null
+  const heartbeat = createIntervalController()
   const stopHeartbeat = () => {
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer)
-      heartbeatTimer = null
-    }
+    heartbeat.stop()
   }
   const abort = () => {
     stopHeartbeat()
@@ -1449,7 +1447,7 @@ export async function pipeChannelStream(
   const heartbeatMs = opts.heartbeatMs ?? streamHeartbeatMs()
   if (!textMode && typeof opts.writeLine === 'function' && heartbeatMs > 0) {
     const writeLine = opts.writeLine
-    heartbeatTimer = setInterval(() => {
+    heartbeat.start(() => {
       if (Date.now() - lastWriteAt < heartbeatMs) return
       try {
         writeLine(': ping\n\n')
@@ -1459,7 +1457,7 @@ export async function pipeChannelStream(
         stopHeartbeat()
       }
     }, heartbeatMs)
-    heartbeatTimer.unref?.()
+    heartbeat.unref()
   }
 
   const handleLine = async (line: string) => {

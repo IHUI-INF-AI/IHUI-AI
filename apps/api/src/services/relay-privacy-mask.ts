@@ -634,6 +634,12 @@ export function privacyMaskSummary(session: PrivacyMaskSession | null | undefine
   return summary
 }
 
+/** 流式响应 metadata 的隐私脱敏回执键:未命中脱敏时返回空对象。 */
+export function privacyMaskMeta(session: PrivacyMaskSession | null | undefined): Record<string, unknown> {
+  const s = privacyMaskSummary(session)
+  return s ? { privacyMasked: s } : {}
+}
+
 /** 审计里只记摘要指纹,不回写原文(原文只活在本请求内存)。 */
 export function privacyMaskFingerprint(session: PrivacyMaskSession): string {
   const h = createHash('sha256')

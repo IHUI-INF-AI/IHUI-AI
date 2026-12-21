@@ -55,7 +55,7 @@ import {
 } from '../plugins/api-key-auth.js'
 import { requireCapability } from '../utils/capability-guard.js'
 import { error, success } from '../utils/response.js'
-import { estimateTextTokens } from '../utils/token-estimate.js'
+import { coerceUsageTokenCount as safeInt, estimateTextTokens } from '../utils/token-estimate.js'
 import {
   deriveModelSpec,
   modelSpecToWire,
@@ -130,6 +130,7 @@ import {
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
   privacyMaskSummary,
+  privacyMaskMeta,
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
@@ -1156,10 +1157,7 @@ async function streamChatCompletion(
   const privacyStream = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => {
-    const s = privacyMaskSummary(opts.privacySession)
-    return s ? { privacyMasked: s } : {}
-  }
+  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
   const pushPrivacyText = (text: string): string =>
     privacyStream ? privacyStream.content.push(text) : text
   const flushPrivacyStream = (): void => {
@@ -3022,15 +3020,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const cacheTokens = parseCacheTokens(data.usage)
       // P0-5 防御:ai-service 偶发把 usage 序列化为 '***' 字符串(LLMMetrics 中间件脱敏),
       // 此时按字符数估算(1 token ≈ 4 字符,中英文混合),避免 recordCall 写库失败。
-      const safeInt = (v: unknown, fallbackChars: number): number => {
-        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
-        if (typeof v === 'string') {
-          const n = Number(v)
-          if (Number.isFinite(n) && n >= 0) return Math.floor(n)
-          return Math.max(1, Math.ceil(fallbackChars / 4))
-        }
-        return Math.max(1, Math.ceil(fallbackChars / 4))
-      }
       const safePrompt = safeInt(promptTokens, promptText.length)
       const safeCompletion = safeInt(completionTokens, (data.content ?? '').length)
       const safeTotal = safeInt(totalTokens, promptText.length + (data.content ?? '').length)

@@ -11,6 +11,7 @@ import { useCallback, useState } from 'react'
 import { View, Text, Input } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useI18n } from '@/i18n'
+import { parseAttendanceQrToken as parseAttendanceToken } from '@ihui/shared/utils/edu-attendance-qr'
 import ThemeRoot from '@/components/ThemeRoot'
 import { Button } from '@/components/Button'
 import { EmptyState, ScreenSkeleton } from '@/components/ScreenStates.taro'
@@ -26,15 +27,6 @@ import { SelfCheckOutAction } from './checkout-action'
  * 本函数只做「是不是本系统签到码」的形态闸并取出 token;签名与有效期一律由服务端核验
  * (§0.6 判据单源在 server,端上不复算、不信 classId)。
  */
-const parseAttendanceToken = (raw: string): string | null => {
-  try {
-    const obj = JSON.parse(raw) as { type?: unknown; token?: unknown }
-    if (obj?.type !== 'edu-attendance-checkin') return null
-    return typeof obj.token === 'string' && obj.token.length > 0 ? obj.token : null
-  } catch {
-    return null
-  }
-}
 
 interface Row {
   id: string

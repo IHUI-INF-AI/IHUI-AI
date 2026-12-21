@@ -1,13 +1,8 @@
 {
   "minChars": 40,
-  "groups": 25,
+  "groups": 20,
   "keys": [
-    "apps/api/src/routes/v1-messages.ts::privacyMeta | apps/api/src/routes/v1-public.ts::privacyMeta | apps/api/src/routes/v1-responses.ts::privacyMeta",
-    "apps/api/src/routes/v1-public.ts::safeInt | apps/api/src/routes/v1-responses.ts::safeInt",
-    "apps/api/src/services/relay-socket-transport.ts::stopHeartbeat | apps/api/src/services/relay-upstream-forwarder.ts::stopHeartbeat",
     "apps/api/src/services/wechat-hub/export-formats.ts::pick | packages/shared/src/capabilities/start-automation.ts::read",
-    "apps/miniapp-taro/src/pkg-ai/ai/mcp-status-strip.tsx::subscribeMcpStatus | apps/mobile-rn/src/components/McpStatusStrip.tsx::subscribeMcpStatus",
-    "apps/miniapp-taro/src/pkg-user/edu-my-attendance/index.tsx::parseAttendanceToken | apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx::parseAttendancePayload",
     "benchmarks/tasks/12-feat-stats/solved/stats.mjs::mean | benchmarks/tasks/12-feat-stats/workspace/stats.mjs::mean",
     "benchmarks/tasks/17-multi-extract/solved/shared.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/a.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/b.mjs::slugify",
     "benchmarks/tasks/19-write-tests/solved/utils.mjs::capitalize | benchmarks/tasks/19-write-tests/workspace/utils.mjs::capitalize",

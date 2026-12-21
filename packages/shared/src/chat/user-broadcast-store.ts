@@ -274,6 +274,11 @@ export function createMcpStatusLedger(): McpStatusLedger {
 /** 设备级单例(同上) */
 export const mcpStatusLedger = createMcpStatusLedger()
 
+/** 订阅 MCP 状态账本变化(useSyncExternalStore 的稳定 subscribe 口,两端组件共用)。 */
+export function subscribeMcpStatusLedger(listener: () => void): () => void {
+  return mcpStatusLedger.subscribe(listener)
+}
+
 // ===================== 状态行取词(D154 第 5 栏)=====================
 
 /**
