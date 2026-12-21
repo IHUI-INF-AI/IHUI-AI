@@ -142,16 +142,19 @@ if (-not [string]::IsNullOrWhiteSpace($Token)) {
 if (-not $NoStart) {
   $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
   $command = '"' + $VenvPythonw + '" "' + $HelperScript + '" run'
+  $watchdogCommand = '"' + $VenvPythonw + '" "' + $HelperScript + '" watchdog'
   New-Item -Path $runKey -Force | Out-Null
   Set-ItemProperty -Path $runKey -Name 'IHUI-PersonalWechatHelper' -Value $command
+  Set-ItemProperty -Path $runKey -Name 'IHUI-PersonalWechatHelperWatchdog' -Value $watchdogCommand
 
   try {
     Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-      Where-Object { $_.CommandLine -and $_.CommandLine.Contains($HelperScript) -and $_.CommandLine.Contains('run') } |
+      Where-Object { $_.CommandLine -and $_.CommandLine.Contains($HelperScript) -and ($_.CommandLine.Contains('run') -or $_.CommandLine.Contains('watchdog')) } |
       ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   } catch {}
 
   Start-Process -FilePath $VenvPythonw -ArgumentList @($HelperScript, 'run') -WindowStyle Hidden
+  Start-Process -FilePath $VenvPythonw -ArgumentList @($HelperScript, 'watchdog') -WindowStyle Hidden
 }
 
 Write-Host ''

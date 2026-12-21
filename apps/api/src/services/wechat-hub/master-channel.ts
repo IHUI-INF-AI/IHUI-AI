@@ -51,6 +51,17 @@ export const MASTER_BINDING_PREFIX = 'im:master:bind:'
 /** 微信里可用的总管开关口令（大小写不敏感）。 */
 const MASTER_ON_COMMANDS = new Set(['/master', '/master on', 'master on', '绑定总管'])
 const MASTER_OFF_COMMANDS = new Set(['/master off', 'master off', '解绑总管'])
+const HELP_COMMANDS = new Set(['/help', '/帮助'])
+
+const MASTER_HELP_TEXT = [
+  '【AI 总管微信指令】',
+  '直接发文字：派活、查运行、要交付物',
+  '/汇报：查看汇报设置',
+  '/汇报 开/关 资讯｜/汇报 时间 21:00｜/汇报 免打扰 22:00-08:00',
+  '确认 <编号>｜拒绝 <编号>：处理待审批事项',
+  '/master off：本会话退出总管（换绑时先在这里发）',
+  '/master：重新接入总管',
+].join('\n')
 
 /** 审批快捷回复：确认/拒绝 + 审批号（UUID 前 8 位起，至少 4 位十六进制，防误伤日常聊天）。 */
 const APPROVAL_APPROVE_RE = /^(?:确认|批准|同意|approve)\s+([0-9a-f]{4,36})$/i
@@ -323,7 +334,7 @@ function formatReportingSummary(prefs: WechatMasterReportingPrefs): string {
     `个人微信日报时间：${prefs.personalWechatTime}（转账统计 + 群聊精选）`,
     `免打扰：${quiet}`,
     '',
-    '调整：/汇报 关 资讯 ｜ /汇报 开 审批 ｜ /汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关',
+    '调整：/汇报 关 资讯 ｜ /汇报 开 审批 ｜ /汇报 时间 21:00 ｜ /汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关',
   ].join('\n')
 }
 
@@ -362,6 +373,18 @@ export async function handleWechatReportCommand(
       categories: Object.fromEntries(MASTER_REPORT_CATEGORIES.map((key) => [key, false])),
     })
     return `已把 ${MASTER_REPORT_CATEGORIES.length} 类汇报全部关闭（站内记录仍保留）。\n\n${formatReportingSummary(next)}`
+  }
+
+  const timeMatch = /^时间(?:\s+([\s\S]*))?$/.exec(rest)
+  if (timeMatch) {
+    const arg = (timeMatch[1] ?? '').trim()
+    if (!arg) {
+      return `个人微信日报当前时间：${prefs.personalWechatTime}（东八区）\n设置：/汇报 时间 21:00`
+    }
+    const time = normalizeHhMm(arg)
+    if (!time) return '时间格式不对，示例：/汇报 时间 21:00'
+    const next = await writeMasterReportingPrefs(userId, { personalWechatTime: time })
+    return `个人微信日报时间已设为 ${next.personalWechatTime}（东八区）；转账统计和群聊精选会在这个时间通过微信总管推送。`
   }
 
   const quietMatch = /^免打扰(?:\s+([\s\S]*))?$/.exec(rest)
@@ -411,7 +434,7 @@ export async function handleWechatReportCommand(
       : `已关闭「${label}」的微信汇报：站内/值班记录仍保留，只是不再推微信。`
   }
 
-  return '没看懂这条汇报指令。用法：\n/汇报（查看当前）\n/汇报 关 资讯 ｜ /汇报 开 审批\n/汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关'
+  return '没看懂这条汇报指令。用法：\n/汇报（查看当前）\n/汇报 关 资讯 ｜ /汇报 开 审批\n/汇报 时间 21:00 ｜ /汇报 免打扰 22:00-08:00 ｜ /汇报 免打扰 关'
 }
 
 export async function handleWechatHubMasterInbound(
@@ -467,8 +490,17 @@ export async function handleWechatHubMasterInbound(
     }
   }
 
-  // 1) 开关口令：无论账号开关状态都响应（/master off 静音后靠 /master on 恢复）
+  // 1) 单个微信总管只绑定一个收件会话：别的私聊不能抢绑、不能退出、也不能指挥总管。
+  const boundToOtherChat = Boolean(
+    settings.notifyChatId && settings.notifyChatId !== event.platformChatId,
+  )
   if (MASTER_ON_COMMANDS.has(command)) {
+    if (boundToOtherChat) {
+      await reply(
+        '这个微信总管已绑定到另一个微信会话，当前会话不能接管。换绑请先在原绑定会话发「/master off」，再在新会话发「/master」。',
+      )
+      return true
+    }
     if (!deps.redis) {
       await reply('总管通道暂不可用（队列未就绪），稍后再试。')
       return true
@@ -496,6 +528,10 @@ export async function handleWechatHubMasterInbound(
     return true
   }
   if (MASTER_OFF_COMMANDS.has(command)) {
+    if (boundToOtherChat) {
+      await reply('当前会话不是这个微信总管绑定的收件会话，不能操作退出；请在原绑定会话里发「/master off」。')
+      return true
+    }
     if (deps.redis) {
       try {
         await deps.redis.del(bindingKey)
@@ -516,9 +552,12 @@ export async function handleWechatHubMasterInbound(
     return true
   }
 
-  // 是否处于总管接管态：账号开关打开 + 本会话没被 /master off 静音。
+  // 是否处于总管接管态：账号开关打开 + 本会话就是已绑定的收件会话 + 没被 /master off 静音。
   // 账号开关关闭时一律不接总管（后台关开关会同时清掉该账号的总管绑定，避免旧的绑定键继续生效）。
-  const takeover = settings.enabled && !settings.mutedChats.includes(event.platformChatId)
+  const takeover =
+    settings.enabled &&
+    settings.notifyChatId === event.platformChatId &&
+    !settings.mutedChats.includes(event.platformChatId)
   if (!takeover) return false
 
   let bound = false
@@ -528,6 +567,11 @@ export async function handleWechatHubMasterInbound(
     } catch {
       bound = false
     }
+  }
+
+  if (HELP_COMMANDS.has(command)) {
+    await reply(MASTER_HELP_TEXT)
+    return true
   }
 
   // 2) 审批快捷回复：确认 <编号> / 拒绝 <编号>
@@ -543,7 +587,7 @@ export async function handleWechatHubMasterInbound(
   }
   if (!deps.redis) return false
 
-  // 3) 接管中：补齐绑定键（通知路由依赖它），并记下收件会话（业务通知/审批提醒按它推送）
+  // 3) 接管中：补齐绑定键（通知路由依赖它）；收件会话只认已绑定的 notifyChatId，不再被其他会话改写。
   if (!bound) {
     try {
       await deps.redis.set(bindingKey, '1')
@@ -555,13 +599,6 @@ export async function handleWechatHubMasterInbound(
       await reply('总管通道暂时不可用，稍后再试。')
       return true
     }
-  }
-  if (takeover && settings.notifyChatId !== event.platformChatId) {
-    await patchMasterSettings(accountId, row.metadata, {
-      notifyChatId: event.platformChatId,
-      // 白名单开启时，总管收件会话必须放行，否则总管回复和通知推送会被本地拒绝
-      addAllowedTarget: event.platformChatId,
-    })
   }
 
   // 4) 入队 → im_bridge 消费 → 总管对话（工具/记忆/超时失败文案都在 im_bridge 一处）

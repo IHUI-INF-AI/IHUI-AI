@@ -28,6 +28,8 @@ vi.mock('../wechat-hub/master-reporting.js', () => ({
 }))
 
 import {
+  clipWechatMasterText,
+  mergeWechatMasterNotifications,
   notifyWechatApprovalPending,
   pushWechatMasterNotification,
   pushWechatMasterNotifications,
@@ -78,6 +80,21 @@ describe('wechatMasterNotificationText', () => {
     )
     expect(wechatMasterNotificationText({ title: '系统通知', content: '   ' })).toBe('系统通知')
     expect(wechatMasterNotificationText({ title: '', content: '正文' })).toBe('正文')
+  })
+
+  it('超长文本截断后明确提示去站内看全文，且不超过 4000 字上限', () => {
+    const clipped = clipWechatMasterText('长'.repeat(5000))
+    expect(clipped.length).toBeLessThanOrEqual(4000)
+    expect(clipped).toContain('完整内容请到站内查看')
+    expect(clipWechatMasterText('短消息')).toBe('短消息')
+  })
+
+  it('同一用户多条通知合并成一条带编号的汇总消息', () => {
+    expect(mergeWechatMasterNotifications(['预算告警\n已用 90%', '任务完成'])).toBe(
+      '【合并通知】共 2 条\n\n1. 预算告警\n已用 90%\n\n2. 任务完成',
+    )
+    expect(mergeWechatMasterNotifications(['单条'])).toBe('单条')
+    expect(mergeWechatMasterNotifications([])).toBe('')
   })
 })
 
@@ -184,6 +201,32 @@ describe('pushWechatMasterNotifications（批量）', () => {
       kind: 'text',
       text: '预算告警\n已用 90%',
     })
+  })
+
+  it('同一用户的多条通知只发一条合并汇总，减少刷屏与额度消耗', async () => {
+    hoisted.select.mockReturnValue(
+      chain([
+        accountRow('acc-1', USER_1, {
+          enabled: true,
+          notifyChatId: 'wxid_boss',
+          mutedChats: [],
+        }),
+      ]),
+    )
+
+    const result = await pushWechatMasterNotifications([
+      { userId: USER_1, title: '预算告警', content: '已用 90%' },
+      { userId: USER_1, title: '任务完成', content: '日报已生成' },
+      { userId: USER_1, title: '登录异常', content: '异地登录' },
+    ])
+
+    expect(result).toEqual({ attempted: 1, sent: 1 })
+    expect(hoisted.send).toHaveBeenCalledTimes(1)
+    const sentText = hoisted.send.mock.calls[0]?.[1]?.text ?? ''
+    expect(sentText).toContain('【合并通知】共 3 条')
+    expect(sentText).toContain('预算告警')
+    expect(sentText).toContain('任务完成')
+    expect(sentText).toContain('登录异常')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

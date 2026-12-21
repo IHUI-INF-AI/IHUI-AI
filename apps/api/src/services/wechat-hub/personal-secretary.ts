@@ -44,6 +44,10 @@ export const BINDING_KEY = 'binding'
 export const REPORT_KEY_PREFIX = 'report:'
 export const REPORT_RETENTION_COUNT = 14
 export const PERSONAL_WECHAT_TOKEN_PREFIX = 'ihui_pw_'
+/** 平台发布的小助手最新版本号；连接器页据此提示升级，小助手据此自动更新 */
+export const PERSONAL_WECHAT_HELPER_LATEST_VERSION = '1.2.0'
+/** 小助手每 90 秒上报一次心跳；超过 3 分钟没有心跳视为离线 */
+export const HELPER_ONLINE_WINDOW_MS = 3 * 60 * 1000
 const MAX_REPORT_JSON_BYTES = 1_500_000
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
@@ -56,6 +60,13 @@ export interface PersonalWechatBindingRecord {
   lastUploadAt?: string
   lastUploadDate?: string
   helperVersion?: string
+  helperSeenAt?: string
+  helperHost?: string
+  lastKeepaliveAt?: string
+  lastKeepaliveOk?: boolean
+  lastKeepaliveError?: string
+  lastError?: string
+  lastErrorAt?: string
 }
 
 export interface PersonalWechatStoredReport {
@@ -301,7 +312,51 @@ function readBinding(list: Array<{ key: string; value: string | null }>): Person
     ...(typeof raw.lastUploadAt === 'string' ? { lastUploadAt: raw.lastUploadAt } : {}),
     ...(typeof raw.lastUploadDate === 'string' ? { lastUploadDate: raw.lastUploadDate } : {}),
     ...(typeof raw.helperVersion === 'string' ? { helperVersion: raw.helperVersion } : {}),
+    ...(typeof raw.helperSeenAt === 'string' ? { helperSeenAt: raw.helperSeenAt } : {}),
+    ...(typeof raw.helperHost === 'string' ? { helperHost: raw.helperHost } : {}),
+    ...(typeof raw.lastKeepaliveAt === 'string' ? { lastKeepaliveAt: raw.lastKeepaliveAt } : {}),
+    ...(typeof raw.lastKeepaliveOk === 'boolean' ? { lastKeepaliveOk: raw.lastKeepaliveOk } : {}),
+    ...(typeof raw.lastKeepaliveError === 'string' ? { lastKeepaliveError: raw.lastKeepaliveError } : {}),
+    ...(typeof raw.lastError === 'string' ? { lastError: raw.lastError } : {}),
+    ...(typeof raw.lastErrorAt === 'string' ? { lastErrorAt: raw.lastErrorAt } : {}),
   }
+}
+
+function clipTelemetryText(value: unknown, maxLength: number): string | undefined {
+  if (typeof value !== 'string') return undefined
+  const text = value.trim().slice(0, maxLength)
+  return text || undefined
+}
+
+function parseHelperVersion(value: string | null | undefined): number[] | null {
+  if (!value) return null
+  const match = /^v?(\d+)\.(\d+)\.(\d+)/i.exec(value.trim())
+  if (!match) return null
+  return [Number(match[1]), Number(match[2]), Number(match[3])]
+}
+
+export function isHelperVersionOutdated(
+  current: string | null | undefined,
+  latest: string = PERSONAL_WECHAT_HELPER_LATEST_VERSION,
+): boolean {
+  const currentParts = parseHelperVersion(current)
+  const latestParts = parseHelperVersion(latest)
+  if (!latestParts) return false
+  if (!currentParts) return true
+  for (let i = 0; i < 3; i += 1) {
+    const a = currentParts[i] ?? 0
+    const b = latestParts[i] ?? 0
+    if (a !== b) return a < b
+  }
+  return false
+}
+
+export function isHelperSeenRecently(seenAt: string | null | undefined, now: number = Date.now()): boolean {
+  if (!seenAt) return false
+  const ts = Date.parse(seenAt)
+  if (!Number.isFinite(ts)) return false
+  const delta = now - ts
+  return delta >= -60_000 && delta <= HELPER_ONLINE_WINDOW_MS
 }
 
 function reportDateFromKey(key: string): string | null {
@@ -330,6 +385,17 @@ async function buildStatusFromRows(
     reportDates,
     reportCount: reportDates.length,
     pushTime: prefs.personalWechatTime,
+    helperSeenAt: binding?.helperSeenAt ?? null,
+    helperOnline: Boolean(binding && isHelperSeenRecently(binding.helperSeenAt)),
+    helperVersion: binding?.helperVersion ?? null,
+    helperLatestVersion: PERSONAL_WECHAT_HELPER_LATEST_VERSION,
+    helperOutdated: Boolean(binding && isHelperVersionOutdated(binding.helperVersion)),
+    helperHost: binding?.helperHost ?? null,
+    helperLastKeepaliveAt: binding?.lastKeepaliveAt ?? null,
+    helperLastKeepaliveOk: binding?.lastKeepaliveOk ?? null,
+    helperLastKeepaliveError: binding?.lastKeepaliveError ?? null,
+    helperLastError: binding?.lastError ?? null,
+    helperLastErrorAt: binding?.lastErrorAt ?? null,
   }
 }
 
@@ -392,6 +458,8 @@ export async function getPersonalWechatHelperInfo(token: unknown): Promise<{
   keepaliveNeeded: boolean
   keepaliveReason: 'push-unavailable' | 'context-token-stale' | null
   keepaliveChatTitle: string
+  latestVersion: string
+  helperOutdated: boolean
 }> {
   const userId = await authenticatePersonalWechatToken(token)
   const status = await getPersonalWechatStatus(userId)
@@ -402,7 +470,66 @@ export async function getPersonalWechatHelperInfo(token: unknown): Promise<{
     ownerName: status.ownerName,
     lastUploadDate: status.lastUploadDate,
     ...keepalive,
+    latestVersion: PERSONAL_WECHAT_HELPER_LATEST_VERSION,
+    helperOutdated: Boolean(status.helperOutdated),
   }
+}
+
+export const personalHelperTelemetrySchema = z.object({
+  helperVersion: z.string().trim().max(32).optional(),
+  host: z.string().trim().max(80).optional(),
+  lastUploadAt: z.string().trim().max(64).nullable().optional(),
+  lastUploadDate: z.string().trim().max(16).nullable().optional(),
+  lastKeepaliveAt: z.string().trim().max(64).nullable().optional(),
+  lastKeepaliveOk: z.boolean().nullable().optional(),
+  lastKeepaliveError: z.string().trim().max(300).nullable().optional(),
+  lastError: z.string().trim().max(300).nullable().optional(),
+  lastErrorAt: z.string().trim().max(64).nullable().optional(),
+})
+
+export type PersonalHelperTelemetryInput = z.infer<typeof personalHelperTelemetrySchema>
+
+/** 小助手心跳上报：只在最近 3 分钟内有上报才在连接器页显示“在线”，同时记录版本、续约结果和最近报错。 */
+export async function recordPersonalWechatHelperTelemetry(
+  token: unknown,
+  body: unknown,
+): Promise<Awaited<ReturnType<typeof getPersonalWechatHelperInfo>>> {
+  const userId = await authenticatePersonalWechatToken(token)
+  const input = parseOrThrow(personalHelperTelemetrySchema, body ?? {})
+  const { list } = await findUserPreferences(userId, PERSONAL_WECHAT_GROUP)
+  const binding = readBinding(list)
+  if (!binding) {
+    throw new AppError('绑定不存在，请重新生成绑定码', 401, 'PERSONAL_WECHAT_BAD_TOKEN')
+  }
+  const nowIso = new Date().toISOString()
+  const next: PersonalWechatBindingRecord = {
+    ...binding,
+    helperSeenAt: nowIso,
+    helperVersion: clipTelemetryText(input.helperVersion, 32) ?? binding.helperVersion,
+    helperHost: clipTelemetryText(input.host, 80) ?? binding.helperHost,
+  }
+  const uploadAt = clipTelemetryText(input.lastUploadAt, 64)
+  if (uploadAt) next.lastUploadAt = uploadAt
+  const uploadDate = clipTelemetryText(input.lastUploadDate, 16)
+  if (uploadDate) next.lastUploadDate = uploadDate
+  const keepaliveAt = clipTelemetryText(input.lastKeepaliveAt, 64)
+  if (keepaliveAt) next.lastKeepaliveAt = keepaliveAt
+  if (typeof input.lastKeepaliveOk === 'boolean') next.lastKeepaliveOk = input.lastKeepaliveOk
+  if (input.lastKeepaliveError !== undefined) {
+    const err = clipTelemetryText(input.lastKeepaliveError, 300)
+    if (err) next.lastKeepaliveError = err
+    else delete next.lastKeepaliveError
+  }
+  const lastError = clipTelemetryText(input.lastError, 300)
+  if (lastError) {
+    next.lastError = lastError
+    next.lastErrorAt = clipTelemetryText(input.lastErrorAt, 64) ?? nowIso
+  } else if (input.lastError === null || input.lastError === '') {
+    delete next.lastError
+    delete next.lastErrorAt
+  }
+  await upsertUserPreference(userId, PERSONAL_WECHAT_GROUP, BINDING_KEY, JSON.stringify(next))
+  return getPersonalWechatHelperInfo(token)
 }
 
 export async function storePersonalWechatReport(
@@ -444,6 +571,7 @@ export async function storePersonalWechatReport(
     ...binding,
     lastUploadAt: record.storedAt,
     lastUploadDate: dateLabel,
+    helperSeenAt: record.storedAt,
   }
   await upsertUserPreference(
     userId,

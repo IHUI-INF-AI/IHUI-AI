@@ -29,15 +29,29 @@ vi.mock('../wechat-hub/master-reporting.js', () => ({
   readMasterReportingPrefs: hoisted.readPrefs,
 }))
 
+vi.mock('../../db/index.js', () => ({
+  dbRead: {
+    select: () => ({
+      from: () => ({
+        where: async () => [],
+      }),
+    }),
+  },
+}))
+
 import {
   assertReportDateAllowed,
   buildPersonalWechatToken,
   createPersonalWechatBinding,
   evaluateWechatKeepalive,
   getPersonalWechatStatus,
+  isHelperSeenRecently,
+  isHelperVersionOutdated,
   normalizeDateLabel,
   parsePersonalWechatToken,
   personalWechatReportSchema,
+  PERSONAL_WECHAT_HELPER_LATEST_VERSION,
+  recordPersonalWechatHelperTelemetry,
   renderHelperInstallScript,
   revokePersonalWechatBinding,
   sanitizePersonalWechatReportPayload,
@@ -320,6 +334,45 @@ describe('绑定、上传、状态与撤销全链路', () => {
     expect(script!.charCodeAt(0)).toBe(0xfeff)
     expect(script).toContain("$DefaultApiBase = 'https://www.aizhs.top'")
     expect(script).not.toContain('__IHUI_API_BASE__')
+  })
+
+  it('小助手心跳上报在线状态、版本、续约结果与最近报错', async () => {
+    const bound = await createPersonalWechatBinding(USER, '张总')
+    const info = await recordPersonalWechatHelperTelemetry(bound.token, {
+      helperVersion: '1.2.0',
+      host: 'BOSS-PC',
+      lastKeepaliveAt: '2026-12-21T04:00:00+08:00',
+      lastKeepaliveOk: true,
+      lastError: '临时导出失败',
+      lastErrorAt: '2026-12-21T04:01:00+08:00',
+    })
+    expect(info.latestVersion).toBe(PERSONAL_WECHAT_HELPER_LATEST_VERSION)
+    expect(info.helperOutdated).toBe(false)
+
+    const status = await getPersonalWechatStatus(USER)
+    expect(status.helperOnline).toBe(true)
+    expect(status.helperVersion).toBe('1.2.0')
+    expect(status.helperHost).toBe('BOSS-PC')
+    expect(status.helperLastKeepaliveOk).toBe(true)
+    expect(status.helperLastKeepaliveAt).toBe('2026-12-21T04:00:00+08:00')
+    expect(status.helperLastError).toBe('临时导出失败')
+
+    // 上报空报错表示已恢复，平台清除最近报错
+    await recordPersonalWechatHelperTelemetry(bound.token, { lastError: null })
+    const recovered = await getPersonalWechatStatus(USER)
+    expect(recovered.helperLastError).toBeNull()
+    expect(recovered.helperLastErrorAt).toBeNull()
+  })
+
+  it('小助手版本比较与在线窗口判定', () => {
+    expect(isHelperVersionOutdated('1.1.0', '1.2.0')).toBe(true)
+    expect(isHelperVersionOutdated('1.2.0', '1.2.0')).toBe(false)
+    expect(isHelperVersionOutdated('1.3.0', '1.2.0')).toBe(false)
+    expect(isHelperVersionOutdated(null, '1.2.0')).toBe(true)
+    const now = Date.parse('2026-12-21T04:00:00Z')
+    expect(isHelperSeenRecently('2026-12-21T03:59:00Z', now)).toBe(true)
+    expect(isHelperSeenRecently('2026-12-21T03:50:00Z', now)).toBe(false)
+    expect(isHelperSeenRecently(null, now)).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

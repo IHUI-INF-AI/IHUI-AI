@@ -60,6 +60,28 @@ export interface WechatMasterNotificationInput {
   content?: string | null
 }
 
+/** 微信单条消息上限 4000 字；超长时保留开头并明确告知去站内看全文，避免正文被无声截断。 */
+export const WECHAT_MASTER_TEXT_LIMIT = 4000
+const WECHAT_MASTER_TRUNCATED_SUFFIX = '\n\n…（内容较长，已截断；完整内容请到站内查看）'
+
+export function clipWechatMasterText(text: string): string {
+  const body = text.trim()
+  if (body.length <= WECHAT_MASTER_TEXT_LIMIT) return body
+  return `${body.slice(0, WECHAT_MASTER_TEXT_LIMIT - WECHAT_MASTER_TRUNCATED_SUFFIX.length)}${WECHAT_MASTER_TRUNCATED_SUFFIX}`
+}
+
+/** 同一用户一次批量创建多条通知时合并成一条，减少刷屏和 iLink 主动消息额度消耗。 */
+export function mergeWechatMasterNotifications(texts: readonly string[]): string {
+  const items = texts.map((item) => item.trim()).filter((item) => item.length > 0)
+  if (items.length === 0) return ''
+  if (items.length === 1) return clipWechatMasterText(items[0])
+  const merged = [
+    `【合并通知】共 ${items.length} 条`,
+    ...items.map((text, index) => `${index + 1}. ${text}`),
+  ].join('\n\n')
+  return clipWechatMasterText(merged)
+}
+
 /** 站内通知的微信文案：标题 + 正文（空行/空白项省略）。 */
 export function wechatMasterNotificationText(
   input: Pick<WechatMasterNotificationInput, 'title' | 'content'>,
@@ -99,7 +121,7 @@ export async function pushWechatMasterText(
         accountId: target.accountId,
         target: target.chatId,
         kind: 'text',
-        text: body.slice(0, 4000),
+        text: clipWechatMasterText(body),
       })
       if (result.ok) sent += 1
       else {
@@ -183,29 +205,29 @@ export async function pushWechatMasterNotifications(
     if (!settings.enabled) continue
     const chatId = settings.notifyChatId
     if (!chatId || settings.mutedChats.includes(chatId)) continue
-    for (const text of texts) {
-      attempted += 1
-      try {
-        const result = await wechatHubManager.send(row.userId, {
+    const merged = mergeWechatMasterNotifications(texts)
+    if (!merged) continue
+    attempted += 1
+    try {
+      const result = await wechatHubManager.send(row.userId, {
+        accountId: row.id,
+        target: chatId,
+        kind: 'text',
+        text: merged,
+      })
+      if (result.ok) sent += 1
+      else {
+        logger.warn('[wechat-hub] 总管微信批量推送未送达', {
           accountId: row.id,
-          target: chatId,
-          kind: 'text',
-          text: text.slice(0, 4000),
-        })
-        if (result.ok) sent += 1
-        else {
-          logger.warn('[wechat-hub] 总管微信批量推送未送达', {
-            accountId: row.id,
-            status: result.status,
-            reason: result.reason,
-          })
-        }
-      } catch (e) {
-        logger.warn('[wechat-hub] 总管微信批量推送失败', {
-          accountId: row.id,
-          error: e instanceof Error ? e.message : String(e),
+          status: result.status,
+          reason: result.reason,
         })
       }
+    } catch (e) {
+      logger.warn('[wechat-hub] 总管微信批量推送失败', {
+        accountId: row.id,
+        error: e instanceof Error ? e.message : String(e),
+      })
     }
   }
   return { attempted, sent }

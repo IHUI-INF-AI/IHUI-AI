@@ -151,6 +151,7 @@ const defaultPrefs = () => ({
   quietHoursEnabled: false,
   quietStart: '22:00',
   quietEnd: '08:00',
+  personalWechatTime: '21:00',
 })
 
 beforeEach(() => {
@@ -161,7 +162,7 @@ beforeEach(() => {
   hoisted.broadcast.mockReset()
   hoisted.enqueue.mockReset()
   hoisted.enqueue.mockResolvedValue({ queued: true })
-  hoisted.select.mockReturnValue(chain([accountRow({ enabled: true })]))
+  hoisted.select.mockReturnValue(chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })]))
   send.mockClear()
   hoisted.readPrefs.mockReset()
   hoisted.writePrefs.mockReset()
@@ -255,12 +256,9 @@ describe('handleWechatHubMasterInbound', () => {
     expect(inbound.chatId).toBe(`${ACCOUNT_ID}:wxid_boss`)
     expect(inbound.text).toBe('查一下今天的运行状态')
     expect(inbound.isGroup).toBe(false)
-    // notifyChatId 变了才写库，且保留 enabled
-    expect(hoisted.updateSet).toHaveBeenCalledTimes(1)
-    const written = hoisted.updateSet.mock.calls[0][0] as { metadata: Record<string, unknown> }
-    expect(written.metadata.master).toMatchObject({ enabled: true, notifyChatId: 'wxid_boss' })
-    // 白名单开启时总管收件会话必须放行，否则回复/推送会被本地拒绝
-    expect(written.metadata.allowedTargets).toEqual(['wxid_boss'])
+    // 已在绑定会话里：只补绑定键并入队，不重复改写收件会话，也不被其他会话覆盖
+    expect(hoisted.updateSet).not.toHaveBeenCalled()
+    expect(hoisted.enqueue).toHaveBeenCalledTimes(1)
   })
 
   it('账号开关已关：即使 Redis 里还留着旧绑定键也不接手', async () => {
@@ -350,7 +348,7 @@ describe('handleWechatHubMasterInbound', () => {
 
   it('接管中回复「确认 <编号>」：按本人 pending 审批调用 approveApproval 并回执', async () => {
     hoisted.select
-      .mockReturnValueOnce(chain([accountRow({ enabled: true })]))
+      .mockReturnValueOnce(chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })]))
       .mockReturnValueOnce(
         chain([
           {
@@ -390,7 +388,7 @@ describe('handleWechatHubMasterInbound', () => {
 
   it('接管中回复「拒绝 <编号>」：调用 rejectApproval 并回执', async () => {
     hoisted.select
-      .mockReturnValueOnce(chain([accountRow({ enabled: true })]))
+      .mockReturnValueOnce(chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })]))
       .mockReturnValueOnce(
         chain([
           {
@@ -422,7 +420,7 @@ describe('handleWechatHubMasterInbound', () => {
   })
 
   it('审批号找不到或已过期：给明确回执，不调用审批服务', async () => {
-    hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true })])).mockReturnValueOnce(
+    hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })])).mockReturnValueOnce(
       chain([
         {
           id: APPROVAL_ID,
@@ -441,7 +439,7 @@ describe('handleWechatHubMasterInbound', () => {
     })
     expect(send.mock.calls[0][1].text).toContain('没找到')
 
-    hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true })])).mockReturnValueOnce(
+    hoisted.select.mockReturnValueOnce(chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })])).mockReturnValueOnce(
       chain([
         {
           id: APPROVAL_ID,
@@ -532,5 +530,84 @@ describe('handleWechatHubMasterInbound', () => {
     expect(handled).toBe(true)
     expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, { quietHoursEnabled: false })
     expect(send.mock.calls[0]?.[1]?.text).toContain('免打扰已关闭')
+  })
+
+  it('「/汇报 时间 23:15」：修改个人微信日报时间并回执', async () => {
+    const redis = new FakeRedis()
+    hoisted.writePrefs.mockResolvedValueOnce({ ...defaultPrefs(), personalWechatTime: '23:15' })
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/汇报 时间 23:15' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    expect(hoisted.writePrefs).toHaveBeenCalledWith(USER_ID, { personalWechatTime: '23:15' })
+    expect(send.mock.calls[0]?.[1]?.text).toContain('23:15')
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('「/帮助」：返回微信指令清单，不进入总管对话', async () => {
+    const redis = new FakeRedis()
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ content: '/帮助' }),
+      { redis, send },
+    )
+    expect(handled).toBe(true)
+    const reply = send.mock.calls[0]?.[1]?.text ?? ''
+    expect(reply).toContain('确认 <编号>')
+    expect(reply).toContain('/汇报 时间')
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+  })
+
+  it('未绑定时普通文本不自动抢绑，也不进总管', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(chain([accountRow({ enabled: true })]))
+    const handled = await handleWechatHubMasterInbound(ACCOUNT_ID, event(), { redis, send })
+    expect(handled).toBe(false)
+    expect(hoisted.updateSet).not.toHaveBeenCalled()
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('已绑定其他会话时普通文本不接管，不改写收件会话', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(
+      chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })]),
+    )
+    const handled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ platformChatId: 'wxid_other', senderId: 'wxid_other', content: '帮我把文件删了' }),
+      { redis, send },
+    )
+    expect(handled).toBe(false)
+    expect(hoisted.updateSet).not.toHaveBeenCalled()
+    expect(hoisted.enqueue).not.toHaveBeenCalled()
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('已绑定其他会话时别的私聊发 /master 或 /master off 一律拒绝', async () => {
+    const redis = new FakeRedis()
+    hoisted.select.mockReturnValue(
+      chain([accountRow({ enabled: true, notifyChatId: 'wxid_boss' })]),
+    )
+    const onHandled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ platformChatId: 'wxid_other', senderId: 'wxid_other', content: '/master' }),
+      { redis, send },
+    )
+    expect(onHandled).toBe(true)
+    expect(send.mock.calls[0]?.[1]?.text).toContain('已绑定到另一个微信会话')
+    expect(await redis.get(wechatHubMasterBindingKey(USER_ID, ACCOUNT_ID, 'wxid_other'))).toBeNull()
+    expect(hoisted.updateSet).not.toHaveBeenCalled()
+
+    const offHandled = await handleWechatHubMasterInbound(
+      ACCOUNT_ID,
+      event({ platformChatId: 'wxid_other', senderId: 'wxid_other', content: '/master off' }),
+      { redis, send },
+    )
+    expect(offHandled).toBe(true)
+    expect(send.mock.calls[1]?.[1]?.text).toContain('不是这个微信总管绑定的收件会话')
+    expect(hoisted.updateSet).not.toHaveBeenCalled()
   })
 })
