@@ -14,7 +14,8 @@ import { usePathname } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { CalendarCheck, CheckCircle2, Clock, Flame, Gift, Loader2 } from 'lucide-react'
+import { CalendarCheck, CheckCircle2, Clock, Gift, Loader2 } from 'lucide-react'
+import { Flame } from '@/components/icons/lucide-safe'
 import {
   Button,
   Dialog,
