@@ -59,6 +59,7 @@
  * 历史案例: 见 .ihui-agent/archive/AGENTS_history.md
  */
 import { existsSync, readdirSync } from 'node:fs'
+import { makeSectionHeader } from './lib/script-utils.mjs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { isExcludedDirName } from './lib/exclude-dirs.mjs'
@@ -149,9 +150,7 @@ const ALLOWED_DOT_DIRS = new Set([
   '.uploads',
 ])
 
-function header(label) {
-  return `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`
-}
+const header = makeSectionHeader(C)
 
 /**
  * 逐条发现的状态标记。owner==='foreign' 只在 `--staged` 档可能出现,全量档恒为 owned

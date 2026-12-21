@@ -112,6 +112,7 @@
  * 阳性对照未命中 ⇒ 无论其余读数如何一律降 3(一把抓不到已知必坏目标的尺子,不配出具合格证)。
  */
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { sleep } from './lib/script-utils.mjs'
 // 分阶段计时必须自己掌握 socket 事件(undici 的 fetch 只给总耗时,拿不到 DNS/TCP/TLS 的分界)。
 import http from 'node:http'
 import https from 'node:https'
@@ -1092,10 +1093,6 @@ async function runSequence(id, plan, ledgerFile, opt) {
     if (i + 1 < opt.samples) await sleep(opt.intervalMs)
   }
   return { samples }
-}
-
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms))
 }
 
 // ───────────────────────── 取证文件(复用 run-evidence 那一份判据) ─────────────────────────

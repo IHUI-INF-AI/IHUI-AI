@@ -69,7 +69,7 @@ import { join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 // §15b:临时夹具唯一批准落点(mkScratch/rmScratch),不得用 os.tmpdir()、不得落仓库树内
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { makePosixRelTo } from './lib/script-utils.mjs'
+import { makePosixRelTo, makeSectionHeader } from './lib/script-utils.mjs'
 
 const C = {
   red: '\x1b[31m',
@@ -155,9 +155,7 @@ const STRAY_FORMS = [
   },
 ]
 
-function header(label) {
-  return `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`
-}
+const header = makeSectionHeader(C)
 
 /**
  * 递归扫描目录,返回所有命中 fileRe 的文件绝对路径(游走器唯一实现,两种形态共用)

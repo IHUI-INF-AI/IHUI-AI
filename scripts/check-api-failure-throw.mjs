@@ -32,7 +32,7 @@
 // 用法:node scripts/check-api-failure-throw.mjs [--staged|--worktree|--json|--self-test|--files a b]
 // 紧急跳过:HUSKY_SKIP_API_FAILURE_THROW=1
 
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, shouldRetreatToHead } from './lib/scan-utils.mjs'
 import { makeSimpleCheckLogger } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -221,9 +221,7 @@ function helperInFace(face) {
  * 而**不该回退**的三种情形(有射程内文件 / 显式 --files / 本来就是全量档)只能靠构造面证明 ——
  * 否则这条判据被顺手改成"无条件回退"时,门就在暂存档永久失明而账面什么都看不出来。
  */
-export function shouldRetreatToHead({ face, hasOnlyFiles, stagedInScopeCount }) {
-  return face === 'staged' && !hasOnlyFiles && stagedInScopeCount === 0
-}
+export { shouldRetreatToHead }
 
 export function analyze(face, onlyFiles = null) {
   // **暂存档在"本次没有射程内文件"时回退全量,而不是判"无法判定"**:一次只改文档/语言包的

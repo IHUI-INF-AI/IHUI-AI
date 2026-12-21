@@ -456,3 +456,8 @@ export function makeLooseEq() {
     if (a !== b) throw new Error(`${msg || ''} 期望 ${b} 实得 ${a}`)
   }
 }
+
+/** 构造用例收集器:把自检断言压入 { name, pass } 列表。 */
+export function makeCasePusher(cases) {
+  return (name, cond) => cases.push({ name, pass: Boolean(cond) })
+}

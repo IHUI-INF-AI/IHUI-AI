@@ -78,6 +78,7 @@
  *   3 = hold（人工挂起）
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs'
+import { sleep, sha256Hex as sha, hmacSha256Digest as hmac } from '../../scripts/lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import https from 'node:https'
@@ -141,9 +142,6 @@ function nowIso() {
 }
 function today() {
   return nowIso().slice(0, 10)
-}
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms))
 }
 function readJson(p, fallback = null) {
   try {
@@ -395,8 +393,6 @@ function classify(samples, kind) {
 
 // ────────────────────────────── 腾讯云 ──────────────────────────────
 function tcCall(cred, host, service, action, version, payload = {}, timeoutMs = 15000) {
-  const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex')
-  const hmac = (k, m) => crypto.createHmac('sha256', k).update(m, 'utf8').digest()
   const ts = Math.floor(Date.now() / 1000)
   const date = new Date(ts * 1000).toISOString().slice(0, 10)
   const body = JSON.stringify(payload)

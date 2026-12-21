@@ -29,7 +29,7 @@
  *
  * 退出码:0 成功 / 1 写入失败(含写后自检失败) / 2 未判定(参数·环境·进程裁决·写前拒绝)。
  */
-import { sleepSync, asStringTrimmed as asText, asIsoString as asIso } from './lib/script-utils.mjs'
+import { sleepSync, asStringTrimmed as asText, asIsoString as asIso, sleep as sleepAsync } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
@@ -338,10 +338,6 @@ export function exitCodeFor(e) {
 }
 
 /** 异步等待(冷启动轮询用;取 bootstrap 本身是异步,不能走 sleepSync) */
-function sleepAsync(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
 /**
  * 冷启动探路(2026-10-28 立):客户端没在跑但服务层授权了重启 ⇒ 脚本自己拉起,
  * 轮询到"主进程出现且 inspector 能读到 at-rest bootstrap"为止(总预算 budgetMs)。

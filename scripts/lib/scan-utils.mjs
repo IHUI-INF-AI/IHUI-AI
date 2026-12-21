@@ -419,3 +419,8 @@ export function faceFromArgvHead(argv) {
 export function faceFromArgvUndetermined(argv, UndeterminedCtor = Undetermined) {
   return faceFromArgvOrUndetermined(argv, UndeterminedCtor)
 }
+
+/** 暂存面无射程内文件时回退全量判定;显式点名文件或暂存面有候选则绝不已回退。 */
+export function shouldRetreatToHead({ face, hasOnlyFiles, stagedInScopeCount }) {
+  return face === 'staged' && !hasOnlyFiles && stagedInScopeCount === 0
+}

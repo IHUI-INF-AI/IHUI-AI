@@ -17,6 +17,7 @@
  */
 
 import { createServer } from 'node:http'
+import { sleep } from '../../scripts/lib/script-utils.mjs'
 import { execFile } from 'node:child_process'
 import { appendFile, mkdir, readFile, readdir, stat } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
@@ -198,10 +199,6 @@ async function appendMoment(raw) {
   if (momentQueue.length > MAX_MOMENTS) momentQueue = momentQueue.slice(-MAX_MOMENTS)
   seenMomentIds.add(moment.id)
   return true
-}
-
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 /** /pyq 只负责刷新，朋友圈数据从回调里来；等一小段时间收齐这一页再翻下一页。 */

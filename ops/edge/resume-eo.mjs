@@ -23,6 +23,7 @@
  * 退出码：0=已恢复并切回 / 2=欠费或未判定 / 1=写操作失败
  */
 import { execFileSync } from 'node:child_process'
+import { sleep, sha256Hex as sha, hmacSha256Digest as hmac } from '../../scripts/lib/script-utils.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
@@ -37,9 +38,6 @@ const EO_TARGET = 'www.aizhs.top.eo.dnse0.com'
 const GUARD = join(HERE, 'edge-switch-guard.mjs')
 const REPAIR = join(ROOT, 'scripts', 'repair-eo-origin.mjs')
 
-function sleep(ms) {
-  return new Promise((r) => setTimeout(r, ms))
-}
 function now() {
   return new Date().toISOString()
 }
@@ -48,8 +46,6 @@ function log(msg) {
 }
 
 function tcCall(cred, host, service, action, version, payload = {}) {
-  const sha = (s) => crypto.createHash('sha256').update(s, 'utf8').digest('hex')
-  const hmac = (k, m) => crypto.createHmac('sha256', k).update(m, 'utf8').digest()
   const ts = Math.floor(Date.now() / 1000)
   const date = new Date(ts * 1000).toISOString().slice(0, 10)
   const body = JSON.stringify(payload)

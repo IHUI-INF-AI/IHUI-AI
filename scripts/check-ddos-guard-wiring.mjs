@@ -51,6 +51,7 @@
  */
 
 import path from 'node:path'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
@@ -430,7 +431,7 @@ export function selfTest() {
     base.set(p, readWorktree(p) ?? '')
   }
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const ok = makeCasePusher(cases)
 
   ok('真仓面(工作树)主判定零缺口', evaluateWiring({ files: base }).gaps.length === 0)
 

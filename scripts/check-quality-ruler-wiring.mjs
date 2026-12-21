@@ -41,6 +41,7 @@
  */
 
 import path from 'node:path'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -152,7 +153,7 @@ const GOOD_HOST = [
 
 export function selfTest() {
   const cases = []
-  const add = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const add = makeCasePusher(cases)
 
   add('ST1 接线齐备 ⇒ ok', judgeWiring({ libPresent: true, hostText: GOOD_HOST, hostPresent: true }).state === 'ok')
   add('ST2 摘掉 runRuler 调用 ⇒ finding 且点名', JSON.stringify(judgeWiring({ libPresent: true, hostText: GOOD_HOST.replace('runRuler(', ''), hostPresent: true })).includes('runRuler('))

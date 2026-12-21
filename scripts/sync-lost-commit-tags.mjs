@@ -78,6 +78,7 @@
  *   - 定时任务: 每周一检查 tag 完整性(见 docs/lost-commit-archive.md 防护机制)
  */
 import { execFileSync } from 'node:child_process'
+import { makeSectionHeader } from './lib/script-utils.mjs'
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -343,9 +344,7 @@ function writeThrottleStamp(marker, now) {
   }
 }
 
-function header(label) {
-  return `\n${C.cyan}${C.bold}── ${label} ──${C.reset}`
-}
+const header = makeSectionHeader(C)
 
 function printHelp() {
   console.log(

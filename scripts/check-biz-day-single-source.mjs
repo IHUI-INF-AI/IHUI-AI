@@ -45,6 +45,7 @@
  * 退出码:0 无判红 / 1 判红 / 2 未判定
  */
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -77,8 +78,7 @@ function stripNoise(text) {
 
 /** 已知私有日界实现的函数名 —— 单凭名字不判红:委托转发(body 里不再有任何日历算式)是合法形状,
  *  真正的缺陷是"自己又算了一遍"。所以 B1 按**实现**定罪,名字只用来定位函数体。 */
-export const DAY_MATH_RE =
-  /Date\.UTC\(|setUTCDate\(|8\s*\*\s*3600|28_?800_?000|toISOString\(\)\s*\.\s*slice\(\s*0\s*,\s*10\s*\)/
+export const DAY_MATH_RE = /Date\.UTC\(|setUTCDate\(|8\s*\*\s*3600|28_?800_?000|toISOString\(\)\s*\.\s*slice\(\s*0\s*,\s*10\s*\)/
 
 /** B1:本文件是否又写了一份日界算法。 */
 export function findPrivateDayBoundaryImpls(code, rel) {
@@ -106,18 +106,14 @@ export function findPrivateDayBoundaryImpls(code, rel) {
 export function findUtcDayKeys(code) {
   const src = stripNoise(code)
   const out = []
-  for (const m of src.matchAll(new RegExp(UTC_DAY_KEY_RE.source, 'g')))
-    out.push({ at: m.index, dim: 'B2' })
+  for (const m of src.matchAll(new RegExp(UTC_DAY_KEY_RE.source, 'g'))) out.push({ at: m.index, dim: 'B2' })
   return out
 }
 
 /** B3:唯一出口是否真被装车(至少一个非测试文件 import 它)。 */
 export function findImporters(files) {
   return files.filter(
-    (f) =>
-      f.rel !== SINGLE_SOURCE &&
-      !/__tests__|\.test\.ts$/.test(f.rel) &&
-      /from '.*utils\/biz-day\.js'|from '\.\.?\/biz-day\.js'/.test(f.code),
+    (f) => f.rel !== SINGLE_SOURCE && !/__tests__|\.test\.ts$/.test(f.rel) && /from '.*utils\/biz-day\.js'|from '\.\.?\/biz-day\.js'/.test(f.code),
   )
 }
 
@@ -129,8 +125,7 @@ function listScope(face) {
       for (const ent of readdirSync(dir, { withFileTypes: true })) {
         const rel = prefix ? `${prefix}/${ent.name}` : ent.name
         if (ent.isDirectory()) {
-          if (ent.name === '__tests__' || ent.name === 'node_modules' || ent.name === 'dist')
-            continue
+          if (ent.name === '__tests__' || ent.name === 'node_modules' || ent.name === 'dist') continue
           walk(path.join(dir, ent.name), rel)
         } else if (rel.endsWith('.ts')) out.push(`${SCOPE}/${rel}`)
       }
@@ -157,10 +152,7 @@ function listScope(face) {
 function listFiles(face) {
   if (face === 'worktree') {
     const rels = listScope(face)
-    return rels.map((rel) => ({
-      rel,
-      code: existsSync(path.join(ROOT, rel)) ? readFileSync(path.join(ROOT, rel), 'utf8') : null,
-    }))
+    return rels.map((rel) => ({ rel, code: existsSync(path.join(ROOT, rel)) ? readFileSync(path.join(ROOT, rel), 'utf8') : null }))
   }
   const rels = listScope(face)
   if (rels === null) return null
@@ -190,69 +182,39 @@ function readAnchorContents(paths, anchorRef) {
   }
 }
 
+
+
 export function selfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const ok = makeCasePusher(cases)
   const priv = `function shanghaiDayStartUtc(daysAgo = 0): Date {
   const shanghaiNow = new Date(Date.now() + 8 * 3600 * 1000)
   return new Date(Date.UTC(shanghaiNow.getUTCFullYear(), 0, 1))
 }`
-  ok(
-    'B1 抓到私有日界实现(按函数名)',
-    findPrivateDayBoundaryImpls(priv, 'apps/api/src/routes/x.ts').length === 2,
-  )
+  ok('B1 抓到私有日界实现(按函数名)', findPrivateDayBoundaryImpls(priv, 'apps/api/src/routes/x.ts').length === 2)
   ok('B1 唯一出口自身不参与', findPrivateDayBoundaryImpls(priv, SINGLE_SOURCE).length === 0)
-  ok(
-    'B1 注释里写的函数名不算实现(先遮罩)',
-    findPrivateDayBoundaryImpls(
-      '// function shanghaiDayStartUtc 已被淘汰\nexport const a = 1',
-      'apps/api/src/routes/y.ts',
-    ).length === 0,
-  )
+  ok('B1 注释里写的函数名不算实现(先遮罩)', findPrivateDayBoundaryImpls('// function shanghaiDayStartUtc 已被淘汰\nexport const a = 1', 'apps/api/src/routes/y.ts').length === 0)
   const delegated = `import { bizDayStartUtc } from '../utils/biz-day.js'
 function beijingMidnightUtc(): Date { return bizDayStartUtc(0) }`
-  ok(
-    'B1 放过"只留名字、体内只转发"的委托形状(定罪看实现不看名字)',
-    findPrivateDayBoundaryImpls(delegated, 'apps/api/src/services/z.ts').length === 0,
-  )
+  ok('B1 放过"只留名字、体内只转发"的委托形状(定罪看实现不看名字)', findPrivateDayBoundaryImpls(delegated, 'apps/api/src/services/z.ts').length === 0)
   const halfDelegated = `import { bizDayKey } from '../utils/biz-day.js'
 function todayIso(): string { const n = new Date(Date.now() + 8 * 3600 * 1000); return n.toISOString().slice(0, 10) }`
-  ok(
-    'B1 抓到"名义上委托、体内又自己算一遍"(偏移 + 日界算式两处都点名)',
-    findPrivateDayBoundaryImpls(halfDelegated, 'apps/api/src/services/w.ts').length === 2,
-  )
+  ok('B1 抓到"名义上委托、体内又自己算一遍"(偏移 + 日界算式两处都点名)', findPrivateDayBoundaryImpls(halfDelegated, 'apps/api/src/services/w.ts').length === 2)
   ok(
     'B2 抓到日键型 UTC 取值',
-    findUtcDayKeys(
-      `export function todayString(): string { return new Date().toISOString().slice(0, 10) }`,
-    ).length === 1,
+    findUtcDayKeys(`export function todayString(): string { return new Date().toISOString().slice(0, 10) }`).length === 1,
   )
-  ok(
-    'B2 遮罩后不数字符串示例里的写法',
-    findUtcDayKeys(`const doc = "toISOString().slice(0, 10) 已淘汰"`).length === 0,
-  )
+  ok('B2 遮罩后不数字符串示例里的写法', findUtcDayKeys(`const doc = "toISOString().slice(0, 10) 已淘汰"`).length === 0)
   const importers = findImporters([
     { rel: SINGLE_SOURCE, code: 'export function bizDayKey() {}' },
-    {
-      rel: 'apps/api/src/utils/__tests__/biz-day.test.ts',
-      code: `import { bizDayKey } from '../utils/biz-day.js'`,
-    },
+    { rel: 'apps/api/src/utils/__tests__/biz-day.test.ts', code: `import { bizDayKey } from '../utils/biz-day.js'` },
     { rel: 'apps/api/src/db/a.ts', code: `import { bizDayKey } from '../utils/biz-day.js'` },
   ])
-  ok(
-    'B3 出口被非测试文件 import ⇒ 装车成立',
-    importers.length === 1 && importers[0].rel === 'apps/api/src/db/a.ts',
-  )
-  ok(
-    'B3 只有测试在 import ⇒ 不算装车',
-    findImporters([
-      { rel: SINGLE_SOURCE, code: '' },
-      {
-        rel: 'apps/api/src/utils/__tests__/biz-day.test.ts',
-        code: `import { bizDayKey } from '../utils/biz-day.js'`,
-      },
-    ]).length === 0,
-  )
+  ok('B3 出口被非测试文件 import ⇒ 装车成立', importers.length === 1 && importers[0].rel === 'apps/api/src/db/a.ts')
+  ok('B3 只有测试在 import ⇒ 不算装车', findImporters([
+    { rel: SINGLE_SOURCE, code: '' },
+    { rel: 'apps/api/src/utils/__tests__/biz-day.test.ts', code: `import { bizDayKey } from '../utils/biz-day.js'` },
+  ]).length === 0)
   let rc = 0
   for (const c of cases) {
     console.log(`${c.pass ? '✅' : '❌'} ${c.name}`)
@@ -270,11 +232,7 @@ function main() {
     console.error('❌ 两面旗同给(§0.4)⇒ 未判定')
     return 2
   }
-  const face = argv.includes('--staged')
-    ? 'staged'
-    : argv.includes('--worktree')
-      ? 'worktree'
-      : 'head'
+  const face = argv.includes('--staged') ? 'staged' : argv.includes('--worktree') ? 'worktree' : 'head'
   const files = listFiles(face)
   if (files === null) {
     console.error('❌ 被审面取不到 ⇒ 未判定,不出具合格证')
@@ -328,25 +286,16 @@ function main() {
   }
   const importers = findImporters(files)
   if (importers.length === 0)
-    findings.push({
-      dim: 'B3',
-      rel: SINGLE_SOURCE,
-      line: 1,
-      why: '唯一出口没有任何非测试文件 import ⇒ 造好未装车(§0.9)',
-    })
+    findings.push({ dim: 'B3', rel: SINGLE_SOURCE, line: 1, why: '唯一出口没有任何非测试文件 import ⇒ 造好未装车(§0.9)' })
 
-  const label =
-    face === 'staged' ? '索引 blob' : face === 'worktree' ? '工作树(人工逃生舱)' : 'HEAD blob'
-  console.log(
-    `[biz-day] 面=${label} 射程 ${files.length} 个文件 | B3 装车 importers=${importers.length} | B2 存量读数=${b2Stock}`,
-  )
-  if (argv.includes('--json'))
-    console.log(JSON.stringify({ face, files: files.length, findings, b2Stock }))
+  const label = face === 'staged' ? '索引 blob' : face === 'worktree' ? '工作树(人工逃生舱)' : 'HEAD blob'
+  console.log(`[biz-day] 面=${label} 射程 ${files.length} 个文件 | B3 装车 importers=${importers.length} | B2 存量读数=${b2Stock}`)
+  if (argv.includes('--json')) console.log(JSON.stringify({ face, files: files.length, findings, b2Stock }))
   if (findings.length) {
     for (const f of findings) console.error(`   ${f.dim} ${f.rel}:${f.line} — ${f.why}`)
     console.error(
       '❌ 判红。出口只有一条:日界一律走 apps/api/src/utils/biz-day.ts' +
-        '(bizDayStartUtc / bizDayKey / shiftBizDayKey);B2 档是差值棘轮,只拦比锚点面多出来的那几处。',
+        '(bizDayStartUtc / bizDayKey / shiftBizDayKey);B2 档是差值棘轮,只拦比锚点面多出来的那几处。'
     )
     return 1
   }

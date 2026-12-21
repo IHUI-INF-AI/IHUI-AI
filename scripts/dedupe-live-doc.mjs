@@ -43,6 +43,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 /* eslint-disable no-console -- 工具脚本需 console 输出 */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { makeCasePusher } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 被审面取材复用面读取层(§0.4/§5b:绝对路径 git + 显式 stdio + quotepath + 数字 timeout)
@@ -186,7 +187,7 @@ function readFace(relPath, face) {
 
 export function selfTest() {
   const cases = []
-  const ok = (name, cond) => cases.push({ name, pass: Boolean(cond) })
+  const ok = makeCasePusher(cases)
   const dup = [
     '#!/usr/bin/env node',
     '© 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top',
