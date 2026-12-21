@@ -2,18 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import nodemailer from 'nodemailer'
-import { pino } from 'pino'
-import { resolveBrandSmtpFrom } from './email-templates.js'
 import { escapeHtmlLite as escapeHtml } from '@ihui/shared/utils/escape-html'
+import { pino } from 'pino'
+import { sendEmail } from './email-service.js'
 
 const logger = pino({
   name: 'enterprise-lead-mailer',
   level: process.env.LOG_LEVEL ?? 'info',
 })
-
-const SMTP_TIMEOUT_MS = 10_000
 
 // 2026-12-09：本文件曾被旁路合并（a0fc3ca34）连带误删，而 vip.ts:64 仍 import 它 ——
 // 干净检出构建会直接断在模块解析。这里显式保留并做本笔改动，防止下一次 union 合并
@@ -43,27 +39,12 @@ function resolveRecipients(): string[] {
 
 /**
  * 企业线索落库后给销售发一封提醒邮件。
- * 缺 SMTP 配置或收件人时返回 false 并打日志，绝不抛错——留资不能因为通知失败而丢。
+ * 走统一发信服务 sendEmail（支持 Resend，不再要求 SMTP 可用），不因通知失败而丢线索。
  */
 export async function sendEnterpriseLeadMail(input: EnterpriseLeadMailInput): Promise<boolean> {
-  const host = process.env.SMTP_HOST
-  const port = process.env.SMTP_PORT
-  const user = process.env.SMTP_USER
-  const pass = process.env.SMTP_PASS
-  if (!host || !port || !user || !pass) {
-    logger.warn('SMTP 未配置,跳过企业线索邮件')
-    return false
-  }
-
   const recipients = resolveRecipients()
   if (recipients.length === 0) {
     logger.warn('企业线索邮件收件人为空(ENTERPRISE_LEAD_EMAIL_TO/ALERT_EMAIL_TO 均未配)')
-    return false
-  }
-
-  const from = resolveBrandSmtpFrom(process.env.SMTP_FROM, user)
-  if (from === '') {
-    logger.warn('SMTP_FROM/SMTP_USER 均取不到发件地址,跳过企业线索邮件')
     return false
   }
 
@@ -81,37 +62,29 @@ export async function sendEnterpriseLeadMail(input: EnterpriseLeadMailInput): Pr
   const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.8">${lines
     .map((line) => `<p style="margin:0 0 4px">${escapeHtml(line)}</p>`)
     .join('')}</div>`
+  const subject = `企业版线索:${input.companyName}`
 
-  try {
-    // family 是 nodemailer 透给 net.connect 的运行时旋钮,@types/nodemailer 未登记,具名变量 spread
-    const runtimeOnly: { family: 4 } = { family: 4 }
-    const transporter = nodemailer.createTransport({
-      host,
-      port: Number.parseInt(port, 10) || 465,
-      secure: Number.parseInt(port, 10) === 465,
-      auth: { user, pass },
-      ...runtimeOnly,
-      connectionTimeout: SMTP_TIMEOUT_MS,
-      greetingTimeout: SMTP_TIMEOUT_MS,
-      socketTimeout: SMTP_TIMEOUT_MS,
-    })
-    await transporter.sendMail({
-      from,
-      to: recipients.join(','),
-      subject: `企业版线索:${input.companyName}`,
+  let sent = false
+  for (const to of recipients) {
+    const result = await sendEmail({
+      to,
+      subject,
       text,
       html,
+      scene: 'notification',
+      templateSlug: 'enterprise-lead',
     })
-    return true
-  } catch (err) {
-    logger.warn(
-      {
-        leadId: input.id,
-        error: errorMessage(err),
-      },
-      '企业线索邮件发送失败',
-    )
-    return false
+    if (result.sent) sent = true
+    else {
+      logger.warn(
+        {
+          leadId: input.id,
+          provider: result.provider,
+          error: result.error,
+        },
+        '企业线索邮件发送失败',
+      )
+    }
   }
+  return sent
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
