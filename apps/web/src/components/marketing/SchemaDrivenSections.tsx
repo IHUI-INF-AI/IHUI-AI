@@ -128,7 +128,23 @@ function createSingleComponentSection(
   }
 }
 
-/** 长内容 section(能力全景 / 身份场景):顶部对齐、自然撑高,自由滚动下完整展开 */
+/**
+ * Page 2: 能力速览（2026-12-21 独立成一个整屏分页）。
+ * 与其它单屏 section 同构：内容在 calc(100vh - 58px) 内垂直居中，96 项能力一屏列全、页面本身不滚动；
+ * 只有窄屏（<840px，5 列速览放不下）才自然撑高交给外层滚动。
+ */
+function AtlasSection({ pageIndex }: SectionProps) {
+  const t = useTranslations('marketing')
+  return (
+    <HomeSectionFrame page={pageIndex} ariaLabel={t('atlas.title', { fallback: 'Capabilities' })}>
+      <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-4 py-2.5 min-[768px]:px-6">
+        <HomeCapabilityAtlas />
+      </div>
+    </HomeSectionFrame>
+  )
+}
+
+/** 长内容 section(按身份选场景):顶部对齐、自然撑高,自由滚动下完整展开 */
 function createTallSection(
   Component: React.ComponentType,
   labelKey: string,
@@ -210,7 +226,7 @@ function MagazineSection({ showFooter, pageIndex }: SectionProps) {
 /** 组件注册表:component type → React 组件(新增 section 只需在此注册) */
 const sectionRegistry: Record<SectionComponentType, React.ComponentType<SectionProps>> = {
   hero: HeroSection,
-  capabilityAtlas: createTallSection(HomeCapabilityAtlas, 'atlas.title', 'Capabilities'),
+  capabilityAtlas: AtlasSection,
   personas: createTallSection(HomePersonas, 'personas.title', 'Personas'),
   featureGrid: createSingleComponentSection(HomeFeatureGrid, 'features.title', 'Features'),
   scenarios: createSingleComponentSection(HomeScenarios, 'scenarios.title', 'Scenarios'),

@@ -19331,6 +19331,7 @@
       "title": "Capability Atlas",
       "titleEn": "CAPABILITY ATLAS",
       "subtitle": "{domains} domains · {total} capabilities, every one a live link; or just search for what you need.",
+      "hint": "Hover or focus any capability for a one-line description · Click to open the feature",
       "searchPlaceholder": "Search: scheduling, video, attendance, invoicing…",
       "all": "All",
       "clear": "Clear",

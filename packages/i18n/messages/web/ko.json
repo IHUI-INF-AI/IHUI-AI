@@ -19365,6 +19365,7 @@
       "title": "기능 아틀라스",
       "titleEn": "CAPABILITY ATLAS",
       "subtitle": "{domains}개 영역 · {total}개 기능, 모두 실제 페이지로 바로 이동할 수 있습니다. 검색도 해보세요.",
+      "hint": "항목에 마우스를 올리면 한 줄 설명 표시 · 클릭 시 기능 페이지로 이동",
       "searchPlaceholder": "검색: 시간표, 영상, 근태, 세금계산서…",
       "all": "전체",
       "clear": "지우기",

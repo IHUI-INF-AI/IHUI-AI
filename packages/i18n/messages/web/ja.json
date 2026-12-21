@@ -19365,6 +19365,7 @@
       "title": "機能アトラス",
       "titleEn": "CAPABILITY ATLAS",
       "subtitle": "{domains} 大領域・{total} 項の機能。すべて実際のページへ直接移動できます。キーワード検索もどうぞ。",
+      "hint": "項目にカーソルを合わせると一言説明を表示 · クリックで機能ページへ",
       "searchPlaceholder": "検索：時間割、動画、勤怠、請求書…",
       "all": "すべて",
       "clear": "クリア",

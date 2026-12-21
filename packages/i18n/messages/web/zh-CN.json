@@ -19341,6 +19341,7 @@
       "title": "能力全景",
       "titleEn": "CAPABILITY ATLAS",
       "subtitle": "{domains} 大领域 · {total} 项能力，每一项都能点进去直接用；也可以直接搜你的事。",
+      "hint": "悬停或聚焦任意能力看一句话说明 · 点击直达功能页",
       "searchPlaceholder": "搜一搜：排课、做视频、考勤、开发票…",
       "all": "全部",
       "clear": "清空",
