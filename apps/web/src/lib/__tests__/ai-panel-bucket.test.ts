@@ -52,23 +52,29 @@ describe('getPanelBucket(形态档唯一真相源)', () => {
   })
 })
 
-describe('defaultFloatWidthFor(默认宽度 = 屏宽 45%,收在 [400,480])', () => {
-  it('常见屏宽档位', () => {
-    expect(defaultFloatWidthFor(1200)).toBe(480)
-    expect(defaultFloatWidthFor(1000)).toBe(450)
-    expect(defaultFloatWidthFor(900)).toBe(405)
+describe('defaultFloatWidthFor(默认宽度 = 最小宽度 = 400,不随视口浮动)', () => {
+  it('常见屏宽档位一律 400', () => {
+    expect(defaultFloatWidthFor(1200)).toBe(400)
+    expect(defaultFloatWidthFor(1000)).toBe(400)
+    expect(defaultFloatWidthFor(900)).toBe(400)
     expect(defaultFloatWidthFor(800)).toBe(400)
-    expect(defaultFloatWidthFor(1600)).toBe(AI_FLOAT_MAX_DEFAULT_WIDTH)
+    expect(defaultFloatWidthFor(1600)).toBe(400)
   })
 
   it('拿不到视口宽度时退回 400(SSR/脏值兜底)', () => {
     expect(defaultFloatWidthFor(Number.NaN)).toBe(AI_FLOAT_DEFAULT_WIDTH)
     expect(defaultFloatWidthFor(0)).toBe(AI_FLOAT_DEFAULT_WIDTH)
   })
+
+  it('防回退:浮窗默认档、默认上限、最小档与停靠默认/最小宽度全部对齐 400', () => {
+    expect(AI_FLOAT_DEFAULT_WIDTH).toBe(400)
+    expect(AI_FLOAT_MAX_DEFAULT_WIDTH).toBe(400)
+    expect(AI_FLOAT_MIN_WIDTH).toBe(400)
+  })
 })
 
 describe('getFloatSize', () => {
-  it('常规视口:宽 = 屏宽 45% 收到 480 + 高 = 屏高 88%(1280×800 → 480×704)', () => {
+  it('常规视口:宽 = 默认 400 + 高 = 屏高 88%(1280×800 → 400×704)', () => {
     expect(getFloatSize(1280, 800)).toEqual({
       width: AI_FLOAT_MAX_DEFAULT_WIDTH,
       height: 704,
@@ -169,7 +175,7 @@ describe('clampFloatPosition', () => {
   })
 
   it('右下用**浮窗宽度**收口,而不是停靠宽度', () => {
-    // 1280 宽视口默认宽 480:1280 - 480 - 8 = 792
+    // 1280 宽视口默认宽 400:1280 - 400 - 8 = 872
     const { x } = clampFloatPosition(5000, 0, 1280, 800)
     expect(x).toBe(1280 - AI_FLOAT_MAX_DEFAULT_WIDTH - AI_FLOAT_MARGIN)
   })
@@ -369,8 +375,8 @@ describe('snapFloatPosition(松手吸边)', () => {
   })
 
   it('右侧阈值内吸到右边距', () => {
-    // 右边界 = 1280 - 默认宽 480 - 8 = 792;输入 800 距边缘 8px ⇒ 吸住。y=60 在合法区间内
-    expect(snapFloatPosition(800, 60, 1280, 800)).toEqual({
+    // 右边界 = 1280 - 默认宽 400 - 8 = 872;输入 860 距边缘 12px ⇒ 进入吸边带
+    expect(snapFloatPosition(860, 60, 1280, 800)).toEqual({
       x: 1280 - AI_FLOAT_MAX_DEFAULT_WIDTH - AI_FLOAT_MARGIN,
       y: 60,
     })

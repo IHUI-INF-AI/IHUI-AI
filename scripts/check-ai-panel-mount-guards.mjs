@@ -509,7 +509,7 @@ const AiPanelPlaceholder = () => (
   <div
     aria-hidden
     className="${PLACEHOLDER_CLASSES}"
-    style={{ width: 'var(--ai-panel-width, 480px)' }}
+    style={{ width: 'var(--ai-panel-width, 400px)' }}
   />
 )
 import { AISidePanel as AISidePanelImpl } from '@/components/ai/ai-side-panel'

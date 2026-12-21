@@ -161,7 +161,7 @@ const GlobalTopBarMemo = React.memo(GlobalTopBar)
 // 2026-12-20 起外层 React.Suspense 也已移除(首屏面板必须直接内联,不能进 hidden 流式分块)。
 // 本组件保留为占位几何契约与测试取样对象,不再挂在 AISidePanel 外层。
 // 占位几何与真实容器对齐:width 引用 layout.tsx inline script 预设的 --ai-panel-width
-// (读 localStorage ihui-ai-panel state.width,范围 320-720,fallback 380)。
+// (读 localStorage ihui-ai-panel state.width,范围 400-720,fallback 400;2026-12-22 定档)。
 /**
  * AI 面板加载占位(2026-09-30 升级为骨架屏 · 现保留为几何契约/测试取样对象)
  *
@@ -185,7 +185,7 @@ export const AiPanelPlaceholder = () => (
     // 属性静态常驻、显隐交给 globals.css 的 media query,首帧即正确,无 hydration CLS。
     data-viewport-tablet-collapsed="true"
     className="relative hidden h-full shrink-0 mr-1.5 py-2 min-[640px]:block"
-    style={{ width: 'var(--ai-panel-width, 480px)' }}
+    style={{ width: 'var(--ai-panel-width, 400px)' }}
   >
     {/* 骨架同构(2026-09-30):header 条 + 消息流 + 输入区,版式对齐真实面板。
         只做视觉示意、不承担几何 —— 外层几何 class/宽度一字不能动(见上方 CLS 注释),

@@ -45,15 +45,13 @@ export function getPanelBucket(viewportWidth: number): AiPanelBucket {
 
 /** 浮窗默认尺寸(与停靠宽度解耦),四周最少留 8px。
  *  2026-11-30:宽度与最小档对齐 400(见下),避免"默认 360 却小于最小 400"这种自相矛盾档位。
- *  2026-12-10:400 只作兜底与 SSR 一致值,真实默认宽由 defaultFloatWidthFor(视口) 给。 */
+ *  2026-12-22 用户定档:默认宽度与最小宽度一致 = 400 —— 停靠/浮窗统一,不再按屏宽 45% 浮动。 */
 export const AI_FLOAT_DEFAULT_WIDTH = 400
-/** 默认宽度上限:与停靠态宽度同档(AI_PANEL_DEFAULT_WIDTH = 480) —— 浮窗↔停靠切换时宽度不跳变。 */
-export const AI_FLOAT_MAX_DEFAULT_WIDTH = 480
+/** 默认宽度上限:与停靠态默认/最小宽度同档(400) —— 不留更大的"默认档",要更宽由用户自己拉。 */
+export const AI_FLOAT_MAX_DEFAULT_WIDTH = 400
 /**
- * 当前视口下的默认宽度(2026-12-10,跟着默认高度 88% 一起定)。
- * 高度到 88% 后 400×880 是 1:2.2 的"瘦长条",读起来像侧边挂了个窄抽屉;
- * 按屏宽 45% 给宽并收在 [400, 480]:1200 → 480(1:1.83)、1000 → 450、900 → 405、800 → 400。
- * 上限取 480 而非更大,是因为再宽就吃掉工作内容区,用户想宽自己拉(自定义后锁绝对值)。
+ * 当前视口下的默认宽度(2026-12-22 用户定档「默认宽度设置为跟最小宽度一致 400」):
+ * 恒为 400,停靠默认、浮窗默认、最小档三处同值;用户手动拉伸后才锁自定义绝对值。
  */
 export function defaultFloatWidthFor(viewportWidth: number): number {
   if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return AI_FLOAT_DEFAULT_WIDTH

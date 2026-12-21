@@ -28,6 +28,7 @@ function extractBootScript(): string {
 
 function runBoot(opts: {
   panelWidth?: number
+  panelVersion?: number
   theme?: string
   tauri?: boolean
 } = {}): void {
@@ -40,7 +41,10 @@ function runBoot(opts: {
     document.documentElement.style.removeProperty(k)
   }
   if (opts.panelWidth !== undefined) {
-    window.localStorage.setItem('ihui-ai-panel', JSON.stringify({ state: { width: opts.panelWidth } }))
+    window.localStorage.setItem(
+      'ihui-ai-panel',
+      JSON.stringify({ state: { width: opts.panelWidth }, version: opts.panelVersion ?? 7 }),
+    )
   }
   if (opts.theme !== undefined) window.localStorage.setItem('theme', opts.theme)
   if (opts.tauri) (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
@@ -64,10 +68,11 @@ describe('首屏 boot 偏好快照完整性', () => {
     expect(document.documentElement.style.getPropertyValue('--ai-panel-occupy')).toBe('606px')
   })
 
-  it('无面板偏好:主题与默认面板宽度均正常', () => {
+  it('无面板偏好:主题与默认面板宽度(400,与最小宽度一致)均正常', () => {
     runBoot({ tauri: true })
     expect(document.documentElement.classList.contains('dark')).toBe(true)
-    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('480px')
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('400px')
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-occupy')).toBe('406px')
   })
 
   it('显式浅色主题:即使 Tauri 也不加 dark(用户选择优先)', () => {
@@ -76,10 +81,24 @@ describe('首屏 boot 偏好快照完整性', () => {
     expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('600px')
   })
 
-  it('非法面板宽度:回退默认并继续主题初始化', () => {
+  it('非法面板宽度:回退默认 400 并继续主题初始化', () => {
     runBoot({ panelWidth: 100, tauri: true })
-    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('480px')
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('400px')
     expect(document.documentElement.classList.contains('dark')).toBe(true)
+  })
+
+  it('防回退:旧版本(v6)残留宽度(含旧默认 480)一律回 400', () => {
+    runBoot({ panelWidth: 480, panelVersion: 6 })
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('400px')
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-occupy')).toBe('406px')
+
+    runBoot({ panelWidth: 600, panelVersion: 6 })
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('400px')
+  })
+
+  it('防回退:新版本(v7)低于最小宽度 400 的值也回退 400', () => {
+    runBoot({ panelWidth: 380 })
+    expect(document.documentElement.style.getPropertyValue('--ai-panel-width')).toBe('400px')
   })
 
   it('非 Tauri Web 端:不注入桌面深色,但面板宽度照常', () => {

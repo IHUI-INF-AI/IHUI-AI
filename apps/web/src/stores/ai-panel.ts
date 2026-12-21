@@ -23,16 +23,13 @@ import {
   type AiFloatSize,
 } from '@/lib/ai-panel-bucket'
 
-/** AI 侧边 docked 面板默认宽度
- * - 2026-09-30 重构(输入框底栏单行化,深度遵循统一工程规范):
- *   底部工具栏改为单行 8 控件后,全部控件 icon-only 基线宽 ≈336px(容器 = 面板-48),
- *   300px 旧默认(容器 252)必然溢出重叠 —— 这正是用户抱怨"堆得乱七八糟"的根因之一。
- *   默认提到 480(容器 432,模型文字可显示),MIN 提到 400(容器 352,icon-only 全量可点)。
- *   旧 localStorage 残留由 persist migrate version 4→5 强制覆盖为 480。
- * - 2026-08-02 曾立"默认宽度设置为380"(version 3→4),本次按新布局重设。
+/** AI 侧边 docked 面板默认宽度(2026-12-22 用户定档:与最小宽度一致 = 400)
+ * - 历史:2026-09-30 曾把默认提到 480、MIN 400(底栏 8 个 icon-only 控件单行全量可点)。
+ *   本次统一为默认 = 最小 = 400:打开即最小可读宽,想更宽用户自己拖(MAX 720 不变)。
+ * - 旧 localStorage 残留由 persist migrate version 6→7 强制覆盖为 400,防旧默认 480 回退。
  */
-export const AI_PANEL_DEFAULT_WIDTH = 480
 export const AI_PANEL_MIN_WIDTH = 400
+export const AI_PANEL_DEFAULT_WIDTH = AI_PANEL_MIN_WIDTH
 export const AI_PANEL_MAX_WIDTH = 720
 
 /** AI 面板当前绑定的本地工作区(遵循统一工程规范)
@@ -377,11 +374,14 @@ export const useAiPanelStore = create<AiPanelState>()(
       //   或把工作面锁在全屏。
       // - permissionAxes 是请求级偏好、未进 partialize,此处再钉一次,防手改 localStorage 残留高危双轴。
       // 宽度迁移史:v0→v1 提到 680(当时漏了 >680);v2→v3 强制 460(验证 migrate 生效);
-      // 2026-08-02 v3→v4 默认 380(用户规则);2026-09-30 v4→v5 重设 480(旧值下底栏必然溢出)。
-      version: 6,
+      // 2026-08-02 v3→v4 默认 380(用户规则);2026-09-30 v4→v5 重设 480(旧值下底栏必然溢出);
+      // 2026-12-22 v6→v7 默认回归最小宽度 400(用户定档「默认宽度跟最小宽度一致」)。
+      version: 7,
       migrate: (persistedState: unknown, version: number) => {
         const s = (persistedState as Partial<AiPanelState>) || {}
-        if (version < 5 && typeof s.width === 'number') {
+        // v6→v7(2026-12-22 用户定档):无论旧盘是默认 480 还是旧拖拽值,统一强制回 400 ——
+        // 防旧默认宽度回退;v7 起用户再拖的宽度照常保留。
+        if (version < 7 && typeof s.width === 'number') {
           s.width = AI_PANEL_DEFAULT_WIDTH
         }
         // v5→v6(2026-12-10 用户定档「悬浮态默认高度 = 屏高 88%」):老盘上没有"尺寸来源"
@@ -400,9 +400,17 @@ export const useAiPanelStore = create<AiPanelState>()(
       merge: (persistedState, currentState) => {
         const persisted = (persistedState as Partial<AiPanelState>) || {}
         const viewport = readViewportSize()
+        // 2026-12-22 防回退:盘上宽度必须过 [MIN, MAX] 收口;脏值/缺省一律回默认 400,
+        // 防止手改 localStorage 或旧版本残留把面板宽度带回 480/超界值。
+        const persistedWidth = persisted.width
+        const width =
+          typeof persistedWidth === 'number' && Number.isFinite(persistedWidth)
+            ? Math.min(AI_PANEL_MAX_WIDTH, Math.max(AI_PANEL_MIN_WIDTH, persistedWidth))
+            : AI_PANEL_DEFAULT_WIDTH
         return {
           ...currentState,
           ...persisted,
+          width,
           // 2026-12-20:open 在停靠档(≥1280)与浮窗档(640–1279)默认开 —— 浮窗是覆盖层,
           // 首帧由 globals.css 直接按浮窗几何呈现,不再等水合后才出现;只有手机(<640)的
           // 全屏抽屉默认收成 FAB,避免把整页盖死(实测 /master、/m/master、/master-float)。
