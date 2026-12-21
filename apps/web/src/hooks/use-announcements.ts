@@ -44,6 +44,17 @@ const WEB_ANNOUNCEMENTS_QUERY_KEY = ['announcements', 'web'] as const
 const WEB_ACTIVITIES_QUERY_KEY = ['activities', 'web-ticker'] as const
 const WEB_HIGHLIGHTS_QUERY_KEY = ['home-highlights', 'web-ticker'] as const
 
+/**
+ * 内部研发/联调口径的公告不进入面向用户的首页（后台仍可在公告管理中查看）。
+ * 例："平台功能更新：跨端共享屏收编" 属内部研发进展，不是用户需要看的运营通知。
+ */
+const INTERNAL_ANNOUNCEMENT_PATTERN =
+  /跨端共享屏|共享屏收编|收编|E2E|联调|种子数据|接口联调|回滚演练|灰度发布/i
+
+function isPublicAnnouncement(announcement: Announcement): boolean {
+  return !INTERNAL_ANNOUNCEMENT_PATTERN.test(announcement.title)
+}
+
 function useWebAnnouncements() {
   return useQuery<Announcement[]>({
     queryKey: WEB_ANNOUNCEMENTS_QUERY_KEY,
@@ -98,7 +109,7 @@ export function useHomeTickerItems(): TickerItem[] | null {
   return React.useMemo(() => {
     if (!announcements && !activities && !highlights) return null
     const items = buildHomeTickerItems(
-      announcements ?? [],
+      (announcements ?? []).filter(isPublicAnnouncement),
       activities ?? [],
       Date.now(),
       highlights ?? [],
@@ -107,10 +118,10 @@ export function useHomeTickerItems(): TickerItem[] | null {
   }, [announcements, activities, highlights])
 }
 
-/** 最新一条公告(工作台首页公告条用):无公告返回 null */
+/** 最新一条面向用户的公告(工作台首页公告条用):过滤内部研发公告,无则返回 null */
 export function useLatestAnnouncement(): { id: string; title: string } | null {
   const { data } = useWebAnnouncements()
-  const first = data?.[0]
+  const first = data?.find(isPublicAnnouncement)
   return first ? { id: first.id, title: first.title } : null
 }
 

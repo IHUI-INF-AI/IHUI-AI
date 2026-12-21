@@ -10,34 +10,27 @@ import {
   Video,
   FileCheck,
   Newspaper,
-  FileText,
   MessageCircle,
   Users,
   BookOpen,
-  Award,
-  Flame,
 } from 'lucide-react'
 import { ModuleSection } from './ModuleSection'
 import { unwrapApiResultValue as unwrap } from '@/lib/api'
 import {
   getLearnCourses,
-  getRecommendLearnCourses,
-  getHotLearnCourses,
   getLiveList,
   getExams,
   getNews,
   getAsks,
   getCircles,
   getKnowledgeList,
-  listPublicArticles,
 } from '@ihui/api-client'
 
-interface ArticleListItem {
-  id: string
-  title: string
-  coverImage?: string | null
-  authorName?: string | null
-  viewCount?: number
+/** 知识库历史 E2E 种子标题前缀只在展示层剥离，不改库内真实标题 */
+const E2E_SEED_PREFIX = /^E2E\s*种子\s*[·:：\-—]\s*/i
+
+function displayKnowledgeTitle(title: string): string {
+  return title.replace(E2E_SEED_PREFIX, '').trim()
 }
 
 export function HomeModules() {
@@ -58,43 +51,7 @@ export function HomeModules() {
             id: c.id,
             title: c.title,
             cover: c.coverImage ?? undefined,
-            meta: c.teacherName,
-            href: `/learn/${c.id}`,
-          }))
-        }}
-      />
-      <ModuleSection
-        title={t('recommend')}
-        englishTitle={t('recommendEn')}
-        icon={Award}
-        href="/learn"
-        queryKey={['home', 'recommend']}
-        coverTheme="recommend"
-        queryFn={async () => {
-          const list = unwrap(await getRecommendLearnCourses(4))
-          return list.map((c) => ({
-            id: c.id,
-            title: c.title,
-            cover: c.coverImage ?? undefined,
-            meta: c.teacherName,
-            href: `/learn/${c.id}`,
-          }))
-        }}
-      />
-      <ModuleSection
-        title={t('hot')}
-        englishTitle={t('hotEn')}
-        icon={Flame}
-        href="/learn"
-        queryKey={['home', 'hot']}
-        coverTheme="hot"
-        queryFn={async () => {
-          const list = unwrap(await getHotLearnCourses(4))
-          return list.map((c) => ({
-            id: c.id,
-            title: c.title,
-            cover: c.coverImage ?? undefined,
-            meta: c.teacherName,
+            meta: c.lecturerName || c.teacherName || c.categoryName || undefined,
             href: `/learn/${c.id}`,
           }))
         }}
@@ -155,27 +112,6 @@ export function HomeModules() {
         }}
       />
       <ModuleSection
-        title={t('article')}
-        englishTitle={t('articleEn')}
-        icon={FileText}
-        href="/news/articles"
-        variant="list"
-        queryKey={['home', 'articles']}
-        queryFn={async () => {
-          const r = await listPublicArticles<ArticleListItem[]>({ limit: 6 })
-          if (r.success && Array.isArray(r.data) && r.data.length > 0) {
-            return r.data.map((a) => ({
-              id: a.id,
-              title: a.title,
-              cover: a.coverImage ?? undefined,
-              meta: a.authorName ?? undefined,
-              href: `/news/articles/${a.id}`,
-            }))
-          }
-          return []
-        }}
-      />
-      <ModuleSection
         title={t('ask')}
         englishTitle={t('askEn')}
         icon={MessageCircle}
@@ -218,14 +154,25 @@ export function HomeModules() {
         queryKey={['home', 'knowledge']}
         coverTheme="knowledge"
         queryFn={async () => {
-          const d = unwrap(await getKnowledgeList({ page: 1, pageSize: 4 }))
-          return d.list.map((k) => ({
-            id: k.id,
-            title: k.title,
-            cover: (k.coverImage as string | null | undefined) ?? undefined,
-            meta: k.category,
-            href: `/resources/${k.id}`,
-          }))
+          const d = unwrap(await getKnowledgeList({ page: 1, pageSize: 50 }))
+          // 历史 E2E 种子同一主题会重复写入两遍：展示层按清洗后的标题去重后取前 4 条。
+          const seen = new Set<string>()
+          return d.list
+            .flatMap((k) => {
+              const title = displayKnowledgeTitle(k.title)
+              if (!title || seen.has(title)) return []
+              seen.add(title)
+              return [
+                {
+                  id: k.id,
+                  title,
+                  cover: (k.coverImage as string | null | undefined) ?? undefined,
+                  meta: k.summary?.trim() || k.category?.trim() || undefined,
+                  href: `/resources/${k.id}`,
+                },
+              ]
+            })
+            .slice(0, 4)
         }}
       />
     </div>

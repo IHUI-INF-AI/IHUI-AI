@@ -45,7 +45,6 @@ export function ModuleSection({
   variant = 'card',
   coverTheme = 'course',
 }: ModuleSectionProps) {
-  const t = useTranslations('home.moduleSection')
   const tc = useTranslations('common')
   // 性能:工作台首屏下方有 10 个模块卡片,全部在 hydration 瞬间同时发请求会挤占首屏带宽与主线程。
   // 卡片滚动进入视口时才真正取数;未滚动的留 6 秒兜底,保证直接深链/测试等待也能看到数据。
@@ -88,6 +87,9 @@ export function ModuleSection({
     staleTime: 5 * 60 * 1000,
   })
 
+  // 取到真空数据时整块收起：首页只展示有内容的板块，不把“暂无数据”空框摆给用户。
+  if (active && !isLoading && items.length === 0) return null
+
   return (
     <Card ref={cardRef} className="overflow-hidden">
       <header className="flex items-center justify-between gap-3 px-5 pb-3 pt-5">
@@ -115,7 +117,7 @@ export function ModuleSection({
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3" aria-hidden="true">
+            <div className="grid grid-cols-2 gap-2.5 min-[560px]:grid-cols-4" aria-hidden="true">
               {[0, 1, 2, 3].map((i) => (
                 <div key={i} className="space-y-2">
                   <div className="aspect-video animate-pulse rounded-md bg-muted" />
@@ -124,15 +126,8 @@ export function ModuleSection({
               ))}
             </div>
           )
-        ) : items.length === 0 ? (
-          <div className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg bg-muted/25 px-4 py-6 text-body text-muted-foreground">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-card text-muted-foreground/70 shadow-elevation-sm">
-              <Icon className="h-4 w-4" aria-hidden="true" />
-            </span>
-            <span>{t('noData')}</span>
-          </div>
         ) : variant === 'list' ? (
-          <ul className="space-y-0.5">
+          <ul className="grid grid-cols-1 gap-x-4 min-[560px]:grid-cols-2">
             {items.map((item, index) => (
               <li key={item.id}>
                 <Link
@@ -155,7 +150,7 @@ export function ModuleSection({
             ))}
           </ul>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5 min-[560px]:grid-cols-4">
             {items.map((item) => (
               <ModuleItemCard
                 key={item.id}
@@ -185,7 +180,7 @@ function ModuleItemCard({
       href={item.href}
       className={`group flex min-w-0 rounded-lg bg-muted/30 transition-all duration-200 hover:bg-muted/50 hover:shadow-elevation-sm motion-safe:hover:-translate-y-0.5 ${
         wide
-          ? 'col-span-2 flex-col gap-2.5 p-2 min-[460px]:grid min-[460px]:grid-cols-[minmax(0,220px)_1fr] min-[460px]:items-center min-[460px]:gap-4 min-[460px]:p-3'
+          ? 'col-span-full flex-col gap-2.5 p-2 min-[460px]:grid min-[460px]:grid-cols-[minmax(0,220px)_1fr] min-[460px]:items-center min-[460px]:gap-4 min-[460px]:p-3 min-[560px]:grid-cols-[minmax(0,260px)_1fr]'
           : 'flex-col gap-2.5 p-2'
       }`}
     >

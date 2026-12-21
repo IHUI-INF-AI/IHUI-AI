@@ -205,11 +205,10 @@ function CoverImage({
           alt={title}
           fill
           unoptimized
-          loading="lazy"
-          fetchPriority="low"
+          loading="eager"
           decoding="async"
           onError={() => setFailed(true)}
-          sizes="(max-width: 640px) 45vw, 260px"
+          sizes="(max-width: 560px) 45vw, 160px"
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
         />
       )}
