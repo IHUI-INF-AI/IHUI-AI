@@ -11,8 +11,8 @@ import { usePathname } from 'next/navigation'
 
 import { useTranslations } from 'next-intl'
 
-import { PageTabBar, pageTabItemClass } from '@ihui/ui-react'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
+import { PageTabBar, pageTabItemClass } from '@ihui/ui-react'
 
 export interface AdminWorkspaceTab {
   href: string
@@ -407,10 +407,13 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
     }
   }
 
-  // 工作区页签条随主容器滚动吸顶:底色与工作区卡片同面(bg-shell-panel),禁止底部分割线。
-  // 2026-12-20 全站统一：页签条复用 PageTabBar / pageTabItemClass 同一视觉真相源。
+  // 工作区页签条随主容器滚动吸顶:底色必须与工作区卡片同面(bg-shell-panel),不能写全站页面灰底 bg-background,否则露出灰条。
+  // 视觉统一走 @ihui/ui-react 的 PageTabBar / pageTabItemClass(浅灰圆角背景条 + 选中白底小圆角),不再自写黑色胶囊。
   return (
-    <nav aria-label={t('workspaceNav')} className="bg-shell-panel sticky top-0 z-20 -mx-4 mb-4 px-4 pt-4">
+    <nav
+      aria-label={t('workspaceNav')}
+      className="bg-shell-panel sticky top-0 z-20 -mx-4 mb-4 px-4 py-2"
+    >
       <PageTabBar>
         {visible.map((item) => {
           const active = pathname === item.href
@@ -434,7 +437,7 @@ export function AdminWorkspaceTabs({ items }: { items?: AdminWorkspaceTab[] }) {
                 className={pageTabItemClass(false)}
               >
                 {t('more')}
-                <ChevronDown className="size-4" aria-hidden />
+                <ChevronDown className="size-3.5" aria-hidden />
               </button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Portal>
