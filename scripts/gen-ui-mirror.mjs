@@ -58,6 +58,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pascalOf } from './lib/script-utils.mjs'
 import {
   parseWaivers,
   todayIso,
@@ -134,14 +135,8 @@ function loadWaivers(root = ROOT) {
   return parseWaivers(readFileSync(abs, 'utf8'))
 }
 
-/** kebab → Pascal(小程序壳命名口径,与 check-ui-spec-mirror.pascalOf 同形)。 */
-export function pascalOf(kebab) {
-  return kebab
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part[0].toUpperCase() + part.slice(1))
-    .join('')
-}
+/** kebab → Pascal(小程序壳命名口径,唯一实现见 lib/script-utils.mjs)。 */
+export { pascalOf }
 
 /** 归一化:统一换行、逐行去行尾空白、整体去首尾空白。比较只认这个面。 */
 export function norm(text) {

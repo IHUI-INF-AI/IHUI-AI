@@ -103,6 +103,7 @@
  */
 import { dirname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { lineStartsOf as lineStarts } from './lib/script-utils.mjs'
 
 import { maskCommentsAndStrings, maskCommentsStringsAndRegex, scanSpans } from './lib/code-mask.mjs'
 import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
@@ -189,11 +190,6 @@ function isSelfExempt(rel) {
   return SELF_EXEMPT.some((x) => p === x || p.startsWith(x))
 }
 
-function lineStarts(text) {
-  const starts = [0]
-  for (let i = 0; i < text.length; i++) if (text[i] === '\n') starts.push(i + 1)
-  return starts
-}
 function lineOf(starts, off) {
   let lo = 0
   let hi = starts.length - 1

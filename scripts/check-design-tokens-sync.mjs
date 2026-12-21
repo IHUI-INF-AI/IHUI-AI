@@ -64,7 +64,7 @@
  */
 import { extractThemeVarNames, extractVarNames } from './lib/design-token-blocks.mjs'
 import { stripBlockComments } from './lib/scan-utils.mjs'
-import { readFileSync } from 'node:fs'
+import { readTextFile } from './lib/json-file.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -165,13 +165,6 @@ if (!config) {
 
 // ─── 工具函数 ───
 
-/** 读 CSS 文件并去除 BOM(UTF-8 BOM 鲁棒性)。 */
-function readCss(p) {
-  let s = readFileSync(p, 'utf8')
-  if (s.charCodeAt(0) === 0xfeff) s = s.slice(1)
-  return s
-}
-
 /** 提取所有匹配选择器的块内容(花括号平衡匹配)。
  *  @param {string} css
  *  @param {string} selector  如 ':root' / '.dark' / '@theme'
@@ -261,8 +254,8 @@ function runValueMatchCheck(targetName, targetCssPath) {
   if (!quiet)
     console.log(`[check-design-tokens-sync] Checking ${targetName} vs design-tokens/tokens.css...`)
 
-  const appCss = readCss(targetCssPath)
-  const tokensCss = readCss(TOKENS_PATH)
+  const appCss = readTextFile(targetCssPath)
+  const tokensCss = readTextFile(TOKENS_PATH)
 
   // 目标文件:仅取首个 :root / .dark 块(避免本地扩展块干扰,见 mergeFirstVars 文档)
   const appRoot = mergeFirstVars(appCss, [':root'])
@@ -429,8 +422,8 @@ function runImportCheck(targetName, targetCssPath) {
   let exitCode = 0
   let webCss, tokensCss
   try {
-    webCss = readCss(targetCssPath)
-    tokensCss = readCss(TOKENS_PATH)
+    webCss = readTextFile(targetCssPath)
+    tokensCss = readTextFile(TOKENS_PATH)
   } catch (e) {
     console.error('[check-design-tokens-sync] Read fail: ' + e.message)
     process.exit(1)
@@ -536,8 +529,8 @@ function runRegistryCheck() {
   // ── 校验 1:TOKEN_REGISTRY ↔ tokens.css 双向一致 ──
   let registryContent, tokensCss
   try {
-    registryContent = readCss(TOKEN_REGISTRY_PATH)
-    tokensCss = readCss(TOKENS_PATH)
+    registryContent = readTextFile(TOKEN_REGISTRY_PATH)
+    tokensCss = readTextFile(TOKENS_PATH)
   } catch (e) {
     console.error('[check-design-tokens-sync] [FAIL] Read fail: ' + e.message)
     process.exit(1)
@@ -599,7 +592,7 @@ function runRegistryCheck() {
   // ── 校验 2:RN token 名称是 web CSS token 名称的子集 ──
   let rnCss = null
   try {
-    rnCss = readCss(RN_GLOBAL_CSS_PATH)
+    rnCss = readTextFile(RN_GLOBAL_CSS_PATH)
   } catch {
     if (!quiet)
       console.log(

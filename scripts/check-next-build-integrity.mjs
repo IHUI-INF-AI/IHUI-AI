@@ -30,12 +30,10 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { flagArgValue } from './lib/flag-value.mjs'
 
 const args = process.argv.slice(2)
-const argOf = (flag, fallback) => {
-  const i = args.indexOf(flag)
-  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
-}
+const argOf = (flag, fallback) => flagArgValue(args, flag, fallback) || fallback
 const repoRoot = resolve(argOf('--root', process.cwd()))
 const distName = argOf('--dist', '.next-prod')
 const asJson = args.includes('--json')

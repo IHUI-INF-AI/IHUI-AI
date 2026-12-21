@@ -54,6 +54,7 @@ function stageScript(dir) {
   )
   for (const libFile of [
     'scan-utils.mjs',
+    'json-file.mjs',
     'face-reader.mjs',
     'script-utils.mjs',
     'design-token-blocks.mjs',

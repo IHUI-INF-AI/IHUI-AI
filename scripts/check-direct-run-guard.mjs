@@ -96,6 +96,7 @@
 import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { lineAt } from './lib/script-utils.mjs'
 
 import {
   Undetermined,
@@ -171,12 +172,6 @@ export function inScope(rel) {
 export function guardFormsOf(masked) {
   if (typeof masked !== 'string') return []
   return GUARD_FORMS.filter((f) => f.re.test(masked)).map((f) => f.name)
-}
-
-function lineAt(src, idx) {
-  let n = 1
-  for (let i = 0; i < idx && i < src.length; i++) if (src[i] === '\n') n += 1
-  return n
 }
 
 /**

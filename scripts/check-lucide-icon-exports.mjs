@@ -37,13 +37,11 @@ import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
+import { flagArgValue } from './lib/flag-value.mjs'
 import { selectFace } from './lib/face-reader.mjs'
 
 const args = process.argv.slice(2)
-const argOf = (flag, fallback) => {
-  const i = args.indexOf(flag)
-  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
-}
+const argOf = (flag, fallback) => flagArgValue(args, flag, fallback) || fallback
 const repoRoot = resolve(argOf('--root', process.cwd()))
 const asJson = args.includes('--json')
 // 判面统一走判面层 selectFace（门 312 直跑守卫）：--staged ⇒ 索引 blob；--worktree ⇒ 工作树（人工复核）；

@@ -26,6 +26,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { flagArgValue } from './lib/flag-value.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -147,10 +148,7 @@ function selfTest() {
 
 function main(argv) {
   const has = (f) => argv.includes(f)
-  const val = (f, d = null) => {
-    const i = argv.indexOf(f)
-    return i >= 0 && i + 1 < argv.length ? argv[i + 1] : d
-  }
+  const val = (f, d = null) => flagArgValue(argv, f, d)
   if (has('--self-test')) return selfTest()
 
   let state = null
