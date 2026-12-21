@@ -25,6 +25,11 @@ import { MobileVoiceFab } from '@/components/chat/mobile-voice-fab'
 /** 层栈 id(见 @/lib/overlay-stack):移动端菜单的 Esc 只在栈顶时被消费 */
 const MOBILE_MENU_OVERLAY_ID = 'global-shell-mobile-menu'
 
+type IdleCallbackWindow = Window & {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number
+  cancelIdleCallback?: (id: number) => void
+}
+
 /**
  * [AI-ENTRY-EXEMPT] AI 协作路径刻意豁免的路由（单一真相源）
  *
@@ -50,17 +55,41 @@ const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip', '/company-float'] as co
  * 不需要侧栏导航;页面内的 AiInputBar 就是 AI 入口,不需要再开对话面板。
  */
 const LIGHT_SHELL_PATHS = ['/edu-ai/marking'] as const
-import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt'
-import { PWAUpdatePrompt } from '@/components/common/PWAUpdatePrompt'
-import { PwaUpdateWatcher } from '@/components/common/PwaUpdateWatcher'
-import { AppVersionGatePrompt } from '@/components/common/AppVersionGatePrompt'
-import { UpdatePrompt } from '@/components/common/UpdatePrompt'
+// R65 首屏减负:以下均为交互后才有感知的浮层/埋点/更新提示,改为按需分包并按时机挂载,
+// 不再把它们的代码与初始化逻辑塞进每页首屏核心包(样式/行为保持不变)。
+const AppVersionGatePrompt = dynamic(
+  () => import('@/components/common/AppVersionGatePrompt').then((m) => m.AppVersionGatePrompt),
+  { ssr: false, loading: () => null },
+)
+const PWAUpdatePrompt = dynamic(
+  () => import('@/components/common/PWAUpdatePrompt').then((m) => m.PWAUpdatePrompt),
+  { ssr: false, loading: () => null },
+)
+const PWAInstallPrompt = dynamic(
+  () => import('@/components/common/PWAInstallPrompt').then((m) => m.PWAInstallPrompt),
+  { ssr: false, loading: () => null },
+)
+const PwaUpdateWatcher = dynamic(
+  () => import('@/components/common/PwaUpdateWatcher').then((m) => m.PwaUpdateWatcher),
+  { ssr: false, loading: () => null },
+)
+const UpdatePrompt = dynamic(
+  () => import('@/components/common/UpdatePrompt').then((m) => m.UpdatePrompt),
+  { ssr: false, loading: () => null },
+)
+const VisitTracker = dynamic(
+  () => import('@/components/common/VisitTracker').then((m) => m.VisitTracker),
+  { ssr: false, loading: () => null },
+)
+const AnalyticsCapture = dynamic(
+  () => import('@/components/common/AnalyticsCapture').then((m) => m.AnalyticsCapture),
+  { ssr: false, loading: () => null },
+)
 import { NavigationProgress } from '@/components/common/NavigationProgress'
-import { VisitTracker } from '@/components/common/VisitTracker'
-import { AnalyticsCapture } from '@/components/common/AnalyticsCapture'
 import { WorkspacePermissionRequestDialog } from '@/components/workspace/workspace-permission-request-dialog'
 import { GlobalTopBar } from '@/components/layout/GlobalTopBar'
 import { TopBarBackAutoRegister } from '@/components/layout/TopBarBackAutoRegister'
+import { isTauri } from '@/lib/tauri-bridge'
 import { Button } from '@ihui/ui-react'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -251,6 +280,30 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 新架构:AISidePanel 移入 flex 流,自然占据空间,work-area-portal-root 无 padding-left。
   //   --ai-panel-occupy 仍同步到 :root,供 WebWorkPanel 读取计算自身最大可用宽度。
   const mounted = useMounted()
+  // R65:桌面更新胶囊只在 Tauri 壳内挂载;更新提示/PWA/埋点在首屏空闲后挂载。
+  // 浏览器主页因此少下载、少执行一批非首屏必要代码,首屏交互不被它们抢主线程。
+  const [tauriHost, setTauriHost] = React.useState(false)
+  const [deferredChromeReady, setDeferredChromeReady] = React.useState(false)
+  React.useEffect(() => {
+    let cancelled = false
+    if (isTauri()) setTauriHost(true)
+    const enable = () => {
+      if (!cancelled) setDeferredChromeReady(true)
+    }
+    const idleWindow = window as IdleCallbackWindow
+    if (typeof idleWindow.requestIdleCallback === 'function') {
+      const id = idleWindow.requestIdleCallback(enable, { timeout: 2500 })
+      return () => {
+        cancelled = true
+        idleWindow.cancelIdleCallback?.(id)
+      }
+    }
+    const timer = window.setTimeout(enable, 1200)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [])
   // 性能修复(2026-07-25):拆分为单字段 selector,避免订阅 isResizing/activeWorkspace
   // 等高频变化字段触发整棵路由树重渲染(原 `{ open, width } = useAiPanelStore()` 等价于全订阅)。
   const aiOpen = useAiPanelStore((s) => s.open)
@@ -605,42 +658,46 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
             此前 web 桌面态挂右下角(2026-09-05 立,意图"不影响主布局")、移动态挂顶栏下方通栏,
             与 RN 两端不一致;现两端都走顶部横幅。用 inset-x-0 + items-center 居中,不用
             -translate-x-1/2,以免祖先 transform 把 AppVersionGatePrompt 的强更全屏弹窗(fixed inset-0)推偏。 */}
-        <div className="pointer-events-none fixed inset-x-0 top-3 z-modal flex flex-col items-center gap-2">
-          {/*
-            app-version 闸门渲染端(2026-10-27 接线):普通更新渲染成与 PWA 提示同款的卡片,
-            强更渲染成整屏阻塞弹窗(fixed inset-0,不受本列宽度约束)。
-            决策来源 = GlobalHooksProvider 启动时拉的 /api/app-version/check-update。
-          */}
-          <div className="pointer-events-auto w-full max-w-md">
-            <AppVersionGatePrompt />
-          </div>
-          <div className="pointer-events-auto w-full max-w-md">
-            <PWAUpdatePrompt onUpdate={() => window.location.reload()} />
-          </div>
-        </div>
+        {deferredChromeReady ? (
+          <>
+            <div className="pointer-events-none fixed inset-x-0 top-3 z-modal flex flex-col items-center gap-2">
+              {/*
+                app-version 闸门渲染端(2026-10-27 接线):普通更新渲染成与 PWA 提示同款的卡片,
+                强更渲染成整屏阻塞弹窗(fixed inset-0,不受本列宽度约束)。
+                决策来源 = GlobalHooksProvider 启动时拉的 /api/app-version/check-update。
+              */}
+              <div className="pointer-events-auto w-full max-w-md">
+                <AppVersionGatePrompt />
+              </div>
+              <div className="pointer-events-auto w-full max-w-md">
+                <PWAUpdatePrompt onUpdate={() => window.location.reload()} />
+              </div>
+            </div>
 
-        {/* 2026-12-13 机主要求：PWA 安装提示移到整个界面右下角，小尺寸并 30 秒自动关闭 */}
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4">
-          <div className="pointer-events-auto w-full max-w-[320px]">
-            <PWAInstallPrompt />
-          </div>
-        </div>
-        {/* SW 更新侦测(PWAUpdatePrompt 的派发端):此前只有消费端没有生产者,
-            卡片结构上永远不出现。此处补上生产者,详见 PwaUpdateWatcher 头注。 */}
-        <PwaUpdateWatcher />
+            {/* 2026-12-13 机主要求：PWA 安装提示移到整个界面右下角，小尺寸并 30 秒自动关闭 */}
+            <div className="pointer-events-none fixed inset-x-0 bottom-4 z-modal flex justify-end px-4">
+              <div className="pointer-events-auto w-full max-w-[320px]">
+                <PWAInstallPrompt />
+              </div>
+            </div>
+            {/* SW 更新侦测(PWAUpdatePrompt 的派发端):此前只有消费端没有生产者,
+                卡片结构上永远不出现。此处补上生产者,详见 PwaUpdateWatcher 头注。 */}
+            <PwaUpdateWatcher />
+          </>
+        ) : null}
         {/*
         工作区人工审计确认弹窗(全局挂载,任意页面触发 FS 工具权限请求时弹出)。
         Dialog 内部通过 usePermissionRequest 订阅 workspace.permission.request WS 事件。
         未登录时不订阅、未挂载,登录后自动启用。
       */}
         <WorkspacePermissionRequestDialog userId={currentUserId} />
-        {/* 桌面端应用更新常驻胶囊(平台独占:仅 Tauri 环境渲染,浏览器端 no-op)。
+        {/* 桌面端应用更新常驻胶囊(平台独占:仅 Tauri 环境渲染,浏览器端不加载)。
           内部调用 useUpdateReady hook,启动静默检查 + 监听托盘菜单 desktop-check-update 事件。 */}
-        <UpdatePrompt />
-        {/* 页面访问埋点(2026-08-10 立):全局挂载,pathname 变化自动上报 visit_logs */}
-        <VisitTracker />
-        {/* 全局行为埋点(2026-08-10 立):自动采集点击/搜索/下载/表单提交 → analytics_events */}
-        <AnalyticsCapture />
+        {tauriHost ? <UpdatePrompt /> : null}
+        {/* 页面访问埋点(2026-08-10 立):首屏空闲后挂载,pathname 变化自动上报 visit_logs */}
+        {deferredChromeReady ? <VisitTracker /> : null}
+        {/* 全局行为埋点(2026-08-10 立):首屏空闲后挂载,自动采集点击/搜索/下载/表单提交 → analytics_events */}
+        {deferredChromeReady ? <AnalyticsCapture /> : null}
         {/*
         Agent 任务进度 popover(2026-07-27 v6):
         trigger + popover 已内嵌到 MessageInput 输入框附加栏(上方居中),

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, Plus } from 'lucide-react'
@@ -12,11 +13,16 @@ import { TapTarget } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { NavLink } from './NavLink'
-import { CustomNavDialog } from './CustomNavDialog'
 import { useCustomNav } from './use-custom-nav'
 import { flattenNavItems, isHrefActive } from './nav-data'
 import type { CustomNavSortableRow } from './CustomNavSortableList'
 import type { NavItem, RegisterRef } from './types'
+
+// R65:添加自定义导航弹窗只在点击「+」后出现,改为按需分包,首屏不再携带弹窗代码。
+const CustomNavDialog = dynamic(() => import('./CustomNavDialog').then((m) => m.CustomNavDialog), {
+  ssr: false,
+  loading: () => null,
+})
 
 // R64:拖拽排序依赖(@dnd-kit 约 44KB)只在展开态需要。折叠图标条/首帧不再加载它,
 // 展开后按需取分包;加载间隙先渲染不可拖拽的普通行,导航点击立即可用,不产生空窗。
@@ -76,6 +82,8 @@ const CustomNavSection = React.memo(function CustomNavSection({
   // 不可见项由下面的 itemMap 挡在渲染之外 —— 死链在视图层就出不了门。
   const { userId, hydrated, customHrefs, addHref, removeHref, reorderHref } = useCustomNav()
   const [dialogOpen, setDialogOpen] = React.useState(false)
+  // 首次点开才挂载(并同时触发分包下载);之后保留挂载,关闭动画/焦点回收与原先一致。
+  const [dialogMounted, setDialogMounted] = React.useState(false)
   // 自定义栏可收起/展开(用户 2026-11-16 要求补回):默认展开,偏好本机记忆,
   // 与「热门」折叠分组同一交互语义(标题行箭头 + localStorage)。
   const [open, setOpen] = React.useState(true)
@@ -129,13 +137,16 @@ const CustomNavSection = React.memo(function CustomNavSection({
     if (hit) setOpen(true)
   }, [customItems, open, pathname])
 
-  const openDialog = React.useCallback(() => setDialogOpen(true), [])
+  const openDialog = React.useCallback(() => {
+    setDialogMounted(true)
+    setDialogOpen(true)
+  }, [])
   const closeDialog = React.useCallback(() => setDialogOpen(false), [])
 
   // 未登录 / 尚未水合:不渲染(SSR 首帧同样为空,hydration 一致)
   if (!userId || !hydrated) return null
 
-  const dialog = (
+  const dialog = dialogMounted ? (
     <CustomNavDialog
       open={dialogOpen}
       onClose={closeDialog}
@@ -145,7 +156,7 @@ const CustomNavSection = React.memo(function CustomNavSection({
       onAdd={addHref}
       onRemove={removeHref}
     />
-  )
+  ) : null
 
   // 折叠态:36×36 的 + 按钮 + 已添加项的纯图标入口(不显示分组标题,也不开拖拽)
   if (collapsed) {
