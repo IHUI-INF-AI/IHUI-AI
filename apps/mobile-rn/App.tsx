@@ -86,6 +86,7 @@ import { InkBackdrop } from './src/components/InkBackdrop'
 import { HostToastLayer } from './src/host/HostToastLayer'
 import { ShareHost } from './src/share/share-service'
 import { PrivacyPolicyModal } from './src/components/PrivacyPolicyModal'
+import { DailyCheckInPrompt } from './src/components/DailyCheckInPrompt'
 import { AppConfirmHost } from './src/components/BottomPops'
 import { PRIVACY_POLICY_STORAGE_KEY } from './src/constants/privacyPolicy'
 import './src/lib/web-shell'
@@ -802,6 +803,9 @@ function AppContent({
                 onAppReady={onAppReady}
                 topInsetBackground={rootBackground}
               />
+              {/* 每日签到自动弹窗（移动端）：登录用户每天首次进入且当天未签到时弹出一次；
+                  与首启隐私弹窗/启动屏互斥，避免原生 Modal 叠层抢焦点。 */}
+              <DailyCheckInPrompt hidden={!privacyGateOpen || privacyVisible} />
             </NetworkProvider>
           </AuthProvider>
           {/* 全局确认弹层宿主:承载 appAlert(替代原生 Alert.alert)。RN Modal 恒渲染在最顶层,

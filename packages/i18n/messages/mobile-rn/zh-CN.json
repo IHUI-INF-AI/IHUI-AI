@@ -3029,6 +3029,21 @@
     "markFailed": "标记失败",
     "loadMore": "加载更多"
   },
+  "dailyCheckin": {
+    "title": "每日签到",
+    "subtitle": "每天签到领智汇值，连续签到奖励更多",
+    "rewardLabel": "今日签到奖励",
+    "streak": "已连续签到 {days} 天",
+    "streakStart": "今天签到即可开启连续签到",
+    "signInNow": "立即签到",
+    "signing": "签到中…",
+    "later": "稍后再说",
+    "successTitle": "签到成功",
+    "successBody": "获得 {points} 智汇值，已连续签到 {days} 天",
+    "gotIt": "收下奖励",
+    "failed": "签到失败，请稍后重试",
+    "already": "今天已经签过到了"
+  },
   "points": {
     "title": "智汇值中心",
     "subtitle": "查看智汇值、等级与签到",
