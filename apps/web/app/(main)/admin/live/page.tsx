@@ -4,7 +4,7 @@
 
 'use client'
 
-import { openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
@@ -75,9 +75,7 @@ export default function AdminLivePage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const channels = data?.list ?? []
 
-  function openCreate() {
-    openFormDialog({ setEditing, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setOpen })
   function openEdit(ch: Channel) {
     setEditing(ch)
     setOpen(true)

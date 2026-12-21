@@ -5,7 +5,7 @@
 'use client'
 
 import {
-  closeFormDialog,
+  makeCloseFormHandler,
   createRequiredFormSubmit,
   openEditFormDialog,
   openFormDialog,
@@ -98,9 +98,7 @@ export default function AdminEduSettingsPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   const submit = createRequiredFormSubmit({
     setErr,
     requiredValue: form.key,

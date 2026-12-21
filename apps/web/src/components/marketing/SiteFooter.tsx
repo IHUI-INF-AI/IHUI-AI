@@ -19,6 +19,7 @@ import {
   PROMOTIONS,
   QRS,
   SUPPORTED,
+  TELEGRAM_COMMUNITY_URL,
   type Icon,
   type Qr,
 } from './footer-data'
@@ -518,6 +519,34 @@ export function SiteFooter({ className }: { className?: string }) {
               - gap-2 + pt-1 */}
           <div className="site-footer-promo space-y-1">
             <h4 className={SECTION_TITLE}>{t('officialPromotion')}</h4>
+            <a
+              href={TELEGRAM_COMMUNITY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="footer-telegram-community"
+              aria-label={t('telegramCommunityTitle')}
+              className="flex items-center justify-between gap-2 rounded-md bg-cta px-2.5 py-1.5 text-cta-foreground transition-opacity hover:opacity-90"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <Image
+                  src="/footer/tuiguangpingtai/telegram.png"
+                  alt=""
+                  width={16}
+                  height={16}
+                  className="h-4 w-4 shrink-0 object-contain dark:invert"
+                  {...IMG_EAGER}
+                />
+                <span className="min-w-0">
+                  <span className="block truncate text-size-caption font-semibold leading-tight">
+                    {t('telegramCommunityTitle')}
+                  </span>
+                  <span className="block truncate text-size-badge leading-tight opacity-70">
+                    {t('telegramCommunityDesc')}
+                  </span>
+                </span>
+              </span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+            </a>
             <div className="flex flex-wrap gap-1">
               {PROMOTIONS.map((p) => (
                 <PlatformIcon

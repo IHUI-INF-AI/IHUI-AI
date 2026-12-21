@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDialog, Tooltip } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -74,9 +74,7 @@ export default function AdminMemberCompanyTypesPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(type: CompanyType) {
     openEditFormDialog({
       item: type,
@@ -87,9 +85,7 @@ export default function AdminMemberCompanyTypesPage() {
       setOpen,
     })
   }
-  function closeDialog() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const closeDialog = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   function submit(e: React.FormEvent) {
     e.preventDefault()
     setErr(null)

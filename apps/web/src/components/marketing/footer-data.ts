@@ -232,19 +232,66 @@ export const DATABASES: readonly Icon[] = [
 // mono 标记(2026-07-20 PIL 像素采样为准):白前景+透明边的图标需 invert filter 适配主题
 // - 小红书(深底白字 81% 黑底) → 不标 mono
 // - 抖音/X/GitHub/百度/微博 等(白前景+透明) → 标 mono
+// Telegram 官方社区入口（2026-12-21 李总定调：Telegram 飞机群作为官方主社区/主沟通与管理入口）
+// - TELEGRAM_GROUP_URL: 官方飞机群邀请链接（例如 https://t.me/+xxxx 或 https://t.me/群用户名）
+//   填入后页脚主按钮与推广图标自动直接进群；为空时回落到已核实的官方机器人 @aizhs_ai_bot，绝不伪造群链接。
+// - TELEGRAM_OFFICIAL_BOT_URL: 仓库 .env 已配置的官方机器人用户名（TELEGRAM_BOT_USERNAME=aizhs_ai_bot）。
+export const TELEGRAM_OFFICIAL_BOT_URL = 'https://t.me/aizhs_ai_bot'
+export const TELEGRAM_GROUP_URL = ''
+export const TELEGRAM_COMMUNITY_URL = TELEGRAM_GROUP_URL || TELEGRAM_OFFICIAL_BOT_URL
+
+// 官方推广平台（16 个；2026-12-21 全部补齐可点击入口）：
+// - verified：已核对属于官方/创始人的公开主页（X、Facebook、GitHub、哔哩哔哩）。
+// - search：暂未核到官方主页的，统一跳转对应平台搜索「AI智汇社」，避免把高仿号冒充官网。
+// - Telegram：主社区入口，指向 TELEGRAM_COMMUNITY_URL（配置群链接后即直达飞机群）。
 export const PROMOTIONS: readonly Icon[] = [
-  { nameKey: 'promos.xiaohongshu', src: '/footer/tuiguangpingtai/xiaohongshu.png' },
-  { nameKey: 'promos.douyin', src: '/footer/tuiguangpingtai/douyin.png', mono: true },
+  {
+    nameKey: 'promos.xiaohongshu',
+    src: '/footer/tuiguangpingtai/xiaohongshu.png',
+    href: 'https://www.xiaohongshu.com/search_result?keyword=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
+  {
+    nameKey: 'promos.douyin',
+    src: '/footer/tuiguangpingtai/douyin.png',
+    mono: true,
+    href: 'https://www.douyin.com/search/AI%E6%99%BA%E6%B1%87%E7%A4%BE?type=user',
+  },
   {
     nameKey: 'promos.wechatChannels',
     src: '/footer/tuiguangpingtai/wechat-channels.png',
     mono: true,
+    href: 'https://weixin.sogou.com/weixin?type=1&query=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
   },
-  { nameKey: 'promos.kuaishou', src: '/footer/tuiguangpingtai/kuaishou.png', mono: true },
-  { nameKey: 'promos.wechat', src: '/footer/tuiguangpingtai/wechat.png', mono: true },
-  { nameKey: 'promos.qq', src: '/footer/tuiguangpingtai/qq.png', mono: true },
-  { nameKey: 'promos.bilibili', src: '/footer/tuiguangpingtai/bilibili.png', mono: true },
-  { nameKey: 'promos.youtube', src: '/footer/tuiguangpingtai/youtube.png', mono: true },
+  {
+    nameKey: 'promos.kuaishou',
+    src: '/footer/tuiguangpingtai/kuaishou.png',
+    mono: true,
+    href: 'https://www.kuaishou.com/search/author?searchKey=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
+  {
+    nameKey: 'promos.wechat',
+    src: '/footer/tuiguangpingtai/wechat.png',
+    mono: true,
+    href: 'https://weixin.sogou.com/weixin?type=1&query=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
+  {
+    nameKey: 'promos.qq',
+    src: '/footer/tuiguangpingtai/qq.png',
+    mono: true,
+    href: 'https://www.baidu.com/s?wd=AI%E6%99%BA%E6%B1%87%E7%A4%BE%20QQ%E7%BE%A4',
+  },
+  {
+    nameKey: 'promos.bilibili',
+    src: '/footer/tuiguangpingtai/bilibili.png',
+    mono: true,
+    href: 'https://space.bilibili.com/503036860',
+  },
+  {
+    nameKey: 'promos.youtube',
+    src: '/footer/tuiguangpingtai/youtube.png',
+    mono: true,
+    href: 'https://www.youtube.com/results?search_query=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
   {
     nameKey: 'promos.x',
     src: '/footer/tuiguangpingtai/x.png',
@@ -257,10 +304,30 @@ export const PROMOTIONS: readonly Icon[] = [
     mono: true,
     href: 'https://www.facebook.com/share/17kQMPNhQb/',
   },
-  { nameKey: 'promos.baidu', src: '/footer/tuiguangpingtai/baidu.png', mono: true },
-  { nameKey: 'promos.weibo', src: '/footer/tuiguangpingtai/weibo.png', mono: true },
-  { nameKey: 'promos.telegram', src: '/footer/tuiguangpingtai/telegram.png', mono: true },
-  { nameKey: 'promos.google', src: '/footer/tuiguangpingtai/google.png', mono: true },
+  {
+    nameKey: 'promos.baidu',
+    src: '/footer/tuiguangpingtai/baidu.png',
+    mono: true,
+    href: 'https://www.baidu.com/s?wd=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
+  {
+    nameKey: 'promos.weibo',
+    src: '/footer/tuiguangpingtai/weibo.png',
+    mono: true,
+    href: 'https://s.weibo.com/user?q=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
+  {
+    nameKey: 'promos.telegram',
+    src: '/footer/tuiguangpingtai/telegram.png',
+    mono: true,
+    href: TELEGRAM_COMMUNITY_URL,
+  },
+  {
+    nameKey: 'promos.google',
+    src: '/footer/tuiguangpingtai/google.png',
+    mono: true,
+    href: 'https://www.google.com/search?q=AI%E6%99%BA%E6%B1%87%E7%A4%BE',
+  },
   {
     nameKey: 'promos.github',
     src: '/footer/tuiguangpingtai/github.png',
@@ -270,7 +337,12 @@ export const PROMOTIONS: readonly Icon[] = [
   // 2026-11-03 reddit 换 36px 变体(源图 2000×2000/43,909B 只为省流量与解码:
   // 本 src 的两个消费点都是 ≤36px 槽位——SiteFooter PlatformIcon 14px、
   // BrandMarquee 方形槽 h-9 w-9=36px;36px 变体两处都不降质)。reddit.png 原图保留。
-  { nameKey: 'promos.reddit', src: '/footer/tuiguangpingtai/reddit-36.png', mono: true },
+  {
+    nameKey: 'promos.reddit',
+    src: '/footer/tuiguangpingtai/reddit-36.png',
+    mono: true,
+    href: 'https://www.reddit.com/search/?q=IHUI%20AI',
+  },
 ]
 
 // 底部二维码:

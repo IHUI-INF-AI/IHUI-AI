@@ -18106,6 +18106,8 @@
     "models": "대형 모델",
     "officialApp": "공식 계정",
     "officialPromotion": "공식 프로모션 플랫폼",
+      "telegramCommunityTitle": "Telegram 커뮤니티",
+      "telegramCommunityDesc": "공식 메인 커뮤니티 · 소통 및 운영",
     "officialWechat": "내 위챗",
     "openOnGitcode": "GitCode에서 열기",
     "openOnGitee": "Gitee에서 열기",

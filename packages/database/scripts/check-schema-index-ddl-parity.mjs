@@ -4,19 +4,17 @@
 
 // BUG-29③ 对账：schema 声明索引 ↔ 迁移链 DDL 集合一致性。
 // 用法：node scripts/check-schema-index-ddl-parity.mjs （cwd 无关，按脚本位置定位）
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { walkFiles } from './lib/walk-files.mjs'
 
 const pkgDir = fileURLToPath(new URL('..', import.meta.url))
 const schemaDir = resolve(pkgDir, 'src/schema')
 const drizzleDir = resolve(pkgDir, 'drizzle')
 
-const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-  e.isDirectory() ? walk(resolve(dir, e.name)) : [resolve(dir, e.name)])
-
 const declared = new Map()
-for (const f of walk(schemaDir).filter((f) => f.endsWith('.ts'))) {
+for (const f of walkFiles(schemaDir).filter((f) => f.endsWith('.ts'))) {
   for (const line of readFileSync(f, 'utf-8').split('\n')) {
     // 跳过整行注释：// ginIdx: index('search_contents_search_text_gin') 属设计暂缓,不计入
     if (/^\s*\/\//.test(line)) continue
@@ -27,7 +25,7 @@ for (const f of walk(schemaDir).filter((f) => f.endsWith('.ts'))) {
 }
 
 const created = new Set()
-for (const f of walk(drizzleDir).filter((f) => f.endsWith('.sql'))) {
+for (const f of walkFiles(drizzleDir).filter((f) => f.endsWith('.sql'))) {
   const txt = readFileSync(f, 'utf-8')
   for (const m of txt.matchAll(/CREATE\s+(?:UNIQUE\s+)?INDEX\s+(?:IF\s+NOT\s+EXISTS\s+)?['"]?([A-Za-z0-9_]+)/gi)) {
     created.add(m[1])

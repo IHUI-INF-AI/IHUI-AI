@@ -11,6 +11,13 @@ export interface FormDialogOpenOptions<TForm = unknown> {
 }
 
 /** 打开新建/编辑弹层：清空编辑对象与错误、写入初始表单并打开。 */
+/** 构造打开新建弹层的处理器：复用同一组选项，保持点击时调用 openFormDialog。 */
+export function makeOpenFormHandler<TForm = unknown>(
+  options: FormDialogOpenOptions<TForm>,
+): () => void {
+  return () => openFormDialog(options)
+}
+
 export function openFormDialog<TForm = unknown>(options: FormDialogOpenOptions<TForm>): void {
   options.setEditing?.(null)
   if (options.setForm) options.setForm(options.form as TForm)
@@ -35,6 +42,11 @@ export function openEditFormDialog<TItem, TForm>(
   options.setForm(options.toForm(options.item))
   options.setErr?.(null)
   options.setOpen(true)
+}
+
+/** 构造关闭表单弹层处理器：保存中不关闭，否则收起并清空编辑对象与错误。 */
+export function makeCloseFormHandler(options: FormDialogCloseOptions): () => void {
+  return () => closeFormDialog(options)
 }
 
 export interface FormDialogCloseOptions {

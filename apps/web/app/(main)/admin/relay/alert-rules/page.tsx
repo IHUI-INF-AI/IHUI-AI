@@ -12,7 +12,7 @@
  * 交互:立即评估返回 evaluated/triggered/skipped 并 toast;启用 Switch 即时 PATCH。
  */
 import { formatDate } from '@/lib/date-utils'
-import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -203,14 +203,7 @@ export default function AlertRulesPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  const openCreate = () => {
-    openFormDialog({
-      setEditing,
-      setForm,
-      form: emptyForm,
-      setOpen: setDialogOpen,
-    })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })
   const openEdit = (rule: AlertRule) => {
     openEditFormDialog({
       item: rule,

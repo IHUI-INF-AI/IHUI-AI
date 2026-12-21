@@ -5,9 +5,9 @@
 'use client'
 
 import {
+  makeCloseFormHandler,
+  makeOpenFormHandler,
   createRequiredFormSubmit,
-  openFormDialog,
-  closeFormDialog,
   openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
@@ -67,9 +67,7 @@ export default function AdminConfigsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'configs'] }),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(c: Config) {
     openEditFormDialog({
       item: c,
@@ -80,9 +78,7 @@ export default function AdminConfigsPage() {
       setOpen,
     })
   }
-  function close() {
-    closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
-  }
+  const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing, setErr })
   const submit = createRequiredFormSubmit({
     setErr,
     requiredValue: form.key,
