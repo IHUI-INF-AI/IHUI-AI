@@ -102,37 +102,29 @@ export function computePortalPanelCoords(
   left = Math.max(pad, Math.min(left, VW - panelW - pad))
 
   // ── 垂直:首选侧 → 翻转 → 大侧收敛 ──────────────────────────────────────
-  const aboveTop = triggerRect.top - gap - panelH // 贴上方:面板底 = trigger.top - gap
-  const belowTop = triggerRect.bottom + gap // 贴下方:面板顶 = trigger.bottom + gap
   const aboveSpace = triggerRect.top - gap - pad // 上方可用空间
+  const belowTop = triggerRect.bottom + gap // 贴下方:面板顶 = trigger.bottom + gap
   const belowSpace = VH - pad - belowTop // 下方可用空间
 
-  let top: number
   const fitsAbove = aboveSpace >= panelH
   const fitsBelow = belowSpace >= panelH
-
+  let placeAbove: boolean
   if (anchor.side === 'top') {
-    if (fitsAbove) {
-      top = aboveTop
-    } else if (fitsBelow) {
-      top = belowTop // 上方放不下、下方放得下 → 翻到下方(保留原组件翻转行为)
-    } else {
-      // 两侧都放不下:选空间大的一侧,面板压进该侧(panelH 已 ≤ maxPanelH ≤ 大侧空间时取满)
-      top = aboveSpace >= belowSpace ? Math.max(pad, triggerRect.top - gap - panelH) : belowTop
-    }
+    placeAbove = fitsAbove || (!fitsBelow && aboveSpace >= belowSpace)
   } else {
-    if (fitsBelow) {
-      top = belowTop
-    } else if (fitsAbove) {
-      top = aboveTop
-    } else {
-      top = belowSpace >= aboveSpace ? belowTop : Math.max(pad, triggerRect.top - gap - panelH)
-    }
+    placeAbove = !fitsBelow && (fitsAbove || aboveSpace > belowSpace)
   }
 
-  // 终极 clamp:面板整体必须落在 [pad, VH - pad] 内
-  top = Math.max(pad, Math.min(top, VH - pad - panelH))
+  // 选中一侧的可用空间就是面板的 maxHeight 上限:两侧都放不下时,
+  // 面板压进空间更大的一侧并在内部滚动,绝不向上 clamp 到盖住触发按钮。
+  const sideSpace = Math.max(0, placeAbove ? aboveSpace : belowSpace)
+  const maxHeight = Math.min(maxPanelH, sideSpace)
+  const visibleH = Math.min(panelH, maxHeight)
+  let top = placeAbove ? triggerRect.top - gap - visibleH : belowTop
 
-  return { top, left, maxHeight: maxPanelH }
+  // 终极 clamp:面板整体必须落在 [pad, VH - pad] 内
+  top = Math.max(pad, Math.min(top, VH - pad - visibleH))
+
+  return { top, left, maxHeight }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

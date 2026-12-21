@@ -343,7 +343,7 @@ export default function UserLlmConfigsPage() {
                     <span>{tV2('byok.freeProvidersLoading')}</span>
                   </div>
                 ) : (
-                  <div className="grid max-h-[230px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 min-[520px]:grid-cols-2">
+                  <div className="grid max-h-[205px] grid-cols-1 gap-1.5 overflow-y-auto pr-0.5 min-[520px]:grid-cols-2">
                     {freeChannels.map((ch) => (
                       <a
                         key={ch.code}
