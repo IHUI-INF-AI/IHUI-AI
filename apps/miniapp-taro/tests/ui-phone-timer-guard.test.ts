@@ -125,7 +125,7 @@ describe('小程序「成功后延迟返回」全量扫描 · 定时器托管', 
 
   it('../src/pages/circle/create.tsx 已改重定向,不再保留延迟返回定时器', () => {
     const source = fs.readFileSync(path.resolve(dir, '../src/pages/circle/create.tsx'), 'utf8')
-    expect(source).toContain('Taro.redirectTo')
+    expect(source).toContain('useLegacyRedirect')
     expect(source).not.toMatch(/setTimeout\(/)
     expect(source).not.toMatch(/navigateBack/)
   })
