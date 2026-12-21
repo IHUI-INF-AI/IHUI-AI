@@ -15,7 +15,7 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
-import { getTokens } from '@ihui/rn-app'
+import { ErrorToast, FieldError, getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -50,6 +50,7 @@ export function SelfMediaChannelPanel({
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
   const [running, setRunning] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [toastError, setToastError] = useState<string | null>(null)
   const [result, setResult] = useState<RunResult | null>(null)
 
   const [title, setTitle] = useState('')
@@ -97,6 +98,7 @@ export function SelfMediaChannelPanel({
     }
     setRunning(op)
     setError(null)
+    setToastError(null)
     setResult(null)
     try {
       const endpoint = (name: string) => `/api/self-media/wechat/${name}`
@@ -154,7 +156,7 @@ export function SelfMediaChannelPanel({
       setResult(data)
       if (op === 'publish' && data.ok) onDone()
     } catch (e) {
-      setError(errorMessageOr(e, '执行失败'))
+      setToastError(errorMessageOr(e, '执行失败'))
     } finally {
       setRunning(null)
     }
@@ -172,6 +174,7 @@ export function SelfMediaChannelPanel({
     }
     setRunning(op)
     setError(null)
+    setToastError(null)
     setResult(null)
     try {
       const endpoint = (name: string) => `/api/self-media/koubo/${name}`
@@ -205,7 +208,7 @@ export function SelfMediaChannelPanel({
       const data = await post<RunResult>(endpoint('validate'), { filePath: filePath.trim() })
       setResult(data)
     } catch (e) {
-      setError(errorMessageOr(e, '执行失败'))
+      setToastError(errorMessageOr(e, '执行失败'))
     } finally {
       setRunning(null)
     }
@@ -235,6 +238,7 @@ export function SelfMediaChannelPanel({
 
   return (
     <View style={styles.stack}>
+      {toastError ? <ErrorToast message={toastError} /> : null}
       <View style={[styles.card, card]}>
         <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
           {tab === 'wechat' ? '生成 / 校验 / 发布公众号文章' : '生成 / 校验口播稿'}
@@ -360,13 +364,9 @@ export function SelfMediaChannelPanel({
         <Text style={caption}>
           发布走 dryRun 预演，不会直接群发；真实发布请在确认内容后由后台执行。
         </Text>
+        <FieldError message={error} colorScheme={resolvedTheme} />
       </View>
 
-      {error ? (
-        <View style={[styles.card, card, { borderColor: tk.line.danger }]}>
-          <Text style={{ ...body, color: tk.danger.deepText }}>{error}</Text>
-        </View>
-      ) : null}
       {result ? (
         <View style={[styles.card, card]}>
           <Text style={{ ...body, fontWeight: FONT_WEIGHTS.semibold }}>
