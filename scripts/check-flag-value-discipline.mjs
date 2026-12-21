@@ -30,6 +30,7 @@
  *       自检:node scripts/check-flag-value-discipline.mjs --self-test
  *       镜像:node --test scripts/tests/check-flag-value-discipline.test.mjs
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -46,7 +47,8 @@ const SELF_NAME = 'check-flag-value-discipline.mjs'
 const RAW_INLINE_RE = /\b(?:argv|ARGS|args)\s*\[[^\]\n]{0,60}indexOf\s*\([^)]*\)\s*\+\s*1\s*\]/g
 /** ②存形:`<arr>[<变量> + 1]`,且该变量在同文件里由 `<arr>.indexOf(...)` 赋值 */
 const RAW_INDEXED_RE = /\b(?:argv|ARGS|args)\s*\[\s*([A-Za-z_$][\w$]*)\s*\+\s*1\s*\]/g
-const IDX_ASSIGN_RE = /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:argv|ARGS|args)\s*\.\s*indexOf\s*\(/g
+const IDX_ASSIGN_RE =
+  /(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:argv|ARGS|args)\s*\.\s*indexOf\s*\(/g
 
 /** 找出一个文件里所有裸取值站点(输入必须是**已遮罩**的源码)。 */
 export function findRawSites(masked) {
@@ -112,13 +114,17 @@ export function measure(entries) {
 
 function selfTest() {
   const cases = []
-  const T = (name, fn) => cases.push({ name, ok: (() => {
-    try {
-      return fn() === true
-    } catch {
-      return false
-    }
-  })() })
+  const T = (name, fn) =>
+    cases.push({
+      name,
+      ok: (() => {
+        try {
+          return fn() === true
+        } catch {
+          return false
+        }
+      })(),
+    })
   T('①同形被点数', () => findRawSites("const r = argv[argv.indexOf('--root') + 1]").length === 1)
   T('②存形被点数(indexOf 赋值过的下标)', () => {
     const src = ['const i = args.indexOf("--kind")', 'const k = args[i + 1]'].join('\n')
@@ -130,16 +136,26 @@ function selfTest() {
   })
   T('遮罩后的注释与字符串不算站点', () => {
     const src = maskCommentsAndStrings(
-      ['// 旧写法 argv[argv.indexOf("--root") + 1] 会吞值', "const note = 'argv[args.indexOf(x) + 1]'"].join('\n'),
+      [
+        '// 旧写法 argv[argv.indexOf("--root") + 1] 会吞值',
+        "const note = 'argv[args.indexOf(x) + 1]'",
+      ].join('\n'),
     )
     return findRawSites(src).length === 0
   })
-  T('走单源出口的形态不算站点', () => findRawSites('const f = requireFlagValue(argv, "--root")').length === 0)
-  T('usesLib 认出单源导入', () => usesLib("import { flagValue } from './lib/flag-value.mjs'") === true)
+  T(
+    '走单源出口的形态不算站点',
+    () => findRawSites('const f = requireFlagValue(argv, "--root")').length === 0,
+  )
+  T(
+    'usesLib 认出单源导入',
+    () => usesLib("import { flagValue } from './lib/flag-value.mjs'") === true,
+  )
   // 2026-10-17 自检当场抓到的一型:导入说明符是**字符串字面量**,遮罩后看不见 ⇒
   // usesLib 必须吃原文。这条锁的是"信息位不能反过来把半收口状态读成未收口"。
   T('usesLib 跑在原文上(遮罩后的文本里没有导入路径)', () => {
-    const raw = "import { requireFlagValue } from './lib/flag-value.mjs'\nconst a = argv[argv.indexOf('--p') + 1]"
+    const raw =
+      "import { requireFlagValue } from './lib/flag-value.mjs'\nconst a = argv[argv.indexOf('--p') + 1]"
     return usesLib(raw) === true && usesLib(maskCommentsAndStrings(raw)) === false
   })
   T('枚举排除本器/测试/单源自身', () => {
@@ -155,15 +171,27 @@ function selfTest() {
   T('measure 汇总口径(files/siteCount/halfClosed)', () => {
     const m = measure([
       { path: 'x.mjs', text: "const a = argv[argv.indexOf('--p') + 1]" },
-      { path: 'y.mjs', text: "import { requireFlagValue } from './lib/flag-value.mjs'\nconst b = argv[argv.indexOf('--q') + 1]" },
+      {
+        path: 'y.mjs',
+        text: "import { requireFlagValue } from './lib/flag-value.mjs'\nconst b = argv[argv.indexOf('--q') + 1]",
+      },
       { path: 'z.mjs', text: 'const c = 1' },
     ])
-    return m.filesWithSites === 2 && m.siteCount === 2 && JSON.stringify(m.halfClosed) === JSON.stringify(['y.mjs'])
+    return (
+      m.filesWithSites === 2 &&
+      m.siteCount === 2 &&
+      JSON.stringify(m.halfClosed) === JSON.stringify(['y.mjs'])
+    )
   })
-  T('取不到内容(text=null)不进站点,由调用方计未判定', () => measure([{ path: 'w.mjs', text: null }]).filesWithSites === 0)
+  T(
+    '取不到内容(text=null)不进站点,由调用方计未判定',
+    () => measure([{ path: 'w.mjs', text: null }]).filesWithSites === 0,
+  )
   const bad = cases.filter((c) => !c.ok)
   for (const c of bad) console.log(`  ✖ ${c.name}`)
-  console.log(`--self-test: ${cases.length - bad.length} 通过 / ${bad.length} 失败(共 ${cases.length} 例)`)
+  console.log(
+    `--self-test: ${cases.length - bad.length} 通过 / ${bad.length} 失败(共 ${cases.length} 例)`,
+  )
   return bad.length ? 1 : 0
 }
 
@@ -171,14 +199,19 @@ function readFace(face) {
   const rev = face === 'staged' ? '' : 'HEAD'
   let names
   try {
-    names = gitRaw(['-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', rev, '--', ENUM_PREFIX], ROOT, {
-      timeout: 120_000,
-    })
+    names = gitRaw(
+      ['-c', 'core.quotePath=false', 'ls-tree', '-r', '--name-only', rev, '--', ENUM_PREFIX],
+      ROOT,
+      {
+        timeout: 120_000,
+      },
+    )
   } catch (e) {
     return { error: `枚举被审面(${face})失败:${String(e?.message ?? e).split('\n')[0]}` }
   }
   const targets = listTargets(names)
-  if (!targets.length) return { error: `枚举到 0 个目标(${face} 面 ${ENUM_PREFIX}*.mjs)⇒ 判死,不记绿(§0.3)` }
+  if (!targets.length)
+    return { error: `枚举到 0 个目标(${face} 面 ${ENUM_PREFIX}*.mjs)⇒ 判死,不记绿(§0.3)` }
   const specs = targets.map((p) => `${rev}:${p}`)
   let map
   try {
@@ -210,7 +243,7 @@ function main(argv = process.argv.slice(2)) {
     )
     return 0
   }
-  const sel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ 无法判定:${sel.error}`)
     return 2
@@ -221,7 +254,9 @@ function main(argv = process.argv.slice(2)) {
   if (sel.face === 'worktree') {
     // 人工逃生舱:整树按磁盘读;仍走同一份判据(不在这里复制第二份形状)
     const targets = listTargets(
-      gitRaw(['-c', 'core.quotePath=false', 'ls-files', '--', ENUM_PREFIX], ROOT, { timeout: 60_000 }),
+      gitRaw(['-c', 'core.quotePath=false', 'ls-files', '--', ENUM_PREFIX], ROOT, {
+        timeout: 60_000,
+      }),
     )
     const entries = []
     const unread = []
@@ -265,7 +300,10 @@ function main(argv = process.argv.slice(2)) {
       `吞值裸站点(判定面=${r.face}):站点共 ${m.siteCount} 处 / 命中文件 ${m.filesWithSites} 份 · ` +
         `已引单源仍留裸站点 ${m.halfClosed.length} 份 · 取不到内容 ${r.unread.length} 份${top ? ` · 本次只列前 ${shown.length} 份(--top ${top})` : ''}`,
     )
-    if (r.unread.length) console.log(`  ⚠ 取不到内容(不并入读数,逐条点名):${r.unread.slice(0, 8).join(', ')}${r.unread.length > 8 ? ' …' : ''}`)
+    if (r.unread.length)
+      console.log(
+        `  ⚠ 取不到内容(不并入读数,逐条点名):${r.unread.slice(0, 8).join(', ')}${r.unread.length > 8 ? ' …' : ''}`,
+      )
     console.log(
       strict
         ? m.siteCount > 0

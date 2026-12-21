@@ -21,6 +21,7 @@
  *   node scripts/check-visual-signoff.mjs --write-baseline # 按现读重锚棘轮基线
  *   node scripts/check-visual-signoff.mjs --self-test     # 断言自检(不读仓内台账)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -64,27 +65,64 @@ export function validate(ledger, probe) {
           }
         }
         if (!SHA_RE.test(String(cell.commit ?? ''))) {
-          reds.push({ kind: 'fake-signoff', key: s.key, end, detail: `commit 不是 sha:${cell.commit}` })
+          reds.push({
+            kind: 'fake-signoff',
+            key: s.key,
+            end,
+            detail: `commit 不是 sha:${cell.commit}`,
+          })
         }
         if (!ISO_RE.test(String(cell.at ?? ''))) {
-          reds.push({ kind: 'fake-signoff', key: s.key, end, detail: `at 不是 ISO 时间:${cell.at}` })
+          reds.push({
+            kind: 'fake-signoff',
+            key: s.key,
+            end,
+            detail: `at 不是 ISO 时间:${cell.at}`,
+          })
         }
         const abs = join(SHOT_ROOT, String(cell.file ?? ''))
         if (!probe.exists(abs)) {
-          reds.push({ kind: 'fake-signoff', key: s.key, end, detail: `证据文件不存在:${cell.file}` })
+          reds.push({
+            kind: 'fake-signoff',
+            key: s.key,
+            end,
+            detail: `证据文件不存在:${cell.file}`,
+          })
         } else {
           const actual = probe.size(abs)
-          if (actual < 4096) reds.push({ kind: 'fake-signoff', key: s.key, end, detail: `证据文件仅 ${actual} 字节,疑似空白` })
+          if (actual < 4096)
+            reds.push({
+              kind: 'fake-signoff',
+              key: s.key,
+              end,
+              detail: `证据文件仅 ${actual} 字节,疑似空白`,
+            })
           else if (Number(cell.bytes) !== actual) {
-            reds.push({ kind: 'fake-signoff', key: s.key, end, detail: `台账记 ${cell.bytes} 字节,实际 ${actual}(文件被换过或台账过期)` })
+            reds.push({
+              kind: 'fake-signoff',
+              key: s.key,
+              end,
+              detail: `台账记 ${cell.bytes} 字节,实际 ${actual}(文件被换过或台账过期)`,
+            })
           }
         }
       } else if (cell.status === 'pending') {
         readings.pending += 1
         const why = String(cell.why ?? '').trim()
-        if (why.length < 10) reds.push({ kind: 'empty-debt', key: s.key, end, detail: `pending 的 why 过短/为空:${JSON.stringify(why)}` })
+        if (why.length < 10)
+          reds.push({
+            kind: 'empty-debt',
+            key: s.key,
+            end,
+            detail: `pending 的 why 过短/为空:${JSON.stringify(why)}`,
+          })
       } else {
-        reds.push({ kind: 'bad-status', key: s.key, end, detail: `status 只能是 signed|pending,收到 ${JSON.stringify(cell.status)}` })
+        reds.push({
+          kind: 'bad-status',
+          key: s.key,
+          end,
+          detail: `status 只能是 signed|pending,收到 ${JSON.stringify(cell.status)}`,
+        })
       }
     }
   }
@@ -97,7 +135,13 @@ export function checkRatchet(readings, baseline) {
     const prev = baseline?.signed?.[end]
     if (typeof prev !== 'number') continue
     const cur = readings.signed[end]
-    if (cur < prev) reds.push({ kind: 'ratchet', key: end, end, detail: `已签收 ${end} 从 ${prev} 掉到 ${cur}(只增不减;删条目不算解决办法)` })
+    if (cur < prev)
+      reds.push({
+        kind: 'ratchet',
+        key: end,
+        end,
+        detail: `已签收 ${end} 从 ${prev} 掉到 ${cur}(只增不减;删条目不算解决办法)`,
+      })
   }
   return reds
 }
@@ -129,7 +173,9 @@ function faceProbe(face) {
         }
       }
       try {
-        return Number(gitRaw(['cat-file', '-s', `${rev}${relOf(abs)}`], ROOT, { retryMax: 1 }).trim())
+        return Number(
+          gitRaw(['cat-file', '-s', `${rev}${relOf(abs)}`], ROOT, { retryMax: 1 }).trim(),
+        )
       } catch {
         return -1
       }
@@ -162,24 +208,82 @@ function selfTest() {
   const out = []
   const t = (name, cond) => out.push([name, cond === true])
   const mk = (cell) => ({ screens: [{ key: 'k', web: '/x', title: 'x', shots: { web: cell } }] })
-  const probe = { exists: (p) => !String(p).includes('missing'), size: (p) => (String(p).includes('small') ? 100 : 90000) }
+  const probe = {
+    exists: (p) => !String(p).includes('missing'),
+    size: (p) => (String(p).includes('small') ? 100 : 90000),
+  }
 
-  const okCell = { status: 'signed', file: 'shots/web/a.png', commit: '30be97a88', at: '2026-11-30T11:00:00+08:00', bytes: 90000 }
+  const okCell = {
+    status: 'signed',
+    file: 'shots/web/a.png',
+    commit: '30be97a88',
+    at: '2026-11-30T11:00:00+08:00',
+    bytes: 90000,
+  }
   t('S1 四要素齐且文件存在 ⇒ 无红', validate(mk(okCell), probe).reds.length === 0)
-  t('S2 缺 commit ⇒ 假签收', validate(mk({ ...okCell, commit: '' }), probe).reds.some((r) => r.kind === 'fake-signoff'))
-  t('S3 文件不存在 ⇒ 假签收', validate(mk({ ...okCell, file: 'shots/missing.png' }), probe).reds[0]?.kind === 'fake-signoff')
-  t('S4 字节数对不上 ⇒ 假签收', validate(mk({ ...okCell, bytes: 1234 }), probe).reds.some((r) => /文件被换过/.test(r.detail)))
-  t('S5 文件过小 ⇒ 疑似空白', validate(mk({ ...okCell, file: 'shots/small.png' }), probe).reds.some((r) => /空白/.test(r.detail)))
-  t('S6 at 非 ISO ⇒ 假签收', validate(mk({ ...okCell, at: '2026-11-30' }), probe).reds.some((r) => /ISO/.test(r.detail)))
-  t('S7 pending 无 why ⇒ 空欠账', validate(mk({ status: 'pending' }), probe).reds.some((r) => r.kind === 'empty-debt'))
-  t('S8 pending why 够长 ⇒ 无红', validate(mk({ status: 'pending', why: '本机无 Android 模拟器,需真机截图' }), probe).reds.length === 0)
-  t('S9 未知 status ⇒ 红', validate(mk({ status: 'done' }), probe).reds.some((r) => r.kind === 'bad-status'))
-  t('S10 棘轮:签收数下降 ⇒ 红', checkRatchet({ signed: { web: 5, rn: 0, miniapp: 0 } }, { signed: { web: 8 } }).length === 1)
-  t('S11 棘轮:签收数持平/上升 ⇒ 不红', checkRatchet({ signed: { web: 9, rn: 0, miniapp: 0 } }, { signed: { web: 8 } }).length === 0)
-  t('S12 读数:三端分别计数', (() => {
-    const r = validate({ screens: [{ key: 'k', shots: { web: { status: 'signed', ...okCell }, rn: { status: 'pending', why: '需要真机环境截图,无模拟器' } } }] }, probe)
-    return r.readings.signed.web === 1 && r.readings.pending === 1 && r.readings.endMissing === 1
-  })())
+  t(
+    'S2 缺 commit ⇒ 假签收',
+    validate(mk({ ...okCell, commit: '' }), probe).reds.some((r) => r.kind === 'fake-signoff'),
+  )
+  t(
+    'S3 文件不存在 ⇒ 假签收',
+    validate(mk({ ...okCell, file: 'shots/missing.png' }), probe).reds[0]?.kind === 'fake-signoff',
+  )
+  t(
+    'S4 字节数对不上 ⇒ 假签收',
+    validate(mk({ ...okCell, bytes: 1234 }), probe).reds.some((r) => /文件被换过/.test(r.detail)),
+  )
+  t(
+    'S5 文件过小 ⇒ 疑似空白',
+    validate(mk({ ...okCell, file: 'shots/small.png' }), probe).reds.some((r) =>
+      /空白/.test(r.detail),
+    ),
+  )
+  t(
+    'S6 at 非 ISO ⇒ 假签收',
+    validate(mk({ ...okCell, at: '2026-11-30' }), probe).reds.some((r) => /ISO/.test(r.detail)),
+  )
+  t(
+    'S7 pending 无 why ⇒ 空欠账',
+    validate(mk({ status: 'pending' }), probe).reds.some((r) => r.kind === 'empty-debt'),
+  )
+  t(
+    'S8 pending why 够长 ⇒ 无红',
+    validate(mk({ status: 'pending', why: '本机无 Android 模拟器,需真机截图' }), probe).reds
+      .length === 0,
+  )
+  t(
+    'S9 未知 status ⇒ 红',
+    validate(mk({ status: 'done' }), probe).reds.some((r) => r.kind === 'bad-status'),
+  )
+  t(
+    'S10 棘轮:签收数下降 ⇒ 红',
+    checkRatchet({ signed: { web: 5, rn: 0, miniapp: 0 } }, { signed: { web: 8 } }).length === 1,
+  )
+  t(
+    'S11 棘轮:签收数持平/上升 ⇒ 不红',
+    checkRatchet({ signed: { web: 9, rn: 0, miniapp: 0 } }, { signed: { web: 8 } }).length === 0,
+  )
+  t(
+    'S12 读数:三端分别计数',
+    (() => {
+      const r = validate(
+        {
+          screens: [
+            {
+              key: 'k',
+              shots: {
+                web: { status: 'signed', ...okCell },
+                rn: { status: 'pending', why: '需要真机环境截图,无模拟器' },
+              },
+            },
+          ],
+        },
+        probe,
+      )
+      return r.readings.signed.web === 1 && r.readings.pending === 1 && r.readings.endMissing === 1
+    })(),
+  )
 
   const pass = out.filter(([, v]) => v).length
   for (const [n, v] of out) console.log(`${v ? '✅' : '❌'} ${n}`)
@@ -191,11 +295,7 @@ function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) process.exit(selfTest() ? 0 : 1)
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error || !face) {
     console.error(`❌ ${error ?? '判定面未定'}`)
     process.exit(2)
@@ -203,7 +303,9 @@ function main() {
 
   const text = readLedgerOnFace(face)
   if (!text) {
-    console.error(`❌ 未判定:在 ${face} 面取不到台账 ${LEDGER_REL}(不得回落别的面,也不得读成"没有台账")`)
+    console.error(
+      `❌ 未判定:在 ${face} 面取不到台账 ${LEDGER_REL}(不得回落别的面,也不得读成"没有台账")`,
+    )
     process.exit(2)
   }
   let ledger
@@ -225,11 +327,18 @@ function main() {
   })()
   const ratchetReds = checkRatchet(readings, baseline)
 
-  console.log(`视觉签收(判面 ${face}):屏 ${readings.screens} 条 / web signed ${readings.signed.web} / rn signed ${readings.signed.rn} / miniapp signed ${readings.signed.miniapp} / pending ${readings.pending} / 未登记端 ${readings.endMissing}`)
-  for (const r of [...reds, ...ratchetReds]) console.log(`❌ [${r.kind}] ${r.key} ${r.end ? '· ' + r.end : ''} —— ${r.detail}`)
+  console.log(
+    `视觉签收(判面 ${face}):屏 ${readings.screens} 条 / web signed ${readings.signed.web} / rn signed ${readings.signed.rn} / miniapp signed ${readings.signed.miniapp} / pending ${readings.pending} / 未登记端 ${readings.endMissing}`,
+  )
+  for (const r of [...reds, ...ratchetReds])
+    console.log(`❌ [${r.kind}] ${r.key} ${r.end ? '· ' + r.end : ''} —— ${r.detail}`)
 
   if (argv.includes('--write-baseline')) {
-    writeFileSync(BASELINE, JSON.stringify({ signed: readings.signed, at: new Date().toISOString() }, null, 2) + '\n', 'utf8')
+    writeFileSync(
+      BASELINE,
+      JSON.stringify({ signed: readings.signed, at: new Date().toISOString() }, null, 2) + '\n',
+      'utf8',
+    )
     console.log(`棘轮基线已重锚:${BASELINE_REL}`)
   }
 

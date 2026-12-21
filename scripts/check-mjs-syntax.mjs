@@ -53,6 +53,7 @@
  * 应急跳过(注册条体现值以 scripts/guardian-runner.mjs 为准):HUSKY_SKIP_MJS_SYNTAX=1
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -82,7 +83,7 @@ const LOCATE_TIMEOUT = 30_000
  */
 const CHILD_SRC = [
   "import vm from 'node:vm'",
-  "const chunks = []",
+  'const chunks = []',
   'for await (const c of process.stdin) chunks.push(c)',
   'let files',
   'try { files = JSON.parse(Buffer.concat(chunks).toString("utf8")) } catch (e) {',
@@ -133,14 +134,18 @@ function parseChildOutput(stdout, expectCount) {
   try {
     data = JSON.parse(String(stdout))
   } catch (e) {
-    throw new Undetermined(`解析子进程 stdout 不是合法 JSON(前 120 字:${String(stdout).slice(0, 120)}): ${e.message}`)
+    throw new Undetermined(
+      `解析子进程 stdout 不是合法 JSON(前 120 字:${String(stdout).slice(0, 120)}): ${e.message}`,
+    )
   }
   if (data && !Array.isArray(data) && typeof data.__fatal__ === 'string') {
     throw new Undetermined(`解析子进程自报致命: ${data.__fatal__}`)
   }
   if (!Array.isArray(data)) throw new Undetermined('解析子进程 stdout 不是数组 ⇒ 未判定')
   if (data.length !== expectCount) {
-    throw new Undetermined(`解析子进程回数 ${data.length} ≠ 送数 ${expectCount} ⇒ 没看完,不是"都没问题"`)
+    throw new Undetermined(
+      `解析子进程回数 ${data.length} ≠ 送数 ${expectCount} ⇒ 没看完,不是"都没问题"`,
+    )
   }
   return data
 }
@@ -187,7 +192,9 @@ function runParseBatch(files, opts = {}) {
 function collectFaceFiles(root, face) {
   let paths
   if (face === 'head') {
-    paths = filterMjsPaths(gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD'], root, { timeout: 120_000 }))
+    paths = filterMjsPaths(
+      gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD'], root, { timeout: 120_000 }),
+    )
   } else {
     paths = filterMjsPaths(gitRaw(['ls-files', '--cached', '-z'], root, { timeout: 120_000 }))
   }
@@ -200,11 +207,19 @@ function collectFaceFiles(root, face) {
       if (t === null) missing.push(p)
       else out.push({ p, s: t })
     }
-    if (missing.length) throw new Undetermined(`worktree 面 ${missing.length} 枚读不到(如 ${missing[0]})——不回落另一个面`)
+    if (missing.length)
+      throw new Undetermined(
+        `worktree 面 ${missing.length} 枚读不到(如 ${missing[0]})——不回落另一个面`,
+      )
     return out
   }
-  const map = catBatch(root, paths.map((p) => specOf(face, p)))
-  const missing = paths.filter((p) => map.get(specOf(face, p)) === null || map.get(specOf(face, p)) === undefined)
+  const map = catBatch(
+    root,
+    paths.map((p) => specOf(face, p)),
+  )
+  const missing = paths.filter(
+    (p) => map.get(specOf(face, p)) === null || map.get(specOf(face, p)) === undefined,
+  )
   if (missing.length) {
     // RP-47 可观测腿(2026-10-30):只说"N 枚取不到"时,三种完全不同的故障逐字同句(索引没这路径 /
     // 并发写者锁住索引 / exec 崩)⇒ 现补一次探针,把**实际命令 + rc + stderr 首行**打进未判定文案。
@@ -284,7 +299,13 @@ function decideStatus({ face, freshCount, stockCount, strict }) {
 }
 
 /** 全链执行:返回 {status:0|1|2, lines:string[]}。任何未判定都不冒红也不记绿。 */
-function runAudit({ root = ROOT, face, execPath = process.execPath, json = false, strict = false } = {}) {
+function runAudit({
+  root = ROOT,
+  face,
+  execPath = process.execPath,
+  json = false,
+  strict = false,
+} = {}) {
   const lines = []
   try {
     const files = collectFaceFiles(root, face)
@@ -326,17 +347,38 @@ function runAudit({ root = ROOT, face, execPath = process.execPath, json = false
     }
     if (json) {
       return {
-        status: decideStatus({ face, freshCount: verdict.length, stockCount: stock.length, strict }),
-        lines: [JSON.stringify({ face, scanned: files.length, fresh: verdict, stock: stock.map((s) => ({ p: s.p, msg: s.msg })) })],
+        status: decideStatus({
+          face,
+          freshCount: verdict.length,
+          stockCount: stock.length,
+          strict,
+        }),
+        lines: [
+          JSON.stringify({
+            face,
+            scanned: files.length,
+            fresh: verdict,
+            stock: stock.map((s) => ({ p: s.p, msg: s.msg })),
+          }),
+        ],
       }
     }
     for (const v of verdict) {
-      lines.push(`  ❌ ${v.p}${v.line === null ? '' : `:${v.line}`} — ${v.msg || '(错误首行未取到)'}`)
+      lines.push(
+        `  ❌ ${v.p}${v.line === null ? '' : `:${v.line}`} — ${v.msg || '(错误首行未取到)'}`,
+      )
     }
     for (const s of stock) {
-      lines.push(`  ⚠️ 存量 ${s.p} — ${s.msg || ''}(HEAD 面本就不可解析,只报数不问责,§12e;清偿归该文件持有人)`)
+      lines.push(
+        `  ⚠️ 存量 ${s.p} — ${s.msg || ''}(HEAD 面本就不可解析,只报数不问责,§12e;清偿归该文件持有人)`,
+      )
     }
-    const status = decideStatus({ face, freshCount: verdict.length, stockCount: stock.length, strict })
+    const status = decideStatus({
+      face,
+      freshCount: verdict.length,
+      stockCount: stock.length,
+      strict,
+    })
     if (status === 1) {
       lines.push(
         `❌ .mjs 语法对账(${face} 面,扫 ${files.length} 枚):判出 ${verdict.length} 枚不可解析${strict && face === 'head' ? '(--strict 问责存量)' : ''}(存量另计 ${stock.length} 枚)—— 修法:对点名文件跑 node --check 看行,禁止改判据消红`,
@@ -344,10 +386,14 @@ function runAudit({ root = ROOT, face, execPath = process.execPath, json = false
       return { status, lines }
     }
     if (stock.length) {
-      lines.push(`⚠️ .mjs 语法对账(${face} 面,扫 ${files.length} 枚):新增不可解析 0 枚;存量 ${stock.length} 枚只报数(升全量问责 = --strict)`)
+      lines.push(
+        `⚠️ .mjs 语法对账(${face} 面,扫 ${files.length} 枚):新增不可解析 0 枚;存量 ${stock.length} 枚只报数(升全量问责 = --strict)`,
+      )
       return { status: 0, lines }
     }
-    lines.push(`✅ .mjs 语法对账(${face} 面):${files.length} 枚逐一经 vm.SourceTextModule 编译通过(只解析未执行),存量 0 枚`)
+    lines.push(
+      `✅ .mjs 语法对账(${face} 面):${files.length} 枚逐一经 vm.SourceTextModule 编译通过(只解析未执行),存量 0 枚`,
+    )
     return { status: 0, lines }
   } catch (e) {
     if (e instanceof Undetermined) {
@@ -367,8 +413,12 @@ function selfTest() {
   const scratch = { dir: null }
 
   t('T1 正控:可解析模块不报', () => {
-    const out = parseChildOutput('[{"p":"a.mjs","ok":true},{"p":"b.mjs","ok":false,"msg":"boom"}]', 2)
-    if (out[0].ok !== true || out[1].ok !== false || out[1].msg !== 'boom') throw new Error('结果分类错位')
+    const out = parseChildOutput(
+      '[{"p":"a.mjs","ok":true},{"p":"b.mjs","ok":false,"msg":"boom"}]',
+      2,
+    )
+    if (out[0].ok !== true || out[1].ok !== false || out[1].msg !== 'boom')
+      throw new Error('结果分类错位')
   })
   t('T2 反控:回数≠送数 ⇒ 未判定(没看完≠都没问题)', () => {
     let threw = false
@@ -389,7 +439,8 @@ function selfTest() {
     if (!threw) throw new Error('__fatal__ 未被判成未判定')
   })
   t('T4 行号定位:node --check 真形状 → 行 2 + 错误首行(事故原形)', () => {
-    const sample = 'D:\\x\\probe-1-bad.mjs:2\n/\n^\n\nSyntaxError: Invalid regular expression: missing /\n    at checkSyntax\n'
+    const sample =
+      'D:\\x\\probe-1-bad.mjs:2\n/\n^\n\nSyntaxError: Invalid regular expression: missing /\n    at checkSyntax\n'
     const r = locateSyntaxError(sample)
     if (r.line !== 2) throw new Error(`行号应取 2,实得 ${r.line}`)
     if (r.msg !== 'Invalid regular expression: missing /') throw new Error(`错误首行错位:${r.msg}`)
@@ -401,7 +452,10 @@ function selfTest() {
     const files = [
       { p: 'ok.mjs', s: 'export const a = 1;\n' },
       { p: 'bad.mjs', s: 'export const a = 1;\n/\n' },
-      { p: 'sentinel.mjs', s: `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(sent)}, 'ran');\n` },
+      {
+        p: 'sentinel.mjs',
+        s: `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(sent)}, 'ran');\n`,
+      },
     ]
     const res = runParseBatch(files, { root: ROOT })
     const byP = new Map(res.map((x) => [x.p, x]))
@@ -454,10 +508,26 @@ function selfTest() {
       mk('fresh.mjs', 'BAD', 'GOOD', true),
       mk('notinhead.mjs', 'BAD', null, undefined),
     ])
-    const failed = [1, 2, 3, 4].map((i) => ({ p: ['same.mjs', 'headbroken.mjs', 'fresh.mjs', 'notinhead.mjs'][i - 1], ok: false, msg: 'x' }))
+    const failed = [1, 2, 3, 4].map((i) => ({
+      p: ['same.mjs', 'headbroken.mjs', 'fresh.mjs', 'notinhead.mjs'][i - 1],
+      ok: false,
+      msg: 'x',
+    }))
     const r = classifyStaged(failed, lookup)
-    if (r.stock.map((s) => s.p).sort().join(',') !== 'headbroken.mjs,same.mjs') throw new Error(`存量桶错位:${JSON.stringify(r.stock)}`)
-    if (r.fresh.map((s) => s.p).sort().join(',') !== 'fresh.mjs,notinhead.mjs') throw new Error(`新增桶错位:${JSON.stringify(r.fresh)}`)
+    if (
+      r.stock
+        .map((s) => s.p)
+        .sort()
+        .join(',') !== 'headbroken.mjs,same.mjs'
+    )
+      throw new Error(`存量桶错位:${JSON.stringify(r.stock)}`)
+    if (
+      r.fresh
+        .map((s) => s.p)
+        .sort()
+        .join(',') !== 'fresh.mjs,notinhead.mjs'
+    )
+      throw new Error(`新增桶错位:${JSON.stringify(r.fresh)}`)
   })
   t('T10 headLookup 缺条目(保守)归新增桶,绝不因查不到而放绿', () => {
     const r = classifyStaged([{ p: 'ghost.mjs', ok: false, msg: 'x' }], new Map())
@@ -471,7 +541,9 @@ function selfTest() {
     const s0 = decideStatus({ face: 'staged', freshCount: 0, stockCount: 0, strict: false })
     const w0 = decideStatus({ face: 'worktree', freshCount: 0, stockCount: 1, strict: false })
     if (!(d === 1 && h1 === 0 && h2 === 1 && s1 === 1 && s0 === 0 && w0 === 0)) {
-      throw new Error(`退出码裁决错位:head+new=${d} head+stock=${h1} head+strict=${h2} staged+new=${s1} staged-clean=${s0} wt+stock=${w0}`)
+      throw new Error(
+        `退出码裁决错位:head+new=${d} head+stock=${h1} head+strict=${h2} staged+new=${s1} staged-clean=${s0} wt+stock=${w0}`,
+      )
     }
   })
 
@@ -502,7 +574,6 @@ function selfTest() {
 
 // scratch-dir 只在 self-test 用,延迟 import(生产判据路径不依赖夹具层)
 function requireScratch() {
-   
   return scratchModule
 }
 let scratchModule = null
@@ -529,16 +600,22 @@ async function main() {
     selfTest()
     return
   }
-  const sel = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.log(`⚪ 未判定:${sel.error}`)
     process.exit(2)
   }
   if (argv.some((a) => a === '--help' || a === '-h')) {
-    console.log('用法: node scripts/check-mjs-syntax.mjs [--staged|--worktree|--strict|--self-test|--json]')
+    console.log(
+      '用法: node scripts/check-mjs-syntax.mjs [--staged|--worktree|--strict|--self-test|--json]',
+    )
     return
   }
-  const r = runAudit({ face: sel.face, json: argv.includes('--json'), strict: argv.includes('--strict') })
+  const r = runAudit({
+    face: sel.face,
+    json: argv.includes('--json'),
+    strict: argv.includes('--strict'),
+  })
   for (const l of r.lines) console.log(l)
   process.exit(r.status)
 }

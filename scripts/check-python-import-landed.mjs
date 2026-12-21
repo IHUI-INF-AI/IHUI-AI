@@ -81,6 +81,7 @@
  * ③ 注册条目与门体、镜像、文档点名**同枚入库**(守门 89 的 R2/R4 与 README 表格门那一课:
  * 指向不存在脚本的注册 = 干净检出上整批门被打断)。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -768,11 +769,7 @@ function main(argv) {
       return 2
     }
   }
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2

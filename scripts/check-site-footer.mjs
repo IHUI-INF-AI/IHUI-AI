@@ -37,7 +37,7 @@
  * 退出码: 0=通过, 1=失败(判据红), 2=无法判定(未判定:取材失败 / 参数矛盾)
  */
 import { readFileSync, existsSync } from 'node:fs'
-import { resolveRootArgFromList } from './lib/scan-utils.mjs'
+import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { Undetermined, assertRepoRoot, catBatch, gitRaw, selectFace } from './lib/face-reader.mjs'
@@ -56,11 +56,7 @@ if (rootArg.error) {
 }
 const ROOT = rootArg.root ?? resolve(__dirname, '..')
 
-const facePick = selectFace({
-  staged: argv.includes('--staged'),
-  worktree: argv.includes('--worktree'),
-  def: 'worktree',
-})
+const facePick = faceFromArgvOf(argv, { def: 'worktree' })
 if (facePick.error) {
   console.error(`[check-site-footer] 无法判定(exit 2,未判定): ${facePick.error}`)
   process.exit(2)

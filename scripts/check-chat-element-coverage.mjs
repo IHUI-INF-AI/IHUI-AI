@@ -70,6 +70,7 @@
 //  · 失败折值一字未动:catch → null;repoUsable 闩(nameSet 失败即置 false,此后 gitAt 一律
 //    null ⇒ 内容读退化 readDisk)与闩前置短路次序逐字保留;"判哪一面"三支判据一字未动。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -113,7 +114,12 @@ const nameSet = (args) => {
     repoUsable = false
     return null
   }
-  return new Set(out.split('\n').filter(Boolean).map((l) => l.replaceAll('\\', '/')))
+  return new Set(
+    out
+      .split('\n')
+      .filter(Boolean)
+      .map((l) => l.replaceAll('\\', '/')),
+  )
 }
 const STAGED = nameSet(['diff', '--name-only', '--cached'])
 const WORKTREE_DIRTY = nameSet(['diff', '--name-only'])
@@ -135,7 +141,10 @@ export function contentAt(rel, repoRoot = ROOT) {
   const abs = join(repoRoot, norm)
   const readDisk = () => (existsSync(abs) ? readFileSync(abs, 'utf8') : '')
   if (resolve(repoRoot) !== resolve(ROOT) || !repoUsable) return readDisk()
-  const src = pickSource({ staged: !!STAGED?.has(norm), worktreeDirty: !!WORKTREE_DIRTY?.has(norm) })
+  const src = pickSource({
+    staged: !!STAGED?.has(norm),
+    worktreeDirty: !!WORKTREE_DIRTY?.has(norm),
+  })
   if (src === 'disk') return readDisk()
   const blob = gitAt(['show', src === 'index' ? `:${norm}` : `HEAD:${norm}`])
   return blob !== null ? blob : readDisk()
@@ -203,12 +212,29 @@ export function ledgerCorpus(text, source = LEDGER_REL) {
   try {
     j = JSON.parse(text)
   } catch (e) {
-    return { archives: [], error: `退役 ledger(${source})不是合法 JSON:${e?.message ?? e}`, absent: false }
+    return {
+      archives: [],
+      error: `退役 ledger(${source})不是合法 JSON:${e?.message ?? e}`,
+      absent: false,
+    }
   }
   const ids = Array.isArray(j?.gapIds) ? j.gapIds.filter((x) => typeof x === 'string' && x) : null
-  if (!ids || ids.length === 0) return { archives: [], error: `退役 ledger(${source})里 gapIds 为空或形状不对 ⇒ 本维无从判`, absent: false }
+  if (!ids || ids.length === 0)
+    return {
+      archives: [],
+      error: `退役 ledger(${source})里 gapIds 为空或形状不对 ⇒ 本维无从判`,
+      absent: false,
+    }
   return {
-    archives: [{ path: `${source}#gapIds`, text: ids.join('\n'), ledger: true, gapIds: ids.length, sourceCommit: j.sourceCommit || null }],
+    archives: [
+      {
+        path: `${source}#gapIds`,
+        text: ids.join('\n'),
+        ledger: true,
+        gapIds: ids.length,
+        sourceCommit: j.sourceCommit || null,
+      },
+    ],
     error: null,
     absent: false,
   }
@@ -235,7 +261,15 @@ export function readArchiveCorpus(face, root = ROOT) {
     if (files.length === 0) {
       // 审面没有归档件 ⇒ 试退役留痕 ledger,**同一面取材**(索引 blob 或 HEAD blob,绝不回落磁盘)
       if (l.absent)
-        return { archives: [], missing: [], enumerated: 0, face: usedFace, error: null, source: 'none', ledgerPresent }
+        return {
+          archives: [],
+          missing: [],
+          enumerated: 0,
+          face: usedFace,
+          error: null,
+          source: 'none',
+          ledgerPresent,
+        }
       if (l.error)
         return {
           archives: [],
@@ -291,7 +325,11 @@ export function readArchiveCorpus(face, root = ROOT) {
 /** 一路文本里 D 族任务行贡献的 G-ID 集合(判据与 parsePlanned 同一份 pattern,不另抄)。 */
 export function gapIdsOfText(text, planSource) {
   const set = new Set()
-  for (const p of parsePlanned(String(text ?? ''), planSource.taskLinePattern, planSource.gapIdPattern)) {
+  for (const p of parsePlanned(
+    String(text ?? ''),
+    planSource.taskLinePattern,
+    planSource.gapIdPattern,
+  )) {
     for (const g of p.gaps) set.add(g)
   }
   return set
@@ -378,7 +416,11 @@ export function stripCodeComments(input, ext = '') {
         continue
       }
       // 正则字面量:/…/ 里可以有 //,不当注释起点(故须在字符串分支之前、注释分支之后判)
-      if (isJs && c === '/' && (lastSig === '' || lastSig === '\n' || REGEX_OPENERS.includes(lastSig))) {
+      if (
+        isJs &&
+        c === '/' &&
+        (lastSig === '' || lastSig === '\n' || REGEX_OPENERS.includes(lastSig))
+      ) {
         const end = regexLiteralEnd(text, i + 1)
         if (end > 0) {
           out += text.slice(i, end)
@@ -445,7 +487,13 @@ export function stripCodeComments(input, ext = '') {
     i += 1
   }
   const reason =
-    state === 'block' ? '块注释未闭合' : state === 'str' && triple ? '三引号串未闭合' : state === 'str' ? '字符串未闭合' : ''
+    state === 'block'
+      ? '块注释未闭合'
+      : state === 'str' && triple
+        ? '三引号串未闭合'
+        : state === 'str'
+          ? '字符串未闭合'
+          : ''
   // 单行串未闭合已在循环里就地退回 code(不影响收尾);只有块状结构未闭合才判不可信
   return { text: out, trusted: state !== 'block' && !(state === 'str' && triple), reason }
 }
@@ -461,7 +509,12 @@ export function parsePlanned(planText, taskLinePattern, gapIdPattern) {
     const hit = lineRe.exec(line)
     if (!hit) continue
     const gaps = [...new Set(line.match(gapRe) ?? [])]
-    planned.push({ task: hit[2], done: hit[1] === 'x', title: line.slice(hit.index).slice(0, 90), gaps })
+    planned.push({
+      task: hit[2],
+      done: hit[1] === 'x',
+      title: line.slice(hit.index).slice(0, 90),
+      gaps,
+    })
   }
   return planned
 }
@@ -521,7 +574,8 @@ export function checkAnchors(implemented, repoRoot = ROOT, opts = {}) {
   }
   // 登记项没命中 = 要么已清偿(好事),要么该行的 id/file/mustMatch 与任何锚点都对不上(登记错位,
   // 效果等同"基线失效")。两种都只提示不判红 —— 但它必须被打印,否则错位会静默成恒红。
-  for (const k of known) if (!stillDebt.has(k)) notices.push({ kind: 'anchor-commented-out-cleared', detail: k })
+  for (const k of known)
+    if (!stillDebt.has(k)) notices.push({ kind: 'anchor-commented-out-cleared', detail: k })
   return { violations, notices, undetermined }
 }
 
@@ -534,7 +588,10 @@ export function checkAnchors(implemented, repoRoot = ROOT, opts = {}) {
 export function checkAnchorPersistence(implemented, persistence) {
   const list = Array.isArray(implemented) ? implemented : []
   const perElement =
-    persistence && typeof persistence === 'object' && persistence.perElement && typeof persistence.perElement === 'object'
+    persistence &&
+    typeof persistence === 'object' &&
+    persistence.perElement &&
+    typeof persistence.perElement === 'object'
       ? persistence.perElement
       : null
   const total = persistence && typeof persistence === 'object' ? persistence.total : null
@@ -624,7 +681,9 @@ export function checkBaseline(entryCount, baseline, corpusNote = '', parts = {})
   const mode = parts.mode === 'retirement-ledger' ? 'retirement-ledger' : 'face'
   const els = Array.isArray(parts.implemented) ? parts.implemented.length : null
   const gapCount = Number.isFinite(Number(parts.gapCount)) ? Number(parts.gapCount) : null
-  const elementFloor = Number.isFinite(Number(parts.elementCountBaseline)) ? Number(parts.elementCountBaseline) : null
+  const elementFloor = Number.isFinite(Number(parts.elementCountBaseline))
+    ? Number(parts.elementCountBaseline)
+    : null
   const absolute = () =>
     entryCount < baseline
       ? [
@@ -668,7 +727,15 @@ export function checkBaseline(entryCount, baseline, corpusNote = '', parts = {})
   return out
 }
 
-export function runChecks({ data, planText, contractPy, contractTs, archives = [], archiveMissing = [], ledgerPresent = false }) {
+export function runChecks({
+  data,
+  planText,
+  contractPy,
+  contractTs,
+  archives = [],
+  archiveMissing = [],
+  ledgerPresent = false,
+}) {
   const merged = mergeGapIds({ planText, archives, planSource: data.planSource })
   const gapIds = merged.gapIds
   const anchorRes = checkAnchors(data.implemented, ROOT, {
@@ -687,7 +754,9 @@ export function runChecks({ data, planText, contractPy, contractTs, archives = [
     {
       implemented: data.implemented,
       gapCount: gapIds.size,
-      elementCountBaseline: Number.isFinite(Number(data.elementCountBaseline)) ? Number(data.elementCountBaseline) : null,
+      elementCountBaseline: Number.isFinite(Number(data.elementCountBaseline))
+        ? Number(data.elementCountBaseline)
+        : null,
       // mode 只由**凭据形状**决定:归档件真在面上、且真的带 D 族任务行 = 'face'(绝对式);
       // 面上只有不带 D 行的 PROJECT_PLAN 清理/改名记录,且退役 ledger 仍在同一面 = 'retirement-ledger'。
       // 不能只按"有文件"判 face:2026-11-30 实测 7 份 PROJECT_PLAN_*.md 全是清理/改名留痕,
@@ -696,7 +765,9 @@ export function runChecks({ data, planText, contractPy, contractTs, archives = [
       mode:
         archives.length > 0 &&
         archives.every(
-          (a) => a.ledger === true || (ledgerPresent && gapIdsOfText(a.text, data.planSource).size === 0),
+          (a) =>
+            a.ledger === true ||
+            (ledgerPresent && gapIdsOfText(a.text, data.planSource).size === 0),
         )
           ? 'retirement-ledger'
           : 'face',
@@ -707,7 +778,11 @@ export function runChecks({ data, planText, contractPy, contractTs, archives = [
   const anchorCount = (data.implemented ?? []).reduce((s, el) => s + (el.anchors ?? []).length, 0)
   return {
     inventoryNotes,
-    plannedTasks: parsePlanned(planText, data.planSource.taskLinePattern, data.planSource.gapIdPattern).length,
+    plannedTasks: parsePlanned(
+      planText,
+      data.planSource.taskLinePattern,
+      data.planSource.gapIdPattern,
+    ).length,
     gapIds: gapIds.size,
     // 台账正文单独一条与"归档件补回"分开计:只有后者才是"搬走 ≠ 撤销"的证据,不得混成一桶
     planGapIds: merged.fromPlan,
@@ -720,10 +795,14 @@ export function runChecks({ data, planText, contractPy, contractTs, archives = [
     entryCount,
     baseline: data.entryCountBaseline,
     // 存量与未判定一律**如实报数**,绝不静默成"看起来全绿"(只减不增,新增的注释态锚点直接进 violations)
-    knownCommentOnly: anchorRes.notices.filter((n) => n.kind === 'anchor-commented-out-known').length,
-    clearedCommentOnly: anchorRes.notices.filter((n) => n.kind === 'anchor-commented-out-cleared').length,
+    knownCommentOnly: anchorRes.notices.filter((n) => n.kind === 'anchor-commented-out-known')
+      .length,
+    clearedCommentOnly: anchorRes.notices.filter((n) => n.kind === 'anchor-commented-out-cleared')
+      .length,
     anchorUndetermined: anchorRes.undetermined,
-    stripNotices: anchorRes.notices.filter((n) => n.kind === 'anchor-strip-undetermined').map((n) => `${n.id}: ${n.detail}`),
+    stripNotices: anchorRes.notices
+      .filter((n) => n.kind === 'anchor-strip-undetermined')
+      .map((n) => `${n.id}: ${n.detail}`),
     danglingBaseline: persistenceRes.danglingBaseline,
     violations: [
       ...anchorRes.violations,
@@ -750,11 +829,18 @@ function selfTest() {
     planSource,
     entryCountBaseline: 1,
     anchorCountBaseline: { total: 1, perElement: { ok: 1, ev: 0 } },
-    implemented: [{ id: 'ok', anchors: [{ file: 'package.json', mustMatch: '"name"' }], events: [] }],
+    implemented: [
+      { id: 'ok', anchors: [{ file: 'package.json', mustMatch: '"name"' }], events: [] },
+    ],
   }
   const plan = '- [ ] **D90 示例元素(G-140)**:x\n- [x] ✅(2026-09-20)**D27 交付审查(G-29)**:y\n'
   const cases = [
-    ['正常态', { ...base, implemented: [{ id: 'ok', anchors: [{ file: 'package.json' }] }] }, plan, 0],
+    [
+      '正常态',
+      { ...base, implemented: [{ id: 'ok', anchors: [{ file: 'package.json' }] }] },
+      plan,
+      0,
+    ],
     [
       '① 锚点文件不见',
       { ...base, implemented: [{ id: 'bad', anchors: [{ file: 'nope/nothere.tsx' }] }] },
@@ -763,7 +849,10 @@ function selfTest() {
     ],
     [
       '① 锚点标识漂移',
-      { ...base, implemented: [{ id: 'bad', anchors: [{ file: 'package.json', mustMatch: 'ZZZ_不存在' }] }] },
+      {
+        ...base,
+        implemented: [{ id: 'bad', anchors: [{ file: 'package.json', mustMatch: 'ZZZ_不存在' }] }],
+      },
       plan,
       1,
     ],
@@ -785,13 +874,26 @@ function selfTest() {
     ],
     [
       '④b 合法搬端:锚点从 A 文件搬到 B 文件(条目内计数不变)⇒ 必绿',
-      { ...base, implemented: [{ id: 'ok', anchors: [{ file: 'pnpm-workspace.yaml', mustMatch: 'packages:' }], events: [] }] },
+      {
+        ...base,
+        implemented: [
+          {
+            id: 'ok',
+            anchors: [{ file: 'pnpm-workspace.yaml', mustMatch: 'packages:' }],
+            events: [],
+          },
+        ],
+      },
       plan,
       0,
     ],
     [
       '④c 台账缺 anchorCountBaseline(整文件回写指纹)',
-      { ...base, anchorCountBaseline: undefined, implemented: [{ id: 'ok', anchors: [{ file: 'package.json' }] }] },
+      {
+        ...base,
+        anchorCountBaseline: undefined,
+        implemented: [{ id: 'ok', anchors: [{ file: 'package.json' }] }],
+      },
       plan,
       1,
     ],
@@ -801,7 +903,15 @@ function selfTest() {
         ...base,
         commentOnlyAnchorBaseline: { entries: [] },
         implemented: [
-          { id: 'ok', anchors: [{ file: 'apps/web/src/components/ai/task-status-bar.tsx', mustMatch: 'describeToolActivity' }] },
+          {
+            id: 'ok',
+            anchors: [
+              {
+                file: 'apps/web/src/components/ai/task-status-bar.tsx',
+                mustMatch: 'describeToolActivity',
+              },
+            ],
+          },
         ],
       },
       plan,
@@ -822,7 +932,15 @@ function selfTest() {
           ],
         },
         implemented: [
-          { id: 'ok', anchors: [{ file: 'apps/web/src/components/ai/task-status-bar.tsx', mustMatch: 'describeToolActivity' }] },
+          {
+            id: 'ok',
+            anchors: [
+              {
+                file: 'apps/web/src/components/ai/task-status-bar.tsx',
+                mustMatch: 'describeToolActivity',
+              },
+            ],
+          },
         ],
       },
       plan,
@@ -833,9 +951,12 @@ function selfTest() {
   for (const [label, data, planText, expectedMin] of cases) {
     const res = runChecks({ data, planText, contractPy: '', contractTs: '' })
     const got = Math.min(res.violations.length, 1)
-    const ok = got === Math.min(expectedMin, 1) && (expectedMin === 0 ? res.violations.length === 0 : true)
+    const ok =
+      got === Math.min(expectedMin, 1) && (expectedMin === 0 ? res.violations.length === 0 : true)
     if (!ok) bad++
-    console.log(`${ok ? '✓' : '✗'} ${label} → ${res.violations.length} 违规(期望 ${expectedMin === 0 ? '0' : '≥1'})`)
+    console.log(
+      `${ok ? '✓' : '✗'} ${label} → ${res.violations.length} 违规(期望 ${expectedMin === 0 ? '0' : '≥1'})`,
+    )
   }
   // ── ③ 的审面(2026-09-28 立):台账 ⊕ 同面归档件。正反必须成对,否则判据没有牙 ──
   const archivedLine = '- [x] ✅(2026-09-27)**D77 搬走的元素(G-151)**:归档前原文\n'
@@ -850,7 +971,12 @@ function selfTest() {
     [
       '③b 反向对照:台账与归档件两侧都没有 ⇒ 仍判红(不得把"看不见"写成"没有")',
       planWithoutThatLine,
-      [{ path: '.ihui-agent/archive/PROJECT_PLAN_2026-09-28.md', text: '# 已归档(内容里不含该行)\n' }],
+      [
+        {
+          path: '.ihui-agent/archive/PROJECT_PLAN_2026-09-28.md',
+          text: '# 已归档(内容里不含该行)\n',
+        },
+      ],
       true,
     ],
     [
@@ -874,7 +1000,11 @@ function selfTest() {
     )
   }
   // 归档面的面选择:磁盘面从来不是归档凭据(G-183),worktree 也只能落回头树
-  for (const [f, want] of [['staged', 'staged'], ['head', 'head'], ['worktree', 'head']]) {
+  for (const [f, want] of [
+    ['staged', 'staged'],
+    ['head', 'head'],
+    ['worktree', 'head'],
+  ]) {
     const ok = archiveFaceFor(f) === want
     if (!ok) bad++
     console.log(`${ok ? '✓' : '✗'} 归档面 ${f} → ${want}(实得 ${archiveFaceFor(f)})`)
@@ -914,8 +1044,16 @@ function selfTest() {
   // 内容来源决策(2026-09-24 补):判仓库内容而非共享工作区快照,四个方向都要钉住
   const srcCases = [
     [{ staged: true, worktreeDirty: true }, 'index', '已暂存 → 判索引(这次提交会带走的内容)'],
-    [{ staged: false, worktreeDirty: true }, 'head', '只有工作树脏 → 判 HEAD(别人未提交的缓冲区不算本仓状态)'],
-    [{ staged: false, worktreeDirty: false }, 'disk', '干净文件 → 直读磁盘(与 index/HEAD 等价,免开进程)'],
+    [
+      { staged: false, worktreeDirty: true },
+      'head',
+      '只有工作树脏 → 判 HEAD(别人未提交的缓冲区不算本仓状态)',
+    ],
+    [
+      { staged: false, worktreeDirty: false },
+      'disk',
+      '干净文件 → 直读磁盘(与 index/HEAD 等价,免开进程)',
+    ],
     [{ staged: true, worktreeDirty: false }, 'index', '只暂存未再改 → 仍判索引'],
   ]
   for (const [inp, want, label] of srcCases) {
@@ -935,7 +1073,7 @@ function selfTest() {
       gone: ["import Q from 'q'"],
     },
     {
-      label: "串内 // 不得当注释起点(反向对照,防假红)",
+      label: '串内 // 不得当注释起点(反向对照,防假红)',
       input: "const u = 'https://x.example/a' ;\nconst v = 2 // tail\n",
       ext: 'ts',
       trusted: true,
@@ -958,7 +1096,14 @@ function selfTest() {
       kept: ['a ', ' b', 'const KEEP = 1'],
       gone: ['块', '注释'],
     },
-    { label: 'JSX {/* */} 被剥', input: 'const x = <T>{/* import Q */}1</T>\n', ext: 'tsx', trusted: true, kept: ['1'], gone: ['import Q'] },
+    {
+      label: 'JSX {/* */} 被剥',
+      input: 'const x = <T>{/* import Q */}1</T>\n',
+      ext: 'tsx',
+      trusted: true,
+      kept: ['1'],
+      gone: ['import Q'],
+    },
     {
       label: '正则字面量里的 // 不当注释起点',
       input: 'const re = /https?:\\/\\//g ;\nconst KEEP = 1\n',
@@ -975,8 +1120,22 @@ function selfTest() {
       kept: ['`模板里 // 与 /* 都不算注释`', 'const KEEP = 1'],
       gone: [],
     },
-    { label: '非 Python 文件里的 # 不是注释', input: 'const s = a # b ;\n', ext: 'ts', trusted: true, kept: ['# b'], gone: [] },
-    { label: 'Python # 注释被剥', input: '# 说明 import Q\nx = 1\n', ext: 'py', trusted: true, kept: ['x = 1'], gone: ['import Q', '说明'] },
+    {
+      label: '非 Python 文件里的 # 不是注释',
+      input: 'const s = a # b ;\n',
+      ext: 'ts',
+      trusted: true,
+      kept: ['# b'],
+      gone: [],
+    },
+    {
+      label: 'Python # 注释被剥',
+      input: '# 说明 import Q\nx = 1\n',
+      ext: 'py',
+      trusted: true,
+      kept: ['x = 1'],
+      gone: ['import Q', '说明'],
+    },
     {
       label: 'Python 三引号 docstring 里的 # 不当注释',
       input: '"""\n# 不是注释 import Q\n"""\nx = 1\n',
@@ -1009,7 +1168,13 @@ function selfTest() {
     const goneOk = c.gone.every((s) => !r.text.includes(s))
     const ok = trustOk && keptOk && goneOk
     if (!ok) bad++
-    const why = ok ? '' : !trustOk ? `(trusted 期望 ${c.trusted} 实得 ${r.trusted})` : !keptOk ? '(该留的没留)' : '(该剥的没剥)'
+    const why = ok
+      ? ''
+      : !trustOk
+        ? `(trusted 期望 ${c.trusted} 实得 ${r.trusted})`
+        : !keptOk
+          ? '(该留的没留)'
+          : '(该剥的没剥)'
     console.log(`${ok ? '✓' : '✗'} 剥注释 ${c.label}${why}`)
   }
   console.log(bad === 0 ? '✅ self-test 全过' : `❌ self-test 失败 ${bad} 例`)
@@ -1019,22 +1184,22 @@ function selfTest() {
 function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
   if (process.env[SKIP_ENV] === '1') {
-    console.warn(`⚠️  [chat-element-coverage] 已用 ${SKIP_ENV}=1 跳过(紧急通道,须在 PROJECT_PLAN.md 说明)`)
+    console.warn(
+      `⚠️  [chat-element-coverage] 已用 ${SKIP_ENV}=1 跳过(紧急通道,须在 PROJECT_PLAN.md 说明)`,
+    )
     return 0
   }
   const data = loadJson(DATA_FILE)
   // 面旗先判:两个面旗同给 = 自相矛盾(取哪一面都会让另一面成为假绿)⇒ 判死,不猜。
-  const { face, error: faceError } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error: faceError } = faceFromArgvOf(argv, { def: 'head' })
   if (faceError) {
     console.error(`❌ [chat-element-coverage] ${faceError} —— 无法判定(不冒红,也不记绿)`)
     return 2
   }
   if (face === 'worktree') {
-    console.error('⚠️  [chat-element-coverage] --worktree 是**人工排查**逃生舱:锚点按磁盘判,提交链不得使用')
+    console.error(
+      '⚠️  [chat-element-coverage] --worktree 是**人工排查**逃生舱:锚点按磁盘判,提交链不得使用',
+    )
   }
   // 归档件与台账**同面同轮**取(见文件头"审面"段):面上列到 0 个候选 = 尺子失效,不是"没有归档";
   // blob 取不到 ⇒ 后面逐条点名并以"未判定"退出,绝不静默当"没有那份"。
@@ -1067,7 +1232,9 @@ function main(argv) {
   // 最容易被并发会话按旧基线整文件覆写的一份,按磁盘读会把"别人没提交的旧副本"当成本仓清单。
   const planText = contentAt('PROJECT_PLAN.md')
   if (!planText.trim()) {
-    console.error(`❌ [chat-element-coverage] 被审面(${FACE_LABEL[face] ?? face})取不到 PROJECT_PLAN.md ⇒ 无法判定`)
+    console.error(
+      `❌ [chat-element-coverage] 被审面(${FACE_LABEL[face] ?? face})取不到 PROJECT_PLAN.md ⇒ 无法判定`,
+    )
     return 2
   }
   const relOpt = (p) => (p.startsWith(ROOT) ? p.slice(ROOT.length + 1).replaceAll('\\', '/') : null)
@@ -1099,7 +1266,8 @@ function main(argv) {
   }
   // 射程说明:台账派生那一半低于额度是**政策存量**(完成即删),只报数不拦;
   // 报不出来才等于隐形 —— 静默的全绿与恒红门同样是本仓记过最多次的坑。
-  for (const n of res.inventoryNotes ?? []) console.error(`  ⚠️ ${n.kind} :: ${n.id} :: ${n.detail}`)
+  for (const n of res.inventoryNotes ?? [])
+    console.error(`  ⚠️ ${n.kind} :: ${n.id} :: ${n.detail}`)
   // 存量与未判定一律要喊出来:静默的"看起来全绿"与恒红门同样是本仓记过最多次的坑
   if (res.knownCommentOnly > 0) {
     console.error(
@@ -1116,7 +1284,9 @@ function main(argv) {
     )
   }
   if (res.anchorUndetermined > 0) {
-    console.error(`  ⚠️ ${res.anchorUndetermined} 处锚定文件剥注释不可信,已回退原文判(与改前等强,未放宽):`)
+    console.error(
+      `  ⚠️ ${res.anchorUndetermined} 处锚定文件剥注释不可信,已回退原文判(与改前等强,未放宽):`,
+    )
     for (const s of res.stripNotices) console.error(`     · ${s}`)
   }
   if (res.danglingBaseline.length > 0) {

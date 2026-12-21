@@ -80,7 +80,7 @@
  *   node scripts/check-merge-deletion-resurrection.mjs --self-test    # 真临时仓端到端取证
  * 退出码:0 = 无复活(或如实的空窗口/仅报数);1 = 判红;2 = **无法判定**。
  */
-import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import { faceFromArgvOf, chooseCommitRange } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -492,10 +492,8 @@ export function commitExists(sha, cwd = ROOT) {
  *  残值一旦退化成"整条历史",本门就把已入库事故天天重判 ⇒ 恒红门;所以退路是"有界 + 去重",
  *  既不拿 fatal 当结论,也不干脆不判。
  */
-export function chooseRange({ remote, exists }) {
-  if (!remote) return 'HEAD'
-  if (!exists) return null
-  return `${remote}..HEAD`
+export function chooseRange(range) {
+  return chooseCommitRange(range)
 }
 
 /** 默认档口径:优先"未进 origin/main 的合并"。 */
@@ -678,7 +676,7 @@ export function runAudit(cwd = ROOT, face = 'head', opts = {}) {
 /** 面旗(纯函数,构造面可证)。接 selectFace 只办两件必要的事:① `--staged` 不被静默忽略
  *  (它改台账取面);② 两面旗同给 = 自相矛盾 ⇒ 判死,绝不挑一面做出"看起来判过了"的绿。 */
 export function faceFromArgv(argv) {
-  return faceFromArgvOf(argv)
+  return faceFromArgvOf(argv, { def: 'head' })
 }
 
 /**

@@ -5,10 +5,18 @@
 // 判据与预筛**同源**(都由 TEXT_OPS 派生):预筛漏一个算子,门就对该算子整型失明而账面报绿
 // (守门 102 的"预筛必须是判据字面量超集"同一条对账)。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { maskComments } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -46,14 +54,26 @@ const OUTLET_INDEX_FILE = 'apps/cli/src/tools/index.ts'
 const OUTLET_CLASS_FILE = 'apps/cli/src/tools/failure-classification.ts'
 const OUTLET_REQUIREMENTS = Object.freeze([
   { file: OUTLET_INDEX_FILE, exports: ['classifyError', 'ToolError'] },
-  { file: OUTLET_CLASS_FILE, exports: ['resolveFailureCode', 'ToolError', 'getFailureFallbackStats'] },
+  {
+    file: OUTLET_CLASS_FILE,
+    exports: ['resolveFailureCode', 'ToolError', 'getFailureFallbackStats'],
+  },
 ])
 /** 供 --all/报告点名的主出口文件(两个都缺才算没出路,单个缺是该文件的摘线)。 */
 const OUTLET_FILE = OUTLET_INDEX_FILE
 const OUTLET_REQUIRED_EXPORTS = OUTLET_REQUIREMENTS[0].exports
 
 /** 文本匹配算子。**判据与预筛都从这一张表派生** —— 不得在别处再抄一份算子清单。 */
-const TEXT_OPS = Object.freeze(['includes', 'indexOf', 'lastIndexOf', 'startsWith', 'endsWith', 'search', 'match', 'test'])
+const TEXT_OPS = Object.freeze([
+  'includes',
+  'indexOf',
+  'lastIndexOf',
+  'startsWith',
+  'endsWith',
+  'search',
+  'match',
+  'test',
+])
 const TEXT_OP_CLASS = TEXT_OPS.join('|')
 const PRESCREEN = TEXT_OPS.map((op) => `.${op}(`)
 /**
@@ -64,8 +84,7 @@ const PRESCREEN = TEXT_OPS.map((op) => `.${op}(`)
 const RECEIVER_OPS = Object.freeze(['test', 'match', 'search'])
 
 /** 名字本身就像"错误/消息"的标识符(整词,或驼峰里以 Err/Message/… 结尾)。 */
-const MESSAGE_IDENT =
-  String.raw`\b(?:err|errs|error|errors|exception|exceptions|exc|msg|msgs|message|messages|reason|reasons|detail|details|failure|failures|cause|causes|stdout|stderr|rawMessage|errorMsg|errMsg|errText|errorText|errorMessage)\b|\b[A-Za-z_$][\w$]*(?:Err|Error|Message|Reason|Detail|Failure|Msg)\b`
+const MESSAGE_IDENT = String.raw`\b(?:err|errs|error|errors|exception|exceptions|exc|msg|msgs|message|messages|reason|reasons|detail|details|failure|failures|cause|causes|stdout|stderr|rawMessage|errorMsg|errMsg|errText|errorText|errorMessage)\b|\b[A-Za-z_$][\w$]*(?:Err|Error|Message|Reason|Detail|Failure|Msg)\b`
 /** 挂在任意表达式后面的"文本成员"—— `res.error` / `err.response.data.message` / `e.detail` 都算。 */
 const TEXT_MEMBER = String.raw`[A-Za-z_$][\w$]*(?:\s*\.\s*[A-Za-z_$][\w$]*)*\s*\.\s*(?:message|msg|error|stderr|reason|detail|errMsg|errText)\b`
 /** 叶子表达式:具名标识符 | 带文本成员的链 | 别名(由 buildSubject 追加)。 */
@@ -85,12 +104,16 @@ const TEXT_SUBJECT_BASE = `(?:${NAMED_TEXT}|${STRING_OF_TEXT})`
  * 只走一跳、只认 `const|let|var <id> = <含文本来源的表达式>`,不做数据流分析(再深就是猜);
  * 别名**不按名字长度过滤** —— 单字母 `e` 正是那条原文用的名字,把它筛掉等于把缺陷筛掉。
  */
-const ALIAS_DECL_RE = new RegExp(`\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*[^;\\n]*${TEXT_SUBJECT_BASE}`, 'g')
+const ALIAS_DECL_RE = new RegExp(
+  `\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*[^;\\n]*${TEXT_SUBJECT_BASE}`,
+  'g',
+)
 
 function buildSubjectRegex(aliases) {
   // Set 没有 `.length` —— 写成 length 会让别名整档静默失效(判据"在位而不生效"是本仓最贵的失效型:
   // 它报的是"零违规",不是"我没看见")。这里用 size,并由自检 T1 的别名两条用例钉住。
-  const extra = aliases && aliases.size ? `|\\b(?:${[...aliases].join('|')})\\b${NORMALIZE_CHAIN}` : ''
+  const extra =
+    aliases && aliases.size ? `|\\b(?:${[...aliases].join('|')})\\b${NORMALIZE_CHAIN}` : ''
   const subject = `(?:${NAMED_TEXT}|${STRING_OF_TEXT}${extra})`
   return {
     status: new RegExp(`${subject}\\s*\\.\\s*(?:${TEXT_OP_CLASS})\\s*\\(\\s*['"\`]\\d{3}`),
@@ -110,7 +133,29 @@ const BASE_REGEXES = buildSubjectRegex(new Set())
  * **不按长度过滤** —— 本票立项那条原文用的就是单字母 `e`
  * (`const e = (error ?? '').toLowerCase()`),按长度筛就等于把门要防的那一型挡在视野外。
  */
-const ALIAS_STOP = new Set(['if', 'else', 'for', 'while', 'switch', 'case', 'return', 'const', 'let', 'var', 'new', 'typeof', 'instanceof', 'String', 'Number', 'Boolean', 'includes', 'indexOf', 'search', 'match', 'test'])
+const ALIAS_STOP = new Set([
+  'if',
+  'else',
+  'for',
+  'while',
+  'switch',
+  'case',
+  'return',
+  'const',
+  'let',
+  'var',
+  'new',
+  'typeof',
+  'instanceof',
+  'String',
+  'Number',
+  'Boolean',
+  'includes',
+  'indexOf',
+  'search',
+  'match',
+  'test',
+])
 
 function collectAliases(codeLines) {
   const aliases = new Set()
@@ -171,7 +216,8 @@ export function countMultilineCandidates(codeLines, aliases) {
 export function findTextMatching(text) {
   const hits = []
   const exempted = []
-  if (typeof text !== 'string') return { hits, exempted, undetermined: 0, aliases: 0, unreadable: true }
+  if (typeof text !== 'string')
+    return { hits, exempted, undetermined: 0, aliases: 0, unreadable: true }
   const raw = text.split('\n')
   const code = maskComments(text).split('\n')
   const aliases = collectAliases(code)
@@ -181,7 +227,7 @@ export function findTextMatching(text) {
     const kind = classifyLine(line, aliases)
     if (!kind) continue
     const rawLine = raw[i] ?? ''
-    const prev = i > 0 ? raw[i - 1] ?? '' : ''
+    const prev = i > 0 ? (raw[i - 1] ?? '') : ''
     const prevIsPureComment = /^\s*(?:\/\/|\/\*|\*)/.test(prev)
     if (EXEMPT.test(rawLine) || (prevIsPureComment && EXEMPT.test(prev))) {
       exempted.push({ line: i + 1, kind, text: rawLine.trim().slice(0, 140) })
@@ -189,7 +235,13 @@ export function findTextMatching(text) {
     }
     hits.push({ line: i + 1, kind, text: rawLine.trim().slice(0, 140) })
   }
-  return { hits, exempted, undetermined: countMultilineCandidates(code, aliases), aliases: aliases.size, unreadable: false }
+  return {
+    hits,
+    exempted,
+    undetermined: countMultilineCandidates(code, aliases),
+    aliases: aliases.size,
+    unreadable: false,
+  }
 }
 
 function isTestSurface(p) {
@@ -286,7 +338,14 @@ function prescreenCandidates() {
   args.push('HEAD', '--', ...SCAN_ROOTS)
   const out = gitRaw(args, ROOT, { timeout: GIT_TIMEOUT })
   if (!out) return []
-  return [...new Set(out.split('\0').map((s) => s.replace(/^HEAD:/, '').trim()).filter(Boolean))]
+  return [
+    ...new Set(
+      out
+        .split('\0')
+        .map((s) => s.replace(/^HEAD:/, '').trim())
+        .filter(Boolean),
+    ),
+  ]
 }
 
 export function analyze(face, opts = {}) {
@@ -334,7 +393,8 @@ export function analyze(face, opts = {}) {
       // 棘轮锚点 = 该文件 HEAD 自身的存量:只拦"这次改动把文本判分支加回来了",不追存量债。
       const headText = readFace([f], 'head').get(f)
       const cap = typeof headText === 'string' ? findTextMatching(headText).hits.length : 0
-      if (r.hits.length > cap) red.push({ file: f, n: r.hits.length, cap, sites: r.hits.slice(0, 3) })
+      if (r.hits.length > cap)
+        red.push({ file: f, n: r.hits.length, cap, sites: r.hits.slice(0, 3) })
     }
   }
 
@@ -343,7 +403,11 @@ export function analyze(face, opts = {}) {
   let testSurfaceHits = -1
   if (wantAll) {
     const tFiles = listFacePaths(face).filter(
-      (p) => SCAN_EXT.test(p) && SCAN_ROOTS.some((d) => p.startsWith(d)) && isTestSurface(p) && !SELF_EXEMPT.includes(p),
+      (p) =>
+        SCAN_EXT.test(p) &&
+        SCAN_ROOTS.some((d) => p.startsWith(d)) &&
+        isTestSurface(p) &&
+        !SELF_EXEMPT.includes(p),
     )
     const tc = readFace(tFiles, face)
     let tn = 0
@@ -459,94 +523,170 @@ function runSelfTest() {
   ok('T1 放过:已走唯一出口的不算', n('outlet') === 0)
   ok('T1 放过:数据驱动的关键词表不算(这是兜底出口选定的合法形态)', n('dataTable') === 0)
   ok('已知边界如实登记:别名只走一跳,两跳不瞎判', n('twoHopAlias') === 0)
-  ok('反向锁 A:注释里的该形态不得计入(门 131 刚被这一型咬过)', n('inComment') === 0 && n('blockComment') === 0)
-  ok('反向锁 B:判据面必须保留字符串(整条遮字符串会让本门对该型全盲而照报绿)', (() => {
-    const line = "  if (err.message.includes('429')) retry()"
-    return classifyLine(line) === 'status-as-text' && classifyLine(maskComments(line)) === 'status-as-text'
-  })())
-  ok('豁免:带原因才放行,且计入 exempted 只报数', (() => {
-    const r = findTextMatching(FIXTURES.exempted)
-    return r.hits.length === 0 && r.exempted.length === 1
-  })())
+  ok(
+    '反向锁 A:注释里的该形态不得计入(门 131 刚被这一型咬过)',
+    n('inComment') === 0 && n('blockComment') === 0,
+  )
+  ok(
+    '反向锁 B:判据面必须保留字符串(整条遮字符串会让本门对该型全盲而照报绿)',
+    (() => {
+      const line = "  if (err.message.includes('429')) retry()"
+      return (
+        classifyLine(line) === 'status-as-text' &&
+        classifyLine(maskComments(line)) === 'status-as-text'
+      )
+    })(),
+  )
+  ok(
+    '豁免:带原因才放行,且计入 exempted 只报数',
+    (() => {
+      const r = findTextMatching(FIXTURES.exempted)
+      return r.hits.length === 0 && r.exempted.length === 1
+    })(),
+  )
   ok('裸标记 / 族名写错的标记都不得放行', n('bareMarker') === 1 && n('bareMarkerNoReason') === 1)
-  ok('判据分型齐备:状态码/字面量/正则实参/正则宿主 各有命中', (() => {
-    const found = new Set()
-    for (const k of Object.keys(FIXTURES)) for (const h of findTextMatching(FIXTURES[k]).hits) found.add(h.kind)
-    return (
-      found.has('status-as-text') &&
-      found.has('literal-in-text-op') &&
-      found.has('regex-in-text-op') &&
-      found.has('regex-receiver-on-text')
-    )
-  })())
-  ok('预筛与判据同源:每个判据正则都展开全部 TEXT_OPS(少一个算子=对该算子整型失明)', (() => {
-    if (PRESCREEN.length !== TEXT_OPS.length) return false
-    if (!TEXT_OPS.every((op, i) => PRESCREEN[i] === `.${op}(`)) return false
-    const re = buildSubjectRegex(new Set())
-    const wide = ['status', 'literal', 'regexArg'].every((key) => TEXT_OPS.every((op) => re[key].source.includes(`(?:${TEXT_OP_CLASS})`) || re[key].source.includes(op)))
-    // 宿主形态(/re/.test(x))只认三个"能接正则当判据"的算子 —— 那张子集必须仍是 TEXT_OPS 的子集,
-    // 否则它就是第二份算子清单(本条断言的存在理由:让"清单漂了"变成一条红,而不是一格静默)。
-    const receiverSubsetOk = RECEIVER_OPS.every((op) => TEXT_OPS.includes(op))
-    return wide && receiverSubsetOk
-  })())
-  ok('出口三态:ok / stripped / unreadable 各自可判(三态不得并桶)', (() => {
-    // 夹具由 OUTLET_REQUIREMENTS **现算**,不手写名字:手写那份会在下一次改需求表时
-    // 变成"断言与需求对不上"的恒红(或更糟:恒绿)。
-    const goodFor = (req) =>
-      req.exports.map((name) => `export function ${name}(){}`).join('\n') + '\nexport { X } from "./y.js"'
-    const badFor = (req) => req.exports.map((name) => `function ${name}(){}`).join('\n')
-    const goods = OUTLET_REQUIREMENTS.map((req) => detectOutlet(goodFor(req), req.exports))
-    const bads = OUTLET_REQUIREMENTS.map((req) => detectOutlet(badFor(req), req.exports))
-    return goods.every((s) => s === 'ok') && bads.every((s) => s === 'stripped') && detectOutlet(undefined) === 'unreadable'
-  })())
-  ok('出口需求表里每条 file/exports 都非空,且主出口就是需求表第一行(防止需求表漂成空表)', (() => {
-    if (OUTLET_REQUIREMENTS.length < 2) return false
-    if (!OUTLET_REQUIREMENTS.every((r) => typeof r.file === 'string' && r.file && r.exports.length > 0)) return false
-    return OUTLET_FILE === OUTLET_REQUIREMENTS[0].file && OUTLET_REQUIRED_EXPORTS === OUTLET_REQUIREMENTS[0].exports
-  })())
-  ok('遮噪只用那一份实现:必须从 code-mask 引 maskComments,且本文件里没有第二个遮噪函数', (() => {
-    const src = readWorktreeFile(ROOT, SELF) ?? ''
-    // 判"有没有第二份遮噪"用**带转义的 regex**(它的字面写法不会匹配到自己),
-    // 判"有没有引共享层"用模块说明符的 regex 形态同理 —— 用裸字符串写这两条断言,
-    // 断言自身就会成为被检出的那一处(本票写这一格时正撞上,现已按行为证明改法)。
-    const importsSharedMasker = /import\s*\{[^}]*\bmaskComments\b[^}]*\}\s*from\s*['"]\.[^'"]*code-mask\.mjs['"]/.test(src)
-    const hasLocalMasker = /function\s+(?:mask|strip|blank)(?:Comments|Strings|Spans)\s*\(/.test(src)
-    return importsSharedMasker && !hasLocalMasker
-  })())
-  ok('取材只能走 face-reader,不得散写 git show / 按磁盘读被审内容 / 用当前目录定根', (() => {
-    const src = readWorktreeFile(ROOT, SELF) ?? ''
-    // 被禁形态一律用**带转义的 regex** 表达:把那种写法原样写进断言的字符串里,断言自己就会
-    // 成为被检出的那一处(本票写这一格时正撞上 —— 说明性文字也会带执行性字符)。
-    return (
-      src.includes('catBatch') &&
-      src.includes('selectFace') &&
-      !/\bgitRaw\(\s*\[?\s*'show'/.test(src) &&
-      !/readFileSync\(\s*join\(\s*ROOT/.test(src) &&
-      !/process\s*\.\s*cwd\s*\(/.test(src)
-    )
-  })())
-  ok('空输入/非字符串判 unreadable,不当"零违规"', findTextMatching(undefined).unreadable === true && findTextMatching(null).unreadable === true)
-  ok('跨行拼接的判据落"判不出"计数而不是消失(单行判据的已知盲区必须报名)', (() => {
-    const two = "  if (err.message.includes(\n    '429')) retry()"
-    const r = findTextMatching(two)
-    return r.hits.length === 0 && r.undetermined >= 1
-  })())
+  ok(
+    '判据分型齐备:状态码/字面量/正则实参/正则宿主 各有命中',
+    (() => {
+      const found = new Set()
+      for (const k of Object.keys(FIXTURES))
+        for (const h of findTextMatching(FIXTURES[k]).hits) found.add(h.kind)
+      return (
+        found.has('status-as-text') &&
+        found.has('literal-in-text-op') &&
+        found.has('regex-in-text-op') &&
+        found.has('regex-receiver-on-text')
+      )
+    })(),
+  )
+  ok(
+    '预筛与判据同源:每个判据正则都展开全部 TEXT_OPS(少一个算子=对该算子整型失明)',
+    (() => {
+      if (PRESCREEN.length !== TEXT_OPS.length) return false
+      if (!TEXT_OPS.every((op, i) => PRESCREEN[i] === `.${op}(`)) return false
+      const re = buildSubjectRegex(new Set())
+      const wide = ['status', 'literal', 'regexArg'].every((key) =>
+        TEXT_OPS.every(
+          (op) => re[key].source.includes(`(?:${TEXT_OP_CLASS})`) || re[key].source.includes(op),
+        ),
+      )
+      // 宿主形态(/re/.test(x))只认三个"能接正则当判据"的算子 —— 那张子集必须仍是 TEXT_OPS 的子集,
+      // 否则它就是第二份算子清单(本条断言的存在理由:让"清单漂了"变成一条红,而不是一格静默)。
+      const receiverSubsetOk = RECEIVER_OPS.every((op) => TEXT_OPS.includes(op))
+      return wide && receiverSubsetOk
+    })(),
+  )
+  ok(
+    '出口三态:ok / stripped / unreadable 各自可判(三态不得并桶)',
+    (() => {
+      // 夹具由 OUTLET_REQUIREMENTS **现算**,不手写名字:手写那份会在下一次改需求表时
+      // 变成"断言与需求对不上"的恒红(或更糟:恒绿)。
+      const goodFor = (req) =>
+        req.exports.map((name) => `export function ${name}(){}`).join('\n') +
+        '\nexport { X } from "./y.js"'
+      const badFor = (req) => req.exports.map((name) => `function ${name}(){}`).join('\n')
+      const goods = OUTLET_REQUIREMENTS.map((req) => detectOutlet(goodFor(req), req.exports))
+      const bads = OUTLET_REQUIREMENTS.map((req) => detectOutlet(badFor(req), req.exports))
+      return (
+        goods.every((s) => s === 'ok') &&
+        bads.every((s) => s === 'stripped') &&
+        detectOutlet(undefined) === 'unreadable'
+      )
+    })(),
+  )
+  ok(
+    '出口需求表里每条 file/exports 都非空,且主出口就是需求表第一行(防止需求表漂成空表)',
+    (() => {
+      if (OUTLET_REQUIREMENTS.length < 2) return false
+      if (
+        !OUTLET_REQUIREMENTS.every(
+          (r) => typeof r.file === 'string' && r.file && r.exports.length > 0,
+        )
+      )
+        return false
+      return (
+        OUTLET_FILE === OUTLET_REQUIREMENTS[0].file &&
+        OUTLET_REQUIRED_EXPORTS === OUTLET_REQUIREMENTS[0].exports
+      )
+    })(),
+  )
+  ok(
+    '遮噪只用那一份实现:必须从 code-mask 引 maskComments,且本文件里没有第二个遮噪函数',
+    (() => {
+      const src = readWorktreeFile(ROOT, SELF) ?? ''
+      // 判"有没有第二份遮噪"用**带转义的 regex**(它的字面写法不会匹配到自己),
+      // 判"有没有引共享层"用模块说明符的 regex 形态同理 —— 用裸字符串写这两条断言,
+      // 断言自身就会成为被检出的那一处(本票写这一格时正撞上,现已按行为证明改法)。
+      const importsSharedMasker =
+        /import\s*\{[^}]*\bmaskComments\b[^}]*\}\s*from\s*['"]\.[^'"]*code-mask\.mjs['"]/.test(src)
+      const hasLocalMasker = /function\s+(?:mask|strip|blank)(?:Comments|Strings|Spans)\s*\(/.test(
+        src,
+      )
+      return importsSharedMasker && !hasLocalMasker
+    })(),
+  )
+  ok(
+    '取材只能走 face-reader,不得散写 git show / 按磁盘读被审内容 / 用当前目录定根',
+    (() => {
+      const src = readWorktreeFile(ROOT, SELF) ?? ''
+      // 被禁形态一律用**带转义的 regex** 表达:把那种写法原样写进断言的字符串里,断言自己就会
+      // 成为被检出的那一处(本票写这一格时正撞上 —— 说明性文字也会带执行性字符)。
+      return (
+        src.includes('catBatch') &&
+        src.includes('selectFace') &&
+        !/\bgitRaw\(\s*\[?\s*'show'/.test(src) &&
+        !/readFileSync\(\s*join\(\s*ROOT/.test(src) &&
+        !/process\s*\.\s*cwd\s*\(/.test(src)
+      )
+    })(),
+  )
+  ok(
+    '空输入/非字符串判 unreadable,不当"零违规"',
+    findTextMatching(undefined).unreadable === true && findTextMatching(null).unreadable === true,
+  )
+  ok(
+    '跨行拼接的判据落"判不出"计数而不是消失(单行判据的已知盲区必须报名)',
+    (() => {
+      const two = "  if (err.message.includes(\n    '429')) retry()"
+      const r = findTextMatching(two)
+      return r.hits.length === 0 && r.undetermined >= 1
+    })(),
+  )
   const head = analyze('head')
-  ok(`真仓 HEAD 阳性对照:必须看得见存量(实得 ${head.total} 处,枚举档 ${head.enumeration},自落格 ${head.selfLanded})`, head.total > 0)
+  ok(
+    `真仓 HEAD 阳性对照:必须看得见存量(实得 ${head.total} 处,枚举档 ${head.enumeration},自落格 ${head.selfLanded})`,
+    head.total > 0,
+  )
   // 这一格原本写的是 `head.exit !== 1`,那是把**两维**混成了一维:head 面结构上不可能因存量判红
   // (棘轮只在 staged/worktree 档往 red 里 push),所以它真正在判的其实是"出口在不在位"。等 HEAD 里
   // 还没有失败码出口时,这条就顶着"存量"的名义红 —— 措辞与病因不一致,而下一个人会照措辞去放宽出口表。
-  ok('HEAD 全量档的存量维不得判红(棘轮锚点是该文件 HEAD 自身;当场判红就是恒红门 ⇒ 逼人跳门)', head.red.length === 0)
+  ok(
+    'HEAD 全量档的存量维不得判红(棘轮锚点是该文件 HEAD 自身;当场判红就是恒红门 ⇒ 逼人跳门)',
+    head.red.length === 0,
+  )
   ok(
     '出口不在位 ⇒ 本门不得在提交链上;出口已入库 ⇒ 本门必须已接线(两个方向各拦一型,都不靠人记得)',
-    wiringConsistent(head.outlet, readFace(['scripts/guardian-runner.mjs'], 'head').get('scripts/guardian-runner.mjs')),
+    wiringConsistent(
+      head.outlet,
+      readFace(['scripts/guardian-runner.mjs'], 'head').get('scripts/guardian-runner.mjs'),
+    ),
   )
-  ok('门未入库时出口那一格报 self-not-landed,不冒充 ok 也不冒充 stripped', (() => {
-    const r = analyze('head')
-    if (r.selfLanded) return r.outlet === 'ok' || r.outlet === 'stripped' || r.outlet === 'unreadable'
-    return r.outlet === 'self-not-landed'
-  })())
-  ok('测试面/夹具不进红条件,而生产面仍进(否则迁移者被自己的测试拦住,或门看不见案发现场)', !inScope('apps/cli/tests/x.test.ts') && !inScope('apps/api/src/routes/__tests__/y.ts') && !inScope('apps/web/e2e/z.ts') && inScope('apps/api/src/routes/a.ts'))
+  ok(
+    '门未入库时出口那一格报 self-not-landed,不冒充 ok 也不冒充 stripped',
+    (() => {
+      const r = analyze('head')
+      if (r.selfLanded)
+        return r.outlet === 'ok' || r.outlet === 'stripped' || r.outlet === 'unreadable'
+      return r.outlet === 'self-not-landed'
+    })(),
+  )
+  ok(
+    '测试面/夹具不进红条件,而生产面仍进(否则迁移者被自己的测试拦住,或门看不见案发现场)',
+    !inScope('apps/cli/tests/x.test.ts') &&
+      !inScope('apps/api/src/routes/__tests__/y.ts') &&
+      !inScope('apps/web/e2e/z.ts') &&
+      inScope('apps/api/src/routes/a.ts'),
+  )
   console.log(okAll ? '--self-test: 全部通过' : '--self-test: 有失败')
   process.exitCode = okAll ? 0 : 1
 }
@@ -556,7 +696,7 @@ function runSelfTest() {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return runSelfTest()
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2
@@ -576,31 +716,49 @@ function main() {
     `[error-code-not-text-matching] 面:${r.face}(${r.enumeration}) · 扫描 ${r.scannedFiles} 文件 · 文本判分支 ${r.total} 处${kindText ? ` (${kindText})` : ''} · 判不出 ${r.undetermined} 处`,
   )
   if (r.testSurfaceHits >= 0)
-    console.log(`   测试面同型 ${r.testSurfaceHits} 处 / ${r.testSurfaceFiles} 文件(不判红 —— 但"把缺陷当契约"就写在这一面)`)
+    console.log(
+      `   测试面同型 ${r.testSurfaceHits} 处 / ${r.testSurfaceFiles} 文件(不判红 —— 但"把缺陷当契约"就写在这一面)`,
+    )
   else console.log('   测试面:本轮未量(加 --all 才逐文件读)')
   if (r.outlet === 'self-not-landed')
-    console.log(`⚠️ 出口在位性本轮未判:本门自己还不在这张面上(${SELF})。落地那一枚提交之后这一格自动变成判定。`)
+    console.log(
+      `⚠️ 出口在位性本轮未判:本门自己还不在这张面上(${SELF})。落地那一枚提交之后这一格自动变成判定。`,
+    )
   else if (r.outlet === 'stripped') {
     for (const p of r.outletPer.filter((x) => x.status === 'stripped'))
-      console.log(`❌ 出口被摘线:${p.file} 没有把 ${p.exports.join(' / ')} 递出去 —— 判据没有出路,先补出口`)
+      console.log(
+        `❌ 出口被摘线:${p.file} 没有把 ${p.exports.join(' / ')} 递出去 —— 判据没有出路,先补出口`,
+      )
   } else if (r.outlet === 'unreadable') {
     for (const p of r.outletPer.filter((x) => x.status === 'unreadable'))
       console.log(`❌ 出口取不到:${p.file} 在本面读不到 —— 判"无法判定",不记绿`)
   }
-  if (r.exempted.length) console.log(`⚠️ 带 error-code-exempt 豁免 ${r.exempted.length} 处(只报数,到期由守门 108 追)`)
-  if (r.unreadable.length) console.log(`❌ 无法判定:${r.unreadable.length} 个候选在本面取不到内容,首个:${r.unreadable[0]}`)
+  if (r.exempted.length)
+    console.log(`⚠️ 带 error-code-exempt 豁免 ${r.exempted.length} 处(只报数,到期由守门 108 追)`)
+  if (r.unreadable.length)
+    console.log(`❌ 无法判定:${r.unreadable.length} 个候选在本面取不到内容,首个:${r.unreadable[0]}`)
   if (r.emptyScanFatal) console.log('❌ 本面枚举到 0 个候选文件 —— 判"无法判定",绝不记绿')
   else if (r.emptyScan)
-    console.log('⏭ 本面无射程内的暂存文件(本次提交未动 apps/、packages/ 的 .ts/.js ⇒ 不判;这不等于"已核无违规")')
+    console.log(
+      '⏭ 本面无射程内的暂存文件(本次提交未动 apps/、packages/ 的 .ts/.js ⇒ 不判;这不等于"已核无违规")',
+    )
   if (r.red.length) {
     console.log(`❌ 新增(超出该文件 HEAD 自身存量)${r.red.length} 个文件:`)
     for (const x of r.red.slice(0, 12))
-      console.log(`   - ${x.file}: ${x.n} 处(HEAD 存量 ${x.cap})  例 L${x.sites[0]?.line}:${x.sites[0]?.text ?? ''}`)
-    console.log('   出口:让抛出方给码(new ToolError(code, message)),消费侧 resolveFailureCode(err, site) 读码')
+      console.log(
+        `   - ${x.file}: ${x.n} 处(HEAD 存量 ${x.cap})  例 L${x.sites[0]?.line}:${x.sites[0]?.text ?? ''}`,
+      )
+    console.log(
+      '   出口:让抛出方给码(new ToolError(code, message)),消费侧 resolveFailureCode(err, site) 读码',
+    )
   } else if (r.exit === 0) {
-    console.log(`✅ 无新增。存量 ${r.total} 处按"该文件 HEAD 自身存量"棘轮只报数(清偿进度看这一行,勿引用文档旧数)`)
+    console.log(
+      `✅ 无新增。存量 ${r.total} 处按"该文件 HEAD 自身存量"棘轮只报数(清偿进度看这一行,勿引用文档旧数)`,
+    )
   }
-  console.log('提示:射程 = apps/ 与 packages/ 的 .ts/.tsx/.js/.jsx;测试面只报数;应急跳过 HUSKY_SKIP_ERROR_CODE_TEXT_MATCHING=1')
+  console.log(
+    '提示:射程 = apps/ 与 packages/ 的 .ts/.tsx/.js/.jsx;测试面只报数;应急跳过 HUSKY_SKIP_ERROR_CODE_TEXT_MATCHING=1',
+  )
   process.exitCode = r.exit
 }
 

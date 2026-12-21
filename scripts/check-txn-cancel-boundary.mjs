@@ -63,6 +63,7 @@
 //   …  --json | --self-test | --files <a> <b> | --root <目录>(镜像测试通道)
 // 退出码:0 干净 / 1 命中(取消探测落在事务体内)或整面未判定 / 2 无法判定。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt } from './lib/script-utils.mjs'
 import { dirname, extname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -782,11 +783,7 @@ function main(argv) {
     return 2
   }
   const root = rootFlag.value ? resolve(rootFlag.value) : ROOT
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2

@@ -34,6 +34,7 @@
  *
  * 用法:node scripts/check-memory-owner-binding.mjs [--staged|--self-test|--json|--strict]
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
@@ -47,7 +48,8 @@ const SCAN_GLOBS = ['apps/ai-service/app/api', 'apps/ai-service/app/routers']
 const FORWARD_GLOBS = ['apps/api/src/routes']
 
 /** 对齐出口 —— 出现即认为该文件把身份交给了令牌主体 */
-const ALIGN_RE = /\brequire_request_user_id\b|\bresolve_request_user_id\b|\brequest\.state\.user_id\b/
+const ALIGN_RE =
+  /\brequire_request_user_id\b|\bresolve_request_user_id\b|\brequest\.state\.user_id\b/
 /**
  * 收 user_id 的 Python 语法锚点(必须全认,少一条该形态整片隐身)。
  *
@@ -146,7 +148,8 @@ export function scanForwarders(read, files) {
       continue
     }
     // 只认"把 parsed.data / body 原样转发到 /api/memory*"这一型:客户端自报身份直达服务端
-    const re = /forwardAiService\s*\(\s*reply\s*,\s*['"`](\/api\/memory[^'"`]*)['"`]\s*,\s*([A-Za-z_$][\w$.]*(?:\([^)]*\))?)/g
+    const re =
+      /forwardAiService\s*\(\s*reply\s*,\s*['"`](\/api\/memory[^'"`]*)['"`]\s*,\s*([A-Za-z_$][\w$.]*(?:\([^)]*\))?)/g
     let m
     while ((m = re.exec(src))) {
       const initArg = m[2]
@@ -177,10 +180,16 @@ export function decide({ bindings, unbound, undetermined, strict, scannedFiles =
 
 export function report({ bindings, unbound, forwards, undetermined, face, strict }) {
   const lines = []
-  lines.push(`记忆端点属主绑定对账(面=${face}${strict ? ' · strict=未对齐即红' : ' · 未对齐只报数'}):`)
-  lines.push(`  收 user_id 的端点文件 ${bindings.length} 个;其中**已对齐令牌主体** ${bindings.filter((b) => b.aligned).length} 个 / **未对齐** ${unbound.length} 个`)
+  lines.push(
+    `记忆端点属主绑定对账(面=${face}${strict ? ' · strict=未对齐即红' : ' · 未对齐只报数'}):`,
+  )
+  lines.push(
+    `  收 user_id 的端点文件 ${bindings.length} 个;其中**已对齐令牌主体** ${bindings.filter((b) => b.aligned).length} 个 / **未对齐** ${unbound.length} 个`,
+  )
   for (const b of bindings)
-    lines.push(`  ${b.aligned ? '✓' : '✗'} ${b.file}  形态=${b.forms.join('+')}  行 ${b.lines.slice(0, 8).join(',')}${b.lines.length > 8 ? `…(共 ${b.lines.length})` : ''}`)
+    lines.push(
+      `  ${b.aligned ? '✓' : '✗'} ${b.file}  形态=${b.forms.join('+')}  行 ${b.lines.slice(0, 8).join(',')}${b.lines.length > 8 ? `…(共 ${b.lines.length})` : ''}`,
+    )
   if (forwards.length) {
     lines.push(`  上游透传清单(客户端自报 user_id 直达 ai-service,选型时这就是爆炸半径):`)
     for (const f of forwards) lines.push(`    · ${f.file} → ${f.path}  请求体=${f.init}(原样转发)`)
@@ -230,28 +239,70 @@ async def lst(user_id: str = Query(...)):
   const s2 = scanSource('b.py', PY_BOUND)
   ok('S3 用 Depends(require_request_user_id) 的文件判为已对齐', s2 === null || s2.aligned === true)
   const s3 = scanSource('c.py', PY_FIELD_UNBOUND)
-  ok('S4 Pydantic Field 形态也必须被认出(只认 Query 会让整类 POST 隐身)', !!s3 && s3.forms.includes('Field'))
+  ok(
+    'S4 Pydantic Field 形态也必须被认出(只认 Query 会让整类 POST 隐身)',
+    !!s3 && s3.forms.includes('Field'),
+  )
   ok('S5 Field-only 未对齐', s3 && s3.aligned === false)
   const s4 = scanSource('d.py', PY_BOTH_FORMS_BOUND)
   ok('S6 两形态同时在场要都记', s4 && s4.forms.includes('Query') && s4.forms.includes('Field'))
   ok('S7 该文件已对齐', s4 && s4.aligned === true)
   const s5 = scanSource('e.py', PY_COMMENTED_ALIGN)
   ok('S8 对齐出口只写在注释里 = 不算对齐(反向也要防:自称已拆实际没拆)', s5 && s5.aligned === false)
-  ok('S9 不收 user_id 的文件返回 null(不产生噪声条目)', scanSource('f.py', 'def ping():\n    return 1\n') === null)
-  const d1 = decide({ bindings: [s1], unbound: [s1], undetermined: [], strict: false, scannedFiles: 3 })
-  const d2 = decide({ bindings: [s1], unbound: [s1], undetermined: [], strict: true, scannedFiles: 3 })
+  ok(
+    'S9 不收 user_id 的文件返回 null(不产生噪声条目)',
+    scanSource('f.py', 'def ping():\n    return 1\n') === null,
+  )
+  const d1 = decide({
+    bindings: [s1],
+    unbound: [s1],
+    undetermined: [],
+    strict: false,
+    scannedFiles: 3,
+  })
+  const d2 = decide({
+    bindings: [s1],
+    unbound: [s1],
+    undetermined: [],
+    strict: true,
+    scannedFiles: 3,
+  })
   ok('S10 默认档未对齐不判红(存量 >0 时 blocking = 恒红门)', d1.code === 0 && d1.unboundCount === 1)
   ok('S11 --strict 档未对齐即红(升级路径必须在位,否则永远升不上去)', d2.code === 1)
   const d3 = decide({ bindings: [], unbound: [], undetermined: ['x: 取不到内容'], strict: false })
   ok('S12 取不到内容判"无法判定"而非通过', d3.code === 2)
-  ok('S13 枚举到 0 个被审文件判"无法判定"而非记绿(判据失明不是通过)', decide({ bindings: [], unbound: [], undetermined: [], strict: false, scannedFiles: 0 }).code === 2)
-  ok('S13b 有文件但都不收 user_id ⇒ 正常通过(与空枚举区分开)', decide({ bindings: [], unbound: [], undetermined: [], strict: false, scannedFiles: 12 }).code === 0)
-  const fwd = scanForwarders(() => `forwardAiService(reply, '/api/memory/save', jsonInit(parsed.data), (d) => d)`, ['v1.ts'])
-  ok('S14 原样透传客户端 body 的转发面被列进清单', fwd.length === 1 && fwd[0].path === '/api/memory/save')
-  const fwd2 = scanForwarders(() => `forwardAiService(reply, '/api/memory/x', jsonInit({ user_id: request.userId }), (d) => d)`, ['m.ts'])
+  ok(
+    'S13 枚举到 0 个被审文件判"无法判定"而非记绿(判据失明不是通过)',
+    decide({ bindings: [], unbound: [], undetermined: [], strict: false, scannedFiles: 0 }).code ===
+      2,
+  )
+  ok(
+    'S13b 有文件但都不收 user_id ⇒ 正常通过(与空枚举区分开)',
+    decide({ bindings: [], unbound: [], undetermined: [], strict: false, scannedFiles: 12 })
+      .code === 0,
+  )
+  const fwd = scanForwarders(
+    () => `forwardAiService(reply, '/api/memory/save', jsonInit(parsed.data), (d) => d)`,
+    ['v1.ts'],
+  )
+  ok(
+    'S14 原样透传客户端 body 的转发面被列进清单',
+    fwd.length === 1 && fwd[0].path === '/api/memory/save',
+  )
+  const fwd2 = scanForwarders(
+    () =>
+      `forwardAiService(reply, '/api/memory/x', jsonInit({ user_id: request.userId }), (d) => d)`,
+    ['m.ts'],
+  )
   ok('S15 转发时已换成服务端身份的,不得进透传清单', fwd2.length === 0)
-  const r = report({ bindings: [s1], unbound: [s1], forwards: fwd, undetermined: [], face: 'head', strict: false })
-    .join('\n')
+  const r = report({
+    bindings: [s1],
+    unbound: [s1],
+    forwards: fwd,
+    undetermined: [],
+    face: 'head',
+    strict: false,
+  }).join('\n')
   ok('S16 报告必须同时含未对齐数与透传清单', /未对齐\*{0,2}\s*1/.test(r) && /透传/.test(r))
   // S17/S18:**可选标注**那一档是本门的实测盲区补票。`3b0170fa176` 把参数一律改写成
   // `user_id: str | None = Query(...)`,而两条正则都只认 `: str =` ⇒ 扫到 0 个端点、
@@ -267,7 +318,10 @@ async def get_usage_stats(
     uid = user_id or getattr(request.state, "user_id", None)
 `
   const o1 = scanSource('usage.py', PY_OPTIONAL_QUERY)
-  ok('S17 可选标注 user_id: str | None = Query(...) 必须被认出(旧正则在此整片隐身)', !!o1 && o1.takesId && o1.forms.includes('Query'))
+  ok(
+    'S17 可选标注 user_id: str | None = Query(...) 必须被认出(旧正则在此整片隐身)',
+    !!o1 && o1.takesId && o1.forms.includes('Query'),
+  )
   ok('S18 该形态未挂对齐出口 ⇒ 判未对齐(认出却不定责等于没认)', o1 && o1.aligned === false)
   const PY_OPTIONAL_BOUND = `
 from app.core.jwt_auth import require_request_user_id
@@ -276,12 +330,18 @@ async def get_quota(request: Request, user_id: str | None = Query(None)) -> dict
     uid = await _scope_user_id(request, user_id)
     caller = await require_request_user_id(request)
 `
-  ok('S19 可选标注 + 对齐出口 ⇒ 判已对齐', scanSource('usage2.py', PY_OPTIONAL_BOUND)?.aligned === true)
+  ok(
+    'S19 可选标注 + 对齐出口 ⇒ 判已对齐',
+    scanSource('usage2.py', PY_OPTIONAL_BOUND)?.aligned === true,
+  )
   const PY_OPTIONAL_FIELD = `
 class Q(BaseModel):
     user_id: str | None = Field(None, description="指定用户")
 `
-  ok('S20 Field 的可选标注同样要认(只补 Query 半边等于没补)', scanSource('q.py', PY_OPTIONAL_FIELD)?.forms.includes('Field') === true)
+  ok(
+    'S20 Field 的可选标注同样要认(只补 Query 半边等于没补)',
+    scanSource('q.py', PY_OPTIONAL_FIELD)?.forms.includes('Field') === true,
+  )
   const res = finishReport()
   for (const c of res.cases) if (!c.pass) console.log(`  ✗ ${c.name}`)
   console.log(`自检 ${res.pass}/${res.cases.length} 通过`)
@@ -295,11 +355,7 @@ if (isDirectRun) {
   if (argv.includes('--self-test')) process.exit(selfTest() ? 0 : 1)
   const strict = argv.includes('--strict')
   const json = argv.includes('--json')
-  const { face, error: faceError } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error: faceError } = faceFromArgvOf(argv, { def: 'head' })
   if (faceError) {
     console.error(`❌ 无法判定: ${faceError}`)
     process.exit(2)
@@ -348,8 +404,20 @@ if (isDirectRun) {
     }
   }
   const d = decide({ bindings, unbound, undetermined, strict, scannedFiles: files.length })
-  if (json) console.log(JSON.stringify({ ...d, face, unbound: unbound.map((b) => b.file), forwards }, null, 2))
-  else for (const l of report({ bindings, unbound, forwards, undetermined: d.undeterminedOut, face, strict })) console.log(l)
+  if (json)
+    console.log(
+      JSON.stringify({ ...d, face, unbound: unbound.map((b) => b.file), forwards }, null, 2),
+    )
+  else
+    for (const l of report({
+      bindings,
+      unbound,
+      forwards,
+      undetermined: d.undeterminedOut,
+      face,
+      strict,
+    }))
+      console.log(l)
   process.exit(d.code)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

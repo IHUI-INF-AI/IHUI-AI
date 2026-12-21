@@ -62,6 +62,7 @@
  *
  * 退出码:0 = 同步/无回归,1 = 发现不一致/回归,2 = CLI 参数错误
  */
+import { extractThemeVarNames, extractVarNames } from './lib/design-token-blocks.mjs'
 import { stripBlockComments } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -415,26 +416,10 @@ function findTopLevelBlocks(css, selectors) {
 /** 从 tokens.css @theme 块提取所有变量名(P1-C:任意 --* 变量名,非仅 --color-*)。
  *  @param {string} css
  *  @returns {Set<string>} */
-function extractThemeVarNames(css) {
-  const tm = css.match(/@theme\s*\{([\s\S]*?)\}/)
-  if (!tm) return new Set()
-  const names = new Set()
-  const re = /(--[\w-]+)\s*:/g
-  let m
-  while ((m = re.exec(tm[1])) !== null) names.add(m[1])
-  return names
-}
 
 /** 从任意文本提取所有 CSS 变量名(用于检测 web 顶层块是否手抄 @theme 变量)。
  *  @param {string} text
  *  @returns {string[]} */
-function extractVarNames(text) {
-  const names = new Set()
-  const re = /(--[\w-]+)\s*:/g
-  let m
-  while ((m = re.exec(text)) !== null) names.add(m[1])
-  return [...names]
-}
 
 function runImportCheck(targetName, targetCssPath) {
   if (!quiet)

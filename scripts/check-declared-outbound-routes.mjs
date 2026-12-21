@@ -83,17 +83,12 @@
  *   那句立项时的谨慎说明已过期(门早已装车),按 runner 现值重写如上;skipEnv 名同样以 runner 现值为准。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
 
 import { requireFlagValue } from './lib/flag-value.mjs'
-import {
-  Undetermined,
-  catBatch,
-  gitRaw,
-  readWorktreeFile,
-  selectFace,
-} from './lib/face-reader.mjs'
+import { Undetermined, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
 import {
   FASTIFY_ENTRY,
   FASTAPI_ENTRY,
@@ -139,7 +134,10 @@ export function listSourceFiles(root, face) {
   return String(out)
     .split('\0')
     .filter(Boolean)
-    .filter((p) => (p.endsWith('.ts') || p.endsWith('.py')) && !TEST_FILE_RE.test(p) && !TEST_DIR_RE.test(p))
+    .filter(
+      (p) =>
+        (p.endsWith('.ts') || p.endsWith('.py')) && !TEST_FILE_RE.test(p) && !TEST_DIR_RE.test(p),
+    )
 }
 
 /** 一次 `cat-file --batch` 把同一面全部候选读满(清单与内容同面同轮) */
@@ -160,7 +158,9 @@ export function readSourceFiles(root, face, paths) {
   for (let i = 0; i < paths.length; i++) {
     const t = got.get(specs[i])
     if (t === null || t === undefined)
-      throw new Undetermined(`${face === 'staged' ? '索引' : 'HEAD'} 取不到 ${paths[i]} ⇒ 不回落另一个面`)
+      throw new Undetermined(
+        `${face === 'staged' ? '索引' : 'HEAD'} 取不到 ${paths[i]} ⇒ 不回落另一个面`,
+      )
     map.set(paths[i], t)
   }
   return map
@@ -173,7 +173,10 @@ export function analyze(root, face, opts = {}) {
   const texts = readSourceFiles(root, face, paths)
   const regTs = buildFastifyRegistrations(texts)
   const regPy = buildFastApiRegistrations(texts)
-  const reg = { paths: new Set([...regTs.paths, ...regPy.paths]), opaque: new Set([...regTs.opaque, ...regPy.opaque]) }
+  const reg = {
+    paths: new Set([...regTs.paths, ...regPy.paths]),
+    opaque: new Set([...regTs.opaque, ...regPy.opaque]),
+  }
   // 两个解析器同时失明 ⇒ 硬失败。判据失效的表现不能是"没有声明被打到 ⇒ 绿"。
   if (reg.paths.size === 0 && reg.opaque.size === 0)
     throw new Undetermined('注册面解析到 0 条路由且 0 个不透明前缀 —— 判据失效,不计通过')
@@ -236,7 +239,9 @@ export function formatReport(out) {
         ` ${out.unmatched.length} 条声明的自仓出站点在两侧路由注册面里都匹配不到任何路由`,
     )
     for (const u of out.unmatched)
-      lines.push(`   ${u.file}:${u.line}  ${u.path}  (证据=${u.evidence};对照注册集 ${out.counts.registered} 条)`)
+      lines.push(
+        `   ${u.file}:${u.line}  ${u.path}  (证据=${u.evidence};对照注册集 ${out.counts.registered} 条)`,
+      )
     lines.push('   问责路径:① --strict --explain 看清哪条声明打的是不存在的路由;')
     lines.push('             ② 二选一 —— 在对侧实现该路由,或删除这行硬编码声明;')
     lines.push('             ③ 禁止用基线文件/豁免清单把真红遮掉(台账会腐烂,而这批是真缺陷)。')
@@ -295,7 +300,11 @@ export function parseFilesFlag(argv) {
     .map((s) => s.trim())
     .filter(Boolean)
   if (files.length === 0)
-    return { given: true, files: null, error: `--files 的值「${f.value}」拆分后得到 0 个路径名(只有空白/逗号),不构成清单` }
+    return {
+      given: true,
+      files: null,
+      error: `--files 的值「${f.value}」拆分后得到 0 个路径名(只有空白/逗号),不构成清单`,
+    }
   return { given: true, files, error: null }
 }
 
@@ -304,7 +313,7 @@ function main(argv) {
     console.log(USAGE)
     return 0
   }
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -322,7 +331,7 @@ function main(argv) {
       onlyFilesGiven: filesFlag.given,
     })
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : e?.message ?? String(e)
+    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ 无法判定(exit 2): ${msg}`)
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
@@ -353,9 +362,12 @@ function main(argv) {
   if (argv.includes('--explain')) {
     console.log('—— 逐条声明 ——')
     for (const d of out.declsAll)
-      console.log(`  ${d.file}:${d.line}  ${d.path}  证据=${d.evidence}  ⇒ ${out.matchedBy.get(`${d.file}:${d.line}`) || '未匹配/未判定'}`)
+      console.log(
+        `  ${d.file}:${d.line}  ${d.path}  证据=${d.evidence}  ⇒ ${out.matchedBy.get(`${d.file}:${d.line}`) || '未匹配/未判定'}`,
+      )
     console.log('—— 未判定(注册面在该前缀下不透明)——')
-    for (const o of out.opaqueCovered) console.log(`  ${o.file}:${o.line}  ${o.path}  (不透明前缀 ${o.opaque})`)
+    for (const o of out.opaqueCovered)
+      console.log(`  ${o.file}:${o.line}  ${o.path}  (不透明前缀 ${o.opaque})`)
     console.log('—— 挂载图未解析 ——')
     for (const u of out.unresolved.slice(0, 40)) console.log(`  ${u}`)
     if (out.unresolved.length > 40) console.log(`  …另 ${out.unresolved.length - 40} 条`)
@@ -380,17 +392,45 @@ function selfTest() {
   }
 
   /* 面选择 */
-  eq('A1 两面旗同给 ⇒ 判死', selectFace({ staged: true, worktree: true, def: 'head' }).error, '--staged 与 --worktree 不得同用(两个判定面互斥)')
-  eq('A2 默认面是 HEAD(不是磁盘)', selectFace({ staged: false, worktree: false, def: 'head' }).face, 'head')
+  eq(
+    'A1 两面旗同给 ⇒ 判死',
+    selectFace({ staged: true, worktree: true, def: 'head' }).error,
+    '--staged 与 --worktree 不得同用(两个判定面互斥)',
+  )
+  eq(
+    'A2 默认面是 HEAD(不是磁盘)',
+    selectFace({ staged: false, worktree: false, def: 'head' }).face,
+    'head',
+  )
 
   /* --files 取值 + 空声明集(2026-09-28 假绿灯收口;两种 0 的分界见 analyze 里的注释) */
   const swallowed = parseFilesFlag(['--strict', '--files', '--staged'])
-  eq('N1 runner 追加形态:--files --staged 不得当成清单 ⇒ 报错', [swallowed.given, swallowed.files, /--staged/.test(swallowed.error || '')], [true, null, true])
-  eq('N2 尾随无值 ⇒ 报错(不得静默当成"没有 --files"而退回全量)', [parseFilesFlag(['--files']).given, parseFilesFlag(['--files']).files], [true, null])
-  eq('N2b 尾随无值的报错必须点名旗标本身', /--files/.test(parseFilesFlag(['--files']).error || ''), true)
+  eq(
+    'N1 runner 追加形态:--files --staged 不得当成清单 ⇒ 报错',
+    [swallowed.given, swallowed.files, /--staged/.test(swallowed.error || '')],
+    [true, null, true],
+  )
+  eq(
+    'N2 尾随无值 ⇒ 报错(不得静默当成"没有 --files"而退回全量)',
+    [parseFilesFlag(['--files']).given, parseFilesFlag(['--files']).files],
+    [true, null],
+  )
+  eq(
+    'N2b 尾随无值的报错必须点名旗标本身',
+    /--files/.test(parseFilesFlag(['--files']).error || ''),
+    true,
+  )
   const goodFiles = parseFilesFlag(['--files', 'a.py, b/c.ts ,,d.py'])
-  eq('N3 合法清单 ⇒ 正常解析且拆分去空白(正向对照:值校验不得写死成永远拒)', [goodFiles.files, goodFiles.error], [['a.py', 'b/c.ts', 'd.py'], null])
-  eq('N4 值只由空白/逗号组成 ⇒ 报错(0 个路径名不构成清单)', parseFilesFlag(['--files', ' , ']).error !== null, true)
+  eq(
+    'N3 合法清单 ⇒ 正常解析且拆分去空白(正向对照:值校验不得写死成永远拒)',
+    [goodFiles.files, goodFiles.error],
+    [['a.py', 'b/c.ts', 'd.py'], null],
+  )
+  eq(
+    'N4 值只由空白/逗号组成 ⇒ 报错(0 个路径名不构成清单)',
+    parseFilesFlag(['--files', ' , ']).error !== null,
+    true,
+  )
   eq(
     'N5 未给 --files ⇒ given=false 且无错(不涉及射程的提交照旧按原语义放行)',
     parseFilesFlag(['--staged', '--strict']),
@@ -414,20 +454,58 @@ function selfTest() {
 
   /* 归一与匹配 */
   eq('B1 :id 归一', normSegs('/api/agents/:id'), ['api', 'agents', '*'])
-  eq('B2 ${ID_A} 归一', normSegs('/api/agents/${ID_A}/transition'), ['api', 'agents', '*', 'transition'])
+  eq('B2 ${ID_A} 归一', normSegs('/api/agents/${ID_A}/transition'), [
+    'api',
+    'agents',
+    '*',
+    'transition',
+  ])
   eq('B3 查询串不参与匹配', normSegs('/api/context/sources?page=2'), ['api', 'context', 'sources'])
-  eq('B4 参数化路由能吃(注册 :id ↔ 声明具体值)', segmentsMatch(['api', 'agents', '123'], ['api', 'agents', '*']), true)
+  eq(
+    'B4 参数化路由能吃(注册 :id ↔ 声明具体值)',
+    segmentsMatch(['api', 'agents', '123'], ['api', 'agents', '*']),
+    true,
+  )
   eq('B5 段数不等 ⇒ 不匹配', segmentsMatch(['api', 'a', 'b', 'c'], ['api', 'a', 'b']), false)
-  eq('B6 静态段不同 ⇒ 不匹配', segmentsMatch(['api', 'hooks', 'orchestrate'], ['api', 'hooks', 'auto-orchestrate']), false)
+  eq(
+    'B6 静态段不同 ⇒ 不匹配',
+    segmentsMatch(['api', 'hooks', 'orchestrate'], ['api', 'hooks', 'auto-orchestrate']),
+    false,
+  )
   eq('B7 前缀拼接', joinPrefix('/api', '/rules/:id'), '/api/rules/:id')
 
   /* base 推导正反 */
   const base = (s, l) => deriveBaseNames(s, l)
-  eq('C1 pydantic 字段默认值是自家 ⇒ 推出 self token', base('api_service_url: str = "http://localhost:8802"\n', 'py').self.has('api_service_url'), true)
-  eq('C2 第三方域初值 ⇒ 归 external 而非 self(反例)', base('_DASH = "https://dashscope.aliyuncs.com/api/v1"\n', 'py').self.has('_DASH'), false)
-  eq('C2b 同一条:确实归入 external', base('_DASH = "https://dashscope.aliyuncs.com/api/v1"\n', 'py').external.has('_DASH'), true)
-  eq('C3 return 自家 URL 的函数 ⇒ 函数名也是来源', base('def _resolve_api_base_url():\n    return "http://localhost:8802"\n', 'py').self.has('_resolve_api_base_url'), true)
-  eq('C4 一跳展开(base = api_base_url())', base('def api_base_url():\n    return "http://localhost:8803"\nx = api_base_url()\n', 'py').self.has('x'), true)
+  eq(
+    'C1 pydantic 字段默认值是自家 ⇒ 推出 self token',
+    base('api_service_url: str = "http://localhost:8802"\n', 'py').self.has('api_service_url'),
+    true,
+  )
+  eq(
+    'C2 第三方域初值 ⇒ 归 external 而非 self(反例)',
+    base('_DASH = "https://dashscope.aliyuncs.com/api/v1"\n', 'py').self.has('_DASH'),
+    false,
+  )
+  eq(
+    'C2b 同一条:确实归入 external',
+    base('_DASH = "https://dashscope.aliyuncs.com/api/v1"\n', 'py').external.has('_DASH'),
+    true,
+  )
+  eq(
+    'C3 return 自家 URL 的函数 ⇒ 函数名也是来源',
+    base('def _resolve_api_base_url():\n    return "http://localhost:8802"\n', 'py').self.has(
+      '_resolve_api_base_url',
+    ),
+    true,
+  )
+  eq(
+    'C4 一跳展开(base = api_base_url())',
+    base(
+      'def api_base_url():\n    return "http://localhost:8803"\nx = api_base_url()\n',
+      'py',
+    ).self.has('x'),
+    true,
+  )
 
   /* 三种证据各自正反 */
   const HUB = [
@@ -446,11 +524,42 @@ function selfTest() {
     '',
   ].join('\n')
   const dHub = extractDeclarations(new Map([['apps/ai-service/app/services/hub.py', HUB]]))
-  eq('D1 E3 path-table:hub 表值被认成声明(正例)', dHub.decls.map((x) => x.path), ['/api/rules/orchestrate', '/api/hooks/orchestrate'])
+  eq(
+    'D1 E3 path-table:hub 表值被认成声明(正例)',
+    dHub.decls.map((x) => x.path),
+    ['/api/rules/orchestrate', '/api/hooks/orchestrate'],
+  )
   eq('D2 E3 证据名如实', dHub.decls[0] && dHub.decls[0].evidence, 'path-table')
-  eq('D3 表未被任何出站用法引用 ⇒ 不算声明(反例)', extractDeclarations(new Map([['app/a.py', 'TABLE_PATHS = {\n    "x": "/api/x/y",\n}\n']])).decls.length, 0)
-  eq('D4 E1 selfbase-line 正例', extractDeclarations(new Map([['app/b.py', 'url = f"{settings.api_service_url}/api/im-gateway/send"\napi_service_url: str = "http://localhost:8802"\n']])).decls[0].evidence, 'selfbase-line')
-  eq('D5 第三方 base 的插值 ⇒ 不得算声明(反例)', extractDeclarations(new Map([['app/c.py', '_DASH = "https://dashscope.aliyuncs.com/api/v1"\nurl = f"{_DASH}/api/v1/services/aigc/x"\n']])).decls.length, 0)
+  eq(
+    'D3 表未被任何出站用法引用 ⇒ 不算声明(反例)',
+    extractDeclarations(new Map([['app/a.py', 'TABLE_PATHS = {\n    "x": "/api/x/y",\n}\n']])).decls
+      .length,
+    0,
+  )
+  eq(
+    'D4 E1 selfbase-line 正例',
+    extractDeclarations(
+      new Map([
+        [
+          'app/b.py',
+          'url = f"{settings.api_service_url}/api/im-gateway/send"\napi_service_url: str = "http://localhost:8802"\n',
+        ],
+      ]),
+    ).decls[0].evidence,
+    'selfbase-line',
+  )
+  eq(
+    'D5 第三方 base 的插值 ⇒ 不得算声明(反例)',
+    extractDeclarations(
+      new Map([
+        [
+          'app/c.py',
+          '_DASH = "https://dashscope.aliyuncs.com/api/v1"\nurl = f"{_DASH}/api/v1/services/aigc/x"\n',
+        ],
+      ]),
+    ).decls.length,
+    0,
+  )
   const TS_WRAP = [
     'const cfg = { AI_SERVICE_URL: "http://localhost:8803" }',
     'export async function aiServiceFetch(request: unknown, path: string) {',
@@ -461,76 +570,261 @@ function selfTest() {
     '',
   ].join('\n')
   const dWrap = extractDeclarations(new Map([['apps/api/src/utils/f.ts', TS_WRAP]]))
-  eq('D6 E2 egress-call(包装名由代码推导,不靠清单)正例', dWrap.decls.map((x) => x.path), ['/api/browser/render'])
+  eq(
+    'D6 E2 egress-call(包装名由代码推导,不靠清单)正例',
+    dWrap.decls.map((x) => x.path),
+    ['/api/browser/render'],
+  )
   eq('D7 包装函数确实被推导出来', [...dWrap.wrappers].includes('aiServiceFetch'), true)
-  eq('D8 入站匹配用途的字面量 ⇒ 不算声明(反例)', extractDeclarations(new Map([['apps/api/src/plugins/x.ts', "if (url === '/api/health' || url.startsWith('/api/admin')) return true\n"]])).decls.length, 0)
-  eq('D9 注释里的路径不算声明(遮噪在位)', extractDeclarations(new Map([['apps/api/src/plugins/y.ts', '// 说明:这里打 /api/never-real\n']])).decls.length, 0)
-  eq('D10 注册面行不得同时被当成声明', extractDeclarations(new Map([['apps/api/src/routes/z.ts', "server.post('/api/z/self', async () => ({}))\n"]])).decls.length, 0)
-  eq('D11 未判定不等于通过:同一条路径按证据分桶', dHub.decls.every((x) => x.evidence === 'path-table'), true)
+  eq(
+    'D8 入站匹配用途的字面量 ⇒ 不算声明(反例)',
+    extractDeclarations(
+      new Map([
+        [
+          'apps/api/src/plugins/x.ts',
+          "if (url === '/api/health' || url.startsWith('/api/admin')) return true\n",
+        ],
+      ]),
+    ).decls.length,
+    0,
+  )
+  eq(
+    'D9 注释里的路径不算声明(遮噪在位)',
+    extractDeclarations(
+      new Map([['apps/api/src/plugins/y.ts', '// 说明:这里打 /api/never-real\n']]),
+    ).decls.length,
+    0,
+  )
+  eq(
+    'D10 注册面行不得同时被当成声明',
+    extractDeclarations(
+      new Map([['apps/api/src/routes/z.ts', "server.post('/api/z/self', async () => ({}))\n"]]),
+    ).decls.length,
+    0,
+  )
+  eq(
+    'D11 未判定不等于通过:同一条路径按证据分桶',
+    dHub.decls.every((x) => x.evidence === 'path-table'),
+    true,
+  )
 
   /* Fastify 前缀拼接正反 */
   const fx = new Map([
-    ['apps/api/src/server.ts', "import { rulesRoutes } from './routes/rules.js'\nserver.register(rulesRoutes, { prefix: '/api' })\n"],
-    ['apps/api/src/routes/rules.ts', 'export const rulesRoutes = async (server) => {\n  server.post<{ Params: { id: string } }>("/rules/:id/feedback", async () => ({}))\n}\n'],
+    [
+      'apps/api/src/server.ts',
+      "import { rulesRoutes } from './routes/rules.js'\nserver.register(rulesRoutes, { prefix: '/api' })\n",
+    ],
+    [
+      'apps/api/src/routes/rules.ts',
+      'export const rulesRoutes = async (server) => {\n  server.post<{ Params: { id: string } }>("/rules/:id/feedback", async () => ({}))\n}\n',
+    ],
   ])
-  eq('F1 Fastify 前缀拼接 + 泛型实参能吃(正例)', buildFastifyRegistrations(fx).paths.has('api/rules/*/feedback'), true)
+  eq(
+    'F1 Fastify 前缀拼接 + 泛型实参能吃(正例)',
+    buildFastifyRegistrations(fx).paths.has('api/rules/*/feedback'),
+    true,
+  )
   const fx2 = new Map([
-    ['apps/api/src/server.ts', "import { rulesRoutes } from './routes/rules.js'\nserver.register(rulesRoutes)\n"],
-    ['apps/api/src/routes/rules.ts', 'export const rulesRoutes = async (server) => {\n  server.get("/rules", async () => ({}))\n}\n'],
+    [
+      'apps/api/src/server.ts',
+      "import { rulesRoutes } from './routes/rules.js'\nserver.register(rulesRoutes)\n",
+    ],
+    [
+      'apps/api/src/routes/rules.ts',
+      'export const rulesRoutes = async (server) => {\n  server.get("/rules", async () => ({}))\n}\n',
+    ],
   ])
-  eq('F2 无 prefix 时不得凭空造 /api(反例)', buildFastifyRegistrations(fx2).paths.has('api/rules'), false)
+  eq(
+    'F2 无 prefix 时不得凭空造 /api(反例)',
+    buildFastifyRegistrations(fx2).paths.has('api/rules'),
+    false,
+  )
   const fx3 = new Map([
-    ['apps/api/src/server.ts', "import { registerRoutes } from './routes/index.js'\nregisterRoutes(server)\n"],
-    ['apps/api/src/routes/index.ts', "import { healthRoutes } from './health.js'\nexport function registerRoutes(server: any) {\n  server.register(healthRoutes, { prefix: '/api' })\n}\n"],
-    ['apps/api/src/routes/health.ts', 'export const healthRoutes = async (server) => {\n  server.get("/health/ready", async () => ({}))\n}\n'],
+    [
+      'apps/api/src/server.ts',
+      "import { registerRoutes } from './routes/index.js'\nregisterRoutes(server)\n",
+    ],
+    [
+      'apps/api/src/routes/index.ts',
+      "import { healthRoutes } from './health.js'\nexport function registerRoutes(server: any) {\n  server.register(healthRoutes, { prefix: '/api' })\n}\n",
+    ],
+    [
+      'apps/api/src/routes/health.ts',
+      'export const healthRoutes = async (server) => {\n  server.get("/health/ready", async () => ({}))\n}\n',
+    ],
   ])
-  eq('F3 直调函数(不经 register)也沿图走通', buildFastifyRegistrations(fx3).paths.has('api/health/ready'), true)
+  eq(
+    'F3 直调函数(不经 register)也沿图走通',
+    buildFastifyRegistrations(fx3).paths.has('api/health/ready'),
+    true,
+  )
   const fx4 = new Map([
-    ['apps/api/src/server.ts', 'const crudRoutes = async (app) => {\n  app.get("/crud/:id", async () => ({}))\n}\nserver.register(crudRoutes, { prefix: \'/api/v1\' })\n'],
+    [
+      'apps/api/src/server.ts',
+      'const crudRoutes = async (app) => {\n  app.get("/crud/:id", async () => ({}))\n}\nserver.register(crudRoutes, { prefix: \'/api/v1\' })\n',
+    ],
   ])
   const mk = (path, file = 'app/x.py', line = 1) => ({ path, file, line, evidence: 'egress-call' })
   // F4/F4b 是一对:同文件 const 插件(路由挂在别名实例上)本层不追进去 —— 该前缀下的路由**既不算命中也不算未匹配**,
   // 而是记不透明前缀 ⇒ 落"未判定"桶。判红必须只在"确信没有"的时候发生(宁漏不误报)。
-  eq('F4 同文件 const 插件 + 前缀 ⇒ 该前缀记为不透明(未判定,不判红)', [...buildFastifyRegistrations(fx4).opaque].includes('/api/v1'), true)
-  eq('F4b 同一形态:其路由不得被当成"已注册"(那会把不透明的子树洗成确信)', buildFastifyRegistrations(fx4).paths.has('api/v1/crud/*'), false)
-  eq('F4c 声明落在不透明前缀下 ⇒ 计未判定、退出码仍 0', decide({ decls: [mk('/api/v1/crud/1')], reg: { paths: buildFastifyRegistrations(fx4).paths, opaque: buildFastifyRegistrations(fx4).opaque }, exempted: [], strict: true }).counts.undetermined, 1)
+  eq(
+    'F4 同文件 const 插件 + 前缀 ⇒ 该前缀记为不透明(未判定,不判红)',
+    [...buildFastifyRegistrations(fx4).opaque].includes('/api/v1'),
+    true,
+  )
+  eq(
+    'F4b 同一形态:其路由不得被当成"已注册"(那会把不透明的子树洗成确信)',
+    buildFastifyRegistrations(fx4).paths.has('api/v1/crud/*'),
+    false,
+  )
+  eq(
+    'F4c 声明落在不透明前缀下 ⇒ 计未判定、退出码仍 0',
+    decide({
+      decls: [mk('/api/v1/crud/1')],
+      reg: {
+        paths: buildFastifyRegistrations(fx4).paths,
+        opaque: buildFastifyRegistrations(fx4).opaque,
+      },
+      exempted: [],
+      strict: true,
+    }).counts.undetermined,
+    1,
+  )
 
   /* FastAPI 前缀拼接正反 */
   const py = new Map([
-    ['apps/ai-service/app/main.py', "from app.routers import hooks\napp.include_router(hooks.router, prefix='/api')\n"],
-    ['apps/ai-service/app/routers/hooks.py', "router = APIRouter(prefix='/hooks')\n\n@router.post('/auto-orchestrate')\nasync def a():\n    pass\n"],
+    [
+      'apps/ai-service/app/main.py',
+      "from app.routers import hooks\napp.include_router(hooks.router, prefix='/api')\n",
+    ],
+    [
+      'apps/ai-service/app/routers/hooks.py',
+      "router = APIRouter(prefix='/hooks')\n\n@router.post('/auto-orchestrate')\nasync def a():\n    pass\n",
+    ],
   ])
-  eq('F5 FastAPI include_router + APIRouter 前缀拼接(正例)', buildFastApiRegistrations(py).paths.has('api/hooks/auto-orchestrate'), true)
-  const py2 = new Map([['apps/ai-service/app/routers/orphan.py', "@router.get('/never-mounted')\nasync def o():\n    pass\n"]])
-  eq('F6 未被挂载的 router ⇒ 不得进注册集(反例)', buildFastApiRegistrations(py2).paths.has('never-mounted'), false)
+  eq(
+    'F5 FastAPI include_router + APIRouter 前缀拼接(正例)',
+    buildFastApiRegistrations(py).paths.has('api/hooks/auto-orchestrate'),
+    true,
+  )
+  const py2 = new Map([
+    [
+      'apps/ai-service/app/routers/orphan.py',
+      "@router.get('/never-mounted')\nasync def o():\n    pass\n",
+    ],
+  ])
+  eq(
+    'F6 未被挂载的 router ⇒ 不得进注册集(反例)',
+    buildFastApiRegistrations(py2).paths.has('never-mounted'),
+    false,
+  )
   const py3 = new Map([
-    ['apps/ai-service/app/main.py', 'from app.services import mcp_export\nmcp_export.mount_to_app(app)\n'],
-    ['apps/ai-service/app/services/mcp_export.py', 'MCP_EXPORT_PREFIX = "/api/mcp/export"\n\n\ndef mount_to_app(app, prefix: str = MCP_EXPORT_PREFIX) -> None:\n    app.mount(prefix, app=get_export_app())\n'],
+    [
+      'apps/ai-service/app/main.py',
+      'from app.services import mcp_export\nmcp_export.mount_to_app(app)\n',
+    ],
+    [
+      'apps/ai-service/app/services/mcp_export.py',
+      'MCP_EXPORT_PREFIX = "/api/mcp/export"\n\n\ndef mount_to_app(app, prefix: str = MCP_EXPORT_PREFIX) -> None:\n    app.mount(prefix, app=get_export_app())\n',
+    ],
   ])
-  eq('F7 app.mount 子树不可见 ⇒ 记不透明前缀而不是判红', [...buildFastApiRegistrations(py3).opaque].includes('/api/mcp/export'), true)
+  eq(
+    'F7 app.mount 子树不可见 ⇒ 记不透明前缀而不是判红',
+    [...buildFastApiRegistrations(py3).opaque].includes('/api/mcp/export'),
+    true,
+  )
   const py4 = new Map([
-    ['apps/ai-service/app/main.py', "from app.routers import rules\napp.include_router(rules.router, prefix='/api')\n"],
-    ['apps/ai-service/app/routers/rules.py', "router = APIRouter()\n\n@router.get('/rules/{rule_id}/history')\nasync def h(rule_id: str):\n    return {}\n"],
+    [
+      'apps/ai-service/app/main.py',
+      "from app.routers import rules\napp.include_router(rules.router, prefix='/api')\n",
+    ],
+    [
+      'apps/ai-service/app/routers/rules.py',
+      "router = APIRouter()\n\n@router.get('/rules/{rule_id}/history')\nasync def h(rule_id: str):\n    return {}\n",
+    ],
   ])
-  eq('F8 FastAPI {param} 路径段归一', buildFastApiRegistrations(py4).paths.has('api/rules/*/history'), true)
+  eq(
+    'F8 FastAPI {param} 路径段归一',
+    buildFastApiRegistrations(py4).paths.has('api/rules/*/history'),
+    true,
+  )
 
   /* 聚合三态 */
   const regX = { paths: new Set(['api/agents']), opaque: new Set(['/api/mcp/export']) }
-  eq('G1 默认档:未匹配存在仍 exit 0(存量不得造恒红门)', decide({ decls: [mk('/api/nope')], reg: regX, exempted: [], strict: false }).exit, 0)
-  eq('G2 strict:同一条输入必须判红', decide({ decls: [mk('/api/nope')], reg: regX, exempted: [], strict: true }).exit, 1)
-  eq('G2b strict 判红时必须点名', decide({ decls: [mk('/api/nope')], reg: regX, exempted: [], strict: true }).unmatched.length, 1)
-  eq('G3 命中的不得混进未匹配', decide({ decls: [mk('/api/agents')], reg: regX, exempted: [], strict: true }).counts.unmatched, 0)
-  eq('G4 不透明前缀覆盖 ⇒ 计未判定、不判红', decide({ decls: [mk('/api/mcp/export/sse')], reg: regX, exempted: [], strict: true }).exit, 0)
+  eq(
+    'G1 默认档:未匹配存在仍 exit 0(存量不得造恒红门)',
+    decide({ decls: [mk('/api/nope')], reg: regX, exempted: [], strict: false }).exit,
+    0,
+  )
+  eq(
+    'G2 strict:同一条输入必须判红',
+    decide({ decls: [mk('/api/nope')], reg: regX, exempted: [], strict: true }).exit,
+    1,
+  )
+  eq(
+    'G2b strict 判红时必须点名',
+    decide({ decls: [mk('/api/nope')], reg: regX, exempted: [], strict: true }).unmatched.length,
+    1,
+  )
+  eq(
+    'G3 命中的不得混进未匹配',
+    decide({ decls: [mk('/api/agents')], reg: regX, exempted: [], strict: true }).counts.unmatched,
+    0,
+  )
+  eq(
+    'G4 不透明前缀覆盖 ⇒ 计未判定、不判红',
+    decide({ decls: [mk('/api/mcp/export/sse')], reg: regX, exempted: [], strict: true }).exit,
+    0,
+  )
   // G5a/G5b 是一对:注册的动态段**只吃声明本身也是动态**的段。
   // 正例:调用方拼的是运行时的 id ⇒ 参数化路由必须认(否则每条带 id 的出站调用都假红)。
-  eq('G5a 声明带插值段 ⇒ 参数化路由要吃下它', decide({ decls: [{ ...mk('/api/agents/' + '${agentId}'), segs: pathSegs('/api/agents/' + '${agentId}') }], reg: { paths: new Set(['api/agents/*']), opaque: new Set() }, exempted: [], strict: true }).counts.unmatched, 0)
+  eq(
+    'G5a 声明带插值段 ⇒ 参数化路由要吃下它',
+    decide({
+      decls: [
+        { ...mk('/api/agents/' + '${agentId}'), segs: pathSegs('/api/agents/' + '${agentId}') },
+      ],
+      reg: { paths: new Set(['api/agents/*']), opaque: new Set() },
+      exempted: [],
+      strict: true,
+    }).counts.unmatched,
+    0,
+  )
   // 反例:声明写死一个静态词 ⇒ 不能被 GET /api/rules/:id 这种"形状相同"的路由洗白。
   //        这一条就是 hub 6 条里 rules/hooks 两条曾经隐身的原因(实测,不是假想)。
-  eq('G5b 声明是写死的静态段 ⇒ 不得被参数化路由的形状吞掉(反例)', decide({ decls: [mk('/api/rules/orchestrate')], reg: { paths: new Set(['api/rules/*']), opaque: new Set() }, exempted: [], strict: true }).counts.unmatched, 1)
-  eq('G5c 同一条静态路径若有真静态路由在册 ⇒ 必须算命中(证明 G5b 红在形状不在判据)', decide({ decls: [mk('/api/rules/orchestrate')], reg: { paths: new Set(['api/rules/orchestrate']), opaque: new Set() }, exempted: [], strict: true }).counts.unmatched, 0)
+  eq(
+    'G5b 声明是写死的静态段 ⇒ 不得被参数化路由的形状吞掉(反例)',
+    decide({
+      decls: [mk('/api/rules/orchestrate')],
+      reg: { paths: new Set(['api/rules/*']), opaque: new Set() },
+      exempted: [],
+      strict: true,
+    }).counts.unmatched,
+    1,
+  )
+  eq(
+    'G5c 同一条静态路径若有真静态路由在册 ⇒ 必须算命中(证明 G5b 红在形状不在判据)',
+    decide({
+      decls: [mk('/api/rules/orchestrate')],
+      reg: { paths: new Set(['api/rules/orchestrate']), opaque: new Set() },
+      exempted: [],
+      strict: true,
+    }).counts.unmatched,
+    0,
+  )
   const ex = [{ file: 'app/x.py', line: 7, reason: '该端点由网关转发,不在本仓注册面', literals: 1 }]
-  eq('G6 豁免(带原因)命中该行 ⇒ 计 exempt 不计未匹配', decide({ decls: [mk('/api/nope', 'app/x.py', 7)], reg: regX, exempted: ex, strict: true }).counts.exempt, 1)
-  eq('G7 豁免只救本行(别处同路径仍算未匹配)', decide({ decls: [mk('/api/nope', 'app/x.py', 9)], reg: regX, exempted: ex, strict: true }).counts.unmatched, 1)
+  eq(
+    'G6 豁免(带原因)命中该行 ⇒ 计 exempt 不计未匹配',
+    decide({ decls: [mk('/api/nope', 'app/x.py', 7)], reg: regX, exempted: ex, strict: true })
+      .counts.exempt,
+    1,
+  )
+  eq(
+    'G7 豁免只救本行(别处同路径仍算未匹配)',
+    decide({ decls: [mk('/api/nope', 'app/x.py', 9)], reg: regX, exempted: ex, strict: true })
+      .counts.unmatched,
+    1,
+  )
 
   /* 真语料端到端(判 HEAD blob,现读不钉数字) */
   const real = analyze(ROOT, 'head', {})
@@ -543,10 +837,25 @@ function selfTest() {
     '/api/terminal/orchestrate',
   ]
   const declared = new Set(real.declsAll.map((d) => d.path))
-  eq('R1 真语料:6 条 hub 声明必须全被认出来(漏一条=门对该型全盲)', hub6.filter((p) => !declared.has(p)), [])
+  eq(
+    'R1 真语料:6 条 hub 声明必须全被认出来(漏一条=门对该型全盲)',
+    hub6.filter((p) => !declared.has(p)),
+    [],
+  )
   const unmatchedPaths = new Set(real.unmatched.map((u) => u.path))
-  eq('R2 真语料:6 条都归入"未匹配"报数(没被不透明前缀洗掉)', hub6.filter((p) => !unmatchedPaths.has(p)), [])
-  eq('R3 真语料:确有声明命中注册路由(证明判据不是恒红)', real.counts.covered > 50 && real.covered.some((c) => c.path === '/api/browser/render' && c.file === 'apps/api/src/jobs/ai-world-sync.ts'), true)
+  eq(
+    'R2 真语料:6 条都归入"未匹配"报数(没被不透明前缀洗掉)',
+    hub6.filter((p) => !unmatchedPaths.has(p)),
+    [],
+  )
+  eq(
+    'R3 真语料:确有声明命中注册路由(证明判据不是恒红)',
+    real.counts.covered > 50 &&
+      real.covered.some(
+        (c) => c.path === '/api/browser/render' && c.file === 'apps/api/src/jobs/ai-world-sync.ts',
+      ),
+    true,
+  )
   eq('R4 真语料:注册集不得为 0(0=解析器坏了而一路绿灯)', real.counts.registered > 500, true)
   eq('R5 真语料:默认档 exit 0(存量 6 条不得钉红每次提交)', real.exit, 0)
   eq('R6 真语料:strict 必须判红(判据本身有牙)', analyze(ROOT, 'head', { strict: true }).exit, 1)
@@ -608,7 +917,11 @@ function selfTest() {
     )
   }
 
-  console.log(fail ? `\n❌ 自检 ${fail}/${ran} 例失败` : `\n全部 ${ran} 例通过(三证据正反 + 两侧前缀拼接正反 + 聚合三态 + 真语料端到端)`)
+  console.log(
+    fail
+      ? `\n❌ 自检 ${fail}/${ran} 例失败`
+      : `\n全部 ${ran} 例通过(三证据正反 + 两侧前缀拼接正反 + 聚合三态 + 真语料端到端)`,
+  )
   process.exit(fail ? 1 : 0)
 }
 

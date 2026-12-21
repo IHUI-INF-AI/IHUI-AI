@@ -29,6 +29,7 @@
  * 手动:`node scripts/check-inline-back-button.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * 紧急跳过:`HUSKY_SKIP_INLINE_BACK_GUARD=1`(由 guardian-runner 的 skipEnv 统一 honors,2026-09-24 已补真)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -264,11 +265,7 @@ function main(argv) {
     return 2
   }
   const root = rootFlag.value ? resolve(rootFlag.value) : ROOT
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2

@@ -46,6 +46,7 @@
  * 退出码:0 = 一致/写回成功;1 = 判定失败(漂移、未登记、清单腐烂);2 = 无法判定(取不到源/副本、
  * git 不可用、脚本自身异常)。**2 既不冒红也绝不记绿。**
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -754,11 +755,7 @@ async function cli() {
   }
   if (argv.includes('--self-test')) return selfTest() ? 1 : 0
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) throw new Undetermined(error)
 
   if (isCheck) {

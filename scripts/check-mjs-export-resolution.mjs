@@ -44,6 +44,7 @@
  * 用法:node scripts/check-mjs-export-resolution.mjs [--staged|--worktree] [--self-test] [--json]
  * 跳过:HUSKY_SKIP_MJS_EXPORT_RESOLUTION=1(应急,须带 HUSKY_SKIP_REASON)
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { execFileSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -103,7 +104,10 @@ function makeReader(face) {
     //(按裸路径取 ⇒ 全体 null,会被读成"正文取不到"而整轮判未判定)。
     for (let i = 0; i < rels.length; i += BATCH) {
       const chunk = rels.slice(i, i + BATCH)
-      const batch = catBatch(ROOT, chunk.map((r) => `${prefix}${r}`))
+      const batch = catBatch(
+        ROOT,
+        chunk.map((r) => `${prefix}${r}`),
+      )
       for (const r of chunk) {
         const v = batch.get(`${prefix}${r}`)
         if (v !== null && v !== undefined) got.set(r, v)
@@ -134,7 +138,8 @@ function exportsOf(path, text, cache) {
     return rec
   }
   const relOf = (spec) => (spec.startsWith('.') ? resolveSpec(path, spec) : spec)
-  const hasExport = (node) => (node.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+  const hasExport = (node) =>
+    (node.modifiers ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
   for (const stmt of sf.statements) {
     if (ts.isExportDeclaration(stmt)) {
       if (!stmt.moduleSpecifier) {
@@ -168,7 +173,11 @@ function exportsOf(path, text, cache) {
       for (const d of stmt.declarationList.declarations) rec.names.add(d.name.getText(sf))
       continue
     }
-    if (ts.isTypeAliasDeclaration(stmt) || ts.isInterfaceDeclaration(stmt) || ts.isEnumDeclaration(stmt)) {
+    if (
+      ts.isTypeAliasDeclaration(stmt) ||
+      ts.isInterfaceDeclaration(stmt) ||
+      ts.isEnumDeclaration(stmt)
+    ) {
       rec.names.add(stmt.name.getText(sf))
       continue
     }
@@ -203,17 +212,25 @@ function importsOf(path, text) {
     return { fail: String(e?.message ?? e).slice(0, 80), list }
   }
   const diags = sf.parseDiagnostics ?? []
-  if (diags.length > 0) return { fail: ts.flattenDiagnosticMessageText(diags[0].messageText, ' ').slice(0, 80), list }
+  if (diags.length > 0)
+    return { fail: ts.flattenDiagnosticMessageText(diags[0].messageText, ' ').slice(0, 80), list }
   for (const stmt of sf.statements) {
     if (!ts.isImportDeclaration(stmt) || !ts.isStringLiteral(stmt.moduleSpecifier)) continue
     const spec = stmt.moduleSpecifier.text
     if (!spec.startsWith('.')) continue
-    const rec = { spec, named: [], default: false, namespace: false, at: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1 }
+    const rec = {
+      spec,
+      named: [],
+      default: false,
+      namespace: false,
+      at: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1,
+    }
     const ic = stmt.importClause
     if (ic) {
       if (ic.name) rec.default = ic.name.getText(sf)
       if (ic.namespaceSpecifier) rec.namespace = true
-      for (const el of ic.namedBindings?.elements ?? []) rec.named.push(el.propertyName?.getText(sf) ?? el.name.getText(sf))
+      for (const el of ic.namedBindings?.elements ?? [])
+        rec.named.push(el.propertyName?.getText(sf) ?? el.name.getText(sf))
     }
     list.push(rec)
   }
@@ -294,9 +311,15 @@ export function propertyAccessFindings(contents, opts = {}) {
       // —— 后者在本仓 TS 版本上恒 undefined(2026-10-30 实测:按它判 ⇒ 这一维零候选,假绿)。
       if (ic.namedBindings && ts.isNamespaceImport(ic.namedBindings))
         bindings.set(ic.namedBindings.name.getText(sf), { target, kind: 'star' })
-      for (const el of ic.namedBindings && ts.isNamedImports(ic.namedBindings) ? ic.namedBindings.elements : []) {
+      for (const el of ic.namedBindings && ts.isNamedImports(ic.namedBindings)
+        ? ic.namedBindings.elements
+        : []) {
         if ((el.propertyName?.getText(sf) ?? el.name.getText(sf)) === '__test__')
-          bindings.set(el.name.getText(sf), { target, kind: 'tester', at: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1 })
+          bindings.set(el.name.getText(sf), {
+            target,
+            kind: 'tester',
+            at: sf.getLineAndCharacterOfPosition(stmt.getStart(sf)).line + 1,
+          })
       }
     }
     if (bindings.size === 0) continue
@@ -346,7 +369,13 @@ export function propertyAccessFindings(contents, opts = {}) {
           const face = faceOf(b)
           const prop = node.name.getText(sf)
           if (face.skip) {
-            skipped.push({ path, at: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1, name: prop, target: b.target, why: face.skip })
+            skipped.push({
+              path,
+              at: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+              name: prop,
+              target: b.target,
+              why: face.skip,
+            })
           } else if (!face.names.has(prop)) {
             findings.push({
               path,
@@ -370,7 +399,13 @@ export function propertyAccessFindings(contents, opts = {}) {
 export function judge(contents, opts = {}) {
   const { starDepth = STAR_DEPTH } = opts
   const expCache = new Map()
-  const findings = { missingModule: [], missingExport: [], missingDefault: [], unparsed: [], skippedJson: [] }
+  const findings = {
+    missingModule: [],
+    missingExport: [],
+    missingDefault: [],
+    unparsed: [],
+    skippedJson: [],
+  }
   const targetExports = (rel) => {
     const text = contents.get(rel)
     if (text === null || text === undefined) return null
@@ -423,13 +458,25 @@ export function judge(contents, opts = {}) {
       }
       if (imp.namespace) continue
       for (const n of imp.named) {
-        if (!ex.names.has(n)) findings.missingExport.push({ path, at: imp.at, spec: imp.spec, name: n, target: rel })
+        if (!ex.names.has(n))
+          findings.missingExport.push({ path, at: imp.at, spec: imp.spec, name: n, target: rel })
       }
     }
   }
   const total =
     findings.missingModule.length + findings.missingExport.length + findings.missingDefault.length
-  return { findings, total, state: findings.unparsed.length > 0 && total === 0 ? 'undetermined' : total > 0 ? 'red' : findings.unparsed.length > 0 ? 'undetermined' : 'green' }
+  return {
+    findings,
+    total,
+    state:
+      findings.unparsed.length > 0 && total === 0
+        ? 'undetermined'
+        : total > 0
+          ? 'red'
+          : findings.unparsed.length > 0
+            ? 'undetermined'
+            : 'green',
+  }
 }
 
 /**
@@ -445,7 +492,10 @@ function amputations(contents, baseText, importIndex) {
     const wasText = baseText.get(rel)
     const curText = contents.get(rel)
     if (wasText === null || wasText === undefined) continue // 本枚新建:没有"上一面",谈不上削掉出口
-    const now = curText === null || curText === undefined ? { names: new Set(), hasDefault: false, fail: null } : exportsOf(rel, curText, new Map())
+    const now =
+      curText === null || curText === undefined
+        ? { names: new Set(), hasDefault: false, fail: null }
+        : exportsOf(rel, curText, new Map())
     const was = exportsOf(rel, wasText, new Map())
     if (now.fail || was.fail) continue
     const lost = [...was.names].filter((n) => !now.names.has(n))
@@ -455,7 +505,8 @@ function amputations(contents, baseText, importIndex) {
         if (consumer === rel) continue
         for (const imp of list) {
           if (resolveSpec(consumer, imp.spec) !== rel && imp.spec !== rel) continue
-          const takes = name === 'default' ? Boolean(imp.default) || imp.namespace : imp.named.includes(name)
+          const takes =
+            name === 'default' ? Boolean(imp.default) || imp.namespace : imp.named.includes(name)
           if (takes) out.push({ producer: rel, name, consumer, at: imp.at, spec: imp.spec })
         }
       }
@@ -469,21 +520,124 @@ function amputations(contents, baseText, importIndex) {
  * 本文件自己有同名声明就算有(与 lib 重名的那一型归镜像测试的接线锁,不在这一维判)。
  */
 const D3_GLOBALS = new Set([
-  'AbortController', 'AbortSignal', 'AggregateError', 'Array', 'ArrayBuffer', 'Atomics', 'BigInt',
-  'BigInt64Array', 'BigUint64Array', 'Blob', 'Boolean', 'BroadcastChannel', 'Buffer', 'Bun',
-  'DataView', 'Date', 'Deno', 'Error', 'EvalError', 'Event', 'EventTarget', 'File', 'FinalizationRegistry',
-  'Float32Array', 'Float64Array', 'FormData', 'Function', 'Headers', 'Infinity', 'Int16Array', 'Int32Array',
-  'Int8Array', 'Intl', 'Iterator', 'JSON', 'Map', 'Math', 'MessageChannel', 'MessagePort', 'NaN', 'Number',
-  'Object', 'Promise', 'Proxy', 'RangeError', 'ReferenceError', 'Reflect', 'RegExp', 'Request', 'Response',
-  'Set', 'SharedArrayBuffer', 'String', 'SuppressedError', 'Symbol', 'SyntaxError', 'TextDecoder',
-  'TextEncoder', 'TypeError', 'URIError', 'URL', 'URLSearchParams', 'Uint16Array', 'Uint32Array',
-  'Uint8Array', 'Uint8ClampedArray', 'WeakMap', 'WeakRef', 'WeakSet', 'WebAssembly', 'WebSocket', 'Worker',
-  '__dirname', '__filename', 'afterAll', 'afterEach', 'atob', 'beforeAll', 'beforeEach', 'btoa', 'clearImmediate',
-  'clearInterval', 'clearTimeout', 'console', 'crypto', 'decodeURI', 'decodeURIComponent', 'describe', 'document',
-  'encodeURI', 'encodeURIComponent', 'eval', 'expect', 'exports', 'fetch', 'global', 'globalThis', 'isFinite',
-  'isNaN', 'it', 'localStorage', 'module', 'navigator', 'parseFloat', 'parseInt', 'performance', 'process',
-  'queueMicrotask', 'require', 'sessionStorage', 'setImmediate', 'setInterval', 'setTimeout', 'structuredClone',
-  'test', 'undefined', 'vi', 'window',
+  'AbortController',
+  'AbortSignal',
+  'AggregateError',
+  'Array',
+  'ArrayBuffer',
+  'Atomics',
+  'BigInt',
+  'BigInt64Array',
+  'BigUint64Array',
+  'Blob',
+  'Boolean',
+  'BroadcastChannel',
+  'Buffer',
+  'Bun',
+  'DataView',
+  'Date',
+  'Deno',
+  'Error',
+  'EvalError',
+  'Event',
+  'EventTarget',
+  'File',
+  'FinalizationRegistry',
+  'Float32Array',
+  'Float64Array',
+  'FormData',
+  'Function',
+  'Headers',
+  'Infinity',
+  'Int16Array',
+  'Int32Array',
+  'Int8Array',
+  'Intl',
+  'Iterator',
+  'JSON',
+  'Map',
+  'Math',
+  'MessageChannel',
+  'MessagePort',
+  'NaN',
+  'Number',
+  'Object',
+  'Promise',
+  'Proxy',
+  'RangeError',
+  'ReferenceError',
+  'Reflect',
+  'RegExp',
+  'Request',
+  'Response',
+  'Set',
+  'SharedArrayBuffer',
+  'String',
+  'SuppressedError',
+  'Symbol',
+  'SyntaxError',
+  'TextDecoder',
+  'TextEncoder',
+  'TypeError',
+  'URIError',
+  'URL',
+  'URLSearchParams',
+  'Uint16Array',
+  'Uint32Array',
+  'Uint8Array',
+  'Uint8ClampedArray',
+  'WeakMap',
+  'WeakRef',
+  'WeakSet',
+  'WebAssembly',
+  'WebSocket',
+  'Worker',
+  '__dirname',
+  '__filename',
+  'afterAll',
+  'afterEach',
+  'atob',
+  'beforeAll',
+  'beforeEach',
+  'btoa',
+  'clearImmediate',
+  'clearInterval',
+  'clearTimeout',
+  'console',
+  'crypto',
+  'decodeURI',
+  'decodeURIComponent',
+  'describe',
+  'document',
+  'encodeURI',
+  'encodeURIComponent',
+  'eval',
+  'expect',
+  'exports',
+  'fetch',
+  'global',
+  'globalThis',
+  'isFinite',
+  'isNaN',
+  'it',
+  'localStorage',
+  'module',
+  'navigator',
+  'parseFloat',
+  'parseInt',
+  'performance',
+  'process',
+  'queueMicrotask',
+  'require',
+  'sessionStorage',
+  'setImmediate',
+  'setInterval',
+  'setTimeout',
+  'structuredClone',
+  'test',
+  'undefined',
+  'vi',
+  'window',
 ])
 
 /** lib 导出名 → 导出方文件清单(解析不了的 lib 不进索引,不让"读不懂"变成"没导出")。 */
@@ -558,7 +712,7 @@ function undeclaredLibCalls(contents, libIndex) {
 }
 
 function runFace() {
-  const face = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' }).face
+  const face = faceFromArgvOf(argv, { def: 'head' }).face
   const reader = makeReader(face)
   const base = face === 'staged' ? 'HEAD' : 'HEAD^'
   const changed = (() => {
@@ -577,7 +731,9 @@ function runFace() {
         .split('\n')
         .filter((p) => p.endsWith('.mjs'))
     } catch (e) {
-      console.log(`❌ 未判定:改动集取不到(${String(e?.message ?? e).slice(0, 110)})——不记绿也不冒红`)
+      console.log(
+        `❌ 未判定:改动集取不到(${String(e?.message ?? e).slice(0, 110)})——不记绿也不冒红`,
+      )
       return null
     }
   })()
@@ -594,7 +750,9 @@ function runFace() {
     return 2
   }
   const contents = reader.readMany(files)
-  const missingScope = files.filter((f) => contents.get(f) === null || contents.get(f) === undefined)
+  const missingScope = files.filter(
+    (f) => contents.get(f) === null || contents.get(f) === undefined,
+  )
   if (missingScope.length > 0) {
     // RP-47 可观测腿(2026-10-30):未判定文案必须带**实际命令 + rc + stderr 首行**,
     // 否则"取不到"在三种故障下逐字同句(索引缺路径 / 索引被并发锁 / exec 崩),没人能定位。
@@ -666,30 +824,53 @@ function runFace() {
     amp.length +
     d3.length +
     d4.findings.length
-  for (const f of d1.missingExport) console.log(`D1 缺出口 ${f.path}:${f.at} 取 {${f.name}} ← ${f.spec}(目标 ${f.target} 现在没有这个出口)`)
-  for (const f of d1.missingModule) console.log(`D1 悬空模块 ${f.path}:${f.at} ← ${f.spec}(解析为 ${f.resolved},被审面上没有)`)
-  for (const f of d1.missingDefault) console.log(`D1 缺默认出口 ${f.path}:${f.at} 默认导入 ${f.name} ← ${f.spec}`)
-  for (const f of amp) console.log(`D2 出口被削 ${f.producer} 不再导出 {${f.name}},而 ${f.consumer}:${f.at} 仍在按名取用 ⇒ 那一刻起它 import 即崩`)
-  for (const f of d3) console.log(`D3 用了却没 import ${f.path}:${f.at} 调用 ${f.name}( —— 该名由 ${f.exporters.join(',')} 导出,本文件既没 import 它也没有同名声明 ⇒ 跑到这一行必 ReferenceError`)
+  for (const f of d1.missingExport)
+    console.log(
+      `D1 缺出口 ${f.path}:${f.at} 取 {${f.name}} ← ${f.spec}(目标 ${f.target} 现在没有这个出口)`,
+    )
+  for (const f of d1.missingModule)
+    console.log(`D1 悬空模块 ${f.path}:${f.at} ← ${f.spec}(解析为 ${f.resolved},被审面上没有)`)
+  for (const f of d1.missingDefault)
+    console.log(`D1 缺默认出口 ${f.path}:${f.at} 默认导入 ${f.name} ← ${f.spec}`)
+  for (const f of amp)
+    console.log(
+      `D2 出口被削 ${f.producer} 不再导出 {${f.name}},而 ${f.consumer}:${f.at} 仍在按名取用 ⇒ 那一刻起它 import 即崩`,
+    )
+  for (const f of d3)
+    console.log(
+      `D3 用了却没 import ${f.path}:${f.at} 调用 ${f.name}( —— 该名由 ${f.exporters.join(',')} 导出,本文件既没 import 它也没有同名声明 ⇒ 跑到这一行必 ReferenceError`,
+    )
   for (const f of d4.findings)
     console.log(
       `D4 属性取用越过出口面 ${f.path}:${f.at} ${f.local}.${f.name} —— ${f.kind === 'tester' ? '目标 __test__ 的键集' : '目标模块的具名出口'}里没有 ${f.name}(目标 ${f.target})⇒ 跑到这一行必 undefined/TypeError`,
     )
-  for (const f of d4.skipped) console.log(`? D4 未判定 ${f.path}${f.at ? `:${f.at}` : ''}${f.name ? ` ${f.name}` : ''} —— ${f.why}`)
+  for (const f of d4.skipped)
+    console.log(
+      `? D4 未判定 ${f.path}${f.at ? `:${f.at}` : ''}${f.name ? ` ${f.name}` : ''} —— ${f.why}`,
+    )
   // 存量点名:全数档默认打印,便于守护日志直接看见"是谁";--stock 额外给出全部条目(逐条一行)
   if (stockD1.length > 0) {
     const names = stockD1.slice(0, 3).map((f) => `${f.path}:${f.at} {${f.name}}`)
     console.log(`ℹ️ 存量点名(D1,不在本枚改动集):${stockD1.length} 条;首 3 = ${names.join(' / ')}`)
-    if (argv.includes('--stock')) for (const f of stockD1) console.log(`   · ${f.path}:${f.at} {${f.name}} ← ${f.spec ?? f.resolved ?? ''}`)
+    if (argv.includes('--stock'))
+      for (const f of stockD1)
+        console.log(`   · ${f.path}:${f.at} {${f.name}} ← ${f.spec ?? f.resolved ?? ''}`)
   }
   if (d4Stock) {
-    console.log(`ℹ️ 存量点名(D4,全射程):${d4Stock.findings.length} 条,判不了 ${d4Stock.skipped.length} 条`)
-    for (const f of d4Stock.findings) console.log(`   · D4 ${f.path}:${f.at} ${f.local}.${f.name}(目标 ${f.target})`)
-    for (const f of d4Stock.skipped) console.log(`   ? D4 未判定 ${f.path}${f.at ? `:${f.at}` : ''}${f.name ? ` ${f.name}` : ''} —— ${f.why}`)
+    console.log(
+      `ℹ️ 存量点名(D4,全射程):${d4Stock.findings.length} 条,判不了 ${d4Stock.skipped.length} 条`,
+    )
+    for (const f of d4Stock.findings)
+      console.log(`   · D4 ${f.path}:${f.at} ${f.local}.${f.name}(目标 ${f.target})`)
+    for (const f of d4Stock.skipped)
+      console.log(
+        `   ? D4 未判定 ${f.path}${f.at ? `:${f.at}` : ''}${f.name ? ` ${f.name}` : ''} —— ${f.why}`,
+      )
   }
   for (const f of r.findings.unparsed) console.log(`? 未判定(解析不了)${f.path}:${f.why}`)
   const stock = r.total
-  const stockOutside = stock - (d1.missingExport.length + d1.missingModule.length + d1.missingDefault.length)
+  const stockOutside =
+    stock - (d1.missingExport.length + d1.missingModule.length + d1.missingDefault.length)
   const head =
     blocking > 0
       ? `❌ 本枚带进 ${blocking} 条(D1 ${d1.missingExport.length + d1.missingModule.length + d1.missingDefault.length} / D2 ${amp.length} / D3 ${d3.length} / D4 ${d4.findings.length}),射程 ${contents.size} 枚,另有存量 ${stockOutside} 条不在本枚射程`
@@ -827,7 +1008,9 @@ function selfTest() {
       got = `throw:${String(e?.message ?? e).slice(0, 60)}`
     }
     const ok = got === c.want
-    console.log(`${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`)
+    console.log(
+      `${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`,
+    )
     if (ok) pass += 1
   }
   // D2 单列:判据面是"本枚生产方改动",不是消费方文件
@@ -842,13 +1025,21 @@ function selfTest() {
       name: 'D2 正控:上一面导出 f、本面不再导出,而 a 仍按名取用 ⇒ 1 条',
       want: 1,
       got: () =>
-        amputations(d2Contents, new Map([['scripts/lib/b.mjs', `export function f() {}\n`]]), d2Index).length,
+        amputations(
+          d2Contents,
+          new Map([['scripts/lib/b.mjs', `export function f() {}\n`]]),
+          d2Index,
+        ).length,
     },
     {
       name: 'D2 反向对照:上一面本来也没有 f ⇒ 不算本枚削掉(存量归存量)',
       want: 0,
       got: () =>
-        amputations(d2Contents, new Map([['scripts/lib/b.mjs', `export function other() {}\n`]]), d2Index).length,
+        amputations(
+          d2Contents,
+          new Map([['scripts/lib/b.mjs', `export function other() {}\n`]]),
+          d2Index,
+        ).length,
     },
     {
       name: 'D2 新建面(基线取不到)⇒ 一条也不判(不把人没写过的东西算成本枚的锅)',
@@ -864,7 +1055,9 @@ function selfTest() {
       got = `throw:${String(e?.message ?? e).slice(0, 60)}`
     }
     const ok = got === c.want
-    console.log(`${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`)
+    console.log(
+      `${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`,
+    )
     if (ok) pass += 1
   }
   // D3 单列:判据面是"lib 的导出名 × 裸调用位",不是 import 说明符
@@ -918,11 +1111,14 @@ function selfTest() {
       got = `throw:${String(e?.message ?? e).slice(0, 60)}`
     }
     const ok = got === c.want
-    console.log(`${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`)
+    console.log(
+      `${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`,
+    )
     if (ok) pass += 1
   }
   const d4Of = (obj, onlyPaths = null) =>
-    propertyAccessFindings(mk(obj), { onlyPaths: onlyPaths ? new Set(onlyPaths) : null }).findings.length
+    propertyAccessFindings(mk(obj), { onlyPaths: onlyPaths ? new Set(onlyPaths) : null }).findings
+      .length
   const d4Cases = [
     {
       name: 'D4 正控:__test__ 别名取用了一个已被削掉的键 ⇒ 1 条(2026-10-30 当日那一型)',
@@ -1001,7 +1197,9 @@ function selfTest() {
       got = `throw:${String(e?.message ?? e).slice(0, 60)}`
     }
     const ok = got === c.want
-    console.log(`${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`)
+    console.log(
+      `${ok ? '✓' : '✗'} ${c.name}(期望 ${JSON.stringify(c.want)},实得 ${JSON.stringify(got)})`,
+    )
     if (ok) pass += 1
   }
   const all = cases.length + ampCases.length + d3Cases.length + d4Cases.length
@@ -1018,5 +1216,12 @@ if (isDirectRun) {
   } else process.exit(runFace())
 }
 
-export const __test__ = { judge, exportsOf, importsOf, resolveSpec, testKeysOf, propertyAccessFindings }
+export const __test__ = {
+  judge,
+  exportsOf,
+  importsOf,
+  resolveSpec,
+  testKeysOf,
+  propertyAccessFindings,
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

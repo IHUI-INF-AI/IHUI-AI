@@ -139,3 +139,23 @@ export function isDesignTokenVarName(name) {
   return DESIGN_TOKEN_NAME_RE.test(String(name ?? ''))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 从 tokens.css @theme 块提取所有变量名(任意 --* 变量名,非仅 --color-*)。 */
+export function extractThemeVarNames(css) {
+  const tm = css.match(/@theme\s*\{([\s\S]*?)\}/)
+  if (!tm) return new Set()
+  const names = new Set()
+  const re = /(--[\w-]+)\s*:/g
+  let m
+  while ((m = re.exec(tm[1])) !== null) names.add(m[1])
+  return names
+}
+
+/** 从任意文本提取所有 CSS 变量名(去重,保持出现顺序)。 */
+export function extractVarNames(text) {
+  const names = new Set()
+  const re = /(--[\w-]+)\s*:/g
+  let m
+  while ((m = re.exec(text)) !== null) names.add(m[1])
+  return [...names]
+}

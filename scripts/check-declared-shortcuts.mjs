@@ -35,6 +35,7 @@
 // 残余漏判方向:① 的 event 名若以常量/模板拼接而非引号字面量出现则读不到;② 只看声明所在文件,
 // 跨文件包装派发时读不到;③ 只比词元,同义词('新建'vs'create')判不出。三者都只放过真缺陷。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { resolve, relative, join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -45,14 +46,31 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 // 现口径同 70/77/83/98/101/113:**全量判 HEAD blob、`--staged` 判索引 blob、`--worktree` 只作人工
 // 逃生舱**;两面旗同给 ⇒ exit 2;该面取不到输入 ⇒ exit 2「无法判定」;枚举到 0 个候选 ⇒ 判死。
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const SELF = fileURLToPath(import.meta.url)
 const ROOT = resolve(dirname(SELF), '..')
 const SCAN_ROOTS = ['apps/web/src', 'apps/web/app']
-const SKIP_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'coverage', '.ihui-agent', 'test-results'])
+const SKIP_DIRS = new Set([
+  'node_modules',
+  '.next',
+  '.git',
+  'dist',
+  'build',
+  'coverage',
+  '.ihui-agent',
+  'test-results',
+])
 
 /**
  * 「派生产物」档 —— 声明侧整档不采。两条并列(任一到即算产物):文件名走 `.gen` / `.generated` 两族,
@@ -85,8 +103,7 @@ const MOD_TOKENS = {
   alt: ['altkey', 'alt', 'optionkey'],
 }
 // 必须至少含一个 Ctrl/Cmd/Mod 段 + 一个键段位(不允许 `Ctrl+` 这种半截匹配)
-const CHORD_SRC =
-  String.raw`(?:Ctrl|Cmd|Mod)(?:\+(?:Shift|Alt|Ctrl|Cmd|Meta))?\+(?:[A-Za-z0-9]|[,./;\`'=\-\[\]\\])`
+const CHORD_SRC = String.raw`(?:Ctrl|Cmd|Mod)(?:\+(?:Shift|Alt|Ctrl|Cmd|Meta))?\+(?:[A-Za-z0-9]|[,./;\`'=\-\[\]\\])`
 const DECL_RE = new RegExp(CHORD_SRC, 'g')
 // 键位断言的三种书写形态(第 ③ 档是 2026-10-02 补,理由写在下面):
 //   ① `e.key === 'q'` / `e.code === 'KeyQ'` / `k === 'q'`
@@ -105,7 +122,8 @@ const KEY_TEST_RE =
   /(?:\b(?:[A-Za-z_$][\w$.]*\.)?(?:key|code)\b|\bk\b)\s*===\s*'([^']{1,12})'|\bcase\s+'([^']{1,12})'\s*:|\b(?:matchesShortcutKeyCode|matchesPrimaryShortcut|matchesCtrlShortcut)\s*\(\s*[A-Za-z_$][\w$]*\s*,\s*'([^']{1,12})'/g
 const GUARD_RE = /^\s*(?:if|else if)\s*\((.{3,120}?)\)\s*(?:\{\s*)?(?:return|e\.preventDefault)/
 // 具名功能键(e.key 的多字符值),长度上限 3 会把它们全部漏掉,必须显式放行
-const NAMED_KEYS = /^(enter|tab|escape|esc|backspace|delete|spacebar|space|arrowup|arrowdown|arrowleft|arrowright|pageup|pagedown|home|end)$/i
+const NAMED_KEYS =
+  /^(enter|tab|escape|esc|backspace|delete|spacebar|space|arrowup|arrowdown|arrowleft|arrowright|pageup|pagedown|home|end)$/i
 
 // ---------------------------------------------------------------------------
 // chord 归一化:Ctrl / Cmd / Meta / Mod 统一为 mod 槽位(Mac 等价语义,与 matchShortcut 一致)
@@ -125,13 +143,20 @@ function normalizeChord(raw) {
   if (['ctrl', 'control', 'cmd', 'meta', 'mod', 'shift', 'alt', 'option'].includes(key)) return null
   const mods = { mod: false, shift: false, alt: false }
   for (const t of parts.slice(0, -1).map((p) => p.toLowerCase())) {
-    if (t === 'ctrl' || t === 'control' || t === 'cmd' || t === 'meta' || t === 'mod') mods.mod = true
+    if (t === 'ctrl' || t === 'control' || t === 'cmd' || t === 'meta' || t === 'mod')
+      mods.mod = true
     else if (t === 'shift') mods.shift = true
     else if (t === 'alt') mods.alt = true
     else return null // 未知修饰键不猜
   }
   const required = SLOTS.filter((s) => mods[s])
-  return { raw: String(raw), key, mods, required, canonical: `${required.join('+')}${required.length ? '+' : ''}${key}` }
+  return {
+    raw: String(raw),
+    key,
+    mods,
+    required,
+    canonical: `${required.join('+')}${required.length ? '+' : ''}${key}`,
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -151,8 +176,13 @@ function collectDeclarations(file, text) {
   if (/use-global-shortcuts\.ts$/.test(rel)) {
     const start = text.indexOf('DEFAULT_SHORTCUTS')
     if (start !== -1) {
-      const block = text.slice(start, text.indexOf('// ===', start) > start ? text.indexOf('// ===', start) : text.length)
-      for (const m of block.matchAll(/\{\s*key:\s*'([^']+)'\s*,\s*description:\s*'([^']*)'\s*,\s*event:\s*'([^']+)'/g)) {
+      const block = text.slice(
+        start,
+        text.indexOf('// ===', start) > start ? text.indexOf('// ===', start) : text.length,
+      )
+      for (const m of block.matchAll(
+        /\{\s*key:\s*'([^']+)'\s*,\s*description:\s*'([^']*)'\s*,\s*event:\s*'([^']+)'/g,
+      )) {
         const c = normalizeChord(m[1])
         if (c) out.push({ ...c, kind: 'registry', file: rel, event: m[3], description: m[2] })
       }
@@ -168,7 +198,8 @@ function collectDeclarations(file, text) {
       for (const h of next.match(DECL_RE) || []) add(h, 'kbd', i + 2)
     }
     const struct =
-      line.match(/shortcut\s*[:=]\s*['"]([^'"]+)['"]/) || line.match(/<kbd[^>]*>\s*([^<]+?)\s*<\/kbd>/)
+      line.match(/shortcut\s*[:=]\s*['"]([^'"]+)['"]/) ||
+      line.match(/<kbd[^>]*>\s*([^<]+?)\s*<\/kbd>/)
     if (struct) add(struct[1], /shortcut/.test(struct[0]) ? 'field' : 'kbd', i + 1)
     else if (!isComment) for (const h of line.match(DECL_RE) || []) add(h, 'text', i + 1)
   })
@@ -243,7 +274,8 @@ function enclosingBlockHeads(text, idx) {
         }
       }
       const before = text.slice(Math.max(0, k - 8), k)
-      if (/\bif$/.test(before.trimEnd()) || /\bif\s*$/.test(before)) heads.push(text.slice(k + 1, j))
+      if (/\bif$/.test(before.trimEnd()) || /\bif\s*$/.test(before))
+        heads.push(text.slice(k + 1, j))
     }
   }
   return heads
@@ -265,7 +297,8 @@ function guardFacts(text, idx) {
 
 function mergeFacts(...list) {
   const out = { mod: null, shift: null, alt: null }
-  for (const f of list) for (const slot of SLOTS) if (out[slot] === null) out[slot] = f?.[slot] ?? null
+  for (const f of list)
+    for (const slot of SLOTS) if (out[slot] === null) out[slot] = f?.[slot] ?? null
   return out
 }
 
@@ -325,7 +358,18 @@ function eventHasConsumer(event, allText) {
 }
 
 /** 声明方是否真的持有这个键位(见文件头 mislabelled 判据) */
-const EVENT_GENERIC_TOKENS = new Set(['global', 'shortcut', 'mode', 'type', 'open', 'toggle', 'show', 'hide', 'cycle', 'switch'])
+const EVENT_GENERIC_TOKENS = new Set([
+  'global',
+  'shortcut',
+  'mode',
+  'type',
+  'open',
+  'toggle',
+  'show',
+  'hide',
+  'cycle',
+  'switch',
+])
 
 /** event 名 → 功能词元('global-shortcut:mode-build' → ['build']),泛词不参与比对 */
 function eventTokens(event) {
@@ -380,7 +424,11 @@ function holdsChord(decl, registryEntry, fileText, handlersInFile) {
   // 按下去发生的正是标签写的事,不算说谎;比对范围严格限制在本条目字面量内。
   const tokens = eventTokens(registryEntry.event)
   const entry = enclosingObjectText(fileText, lineStart(fileText, decl.line))
-  return tokens.length > 0 && entry !== '' && tokens.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(entry))
+  return (
+    tokens.length > 0 &&
+    entry !== '' &&
+    tokens.some((t) => new RegExp(`\\b${t}\\b`, 'i').test(entry))
+  )
 }
 
 /**
@@ -390,7 +438,8 @@ function holdsChord(decl, registryEntry, fileText, handlersInFile) {
 function detectMislabelled(declarations, handlers, fileTexts) {
   const registryByChord = new Map()
   for (const r of declarations) {
-    if (r && r.kind === 'registry' && r.event && !registryByChord.has(r.canonical)) registryByChord.set(r.canonical, r)
+    if (r && r.kind === 'registry' && r.event && !registryByChord.has(r.canonical))
+      registryByChord.set(r.canonical, r)
   }
   if (registryByChord.size === 0 || fileTexts.size === 0) return []
   const byFile = new Map()
@@ -410,7 +459,11 @@ function detectMislabelled(declarations, handlers, fileTexts) {
     const id = `${d.file}:${d.canonical}`
     if (seen.has(id)) continue
     seen.add(id)
-    out.push({ ...d, event: r.event, reason: `同键位实际被 ${r.event}(use-global-shortcuts 注册表)接走` })
+    out.push({
+      ...d,
+      event: r.event,
+      reason: `同键位实际被 ${r.event}(use-global-shortcuts 注册表)接走`,
+    })
   }
   return out
 }
@@ -421,7 +474,8 @@ function reconcile(declarations, handlers, allText, fileTexts = new Map()) {
     if (!d) continue
     const cur = byChord.get(d.canonical)
     if (!cur) byChord.set(d.canonical, d)
-    else if (cur.kind !== 'registry' && d.kind === 'registry') byChord.set(d.canonical, { ...d, also: [cur.file] })
+    else if (cur.kind !== 'registry' && d.kind === 'registry')
+      byChord.set(d.canonical, { ...d, also: [cur.file] })
     else (cur.also ||= []).push(d.file)
   }
   const bound = []
@@ -430,7 +484,8 @@ function reconcile(declarations, handlers, allText, fileTexts = new Map()) {
   for (const d of byChord.values()) {
     if (d.kind === 'registry') {
       // 注册表条目由 matchShortcut 泛化匹配,键位存在即已绑;真正的风险是"有键无消费者"
-      if (d.event && !eventHasConsumer(d.event, allText)) unbound.push({ ...d, reason: `有键无消费者:${d.event}` })
+      if (d.event && !eventHasConsumer(d.event, allText))
+        unbound.push({ ...d, reason: `有键无消费者:${d.event}` })
       else bound.push({ ...d, via: { file: d.file, line: 0 }, mode: '注册表' })
       continue
     }
@@ -447,7 +502,8 @@ function reconcile(declarations, handlers, allText, fileTexts = new Map()) {
       if (best.mode === '严格') break
     }
     if (best) bound.push({ ...d, via: best.h, mode: best.mode })
-    else if (conflict) doubtful.push({ ...d, via: conflict, why: '同 key 有处理器,但修饰键断言不一致' })
+    else if (conflict)
+      doubtful.push({ ...d, via: conflict, why: '同 key 有处理器,但修饰键断言不一致' })
     else unbound.push({ ...d, reason: '源码中不存在该组合键的处理器(key 字面量亦无冲突命中)' })
   }
   const undeclared = []
@@ -456,7 +512,13 @@ function reconcile(declarations, handlers, allText, fileTexts = new Map()) {
     const c = `${[...h.required].join('+')}+${h.key}`
     if (!byChord.has(c)) undeclared.push({ canonical: c, file: h.file, line: h.line })
   }
-  return { bound, unbound, doubtful, undeclared, mislabelled: detectMislabelled(declarations, handlers, fileTexts) }
+  return {
+    bound,
+    unbound,
+    doubtful,
+    undeclared,
+    mislabelled: detectMislabelled(declarations, handlers, fileTexts),
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -498,7 +560,9 @@ const SOURCE_FILE = (name) =>
 function stagedFiles() {
   try {
     return new Set(
-      gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], ROOT, { timeout: GIT_TIMEOUT })
+      gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMR'], ROOT, {
+        timeout: GIT_TIMEOUT,
+      })
         .split('\n')
         .map((s) => s.trim().replace(/\\/g, '/'))
         .filter(Boolean),
@@ -516,15 +580,20 @@ export function listSources(root = ROOT, face = 'worktree') {
   const inScope = (p) => SCAN_ROOTS.some((r) => p === r || p.startsWith(r + '/'))
   if (face === 'worktree') {
     const out = []
-    for (const r of SCAN_ROOTS) for (const f of walk(resolve(root, r))) out.push(relative(root, f).replace(/\\/g, '/'))
+    for (const r of SCAN_ROOTS)
+      for (const f of walk(resolve(root, r))) out.push(relative(root, f).replace(/\\/g, '/'))
     return out
   }
-  const args =
-    face === 'head' ? ['ls-tree', '-r', '--name-only', 'HEAD', '-z'] : ['ls-files', '-z']
+  const args = face === 'head' ? ['ls-tree', '-r', '--name-only', 'HEAD', '-z'] : ['ls-files', '-z']
   const listed = gitRaw(args, root, { timeout: GIT_TIMEOUT })
     .split('\0')
     .filter(Boolean)
-    .filter((p) => inScope(p) && SOURCE_FILE(p.split('/').pop()) && !p.split('/').some((s) => SKIP_DIRS.has(s)))
+    .filter(
+      (p) =>
+        inScope(p) &&
+        SOURCE_FILE(p.split('/').pop()) &&
+        !p.split('/').some((s) => SKIP_DIRS.has(s)),
+    )
   // 顺序按 SCAN_ROOTS 分组、组内按路径排序 —— git 的扁平路径序与原来的"逐根深度优先遍历"不同形,
   // 而 `reconcile` 对同一 chord 的多个候选处理器取**先出现者**,列表顺序会决定 `via` 指向谁。
   // 判据本身与顺序无关(集合一样),但输出逐字稳定性属交付门槛,故在此显式规定枚举序。
@@ -546,7 +615,9 @@ export function scanSources(opts = {}) {
   let allText = ''
   const files = listSources(root, face)
   if (files.length === 0)
-    throw new Undetermined(`${FACE_TAG[face]} 面在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个源文件 —— 判据失效不得表现为"扫 0 记绿"`)
+    throw new Undetermined(
+      `${FACE_TAG[face]} 面在 ${SCAN_ROOTS.join(' / ')} 下枚举到 0 个源文件 —— 判据失效不得表现为"扫 0 记绿"`,
+    )
   const texts = readFace(root, face, files)
   for (const rel of files) {
     const text = texts.get(rel)
@@ -577,7 +648,7 @@ async function main() {
   if (argv.includes('--self-test')) return runSelfTest()
   // 三面各取所面(同 70/77/83/98/101/113):缺省判 HEAD blob,--staged 判索引 blob,
   // --worktree 只作人工逃生舱;两个面旗同给 ⇒ 判死(取哪一面都会让另一面成为假绿)。
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -587,14 +658,16 @@ async function main() {
     assertRepoRoot(ROOT, '本门')
     scanned = scanSources({ staged: face === 'staged' ? stagedFiles() : null, face })
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : e?.message ?? String(e)
+    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ 无法判定(exit 2): ${msg}`)
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
   const { declarations, handlers, allText, fileTexts, unread } = scanned
   if (unread.length) {
-    console.error(`❌ 无法判定(exit 2):${FACE_TAG[face]} 面有 ${unread.length} 个候选取不到内容 —— 少扫不是"没有缺陷":${unread.slice(0, 6).join(', ')}${unread.length > 6 ? ' …' : ''}`)
+    console.error(
+      `❌ 无法判定(exit 2):${FACE_TAG[face]} 面有 ${unread.length} 个候选取不到内容 —— 少扫不是"没有缺陷":${unread.slice(0, 6).join(', ')}${unread.length > 6 ? ' …' : ''}`,
+    )
     return 2
   }
   const probeArg = argv.find((a) => a.startsWith('--probe'))
@@ -622,7 +695,12 @@ async function main() {
     declarations.push({ ...c, kind: 'probe', file: '--probe' })
   }
   const result = reconcile(declarations, handlers, allText, fileTexts)
-  report(result, { json: argv.includes('--json'), staged: face === 'staged', probed: Boolean(probeArg), face })
+  report(result, {
+    json: argv.includes('--json'),
+    staged: face === 'staged',
+    probed: Boolean(probeArg),
+    face,
+  })
   return result.unbound.length + result.mislabelled.length > 0 ? 1 : 0
 }
 
@@ -632,8 +710,19 @@ function report(r, o) {
     process.stdout.write(
       JSON.stringify(
         {
-          bound: r.bound.map((d) => ({ chord: d.canonical, kind: d.kind, where: `${d.file}`, mode: d.mode, handler: `${d.via.file}:${d.via.line}` })),
-          unbound: r.unbound.map((d) => ({ chord: d.canonical, kind: d.kind, where: d.file, reason: d.reason })),
+          bound: r.bound.map((d) => ({
+            chord: d.canonical,
+            kind: d.kind,
+            where: `${d.file}`,
+            mode: d.mode,
+            handler: `${d.via.file}:${d.via.line}`,
+          })),
+          unbound: r.unbound.map((d) => ({
+            chord: d.canonical,
+            kind: d.kind,
+            where: d.file,
+            reason: d.reason,
+          })),
           mislabelled: r.mislabelled.map((d) => ({
             chord: d.canonical,
             kind: d.kind,
@@ -641,7 +730,12 @@ function report(r, o) {
             event: d.event,
             reason: d.reason,
           })),
-          doubtful: r.doubtful.map((d) => ({ chord: d.canonical, where: d.file, reason: d.why, handler: `${d.via.file}:${d.via.line}` })),
+          doubtful: r.doubtful.map((d) => ({
+            chord: d.canonical,
+            where: d.file,
+            reason: d.why,
+            handler: `${d.via.file}:${d.via.line}`,
+          })),
           undeclared: r.undeclared,
         },
         null,
@@ -650,7 +744,9 @@ function report(r, o) {
     )
     return
   }
-  console.log(`\n=== 快捷键对账${o.staged ? '(声明侧 = 暂存区)' : '(声明侧 = 全量)'} · 判定面 ${FACE_TAG[o.face] ?? o.face},绑定侧全量扫描 ===`)
+  console.log(
+    `\n=== 快捷键对账${o.staged ? '(声明侧 = 暂存区)' : '(声明侧 = 全量)'} · 判定面 ${FACE_TAG[o.face] ?? o.face},绑定侧全量扫描 ===`,
+  )
   console.log(`\n【已绑已声明】${r.bound.length} 项`)
   for (const d of r.bound) console.log(`  ✓ ${row(d)}  → ${d.mode} @ ${d.via.file}:${d.via.line}`)
   console.log(`\n【声明未绑 — 缺陷】${r.unbound.length} 项`)
@@ -726,36 +822,98 @@ function runSelfTest() {
   check('夹具解析出 5 个按键处理器', handlers.length === 5)
 
   const ok = reconcile([d('Ctrl+Shift+U')], handlers, '{}')
-  check('正例:Ctrl+Shift+U 已绑(alt 槽位未断言 → 宽松)', ok.bound.length === 1 && ok.bound[0].mode === '宽松')
+  check(
+    '正例:Ctrl+Shift+U 已绑(alt 槽位未断言 → 宽松)',
+    ok.bound.length === 1 && ok.bound[0].mode === '宽松',
+  )
   const okStrict = reconcile([d('Ctrl+Q')], handlers, '{}')
-  check('正例:Ctrl+Q 已绑(三个槽位全断言 → 严格)', okStrict.bound.length === 1 && okStrict.bound[0].mode === '严格')
-  const okAlt = reconcile([{ ...d('Ctrl+D', 'registry'), event: 'global-shortcut:x' }], handlers, "y('global-shortcut:x')")
-  check('正例:注册表 Ctrl+D 已绑(注册表通道,泛化匹配)', okAlt.bound.length === 1 && okAlt.bound[0].mode === '注册表')
+  check(
+    '正例:Ctrl+Q 已绑(三个槽位全断言 → 严格)',
+    okStrict.bound.length === 1 && okStrict.bound[0].mode === '严格',
+  )
+  const okAlt = reconcile(
+    [{ ...d('Ctrl+D', 'registry'), event: 'global-shortcut:x' }],
+    handlers,
+    "y('global-shortcut:x')",
+  )
+  check(
+    '正例:注册表 Ctrl+D 已绑(注册表通道,泛化匹配)',
+    okAlt.bound.length === 1 && okAlt.bound[0].mode === '注册表',
+  )
   const defect = reconcile([d('Ctrl+Alt+Y')], handlers, '{}')
-  check('缺陷:不存在的 chord → 声明未绑', defect.unbound.length === 1 && defect.unbound[0].canonical === 'mod+alt+y')
+  check(
+    '缺陷:不存在的 chord → 声明未绑',
+    defect.unbound.length === 1 && defect.unbound[0].canonical === 'mod+alt+y',
+  )
   const conflict = reconcile([d('Ctrl+Shift+Q')], handlers, '{}')
-  check('存疑:!shift 矛盾 → 不判缺陷也不判已绑', conflict.doubtful.length === 1 && conflict.unbound.length === 0 && conflict.bound.length === 0)
-  const noConsumer = reconcile([{ ...d('Ctrl+Shift+U'), kind: 'registry', event: 'global-shortcut:ghost' }], handlers, '{}')
-  check('缺陷:注册表有键无消费者', noConsumer.unbound.length === 1 && /无消费者/.test(noConsumer.unbound[0].reason))
-  const consumer = reconcile([{ ...d('Ctrl+Shift+U'), kind: 'registry', event: 'global-shortcut:real' }], handlers, "x('global-shortcut:real')")
+  check(
+    '存疑:!shift 矛盾 → 不判缺陷也不判已绑',
+    conflict.doubtful.length === 1 && conflict.unbound.length === 0 && conflict.bound.length === 0,
+  )
+  const noConsumer = reconcile(
+    [{ ...d('Ctrl+Shift+U'), kind: 'registry', event: 'global-shortcut:ghost' }],
+    handlers,
+    '{}',
+  )
+  check(
+    '缺陷:注册表有键无消费者',
+    noConsumer.unbound.length === 1 && /无消费者/.test(noConsumer.unbound[0].reason),
+  )
+  const consumer = reconcile(
+    [{ ...d('Ctrl+Shift+U'), kind: 'registry', event: 'global-shortcut:real' }],
+    handlers,
+    "x('global-shortcut:real')",
+  )
   check('正例:注册表事件有消费者 → 已绑', consumer.bound.length === 1)
   const undeclared = reconcile([d('Ctrl+Shift+U')], handlers, '{}')
-  check('信息:绑了未声明被列出(Ctrl+Q 在声明侧缺席)', undeclared.undeclared.some((x) => x.canonical === 'mod+q'))
+  check(
+    '信息:绑了未声明被列出(Ctrl+Q 在声明侧缺席)',
+    undeclared.undeclared.some((x) => x.canonical === 'mod+q'),
+  )
 
   // ---- ③ 档:共享键匹配出口(`matchesShortcutKeyCode(e, 'x')`)的成对证明 ------------
   const shared = fixtureSharedHandlers()
-  check('③ 档正例:生产写法 matchesShortcutKeyCode(e, \'q\') 被算成 q 的处理器', shared.length === 1 && shared[0].key === 'q')
-  check('③ 档 mod 槽位仍来自外层条件(ctrl / !shift / !alt ⇒ 完全确定)', shared.length === 1 && shared[0].determined === true && [...shared[0].required].join() === 'mod' && [...shared[0].forbidden].sort().join() === 'alt,shift')
-  check('③ 档反向锁:首参是构造调用/对象字面量的两形不得算处理器(夹具形给无关键位发合格证)', !shared.some((h) => h.key === 'b' || h.key === 'z'))
+  check(
+    "③ 档正例:生产写法 matchesShortcutKeyCode(e, 'q') 被算成 q 的处理器",
+    shared.length === 1 && shared[0].key === 'q',
+  )
+  check(
+    '③ 档 mod 槽位仍来自外层条件(ctrl / !shift / !alt ⇒ 完全确定)',
+    shared.length === 1 &&
+      shared[0].determined === true &&
+      [...shared[0].required].join() === 'mod' &&
+      [...shared[0].forbidden].sort().join() === 'alt,shift',
+  )
+  check(
+    '③ 档反向锁:首参是构造调用/对象字面量的两形不得算处理器(夹具形给无关键位发合格证)',
+    !shared.some((h) => h.key === 'b' || h.key === 'z'),
+  )
   const sharedBound = reconcile([d('Ctrl+Q')], shared, '{}')
-  check('③ 档有牙:声明 Ctrl+Q 经共享出口处理器判为已绑(严格)', sharedBound.bound.length === 1 && sharedBound.bound[0].mode === '严格' && sharedBound.unbound.length === 0)
+  check(
+    '③ 档有牙:声明 Ctrl+Q 经共享出口处理器判为已绑(严格)',
+    sharedBound.bound.length === 1 &&
+      sharedBound.bound[0].mode === '严格' &&
+      sharedBound.unbound.length === 0,
+  )
   const sharedUnbound = reconcile([d('Ctrl+B')], shared, '{}')
-  check('③ 档变异:同一夹具下声明 Ctrl+B 仍判未绑(摘掉 ③ 档或改错捕获位都必须红)', sharedUnbound.unbound.length === 1 && sharedUnbound.bound.length === 0)
+  check(
+    '③ 档变异:同一夹具下声明 Ctrl+B 仍判未绑(摘掉 ③ 档或改错捕获位都必须红)',
+    sharedUnbound.unbound.length === 1 && sharedUnbound.bound.length === 0,
+  )
 
-  check('归一化:Cmd 与 Ctrl 同槽位', normalizeChord('Cmd+Shift+P').canonical === normalizeChord('Ctrl+Shift+P').canonical)
+  check(
+    '归一化:Cmd 与 Ctrl 同槽位',
+    normalizeChord('Cmd+Shift+P').canonical === normalizeChord('Ctrl+Shift+P').canonical,
+  )
   check('归一化:未知修饰键返回 null', normalizeChord('Ctrl+Hyper+P') === null)
-  const decl = collectDeclarations('/abs/apps/web/src/components/x/y.tsx', `const A = [{ shortcut: 'Ctrl+B' }]\n<Tooltip shortcut="Ctrl+," />\n<div><kbd>Ctrl+Alt+Z</kbd></div>\n// Ctrl+K 注释不算`)
-  check('声明侧:shortcut 字段/属性 + kbd 命中,注释不命中', decl.length === 3 && !decl.some((x) => x.canonical === 'mod+k'))
+  const decl = collectDeclarations(
+    '/abs/apps/web/src/components/x/y.tsx',
+    `const A = [{ shortcut: 'Ctrl+B' }]\n<Tooltip shortcut="Ctrl+," />\n<div><kbd>Ctrl+Alt+Z</kbd></div>\n// Ctrl+K 注释不算`,
+  )
+  check(
+    '声明侧:shortcut 字段/属性 + kbd 命中,注释不命中',
+    decl.length === 3 && !decl.some((x) => x.canonical === 'mod+k'),
+  )
 
   // ---- 判定面构造证明(2026-09-26 迁移配套,真造临时 git 仓)----------------------
   // 同一个 `apps/web/src/pane.tsx`:**HEAD** 里没有 chord,**索引**里新增了一条
@@ -768,31 +926,82 @@ function runSelfTest() {
     writeFileSync(join(faceRoot, rel), 'export const P = () => null\n', 'utf8')
     gitRaw(['init', '-q'], faceRoot, { timeout: GIT_TIMEOUT })
     gitRaw(['add', '-A'], faceRoot, { timeout: GIT_TIMEOUT })
-    gitRaw(['-c', 'user.name=gate', '-c', 'user.email=gate@local', 'commit', '-q', '-m', 'base'], faceRoot, { timeout: GIT_TIMEOUT })
-    writeFileSync(join(faceRoot, rel), "export const P = () => null\nconst items = [{ shortcut: 'Ctrl+Shift+Z', label: 'x' }]\n", 'utf8')
+    gitRaw(
+      ['-c', 'user.name=gate', '-c', 'user.email=gate@local', 'commit', '-q', '-m', 'base'],
+      faceRoot,
+      { timeout: GIT_TIMEOUT },
+    )
+    writeFileSync(
+      join(faceRoot, rel),
+      "export const P = () => null\nconst items = [{ shortcut: 'Ctrl+Shift+Z', label: 'x' }]\n",
+      'utf8',
+    )
     gitRaw(['add', '--', rel], faceRoot, { timeout: GIT_TIMEOUT })
 
     const stagedScan = scanSources({ root: faceRoot, face: 'staged', staged: new Set([rel]) })
-    const r1 = reconcile(stagedScan.declarations, stagedScan.handlers, stagedScan.allText, stagedScan.fileTexts)
-    check('构造面①:索引内容与 HEAD 不同 ⇒ --staged 档必须跟索引走(那条 chord 被算成"声明未绑")', r1.unbound.length === 1 && r1.unbound[0].canonical === 'mod+shift+z')
+    const r1 = reconcile(
+      stagedScan.declarations,
+      stagedScan.handlers,
+      stagedScan.allText,
+      stagedScan.fileTexts,
+    )
+    check(
+      '构造面①:索引内容与 HEAD 不同 ⇒ --staged 档必须跟索引走(那条 chord 被算成"声明未绑")',
+      r1.unbound.length === 1 && r1.unbound[0].canonical === 'mod+shift+z',
+    )
 
     const headScan = scanSources({ root: faceRoot, face: 'head' })
-    const r2 = reconcile(headScan.declarations, headScan.handlers, headScan.allText, headScan.fileTexts)
-    check('构造面②:同一输入在 HEAD 档给出 HEAD 的结论(该面里没有这条声明 —— 反向对照,证明①不是恒真)', r2.unbound.length === 0 && headScan.declarations.length === 0 && stagedScan.declarations.length === 1)
-    check('构造面③:清单与内容同面 —— 两面的候选都是 1 个文件,而声明侧文件集只来自被审的那一面', headScan.fileCount === 1 && stagedScan.fileCount === 1 && [...stagedScan.fileTexts.keys()].join() === rel)
-    check('构造面④:该面取不到内容不得静默跳过(unread 必须为空,否则就是少扫)', stagedScan.unread.length === 0 && headScan.unread.length === 0)
+    const r2 = reconcile(
+      headScan.declarations,
+      headScan.handlers,
+      headScan.allText,
+      headScan.fileTexts,
+    )
+    check(
+      '构造面②:同一输入在 HEAD 档给出 HEAD 的结论(该面里没有这条声明 —— 反向对照,证明①不是恒真)',
+      r2.unbound.length === 0 &&
+        headScan.declarations.length === 0 &&
+        stagedScan.declarations.length === 1,
+    )
+    check(
+      '构造面③:清单与内容同面 —— 两面的候选都是 1 个文件,而声明侧文件集只来自被审的那一面',
+      headScan.fileCount === 1 &&
+        stagedScan.fileCount === 1 &&
+        [...stagedScan.fileTexts.keys()].join() === rel,
+    )
+    check(
+      '构造面④:该面取不到内容不得静默跳过(unread 必须为空,否则就是少扫)',
+      stagedScan.unread.length === 0 && headScan.unread.length === 0,
+    )
 
     const emptyRoot = mkScratch('ihui-shortcuts-empty-')
     try {
       gitRaw(['init', '-q'], emptyRoot, { timeout: GIT_TIMEOUT })
-      gitRaw(['-c', 'user.name=gate', '-c', 'user.email=gate@local', 'commit', '-q', '--allow-empty', '-m', 'base'], emptyRoot, { timeout: GIT_TIMEOUT })
+      gitRaw(
+        [
+          '-c',
+          'user.name=gate',
+          '-c',
+          'user.email=gate@local',
+          'commit',
+          '-q',
+          '--allow-empty',
+          '-m',
+          'base',
+        ],
+        emptyRoot,
+        { timeout: GIT_TIMEOUT },
+      )
       let thrown = null
       try {
         scanSources({ root: emptyRoot, face: 'head' })
       } catch (e) {
         thrown = e
       }
-      check('构造面⑤:该面枚举到 0 个候选 ⇒ 抛 Undetermined(判死),绝不记成"扫 0 = 通过"', thrown instanceof Undetermined)
+      check(
+        '构造面⑤:该面枚举到 0 个候选 ⇒ 抛 Undetermined(判死),绝不记成"扫 0 = 通过"',
+        thrown instanceof Undetermined,
+      )
     } finally {
       rmScratch(emptyRoot)
     }

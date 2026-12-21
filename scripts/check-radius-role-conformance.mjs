@@ -81,6 +81,7 @@
 //
 // @ts-check
 
+import { faceFromArgvOf, faceFromArgvOrUndetermined } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createHash } from 'node:crypto'
@@ -1155,13 +1156,7 @@ export function runAudit(repoRoot, face, { only } = {}) {
 }
 
 export function faceFromArgv(argv) {
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
-  if (error) throw new Undetermined(error)
-  return face
+  return faceFromArgvOrUndetermined(argv, Undetermined)
 }
 
 /** 工作树档:只供人工排查,大声喊,不作为结论(两面旗同给已在 selectFace 里判死)。 */

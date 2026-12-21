@@ -110,10 +110,18 @@
  * 用法:node scripts/check-input-focus-feedback.mjs [--staged|--worktree|--strict|--json|--self-test]
  * 紧急跳过:HUSKY_SKIP_INPUT_FOCUS_FEEDBACK=1
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { catBatch, readWorktreeFile, selectFace, gitRaw, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+  gitRaw,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 // 遮罩/分词只有一份:两面(注释抹掉 / 注释+串都抹掉)与串区间全部出自这一层,本门不自带词法器。
 import { maskFaces } from './lib/radius-roles.mjs'
 // 属性区 → 键/类名的取用一律走 jsx-scope 那一份(证据窗的语义只许有一把尺子,§0.6)
@@ -136,7 +144,12 @@ const MAX_TAG_LINES = 40
  * 再长就不是"一个元素的属性区"而是解析器认错标签了 —— 宁可在这一格继续落未判定。
  */
 const STRUCT_MAX_TAG_LINES = 240
-const SCAN_ROOTS = ['apps/web/', 'apps/miniapp-taro/src/', 'apps/mobile-rn/src/', 'packages/app/src/']
+const SCAN_ROOTS = [
+  'apps/web/',
+  'apps/miniapp-taro/src/',
+  'apps/mobile-rn/src/',
+  'packages/app/src/',
+]
 const SCAN_EXT = /\.(tsx|jsx|css)$/
 
 /** 三端各自的书写语言 ⇒ 各自的标签集合与判据分支。 */
@@ -240,7 +253,8 @@ export function borderDecls(text) {
     const value = (/^\s*[:=]\s*([^,;)}\n]*)/.exec(rest) || [])[1] || ''
     const v = value.trim().toLowerCase()
     // 取值不可见(0 / none / transparent)⇒ 这一枚不是常态描边;取不到值(串被抹平)按可见处理
-    const visible = v === '' || !/^(0|none|transparent|hidden|0px|0%|initial|unset|inherit)$/.test(v)
+    const visible =
+      v === '' || !/^(0|none|transparent|hidden|0px|0%|initial|unset|inherit)$/.test(v)
     if (name.toLowerCase() === 'border-style') continue
     out.push({ name, visible })
   }
@@ -352,7 +366,11 @@ export function judgeFocusedStyleGeometry(rel, code) {
     const open = m.index + m[0].length - 1
     const container = braceBody(src, open)
     if (!container) {
-      unresolved.push({ file: rel, line, reason: 'focusedStyle 的表达式容器花括号配不平 ⇒ 是否带几何键判不出,不判红也不记绿' })
+      unresolved.push({
+        file: rel,
+        line,
+        reason: 'focusedStyle 的表达式容器花括号配不平 ⇒ 是否带几何键判不出,不判红也不记绿',
+      })
       continue
     }
     // 容器内第一个非空白字符是 `{` ⇒ 内联对象字面量(键当场可见)
@@ -361,7 +379,11 @@ export function judgeFocusedStyleGeometry(rel, code) {
     if (src[k] === '{') {
       const obj = braceBody(src, k)
       if (!obj) {
-        unresolved.push({ file: rel, line, reason: 'focusedStyle 内联对象字面量配不平 ⇒ 是否带几何键判不出,不判红也不记绿' })
+        unresolved.push({
+          file: rel,
+          line,
+          reason: 'focusedStyle 内联对象字面量配不平 ⇒ 是否带几何键判不出,不判红也不记绿',
+        })
         continue
       }
       const keys = [...new Set(topLevelKeys(obj.body).filter(isGeometryStyleKey))]
@@ -381,11 +403,16 @@ export function judgeFocusedStyleGeometry(rel, code) {
     }
     const bodies = styleKeyDeclBodies(src, ref[2])
     if (!bodies.length) {
-      unresolved.push({ file: rel, line, reason: `引用键 ${ref[2]} 在本文件找不到声明体 ⇒ 是否带几何键判不出,不判红也不记绿` })
+      unresolved.push({
+        file: rel,
+        line,
+        reason: `引用键 ${ref[2]} 在本文件找不到声明体 ⇒ 是否带几何键判不出,不判红也不记绿`,
+      })
       continue
     }
     const keys = [...new Set(bodies.flatMap((b) => topLevelKeys(b).filter(isGeometryStyleKey)))]
-    if (keys.length) sites.push({ file: rel, end: 'rn', line, dim: 'F2', via: `styles.${ref[2]}`, keys })
+    if (keys.length)
+      sites.push({ file: rel, end: 'rn', line, dim: 'F2', via: `styles.${ref[2]}`, keys })
   }
   return { sites, unresolved }
 }
@@ -503,7 +530,12 @@ export function openTagRegion(text, strings, start, startLine, maxLines) {
       // 标签的 `>` —— 那种"闭合点"造出来的属性区是别人的内容,必须判不出而不是造出一个元素。
       return null
     } else if (d === '>' && brace === 0) {
-      return { name, base: tagBase(name), attrText: src.slice(attrFrom, i), attrEndLine: startLine + crossed }
+      return {
+        name,
+        base: tagBase(name),
+        attrText: src.slice(attrFrom, i),
+        attrEndLine: startLine + crossed,
+      }
     } else if (d === '\n') {
       crossed++
       if (crossed > maxLines) return null
@@ -590,12 +622,17 @@ export function judgeJsx(rel, text, end) {
       })
     }
   }
-  const elements = rebuilt.length ? [...scope.elements, ...rebuilt].sort((a, b) => a.line - b.line) : scope.elements
+  const elements = rebuilt.length
+    ? [...scope.elements, ...rebuilt].sort((a, b) => a.line - b.line)
+    : scope.elements
 
   // F2(第二维):RN focusedStyle 只准覆盖颜色、不得带几何键 —— 与逐元素判定正交,按文件整扫。
   // 只在 rn 端跑;web/miniapp 没有这个 prop(现读全仓 focusedStyle 用法全部落在 RN 两目录)。
   // 需要真 JSX 面(focusedStyle= 本就是 JSX 属性形态),故放在 hasJsxShape 早退之后。
-  const f2 = end === 'rn' ? judgeFocusedStyleGeometry(rel, codeLines.join('\n')) : { sites: [], unresolved: [] }
+  const f2 =
+    end === 'rn'
+      ? judgeFocusedStyleGeometry(rel, codeLines.join('\n'))
+      : { sites: [], unresolved: [] }
 
   for (const el of elements) {
     if (!tags.has(el.base)) continue
@@ -645,7 +682,13 @@ export function judgeJsx(rel, text, end) {
       continue
     }
     if (focusSide.length) {
-      passed.push({ file: rel, line: el.line, tag: el.base, why, by: `聚焦档:${focusSide[0].text}` })
+      passed.push({
+        file: rel,
+        line: el.line,
+        tag: el.base,
+        why,
+        by: `聚焦档:${focusSide[0].text}`,
+      })
       continue
     }
     if (FOCUS_CODE.test(regionCode)) {
@@ -672,7 +715,16 @@ export function judgeJsx(rel, text, end) {
     }
     hits.push({ file: rel, end, line: el.line, tag: el.base, why, rebuilt: !!el.rebuilt })
   }
-  return { hits, passed, undet, unresolved, scanned: true, rebuilt: rebuilt.length, f2: f2.sites, f2Unresolved: f2.unresolved }
+  return {
+    hits,
+    passed,
+    undet,
+    unresolved,
+    scanned: true,
+    rebuilt: rebuilt.length,
+    f2: f2.sites,
+    f2Unresolved: f2.unresolved,
+  }
 }
 
 // ─── 跨文件一跳:命中若是「导入件」,先去那件内部取聚焦证据 ────────────────
@@ -690,7 +742,8 @@ export function judgeJsx(rel, text, end) {
  * ② 只在**将被记成命中**的候选上做这一跳(不是全量符号解析,成本与误报都可控);
  * ③ 小写宿主标签(`input`/`textarea`/`select`)不走这一跳 —— 它们没有"另一份实现"可言。
  */
-const IMPORT_RE = /import\s+(?:type\s+)?(?:([\w$]+)\s*,\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g
+const IMPORT_RE =
+  /import\s+(?:type\s+)?(?:([\w$]+)\s*,\s*)?(?:\{([^}]*)\})?\s*from\s*['"]([^'"]+)['"]/g
 
 /** 从 kept 面(保留字符串、遮注释)取「标识符 → 模块说明符」 */
 export function parseImports(kept) {
@@ -719,7 +772,13 @@ export function followBarrelExport(kept, name) {
     const inside = m[0].slice(m[0].indexOf('{') + 1, m[0].indexOf('}'))
     const names = inside
       .split(',')
-      .map((s) => s.trim().replace(/^type\s+/, '').split(/\s+as\s+/).pop())
+      .map((s) =>
+        s
+          .trim()
+          .replace(/^type\s+/, '')
+          .split(/\s+as\s+/)
+          .pop(),
+      )
       .filter(Boolean)
     if (names.includes(name)) return m[1]
   }
@@ -729,7 +788,7 @@ export function followBarrelExport(kept, name) {
 /** 说明符的首段包名(`@scope/name` 取两段,其余取一段);相对/绝对路径返回 null */
 export function pkgNameOf(spec) {
   const s = String(spec || '')
-  if (!s || s.startsWith('.') || s.startsWith('/') ) return null
+  if (!s || s.startsWith('.') || s.startsWith('/')) return null
   const segs = s.split('/')
   return s.startsWith('@') ? segs.slice(0, 2).join('/') : segs[0]
 }
@@ -766,7 +825,12 @@ export function resolveSpecPath(spec, fromFile, nameToDir) {
     const base = pkg && nameToDir.get(pkg) ? nameToDir.get(pkg) : null
     if (base) {
       const sub = spec.length > pkg.length + 1 ? spec.slice(pkg.length + 1) : 'index'
-      cands.push(`${base}/src/${sub}.tsx`, `${base}/src/${sub}.ts`, `${base}/src/${sub}/index.ts`, `${base}/${sub}.tsx`)
+      cands.push(
+        `${base}/src/${sub}.tsx`,
+        `${base}/src/${sub}.ts`,
+        `${base}/src/${sub}/index.ts`,
+        `${base}/${sub}.tsx`,
+      )
     }
   }
   return cands
@@ -869,7 +933,8 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
     if (typeof t !== 'string') continue
     try {
       const nm = JSON.parse(t).name
-      if (typeof nm === 'string' && WS_PKG_RE.test(nm)) nameToDir.set(nm, m[0].replace(/\/package\.json$/, ''))
+      if (typeof nm === 'string' && WS_PKG_RE.test(nm))
+        nameToDir.set(nm, m[0].replace(/\/package\.json$/, ''))
     } catch {
       /* 坏 JSON ⇒ 该包解析不到,调用处落未判定,不猜目录 */
     }
@@ -892,7 +957,11 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
     }
     const src = textOf(h.file)
     if (typeof src !== 'string') {
-      undet.push({ file: h.file, line: h.line, reason: '命中所在文件内容取不到 ⇒ 跨文件一跳无法进行' })
+      undet.push({
+        file: h.file,
+        line: h.line,
+        reason: '命中所在文件内容取不到 ⇒ 跨文件一跳无法进行',
+      })
       continue
     }
     const spec = parseImports(maskFaces(src).kept).get(h.tag)
@@ -900,9 +969,21 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
       // 没有 import 说明符 ⇒ 可能是本文件内自绘组件。按声明体当场取证;取不到才算未判定。
       const body = componentBody(maskFaces(src).code, h.tag)
       const ev = bodyProvidesFocus(body)
-      if (ev) passed.push({ file: h.file, line: h.line, tag: h.tag, why: h.why, by: `本文件内 ${h.tag} 声明体提供聚焦(${ev})` })
+      if (ev)
+        passed.push({
+          file: h.file,
+          line: h.line,
+          tag: h.tag,
+          why: h.why,
+          by: `本文件内 ${h.tag} 声明体提供聚焦(${ev})`,
+        })
       else if (body) kept.push({ ...h, by: `本文件内 ${h.tag} 声明体无聚焦条件` })
-      else undet.push({ file: h.file, line: h.line, reason: `<${h.tag} 既无 import 说明符也切不出本文件声明体 ⇒ 是否由别处提供聚焦无法判定` })
+      else
+        undet.push({
+          file: h.file,
+          line: h.line,
+          reason: `<${h.tag} 既无 import 说明符也切不出本文件声明体 ⇒ 是否由别处提供聚焦无法判定`,
+        })
       continue
     }
     const cands = resolveSpecPath(spec, h.file, nameToDir).filter((p) => facePaths.has(p))
@@ -912,9 +993,16 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
         // apps/mobile-rn/tsconfig.json 的 paths 也只是把它指回 ./node_modules),仓内没有任何一份
         // 源可以藏住它的聚焦反馈 ⇒ 调用点就是本门拿得到的全部证据。方向取"喊"不取"静默":
         // 记命中并写明出处,由人裁决(与头注④同一取向;把它写成放过才是把没量到当量过了)。
-        kept.push({ ...h, by: `import '${spec}' 是第三方运行时包,实现不在被审面上 ⇒ 调用点即全部证据` })
+        kept.push({
+          ...h,
+          by: `import '${spec}' 是第三方运行时包,实现不在被审面上 ⇒ 调用点即全部证据`,
+        })
       } else {
-        undet.push({ file: h.file, line: h.line, reason: `import '${spec}' 在被审面上解析不到实现文件 ⇒ 未判定(不判红也不放过)` })
+        undet.push({
+          file: h.file,
+          line: h.line,
+          reason: `import '${spec}' 在被审面上解析不到实现文件 ⇒ 未判定(不判红也不放过)`,
+        })
       }
       continue
     }
@@ -942,7 +1030,10 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
           if (!b2) continue
           const ev2 = bodyProvidesFocus(b2)
           verdict = ev2
-            ? { kind: 'passed', by: `导入件 ${q}(经 barrel ${p})内 ${h.tag} 声明体提供聚焦(${ev2})` }
+            ? {
+                kind: 'passed',
+                by: `导入件 ${q}(经 barrel ${p})内 ${h.tag} 声明体提供聚焦(${ev2})`,
+              }
             : { kind: 'hit', by: `导入件 ${q}(经 barrel ${p})内 ${h.tag} 声明体无聚焦条件` }
           break
         }
@@ -950,10 +1041,15 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
       }
     }
     if (!verdict) {
-      undet.push({ file: h.file, line: h.line, reason: `import '${spec}' 解析到候选文件但切不出 ${h.tag} 声明体 ⇒ 未判定` })
+      undet.push({
+        file: h.file,
+        line: h.line,
+        reason: `import '${spec}' 解析到候选文件但切不出 ${h.tag} 声明体 ⇒ 未判定`,
+      })
       continue
     }
-    if (verdict.kind === 'passed') passed.push({ file: h.file, line: h.line, tag: h.tag, why: h.why, by: verdict.by })
+    if (verdict.kind === 'passed')
+      passed.push({ file: h.file, line: h.line, tag: h.tag, why: h.why, by: verdict.by })
     else kept.push({ ...h, by: verdict.by })
   }
   return { hits: kept, passed, undet }
@@ -961,9 +1057,11 @@ export function reclassifyHits(hits, face, facePaths, baseText) {
 
 // ─── CSS 面判定(web 的另一种书写语言)─────────────────────────────────
 
-const CSS_INPUT_SELECTOR = /(^|[\s,>+~(])(input|select|textarea)\b|\.[\w-]*(?:input|textarea|select|combobox|picker|search-box)[\w-]*/i
+const CSS_INPUT_SELECTOR =
+  /(^|[\s,>+~(])(input|select|textarea)\b|\.[\w-]*(?:input|textarea|select|combobox|picker|search-box)[\w-]*/i
 const CSS_FOCUS_PSEUDO = /::?focus(-visible|-within)?\b/
-const CSS_EDGE_UTIL = /(^|[\s;:]|\})\s*(border|ring|outline|shadow)[\w-]*\s*[:=]|@apply[^;]*\b(border|ring|outline|shadow)\b/
+const CSS_EDGE_UTIL =
+  /(^|[\s;:]|\})\s*(border|ring|outline|shadow)[\w-]*\s*[:=]|@apply[^;]*\b(border|ring|outline|shadow)\b/
 
 /** 规则清单:`{sel, body, line}`(0 基行号)。花括号配平到 EOF 仍开着的规则 ⇒ 交调用方判未判定。 */
 export function cssRules(src) {
@@ -1031,7 +1129,10 @@ export function judgeCss(rel, text) {
   const { code } = maskFaces(text)
   const { rules, unclosed } = cssRules(code)
   if (unclosed)
-    undet.push({ file: rel, reason: `花括号未配平(${unclosed} 层)⇒ 规则边界判不出,整份 CSS 不判红` })
+    undet.push({
+      file: rel,
+      reason: `花括号未配平(${unclosed} 层)⇒ 规则边界判不出,整份 CSS 不判红`,
+    })
   const focusBases = new Set()
   const focusFamilies = new Set()
   for (const r of rules) {
@@ -1078,7 +1179,8 @@ export function judgeCss(rel, text) {
 
 export function judgeText(rel, text) {
   const end = endOf(rel)
-  if (!end || typeof text !== 'string') return { end: end || null, hits: [], passed: [], undet: [], unresolved: 0, scanned: false }
+  if (!end || typeof text !== 'string')
+    return { end: end || null, hits: [], passed: [], undet: [], unresolved: 0, scanned: false }
   if (end === 'css') return { end, ...judgeCss(rel, text) }
   return { end, ...judgeJsx(rel, text, end) }
 }
@@ -1213,11 +1315,23 @@ function runSelfTest() {
   const m1 = `<View className="wrap">
   <Input className="w-full border border-border rounded-sm" {...ff.spread} style={ff.focusStyle} />
 </View>`
-  ok('S1a 小程序:border + ff.spread/focusStyle ⇒ 放过', (() => { const r = J(MP, m1); return r.hits.length === 0 && r.passed.length === 1 })())
+  ok(
+    'S1a 小程序:border + ff.spread/focusStyle ⇒ 放过',
+    (() => {
+      const r = J(MP, m1)
+      return r.hits.length === 0 && r.passed.length === 1
+    })(),
+  )
   const w1 = `<div>
   <input className="w-full border border-input focus-visible:border-primary" />
 </div>`
-  ok('S1b web:focus-visible 工具类档 ⇒ 放过', (() => { const r = J(WB, w1); return r.hits.length === 0 && r.passed.length === 1 })())
+  ok(
+    'S1b web:focus-visible 工具类档 ⇒ 放过',
+    (() => {
+      const r = J(WB, w1)
+      return r.hits.length === 0 && r.passed.length === 1
+    })(),
+  )
   const r1 = `const styles = createStyles({
   input: { borderWidth: 1, borderColor: '#DDDDDD' },
   inputFocused: { borderColor: '#000000' },
@@ -1231,17 +1345,58 @@ export function Probe() {
     />
   )
 }`
-  ok('S1c RN:聚焦档键 + onFocus ⇒ 放过', (() => { const r = J(RN, r1); return r.hits.length === 0 && r.passed.length === 1 })())
+  ok(
+    'S1c RN:聚焦档键 + onFocus ⇒ 放过',
+    (() => {
+      const r = J(RN, r1)
+      return r.hits.length === 0 && r.passed.length === 1
+    })(),
+  )
 
   // ── S2 摘掉聚焦反馈必须转红(与 S1 成对:文本只差聚焦那一处)──
-  ok('S2a 小程序:摘掉 ff.* ⇒ 必须点名', (() => { const r = J(MP, m1.replace('{...ff.spread} ', '').replace(' style={ff.focusStyle}', '')); return r.hits.length === 1 && r.hits[0].line === 2 })())
-  ok('S2b web:摘掉 focus-visible 档 ⇒ 必须点名', (() => { const r = J(WB, w1.replace(' focus-visible:border-primary', '')); return r.hits.length === 1 })())
-  ok('S2c RN:摘掉聚焦档与 onFocus ⇒ 必须点名', (() => { const r = J(RN, r1.replace(', focused ? styles.inputFocused : null', '').replace(/\s*onFocus=\{\(\) => setFocused\(true\)\}/, '')); return r.hits.length === 1 })())
-  ok('S2d RN:换成唯一实现 TextField ⇒ 放过', (() => { const r = J(RN, r1.replace('<TextInput', '<TextField').replace('/>', '/>')); return r.hits.length === 0 })())
+  ok(
+    'S2a 小程序:摘掉 ff.* ⇒ 必须点名',
+    (() => {
+      const r = J(MP, m1.replace('{...ff.spread} ', '').replace(' style={ff.focusStyle}', ''))
+      return r.hits.length === 1 && r.hits[0].line === 2
+    })(),
+  )
+  ok(
+    'S2b web:摘掉 focus-visible 档 ⇒ 必须点名',
+    (() => {
+      const r = J(WB, w1.replace(' focus-visible:border-primary', ''))
+      return r.hits.length === 1
+    })(),
+  )
+  ok(
+    'S2c RN:摘掉聚焦档与 onFocus ⇒ 必须点名',
+    (() => {
+      const r = J(
+        RN,
+        r1
+          .replace(', focused ? styles.inputFocused : null', '')
+          .replace(/\s*onFocus=\{\(\) => setFocused\(true\)\}/, ''),
+      )
+      return r.hits.length === 1
+    })(),
+  )
+  ok(
+    'S2d RN:换成唯一实现 TextField ⇒ 放过',
+    (() => {
+      const r = J(RN, r1.replace('<TextInput', '<TextField').replace('/>', '/>'))
+      return r.hits.length === 0
+    })(),
+  )
   const m2 = `<FocusField>
   <Input className="border border-border" />
 </FocusField>`
-  ok('S2e 祖先即唯一实现(FocusField)⇒ 放过', (() => { const r = J(MP, m2); return r.hits.length === 0 && r.passed.length === 1 })())
+  ok(
+    'S2e 祖先即唯一实现(FocusField)⇒ 放过',
+    (() => {
+      const r = J(MP, m2)
+      return r.hits.length === 0 && r.passed.length === 1
+    })(),
+  )
 
   // ── S3 聚焦措辞只写在注释里 ⇒ 不算聚焦(反向锁:改成真 prop 就必须放过)──
   const m3 = `<View>
@@ -1251,21 +1406,48 @@ export function Probe() {
     placeholder="手机号"
   />
 </View>`
-  ok('S3 注释里的聚焦字样不得计入(判据不能读自己的说明)', (() => { const r = J(MP, m3); return r.hits.length === 1 })())
-  ok('S3 配对:同一枚改成真 props 行必须放过', (() => { const r = J(MP, m3.replace('/* focus:border-primary 早就接了,别担心 */', 'onFocus={onFocus}')); return r.hits.length === 0 })())
+  ok(
+    'S3 注释里的聚焦字样不得计入(判据不能读自己的说明)',
+    (() => {
+      const r = J(MP, m3)
+      return r.hits.length === 1
+    })(),
+  )
+  ok(
+    'S3 配对:同一枚改成真 props 行必须放过',
+    (() => {
+      const r = J(MP, m3.replace('/* focus:border-primary 早就接了,别担心 */', 'onFocus={onFocus}'))
+      return r.hits.length === 0
+    })(),
+  )
   const m3b = `<View>
   {/* border border-border 只是说明,真类名里没有描边 */}
   <Input className="bg-muted" />
 </View>`
-  ok('S3c 注释里的**描边**字样也不得算描边证据', (() => { const r = J(MP, m3b); return r.hits.length === 0 })())
+  ok(
+    'S3c 注释里的**描边**字样也不得算描边证据',
+    (() => {
+      const r = J(MP, m3b)
+      return r.hits.length === 0
+    })(),
+  )
   const m3d = `<View>
   {/* border border-border 只是说明,真类名里没有描边 */}
   <Input className="border border-border" onFocus={onFocus} />
 </View>`
-  ok('S3d 配对:描边写进真类名 ⇒ 立刻进入射程(有聚焦故放过)', (() => { const r = J(MP, m3d); return r.hits.length === 0 && r.passed.length === 1 })())
+  ok(
+    'S3d 配对:描边写进真类名 ⇒ 立刻进入射程(有聚焦故放过)',
+    (() => {
+      const r = J(MP, m3d)
+      return r.hits.length === 0 && r.passed.length === 1
+    })(),
+  )
 
   // ── S4 十余行外兄弟容器的描边不得算给本元素(历史假阳的反向锁)──
-  const fill = Array.from({ length: 12 }, (_, i) => `    <Text key={${i}} className="row-${i}">l${i}</Text>`).join('\n')
+  const fill = Array.from(
+    { length: 12 },
+    (_, i) => `    <Text key={${i}} className="row-${i}">l${i}</Text>`,
+  ).join('\n')
   const m4 = `<View className="border-t border-border">
 ${fill}
   <Input
@@ -1273,9 +1455,21 @@ ${fill}
     placeholder="模型名称"
   />
 </View>`
-  ok('S4a 兄弟容器 border-t 不得归属本输入框(= 0 命中)', (() => { const r = J(MP, m4); return r.hits.length === 0 })())
+  ok(
+    'S4a 兄弟容器 border-t 不得归属本输入框(= 0 命中)',
+    (() => {
+      const r = J(MP, m4)
+      return r.hits.length === 0
+    })(),
+  )
   const m4b = m4.replace('className="bg-white"', 'className="border border-border"')
-  ok('S4b 反向锁:同一枚把描边移进自己的属性区 ⇒ 必须命中', (() => { const r = J(MP, m4b); return r.hits.length === 1 })())
+  ok(
+    'S4b 反向锁:同一枚把描边移进自己的属性区 ⇒ 必须命中',
+    (() => {
+      const r = J(MP, m4b)
+      return r.hits.length === 1
+    })(),
+  )
   const r4 = `const styles = createStyles({
   card: { borderColor: '#EEEEEE', padding: 12 },
 })
@@ -1287,7 +1481,13 @@ export function Probe() {
     </ScrollView>
   )
 }`
-  ok('S4c RN:十余行外样式键的描边不得算给输入框(键必须被自己引用)', (() => { const r = J(RN, r4.replace('styles.card', 'styles.someOther')); return r.hits.length === 0 })())
+  ok(
+    'S4c RN:十余行外样式键的描边不得算给输入框(键必须被自己引用)',
+    (() => {
+      const r = J(RN, r4.replace('styles.card', 'styles.someOther'))
+      return r.hits.length === 0
+    })(),
+  )
 
   // ── S5 属性区闭合无法确定 ⇒ 未判定(既不红也不绿)──
   const m5 = `<View>
@@ -1295,7 +1495,13 @@ export function Probe() {
     className="border border-border"
 ${Array.from({ length: 45 }, (_, i) => `    data-x${i}="${i}"`).join('\n')}
 </View>`
-  ok('S5 开标签 40 行内找不到闭合 ⇒ 未判定,且绝不判红', (() => { const r = J(MP, m5); return r.hits.length === 0 && r.undet.length >= 1 })())
+  ok(
+    'S5 开标签 40 行内找不到闭合 ⇒ 未判定,且绝不判红',
+    (() => {
+      const r = J(MP, m5)
+      return r.hits.length === 0 && r.undet.length >= 1
+    })(),
+  )
 
   // ── S6 CSS 档(第三种书写语言)──
   const c1 = `.search-box {
@@ -1308,21 +1514,45 @@ ${Array.from({ length: 45 }, (_, i) => `    data-x${i}="${i}"`).join('\n')}
 textarea {
   border: 1px solid #dddddd;
 }`
-  ok('S6a CSS:同基底有 :focus 规则 ⇒ 放过;缺对照 ⇒ 点名', (() => { const r = J(CS, c1); return r.hits.length === 1 && r.passed.length === 1 && /textarea/.test(r.hits[0].tag) })())
+  ok(
+    'S6a CSS:同基底有 :focus 规则 ⇒ 放过;缺对照 ⇒ 点名',
+    (() => {
+      const r = J(CS, c1)
+      return r.hits.length === 1 && r.passed.length === 1 && /textarea/.test(r.hits[0].tag)
+    })(),
+  )
   const c2 = `@layer components {
   .ui-input {
     @apply border border-input rounded-md;
   }
 }`
-  ok('S6b CSS:@apply 工具类形态也进入射程', (() => { const r = J(CS, c2); return r.hits.length === 1 })())
+  ok(
+    'S6b CSS:@apply 工具类形态也进入射程',
+    (() => {
+      const r = J(CS, c2)
+      return r.hits.length === 1
+    })(),
+  )
   const c3 = `.ui-input {
   border-style: none;
   border-radius: 8px;
 }`
-  ok('S6c border-style:none / 只有圆角 ⇒ 不是描边证据', (() => { const r = J(CS, c3); return r.hits.length === 0 })())
+  ok(
+    'S6c border-style:none / 只有圆角 ⇒ 不是描边证据',
+    (() => {
+      const r = J(CS, c3)
+      return r.hits.length === 0
+    })(),
+  )
   const c4 = `.broken-rule {
   border: 1px solid #ccc;`
-  ok('S6d 花括号配不平 ⇒ 未判定,不判红', (() => { const r = J(CS, c4); return r.hits.length === 0 && r.undet.length === 1 })())
+  ok(
+    'S6d 花括号配不平 ⇒ 未判定,不判红',
+    (() => {
+      const r = J(CS, c4)
+      return r.hits.length === 0 && r.undet.length === 1
+    })(),
+  )
   const c5 = `.ai-input-shell {
   border-color: var(--color-input);
 }
@@ -1344,16 +1574,40 @@ textarea {
   )
 
   // ── S7 取值不可见的描边不算证据 ──
-  ok('S7 borderColor:"transparent" 且无聚焦 ⇒ 不构成常态描边', (() => { const r = J(MP, `<Input className="border" style="border-color: transparent" onFocus={f} />`); return r.hits.length === 0 })())
+  ok(
+    'S7 borderColor:"transparent" 且无聚焦 ⇒ 不构成常态描边',
+    (() => {
+      const r = J(MP, `<Input className="border" style="border-color: transparent" onFocus={f} />`)
+      return r.hits.length === 0
+    })(),
+  )
 
   // ── S8 面:两面旗同给必须判死;内容取不到不回退磁盘 ──
   const f1 = selectFace({ staged: true, worktree: true, def: 'head' })
   ok('S8a --staged 与 --worktree 同给 ⇒ error(调用方 exit 2)', !!f1.error && f1.face === null)
-  ok('S8b 默认面是 HEAD blob', selectFace({ staged: false, worktree: false, def: 'head' }).face === 'head')
+  ok(
+    'S8b 默认面是 HEAD blob',
+    selectFace({ staged: false, worktree: false, def: 'head' }).face === 'head',
+  )
 
   // ── S9 行内豁免必须带原因 ──
-  ok('S9a 裸标记(input-focus-exempt:)不得放行', (() => { const r = J(MP, `<Input\n  // input-focus-exempt:\n  className="border border-border"\n/>`); return r.hits.length === 1 })())
-  ok('S9b 带原因的豁免标记放行', (() => { const r = J(MP, `<Input\n  // input-focus-exempt: 只读展示框,永不聚焦\n  className="border border-border"\n/>`); return r.hits.length === 0 })())
+  ok(
+    'S9a 裸标记(input-focus-exempt:)不得放行',
+    (() => {
+      const r = J(MP, `<Input\n  // input-focus-exempt:\n  className="border border-border"\n/>`)
+      return r.hits.length === 1
+    })(),
+  )
+  ok(
+    'S9b 带原因的豁免标记放行',
+    (() => {
+      const r = J(
+        MP,
+        `<Input\n  // input-focus-exempt: 只读展示框,永不聚焦\n  className="border border-border"\n/>`,
+      )
+      return r.hits.length === 0
+    })(),
+  )
 
   // ── 跨文件一跳(本门第一次对自己产出的形态失明的那一格)──────────────────
   // 立因是真站点的假阳:`AgentRuntimePanel.tsx:142` 的 `<Input>` 来自 `@ihui/ui-native`,
@@ -1370,18 +1624,36 @@ textarea {
   const pkgJson = '{"name":"@ihui/ui-native"}'
   const barrelText = `export { Input, type InputProps } from './input'\n`
   const face4 = new Set([CALL, IMPL, BARREL, PKGJSON])
-  const RC = (map) => reclassifyHits([{ file: CALL, end: 'rn', line: 3, tag: 'Input', why: 'border' }], 'head', face4, map)
+  const RC = (map) =>
+    reclassifyHits(
+      [{ file: CALL, end: 'rn', line: 3, tag: 'Input', why: 'border' }],
+      'head',
+      face4,
+      map,
+    )
   ok(
     'S10 导入件内部提供聚焦 ⇒ 命中转放过(且命中归零、放过带出处)',
     (() => {
-      const r = RC(new Map([[CALL, callText], [IMPL, okImpl], [PKGJSON, pkgJson]]))
+      const r = RC(
+        new Map([
+          [CALL, callText],
+          [IMPL, okImpl],
+          [PKGJSON, pkgJson],
+        ]),
+      )
       return r.hits.length === 0 && r.passed.length === 1 && /声明体提供聚焦/.test(r.passed[0].by)
     })(),
   )
   ok(
     'S11 导入件内没有聚焦条件 ⇒ 仍记命中(看不见不等于放过)',
     (() => {
-      const r = RC(new Map([[CALL, callText], [IMPL, badImpl], [PKGJSON, pkgJson]]))
+      const r = RC(
+        new Map([
+          [CALL, callText],
+          [IMPL, badImpl],
+          [PKGJSON, pkgJson],
+        ]),
+      )
       return r.hits.length === 1 && r.passed.length === 0 && /无聚焦条件/.test(r.hits[0].by)
     })(),
   )
@@ -1389,8 +1661,18 @@ textarea {
     'S12 说明符在被审面上解析不到 ⇒ 落未判定,既不判红也不放过',
     (() => {
       const f = new Set([CALL, PKGJSON]) // 目标件不在面上
-      const r = reclassifyHits([{ file: CALL, end: 'rn', line: 3, tag: 'Input', why: 'border' }], 'head', f, new Map([[CALL, callText], [PKGJSON, pkgJson]]))
-      return r.hits.length === 0 && r.undet.length === 1 && /解析不到实现文件/.test(r.undet[0].reason)
+      const r = reclassifyHits(
+        [{ file: CALL, end: 'rn', line: 3, tag: 'Input', why: 'border' }],
+        'head',
+        f,
+        new Map([
+          [CALL, callText],
+          [PKGJSON, pkgJson],
+        ]),
+      )
+      return (
+        r.hits.length === 0 && r.undet.length === 1 && /解析不到实现文件/.test(r.undet[0].reason)
+      )
     })(),
   )
   ok(
@@ -1399,7 +1681,11 @@ textarea {
       const { code } = maskFaces(okImpl)
       const body = componentBody(code, 'Input')
       // 旧写法(body 只到参数对象闭合)必然不含 `focused ?`;新写法必须同时含参数区与返回体
-      return !!body && /focused \? \{ borderColor: primaryColor \}/.test(body) && body.includes('className,')
+      return (
+        !!body &&
+        /focused \? \{ borderColor: primaryColor \}/.test(body) &&
+        body.includes('className,')
+      )
     })(),
   )
   ok(
@@ -1410,20 +1696,34 @@ textarea {
       const hit = { file: CALL, end: 'rn', line: 1, tag: 'Input', why: 'border' }
       const a = reclassifyHits([hit], 'head', new Set([CALL]), new Map([[CALL, selfDrawn]]))
       const b = reclassifyHits([hit], 'head', new Set([CALL]), new Map([[CALL, selfBad]]))
-      return a.hits.length === 0 && a.passed.length === 1 && b.hits.length === 1 && b.passed.length === 0
+      return (
+        a.hits.length === 0 && a.passed.length === 1 && b.hits.length === 1 && b.passed.length === 0
+      )
     })(),
   )
   ok(
     'S15 经 barrel 一跳也能取证(ui-native 的真实形态就是 index.ts 转发)',
     (() => {
-      const r = RC(new Map([[CALL, callText], [BARREL, barrelText], [IMPL, okImpl], [PKGJSON, pkgJson]]))
+      const r = RC(
+        new Map([
+          [CALL, callText],
+          [BARREL, barrelText],
+          [IMPL, okImpl],
+          [PKGJSON, pkgJson],
+        ]),
+      )
       return r.hits.length === 0 && r.passed.length === 1 && /经 barrel/.test(r.passed[0].by)
     })(),
   )
   ok(
     'S16 小写宿主标签不走跨文件一跳(它没有"另一份实现"可言)',
     (() => {
-      const r = reclassifyHits([{ file: 'apps/web/a.tsx', end: 'web', line: 2, tag: 'textarea', why: 'border' }], 'head', face4, new Map())
+      const r = reclassifyHits(
+        [{ file: 'apps/web/a.tsx', end: 'web', line: 2, tag: 'textarea', why: 'border' }],
+        'head',
+        face4,
+        new Map(),
+      )
       return r.hits.length === 1 && r.undet.length === 0
     })(),
   )
@@ -1431,56 +1731,94 @@ textarea {
     'S17 真仓阳性对照:AgentRuntimePanel:142 必须被这一跳救成放过(钉 HEAD 面读数,不钉本文数字)',
     (() => {
       const a = analyze('head')
-      const still = (a.sites || []).some((s) => s.file === 'apps/mobile-rn/src/components/AgentRuntimePanel.tsx' && s.line === 142)
+      const still = (a.sites || []).some(
+        (s) => s.file === 'apps/mobile-rn/src/components/AgentRuntimePanel.tsx' && s.line === 142,
+      )
       return !still
     })(),
   )
 
   // ── S18 F2:RN focusedStyle 只准覆盖颜色、不得带几何键(TextField.tsx 文档明令)──
-  const F2RN = (prop) => `export function P() {\n  return <TextField colorScheme="light" ${prop} />\n}`
-  ok('S18a focusedStyle 内联 borderWidth ⇒ F2 命中,且 F1 不咬(TextField 是唯一实现,两维不互相污染)', (() => {
-    const r = J(RN, F2RN('focusedStyle={{ borderWidth: 2 }}'))
-    return r.f2.length === 1 && r.f2[0].keys.includes('borderWidth') && r.f2[0].dim === 'F2' && r.hits.length === 0
-  })())
-  ok('S18b focusedStyle 只换色(borderColor)⇒ 不判(文档明令的合法用法)', (() => {
-    const r = J(RN, F2RN(`focusedStyle={{ borderColor: '#FF0000' }}`))
-    return r.f2.length === 0 && r.f2Unresolved.length === 0
-  })())
-  ok('S18c 注释里的 borderWidth 不得算(遮罩生效:判代码结构的面注释与字符串都遮)', (() => {
-    const r = J(RN, F2RN(`focusedStyle={{ /* borderWidth: 2 */ borderColor: '#000000' }}`))
-    return r.f2.length === 0
-  })())
-  ok('S18d 嵌套值里的 width/height 不是聚焦几何(shadowOffset: { width, height } 是取值)', (() => {
-    const r = J(RN, F2RN(`focusedStyle={{ shadowOffset: { width: 0, height: 2 } }}`))
-    return r.f2.length === 0
-  })())
-  ok('S18e 引用形态:styles.inputFocused 声明体带 borderWidth ⇒ 命中;纯色声明 ⇒ 放过', (() => {
-    const mk = (body) =>
-      `const styles = StyleSheet.create({\n  inputFocused: ${body},\n})\nexport function P() {\n  return <TextField colorScheme="light" focusedStyle={styles.inputFocused} />\n}`
-    const red = J(RN, mk(`{ borderWidth: 2, borderColor: '#000000' }`))
-    const green = J(RN, mk(`{ borderColor: '#000000' }`))
-    return red.f2.length === 1 && red.f2[0].via === 'styles.inputFocused' && green.f2.length === 0
-  })())
-  ok('S18f tests/__tests__ 路径豁免(夹具本来就要写坏形状)', (() => {
-    const a = J('packages/app/src/features/probe/__tests__/Probe.test.tsx', F2RN('focusedStyle={{ borderWidth: 2 }}'))
-    const b = J('packages/app/src/features/probe/Probe.test.tsx', F2RN('focusedStyle={{ borderWidth: 2 }}'))
-    return a.f2.length === 0 && b.f2.length === 0
-  })())
-  ok('S18g web/miniapp 不在 F2 射程(同名 prop 写法不咬)', (() => {
-    const w = J(WB, `<input className="border" focusedStyle={{ borderWidth: 2 }} />`)
-    const m = J(MP, `<Input className="border" focusedStyle={{ borderWidth: 2 }} />`)
-    return w.f2.length === 0 && m.f2.length === 0
-  })())
-  ok('S18h 条件三元/裸变量 ⇒ f2Unresolved 出声,不判红也不记绿(§0.3:没判绝不写成判过)', (() => {
-    const ternary = J(RN, F2RN('focusedStyle={focused ? a : b}'))
-    const bare = J(RN, F2RN('focusedStyle={someVar}'))
-    return (
-      ternary.f2.length === 0 &&
-      ternary.f2Unresolved.length === 1 &&
-      bare.f2.length === 0 &&
-      bare.f2Unresolved.length === 1
-    )
-  })())
+  const F2RN = (prop) =>
+    `export function P() {\n  return <TextField colorScheme="light" ${prop} />\n}`
+  ok(
+    'S18a focusedStyle 内联 borderWidth ⇒ F2 命中,且 F1 不咬(TextField 是唯一实现,两维不互相污染)',
+    (() => {
+      const r = J(RN, F2RN('focusedStyle={{ borderWidth: 2 }}'))
+      return (
+        r.f2.length === 1 &&
+        r.f2[0].keys.includes('borderWidth') &&
+        r.f2[0].dim === 'F2' &&
+        r.hits.length === 0
+      )
+    })(),
+  )
+  ok(
+    'S18b focusedStyle 只换色(borderColor)⇒ 不判(文档明令的合法用法)',
+    (() => {
+      const r = J(RN, F2RN(`focusedStyle={{ borderColor: '#FF0000' }}`))
+      return r.f2.length === 0 && r.f2Unresolved.length === 0
+    })(),
+  )
+  ok(
+    'S18c 注释里的 borderWidth 不得算(遮罩生效:判代码结构的面注释与字符串都遮)',
+    (() => {
+      const r = J(RN, F2RN(`focusedStyle={{ /* borderWidth: 2 */ borderColor: '#000000' }}`))
+      return r.f2.length === 0
+    })(),
+  )
+  ok(
+    'S18d 嵌套值里的 width/height 不是聚焦几何(shadowOffset: { width, height } 是取值)',
+    (() => {
+      const r = J(RN, F2RN(`focusedStyle={{ shadowOffset: { width: 0, height: 2 } }}`))
+      return r.f2.length === 0
+    })(),
+  )
+  ok(
+    'S18e 引用形态:styles.inputFocused 声明体带 borderWidth ⇒ 命中;纯色声明 ⇒ 放过',
+    (() => {
+      const mk = (body) =>
+        `const styles = StyleSheet.create({\n  inputFocused: ${body},\n})\nexport function P() {\n  return <TextField colorScheme="light" focusedStyle={styles.inputFocused} />\n}`
+      const red = J(RN, mk(`{ borderWidth: 2, borderColor: '#000000' }`))
+      const green = J(RN, mk(`{ borderColor: '#000000' }`))
+      return red.f2.length === 1 && red.f2[0].via === 'styles.inputFocused' && green.f2.length === 0
+    })(),
+  )
+  ok(
+    'S18f tests/__tests__ 路径豁免(夹具本来就要写坏形状)',
+    (() => {
+      const a = J(
+        'packages/app/src/features/probe/__tests__/Probe.test.tsx',
+        F2RN('focusedStyle={{ borderWidth: 2 }}'),
+      )
+      const b = J(
+        'packages/app/src/features/probe/Probe.test.tsx',
+        F2RN('focusedStyle={{ borderWidth: 2 }}'),
+      )
+      return a.f2.length === 0 && b.f2.length === 0
+    })(),
+  )
+  ok(
+    'S18g web/miniapp 不在 F2 射程(同名 prop 写法不咬)',
+    (() => {
+      const w = J(WB, `<input className="border" focusedStyle={{ borderWidth: 2 }} />`)
+      const m = J(MP, `<Input className="border" focusedStyle={{ borderWidth: 2 }} />`)
+      return w.f2.length === 0 && m.f2.length === 0
+    })(),
+  )
+  ok(
+    'S18h 条件三元/裸变量 ⇒ f2Unresolved 出声,不判红也不记绿(§0.3:没判绝不写成判过)',
+    (() => {
+      const ternary = J(RN, F2RN('focusedStyle={focused ? a : b}'))
+      const bare = J(RN, F2RN('focusedStyle={someVar}'))
+      return (
+        ternary.f2.length === 0 &&
+        ternary.f2Unresolved.length === 1 &&
+        bare.f2.length === 0 &&
+        bare.f2Unresolved.length === 1
+      )
+    })(),
+  )
 
   console.log(`--self-test: ${fail === 0 ? '全部通过' : `${fail} 条失败`}`)
   return fail
@@ -1497,7 +1835,7 @@ function main() {
     process.exitCode = runSelfTest() === 0 ? 0 : 1
     return
   }
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exit(2)
@@ -1509,7 +1847,9 @@ function main() {
     return
   }
   console.log(
-    `[input-focus-feedback] 面:${r.face} · 扫描 ${r.scannedFiles} 文件(${Object.entries(r.perEnd).map(([k, v]) => `${k}:${v}`).join(' ')})`,
+    `[input-focus-feedback] 面:${r.face} · 扫描 ${r.scannedFiles} 文件(${Object.entries(r.perEnd)
+      .map(([k, v]) => `${k}:${v}`)
+      .join(' ')})`,
   )
   if (r.unreadable.length)
     console.log(
@@ -1531,7 +1871,9 @@ function main() {
     console.log(`❌ F1 有描边却无聚焦反馈(超出该文件 HEAD 自身存量)${r.red.length} 个文件:`)
     for (const x of r.red.slice(0, 40))
       for (const s of x.sites.slice(0, 5))
-        console.log(`   ${s.file}:${s.line}  <${s.tag}>  描边:${s.why}  聚焦:无(HEAD ${x.cap} → 现 ${x.n})`)
+        console.log(
+          `   ${s.file}:${s.line}  <${s.tag}>  描边:${s.why}  聚焦:无(HEAD ${x.cap} → 现 ${x.n})`,
+        )
     if (r.red.length > 40) console.log(`   …其余 ${r.red.length - 40} 个文件见 --json`)
     console.log(
       '   出路:接入本端唯一实现 —— 小程序 useFieldFocus/FocusField、RN packages/app TextField、web focus-visible:border-*;\n' +
@@ -1548,7 +1890,9 @@ function main() {
     console.log(`❌ F2 RN focusedStyle 带几何键(超出该文件 HEAD 自身存量)${r.f2Red.length} 个文件:`)
     for (const x of r.f2Red.slice(0, 40))
       for (const s of x.sites.slice(0, 5))
-        console.log(`   ${s.file}:${s.line}  ${s.via}  几何键:${s.keys.join(',')}(HEAD ${x.cap} → 现 ${x.n})`)
+        console.log(
+          `   ${s.file}:${s.line}  ${s.via}  几何键:${s.keys.join(',')}(HEAD ${x.cap} → 现 ${x.n})`,
+        )
     if (r.f2Red.length > 40) console.log(`   …其余 ${r.f2Red.length - 40} 个文件见 --json`)
     console.log(
       '   出路:focusedStyle 只准覆盖颜色(TextField.tsx 文档明令);宽度/内边距的占位写在常态 style 里,聚焦只换 borderColor —— 聚焦加粗会压缩固定高度的内容区、顶起文字。',
@@ -1569,7 +1913,10 @@ function main() {
   )
   if (r.undetermined.length)
     console.log(
-      `   未判定明细:${r.undetermined.slice(0, 10).map((u) => `${u.file}${u.line ? ':' + u.line : ''} ${u.reason}`).join(' | ')}`,
+      `   未判定明细:${r.undetermined
+        .slice(0, 10)
+        .map((u) => `${u.file}${u.line ? ':' + u.line : ''} ${u.reason}`)
+        .join(' | ')}`,
     )
   // 末行必须是**结论**,不能是明细 —— 验收要求"贴末行原文",明细当末行就把结论挤出了可核对区。
   console.log(

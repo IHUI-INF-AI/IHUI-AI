@@ -93,6 +93,7 @@
  * `HUSKY_SKIP_DIRECT_RUN_GUARD=1`(**本枚不注册**,注册由主会话在同一枚提交里做)。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -104,10 +105,7 @@ import {
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
-import {
-  maskCommentsAndStrings,
-  maskCommentsStringsAndRegex,
-} from './lib/code-mask.mjs'
+import { maskCommentsAndStrings, maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
 import {
@@ -163,7 +161,10 @@ const CONTROL_KW = ['if', 'for', 'while', 'do', 'switch', 'try', 'catch', 'final
 
 export function inScope(rel) {
   return (
-    typeof rel === 'string' && rel.startsWith(SCOPE_DIR + '/') && rel.endsWith('.mjs') && !rel.startsWith(TEST_DIR)
+    typeof rel === 'string' &&
+    rel.startsWith(SCOPE_DIR + '/') &&
+    rel.endsWith('.mjs') &&
+    !rel.startsWith(TEST_DIR)
   )
 }
 
@@ -405,7 +406,11 @@ export function readLedger(raw) {
     }
   }
   if (!Array.isArray(parsed))
-    return { entries: [], absent: false, broken: `台账 ${LEDGER_FILE} 必须是数组,实得 ${typeof parsed}` }
+    return {
+      entries: [],
+      absent: false,
+      broken: `台账 ${LEDGER_FILE} 必须是数组,实得 ${typeof parsed}`,
+    }
   const entries = []
   for (const [i, e] of parsed.entries()) {
     const missing = ['path', 'reason', 'reviewBy'].filter((k) => !String(e?.[k] ?? '').trim())
@@ -443,7 +448,8 @@ export function decide({ judged, anchor, ledger, today, face }) {
     const isNew = face === 'head' ? false : j.hits.length > base
     const e = byPath.get(j.rel)
     if (e) {
-      if (e.reviewBy < today) expired.push(`${j.rel} 复核日 ${e.reviewBy} 已过 ⇒ 必须重新裁一次或补守卫`)
+      if (e.reviewBy < today)
+        expired.push(`${j.rel} 复核日 ${e.reviewBy} 已过 ⇒ 必须重新裁一次或补守卫`)
       else {
         matched.add(j.rel)
         exempted.push(j.rel)
@@ -458,7 +464,8 @@ export function decide({ judged, anchor, ledger, today, face }) {
       })
     else stock.push({ rel: j.rel, count: j.hits.length, forms: j.forms })
   }
-  for (const e of ledger.entries) if (e.broken) brokenLedger.push(`${e.path || `第 ${e.index + 1} 条`}:${e.broken}`)
+  for (const e of ledger.entries)
+    if (e.broken) brokenLedger.push(`${e.path || `第 ${e.index + 1} 条`}:${e.broken}`)
   const stale = []
   if (!ledger.absent)
     for (const e of ledger.entries)
@@ -577,7 +584,8 @@ export function analyze({ face = 'head', root = ROOT } = {}) {
  */
 export function enumerationVerdict({ listed, candidates }) {
   if (!Number.isFinite(listed) || listed === 0) return 'dead:射程内枚举到 0 个 .mjs'
-  if (!Number.isFinite(candidates) || candidates === 0) return `dead:枚举到 ${listed} 个文件却判出 0 个候选`
+  if (!Number.isFinite(candidates) || candidates === 0)
+    return `dead:枚举到 ${listed} 个文件却判出 0 个候选`
   return null
 }
 
@@ -634,39 +642,113 @@ export function selfTest() {
   t('ST2 裸 main(); 形态 ⇒ 命中', s(BARE_SEMI).state === 'hit', JSON.stringify(s(BARE_SEMI)))
   t('ST3 裸 await main() ⇒ 命中', s(BARE_AWAIT).state === 'hit', JSON.stringify(s(BARE_AWAIT)))
   t('ST4 守卫形态① isDirectRun ⇒ 放过', s(GUARD_ID).state === 'pass', JSON.stringify(s(GUARD_ID)))
-  t('ST5 守卫形态② import.meta.url===pathToFileURL ⇒ 放过', s(GUARD_URL).state === 'pass', JSON.stringify(s(GUARD_URL)))
-  t('ST6 守卫形态③ fileURLToPath(import.meta.url) 等值 ⇒ 放过', s(GUARD_F2P).state === 'pass', JSON.stringify(s(GUARD_F2P)))
-  t('ST7 三形态并集去重后各算一次', (() => {
-    const all = J('a.mjs', GUARD_ID + GUARD_URL + GUARD_F2P + 'async function main(){}\n')
-    return all.forms.length === 3 && all.state === 'pass'
-  })(), 'forms 并集未覆盖三形态或把守卫调用读成裸调用')
-  t('ST8 守卫写在**行注释**里不得放过', s(GUARD_IN_LINE_COMMENT).state === 'hit', JSON.stringify(s(GUARD_IN_LINE_COMMENT)))
-  t('ST9 守卫写在**块注释**里不得放过', s(GUARD_IN_BLOCK_COMMENT).state === 'hit', JSON.stringify(s(GUARD_IN_BLOCK_COMMENT)))
-  t('ST10 守卫写在**字符串**里不得放过', s(GUARD_IN_STRING).state === 'hit', JSON.stringify(s(GUARD_IN_STRING)))
-  t('ST11 顶层 main() 在 if 块内不算违规', s(MAIN_IN_IF_BLOCK).state === 'pass' && s(MAIN_IN_IF_BLOCK).hits.length === 0, JSON.stringify(s(MAIN_IN_IF_BLOCK)))
-  t('ST12 无花括号 `if (isDirectRun) main()` 不算违规', s(MAIN_IN_IF_NO_BRACE).state === 'pass', JSON.stringify(s(MAIN_IN_IF_NO_BRACE)))
-  t('ST13 跨行 `else main()` 属守卫块的另一支 ⇒ 不算违规', s(MAIN_IN_ELSE_NEWLINE).hits.length === 0, JSON.stringify(s(MAIN_IN_ELSE_NEWLINE)))
-  t('ST14 函数体内的 main() 不是顶层裸调用', s(MAIN_IN_FUNCTION_BODY).hits.length === 0, JSON.stringify(s(MAIN_IN_FUNCTION_BODY)))
-  t('ST15 `const run = () => main()`  initializer 不算顶层裸调用', s(MAIN_IN_ARROW_INITIALIZER).hits.length === 0, JSON.stringify(s(MAIN_IN_ARROW_INITIALIZER)))
-  t('ST16 括号配平失败 ⇒ 未判定并点名', s(UNBALANCED).state === 'undetermined' && /未判定/.test(s(UNBALANCED).why), JSON.stringify(s(UNBALANCED)))
-  t('ST16b 两档都切不出时,未判定必须**同时点名两档**的原因(不得只报一半)', /注释\+字符串\+正则体.*注释\+字符串\(正则档关\)/.test(s(UNBALANCED).why || ''), s(UNBALANCED).why)
-  t('ST17 多余闭括号 ⇒ 未判定', s(EXTRA_CLOSE).state === 'undetermined', JSON.stringify(s(EXTRA_CLOSE)))
+  t(
+    'ST5 守卫形态② import.meta.url===pathToFileURL ⇒ 放过',
+    s(GUARD_URL).state === 'pass',
+    JSON.stringify(s(GUARD_URL)),
+  )
+  t(
+    'ST6 守卫形态③ fileURLToPath(import.meta.url) 等值 ⇒ 放过',
+    s(GUARD_F2P).state === 'pass',
+    JSON.stringify(s(GUARD_F2P)),
+  )
+  t(
+    'ST7 三形态并集去重后各算一次',
+    (() => {
+      const all = J('a.mjs', GUARD_ID + GUARD_URL + GUARD_F2P + 'async function main(){}\n')
+      return all.forms.length === 3 && all.state === 'pass'
+    })(),
+    'forms 并集未覆盖三形态或把守卫调用读成裸调用',
+  )
+  t(
+    'ST8 守卫写在**行注释**里不得放过',
+    s(GUARD_IN_LINE_COMMENT).state === 'hit',
+    JSON.stringify(s(GUARD_IN_LINE_COMMENT)),
+  )
+  t(
+    'ST9 守卫写在**块注释**里不得放过',
+    s(GUARD_IN_BLOCK_COMMENT).state === 'hit',
+    JSON.stringify(s(GUARD_IN_BLOCK_COMMENT)),
+  )
+  t(
+    'ST10 守卫写在**字符串**里不得放过',
+    s(GUARD_IN_STRING).state === 'hit',
+    JSON.stringify(s(GUARD_IN_STRING)),
+  )
+  t(
+    'ST11 顶层 main() 在 if 块内不算违规',
+    s(MAIN_IN_IF_BLOCK).state === 'pass' && s(MAIN_IN_IF_BLOCK).hits.length === 0,
+    JSON.stringify(s(MAIN_IN_IF_BLOCK)),
+  )
+  t(
+    'ST12 无花括号 `if (isDirectRun) main()` 不算违规',
+    s(MAIN_IN_IF_NO_BRACE).state === 'pass',
+    JSON.stringify(s(MAIN_IN_IF_NO_BRACE)),
+  )
+  t(
+    'ST13 跨行 `else main()` 属守卫块的另一支 ⇒ 不算违规',
+    s(MAIN_IN_ELSE_NEWLINE).hits.length === 0,
+    JSON.stringify(s(MAIN_IN_ELSE_NEWLINE)),
+  )
+  t(
+    'ST14 函数体内的 main() 不是顶层裸调用',
+    s(MAIN_IN_FUNCTION_BODY).hits.length === 0,
+    JSON.stringify(s(MAIN_IN_FUNCTION_BODY)),
+  )
+  t(
+    'ST15 `const run = () => main()`  initializer 不算顶层裸调用',
+    s(MAIN_IN_ARROW_INITIALIZER).hits.length === 0,
+    JSON.stringify(s(MAIN_IN_ARROW_INITIALIZER)),
+  )
+  t(
+    'ST16 括号配平失败 ⇒ 未判定并点名',
+    s(UNBALANCED).state === 'undetermined' && /未判定/.test(s(UNBALANCED).why),
+    JSON.stringify(s(UNBALANCED)),
+  )
+  t(
+    'ST16b 两档都切不出时,未判定必须**同时点名两档**的原因(不得只报一半)',
+    /注释\+字符串\+正则体.*注释\+字符串\(正则档关\)/.test(s(UNBALANCED).why || ''),
+    s(UNBALANCED).why,
+  )
+  t(
+    'ST17 多余闭括号 ⇒ 未判定',
+    s(EXTRA_CLOSE).state === 'undetermined',
+    JSON.stringify(s(EXTRA_CLOSE)),
+  )
   // ST17b/ST17c:现读量到的那一型(check-brand-email-channel.mjs:253)。G-1059136 修复前,上一行
   // 行尾的 `true` 与本行行首的 `return` 累积成非关键字 `truereturn` ⇒ 主档把本行 `/` 认成除法、
   // 吞掉半截正则,面上留下配不平的 `[`,只有备档判得出来(故旧读数把 ST17c 钉在备档);修复后
   // 换行清 lastWord ⇒ 本型主档即判。ST17c 的意图是"读数可归因",档位随修复同批重锚为主档。
   const REGEX_CLASS_SLASH = `function isA(base) {\n  if (base.length) return true\n  return /^alertmanager[^/]*$/i.test(base)\n}\nmain()\n`
   const j17 = s(REGEX_CLASS_SLASH)
-  t('ST17b 字符类里带斜杠的正则不得把判定打成未判定(两档并跑)', j17.state === 'hit' && j17.hits.length === 1, JSON.stringify(j17))
-  t('ST17c 如实登记用的是哪一档(读数可归因;G-1059136 修复后本型主档即判,不再回落备档)', j17.mask === MASK_PROJECTIONS[0].name, JSON.stringify(j17.mask))
+  t(
+    'ST17b 字符类里带斜杠的正则不得把判定打成未判定(两档并跑)',
+    j17.state === 'hit' && j17.hits.length === 1,
+    JSON.stringify(j17),
+  )
+  t(
+    'ST17c 如实登记用的是哪一档(读数可归因;G-1059136 修复后本型主档即判,不再回落备档)',
+    j17.mask === MASK_PROJECTIONS[0].name,
+    JSON.stringify(j17.mask),
+  )
   const GUARD_IN_COMMENT_WITH_REGEX = `function isA(base) {\n  if (base.length) return true\n  return /^alertmanager[^/]*$/i.test(base)\n}\nmain()\n// const isDirectRun = true\n/* if (isDirectRun) { main() } */\n`
-  t('ST17d 换到备档判时,"守卫只写在注释里"仍然不得放过(两档都抹注释)', s(GUARD_IN_COMMENT_WITH_REGEX).state === 'hit', JSON.stringify(s(GUARD_IN_COMMENT_WITH_REGEX)))
+  t(
+    'ST17d 换到备档判时,"守卫只写在注释里"仍然不得放过(两档都抹注释)',
+    s(GUARD_IN_COMMENT_WITH_REGEX).state === 'hit',
+    JSON.stringify(s(GUARD_IN_COMMENT_WITH_REGEX)),
+  )
   t('ST18 内容取不到 ⇒ 未判定(不回落另一个面)', J('a.mjs', null).state === 'undetermined')
-  t('ST19 超大文件 ⇒ 未判定而不是硬切', J('big.mjs', 'a'.repeat(MAX_FILE_CHARS + 1)).state === 'undetermined')
+  t(
+    'ST19 超大文件 ⇒ 未判定而不是硬切',
+    J('big.mjs', 'a'.repeat(MAX_FILE_CHARS + 1)).state === 'undetermined',
+  )
   t('ST20 空枚举判死(listed=0)', enumerationVerdict({ listed: 0, candidates: 0 }) !== null)
   t('ST21 有清单零候选同样判死', enumerationVerdict({ listed: 12, candidates: 0 }) !== null)
   t('ST22 正常枚举放行', enumerationVerdict({ listed: 12, candidates: 3 }) === null)
-  t('ST23 遮罩后行号不漂(报告点名的前提)', maskCommentsStringsAndRegex('a\n// x\nmain()').split('\n').length === 3)
+  t(
+    'ST23 遮罩后行号不漂(报告点名的前提)',
+    maskCommentsStringsAndRegex('a\n// x\nmain()').split('\n').length === 3,
+  )
 
   // 棘轮与台账
   const hitJ = (rel, n) => ({
@@ -714,7 +796,13 @@ export function selfTest() {
         judged: [hitJ('scripts/check-a.mjs', 1)],
         anchor: new Map(),
         ledger: readLedger(
-          JSON.stringify([{ path: 'scripts/check-a.mjs', reason: '夹具脚本,测试不 import', reviewBy: '2027-01-31' }]),
+          JSON.stringify([
+            {
+              path: 'scripts/check-a.mjs',
+              reason: '夹具脚本,测试不 import',
+              reviewBy: '2027-01-31',
+            },
+          ]),
         ),
         today,
         face: 'staged',
@@ -728,7 +816,9 @@ export function selfTest() {
       const r = decide({
         judged: [hitJ('scripts/check-a.mjs', 1)],
         anchor: new Map(),
-        ledger: readLedger(JSON.stringify([{ path: 'scripts/check-a.mjs', reason: '', reviewBy: '' }])),
+        ledger: readLedger(
+          JSON.stringify([{ path: 'scripts/check-a.mjs', reason: '', reviewBy: '' }]),
+        ),
         today,
         face: 'staged',
       })
@@ -765,7 +855,13 @@ export function selfTest() {
     'ST33 台账整份缺席 ⇒ 按零豁免判并大声报(缺席不等于通过)',
     (() => {
       const l = readLedger(null)
-      const r = decide({ judged: [hitJ('scripts/check-a.mjs', 1)], anchor: new Map(), ledger: l, today, face: 'staged' })
+      const r = decide({
+        judged: [hitJ('scripts/check-a.mjs', 1)],
+        anchor: new Map(),
+        ledger: l,
+        today,
+        face: 'staged',
+      })
       return l.absent === true && r.violations.length === 1
     })(),
   )
@@ -773,12 +869,23 @@ export function selfTest() {
   // 接线读数
   const RUNNER_WITH = `  {\n    id: '194',\n    label: 'x',\n    script: 'check-direct-run-guard.mjs',\n    args: [],\n    mode: 'blocking',\n    skipEnv: 'HUSKY_SKIP_DIRECT_RUN_GUARD',\n    stagedTriggers: ['scripts/'],\n  },`
   const RUNNER_NOENV = RUNNER_WITH.replace(",\n    skipEnv: 'HUSKY_SKIP_DIRECT_RUN_GUARD'", '')
-  t('ST34 未注册 ⇒ 判"未接线"(不是判过)', wiringState('const CHECKS = []', 'check-direct-run-guard.mjs').wired === false)
-  t('ST35 注册成套 ⇒ blocking + skipEnv 都在', (() => {
-    const w = wiringState(RUNNER_WITH)
-    return w.wired && w.missing.length === 0 && w.triggers === true
-  })(), JSON.stringify(wiringState(RUNNER_WITH)))
-  t('ST36 注册了而缺 skipEnv ⇒ 不完整(blocking 门没有自己的出口就是逼 --no-verify)', wiringState(RUNNER_NOENV).missing.length === 1, JSON.stringify(wiringState(RUNNER_NOENV)))
+  t(
+    'ST34 未注册 ⇒ 判"未接线"(不是判过)',
+    wiringState('const CHECKS = []', 'check-direct-run-guard.mjs').wired === false,
+  )
+  t(
+    'ST35 注册成套 ⇒ blocking + skipEnv 都在',
+    (() => {
+      const w = wiringState(RUNNER_WITH)
+      return w.wired && w.missing.length === 0 && w.triggers === true
+    })(),
+    JSON.stringify(wiringState(RUNNER_WITH)),
+  )
+  t(
+    'ST36 注册了而缺 skipEnv ⇒ 不完整(blocking 门没有自己的出口就是逼 --no-verify)',
+    wiringState(RUNNER_NOENV).missing.length === 1,
+    JSON.stringify(wiringState(RUNNER_NOENV)),
+  )
   t('ST37 runner 取不到 ⇒ 未接线而不是"已接线"', wiringState(null).wired === false)
 
   // 真仓面:判据对整族必须看得见(存量读数 > 0),否则就是尺子失明。
@@ -828,11 +935,7 @@ export async function main(argv = process.argv.slice(2)) {
     return r.fail > 0 ? 1 : 0
   }
 
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`${C.red}❌ ${sel.error}${C.reset}`)
     return 2
@@ -848,7 +951,9 @@ export async function main(argv = process.argv.slice(2)) {
   try {
     a = analyze({ face: sel.face, root })
   } catch (e) {
-    console.error(`${C.red}❌ 无法判定(不冒红也不记绿,不回落另一个面):${e && e.message ? e.message : e}${C.reset}`)
+    console.error(
+      `${C.red}❌ 无法判定(不冒红也不记绿,不回落另一个面):${e && e.message ? e.message : e}${C.reset}`,
+    )
     return 2
   }
   if (a.ledgerBroken) {
@@ -895,16 +1000,20 @@ export async function main(argv = process.argv.slice(2)) {
       )
     for (const s of a.brokenLedger) console.log(`  ${C.red}❌ 台账 ${LEDGER_FILE}:${s}${C.reset}`)
     for (const s of a.expired) console.log(`  ${C.red}❌ 豁免过期:${s}${C.reset}`)
-    for (const s of a.stale) console.log(`  ${C.red}❌ 清单腐烂:台账登记了 ${s} 而被审面没有它的命中${C.reset}`)
+    for (const s of a.stale)
+      console.log(`  ${C.red}❌ 清单腐烂:台账登记了 ${s} 而被审面没有它的命中${C.reset}`)
     const und = a.judged.filter((j) => j.state === 'undetermined')
     for (const u of und.slice(0, LIST_CAP)) console.log(`  ${C.yellow}ℹ 未判定:${u.why}${C.reset}`)
-    if (und.length > LIST_CAP) console.log(`  ${C.yellow}ℹ 另有 ${und.length - LIST_CAP} 条未判定(逐条点名被截断)${C.reset}`)
+    if (und.length > LIST_CAP)
+      console.log(`  ${C.yellow}ℹ 另有 ${und.length - LIST_CAP} 条未判定(逐条点名被截断)${C.reset}`)
     for (const s of a.stock.slice(0, LIST_CAP))
       console.log(
         `  ${C.yellow}· 存量(只报数不判红):${s.rel} 命中 ${s.count}${s.forms.length ? `(守卫形态 ${s.forms.length} 种在别处,裸调用不在其块内)` : ''}${C.reset}`,
       )
     if (a.stock.length > LIST_CAP)
-      console.log(`  ${C.yellow}· 存量另有 ${a.stock.length - LIST_CAP} 枚未逐条列出(--json 拿全量)${C.reset}`)
+      console.log(
+        `  ${C.yellow}· 存量另有 ${a.stock.length - LIST_CAP} 枚未逐条列出(--json 拿全量)${C.reset}`,
+      )
     if (!a.ledgerPresent)
       console.log(
         `${C.yellow}⚠ 台账 ${LEDGER_FILE} 不在被审面上 ⇒ 按"零豁免"判并大声报出(缺席不等于通过)。${C.reset}`,

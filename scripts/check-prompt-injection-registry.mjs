@@ -29,6 +29,7 @@
  * 看不见(漏判方向是 R1 的③,不是误伤),与守门 83 R5「跨行配对不计」同一取向:宁窄不误。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -64,7 +65,10 @@ const SRC_RE = /\.(ts|tsx|js|jsx|mjs|cjs)$/
 
 /** 生产面之外的路径(测试与构建产物):R2 只问「有没有真调用点」,测试里调一次不算装车。 */
 export function isTestPath(rel) {
-  return /(^|\/)(tests?|__tests__|e2e|dist|node_modules)\//.test(rel) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(rel)
+  return (
+    /(^|\/)(tests?|__tests__|e2e|dist|node_modules)\//.test(rel) ||
+    /\.(test|spec)\.[cm]?[jt]sx?$/.test(rel)
+  )
 }
 
 /**
@@ -137,7 +141,8 @@ export function parseRegistry(text) {
   // 会先命中注释,再在注释文本里找一个不存在的 `=`,于是解出 0 条而报告一切正常。
   // (镜像 T10 拿真登记表跑出来的 —— 判据对真实文件形态全盲正是 §22c 那条红线。)
   const decl = /(?:export\s+)?const\s+PROMPT_INJECTION_ENTRIES\b[^=]*=[\s\S]{0,120}?\[/.exec(text)
-  if (!decl) throw new Undetermined(`${REGISTRY} 里找不到 PROMPT_INJECTION_ENTRIES 的数组字面量声明`)
+  if (!decl)
+    throw new Undetermined(`${REGISTRY} 里找不到 PROMPT_INJECTION_ENTRIES 的数组字面量声明`)
   const open = decl.index + decl[0].length - 1
   let depth = 0
   let quote = ''
@@ -173,7 +178,13 @@ export function parseRegistry(text) {
     const id = get('id')
     const producer = get('producer')
     if (!id || !producer) continue
-    entries.push({ id, kind: get('kind'), producer, consumer: get('consumer'), title: get('title') })
+    entries.push({
+      id,
+      kind: get('kind'),
+      producer,
+      consumer: get('consumer'),
+      title: get('title'),
+    })
   }
   return { entries, kinds }
 }
@@ -256,7 +267,8 @@ export function decide({ registryText, boundaryText, files, headCounts }) {
     return { red, undetermined: [`登记面解析失败:${e.message}`], notices, counted: {} }
   }
   const { entries, kinds } = parsed
-  if (kinds.length === 0) undetermined.push('kind 封闭集解析为空 ⇒ R1 的 kind 校验无牙(不是「没有违规」)')
+  if (kinds.length === 0)
+    undetermined.push('kind 封闭集解析为空 ⇒ R1 的 kind 校验无牙(不是「没有违规」)')
   if (entries.length === 0) undetermined.push('登记表枚举到 0 条 ⇒ 判死,不记绿')
   // kind 值域:表里写了却不属于封闭集 ⇒ 表与类型层两侧不同认(登记表自身腐坏)
   for (const e of entries) {
@@ -283,18 +295,22 @@ export function decide({ registryText, boundaryText, files, headCounts }) {
     }
     const loose = maskCode(rec.text, { strings: false })
     const strict = maskCode(rec.text, { strings: true })
-    const idVisible = loose.includes(`'${e.id}'`) || loose.includes(`"${e.id}"`) || loose.includes(`\`${e.id}\``)
+    const idVisible =
+      loose.includes(`'${e.id}'`) || loose.includes(`"${e.id}"`) || loose.includes(`\`${e.id}\``)
     if (!idVisible) {
       red.R1.push(`[R1] ${e.id}: producer ${spec.file} 的代码面未出现该 id(注释里的提及不算)`)
       continue
     }
     const routed = RECORD_OUTLETS.some((n) => new RegExp(`\\b${n}\\s*\\(`).test(strict))
-    if (!routed) red.R1.push(`[R1] ${e.id}: ${spec.file} 出现 id 却没有任何记账出口调用 ⇒ 登记了没人生产`)
+    if (!routed)
+      red.R1.push(`[R1] ${e.id}: ${spec.file} 出现 id 却没有任何记账出口调用 ⇒ 登记了没人生产`)
   }
 
   // ---- R2 消费者 / 可见行(造好没装车)
   if (!boundaryText) undetermined.push(`${BOUNDARY} 在被审面上取不到 ⇒ R2 无法判定`)
-  const registryExportsNotice = new RegExp(`export\\s+(async\\s+)?function\\s+${NOTICE_OUTLET}\\b`).test(registryText)
+  const registryExportsNotice = new RegExp(
+    `export\\s+(async\\s+)?function\\s+${NOTICE_OUTLET}\\b`,
+  ).test(registryText)
   if (!registryExportsNotice) red.R2.push(`[R2] 登记表不再导出 ${NOTICE_OUTLET}(唯一出口被摘线)`)
   let noticeCallers = 0
   for (const [rel, rec] of files) {
@@ -303,7 +319,8 @@ export function decide({ registryText, boundaryText, files, headCounts }) {
       continue
     }
     if (rel === REGISTRY || isTestPath(rel)) continue
-    if (new RegExp(`\\b${NOTICE_OUTLET}\\s*\\(`).test(maskCode(rec.text, { strings: true }))) noticeCallers++
+    if (new RegExp(`\\b${NOTICE_OUTLET}\\s*\\(`).test(maskCode(rec.text, { strings: true })))
+      noticeCallers++
   }
   if (registryExportsNotice && noticeCallers === 0) {
     red.R2.push(`[R2] ${NOTICE_OUTLET}( 在生产面零调用点 ⇒ 可见行从未被拼进消息`)
@@ -320,7 +337,10 @@ export function decide({ registryText, boundaryText, files, headCounts }) {
       red.R3.push(`[R3] ${rel}: 裸宿主前缀 ${cur} 处 > HEAD 自身 ${anchor} 处 ⇒ 新增未走出口`)
     } else {
       legacyHits += cur
-      if (cur > 0) notices.push(`${rel}: HEAD 自身已有 ${cur} 处裸宿主前缀(锚点自持,只报数不判红)⇒ 改接出口需与"扩反第二真相锁的字面量集合同批"`)
+      if (cur > 0)
+        notices.push(
+          `${rel}: HEAD 自身已有 ${cur} 处裸宿主前缀(锚点自持,只报数不判红)⇒ 改接出口需与"扩反第二真相锁的字面量集合同批"`,
+        )
     }
   }
   return {
@@ -373,7 +393,10 @@ async function audit(root, face) {
   const headCounts = new Map()
   if (face === 'head') {
     for (const [rel, rec] of files) {
-      headCounts.set(rel, rec.text === null ? 0 : countBarePrefix(maskCode(rec.text, { strings: false })))
+      headCounts.set(
+        rel,
+        rec.text === null ? 0 : countBarePrefix(maskCode(rec.text, { strings: false })),
+      )
     }
   } else {
     // 棘轮锚点 = 各**父提交**的同一文件违规数(非合并只有 HEAD;合并未收口时 HEAD ∪ MERGE_HEAD……)。
@@ -387,12 +410,15 @@ async function audit(root, face) {
         const t = m.get(rel)
         parentCounts
           .get(rel)
-          .push(t === null || t === undefined ? 0 : countBarePrefix(maskCode(t, { strings: false })))
+          .push(
+            t === null || t === undefined ? 0 : countBarePrefix(maskCode(t, { strings: false })),
+          )
       }
     }
     for (const rel of rels) {
       const rec = files.get(rel)
-      const cur = rec && rec.text !== null ? countBarePrefix(maskCode(rec.text, { strings: false })) : 0
+      const cur =
+        rec && rec.text !== null ? countBarePrefix(maskCode(rec.text, { strings: false })) : 0
       headCounts.set(rel, anchorFromParents(cur, parentCounts.get(rel)))
     }
   }
@@ -436,7 +462,12 @@ export function build() { return renderInjectionNotice(); }
     ['apps/cli/src/x.ts', { text: producer }],
     ['apps/cli/src/y.ts', { text: consumer }],
   ])
-  const base = () => ({ registryText: registry, boundaryText: 'export function f(){}', files, headCounts: new Map() })
+  const base = () => ({
+    registryText: registry,
+    boundaryText: 'export function f(){}',
+    files,
+    headCounts: new Map(),
+  })
 
   let r = decide(base())
   ok('C1 合规登记面必绿(反向对照:证明其余各例的红不是恒红)', allGreen(r), JSON.stringify(r.red))
@@ -444,11 +475,18 @@ export function build() { return renderInjectionNotice(); }
   r = decide({
     ...base(),
     files: new Map([
-      ['apps/cli/src/x.ts', { text: 'export const ID = "alpha"; export function doA() { return ID }' }],
+      [
+        'apps/cli/src/x.ts',
+        { text: 'export const ID = "alpha"; export function doA() { return ID }' },
+      ],
       ['apps/cli/src/y.ts', { text: consumer }],
     ]),
   })
-  ok('C2 阳性对照:登记了没人生产必判 R1 红', has(r.red.R1, '没有任何记账出口调用'), JSON.stringify(r.red.R1))
+  ok(
+    'C2 阳性对照:登记了没人生产必判 R1 红',
+    has(r.red.R1, '没有任何记账出口调用'),
+    JSON.stringify(r.red.R1),
+  )
 
   r = decide({ ...base(), files: new Map([['apps/cli/src/y.ts', { text: consumer }]]) })
   ok('C3 producer 文件不在面上必判 R1 红', has(r.red.R1, '不在被审面上'))
@@ -456,7 +494,12 @@ export function build() { return renderInjectionNotice(); }
   r = decide({
     ...base(),
     files: new Map([
-      ['apps/cli/src/x.ts', { text: `// recordInjectionInjected('alpha', '旧实现')\nexport function doA() { return recordInjectionSkipped('other','x') }\n` }],
+      [
+        'apps/cli/src/x.ts',
+        {
+          text: `// recordInjectionInjected('alpha', '旧实现')\nexport function doA() { return recordInjectionSkipped('other','x') }\n`,
+        },
+      ],
       ['apps/cli/src/y.ts', { text: consumer }],
     ]),
   })
@@ -469,21 +512,44 @@ export function build() { return renderInjectionNotice(); }
       ['apps/cli/src/y.ts', { text: consumer }],
     ]),
   })
-  ok('C5 字符串里的出口调用不得算装车', has(r.red.R1, '没有任何记账出口调用'), JSON.stringify(r.red.R1))
+  ok(
+    'C5 字符串里的出口调用不得算装车',
+    has(r.red.R1, '没有任何记账出口调用'),
+    JSON.stringify(r.red.R1),
+  )
 
   r = decide({ ...base(), files: new Map([['apps/cli/src/x.ts', { text: producer }]]) })
   ok('C6 生产面零可见行调用点必判 R2 红', has(r.red.R2, '零调用点'), JSON.stringify(r.red.R2))
 
-  r = decide({ ...base(), registryText: registry.replace('export function renderInjectionNotice', 'function renderInjectionNotice') })
+  r = decide({
+    ...base(),
+    registryText: registry.replace(
+      'export function renderInjectionNotice',
+      'function renderInjectionNotice',
+    ),
+  })
   ok('C7 唯一出口被摘线必判 R2 红', has(r.red.R2, '不再导出'))
 
-  r = decide({ ...base(), registryText: registry.replace("kind: 'host_reminder'", "kind: 'host_whisper'") })
+  r = decide({
+    ...base(),
+    registryText: registry.replace("kind: 'host_reminder'", "kind: 'host_whisper'"),
+  })
   ok('C8 kind 越出封闭集必判 R1 红', has(r.red.R1, '不在封闭集'))
 
-  const bare = { text: 'export const s = `[系统提示] 别的东西`;\nexport const t = `[系统提醒] 又一段`;\n' }
+  const bare = {
+    text: 'export const s = `[系统提示] 别的东西`;\nexport const t = `[系统提醒] 又一段`;\n',
+  }
   const bypassFiles = new Map([...files, ['apps/cli/src/commands/z.ts', bare]])
-  r = decide({ ...base(), files: bypassFiles, headCounts: new Map([['apps/cli/src/commands/z.ts', 0]]) })
-  ok('C9 阳性对照:裸 [系统提示] 旁路必判 R3 红', r.red.R3.length === 1 && r.red.R3[0].includes('commands/z.ts'), JSON.stringify(r.red.R3))
+  r = decide({
+    ...base(),
+    files: bypassFiles,
+    headCounts: new Map([['apps/cli/src/commands/z.ts', 0]]),
+  })
+  ok(
+    'C9 阳性对照:裸 [系统提示] 旁路必判 R3 红',
+    r.red.R3.length === 1 && r.red.R3[0].includes('commands/z.ts'),
+    JSON.stringify(r.red.R3),
+  )
 
   // C9b —— 反向锁:出口调用**在别的行**不得替本行的裸前缀免(旧判据按文件级豁免,
   // 实测 commands/agent.ts 两处真旁路就是这样被一句"已接出口,不计旁路"放过的)
@@ -493,7 +559,11 @@ export function build() { return renderInjectionNotice(); }
       'export function f(x) { return neutralizeBoundaries(x) }\n' +
       'export const g = `[系统提示] 这段没有走出口`\n',
   }
-  r = decide({ ...base(), files: new Map([...files, ['apps/cli/src/commands/e.ts', excuseFile]]), headCounts: new Map() })
+  r = decide({
+    ...base(),
+    files: new Map([...files, ['apps/cli/src/commands/e.ts', excuseFile]]),
+    headCounts: new Map(),
+  })
   ok(
     'C9b 同文件别处有出口 ⇒ 本行裸前缀仍必判 R3 红',
     r.red.R3.length === 1 && r.red.R3[0].includes('commands/e.ts'),
@@ -503,7 +573,10 @@ export function build() { return renderInjectionNotice(); }
     ...base(),
     files: new Map([
       ...files,
-      ['apps/cli/src/commands/e.ts', { text: 'export const g = `[系统提示] x` ${injectHostSection("a","b")}\n' }],
+      [
+        'apps/cli/src/commands/e.ts',
+        { text: 'export const g = `[系统提示] x` ${injectHostSection("a","b")}\n' },
+      ],
     ]),
     headCounts: new Map(),
   })
@@ -513,18 +586,40 @@ export function build() { return renderInjectionNotice(); }
     JSON.stringify(r.red.R3),
   )
 
-  r = decide({ ...base(), files: bypassFiles, headCounts: new Map([['apps/cli/src/commands/z.ts', 2]]) })
-  ok('C10 反向锁:HEAD 存量同样两处不得判红(否则就是恒红门)', r.red.R3.length === 0 && r.counted.legacyHits === 2, JSON.stringify(r.red.R3))
+  r = decide({
+    ...base(),
+    files: bypassFiles,
+    headCounts: new Map([['apps/cli/src/commands/z.ts', 2]]),
+  })
+  ok(
+    'C10 反向锁:HEAD 存量同样两处不得判红(否则就是恒红门)',
+    r.red.R3.length === 0 && r.counted.legacyHits === 2,
+    JSON.stringify(r.red.R3),
+  )
 
   r = decide({
     ...base(),
-    files: new Map([...files, ['apps/cli/src/utils/prompt-boundary-ish.ts', { text: 'export function frameSystemReminder(k,b){ return `[系统提醒]` + b }\n' }]]),
+    files: new Map([
+      ...files,
+      [
+        'apps/cli/src/utils/prompt-boundary-ish.ts',
+        { text: 'export function frameSystemReminder(k,b){ return `[系统提醒]` + b }\n' },
+      ],
+    ]),
     headCounts: new Map(),
   })
   ok('C11 已接出口的文件带前缀不计旁路', r.red.R3.length === 0, JSON.stringify(r.red.R3))
 
-  r = decide({ ...base(), registryText: registry.replace(/\{\s*id: 'alpha'[\s\S]*?\},/, ''), files })
-  ok('C12 空登记表必须计无法判定而非通过', has(r.undetermined, '枚举到 0 条'), JSON.stringify(r.undetermined))
+  r = decide({
+    ...base(),
+    registryText: registry.replace(/\{\s*id: 'alpha'[\s\S]*?\},/, ''),
+    files,
+  })
+  ok(
+    'C12 空登记表必须计无法判定而非通过',
+    has(r.undetermined, '枚举到 0 条'),
+    JSON.stringify(r.undetermined),
+  )
 
   r = decide({ registryText: null, boundaryText: '', files, headCounts: new Map() })
   ok('C13 锚文件取不到不得记绿', r.undetermined.length > 0 && allGreen(r))
@@ -538,11 +633,15 @@ export function build() { return renderInjectionNotice(); }
   })
   ok('C14 测试面的调用点不得算装车', has(r.red.R2, '零调用点'))
 
-  ok('C15 注释遮而字符串不遮:id 仍可见', maskCode(`const a = 'x'; // 'x'`, { strings: false }).includes(`'x'`))
+  ok(
+    'C15 注释遮而字符串不遮:id 仍可见',
+    maskCode(`const a = 'x'; // 'x'`, { strings: false }).includes(`'x'`),
+  )
   ok('C16 遮罩后行数不漂(逐行计数依赖它)', maskCode('a\nb\nc').split('\n').length === 3)
 
   const { pass, fail, cases } = report()
-  for (const c of cases) console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ' :: ' + c.got}`)
+  for (const c of cases)
+    console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ' :: ' + c.got}`)
   console.log(`--self-test ${pass}/${cases.length} 通过`)
   return fail === 0 ? 0 : 1
 }
@@ -566,7 +665,7 @@ async function main() {
     return
   }
   const root = rootArg.value !== null ? path.resolve(rootArg.value) : ROOT
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ ${error}`)
     process.exitCode = 2

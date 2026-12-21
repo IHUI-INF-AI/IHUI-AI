@@ -37,6 +37,7 @@
  *   node scripts/check-web-form-controls-single-source.mjs --update-baseline 从 HEAD 重算基线
  *   node scripts/check-web-form-controls-single-source.mjs --self-test      判据自检
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -133,7 +134,6 @@ function buildBaselineFromHead(root) {
   }
 }
 
-
 function selfTest() {
   const cases = [
     // F1 正例:裸 textarea
@@ -184,11 +184,7 @@ function main() {
     process.exit(0)
   }
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`[UNDETERMINED] ${error}`)
     process.exit(2)

@@ -49,9 +49,17 @@
 //   node scripts/check-subagent-permission-inherited.mjs --self-test  # 判据自检(纯函数,零副作用)
 // 紧急跳过:HUSKY_SKIP_SUBAGENT_PERMISSION_INHERITED=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 
@@ -251,7 +259,8 @@ export function findSpawnCalls(masked) {
 export function blankCallArgs(masked, calls) {
   const out = masked.split('')
   for (const c of calls) {
-    for (let i = Math.max(0, c.innerStart); i < Math.min(c.innerEnd, out.length); i++) if (out[i] !== '\n') out[i] = ' '
+    for (let i = Math.max(0, c.innerStart); i < Math.min(c.innerEnd, out.length); i++)
+      if (out[i] !== '\n') out[i] = ' '
   }
   return out.join('')
 }
@@ -263,7 +272,10 @@ export function exempted(lines, lineNo) {
     if (!src) continue
     const at = src.indexOf(EXEMPT_MARK)
     if (at < 0) continue
-    const reason = src.slice(at + EXEMPT_MARK.length).replace(/\*\/\s*$/, '').trim()
+    const reason = src
+      .slice(at + EXEMPT_MARK.length)
+      .replace(/\*\/\s*$/, '')
+      .trim()
     if (reason.length > 0) return true
   }
   return false
@@ -370,9 +382,7 @@ function listPaths(root, face) {
       : face === 'worktree'
         ? ['ls-files', '-z']
         : ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', SCAN_ROOT]
-  return gitRaw(args, root, { timeout: GIT_TIMEOUT })
-    .split('\0')
-    .filter(Boolean)
+  return gitRaw(args, root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
 }
 
 /** 一次 cat-file --batch 读一批;未预取即读会由 face-reader 自己抛,不在这里补派生 */
@@ -416,8 +426,9 @@ export function decide({ face, perFile, headAnchor, scannedFiles, unreadable }) 
     for (const v of r.p1) p1.push({ rel, ...v })
     for (const v of r.p3) p3.push({ rel, ...v })
     brokenParen += r.brokenParen
-    if (r.brokenParen > 0) undetermined.push(`${rel}: ${r.brokenParen} 处构造调用括号配不上 ⇒ 该处无法判定`)
-    const anchor = face === 'head' ? r.p2.length : headAnchor.get(rel) ?? 0
+    if (r.brokenParen > 0)
+      undetermined.push(`${rel}: ${r.brokenParen} 处构造调用括号配不上 ⇒ 该处无法判定`)
+    const anchor = face === 'head' ? r.p2.length : (headAnchor.get(rel) ?? 0)
     if (r.p2.length > anchor) {
       for (const v of r.p2.slice(anchor)) p2New.push({ rel, ...v })
     }
@@ -425,14 +436,32 @@ export function decide({ face, perFile, headAnchor, scannedFiles, unreadable }) 
   }
   // 配不上对 → 判据失效,不得表现为"扫过且没红"
   if (brokenParen > 0) undetermined.push(`共 ${brokenParen} 处构造调用无法判定`)
-  return { red: p1.length + p2New.length + p3.length, p1, p2New, p3, undetermined, p2Existing, scannedFiles }
+  return {
+    red: p1.length + p2New.length + p3.length,
+    p1,
+    p2New,
+    p3,
+    undetermined,
+    p2Existing,
+    scannedFiles,
+  }
 }
 
 export function analyze(root, face) {
   const candidates = filterCandidates(listPaths(root, face))
   if (candidates.length === 0) {
     // 暂存面本来就可能是"这次没碰 cli"—— 那是没得判,不是判绿;全量面 0 候选 = 判据失效
-    if (face === 'staged') return { face, scannedFiles: 0, emptyStaged: true, p1: [], p2New: [], p3: [], p2Existing: 0, undetermined: [] }
+    if (face === 'staged')
+      return {
+        face,
+        scannedFiles: 0,
+        emptyStaged: true,
+        p1: [],
+        p2New: [],
+        p3: [],
+        p2Existing: 0,
+        undetermined: [],
+      }
     throw new Undetermined(`${FACE_NAME[face]}面在 ${SCAN_ROOT} 下枚举到 0 个 .ts —— 空扫不得记绿`)
   }
   const { perFile, unreadable } = scanMany(root, face, candidates)
@@ -446,7 +475,11 @@ export function analyze(root, face) {
     const anchor = scanMany(root, 'head', rels)
     for (const rel of rels) headAnchor.set(rel, anchor.perFile.get(rel)?.p2.length ?? 0)
   }
-  return { ...decide({ face, perFile, headAnchor, scannedFiles: perFile.size, unreadable }), face, emptyStaged: false }
+  return {
+    ...decide({ face, perFile, headAnchor, scannedFiles: perFile.size, unreadable }),
+    face,
+    emptyStaged: false,
+  }
 }
 
 export function main(argv = process.argv.slice(2)) {
@@ -460,7 +493,7 @@ export function main(argv = process.argv.slice(2)) {
   }
   const root = rootFlag.value ? resolve(rootFlag.value) : ROOT
   assertRepoRoot(root, '本门')
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -469,24 +502,44 @@ export function main(argv = process.argv.slice(2)) {
   try {
     out = analyze(root, face)
   } catch (e) {
-    const msg = e instanceof Undetermined ? e.message : e?.message ?? String(e)
+    const msg = e instanceof Undetermined ? e.message : (e?.message ?? String(e))
     console.error(`❌ 无法判定(exit 2): ${msg}`)
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
   if (out.emptyStaged) {
-    console.log(`⚠️ ${FACE_NAME[face]}面无 ${SCAN_ROOT} 下的暂存 .ts ⇒ 本轮不判(全量口径请不带 --staged 跑)`)
+    console.log(
+      `⚠️ ${FACE_NAME[face]}面无 ${SCAN_ROOT} 下的暂存 .ts ⇒ 本轮不判(全量口径请不带 --staged 跑)`,
+    )
     return 0
   }
   const asJson = argv.includes('--json')
   if (asJson) {
-    console.log(JSON.stringify({ face, scannedFiles: out.scannedFiles, p1: out.p1, p2New: out.p2New, p3: out.p3, p2Existing: out.p2Existing, undetermined: out.undetermined }))
+    console.log(
+      JSON.stringify({
+        face,
+        scannedFiles: out.scannedFiles,
+        p1: out.p1,
+        p2New: out.p2New,
+        p3: out.p3,
+        p2Existing: out.p2Existing,
+        undetermined: out.undetermined,
+      }),
+    )
   } else {
     console.log(`子代理权限档继承对账(取材面:${FACE_NAME[face]},派生面文件 ${out.scannedFiles} 个)`)
-    for (const v of out.p1) console.log(`  ❌ P1 ${v.rel}:${v.line} 把权限档写死成 bypassPermissions:${v.text}`)
-    for (const v of out.p2New) console.log(`  ❌ P2 ${v.rel}:${v.line} ${v.call}( 未下传 ${v.key}(超出该文件 HEAD 自身存量)`)
-    for (const v of out.p3) console.log(`  ❌ P3 ${v.rel}:${v.line} 在调用之外读到了 ${v.key},却没喂进任何构造调用(${v.calls.join('/')})⇒ 半个继承`)
-    if (out.p2Existing > 0) console.log(`  · P2 存量(按该文件 HEAD 自身计数,只报数不判红):${out.p2Existing} 处 —— 待子代理权限接线票清偿`)
+    for (const v of out.p1)
+      console.log(`  ❌ P1 ${v.rel}:${v.line} 把权限档写死成 bypassPermissions:${v.text}`)
+    for (const v of out.p2New)
+      console.log(`  ❌ P2 ${v.rel}:${v.line} ${v.call}( 未下传 ${v.key}(超出该文件 HEAD 自身存量)`)
+    for (const v of out.p3)
+      console.log(
+        `  ❌ P3 ${v.rel}:${v.line} 在调用之外读到了 ${v.key},却没喂进任何构造调用(${v.calls.join('/')})⇒ 半个继承`,
+      )
+    if (out.p2Existing > 0)
+      console.log(
+        `  · P2 存量(按该文件 HEAD 自身计数,只报数不判红):${out.p2Existing} 处 —— 待子代理权限接线票清偿`,
+      )
   }
   for (const u of out.undetermined) console.log(`  ⚠️ 未判定:${u}`)
   const red = out.red
@@ -496,7 +549,9 @@ export function main(argv = process.argv.slice(2)) {
     return 2
   }
   if (red > 0) {
-    console.error(`❌ 子代理权限档继承对账不通过:${red} 处(P1=${out.p1.length} / P2 新增=${out.p2New.length} / P3=${out.p3.length})`)
+    console.error(
+      `❌ 子代理权限档继承对账不通过:${red} 处(P1=${out.p1.length} / P2 新增=${out.p2New.length} / P3=${out.p3.length})`,
+    )
     return 1
   }
   console.log(`✅ 子代理权限档继承对账通过(P1/P3 零违规,P2 无新增;存量 ${out.p2Existing} 处只报数)`)
@@ -556,64 +611,188 @@ export function selfTest() {
   const SUB = 'apps/cli/src/tools/subagent.ts'
 
   push('F1 路径含 subagent 即派生面', inSpawnFace('apps/cli/src/tools/subagent.ts', '') === true)
-  push('F2 createSubagentTool 把注册主机算进派生面', inSpawnFace('apps/cli/src/commands/agent.ts', 'const t = createSubagentTool({})') === true)
-  push('F3 subagentParent 同样算入面依据', inSpawnFace('apps/cli/src/acp/server.ts', 'subagentParent: { modelId }') === true)
+  push(
+    'F2 createSubagentTool 把注册主机算进派生面',
+    inSpawnFace('apps/cli/src/commands/agent.ts', 'const t = createSubagentTool({})') === true,
+  )
+  push(
+    'F3 subagentParent 同样算入面依据',
+    inSpawnFace('apps/cli/src/acp/server.ts', 'subagentParent: { modelId }') === true,
+  )
   push('F4 无关文件不入面', inSpawnFace('apps/cli/src/tools/read-file.ts', 'const a = 1') === false)
-  push('F5 注释里的 createSubagentTool 不得当入面依据', scan('apps/cli/src/tools/x.ts', '// createSubagentTool 只是提及').inFace === false)
+  push(
+    'F5 注释里的 createSubagentTool 不得当入面依据',
+    scan('apps/cli/src/tools/x.ts', '// createSubagentTool 只是提及').inFace === false,
+  )
 
-  push('P1a ?? 兜底成 bypassPermissions 必判红', scan(SUB, F['字面量默认档']).p1.length === 1, JSON.stringify(scan(SUB, F['字面量默认档']).p1))
+  push(
+    'P1a ?? 兜底成 bypassPermissions 必判红',
+    scan(SUB, F['字面量默认档']).p1.length === 1,
+    JSON.stringify(scan(SUB, F['字面量默认档']).p1),
+  )
   push('P1b 参数对象里写死档位必判红', scan(SUB, F['字面量写死档位']).p1.length === 1)
   push('P1c 注释里出现同一串不得判红(变异对照)', scan(SUB, F['注释里提及']).p1.length === 0)
   push('P1d 正常继承不得判红', scan(SUB, F['派生面全下传']).p1.length === 0)
-  push('P1e 本门自豁免(判据字面量必在门源码内)', scan('scripts/check-subagent-permission-inherited.mjs', F['字面量默认档']).p1.length === 0)
-  push('P1f 写死档位由 P1 判红,P2 不重复计债(两条判据不互盖)', scan(SUB, F['字面量写死档位']).p2.length === 0)
+  push(
+    'P1e 本门自豁免(判据字面量必在门源码内)',
+    scan('scripts/check-subagent-permission-inherited.mjs', F['字面量默认档']).p1.length === 0,
+  )
+  push(
+    'P1f 写死档位由 P1 判红,P2 不重复计债(两条判据不互盖)',
+    scan(SUB, F['字面量写死档位']).p2.length === 0,
+  )
 
-  push('P2a 两项都没下传 ⇒ 两处违规', scan(SUB, F['派生面未下传']).p2.length === 2, JSON.stringify(scan(SUB, F['派生面未下传']).p2))
+  push(
+    'P2a 两项都没下传 ⇒ 两处违规',
+    scan(SUB, F['派生面未下传']).p2.length === 2,
+    JSON.stringify(scan(SUB, F['派生面未下传']).p2),
+  )
   push('P2b 两项都下传 ⇒ 零违规', scan(SUB, F['派生面全下传']).p2.length === 0)
   push('P2c 带原因的行内豁免放行', scan(SUB, F['带原因豁免']).p2.length === 0)
   push('P2d 裸标记(无原因)不放行(变异对照)', scan(SUB, F['裸标记豁免']).p2.length === 2)
-  push('P2e 只缺 permissionMode 时恰好记一处(不与 permissions 混计)', scan(SUB, F['半个继承']).p2.filter((v) => v.key === 'permissionMode').length === 1)
+  push(
+    'P2e 只缺 permissionMode 时恰好记一处(不与 permissions 混计)',
+    scan(SUB, F['半个继承']).p2.filter((v) => v.key === 'permissionMode').length === 1,
+  )
 
-  push('P3a 声明了 permissionMode 却没喂进去 ⇒ 判红', scan(SUB, F['半个继承']).p3.length === 1, JSON.stringify(scan(SUB, F['半个继承']).p3))
+  push(
+    'P3a 声明了 permissionMode 却没喂进去 ⇒ 判红',
+    scan(SUB, F['半个继承']).p3.length === 1,
+    JSON.stringify(scan(SUB, F['半个继承']).p3),
+  )
   push('P3b 真喂进去了 ⇒ 不判 P3', scan(SUB, F['派生面全下传']).p3.length === 0)
-  push('P3c 完全没声明也不判 P3(那是 P2 的地盘,两条不重复计债)', scan(SUB, F['派生面未下传']).p3.length === 0)
+  push(
+    'P3c 完全没声明也不判 P3(那是 P2 的地盘,两条不重复计债)',
+    scan(SUB, F['派生面未下传']).p3.length === 0,
+  )
   // 真仓 server/agent-core.ts 就是这一型:透了档位、没透规则。它该只记一笔 P2(走棘轮),
   // 不该被 P3 重复计债 —— 少了这条,本门会在一个"已经做对一半"的文件上报出错误的那一半。
-  push('P3d 只漏 permissions 的主机形态:P2 记一处、P3 不重复计', scan(SUB, F['主机只透档位']).p2.length === 1 && scan(SUB, F['主机只透档位']).p3.length === 0,
-    JSON.stringify(scan(SUB, F['主机只透档位'])))
-  push('P3e 调用之外读到的键才被 P3 看见(变异对照:把键只写在参数里则不判)', scan(SUB, F['派生面全下传']).p3.length === 0)
+  push(
+    'P3d 只漏 permissions 的主机形态:P2 记一处、P3 不重复计',
+    scan(SUB, F['主机只透档位']).p2.length === 1 && scan(SUB, F['主机只透档位']).p3.length === 0,
+    JSON.stringify(scan(SUB, F['主机只透档位'])),
+  )
+  push(
+    'P3e 调用之外读到的键才被 P3 看见(变异对照:把键只写在参数里则不判)',
+    scan(SUB, F['派生面全下传']).p3.length === 0,
+  )
   // 真仓 server/agent-core.ts 实测就是这一型:`import … from '../tools/permissions.js'`
   // 的模块说明符里含子串 `permissions`。按代码+串混合面判会给它记一笔与改动无关的红 ⇒ 恒红门。
   // rel 这里**必须**取派生面内的路径,否则"不入面"会让本条退化成恒真(仓里踩过这种假自证)。
-  push('P3f 模块说明符里的 permissions 不得冒充"读到了这个键"', scan(SUB, F['模块说明符里有键名']).p3.length === 0 && scan(SUB, F['模块说明符里有键名']).p2.length === 1,
-    JSON.stringify(scan(SUB, F['模块说明符里有键名'])))
-  push('P3g 真在代码里声明了却没透出去 ⇒ 仍必须判红(反向对照,入面靠 createSubagentTool 内容特征)',
-    scan('apps/cli/src/commands/agent.ts', `${F['半个继承']}\nconst t = createSubagentTool({})\n`).p3.length === 1)
-  push('F6 名字只出现在串里不得把文件拖进派生面', scan('apps/cli/src/commands/other.ts', F['名字只出现在串里']).p2.length === 0 && scan('apps/cli/src/commands/other.ts', F['名字只出现在串里']).inFace === false)
+  push(
+    'P3f 模块说明符里的 permissions 不得冒充"读到了这个键"',
+    scan(SUB, F['模块说明符里有键名']).p3.length === 0 &&
+      scan(SUB, F['模块说明符里有键名']).p2.length === 1,
+    JSON.stringify(scan(SUB, F['模块说明符里有键名'])),
+  )
+  push(
+    'P3g 真在代码里声明了却没透出去 ⇒ 仍必须判红(反向对照,入面靠 createSubagentTool 内容特征)',
+    scan('apps/cli/src/commands/agent.ts', `${F['半个继承']}\nconst t = createSubagentTool({})\n`)
+      .p3.length === 1,
+  )
+  push(
+    'F6 名字只出现在串里不得把文件拖进派生面',
+    scan('apps/cli/src/commands/other.ts', F['名字只出现在串里']).p2.length === 0 &&
+      scan('apps/cli/src/commands/other.ts', F['名字只出现在串里']).inFace === false,
+  )
 
-  push('M1 runAgent 的定义形态不当调用', findSpawnCalls('export async function runAgent(opts) {}\nawait runAgent({ a: 1 })').length === 1)
-  push('M2 参数里的嵌套括号不得打断配对', (matchParen('f({ a: g(1), b: 2 })', 1) ?? {}).inner === '{ a: g(1), b: 2 }')
+  push(
+    'M1 runAgent 的定义形态不当调用',
+    findSpawnCalls('export async function runAgent(opts) {}\nawait runAgent({ a: 1 })').length ===
+      1,
+  )
+  push(
+    'M2 参数里的嵌套括号不得打断配对',
+    (matchParen('f({ a: g(1), b: 2 })', 1) ?? {}).inner === '{ a: g(1), b: 2 }',
+  )
   push('M3 配不上对的括号返回 null(不猜)', matchParen('f({ a: 1', 1) === null)
-  push('M4 字符串里的右括号不得提前收口', (matchParen('f({ a: "x)" })', 1) ?? {}).inner === '{ a: "x)" }')
-  push('M5 https:// 不得被当行注释吞掉', maskComments('const u = "https://a/b" // ok').includes('https://a/b'))
+  push(
+    'M4 字符串里的右括号不得提前收口',
+    (matchParen('f({ a: "x)" })', 1) ?? {}).inner === '{ a: "x)" }',
+  )
+  push(
+    'M5 https:// 不得被当行注释吞掉',
+    maskComments('const u = "https://a/b" // ok').includes('https://a/b'),
+  )
   const m6 = maskComments('a\n// b\nc')
-  push('M6 遮注释保长度保换行,行号反查仍准', m6.length === 8 && m6[1] === '\n' && m6[6] === '\n' && lineOf(buildLineOffsets(m6), 7) === 3)
-  push('M7 候选筛选只留 scan root 下的 .ts', filterCandidates(['apps/cli/src/a.ts', 'apps/api/src/c.ts', 'packages/x.ts']).join('|') === 'apps/cli/src/a.ts')
+  push(
+    'M6 遮注释保长度保换行,行号反查仍准',
+    m6.length === 8 && m6[1] === '\n' && m6[6] === '\n' && lineOf(buildLineOffsets(m6), 7) === 3,
+  )
+  push(
+    'M7 候选筛选只留 scan root 下的 .ts',
+    filterCandidates(['apps/cli/src/a.ts', 'apps/api/src/c.ts', 'packages/x.ts']).join('|') ===
+      'apps/cli/src/a.ts',
+  )
 
-  const mk = (n) => ({ inFace: true, p1: [], p2: Array.from({ length: n }, (_, i) => ({ line: i + 1, key: 'permissions', call: 'setupAgentTools' })), p3: [], brokenParen: 0, calls: 1 })
-  const one = (f, file, anchor) => decide({ face: f, perFile: new Map([['a.ts', file]]), headAnchor: new Map([['a.ts', anchor]]), scannedFiles: 1, unreadable: [] })
+  const mk = (n) => ({
+    inFace: true,
+    p1: [],
+    p2: Array.from({ length: n }, (_, i) => ({
+      line: i + 1,
+      key: 'permissions',
+      call: 'setupAgentTools',
+    })),
+    p3: [],
+    brokenParen: 0,
+    calls: 1,
+  })
+  const one = (f, file, anchor) =>
+    decide({
+      face: f,
+      perFile: new Map([['a.ts', file]]),
+      headAnchor: new Map([['a.ts', anchor]]),
+      scannedFiles: 1,
+      unreadable: [],
+    })
   push('D1 暂存 3 / HEAD 2 ⇒ 只咬加回来的那 1 处', one('staged', mk(3), 2).red === 1)
   push('D2 与 HEAD 持平 ⇒ 绿(存量不得钉红无关提交)', one('staged', mk(2), 2).red === 0)
-  push('D3 比 HEAD 更少 ⇒ 绿且存量按少的一侧计', one('staged', mk(1), 2).red === 0 && one('staged', mk(1), 2).p2Existing === 1)
+  push(
+    'D3 比 HEAD 更少 ⇒ 绿且存量按少的一侧计',
+    one('staged', mk(1), 2).red === 0 && one('staged', mk(1), 2).p2Existing === 1,
+  )
   const fullMode = one('head', mk(7), 0)
   push('D4 全量面 P2 存量只报数不判红(锚点即自身)', fullMode.red === 0 && fullMode.p2Existing === 7)
-  push('D5 新文件(HEAD 无此文件 ⇒ 锚点 0)一视违规即红', decide({ face: 'staged', perFile: new Map([['new.ts', mk(2)]]), headAnchor: new Map(), scannedFiles: 1, unreadable: [] }).red === 2)
-  const p1Red = decide({ face: 'head', perFile: new Map([['a.ts', { ...mk(0), p1: [{ line: 1, text: 'x' }] }]]), headAnchor: new Map(), scannedFiles: 1, unreadable: [] })
+  push(
+    'D5 新文件(HEAD 无此文件 ⇒ 锚点 0)一视违规即红',
+    decide({
+      face: 'staged',
+      perFile: new Map([['new.ts', mk(2)]]),
+      headAnchor: new Map(),
+      scannedFiles: 1,
+      unreadable: [],
+    }).red === 2,
+  )
+  const p1Red = decide({
+    face: 'head',
+    perFile: new Map([['a.ts', { ...mk(0), p1: [{ line: 1, text: 'x' }] }]]),
+    headAnchor: new Map(),
+    scannedFiles: 1,
+    unreadable: [],
+  })
   push('D6 P1 在任何面都判红(零容忍)', p1Red.red === 1)
-  const broken = decide({ face: 'head', perFile: new Map([['a.ts', { ...mk(0), brokenParen: 1 }]]), headAnchor: new Map(), scannedFiles: 1, unreadable: [] })
-  push('D7 括号配不上 ⇒ 记未判定,不得静默成绿', broken.red === 0 && broken.undetermined.length === 2)
-  const unread = decide({ face: 'head', perFile: new Map(), headAnchor: new Map(), scannedFiles: 0, unreadable: ['apps/cli/src/x.ts'] })
-  push('D8 取不到内容 ⇒ 未判定点名文件', unread.undetermined.length === 1 && unread.undetermined[0].includes('apps/cli/src/x.ts'))
+  const broken = decide({
+    face: 'head',
+    perFile: new Map([['a.ts', { ...mk(0), brokenParen: 1 }]]),
+    headAnchor: new Map(),
+    scannedFiles: 1,
+    unreadable: [],
+  })
+  push(
+    'D7 括号配不上 ⇒ 记未判定,不得静默成绿',
+    broken.red === 0 && broken.undetermined.length === 2,
+  )
+  const unread = decide({
+    face: 'head',
+    perFile: new Map(),
+    headAnchor: new Map(),
+    scannedFiles: 0,
+    unreadable: ['apps/cli/src/x.ts'],
+  })
+  push(
+    'D8 取不到内容 ⇒ 未判定点名文件',
+    unread.undetermined.length === 1 && unread.undetermined[0].includes('apps/cli/src/x.ts'),
+  )
 
   const { pass, fail, cases } = report()
   for (const c of cases)

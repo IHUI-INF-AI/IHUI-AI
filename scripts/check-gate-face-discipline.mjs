@@ -36,9 +36,18 @@
 //                                                                实得 token(2026-09-28 修 G-322 第三处)
 // 紧急跳过:HUSKY_SKIP_GATE_FACE_DISCIPLINE=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 // 遮噪层**只有一份实现**,住在 `./lib/code-mask.mjs`(2026-09-28 上收:本文件曾自带一台
 // 认正则的分词器,而 `lib/code-mask.mjs` 里是另一台不认正则的 —— 两台机器一条规则就是本仓
 // 记过最多次的漂移成因(§22c / 守门 103 的"取源只能有一份实现")。上收后本门只留判据。
@@ -171,9 +180,7 @@ export function usesLayerRead(code) {
       const local = (parts[1] || parts[0]).trim()
       if (imported === '__test__') {
         for (const e of entries)
-          if (
-            new RegExp(`(?:^|[^.\\w$])${escapeRe(local)}\\.${escapeRe(e)}\\s*\\(`).test(code)
-          )
+          if (new RegExp(`(?:^|[^.\\w$])${escapeRe(local)}\\.${escapeRe(e)}\\s*\\(`).test(code))
             return true
       } else if (entries.has(imported)) {
         if (new RegExp(`(?:^|[^.\\w$])${escapeRe(local)}\\s*\\(`).test(code)) return true
@@ -212,7 +219,8 @@ const GIT_ENUM_ONLY_CALL_RE =
 // 旧版只把 `grep -l`(仅文件名)当枚举,于是「自己派生 git 读正文」的那道门被判成 no-content ——
 // 分类器的口径与它自己写的定义(loose-git = 取 blob 正文)不符。补这一格是**收紧**,不是放宽:
 // 带 -l/--files-with-matches/--name-only 的仍由上面那条枚举剔除,不产生正文。
-const GIT_BLOB_ARG_RE = /['"]cat-file['"]|['"]show['"]|--batch(?!-check)|'cat-file-prompt'|['"]grep['"]/
+const GIT_BLOB_ARG_RE =
+  /['"]cat-file['"]|['"]show['"]|--batch(?!-check)|'cat-file-prompt'|['"]grep['"]/
 /** 纯函数:遮噪后的源码里有没有"取 blob 正文"的 git 用法(枚举类调用先剔除)。 */
 export function gitContentReads(maskedCode) {
   return GIT_BLOB_ARG_RE.test(maskedCode.replace(GIT_ENUM_ONLY_CALL_RE, ' '))
@@ -590,7 +598,9 @@ export function analyze(root, face) {
       const headTexts = readFace(root, 'head', gates)
       headKinds = new Map(gates.map((p) => [p, classify(p, headTexts.get(p)).kind]))
     } catch (e) {
-      notices.push(`⚠️ 存量对照面(HEAD)取不到:${(e?.message ?? String(e)).split(/\r?\n/)[0]} ⇒ 本档退回"照判红"(不因为量不到就放行)`)
+      notices.push(
+        `⚠️ 存量对照面(HEAD)取不到:${(e?.message ?? String(e)).split(/\r?\n/)[0]} ⇒ 本档退回"照判红"(不因为量不到就放行)`,
+      )
     }
   }
   const verdicts = gates.map((p) => {
@@ -606,7 +616,10 @@ export function analyze(root, face) {
     pendingInIndex,
     notices: [
       ...notices,
-      ...(base.inherited || []).map((v) => `存量同档(该门在 HEAD 里本来就是 ${v.headKind},本次没有把它接回取材层 ⇒ 只报数不判红,§12e):${v.file}`),
+      ...(base.inherited || []).map(
+        (v) =>
+          `存量同档(该门在 HEAD 里本来就是 ${v.headKind},本次没有把它接回取材层 ⇒ 只报数不判红,§12e):${v.file}`,
+      ),
       mode === 'staged' || pendingInIndex.length === 0
         ? null
         : `在飞未入库的门脚本 ${pendingInIndex.length} 个(已 staged 未提交,不在 HEAD 面射程;只报名不判红、不参与退出码):${pendingInIndex
@@ -673,11 +686,7 @@ function main(argv) {
     for (const line of errorLines) console.error(line)
     return 2
   }
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -1338,14 +1347,26 @@ function selfTest() {
   eq(
     'F13b 存量同档(HEAD 本来就是 loose-fs)⇒ 不判红,但必须报数',
     (() => {
-      const r = decide({ verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'loose-fs', why: '' }], mode: 'staged' })
-      return r.exit === 0 && r.red.length === 0 && r.inherited.length === 1 && r.counts.loose === 1 && r.counts.inheritedRed === 1
+      const r = decide({
+        verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'loose-fs', why: '' }],
+        mode: 'staged',
+      })
+      return (
+        r.exit === 0 &&
+        r.red.length === 0 &&
+        r.inherited.length === 1 &&
+        r.counts.loose === 1 &&
+        r.counts.inheritedRed === 1
+      )
     })(),
     true,
   )
   eq(
     'F13c 牙还在:HEAD 经取材层而现在散写 ⇒ 照判红',
-    decide({ verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'face', why: '' }], mode: 'staged' }).exit,
+    decide({
+      verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'face', why: '' }],
+      mode: 'staged',
+    }).exit,
     1,
   )
   eq(
@@ -1355,20 +1376,27 @@ function selfTest() {
   )
   eq(
     'F13e HEAD 里没有这个文件(本次新增的门)⇒ 判红',
-    decide({ verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'absent', why: '' }], mode: 'staged' }).exit,
+    decide({
+      verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'absent', why: '' }],
+      mode: 'staged',
+    }).exit,
     1,
   )
   eq(
     'F13f 换个散写形态(HEAD loose-git → 现在 loose-fs)仍是同一扇红门:不新增红,但报数',
     (() => {
-      const r = decide({ verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'loose-git', why: '' }], mode: 'staged' })
+      const r = decide({
+        verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'loose-git', why: '' }],
+        mode: 'staged',
+      })
       return r.exit === 0 && r.inherited.length === 1 && r.counts.loose === 1
     })(),
     true,
   )
   eq(
     'F13g full 档不受对照影响:同一份散写仍然只报数(存量语义与 headKind 无关)',
-    decide({ verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'face', why: '' }], mode: 'full' }).exit,
+    decide({ verdicts: [{ file: 'x', kind: 'loose-fs', headKind: 'face', why: '' }], mode: 'full' })
+      .exit,
     0,
   )
   // 遮噪两层各自的方向(第一版就是因为混用一层而 F1/F2 双双假绿)

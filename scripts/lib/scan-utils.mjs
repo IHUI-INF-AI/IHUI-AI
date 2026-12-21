@@ -354,6 +354,20 @@ export function lineOf(idx, lineStarts) {
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 命令行面旗标解析唯一出口:--staged / --worktree 互斥,缺省 head。 */
+/** 面旗解析并抛未判定:调用方需要 `face` 字符串且两面同给直接判死时使用(不吞 error)。 */
+export function faceFromArgvOrUndetermined(argv, UndeterminedCtor) {
+  const picked = faceFromArgvOf(argv, { def: 'head' })
+  if (picked.error) throw new UndeterminedCtor(picked.error)
+  return picked.face
+}
+
+/** 面选择包装(对象形态):两面旗同给返回 undetermined,供只需对象结果的调用方复用。 */
+export function pickFaceFlags(staged, worktree) {
+  const picked = selectFace({ staged, worktree })
+  if (picked.error) return { face: null, undetermined: true, reason: picked.error }
+  return { face: picked.face, undetermined: false, reason: '' }
+}
+
 export function faceFromArgvOf(argv, { def = 'head' } = {}) {
   return selectFace({
     staged: argv.includes('--staged'),
@@ -382,4 +396,11 @@ export function stripJsCommentsLoose(text) {
   return String(text)
     .replace(/\/\/[^\n]*/g, '')
     .replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+/** 合并审计范围选择:远端可解析取 remote..HEAD;无远端退化 HEAD;远端解析失败返回 null(调用方须退有界+去重)。 */
+export function chooseCommitRange({ remote, exists }) {
+  if (!remote) return 'HEAD'
+  if (!exists) return null
+  return `${remote}..HEAD`
 }

@@ -46,6 +46,7 @@
  */
 /* eslint-disable no-console -- 只读报告器,必须打印结论表 */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -350,11 +351,7 @@ function main(argv) {
 
   let face
   try {
-    const { face: picked, error } = selectFace({
-      staged: argv.includes('--staged'),
-      worktree: argv.includes('--worktree'),
-      def: 'head',
-    })
+    const { face: picked, error } = faceFromArgvOf(argv, { def: 'head' })
     if (error) throw new Error(error)
     face = picked
   } catch (error) {
@@ -373,7 +370,9 @@ function main(argv) {
   // 台账在被审面上**不存在**不是"判不了":豁免只用来放宽,缺它只会更严 ⇒ 照常判,但把这句话出声,
   // 免得日后有人拿"这里宽了/紧了"去猜是哪一面带的台账(多会话收敛期,门体与台账常分两批到)。
   if (parseWaivers(readFaceTexts(face, [WAIVER_LEDGER_REL]).get(WAIVER_LEDGER_REL)).absent)
-    console.log(`ℹ️ ${WAIVER_LEDGER_REL} 在 ${face} 面不存在 ⇒ 按零豁免判定(不会因此放过任何一条断链)`)
+    console.log(
+      `ℹ️ ${WAIVER_LEDGER_REL} 在 ${face} 面不存在 ⇒ 按零豁免判定(不会因此放过任何一条断链)`,
+    )
   const broken = rows.filter((r) => r.state === 'broken')
   const outOfScope = rows.filter((r) => r.state === 'out-of-scope')
   const noSpec = rows.filter((r) => r.state === 'no-spec')

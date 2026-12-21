@@ -44,11 +44,33 @@ const SOURCE_SCRIPT = join(__dirname, '..', 'check-design-tokens-sync.mjs')
  * @param {'miniapp-taro'|'mobile-rn'|'web'} target  目标端
  * @returns {string} 临时目录路径
  */
+/** 临时环境统一带齐脚本依赖的共享模块(否则相对导入解析失败)。 */
+function stageScript(dir) {
+  mkdirSync(join(dir, 'scripts', 'lib'), { recursive: true })
+  copyFileSync(SOURCE_SCRIPT, join(dir, 'scripts', 'check-design-tokens-sync.mjs'))
+  copyFileSync(
+    join(__dirname, '..', 'seal-c-root-stray.mjs'),
+    join(dir, 'scripts', 'seal-c-root-stray.mjs'),
+  )
+  for (const libFile of [
+    'scan-utils.mjs',
+    'face-reader.mjs',
+    'script-utils.mjs',
+    'design-token-blocks.mjs',
+    'gitdir.mjs',
+    'gate-body-provenance.mjs',
+    'scratch-dir.mjs',
+    'flag-value.mjs',
+    'mirror-verify.mjs',
+  ]) {
+    copyFileSync(join(__dirname, '..', 'lib', libFile), join(dir, 'scripts', 'lib', libFile))
+  }
+}
+
 function createTempEnv(targetCss, tokensCss, target) {
   const dir = mkScratch('ihui-design-tokens-sync-')
-  // 复制源脚本到 tempDir/scripts/
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
-  copyFileSync(SOURCE_SCRIPT, join(dir, 'scripts', 'check-design-tokens-sync.mjs'))
+  // 复制源脚本与其依赖到 tempDir/scripts/
+  stageScript(dir)
   // 写入目标 CSS fixture
   const targetPaths = {
     'miniapp-taro': ['apps', 'miniapp-taro', 'src', 'app.css'],
@@ -56,14 +78,12 @@ function createTempEnv(targetCss, tokensCss, target) {
     web: ['apps', 'web', 'app', 'globals.css'],
   }
   const parts = targetPaths[target]
-  for (let i = 0; i < parts.length - 1; i++) mkdirSync(join(dir, ...parts.slice(0, i + 1)), { recursive: true })
+  for (let i = 0; i < parts.length - 1; i++)
+    mkdirSync(join(dir, ...parts.slice(0, i + 1)), { recursive: true })
   writeFileSync(join(dir, ...parts), targetCss)
   // 写入 design-tokens/tokens.css fixture
   mkdirSync(join(dir, 'packages', 'design-tokens', 'src', 'styles'), { recursive: true })
-  writeFileSync(
-    join(dir, 'packages', 'design-tokens', 'src', 'styles', 'tokens.css'),
-    tokensCss,
-  )
+  writeFileSync(join(dir, 'packages', 'design-tokens', 'src', 'styles', 'tokens.css'), tokensCss)
   return dir
 }
 
@@ -86,11 +106,7 @@ function assertPass(r) {
     0,
     `应 exit 0(同步),实际 exit ${r.status}\nstdout: ${r.stdout}\nstderr: ${r.stderr}`,
   )
-  assert.match(
-    r.stdout,
-    /in sync/,
-    `stdout 应含 "in sync"\nstdout: ${r.stdout}`,
-  )
+  assert.match(r.stdout, /in sync/, `stdout 应含 "in sync"\nstdout: ${r.stdout}`)
 }
 
 /** 断言值比对不一致(exit 1 + stderr 含 "mismatch")。 */
@@ -100,11 +116,7 @@ function assertMismatch(r) {
     1,
     `应 exit 1(不一致),实际 exit ${r.status}\nstdout: ${r.stdout}\nstderr: ${r.stderr}`,
   )
-  assert.match(
-    r.stderr,
-    /mismatch/,
-    `stderr 应含 "mismatch"\nstderr: ${r.stderr}`,
-  )
+  assert.match(r.stderr, /mismatch/, `stderr 应含 "mismatch"\nstderr: ${r.stderr}`)
 }
 
 // ============================================================
@@ -114,8 +126,7 @@ function assertMismatch(r) {
 // ─── 1. CLI: --help 显示帮助并 exit 0 ───
 test('CLI: --help 显示帮助并 exit 0', () => {
   const dir = mkScratch('ihui-help-')
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
-  copyFileSync(SOURCE_SCRIPT, join(dir, 'scripts', 'check-design-tokens-sync.mjs'))
+  stageScript(dir)
   try {
     const r = runScript(dir, ['--help'])
     assert.equal(r.status, 0, `--help 应 exit 0\nstdout: ${r.stdout}`)
@@ -135,8 +146,7 @@ test('CLI: --help 显示帮助并 exit 0', () => {
 // ─── 2. CLI: 缺少 --target → exit 2 + 错误消息 ───
 test('CLI: 缺少 --target → exit 2 + 错误消息', () => {
   const dir = mkScratch('ihui-no-target-')
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
-  copyFileSync(SOURCE_SCRIPT, join(dir, 'scripts', 'check-design-tokens-sync.mjs'))
+  stageScript(dir)
   try {
     const r = runScript(dir, [])
     assert.equal(r.status, 2, `缺少 --target 应 exit 2\nstderr: ${r.stderr}`)
@@ -153,8 +163,7 @@ test('CLI: 缺少 --target → exit 2 + 错误消息', () => {
 // ─── 3. CLI: 未知 target → exit 2 + 可选值列表 ───
 test('CLI: 未知 target → exit 2 + 可选值列表', () => {
   const dir = mkScratch('ihui-bad-target-')
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
-  copyFileSync(SOURCE_SCRIPT, join(dir, 'scripts', 'check-design-tokens-sync.mjs'))
+  stageScript(dir)
   try {
     const r = runScript(dir, ['--target=nonexistent'])
     assert.equal(r.status, 2, `未知 target 应 exit 2\nstderr: ${r.stderr}`)
@@ -234,7 +243,11 @@ test('核心: :root + .dark 全部同步 → exit 0 + 计数消息', () => {
   try {
     const r = runScript(dir, ['--target=miniapp-taro'])
     assertPass(r)
-    assert.match(r.stdout, /4 variables are in sync/, `stdout 应含 "4 variables"\nstdout: ${r.stdout}`)
+    assert.match(
+      r.stdout,
+      /4 variables are in sync/,
+      `stdout 应含 "4 variables"\nstdout: ${r.stdout}`,
+    )
   } finally {
     rmScratch(dir)
   }

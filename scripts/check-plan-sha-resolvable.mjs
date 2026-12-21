@@ -43,6 +43,7 @@
  *                                                 [--root <dir>] [--self-test]
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -282,11 +283,7 @@ export function decideExit({ scanned, found, unresolvable, undetermined, strict,
  */
 export function parseFaces(argv) {
   if (argv.includes('--staged') && argv.includes('--worktree')) return null
-  const got = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const got = faceFromArgvOf(argv, { def: 'head' })
   return got && !got.error ? got.face : null
 }
 
@@ -332,7 +329,9 @@ function probeEcho(token, root) {
 
 function printReport(res, root, face, topN) {
   console.log(`判定面：${labelOf(face)}`)
-  console.log(`sha 形态候选：出现 ${res.occurrences} 次 / 去重 ${res.tokens} 枚（${root}/${PLAN_PATH}）`)
+  console.log(
+    `sha 形态候选：出现 ${res.occurrences} 次 / 去重 ${res.tokens} 枚（${root}/${PLAN_PATH}）`,
+  )
   console.log(
     `三态：可解析 ${res.resolvable.length} · **取不到(腐烂) ${res.unresolvable.length}** · ` +
       `未判定 ${res.undetermined.length} · 已消歧(标注档) ${res.disambigued.length}` +
@@ -340,16 +339,25 @@ function printReport(res, root, face, topN) {
   )
   const occSum = (arr) => arr.reduce((a, r) => a + r.occurrences.length, 0)
   if (res.unresolvable.length) {
-    console.log(`\n—— 取不到(腐烂) top ${Math.min(topN, res.unresolvable.length)}（按台账出现顺序）——`)
+    console.log(
+      `\n—— 取不到(腐烂) top ${Math.min(topN, res.unresolvable.length)}（按台账出现顺序）——`,
+    )
     let n = 0
     for (const r of res.unresolvable) {
       if (n >= topN) break
       n++
       const o = r.occurrences[0]
-      console.log(`  ${String(n).padStart(3)}. ${o.token}  L${o.line}  [${o.form}]  探测: ${probeEcho(o.token, root)}`)
+      console.log(
+        `  ${String(n).padStart(3)}. ${o.token}  L${o.line}  [${o.form}]  探测: ${probeEcho(o.token, root)}`,
+      )
       console.log(`       行原文: ${o.lineText}`)
       if (r.occurrences.length > 1)
-        console.log(`       另见 ${r.occurrences.slice(1).map((x) => 'L' + x.line).join(' ')}`)
+        console.log(
+          `       另见 ${r.occurrences
+            .slice(1)
+            .map((x) => 'L' + x.line)
+            .join(' ')}`,
+        )
     }
     console.log(`  （共 ${res.unresolvable.length} 枚去重 / ${occSum(res.unresolvable)} 次出现）`)
   }
@@ -367,7 +375,9 @@ function printReport(res, root, face, topN) {
     console.log('  ⚠️ 这一格既不是"通过"也不是"腐烂"。--strict 下有它就不出合格证。')
   }
   if (res.disambigued.length) {
-    console.log(`\n—— 已消歧(标注档) top ${Math.min(topN, res.disambigued.length)}（G-1079146:人已裁,不参与探测与腐烂计数）——`)
+    console.log(
+      `\n—— 已消歧(标注档) top ${Math.min(topN, res.disambigued.length)}（G-1079146:人已裁,不参与探测与腐烂计数）——`,
+    )
     let n = 0
     for (const r of res.disambigued) {
       if (n >= topN) break
@@ -376,7 +386,12 @@ function printReport(res, root, face, topN) {
       console.log(`  ${String(n).padStart(3)}. ${o.token}  L${o.line}`)
       console.log(`       行原文: ${o.lineText}`)
       if (r.occurrences.length > 1)
-        console.log(`       另见 ${r.occurrences.slice(1).map((x) => 'L' + x.line).join(' ')}`)
+        console.log(
+          `       另见 ${r.occurrences
+            .slice(1)
+            .map((x) => 'L' + x.line)
+            .join(' ')}`,
+        )
     }
     console.log(`  （共 ${res.disambigued.length} 枚去重 / ${occSum(res.disambigued)} 次出现）`)
   }
@@ -401,9 +416,7 @@ function selfTest() {
     ok(
       `F-${key} 登记形态必须被抽出并归类`,
       found.length === 1 &&
-        (isLengthClass
-          ? found[0].shape.kind === 'candidate'
-          : found[0].form === key),
+        (isLengthClass ? found[0].shape.kind === 'candidate' : found[0].form === key),
       `实得 ${found.map((c) => `${c.token}/${c.form}/${c.shape.kind}`).join(',') || '(未抽出)'}`,
     )
   }
@@ -412,10 +425,17 @@ function selfTest() {
     const { text } = loadPlan(DEFAULT_ROOT, 'head')
     const cands = extractCandidates(text)
     ok('S1 真台账抽取候选数必须非零（抽不到=判据失明）', cands.length > 0, `= ${cands.length}`)
-    const probeInput = cands.filter((c) => c.shape.kind === 'candidate').slice(0, 300).map((c) => c.token)
+    const probeInput = cands
+      .filter((c) => c.shape.kind === 'candidate')
+      .slice(0, 300)
+      .map((c) => c.token)
     const st = probeTokens(DEFAULT_ROOT, probeInput)
     const anyResolvable = [...st.values()].includes('resolvable')
-    ok('S2 真台账必须至少一枚解析得到（全空=探测通道坏了，不是仓库坏了）', anyResolvable, `探测 ${st.size} 枚`)
+    ok(
+      'S2 真台账必须至少一枚解析得到（全空=探测通道坏了，不是仓库坏了）',
+      anyResolvable,
+      `探测 ${st.size} 枚`,
+    )
     const forms = new Set(cands.map((c) => c.form))
     ok(
       'S4 真面出现的形态标签必须都在登记表内（漂了必须有一边红）',
@@ -432,16 +452,27 @@ function selfTest() {
     ok('S0 真仓取材可用', false, e?.message ?? String(e))
   }
   // 3) 三态判据成对
-  ok('U1 git 回 missing ⇒ 判取不到', parseProbeOutput(`deadbeef missing${NL}`, ['deadbeef']).get('deadbeef') === 'unresolvable')
-  ok('U2 git 回 ambiguous ⇒ 判未判定而非腐烂', parseProbeOutput(`033c8a1 ambiguous${NL}`, ['033c8a1']).get('033c8a1') === 'undetermined')
+  ok(
+    'U1 git 回 missing ⇒ 判取不到',
+    parseProbeOutput(`deadbeef missing${NL}`, ['deadbeef']).get('deadbeef') === 'unresolvable',
+  )
+  ok(
+    'U2 git 回 ambiguous ⇒ 判未判定而非腐烂',
+    parseProbeOutput(`033c8a1 ambiguous${NL}`, ['033c8a1']).get('033c8a1') === 'undetermined',
+  )
   ok(
     'U2b git 回全量 oid（缩写被展开）⇒ 判可解析（本条是判据自己的假阴位置）',
-    parseProbeOutput(`ce261e1a89a06100c9c268d35441b25669fc9317 commit 1693${NL}`, ['ce261e1a89a']).get('ce261e1a89a') === 'resolvable',
+    parseProbeOutput(`ce261e1a89a06100c9c268d35441b25669fc9317 commit 1693${NL}`, [
+      'ce261e1a89a',
+    ]).get('ce261e1a89a') === 'resolvable',
   )
   ok(
     'U2c 回显 oid 与输入前缀对不上（行序错位）⇒ 未判定，既不读成存在也不读成不存在',
     (() => {
-      const m = parseProbeOutput(`${'f'.repeat(40)} commit 1${NL}nope1234 missing${NL}`, ['nope1234', 'f'.repeat(40)])
+      const m = parseProbeOutput(`${'f'.repeat(40)} commit 1${NL}nope1234 missing${NL}`, [
+        'nope1234',
+        'f'.repeat(40),
+      ])
       // 两行都"形状合法"却与输入错位 ⇒ 两条都不许给出实质结论
       return m.get('nope1234') === 'undetermined' && m.get('f'.repeat(40)) === 'undetermined'
     })(),
@@ -454,23 +485,38 @@ function selfTest() {
   }
   ok('U6 输出行数 ≠ 输入 ⇒ 抛"无法判定"，绝不把没看完的当成不存在', threw)
   // 4) 形状歧义族
-  ok('U3 长度 32 那一族 ⇒ 形状歧义，不进探测', classifyShape('97fef424f841ab997b161bc4ead93cbe').kind === 'ambiguous')
-  ok('U4 全数字 7+ 位 ⇒ 形状歧义（日期/计数/run id 同形）', classifyShape('20260926').kind === 'ambiguous')
-  ok('U4b 7–12 位含字母 ⇒ candidate；7 位全数字 ⇒ ambiguous（两侧都得有牙）',
-    classifyShape('d6aa506daa').kind === 'candidate' && classifyShape('20260926').kind === 'ambiguous')
+  ok(
+    'U3 长度 32 那一族 ⇒ 形状歧义，不进探测',
+    classifyShape('97fef424f841ab997b161bc4ead93cbe').kind === 'ambiguous',
+  )
+  ok(
+    'U4 全数字 7+ 位 ⇒ 形状歧义（日期/计数/run id 同形）',
+    classifyShape('20260926').kind === 'ambiguous',
+  )
+  ok(
+    'U4b 7–12 位含字母 ⇒ candidate；7 位全数字 ⇒ ambiguous（两侧都得有牙）',
+    classifyShape('d6aa506daa').kind === 'candidate' &&
+      classifyShape('20260926').kind === 'ambiguous',
+  )
   {
     const col = extractFromLine('色板 #abcdef12 与 #a3c4d6ff 同值', 1)
-    ok('U5 紧跟 # 的 hex 一律落形状歧义，不得当 sha 判腐烂',
+    ok(
+      'U5 紧跟 # 的 hex 一律落形状歧义，不得当 sha 判腐烂',
       col.length === 2 && col.every((c) => c.shape.kind === 'ambiguous'),
-      `抽出 ${col.map((c) => c.token).join(',')}`)
+      `抽出 ${col.map((c) => c.token).join(',')}`,
+    )
     const inside = extractFromLine('文件名 930a6481zz.png / 见 930a6481 与 618bc9f8', 1)
-    ok('U7 词内子串不抽、独立 token 必抽',
+    ok(
+      'U7 词内子串不抽、独立 token 必抽',
       inside.length === 2 && inside.every((c) => c.token === '930a6481' || c.token === '618bc9f8'),
-      `实抽 ${inside.map((c) => c.token).join(',')}`)
+      `实抽 ${inside.map((c) => c.token).join(',')}`,
+    )
     const integ = extractFromLine('integrity sha512-abcdef0123456789', 1)
-    ok('U7b 18 位 integrity 尾巴：抽出但只落形状歧义，永不计腐烂',
+    ok(
+      'U7b 18 位 integrity 尾巴：抽出但只落形状歧义，永不计腐烂',
       integ.length === 1 && integ[0].shape.kind === 'ambiguous',
-      integ.map((c) => `${c.token}/${c.shape.kind}`).join(','))
+      integ.map((c) => `${c.token}/${c.shape.kind}`).join(','),
+    )
   }
   // 5) 三态不得互相顶替（summarize 层）
   {
@@ -484,50 +530,110 @@ function selfTest() {
       ['bbbbbbb', 'unresolvable'],
     ])
     const r = summarize(cands, st)
-    ok('M1 三态分家：可解析 1 / 腐烂 1 / 未判定 1，任何两态不得合计',
+    ok(
+      'M1 三态分家：可解析 1 / 腐烂 1 / 未判定 1，任何两态不得合计',
       r.resolvable.length === 1 && r.unresolvable.length === 1 && r.undetermined.length === 1,
-      `${r.resolvable.length}/${r.unresolvable.length}/${r.undetermined.length}`)
-    ok('M2 未判定的形状歧义子因单独计数（不得混进腐烂清单）',
-      r.shapeAmbiguous.length === 1 && r.probeAmbiguous.length === 0)
+      `${r.resolvable.length}/${r.unresolvable.length}/${r.undetermined.length}`,
+    )
+    ok(
+      'M2 未判定的形状歧义子因单独计数（不得混进腐烂清单）',
+      r.shapeAmbiguous.length === 1 && r.probeAmbiguous.length === 0,
+    )
   }
   // 5b) 消歧标注档(G-1079146,列名制)
   {
     const st = new Map([['aaaaaaa', 'unresolvable']])
-    const marked = extractFromLine('真机 c12617dd 连着 〔sha消歧:c12617dd=adb设备序列号,非commit〕', 1)
+    const marked = extractFromLine(
+      '真机 c12617dd 连着 〔sha消歧:c12617dd=adb设备序列号,非commit〕',
+      1,
+    )
     const r1 = summarize(marked, st)
-    ok('M3 标注列名的 token ⇒ 归已消歧档,不探测不计腐烂',
-      marked.length === 2 && marked.every((c) => c.disambig === true) &&
-      r1.disambigued.length === 1 && r1.unresolvable.length === 0,
-      `cands=${marked.length} dis=${r1.disambigued.length}/rot=${r1.unresolvable.length}`)
+    ok(
+      'M3 标注列名的 token ⇒ 归已消歧档,不探测不计腐烂',
+      marked.length === 2 &&
+        marked.every((c) => c.disambig === true) &&
+        r1.disambigued.length === 1 &&
+        r1.unresolvable.length === 0,
+      `cands=${marked.length} dis=${r1.disambigued.length}/rot=${r1.unresolvable.length}`,
+    )
     // 同 token 两行:一行带标注一行不带 ⇒ 部分消歧不算,照旧探测(保守方向:少消歧)
-    const markedSame = extractFromLine('真机 aaaaaaa 连着 〔sha消歧:aaaaaaa=adb设备序列号,非commit〕', 1)
+    const markedSame = extractFromLine(
+      '真机 aaaaaaa 连着 〔sha消歧:aaaaaaa=adb设备序列号,非commit〕',
+      1,
+    )
     const plain = extractFromLine('见 commit aaaaaaa 与后续', 2)
     const r2 = summarize([...markedSame, ...plain], st)
-    ok('M4 部分行带标注 ⇒ 不算消歧,照旧进腐烂(宁多报不漏报)',
+    ok(
+      'M4 部分行带标注 ⇒ 不算消歧,照旧进腐烂(宁多报不漏报)',
       r2.disambigued.length === 0 && r2.unresolvable.length === 1,
-      `dis=${r2.disambigued.length}/rot=${r2.unresolvable.length}`)
-    const forgiven = extractFromLine('枚 aaaaaaa 落地 〔sha无从找回:aaaaaaa=对象库不含,明写无从找回〕', 3)
+      `dis=${r2.disambigued.length}/rot=${r2.unresolvable.length}`,
+    )
+    const forgiven = extractFromLine(
+      '枚 aaaaaaa 落地 〔sha无从找回:aaaaaaa=对象库不含,明写无从找回〕',
+      3,
+    )
     const r3 = summarize(forgiven, st)
-    ok('M5 sha无从找回 标注同样进消歧档(两族标注一档)',
-      r3.disambigued.length === 1 && r3.unresolvable.length === 0)
+    ok(
+      'M5 sha无从找回 标注同样进消歧档(两族标注一档)',
+      r3.disambigued.length === 1 && r3.unresolvable.length === 0,
+    )
     // M6 列名制的关键反例:同行另一枚未列名的 token 不得被捎带消歧(L4890 实证型)
-    const mixed = extractFromLine('拼的 194f1949955 不是真对象,真值五枚 b36ba44a06 在案 〔sha消歧:194f1949955=凭记忆假串,非commit〕', 4)
-    const r4 = summarize(mixed, new Map([['194f1949955', 'unresolvable'], ['b36ba44a06', 'resolvable']]))
-    ok('M6 列名制:同行未列名 token 照常走探测(b36ba44a06 计可解析,194f1949955 计消歧)',
-      r4.disambigued.length === 1 && r4.disambigued[0].token === '194f1949955' &&
-      r4.resolvable.length === 1 && r4.resolvable[0].token === 'b36ba44a06',
-      `dis=${r4.disambigued.map((x) => x.token)}/res=${r4.resolvable.map((x) => x.token)}`)
+    const mixed = extractFromLine(
+      '拼的 194f1949955 不是真对象,真值五枚 b36ba44a06 在案 〔sha消歧:194f1949955=凭记忆假串,非commit〕',
+      4,
+    )
+    const r4 = summarize(
+      mixed,
+      new Map([
+        ['194f1949955', 'unresolvable'],
+        ['b36ba44a06', 'resolvable'],
+      ]),
+    )
+    ok(
+      'M6 列名制:同行未列名 token 照常走探测(b36ba44a06 计可解析,194f1949955 计消歧)',
+      r4.disambigued.length === 1 &&
+        r4.disambigued[0].token === '194f1949955' &&
+        r4.resolvable.length === 1 &&
+        r4.resolvable[0].token === 'b36ba44a06',
+      `dis=${r4.disambigued.map((x) => x.token)}/res=${r4.resolvable.map((x) => x.token)}`,
+    )
   }
   // 6) 退出码决策
-  ok('X1 全量档：有腐烂也 exit 0（warn 级）', decideExit({ scanned: 1, found: 5, unresolvable: 3, undetermined: 0, strict: false }) === 0)
-  ok('X2 --strict：有腐烂 ⇒ 1', decideExit({ scanned: 1, found: 5, unresolvable: 3, undetermined: 0, strict: true }) === 1)
-  ok('X3 --strict：无腐烂但有未判定 ⇒ 2（拒绝出合格证）', decideExit({ scanned: 1, found: 5, unresolvable: 0, undetermined: 2, strict: true }) === 2)
-  ok('X4 枚举 0 条判死 ⇒ 2，不记绿', decideExit({ scanned: 1, found: 0, unresolvable: 0, undetermined: 0, strict: false }) === 2)
-  ok('X5 取材失败 ⇒ 2，优先于一切', decideExit({ scanned: 1, found: 0, unresolvable: 0, undetermined: 0, strict: true, tookFailure: true }) === 2)
+  ok(
+    'X1 全量档：有腐烂也 exit 0（warn 级）',
+    decideExit({ scanned: 1, found: 5, unresolvable: 3, undetermined: 0, strict: false }) === 0,
+  )
+  ok(
+    'X2 --strict：有腐烂 ⇒ 1',
+    decideExit({ scanned: 1, found: 5, unresolvable: 3, undetermined: 0, strict: true }) === 1,
+  )
+  ok(
+    'X3 --strict：无腐烂但有未判定 ⇒ 2（拒绝出合格证）',
+    decideExit({ scanned: 1, found: 5, unresolvable: 0, undetermined: 2, strict: true }) === 2,
+  )
+  ok(
+    'X4 枚举 0 条判死 ⇒ 2，不记绿',
+    decideExit({ scanned: 1, found: 0, unresolvable: 0, undetermined: 0, strict: false }) === 2,
+  )
+  ok(
+    'X5 取材失败 ⇒ 2，优先于一切',
+    decideExit({
+      scanned: 1,
+      found: 0,
+      unresolvable: 0,
+      undetermined: 0,
+      strict: true,
+      tookFailure: true,
+    }) === 2,
+  )
   // 7) 两面旗同给判死
   ok('F1 --staged 与 --worktree 同给 ⇒ 判死', parseFaces(['--staged', '--worktree']) === null)
-  ok('F2 单面旗必须落在正确面上（selectFace 返回对象而非面名，这一条钉住不再漂回去）',
-    parseFaces(['--staged']) === 'staged' && parseFaces(['--worktree']) === 'worktree' && parseFaces([]) === 'head')
+  ok(
+    'F2 单面旗必须落在正确面上（selectFace 返回对象而非面名，这一条钉住不再漂回去）',
+    parseFaces(['--staged']) === 'staged' &&
+      parseFaces(['--worktree']) === 'worktree' &&
+      parseFaces([]) === 'head',
+  )
 
   const { pass, fail, cases } = report()
   for (const r of cases)
@@ -569,7 +675,9 @@ async function main(argv) {
     // 0 也被拒(旧写法 `Number(x)||10` 会把 0 静默折成 10,那是"覆写用户输入";但照字面接受 0 会交出一份
     // **零行清单**,而零行清单在人读起来等于"没有发现"= 假绿方向)。要"全量"请给一个足够大的正整数。
     if (!Number.isInteger(n) || n <= 0) {
-      console.error(`❌ --top 需要正整数,实得:${JSON.stringify(topFlag.value)}(不得静默退回 10,也不得交出零行清单)`)
+      console.error(
+        `❌ --top 需要正整数,实得:${JSON.stringify(topFlag.value)}(不得静默退回 10,也不得交出零行清单)`,
+      )
       return 2
     }
     topN = n
@@ -605,7 +713,11 @@ async function main(argv) {
           resolvable: res?.resolvable.map((r) => r.token),
           unresolvable: res?.unresolvable.map((r) => ({
             token: r.token,
-            occurrences: r.occurrences.map((o) => ({ line: o.line, form: o.form, text: o.lineText })),
+            occurrences: r.occurrences.map((o) => ({
+              line: o.line,
+              form: o.form,
+              text: o.lineText,
+            })),
           })),
           undetermined: res?.undetermined.map((r) => ({
             token: r.token,
@@ -661,7 +773,8 @@ export const __test__ = {
   probeTokens,
 }
 
-const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
+const isDirectRun =
+  process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href
 
 if (isDirectRun) {
   main(process.argv.slice(2))

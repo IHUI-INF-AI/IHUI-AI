@@ -39,6 +39,7 @@
  *   node scripts/check-web-empty-state-single-source.mjs --update-baseline 从 HEAD 重算基线
  *   node scripts/check-web-empty-state-single-source.mjs --self-test      判据自检
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -64,7 +65,7 @@ const RULES = [
   {
     id: 'W1',
     label: '手搓完整档空态(64 图标砖 + 文案)',
-    fix: "用 apps/web/src/components/common/Empty.tsx 的 <Empty icon={X} title=\"…\" description=\"…\" />",
+    fix: '用 apps/web/src/components/common/Empty.tsx 的 <Empty icon={X} title="…" description="…" />',
   },
   {
     id: 'W2',
@@ -114,7 +115,8 @@ export function countWebEmpty(text, file = '') {
   }
 
   // W2: flex-col 竖排 + lucide 图标(opacity-40/50/60) + 空态文案
-  const stackRe = /(?:inline-)?flex\s+flex-col\s+items-center[\s\S]{0,400}?<[A-Z]\w+[^>]*className="[^"]*opacity-(?:40|50|60)\b/g
+  const stackRe =
+    /(?:inline-)?flex\s+flex-col\s+items-center[\s\S]{0,400}?<[A-Z]\w+[^>]*className="[^"]*opacity-(?:40|50|60)\b/g
   for (const m of body.matchAll(stackRe)) {
     if (hasNearbyEmptyCopy(body, m.index)) {
       out.W2 += 1
@@ -124,7 +126,10 @@ export function countWebEmpty(text, file = '') {
 
   // W3: 44 圆底(h-11 w-11 + rounded-full) + 空态文案
   for (const m of body.matchAll(/\bh-11\s+w-11\b/g)) {
-    if (/rounded-full/.test(body.slice(m.index, m.index + 200)) && hasNearbyEmptyCopy(body, m.index)) {
+    if (
+      /rounded-full/.test(body.slice(m.index, m.index + 200)) &&
+      hasNearbyEmptyCopy(body, m.index)
+    ) {
       out.W3 += 1
       break
     }
@@ -165,7 +170,6 @@ function buildBaselineFromHead(root) {
     files: t.files,
   }
 }
-
 
 function selfTest() {
   const cases = [
@@ -258,11 +262,7 @@ function main() {
     process.exit(2)
   }
 
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ 未判定:${picked.error}`)
     process.exit(2)
@@ -308,7 +308,10 @@ function main() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}` || process.argv[1]?.endsWith('check-web-empty-state-single-source.mjs')) {
+if (
+  import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}` ||
+  process.argv[1]?.endsWith('check-web-empty-state-single-source.mjs')
+) {
   main()
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

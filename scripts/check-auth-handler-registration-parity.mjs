@@ -39,10 +39,18 @@
 // 已接提交链:调用方 scripts/guardian-runner.mjs(编号以 runner 现值为准,勿照抄文档)
 // 紧急跳过:HUSKY_SKIP_AUTH_HANDLER_PARITY=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 // G-322:带值旗标的**唯一取值出口**(值必须存在且不以 `-` 开头,否则判死,绝不折回默认)。
 import { requireFlagValue } from './lib/flag-value.mjs'
@@ -173,7 +181,8 @@ export function exemptionIsValid(entry, end, today) {
 export function exemptionProblem(entry, today) {
   if (!entry) return '无台账条目'
   if (typeof entry.reason !== 'string' || entry.reason.trim() === '') return '缺 reason'
-  if (typeof entry.reviewBy !== 'string' || !ISO_DATE.test(entry.reviewBy)) return 'reviewBy 缺失或非 ISO 日期'
+  if (typeof entry.reviewBy !== 'string' || !ISO_DATE.test(entry.reviewBy))
+    return 'reviewBy 缺失或非 ISO 日期'
   if (entry.reviewBy < today) return `已过期(reviewBy=${entry.reviewBy} < ${today})`
   return null
 }
@@ -187,7 +196,15 @@ export function exemptionProblem(entry, today) {
  * @param mechanism {exported, notifyCalled} | null
  * @param scanEmpty 枚举为空(0 候选文件/0 消费端)
  */
-export function decideParity({ ends, presentApps, ledgerEntries, ledgerAbsent, mechanism, scanEmpty, today }) {
+export function decideParity({
+  ends,
+  presentApps,
+  ledgerEntries,
+  ledgerAbsent,
+  mechanism,
+  scanEmpty,
+  today,
+}) {
   const ap1 = []
   const ap2 = []
   const undetermined = []
@@ -232,8 +249,16 @@ export function decideParity({ ends, presentApps, ledgerEntries, ledgerAbsent, m
         : `${OUTLET_ROOT} 被审面上 notifyUnauthorized 没有任何调用点 —— 注册了也不会有人触发`,
     }
 
-  if (scanEmpty) return { exit: 2, ap1, ap2, blind, undetermined: [...undetermined, '枚举到 0 个消费端 —— 无法判定,绝不记绿'] }
-  if (undetermined.some((u) => u.startsWith('台账异常'))) return { exit: 2, ap1, ap2, blind, undetermined }
+  if (scanEmpty)
+    return {
+      exit: 2,
+      ap1,
+      ap2,
+      blind,
+      undetermined: [...undetermined, '枚举到 0 个消费端 —— 无法判定,绝不记绿'],
+    }
+  if (undetermined.some((u) => u.startsWith('台账异常')))
+    return { exit: 2, ap1, ap2, blind, undetermined }
   const red = ap1.length > 0 || ap2.length > 0 || blind !== null
   return { exit: red ? 1 : 0, ap1, ap2, blind, undetermined }
 }
@@ -247,10 +272,14 @@ function facePrefix(face) {
 /** 清单:head=ls-tree HEAD、staged=索引(ls-files)、worktree=跟踪清单(内容看盘)。 */
 function listTracked(face, subdir) {
   if (face === 'head')
-    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', subdir], ROOT, { timeout: GIT_TIMEOUT })
+    return gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z', '--', subdir], ROOT, {
+      timeout: GIT_TIMEOUT,
+    })
       .split('\0')
       .filter(Boolean)
-  return gitRaw(['ls-files', '-z', '--', subdir], ROOT, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean)
+  return gitRaw(['ls-files', '-z', '--', subdir], ROOT, { timeout: GIT_TIMEOUT })
+    .split('\0')
+    .filter(Boolean)
 }
 
 /** git grep 预筛(模式串为判据字面量超集);无命中 = git 正常结论 status 1,返回空集。 */
@@ -326,7 +355,9 @@ export function analyze(face, today) {
   const verdict = decideParity({
     ends,
     presentApps,
-    ledgerEntries: Object.assign(ledger.entries, { __problems: ledger.absent ? [] : ledger.problems }),
+    ledgerEntries: Object.assign(ledger.entries, {
+      __problems: ledger.absent ? [] : ledger.problems,
+    }),
     ledgerAbsent: ledger.absent,
     mechanism,
     scanEmpty: candidates.length === 0 || ends.length === 0,
@@ -343,7 +374,10 @@ export function analyze(face, today) {
     // 取不到 = "无法判定"优先于判红(口径同 79/100:git 问不到 ⇒ exit 2 先于 1)
     exit: unreadable.length > 0 ? 2 : verdict.exit,
     undetermined: unreadable.length
-      ? [...verdict.undetermined, `${unreadable.length} 个候选在本面取不到内容,首个:${unreadable[0]}`]
+      ? [
+          ...verdict.undetermined,
+          `${unreadable.length} 个候选在本面取不到内容,首个:${unreadable[0]}`,
+        ]
       : verdict.undetermined,
     ap1: verdict.ap1,
     ap2: verdict.ap2,
@@ -390,22 +424,37 @@ function runSelfTest() {
   const today = '2026-10-01'
 
   ok('AP1 命中:直接 import fetchApi 的文件算消费端', classifyFile(FX.consumer).consumes === true)
-  ok('AP1 放过:只从本地 wrapper 取 fetchApi 不算包内直连消费', classifyFile(FX.wrapperOnly).consumes === false)
-  ok('AP1 放过:import 了包但没碰 fetchApi 的文件不算', classifyFile(FX.otherSymbol).consumes === false)
+  ok(
+    'AP1 放过:只从本地 wrapper 取 fetchApi 不算包内直连消费',
+    classifyFile(FX.wrapperOnly).consumes === false,
+  )
+  ok(
+    'AP1 放过:import 了包但没碰 fetchApi 的文件不算',
+    classifyFile(FX.otherSymbol).consumes === false,
+  )
   ok(
     'AP1 放过:import 只活在注释里(代码面只剩裸标识符,无包说明符)',
     classifyFile(FX.commentImport).consumes === false,
   )
   ok('AP1 命中:export 条款从包转发 fetchApi 也算', classifyFile(FX.exportClause).consumes === true)
   ok('接线:真调用 setUnauthorizedHandler( 才算', classifyFile(FX.register).registers === true)
-  ok('接线:注释里的 setUnauthorizedHandler(handler) 不算(否则门给自己发合格证)', classifyFile(FX.registerOnlyInComment).registers === false)
+  ok(
+    '接线:注释里的 setUnauthorizedHandler(handler) 不算(否则门给自己发合格证)',
+    classifyFile(FX.registerOnlyInComment).registers === false,
+  )
   ok('接线:字符串字面量里的该形态不算', classifyFile(FX.registerInString).registers === false)
   ok('接线:裸 import 名字(无调用括号)不算', classifyFile(FX.exportClause).registers === false)
 
   const mFull = detectMechanismTexts([FX.mechanismFull])
-  ok('AP3 完整:export 在位且 notifyUnauthorized 有调用位', mFull.exported === true && mFull.notifyCalled === true)
+  ok(
+    'AP3 完整:export 在位且 notifyUnauthorized 有调用位',
+    mFull.exported === true && mFull.notifyCalled === true,
+  )
   const mNoCall = detectMechanismTexts([FX.mechanismNoCall])
-  ok('AP3 摘线:notifyUnauthorized 只有定义没有调用 ⇒ 失明', mNoCall.exported === true && mNoCall.notifyCalled === false)
+  ok(
+    'AP3 摘线:notifyUnauthorized 只有定义没有调用 ⇒ 失明',
+    mNoCall.exported === true && mNoCall.notifyCalled === false,
+  )
   const mNoExport = detectMechanismTexts([FX.mechanismNoExport])
   ok('AP3 摘线:export 不在 ⇒ 失明(定义还在也不行)', mNoExport.exported === false)
 
@@ -422,11 +471,15 @@ function runSelfTest() {
   const unreg = { end: 'apps/x', consumers: 3, registered: false }
   const reged = { end: 'apps/web', consumers: 9, registered: true }
 
-  ok('决策 AP1 红:未注册且无豁免的消费端判红', mk([unreg]).exit === 1 && mk([unreg]).ap1.length === 1)
+  ok(
+    '决策 AP1 红:未注册且无豁免的消费端判红',
+    mk([unreg]).exit === 1 && mk([unreg]).ap1.length === 1,
+  )
   ok('决策 AP1 绿:已注册的消费端不判红', mk([reged]).exit === 0)
   ok(
     '决策 豁免有效:带 reason + 未过期 reviewBy ⇒ 绿',
-    mk([unreg], { ledger: [{ app: 'apps/x', reason: '终端提示出口', reviewBy: '2099-01-01' }] }).exit === 0,
+    mk([unreg], { ledger: [{ app: 'apps/x', reason: '终端提示出口', reviewBy: '2099-01-01' }] })
+      .exit === 0,
   )
   ok(
     '决策 豁免过期 ⇒ AP1 仍红并点名过期',
@@ -452,7 +505,9 @@ function runSelfTest() {
   ok(
     '决策 AP2 幽灵:台账指向不存在端 ⇒ 红',
     (() => {
-      const r = mk([reged], { ledger: [{ app: 'apps/ghost', reason: 'r', reviewBy: '2099-01-01' }] })
+      const r = mk([reged], {
+        ledger: [{ app: 'apps/ghost', reason: 'r', reviewBy: '2099-01-01' }],
+      })
       return r.exit === 1 && r.ap2.some((x) => x.why.includes('不存在'))
     })(),
   )
@@ -490,17 +545,27 @@ function runSelfTest() {
     }).exit === 2,
   )
   ok('parseLedger:缺文件 ⇒ absent(不判异常)', parseLedger(null).absent === true)
-  ok('parseLedger:坏 JSON ⇒ problems.unparseable', parseLedger('{oops').problems[0] === 'unparseable')
+  ok(
+    'parseLedger:坏 JSON ⇒ problems.unparseable',
+    parseLedger('{oops').problems[0] === 'unparseable',
+  )
   ok(
     'packages/* 不参与端判定:消费判据文件清单只收 apps/(inScope 反向锁)',
-    inScopeAppFile('apps/web/src/a.ts') === true && inScopeAppFile('packages/shared/src/a.ts') === false,
+    inScopeAppFile('apps/web/src/a.ts') === true &&
+      inScopeAppFile('packages/shared/src/a.ts') === false,
   )
-  ok('两面旗同给 ⇒ selectFace 判死', selectFace({ staged: true, worktree: true, def: 'head' }).error !== null)
+  ok(
+    '两面旗同给 ⇒ selectFace 判死',
+    selectFace({ staged: true, worktree: true, def: 'head' }).error !== null,
+  )
 
   // 真仓阳性对照(取材走真面):判据必须看得见本仓实际产出的形态。
   const head = analyze('head', today)
   const web = head.ends.find((e) => e.end === 'apps/web')
-  ok(`真仓 HEAD 阳性对照:apps/web 是消费端且已注册(实得:${web ? `consumers=${web.consumers} registered=${web.registered}` : '未见'})`, !!web && web.consumers > 0 && web.registered === true)
+  ok(
+    `真仓 HEAD 阳性对照:apps/web 是消费端且已注册(实得:${web ? `consumers=${web.consumers} registered=${web.registered}` : '未见'})`,
+    !!web && web.consumers > 0 && web.registered === true,
+  )
   ok(
     `真仓 HEAD 阳性对照:消费端枚举不得空转(实得 ${head.ends.length} 端:${head.ends.map((e) => e.end.replace('apps/', '')).join(',')})`,
     head.ends.length >= 4,
@@ -514,7 +579,7 @@ function runSelfTest() {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return runSelfTest()
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2
@@ -541,14 +606,20 @@ function main() {
   console.log(
     `[auth-handler-parity] 面:${r.face}(${facePrefix(r.face) ? 'HEAD blob' : r.face === 'staged' ? '索引 blob' : '工作树(人工)'} · 基准日 ${today}) · 候选 ${r.scannedCandidates} 文件 · 消费端 ${r.ends.length}`,
   )
-  for (const e of r.ends) console.log(`  - ${e.end}: 直连消费文件 ${e.consumers} · 注册 ${e.registered ? '✅' : '❌'}`)
+  for (const e of r.ends)
+    console.log(`  - ${e.end}: 直连消费文件 ${e.consumers} · 注册 ${e.registered ? '✅' : '❌'}`)
   if (r.ledgerAbsent) console.log(`⚠️ 台账不在被审面(${LEDGER_FILE})—— 按"零豁免"判,不是解析失败`)
   if (r.blind) console.log(`❌ AP3 失明:${r.blind.why}`)
   for (const x of r.ap2) console.log(`❌ AP2 台账腐烂:${x.app} —— ${x.why}`)
   for (const x of r.ap1)
-    console.log(`❌ AP1 未接线:${x.end}(直连消费 ${x.consumers} 文件,例:${x.sample ?? '—'})—— 豁免不成立:${x.why}`)
+    console.log(
+      `❌ AP1 未接线:${x.end}(直连消费 ${x.consumers} 文件,例:${x.sample ?? '—'})—— 豁免不成立:${x.why}`,
+    )
   for (const u of r.undetermined) console.log(`ℹ️ ${u}`)
-  if (r.exit === 0) console.log(`✅ 全部 ${r.ends.length} 个消费端已注册或持有效豁免;台账 ${r.ledgerEntries.length} 条无腐烂;注册口在位`)
+  if (r.exit === 0)
+    console.log(
+      `✅ 全部 ${r.ends.length} 个消费端已注册或持有效豁免;台账 ${r.ledgerEntries.length} 条无腐烂;注册口在位`,
+    )
   console.log(
     `结论:exit ${r.exit}(消费端 ${r.ends.length} · AP1 红 ${r.ap1.length} · AP2 红 ${r.ap2.length} · AP3 ${r.blind ? '失明' : '在位'})—— 紧急跳过 HUSKY_SKIP_AUTH_HANDLER_PARITY=1`,
   )

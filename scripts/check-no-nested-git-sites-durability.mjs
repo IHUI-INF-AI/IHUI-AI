@@ -32,6 +32,7 @@
  *
  * 退出码:0 绿 / 1 红 / 2 未判定。
  */
+import { pickFaceFlags } from './lib/scan-utils.mjs'
 import { writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -54,9 +55,7 @@ export function isoToday() {
 
 /** 面选择包装:两面旗同给 ⇒ 未判定(main 落 exit 2,§0.4)。 */
 export function pickFace(staged, worktree) {
-  const picked = selectFace({ staged, worktree })
-  if (picked.error) return { face: null, undetermined: true, reason: picked.error }
-  return { face: picked.face, undetermined: false, reason: '' }
+  return pickFaceFlags(staged, worktree)
 }
 
 /**
@@ -171,7 +170,9 @@ export function selfTest() {
       n: '⑧ JSON 台账的未到期行同样受保护(被审面 entries 被洗空 ⇒ 红)',
       head: null,
       face: null,
-      headEx: JSON.stringify({ entries: [{ rel: '.worktrees/wt-json', owner: '乙', why: 'x', expires: FUTURE }] }),
+      headEx: JSON.stringify({
+        entries: [{ rel: '.worktrees/wt-json', owner: '乙', why: 'x', expires: FUTURE }],
+      }),
       faceEx: '{"entries":[]}',
       red: true,
     },
@@ -201,7 +202,10 @@ export function selfTest() {
   )
   // 坏行也是 unreadable(HEAD 面 fail-closed 的另一半)
   const badLine = parseLedgerTexts({ sitesText: '{"rel": ".x"}', exemptionsText: null })
-  check('⑤b HEAD 面 jsonl 坏行(缺 owner/why/到期日)⇒ unreadable 非空', badLine.unreadable.length > 0)
+  check(
+    '⑤b HEAD 面 jsonl 坏行(缺 owner/why/到期日)⇒ unreadable 非空',
+    badLine.unreadable.length > 0,
+  )
   // ⑥ 两面旗同给 ⇒ 未判定(main 落 exit 2)
   const both = pickFace(true, true)
   check('⑥ 两面旗同给 ⇒ 未判定(exit 2,不回落任一面)', both.undetermined && both.reason !== '')
@@ -220,7 +224,9 @@ export function selfTest() {
 /** CLI 主体:返回退出码(0 绿 / 1 红 / 2 未判定)。 */
 export async function main(argv = process.argv.slice(2)) {
   if (argv.includes('--help') || argv.includes('-h')) {
-    console.info(`用法: node scripts/${'check-no-nested-git-sites-durability.mjs'} [--staged|--worktree|--self-test]`)
+    console.info(
+      `用法: node scripts/${'check-no-nested-git-sites-durability.mjs'} [--staged|--worktree|--self-test]`,
+    )
     console.info('门 208 两把豁免台账的存续对账:HEAD 面未到期登记行在被审面必须仍在,被洗掉即红。')
     return 0
   }
@@ -232,7 +238,11 @@ export async function main(argv = process.argv.slice(2)) {
     return 2
   }
   const faceName =
-    pick.face === 'staged' ? '索引 blob' : pick.face === 'worktree' ? '工作树(人工逃生舱)' : 'HEAD blob'
+    pick.face === 'staged'
+      ? '索引 blob'
+      : pick.face === 'worktree'
+        ? '工作树(人工逃生舱)'
+        : 'HEAD blob'
 
   // ① HEAD 面(保护集来源)——一次 batch 取两把台账
   const headSpecs = [`HEAD:${SITES_REL}`, `HEAD:${EXEMPTIONS_REL}`]
@@ -243,7 +253,10 @@ export async function main(argv = process.argv.slice(2)) {
   }
   const headSitesText = headMap.get(headSpecs[0]) ?? null
   const headExemptionsText = headMap.get(headSpecs[1]) ?? null
-  const headCollect = parseLedgerTexts({ sitesText: headSitesText, exemptionsText: headExemptionsText })
+  const headCollect = parseLedgerTexts({
+    sitesText: headSitesText,
+    exemptionsText: headExemptionsText,
+  })
   if (!headFaceUsable(headCollect)) {
     console.error(`${GATE_LABEL} ⏭ 未判定:HEAD 面台账读不出(fail-closed,不冒充「没有登记行」):`)
     for (const r of headCollect.unreadable) console.error(`   - ${r}`)
@@ -275,7 +288,10 @@ export async function main(argv = process.argv.slice(2)) {
     faceSitesText = headSitesText
     faceExemptionsText = headExemptionsText
   }
-  const faceCollect = parseLedgerTexts({ sitesText: faceSitesText, exemptionsText: faceExemptionsText })
+  const faceCollect = parseLedgerTexts({
+    sitesText: faceSitesText,
+    exemptionsText: faceExemptionsText,
+  })
 
   const today = isoToday()
   const v = durabilityVerdict({ headRows: headCollect.rows, faceRows: faceCollect.rows, today })
@@ -283,14 +299,14 @@ export async function main(argv = process.argv.slice(2)) {
   if (v.ok) {
     console.info(
       `${GATE_LABEL} ✅ 台账存续对账通过:HEAD 面 ${v.activeCount} 条未到期登记行在被审面(${faceName})全部仍在` +
-        `(被审面现存 ${v.faceCount} 条;到期行允许被摘,现场存续由门 208 现算)`
+        `(被审面现存 ${v.faceCount} 条;到期行允许被摘,现场存续由门 208 现算)`,
     )
     return 0
   }
 
   console.error(
     `${GATE_LABEL} ❌ 台账被洗掉:HEAD 面 ${v.activeCount} 条未到期登记行中有 ${v.missing.length} 条在被审面(${faceName})消失 —— ` +
-      `登记行静默消失 = 豁免凭据无源,与活文档受保护同型的缺口,本次判定红:`
+      `登记行静默消失 = 豁免凭据无源,与活文档受保护同型的缺口,本次判定红:`,
   )
   for (const m of v.missing) {
     console.error(`   · [${m.via}] rel=${m.rel} —— owner: ${m.owner};到期 ${m.expires}`)
@@ -301,7 +317,7 @@ export async function main(argv = process.argv.slice(2)) {
   }
   console.error(
     `  处置:① 摘行有正当理由(现场真消失/到期)⇒ 正常,但请让它经过一次提交而不是被并发会话整文件洗掉 —— 在本枚提交里显式带上有意摘除的说明;\n` +
-      `        ② 无意洗掉(整文件覆盖回旧副本是本台账的实测事故形态)⇒ 把 HEAD 面的登记行原样带回再提交。`
+      `        ② 无意洗掉(整文件覆盖回旧副本是本台账的实测事故形态)⇒ 把 HEAD 面的登记行原样带回再提交。`,
   )
   return 1
 }

@@ -26,6 +26,7 @@
  *   ② safe-commit / sync-cross-end-cascade / close-merge-reconcile 为判据对拍建的临时派生检出
  *      (git worktree add --detach 到 scratch,用完即 prune)。本门只读上述两个文件的对应块。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
@@ -40,7 +41,11 @@ export const EXIT_VIOLATION = 1
 export const EXIT_UNKNOWN = 2
 
 const TARGETS = {
-  agentWorktree: { rel: 'scripts/agent-worktree.mjs', entry: "if (has('--create'))", kind: 'create' },
+  agentWorktree: {
+    rel: 'scripts/agent-worktree.mjs',
+    entry: "if (has('--create'))",
+    kind: 'create',
+  },
   worktreeIsolate: { rel: 'scripts/worktree-isolate.mjs', entry: "cmd === 'new'", kind: 'new' },
 }
 
@@ -55,16 +60,26 @@ export function scanBlock(src, openBraceIdx) {
     const n = src[i + 1]
     if (state === 'normal') {
       if (c === '/' && n === '/') state = 'line'
-      else if (c === '/' && n === '*') { state = 'block'; i += 2; continue }
-      else if (c === "'") state = 'sq'
+      else if (c === '/' && n === '*') {
+        state = 'block'
+        i += 2
+        continue
+      } else if (c === "'") state = 'sq'
       else if (c === '"') state = 'dq'
       else if (c === '`') state = 'tpl'
       else if (c === '{') depth++
-      else if (c === '}') { depth--; if (depth === 0) return i }
+      else if (c === '}') {
+        depth--
+        if (depth === 0) return i
+      }
     } else if (state === 'line') {
       if (c === '\n') state = 'normal'
     } else if (state === 'block') {
-      if (c === '*' && n === '/') { state = 'normal'; i += 2; continue }
+      if (c === '*' && n === '/') {
+        state = 'normal'
+        i += 2
+        continue
+      }
     } else if (state === 'sq') {
       if (c === '\\') i++
       else if (c === "'") state = 'normal'
@@ -96,14 +111,26 @@ export function judgeAgentWorktree(src) {
   const findings = []
   const { found, body, line } = blockBodyOf(src, TARGETS.agentWorktree.entry)
   if (!found) {
-    findings.push({ file: TARGETS.agentWorktree.rel, line: 0, reason: "--create 入口消失(可能被整段删掉 ⇒ 绕过 §12d)" })
+    findings.push({
+      file: TARGETS.agentWorktree.rel,
+      line: 0,
+      reason: '--create 入口消失(可能被整段删掉 ⇒ 绕过 §12d)',
+    })
     return { ok: false, findings }
   }
   if (!body.includes('EXIT_REFUSED')) {
-    findings.push({ file: TARGETS.agentWorktree.rel, line, reason: "--create 块不再拒绝(EXIT_REFUSED 摘线)" })
+    findings.push({
+      file: TARGETS.agentWorktree.rel,
+      line,
+      reason: '--create 块不再拒绝(EXIT_REFUSED 摘线)',
+    })
   }
   if (/\bworktree\s+add\b/.test(body) || body.includes("git(['worktree','add'")) {
-    findings.push({ file: TARGETS.agentWorktree.rel, line, reason: "--create 块出现 worktree add 真调用" })
+    findings.push({
+      file: TARGETS.agentWorktree.rel,
+      line,
+      reason: '--create 块出现 worktree add 真调用',
+    })
   }
   return { ok: findings.length === 0, findings }
 }
@@ -113,14 +140,26 @@ export function judgeWorktreeIsolate(src) {
   const findings = []
   const { found, body, line } = blockBodyOf(src, TARGETS.worktreeIsolate.entry)
   if (!found) {
-    findings.push({ file: TARGETS.worktreeIsolate.rel, line: 0, reason: "'new' 命令分支消失(可能被整段删掉 ⇒ 绕过 §12d)" })
+    findings.push({
+      file: TARGETS.worktreeIsolate.rel,
+      line: 0,
+      reason: "'new' 命令分支消失(可能被整段删掉 ⇒ 绕过 §12d)",
+    })
     return { ok: false, findings }
   }
   if (!body.includes('EXIT_REFUSED')) {
-    findings.push({ file: TARGETS.worktreeIsolate.rel, line, reason: "'new' 分支不再拒绝(EXIT_REFUSED 摘线)" })
+    findings.push({
+      file: TARGETS.worktreeIsolate.rel,
+      line,
+      reason: "'new' 分支不再拒绝(EXIT_REFUSED 摘线)",
+    })
   }
   if (body.includes('newWorktree(')) {
-    findings.push({ file: TARGETS.worktreeIsolate.rel, line, reason: "'new' 分支改回调 newWorktree(真建树)" })
+    findings.push({
+      file: TARGETS.worktreeIsolate.rel,
+      line,
+      reason: "'new' 分支改回调 newWorktree(真建树)",
+    })
   }
   return { ok: findings.length === 0, findings }
 }
@@ -131,10 +170,13 @@ export function buildArgs(argv) {
 
 function runSelfTest() {
   let pass = 0
-  const assert = (cond, msg) => { if (!cond) throw new Error(`self-test 失败:${msg}`); pass++ }
+  const assert = (cond, msg) => {
+    if (!cond) throw new Error(`self-test 失败:${msg}`)
+    pass++
+  }
 
   // 工具层
-  const fake = "function f(){ if(x){ deep() } }"
+  const fake = 'function f(){ if(x){ deep() } }'
   const ob = fake.indexOf('{')
   assert(scanBlock(fake, ob) === fake.lastIndexOf('}'), 'scanBlock 应跳过内层块平衡到最外闭合')
   assert(scanBlock("const s='}nope'", 0) === -1, 'scanBlock 非 { 起点返回 -1')
@@ -153,10 +195,14 @@ function runSelfTest() {
 
   // 阴性对照改用最小伪造源码喂 judge(不依赖真实源码的精确空白,稳健):
   // 阴性 A:agent-worktree --create 块改回真建检出(worktree add)
-  const fakeAW = "if (has('--create')) {\n  git(['worktree','add','-b',br,p,base])\n  return\n}\nif (has('--remove')) {\n}"
+  const fakeAW =
+    "if (has('--create')) {\n  git(['worktree','add','-b',br,p,base])\n  return\n}\nif (has('--remove')) {\n}"
   const jA = judgeAgentWorktree(fakeAW)
   assert(!jA.ok, '阴性A:agent-worktree 改回 worktree add 应判红')
-  assert(jA.findings.some((f) => /worktree add/.test(f.reason)), '阴性A 应点名 worktree add')
+  assert(
+    jA.findings.some((f) => /worktree add/.test(f.reason)),
+    '阴性A 应点名 worktree add',
+  )
 
   // 阴性 A2:块体只是摘掉 EXIT_REFUSED、但没建树(空操作)⇒ 仍应红(拒绝态被摘线)
   const fakeAW2 = "if (has('--create')) {\n  console.log('creating')\n  return\n}"
@@ -164,16 +210,23 @@ function runSelfTest() {
   assert(!jA2.ok, '阴性A2:摘掉 EXIT_REFUSED 应判红')
 
   // 阴性 B:worktree-isolate new 改回调 newWorktree(真建树)
-  const fakeWI = "if (cmd === 'new') {\n  return (await newWorktree({slug})).exit\n}\nif (cmd === 'land') {\n}"
+  const fakeWI =
+    "if (cmd === 'new') {\n  return (await newWorktree({slug})).exit\n}\nif (cmd === 'land') {\n}"
   const jB = judgeWorktreeIsolate(fakeWI)
   assert(!jB.ok, '阴性B:worktree-isolate 改回 newWorktree 应判红')
-  assert(jB.findings.some((f) => /newWorktree/.test(f.reason)), '阴性B 应点名 newWorktree')
+  assert(
+    jB.findings.some((f) => /newWorktree/.test(f.reason)),
+    '阴性B 应点名 newWorktree',
+  )
 
   // 阴性 C:入口字面量删掉
   const negC = awSrc.replace("if (has('--create'))", "if (has('--create-disabled'))")
   const jC = judgeAgentWorktree(negC)
   assert(!jC.ok, '阴性C:--create 入口消失应判红')
-  assert(jC.findings.some((f) => /入口消失/.test(f.reason)), '阴性C 应点名入口消失')
+  assert(
+    jC.findings.some((f) => /入口消失/.test(f.reason)),
+    '阴性C 应点名入口消失',
+  )
 
   // 阴性 D:new 分支摘掉 EXIT_REFUSED 摘线(仍不调 newWorktree,但拒绝态被摘)⇒ 应红
   const fakeWID = "if (cmd === 'new') {\n  console.log('ok')\n}\nif (cmd === 'land') {\n}"
@@ -190,11 +243,7 @@ function main() {
   if (selfTest) process.exit(runSelfTest())
 
   // 判面层:默认 HEAD 面(全量审计);--staged 判索引面;--worktree 仅人工逃生舱。
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 未判定:${error}`)
     process.exit(EXIT_UNKNOWN)
@@ -235,15 +284,26 @@ function main() {
     process.exit(EXIT_OK)
   }
   console.error('🚧 [§12d] worktree 开发隔离停用被破坏 —— 有人把 create 出口改回了可真建检出。')
-  console.error('   §12d(2026-11-12 机主定案):本项目禁止用 git worktree 做并行开发隔离(合并收尾成本过高)。')
+  console.error(
+    '   §12d(2026-11-12 机主定案):本项目禁止用 git worktree 做并行开发隔离(合并收尾成本过高)。',
+  )
   console.error('   合法改法:先由机主撤销 §12d 条款并同步改判据,不得绕门。')
   console.error('   单独复现:node scripts/check-worktree-dev-banned.mjs')
-  console.error('   应急放行:HUSKY_SKIP_WORKTREE_DEV_BANNED=1 git commit(commit message 写明责任归属)')
+  console.error(
+    '   应急放行:HUSKY_SKIP_WORKTREE_DEV_BANNED=1 git commit(commit message 写明责任归属)',
+  )
   process.exit(EXIT_VIOLATION)
 }
 
-export const __test__ = { scanBlock, blockBodyOf, judgeAgentWorktree, judgeWorktreeIsolate, buildArgs }
+export const __test__ = {
+  scanBlock,
+  blockBodyOf,
+  judgeAgentWorktree,
+  judgeWorktreeIsolate,
+  buildArgs,
+}
 
-const isMain = process.argv[1] && normalize(process.argv[1]) === normalize(fileURLToPath(import.meta.url))
+const isMain =
+  process.argv[1] && normalize(process.argv[1]) === normalize(fileURLToPath(import.meta.url))
 if (isMain) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -32,10 +32,18 @@
 // 用法:node scripts/check-api-failure-throw.mjs [--staged|--worktree|--json|--self-test|--files a b]
 // 紧急跳过:HUSKY_SKIP_API_FAILURE_THROW=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -51,7 +59,10 @@ const SCAN_EXT = /\.(tsx|ts|jsx|js)$/
 /** 测试面与夹具不算"用户会看到的文案",且它们常故意抛裸 Error */
 const TEST_NOISE = /(^|\/)(tests?|__tests__|e2e|__mocks__)(\/|$)|\.(test|spec)\.[tj]sx?$/
 /** 自豁免:本门自己的源码里全是判据字面量 */
-const SELF_EXEMPT = ['scripts/check-api-failure-throw.mjs', 'scripts/tests/check-api-failure-throw.test.mjs']
+const SELF_EXEMPT = [
+  'scripts/check-api-failure-throw.mjs',
+  'scripts/tests/check-api-failure-throw.test.mjs',
+]
 
 const THROW_RE = /throw\s+(?:new\s+Error\s*\(|Error\s*\()\s*([A-Za-z_$][\w$]*)\.error\b/
 const guardRe = (id) => new RegExp(`!\\s*${id.replace(/\$/g, '\\$')}\\.success\\b`)
@@ -85,11 +96,19 @@ export function findBareApiThrows(text) {
     if (!guarded) continue
     const rawLine = raw[i]
     const prev = i > 0 ? raw[i - 1] : ''
-    if (EXEMPT.test(rawLine) || (prev.trim() && /^\s*(?:\/\/|\/\*|\*)/.test(prev) && EXEMPT.test(prev))) {
+    if (
+      EXEMPT.test(rawLine) ||
+      (prev.trim() && /^\s*(?:\/\/|\/\*|\*)/.test(prev) && EXEMPT.test(prev))
+    ) {
       exempted.push({ line: i + 1, text: rawLine.trim().slice(0, 120) })
       continue
     }
-    hits.push({ line: i + 1, id, text: rawLine.trim().slice(0, 120), cls: classifyThrowConsumer(code, i) })
+    hits.push({
+      line: i + 1,
+      id,
+      text: rawLine.trim().slice(0, 120),
+      cls: classifyThrowConsumer(code, i),
+    })
   }
   return { hits, exempted, unreadable: false }
 }
@@ -344,25 +363,46 @@ function runSelfTest() {
     if (!pass) okAll = false
   }
   ok('T1 命中:卫兵 + 裸 throw res.error', findBareApiThrows(FIXTURES.bare).hits.length === 1)
-  ok('T1 命中:大括号换行写法同样要判(否则迁移者一格式化就隐身)', findBareApiThrows(FIXTURES.bareBlock).hits.length === 1)
+  ok(
+    'T1 命中:大括号换行写法同样要判(否则迁移者一格式化就隐身)',
+    findBareApiThrows(FIXTURES.bareBlock).hits.length === 1,
+  )
   ok('T1 放过:已走 apiFailureToError', findBareApiThrows(FIXTURES.fixed).hits.length === 0)
-  ok('T1 放过:没有 .success 卫兵的不算这一型', findBareApiThrows(FIXTURES.noGuard).hits.length === 0)
-  ok('T1 放过:注释里的该形态不得计入(门 131 刚被这一型咬过)', findBareApiThrows(FIXTURES.inComment).hits.length === 0)
-  ok('豁免:带原因才放行,且计入 exempted 只报数', (() => {
-    const r = findBareApiThrows(FIXTURES.exempt)
-    return r.hits.length === 0 && r.exempted.length === 1
-  })())
+  ok(
+    'T1 放过:没有 .success 卫兵的不算这一型',
+    findBareApiThrows(FIXTURES.noGuard).hits.length === 0,
+  )
+  ok(
+    'T1 放过:注释里的该形态不得计入(门 131 刚被这一型咬过)',
+    findBareApiThrows(FIXTURES.inComment).hits.length === 0,
+  )
+  ok(
+    '豁免:带原因才放行,且计入 exempted 只报数',
+    (() => {
+      const r = findBareApiThrows(FIXTURES.exempt)
+      return r.hits.length === 0 && r.exempted.length === 1
+    })(),
+  )
   ok('裸标记(冒号后无原因)不得放行', findBareApiThrows(FIXTURES.bareMarker).hits.length === 1)
   const cls = (name) => findBareApiThrows(FIXTURES[name]).hits[0]?.cls
   ok('T2 分型:catch 绑形参且读它 ⇒ consumed', cls('consumed') === 'consumed')
-  ok('T2 分型:catch 不绑形参 ⇒ discarded(迁移零可见变化,别为它加 import)', cls('discarded') === 'discarded')
-  ok('T2 分型:绑了形参却从不引用 ⇒ 同样 discarded(不能因"绑了"就当有收益)', cls('boundButUnused') === 'discarded')
+  ok(
+    'T2 分型:catch 不绑形参 ⇒ discarded(迁移零可见变化,别为它加 import)',
+    cls('discarded') === 'discarded',
+  )
+  ok(
+    'T2 分型:绑了形参却从不引用 ⇒ 同样 discarded(不能因"绑了"就当有收益)',
+    cls('boundButUnused') === 'discarded',
+  )
   ok('T2 分型:到离开本块都没有 catch ⇒ escaping(上层消费,本门不猜)', cls('escaping') === 'escaping')
   // 反向对照:discarded 与 consumed 必须**不同判**,否则分型只是把三态压成一态的装饰
   ok('T2 反向对照:consumed 与 discarded 不得同判', cls('consumed') !== cls('discarded'))
   // 阳性对照:拿真仓 HEAD 喂判据,它必须点名已知存量(看不见存量 = 判据对该形态全盲)
   const head = analyze('head')
-  ok(`真仓 HEAD 阳性对照:必须看得见存量(实得 ${head.total} 处 / ${head.red.length ? '有' : '无'}红)`, head.total > 100)
+  ok(
+    `真仓 HEAD 阳性对照:必须看得见存量(实得 ${head.total} 处 / ${head.red.length ? '有' : '无'}红)`,
+    head.total > 100,
+  )
   ok('HEAD 全量档不得因存量判红(锚点是该文件自身,当场判红就是恒红门)', head.exit !== 1)
   ok(
     '测试面/夹具不进射程,而生产路由仍进(否则迁移者被自己的测试拦住,或门根本看不见案发现场)',
@@ -372,14 +412,22 @@ function runSelfTest() {
       inScope('apps/api/src/routes/a.ts'),
   )
   // 回退判定的构造面四例:端到端那一例只能靠真仓暂存集,这里锁"不该回退"的三种情形
-  ok('暂存档 + 无 --files + 射程内 0 个 ⇒ 回退全量(否则无关提交被替它判"无法判定")',
-    shouldRetreatToHead({ face: 'staged', hasOnlyFiles: false, stagedInScopeCount: 0 }))
-  ok('暂存档里有一个射程内文件 ⇒ 绝不回退(回退就等于把本次改动放过去)',
-    !shouldRetreatToHead({ face: 'staged', hasOnlyFiles: false, stagedInScopeCount: 1 }))
-  ok('显式 --files 通道 ⇒ 不回退(自检与人工定位都靠它指向指定面)',
-    !shouldRetreatToHead({ face: 'staged', hasOnlyFiles: true, stagedInScopeCount: 0 }))
-  ok('全量档不存在"回退"一说(0 个候选仍是判死,不是改判成别的面)',
-    !shouldRetreatToHead({ face: 'head', hasOnlyFiles: false, stagedInScopeCount: -1 }))
+  ok(
+    '暂存档 + 无 --files + 射程内 0 个 ⇒ 回退全量(否则无关提交被替它判"无法判定")',
+    shouldRetreatToHead({ face: 'staged', hasOnlyFiles: false, stagedInScopeCount: 0 }),
+  )
+  ok(
+    '暂存档里有一个射程内文件 ⇒ 绝不回退(回退就等于把本次改动放过去)',
+    !shouldRetreatToHead({ face: 'staged', hasOnlyFiles: false, stagedInScopeCount: 1 }),
+  )
+  ok(
+    '显式 --files 通道 ⇒ 不回退(自检与人工定位都靠它指向指定面)',
+    !shouldRetreatToHead({ face: 'staged', hasOnlyFiles: true, stagedInScopeCount: 0 }),
+  )
+  ok(
+    '全量档不存在"回退"一说(0 个候选仍是判死,不是改判成别的面)',
+    !shouldRetreatToHead({ face: 'head', hasOnlyFiles: false, stagedInScopeCount: -1 }),
+  )
   console.log(okAll ? '--self-test: 全部通过' : '--self-test: 有失败')
   process.exitCode = okAll ? 0 : 1
 }
@@ -389,11 +437,7 @@ function runSelfTest() {
 function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) return runSelfTest()
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2
@@ -412,11 +456,15 @@ function main() {
   )
   if (r.retreatReason) console.log(`↩️ ${r.retreatReason}(不是"没判",判的是 HEAD 全量面)`)
   if (r.helper === 'missing')
-    console.log(`❌ 具名出口不在被审面上(${HELPER_FILE} 未导出 ${HELPER_NAME})—— 判据没有出路,先补出口`)
+    console.log(
+      `❌ 具名出口不在被审面上(${HELPER_FILE} 未导出 ${HELPER_NAME})—— 判据没有出路,先补出口`,
+    )
   if (r.exempted.length)
     console.log(`⚠️ 带 api-error-exempt 豁免 ${r.exempted.length} 处(只报数,到期由守门 108 追)`)
   if (r.unreadable.length)
-    console.log(`❌ 无法判定:${r.unreadable.length} 个候选文件在本面取不到内容,首个:${r.unreadable[0]}`)
+    console.log(
+      `❌ 无法判定:${r.unreadable.length} 个候选文件在本面取不到内容,首个:${r.unreadable[0]}`,
+    )
   if (r.emptyScan) console.log('❌ 本面枚举到 0 个候选文件 —— 判"无法判定",绝不记绿')
   if (r.red.length) {
     console.log(`❌ 新增(超出该文件 HEAD 自身存量)${r.red.length} 个文件:`)
@@ -424,7 +472,9 @@ function main() {
       console.log(`   - ${x.file}: ${x.n} 处(HEAD 存量 ${x.cap})  例:${x.sites[0]?.text ?? ''}`)
     console.log(`   出口:改 throw ${HELPER_NAME}(res);确属有意则写 api-error-exempt: <原因>`)
   } else if (r.exit === 0) {
-    console.log(`✅ 无新增。存量 ${r.total} 处按"该文件 HEAD 自身存量"棘轮只报数(清偿进度看这一行,别引用文档旧数)`)
+    console.log(
+      `✅ 无新增。存量 ${r.total} 处按"该文件 HEAD 自身存量"棘轮只报数(清偿进度看这一行,别引用文档旧数)`,
+    )
   }
   console.log(
     `分型(清偿优先级按这一行走,不看文件顺序):被消费 ${r.classes.consumed} / 被丢弃 ${r.classes.discarded} / 外抛(上层消费,本门看不见上层)${r.classes.escaping} / 判不出 ${r.classes.undetermined}`,

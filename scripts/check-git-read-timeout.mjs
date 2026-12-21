@@ -30,7 +30,7 @@
  *   node scripts/check-git-read-timeout.mjs            # 全量判定(HOT 集)
  *   node scripts/check-git-read-timeout.mjs --self-test
  */
-import { readCallSpan } from './lib/scan-utils.mjs'
+import { readCallSpan, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -39,7 +39,15 @@ import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // 判定面取材一律走共用层(2026-09-26 迁,守门 118 的 loose 档收口)。
 // 本门此前用 `existsSync(join(REPO,rel))` + `readFileSync` 按磁盘判:共享工作树常年滞后 HEAD,
 // 同一份 HEAD 代码会在"恒红"与"假绿"之间来回跳(口径同 70/77/83/98/101/113)。
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = dirname(HERE)
@@ -146,7 +154,15 @@ const CALLER =
   /\b(execFileSync|execSync|execFile|spawnSync|spawn|fork)\s*\(\s*(?:'git'|"git"|GIT_BIN|gitBin|gitPath|gitExe|resolveGitBin\s*\(\s*\))\s*,\s*\[([^\]\n]{0,220})/g
 
 /** 需要跟取值的 git 全局选项:跳过它们时必须连值一起跳,否则会把 `safe.directory=*` 当动词 */
-const VALUE_FLAGS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace', '--exec-path', '-p'])
+const VALUE_FLAGS = new Set([
+  '-C',
+  '-c',
+  '--git-dir',
+  '--work-tree',
+  '--namespace',
+  '--exec-path',
+  '-p',
+])
 
 /**
  * 从 git 参数数组的文本里取出真正的子命令动词。
@@ -158,10 +174,12 @@ const VALUE_FLAGS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespac
  *   · 遇到非字符串 token 且不在跳值状态 ⇒ 动词可能来自变量,返回 null(本门不判,计入不判数)。
  */
 export function pickVerb(arrayText) {
-  const toks = [...String(arrayText).matchAll(/'([^']*)'|"([^"]*)"|([A-Za-z_$][\w$]*)/g)].map((m) => ({
-    v: m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3],
-    str: m[1] !== undefined || m[2] !== undefined,
-  }))
+  const toks = [...String(arrayText).matchAll(/'([^']*)'|"([^"]*)"|([A-Za-z_$][\w$]*)/g)].map(
+    (m) => ({
+      v: m[1] !== undefined ? m[1] : m[2] !== undefined ? m[2] : m[3],
+      str: m[1] !== undefined || m[2] !== undefined,
+    }),
+  )
   let skipNext = false
   for (const t of toks) {
     if (skipNext) {
@@ -178,8 +196,10 @@ export function pickVerb(arrayText) {
   }
   return null
 }
-const WRAPPER = /\b(?:function\s+)?([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>[\s\S]{0,120}?\b(?:execFileSync|execSync|spawnSync)\s*\(\s*(?:'git'|GIT_BIN)/g
-const GIT_INLINE = /\b(execFileSync|execSync|execFile|spawnSync|spawn)\s*\(\s*(?:'git'|"git"|GIT_BIN|gitBin|gitPath|gitExe|resolveGitBin\s*\(\s*\))\s*,\s*[A-Za-z_$]/g
+const WRAPPER =
+  /\b(?:function\s+)?([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>[\s\S]{0,120}?\b(?:execFileSync|execSync|spawnSync)\s*\(\s*(?:'git'|GIT_BIN)/g
+const GIT_INLINE =
+  /\b(execFileSync|execSync|execFile|spawnSync|spawn)\s*\(\s*(?:'git'|"git"|GIT_BIN|gitBin|gitPath|gitExe|resolveGitBin\s*\(\s*\))\s*,\s*[A-Za-z_$]/g
 const TIMEOUT_OK = /\btimeout\s*:/
 
 /** 从 `(` 起做括号配平(跳过字符串内的括号),返回整个调用文本 */
@@ -268,8 +288,12 @@ export function scanSource(raw) {
     }
   }
   // 动词来自变量(包装器)不判(见文件头第 2 条口径),但计入 skipped
-  const skipped = [...raw.matchAll(GIT_INLINE)].filter((m) => real(m) && !literalIdx.has(m.index)).map((m) => ({ line: lineOf(raw, m.index) }))
-  const wrappers = [...raw.matchAll(WRAPPER)].filter(real).map((m) => ({ line: lineOf(raw, m.index), name: m[1] }))
+  const skipped = [...raw.matchAll(GIT_INLINE)]
+    .filter((m) => real(m) && !literalIdx.has(m.index))
+    .map((m) => ({ line: lineOf(raw, m.index) }))
+  const wrappers = [...raw.matchAll(WRAPPER)]
+    .filter(real)
+    .map((m) => ({ line: lineOf(raw, m.index), name: m[1] }))
   return { misses, writes, skipped, wrappers, skippedByNoVerb }
 }
 
@@ -280,11 +304,17 @@ export function scanSource(raw) {
  */
 export function listPresent(root, face) {
   if (face === 'head') {
-    const has = new Set(gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean))
+    const has = new Set(
+      gitRaw(['ls-tree', '-r', '--name-only', 'HEAD', '-z'], root, { timeout: GIT_TIMEOUT })
+        .split('\0')
+        .filter(Boolean),
+    )
     return HOT.filter((rel) => has.has(rel))
   }
   if (face === 'staged') {
-    const has = new Set(gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean))
+    const has = new Set(
+      gitRaw(['ls-files', '-z'], root, { timeout: GIT_TIMEOUT }).split('\0').filter(Boolean),
+    )
     return HOT.filter((rel) => has.has(rel))
   }
   return HOT.filter((rel) => existsSync(join(root, rel)))
@@ -332,17 +362,20 @@ function selfTest() {
     })
     t('补上 timeout: → 归零', () => {
       write(`const a = ${SF}('git', ['ls-files'], { encoding: 'utf8', timeout: 60000 })`)
-      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0) throw new Error('should be 0')
+      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0)
+        throw new Error('should be 0')
     })
     t('简写属性 { timeout } 同样算已封顶(不得假红)', () => {
       write(`const a = ${SF}('git', ['ls-files'], { encoding: 'utf8', timeout, stdio: 'pipe' })`)
-      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0) throw new Error('shorthand 应放过')
+      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0)
+        throw new Error('shorthand 应放过')
     })
     t('写动词不判,但要如实计入 writes(不得静默)', () => {
       write(`const a = ${SF}('git', ['commit', '-m', 'x'], { encoding: 'utf8' })`)
       const r = scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8'))
       if (r.misses.length !== 0) throw new Error('写动词不该判红')
-      if (r.writes.length !== 1 || r.writes[0].verb !== 'commit') throw new Error(`writes=${JSON.stringify(r.writes)}`)
+      if (r.writes.length !== 1 || r.writes[0].verb !== 'commit')
+        throw new Error(`writes=${JSON.stringify(r.writes)}`)
     })
     t('动词来自变量(包装器)不判,但计入 skipped', () => {
       write(`const g = (args) => ${SF}('git', args, { encoding: 'utf8' })`)
@@ -368,12 +401,16 @@ function selfTest() {
           `)`,
         ].join('\n'),
       )
-      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0) throw new Error('多行 timeout 应识别')
+      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0)
+        throw new Error('多行 timeout 应识别')
     })
     t('-C 前缀形态必须识别(曾经的假绿盲区)', () => {
-      write(`const a = execFileSync(GIT_BIN, ['-C', repoDir, 'status', '--porcelain'], { windowsHide: true })`)
+      write(
+        `const a = execFileSync(GIT_BIN, ['-C', repoDir, 'status', '--porcelain'], { windowsHide: true })`,
+      )
       const r = scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8'))
-      if (r.misses.length !== 1) throw new Error(`-C 前缀被漏判: misses=${JSON.stringify(r.misses)}`)
+      if (r.misses.length !== 1)
+        throw new Error(`-C 前缀被漏判: misses=${JSON.stringify(r.misses)}`)
       if (r.misses[0].verb !== 'status') throw new Error(`verb=${r.misses[0].verb}`)
     })
     t('带值选项 -c k=v 必须连值跳过(不得把 safe.directory=* 当动词)', () => {
@@ -382,11 +419,18 @@ function selfTest() {
       if (m.length !== 1 || m[0].verb !== 'rev-parse') throw new Error(`got ${JSON.stringify(m)}`)
     })
     t('同一 -C 形态补上 timeout 后归零(证明前一条不是恒红)', () => {
-      write(`const a = ${SF}(GIT_BIN, ['-C', repoDir, 'status', '--porcelain'], { timeout: 60_000 })`)
-      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0) throw new Error('应归零')
+      write(
+        `const a = ${SF}(GIT_BIN, ['-C', repoDir, 'status', '--porcelain'], { timeout: 60_000 })`,
+      )
+      if (scanSource(readFileSync(join(hot, 'x.mjs'), 'utf8')).misses.length !== 0)
+        throw new Error('应归零')
     })
     t('auditHot 只扫 HOT 清单内文件(夹具必须落在真 HOT 路径上)', () => {
-      writeFileSync(join(hot, 'guardian-runner.mjs'), `const a = ${SF}('git', ['ls-files'], {})`, 'utf8')
+      writeFileSync(
+        join(hot, 'guardian-runner.mjs'),
+        `const a = ${SF}('git', ['ls-files'], {})`,
+        'utf8',
+      )
       const out = auditHot(root)
       if (out.length !== 1 || out[0].rel !== 'scripts/guardian-runner.mjs') {
         throw new Error(`got ${JSON.stringify(out.map((o) => o.rel))}`)
@@ -417,27 +461,43 @@ function selfTest() {
       }
       gitRaw(['init', '-q'], faceRepo, { timeout: GIT_TIMEOUT })
       gitRaw(['add', '-A'], faceRepo, { timeout: GIT_TIMEOUT })
-      gitRaw(['-c', 'user.name=gate', '-c', 'user.email=gate@local', 'commit', '-q', '-m', 'base'], faceRepo, { timeout: GIT_TIMEOUT })
+      gitRaw(
+        ['-c', 'user.name=gate', '-c', 'user.email=gate@local', 'commit', '-q', '-m', 'base'],
+        faceRepo,
+        { timeout: GIT_TIMEOUT },
+      )
       writeFileSync(join(faceRepo, dirtyRel), dirty, 'utf8')
       gitRaw(['add', '--', dirtyRel], faceRepo, { timeout: GIT_TIMEOUT })
 
       t(`索引内容与 HEAD 不同 ⇒ --staged 档必须跟索引走(盘上/索引里的那一份才是被提交的)`, () => {
         const out = evaluate(faceRepo, 'staged')
-        if (out.collapse) throw new Error(`临时仓被判"判据面塌陷"(present=${out.present.length})—— 夹具没造起来`)
-        if (out.misses !== 1) throw new Error(`staged 档应看见索引里那 1 处缺 timeout,实得 ${out.misses}`)
-        if (!out.bad.some((b) => b.rel === dirtyRel)) throw new Error(`判红的不是索引里被改的那个文件:${JSON.stringify(out.bad.map((b) => b.rel))}`)
+        if (out.collapse)
+          throw new Error(`临时仓被判"判据面塌陷"(present=${out.present.length})—— 夹具没造起来`)
+        if (out.misses !== 1)
+          throw new Error(`staged 档应看见索引里那 1 处缺 timeout,实得 ${out.misses}`)
+        if (!out.bad.some((b) => b.rel === dirtyRel))
+          throw new Error(
+            `判红的不是索引里被改的那个文件:${JSON.stringify(out.bad.map((b) => b.rel))}`,
+          )
       })
       t(`同一输入在 HEAD 档给出 HEAD 的结论(反向对照:上一条不是恒真式)`, () => {
         const out = evaluate(faceRepo, 'head')
-        if (out.misses !== 0) throw new Error(`HEAD 那一版是已封顶的,不该判红,实得 ${out.misses}:${JSON.stringify(out.bad)}`)
-        if (out.present.length !== HOT.length) throw new Error(`HEAD 面在位清单 ${out.present.length} ≠ HOT ${HOT.length} —— 清单与内容必须同面`)
+        if (out.misses !== 0)
+          throw new Error(
+            `HEAD 那一版是已封顶的,不该判红,实得 ${out.misses}:${JSON.stringify(out.bad)}`,
+          )
+        if (out.present.length !== HOT.length)
+          throw new Error(
+            `HEAD 面在位清单 ${out.present.length} ≠ HOT ${HOT.length} —— 清单与内容必须同面`,
+          )
       })
       t(`在位清单必须与内容同面(暂存删除只让索引面少一个,HEAD 面照旧)`, () => {
         gitRaw(['rm', '--cached', '-q', '--', dirtyRel], faceRepo, { timeout: GIT_TIMEOUT })
         const staged = listPresent(faceRepo, 'staged')
         const head = listPresent(faceRepo, 'head')
         const disk = listPresent(faceRepo, 'worktree')
-        if (staged.includes(dirtyRel)) throw new Error('索引里已删除,仍被算进 staged 面 ⇒ 清单掺了磁盘/HEAD')
+        if (staged.includes(dirtyRel))
+          throw new Error('索引里已删除,仍被算进 staged 面 ⇒ 清单掺了磁盘/HEAD')
         if (!head.includes(dirtyRel)) throw new Error('HEAD 里仍在,却从 head 面清单里掉了')
         if (!disk.includes(dirtyRel)) throw new Error('磁盘上仍在,worktree 面应当看得见它')
       })
@@ -453,7 +513,11 @@ function selfTest() {
         console.log(`  ❌ ${c.name} — ${e.message}`)
       }
     }
-    console.log(failed === 0 ? `--self-test ${cases.length}/${cases.length} 通过` : `--self-test 失败 ${failed}/${cases.length}`)
+    console.log(
+      failed === 0
+        ? `--self-test ${cases.length}/${cases.length} 通过`
+        : `--self-test 失败 ${failed}/${cases.length}`,
+    )
     return failed === 0 ? 0 : 1
   } finally {
     rmScratch(root)
@@ -467,7 +531,17 @@ function selfTest() {
  */
 export function evaluate(root, face) {
   const present = listPresent(root, face)
-  if (present.length < 10) return { present, collapse: true, unread: [], bad: [], writes: 0, skipped: 0, noVerb: 0, misses: 0 }
+  if (present.length < 10)
+    return {
+      present,
+      collapse: true,
+      unread: [],
+      bad: [],
+      writes: 0,
+      skipped: 0,
+      noVerb: 0,
+      misses: 0,
+    }
   const texts = readFace(root, face, present)
   const unread = present.filter((rel) => typeof texts.get(rel) !== 'string')
   const bad = auditHot(root, texts)
@@ -482,12 +556,21 @@ export function evaluate(root, face) {
     skipped += r.skipped.length
     noVerb += r.skippedByNoVerb
   }
-  return { present, collapse: false, unread, bad, writes, skipped, noVerb, misses: bad.reduce((s, b) => s + b.misses.length, 0) }
+  return {
+    present,
+    collapse: false,
+    unread,
+    bad,
+    writes,
+    skipped,
+    noVerb,
+    misses: bad.reduce((s, b) => s + b.misses.length, 0),
+  }
 }
 
 function run(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -497,20 +580,28 @@ function run(argv) {
   try {
     out = evaluate(REPO, face)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : e?.message ?? String(e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`,
+    )
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }
   if (out.collapse) {
-    console.error(`❌ HOT 清单里只有 ${out.present.length}/${HOT.length} 个文件存在 —— 判据面已塌陷,不报绿灯`)
+    console.error(
+      `❌ HOT 清单里只有 ${out.present.length}/${HOT.length} 个文件存在 —— 判据面已塌陷,不报绿灯`,
+    )
     return 1
   }
   if (out.unread.length) {
-    console.error(`❌ 无法判定(exit 2):${FACE_TAG[face]} 面有 ${out.unread.length} 个热文件取不到内容 —— 少扫不等于没有违规:${out.unread.join(', ')}`)
+    console.error(
+      `❌ 无法判定(exit 2):${FACE_TAG[face]} 面有 ${out.unread.length} 个热文件取不到内容 —— 少扫不等于没有违规:${out.unread.join(', ')}`,
+    )
     return 2
   }
   const { present, bad, writes, skipped, noVerb, misses } = out
-  console.log(`git 只读派生调用 timeout 对账(判定面:${FACE_TAG[face]}):热文件 ${present.length} 个 / 判红 ${misses} 处 / 写动词不判 ${writes} 处 / 包装器不判 ${skipped} 处 / 动词非字面量不判 ${noVerb} 处`)
+  console.log(
+    `git 只读派生调用 timeout 对账(判定面:${FACE_TAG[face]}):热文件 ${present.length} 个 / 判红 ${misses} 处 / 写动词不判 ${writes} 处 / 包装器不判 ${skipped} 处 / 动词非字面量不判 ${noVerb} 处`,
+  )
   if (misses === 0) {
     console.log('✅ 热路径只读 git 调用均已封顶')
     return 0
@@ -523,7 +614,7 @@ function run(argv) {
     [
       '',
       '  💡 这些调用跑在 commit/守护/收敛链上,没有 timeout 就是一次无限挂起。',
-      '     2026-09-23 实测:check-port-registry 的 execSync(\'git ls-files\') 无 timeout,',
+      "     2026-09-23 实测:check-port-registry 的 execSync('git ls-files') 无 timeout,",
       '     挂住 80 分钟而 CPU 只用了 2.84s —— 表现是"提交像死掉了",git status 一切正常。',
       '     修法:options 里加 `timeout: <ms>`(只读查询给 60_000~300_000 已远高于正常耗时)。',
       '     本门刻意**不**对写动词要求 timeout:',

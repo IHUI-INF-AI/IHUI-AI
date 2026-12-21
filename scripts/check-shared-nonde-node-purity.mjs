@@ -37,6 +37,7 @@
 // 紧急跳过:HUSKY_SKIP_SHARED_NONDE_PURITY=1(该出口由 runner 注册项提供;本文件不自注册,
 //   注册由守门持有人按 AGENTS §12f 统一做)。
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { lineNumberAt as lineOf } from './lib/script-utils.mjs'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -640,11 +641,7 @@ function main(argv) {
     console.error(`❌ 无法判定(exit 2): ${e.message}`)
     return 2
   }
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定(exit 2): ${error}`)
     return 2

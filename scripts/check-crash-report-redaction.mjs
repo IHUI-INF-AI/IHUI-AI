@@ -49,10 +49,18 @@
  * 紧急跳过:HUSKY_SKIP_CRASH_REDACTION=1
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
@@ -107,7 +115,8 @@ const EMIT_LOOKAROUND = 6
  * @returns {{role:'emit'|'persist'|'both'|'none', callsExit:boolean, violation:boolean}}
  */
 export function classifySite(text) {
-  if (typeof text !== 'string') return { role: 'none', callsExit: false, violation: false, unreadable: true }
+  if (typeof text !== 'string')
+    return { role: 'none', callsExit: false, violation: false, unreadable: true }
   const code = maskCommentsAndStrings(text)
   const rawLines = text.split('\n')
   let emit = false
@@ -175,7 +184,12 @@ export function v1IsRed({ headViolation, currentViolation }) {
  */
 export function prefilterIsSuperset(tokens, required) {
   const has = (needle) =>
-    tokens.some((t) => t === needle || (t.length >= 4 && needle.startsWith(t)) || (t.length >= 4 && needle.endsWith(t)))
+    tokens.some(
+      (t) =>
+        t === needle ||
+        (t.length >= 4 && needle.startsWith(t)) ||
+        (t.length >= 4 && needle.endsWith(t)),
+    )
   return required.every(has) && required.length > 0
 }
 
@@ -266,7 +280,10 @@ export function analyze(face, onlyFiles = null) {
 
   // 棘轮锚点 = 该文件 HEAD 自身的违规数(全量档天然与自身同面 ⇒ 恒不判红,
   // 这是设计:让"这次改动把脱敏摘掉了"在暂存档才生效,存量绝不变成人人跳门)
-  const headContents = readFace(sites.map((s) => s.file), 'head')
+  const headContents = readFace(
+    sites.map((s) => s.file),
+    'head',
+  )
   const red = []
   const legacy = []
   for (const s of sites) {
@@ -375,15 +392,28 @@ function runSelfTest() {
     const r = classifySite(v)
     console.log(`· ${k}: role=${r.role} callsExit=${r.callsExit} violation=${r.violation}`)
   }
-  ok('F1 发射点已施加出口 ⇒ role=emit 且不违规', classifySite(FIXTURES.emitFixed).role === 'emit' && !classifySite(FIXTURES.emitFixed).violation)
+  ok(
+    'F1 发射点已施加出口 ⇒ role=emit 且不违规',
+    classifySite(FIXTURES.emitFixed).role === 'emit' && !classifySite(FIXTURES.emitFixed).violation,
+  )
   ok('F2 发射点未施加 ⇒ 判违规(成对)', classifySite(FIXTURES.emitBare).violation)
-  ok('F3 落库点已施加 ⇒ role=persist 且不违规', classifySite(FIXTURES.persistFixed).role === 'persist' && !classifySite(FIXTURES.persistFixed).violation)
+  ok(
+    'F3 落库点已施加 ⇒ role=persist 且不违规',
+    classifySite(FIXTURES.persistFixed).role === 'persist' &&
+      !classifySite(FIXTURES.persistFixed).violation,
+  )
   ok('F4 落库点未施加 ⇒ 判违规(成对)', classifySite(FIXTURES.persistBare).violation)
   ok('F5 纯注释提及端点 ⇒ 不认作发射点', classifySite(FIXTURES.commentMention).role === 'none')
   ok('F6 服务端路由注册 ⇒ 不认作发射点', classifySite(FIXTURES.serverRoute).role === 'none')
   ok('F7 出口只写在注释里 ⇒ 不算装车(成对反向)', classifySite(FIXTURES.exitInCommentOnly).violation)
-  ok('F8 出口导出 ⇒ detectExit=ok', detectExit(`export function ${EXIT_NAME}(t) { return t }`) === 'ok')
-  ok('F9 出口未导出 ⇒ detectExit=missing(成对)', detectExit(`function ${EXIT_NAME}x(t) { return t }`) === 'missing')
+  ok(
+    'F8 出口导出 ⇒ detectExit=ok',
+    detectExit(`export function ${EXIT_NAME}(t) { return t }`) === 'ok',
+  )
+  ok(
+    'F9 出口未导出 ⇒ detectExit=missing(成对)',
+    detectExit(`function ${EXIT_NAME}x(t) { return t }`) === 'missing',
+  )
   ok('F10 出口正文取不到 ⇒ undetermined,不得记 ok', detectExit(null) === 'undetermined')
   const declOne = countExitDecls(
     new Map([
@@ -410,18 +440,34 @@ function runSelfTest() {
     'F16 预筛漏掉出口名 ⇒ 超集对账必须翻红(成对:V3 会整型失明)',
     !prefilterIsSuperset(['crash-reports', 'crashReports', 'crash_reports'], JUDGE_LITERALS),
   )
-  ok('F17 预筛漏掉端点 ⇒ 同样翻红(成对)', !prefilterIsSuperset([EXIT_NAME, 'crashReports'], JUDGE_LITERALS))
+  ok(
+    'F17 预筛漏掉端点 ⇒ 同样翻红(成对)',
+    !prefilterIsSuperset([EXIT_NAME, 'crashReports'], JUDGE_LITERALS),
+  )
   ok('F18 空判据清单不得被读成"已覆盖"', !prefilterIsSuperset(PREFILTER_TOKENS, []))
   ok('F19 非字符串输入不得炸', classifySite(undefined).unreadable === true)
-  ok('F20 HEAD 干净而现在违规 ⇒ 判红(摘掉脱敏必须被抓)', v1IsRed({ headViolation: false, currentViolation: true }))
-  ok('F21 HEAD 本就违规 ⇒ 只报数(成对:不得造恒红门)', !v1IsRed({ headViolation: true, currentViolation: true }))
+  ok(
+    'F20 HEAD 干净而现在违规 ⇒ 判红(摘掉脱敏必须被抓)',
+    v1IsRed({ headViolation: false, currentViolation: true }),
+  )
+  ok(
+    'F21 HEAD 本就违规 ⇒ 只报数(成对:不得造恒红门)',
+    !v1IsRed({ headViolation: true, currentViolation: true }),
+  )
   ok('F22 两边都干净 ⇒ 不判红(成对)', !v1IsRed({ headViolation: false, currentViolation: false }))
-  ok('F23 新增文件(HEAD 取不到正文 ⇒ 无存量可豁免)未脱敏 ⇒ 判红', v1IsRed({ headViolation: classifySite(undefined).violation, currentViolation: true }))
+  ok(
+    'F23 新增文件(HEAD 取不到正文 ⇒ 无存量可豁免)未脱敏 ⇒ 判红',
+    v1IsRed({ headViolation: classifySite(undefined).violation, currentViolation: true }),
+  )
   ok('F24 引用了出口而面上没导出 ⇒ V2 红', v2IsRed({ anyReference: true, exitState: 'missing' }))
-  ok('F25 零引用而出口缺失 ⇒ V2 不判红(成对:否则落地前 HEAD 恒红)', !v2IsRed({ anyReference: false, exitState: 'missing' }))
+  ok(
+    'F25 零引用而出口缺失 ⇒ V2 不判红(成对:否则落地前 HEAD 恒红)',
+    !v2IsRed({ anyReference: false, exitState: 'missing' }),
+  )
   ok('F26 引用了且出口在位 ⇒ V2 绿(成对)', !v2IsRed({ anyReference: true, exitState: 'ok' }))
   const { pass, fail, cases } = report()
-  for (const c of cases) console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ` — ${c.got}`}`)
+  for (const c of cases)
+    console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.pass ? '' : ` — ${c.got}`}`)
   console.log(`--self-test: ${pass}/${cases.length} 通过`)
   process.exitCode = fail ? 1 : 0
 }
@@ -446,11 +492,7 @@ function main() {
     // 产出的正是"看起来自洽、实则混面"的绿(assertRepoRoot 是全链门的统一做法)。
     assertRepoRoot(ROOT, GATE_LABEL)
   }
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ ${picked.error}`)
     process.exitCode = 2
@@ -468,24 +510,33 @@ function main() {
     `[crash-report-redaction] 面:${r.face} · 出口 ${r.exitName}:${r.exitState} · 预筛候选 ${r.scannedFiles} 文件 · 崩溃上报站点 ${r.sites.length} 处`,
   )
   if (r.notApplicable)
-    console.log('ℹ️ 本次暂存集不含崩溃上报相关路径 ⇒ 本门**未判**(不是"判过且通过");全量档问责:node scripts/check-crash-report-redaction.mjs')
+    console.log(
+      'ℹ️ 本次暂存集不含崩溃上报相关路径 ⇒ 本门**未判**(不是"判过且通过");全量档问责:node scripts/check-crash-report-redaction.mjs',
+    )
   for (const s of r.sites) {
     console.log(`  · ${s.file} [${s.role}] ${s.violation ? '❌ 未施加出口' : '✅ 已施加'}`)
   }
   if (r.red.length) {
     console.log(`❌ V1 新增违规 ${r.red.length} 个文件(超出该文件 HEAD 自身存量):`)
-    for (const x of r.red) console.log(`   - ${x.file} [${x.role}] HEAD 存量 ${x.cap} → 本次 ${x.n}`)
+    for (const x of r.red)
+      console.log(`   - ${x.file} [${x.role}] HEAD 存量 ${x.cap} → 本次 ${x.n}`)
   }
   if (r.legacy.length) {
     console.log(`⚠️ V1 存量(只报数,不拦;棘轮锚点 = 该文件 HEAD 自身,修好后红线自己下降):`)
     for (const x of r.legacy) console.log(`   - ${x.file} [${x.role}]`)
   }
   if (r.exitMissingRed)
-    console.log(`❌ V2 有文件引用 ${r.exitName} 但被审面上没有导出(${EXIT_FILE})—— 判据没有出路,先补出口`)
-  if (r.dupDeclRed) console.log(`❌ V3 ${r.exitName} 出现 ${r.decls.length} 处导出声明(${r.decls.join(', ')})—— 两处算同一件事必漂移`)
+    console.log(
+      `❌ V2 有文件引用 ${r.exitName} 但被审面上没有导出(${EXIT_FILE})—— 判据没有出路,先补出口`,
+    )
+  if (r.dupDeclRed)
+    console.log(
+      `❌ V3 ${r.exitName} 出现 ${r.decls.length} 处导出声明(${r.decls.join(', ')})—— 两处算同一件事必漂移`,
+    )
   if (r.unreadable.length)
     console.log(`❌ 无法判定:${r.unreadable.length} 个候选在本面取不到内容,首个:${r.unreadable[0]}`)
-  if (r.emptyScan) console.log('❌ 本面枚举到 0 个崩溃上报站点 —— 判"无法判定",绝不记绿(枚举坏了不等于已收口)')
+  if (r.emptyScan)
+    console.log('❌ 本面枚举到 0 个崩溃上报站点 —— 判"无法判定",绝不记绿(枚举坏了不等于已收口)')
   if (r.exit === 0 && r.legacy.length === 0)
     console.log('✅ 崩溃上报的发射点与落库点全部经唯一出口脱敏(现读,勿引用文档旧数)')
   else if (r.exit === 0)

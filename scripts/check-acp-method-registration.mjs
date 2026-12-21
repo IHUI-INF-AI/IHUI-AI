@@ -20,7 +20,14 @@
 //
 // 退出码:0=pass,1=breach(点名缺注册),2=undetermined(取不到源/SDK)。
 //
-import { selectFace, catBatch, readWorktreeFile, Undetermined, readSourceText } from './lib/face-reader.mjs'
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
+import {
+  selectFace,
+  catBatch,
+  readWorktreeFile,
+  Undetermined,
+  readSourceText,
+} from './lib/face-reader.mjs'
 import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -112,18 +119,26 @@ async function run(root, face) {
   }
   const { fnFound, registered } = extractRegistered(serverTxt)
   if (!fnFound) {
-    console.error(`⏭  未判定:${SERVER_REL} 里找不到 function ${AGENT_FN}() —— 结构变了,本门无法判定`)
+    console.error(
+      `⏭  未判定:${SERVER_REL} 里找不到 function ${AGENT_FN}() —— 结构变了,本门无法判定`,
+    )
     return 2
   }
   const missing = missingRegistrations(SDK_DECL, registered)
   if (missing.length) {
-    console.error('🔌 守门 317 判红:ACP SDK 声明的 session/* 方法未全部注册 —— 未注册者对客户端回 -32601:')
+    console.error(
+      '🔌 守门 317 判红:ACP SDK 声明的 session/* 方法未全部注册 —— 未注册者对客户端回 -32601:',
+    )
     for (const m of missing) console.error(`   - 缺注册:${m}`)
-    console.error(`   修法:在 ${SERVER_REL} 的 ${AGENT_FN}() 里补对应 .onRequest('${missing[0]}', ...) / .onNotification(...);`)
+    console.error(
+      `   修法:在 ${SERVER_REL} 的 ${AGENT_FN}() 里补对应 .onRequest('${missing[0]}', ...) / .onNotification(...);`,
+    )
     console.error('   实现方法与注册是两件事,缺一不可(类级单测绕注册表发现不了漏注册)。')
     return 1
   }
-  console.log(`✅ 守门 317 pass:SDK 声明的 session/* ${SDK_DECL.length} 个方法已全部在 ${AGENT_FN}() 注册。`)
+  console.log(
+    `✅ 守门 317 pass:SDK 声明的 session/* ${SDK_DECL.length} 个方法已全部在 ${AGENT_FN}() 注册。`,
+  )
   return 0
 }
 
@@ -133,16 +148,24 @@ export function selfTest() {
   try {
     let ok = true
     if (missingRegistrations(['a', 'b'], ['a', 'b', 'c']).length !== 0) {
-      console.error('❌ 自检 A 失败:全集已注册被误判有缺口'); ok = false
+      console.error('❌ 自检 A 失败:全集已注册被误判有缺口')
+      ok = false
     }
     const miss = missingRegistrations(['a', 'b', 'c'], ['a', 'b'])
     if (miss.length !== 1 || miss[0] !== 'c') {
-      console.error('❌ 自检 B 失败:缺注册未正确识别', miss); ok = false
+      console.error('❌ 自检 B 失败:缺注册未正确识别', miss)
+      ok = false
     }
     const fake = `function ${AGENT_FN}(o){return acp.agent({}).onRequest('session/new',h).onRequest<Foo,Bar>(\n  'session/list',\n  cast(),h\n).onNotification('session/cancel',h)}`
     const r = extractRegistered(fake)
-    if (!r.fnFound || !r.registered.includes('session/new') || !r.registered.includes('session/list') || !r.registered.includes('session/cancel')) {
-      console.error('❌ 自检 C 失败:函数体抽取未同时识别简单与泛型两形态', r); ok = false
+    if (
+      !r.fnFound ||
+      !r.registered.includes('session/new') ||
+      !r.registered.includes('session/list') ||
+      !r.registered.includes('session/cancel')
+    ) {
+      console.error('❌ 自检 C 失败:函数体抽取未同时识别简单与泛型两形态', r)
+      ok = false
     }
     // 自检 D:函数体扫描必须覆盖**长函数体**,不能用固定字符窗口。
     // 2026-11-12 实测教训:原实现只取函数起始 4000 字符,而真实 server.ts 的注册链
@@ -156,22 +179,28 @@ export function selfTest() {
       `.onRequest('${tailMarker}',h)}`
     const longRes = extractRegistered(longBody)
     if (!longRes.registered.includes(tailMarker)) {
-      console.error('❌ 自检 D 失败:函数体扫描未覆盖长函数体(固定窗口会漏掉尾部注册)'); ok = false
+      console.error('❌ 自检 D 失败:函数体扫描未覆盖长函数体(固定窗口会漏掉尾部注册)')
+      ok = false
     }
 
     // 自检 E:函数名不符时必须**判未判定**(而不是静默判绿)。
     const wrongName = extractRegistered(`function createAcpAgent(o){return x}`)
     if (wrongName.fnFound !== false) {
-      console.error('❌ 自检 E 失败:函数名不符却报告找到了'); ok = false
+      console.error('❌ 自检 E 失败:函数名不符却报告找到了')
+      ok = false
     }
 
     // 自检 F:CLIENT_METHODS 的 session/* 不得进入缺注册判定(否则门永远红、逼人跳过)。
     const clientLeak = CLIENT_DECL.filter((m) => SDK_DECL.includes(m))
     if (clientLeak.length !== 0) {
-      console.error('❌ 自检 F 失败:client 侧方法被混进 agent 声明集', clientLeak); ok = false
+      console.error('❌ 自检 F 失败:client 侧方法被混进 agent 声明集', clientLeak)
+      ok = false
     }
 
-    if (ok) console.log('✅ 守门 317 自检通过:差集 / 长函数体抽取 / 函数名不符判未判定 / client 方法不误判,四类逻辑均正确。')
+    if (ok)
+      console.log(
+        '✅ 守门 317 自检通过:差集 / 长函数体抽取 / 函数名不符判未判定 / client 方法不误判,四类逻辑均正确。',
+      )
     return ok ? 0 : 1
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
@@ -190,8 +219,11 @@ async function main(argv) {
   }
   let face = 'head'
   try {
-    const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
-    if (picked.error) { console.error(`⏭  ${picked.error} —— 两面同给 = 判死`); return 2 }
+    const picked = faceFromArgvOf(argv, { def: 'head' })
+    if (picked.error) {
+      console.error(`⏭  ${picked.error} —— 两面同给 = 判死`)
+      return 2
+    }
     face = picked.face
   } catch (e) {
     console.error(`⏭  未判定:判面选择失败(${e.message})`)

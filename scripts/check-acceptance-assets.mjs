@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import './lib/face-reader.mjs'
 
 /**
@@ -135,11 +136,7 @@ function readFileAtFace(face, rel) {
 }
 
 function parseArgs(argv) {
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`[check-acceptance-assets] ${picked.error}`)
     process.exit(2)
@@ -156,7 +153,8 @@ function main() {
     view = readFace(face)
   } catch (e) {
     const msg = `ACCEPTANCE-ASSETS state=undetermined face=${face} reason=${String(e?.message ?? e).slice(0, 160)}`
-    if (json) console.log(JSON.stringify({ state: 'undetermined', face, reason: String(e?.message ?? e) }))
+    if (json)
+      console.log(JSON.stringify({ state: 'undetermined', face, reason: String(e?.message ?? e) }))
     else console.log(msg)
     process.exit(2)
   }
@@ -164,7 +162,17 @@ function main() {
   if (view.mdFiles.length === 0) {
     // 目录空 ⇒ 不恒红（§12e）；但把面与空事实如实写出
     const msg = `ACCEPTANCE-ASSETS state=ok face=${face} reports=0 refs=0 missing=0 orphans=${view.assets.size}`
-    if (json) console.log(JSON.stringify({ state: 'ok', face, reports: 0, refs: 0, missing: [], orphans: view.assets.size }))
+    if (json)
+      console.log(
+        JSON.stringify({
+          state: 'ok',
+          face,
+          reports: 0,
+          refs: 0,
+          missing: [],
+          orphans: view.assets.size,
+        }),
+      )
     else console.log(msg)
     process.exit(0)
   }

@@ -59,6 +59,7 @@
  * 应急跳过(注册条体现值以 scripts/guardian-runner.mjs 为准):HUSKY_SKIP_RICH_ANCHOR_RENDERER_SINGLE_SOURCE=1
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
@@ -622,11 +623,7 @@ async function main() {
     const { mkScratch, rmScratch } = await import('./lib/scratch-dir.mjs')
     return selfTest({ mkScratch, rmScratch })
   }
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.log(`⚪ 未判定:${sel.error}`)
     return 2

@@ -9,10 +9,18 @@
 // 产物写到 deploy/win/public-edge/css-bundles/，由 ihui-local-edge.mjs 的 /__edge/css/* 路由下发。
 // 若后续构建改动 CSS 链接表，边缘校验链接列表不一致会自动回退原 CSS 链接，不会破版。
 
+import { stylesheetLinks } from './lib/edge-bundle-shared.mjs'
 import http from 'node:http'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
+import {
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  readdirSync,
+  unlinkSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,34 +29,59 @@ const OUT_DIR = process.env.IHUI_EDGE_CSS_OUT_DIR || join(HERE, 'public-edge', '
 const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
 const ROUTES = [
-  '/', '/pricing', '/plugins', '/agents', '/artifacts', '/community', '/about',
-  '/self-media/automation', '/company', '/news', '/ecosystem', '/all',
-  '/vip/enterprise', '/vip', '/vip/details', '/vip/license', '/vip/referral',
-  '/vip/refund', '/agreement', '/agreement/user-agreement', '/agreement/privacy-policy',
-  '/models-pricing', '/login',
+  '/',
+  '/pricing',
+  '/plugins',
+  '/agents',
+  '/artifacts',
+  '/community',
+  '/about',
+  '/self-media/automation',
+  '/company',
+  '/news',
+  '/ecosystem',
+  '/all',
+  '/vip/enterprise',
+  '/vip',
+  '/vip/details',
+  '/vip/license',
+  '/vip/referral',
+  '/vip/refund',
+  '/agreement',
+  '/agreement/user-agreement',
+  '/agreement/privacy-policy',
+  '/models-pricing',
+  '/login',
 ]
 
 function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
-    const u = new URL(BASE);
-    const h = { host: HOST, ...headers };
-    delete h[':method']; delete h[':path'];
-    const req = http.request({ host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h }, (res) => {
-      const chunks = [];
-      res.on('data', (d) => chunks.push(d));
-      res.on('end', () => {
-        let buf = Buffer.concat(chunks);
-        try {
-          if (res.headers['content-encoding'] === 'br') buf = zlib.brotliDecompressSync(buf);
-          else if (res.headers['content-encoding'] === 'gzip') buf = zlib.gunzipSync(buf);
-        } catch (err) { reject(new Error('decompress ' + path + ': ' + err.message)); return }
-        resolve({ status: res.statusCode, headers: res.headers, body: buf });
-      });
-    });
-    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + path)));
-    req.on('error', reject);
-    req.end();
-  });
+    const u = new URL(BASE)
+    const h = { host: HOST, ...headers }
+    delete h[':method']
+    delete h[':path']
+    const req = http.request(
+      { host: u.hostname, port: Number(u.port || 80), method: 'GET', path, headers: h },
+      (res) => {
+        const chunks = []
+        res.on('data', (d) => chunks.push(d))
+        res.on('end', () => {
+          let buf = Buffer.concat(chunks)
+          try {
+            if (res.headers['content-encoding'] === 'br') buf = zlib.brotliDecompressSync(buf)
+            else if (res.headers['content-encoding'] === 'gzip') buf = zlib.gunzipSync(buf)
+          } catch (err) {
+            reject(new Error('decompress ' + path + ': ' + err.message))
+            return
+          }
+          resolve({ status: res.statusCode, headers: res.headers, body: buf })
+        })
+      },
+    )
+    req.setTimeout(20000, () => req.destroy(new Error('timeout ' + path)))
+    req.on('error', reject)
+    req.end()
+  })
 }
 
 // 部署切流瞬间上游偶发单路由超时/连接重置：逐路由重试，避免整轮 CSS 合并包重建白跑并长时间占锁。
@@ -65,43 +98,12 @@ async function request(client, path, headers) {
   throw lastErr
 }
 
-function stylesheetLinks(html) {
-  const out = []
-  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
-    const tag = m[0]
-    if (!/\brel=["']?stylesheet/i.test(tag)) continue
-    const href = /\bhref=["']([^"']+)["']/i.exec(tag)?.[1]
-    if (href && /^\/_next\/static\/(?:css|chunks)\/[^"']+\.css$/.test(href) && !out.includes(href)) out.push(href)
-  }
-  return out
-}
-
-// 仅当文件全部内容都是 font-family:"HarmonyOS Sans SC"（不含 UI/Home 等变体）的 @font-face 时才可安全剔除。
-function isLegacyFontOnlyCss(css) {
-  const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@font-face\{[^}]*\}/g, '').trim()
-  if (stripped) return false
-  const families = [...css.matchAll(/font-family:\s*([^;]+);/g)].map((m) => m[1].trim().replace(/^["']|["']$/g, ''))
-  return families.length > 0 && families.every((f) => f === 'HarmonyOS Sans SC')
-}
-
-/**
- * 公开页字体已由 IHUI Public Sans 覆盖全局 --font-sans / --font-sans-sc；
- * 构建产物里混入的纯 HarmonyOS Sans SC / HarmonyOS Sans SC UI @font-face 不会被任何公开页正文命中
- * （UI 变体只遗留在 EDIX 品牌字体的兜底栈里，EDIX 自带字体正常加载时不会回退），逐条剔除再省约 3.5KB Brotli；
- * EDIX / Lexend / Public Sans Full 等其他字体族保持原样。
- */
-function stripLegacyFontFaces(css) {
-  return css.replace(/@font-face\s*\{[^}]*\}/g, (rule) => {
-    const m = /font-family:\s*([^;]+);/.exec(rule)
-    if (!m) return rule
-    const family = m[1].trim().replace(/^["']|["']$/g, '')
-    return family === 'HarmonyOS Sans SC' || family === 'HarmonyOS Sans SC UI' ? '' : rule
-  })
-}
-
 function brotliQ11(buf) {
   return zlib.brotliCompressSync(buf, {
-    params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length },
+    params: {
+      [zlib.constants.BROTLI_PARAM_QUALITY]: 11,
+      [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length,
+    },
   })
 }
 
@@ -109,12 +111,17 @@ async function main() {
   mkdirSync(OUT_DIR, { recursive: true })
   const client = null
   const manifestPath = join(OUT_DIR, 'manifest.json')
-  const existing = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : { routes: {} }
+  const existing = existsSync(manifestPath)
+    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
+    : { routes: {} }
   const linksByRoute = new Map()
   const builtRoutes = []
   for (const route of ROUTES) {
     const res = await request(client, route, {
-      cookie: 'locale=zh-CN', 'accept-language': 'zh-CN,zh;q=0.9', 'accept-encoding': 'br', accept: 'text/html,*/*;q=0.8',
+      cookie: 'locale=zh-CN',
+      'accept-language': 'zh-CN,zh;q=0.9',
+      'accept-encoding': 'br',
+      accept: 'text/html,*/*;q=0.8',
     })
     if (res.status === 404) {
       console.log(`SKIP ${route} (404, edge falls back to raw upstream)`)
@@ -140,12 +147,16 @@ async function main() {
   const cssCache = new Map()
   async function cssBody(href) {
     if (cssCache.has(href)) return cssCache.get(href)
-    const res = await request(client, href, { 'accept-encoding': 'identity', accept: 'text/css,*/*;q=0.1' })
+    const res = await request(client, href, {
+      'accept-encoding': 'identity',
+      accept: 'text/css,*/*;q=0.1',
+    })
     if (res.status !== 200) throw new Error(`css ${href} status ${res.status}`)
     cssCache.set(href, res.body)
     return res.body
   }
-  for (const links of linksByRoute.values()) for (const h of links) if (!cssCache.has(h)) await cssBody(h)
+  for (const links of linksByRoute.values())
+    for (const h of links) if (!cssCache.has(h)) await cssBody(h)
 
   const outputs = new Map()
   const bundleByKey = new Map()
@@ -188,16 +199,31 @@ async function main() {
   for (const file of readdirSync(OUT_DIR)) {
     if (!/^css-[0-9a-f]{12}\.css(?:\.br|\.gz)?$/.test(file)) continue
     const base = file.replace(/\.(?:br|gz)$/, '')
-    if (!outputs.has(base)) { try { unlinkSync(join(OUT_DIR, file)) } catch {} }
+    if (!outputs.has(base)) {
+      try {
+        unlinkSync(join(OUT_DIR, file))
+      } catch {}
+    }
   }
   for (const [name, data] of outputs) {
-    console.log(JSON.stringify({ bundle: name, raw: data.raw.length, br: data.br.length, gz: data.gz.length }))
+    console.log(
+      JSON.stringify({
+        bundle: name,
+        raw: data.raw.length,
+        br: data.br.length,
+        gz: data.gz.length,
+      }),
+    )
   }
   for (const [route, m] of Object.entries(routeMeta)) {
-    console.log(`ROUTE ${route.padEnd(28)} links=${m.links.length} skipped=${m.skipped.length} bundle=${m.bundle}`)
+    console.log(
+      `ROUTE ${route.padEnd(28)} links=${m.links.length} skipped=${m.skipped.length} bundle=${m.bundle}`,
+    )
   }
-  
 }
 
-main().catch((err) => { console.error(err); process.exit(1) })
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

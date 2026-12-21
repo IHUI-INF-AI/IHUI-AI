@@ -89,6 +89,7 @@
  */
 
 /* eslint-disable no-console -- 守门脚本是 CLI 工具,诊断信息必须打到 stdout/stderr */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { createHash } from 'node:crypto'
 import { readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -186,7 +187,10 @@ export function classifyRegistration(red, faceText, ledger, now = new Date()) {
   const sha = acceptedBodySha256(faceText ?? '')
   const hits = entries.filter((e) => e.acceptedSha256 === sha)
   if (!hits.length) {
-    return { status: 'bad', detail: `正文 hash ${sha.slice(0, 12)}… 与台账登记不符(改完正文必须重新登记)` }
+    return {
+      status: 'bad',
+      detail: `正文 hash ${sha.slice(0, 12)}… 与台账登记不符(改完正文必须重新登记)`,
+    }
   }
   const problems = hits.map((e) => registrationProblem(e, now)).filter(Boolean)
   if (problems.length === hits.length) return { status: 'bad', detail: problems[0] }
@@ -423,8 +427,10 @@ export function decide({
   if (undetermined.length) return { exit: 2, reason: 'undetermined' }
   if (badRegistrations.length) return { exit: 2, reason: 'registration-mismatch' }
   const reg = new Set(registered.map((r) => r.file))
-  if (mode === 'staged' && commitReds.some((r) => !reg.has(r.file))) return { exit: 1, reason: 'im2' }
-  if (strict && stockReds.some((r) => !reg.has(r.file))) return { exit: 1, reason: 'im1-stock-strict' }
+  if (mode === 'staged' && commitReds.some((r) => !reg.has(r.file)))
+    return { exit: 1, reason: 'im2' }
+  if (strict && stockReds.some((r) => !reg.has(r.file)))
+    return { exit: 1, reason: 'im1-stock-strict' }
   return { exit: 0, reason: 'ok' }
 }
 
@@ -496,12 +502,16 @@ export function runAudit(root, face, { strict = false } = {}) {
     }
     const baseSha = adds.get(t.rel)
     if (!baseSha) {
-      undetermined.push(`${t.rel} —— 历史里找不到"首次入库那次提交"(浅克隆或历史被改写过),基线不可考`)
+      undetermined.push(
+        `${t.rel} —— 历史里找不到"首次入库那次提交"(浅克隆或历史被改写过),基线不可考`,
+      )
       continue
     }
     const baseText = baseBlobs.get(`${baseSha}:${t.rel}`)
     if (baseText === null || baseText === undefined) {
-      undetermined.push(`${t.rel} —— 首次入库提交 ${baseSha.slice(0, 10)} 的 blob 取不到,基线不可考`)
+      undetermined.push(
+        `${t.rel} —— 首次入库提交 ${baseSha.slice(0, 10)} 的 blob 取不到,基线不可考`,
+      )
       continue
     }
 
@@ -637,8 +647,10 @@ function selfTest() {
   t(
     'S2 只改缩进/行尾空格/空行/CRLF 必须放过',
     (() =>
-      judgePair({ faceText: BODY.replace('INSERT', '   INSERT').replace('\n', '  \r\n') + '\n\n', baseText: BODY })
-        .red)() === false,
+      judgePair({
+        faceText: BODY.replace('INSERT', '   INSERT').replace('\n', '  \r\n') + '\n\n',
+        baseText: BODY,
+      }).red)() === false,
   )
   t(
     'S3 正文里加一行注释必须判红(票面:已登记 .sql 正文加一行注释 ⇒ 必红)',
@@ -658,8 +670,14 @@ function selfTest() {
       return n.removed === 3 && n.lines.length === 1
     })(),
   )
-  t('S6 空正文两侧一致放过(空 ≠ 缺件)', (() => judgePair({ faceText: '', baseText: '\n  \n' }).red)() === false)
-  t('S7 空 vs 非空必须判红(整份被清空也是改写)', (() => judgePair({ faceText: BODY, baseText: '' }).red)() === true)
+  t(
+    'S6 空正文两侧一致放过(空 ≠ 缺件)',
+    (() => judgePair({ faceText: '', baseText: '\n  \n' }).red)() === false,
+  )
+  t(
+    'S7 空 vs 非空必须判红(整份被清空也是改写)',
+    (() => judgePair({ faceText: BODY, baseText: '' }).red)() === true,
+  )
   t(
     'S8 归一化幂等:判据自己不引入抖动',
     (() => {
@@ -705,27 +723,52 @@ function selfTest() {
   const none = []
   t(
     'S13 有未判定一律 exit 2(优先于判红;结论无效不得冒充"判过了")',
-    (() => decide({ commitReds: one, stockReds: one, undetermined: ['y'], mode: 'staged', strict: false }).exit)() ===
-      2,
+    (() =>
+      decide({
+        commitReds: one,
+        stockReds: one,
+        undetermined: ['y'],
+        mode: 'staged',
+        strict: false,
+      }).exit)() === 2,
   )
   t(
     'S14 提交链档 IM2 ⇒ 1(新动作直接拦)',
-    (() => decide({ commitReds: one, stockReds: none, undetermined: none, mode: 'staged', strict: false }).exit)() === 1,
+    (() =>
+      decide({
+        commitReds: one,
+        stockReds: none,
+        undetermined: none,
+        mode: 'staged',
+        strict: false,
+      }).exit)() === 1,
   )
   t(
     'S15 全量档存量红默认 ⇒ 0(防恒红门:与本次提交无关的红只会逼人跳门)',
-    (() => decide({ commitReds: none, stockReds: one, undetermined: none, mode: 'head', strict: false }).exit)() === 0,
+    (() =>
+      decide({ commitReds: none, stockReds: one, undetermined: none, mode: 'head', strict: false })
+        .exit)() === 0,
   )
   t(
     'S16 --strict 存量红 ⇒ 1(问责档拒绝放行)',
-    (() => decide({ commitReds: none, stockReds: one, undetermined: none, mode: 'head', strict: true }).exit)() === 1,
+    (() =>
+      decide({ commitReds: none, stockReds: one, undetermined: none, mode: 'head', strict: true })
+        .exit)() === 1,
   )
-  t('S17 全干净 ⇒ 0', (() => decide({ commitReds: none, stockReds: none, undetermined: none, mode: 'staged' }).exit)() === 0)
+  t(
+    'S17 全干净 ⇒ 0',
+    (() =>
+      decide({ commitReds: none, stockReds: none, undetermined: none, mode: 'staged' }).exit)() ===
+      0,
+  )
   t(
     'S18 面旗互斥由 selectFace 判死(--staged + --worktree ⇒ error)',
     (() => selectFace({ staged: true, worktree: true, def: 'head' }).error !== null)(),
   )
-  t('S19 默认档取 HEAD 面', (() => selectFace({ staged: false, worktree: false, def: 'head' }).face)() === 'head')
+  t(
+    'S19 默认档取 HEAD 面',
+    (() => selectFace({ staged: false, worktree: false, def: 'head' }).face)() === 'head',
+  )
   t('S20 索引面 rev 前缀必须是空串(`:path`),不是 HEAD', faceRev('staged') === '')
   t('S21 全量档 rev 前缀必须是 HEAD', faceRev('head') === 'HEAD')
 
@@ -761,11 +804,7 @@ function main(argv) {
     root = resolve(token)
   }
   const strict = argv.includes('--strict')
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -773,7 +812,9 @@ function main(argv) {
   try {
     assertRepoRoot(root, '本门')
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`,
+    )
     return 2
   }
 
@@ -805,9 +846,13 @@ function main(argv) {
       console.error(`     ${out.face} 面:${r.faceLine}`)
       console.error(`     HEAD    :${r.headLine}`)
     }
-    console.error('   出路:新建一枚迁移去修正它(add a new migration instead),不得回头改已入库的 .sql;')
+    console.error(
+      '   出路:新建一枚迁移去修正它(add a new migration instead),不得回头改已入库的 .sql;',
+    )
     console.error('        确属撤回误入库的新迁移,走删除路径(守门 49/99/168),而不是改正文。')
-    console.error(`        确需就地修复正文:登记到 ${LEDGER_REL}(append-only)并附"从零 370/370"验证;`)
+    console.error(
+      `        确需就地修复正文:登记到 ${LEDGER_REL}(append-only)并附"从零 370/370"验证;`,
+    )
     console.error('        登记与正文不符 / 证据缺 / 过期一律 exit 2 —— 不得用 skip 开关代替登记。')
   }
   if (out.stockReds.length) {
@@ -838,7 +883,9 @@ function main(argv) {
     )
   }
   if (out.journalDup.length) {
-    console.error(`⚠️  journal 同 tag 重复登记 ${out.journalDup.length} 处(结构维归守门 49):${out.journalDup.join(', ')}`)
+    console.error(
+      `⚠️  journal 同 tag 重复登记 ${out.journalDup.length} 处(结构维归守门 49):${out.journalDup.join(', ')}`,
+    )
   }
 
   const c = out.counts

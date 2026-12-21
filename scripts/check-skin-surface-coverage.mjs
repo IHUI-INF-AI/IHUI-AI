@@ -18,10 +18,17 @@
  * 豁免台账:scripts/data/skin-surface-exemptions.json(每条 pattern+reason 必填,可带 owner/until)。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, readWorktreeFile, selectFace, Undetermined, readSourceText } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  readSourceText,
+} from './lib/face-reader.mjs'
 export const readSource = (root, face, rel) => readSourceText(root, face, rel)
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -126,8 +133,16 @@ function selfTest() {
     "html[data-custom-theme='true'] {\n--color-background: var(--custom-light-card);\n}\n" +
     "html.dark[data-custom-theme='true'] {\n--color-background: var(--custom-dark-card);\n}\n"
   const ledger = [{ pattern: 'success-*', reason: '语义色恒定' }]
-  const ok = check(skin + "html[data-high-contrast='true'] { --color-border: #000; }", tokens, ledger)
-  const hcBad = check("html[data-high-contrast='true'] { --color-border: #000; }\n" + skin, tokens, ledger)
+  const ok = check(
+    skin + "html[data-high-contrast='true'] { --color-border: #000; }",
+    tokens,
+    ledger,
+  )
+  const hcBad = check(
+    "html[data-high-contrast='true'] { --color-border: #000; }\n" + skin,
+    tokens,
+    ledger,
+  )
   const asym = check(
     "html[data-custom-theme='true'] {\n--color-background: var(--custom-light-card);\n}\n" +
       "html.dark[data-custom-theme='true'] {\n--color-background: var(--custom-dark-card);\n--color-muted: var(--custom-dark-muted);\n}\n" +
@@ -151,11 +166,7 @@ function selfTest() {
 
 async function main(argv) {
   if (argv.includes('--self-test')) return selfTest()
-  const picked = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`❌ [329] 未判定:${picked.error}(--staged 与 --worktree 两面同给 = 判死)`)
     return 2

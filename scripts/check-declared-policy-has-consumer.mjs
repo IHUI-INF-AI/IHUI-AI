@@ -212,10 +212,19 @@
 //   node scripts/check-declared-policy-has-consumer.mjs --self-test    # 判据自检(零副作用)
 // 紧急跳过:HUSKY_SKIP_DECLARED_POLICY_CONSUMER=1
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -823,8 +832,7 @@ export function extractI18nUsages(text, opts = {}) {
     takePatternNames(m[1] !== undefined ? m[1] : m[2])
   }
   // ② props 解构:const { t } = props / const { t } = this.props
-  const PROPS_DESTR_RE =
-    /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*(?:this\s*\.\s*)?props\b/g
+  const PROPS_DESTR_RE = /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*(?:this\s*\.\s*)?props\b/g
   while ((m = PROPS_DESTR_RE.exec(code))) {
     if (inData(m.index)) continue
     takePatternNames(m[1])
@@ -892,7 +900,9 @@ export function extractI18nUsages(text, opts = {}) {
   }
   // ③ 的调用形:props.t('x') / this.props.t('x')(不经局部变量,直接成员取词)
   if (allowInjected)
-    scanInjectedCalls(/(?<![A-Za-z0-9_$.])(?:this\s*\.\s*)?props\s*\.\s*t\s*(?:\.(?:rich|raw|markup)\s*)?\(/g)
+    scanInjectedCalls(
+      /(?<![A-Za-z0-9_$.])(?:this\s*\.\s*)?props\s*\.\s*t\s*(?:\.(?:rich|raw|markup)\s*)?\(/g,
+    )
   // 来源无法静态判定:裸 `t(...)` 且本文件没有任何一族认领 `t` ⇒ 计 undetermined。
   // 只报数、不接线(这些键照旧留在未接线里) —— 判不了 ≠ 判没有,也 ≠ 判绿。
   let undetermined = 0
@@ -1648,11 +1658,7 @@ export function main(argv) {
   }
   const root = rootArg.value !== null ? resolve(rootArg.value) : ROOT
   assertRepoRoot(root, '本门')
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -2620,7 +2626,7 @@ function selfTest() {
       "const t = (k: string) => 'raw.' + k\nexport function S(): string { return t('chat.hi') }\n",
     ],
     ['N3 未包 i18n 的直接中文串', "export function S(): string { return '你好' }\n"],
-    ['N4 识别不了的动态键', "export function S(k: string): string { return t(k) }\n"],
+    ['N4 识别不了的动态键', 'export function S(k: string): string { return t(k) }\n'],
   ]
   for (const [name, src] of INJ_NEG) {
     const r = judge(new Map([['apps/mobile-rn/src/a.tsx', src]]), { lexicon: lexMap })

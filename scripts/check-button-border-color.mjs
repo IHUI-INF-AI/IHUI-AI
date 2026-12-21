@@ -77,6 +77,7 @@
 //
 // @ts-check
 
+import { faceFromArgvOf, faceFromArgvOrUndetermined } from './lib/scan-utils.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
@@ -548,13 +549,7 @@ export function isInScope(rel) {
 }
 
 export function faceFromArgv(argv) {
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
-  if (error) throw new Undetermined(error)
-  return face
+  return faceFromArgvOrUndetermined(argv, Undetermined)
 }
 
 /** 台账读工作树磁盘(门 299 同例):它是门的判据输入,不是被判面内容。 */

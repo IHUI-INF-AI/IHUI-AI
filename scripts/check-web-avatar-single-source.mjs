@@ -21,6 +21,7 @@
  * 取材纪律:--staged 判索引面、默认 HEAD、--worktree 仅人工;取不到一律 exit 2。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -214,11 +215,7 @@ function main() {
   }
   let picked
   try {
-    picked = selectFace({
-      staged: argv.includes('--staged'),
-      worktree: argv.includes('--worktree'),
-      def: 'head',
-    })
+    picked = faceFromArgvOf(argv, { def: 'head' })
   } catch (e) {
     if (e instanceof Undetermined) {
       console.error(`❌ 未判定:${e.message}`)

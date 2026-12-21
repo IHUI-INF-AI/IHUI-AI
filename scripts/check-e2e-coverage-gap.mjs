@@ -22,6 +22,7 @@
  *
  * 用法:node scripts/check-e2e-coverage-gap.mjs [--staged|--worktree] [--json] [--self-test]
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -91,14 +92,24 @@ export function validateScope(doc, today = todayIso()) {
     seen.add(root)
     const reason = typeof entry.reason === 'string' ? entry.reason.trim() : ''
     if (reason.length < 8) {
-      throw new Undetermined(`${label}.reason 缺失或过短(需 ≥8 字定向说明):${JSON.stringify(entry.reason ?? null)}`)
+      throw new Undetermined(
+        `${label}.reason 缺失或过短(需 ≥8 字定向说明):${JSON.stringify(entry.reason ?? null)}`,
+      )
     }
     const reviewBy = entry.reviewBy
-    if (typeof reviewBy !== 'string' || !ISO_DATE.test(reviewBy) || Number.isNaN(Date.parse(`${reviewBy}T00:00:00Z`))) {
-      throw new Undetermined(`${label}.reviewBy 必须是 YYYY-MM-DD 日期:${JSON.stringify(reviewBy ?? null)}`)
+    if (
+      typeof reviewBy !== 'string' ||
+      !ISO_DATE.test(reviewBy) ||
+      Number.isNaN(Date.parse(`${reviewBy}T00:00:00Z`))
+    ) {
+      throw new Undetermined(
+        `${label}.reviewBy 必须是 YYYY-MM-DD 日期:${JSON.stringify(reviewBy ?? null)}`,
+      )
     }
     if (reviewBy < today) {
-      throw new Undetermined(`${label} 已过复审期(reviewBy=${reviewBy} < ${today}) ⇒ 射程未重审,本轮不判`)
+      throw new Undetermined(
+        `${label} 已过复审期(reviewBy=${reviewBy} < ${today}) ⇒ 射程未重审,本轮不判`,
+      )
     }
     roots.push({ root, reason, reviewBy })
   })
@@ -142,7 +153,9 @@ export function collectFace(root, face, opts = {}) {
   try {
     all = list(root, face)
   } catch (e) {
-    throw e instanceof Undetermined ? e : new Undetermined(`取不到 ${face} 面文件清单:${e?.message ?? e}`)
+    throw e instanceof Undetermined
+      ? e
+      : new Undetermined(`取不到 ${face} 面文件清单:${e?.message ?? e}`)
   }
   if (!Array.isArray(all)) throw new Undetermined(`${face} 面文件清单不是数组`)
   const paths = all.map(normalizePath).filter(Boolean)
@@ -157,9 +170,15 @@ export function collectFace(root, face, opts = {}) {
       const rev = face === 'staged' ? '' : 'HEAD'
       let got
       try {
-        got = catBatch(root, sourceFiles.map((p) => `${rev}:${p}`), { timeout: 120_000 })
+        got = catBatch(
+          root,
+          sourceFiles.map((p) => `${rev}:${p}`),
+          { timeout: 120_000 },
+        )
       } catch (e) {
-        throw e instanceof Undetermined ? e : new Undetermined(`${face} 面源码 blob 取不到:${e?.message ?? e}`)
+        throw e instanceof Undetermined
+          ? e
+          : new Undetermined(`${face} 面源码 blob 取不到:${e?.message ?? e}`)
       }
       for (const p of sourceFiles) contents.set(p, got.get(`${rev}:${p}`) ?? null)
     }
@@ -173,14 +192,22 @@ export function collectFace(root, face, opts = {}) {
       const rev = face === 'staged' ? '' : 'HEAD'
       let got
       try {
-        got = catBatch(root, qualifierTests.map((p) => `${rev}:${p}`), { timeout: 120_000 })
+        got = catBatch(
+          root,
+          qualifierTests.map((p) => `${rev}:${p}`),
+          { timeout: 120_000 },
+        )
       } catch (e) {
-        throw e instanceof Undetermined ? e : new Undetermined(`${face} 面限定式测试 blob 取不到:${e?.message ?? e}`)
+        throw e instanceof Undetermined
+          ? e
+          : new Undetermined(`${face} 面限定式测试 blob 取不到:${e?.message ?? e}`)
       }
       for (const p of qualifierTests) testTexts.set(p, got.get(`${rev}:${p}`) ?? null)
     }
   }
-  const files = inRoots.map((p) => (contents.has(p) ? { path: p, text: contents.get(p) } : { path: p }))
+  const files = inRoots.map((p) =>
+    contents.has(p) ? { path: p, text: contents.get(p) } : { path: p },
+  )
   return { files, tests, testTexts, scanned: inRoots.length, sourceCount: sourceFiles.length }
 }
 
@@ -220,7 +247,8 @@ function printUndetermined(result) {
   for (const u of result.undetermined.slice(0, LIST_LIMIT)) {
     console.log(`   ${u.blocks ? '!' : '-'} ${u.path}  ← ${u.reason}`)
   }
-  if (result.undetermined.length > LIST_LIMIT) console.log(`   …另 ${result.undetermined.length - LIST_LIMIT} 枚`)
+  if (result.undetermined.length > LIST_LIMIT)
+    console.log(`   …另 ${result.undetermined.length - LIST_LIMIT} 枚`)
 }
 
 function summarize(result) {
@@ -248,32 +276,59 @@ function selfTest() {
   check('①同目录 x.test.ts 命中 ⇒ 不计缺口', sibling.gapCount === 0)
   const spec = base([M('apps/web/src/a/x.tsx')], ['apps/web/src/a/x.spec.tsx'])
   check('②同目录 x.spec.tsx 命中(跨扩展名)', spec.gapCount === 0)
-  const dirHit = base([M('packages/shared/src/b/y.ts')], ['packages/shared/src/b/__tests__/y.test.ts'])
+  const dirHit = base(
+    [M('packages/shared/src/b/y.ts')],
+    ['packages/shared/src/b/__tests__/y.test.ts'],
+  )
   check('③__tests__/y* 命中', dirHit.gapCount === 0)
-  const dirPrefix = base([M('packages/shared/src/b/y.ts')], ['packages/shared/src/b/__tests__/y-extra.test.ts'])
+  const dirPrefix = base(
+    [M('packages/shared/src/b/y.ts')],
+    ['packages/shared/src/b/__tests__/y-extra.test.ts'],
+  )
   check('④__tests__ 词边界前缀(y-extra)命中', dirPrefix.gapCount === 0)
-  const boundary = base([M('packages/shared/src/b/user.ts')], ['packages/shared/src/b/__tests__/users.test.ts'])
+  const boundary = base(
+    [M('packages/shared/src/b/user.ts')],
+    ['packages/shared/src/b/__tests__/users.test.ts'],
+  )
   check('⑤前缀必须落词边界:users 不能冒充 user 的测试', boundary.gapCount === 1)
   const noTest = base([M('apps/web/src/a/z.ts')])
   check('⑥无任何测试 ⇒ 缺口', noTest.gapCount === 1)
   const empty = base([{ path: 'apps/web/src/a/e.ts', text: '// 只有注释\n' }])
   check('⑦空导出文件不计', empty.modules === 0 && empty.gapCount === 0)
   const typed = base([
-    { path: 'apps/web/src/a/t.ts', text: 'export type A = string\nexport interface B { a: number }\n' },
+    {
+      path: 'apps/web/src/a/t.ts',
+      text: 'export type A = string\nexport interface B { a: number }\n',
+    },
   ])
-  check('⑧纯类型文件不计', typed.modules === 0 && typed.skipped.some((s) => /纯类型/.test(s.reason)))
+  check(
+    '⑧纯类型文件不计',
+    typed.modules === 0 && typed.skipped.some((s) => /纯类型/.test(s.reason)),
+  )
   const barrel = base([
     { path: 'apps/web/src/a/index.ts', text: "export { a } from './a'\nexport * from './b'\n" },
   ])
-  check('⑨纯转发桶不计', barrel.modules === 0 && barrel.skipped.some((s) => /转发桶/.test(s.reason)))
+  check(
+    '⑨纯转发桶不计',
+    barrel.modules === 0 && barrel.skipped.some((s) => /转发桶/.test(s.reason)),
+  )
   const generated = base([
     { path: 'packages/shared/src/g/gen.ts', text: '// @generated\nexport const x = 1\n' },
   ])
-  check('⑩生成物落 undetermined 且不阻断', generated.undetermined.length === 1 && generated.undetermined[0].blocks === false)
+  check(
+    '⑩生成物落 undetermined 且不阻断',
+    generated.undetermined.length === 1 && generated.undetermined[0].blocks === false,
+  )
   const noExt = base([{ path: 'apps/web/src/a/script', text: 'export const a = 1\n' }])
-  check('⑪无扩展名落 undetermined 且阻断', noExt.undetermined.length === 1 && noExt.undetermined[0].blocks === true)
+  check(
+    '⑪无扩展名落 undetermined 且阻断',
+    noExt.undetermined.length === 1 && noExt.undetermined[0].blocks === true,
+  )
   const unknown = base([{ path: 'apps/web/src/a/w.vue', text: '<template/>' }])
-  check('⑫未知扩展名落 undetermined 且阻断', unknown.undetermined.length === 1 && unknown.undetermined[0].blocks === true)
+  check(
+    '⑫未知扩展名落 undetermined 且阻断',
+    unknown.undetermined.length === 1 && unknown.undetermined[0].blocks === true,
+  )
   const asset = base([{ path: 'apps/web/src/a/s.css', text: '.a{}' }])
   check('⑬资源文件跳过不点名', asset.skipped.length === 1 && asset.undetermined.length === 0)
   const outside = base([{ path: 'apps/other/src/x.ts', text: 'export const x = 1\n' }])
@@ -286,32 +341,54 @@ function selfTest() {
   )
   const baseResult = base([M('apps/web/src/a/old.ts')], [])
   const ratchet = diffGaps(faceResult, baseResult)
-  check('⑮棘轮:基底已是缺口 ⇒ 存量;基底不是 ⇒ 新增', ratchet.newGaps.length === 1 && ratchet.stock.length === 1)
+  check(
+    '⑮棘轮:基底已是缺口 ⇒ 存量;基底不是 ⇒ 新增',
+    ratchet.newGaps.length === 1 && ratchet.stock.length === 1,
+  )
   const noBase = diffGaps(faceResult, null)
   check('⑯无基底 ⇒ 新增 0、全为存量', noBase.newGaps.length === 0 && noBase.stock.length === 2)
-  check('⑰退出码:有新增 ⇒ 1', judgeExit({ face: 'head', result: faceResult, newGaps: ratchet.newGaps }) === 1)
+  check(
+    '⑰退出码:有新增 ⇒ 1',
+    judgeExit({ face: 'head', result: faceResult, newGaps: ratchet.newGaps }) === 1,
+  )
   check('⑱退出码:只有存量 ⇒ 0', judgeExit({ face: 'head', result: faceResult, newGaps: [] }) === 0)
-  check('⑲退出码:有阻断型未知形态 ⇒ 2', judgeExit({ face: 'head', result: noExt, newGaps: [] }) === 2)
+  check(
+    '⑲退出码:有阻断型未知形态 ⇒ 2',
+    judgeExit({ face: 'head', result: noExt, newGaps: [] }) === 2,
+  )
   check('⑳退出码:空扫 ⇒ 2', judgeExit({ face: 'head', result: outside, newGaps: [] }) === 2)
 
   const good = {
     roots: [
       { root: 'apps/web/src', reason: 'web 端源码命名约定稳定', reviewBy: '2099-01-01' },
-      { root: 'packages/shared/src/', reason: '共享层源码同目录 __tests__ 约定', reviewBy: '2099-01-01' },
+      {
+        root: 'packages/shared/src/',
+        reason: '共享层源码同目录 __tests__ 约定',
+        reviewBy: '2099-01-01',
+      },
     ],
   }
   const scope = validateScope(good, '2026-10-25')
-  check('㉑合法清单被规范化(root 去尾斜杠)', scope.roots[0].root === 'apps/web/src' && scope.roots[1].root === 'packages/shared/src')
+  check(
+    '㉑合法清单被规范化(root 去尾斜杠)',
+    scope.roots[0].root === 'apps/web/src' && scope.roots[1].root === 'packages/shared/src',
+  )
   let badThrew = false
   try {
-    validateScope({ roots: [{ root: 'apps/web/src', reason: '短', reviewBy: '2099-01-01' }] }, '2026-10-25')
+    validateScope(
+      { roots: [{ root: 'apps/web/src', reason: '短', reviewBy: '2099-01-01' }] },
+      '2026-10-25',
+    )
   } catch (e) {
     badThrew = e instanceof Undetermined
   }
   check('㉒坏行(reason 过短)⇒ Undetermined(exit 2)', badThrew)
   let expiredThrew = false
   try {
-    validateScope({ roots: [{ root: 'apps/web/src', reason: '理由足够长的定向说明', reviewBy: '2020-01-01' }] }, '2026-10-25')
+    validateScope(
+      { roots: [{ root: 'apps/web/src', reason: '理由足够长的定向说明', reviewBy: '2020-01-01' }] },
+      '2026-10-25',
+    )
   } catch (e) {
     expiredThrew = e instanceof Undetermined && /复审期/.test(e.message)
   }
@@ -342,9 +419,12 @@ function selfTest() {
   check(
     '㉛③pairwise 契约:stemUnique 缺省不认,显式 true 才认',
     testCoversModule('apps/api/src/lib/x.ts', 'apps/api/tests/x.test.ts') === false &&
-      testCoversModule('apps/api/src/lib/x.ts', 'apps/api/tests/x.test.ts', { stemUnique: true }) === true,
+      testCoversModule('apps/api/src/lib/x.ts', 'apps/api/tests/x.test.ts', {
+        stemUnique: true,
+      }) === true,
   )
-  const baseWeb2 = (files, tests) => L({ files, testFiles: tests ?? [], roots: ['apps/web/app', 'apps/web/src'] })
+  const baseWeb2 = (files, tests) =>
+    L({ files, testFiles: tests ?? [], roots: ['apps/web/app', 'apps/web/src'] })
   const crossRoot = baseWeb2(
     [M('apps/web/app/b/solo.ts'), M('apps/web/src/a/solo.ts')],
     ['apps/web/tests/solo.test.ts'],
@@ -357,27 +437,46 @@ function selfTest() {
   const withTexts = (files, tests, texts) =>
     L({ files, testFiles: tests, testTexts: texts, roots: ['apps/web/src', 'apps/api/src'] })
   const imp = (from) => `import { a } from '${from}'\n`
-  const qSameDir = withTexts([M('apps/web/src/a/scroll.ts')], ['apps/web/src/a/scroll.authority.test.ts'], [
-    { path: 'apps/web/src/a/scroll.authority.test.ts', text: imp('./scroll') },
-  ])
+  const qSameDir = withTexts(
+    [M('apps/web/src/a/scroll.ts')],
+    ['apps/web/src/a/scroll.authority.test.ts'],
+    [{ path: 'apps/web/src/a/scroll.authority.test.ts', text: imp('./scroll') }],
+  )
   check('㉞⑤同目录点限定式 + import 证据 ⇒ 认', qSameDir.gapCount === 0)
-  const qNoText = withTexts([M('apps/web/src/a/scroll.ts')], ['apps/web/src/a/scroll.authority.test.ts'], [])
+  const qNoText = withTexts(
+    [M('apps/web/src/a/scroll.ts')],
+    ['apps/web/src/a/scroll.authority.test.ts'],
+    [],
+  )
   check('㉟⑤点限定式取不到正文 ⇒ 不认(落回缺口,§0.10)', qNoText.gapCount === 1)
-  const qNoImport = withTexts([M('apps/web/src/a/scroll.ts')], ['apps/web/src/a/scroll.authority.test.ts'], [
-    { path: 'apps/web/src/a/scroll.authority.test.ts', text: imp('@/lib/other') },
-  ])
+  const qNoImport = withTexts(
+    [M('apps/web/src/a/scroll.ts')],
+    ['apps/web/src/a/scroll.authority.test.ts'],
+    [{ path: 'apps/web/src/a/scroll.authority.test.ts', text: imp('@/lib/other') }],
+  )
   check('㊱⑤点限定式没 import 本模块(复刻逻辑)⇒ 不认', qNoImport.gapCount === 1)
-  const qDash = withTexts([M('apps/web/src/a/scroll.ts')], ['apps/web/src/a/scroll-extra.test.ts'], [
-    { path: 'apps/web/src/a/scroll-extra.test.ts', text: imp('./scroll') },
-  ])
+  const qDash = withTexts(
+    [M('apps/web/src/a/scroll.ts')],
+    ['apps/web/src/a/scroll-extra.test.ts'],
+    [{ path: 'apps/web/src/a/scroll-extra.test.ts', text: imp('./scroll') }],
+  )
   check('㊲⑤连字符/下划线不做限定词(x-extra 仍不盖 x)', qDash.gapCount === 1)
-  const qCollection = withTexts([M('apps/api/src/db/billing-queries.ts')], ['apps/api/tests/billing-queries.real.test.ts'], [
-    { path: 'apps/api/tests/billing-queries.real.test.ts', text: imp('../src/db/billing-queries.js') },
-  ])
+  const qCollection = withTexts(
+    [M('apps/api/src/db/billing-queries.ts')],
+    ['apps/api/tests/billing-queries.real.test.ts'],
+    [
+      {
+        path: 'apps/api/tests/billing-queries.real.test.ts',
+        text: imp('../src/db/billing-queries.js'),
+      },
+    ],
+  )
   check('㊳⑤收集目录限定式 + ESM 后缀式 import 证据 ⇒ 认', qCollection.gapCount === 0)
   check(
     '㊴⑤空限定词不认 / 名字近似不认',
-    stemMatches('x.', 'x') === false && stemMatches('xy', 'x') === false && stemMatches('x.real', 'x') === true,
+    stemMatches('x.', 'x') === false &&
+      stemMatches('xy', 'x') === false &&
+      stemMatches('x.real', 'x') === true,
   )
 
   let fail = 0
@@ -393,11 +492,7 @@ async function main(argv) {
   if (argv.includes('--self-test')) {
     process.exit(selfTest() ? 0 : 1)
   }
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.log(`⚪ ${TAG} 取材面自相矛盾 ⇒ 未判定:${sel.error}`)
     process.exit(2)
@@ -467,7 +562,9 @@ async function main(argv) {
   if (argv.includes('--tiers')) {
     // 只报数:分档不改判定、不改 rc,只为把"存量缺口归零"这个前置量清(见 seat 记录)。
     const textMap = new Map(
-      (faceResult.files ?? []).filter((f) => typeof f.text === 'string').map((f) => [f.path, f.text]),
+      (faceResult.files ?? [])
+        .filter((f) => typeof f.text === 'string')
+        .map((f) => [f.path, f.text]),
     )
     const tiered = faceResult.gaps.map((g) => ({
       path: g.path,

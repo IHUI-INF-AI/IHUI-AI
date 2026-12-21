@@ -92,13 +92,27 @@
  *   门 134 那三份链扫描的**消费点** —— 挪走会让镜像 T1 看住的那两条复用 import 从门体消失)、CLI 与自检。
  */
 
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsAndStrings } from './lib/code-mask.mjs'
-import { Undetermined, assertRepoRoot, catBatch, gitRaw, listFaceFiles, readWorktreeFile, selectFace, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  Undetermined,
+  assertRepoRoot,
+  catBatch,
+  gitRaw,
+  listFaceFiles,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 // 链扫描/体切分只此一份(出处见头注"同族复用的部分")—— 本文件禁止再写一遍括号配平。
-import { findFunctionBodies, findRawSqlWriteChains, findWriteChains } from './check-batch-write-count-honesty.mjs'
+import {
+  findFunctionBodies,
+  findRawSqlWriteChains,
+  findWriteChains,
+} from './check-batch-write-count-honesty.mjs'
 // 带值旗标取值判死单源(G-322):--root/--max-sites 不再自写吞值副本。
 import { requireFlagValue } from './lib/flag-value.mjs'
 // 纯判据层(词表 / 列名归一 / CAS 谓词 / 遮罩投影 / 行号 / 汇总)唯一住在 ./lib/state-transition-census.mjs,
@@ -242,8 +256,7 @@ export function judgeSource(relPath, src) {
         : null
     const casWords = casColumnsInWhere(c.whereText)
     const cas = c.hasWhere && casWords.length > 0
-    const whereSqlBlanked =
-      !cas && /\bsql\b/.test(c.whereText || '')
+    const whereSqlBlanked = !cas && /\bsql\b/.test(c.whereText || '')
     const dbAnswer = c.hasReturning
       ? 'returning'
       : CHANGES_RE.test(bodyA)
@@ -384,9 +397,11 @@ export function analyze(root, face, { strict = false, maxSites = 0 } = {}) {
     maxSites,
   })
   const dbAnswerCounts = { returning: 0, changes: 0, outlet: 0, unanswered: 0 }
-  for (const c of candidates) if (dbAnswerCounts[c.dbAnswer] !== undefined) dbAnswerCounts[c.dbAnswer]++
+  for (const c of candidates)
+    if (dbAnswerCounts[c.dbAnswer] !== undefined) dbAnswerCounts[c.dbAnswer]++
   const channels = {}
-  for (const p of passed) channels[p.channel || 'unknown'] = (channels[p.channel || 'unknown'] || 0) + 1
+  for (const p of passed)
+    channels[p.channel || 'unknown'] = (channels[p.channel || 'unknown'] || 0) + 1
   return {
     gate: GATE,
     face: effFace,
@@ -417,7 +432,8 @@ function selfTest() {
       console.log(`  ❌ ${label}\n      got  ${g}\n      want ${w}`)
     } else console.log(`  ✅ ${label}`)
   }
-  const head = "import { db } from './db'\nimport { agentTasks, sql, eq, ne, and } from './schema'\n\n"
+  const head =
+    "import { db } from './db'\nimport { agentTasks, sql, eq, ne, and } from './schema'\n\n"
   const J = (body) => judgeSource('apps/api/src/db/x.ts', head + body)
 
   const READ_THEN_WRITE =
@@ -446,7 +462,7 @@ function selfTest() {
   const RAW_NO_CAS =
     'export async function claim(id: string) {\n' +
     '  const r = await db.select().from(agentTasks)\n' +
-    "  if (r[0].status === 0) {\n" +
+    '  if (r[0].status === 0) {\n' +
     '    await db.execute(sql`UPDATE agent_tasks SET status = 1 WHERE id = ${id}`)\n' +
     '  }\n' +
     '}\n'
@@ -476,7 +492,7 @@ function selfTest() {
   const OPAQUE_WHERE =
     'export async function f(id: string) {\n' +
     '  const r = await db.select().from(agentTasks)\n' +
-    "  if (r[0].status === 1) {\n" +
+    '  if (r[0].status === 1) {\n' +
     '    await db.update(agentTasks).set({ status: 2 }).where((t) => eq(t.id, id))\n' +
     '  }\n' +
     '}\n'
@@ -486,15 +502,15 @@ function selfTest() {
     '}\n'
   const TOP_LEVEL =
     'const r = await db.select().from(agentTasks)\n' +
-    "if (r[0].status === 1) await db.update(agentTasks).set({ status: 2 }).where(eq(agentTasks.id, 1))\n"
+    'if (r[0].status === 1) await db.update(agentTasks).set({ status: 2 }).where(eq(agentTasks.id, 1))\n'
   const IN_COMMENT =
-    "// await db.update(agentTasks).set({ status: 2 }).where(eq(agentTasks.id, id))\nconst x = 1\n"
+    '// await db.update(agentTasks).set({ status: 2 }).where(eq(agentTasks.id, id))\nconst x = 1\n'
   const IN_STRING =
     "const doc = 'db.update(agentTasks).set({ status: 2 }) WHERE status = 1'\nconst y = 2\n"
   const CHANGES_ACK =
     'export async function next(id: string) {\n' +
     '  const r = await db.select().from(agentTasks)\n' +
-    "  if (r[0].status === 0) {\n" +
+    '  if (r[0].status === 0) {\n' +
     '    const res = await db\n' +
     '      .update(agentTasks)\n' +
     '      .set({ status: 1 })\n' +
@@ -521,7 +537,11 @@ function selfTest() {
   eq('S4b 裸 SQL 全无读证据 ⇒ 未成状', (() => J(RAW_BLIND).notInShape.length)(), 1)
   eq('S4b 未成状不站点', (() => J(RAW_BLIND).sites.length)(), 0)
   eq('S4c 混形态同表读 ⇒ 站点', (() => J(RAW_MIXED_SELECT).sites.length)(), 1)
-  eq('S4c 读证据种类=select-same-table', (() => J(RAW_MIXED_SELECT).sites[0]?.read?.kind)(), 'select-same-table')
+  eq(
+    'S4c 读证据种类=select-same-table',
+    (() => J(RAW_MIXED_SELECT).sites[0]?.read?.kind)(),
+    'select-same-table',
+  )
   // S4d 反向混形态:读用裸 SQL、写用 drizzle ⇒ 同一张表必须仍然配上(表名归一是这一格的唯一支点)
   const MIXED_REVERSE =
     'export async function bump3(id: string) {\n' +
@@ -533,8 +553,21 @@ function selfTest() {
     '  return r\n' +
     '}\n'
   eq('S4d 反向混形态 ⇒ 站点', (() => J(MIXED_REVERSE).sites.length)(), 1)
-  eq('S4d 读证据种类=raw-select-same-table', (() => J(MIXED_REVERSE).sites[0]?.read?.kind)(), 'raw-select-same-table')
-  eq('S4e 无关表的读不构成读证据', (() => selectsSameTable('db.select().from(otherTable)', 'db.select().from(otherTable)', 'agentTasks'))(), null)
+  eq(
+    'S4d 读证据种类=raw-select-same-table',
+    (() => J(MIXED_REVERSE).sites[0]?.read?.kind)(),
+    'raw-select-same-table',
+  )
+  eq(
+    'S4e 无关表的读不构成读证据',
+    (() =>
+      selectsSameTable(
+        'db.select().from(otherTable)',
+        'db.select().from(otherTable)',
+        'agentTasks',
+      ))(),
+    null,
+  )
   eq('S4f 表名归一同视', (() => normalizeTableName('agentTasks'))(), 'agent_tasks')
   // S19 在场性检查不算"读到库里的当前态":CRUD 的 `...(data.status !== undefined ? {…} : {})`
   //     整族若计入站点,真信号会被噪声淹掉(守门 36 C1 同一条教训)
@@ -548,7 +581,11 @@ function selfTest() {
     '}\n'
   eq('S19 在场性检查不构成读证据 ⇒ 未成状', (() => J(PRESENCE_ONLY).notInShape.length)(), 1)
   eq('S19 不站点', (() => J(PRESENCE_ONLY).sites.length)(), 0)
-  eq('S19 stateComparisons 排除 undefined', (() => stateComparisons('if (a.status !== undefined) x()'))(), [])
+  eq(
+    'S19 stateComparisons 排除 undefined',
+    (() => stateComparisons('if (a.status !== undefined) x()'))(),
+    [],
+  )
   eq('S19b 同位真值比较仍算证据', (() => stateComparisons('if (a.status === b) x()'))(), ['status'])
   // S5 裸 SQL:WHERE 带 claim_running ⇒ 放过(cas-raw)
   eq('S5 裸 SQL CAS ⇒ 放过', (() => J(RAW_CAS).passed.length)(), 1)
@@ -562,7 +599,7 @@ function selfTest() {
   const RET_NO_CAS =
     'export async function f(id: string) {\n' +
     '  const r = await db.select().from(agentTasks)\n' +
-    "  if (r[0].status === 1) {\n" +
+    '  if (r[0].status === 1) {\n' +
     '    await db\n' +
     '      .update(agentTasks)\n' +
     '      .set({ status: 2 })\n' +
@@ -577,7 +614,11 @@ function selfTest() {
   eq('S9 changes 属性读出', (() => J(CHANGES_ACK).sites[0]?.dbAnswer)(), 'changes')
   // S10 未判定四型各归其位,且绝不进站点/放过
   eq('S10 opaque ⇒ 未判定', (() => J(OPAQUE_WHERE).undetermined[0]?.kind)(), 'opaque-chain')
-  eq('S10 opaque 不站点不放过', (() => [J(OPAQUE_WHERE).sites.length, J(OPAQUE_WHERE).passed.length])(), [0, 0])
+  eq(
+    'S10 opaque 不站点不放过',
+    (() => [J(OPAQUE_WHERE).sites.length, J(OPAQUE_WHERE).passed.length])(),
+    [0, 0],
+  )
   eq('S11 无 set 链 ⇒ 未判定', (() => J(NO_SET).undetermined[0]?.kind)(), 'no-set-link')
   eq('S12 模块顶层(无体) ⇒ 未判定', (() => J(TOP_LEVEL).undetermined[0]?.kind)(), 'no-body')
   // S13 防伪:注释里的整条链不可见 / 字符串里的 WHERE status 不可见
@@ -587,25 +628,83 @@ function selfTest() {
   const HIDDEN =
     'export async function f(id: string) {\n' +
     '  const r = await db.select().from(agentTasks)\n' +
-    "  if (r[0].status === 1) {\n" +
+    '  if (r[0].status === 1) {\n' +
     '    await db.update(agentTasks).set({ status: 2 }).where(sql`status <> 9`)\n' +
     '  }\n' +
     '}\n'
-  eq('S14 where 内含被遮 sql ⇒ 未判定', (() => J(HIDDEN).undetermined[0]?.kind)(), 'where-sql-blanked')
+  eq(
+    'S14 where 内含被遮 sql ⇒ 未判定',
+    (() => J(HIDDEN).undetermined[0]?.kind)(),
+    'where-sql-blanked',
+  )
   // S15 遮罩等长(视图B 是投影不是重写)+ 行号直通
   const src = READ_THEN_WRITE
   const b = maskCommentsKeepStrings(head + src)
   eq('S15 视图B 等长', (() => b.length)(), (head + src).length)
-  eq('S15 视图B 保留模板原文', (() => b.includes("status: 2"))(), true)
-  eq('S15 视图B 遮注释', (() => maskCommentsKeepStrings('// status: 2\n').includes('status'))(), false)
+  eq('S15 视图B 保留模板原文', (() => b.includes('status: 2'))(), true)
+  eq(
+    'S15 视图B 遮注释',
+    (() => maskCommentsKeepStrings('// status: 2\n').includes('status'))(),
+    false,
+  )
   // S16 退出码三臂(纯函数,不派生 git)
-  eq('S16 默认档恒不判红', (() => finishAggregate({ files: 3, candidates: 4, sites: 3, undetermined: [{}], strict: false }).exit)(), 0)
-  eq('S16 strict 有未判定 ⇒ 2', (() => finishAggregate({ files: 3, candidates: 4, sites: 3, undetermined: [{}], strict: true }).exit)(), 2)
-  eq('S16 strict 站点超阈值 ⇒ 1', (() => finishAggregate({ files: 3, candidates: 4, sites: 3, undetermined: [], strict: true, maxSites: 0 }).exit)(), 1)
-  eq('S16 strict 站点等于阈值 ⇒ 0', (() => finishAggregate({ files: 3, candidates: 4, sites: 3, undetermined: [], strict: true, maxSites: 3 }).exit)(), 0)
-  eq('S16 候选 0 ⇒ 空普查判死', (() => finishAggregate({ files: 3, candidates: 0, sites: 0, undetermined: [], strict: false }).exit)(), 2)
+  eq(
+    'S16 默认档恒不判红',
+    (() =>
+      finishAggregate({ files: 3, candidates: 4, sites: 3, undetermined: [{}], strict: false })
+        .exit)(),
+    0,
+  )
+  eq(
+    'S16 strict 有未判定 ⇒ 2',
+    (() =>
+      finishAggregate({ files: 3, candidates: 4, sites: 3, undetermined: [{}], strict: true })
+        .exit)(),
+    2,
+  )
+  eq(
+    'S16 strict 站点超阈值 ⇒ 1',
+    (() =>
+      finishAggregate({
+        files: 3,
+        candidates: 4,
+        sites: 3,
+        undetermined: [],
+        strict: true,
+        maxSites: 0,
+      }).exit)(),
+    1,
+  )
+  eq(
+    'S16 strict 站点等于阈值 ⇒ 0',
+    (() =>
+      finishAggregate({
+        files: 3,
+        candidates: 4,
+        sites: 3,
+        undetermined: [],
+        strict: true,
+        maxSites: 3,
+      }).exit)(),
+    0,
+  )
+  eq(
+    'S16 候选 0 ⇒ 空普查判死',
+    (() =>
+      finishAggregate({ files: 3, candidates: 0, sites: 0, undetermined: [], strict: false })
+        .exit)(),
+    2,
+  )
   // S17 射程与接线声称:本门不在提交链(头注那条承诺由这里给出机器形状)
-  eq('S17 只扫 apps/api/src 的业务码', (() => [inScanRoot('apps/api/src/db/a.ts'), inScanRoot('apps/api/src/db/tests/a.test.ts'), inScanRoot('apps/web/src/a.ts')])(), [true, false, false])
+  eq(
+    'S17 只扫 apps/api/src 的业务码',
+    (() => [
+      inScanRoot('apps/api/src/db/a.ts'),
+      inScanRoot('apps/api/src/db/tests/a.test.ts'),
+      inScanRoot('apps/web/src/a.ts'),
+    ])(),
+    [true, false, false],
+  )
   eq('S17 输出如实标 wired=false', (() => GATE)(), 'check-state-transition-guard')
 
   console.log(`自检:${ran - fail}/${ran} 通过`)
@@ -622,8 +721,12 @@ function printHuman(out, opts) {
       )
   }
   if (out.notInShape.length) {
-    console.log(`\n未成状(体内无状态比较/无同表读 ⇒ 不构成票面形状;比较可能住调用方 ⇒ 不得读成通过):${out.notInShape.length} 处`)
-    if (opts.all) for (const s of out.notInShape) console.log(`   ${s.file}:${s.line} [${s.via}] set={${s.setExcerpt}}`)
+    console.log(
+      `\n未成状(体内无状态比较/无同表读 ⇒ 不构成票面形状;比较可能住调用方 ⇒ 不得读成通过):${out.notInShape.length} 处`,
+    )
+    if (opts.all)
+      for (const s of out.notInShape)
+        console.log(`   ${s.file}:${s.line} [${s.via}] set={${s.setExcerpt}}`)
   }
   if (out.undetermined.length) {
     console.log(`\n未判定(${out.undetermined.length} 处,逐条点名,绝不静默跳过):`)
@@ -645,7 +748,7 @@ function main(argv) {
     return 2
   }
   if (rootReq.present) root = resolve(rootReq.value)
-  const { face, error } = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`❌ 无法判定: ${error}`)
     return 2
@@ -653,7 +756,9 @@ function main(argv) {
   try {
     assertRepoRoot(root, GATE)
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : String(e?.message ?? e)}`,
+    )
     return 2
   }
   const maxReq = requireFlagValue(argv, '--max-sites', { noun: '非负整数' })
@@ -663,14 +768,18 @@ function main(argv) {
   }
   const maxSites = maxReq.present ? Number(maxReq.value) : 0
   if (maxReq.present && (!Number.isInteger(maxSites) || maxSites < 0)) {
-    console.error(`❌ 无法判定(exit 2): --max-sites 实得 ${JSON.stringify(maxReq.value)},须是非负整数`)
+    console.error(
+      `❌ 无法判定(exit 2): --max-sites 实得 ${JSON.stringify(maxReq.value)},须是非负整数`,
+    )
     return 2
   }
   let out
   try {
     out = analyze(root, face, { strict: argv.includes('--strict'), maxSites })
   } catch (e) {
-    console.error(`❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`)
+    console.error(
+      `❌ 无法判定(exit 2): ${e instanceof Undetermined ? e.message : (e?.message ?? String(e))}`,
+    )
     if (!(e instanceof Undetermined)) console.error(e?.stack ?? '')
     return 2
   }

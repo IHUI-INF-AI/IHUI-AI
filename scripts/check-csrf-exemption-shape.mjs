@@ -71,8 +71,15 @@
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { catBatch, gitRaw, readWorktreeFile, selectFace, readFace as readFaceShared, listFacePathsFor } from './lib/face-reader.mjs'
-import { readCondition } from './lib/scan-utils.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  readFace as readFaceShared,
+  listFacePathsFor,
+} from './lib/face-reader.mjs'
+import { readCondition, faceFromArgvOf } from './lib/scan-utils.mjs'
 import {
   maskComments,
   maskCommentsAndStrings,
@@ -1021,11 +1028,7 @@ function main(argv) {
     const { pass } = runSelfTest()
     return pass ? 0 : 1
   }
-  const sel = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const sel = faceFromArgvOf(argv, { def: 'head' })
   if (sel.error) {
     console.error(`❌ ${sel.error}`)
     return 2

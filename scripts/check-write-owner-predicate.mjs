@@ -98,6 +98,7 @@
  *   那是立项时的实况,已过期(门早已装车);立论保留,接线事实按上条现读改写。
  * 问责档是 `--strict`。
  */
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { statementEnd, enclosingBody } from './lib/batch-write-lexer.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, resolve } from 'node:path'
@@ -110,12 +111,7 @@ import {
   readWorktreeFile,
   selectFace,
 } from './lib/face-reader.mjs'
-import {
-  blankByMask,
-  maskCommentsAndStrings,
-  maskedSpans,
-  scanSpans,
-} from './lib/code-mask.mjs'
+import { blankByMask, maskCommentsAndStrings, maskedSpans, scanSpans } from './lib/code-mask.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
 // 「什么算一条裸 SQL 写链」不在本门重写第二份:直接引守门 134 那份唯一实现(它的动词搭配式与
 // 括号配平都被自己的镜像测试钉着)。两处各扫一遍必漂移,而漂移的表现永远是"安静"(AGENTS §22c)。
@@ -162,15 +158,7 @@ const SELF_EXEMPT = [
  * 认接收者是防误伤的第一道:`server.delete(` 是路由注册(HEAD 面 408 处)、`map.delete(` 是内存 Map,
  * 两者都不是"一条被发出的 SQL"。
  */
-const DB_RECEIVERS = new Set([
-  'db',
-  'tx',
-  'trx',
-  'dbScoped',
-  'dbReadScoped',
-  'dbRead',
-  'dbWrite',
-])
+const DB_RECEIVERS = new Set(['db', 'tx', 'trx', 'dbScoped', 'dbReadScoped', 'dbRead', 'dbWrite'])
 
 /**
  * 归属列名单(**单一真相**:O1 的 drizzle 判据、裸 SQL 判据、属主比较守卫判据、自检的名单正向证明
@@ -453,7 +441,25 @@ function findReadChains(code) {
   return out
 }
 
-const CONTINUE_CHARS = new Set(['.', ',', '+', '-', '*', '/', '%', '&', '|', '?', ':', ')', '}', ']', '=', '<', '>'])
+const CONTINUE_CHARS = new Set([
+  '.',
+  ',',
+  '+',
+  '-',
+  '*',
+  '/',
+  '%',
+  '&',
+  '|',
+  '?',
+  ':',
+  ')',
+  '}',
+  ']',
+  '=',
+  '<',
+  '>',
+])
 /** 语句结尾:深度 0 的 `;`,或深度 0 换行且下一行不是续行(口径同门 134 的 statementEnd)。 */
 /** 在给定区间内找 `const|let|var <name> =` 的所有右端(≤2 跳追溯用)。 */
 function initializersOf(code, span, name) {
@@ -477,7 +483,9 @@ function declarationsOf(code, span) {
     if (m.index < span.start || m.index >= span.end) continue
     const eq = m.index + m[0].length - 1
     out.push({
-      names: (m[1].startsWith('[') ? [...m[1].matchAll(/[A-Za-z_$][\w$]*/g)].map((x) => x[0]) : [m[1]]),
+      names: m[1].startsWith('[')
+        ? [...m[1].matchAll(/[A-Za-z_$][\w$]*/g)].map((x) => x[0])
+        : [m[1]],
       rhsStart: eq + 1,
       rhsEnd: statementEnd(code, eq + 1, span.end),
     })
@@ -645,7 +653,8 @@ export function resolveWhereText(code, span, link) {
     const rhs = inits[inits.length - 1].rhs
     if (/\.\.\./.test(rhs))
       return { readable: false, text: rhs, why: `where ← ${name} 的初值含 ...spread,条件集读不全` }
-    if (/\b(?:eq|inArray|and|or|sql)\b/.test(rhs)) return { readable: true, text: rhs, why: `经 ${name} 一跳` }
+    if (/\b(?:eq|inArray|and|or|sql)\b/.test(rhs))
+      return { readable: true, text: rhs, why: `经 ${name} 一跳` }
     cur = rhs
   }
   return { readable: false, text: cur, why: `where ← ${name} 追不到可读初值(可能来自形参/别处)` }
@@ -704,12 +713,18 @@ export function judgeOwner({ code, raw, chain, span, readChains, decls }) {
   if (noPredicate)
     return {
       state: 'missing',
-      why: chain.rawSql ? '裸 SQL 写没有 WHERE(全表写),谈不上归属列' : '写链根本没有 where(无条件全表写),谈不上归属列',
+      why: chain.rawSql
+        ? '裸 SQL 写没有 WHERE(全表写),谈不上归属列'
+        : '写链根本没有 where(无条件全表写),谈不上归属列',
     }
   for (const p of preds) {
     const own = hasOwnerPredicate(p.text, p.rawText)
     if (own.hit)
-      return { state: 'sql-scoped', why: own.why, evidence: (p.text || '').trim().replace(/\s+/g, ' ').slice(0, 160) }
+      return {
+        state: 'sql-scoped',
+        why: own.why,
+        evidence: (p.text || '').trim().replace(/\s+/g, ' ').slice(0, 160),
+      }
   }
   // 有任何一条谓词读不全 ⇒ 整站判不了(绝不因为"另一条读出来没有归属列"就判成 missing)
   if (opaqueWhy) return { state: 'undetermined', why: opaqueWhy }
@@ -731,7 +746,10 @@ export function judgeOwner({ code, raw, chain, span, readChains, decls }) {
   })
   if (link.link === 'linked') return { state: 'pre-scoped', why: link.why, evidence: link.evidence }
   if (link.link === 'unlinked')
-    return { state: 'undetermined', why: '体内有带归属的预查询,但接不上被写的 id 集(不猜合规也不猜违规)' }
+    return {
+      state: 'undetermined',
+      why: '体内有带归属的预查询,但接不上被写的 id 集(不猜合规也不猜违规)',
+    }
   return { state: 'missing', why: '写链谓词可读、函数体内既无 SQL 级归属条件也无带归属的预查询' }
 }
 
@@ -781,7 +799,10 @@ export function judgeCas({ code, raw, chain, span }) {
   const setCols = new Set()
   let opaque = false
   if (chain.rawSql) {
-    const sqlText = (typeof raw === 'string' ? raw.slice(chain.start, chain.end) : '').replace(/\s+/g, ' ')
+    const sqlText = (typeof raw === 'string' ? raw.slice(chain.start, chain.end) : '').replace(
+      /\s+/g,
+      ' ',
+    )
     const m = /\bSET\s+(.+?)\bWHERE\b/i.exec(sqlText)
     if (!m)
       return /\bINSERT\s+INTO\b/i.test(sqlText) || /\bTRUNCATE\b/i.test(sqlText)
@@ -801,7 +822,10 @@ export function judgeCas({ code, raw, chain, span }) {
       return chain.verb === 'delete'
         ? { cas: 'not-applicable', why: 'DELETE 没有被改列,CAS 这一维不适用' }
         : { cas: 'undetermined', why: '链上没有 .set( 段(update 的这写法不在射程)' }
-    const body = setLink.text.trim().replace(/^[{\s]+/, '').replace(/[}\s]+$/, '')
+    const body = setLink.text
+      .trim()
+      .replace(/^[{\s]+/, '')
+      .replace(/[}\s]+$/, '')
     for (const part of body.split(',')) {
       const t = part.trim()
       if (!t) continue
@@ -815,27 +839,42 @@ export function judgeCas({ code, raw, chain, span }) {
     }
   }
   if (!setCols.size)
-    return { cas: 'undetermined', why: opaque ? '被改列集合含 spread/不可枚举形态 ⇒ 判不了' : '读不出被改列' }
+    return {
+      cas: 'undetermined',
+      why: opaque ? '被改列集合含 spread/不可枚举形态 ⇒ 判不了' : '读不出被改列',
+    }
   const { preds } = predicatesOf({ code, raw, chain, span })
   if (!preds.length) return { cas: 'undetermined', why: '谓词读不全,谈不上两个列集合求交' }
   const whereCols = new Set()
   for (const pd of preds) {
     if (pd.mode === 'sql') {
-      for (const mm of String(pd.text).matchAll(/["'`]?([A-Za-z_][\w$]*)["'`]?\s*(?:=|<=>|\bin\s*\()/gi))
+      for (const mm of String(pd.text).matchAll(
+        /["'`]?([A-Za-z_][\w$]*)["'`]?\s*(?:=|<=>|\bin\s*\()/gi,
+      ))
         whereCols.add(mm[1].toLowerCase())
       // 插值形态 `${chatConversations.userId} = ${userId}` 里,列名住在插值的**末段**
       for (const mm of String(pd.text).matchAll(/\$\{([^}]*)\}\s*=/g))
         whereCols.add(mm[1].split('.').pop().toLowerCase())
     } else {
-      for (const mm of String(pd.text).matchAll(/\b(?:eq|ne|gt|gte|lt|lte|inArray)\s*\(\s*[\w$]*(?:\.[\w$]+)*\.([A-Za-z_$][\w$]*)/g))
+      for (const mm of String(pd.text).matchAll(
+        /\b(?:eq|ne|gt|gte|lt|lte|inArray)\s*\(\s*[\w$]*(?:\.[\w$]+)*\.([A-Za-z_$][\w$]*)/g,
+      ))
         whereCols.add(mm[1])
     }
   }
   const hit = [...setCols].filter((c) => whereCols.has(c) || whereCols.has(c.toLowerCase()))
-  if (hit.length) return { cas: 'cas-present', why: `被改列 ${hit.slice(0, 3).join(', ')} 同时出现在谓词里(旧值做 CAS)` }
+  if (hit.length)
+    return {
+      cas: 'cas-present',
+      why: `被改列 ${hit.slice(0, 3).join(', ')} 同时出现在谓词里(旧值做 CAS)`,
+    }
   // 有 spread/不可枚举的被改列时,"没找到交集"只证明**已枚举的那几列**没做 CAS,不证明整条语句没做
   // ⇒ 判不了,不许悄悄算 absent(把没判写成判过了),也不许悄悄算 present。
-  if (opaque) return { cas: 'undetermined', why: '被改列集合含 spread/不可枚举形态,已枚举部分又无交集 ⇒ 判不了' }
+  if (opaque)
+    return {
+      cas: 'undetermined',
+      why: '被改列集合含 spread/不可枚举形态,已枚举部分又无交集 ⇒ 判不了',
+    }
   return {
     cas: 'cas-absent',
     why: `被改列(${[...setCols].slice(0, 3).join(', ')})与谓词列无交集 ⇒ 归属齐了仍可能覆盖并发新值`,
@@ -854,7 +893,9 @@ export function judgeReportFace({ code, raw, chain, span }) {
   // 取材按链的形态分档:drizzle 的结构住在代码面(`.returning(` 是代码),
   // 裸 SQL 的 RETURNING / changes 住在**保留字符串那一档**(模板串的内容在代码面被抹平了)。
   // 两档都给会把 `.set({ note: 'RETURNING' })` 这种字符串内容当成库确认 —— 报告维度也要宁缺毋滥。
-  const chainText = chain.rawSql ? (raw || '').slice(chain.start, chain.end) : code.slice(chain.start, chain.end)
+  const chainText = chain.rawSql
+    ? (raw || '').slice(chain.start, chain.end)
+    : code.slice(chain.start, chain.end)
   if (chain.hasReturning || LIB_CONFIRMED_RE.test(chainText))
     return { o2: 'from-lib', why: '链上带 RETURNING/changes' }
   const body = code.slice(span.start, span.end)
@@ -868,7 +909,8 @@ export function judgeReportFace({ code, raw, chain, span }) {
   if (!returns.length) return { o2: 'not-reporting', why: '体内写之后没有 return(不回行数)' }
   const withLen = returns.filter((t) => /\.length\b/.test(t))
   if (!withLen.length) {
-    if (returns.some((t) => LIB_CONFIRMED_RE.test(t))) return { o2: 'from-lib', why: 'return 里取库确认集' }
+    if (returns.some((t) => LIB_CONFIRMED_RE.test(t)))
+      return { o2: 'from-lib', why: 'return 里取库确认集' }
     return { o2: 'not-reporting', why: 'return 不回计数(布尔/对象形态,归门 134 的射程)' }
   }
   for (const t of withLen) {
@@ -876,7 +918,8 @@ export function judgeReportFace({ code, raw, chain, span }) {
     if (!root) continue
     const name = root[1]
     const inits = initializersOf(code, span, name)
-    if (!inits.length) return { o2: 'from-request', why: `${name}.length 且本体内无初值(来自形参/请求侧)` }
+    if (!inits.length)
+      return { o2: 'from-request', why: `${name}.length 且本体内无初值(来自形参/请求侧)` }
     const wroteResult = inits.some((i) => i.rhsStart <= chain.end && i.rhsEnd >= chain.start)
     if (wroteResult) return { o2: 'from-lib', why: `${name} 就是这条写链的返回值` }
     if (/\b(?:select|returning|execute)\b/.test(inits.map((i) => i.rhs).join(' ')))
@@ -943,9 +986,12 @@ function connectToPreQuery({ code, raw, span, reads, decls, idRoots, beforeEnd }
 /** 具名导出名单(跑在遮蔽后的代码面上:注释里的 `// export function del()` 不得算导出)。 */
 export function exportedNamesOf(code) {
   const out = new Set()
-  for (const m of String(code || '').matchAll(/\bexport\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/g))
+  for (const m of String(code || '').matchAll(
+    /\bexport\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/g,
+  ))
     out.add(m[1])
-  for (const m of String(code || '').matchAll(/\bexport\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g)) out.add(m[1])
+  for (const m of String(code || '').matchAll(/\bexport\s+(?:const|let|var)\s+([A-Za-z_$][\w$]*)/g))
+    out.add(m[1])
   for (const m of String(code || '').matchAll(/\bexport\s*\{([^}]*)\}/g)) {
     for (const part of m[1].split(',')) {
       const t = part.trim()
@@ -969,7 +1015,9 @@ export function enclosingFunctionName(code, bodyStart) {
   const cands = []
   for (const m of src.matchAll(/\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/g))
     if (m.index < bodyStart) cands.push({ at: m.index, end: m.index + m[0].length, name: m[1] })
-  for (const m of src.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\()/g))
+  for (const m of src.matchAll(
+    /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:function\b|\()/g,
+  ))
     if (m.index < bodyStart) cands.push({ at: m.index, end: m.index + m[0].length, name: m[1] })
   if (!cands.length) return null
   const last = cands.reduce((a, b) => (b.at > a.at ? b : a))
@@ -998,7 +1046,8 @@ export function callSitesOf(code, name) {
     const prev = src.slice(0, m.index)
     if (/[.\w$]/.test(prev.slice(-1))) continue // obj.name( / 更长的标识符
     if (/\bfunction\s*$/.test(prev)) continue // 定义处 `function name(`
-    if (/\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?:async\s+)?function\s*$/.test(prev)) continue
+    if (/\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?:async\s+)?function\s*$/.test(prev))
+      continue
     const open = m.index + m[0].length - 1
     const close = closeParen(src, open)
     if (close < 0) {
@@ -1040,7 +1089,9 @@ export function buildImportGraph(index, knownPaths) {
       graph.get(target).push({ file: p, local, exported: info.exported })
     }
     // 说明符只活在保留字符串那一档(代码面上被抹平),所以这一遍吃 raw;候选生成仍引门 134 那一份。
-    for (const m of ctx.raw.matchAll(/\bimport\s+\*\s+as\s+[A-Za-z_$][\w$]*\s+from\s*['"]([^'"\n]+)['"]/g)) {
+    for (const m of ctx.raw.matchAll(
+      /\bimport\s+\*\s+as\s+[A-Za-z_$][\w$]*\s+from\s*['"]([^'"\n]+)['"]/g,
+    )) {
       const target = resolveSpecPath(m[1], p, knownPaths)
       if (!target || target === p) continue
       if (!nsImporters.has(target)) nsImporters.set(target, new Set())
@@ -1050,7 +1101,9 @@ export function buildImportGraph(index, knownPaths) {
     // 转发面引名字,而那条边挂的是转发文件的路径)。现测真仓 SCAN_DIRS 内 `export * from` 为 0 处,
     // 所以这一条今天不改变任何读数;它的价值在明天有人加一个 barrel 时,本尺落"判不了"而不是
     // 拿一份不完整的调用方集合去**放行**(那是把敞口洗成合规,本门最贵的一种错)。
-    for (const m of ctx.raw.matchAll(/\bexport\s+\*\s+(?:as\s+[A-Za-z_$][\w$]*\s+)?from\s*['"]([^'"]+)['"]/g)) {
+    for (const m of ctx.raw.matchAll(
+      /\bexport\s+\*\s+(?:as\s+[A-Za-z_$][\w$]*\s+)?from\s*['"]([^'"]+)['"]/g,
+    )) {
       const target = resolveSpecPath(m[1], p, knownPaths)
       if (!target || target === p) continue
       if (!starExporters.has(target)) starExporters.set(target, new Set())
@@ -1069,14 +1122,18 @@ export function buildImportGraph(index, knownPaths) {
 export function hopVerdict({ site, index, importersOf, nsImportersOf, starExportersOf }) {
   const name = site.fnName
   const selfCtx = index.get(site.file)
-  if (!name || !selfCtx || !selfCtx.exports.has(name)) return { action: 'keep', why: '无具名导出,不做上游一跳' }
+  if (!name || !selfCtx || !selfCtx.exports.has(name))
+    return { action: 'keep', why: '无具名导出,不做上游一跳' }
   const selfPath = selfCtx.path
   // 只算**真的把这个函数绑进来了**的那些文件:一个模块常被 70 个文件 import,但其中多数
   // 只引别的符号 —— 按"模块被引次数"设闸会把整族压成判不了(实测第一轮 promoted=0 就是这个原因),
   // 那不是保守,那是尺子对自己产出的形态失明。
   const importers = importersOf(selfPath).filter((i) => i.exported === name)
   if (importers.length > HOP_MAX_IMPORTER_FILES)
-    return { action: 'undetermined', why: `把这个函数绑进来了的文件数 ${importers.length} > ${HOP_MAX_IMPORTER_FILES} ⇒ 判不了(不猜)` }
+    return {
+      action: 'undetermined',
+      why: `把这个函数绑进来了的文件数 ${importers.length} > ${HOP_MAX_IMPORTER_FILES} ⇒ 判不了(不猜)`,
+    }
   const barrel = typeof starExportersOf === 'function' ? starExportersOf(selfPath) : new Set()
   if (barrel.size)
     return {
@@ -1089,7 +1146,10 @@ export function hopVerdict({ site, index, importersOf, nsImportersOf, starExport
       action: 'undetermined',
       why: `有调用方经 import * as 命名空间引本模块(${[...nsFiles].slice(0, 2).join(', ')})⇒ 调用形态静态读不全`,
     }
-  const probes = [{ ctx: selfCtx, local: name }, ...importers.map((i) => ({ ctx: index.get(i.file), local: i.local })).filter((p) => p.ctx)]
+  const probes = [
+    { ctx: selfCtx, local: name },
+    ...importers.map((i) => ({ ctx: index.get(i.file), local: i.local })).filter((p) => p.ctx),
+  ]
   let calls = 0
   let scoped = 0
   const unscopedAt = []
@@ -1097,7 +1157,11 @@ export function hopVerdict({ site, index, importersOf, nsImportersOf, starExport
     for (const c of callSitesOf(p.ctx.code, p.local)) {
       if (++calls > HOP_MAX_CALL_SITES)
         return { action: 'undetermined', why: `调用点数 > ${HOP_MAX_CALL_SITES} ⇒ 判不了(不猜)` }
-      if (c.broken) return { action: 'undetermined', why: `调用点 ${p.ctx.path}:${lineAt(p.ctx.code, c.start)} 括号配平不到 ⇒ 实参读不出` }
+      if (c.broken)
+        return {
+          action: 'undetermined',
+          why: `调用点 ${p.ctx.path}:${lineAt(p.ctx.code, c.start)} 括号配平不到 ⇒ 实参读不出`,
+        }
       const body = enclosingBody(p.ctx.bodies, c.start)
       if (!body)
         return {
@@ -1122,11 +1186,16 @@ export function hopVerdict({ site, index, importersOf, nsImportersOf, starExport
         scoped++
         continue
       }
-      unscopedAt.push(`${p.ctx.path}:${lineAt(p.ctx.code, c.start)}(${r.link === 'unlinked' ? '有归属证据但接不上实参' : '体内无带归属的预查询'})`)
+      unscopedAt.push(
+        `${p.ctx.path}:${lineAt(p.ctx.code, c.start)}(${r.link === 'unlinked' ? '有归属证据但接不上实参' : '体内无带归属的预查询'})`,
+      )
     }
   }
   if (calls === 0)
-    return { action: 'undetermined', why: `沿 import 在本面找不到 ${name} 的调用点 ⇒ 调用方在射程外,无从对账` }
+    return {
+      action: 'undetermined',
+      why: `沿 import 在本面找不到 ${name} 的调用点 ⇒ 调用方在射程外,无从对账`,
+    }
   if (!unscopedAt.length)
     return {
       action: 'promote',
@@ -1241,7 +1310,8 @@ export function scanFileText(rel, text) {
 export function scanFaceBundle(root, face, paths, texts) {
   return paths.map((p) => {
     const t = texts.get(p)
-    if (typeof t !== 'string') throw new Undetermined(`${face} 面取不到 ${p} ⇒ 不回落另一个面(回落就是把"没判"写成"判过了")`)
+    if (typeof t !== 'string')
+      throw new Undetermined(`${face} 面取不到 ${p} ⇒ 不回落另一个面(回落就是把"没判"写成"判过了")`)
     return scanFileText(p, t)
   })
 }
@@ -1344,7 +1414,9 @@ export function listEvidenceCandidates(root, face) {
 function enumerate(root, face, dirs) {
   const out =
     face === 'head'
-      ? gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...dirs], root, { timeout: 120000 })
+      ? gitRaw(['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...dirs], root, {
+          timeout: 120000,
+        })
       : gitRaw(['ls-files', '-z', '--', ...dirs], root, { timeout: 120000 })
   if (out === null || out === undefined) throw new Undetermined(`${face} 面枚举失败(git 没答话)`)
   return String(out)
@@ -1485,9 +1557,13 @@ export function decide({ face, strict, missing, undetermined, ratcheted }) {
  */
 export function analyze(root, face, opts = {}) {
   assertRepoRoot(root, GATE)
-  const paths = opts.onlyFiles ? opts.onlyFiles.filter((p) => FILE_RE.test(p) && !SELF_EXEMPT.includes(p)) : listCandidates(root, face)
+  const paths = opts.onlyFiles
+    ? opts.onlyFiles.filter((p) => FILE_RE.test(p) && !SELF_EXEMPT.includes(p))
+    : listCandidates(root, face)
   if (!paths.length)
-    throw new Undetermined(`${face} 面在 ${SCAN_DIRS.join(' / ')} 下枚举到 0 个候选源文件 ⇒ 判据失效,不计通过`)
+    throw new Undetermined(
+      `${face} 面在 ${SCAN_DIRS.join(' / ')} 下枚举到 0 个候选源文件 ⇒ 判据失效,不计通过`,
+    )
 
   // 证据面:上游一跳要找调用方,而调用方大多不住在 SCAN_DIRS 里。清单与内容同面同轮,
   // 站点面与证据面在同一次 catBatch 里读满(分两次读会在并行会话推进的瞬间产出自洽却错位的尺子)。
@@ -1501,7 +1577,9 @@ export function analyze(root, face, opts = {}) {
       const more = extra.length ? readCandidates(root, which, extra) : new Map()
       const entries = [...texts.entries(), ...more.entries()]
       if (!evidencePaths.length)
-        throw new Undetermined(`${which} 面在 ${HOP_EVIDENCE_DIR} 下枚举到 0 个证据文件 ⇒ 上游一跳无从解析,不计通过`)
+        throw new Undetermined(
+          `${which} 面在 ${HOP_EVIDENCE_DIR} 下枚举到 0 个证据文件 ⇒ 上游一跳无从解析,不计通过`,
+        )
       hop = { ...runHopPass(perFile, buildFaceIndex(entries)), evidenceFiles: entries.length }
     }
     return { perFile, hop }
@@ -1526,7 +1604,10 @@ export function analyze(root, face, opts = {}) {
     const headMap = new Map(headScan.perFile.map((r) => [r.file, r.sites]))
     ratcheted = ratchet(perFile, headMap)
   }
-  const violations = face === 'staged' ? ratcheted : perFile.flatMap((r) => r.sites.filter((s) => s.o1 === 'missing'))
+  const violations =
+    face === 'staged'
+      ? ratcheted
+      : perFile.flatMap((r) => r.sites.filter((s) => s.o1 === 'missing'))
   const exit = decide({
     face,
     strict: !!opts.strict,
@@ -1568,7 +1649,9 @@ const FACE_TXT = {
 export function formatReport(out, limit = 12) {
   const L = []
   const c = out.counts
-  L.push(`面:${FACE_TXT[out.face]} · 射程 ${SCAN_DIRS.join(' + ')}(不含测试面)· 候选文件 ${c.files}`)
+  L.push(
+    `面:${FACE_TXT[out.face]} · 射程 ${SCAN_DIRS.join(' + ')}(不含测试面)· 候选文件 ${c.files}`,
+  )
   L.push(
     `写站点 ${c.sites} · O1 sql-scoped ${c.sqlScoped} / pre-scoped ${c.preScoped}(其中上游一跳 ${c.preScopedByHop})/ missing ${c.missing} / undetermined ${c.undetermined}`,
   )
@@ -1590,19 +1673,25 @@ export function formatReport(out, limit = 12) {
   }
   if (out.face === 'staged' && out.ratcheted.length) {
     if (out.anchorAbsent && out.anchorAbsent.length)
-      L.push(`  锚点口径:${out.anchorAbsent.length} 个路径在 HEAD 面上不存在(新增文件)⇒ 按存量 0 计,不是"取不到"`)
+      L.push(
+        `  锚点口径:${out.anchorAbsent.length} 个路径在 HEAD 面上不存在(新增文件)⇒ 按存量 0 计,不是"取不到"`,
+      )
     L.push(`❌ 超出「该文件 HEAD 自身存量」棘轮的新增 missing ${out.ratcheted.length} 处:`)
     for (const s of out.ratcheted.slice(0, limit))
       L.push(`   - ${s.file}:${s.line} ${s.receiver}.${s.verb} —— ${s.why}`)
-    if (out.ratcheted.length > limit) L.push(`   …另 ${out.ratcheted.length - limit} 处,全清单见 --explain`)
+    if (out.ratcheted.length > limit)
+      L.push(`   …另 ${out.ratcheted.length - limit} 处,全清单见 --explain`)
   } else if (out.face !== 'staged' && out.strict && c.missing) {
-    L.push(`❌ 问责档:missing ${c.missing} 处(**不等于"这里有敞口"** —— 合法与真敞口必须逐条人工定性)`)
+    L.push(
+      `❌ 问责档:missing ${c.missing} 处(**不等于"这里有敞口"** —— 合法与真敞口必须逐条人工定性)`,
+    )
   } else if (c.missing) {
     L.push(
       `⚠️ 现读 missing ${c.missing} 处,**只报数**:默认档不判红(存量未逐条定性前挂 blocking = 与任何提交无关的恒红门,§12e)。`,
     )
   }
-  if (!out.strict) L.push('定级:默认档只报数。问责档 `node scripts/check-write-owner-predicate.mjs --strict`。')
+  if (!out.strict)
+    L.push('定级:默认档只报数。问责档 `node scripts/check-write-owner-predicate.mjs --strict`。')
   else if (out.exit === 2)
     L.push('`--strict` 下有未判定 ⇒ exit 2 **拒绝出具合格证**(既没说这里有敞口,也没说没有)。')
   L.push(
@@ -1832,7 +1921,9 @@ export const BUNDLE_FIXTURES = {
   await db.delete(chatConversations).execute()
   return 0
 }`,
-  scopedCaller: (helperPath) => `import { deleteConversationsByIds } from '${relateTo('apps/api/src/routes', helperPath)}'
+  scopedCaller: (
+    helperPath,
+  ) => `import { deleteConversationsByIds } from '${relateTo('apps/api/src/routes', helperPath)}'
 
 server.post('/conversations/batch-delete', async (request, reply) => {
   const owned = await dbRead
@@ -1848,13 +1939,17 @@ server.post('/conversations/batch-delete', async (request, reply) => {
   const removed = await deleteConversationsByIds(ownedIds)
   return reply.send({ removed })
 })`,
-  unscopedCaller: (helperPath) => `import { deleteConversationsByIds } from '${relateTo('apps/api/src/routes', helperPath)}'
+  unscopedCaller: (
+    helperPath,
+  ) => `import { deleteConversationsByIds } from '${relateTo('apps/api/src/routes', helperPath)}'
 
 server.post('/conversations/batch-delete', async (request, reply) => {
   const removed = await deleteConversationsByIds(request.body.ids)
   return reply.send({ removed })
 })`,
-  aliasCaller: (helperPath) => `import { deleteConversationsByIds as dropConvs } from '${relateTo('apps/api/src/routes', helperPath)}'
+  aliasCaller: (
+    helperPath,
+  ) => `import { deleteConversationsByIds as dropConvs } from '${relateTo('apps/api/src/routes', helperPath)}'
 
 server.post('/x', async (request) => {
   const owned = await dbRead
@@ -1864,7 +1959,9 @@ server.post('/x', async (request) => {
   const ownedIds = owned.map((r) => r.id)
   return dropConvs(ownedIds)
 })`,
-  namespacedCaller: (helperPath) => `import * as hop from '${relateTo('apps/api/src/routes', helperPath)}'
+  namespacedCaller: (
+    helperPath,
+  ) => `import * as hop from '${relateTo('apps/api/src/routes', helperPath)}'
 
 server.post('/y', async (request) => {
   const owned = await dbRead
@@ -1941,26 +2038,62 @@ function runSelfTest() {
 
   // —— O1 四态各就位,成对 ——
   const pre = first(FIXTURES.realPreSelectThenWrite)
-  ok('P1 真仓 :212-221 那一型 ⇒ pre-scoped(反向对照:不得判红)', !!pre && pre.o1 === 'pre-scoped', `实得 ${pre && pre.o1} · ${pre && pre.why}`)
+  ok(
+    'P1 真仓 :212-221 那一型 ⇒ pre-scoped(反向对照:不得判红)',
+    !!pre && pre.o1 === 'pre-scoped',
+    `实得 ${pre && pre.o1} · ${pre && pre.why}`,
+  )
   const cut = first(FIXTURES.realPreSelectRemoved)
-  ok('P2 同一夹具删掉预查询 ⇒ 必须点名 missing(阳性对照)', !!cut && cut.o1 === 'missing', `实得 ${cut && cut.o1}`)
+  ok(
+    'P2 同一夹具删掉预查询 ⇒ 必须点名 missing(阳性对照)',
+    !!cut && cut.o1 === 'missing',
+    `实得 ${cut && cut.o1}`,
+  )
   const bc = first(FIXTURES.realBusinessCardDelete)
-  ok('P3 真仓 business-card「先查 owned 再删」⇒ pre-scoped(反向对照)', !!bc && bc.o1 === 'pre-scoped', `实得 ${bc && bc.o1} · ${bc && bc.why}`)
+  ok(
+    'P3 真仓 business-card「先查 owned 再删」⇒ pre-scoped(反向对照)',
+    !!bc && bc.o1 === 'pre-scoped',
+    `实得 ${bc && bc.o1} · ${bc && bc.why}`,
+  )
   const own = first(FIXTURES.ownedSetFeedsWrite)
-  ok('P4 被写的 id 集来自带归属的预查询 ⇒ pre-scoped', !!own && own.o1 === 'pre-scoped', `实得 ${own && own.o1}`)
+  ok(
+    'P4 被写的 id 集来自带归属的预查询 ⇒ pre-scoped',
+    !!own && own.o1 === 'pre-scoped',
+    `实得 ${own && own.o1}`,
+  )
   const sq = first(FIXTURES.sqlScoped)
   ok('P5 SQL 级归属 ⇒ sql-scoped', !!sq && sq.o1 === 'sql-scoped', `实得 ${sq && sq.o1}`)
   const mb = first(FIXTURES.missingBatch)
   ok('P6 同一批量写摘掉归属列 ⇒ missing(成对)', !!mb && mb.o1 === 'missing', `实得 ${mb && mb.o1}`)
   const rs = first(FIXTURES.rawSqlScoped)
-  ok('P7 裸 SQL 的 WHERE 带 workspace_id ⇒ sql-scoped(上游那一族的形状)', !!rs && rs.o1 === 'sql-scoped', `实得 ${rs && rs.o1}`)
-  ok('P7b 裸 SQL 站点必须被认出来(kind=raw-sql,不是被漏掉)', !!rs && rs.kind === 'raw-sql', `实得 ${rs && rs.kind}`)
+  ok(
+    'P7 裸 SQL 的 WHERE 带 workspace_id ⇒ sql-scoped(上游那一族的形状)',
+    !!rs && rs.o1 === 'sql-scoped',
+    `实得 ${rs && rs.o1}`,
+  )
+  ok(
+    'P7b 裸 SQL 站点必须被认出来(kind=raw-sql,不是被漏掉)',
+    !!rs && rs.kind === 'raw-sql',
+    `实得 ${rs && rs.kind}`,
+  )
   const rn = first(FIXTURES.rawSqlNoOwner)
-  ok('P8 同一条裸 SQL 去掉归属列 ⇒ missing(成对)', !!rn && rn.o1 === 'missing', `实得 ${rn && rn.o1}`)
+  ok(
+    'P8 同一条裸 SQL 去掉归属列 ⇒ missing(成对)',
+    !!rn && rn.o1 === 'missing',
+    `实得 ${rn && rn.o1}`,
+  )
   const rp = first(FIXTURES.rawSqlPositional)
-  ok('P20 裸 SQL 用 ? 位置参数 ⇒ undetermined(绑定顺序读不出,不猜)', !!rp && rp.o1 === 'undetermined', `实得 ${rp && rp.o1} · ${rp && rp.why}`)
+  ok(
+    'P20 裸 SQL 用 ? 位置参数 ⇒ undetermined(绑定顺序读不出,不猜)',
+    !!rp && rp.o1 === 'undetermined',
+    `实得 ${rp && rp.o1} · ${rp && rp.why}`,
+  )
   const rf = first(FIXTURES.rawSqlRawFragment)
-  ok('P21 裸 SQL 的条件由 sql.raw 拼 ⇒ undetermined(条件集读不全)', !!rf && rf.o1 === 'undetermined', `实得 ${rf && rf.o1}`)
+  ok(
+    'P21 裸 SQL 的条件由 sql.raw 拼 ⇒ undetermined(条件集读不全)',
+    !!rf && rf.o1 === 'undetermined',
+    `实得 ${rf && rf.o1}`,
+  )
   const scoped = first(`export async function pinIt(userId: string, id: string) {
   return dbScoped
     .update(chatConversations)
@@ -1968,11 +2101,19 @@ function runSelfTest() {
     .where(and(eq(chatConversations.userId, userId), eq(chatConversations.id, id)))
     .returning()
 }`)
-  ok('P22 scoped 出口上的写也必须被认成站点(接收者名单的正向证明)', !!scoped && scoped.o1 === 'sql-scoped', `实得 ${scoped && scoped.o1}`)
+  ok(
+    'P22 scoped 出口上的写也必须被认成站点(接收者名单的正向证明)',
+    !!scoped && scoped.o1 === 'sql-scoped',
+    `实得 ${scoped && scoped.o1}`,
+  )
   const scopedBare = first(`export async function pinIt(id: string) {
   return dbScoped.update(chatConversations).set({ pinned: true }).where(eq(chatConversations.id, id)).returning()
 }`)
-  ok('P23 同一接收者摘掉归属列 ⇒ missing(成对:名单正向证明必须有牙)', !!scopedBare && scopedBare.o1 === 'missing', `实得 ${scopedBare && scopedBare.o1}`)
+  ok(
+    'P23 同一接收者摘掉归属列 ⇒ missing(成对:名单正向证明必须有牙)',
+    !!scopedBare && scopedBare.o1 === 'missing',
+    `实得 ${scopedBare && scopedBare.o1}`,
+  )
   // TS 特有的陷阱:形参/返回类型标注里就带花括号。把 `{ id: string }` 当函数体,站点会因
   // "解析不出所属函数体"整片落 undetermined —— 五个归属列第一轮全被判不出就是这么来的。
   const tsAnno = first(`export async function patchTitle(
@@ -1986,7 +2127,11 @@ function runSelfTest() {
     .returning()
   return rows[0]
 }`)
-  ok('P24 返回类型标注里的花括号不得被当函数体(TS 形状)', !!tsAnno && tsAnno.o1 === 'missing' && !/^解析不出所属函数体/.test(tsAnno.why), `实得 ${tsAnno && tsAnno.o1} · ${tsAnno && tsAnno.why}`)
+  ok(
+    'P24 返回类型标注里的花括号不得被当函数体(TS 形状)',
+    !!tsAnno && tsAnno.o1 === 'missing' && !/^解析不出所属函数体/.test(tsAnno.why),
+    `实得 ${tsAnno && tsAnno.o1} · ${tsAnno && tsAnno.why}`,
+  )
   const tsAnno2 = first(`export async function patchTitle(id: string): Promise<{ title: string }> {
   const rows = await db
     .update(chatConversations)
@@ -1995,21 +2140,49 @@ function runSelfTest() {
     .returning()
   return rows[0]
 }`)
-  ok('P25 泛型返回类型 `Promise<{…}>` 同形状 ⇒ 仍判得出(成对)', !!tsAnno2 && tsAnno2.o1 === 'missing', `实得 ${tsAnno2 && tsAnno2.o1}`)
+  ok(
+    'P25 泛型返回类型 `Promise<{…}>` 同形状 ⇒ 仍判得出(成对)',
+    !!tsAnno2 && tsAnno2.o1 === 'missing',
+    `实得 ${tsAnno2 && tsAnno2.o1}`,
+  )
   const ic = first(FIXTURES.ownerInCommentOnly)
-  ok('P9 归属条件只在注释里 ⇒ 不得算 sql-scoped', !!ic && ic.o1 === 'missing', `实得 ${ic && ic.o1}`)
+  ok(
+    'P9 归属条件只在注释里 ⇒ 不得算 sql-scoped',
+    !!ic && ic.o1 === 'missing',
+    `实得 ${ic && ic.o1}`,
+  )
   const istr = first(FIXTURES.ownerInStringOnly)
-  ok('P10 归属条件只在字符串里 ⇒ 同样不算', !!istr && istr.o1 === 'missing', `实得 ${istr && istr.o1}`)
+  ok(
+    'P10 归属条件只在字符串里 ⇒ 同样不算',
+    !!istr && istr.o1 === 'missing',
+    `实得 ${istr && istr.o1}`,
+  )
   const wv = first(FIXTURES.whereInVariable)
-  ok('P11 where 住在变量里、一跳可解到归属谓词 ⇒ sql-scoped', !!wv && wv.o1 === 'sql-scoped', `实得 ${wv && wv.o1}`)
+  ok(
+    'P11 where 住在变量里、一跳可解到归属谓词 ⇒ sql-scoped',
+    !!wv && wv.o1 === 'sql-scoped',
+    `实得 ${wv && wv.o1}`,
+  )
   const ws = first(FIXTURES.whereSpread)
-  ok('P12 where 由 ...spread 组装 ⇒ undetermined(既不冒红也不记绿)', !!ws && ws.o1 === 'undetermined', `实得 ${ws && ws.o1}`)
+  ok(
+    'P12 where 由 ...spread 组装 ⇒ undetermined(既不冒红也不记绿)',
+    !!ws && ws.o1 === 'undetermined',
+    `实得 ${ws && ws.o1}`,
+  )
   const eb = first(FIXTURES.evidenceButUnlinked)
-  ok('P13 有归属证据但接不上被写的 id ⇒ undetermined(不猜合规)', !!eb && eb.o1 === 'undetermined', `实得 ${eb && eb.o1} · ${eb && eb.why}`)
+  ok(
+    'P13 有归属证据但接不上被写的 id ⇒ undetermined(不猜合规)',
+    !!eb && eb.o1 === 'undetermined',
+    `实得 ${eb && eb.o1} · ${eb && eb.why}`,
+  )
   const ft = first(FIXTURES.fullTableDelete)
   ok('P14 无条件全表写 ⇒ missing(正面判得', !!ft && ft.o1 === 'missing', `实得 ${ft && ft.o1}`)
   const tl = first(FIXTURES.topLevelWrite)
-  ok('P15 函数体外的写 ⇒ undetermined 并点名原因', !!tl && tl.o1 === 'undetermined', `实得 ${tl && tl.o1} · ${tl && tl.why}`)
+  ok(
+    'P15 函数体外的写 ⇒ undetermined 并点名原因',
+    !!tl && tl.o1 === 'undetermined',
+    `实得 ${tl && tl.o1} · ${tl && tl.why}`,
+  )
   const sib = all(FIXTURES.siblingBorrow)
   ok(
     'P16 兄弟 handler 不得互借归属证据:第二处写必须 missing',
@@ -2017,7 +2190,11 @@ function runSelfTest() {
     sib.map((s) => s.o1).join('/'),
   )
   const nwr = all(FIXTURES.notWrites)
-  ok('P17 路由注册与内存 Map 不得被当写站点(接收者白名单)', nwr.length === 0, `实得 ${nwr.length} 站点`)
+  ok(
+    'P17 路由注册与内存 Map 不得被当写站点(接收者白名单)',
+    nwr.length === 0,
+    `实得 ${nwr.length} 站点`,
+  )
 
   // —— O1c CAS(只报数):归属齐了不等于有 CAS ——
   const casHit = first(`export async function bump(id: string, userId: string) {
@@ -2110,7 +2287,10 @@ function runSelfTest() {
   const h2 = bundle([['apps/api/src/routes/hop-b.ts', BUNDLE_FIXTURES.unscopedCaller(HP)]])
   ok(
     'H2 调用方没有任何属主预查询 ⇒ 维持 missing(不得把没证据读成有证据)',
-    site0(h2).o1 === 'missing' && site0(h2).hop && site0(h2).hop.action === 'keep' && site0(h2).hop.calls === 1,
+    site0(h2).o1 === 'missing' &&
+      site0(h2).hop &&
+      site0(h2).hop.action === 'keep' &&
+      site0(h2).hop.calls === 1,
     `实得 ${site0(h2).o1} · hop=${site0(h2).hop && site0(h2).hop.action}`,
   )
   const h3 = bundle([
@@ -2130,7 +2310,10 @@ function runSelfTest() {
   )
   const h5 = scanBundleWithHop([
     [HP, BUNDLE_FIXTURES.helperFullTable],
-    ['apps/api/src/routes/hop-e.ts', `import { wipeConversations } from '${relateTo('apps/api/src/routes', HP)}'\nserver.post('/wipe', async (request) => {\n  const owned = await dbRead.select({ id: chatConversations.id }).from(chatConversations).where(eq(chatConversations.userId, request.userId))\n  void owned\n  return wipeConversations()\n})`],
+    [
+      'apps/api/src/routes/hop-e.ts',
+      `import { wipeConversations } from '${relateTo('apps/api/src/routes', HP)}'\nserver.post('/wipe', async (request) => {\n  const owned = await dbRead.select({ id: chatConversations.id }).from(chatConversations).where(eq(chatConversations.userId, request.userId))\n  void owned\n  return wipeConversations()\n})`,
+    ],
   ])
   ok(
     'H5 无 where 的全表写**不得**被上游一跳放行(调用方限死 id 也救不了它 —— 那条 SQL 根本不按 id 走)',
@@ -2156,7 +2339,9 @@ function runSelfTest() {
   ])
   ok(
     'H9 模块被 barrel 的 export * 转发 ⇒ 调用方集合不可枚举,落 undetermined(**绝不拿不完整集合放行**)',
-    site0(h9).o1 === 'undetermined' && h9.hop.promoted.length === 0 && /export \\*/.test(site0(h9).why),
+    site0(h9).o1 === 'undetermined' &&
+      h9.hop.promoted.length === 0 &&
+      /export \\*/.test(site0(h9).why),
     `实得 ${site0(h9).o1} · ${site0(h9).why}`,
   )
   ok(
@@ -2168,22 +2353,45 @@ function runSelfTest() {
   // —— 名单正向证明(守门 120):每个归属列名都要真能命中 ——
   for (const col of OWNER_COLUMNS) {
     const s = first(rosterFixture(col))
-    ok(`P18.${col} 名单里的归属列必须真能命中 sql-scoped`, !!s && s.o1 === 'sql-scoped', `实得 ${s && s.o1}`)
+    ok(
+      `P18.${col} 名单里的归属列必须真能命中 sql-scoped`,
+      !!s && s.o1 === 'sql-scoped',
+      `实得 ${s && s.o1}`,
+    )
   }
   const neg = first(`async function f(t: { id: string }) {
   return db.update(chatConversations).set({ a: 1 }).where(eq(chatConversations.conversationId, t.id)).returning()
 }`)
-  ok('P19 非归属列(conversationId)不得被认作归属条件', !!neg && neg.o1 === 'missing', `实得 ${neg && neg.o1}`)
+  ok(
+    'P19 非归属列(conversationId)不得被认作归属条件',
+    !!neg && neg.o1 === 'missing',
+    `实得 ${neg && neg.o1}`,
+  )
 
   // —— O2(只报数) ——
   const o2a = first(O2_FIXTURES.fromLib)
-  ok('Q1 计数取自 .returning() 的返回集 ⇒ from-lib', !!o2a && o2a.o2 === 'from-lib', `实得 ${o2a && o2a.o2}`)
+  ok(
+    'Q1 计数取自 .returning() 的返回集 ⇒ from-lib',
+    !!o2a && o2a.o2 === 'from-lib',
+    `实得 ${o2a && o2a.o2}`,
+  )
   const o2b = first(O2_FIXTURES.fromRequest)
-  ok('Q2 计数取自请求侧 ids.length ⇒ from-request(成对)', !!o2b && o2b.o2 === 'from-request', `实得 ${o2b && o2b.o2}`)
+  ok(
+    'Q2 计数取自请求侧 ids.length ⇒ from-request(成对)',
+    !!o2b && o2b.o2 === 'from-request',
+    `实得 ${o2b && o2b.o2}`,
+  )
   const o2c = first(FIXTURES.fullTableDelete)
-  ok('Q3 不回行数的写 ⇒ not-reporting,而不是"违规"', !!o2c && o2c.o2 === 'not-reporting', `实得 ${o2c && o2c.o2}`)
+  ok(
+    'Q3 不回行数的写 ⇒ not-reporting,而不是"违规"',
+    !!o2c && o2c.o2 === 'not-reporting',
+    `实得 ${o2c && o2c.o2}`,
+  )
   const o2d = first(FIXTURES.rawSqlNoOwner)
-  ok('Q4 O2 与 O1 各判各的:O1 missing 的一站,O2 仍须认它取了 changes', !!o2d && o2d.o2 === 'from-lib' && o2d.o1 === 'missing')
+  ok(
+    'Q4 O2 与 O1 各判各的:O1 missing 的一站,O2 仍须认它取了 changes',
+    !!o2d && o2d.o2 === 'from-lib' && o2d.o1 === 'missing',
+  )
   // 这一条是本门与守门 134 的**分工锁**:O2 无论读到什么,都不得进判红集合(两道门互指同一格 = 两份基线互相顶掉)。
   const o2Bundle = [scanFileText('o2.ts', O2_FIXTURES.fromRequest)]
   const o2Tally = tally(o2Bundle)
@@ -2202,12 +2410,30 @@ function runSelfTest() {
   )
 
   // —— 退出码与棘轮 ——
-  ok('R1 默认档恒不判红(票面定级)', decide({ face: 'head', strict: false, missing: 50, undetermined: 9, ratcheted: 5 }) === 0)
-  ok('R2 --strict + 有未判定 ⇒ 2(拒绝出具合格证)', decide({ face: 'head', strict: true, missing: 1, undetermined: 1, ratcheted: 0 }) === 2)
-  ok('R3 --strict + 无未判定 + 有 missing ⇒ 1', decide({ face: 'head', strict: true, missing: 3, undetermined: 0, ratcheted: 0 }) === 1)
-  ok('R4 --strict + 全干净 ⇒ 0', decide({ face: 'head', strict: true, missing: 0, undetermined: 0, ratcheted: 0 }) === 0)
-  ok('R5 --staged --strict 用棘轮后的新增当判红集合(存量不顶在本次头上)', decide({ face: 'staged', strict: true, missing: 40, undetermined: 0, ratcheted: 0 }) === 0)
-  ok('R6 --staged --strict 有新增 ⇒ 1', decide({ face: 'staged', strict: true, missing: 40, undetermined: 0, ratcheted: 2 }) === 1)
+  ok(
+    'R1 默认档恒不判红(票面定级)',
+    decide({ face: 'head', strict: false, missing: 50, undetermined: 9, ratcheted: 5 }) === 0,
+  )
+  ok(
+    'R2 --strict + 有未判定 ⇒ 2(拒绝出具合格证)',
+    decide({ face: 'head', strict: true, missing: 1, undetermined: 1, ratcheted: 0 }) === 2,
+  )
+  ok(
+    'R3 --strict + 无未判定 + 有 missing ⇒ 1',
+    decide({ face: 'head', strict: true, missing: 3, undetermined: 0, ratcheted: 0 }) === 1,
+  )
+  ok(
+    'R4 --strict + 全干净 ⇒ 0',
+    decide({ face: 'head', strict: true, missing: 0, undetermined: 0, ratcheted: 0 }) === 0,
+  )
+  ok(
+    'R5 --staged --strict 用棘轮后的新增当判红集合(存量不顶在本次头上)',
+    decide({ face: 'staged', strict: true, missing: 40, undetermined: 0, ratcheted: 0 }) === 0,
+  )
+  ok(
+    'R6 --staged --strict 有新增 ⇒ 1',
+    decide({ face: 'staged', strict: true, missing: 40, undetermined: 0, ratcheted: 2 }) === 1,
+  )
   const perFile = [
     {
       file: 'a.ts',
@@ -2220,55 +2446,103 @@ function runSelfTest() {
   const headMap = new Map([['a.ts', [{ o1: 'missing' }, { o1: 'missing' }]]])
   ok('R7 棘轮:数量相等 ⇒ 零新增(存量不判红)', ratchet(perFile, headMap).length === 0)
   const headMap2 = new Map([['a.ts', [{ o1: 'missing' }]]])
-  ok('R8 棘轮:多出一个 ⇒ 点名那一个(成对)', ratchet(perFile, headMap2).length === 1 && ratchet(perFile, headMap2)[0].line === 20)
+  ok(
+    'R8 棘轮:多出一个 ⇒ 点名那一个(成对)',
+    ratchet(perFile, headMap2).length === 1 && ratchet(perFile, headMap2)[0].line === 20,
+  )
   const headMap3 = new Map()
   ok('R9 新文件(HEAD 里没有)⇒ 按存量 0 处理,两处全算新增', ratchet(perFile, headMap3).length === 2)
-  ok('R10 exceedsAnchor 只在严格大于时成立(相等不算)', exceedsAnchor({ headCount: 2, currentCount: 2 }) === false && exceedsAnchor({ headCount: 1, currentCount: 2 }) === true)
-  ok('R11 sql-scoped 的改动不得顶掉 missing 的额度(锚点按状态分组)', (() => {
-    const cur = [{ o1: 'missing' }, { o1: 'missing' }, { o1: 'sql-scoped' }]
-    const head = [{ o1: 'missing' }]
-    return ratchet([{ file: 'x', sites: cur }], new Map([['x', head]])).length === 1
-  })())
+  ok(
+    'R10 exceedsAnchor 只在严格大于时成立(相等不算)',
+    exceedsAnchor({ headCount: 2, currentCount: 2 }) === false &&
+      exceedsAnchor({ headCount: 1, currentCount: 2 }) === true,
+  )
+  ok(
+    'R11 sql-scoped 的改动不得顶掉 missing 的额度(锚点按状态分组)',
+    (() => {
+      const cur = [{ o1: 'missing' }, { o1: 'missing' }, { o1: 'sql-scoped' }]
+      const head = [{ o1: 'missing' }]
+      return ratchet([{ file: 'x', sites: cur }], new Map([['x', head]])).length === 1
+    })(),
+  )
 
   // —— 取材面与词法档 ——
-  ok('S1 blankCommentsOnly 逐字符保位(两档下标必须能互换)', (() => {
-    const src = 'const a = 1 // 注释里有 where user_id = ?\nconst b = "x"\n'
-    const out = blankCommentsOnly(src)
-    return out.length === src.length && !/user_id/.test(out) && /"x"/.test(out)
-  })())
-  ok('S2 maskCommentsAndStrings 连字符串一起抹(归属在字符串里必须消失)', (() => {
-    const src = 'logger.info("where user_id = ?")'
-    return !/user_id/.test(maskCommentsAndStrings(src))
-  })())
-  ok('S3 lineAt 与原文行号同形(判据报的行号要复核得了)', lineAt(FIXTURES.sqlScoped, FIXTURES.sqlScoped.indexOf('.delete(')) === 4)
-  ok('S4 非字符串输入不得炸', (() => {
-    const r = scanFileText('x.ts', '')
-    return r.sites.length === 0
-  })())
-  ok('S5 覆盖面只有两面,且必须与门 134 同面(两把尺子的读数才可比)', SCAN_DIRS.length === 2 && SCAN_DIRS[0] === 'apps/api/src/db' && SCAN_DIRS[1] === 'apps/api/src/routes')
-  ok('S6 归属列名单非空且去重', new Set(OWNER_COLUMNS).size === OWNER_COLUMNS.length && OWNER_COLUMNS.length >= 5)
-  ok('S7 snake 档由 camel 名单推导(加一列不必登记两处)', OWNER_SNAKE.length === OWNER_COLUMNS.length && OWNER_SNAKE.includes('user_id') && OWNER_SNAKE.includes('workspace_id') && OWNER_SNAKE.includes('created_by_id'))
-  ok('S9 upperInsideStringsOnly 必须等长,且**代码面一个字节不动**(归一只发生在字符串里)', (() => {
-    const src = 'const r = await db.execute(sql`update session set a = 1 where user_id = ?`)'
-    const out = upperInsideStringsOnly(src)
-    return (
-      out.length === src.length &&
-      out.includes('db.execute(sql`') &&
-      /UPDATE SESSION/.test(out) &&
-      !/DB\.EXECUTE/.test(out)
-    )
-  })())
-  ok('S9b 反向陷阱登记:整张脸上大写会把 134 的接收者匹配打死(站点归零)', (() => {
-    const src = 'const r = await db.execute(sql`UPDATE session SET a = 1 WHERE id = 2`)'
-    // 归一前找得到 ⇒ 归一后如果连链都找不到,说明有人把"归一"扩大到了代码面
-    const before = findRawSqlWriteChains(src).chains.length
-    const after = findRawSqlWriteChains(upperSameLength(src)).chains.length
-    return before === 1 && after === 0
-  })())
-  ok('S10 blankCommentsOnly 与 maskCommentsAndStrings 长度同形(三档下标可互换)', (() => {
-    const src = FIXTURES.ownerInCommentOnly
-    return blankCommentsOnly(src).length === src.length && maskCommentsAndStrings(src).length === src.length
-  })())
+  ok(
+    'S1 blankCommentsOnly 逐字符保位(两档下标必须能互换)',
+    (() => {
+      const src = 'const a = 1 // 注释里有 where user_id = ?\nconst b = "x"\n'
+      const out = blankCommentsOnly(src)
+      return out.length === src.length && !/user_id/.test(out) && /"x"/.test(out)
+    })(),
+  )
+  ok(
+    'S2 maskCommentsAndStrings 连字符串一起抹(归属在字符串里必须消失)',
+    (() => {
+      const src = 'logger.info("where user_id = ?")'
+      return !/user_id/.test(maskCommentsAndStrings(src))
+    })(),
+  )
+  ok(
+    'S3 lineAt 与原文行号同形(判据报的行号要复核得了)',
+    lineAt(FIXTURES.sqlScoped, FIXTURES.sqlScoped.indexOf('.delete(')) === 4,
+  )
+  ok(
+    'S4 非字符串输入不得炸',
+    (() => {
+      const r = scanFileText('x.ts', '')
+      return r.sites.length === 0
+    })(),
+  )
+  ok(
+    'S5 覆盖面只有两面,且必须与门 134 同面(两把尺子的读数才可比)',
+    SCAN_DIRS.length === 2 &&
+      SCAN_DIRS[0] === 'apps/api/src/db' &&
+      SCAN_DIRS[1] === 'apps/api/src/routes',
+  )
+  ok(
+    'S6 归属列名单非空且去重',
+    new Set(OWNER_COLUMNS).size === OWNER_COLUMNS.length && OWNER_COLUMNS.length >= 5,
+  )
+  ok(
+    'S7 snake 档由 camel 名单推导(加一列不必登记两处)',
+    OWNER_SNAKE.length === OWNER_COLUMNS.length &&
+      OWNER_SNAKE.includes('user_id') &&
+      OWNER_SNAKE.includes('workspace_id') &&
+      OWNER_SNAKE.includes('created_by_id'),
+  )
+  ok(
+    'S9 upperInsideStringsOnly 必须等长,且**代码面一个字节不动**(归一只发生在字符串里)',
+    (() => {
+      const src = 'const r = await db.execute(sql`update session set a = 1 where user_id = ?`)'
+      const out = upperInsideStringsOnly(src)
+      return (
+        out.length === src.length &&
+        out.includes('db.execute(sql`') &&
+        /UPDATE SESSION/.test(out) &&
+        !/DB\.EXECUTE/.test(out)
+      )
+    })(),
+  )
+  ok(
+    'S9b 反向陷阱登记:整张脸上大写会把 134 的接收者匹配打死(站点归零)',
+    (() => {
+      const src = 'const r = await db.execute(sql`UPDATE session SET a = 1 WHERE id = 2`)'
+      // 归一前找得到 ⇒ 归一后如果连链都找不到,说明有人把"归一"扩大到了代码面
+      const before = findRawSqlWriteChains(src).chains.length
+      const after = findRawSqlWriteChains(upperSameLength(src)).chains.length
+      return before === 1 && after === 0
+    })(),
+  )
+  ok(
+    'S10 blankCommentsOnly 与 maskCommentsAndStrings 长度同形(三档下标可互换)',
+    (() => {
+      const src = FIXTURES.ownerInCommentOnly
+      return (
+        blankCommentsOnly(src).length === src.length &&
+        maskCommentsAndStrings(src).length === src.length
+      )
+    })(),
+  )
   ok(
     'S8 全量档(HEAD)非 strict 恒 0 —— 存量未定性前它就是只报数,不得反过来把提交链也一并按 0',
     decide({ face: 'head', strict: false, missing: 100, undetermined: 100, ratcheted: 100 }) === 0,
@@ -2288,7 +2562,10 @@ function runSelfTest() {
 
   // 消费点:求值只发生在这里(共用出口的报告函数)。
   const { pass, fail, cases: checks } = report()
-  for (const c of checks) console.log(`${c.pass ? '✅' : '❌'} ${c.name}${c.got !== 'true' && c.got !== 'false' ? ` —— ${c.got}` : ''}`)
+  for (const c of checks)
+    console.log(
+      `${c.pass ? '✅' : '❌'} ${c.name}${c.got !== 'true' && c.got !== 'false' ? ` —— ${c.got}` : ''}`,
+    )
   console.log(`--self-test: ${pass}/${checks.length} 通过`)
   process.exitCode = fail === 0 ? 0 : 1
 }
@@ -2311,7 +2588,7 @@ function main(argv) {
     ROOT = resolve(rootFlag.value)
     assertRepoRoot(ROOT, GATE)
   }
-  const picked = selectFace({ staged: argv.includes('--staged'), worktree: argv.includes('--worktree'), def: 'head' })
+  const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) {
     console.error(`[${GATE}] ❌ 无法判定:${picked.error}`)
     return 2
@@ -2334,7 +2611,9 @@ function main(argv) {
   }
   const limit = limitFlag.value ? Number(limitFlag.value) : 12
   if (!Number.isInteger(limit) || limit <= 0) {
-    console.error(`[${GATE}] ❌ --limit 必须是正整数,实得:${JSON.stringify(limitFlag.value)}(未判定)`)
+    console.error(
+      `[${GATE}] ❌ --limit 必须是正整数,实得:${JSON.stringify(limitFlag.value)}(未判定)`,
+    )
     return 2
   }
   let out
@@ -2375,7 +2654,8 @@ function main(argv) {
           `  · ${s.file}:${s.line} ${s.receiver}.${s.verb} O1=${s.o1}${s.evidence ? ` 证据=${s.evidence}` : ''} O2=${s.o2} —— ${s.why}`,
         )
   }
-  for (const line of formatReport(out, Number.isFinite(limit) ? limit : 12)) console.log(`[${GATE}] ${line}`)
+  for (const line of formatReport(out, Number.isFinite(limit) ? limit : 12))
+    console.log(`[${GATE}] ${line}`)
   return out.exit
 }
 

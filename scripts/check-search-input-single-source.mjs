@@ -39,6 +39,8 @@
  *   node scripts/check-search-input-single-source.mjs --update-baseline 从 HEAD 重算基线
  *   node scripts/check-search-input-single-source.mjs --self-test      判据自检
  */
+import { makeFaceRelPaths } from './lib/face-rel-paths.mjs'
+import { faceFromArgvOf } from './lib/scan-utils.mjs'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -126,14 +128,7 @@ function isRnOrShared(p) {
   )
 }
 
-function faceRelPaths(root, face) {
-  const all = listFaceFiles(root, face, { paths: SCAN_ROOTS })
-  return all
-    .filter((p) => CODE_RE.test(p))
-    .filter((p) => SCAN_ROOTS.some((r) => p === r || p.startsWith(r + '/')))
-    .filter((p) => !isTestPath(p))
-    .filter((p) => !p.includes('/node_modules/'))
-}
+const faceRelPaths = makeFaceRelPaths({ scanRoots: SCAN_ROOTS, codeRe: CODE_RE, isTestPath })
 
 function loadFaceTexts(root, face) {
   const rels = faceRelPaths(root, face)
@@ -541,11 +536,7 @@ function main() {
     process.exit(0)
   }
 
-  const { face, error } = selectFace({
-    staged: argv.includes('--staged'),
-    worktree: argv.includes('--worktree'),
-    def: 'head',
-  })
+  const { face, error } = faceFromArgvOf(argv, { def: 'head' })
   if (error) {
     console.error(`[UNDETERMINED] ${error}`)
     process.exit(2)
