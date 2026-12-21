@@ -13,7 +13,7 @@ import { NEWS_DEFAULT_COVER_PATH } from '@ihui/shared/news'
 export const NEWS_FALLBACK_COVER = NEWS_DEFAULT_COVER_PATH
 
 interface Props {
-  src: string
+  src?: string | null
   alt: string
   fill?: boolean
   priority?: boolean
@@ -37,7 +37,7 @@ export function NewsCoverImage({
   width,
   height,
 }: Props) {
-  const normalizedSrc = src.trim() || NEWS_FALLBACK_COVER
+  const normalizedSrc = (src ?? '').trim() || NEWS_FALLBACK_COVER
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const failed = failedSrc === normalizedSrc
   const broken = failedSrc === `broken:${normalizedSrc}`
