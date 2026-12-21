@@ -64,6 +64,7 @@ import {
 } from '../services/relay-model-spec.js'
 import { listPublicPeakWindows, resolvePeakMultiplier } from '../services/peak-pricing-service.js'
 import { lookupModelsDevMetaWithin } from '../services/models-dev-metadata.js'
+import { relayAffinityKeyOf } from '../services/relay-affinity-key.js'
 import {
   pickPeakWindowsForModel,
   resolveNextPeakSwitch,
@@ -103,6 +104,7 @@ import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import {
   acceptAccountPoolServiceTicket,
   isAccountPoolOnly,
+  isNoAiFallback,
 } from '../services/account-pool-gateway.js'
 // 格②(2026-09-26):耗时一律走单调钟出口,落库形态经唯一适配器投影
 import { startStopwatch, type ElapsedSample, type Stopwatch } from '../utils/elapsed-ms.js'
@@ -1560,7 +1562,7 @@ async function streamChatCompletion(
   //   有渠道但候选全失败 ⇒ 上游/账号侧问题。
   const streamLoopbackFamily = poolFailure ? relayLoopbackFamily(model) : null
   // ai-service 改写过来的官方厂商模型:账号池失败就地收尾,禁止再回打 ai-service。
-  if (poolFailure && isAccountPoolOnly(request.headers)) {
+  if (poolFailure && (isAccountPoolOnly(request.headers) || isNoAiFallback(request.headers))) {
     const poolOnlyReason = relayNoUpstreamMessage(poolFailure, 'admin 账号池')
     writeChunk({ content: `[error] ${poolOnlyReason}` }, 'stop')
     raw.write('data: [DONE]\n\n')
@@ -2601,7 +2603,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         // 响应形态 + 两段式计费凭证 + 渠道亲和性 + Key 级出口绑定
         flavor,
         preDeducted: preDeduction,
-        affinityKey: apiKey?.id,
+        affinityKey: relayAffinityKeyOf(apiKey?.id, user),
         egressRegion: apiKey?.egressRegion ?? null,
       })
     }
@@ -2748,7 +2750,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             ...(callerFromHeaders(request.headers)
               ? { caller: callerFromHeaders(request.headers) }
               : {}),
-            affinityKey: apiKey?.id,
+            affinityKey: relayAffinityKeyOf(apiKey?.id, user),
             egressRegion: apiKey?.egressRegion ?? null,
             bodyOverride: paramOpsResult.body,
           })
@@ -2771,7 +2773,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         // api→ai-service→api 的循环,带 tools 时实测要挂满 api 侧 60s 才 503。
         // 这里就地如实返回号池原因,不再兜底。
         const loopbackFam = mode === 'relay' ? relayLoopbackFamily(resolvedModel) : null
-        if (!loopbackFam && isAccountPoolOnly(request.headers)) {
+        if (!loopbackFam && (isAccountPoolOnly(request.headers) || isNoAiFallback(request.headers))) {
           return reply
             .status(502)
             .send(error(502, relayNoUpstreamMessage(poolFailure ?? '', 'admin 账号池')))

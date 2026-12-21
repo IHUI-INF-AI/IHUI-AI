@@ -30,6 +30,7 @@ import os
 import re
 import sys
 import time
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Callable
 
@@ -737,6 +738,20 @@ class OllamaLLM:
         return {"content": message.get("content") or "", "tool_calls": calls or None}
 
 
+# 2026-12-21:评测会话级亲和上下文。OpenAI 兼容请求体的 user 字段由这里注入,
+# 网关把它拼进 affinityKey,避免同 API Key 下多个并行评测题共用同一个 Trae
+# conversationId 触发 409/429 并发拒绝;同一题的多轮调用仍在同一上下文内。
+_BENCH_AFFINITY_SESSION: ContextVar[str] = ContextVar("ihui_bench_affinity_session", default="")
+
+
+def set_bench_affinity_session(session_id: str):
+    return _BENCH_AFFINITY_SESSION.set(str(session_id or ""))
+
+
+def reset_bench_affinity_session(token) -> None:
+    _BENCH_AFFINITY_SESSION.reset(token)
+
+
 class OpenAICompatLLM:
     """把主循环的 (messages, tools, tool_choice) 适配到 OpenAI 兼容端点。
 
@@ -813,6 +828,9 @@ class OpenAICompatLLM:
             "stream": False,
             "temperature": 0,
         }
+        affinity_session = _BENCH_AFFINITY_SESSION.get()
+        if affinity_session:
+            body["user"] = f"fc-bench:{affinity_session}"[:256]
         tool_payload = self._tool_payload(tools)
         if tool_payload:
             body["tools"] = tool_payload
