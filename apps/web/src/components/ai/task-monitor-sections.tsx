@@ -100,7 +100,11 @@ export function TaskMonitorZonesView({
 }: TaskMonitorZonesViewProps) {
   const tZone = useTranslations('taskMonitor')
   const tTab = useTranslations('aiToolsPanel')
-  const [collapsed, setCollapsed] = React.useState<ReadonlySet<TaskZone>>(() => new Set())
+  // 默认只展开激活页签所在区,其余区先收起:抽屉一打开先看到当前工具,不被 27 个页签铺满。
+  const [collapsed, setCollapsed] = React.useState<ReadonlySet<TaskZone>>(() => {
+    const activeZone = ZONE_ORDER.find((zone) => TASK_MONITOR_ZONES[zone].includes(activeTab))
+    return new Set(ZONE_ORDER.filter((zone) => zone !== activeZone))
+  })
   // D179:监控区「关联 Issue」条的取数面 = 当前会话 ID(条内自行取会话详情解析绑定)
   const conversationId = useChatStore((s) => s.conversationId)
 
@@ -173,7 +177,7 @@ export function TaskMonitorZonesView({
                     id={`ai-tools-panel-${activeTab}`}
                     aria-labelledby={`ai-tools-tab-${activeTab}`}
                     data-testid={`ai-panel-content-${activeTab}`}
-                    className="max-h-80 overflow-y-auto p-3"
+                    className="p-3"
                   >
                     {renderTab(activeTab)}
                   </div>

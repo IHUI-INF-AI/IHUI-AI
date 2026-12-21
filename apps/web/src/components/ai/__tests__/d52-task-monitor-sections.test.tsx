@@ -2,13 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// D52 任务监控分区面板(2026-09-24)
-// 覆盖:① 四区各有渲染断言(每区至少一个代表性 Tab 可达);② 展示方式切换 + persist 持久化;
-// ③ 平铺模式旧 Tab 不回归(单一 tablist 收纳全部 tab + 点击切换内容区)。
+// D52 任务监控分区面板(2026-09-24;2026-12-21 收进右侧抽屉)
+// 覆盖:① 四区各有渲染断言(每区至少一个代表性 Tab 可达);② 非激活区默认收起;
+// ③ 不再渲染展示方式切换/27 页签横排;④ 关闭按钮直接收起抽屉。
 import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest'
 import { render, cleanup, screen, fireEvent, within } from '@testing-library/react'
 
-/** 与 ai-side-panel-tools.tsx TAB_KEYS 顺序一致(inspector 由 D116/03c3bdc4b 追加,agentPlatform 由智能体面板接入追加) */
+/** 与共享注册表 AI_PANEL_TOOL_TABS 一致(抽屉默认不再一次铺出全部页签,只用于断言数量收敛) */
 const ALL_TABS = [
   'goal',
   'memory',
@@ -115,28 +115,34 @@ vi.mock('@/stores/ide-workspace', () => ({
 
 import { AiSidePanelTools } from '../ai-side-panel-tools'
 import { useAiToolsPanelStore } from '@/stores/ai-tools-panel'
-import { useTaskMonitorStore } from '@/stores/task-monitor'
 
 beforeEach(() => {
   window.localStorage.clear()
-  useTaskMonitorStore.setState({ displayMode: 'sections' })
-  useAiToolsPanelStore.setState({ open: true })
+  useAiToolsPanelStore.setState({ open: true, activeTab: 'plan' })
 })
 
 afterEach(() => {
   cleanup()
   window.localStorage.clear()
+  useAiToolsPanelStore.setState({ open: false, activeTab: 'plan' })
 })
 
-describe('D52 任务监控分区面板', () => {
-  it('默认分区视图:四区 + 展示方式切换器齐渲染', () => {
+describe('D52 任务监控分区面板(右侧抽屉版)', () => {
+  it('默认分区视图:四区齐渲染 + 只展开激活区,无展示方式切换/页签墙', () => {
     render(<AiSidePanelTools />)
     for (const zone of ['progress', 'activity', 'results', 'auxiliary']) {
       expect(screen.getByTestId('task-monitor-zone-' + zone)).toBeTruthy()
       expect(screen.getByTestId('task-monitor-zone-toggle-' + zone)).toBeTruthy()
     }
-    expect(screen.getByTestId('task-monitor-display-mode')).toBeTruthy()
+    expect(screen.getByTestId('ai-tools-drawer')).toBeTruthy()
+    expect(screen.getByTestId('ai-tools-drawer-close')).toBeTruthy()
+    expect(screen.queryByTestId('task-monitor-display-mode')).toBeNull()
+    expect(screen.queryByTestId('task-monitor-mode-tabs')).toBeNull()
     expect(screen.getByTestId('task-monitor-zones')).toBeTruthy()
+    // 当前工具 plan 在 progress 区 ⇒ 该区展开;results/auxiliary 初始收起
+    expect(screen.getByTestId('ai-panel-content-plan')).toBeTruthy()
+    expect(screen.queryByTestId('ai-panel-tab-tokens')).toBeNull()
+    expect(screen.getAllByRole('tab').length).toBeLessThan(ALL_TABS.length)
   })
 
   it('四区各自代表性 Tab 可达并渲染内容面板', () => {
@@ -149,64 +155,40 @@ describe('D52 任务监控分区面板', () => {
     ]
     for (const [zone, tab] of reps) {
       const zoneEl = screen.getByTestId('task-monitor-zone-' + zone)
+      if (!within(zoneEl).queryByTestId('ai-panel-tab-' + tab)) {
+        fireEvent.click(within(zoneEl).getByTestId('task-monitor-zone-toggle-' + zone))
+      }
       fireEvent.click(within(zoneEl).getByTestId('ai-panel-tab-' + tab))
       expect(screen.getByTestId('ai-panel-content-' + tab)).toBeTruthy()
     }
   })
 
-  it('区可折叠:不含激活 Tab 的区折叠后子导航收起,再点恢复', () => {
+  it('区可折叠:非激活区默认收起,点开恢复子导航,再点收起', () => {
     render(<AiSidePanelTools />)
-    // 默认激活 plan(属 progress 区),results 区可折叠
     const toggle = screen.getByTestId('task-monitor-zone-toggle-results')
-    fireEvent.click(toggle)
     expect(screen.queryByTestId('ai-panel-tab-tokens')).toBeNull()
     fireEvent.click(toggle)
     expect(screen.getByTestId('ai-panel-tab-tokens')).toBeTruthy()
+    fireEvent.click(toggle)
+    expect(screen.queryByTestId('ai-panel-tab-tokens')).toBeNull()
   })
 
-  it('展示方式切换 + persist 持久化(localStorage)', () => {
+  it('平铺页签墙与展示方式切换已移除,关闭按钮直接收起抽屉', () => {
     render(<AiSidePanelTools />)
-    fireEvent.click(screen.getByTestId('task-monitor-mode-tabs'))
-    expect(useTaskMonitorStore.getState().displayMode).toBe('tabs')
-    expect(window.localStorage.getItem('ihui-task-monitor')).toContain('"tabs"')
-    // 平铺模式:分区视图退场,26 个 tab 收纳在平铺导航条里
-    expect(screen.queryByTestId('task-monitor-zones')).toBeNull()
-    expect(screen.getAllByRole('tab').length).toBe(ALL_TABS.length)
-    for (const key of ALL_TABS) expect(screen.getByTestId('ai-panel-tab-' + key)).toBeTruthy()
-    // 切回分区视图,同样持久化
-    fireEvent.click(screen.getByTestId('task-monitor-mode-sections'))
-    expect(useTaskMonitorStore.getState().displayMode).toBe('sections')
-    expect(window.localStorage.getItem('ihui-task-monitor')).toContain('"sections"')
-    expect(screen.getByTestId('task-monitor-zones')).toBeTruthy()
+    expect(screen.queryByTestId('task-monitor-display-mode')).toBeNull()
+    expect(screen.queryByTestId('task-monitor-mode-tabs')).toBeNull()
+    expect(screen.queryByTestId('task-monitor-mode-sections')).toBeNull()
+    fireEvent.click(screen.getByTestId('ai-tools-drawer-close'))
+    expect(useAiToolsPanelStore.getState().open).toBe(false)
+    expect(screen.queryByTestId('ai-panel-content-plan')).toBeNull()
+    expect(screen.queryByTestId('ai-tools-drawer')).toBeNull()
   })
 
-  it('平铺模式旧 Tab 不回归:单一 tablist + 点击切换内容区(旧行为原样)', () => {
-    useTaskMonitorStore.setState({ displayMode: 'tabs' })
+  it('抽屉内页签/内容/分区头无多余底色,由抽屉统一承载实底', () => {
     render(<AiSidePanelTools />)
-    expect(screen.queryByTestId('task-monitor-zones')).toBeNull()
-    // 旧 DOM 结构等价:唯一 tablist
-    expect(screen.getAllByRole('tablist').length).toBe(1)
-    fireEvent.click(screen.getByTestId('ai-panel-tab-goal'))
-    expect(screen.getByTestId('ai-panel-content-goal')).toBeTruthy()
-    fireEvent.click(screen.getByTestId('ai-panel-tab-wiki'))
-    expect(screen.getByTestId('ai-panel-content-wiki')).toBeTruthy()
-  })
-
-  it('工具面板全透明:展示条/切换器/页签栏/内容区不铺底色,透出面板画布点阵', () => {
-    render(<AiSidePanelTools />)
-    // 分区视图:页签与折叠头无底色
     expect(screen.getByTestId('ai-panel-tab-plan').className).not.toMatch(/\bbg-/)
     expect(screen.getByTestId('task-monitor-zone-toggle-results').className).not.toMatch(/\bbg-/)
-    // 平铺视图:展示条、分段切换器、页签栏、激活页签、内容区全部透明
-    fireEvent.click(screen.getByTestId('task-monitor-mode-tabs'))
-    const modeGroup = screen.getByTestId('task-monitor-display-mode')
-    expect(modeGroup.parentElement?.className).not.toMatch(/\bbg-/)
-    expect(modeGroup.className).not.toMatch(/\bbg-/)
-    expect(screen.getByTestId('task-monitor-mode-tabs').className).not.toMatch(/\bbg-/)
-    const tablist = screen.getByTestId('ai-panel-tab-plan').closest('[role="tablist"]')
-    expect(tablist?.className).not.toMatch(/\bbg-/)
-    expect(screen.getByTestId('ai-panel-tab-plan').className).not.toMatch(/\bbg-/)
-    fireEvent.click(screen.getByTestId('ai-panel-tab-plan'))
     expect(screen.getByTestId('ai-panel-content-plan').className).not.toMatch(/\bbg-/)
+    expect(screen.getByTestId('ai-tools-drawer').className).toContain('bg-shell-panel')
   })
 })

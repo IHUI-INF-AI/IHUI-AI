@@ -52,16 +52,17 @@ describe('usePaneAiToolsPanelStore 窗格寻址', () => {
     expect(useAiToolsPanelStore.getState().open).toBe(false)
   })
 
-  it('① 正向:窗格实例的持久化键含 paneId(全局键不背这份锅)', () => {
+  it('① 正向:窗格实例仍各自写键,但 open 展开态不再持久化(刷新默认收起抽屉)', () => {
     const pane = getAiToolsPanelStoreForPane('pane-key')
     pane.getState().openPanel()
 
+    expect(pane.getState().open).toBe(true)
     const raw = window.localStorage.getItem(`${AI_TOOLS_PANEL_PANE_KEY_PREFIX}pane-key`)
     expect(raw).toBeTruthy()
-    expect(JSON.parse(raw as string).state.open).toBe(true)
-    // 全局键要么没写过,要么记的不是这次展开(不得把窗格态烘进全局键)
+    expect(JSON.parse(raw as string).state.open).toBeUndefined()
+    // 全局键要么没写过,要么也不是这次展开
     const globalRaw = window.localStorage.getItem(AI_TOOLS_PANEL_STORAGE_KEY)
-    if (globalRaw !== null) expect(JSON.parse(globalRaw).state.open).toBe(false)
+    if (globalRaw !== null) expect(JSON.parse(globalRaw).state.open).toBeUndefined()
   })
 
   it('② 反证:摘掉窗格维(Provider 外)⇒ 所有人拿同一份实例,一处展开全体点亮(旧行为)', () => {
