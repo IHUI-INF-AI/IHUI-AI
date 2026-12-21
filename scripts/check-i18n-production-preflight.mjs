@@ -15,6 +15,7 @@
  *   2. check-i18n-keys.mjs --worktree         全 7 端源码字面量/状态键引用可解析
  *   3. check-i18n-namespace-passing.mjs       apps/web/src + apps/web/app 命名空间传递
  *   4. check-i18n-data-keys.mjs --worktree    数据表/共享常量动态键(五语)
+ *   5. check-i18n-route-ns-coverage.mjs       路由/壳词库命名空间覆盖(页面取词 ⊆ 映射)
  *
  * 说明:check-i18n-placeholder-arity.mjs 在当前 origin/main 上仍有存量基线外模板键(49 条),
  * 按 §12e 恒红门禁令不得把存量恒红门挂进发布阻断链,待存量归零后再纳入本预检。
@@ -45,6 +46,11 @@ export function buildSteps(t) {
       args: [],
     },
     { label: '数据/共享常量动态键(五语)', script: 'check-i18n-data-keys.mjs', args: ['--worktree'] },
+    {
+      label: '路由/壳词库命名空间覆盖',
+      script: 'check-i18n-route-ns-coverage.mjs',
+      args: [],
+    },
   ];
 }
 
@@ -68,6 +74,10 @@ function selfTest() {
     ['7 端源码键扫描齐备', KEYS_TARGETS.every((t) => targets.includes(`--target=${t}`))],
     ['命名空间传递步骤在位', steps.some((s) => s.script === 'check-i18n-namespace-passing.mjs')],
     ['数据动态键步骤在位', steps.some((s) => s.script === 'check-i18n-data-keys.mjs')],
+    [
+      '路由/壳词库覆盖步骤在位',
+      steps.some((s) => s.script === 'check-i18n-route-ns-coverage.mjs'),
+    ],
     ['关键输入目录清单非空', REQUIRED_DIRS.length >= 5],
   ];
   for (const [name, ok] of checks) console.log(`${ok ? '✓' : '✗'} ${name}`);

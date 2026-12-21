@@ -20,16 +20,12 @@
 // 用法：node scripts/gen-route-i18n-map.mjs [shell-ns输出] [route-ns-map输出]
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const APP_DIR = path.join(ROOT, 'apps/web/app')
 const SRC_DIR = path.join(ROOT, 'apps/web/src')
 const PKG_APP_SRC = path.join(ROOT, 'packages/app/src')
-const SHELL_OUT = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/shell-ns.json')
-const MAP_OUT = process.argv[3] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
-// 壳层动态分包专用词库(不进首屏,加载完成后的空闲时段由 I18nProvider 分批补回)
-const DEFERRED_OUT = path.join(path.dirname(SHELL_OUT), 'shell-deferred-ns.json')
 const SKIP_DIR = new Set(['node_modules', '__tests__', 'tests', '.next', 'dist'])
 const CODE_EXT = /\.(tsx|ts)$/
 // 命名空间可带点路径（如 `useTranslations('operation.hotNews')`），首屏裁剪只认顶层命名空间。
@@ -113,7 +109,72 @@ function pilotTargetsFor(symbol) {
   return pilotExportIndex.get(symbol) || []
 }
 
-function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
+// 2026-12-22 性能修复:此前每页 BFS 都重复 readFileSync + 跑正则扫描整棵 import 图,
+// 750 条路由实测 75.5s;按文件缓存「命名空间 + 已解析依赖」后只读/扫每个文件一次。
+const fileInfoCache = new Map()
+
+function getFileInfo(file) {
+  const cached = fileInfoCache.get(file)
+  if (cached) return cached
+  let text
+  try {
+    text = fs.readFileSync(file, 'utf8')
+  } catch {
+    const miss = { ok: false }
+    fileInfoCache.set(file, miss)
+    return miss
+  }
+  const namespaces = new Set()
+  for (const m of text.matchAll(NS_RE)) namespaces.add(m[1])
+  for (const m of text.matchAll(NAMESPACE_PROP_RE)) namespaces.add(m[1])
+  // 根翻译器 `useTranslations()` + `t('ns.key')` 取词：共享屏与 web 侧都会用（如 AboutContent、
+  // DesignPage），顶层命名空间只能从点号前缀判定；仅对根翻译器文件启用，避免把命名空间内的
+  // 嵌套键 `t('a.b')` 误当成命名空间。
+  if (file.startsWith(PKG_APP_SRC) || /\buseTranslations\s*\(\s*\)/.test(text)) {
+    for (const m of text.matchAll(QUALIFIED_KEY_RE)) namespaces.add(m[1])
+  }
+  const staticImports = []
+  for (const m of text.matchAll(IMPORT_RE)) {
+    const target = resolveImport(m[1], file)
+    if (target) staticImports.push(target)
+  }
+  const dynamicImports = []
+  for (const m of text.matchAll(DYN_IMPORT_RE)) {
+    const target = resolveImport(m[1], file)
+    if (target) dynamicImports.push(target)
+  }
+  const pilotImports = []
+  if (text.includes('@ihui/rn-app/pilot')) {
+    for (const m of text.matchAll(PILOT_NAMED_IMPORT_RE)) {
+      for (const part of m[1].split(',')) {
+        const p = part
+          .replace(/\/\/.*$/gm, '')
+          .trim()
+          .replace(/^type\s+/, '')
+        if (!p) continue
+        const orig = p.split(/\s+as\s+/)[0].trim()
+        const alias = p.match(/\bas\s+([A-Za-z0-9_$]+)$/)
+        for (const target of [
+          ...pilotTargetsFor(orig),
+          ...(alias ? pilotTargetsFor(alias[1]) : []),
+        ]) {
+          pilotImports.push(target)
+        }
+      }
+    }
+  }
+  const info = {
+    ok: true,
+    namespaces: [...namespaces],
+    staticImports: [...new Set(staticImports)],
+    dynamicImports: [...new Set(dynamicImports)],
+    pilotImports: [...new Set(pilotImports)],
+  }
+  fileInfoCache.set(file, info)
+  return info
+}
+
+export function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
   const ns = new Set()
   const seen = new Set()
   const queue = entryFiles.map((f) => [f, depth])
@@ -121,50 +182,15 @@ function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
     const [file, left] = queue.shift()
     if (seen.has(file) || left < 0) continue
     seen.add(file)
-    let text
-    try {
-      text = fs.readFileSync(file, 'utf8')
-    } catch {
-      continue
-    }
-    for (const m of text.matchAll(NS_RE)) ns.add(m[1])
-    for (const m of text.matchAll(NAMESPACE_PROP_RE)) ns.add(m[1])
-    // 根翻译器 `useTranslations()` + `t('ns.key')` 取词：共享屏与 web 侧都会用（如 AboutContent、
-    // DesignPage），顶层命名空间只能从点号前缀判定；仅对根翻译器文件启用，避免把命名空间内的
-    // 嵌套键 `t('a.b')` 误当成命名空间。
-    if (file.startsWith(PKG_APP_SRC) || /\buseTranslations\s*\(\s*\)/.test(text)) {
-      for (const m of text.matchAll(QUALIFIED_KEY_RE)) ns.add(m[1])
-    }
+    const info = getFileInfo(file)
+    if (!info.ok) continue
+    for (const n of info.namespaces) ns.add(n)
     if (left === 0) continue
-    for (const m of text.matchAll(IMPORT_RE)) {
-      const target = resolveImport(m[1], file)
-      if (target && !seen.has(target)) queue.push([target, left - 1])
-    }
+    for (const target of info.staticImports) if (!seen.has(target)) queue.push([target, left - 1])
     if (followDynamic) {
-      for (const m of text.matchAll(DYN_IMPORT_RE)) {
-        const target = resolveImport(m[1], file)
-        if (target && !seen.has(target)) queue.push([target, left - 1])
-      }
+      for (const target of info.dynamicImports) if (!seen.has(target)) queue.push([target, left - 1])
     }
-    if (text.includes('@ihui/rn-app/pilot')) {
-      for (const m of text.matchAll(PILOT_NAMED_IMPORT_RE)) {
-        for (const part of m[1].split(',')) {
-          const p = part
-            .replace(/\/\/.*$/gm, '')
-            .trim()
-            .replace(/^type\s+/, '')
-          if (!p) continue
-          const orig = p.split(/\s+as\s+/)[0].trim()
-          const alias = p.match(/\bas\s+([A-Za-z0-9_$]+)$/)
-          for (const target of [
-            ...pilotTargetsFor(orig),
-            ...(alias ? pilotTargetsFor(alias[1]) : []),
-          ]) {
-            if (!seen.has(target)) queue.push([target, left - 1])
-          }
-        }
-      }
-    }
+    for (const target of info.pilotImports) if (!seen.has(target)) queue.push([target, left - 1])
   }
   return ns
 }
@@ -172,7 +198,7 @@ function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
 // 需要整目录收词的嵌套功能目录（路由段同名）。只登记已证实会漏词的功能，别把大目录加进来。
 const DEEP_FEATURE_DIRS = new Set(['master'])
 
-function routeFromPage(pageFile) {
+export function routeFromPage(pageFile) {
   const rel = path.relative(APP_DIR, pageFile).replace(/\\/g, '/')
   const dir = rel.split('/').slice(0, -1)
   const segs = dir.filter((s) => !(s.startsWith('(') && s.endsWith(')')) && s !== '.')
@@ -180,7 +206,7 @@ function routeFromPage(pageFile) {
   return '/' + mapped.join('/')
 }
 
-function ancestorLayoutFiles(pageFile) {
+export function ancestorLayoutFiles(pageFile) {
   const out = []
   let dir = path.dirname(pageFile)
   const appAbs = path.resolve(APP_DIR)
@@ -197,6 +223,7 @@ function ancestorLayoutFiles(pageFile) {
   return out
 }
 
+export function buildRouteNamespaceMap() {
 const pages = walk(APP_DIR).filter((f) => /[\\/]page\.tsx$/.test(f) || /[\\/]page\.ts$/.test(f))
 const map = {}
 const collisions = []
@@ -251,19 +278,32 @@ for (const [route, extra] of Object.entries(ROUTE_NS_EXTRAS)) {
 }
 
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))
-fs.writeFileSync(MAP_OUT, JSON.stringify(sorted, null, 0))
-fs.writeFileSync(SHELL_OUT, JSON.stringify(shellNs, null, 0))
-fs.writeFileSync(DEFERRED_OUT, JSON.stringify(shellDeferredNs, null, 0))
-const keys = Object.keys(sorted)
-console.log('routes:', keys.length)
-console.log('routes with empty ns:', keys.filter((k) => sorted[k].length === 0).length)
-console.log('collisions merged:', collisions.length)
-console.log('shell ns:', shellNs.length, 'deferred:', shellDeferredNs.length)
-console.log(
-  'avg ns per route:',
-  (keys.reduce((a, k) => a + sorted[k].length, 0) / keys.length).toFixed(1),
-)
-console.log('written:', MAP_OUT)
-console.log('written:', SHELL_OUT)
-console.log('written:', DEFERRED_OUT)
+return { map: sorted, collisions, shellNs, shellDeferredNs }
+}
+
+function main() {
+  const shellOut = process.argv[2] || path.join(ROOT, 'apps/web/src/i18n/shell-ns.json')
+  const mapOut = process.argv[3] || path.join(ROOT, 'apps/web/src/i18n/route-ns-map.json')
+  // 壳层动态分包专用词库(不进首屏,加载完成后的空闲时段由 I18nProvider 分批补回)
+  const deferredOut = path.join(path.dirname(shellOut), 'shell-deferred-ns.json')
+  const { map: sorted, collisions, shellNs, shellDeferredNs } = buildRouteNamespaceMap()
+  fs.writeFileSync(mapOut, JSON.stringify(sorted, null, 0))
+  fs.writeFileSync(shellOut, JSON.stringify(shellNs, null, 0))
+  fs.writeFileSync(deferredOut, JSON.stringify(shellDeferredNs, null, 0))
+  const keys = Object.keys(sorted)
+  console.log('routes:', keys.length)
+  console.log('routes with empty ns:', keys.filter((k) => sorted[k].length === 0).length)
+  console.log('collisions merged:', collisions.length)
+  console.log('shell ns:', shellNs.length, 'deferred:', shellDeferredNs.length)
+  console.log(
+    'avg ns per route:',
+    (keys.reduce((a, k) => a + sorted[k].length, 0) / keys.length).toFixed(1),
+  )
+  console.log('written:', mapOut)
+  console.log('written:', shellOut)
+  console.log('written:', deferredOut)
+}
+
+const isDirectRun = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href
+if (isDirectRun) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
