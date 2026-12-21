@@ -21,10 +21,12 @@ import {
   listMemoryEntries,
   type MemoryQuery,
 } from '@ihui/api-client'
-import type {
-  MemoryEntry,
-  MemoryScope,
-  MemoryEntryType,
+import {
+  MEMORY_ENTRY_TYPES,
+  MEMORY_SCOPES,
+  type MemoryEntry,
+  type MemoryScope,
+  type MemoryEntryType,
   MemoryListQuery,
   MemoryListResponse,
   MemoryCreateInput,
@@ -36,33 +38,31 @@ export type { MemoryListQuery, MemoryListResponse, MemoryCreateInput, MemoryDele
 
 // === UI 常量 ===
 
-export const MEMORY_SCOPE_OPTIONS = [
-  { value: 'global', label: '全局', desc: '所有项目共享' },
-  { value: 'project', label: '项目', desc: '当前项目范围' },
-  { value: 'session', label: '会话', desc: '当前会话范围' },
-  { value: 'user', label: '用户', desc: '用户级别偏好' },
-] as const
+const MEMORY_SCOPE_META: Record<MemoryScope, { label: string; desc: string }> = {
+  global: { label: '全局', desc: '所有项目共享' },
+  project: { label: '项目', desc: '当前项目范围' },
+  session: { label: '会话', desc: '当前会话范围' },
+  user: { label: '用户', desc: '用户级别偏好' },
+}
 
-export const MEMORY_TYPE_OPTIONS = [
-  { value: 'preference', label: '偏好', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
-  {
-    value: 'convention',
-    label: '约定',
-    color: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
-  },
-  { value: 'decision', label: '决策', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
-  {
-    value: 'fact',
-    label: '事实',
-    color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  },
-  { value: 'feedback', label: '反馈', color: 'bg-rose-500/10 text-rose-700 dark:text-rose-300' },
-  {
-    value: 'skill_ref',
-    label: '技能引用',
-    color: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300',
-  },
-] as const
+export const MEMORY_SCOPE_OPTIONS = MEMORY_SCOPES.map((value) => ({
+  value,
+  ...MEMORY_SCOPE_META[value],
+}))
+
+const MEMORY_TYPE_META: Record<MemoryEntryType, { label: string; color: string }> = {
+  preference: { label: '偏好', color: 'bg-blue-500/10 text-blue-700 dark:text-blue-300' },
+  convention: { label: '约定', color: 'bg-violet-500/10 text-violet-700 dark:text-violet-300' },
+  decision: { label: '决策', color: 'bg-amber-500/10 text-amber-700 dark:text-amber-300' },
+  fact: { label: '事实', color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' },
+  feedback: { label: '反馈', color: 'bg-rose-500/10 text-rose-700 dark:text-rose-300' },
+  skill_ref: { label: '技能引用', color: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300' },
+}
+
+export const MEMORY_TYPE_OPTIONS = MEMORY_ENTRY_TYPES.map((value) => ({
+  value,
+  ...MEMORY_TYPE_META[value],
+}))
 
 // === 工具函数 ===
 

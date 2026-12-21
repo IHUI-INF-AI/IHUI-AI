@@ -2,26 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { cardSurface, Button, buttonForeground, Loading } from '@ihui/ui-native'
-import { useNavigation } from '@react-navigation/native'
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Brain } from 'lucide-react-native'
-import { createMemoryEntry } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  rnSpacingFor,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-  RN_TEXTAREA_LINE_HEIGHT,
-} from '@ihui/design-tokens'
-import { BrandHero, CategoryMenu, TextField, FieldError } from '@ihui/rn-app'
-import type { MemoryCreateInput, MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
+  MEMORY_ENTRY_TYPES,
+  MEMORY_SCOPES,
+  type MemoryEntryType,
+  type MemoryScope,
+} from '@ihui/types'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -40,21 +26,25 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  *  - `scope` 只决定 Redis key 分组;`sessionId/projectKey` 后端不强制,本屏也不假装强制。
  *  - 提交成功后 web 跳回 `/memory`,本屏 goBack(入口即记忆列表)。
  */
-const SCOPE_OPTIONS: ReadonlyArray<{ value: MemoryScope; labelKey: string; hintKey: string }> = [
-  { value: 'global', labelKey: 'memoryNew.scopeGlobal', hintKey: 'memoryNew.scopeGlobalHint' },
-  { value: 'project', labelKey: 'memoryNew.scopeProject', hintKey: 'memoryNew.scopeProjectHint' },
-  { value: 'session', labelKey: 'memoryNew.scopeSession', hintKey: 'memoryNew.scopeSessionHint' },
-  { value: 'user', labelKey: 'memoryNew.scopeUser', hintKey: 'memoryNew.scopeUserHint' },
-]
+const SCOPE_META: Record<MemoryScope, { labelKey: string; hintKey: string }> = {
+  global: { labelKey: 'memoryNew.scopeGlobal', hintKey: 'memoryNew.scopeGlobalHint' },
+  project: { labelKey: 'memoryNew.scopeProject', hintKey: 'memoryNew.scopeProjectHint' },
+  session: { labelKey: 'memoryNew.scopeSession', hintKey: 'memoryNew.scopeSessionHint' },
+  user: { labelKey: 'memoryNew.scopeUser', hintKey: 'memoryNew.scopeUserHint' },
+}
 
-const TYPE_OPTIONS: ReadonlyArray<{ value: MemoryEntryType; labelKey: string }> = [
-  { value: 'preference', labelKey: 'memoryNew.typePreference' },
-  { value: 'convention', labelKey: 'memoryNew.typeConvention' },
-  { value: 'decision', labelKey: 'memoryNew.typeDecision' },
-  { value: 'fact', labelKey: 'memoryNew.typeFact' },
-  { value: 'feedback', labelKey: 'memoryNew.typeFeedback' },
-  { value: 'skill_ref', labelKey: 'memoryNew.typeSkillRef' },
-]
+const SCOPE_OPTIONS = MEMORY_SCOPES.map((value) => ({ value, ...SCOPE_META[value] }))
+
+const TYPE_META: Record<MemoryEntryType, { labelKey: string }> = {
+  preference: { labelKey: 'memoryNew.typePreference' },
+  convention: { labelKey: 'memoryNew.typeConvention' },
+  decision: { labelKey: 'memoryNew.typeDecision' },
+  fact: { labelKey: 'memoryNew.typeFact' },
+  feedback: { labelKey: 'memoryNew.typeFeedback' },
+  skill_ref: { labelKey: 'memoryNew.typeSkillRef' },
+}
+
+const TYPE_OPTIONS = MEMORY_ENTRY_TYPES.map((value) => ({ value, ...TYPE_META[value] }))
 
 export default function MemoryNewScreen() {
   const { t } = useI18n()

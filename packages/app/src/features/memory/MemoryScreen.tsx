@@ -5,7 +5,13 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Plus } from 'lucide-react-native'
 import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
+import {
+  MEMORY_ENTRY_TYPES as TYPES,
+  MEMORY_SCOPES as SCOPES,
+  type MemoryEntry,
+  type MemoryEntryType,
+  type MemoryScope,
+} from '@ihui/types'
 import { LONGTERM_MEMORY_TYPE_LABELS, type LongTermMemoryEntry } from '@ihui/api-client'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
@@ -119,16 +125,6 @@ const TYPE_KEYS: Record<MemoryEntryType, string> = {
   feedback: 'memory.type.feedback',
   skill_ref: 'memory.type.skill_ref',
 }
-
-const SCOPES: readonly MemoryScope[] = ['global', 'user', 'session', 'project']
-const TYPES: readonly MemoryEntryType[] = [
-  'preference',
-  'convention',
-  'decision',
-  'fact',
-  'feedback',
-  'skill_ref',
-]
 
 const timeFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
 
