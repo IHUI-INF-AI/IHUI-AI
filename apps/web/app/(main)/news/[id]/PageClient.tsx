@@ -58,17 +58,11 @@ import { formatDateOnly } from '@/lib/date-utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { unwrapNewsResult } from '../helpers'
+import { decodeNewsHtmlEntities } from '@ihui/shared/news/reading'
 
 /** 纯文本归一：用于判断正文是否只是摘要的 HTML 包装，避免详情页同一段话重复展示。 */
 function plainTextOf(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  return decodeNewsHtmlEntities(html.replace(/<[^>]*>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim()
 }
