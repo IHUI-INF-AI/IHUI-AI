@@ -8,9 +8,16 @@
  * 走真实 HTTP:准备数据 → 按模板顺序跑 5 步 → 用 summarizePayrollRun 翻译结果 → 核对。
  * 与 ai-task-executor 的 defaultCaller 同形(回环 fetch + 内部服务 token)。
  */
+import {
+  createInternalCaller,
+  createHrCleanup,
+} from '../../../packages/database/scripts/lib/e2e-internal-caller.mjs'
 import { createHmac } from 'node:crypto'
 import postgres from 'postgres'
-import { buildHrMonthlyPayrollTemplate, summarizePayrollRun } from '../src/services/hr-payroll-workflow.ts'
+import {
+  buildHrMonthlyPayrollTemplate,
+  summarizePayrollRun,
+} from '../src/services/hr-payroll-workflow.ts'
 
 const PORT = process.env.PORT ?? '34591'
 const TOKEN = process.env.AI_CALLBACK_SECRET
@@ -27,46 +34,9 @@ const deptId = '11111111-1111-4111-8111-111111111111'
 const emp1 = '22222222-2222-4222-8222-222222222221'
 
 /** 与 jobs/ai-task-cron.ts 的 defaultCaller 同形:回环 fetch + 内部服务 token */
-async function caller(method, path, params) {
-  const qs =
-    method.toUpperCase() === 'GET' && Object.keys(params ?? {}).length
-      ? `?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))}`
-      : ''
-  const url = `http://127.0.0.1:${PORT}/api${path}${qs}`
-  // legacy 档要求身份签名:HMAC-SHA256(secret, "legacy-v1\nuserId\ntimestamp")
-  // 见 plugins/internal-service-token.ts 的 verifyLegacyIdentityHeaders
-  const ts = String(Math.floor(Date.now() / 1000))
-  const sig = createHmac('sha256', TOKEN).update(`legacy-v1\n${ADMIN_ID}\n${ts}`, 'utf8').digest('hex')
-  const res = await fetch(url, {
-    method: method.toUpperCase(),
-    headers: {
-      'content-type': 'application/json',
-      'x-internal-service-token': TOKEN,
-      'x-user-id': ADMIN_ID,
-      'x-internal-service-timestamp': ts,
-      'x-internal-service-signature': sig,
-      'x-tenant-id': TENANT,
-    },
-    body: method.toUpperCase() === 'GET' ? undefined : JSON.stringify(params ?? {}),
-  })
-  const body = await res.json().catch(() => null)
-  if (!res.ok) {
-    throw new Error(`endpoint ${method} ${path} failed: ${res.status} ${JSON.stringify(body)?.slice(0, 200)}`)
-  }
-  return body
-}
+const caller = createInternalCaller({ port: PORT, token: TOKEN, adminId: ADMIN_ID, tenant: TENANT })
 
-async function cleanup() {
-  await sql`DELETE FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_payroll_period WHERE period_month = '2026-11'`
-  await sql`DELETE FROM hr_attendance_monthly WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_attendance_daily WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_attendance_record WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_salary_config WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_employee WHERE id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_department WHERE id = ${deptId}::uuid`
-  await sql`DELETE FROM hr_attendance_rule WHERE department_id = ${deptId}::uuid`
-}
+const cleanup = createHrCleanup({ sql, emp1, deptId })
 
 async function main() {
   await cleanup()
@@ -115,7 +85,10 @@ async function main() {
       break
     }
   }
-  assert(stepResults.every((r) => r.ok), '五个步骤全部跑通')
+  assert(
+    stepResults.every((r) => r.ok),
+    '五个步骤全部跑通',
+  )
 
   console.log('\n[3] 用 summarizePayrollRun 翻译结果')
   const summary = summarizePayrollRun(stepResults)
@@ -129,18 +102,28 @@ async function main() {
   const [item] = await sql`
     SELECT base_salary, gross_pay, net_pay FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
   assert(!!item, 'hr_payroll_item 有记录')
-  assert(Number(item.gross_pay) === Number(summary.totalGross), `gross_pay 与摘要一致(${item.gross_pay})`)
+  assert(
+    Number(item.gross_pay) === Number(summary.totalGross),
+    `gross_pay 与摘要一致(${item.gross_pay})`,
+  )
 
   const [monthly] = await sql`
     SELECT scheduled_days, actual_days, absent_days FROM hr_attendance_monthly WHERE employee_id = ${emp1}::uuid`
   assert(!!monthly, 'hr_attendance_monthly 有记录')
-  console.log(`   月结:应出勤 ${monthly.scheduled_days} 天 / 实出勤 ${monthly.actual_days} 天 / 缺勤 ${monthly.absent_days} 天`)
+  console.log(
+    `   月结:应出勤 ${monthly.scheduled_days} 天 / 实出勤 ${monthly.actual_days} 天 / 缺勤 ${monthly.absent_days} 天`,
+  )
 
   console.log('\n[5] 验证幂等:重复跑第 0 步不应重复写')
-  const beforeCount = await sql`SELECT count(*)::int AS c FROM hr_attendance_daily WHERE employee_id = ${emp1}::uuid`
+  const beforeCount =
+    await sql`SELECT count(*)::int AS c FROM hr_attendance_daily WHERE employee_id = ${emp1}::uuid`
   await caller('POST', '/hr-settle/daily', { periodMonth: '2026-11' })
-  const afterCount = await sql`SELECT count(*)::int AS c FROM hr_attendance_daily WHERE employee_id = ${emp1}::uuid`
-  assert(beforeCount[0].c === afterCount[0].c, `日结行数不增长(${beforeCount[0].c} → ${afterCount[0].c})`)
+  const afterCount =
+    await sql`SELECT count(*)::int AS c FROM hr_attendance_daily WHERE employee_id = ${emp1}::uuid`
+  assert(
+    beforeCount[0].c === afterCount[0].c,
+    `日结行数不增长(${beforeCount[0].c} → ${afterCount[0].c})`,
+  )
 
   console.log('\n[6] 验证失败即停 + 可续跑:传非法月份')
   const tplBad = buildHrMonthlyPayrollTemplate({ periodMonth: '2026-13' })
@@ -162,7 +145,9 @@ async function main() {
 
 main().catch(async (e) => {
   console.error('\n❌ FAILED:', e.message)
-  try { await cleanup() } catch {}
+  try {
+    await cleanup()
+  } catch {}
   await sql.end()
   process.exit(1)
 })
