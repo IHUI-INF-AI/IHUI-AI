@@ -14,6 +14,7 @@ import { Tooltip } from '@/components/feedback'
 // (apps/web/src/lib/export-utils.ts neutralizeFormulaCell, G-823 落地),不得在本文件
 // 另写一份前缀中和 —— 那正是 G-823 判定"第四份转义实现"的形态。
 import { neutralizeFormulaCell } from '@/lib/export-utils'
+import { escapeCsvText } from '@/lib/csv-cell'
 import { canWriteTextToClipboard, copyTextToClipboard } from '@/lib/clipboard'
 import { downloadBlob } from '@/lib/download'
 import { useCopyFeedback } from '@/hooks/use-copy-feedback'
@@ -81,15 +82,13 @@ export function buildMarkdownTableText(rows: string[][]): string {
 export function buildCsvText(rows: string[][]): string {
   if (rows.length === 0) return ''
   const columnCount = rows.reduce((max, row) => Math.max(max, row.length), 0)
-  const escapeCsv = (text: string) => {
-    const safe = neutralizeFormulaCell(text)
-    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
-  }
   return (
     '\uFEFF' +
     rows
       .map((row) =>
-        Array.from({ length: columnCount }, (_, i) => escapeCsv(row[i] ?? '')).join(','),
+        Array.from({ length: columnCount }, (_, i) =>
+          escapeCsvText(neutralizeFormulaCell(row[i] ?? '')),
+        ).join(','),
       )
       .join('\n')
   )

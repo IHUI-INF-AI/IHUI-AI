@@ -5,6 +5,9 @@
 // AppSpec 解析、页面寻址、主题与字段工具。
 
 import type { CSSProperties } from 'react'
+import { asString } from '@ihui/shared/utils/trim-string'
+
+export { asString }
 
 import {
   genAppSpecSchema,
@@ -46,10 +49,6 @@ export function pageHref(base: string, page: GenAppPage): string {
 export function blockProp<T = unknown>(block: GenAppBlock, key: string, fallback?: T): T {
   const value = block.props?.[key]
   return (value === undefined ? fallback : value) as T
-}
-
-export function asString(value: unknown, fallback = ''): string {
-  return typeof value === 'string' ? value : fallback
 }
 
 export function asNumber(value: unknown, fallback = 0): number {
