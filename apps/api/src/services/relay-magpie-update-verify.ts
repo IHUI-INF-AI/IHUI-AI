@@ -12,6 +12,8 @@
  * - 推送更新还要求版本严格新于当前版本，且目标文件存在于签名清单中。
  * 本服务只做纯校验（不落盘、不执行重启），任何失败显式返回具名错误码，绝不把未验过当通过。
  */
+import { accessSync, constants, existsSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto'
 
 export class MagpieUpdateVerifyError extends Error {
@@ -234,6 +236,83 @@ export function verifyDownloadedSha256(bytes: Uint8Array, expectedSha256: string
   if (!/^[a-f0-9]{64}$/.test(expected)) return false
   const actual = createHash('sha256').update(bytes).digest('hex')
   return actual === expected
+}
+
+export interface MagpieUpdateInstallInspection {
+  supported: boolean
+  mode: 'source' | 'container' | 'package' | 'not-writable' | 'release'
+  why?: 'source' | 'container' | 'package' | 'not-writable'
+  manager?: string
+  command?: string
+}
+
+export interface InspectUpdateInstallOptions {
+  env?: NodeJS.ProcessEnv
+  appDir?: string
+  hasFile?: (path: string) => boolean
+  canWrite?: (dir: string) => boolean
+}
+
+/**
+ * 判断当前进程所在安装形态（对标参考文档 update-push 拒绝语义）：
+ * 容器、包管理器安装、源码树、安装目录不可写都明确拒绝并给出 why；
+ * 只有发布包且目录可写才返回 supported:true（实际下载/替换/重启由打包端完成）。
+ */
+export function inspectMagpieUpdateInstall(
+  opts: InspectUpdateInstallOptions = {},
+): MagpieUpdateInstallInspection {
+  const env = opts.env ?? process.env
+  const appDir = opts.appDir ?? process.cwd()
+  const hasFile = opts.hasFile ?? ((p: string) => existsSync(p))
+  const canWrite =
+    opts.canWrite ??
+    ((dir: string) => {
+      try {
+        accessSync(dir, constants.W_OK)
+        return true
+      } catch {
+        return false
+      }
+    })
+
+  const container =
+    Boolean(env.KUBERNETES_SERVICE_HOST) ||
+    hasFile('/.dockerenv') ||
+    hasFile('/run/.containerenv') ||
+    String(env.MAGPIE_INSTALL_MODE ?? '').trim() === 'container'
+  if (container) return { supported: false, mode: 'container', why: 'container' }
+
+  const manager = String(env.MAGPIE_PACKAGE_MANAGER ?? '').trim()
+  if (manager || String(env.MAGPIE_INSTALL_MODE ?? '').trim() === 'package') {
+    const finalManager = manager || 'system'
+    return {
+      supported: false,
+      mode: 'package',
+      why: 'package',
+      manager: finalManager,
+      command: String(env.MAGPIE_UPDATE_COMMAND ?? '').trim() || `${finalManager} upgrade`,
+    }
+  }
+
+  let source =
+    String(env.MAGPIE_INSTALL_MODE ?? '').trim() === 'source' ||
+    String(env.MAGPIE_SOURCE_BUILD ?? '').trim() === '1'
+  if (!source) {
+    let cursor = resolve(appDir)
+    for (let depth = 0; depth < 6; depth++) {
+      if (hasFile(join(cursor, '.git')) || hasFile(join(cursor, 'pnpm-workspace.yaml'))) {
+        source = true
+        break
+      }
+      const parent = dirname(cursor)
+      if (parent === cursor) break
+      cursor = parent
+    }
+  }
+  if (source) return { supported: false, mode: 'source', why: 'source' }
+
+  if (!canWrite(appDir)) return { supported: false, mode: 'not-writable', why: 'not-writable' }
+  return { supported: true, mode: 'release' }
 }
 
 export const __test__ = {

@@ -495,6 +495,19 @@ describe('Magpie 远端只读接口 HTTP', () => {
       })
       expect(second.json()).toMatchObject({ ok: true, duplicate: true, row: { tokens: 9 } })
 
+      const viaRequests = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/usage/requests',
+        headers: { authorization: 'Bearer test' },
+        payload: { ...payload, id: 'rep-route-2', origin: 'reported' },
+      })
+      expect(viaRequests.statusCode).toBe(200)
+      expect(viaRequests.json()).toMatchObject({
+        ok: true,
+        id: 'rep-route-2',
+        row: { origin: 'reported', callerKey: 'key-1' },
+      })
+
       const invalid = await api.inject({
         method: 'POST',
         url: '/v1/magpie/usage/reported',

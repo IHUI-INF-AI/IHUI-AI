@@ -6,11 +6,13 @@
  * Magpie 用量补充账本（2026-12-22 第 198 批）：网关外直连与上报用量。
  *
  * 网关只看到经过自己的请求，Magpie 还统计两类「没走网关」的用量：
- * - `direct`：各台电脑上的 Agent 直接调用模型，由本地采集器把脱敏记录逐行追加到
+ * - `session`：各台电脑上的 Agent 直接调用模型，由本地采集器把脱敏记录逐行追加到
  *   `direct-usage.jsonl`（可用 `RELAY_MAGPIE_DIRECT_USAGE_FILE` 覆盖，支持逗号/分号多文件）；
- * - `reported`：Agent/采集器通过 `POST /v1/magpie/usage/reported` 上报，落盘到
+ * - `reported`：Agent/采集器通过 `POST /v1/magpie/usage/requests` 上报，落盘到
  *   `reported-usage.jsonl`（`RELAY_MAGPIE_REPORTED_USAGE_FILE` 可覆盖），按网关 Key 归属。
  * 两类记录都只含用量元数据，绝不接收或保存对话正文；损坏行跳过，绝不把解析失败当成功。
+ * 参考文档口径：`/v1/magpie/usage` 汇总只看网关行，`/v1/magpie/usage/requests` 的
+ * `total/by/through/direct` 才覆盖全部匹配行（会话行与上报行）。
  */
 import { randomUUID, createHash } from 'node:crypto'
 import { appendFile, mkdir, readFile } from 'node:fs/promises'
@@ -20,10 +22,11 @@ import { MagpieGatewayApiError, type MagpieGatewayCaller } from './relay-magpie-
 import type { UsageRow } from './relay-magpie-usage.js'
 
 type JsonRecord = Record<string, unknown>
-export type UsageExtraOrigin = 'direct' | 'reported'
+export type UsageExtraOrigin = 'session' | 'reported'
 
 export interface PersistedExtraUsageRecord {
   id: string
+  originalId?: string
   time: string
   ownerKeyId?: string
   ownerUserId?: string
@@ -99,14 +102,14 @@ export function magpieDirectUsageFilePaths(env: NodeJS.ProcessEnv = process.env)
   return [join(dirname(libraryConfigPath()), 'direct-usage.jsonl')]
 }
 
-function extraRowId(prefix: 'd' | 'r', rawId: string, salt = ''): string {
+function extraRowId(rawId: string, salt = ''): string {
   const cleaned = rawId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 48)
-  if (cleaned) return `${prefix}_${cleaned}`
+  if (cleaned) return `u_${cleaned}`
   const digest = createHash('sha256').update(salt).digest('hex').slice(0, 24)
-  return `${prefix}_${digest}`
+  return `u_${digest}`
 }
 
-/** 把落盘的上报/直连记录转成用量账本行；字段缺失或非法时返回 null。 */
+/** 把落盘的会话/上报记录转成用量账本行；字段缺失或非法时返回 null。 */
 export function storedExtraRecordToUsageRow(
   raw: unknown,
   origin: UsageExtraOrigin,
@@ -116,21 +119,21 @@ export function storedExtraRecordToUsageRow(
   const model = text(obj.model)
   const time = parseTime(obj.time ?? obj.createdAt ?? obj.created_at)
   if (!model || !time) return null
-  const id = extraRowId(
-    origin === 'direct' ? 'd' : 'r',
-    text(obj.id),
-    `${origin}|${fallbackId}|${time}|${model}`,
-  )
+  const id = extraRowId(text(obj.id), `${origin}|${fallbackId}|${time}|${model}`)
   const inTokens = num(obj.in ?? obj.input_tokens ?? obj.prompt_tokens ?? obj.promptTokens)
   const outTokens = num(
     obj.out ?? obj.output_tokens ?? obj.completion_tokens ?? obj.completionTokens,
   )
   const tokens = num(obj.tokens ?? obj.total_tokens ?? obj.totalTokens) || inTokens + outTokens
   const conversationId = text(obj.conversationId ?? obj.conversation_id ?? obj.session_id, 120)
+  const nativeSessionId = text(obj.native_session_id ?? obj.nativeSessionId, 120)
   const status = obj.status
   const safeStatus = typeof status === 'number' || typeof status === 'string' ? status : null
-  const originalIds: Record<string, string> = { request_id: id }
+  const originalIds: Record<string, string> = {}
+  const sourceRequestId = text(obj.originalId ?? obj.request_id ?? obj.requestId)
+  if (sourceRequestId) originalIds.request_id = sourceRequestId
   if (conversationId) originalIds.session_id = conversationId
+  if (nativeSessionId) originalIds.native_session_id = nativeSessionId
   return {
     id,
     time,
@@ -138,7 +141,7 @@ export function storedExtraRecordToUsageRow(
     provider: text(obj.provider),
     model,
     account: text(obj.account) || text(obj.ownerKeyId) || origin,
-    callerKey: text(obj.callerKey) || text(obj.ownerKeyId) || origin,
+    callerKey: text(obj.callerKey) || text(obj.ownerKeyId) || 'none',
     purpose: text(obj.purpose) || 'chat',
     failed: bool(obj.failed),
     retried: bool(obj.retried),
@@ -202,6 +205,7 @@ export function normalizeReportedUsageInput(
   const safeStatus = typeof status === 'number' || typeof status === 'string' ? status : null
   const record: PersistedExtraUsageRecord = {
     id,
+    ...(requestedId ? { originalId: requestedId } : {}),
     time,
     ownerKeyId: caller.id,
     ownerUserId: caller.userId,
@@ -260,7 +264,7 @@ async function readJsonlRecords(file: string): Promise<JsonRecord[]> {
   return records
 }
 
-/** 读取 direct 与 reported 两类补充用量；按调用者与受限 Key 做归属过滤。 */
+/** 读取会话文件（session）与上报（reported）两类补充用量；按调用者与受限 Key 过滤。 */
 export async function loadExtraUsageRows(
   caller: Pick<MagpieGatewayCaller, 'id' | 'userId'>,
   held: boolean,
@@ -283,7 +287,7 @@ export async function loadExtraUsageRows(
   const directFiles = magpieDirectUsageFilePaths(env)
   for (let f = 0; f < directFiles.length; f++) {
     const records = await readJsonlRecords(directFiles[f]!)
-    records.forEach((raw, i) => push(raw, 'direct', `direct:${f}:${i}`))
+    records.forEach((raw, i) => push(raw, 'session', `session:${f}:${i}`))
   }
   const reported = await readJsonlRecords(magpieReportedUsageFilePath(env))
   reported.forEach((raw, i) => push(raw, 'reported', `reported:${i}`))

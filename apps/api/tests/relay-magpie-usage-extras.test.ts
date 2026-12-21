@@ -76,10 +76,10 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
     expect(row.origin).toBe('reported')
     expect(row.callerKey).toBe('key-1')
     expect(row.via).toBe('reported')
-    expect(row.original_ids.request_id).toBe(row.id)
+    expect(row.original_ids.request_id).toBeUndefined()
   })
 
-  it('落盘记录映射：照常计算 tokens，非法行返回 null，直连行前缀 d_', () => {
+  it('落盘记录映射：照常计算 tokens，非法行返回 null，会话行 origin=session 且无来源 id 不编造 request_id', () => {
     const row = storedExtraRecordToUsageRow(
       {
         id: 'local-1',
@@ -91,14 +91,31 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
         output_tokens: 4,
         tokens: 99,
       },
-      'direct',
+      'session',
       'file-1',
     )
-    expect(row?.id).toBe('d_local1')
-    expect(row?.origin).toBe('direct')
+    expect(row?.id).toBe('u_local1')
+    expect(row?.origin).toBe('session')
     expect(row?.tokens).toBe(99)
     expect(row?.callerKey).toBe('key-9')
-    expect(storedExtraRecordToUsageRow({ time: '2026-12-22T02:00:00.000Z' }, 'direct')).toBeNull()
+    expect(row?.original_ids).toEqual({})
+    const withSource = storedExtraRecordToUsageRow(
+      {
+        id: 'local-2',
+        request_id: 'vendor-req-2',
+        session_id: 'sess-2',
+        native_session_id: 'native-2',
+        time: '2026-12-22T02:00:00.000Z',
+        model: 'gpt-5',
+      },
+      'session',
+    )
+    expect(withSource?.original_ids).toEqual({
+      request_id: 'vendor-req-2',
+      session_id: 'sess-2',
+      native_session_id: 'native-2',
+    })
+    expect(storedExtraRecordToUsageRow({ time: '2026-12-22T02:00:00.000Z' }, 'session')).toBeNull()
     expect(storedExtraRecordToUsageRow({ model: 'm', time: 'bad' }, 'reported')).toBeNull()
   })
 
@@ -169,17 +186,17 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
     )
 
     const full = await loadExtraUsageRows({ id: 'key-1', userId: 'user-1' }, false, null, env)
-    expect(full.map((r) => r.id).sort()).toEqual(['d_d1', 'r_r1', 'r_r2'])
+    expect(full.map((r) => r.id).sort()).toEqual(['u_d1', 'u_r1', 'u_r2'])
     const held = await loadExtraUsageRows({ id: 'key-1', userId: 'user-1' }, true, null, env)
-    expect(held.map((r) => r.id)).toEqual(['r_r1'])
+    expect(held.map((r) => r.id)).toEqual(['u_r1'])
     const since = new Date('2026-12-22T01:15:00.000Z')
     const recent = await loadExtraUsageRows({ id: 'key-1', userId: 'user-1' }, false, since, env)
-    expect(recent.map((r) => r.id).sort()).toEqual(['r_r1', 'r_r2'])
+    expect(recent.map((r) => r.id).sort()).toEqual(['u_r1', 'u_r2'])
     const otherUser = await loadExtraUsageRows({ id: 'key-1', userId: 'user-2' }, false, null, env)
-    expect(otherUser.map((r) => r.id)).toEqual(['d_d2'])
+    expect(otherUser.map((r) => r.id)).toEqual(['u_d2'])
   })
 
-  it('用量汇总区分 through 与 direct：网关行计入 through，直连/上报计入 direct', () => {
+  it('账本拆分区分 through 与 direct：网关行计入 through，会话/上报行计入 direct', () => {
     const base = {
       time: '2026-12-22T01:00:00.000Z',
       agent: 'a',
@@ -208,7 +225,7 @@ describe('Magpie 直连与上报用量补充账本（第 198 批）', () => {
     const summary = buildUsageSummary(
       [
         { ...base, id: 'u_1', origin: 'gateway' },
-        { ...base, id: 'd_1', origin: 'direct', tokens: 20, via: 'direct' },
+        { ...base, id: 'd_1', origin: 'session', tokens: 20, via: 'session' },
         { ...base, id: 'r_1', origin: 'reported', tokens: 30, via: 'reported' },
       ],
       'today',

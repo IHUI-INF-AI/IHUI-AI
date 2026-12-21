@@ -79,7 +79,7 @@ export interface UsageRow {
   ms: number
   ttft_ms: number | null
   status: number | string | null
-  origin: 'gateway' | 'direct' | 'reported'
+  origin: 'gateway' | 'session' | 'reported'
   seq: number
   conversationId: string
   original_ids: Record<string, string>
@@ -572,7 +572,9 @@ export async function getMagpieUsageSummaryForCaller(
   const now = opts.now ?? Date.now()
   const period = parseUsagePeriod(opts.period)
   const since = usagePeriodSince(period, now)
-  const rows = await loadAllCallerUsageRows(caller, false, since)
+  // 参考文档明确：`/v1/magpie/usage` 只统计经过网关的调用，不含 Agent 会话文件
+  // 直读与 reported 行；会话/上报行只在 `/v1/magpie/usage/requests` 账本与拆分里出现。
+  const rows = await loadCallerLogs(caller, false, since)
   return buildUsageSummary(rows, period)
 }
 

@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MagpieUpdateVerifyError,
   compareReleaseVersions,
+  inspectMagpieUpdateInstall,
   normalizeEd25519PublicKey,
   parseSha256Sums,
   signedReleaseMessage,
@@ -143,6 +144,59 @@ describe('Magpie 签名更新包校验（第 197 批）', () => {
     expect(verifyDownloadedSha256(bytes, digest.toUpperCase())).toBe(true)
     expect(verifyDownloadedSha256(bytes, 'f'.repeat(64))).toBe(false)
     expect(verifyDownloadedSha256(bytes, 'not-a-hash')).toBe(false)
+  })
+
+  it('安装形态检测：容器/包管理器/源码树/不可写分别拒绝，发布目录可写才允许', () => {
+    const cleanEnv = {} as NodeJS.ProcessEnv
+    expect(
+      inspectMagpieUpdateInstall({
+        env: { KUBERNETES_SERVICE_HOST: '10.0.0.1' } as NodeJS.ProcessEnv,
+        appDir: '/opt/magpie',
+        hasFile: () => false,
+        canWrite: () => true,
+      }),
+    ).toEqual({ supported: false, mode: 'container', why: 'container' })
+    expect(
+      inspectMagpieUpdateInstall({
+        env: {
+          MAGPIE_PACKAGE_MANAGER: 'brew',
+          MAGPIE_UPDATE_COMMAND: 'brew upgrade magpie',
+        } as NodeJS.ProcessEnv,
+        appDir: '/opt/magpie',
+        hasFile: () => false,
+        canWrite: () => true,
+      }),
+    ).toEqual({
+      supported: false,
+      mode: 'package',
+      why: 'package',
+      manager: 'brew',
+      command: 'brew upgrade magpie',
+    })
+    expect(
+      inspectMagpieUpdateInstall({
+        env: cleanEnv,
+        appDir: '/opt/magpie',
+        hasFile: (p) => p.endsWith('.git'),
+        canWrite: () => true,
+      }),
+    ).toEqual({ supported: false, mode: 'source', why: 'source' })
+    expect(
+      inspectMagpieUpdateInstall({
+        env: cleanEnv,
+        appDir: '/opt/magpie',
+        hasFile: () => false,
+        canWrite: () => false,
+      }),
+    ).toEqual({ supported: false, mode: 'not-writable', why: 'not-writable' })
+    expect(
+      inspectMagpieUpdateInstall({
+        env: cleanEnv,
+        appDir: '/opt/magpie',
+        hasFile: () => false,
+        canWrite: () => true,
+      }),
+    ).toEqual({ supported: true, mode: 'release' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -475,3 +475,11 @@
 - **账本合并**：`relay-magpie-usage.ts` 的 `UsageRow.origin` 扩展为 `gateway | direct | reported`；读账本时把网关流水与补充账本合并按时间/id 排序；`through` 只统计网关行，`direct` 统计直连+上报行；完整权限 Key 看本租户（列出所有补充行按 `ownerUserId` 隔离），受限 Key 只看 `ownerKeyId` 等于自己的补充行；游标、筛选（`via=direct/reported`）、SSE 增量全部沿用同一合并结果。
 - **验证读数**：新增 `apps/api/tests/relay-magpie-usage-extras.test.ts` 6 条（上报校验、行映射、路径覆盖、幂等追加、合并读取/跨用户隔离/受限 Key、through/direct 汇总），`relay-magpie-remote-api-routes.test.ts` 新增 HTTP 注入用例 1 条（上报成功/重复幂等/缺模型 400/无 Key 401），与 `relay-magpie-usage.test.ts` 合计 3 文件 23 条通过；Prettier 6 文件；ESLint 6 文件 0 错 0 告警。
 - **边界说明**：直接文件读取发生在 API 服务器，跨电脑直连采集需由各电脑采集器上传同一接口或同步该文件（本次未写独立本机采集器）；`Counting users` 零付费不接外部遥测。其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、`update-push` 真正覆盖安装与重启。
+
+### 第 199 批（2026-12-22）：用量语义对齐参考文档 + 更新安装形态检测
+
+- **用量口径纠偏（对照参考文档 Usage 小节）**：`/v1/magpie/usage` 汇总只统计经由网关的调用，不再混入会话文件/上报行；`/v1/magpie/usage/requests` 的 `total/by/through/direct` 才覆盖全部匹配行（`through`=网关行，`direct`=会话/上报行），分页、游标与 SSE 沿用合并结果。`origin` 取值对齐为 `gateway | session | reported`（原 `direct` 改为 `session`）；会话行无来源 id 时 `original_ids` 不再编造 `request_id`，只回填源记录确实给出的 `request_id/session_id/native_session_id`；无 Key 的会话行 `callerKey` 落 `none`，与参考文档 `callerKey=none` 语义一致。
+- **上报路径对齐**：新增 `POST /v1/magpie/usage/requests`（参考文档规定的 reported 路径），保留 `POST /v1/magpie/usage/reported` 作为兼容别名；两者共用同一校验、归属、幂等落盘处理。
+- **安装形态检测**：`relay-magpie-update-verify.ts` 新增 `inspectMagpieUpdateInstall`：识别容器（`KUBERNETES_SERVICE_HOST` / `/.dockerenv` / `/run/.containerenv`）、包管理器（`MAGPIE_PACKAGE_MANAGER` / `MAGPIE_INSTALL_MODE=package`，返回 `manager` 与 `command`）、源码树（向上 6 层发现 `.git` 或 `pnpm-workspace.yaml`，或 `MAGPIE_SOURCE_BUILD=1`）、目录不可写四类拒绝原因，只有发布包且目录可写才 `supported:true`；`/v1/magpie/update` 与 `/update-push` 改为按检测结果如实回答 `why/manager/command`，不再硬编码 `source`。
+- **验证读数**：`relay-magpie-usage-extras + relay-magpie-usage + relay-magpie-remote-api-routes + relay-magpie-update-verify` 4 文件 31 条通过（`usage-requests POST` 别名、会话/上报拆分、安装形态五态均有用例）；Prettier 8 文件；ESLint 7 文件 0 错 0 告警。
+- **边界说明**：会话/上报行合并在 `/usage/requests` 生效，但 `deleted` 去重（会话行被网关确认已服务后下发删除 id）与跨机会话采集器仍未实现；`update-push` 真实替换安装与空闲后重启仍依赖发布打包形态。其余未落地项：Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、Counting users（零付费不接外部遥测）。
