@@ -11,7 +11,6 @@ import { ChevronDown, Lock, TriangleAlert } from 'lucide-react'
 import { Button, Badge } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
-import { formatCny } from '@/lib/display-currency'
 import {
   MODEL_CATEGORY_META,
   inferPointsMultiplierFromRules,
@@ -371,22 +370,6 @@ export function ModelOptionRow({
   )
 }
 
-/** 能力摘要行末尾追加真实单价(2026-11-13 立;2026-12-21 起与倍率同源)。
- *  口径:1x = 1 智汇值/千 token = 1000 智汇值/百万 token = 10 元/百万(1 元 = 100 智汇值),
- *  所以单价 = pointsMultiplier × 10 元/百万,保证列表倍率、详情单价、实际扣费一致。 */
-export function pricePerMillionText(opt: ModelOption): string | null {
-  const multiplier = opt.pointsMultiplier
-  if (typeof multiplier === 'number' && Number.isFinite(multiplier) && multiplier >= 0) {
-    const cnyPerMillion = Number((multiplier * 10).toFixed(4))
-    return `${formatCny(cnyPerMillion, { digits: 2 })}/M`
-  }
-  const inM = opt.inputPricePerMillion
-  const outM = opt.outputPricePerMillion
-  if (inM === undefined || outM === undefined) return null
-  const fmt = (v: number) => formatCny(v, { digits: 2 })
-  return inM === outM ? `${fmt(inM)}/M` : `${fmt(inM)}–${fmt(outM)}/M`
-}
-
 /**
  * 模型详情里的能力徽章(2026-12-14 立)。
  *
@@ -410,8 +393,7 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
       label: `${t('capContext')} ${formatContextTokens(contextLength)}`,
     })
   }
-  const priceText = pricePerMillionText(opt)
-  if (items.length === 0 && !priceText) {
+  if (items.length === 0) {
     return <span className="text-label text-muted-foreground">{t('modelDetailEmpty')}</span>
   }
   return (
@@ -424,9 +406,6 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
           {item.label}
         </ModelRowBadge>
       ))}
-      {priceText && (
-        <ModelRowBadge className="bg-muted text-muted-foreground">{priceText}</ModelRowBadge>
-      )}
     </div>
   )
 }
