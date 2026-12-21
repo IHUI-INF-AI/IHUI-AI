@@ -21,9 +21,10 @@ import { cn } from '@/lib/utils'
 import { NewsFeedsOpmlHero } from './NewsSubscriptionCards'
 import { NewsSubscriptionDiscovery } from './NewsSubscriptionDiscovery'
 import { NewsFeedStreamCard } from './NewsSubscriptionStreamCards'
+import { NewsSubscriptionChannels } from './NewsSubscriptionChannels'
 import { NewsSubscriptionTopics } from './NewsSubscriptionTopics'
 
-/** AI 订阅中心：6 个内容流 + 44 个主题流 + OPML 2.0 全量包，可复制、可下载、可筛选。 */
+/** AI 订阅中心：6 个内容流 + 9 个频道流（普通/全文）+ 44 个主题流 + OPML 2.0 全量包。 */
 export function NewsSubscriptionsDesk() {
   const t = useTranslations('aiNews')
   const [format, setFormat] = React.useState<NewsFeedFormat>('atom')
@@ -141,6 +142,7 @@ export function NewsSubscriptionsDesk() {
                   streams: data.streams.length,
                   topics: data.topics.items.length,
                 })}
+                {data.channels.items.length > 0 ? ` · ${data.channels.items.length} 个频道` : ''}
               </span>
               <button
                 type="button"
@@ -190,6 +192,14 @@ export function NewsSubscriptionsDesk() {
               ))}
             </div>
           </section>
+
+          <NewsSubscriptionChannels
+            channels={data.channels.items}
+            format={format}
+            copiedKey={copiedKey}
+            onCopy={handleCopy}
+            resolveUrl={resolveUrl}
+          />
 
           <NewsSubscriptionTopics
             groups={visibleGroups}

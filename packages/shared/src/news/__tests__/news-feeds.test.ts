@@ -33,6 +33,7 @@ function sampleDirectory(): NewsFeedsDirectory {
       { id: 'atom', label: 'Atom 1.0', extension: 'xml', contentType: 'application/atom+xml' },
     ],
     streamCount: 2,
+    channelCount: 1,
     topicCount: 3,
     streams: [
       {
@@ -58,6 +59,25 @@ function sampleDirectory(): NewsFeedsDirectory {
         json: link('daily.json'),
       },
     ],
+    channels: {
+      count: 1,
+      description: '频道流',
+      items: [
+        {
+          id: 'selected',
+          label: '精选',
+          caption: 'AI 精选',
+          atom: link('channel/selected.xml'),
+          rss: link('channel/selected.rss'),
+          json: link('channel/selected.json'),
+          full: {
+            atom: link('channel/selected/full.xml'),
+            rss: link('channel/selected/full.rss'),
+            json: link('channel/selected/full.json'),
+          },
+        },
+      ],
+    },
     topics: {
       count: 3,
       description: '主题流',
@@ -95,8 +115,9 @@ function sampleDirectory(): NewsFeedsDirectory {
       defaultFormat: 'atom',
       formats: ['atom', 'rss', 'json'],
       streamCount: 2,
+      channelCount: 1,
       topicCount: 3,
-      outlineCount: 5,
+      outlineCount: 7,
       description: 'OPML 全量包',
     },
     legacyFeed: {
@@ -121,7 +142,9 @@ describe('资讯订阅中心共享模型', () => {
     const dir = normalizeNewsFeedsDirectory(sampleDirectory())
     expect(dir?.streams.map((item) => item.id)).toEqual(['selected', 'daily'])
     expect(dir?.topics.items).toHaveLength(3)
-    expect(dir?.opml.outlineCount).toBe(5)
+    expect(dir?.channelCount).toBe(1)
+    expect(dir?.channels.items[0]?.full.rss.path).toBe('/api/news/feeds/channel/selected/full.rss')
+    expect(dir?.opml.outlineCount).toBe(7)
     expect(normalizeNewsFeedsDirectory(null)).toBeNull()
     expect(normalizeNewsFeedsDirectory({ type: 'other', streams: [] })).toBeNull()
     expect(normalizeNewsFeedsDirectory({ type: 'feeds', streams: [] })).toBeNull()
@@ -203,8 +226,10 @@ describe('资讯订阅中心共享模型', () => {
     expect(atom).toContain(
       '公司与模型 · OpenAI：https://www.aizhs.top/api/news/feeds/topic/openai.xml',
     )
+    expect(atom).toContain('精选（全文）：https://www.aizhs.top/api/news/feeds/channel/selected/full.xml')
     const rss = buildNewsFeedLinkList(dir, 'rss')
     expect(rss).toContain('精选：https://www.aizhs.top/api/news/feeds/selected.rss')
+    expect(rss).toContain('精选（全文）：https://www.aizhs.top/api/news/feeds/channel/selected/full.rss')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

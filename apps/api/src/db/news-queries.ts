@@ -96,6 +96,8 @@ export async function findPublishedArticles(opts: {
   page: number
   pageSize: number
   categoryId?: string
+  /** 按分类名称筛选（频道流复用频道目录里的 categoryName 口径） */
+  categoryName?: string
   search?: string
   /** 只看 AI 精选条目（is_selected=true） */
   selected?: boolean
@@ -113,6 +115,13 @@ export async function findPublishedArticles(opts: {
   const articleTime = sql`date_trunc('milliseconds', coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}))`
   const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
   if (opts.categoryId) conds.push(eq(newsArticles.categoryId, opts.categoryId))
+  if (opts.categoryName) {
+    const matchedCategoryIds = db
+      .select({ id: newsCategories.id })
+      .from(newsCategories)
+      .where(eq(newsCategories.name, opts.categoryName))
+    conds.push(inArray(newsArticles.categoryId, matchedCategoryIds))
+  }
   if (opts.since) {
     conds.push(sql`${articleTime} >= ${opts.since.toISOString()}::timestamptz`)
   }

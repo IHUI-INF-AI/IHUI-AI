@@ -13,6 +13,7 @@ import {
   escapeXml,
   getNewsFeedFormatMeta,
   getNewsFeedStreamSpec,
+  parseNewsFeedChannelFile,
   parseNewsFeedFile,
   parseNewsFeedTopicFile,
   parseNewsFeedsOpmlFormat,
@@ -82,6 +83,17 @@ describe('news-feeds 目录与文件名解析', () => {
     expect(parseNewsFeedFile('../etc/passwd.xml')).toBeNull()
     expect(parseNewsFeedTopicFile('llm.xml')).toEqual({ slug: 'llm', format: 'atom' })
     expect(parseNewsFeedTopicFile('Bad Slug.json')).toBeNull()
+    expect(parseNewsFeedChannelFile('first-party.xml')).toEqual({
+      channelId: 'first-party',
+      format: 'atom',
+      fullContent: false,
+    })
+    expect(parseNewsFeedChannelFile('channel/model-release/full.rss')).toEqual({
+      channelId: 'model-release',
+      format: 'rss',
+      fullContent: true,
+    })
+    expect(parseNewsFeedChannelFile('channel/Bad.xml')).toBeNull()
   })
 
   it('解析 OPML 导出格式：默认 atom，支持 atom/xml、rss、json，拒绝其他值', () => {
@@ -103,7 +115,7 @@ describe('news-feeds 目录与文件名解析', () => {
 })
 
 describe('news-feeds OPML 2.0 全量订阅导出', () => {
-  it('默认 atom：输出 32 条流（6 内容流 + 26 主题流），按内容流/主题分组组织', () => {
+  it('默认 atom：输出 68 条流（6 内容流 + 9 频道普通/全文 18 条 + 44 主题流），按分组组织', () => {
     const opml = buildNewsFeedsOpml({ baseUrl: 'https://aizhs.top/' })
     expect(opml.startsWith('<?xml version="1.0" encoding="UTF-8"?>')).toBe(true)
     expect(opml).toContain('<opml version="2.0">')
@@ -116,28 +128,32 @@ describe('news-feeds OPML 2.0 全量订阅导出', () => {
     expect(opml).toContain('xmlUrl="https://aizhs.top/api/news/feeds/monthly.xml"')
     expect(opml).toContain('xmlUrl="https://aizhs.top/api/news/feeds/topic/openai.xml"')
     expect(opml).toContain('xmlUrl="https://aizhs.top/api/news/feeds/topic/policy.xml"')
+    expect(opml).toContain('xmlUrl="https://aizhs.top/api/news/feeds/channel/selected.xml"')
+    expect(opml).toContain('xmlUrl="https://aizhs.top/api/news/feeds/channel/industry/full.xml"')
     expect(opml).not.toContain('selected.rss')
     expect(opml).not.toContain('selected.json')
-    expect((opml.match(/<outline type="rss"/g) ?? []).length).toBe(32)
-    expect((opml.match(/xmlUrl="/g) ?? []).length).toBe(32)
+    expect((opml.match(/<outline type="rss"/g) ?? []).length).toBe(68)
+    expect((opml.match(/xmlUrl="/g) ?? []).length).toBe(68)
     expect(opml.trimEnd().endsWith('</opml>')).toBe(true)
   })
 
-  it('format=rss / format=json 可切换每条流的订阅地址，仍保持 32 条且输出确定性', () => {
+  it('format=rss / format=json 可切换每条流的订阅地址，仍保持 68 条且输出确定性', () => {
     const rss = buildNewsFeedsOpml({ baseUrl: 'https://aizhs.top', format: 'rss' })
     expect(rss).toContain('内容流（RSS 2.0）')
     expect(rss).toContain('xmlUrl="https://aizhs.top/api/news/feeds/selected.rss"')
     expect(rss).toContain('xmlUrl="https://aizhs.top/api/news/feeds/topic/openai.rss"')
+    expect(rss).toContain('xmlUrl="https://aizhs.top/api/news/feeds/channel/first-party/full.rss"')
     expect(rss).not.toContain('selected.xml')
-    expect((rss.match(/xmlUrl="/g) ?? []).length).toBe(32)
+    expect((rss.match(/xmlUrl="/g) ?? []).length).toBe(68)
     expect(rss).toBe(buildNewsFeedsOpml({ baseUrl: 'https://aizhs.top', format: 'rss' }))
 
     const json = buildNewsFeedsOpml({ baseUrl: 'https://aizhs.top', format: 'json' })
     expect(json).toContain('内容流（JSON Feed 1.1）')
     expect(json).toContain('xmlUrl="https://aizhs.top/api/news/feeds/full.json"')
     expect(json).toContain('xmlUrl="https://aizhs.top/api/news/feeds/topic/openai.json"')
+    expect(json).toContain('xmlUrl="https://aizhs.top/api/news/feeds/channel/paper/full.json"')
     expect(json).not.toContain('selected.xml')
-    expect((json.match(/xmlUrl="/g) ?? []).length).toBe(32)
+    expect((json.match(/xmlUrl="/g) ?? []).length).toBe(68)
   })
 
   it('OPML 属性正确转义，防止 XML 注入', () => {
@@ -155,8 +171,9 @@ describe('news-feeds 目录中的 OPML 集成', () => {
       url: 'https://aizhs.top/api/news/feeds.opml',
       defaultFormat: 'atom',
       streamCount: 6,
-      topicCount: 26,
-      outlineCount: 32,
+      channelCount: 9,
+      topicCount: 44,
+      outlineCount: 68,
     })
     expect(directory.opml.contentType).toContain('application/xml')
     expect(directory.opml.formats).toEqual(['atom', 'rss', 'json'])
@@ -169,7 +186,7 @@ describe('news-feeds 目录中的 OPML 集成', () => {
     expect(md).toContain('## 一键导入')
     expect(md).toContain('https://aizhs.top/api/news/feeds.opml')
     expect(md).toContain('OPML 2.0 全量导出')
-    expect(md).toContain('32 条流')
+    expect(md).toContain('68 条流')
   })
 })
 
@@ -266,12 +283,14 @@ describe('news-feeds JSON Feed 1.1 渲染', () => {
 })
 
 describe('news-feeds 订阅目录', () => {
-  it('目录列出 6 个内容流与 26 个主题流，每个流提供三种格式绝对地址', () => {
+  it('目录列出 6 个内容流、9 个频道流与 44 个主题流，每个流提供三种格式绝对地址', () => {
     const directory = buildNewsFeedsDirectory({ baseUrl: 'https://aizhs.top/' })
     expect(directory.type).toBe('feeds')
     expect(directory.streamCount).toBe(6)
-    expect(directory.topicCount).toBe(26)
-    expect(directory.topics.items).toHaveLength(26)
+    expect(directory.channelCount).toBe(9)
+    expect(directory.channels.items).toHaveLength(9)
+    expect(directory.topicCount).toBe(44)
+    expect(directory.topics.items).toHaveLength(44)
     expect(directory.auth).toEqual({ anonymous: true, readOnly: true, apiKeyRequired: false })
     expect(directory.formats.map((item) => item.id)).toEqual(['atom', 'rss', 'json'])
     for (const stream of directory.streams) {
@@ -280,6 +299,9 @@ describe('news-feeds 订阅目录', () => {
       expect(stream.rss.url).toBe(`https://aizhs.top/api/news/feeds/${stream.id}.rss`)
       expect(stream.json.contentType).toContain('application/feed+json')
     }
+    const firstParty = directory.channels.items.find((item) => item.id === 'first-party')
+    expect(firstParty?.atom.path).toBe('/api/news/feeds/channel/first-party.xml')
+    expect(firstParty?.full.atom.path).toBe('/api/news/feeds/channel/first-party/full.xml')
     const topic = directory.topics.items.find((item) => item.slug === 'openai')
     expect(topic?.atom.path).toBe('/api/news/feeds/topic/openai.xml')
     expect(directory.legacyFeed.url).toBe('https://aizhs.top/api/news/feed.xml')
@@ -297,6 +319,8 @@ describe('news-feeds 订阅目录', () => {
     const md = renderNewsFeedsDirectoryMarkdown(directory)
     expect(md).toContain('# IHUI AI 资讯订阅中心')
     expect(md).toContain('## 内容流')
+    expect(md).toContain('## 频道流')
+    expect(md).toContain('https://aizhs.top/api/news/feeds/channel/first-party/full.xml')
     expect(md).toContain('## 主题流')
     expect(md).toContain('https://aizhs.top/api/news/feeds/selected.xml')
     expect(md).toContain('https://aizhs.top/api/news/feeds/monthly.rss')
@@ -318,3 +342,4 @@ describe('news-feeds 文本与转义工具', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

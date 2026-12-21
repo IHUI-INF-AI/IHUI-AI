@@ -39,6 +39,20 @@ export interface NewsFeedTopicDescriptor {
   json: NewsFeedLink
 }
 
+export interface NewsFeedChannelDescriptor {
+  id: string
+  label: string
+  caption: string
+  atom: NewsFeedLink
+  rss: NewsFeedLink
+  json: NewsFeedLink
+  full: {
+    atom: NewsFeedLink
+    rss: NewsFeedLink
+    json: NewsFeedLink
+  }
+}
+
 export interface NewsFeedsOpmlDescriptor {
   path: string
   url: string
@@ -46,6 +60,7 @@ export interface NewsFeedsOpmlDescriptor {
   defaultFormat: NewsFeedFormat
   formats: NewsFeedFormat[]
   streamCount: number
+  channelCount: number
   topicCount: number
   outlineCount: number
   description: string
@@ -63,8 +78,10 @@ export interface NewsFeedsDirectory {
     contentType: string
   }>
   streamCount: number
+  channelCount: number
   topicCount: number
   streams: NewsFeedStreamDescriptor[]
+  channels: { count: number; description: string; items: NewsFeedChannelDescriptor[] }
   topics: { count: number; description: string; items: NewsFeedTopicDescriptor[] }
   opml: NewsFeedsOpmlDescriptor
   legacyFeed: { path: string; url: string; format: 'atom'; description: string }
@@ -147,6 +164,30 @@ export function normalizeNewsFeedsDirectory(raw: unknown): NewsFeedsDirectory | 
     })
     .filter((item) => item.id.length > 0)
 
+  const rawChannels = isRecord(raw.channels) ? raw.channels : null
+  const rawChannelItems: unknown[] =
+    rawChannels && Array.isArray(rawChannels.items) ? rawChannels.items : []
+  const channels: NewsFeedChannelDescriptor[] = rawChannelItems
+    .filter(isRecord)
+    .map((item) => {
+      const id = text(item.id)
+      const rawFull = isRecord(item.full) ? item.full : {}
+      return {
+        id,
+        label: text(item.label, id),
+        caption: text(item.caption),
+        atom: normalizeLink(item.atom, `/api/news/feeds/channel/${id}.xml`),
+        rss: normalizeLink(item.rss, `/api/news/feeds/channel/${id}.rss`),
+        json: normalizeLink(item.json, `/api/news/feeds/channel/${id}.json`),
+        full: {
+          atom: normalizeLink(rawFull.atom, `/api/news/feeds/channel/${id}/full.xml`),
+          rss: normalizeLink(rawFull.rss, `/api/news/feeds/channel/${id}/full.rss`),
+          json: normalizeLink(rawFull.json, `/api/news/feeds/channel/${id}/full.json`),
+        },
+      }
+    })
+    .filter((item) => item.id.length > 0)
+
   const topics: NewsFeedTopicDescriptor[] = rawTopicItems
     .filter(isRecord)
     .map((item) => {
@@ -200,8 +241,14 @@ export function normalizeNewsFeedsDirectory(raw: unknown): NewsFeedsDirectory | 
     },
     formats,
     streamCount: numberOr(raw.streamCount, streams.length),
+    channelCount: numberOr(raw.channelCount, channels.length),
     topicCount: numberOr(raw.topicCount, topics.length),
     streams,
+    channels: {
+      count: numberOr(rawChannels?.count, channels.length),
+      description: text(rawChannels?.description),
+      items: channels,
+    },
     topics: {
       count: numberOr(rawTopics.count, topics.length),
       description: text(rawTopics.description),
@@ -214,8 +261,9 @@ export function normalizeNewsFeedsDirectory(raw: unknown): NewsFeedsDirectory | 
       defaultFormat: isFormat(rawOpml.defaultFormat) ? rawOpml.defaultFormat : 'atom',
       formats: opmlFormats,
       streamCount: numberOr(rawOpml.streamCount, streams.length),
+      channelCount: numberOr(rawOpml.channelCount, channels.length),
       topicCount: numberOr(rawOpml.topicCount, topics.length),
-      outlineCount: numberOr(rawOpml.outlineCount, streams.length + topics.length),
+      outlineCount: numberOr(rawOpml.outlineCount, streams.length + channels.length * 2 + topics.length),
       description: text(rawOpml.description),
     },
     legacyFeed: {
@@ -304,6 +352,10 @@ export function buildNewsFeedLinkList(
   const lines: string[] = [`IHUI AI 资讯订阅地址（${newsFeedFormatLabel(format)}）`]
   for (const stream of directory.streams) {
     lines.push(`${stream.label}：${newsFeedLinkFor(stream, format).url}`)
+  }
+  for (const channel of directory.channels.items) {
+    lines.push(`${channel.label}：${newsFeedLinkFor(channel, format).url}`)
+    lines.push(`${channel.label}（全文）：${newsFeedLinkFor(channel.full, format).url}`)
   }
   for (const topic of directory.topics.items) {
     lines.push(`${topic.group} · ${topic.label}：${newsFeedLinkFor(topic, format).url}`)

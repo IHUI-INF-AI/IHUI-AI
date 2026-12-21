@@ -106,11 +106,13 @@ describe('news-feeds 路由', () => {
     const data = res.json()
     expect(data.type).toBe('feeds')
     expect(data.streamCount).toBe(6)
-    expect(data.topicCount).toBe(26)
+    expect(data.channelCount).toBe(9)
+    expect(data.channels.items).toHaveLength(9)
+    expect(data.topicCount).toBe(44)
     expect(data.opml).toMatchObject({
       path: '/api/news/feeds.opml',
       defaultFormat: 'atom',
-      outlineCount: 32,
+      outlineCount: 68,
     })
     expect(data.opml.url).toContain('/api/news/feeds.opml')
 
@@ -188,6 +190,52 @@ describe('news-feeds 路由', () => {
     await app.close()
   })
 
+  it('频道流按频道口径筛选：一手频道传 firstParty，全文频道带正文，未知频道 404', async () => {
+    const app = await buildApp()
+    const firstParty = await app.inject({
+      method: 'GET',
+      url: '/api/news/feeds/channel/first-party.xml?limit=10',
+    })
+    expect(firstParty.statusCode).toBe(200)
+    expect(firstParty.body).toContain('频道：一手')
+    expect(firstParty.body).toContain('/news?channel=first-party')
+    expect(dbMocks.findPublishedArticles).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: 10, firstParty: true, selected: false }),
+    )
+
+    dbMocks.findPublishedArticles.mockClear()
+    const industry = await app.inject({
+      method: 'GET',
+      url: '/api/news/feeds/channel/industry.json',
+    })
+    expect(industry.statusCode).toBe(200)
+    expect(dbMocks.findPublishedArticles).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryName: 'AI 产业动态', selected: false }),
+    )
+
+    dbMocks.findPublishedArticles.mockClear()
+    const selectedFull = await app.inject({
+      method: 'GET',
+      url: '/api/news/feeds/channel/selected/full.json?limit=5',
+    })
+    expect(selectedFull.statusCode).toBe(200)
+    const fullFeed = selectedFull.json()
+    expect(fullFeed.feed_url).toContain('/api/news/feeds/channel/selected/full.json')
+    expect(fullFeed.items[0].content_text).toContain('推荐理由：值得关注')
+    expect(dbMocks.findPublishedArticles).toHaveBeenCalledWith(
+      expect.objectContaining({ pageSize: 5, selected: true }),
+    )
+
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/news/feeds/channel/unknown.xml' })).statusCode,
+    ).toBe(404)
+    expect(
+      (await app.inject({ method: 'GET', url: '/api/news/feeds/channel/model-release/full.rss' }))
+        .statusCode,
+    ).toBe(200)
+    await app.close()
+  })
+
   it('daily.rss 返回 RSS 2.0 报告流，包含完整 Markdown 正文', async () => {
     const app = await buildApp()
     const res = await app.inject({ method: 'GET', url: '/api/news/feeds/daily.rss?limit=3' })
@@ -232,8 +280,8 @@ describe('news-feeds 路由', () => {
     expect(res.body).toContain('/api/news/feeds/selected.xml')
     expect(res.body).toContain('/api/news/feeds/monthly.xml')
     expect(res.body).toContain('/api/news/feeds/topic/openai.xml')
-    expect((res.body.match(/xmlUrl="/g) ?? []).length).toBe(32)
-    expect((res.body.match(/<outline type="rss"/g) ?? []).length).toBe(32)
+    expect((res.body.match(/xmlUrl="/g) ?? []).length).toBe(68)
+    expect((res.body.match(/<outline type="rss"/g) ?? []).length).toBe(68)
     expect(dbMocks.findPublishedArticles).not.toHaveBeenCalled()
     expect(dbMocks.findNewsReports).not.toHaveBeenCalled()
 
@@ -251,14 +299,14 @@ describe('news-feeds 路由', () => {
     expect(rss.body).toContain('/api/news/feeds/selected.rss')
     expect(rss.body).toContain('/api/news/feeds/topic/openai.rss')
     expect(rss.body).not.toContain('/api/news/feeds/selected.xml')
-    expect((rss.body.match(/xmlUrl="/g) ?? []).length).toBe(32)
+    expect((rss.body.match(/xmlUrl="/g) ?? []).length).toBe(68)
 
     const json = await app.inject({ method: 'GET', url: '/api/news/feeds.opml?format=json' })
     expect(json.statusCode).toBe(200)
     expect(json.body).toContain('/api/news/feeds/full.json')
     expect(json.body).toContain('/api/news/feeds/topic/openai.json')
     expect(json.body).not.toContain('/api/news/feeds/selected.xml')
-    expect((json.body.match(/xmlUrl="/g) ?? []).length).toBe(32)
+    expect((json.body.match(/xmlUrl="/g) ?? []).length).toBe(68)
 
     const alias = await app.inject({ method: 'GET', url: '/api/news/feeds.opml?format=xml' })
     expect(alias.statusCode).toBe(200)
@@ -270,3 +318,4 @@ describe('news-feeds 路由', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
