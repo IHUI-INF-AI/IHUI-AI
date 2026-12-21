@@ -52,6 +52,7 @@
  *  遮噪只引 `scripts/lib/code-mask.mjs` 那一份实现,判据内不得自带第二遍状态机。
  */
 import { maskCommentsAndStrings, maskedSpans } from './code-mask.mjs'
+import { lineNumberAt } from './script-utils.mjs'
 
 /**
 
@@ -91,7 +92,7 @@ function balanceParens(text, startAfterOpen) {
   return depth === 0 ? { args: text.slice(startAfterOpen, i - 1), end: i } : null
 }
 
-const lineOf = (text, index) => text.slice(0, index).split('\n').length
+const lineOf = lineNumberAt
 
 /**
  * 某个名字的**全部绑定/再赋值点**(用于切活区)。覆盖:

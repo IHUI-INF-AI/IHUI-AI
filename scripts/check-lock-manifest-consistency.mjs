@@ -170,6 +170,7 @@ import {
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { makeRegistrar } from './lib/selftest-registrant.mjs'
+import { isNilValue } from './lib/script-utils.mjs'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DEP_SECTIONS = ['dependencies', 'devDependencies', 'optionalDependencies', 'peerDependencies']
@@ -545,7 +546,7 @@ export function parseLockImporters(text) {
  * `eqeqeq`,`== null` 会在下一次 lint 里以**错误**形态挡下别人的提交(§12e:红在本任务
  * 之外照样逼人绕钩子)。语义就是"没取到 ⇒ 值维判不准"。
  */
-const isUnset = (v) => v === null || v === undefined
+const isUnset = isNilValue
 
 export function compareDeclarations(declaredBySection, lockSections, overrideEntries = []) {
   const violations = []

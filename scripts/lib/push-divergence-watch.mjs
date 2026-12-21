@@ -60,6 +60,7 @@ import {
   PUSH_STATE_FRESH_MS,
   pushStateProvenance,
 } from './push-attempt-triage.mjs'
+import { asTrimmedText } from './script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
@@ -450,7 +451,7 @@ export function readDivergenceInput({
 } = {}) {
   const unresolved = []
   const ref = `${WATCH_REMOTE}/${WATCH_BRANCH}`
-  const sha = (v) => String(v ?? '').trim()
+  const sha = asTrimmedText
 
   let originPresent = true
   try {
