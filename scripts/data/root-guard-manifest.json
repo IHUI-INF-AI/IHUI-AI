@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-21T11:02:02.305Z",
+  "sealedAt": "2026-12-21T12:04:41.600Z",
   "sealedBy": "root-guard --seal",
-  "reason": "第279批重构 scripts/git-guardian.mjs 后重封清单，解除部署根护栏阻断",
+  "reason": "复核第284批对 git-guardian.mjs 与 land-gate-rerun.mjs 仅抽取共享工具函数、无逻辑变化，按 HEAD 面重封清单以解除部署阻断",
   "targets": [
     {
       "id": "guardian-runner",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "3d3a8a99ae606faaa6a07ee2a8db6e88aa32cbe735d3ef0d5845110e39a5c214"
+      "sha256": "2ed7cfd04a46798a1f1603b3cb64ba06540ea28c76f17e6ae37f1c30a16fbf36"
     },
     {
       "id": "gate-scope",
@@ -52,7 +52,7 @@
       "id": "land-gate-rerun",
       "path": "scripts/lib/land-gate-rerun.mjs",
       "mode": "file",
-      "sha256": "5d1d8c0c73c6ebd12d98659a992dbf7f15a2b68bdc72c80227a0f4f0b2d7f49e"
+      "sha256": "7ebe9335810dd252dda0078f394e346354aff7bf81a37703ab354e3627388bd4"
     },
     {
       "id": "guardian-pushgate-cache",
