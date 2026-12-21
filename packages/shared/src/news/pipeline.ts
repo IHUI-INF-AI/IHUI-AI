@@ -746,6 +746,23 @@ export interface NewsSelectBenchRankedEntry extends NewsSelectBenchRankable {
   f1GapFromBest: number
 }
 
+export interface NewsSelectBenchModelEntry extends NewsSelectBenchRankedEntry {
+  attempted: number
+  evaluated: number
+  prefilterRejected: number
+  failed: number
+  calls: number
+  callFailures: number
+  durationMs: number
+}
+
+export interface NewsSelectBenchModelComparison {
+  generatedAt: string
+  sampleCount: number
+  sampleSource: 'human_feedback' | 'provided'
+  entries: NewsSelectBenchModelEntry[]
+}
+
 /** 多模型同批样本对比排序：先比 F1，再比准确率、查准率、查全率，仍相同保持传入顺序。 */
 export function rankNewsSelectBenchModels<T extends NewsSelectBenchRankable>(
   entries: T[],
