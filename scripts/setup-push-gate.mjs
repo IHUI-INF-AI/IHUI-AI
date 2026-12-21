@@ -133,7 +133,21 @@ function install() {
     const dir = posix(gateDirOf(t.name));
     const key = `url.${dir}.pushInsteadOf`;
     unsetAll(key, '--local');
+    // 覆盖 https/http 与 SSH(scp 形 + ssh:// 形)全部常见推送地址:只写 https 前缀时,
+    // `git push git@gitee.com:...` / `git push ssh://git@...` 会直连托管平台绕过中继门。
     const prefixes = new Set([t.url, t.url.replace(/\.git$/, '')]);
+    const m = t.url.match(/^https?:\/\/([^/]+)\/(.+?)(?:\.git)?$/i);
+    if (m) {
+      const [, host, repo] = m;
+      for (const p of [
+        `http://${host}/${repo}`,
+        `http://${host}/${repo}.git`,
+        `git@${host}:${repo}`,
+        `git@${host}:${repo}.git`,
+        `ssh://git@${host}/${repo}`,
+        `ssh://git@${host}/${repo}.git`,
+      ]) prefixes.add(p);
+    }
     for (const prefix of prefixes) {
       if (!listConfig(key, '--global').includes(prefix)) git(['config', '--global', '--add', key, prefix]);
       const sys = withScope('--system', () => {

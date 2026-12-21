@@ -11,7 +11,7 @@
  * 旧守门只管圆角/描边/令牌同步与 .css 文件验证,TSX 里的 Tailwind 彩色渐变类无人拦;
  * land-file 又绕过 git 钩子,且 --no-guard 能跳过它仅有的两道检查 —— 等于全程裸奔。
  *
- * 规则(适用范围:官网营销页 `apps/web/src/components/marketing/**` 与 `apps/web/app/(marketing)/**`):
+ * 规则(适用范围:官网营销页 `apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**` 与英文官网 `apps/web/app/en/**`):
  *   1. 新增/改动的代码行不得使用品牌外 Tailwind 调色板(violet/indigo/fuchsia/blue/emerald/amber…,
  *      含 border-t-/ring-offset-/divide-y- 等侧边变体与 hover:/dark:/max-lg: 等变体)。
  *   2. 不得写任意色值类(bg-[#xxx] / from-[rgb(...)] / bg-[linear-gradient(...)] / bg-[purple] /
@@ -52,7 +52,7 @@ import { fileURLToPath } from 'node:url'
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 let ROOT = DEFAULT_ROOT
-const SCOPE_PREFIXES = ['apps/web/src/components/marketing/', 'apps/web/app/(marketing)/']
+const SCOPE_PREFIXES = ['apps/web/src/components/marketing/', 'apps/web/app/(marketing)/', 'apps/web/app/en/']
 const SCOPE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.css', '.scss', '.json', '.svg']
 const BASELINE_REL = 'scripts/data/marketing-visual-language-baseline.json'
 const EMPTY_TREE_SHA = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
@@ -357,7 +357,7 @@ function selfTest() {
   t('S10 拦截内联彩色渐变', rulesOf("style={{ background: 'linear-gradient(90deg, #a855f7, #22d3ee)' }}").includes('raw-color'))
   t('S11 注释行放行', rulesOf('// 禁止 bg-violet-500 这类自创颜色').length === 0)
   t('S12 中性蒙版径向渐变放行', rulesOf("maskImage: 'radial-gradient(ellipse 68% 60% at 50% 45%, #000 25%, transparent 100%)'").length === 0)
-  t('S13 作用域只认官网营销页', isInScope('apps/web/src/components/marketing/HomeCapabilityAtlas.tsx') && !isInScope('apps/web/src/components/chat/Foo.tsx'))
+  t('S13 作用域只认官网营销页(含英文官网首页)', isInScope('apps/web/src/components/marketing/HomeCapabilityAtlas.tsx') && isInScope('apps/web/app/en/page.tsx') && !isInScope('apps/web/src/components/chat/Foo.tsx'))
   const parsed = parseAddedLines('@@ -1,0 +2,2 @@\n+bg-violet-500\n+text-card\n-old\n@@ -9 +10 @@\n+blur-3xl\n')
   t('S14 解析新增行号与内容', parsed.length === 3 && parsed[0].line === 2 && parsed[1].line === 3 && parsed[2].line === 10)
   const cmp = compareToBaseline({ a: 2, b: 0, c: 1 }, { a: 1, b: 0, c: 1 })
