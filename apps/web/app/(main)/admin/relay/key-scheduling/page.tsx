@@ -248,7 +248,9 @@ export default function KeySchedulingPage() {
   React.useEffect(() => {
     if (!patchBusy) return
     toast.loading('正在写入...', { id: 'key-scheduling-patch' })
-    return () => toast.dismiss('key-scheduling-patch')
+    return () => {
+      toast.dismiss('key-scheduling-patch')
+    }
   }, [patchBusy])
 
   const setDraft = (id: string, patch: Partial<Draft>) => {
