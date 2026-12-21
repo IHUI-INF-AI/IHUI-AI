@@ -6,6 +6,7 @@
 // 为该"use client"页面注入唯一 title/description + OG,区别于 (main) 工作区通用标题。
 
 import type { Metadata } from 'next'
+import { ChildrenLayout } from '@/components/common/children-layout'
 
 export const metadata: Metadata = {
   title: {
@@ -32,6 +33,4 @@ export const metadata: Metadata = {
   },
 }
 
-export default function DeepResearchLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
-}
+export default ChildrenLayout

@@ -5,6 +5,7 @@
 // Computer Use 可视化驾驶舱页 metadata(SEO):服务端 wrapper 注入唯一 title/OG,区别于工作区通用标题。
 
 import type { Metadata } from 'next'
+import { ChildrenLayout } from '@/components/common/children-layout'
 
 export const metadata: Metadata = {
   title: {
@@ -31,6 +32,4 @@ export const metadata: Metadata = {
   },
 }
 
-export default function ComputerUseLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>
-}
+export default ChildrenLayout
