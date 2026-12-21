@@ -91,6 +91,7 @@ import { newsRoutes, adminNewsRoutes } from './news.js'
 import { newsMcpRoutes } from './news-mcp.js'
 import { newsFeedsRoutes } from './news-feeds.js'
 import { newsEngineRoutes } from './news-engine.js'
+import { adminNewsPipelineRoutes } from './admin-news-pipeline.js'
 import { newsSearchRoutes } from './news-search.js'
 import { newsAlertRoutes } from './news-alerts.js'
 import { newsTopicsRoutes } from './news-topics.js'
@@ -623,6 +624,8 @@ import adminRelayModelsDevRoutes from './admin/relay-modelsdev.js'
 import adminRelayAgentConfigRoutes from './admin/relay-agent-config.js'
 // Agent Library(2026-12-21,对标 Magpie Library:指令 / MCP / 技能统一写入各 Agent)
 import adminRelayLibraryRoutes from './admin/relay-library.js'
+// 网关 OTLP 导出(2026-12-21,对标 Magpie Settings → Observability)
+import adminRelayObservabilityRoutes from './admin/relay-observability.js'
 // Library MCP router(2026-12-21,对标 Magpie /mcp/magpie/hub)
 import magpieLibraryHubRoutes from './magpie-library-hub.js'
 // Library 专用 API(2026-12-21,对标 Magpie /v1/magpie/admin/library/*)
@@ -874,6 +877,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(newsMcpRoutes, { prefix: '/api' })
   server.register(newsFeedsRoutes, { prefix: '/api' })
   server.register(newsEngineRoutes, { prefix: '/api' })
+  server.register(adminNewsPipelineRoutes, { prefix: '/api/admin' })
   server.register(newsSearchRoutes, { prefix: '/api' })
   server.register(newsAlertRoutes, { prefix: '/api' })
   server.register(newsTopicsRoutes, { prefix: '/api' })
@@ -1666,6 +1670,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminRelayAutoGroupsRoutes, { prefix: '/api/admin' })
   // Agent Library(2026-12-21,对标 Magpie Library)
   server.register(adminRelayLibraryRoutes, { prefix: '/api/admin' })
+  // 网关 OTLP 导出(2026-12-21,对标 Magpie Settings → Observability)
+  server.register(adminRelayObservabilityRoutes, { prefix: '/api/admin' })
   // Library MCP router 与 Library 专用 API(2026-12-21,对标 Magpie)
   server.register(magpieLibraryHubRoutes)
   server.register(v1MagpieLibraryRoutes)

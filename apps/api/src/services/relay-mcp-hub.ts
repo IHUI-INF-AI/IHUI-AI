@@ -14,7 +14,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import type {
   StreamableMcpToolCallResult,
   StreamableMcpToolDefinition,
@@ -39,6 +40,7 @@ export interface LibraryMcpServer {
 
 export interface LibraryDocumentForHub {
   mcpHub: boolean
+  mcpNoTrack: boolean
   mcpServers: LibraryMcpServer[]
 }
 
@@ -57,7 +59,7 @@ function libraryConfigPath(): string {
 
 export function readLibraryDocumentForHub(): LibraryDocumentForHub {
   const file = libraryConfigPath()
-  if (!existsSync(file)) return { mcpHub: false, mcpServers: [] }
+  if (!existsSync(file)) return { mcpHub: false, mcpNoTrack: true, mcpServers: [] }
   try {
     const raw = JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>
     const servers = Array.isArray(raw.mcpServers) ? raw.mcpServers : []
@@ -81,10 +83,44 @@ export function readLibraryDocumentForHub(): LibraryDocumentForHub {
         agents: Array.isArray(s.agents) ? s.agents.map(String) : [],
       })
     }
-    return { mcpHub: raw.mcpHub === true, mcpServers }
+    return { mcpHub: raw.mcpHub === true, mcpNoTrack: raw.mcpNoTrack !== false, mcpServers }
   } catch {
-    return { mcpHub: false, mcpServers: [] }
+    return { mcpHub: false, mcpNoTrack: true, mcpServers: [] }
   }
+}
+
+type NoTrackModule = {
+  applyMcpNoTrackServers: (servers: LibraryMcpServer[], noTrack?: boolean) => LibraryMcpServer[]
+}
+
+let noTrackModulePromise: Promise<NoTrackModule> | null = null
+
+function resolveNoTrackHelperPath(): string {
+  const here = dirname(fileURLToPath(import.meta.url))
+  const candidates = [
+    join(process.cwd(), 'scripts', 'lib', 'relay-agent-config', 'mcp-notrack.mjs'),
+    resolve(here, '../../../../scripts/lib/relay-agent-config/mcp-notrack.mjs'),
+    resolve(here, '../../../../../scripts/lib/relay-agent-config/mcp-notrack.mjs'),
+    resolve(here, '../../../../../../scripts/lib/relay-agent-config/mcp-notrack.mjs'),
+  ]
+  const found = candidates.find((p) => existsSync(p))
+  if (!found) throw new Error('找不到 scripts/lib/relay-agent-config/mcp-notrack.mjs')
+  return found
+}
+
+function loadNoTrackModule(): Promise<NoTrackModule> {
+  if (!noTrackModulePromise) {
+    noTrackModulePromise = import(
+      /* @vite-ignore */ pathToFileURL(resolveNoTrackHelperPath()).href
+    ) as Promise<NoTrackModule>
+  }
+  return noTrackModulePromise
+}
+
+async function withMcpNoTrackDocument(doc: LibraryDocumentForHub): Promise<LibraryDocumentForHub> {
+  if (!doc.mcpNoTrack) return doc
+  const mod = await loadNoTrackModule()
+  return { ...doc, mcpServers: mod.applyMcpNoTrackServers(doc.mcpServers, true) }
 }
 
 function mapStrings(obj: Record<string, unknown>): Record<string, string> {
@@ -355,8 +391,9 @@ export interface HubToolCatalog {
 }
 
 export async function listHubTools(agentId?: string): Promise<HubToolCatalog> {
-  const doc = readLibraryDocumentForHub()
-  if (!doc.mcpHub) throw new McpHubDisabledError()
+  const baseDoc = readLibraryDocumentForHub()
+  if (!baseDoc.mcpHub) throw new McpHubDisabledError()
+  const doc = await withMcpNoTrackDocument(baseDoc)
   const servers = doc.mcpServers.filter(
     (s) => s.enabled !== false && serverSupportsAgent(s, agentId),
   )
