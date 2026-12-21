@@ -81,6 +81,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { classifyDump, DUMP_NAME_RE, todayYmd } from './pg-restore-drill.mjs'
 // 外置根(§15b)与 PG 落点的唯一出口 —— 与 pg-restore-drill / sync-prometheus-live-config 同源。
 import { pgBinDir, backupPgDir } from './lib/psql-client-locate.mjs'
+import { keyFile } from './lib/key-dir.mjs'
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -654,7 +655,8 @@ function auditCloud(cloudDir, window, databases, byDay) {
   const cloudYmd = new Map() // db → Set(ymd)
   for (const db of dbs) cloudYmd.set(db, new Set())
   for (const n of names) {
-    const cls = classifyFileName(n, dbs)
+    // 2026-12-21: 网盘同步目录里落的是密文(<名>.dump.enc);按去 .enc 后缀后的文件名套同一套命名族识别。
+    const cls = classifyFileName(String(n).replace(/\.enc$/i, ''), dbs)
     if (cls.ymd && cloudYmd.has(cls.db)) cloudYmd.get(cls.db).add(cls.ymd)
   }
   const perDay = window.map((ymd) => {
@@ -669,6 +671,53 @@ function auditCloud(cloudDir, window, databases, byDay) {
     return { ymd, present: byDatabase.some((b) => b.present), byDatabase }
   })
   return { dir: cloudDir, state: 'scanned', totalFiles: names.length, perDay, note }
+}
+
+/** 读仓库根 .env 的某个键(与 runner/pg-restore-drill 运行时读同一份;只读、不打印值)。读不到返回 '' */
+function readRootDotEnvKey(key) {
+  try {
+    const line = readFileSync(join(repoRoot, '.env'), 'utf8')
+      .split(/\r?\n/)
+      .find((l) => new RegExp(`^\\s*${key}\\s*=`).test(l))
+    if (!line) return ''
+    return line.replace(/^\s*[A-Z0-9_]+\s*=\s*/, '').replace(/^["']|["']$/g, '').trim()
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * 2026-12-21: 运行时真实集群有哪些库(只读 SELECT,口令只进子进程 env,与 pg-restore-drill 同源凭据)。
+ * runner 自己遇到清单里不存在的库会打印"跳过库 X … 不是备份失败";审计要与其口径一致,不能对已不存在的库判 MISSING。
+ * 探测失败(无 psql/无口令/连不上) ⇒ 返回 null(保守:不豁免任何库,照旧按清单判缺席)。
+ */
+function probeClusterDatabases(pgRestorePath) {
+  try {
+    if (!pgRestorePath) return null
+    const psql = join(dirname(pgRestorePath), 'psql.exe')
+    if (!existsSync(psql)) return null
+    const envPw = process.env.IHUI_DB_BACKUP_PASSWORD || ''
+    let password = envPw.trim() ? envPw : ''
+    if (!password) {
+      let file = ''
+      try { file = keyFile('db-backup', 'ihui-backup.txt') || '' } catch { file = '' }
+      if (file && existsSync(file)) password = String(readFileSync(file, 'utf8').split(/\r?\n/)[0] || '').trim()
+    }
+    if (!password) return null
+    const port = readRootDotEnvKey('DB_PORT') || '8810'
+    const user = (process.env.IHUI_DB_BACKUP_USER || '').trim() || 'beifen'
+    const r = spawnSync(psql, ['-w', '-h', 'localhost', '-p', port, '-U', user, '-d', 'postgres', '-t', '-A', '-c', 'SELECT datname FROM pg_database WHERE NOT datistemplate'], {
+      env: { ...process.env, PGPASSWORD: password, PGCLIENTENCODING: 'UTF8' },
+      encoding: 'utf8',
+      timeout: 15_000,
+      windowsHide: true,
+    })
+    if (r.error || r.status !== 0) return null
+    const names = String(r.stdout || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)
+    return names.length ? new Set(names) : null
+  } catch {
+    return null
+  }
 }
 
 // ────────────────────────────── 组装 ──────────────────────────────
@@ -711,14 +760,47 @@ function buildReport(opts) {
   const ret = readConfigFrom(execCands[0], execCands[1], parseRetention)
   const sched = readConfigFrom(schedCands[0], schedCands[1], parseScheduleHour)
   const cloud = readConfigFrom(execCands[0], execCands[1], parseCloudDir)
-  const dbCfg = resolveDatabases(deps, execCands)
+  let dbCfg = resolveDatabases(deps, execCands)
+  const runtimeNotes = []
+  // 2026-12-21: 真实运行时 runner 的 $dbName 会被仓库根 .env 的 DB_NAME 覆盖(静态兜底行只是缺省值);
+  // 仅真 CLI(未注入 databases / execCandidates 的测试通道)才套运行时口径,夹具测试语义不变。
+  if (deps.databases === undefined && deps.execCandidates === undefined && dbCfg.parsed) {
+    const envDb = readRootDotEnvKey('DB_NAME')
+    if (envDb && dbCfg.primaryLiteral && envDb !== dbCfg.primaryLiteral) {
+      dbCfg = {
+        ...dbCfg,
+        databases: dbCfg.databases.map((d) => (d === dbCfg.primaryLiteral ? envDb : d)),
+        source: `${dbCfg.source};.env DB_NAME=${envDb} 覆盖兜底字面量(与 runner 运行时读同一份 .env)`,
+      }
+    }
+    const cluster = probeClusterDatabases(pgRestore)
+    if (cluster) {
+      let dirNames = []
+      try { dirNames = readdirSync(dir) } catch { dirNames = [] }
+      const absent = dbCfg.databases.filter((db) => !cluster.has(db) && !dirNames.some((n) => !!classifyFileName(String(n).replace(/\.enc$/i, ''), [db]).ymd))
+      if (absent.length) {
+        dbCfg = { ...dbCfg, databases: dbCfg.databases.filter((d) => !absent.includes(d)) }
+        for (const db of absent)
+          runtimeNotes.push(`声明在 $backupDatabases 的库 ${db} 不在当前 PG 集群且目录零文件(与 runner 的"跳过库 … 不是备份失败"告警一致)⇒ 本轮不计缺席判定;若它应存在请更新 runner 清单`)
+      }
+    }
+  }
   const days = cli.days || ret.value || THRESHOLDS.defaultDays
   const daysSource = cli.days ? '--days 参数(覆盖脚本值)' : ret.source ? `${ret.source}:$retentionDays` : `兜底 ${THRESHOLDS.defaultDays}(两份备份脚本都读不到 $retentionDays)`
   // deps.* 覆盖点是**测试通道**:镜像测试要能造出确定性的窗口/时刻/云目录,
   // 又不必为此去读真机的网盘目录(那会让测试结果随机器状态漂)。生产调用不传,语义不变。
   const schedHour = deps.scheduleHour ?? sched.value ?? 3
   const schedSource = deps.scheduleHour !== undefined ? `${deps.scheduleHour}(调用方注入)` : sched.value !== null ? `${sched.source}:-Hour ${sched.value}` : `兜底 03:00(调度脚本读不到 -Hour;窗口判定按默认值,已在原因里注明)`
-  const cloudDir = deps.cloudDir !== undefined ? deps.cloudDir : cloud.value
+  // 2026-12-21: 真 CLI 若设了机器级 IHUI_BACKUP_CLOUD_DIR(备份脚本运行时也认这个覆盖),审计就用同一个目录。
+  let cloudDir = deps.cloudDir !== undefined ? deps.cloudDir : cloud.value
+  let cloudDirSource = deps.cloudDir !== undefined ? '(注入)' : cloud.source
+  if (deps.cloudDir === undefined && deps.execCandidates === undefined) {
+    const envCloud = (process.env.IHUI_BACKUP_CLOUD_DIR || '').trim()
+    if (envCloud) {
+      cloudDir = envCloud
+      cloudDirSource = `环境变量 IHUI_BACKUP_CLOUD_DIR(运行时覆盖 $cloudDir;脚本原文默认:${cloud.value ?? '读不到'})`
+    }
+  }
 
   /** 清单解析不出来 ⇒ 审计面为空。刻意**不**退回任何单个库:那正是 G-297 立项的那一型(账面只看一台,别的库缺多少天都是满分) */
   const databases = dbCfg.parsed ? dbCfg.databases : []
@@ -743,7 +825,7 @@ function buildReport(opts) {
     binExists,
     today,
     generatedAt: now.toISOString(),
-    cloudDirSource: deps.cloudDir !== undefined ? '(注入)' : cloud.source,
+    cloudDirSource,
   }
   if (listing.error)
     return { ...meta, fatal: { code: 'NO_DIR', text: listing.error }, verdict: 'undetermined', reasons: ['NO_DIR'], files: [], byDatabase: [], dayRows: [], outOfWindowDays: [], cloud: null, exitCode: cli.strict ? 1 : 2 }
@@ -858,7 +940,7 @@ function buildReport(opts) {
 
   const vdays = [...perDb.flatMap((d) => d.dayRows), ...outOfWindowDays.map((d) => ({ ...d, findings: [] }))]
   const dec = decideVerdict(vdays, [...extra, ...cloudFindings])
-  const observations = perDb.flatMap((d) => d.observations)
+  const observations = [...runtimeNotes, ...perDb.flatMap((d) => d.observations)]
   const excluded = files.filter((f) => f.verdict === 'excluded')
   if (excluded.length) observations.push(`${excluded.length} 份 .sql.gz 旧形态未参与三态判定:${excluded.map((f) => f.name).join(', ')}`)
   if (listing.unknownArtifacts.length)

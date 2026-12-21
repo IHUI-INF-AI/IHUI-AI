@@ -33,7 +33,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 import { maskComments } from '../lib/code-mask.mjs'
@@ -840,6 +840,19 @@ test('端到端:云腿也逐库 —— 小库没同步到云盘,不得被大库�
   assert.equal(r.verdict, 'degraded')
   const today = r.cloud.perDay.find((p) => p.ymd === '20260927')
   assert.equal(today.byDatabase.find((b) => b.db === 'keycloak').present, true, '云识别式必须也认小库的命名 —— 否则它每天都"缺",那是假红不是覆盖')
+  t.cleanup()
+})
+
+test('端到端:云同步目录落密文副本(<名>.dump.enc)时云腿照样认它在位(2026-12-21 加密后形态)', () => {
+  const t = makeFixture({ days: 3 })
+  const cloudDir = t.deps.cloudDir
+  for (const n of readdirSync(cloudDir)) {
+    if (n.endsWith('.dump')) renameSync(join(cloudDir, n), join(cloudDir, `${n}.enc`))
+  }
+  const r = A.buildReport({ cli: cli({ days: 3 }), deps: t.deps })
+  assert.equal(r.cloud.state, 'scanned')
+  for (const p of r.cloud.perDay) assert.equal(p.byDatabase[0].present, true, `${p.ymd} 密文副本必须被认成云侧在位`)
+  assert.equal(r.findings.filter((x) => x.code === 'CLOUD_COPY_ABSENT').length, 0, JSON.stringify(r.findings))
   t.cleanup()
 })
 
