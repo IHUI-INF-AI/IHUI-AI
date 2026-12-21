@@ -126,8 +126,10 @@ function collectNamespaces(entryFiles, depth = 3, followDynamic = true) {
       continue
     }
     for (const m of text.matchAll(NS_RE)) ns.add(m[1])
-    // 点号全路径取词只在共享屏（packages/app）里可信：web 侧 t('a.b') 常是当前命名空间下的嵌套键。
-    if (file.startsWith(PKG_APP_SRC)) {
+    // 根翻译器 `useTranslations()` + `t('ns.key')` 取词：共享屏与 web 侧都会用（如 AboutContent、
+    // DesignPage），顶层命名空间只能从点号前缀判定；仅对根翻译器文件启用，避免把命名空间内的
+    // 嵌套键 `t('a.b')` 误当成命名空间。
+    if (file.startsWith(PKG_APP_SRC) || /\buseTranslations\s*\(\s*\)/.test(text)) {
       for (const m of text.matchAll(QUALIFIED_KEY_RE)) ns.add(m[1])
     }
     if (left === 0) continue
