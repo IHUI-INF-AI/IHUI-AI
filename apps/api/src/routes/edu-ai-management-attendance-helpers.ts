@@ -29,7 +29,6 @@ import type { paginate } from './edu-ai-management-schemas-extended.js'
 import { judgeStatus } from '../services/edu-attendance-rule.js'
 import { secretsEqual } from '../plugins/internal-service-token.js'
 import { bizDayKey, shiftBizDayKey } from '../utils/biz-day.js'
-import { sanitizeCsvCell } from '../utils/csv-utils.js'
 import { eduAttendanceRecord, eduAttendanceRule, eduEnrollment } from '@ihui/database'
 // 2026-08-30 教师角色 RBAC 接入:教务管理端点由 requireAdmin 改为 requirePermission('edu:manage')
 // admin(users.roleId >= 1)在 requirePermission 内自动豁免,行为不变;
@@ -278,12 +277,7 @@ export function verifyAttendanceQrToken(
   return null
 }
 
-/** CSV 单元格转义:先用仓内单源的公式注入防护(sanitizeCsvCell),再处理逗号/引号/换行。 */
-export function toCsvCell(value: unknown): string {
-  const raw = value === null || value === undefined ? '' : String(value)
-  const safe = sanitizeCsvCell(raw)
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
-}
+export { escapeCsvCell as toCsvCell } from '../utils/csv-utils.js'
 
 /** edu_attendance_record 的行形态(随表定义走,不在端点里各抄一份字段清单)。 */
 export type AttendanceRow = typeof eduAttendanceRecord.$inferSelect

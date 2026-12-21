@@ -28,4 +28,19 @@ export function sanitizeCsvCell(v: string): string {
   }
   return v
 }
+
+export interface EscapeCsvCellOptions {
+  /** 是否把裸 TAB 也纳入引号包裹范围（表格软件中 TAB 是分隔符候选）。 */
+  quoteTab?: boolean
+}
+
+/** CSV 单元格统一转义：先做公式注入中和（sanitizeCsvCell），再按需加双引号并双写内部引号。 */
+export function escapeCsvCell(value: unknown, options: EscapeCsvCellOptions = {}): string {
+  const raw = value === null || value === undefined ? '' : String(value)
+  const safe = sanitizeCsvCell(raw)
+  if (safe === '') return ''
+  const needsQuote = options.quoteTab ? /[\t",\r\n]/.test(safe) : /[",\r\n]/.test(safe)
+  return needsQuote ? `"${safe.replace(/"/g, '""')}"` : safe
+}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

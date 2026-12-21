@@ -13,7 +13,7 @@ import { sanitizeCsvCell } from '../src/utils/csv-utils.js'
 
 describe('F-288 前导控制字符/空白后的公式符号同样要中和', () => {
   it('TAB / CR / LF / NUL 开头均前缀单引号', () => {
-    expect(sanitizeCsvCell('\t=cmd|\' /C calc\'!A0')).toBe("'\t=cmd|' /C calc'!A0")
+    expect(sanitizeCsvCell("\t=cmd|' /C calc'!A0")).toBe("'\t=cmd|' /C calc'!A0")
     expect(sanitizeCsvCell('\r=1+1')).toBe("'\r=1+1")
     expect(sanitizeCsvCell('\n@SUM(1,2)')).toBe("'\n@SUM(1,2)")
     expect(sanitizeCsvCell('\u0000+1')).toBe("'\u0000+1")
@@ -36,7 +36,12 @@ describe('F-288 前导控制字符/空白后的公式符号同样要中和', () 
       fileURLToPath(new URL('../src/routes/admin/export-csv.ts', import.meta.url)),
       'utf-8',
     )
-    expect(src).toContain('/[\\t",\\r\\n]/')
+    const csvUtils = readFileSync(
+      fileURLToPath(new URL('../src/utils/csv-utils.ts', import.meta.url)),
+      'utf-8',
+    )
+    expect(src).toContain('quoteTab: true')
+    expect(csvUtils).toContain('/[\\t",\\r\\n]/')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
