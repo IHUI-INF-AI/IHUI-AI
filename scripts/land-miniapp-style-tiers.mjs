@@ -44,6 +44,7 @@
  *   dry-run / 预演档零登记。结论行机读键:landing=<登记枚数> landingPath=<账本相对路径>
  *   skipLanded=<跳过数>[ledger=unjudged][landingError=<原因>]。CSS 面与字号/内联面共用同一腿名。
  */
+import { makeBlobOidOf } from './lib/blob-oid.mjs'
 import { escapeRegExp as esc } from './lib/escape-regex.mjs'
 import { execFileSync } from 'node:child_process'
 import { makeLandingKeys } from './lib/landing-keys.mjs'
@@ -80,6 +81,7 @@ function maskCommentsEqualLen(src) {
 }
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const blobOidOf = makeBlobOidOf(ROOT)
 const WATERMARK = join(ROOT, 'scripts', 'watermark.mjs')
 const SRC_DIR = 'apps/miniapp-taro/src'
 const DERIVED_EXCLUDE = new Set(['apps/miniapp-taro/src/app.css'])
@@ -322,9 +324,6 @@ function watermark(mode, file) {
 export const LEDGER_REL = relative(ROOT, ledgerPathFor(ROOT)).replace(/\\/g, '/')
 
 /** 路径在工作树面的当前 blob oid —— 与账本库 currentOidsForFace(worktree) 逐字同一把尺。 */
-export function blobOidOf(rel, { root = ROOT } = {}) {
-  return String(gitRaw(['hash-object', '--', rel], root)).trim().toLowerCase()
-}
 
 /**
  * 本 leg 已登记 ∧ 工作树 blob 仍相符的路径集合(⇒ 本轮跳过,即幂等续跑)。

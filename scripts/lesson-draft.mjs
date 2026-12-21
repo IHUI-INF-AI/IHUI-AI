@@ -31,7 +31,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { Undetermined, gitRaw } from './lib/face-reader.mjs'
 import { charLen, cleanInline, extractLesson } from './lib/lesson-extract.mjs'
 import { parseFrontmatter, validateDraft } from './check-lesson-draft.mjs'
-import { formatResultLine } from './lib/lesson-result-line.mjs'
+import { makeResultLineBuilder } from './lib/lesson-result-line.mjs'
 
 /* eslint-disable no-console -- CLI 的诊断与末行就是它的交付物 */
 
@@ -215,9 +215,7 @@ export function draftFileName({ sha, title, index }) {
   return `${prefix}-${slugify(title)}.md`
 }
 
-export function buildResultLine(fields) {
-  return formatResultLine(RESULT_TAG, fields)
-}
+export const buildResultLine = makeResultLineBuilder(RESULT_TAG)
 
 /** 把候选稿落盘:单条 ⇒ 该路径当文件;多条 ⇒ 该路径当目录。 */
 export function writeDrafts(drafts, out) {

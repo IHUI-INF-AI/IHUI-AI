@@ -20,3 +20,8 @@ export function makeErrorCheck(errors, log = console) {
     }
   }
 }
+
+/** 构造按结论档位计数的查询函数。 */
+export function countByVerdict(results) {
+  return (v) => results.filter((r) => r.verdict === v).length
+}

@@ -315,7 +315,9 @@ test('L6 同形锁:三枚 lander 的腿短名同名、leg 走 registerLanding �
       /c\.leg === leg && legsCover\(c\.legs, legs\)/,
       `${n}: landedPathsOf 必须用库内 legsCover 判腿覆盖,不得各自复算`,
     )
-    assert.match(text, /gitRaw\(\['hash-object', '--', rel\], root\)/, `${n}: 取 oid 必须与账本库 worktree 面同一把尺(face-reader gitRaw + hash-object)`)
+    const blobLib = readFileSync(join(ROOT, 'scripts', 'lib', 'blob-oid.mjs'), 'utf8')
+    assert.match(text, /makeBlobOidOf\(ROOT\)/, `${n}: 取 oid 必须走共享 blob-oid 工厂(face-reader gitRaw + hash-object)`)
+    assert.match(blobLib, /gitRaw\(\['hash-object', '--', rel\], root\)/, '共享 blob-oid 必须与账本库 worktree 面同一把尺(face-reader gitRaw + hash-object)')
     // 2026-12-15 改判(§0.6):landingKeys 已收进 lib/landing-keys.mjs 单源,
     // 这里锁「只接线、不复刻」,不再锁三份逐字同文(那会锁住复制本身)。
     assert.match(text, /import \{ makeLandingKeys \} from '\.\/lib\/landing-keys\.mjs'/, `${n}: landingKeys 必须取自 lib 单源`)

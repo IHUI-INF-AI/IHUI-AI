@@ -29,11 +29,7 @@ import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { normalizeModelId } from './lib/model-names.mjs'
-import {
-  credentialEncryptionKey,
-  encryptJsonEnvelope,
-  encryptJsonPayload,
-} from './lib/aes-gcm-json.mjs'
+import { makeCredentialCrypto } from './lib/aes-gcm-json.mjs'
 import { readEnvValue } from './lib/env-file.mjs'
 
 const require = createRequire(import.meta.url)
@@ -62,22 +58,7 @@ const sql = postgres(databaseUrl, { max: 4, prepare: false })
 // ============================================================================
 // 加密(AES-256-GCM,与 apps/api/src/utils/crypto.ts 的 encryptJSON 兼容)
 // ============================================================================
-function getEncKey() {
-  return credentialEncryptionKey(credentialsKey)
-}
-
-function encryptJSON(data) {
-  return encryptJsonPayload(data, getEncKey())
-}
-
-/**
- * 加密明文 apiKey,返回存储格式 JSON 字符串。
- * 存储格式 = JSON.stringify({iv, ciphertext, tag}),
- * decryptApiKey 解密流程:JSON.parse → decryptJSON → JSON.parse('"xxx"') → "xxx"。
- */
-function encryptApiKey(plainKey) {
-  return encryptJsonEnvelope(plainKey, getEncKey())
-}
+const crypto = makeCredentialCrypto(credentialsKey)
 
 // ============================================================================
 // 免费 provider 清单(对齐 apps/ai-service/app/services/free_provider_registry.py)
@@ -369,7 +350,7 @@ async function seedFreeProviders(db, isDryRun) {
   let updatedModels = 0
 
   for (const p of FREE_PROVIDERS) {
-    const encKey = encryptApiKey(p.api_key)
+    const encKey = crypto.encryptApiKey(p.api_key)
     const existing = await db`SELECT id FROM ai_model_config WHERE provider_code = ${p.provider_code}`
     let configId = existing[0]?.id
 
@@ -517,9 +498,9 @@ if (isDirectRun) {
 }
 
 export const __test__ = {
-  getEncKey,
-  encryptJSON,
-  encryptApiKey,
+  getEncKey: crypto.getEncKey,
+  encryptJSON: crypto.encryptJSON,
+  encryptApiKey: crypto.encryptApiKey,
   seedFreeProviders,
   verifyRelayVisibility,
 }

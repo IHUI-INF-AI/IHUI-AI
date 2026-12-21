@@ -34,7 +34,7 @@ import path from 'node:path'
 import { pathToFileURL, fileURLToPath } from 'node:url'
 import crypto from 'node:crypto'
 import { envValueOf, maskId } from './verify-oidc-self-idp.mjs'
-import { recordVerdict } from './lib/verdict-check.mjs'
+import { countByVerdict, recordVerdict } from './lib/verdict-check.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_API_ENV = path.join(ROOT, 'apps', 'api', '.env')
@@ -386,7 +386,7 @@ async function main() {
 }
 
 function finish(forced) {
-  const n = (v) => results.filter((r) => r.verdict === v).length
+  const n = countByVerdict(results)
   const fails = results.filter((r) => r.verdict === 'FAIL')
   const unj = results.filter((r) => r.verdict === 'UNJUDGED')
   console.log('')
