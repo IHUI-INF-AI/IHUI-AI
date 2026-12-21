@@ -35,4 +35,37 @@ describe('CanvasAiCursor · 单一几何源', () => {
     const { container } = render(<CanvasAiCursor point={null} />)
     expect(container.querySelector('[data-testid="canvas-ai-cursor"]')).toBeNull()
   })
+
+  it('五种状态共用同一飞镖和 AI 字样，只切换状态光感与状态标记', () => {
+    const states = [
+      { state: 'waiting', marker: 'canvas-ai-cursor-orbit', absent: ['canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-success-ring', 'canvas-ai-cursor-error-ring'] },
+      { state: 'acting', marker: null, absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-success-ring', 'canvas-ai-cursor-error-ring'] },
+      { state: 'generating', marker: 'canvas-ai-cursor-orbit-fast', absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-success-ring', 'canvas-ai-cursor-error-ring'] },
+      { state: 'done', marker: 'canvas-ai-cursor-success-ring', absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-error-ring'] },
+      { state: 'error', marker: 'canvas-ai-cursor-error-ring', absent: ['canvas-ai-cursor-orbit', 'canvas-ai-cursor-orbit-fast', 'canvas-ai-cursor-success-ring'] },
+    ] as const
+    const { rerender } = render(<CanvasAiCursor point={{ left: 10, top: 20 }} />)
+    for (const item of states) {
+      rerender(<CanvasAiCursor point={{ left: 10, top: 20 }} state={item.state} />)
+      const svg = screen.getByTestId('canvas-ai-cursor')
+      expect(svg.getAttribute('data-ai-cursor-state')).toBe(item.state)
+      expect(svg.querySelectorAll('path')).toHaveLength(1)
+      expect(svg.querySelectorAll('text')).toHaveLength(1)
+      expect(svg.querySelector('text')?.textContent).toBe('AI')
+      expect(svg.querySelector('text')?.getAttribute('x')).toBe('40')
+      expect(svg.querySelector('text')?.getAttribute('y')).toBe('53.6')
+      expect(svg.querySelector('text')?.getAttribute('font-size')).toBe('21.2')
+      expect(svg.querySelectorAll('rect[rx]')).toHaveLength(0)
+      const shapeId = svg.querySelector('path')?.getAttribute('id')
+      svg.querySelectorAll('use').forEach((use) => {
+        expect(use.getAttribute('href')).toBe(`#${shapeId}`)
+      })
+      if (item.marker) {
+        expect(svg.querySelector(`[data-testid="${item.marker}"]`)).not.toBeNull()
+      }
+      item.absent.forEach((testId) => {
+        expect(svg.querySelector(`[data-testid="${testId}"]`)).toBeNull()
+      })
+    }
+  })
 })

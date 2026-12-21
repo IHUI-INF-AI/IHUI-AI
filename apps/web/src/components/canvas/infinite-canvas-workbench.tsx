@@ -54,7 +54,7 @@ import { Loader2, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { toast } from '@/components/common'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
-import { CanvasAiCursor } from './canvas-ai-cursor'
+import { CanvasAiCursor, type CanvasAiCursorState } from './canvas-ai-cursor'
 import { CanvasWorkbenchContext, type CanvasWorkbenchContextValue } from './canvas-context'
 import { CanvasEdge, type CanvasFlowEdge } from './canvas-edge'
 import { CanvasNodeCard, type CanvasFlowNode } from './canvas-node-card'
@@ -140,12 +140,17 @@ export function InfiniteCanvasWorkbench() {
   const rfNodeCacheRef = React.useRef(new Map<string, RfNodeCacheEntry>())
   const [paletteOpen, setPaletteOpen] = React.useState(false)
   const [aiActivity, setAiActivity] = React.useState<CanvasAiActivityState | null>(null)
+  const [aiActivitySettled, setAiActivitySettled] = React.useState(false)
   const [chatStartedAt, setChatStartedAt] = React.useState<number | null>(null)
   const [elapsedNow, setElapsedNow] = React.useState(() => Date.now())
   const [aiFlashNodeIds, setAiFlashNodeIds] = React.useState<ReadonlySet<string>>(
     () => new Set<string>(),
   )
   const [aiFlashNodeBadges, setAiFlashNodeBadges] = React.useState<Record<string, string>>({})
+  const [aiFlashOutcome, setAiFlashOutcome] = React.useState<{
+    nodeId: string
+    state: 'done' | 'error'
+  } | null>(null)
   const [aiFlashEdgeIds, setAiFlashEdgeIds] = React.useState<ReadonlySet<string>>(
     () => new Set<string>(),
   )
@@ -205,6 +210,7 @@ export function InfiniteCanvasWorkbench() {
     if (chatStreaming) {
       aiRecentAtRef.current = Date.now()
       setChatStartedAt((current) => current ?? Date.now())
+      setAiFlashOutcome(null)
     } else {
       setChatStartedAt(null)
     }
@@ -642,6 +648,8 @@ export function InfiniteCanvasWorkbench() {
           aiActivityStartedAtRef.current = Date.now()
         }
         aiActivityRef.current = true
+        setAiActivitySettled(false)
+        setAiFlashOutcome(null)
         const currentNodes = store.getState().doc.nodes
         const targetNodeIds = canvasAiActivityTargetNodeIds(detail)
         const nodeBadges = canvasAiActivityNodeBadges(detail)
@@ -668,12 +676,14 @@ export function InfiniteCanvasWorkbench() {
         })
         return
       }
-      // 相邻工具调用之间留 800ms 宽限,进度面板不闪烁
+      // 相邻工具调用之间留 800ms 宽限,进度面板不闪烁；这 800ms 内光标切到完成态
+      setAiActivitySettled(true)
       aiIdleTimerRef.current = window.setTimeout(() => {
         aiIdleTimerRef.current = null
         aiActivityRef.current = false
         aiActivityStartedAtRef.current = null
         setAiActivity(null)
+        setAiActivitySettled(false)
       }, 800)
     }
     window.addEventListener(CANVAS_AI_ACTIVITY_EVENT, onActivity)
@@ -755,6 +765,18 @@ export function InfiniteCanvasWorkbench() {
                 : 'AI 刚修改'
       }
       setAiFlashNodeBadges(flashBadges)
+      const aiLinked = aiActivityRef.current || chatStreamingRef.current || remoteFresh
+      if (aiLinked) {
+        const failedId = changes.changedNodeIds.find(
+          (id) => changes.nodeChangeKinds[id] === 'failed',
+        )
+        setAiFlashOutcome({
+          nodeId: failedId ?? changes.changedNodeIds[0],
+          state: failedId ? 'error' : 'done',
+        })
+      } else {
+        setAiFlashOutcome(null)
+      }
     }
     if (changes.changedEdgeIds.length > 0) setAiFlashEdgeIds(new Set(changes.changedEdgeIds))
     // AI 刚同步来的节点若在视口外(或当前缩放过小看不清),自动把镜头移过去,
@@ -793,6 +815,7 @@ export function InfiniteCanvasWorkbench() {
         setAiFlashNodeIds(new Set<string>())
         setAiFlashNodeBadges({})
         setAiFlashEdgeIds(new Set<string>())
+        setAiFlashOutcome(null)
       }, 2600)
     }
     if (changes.summaries.length > 0) {
@@ -816,6 +839,7 @@ export function InfiniteCanvasWorkbench() {
         setAiFlashNodeIds(new Set<string>())
         setAiFlashNodeBadges({})
         setAiFlashEdgeIds(new Set<string>())
+        setAiFlashOutcome(null)
       }, 30000)
     }
   }, [controller, doc, store])
@@ -853,19 +877,53 @@ export function InfiniteCanvasWorkbench() {
     else toast.info('AI 面板组件已经全部在画布中')
   }, [store])
 
-  const aiCursorNode = React.useMemo(() => {
+  const aiCursor = React.useMemo<{ node: CanvasNode; state: CanvasAiCursorState } | null>(() => {
     const targetIds = aiActivity?.targetNodeIds ?? []
-    if (targetIds.length > 0) {
-      const targetSet = new Set(targetIds)
-      const target = doc.nodes.find((node) => targetSet.has(node.id))
-      if (target) return target
+    const targetSet = new Set(targetIds)
+    const target =
+      targetIds.length > 0 ? (doc.nodes.find((node) => targetSet.has(node.id)) ?? null) : null
+    const generating =
+      doc.nodes.find((node) => String(node.data?.status ?? '') === 'generating') ?? null
+    const chatAnchor = doc.nodes.find((node) => node.type === 'ai-panel:chat') ?? null
+    if (target) {
+      const status = String(target.data?.status ?? '')
+      const badge = aiActivity?.nodeBadges[target.id] ?? ''
+      const failed =
+        status === 'failed' ||
+        status === 'error' ||
+        (!aiActivitySettled && badge.includes('失败'))
+      const isGenerating =
+        status === 'generating' || (!aiActivitySettled && badge.includes('生成'))
+      const state: CanvasAiCursorState = failed
+        ? 'error'
+        : isGenerating
+          ? 'generating'
+          : aiActivitySettled
+            ? 'done'
+            : 'acting'
+      return { node: target, state }
     }
-    return doc.nodes.find((node) => String(node.data?.status ?? '') === 'generating') ?? null
-  }, [aiActivity, doc.nodes])
-  const aiCursorPoint = aiCursorNode
+    if (aiActivity) {
+      if (generating) return { node: generating, state: 'generating' }
+      if (aiActivitySettled) {
+        return chatAnchor ? { node: chatAnchor, state: 'done' } : null
+      }
+      return chatAnchor ? { node: chatAnchor, state: 'waiting' } : null
+    }
+    if (generating) return { node: generating, state: 'generating' }
+    if (chatStreaming) {
+      return chatAnchor ? { node: chatAnchor, state: 'waiting' } : null
+    }
+    if (aiFlashOutcome) {
+      const outcomeNode = doc.nodes.find((node) => node.id === aiFlashOutcome.nodeId) ?? null
+      if (outcomeNode) return { node: outcomeNode, state: aiFlashOutcome.state }
+    }
+    return null
+  }, [aiActivity, aiActivitySettled, aiFlashOutcome, chatStreaming, doc.nodes])
+  const aiCursorPoint = aiCursor
     ? {
-        left: aiCursorNode.x * doc.viewport.zoom + doc.viewport.x + 10,
-        top: aiCursorNode.y * doc.viewport.zoom + doc.viewport.y + 10,
+        left: aiCursor.node.x * doc.viewport.zoom + doc.viewport.x + 10,
+        top: aiCursor.node.y * doc.viewport.zoom + doc.viewport.y + 10,
       }
     : null
   const selectedNode =
@@ -979,7 +1037,7 @@ export function InfiniteCanvasWorkbench() {
             />
           </ReactFlow>
 
-          <CanvasAiCursor point={aiCursorPoint} />
+          <CanvasAiCursor point={aiCursorPoint} state={aiCursor?.state ?? 'acting'} />
 
           {(activeLabel || aiLog.length > 0 || generatingSummary) && (
             <div
