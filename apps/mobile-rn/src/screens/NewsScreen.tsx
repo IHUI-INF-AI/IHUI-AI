@@ -63,7 +63,9 @@ import {
   CategoryMenu,
   NewsDailyBoard,
   NewsDeskHeader,
+  NewsEngineBoard,
   NewsHotBoard,
+  NewsResetsBoard,
   NewsStoriesBoard,
   NewsSubscriptionsBoard,
   NewsTopicsBoard,
@@ -95,12 +97,14 @@ const NEWS_DESK_VIEWS: readonly NewsDeskView[] = [
   'hot',
   'stories',
   'topics',
+  'sources',
+  'resets',
   'daily',
   'favorites',
   'subscriptions',
 ]
 
-/** 深链/通知可带 `?desk=daily|hot|stories|topics|feed|favorites|subscriptions` 直达情报台视图，非法值回落默认资讯流。 */
+/** 深链/通知可带 `?desk=daily|hot|stories|topics|sources|resets|feed|favorites|subscriptions` 直达情报台视图，非法值回落默认资讯流。 */
 function normalizeDeskView(value: unknown): NewsDeskView {
   return typeof value === 'string' && (NEWS_DESK_VIEWS as readonly string[]).includes(value)
     ? (value as NewsDeskView)
@@ -600,6 +604,30 @@ export default function NewsScreenWrapper() {
                 feed.selectTopic(slug)
               }}
             />
+          </View>
+        ) : deskView === 'sources' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsEngineBoard colorScheme={resolvedTheme} header={deskHeader} />
+          </View>
+        ) : deskView === 'resets' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsResetsBoard colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'subscriptions' ? (
           <View

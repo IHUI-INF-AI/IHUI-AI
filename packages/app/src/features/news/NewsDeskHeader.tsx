@@ -15,6 +15,8 @@ export type NewsDeskView =
   | 'hot'
   | 'stories'
   | 'topics'
+  | 'sources'
+  | 'resets'
   | 'daily'
   | 'favorites'
   | 'subscriptions'
@@ -85,6 +87,8 @@ export function NewsDeskHeader({
     'hot',
     'stories',
     'topics',
+    'sources',
+    'resets',
     'daily',
     'favorites',
     'subscriptions',
@@ -94,6 +98,8 @@ export function NewsDeskHeader({
     hot: t('newsDesk.viewHot'),
     stories: '事件',
     topics: '主题',
+    sources: '信源',
+    resets: '重置',
     daily: t('newsDesk.viewDaily'),
     favorites: t('newsDesk.viewFavorites'),
     subscriptions: '订阅',
