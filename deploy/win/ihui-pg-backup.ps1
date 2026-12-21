@@ -6,7 +6,8 @@
 # IHUI-AI PostgreSQL 定时备份脚本(Windows)
 # =============================================================================
 # 备份:pg_dump -Fc 逐库导出 → <DevEnv>\backups\pg\<库名>_YYYYMMDD_HHMMSS.dump(并补齐网盘同步目录的缺口)
-#       + 配置/密钥/上传文件小包 → <DevEnv>\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc(2026-12-21 补全)
+#       + 配置/密钥/上传文件/基础运行配置小包 → <DevEnv>\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc(2026-12-21 补全;
+#         含各 .env、secrets、uploads/storage、cloudflared 隧道配置与凭据、git 凭据、Redis 落盘快照)
 #       网盘侧只存密文(<名>.dump.enc / *.zip.enc,AES-256-CBC 加密):本机留明文档供快速恢复,同步盘不放明文
 #       加密钥匙: <DevEnv>\secrets\backup_encryption_key.txt —— 不进配置小包;另存一份到网盘 密钥\backup_encryption_key.txt(2026-12-21 机主定)
 #       清单 = ihui_dev + keycloak(2026-09-28 起;为何是这两个、为何不含测试库,见下方 $backupDatabases 注释)
@@ -811,21 +812,34 @@ if ($cloudDir) {
                 Write-Host "[WARN] 跳过 0 字节 dump(上次失败残留): $($f.Name)" -ForegroundColor Yellow
                 continue
             }
-            # 落点是**密文**(2026-12-21 补全):先拷明文桩进来做回读校验,随即就地 AES-256 加密成 <名>.enc 并删明文桩。
-            Copy-Item $f.FullName "$cloudDir\$($f.Name)" -Force
-            if (-not (Test-Path -LiteralPath "$cloudDir\$($f.Name)")) {
-                # 复制"没报错却没落盘"(网盘占位/磁盘满/句柄被同步客户端拿走)必须响 —— 否则这条腿的
-                # 失败形态就是"日志写着同步完成,盘上没有",而账面一切正常。
-                throw "复制后回读失败:$cloudDir\$($f.Name)"
-            }
-            $plainLen = (Get-Item -LiteralPath "$cloudDir\$($f.Name)").Length
+            # 落点是**密文**(2026-12-21 补全):先在本机备份目录加密成 <名>.enc 暂存,校验长度后整体移入网盘目录。
+            # 2026-12-21 实测坑:旧写法先拷明文桩进同步盘再就地加密删桩 —— 百度网盘客户端会立刻抓住新明文开始上传
+            # (生成 *.baiduyun.uploading.cfg 并占住文件句柄),明文删不掉 ⇒ 明文留在网盘且整条云同步腿报错。
+            # 明文一刻都不落同步盘,才不会有这个问题。
             $encPath = "$cloudDir\$($f.Name).enc"
-            $null = Invoke-BackupCipher -Mode Encrypt -InFile "$cloudDir\$($f.Name)" -OutFile $encPath
-            # 密文长度可精确预期:头 40B + 明文 + PKCS7 填充(1..16B) ⇒ 对不上就是没写全,抛错且不删明文桩
-            $wantLen = 40 + $plainLen + (16 - ($plainLen % 16))
-            $gotLen = if (Test-Path -LiteralPath $encPath) { (Get-Item -LiteralPath $encPath).Length } else { -1 }
-            if ($gotLen -ne $wantLen) { throw "云端密文长度不对(期望 $wantLen 实得 $gotLen):$encPath" }
-            Remove-Item -LiteralPath "$cloudDir\$($f.Name)" -Force
+            $stagingPath = Join-Path $backupDir (".$($f.Name).enc.staging")
+            Remove-Item -LiteralPath $stagingPath -Force -ErrorAction SilentlyContinue
+            try {
+                $null = Invoke-BackupCipher -Mode Encrypt -InFile $f.FullName -OutFile $stagingPath
+                # 密文长度可精确预期:头 40B + 明文 + PKCS7 填充(1..16B) ⇒ 对不上就是没写全,不往网盘里放
+                $wantLen = 40 + $f.Length + (16 - ($f.Length % 16))
+                $gotLen = if (Test-Path -LiteralPath $stagingPath) { (Get-Item -LiteralPath $stagingPath).Length } else { -1 }
+                if ($gotLen -ne $wantLen) { throw "本机密文长度不对(期望 $wantLen 实得 $gotLen):$stagingPath" }
+                if (Test-Path -LiteralPath $encPath) {
+                    # 目标已存在(对账的另一路刚补进来):只删暂存,不覆盖已有密文
+                    Remove-Item -LiteralPath $stagingPath -Force -ErrorAction SilentlyContinue
+                } else {
+                    Move-Item -LiteralPath $stagingPath -Destination $encPath -Force
+                }
+            } finally {
+                if (Test-Path -LiteralPath $stagingPath) { Remove-Item -LiteralPath $stagingPath -Force -ErrorAction SilentlyContinue }
+            }
+            if (-not (Test-Path -LiteralPath $encPath)) {
+                # 移动"没报错却没落盘"(网盘占位/磁盘满/句柄被同步客户端拿走)必须响 —— 否则这条腿的
+                # 失败形态就是"日志写着同步完成,盘上没有",而账面一切正常。
+                throw "云备份密文落盘回读失败:$encPath"
+            }
+            if ((Get-Item -LiteralPath $encPath).Length -ne $wantLen) { throw "云端密文长度不对(期望 $wantLen 实得 $((Get-Item -LiteralPath $encPath).Length)):$encPath" }
             Write-Host "[OK] 云备份同步完成(密文): $encPath" -ForegroundColor Green
         }
         # 存量明文补加密:云目录里若还有改规前同步的 .dump/.sql.gz 明文档,逐份加密成 .enc 后删明文原档
@@ -836,7 +850,10 @@ if ($cloudDir) {
             $wantLen = 40 + $f.Length + (16 - ($f.Length % 16))
             $gotLen = if (Test-Path -LiteralPath $encPath) { (Get-Item -LiteralPath $encPath).Length } else { -1 }
             if ($gotLen -ne $wantLen) { throw "存量档加密长度不对(期望 $wantLen 实得 $gotLen):$encPath" }
-            Remove-Item -LiteralPath $f.FullName -Force
+            for ($try = 1; $try -le 5; $try++) {
+                try { Remove-Item -LiteralPath $f.FullName -Force -ErrorAction Stop; break }
+                catch { if ($try -eq 5) { throw }; Start-Sleep -Seconds 2 }
+            }
             Write-Host "[OK] 云侧存量明文已就地加密: $encPath" -ForegroundColor Green
         }
         # 云侧保留策略(2026-12-21 机主定规:网盘空间 10T,一直存不删):
@@ -870,7 +887,8 @@ if ($cloudDir) {
 
 # ── 配置/密钥/上传文件小包(2026-12-21 补全:"重装/换机后缺了就跑不起来"的非数据库资料)──
 # 数据库 dump 之外还有一类不在 git 里、丢了就回不来的运行资料:各 .env(数据库口令、第三方密钥)、
-# <DevEnvRoot>\secrets\* 运行密钥、apps\api\uploads 与 apps\api\storage 里用户上传的文件。
+# <DevEnvRoot>\secrets\* 运行密钥、apps\api\uploads 与 apps\api\storage 里用户上传的文件、
+# cloudflared 隧道配置/凭据(丢了公网入口回不来)、git 推送凭据、Redis 落盘快照(2026-12-21 补)。
 # 每天随备份一起打包:zip → AES-256 加密成 ihui_config_<时间>.zip.enc → 本地 backups\config 留 $retentionDays 天
 # → 复制到网盘 <cloudDir 同级>\prod-config(只增不删)。加密钥匙与数据库密文同一把,且**不进包**。
 $configStamp = (Get-Date).ToString('yyyyMMdd_HHmmss')
@@ -907,12 +925,52 @@ try {
             $bundle += [pscustomobject]@{ Entry = "repo/$rel"; Full = $f.FullName }
         }
     }
+    # ④ 本机基础运行配置与现场快照(2026-12-21 补全:不在 git、丢了公网入口/推送/队列现场就回不来的那些)
+    #    · cloudflared 隧道配置与凭据(现役 ProgramData\cloudflared;各用户 .cloudflared 若存在也收)
+    #    · git 推送凭据(.git-credentials/.gitconfig):换机后能拉私有仓库、能推送
+    #    · Redis 落盘快照(redis-data\dump.rdb):队列/缓存现场可直接续上
+    $cfDirs = @('C:\ProgramData\cloudflared')
+    foreach ($u in @(Get-ChildItem -LiteralPath 'C:\Users' -Directory -Force -ErrorAction SilentlyContinue)) {
+        $cfDirs += (Join-Path $u.FullName '.cloudflared')
+    }
+    foreach ($cfd in $cfDirs) {
+        if (-not (Test-Path -LiteralPath $cfd)) { continue }
+        $cfTag = if ($cfd -eq 'C:\ProgramData\cloudflared') {
+            'machine/cloudflared'
+        } else {
+            'machine/cloudflared-users/' + (Split-Path -Leaf (Split-Path -Parent $cfd))
+        }
+        foreach ($f in @(Get-ChildItem -LiteralPath $cfd -Force -File -ErrorAction SilentlyContinue |
+                Where-Object { (@('.yml', '.yaml', '.json', '.pem') -contains $_.Extension) -or $_.Name -like 'token*' })) {
+            $bundle += [pscustomobject]@{ Entry = "$cfTag/$($f.Name)"; Full = $f.FullName }
+        }
+    }
+    foreach ($u in @(Get-ChildItem -LiteralPath 'C:\Users' -Directory -Force -ErrorAction SilentlyContinue)) {
+        foreach ($hf in @('.git-credentials', '.gitconfig')) {
+            $hp = Join-Path $u.FullName $hf
+            if (Test-Path -LiteralPath $hp -PathType Leaf) {
+                $bundle += [pscustomobject]@{ Entry = "machine/home/$($u.Name)/$hf"; Full = $hp }
+            }
+        }
+    }
+    $redisRdb = Join-Path $DevEnvRoot 'runtimes\redis-data\dump.rdb'
+    if (Test-Path -LiteralPath $redisRdb -PathType Leaf) {
+        $bundle += [pscustomobject]@{ Entry = 'runtime/redis/dump.rdb'; Full = $redisRdb }
+    }
     if ($bundle.Count -eq 0) { throw '没收集到任何配置文件(打包面为空 ⇒ 不拿空包冒充备份)' }
 
+    # Windows PowerShell 5.1(.NET Framework)下 ZipArchiveMode 在 System.IO.Compression 里,
+    # ZipFile/ZipFileExtensions 在 System.IO.Compression.FileSystem 里 —— 只加后者会出现
+    # "Unable to find type [System.IO.Compression.ZipArchiveMode]"(2026-12-21 实跑抓到,调度器正是 5.1)
+    if (-not ('System.IO.Compression.ZipArchiveMode' -as [type])) {
+        try { Add-Type -AssemblyName System.IO.Compression -ErrorAction Stop } catch { }
+    }
     if (-not ('System.IO.Compression.ZipFile' -as [type])) {
         try { Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop } catch { }
     }
-    if (-not ('System.IO.Compression.ZipFile' -as [type])) { throw '缺 System.IO.Compression.ZipFile(zip 打包不可用)' }
+    if (-not ('System.IO.Compression.ZipFile' -as [type]) -or -not ('System.IO.Compression.ZipArchiveMode' -as [type])) {
+        throw '缺 System.IO.Compression(.FileSystem)(zip 打包不可用)'
+    }
     $zipPath = Join-Path $configDir "ihui_config_$configStamp.zip"
     $encPath = Join-Path $configDir "ihui_config_$configStamp.zip.enc"
     $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)

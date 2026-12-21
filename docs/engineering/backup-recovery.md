@@ -14,9 +14,10 @@
 | 内容 | 本机（明文，恢复快） | 百度网盘同步目录（密文，永久保留不删） |
 | --- | --- | --- |
 | 数据库 `ihui`（pg_dump 全量） | `C:\DevEnv\backups\pg\ihui_YYYYMMDD_HHMMSS.dump` | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-daily\ihui_YYYYMMDD_HHMMSS.dump.enc` |
-| 配置小包（`.env` + `secrets` + 上传文件） | `C:\DevEnv\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` |
+| 配置小包（`.env` + `secrets` + 上传文件 + 隧道配置/git 凭据/Redis 快照） | `C:\DevEnv\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` | `C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-config\ihui_config_YYYYMMDD_HHMMSS.zip.enc` |
 
 - 每份数据库备份都是**独立的完整全量**：任意挑一份就能把整个库恢复到备份那一刻，不需要拼链条。
+- 配置小包内部分四类：`repo/`（各 `.env`、`apps\api\uploads`、`apps\api\storage`）、`secrets/`（运行密钥，加密钥匙除外）、`machine/`（cloudflared 隧道配置 `ihui-prod.yml` 与凭据、git 推送凭据 `.git-credentials/.gitconfig`）、`runtime/redis/dump.rdb`（Redis 最近落盘快照）。包内 `MANIFEST.txt` 列出每个文件原来的绝对路径。
 - 本机保留 7 天（自动轮转）；网盘**只增不删**（2026-12-21 机主定规，网盘 10T）。
 - 每天大约新增：数据库 ≈ 650 MB、配置小包 ≈ 0.6 MB。
 - 任何一步失败都会发告警邮件并让本轮退出码为 1（调度器 30 分钟后重试，最多 4 次）。
@@ -79,8 +80,13 @@ Unprotect-IhuiFile 'C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-d
 # ① 解密 + 解压
 Unprotect-IhuiFile 'C:\Users\admin\Documents\BaiduSyncdisk\IHUI-PG-BACKUP\prod-config\ihui_config_20261221_181223.zip.enc' 'C:\DevEnv\backups\restore\config.zip'
 Expand-Archive 'C:\DevEnv\backups\restore\config.zip' 'C:\DevEnv\backups\restore\config' -Force
-# ② 包内结构：repo\... → 按原相对路径拷回仓库根；secrets\* → 拷回 C:\DevEnv\secrets\
-#    先看 MANIFEST.txt（列出每个文件原来的绝对路径）
+# ② 包内结构（按 MANIFEST.txt 原绝对路径拷回即可）：
+#    repo\...                    → 按原相对路径拷回仓库根
+#    secrets\*                   → 拷回 C:\DevEnv\secrets\
+#    machine\cloudflared\*       → 拷回 C:\ProgramData\cloudflared\（公网隧道配置与凭据，丢了公网入口回不来）
+#    machine\home\<用户名>\*     → 拷回 C:\Users\<用户名>\（git 推送凭据）
+#    runtime\redis\dump.rdb      → 停 Redis 后拷回 C:\DevEnv\runtimes\redis-data\dump.rdb（不拷也可，Redis 只是缓存/队列）
+#    Caddy 配置在仓库里（deploy\win\Caddyfile-quic），随代码恢复，不在小包内
 Get-Content 'C:\DevEnv\backups\restore\config\MANIFEST.txt'
 ```
 

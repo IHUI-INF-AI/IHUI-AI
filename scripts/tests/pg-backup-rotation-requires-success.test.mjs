@@ -234,7 +234,16 @@ function assess(code) {
     if (pendingAt < 0 || gates.some((g) => inside(pendingAt, g))) failed.push('copy-window-moved')
     if (!(cloud.ifStart > local.ifEnd)) failed.push('gate-order')
   }
-  if (!code.includes('Copy-Item $f.FullName')) failed.push('copy-removed')
+  // 2026-12-21 改口径:云同步腿必须「本机先加密成暂存(.enc.staging)→ 校验长度 → 移入同步盘」,
+  // 明文一刻都不许落同步盘(实测:明文桩刚进百度网盘目录就被客户端抓住上传,明文删不掉)。
+  if (
+    !code.includes('Invoke-BackupCipher -Mode Encrypt -InFile $f.FullName -OutFile $stagingPath') ||
+    !code.includes('.enc.staging') ||
+    !code.includes('Move-Item -LiteralPath $stagingPath -Destination $encPath')
+  ) {
+    failed.push('cloud-encrypt-leg-removed')
+  }
+  if (/Copy-Item[^\r\n]*\$cloudDir/.test(code)) failed.push('plaintext-into-cloud')
   if (!code.includes('Remove-Item -LiteralPath $outFile')) failed.push('partial-outfile-cleanup-removed')
   if (!/\$retentionDays = 7/.test(code)) failed.push('retention-window')
   const alertAt = code.indexOf('Send-FailureAlert -Reason "本轮备份有')
