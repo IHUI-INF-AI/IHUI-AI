@@ -24,6 +24,7 @@ import { PageShell } from '../../components/PageShell'
 import { SectionHeader } from '../../components/SectionHeader'
 
 import { cardSurface, Button, buttonForeground, Refreshable } from '@ihui/ui-native'
+import { CheckInCycleStrip } from './CheckInCycleStrip'
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CheckInDay, CheckInInfo, CheckInScreenProps }
 
@@ -121,6 +122,13 @@ export function CheckInScreen({
                       : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
                 </Text>
               </Button>
+              <CheckInCycleStrip
+                rewards={info.cycleRewards ?? []}
+                currentDay={info.cycleDay ?? 1}
+                signedIn={info.todaySigned}
+                colorScheme={colorScheme}
+                testID="checkin-cycle"
+              />
             </View>
 
             <SectionHeader
@@ -197,6 +205,7 @@ function createStyles(tk: AppThemeTokens) {
     signCard: {
       ...cardSurface(tk),
       padding: rnSpacing.md,
+      gap: rnSpacing.sm,
     },
     signBtn: {},
         signBtnText: {

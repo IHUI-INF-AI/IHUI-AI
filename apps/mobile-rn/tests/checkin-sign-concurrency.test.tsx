@@ -6,11 +6,11 @@
  * 票 F — RN 签到按钮无双击互斥且无 try/finally。
  *
  * 缺陷:CheckInScreen.handleSign 只用 signing state 做门,而 setSigning(true) 要等下一轮
- * render 才生效 ⇒ 同 tick 连点两次会发出两个 POST /checkin(重复签到 + 重复到账提示);
+ * render 才生效 ⇒ 同 tick 连点两次会发出两个 POST /api/zhihui-value/checkin(重复签到 + 重复到账提示);
  * 另外 fetchApi 抛错时 setSigning(false) 永不执行,按钮卡在 signing 态。
  *
  * 判据:
- *  F1 同一 tick 并发两次调用 onSign,只发出一次 POST /checkin;
+ *  F1 同一 tick 并发两次调用 onSign,只发出一次 POST /api/zhihui-value/checkin;
  *  F2 请求抛错后 signing 必须复位(try/finally)。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
@@ -59,7 +59,7 @@ const latest = () =>
   }
 
 const today = { todaySigned: false, todayReward: 5 }
-const signCalls = () => api.fetchApi.mock.calls.filter(([url]) => String(url) === '/checkin').length
+const signCalls = () => api.fetchApi.mock.calls.filter(([url]) => String(url) === '/api/zhihui-value/checkin').length
 
 const settle = async () => {
   await act(async () => {
@@ -71,7 +71,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   capture.props.length = 0
   api.fetchApi.mockImplementation(async (url: unknown) =>
-    String(url) === '/checkin/today'
+    String(url) === '/api/zhihui-value/checkin/today'
       ? { success: true, data: today }
       : { success: true, data: { points: 5 } },
   )
@@ -82,7 +82,7 @@ afterEach(() => {
 })
 
 describe('票 F — 签到按钮并发互斥与失败复位', () => {
-  it('F1 同一 tick 并发两次调用 onSign,只发出一次 POST /checkin', async () => {
+  it('F1 同一 tick 并发两次调用 onSign,只发出一次 POST /api/zhihui-value/checkin', async () => {
     render(createElement(CheckInScreen))
     await waitFor(() => expect(latest()?.info).toBeTruthy())
 
@@ -101,7 +101,7 @@ describe('票 F — 签到按钮并发互斥与失败复位', () => {
     await waitFor(() => expect(latest()?.info).toBeTruthy())
 
     api.fetchApi.mockImplementation(async (url: unknown) => {
-      if (String(url) === '/checkin/today') return { success: true, data: today }
+      if (String(url) === '/api/zhihui-value/checkin/today') return { success: true, data: today }
       throw new Error('network down')
     })
 

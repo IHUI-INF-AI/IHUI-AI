@@ -17,6 +17,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { cardSurface, Button, buttonForeground, Loading, ProgressBar } from '@ihui/ui-native'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { dailyCreditCountdown } from '@ihui/shared/utils/daily-credit-expiry'
+import { CheckInCycleStrip } from '../check-in/CheckInCycleStrip'
 /**
  * PointsScreen — 跨端共享「积分中心屏」(门 39 六屏共享化第二批)。
  *
@@ -63,11 +64,17 @@ export interface PointsLevelInfo {
   progress: number
 }
 
-/** GET /api/sign-in/today 载荷中本屏渲染用到的字段(week 属签到历史屏射程) */
+/** GET /api/zhihui-value/checkin/today 载荷中本屏渲染用到的字段(week 属签到历史屏射程) */
 export interface PointsSignInToday {
   signedIn: boolean
   consecutiveDays: number
   todayReward: number
+  /** 7 天奖励周期：当前第几天（1–7），旧接口可缺省 */
+  cycleDay?: number
+  /** 7 天奖励周期长度（后端下发，默认 7） */
+  cycleLength?: number
+  /** 7 天循环各档奖励（整数智汇值，与 Web 签到页同源） */
+  cycleRewards?: number[]
 }
 
 /** 签到历史行(平台注入;signInDate 为 YYYY-MM-DD,rewardPoints 是整数,不得除以 100) */
@@ -198,6 +205,7 @@ export function PointsScreen({
   ]
   const levelProgress = Math.min(100, Math.max(0, Math.round((level?.progress ?? 0) * 100)))
   const masterGold = tk.vip.goldText
+  const cycleRewards = today?.cycleRewards ?? []
 
   return (
     <PageShell
@@ -292,6 +300,13 @@ export function PointsScreen({
                 {t('points.signIn.consecutiveDays', { days: today?.consecutiveDays ?? 0 })} ·{' '}
                 {t('points.signIn.todayReward')}: {formatZhihui(today?.todayReward ?? 0)}
               </Text>
+              <CheckInCycleStrip
+                rewards={cycleRewards}
+                currentDay={today?.cycleDay ?? 1}
+                signedIn={!!today?.signedIn}
+                colorScheme={colorScheme}
+                testID="points-signin-cycle"
+              />
               <Button
                 variant="default"
                 style={[(signing || today?.signedIn) && styles.buttonDisabled]}

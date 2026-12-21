@@ -435,6 +435,12 @@ export interface CheckInInfo {
   monthlyDays: number
   todayReward: number
   calendar: CheckInDay[]
+  /** 7 天奖励周期：当前第几天（1–7），旧接口可缺省 */
+  cycleDay?: number
+  /** 7 天奖励周期长度（后端下发，默认 7） */
+  cycleLength?: number
+  /** 7 天循环各档奖励（整数智汇值，如 100/100/120/150/180/220/300） */
+  cycleRewards?: number[]
 }
 
 /** CheckInScreen props */

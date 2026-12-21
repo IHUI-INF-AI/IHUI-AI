@@ -32,6 +32,7 @@ vi.mock('react-native', () => {
 })
 vi.mock('lucide-react-native', () => ({
   CalendarCheck: () => null,
+  Check: () => null,
   CheckCircle2: () => null,
   Clock: () => null,
   Flame: () => null,
@@ -76,6 +77,14 @@ vi.mock('../src/components/common/AppModal', () => ({
 }))
 vi.mock('@ihui/rn-app', () => ({
   ErrorToast: () => null,
+}))
+vi.mock('@ihui/rn-app/features/check-in/CheckInCycleStrip', () => ({
+  CheckInCycleStrip: ({ rewards, currentDay, signedIn }: { rewards: number[]; currentDay: number; signedIn: boolean }) =>
+    createElement(
+      'div',
+      { 'data-testid': 'daily-checkin-cycle' },
+      `day=${currentDay}|signed=${String(signedIn)}|${rewards.join(',')}`,
+    ),
 }))
 vi.mock('@ihui/ui-native', () => ({
   Button: (props: {
@@ -141,7 +150,7 @@ describe('DailyCheckInPrompt (mobile-rn)', () => {
     await waitFor(() => {
       expect(screen.getByText('dailyCheckin.title')).toBeTruthy()
     })
-    expect(screen.getByText('+0.10')).toBeTruthy()
+    expect(screen.getByText('+10')).toBeTruthy()
     expect(screen.getByText(/dailyCreditHint:/)).toBeTruthy()
     const expiry = screen.getByText(/dailyCreditHint:/).textContent ?? ''
     expect(expiry).toMatch(/"hours":\d+/)
@@ -158,6 +167,25 @@ describe('DailyCheckInPrompt (mobile-rn)', () => {
       expect(setItemMock).toHaveBeenCalledWith('ihui:daily-checkin-dismissed:u1:2026-12-21', '1')
       expect(screen.queryByText('dailyCheckin.title')).toBeNull()
     })
+  })
+
+  it('展示后端下发的 7 天奖励周期与当前档位', async () => {
+    mockOverview({
+      ...TODAY_UNSIGNED,
+      todayReward: 120,
+      cycleDay: 3,
+      cycleLength: 7,
+      cycleRewards: [100, 100, 120, 150, 180, 220, 300],
+    })
+    render(createElement(DailyCheckInPrompt, {}))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('daily-checkin-cycle')).toBeTruthy()
+    })
+    expect(screen.getByTestId('daily-checkin-cycle').textContent).toContain(
+      'day=3|signed=false|100,100,120,150,180,220,300',
+    )
+    expect(screen.getByText('+120')).toBeTruthy()
   })
 
   it('当天已有关闭标记时不重复弹出', async () => {
@@ -193,7 +221,7 @@ describe('DailyCheckInPrompt (mobile-rn)', () => {
 
     await waitFor(() => {
       expect(screen.getByText('dailyCheckin.successTitle')).toBeTruthy()
-      expect(screen.getByText('+0.10')).toBeTruthy()
+      expect(screen.getByText('+10')).toBeTruthy()
       expect(setItemMock).toHaveBeenCalledWith('ihui:daily-checkin-dismissed:u1:2026-12-21', '1')
     })
   })

@@ -113,7 +113,14 @@ describe('成长激励页品牌化精修', () => {
           experience: 240,
           progress: 0.35,
         }}
-        today={{ signedIn: false, consecutiveDays: 2, todayReward: 10 }}
+        today={{
+          signedIn: false,
+          consecutiveDays: 2,
+          todayReward: 100,
+          cycleDay: 3,
+          cycleLength: 7,
+          cycleRewards: [100, 100, 120, 150, 180, 220, 300],
+        }}
         loading={false}
         failed={false}
         signing={false}
@@ -138,11 +145,14 @@ describe('成长激励页品牌化精修', () => {
     expect(getByText('125')).toBeTruthy()
     expect(getByTestId('points-level-progress')).toBeTruthy()
     expect(getByText('35%')).toBeTruthy()
+    expect(getByTestId('points-signin-cycle')).toBeTruthy()
+    expect(getByTestId('points-signin-cycle-day-7')).toBeTruthy()
+    expect(getByText('+300')).toBeTruthy()
     expect(getAllByTestId('section-header-accent').length).toBeGreaterThanOrEqual(2)
   })
 
   it('签到页用 BrandHero 展示连续签到天数,月度/累计退居次级指标', () => {
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText, getAllByText } = render(
       <CheckInScreen
         t={t}
         info={{
@@ -150,8 +160,11 @@ describe('成长激励页品牌化精修', () => {
           streak: 5,
           totalDays: 12,
           monthlyDays: 4,
-          todayReward: 10,
+          todayReward: 100,
           calendar: [{ date: '2026-12-17', signed: false, reward: 10 }],
+          cycleDay: 1,
+          cycleLength: 7,
+          cycleRewards: [100, 100, 120, 150, 180, 220, 300],
         }}
         loading={false}
         refreshing={false}
@@ -166,9 +179,12 @@ describe('成长激励页品牌化精修', () => {
 
     expect(getByTestId('checkin-hero')).toBeTruthy()
     expect(getByText('IHUI CHECK-IN')).toBeTruthy()
-    expect(getByText('5')).toBeTruthy()
-    expect(getByText('4')).toBeTruthy()
+    expect(getByTestId('checkin-hero').textContent).toContain('5')
+    expect(getAllByText('4').length).toBeGreaterThan(0)
     expect(getByText('12')).toBeTruthy()
+    expect(getByTestId('checkin-cycle')).toBeTruthy()
+    expect(getByTestId('checkin-cycle-day-7')).toBeTruthy()
+    expect(getByText('+300')).toBeTruthy()
     expect(getByTestId('section-header-accent')).toBeTruthy()
   })
 

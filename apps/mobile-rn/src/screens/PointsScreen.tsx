@@ -40,19 +40,19 @@ const HISTORY_PAGE_SIZE = 20
  * 统计卡/等级卡/签到卡/入口行/流水列表由共享层渲染,与 UsageScreen / PaymentScreen 同一型。
  * **不准**靠"补一条 @ihui/rn-app import"或塞白名单消门 39 的红 —— 那两条都不改真实共享度。
  *
- * 端点按 apps/api/src/routes/gamification.ts 现读(前缀 /api):
- *  - GET  /api/points              ⇒ { points: { points, totalEarned, totalSpent, level, experience } }
- *  - GET  /api/points/transactions ⇒ { list, total, page, pageSize }
- *  - GET  /api/sign-in/today       ⇒ { signedIn, consecutiveDays, todayReward, week, record }
- *  - POST /api/sign-in             ⇒ 201 { record, points };已签到返回 409(方法为 POST)
- *  - GET  /api/levels/current      ⇒ { current, next, experience, progress, points }
- * 签到历史(/api/sign-in/history)与排行榜全量见既有 CheckIn / Ranking 屏。
+ * 端点按 apps/api/src/routes/gamification.ts 与 zhihui-value.ts 现读(前缀 /api):
+ *  - GET  /api/zhihui-value/account        ⇒ 智汇值账户总览（balanceCents/dailyCredit/...）
+ *  - GET  /api/zhihui-value/transactions   ⇒ { list, total, page, pageSize }
+ *  - GET  /api/zhihui-value/checkin/today  ⇒ { signedIn, consecutiveDays, todayReward, cycleDay, cycleRewards, ... }
+ *  - POST /api/zhihui-value/checkin        ⇒ 201 { record, points };已签到返回 409(方法为 POST)
+ *  - GET  /api/zhihui-value/levels/current ⇒ { current, next, experience, progress, ... }
+ * 签到历史(/api/zhihui-value/checkin/history)与排行榜全量见既有 CheckIn / Ranking 屏。
  *
  * 端点回的形状与共享层的契约同物,因此类型**不在此重新声明**(§3 端内不得重新实现
  * 共享层已有能力,§0.6 单一真相源):总览/等级/签到取 `@ihui/rn-app` 的
  * `PointsAccountInfo` / `PointsLevelInfo` / `PointsSignInToday`。两处例外如实写明:
- *  - `SignInTodayRow`:`/api/sign-in/today` 比共享屏需要的那份多回一枚 `week`(周历),
- *    共享层视图契约里没有它,故按交叉类型在本端补上;
+ *  - `SignInTodayRow`:`/api/zhihui-value/checkin/today` 比共享屏需要的那份多回一枚 `week`(周历),
+ *    共享层视图契约里没有它,故按交叉类型在本端补上（7 天周期字段 cycleDay/cycleRewards 已进共享契约）;
  *  - `RawTxRow`:后端流水**行**形状,与共享层 `PointsTransactionItem`(**视图模型**,
  *    带平台算好的 `title` / `createdAtText` / `income`)不是同一物,保留本端声明。
  */

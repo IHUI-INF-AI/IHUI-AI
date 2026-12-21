@@ -25,6 +25,7 @@ import {
 } from '@ihui/design-tokens'
 import { Button } from '@ihui/ui-native'
 import { ErrorToast } from '@ihui/rn-app'
+import { CheckInCycleStrip } from '@ihui/rn-app/features/check-in/CheckInCycleStrip'
 import { AppModal } from './common/AppModal'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
@@ -43,6 +44,9 @@ interface CheckInToday {
   signedIn: boolean
   consecutiveDays: number
   todayReward: number
+  cycleDay?: number
+  cycleLength?: number
+  cycleRewards?: number[]
 }
 
 interface DailyCreditAccount {
@@ -265,6 +269,16 @@ export function DailyCheckInPrompt({
                 </View>
                 <Text style={styles.rewardText}>+{formatZhihui(today?.todayReward ?? 0)}</Text>
               </View>
+
+              {today?.cycleRewards?.length ? (
+                <CheckInCycleStrip
+                  rewards={today.cycleRewards}
+                  currentDay={today.cycleDay ?? 1}
+                  signedIn={today.signedIn}
+                  colorScheme={resolvedTheme}
+                  testID="daily-checkin-cycle"
+                />
+              ) : null}
 
               <View style={styles.streakRow}>
                 <Flame size={ICON_SIZES.sm} color={tokens.warning.DEFAULT} />

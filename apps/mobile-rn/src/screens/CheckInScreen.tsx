@@ -33,7 +33,7 @@ export function CheckInScreen() {
       else setLoading(true)
       setError('')
       try {
-        const res = await fetchApi<CheckInInfo>('/checkin/today')
+        const res = await fetchApi<CheckInInfo>('/api/zhihui-value/checkin/today')
         if (!res.success) throw new Error()
         setInfo(res.data ?? null)
       } catch {
@@ -55,7 +55,7 @@ export function CheckInScreen() {
     signingRef.current = true
     setSigning(true)
     try {
-      const res = await fetchApi('/checkin', { method: 'POST' })
+      const res = await fetchApi('/api/zhihui-value/checkin', { method: 'POST' })
       if (res.success) {
         appAlert(t('checkIn.signSuccess'), `+${info.todayReward}`)
         void load(true)
