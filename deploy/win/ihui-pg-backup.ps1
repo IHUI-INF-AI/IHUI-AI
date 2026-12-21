@@ -5,9 +5,14 @@
 # =============================================================================
 # IHUI-AI PostgreSQL 定时备份脚本(Windows)
 # =============================================================================
-# 备份:pg_dump -Fc 逐库导出 → D:\DevEnv\backups\pg\<库名>_YYYYMMDD_HHMMSS.dump(并补齐网盘同步目录的缺口)
+# 备份:pg_dump -Fc 逐库导出 → <DevEnv>\backups\pg\<库名>_YYYYMMDD_HHMMSS.dump(并补齐网盘同步目录的缺口)
+#       + 配置/密钥/上传文件小包 → <DevEnv>\backups\config\ihui_config_YYYYMMDD_HHMMSS.zip.enc(2026-12-21 补全)
+#       网盘侧只存密文(<名>.dump.enc / *.zip.enc,AES-256-CBC 加密):本机留明文档供快速恢复,同步盘不放明文
+#       加密钥匙: <DevEnv>\secrets\backup_encryption_key.txt —— 不进包也不进网盘,机主必须另存一份到网盘之外
 #       清单 = ihui_dev + keycloak(2026-09-28 起;为何是这两个、为何不含测试库,见下方 $backupDatabases 注释)
-# 清理:本地与云侧同窗轮转(最近 7 天),仅本轮导出成功且零失败才删过期旧档;失败则旧档全部保留且失败仍可见。
+# 清理:本地保留 7 天轮转($retentionDays),云侧(百度网盘同步目录)不轮转、永久保留不删
+#       (2026-12-21 机主定规:网盘空间 10T,一直存不删;$cloudRetentionDays = 0)。
+#       仅本轮导出成功且零失败才删本地过期旧档;失败则旧档全部保留且失败仍可见。
 #       识别式只认 ihui*/keycloak* 的 .dump/.sql.gz,
 #       所以同目录里的 pg_hba 现场存档与 backup.log 不会被顺手带走
 # 用法(手动): pwsh.exe -NoProfile -ExecutionPolicy Bypass -File deploy\win\ihui-pg-backup.ps1
@@ -83,6 +88,9 @@ $psql = $null
 $pgDump = $null
 $backupDir = Join-Path $DevEnvRoot 'backups\pg'
 $retentionDays = 7
+# 云侧(百度网盘同步目录)保留策略:0 = 不轮转、永久保留不删(2026-12-21 机主定规:网盘空间 10T);
+# >0 = 云侧按该天数单独轮转。本地不受它影响,仍按 $retentionDays 轮转。
+$cloudRetentionDays = 0
 # 云备份同步(2026-08-05 加):复制到百度网盘同步盘 = 云同步腿(G-916939 机主拍板 2026-10-07:
 # 不再称"异地容灾" —— 副本与源同机同物理盘,出机靠同步客户端,不是靠复制本身)
 # 字面默认值保持"首行直赋"形态:pg-backup-cadence-audit.mjs 的 parseCloudDir 对本 runner
@@ -160,6 +168,92 @@ function Clear-AlertUndeliveredMark {
     if (Test-Path -LiteralPath $AlertUndeliveredFile) {
         Remove-Item -LiteralPath $AlertUndeliveredFile -Force -ErrorAction SilentlyContinue
         Write-Host "[OK] 告警已送达,清除未送达标记 $AlertUndeliveredFile" -ForegroundColor Green
+    }
+}
+
+# ── 备份加密(AES-256-CBC;2026-12-21 补全:网盘侧不再明文落盘)────────────────────
+# 口径:
+#   · 钥匙 = 32 字节随机数,存 <DevEnvRoot>\secrets\backup_encryption_key.txt(64 位十六进制)。
+#     **不进备份包、不进网盘同步目录**:只拿到密文的人没有这把钥匙解不开;
+#     反过来钥匙丢了密文就永远解不开 ⇒ 机主必须另存一份到网盘之外(手机备忘录/纸上)。
+#   · 文件格式: 魔数 "IHUIBAK1"(8B) + 随机盐(16B) + 随机 IV(16B) + AES-256-CBC 密文(PKCS7 填充)。
+#     PBKDF2-HMAC-SHA256 10 万次迭代派生密钥,盐与 IV 每次随机 ⇒ 同一明文每次密文都不同。
+#   · 只加密上传网盘的那一份:本机 <DevEnvRoot>\backups\ 里仍留明文档(本机本来就有库和钥匙,恢复更快)。
+$backupKeyFile = Join-Path $DevEnvRoot 'secrets\backup_encryption_key.txt'
+$BackupCryptoMagic = 'IHUIBAK1'
+
+function Get-BackupCryptoKey {
+    # 缺钥匙文件时首次自动生成(只生成一次,之后每次读同一把);读取时绝不回显内容。
+    if (-not (Test-Path -LiteralPath $backupKeyFile)) {
+        $keyDir = Split-Path -Parent $backupKeyFile
+        if (-not (Test-Path -LiteralPath $keyDir)) { New-Item -ItemType Directory -Force -Path $keyDir | Out-Null }
+        $raw = New-Object byte[] 32
+        $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+        try { $rng.GetBytes($raw) } finally { $rng.Dispose() }
+        $hex = -join ($raw | ForEach-Object { $_.ToString('x2') })
+        [System.IO.File]::WriteAllText($backupKeyFile, $hex, [System.Text.Encoding]::ASCII)
+        Write-Host "[WARN] 首次生成备份加密密钥: $backupKeyFile" -ForegroundColor Yellow
+        Write-Host "       请立刻把这份密钥另存一份到网盘之外(手机备忘录/纸上)—— 钥匙丢了密文永远解不开" -ForegroundColor Yellow
+    }
+    $hexKey = ([System.IO.File]::ReadAllText($backupKeyFile)).Trim()
+    if ($hexKey -notmatch '^[0-9a-fA-F]{64}$') { throw "备份加密密钥格式不对(应为 64 位十六进制): $backupKeyFile" }
+    $key = New-Object byte[] 32
+    for ($i = 0; $i -lt 32; $i++) { $key[$i] = [Convert]::ToByte($hexKey.Substring($i * 2, 2), 16) }
+    return ,$key
+}
+
+function Invoke-BackupCipher {
+    # 流式 AES-256-CBC 加/解密(1 MiB 缓冲,650MB 的 dump 也不吃内存)。
+    # 用法: Invoke-BackupCipher -Mode Encrypt -InFile a.dump -OutFile a.dump.enc
+    #       Invoke-BackupCipher -Mode Decrypt -InFile a.dump.enc -OutFile a.dump
+    param(
+        [Parameter(Mandatory = $true)][ValidateSet('Encrypt', 'Decrypt')][string]$Mode,
+        [Parameter(Mandatory = $true)][string]$InFile,
+        [Parameter(Mandatory = $true)][string]$OutFile
+    )
+    $key = Get-BackupCryptoKey
+    $magic = [System.Text.Encoding]::ASCII.GetBytes($BackupCryptoMagic)
+    $saltLen = 16; $ivLen = 16; $headerLen = $magic.Length + $saltLen + $ivLen
+    $aes = [System.Security.Cryptography.Aes]::Create()
+    $in = $null; $out = $null; $cs = $null
+    try {
+        $aes.KeySize = 256
+        $aes.Mode = [System.Security.Cryptography.CipherMode]::CBC
+        $aes.Padding = [System.Security.Cryptography.PaddingMode]::PKCS7
+        if ($Mode -eq 'Encrypt') {
+            $salt = New-Object byte[] $saltLen
+            $iv = New-Object byte[] $ivLen
+            $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+            try { $rng.GetBytes($salt); $rng.GetBytes($iv) } finally { $rng.Dispose() }
+            $in = [System.IO.File]::OpenRead($InFile)
+            $out = [System.IO.File]::Create($OutFile)
+            $out.Write($magic, 0, $magic.Length); $out.Write($salt, 0, $saltLen); $out.Write($iv, 0, $ivLen)
+            $kdf = [System.Security.Cryptography.Rfc2898DeriveBytes]::new($key, $salt, 100000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+            $aes.Key = $kdf.GetBytes(32); $aes.IV = $iv
+            $cs = [System.Security.Cryptography.CryptoStream]::new($out, $aes.CreateEncryptor(), [System.Security.Cryptography.CryptoStreamMode]::Write)
+            $in.CopyTo($cs, 1048576)
+            $cs.FlushFinalBlock()
+        } else {
+            $in = [System.IO.File]::OpenRead($InFile)
+            $head = New-Object byte[] $headerLen
+            $got = $in.Read($head, 0, $headerLen)
+            if ($got -ne $headerLen) { throw "密文头不完整(文件损坏或不是本工具产物): $InFile" }
+            for ($i = 0; $i -lt $magic.Length; $i++) { if ($head[$i] -ne $magic[$i]) { throw "密文魔数不符(不是本工具的密文): $InFile" } }
+            $salt = New-Object byte[] $saltLen; $iv = New-Object byte[] $ivLen
+            [Array]::Copy($head, $magic.Length, $salt, 0, $saltLen)
+            [Array]::Copy($head, $magic.Length + $saltLen, $iv, 0, $ivLen)
+            $kdf = [System.Security.Cryptography.Rfc2898DeriveBytes]::new($key, $salt, 100000, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
+            $aes.Key = $kdf.GetBytes(32); $aes.IV = $iv
+            $out = [System.IO.File]::Create($OutFile)
+            $cs = [System.Security.Cryptography.CryptoStream]::new($in, $aes.CreateDecryptor(), [System.Security.Cryptography.CryptoStreamMode]::Read)
+            $cs.CopyTo($out, 1048576)
+        }
+        return $true
+    } finally {
+        if ($cs) { $cs.Dispose() }
+        if ($out) { $out.Dispose() }
+        if ($in) { $in.Dispose() }
+        if ($aes) { $aes.Dispose() }
     }
 }
 
@@ -709,7 +803,7 @@ if ($cloudDir) {
     try {
         if (-not (Test-Path $cloudDir)) { New-Item -ItemType Directory -Force -Path $cloudDir | Out-Null }
         $pending = @(Get-BackupArtifacts $backupDir |
-            Where-Object { $_.LastWriteTime -ge $cutoff -and -not (Test-Path -LiteralPath "$cloudDir\$($_.Name)") })
+            Where-Object { $_.LastWriteTime -ge $cutoff -and -not (Test-Path -LiteralPath "$cloudDir\$($_.Name)") -and -not (Test-Path -LiteralPath "$cloudDir\$($_.Name).enc") })
         if ($pending.Count -eq 0) { Write-Host "[OK] 云备份同步:窗口内无缺口" -ForegroundColor Green }
         foreach ($f in $pending) {
             if ($f.Length -le 0) {
@@ -717,19 +811,41 @@ if ($cloudDir) {
                 Write-Host "[WARN] 跳过 0 字节 dump(上次失败残留): $($f.Name)" -ForegroundColor Yellow
                 continue
             }
+            # 落点是**密文**(2026-12-21 补全):先拷明文桩进来做回读校验,随即就地 AES-256 加密成 <名>.enc 并删明文桩。
             Copy-Item $f.FullName "$cloudDir\$($f.Name)" -Force
             if (-not (Test-Path -LiteralPath "$cloudDir\$($f.Name)")) {
                 # 复制"没报错却没落盘"(网盘占位/磁盘满/句柄被同步客户端拿走)必须响 —— 否则这条腿的
                 # 失败形态就是"日志写着同步完成,盘上没有",而账面一切正常。
                 throw "复制后回读失败:$cloudDir\$($f.Name)"
             }
-            Write-Host "[OK] 云备份同步完成: $cloudDir\$($f.Name)" -ForegroundColor Green
+            $plainLen = (Get-Item -LiteralPath "$cloudDir\$($f.Name)").Length
+            $encPath = "$cloudDir\$($f.Name).enc"
+            $null = Invoke-BackupCipher -Mode Encrypt -InFile "$cloudDir\$($f.Name)" -OutFile $encPath
+            # 密文长度可精确预期:头 40B + 明文 + PKCS7 填充(1..16B) ⇒ 对不上就是没写全,抛错且不删明文桩
+            $wantLen = 40 + $plainLen + (16 - ($plainLen % 16))
+            $gotLen = if (Test-Path -LiteralPath $encPath) { (Get-Item -LiteralPath $encPath).Length } else { -1 }
+            if ($gotLen -ne $wantLen) { throw "云端密文长度不对(期望 $wantLen 实得 $gotLen):$encPath" }
+            Remove-Item -LiteralPath "$cloudDir\$($f.Name)" -Force
+            Write-Host "[OK] 云备份同步完成(密文): $encPath" -ForegroundColor Green
         }
-        # 云侧也要轮转:此前这条腿**完全没有清理代码**,15 份档 1.44GB 且在以 36.7 GiB/年 累积 ——
-        # 网盘配额是别人给的额度,撞顶的后果不是报错而是同步客户端静默停止上传,
-        # 那时异地腿的失败形态与"从没配过"一模一样。窗口与本地一致(7 天),只认同一识别式。
-        # 与本地同一前提:本轮未成功(零导出或任何失败)时不删,避免连续失败把最后一份异地档删光。
-        if ($roundExportOk) {
+        # 存量明文补加密:云目录里若还有改规前同步的 .dump/.sql.gz 明文档,逐份加密成 .enc 后删明文原档
+        # (同一份数据仍留着,只是换了密文形态;不属"轮转删除",也不减份数)。
+        foreach ($f in @(Get-BackupArtifacts $cloudDir)) {
+            $encPath = "$($f.FullName).enc"
+            $null = Invoke-BackupCipher -Mode Encrypt -InFile $f.FullName -OutFile $encPath
+            $wantLen = 40 + $f.Length + (16 - ($f.Length % 16))
+            $gotLen = if (Test-Path -LiteralPath $encPath) { (Get-Item -LiteralPath $encPath).Length } else { -1 }
+            if ($gotLen -ne $wantLen) { throw "存量档加密长度不对(期望 $wantLen 实得 $gotLen):$encPath" }
+            Remove-Item -LiteralPath $f.FullName -Force
+            Write-Host "[OK] 云侧存量明文已就地加密: $encPath" -ForegroundColor Green
+        }
+        # 云侧保留策略(2026-12-21 机主定规:网盘空间 10T,一直存不删):
+        # $cloudRetentionDays = 0 ⇒ 云侧不轮转、旧档永久保留,这里不做任何删除;
+        # >0 时才走下面的按天轮转(原 7 天同窗口径;与本地同一前提:本轮未成功不删)。
+        if ($cloudRetentionDays -le 0) {
+            $cloudEncCount = @(Get-ChildItem -LiteralPath $cloudDir -File -Filter '*.enc' -ErrorAction SilentlyContinue).Count
+            Write-Host "[OK] 云侧不轮转(永久保留、密文存档):$cloudEncCount 份" -ForegroundColor Green
+        } elseif ($roundExportOk) {
             $cloudExpired = @(Get-BackupArtifacts $cloudDir | Where-Object { $_.LastWriteTime -lt $cutoff })
             $cloudReclaimed = 0
             foreach ($f in $cloudExpired) {
@@ -750,6 +866,110 @@ if ($cloudDir) {
     } catch {
         Write-Host "[WARN] 云备份同步失败(不影响本地备份): $_" -ForegroundColor Yellow
     }
+}
+
+# ── 配置/密钥/上传文件小包(2026-12-21 补全:"重装/换机后缺了就跑不起来"的非数据库资料)──
+# 数据库 dump 之外还有一类不在 git 里、丢了就回不来的运行资料:各 .env(数据库口令、第三方密钥)、
+# <DevEnvRoot>\secrets\* 运行密钥、apps\api\uploads 与 apps\api\storage 里用户上传的文件。
+# 每天随备份一起打包:zip → AES-256 加密成 ihui_config_<时间>.zip.enc → 本地 backups\config 留 $retentionDays 天
+# → 复制到网盘 <cloudDir 同级>\prod-config(只增不删)。加密钥匙与数据库密文同一把,且**不进包**。
+$configStamp = (Get-Date).ToString('yyyyMMdd_HHmmss')
+$configBackupOk = $false
+$zipPath = $null; $encPath = $null; $verifyPath = $null
+try {
+    $configDir = Join-Path $DevEnvRoot 'backups\config'
+    if (-not (Test-Path -LiteralPath $configDir)) { New-Item -ItemType Directory -Force -Path $configDir | Out-Null }
+    $bundle = @()
+    # ① 各 .env 真配置(排除 .example/.template 样例)
+    foreach ($d in @('.', 'apps\api', 'apps\ai-service', 'apps\mobile-rn', 'apps\web')) {
+        $absDir = if ($d -eq '.') { $ProjectRoot } else { Join-Path $ProjectRoot $d }
+        if (-not (Test-Path -LiteralPath $absDir)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $absDir -Force -File -Filter '.env*' -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -notlike '*.example' -and $_.Name -notlike '*.template' })) {
+            $rel = ($f.FullName.Substring($ProjectRoot.Length) -replace '^\\', '') -replace '\\', '/'
+            $bundle += [pscustomobject]@{ Entry = "repo/$rel"; Full = $f.FullName }
+        }
+    }
+    # ② 运行密钥(加密钥匙自身不进包:钥匙跟密文放一起等于没锁)
+    $secretsDir = Join-Path $DevEnvRoot 'secrets'
+    if (Test-Path -LiteralPath $secretsDir) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $secretsDir -Force -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -ne 'backup_encryption_key.txt' })) {
+            $bundle += [pscustomobject]@{ Entry = "secrets/$($f.Name)"; Full = $f.FullName }
+        }
+    }
+    # ③ 用户上传文件
+    foreach ($up in @('apps\api\uploads', 'apps\api\storage')) {
+        $absUp = Join-Path $ProjectRoot $up
+        if (-not (Test-Path -LiteralPath $absUp)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $absUp -Recurse -Force -File -ErrorAction SilentlyContinue)) {
+            $rel = ($f.FullName.Substring($ProjectRoot.Length) -replace '^\\', '') -replace '\\', '/'
+            $bundle += [pscustomobject]@{ Entry = "repo/$rel"; Full = $f.FullName }
+        }
+    }
+    if ($bundle.Count -eq 0) { throw '没收集到任何配置文件(打包面为空 ⇒ 不拿空包冒充备份)' }
+
+    if (-not ('System.IO.Compression.ZipFile' -as [type])) {
+        try { Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction Stop } catch { }
+    }
+    if (-not ('System.IO.Compression.ZipFile' -as [type])) { throw '缺 System.IO.Compression.ZipFile(zip 打包不可用)' }
+    $zipPath = Join-Path $configDir "ihui_config_$configStamp.zip"
+    $encPath = Join-Path $configDir "ihui_config_$configStamp.zip.enc"
+    $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        foreach ($it in $bundle) {
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $it.Full, $it.Entry, [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+        $manifest = @(
+            'IHUI 配置小包(每日备份)',
+            "生成时间: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+            "来源根: $ProjectRoot",
+            "文件数: $($bundle.Count)",
+            ''
+        ) + @($bundle | ForEach-Object { $_.Full })
+        $me = $zip.CreateEntry('MANIFEST.txt')
+        $mw = [System.IO.StreamWriter]::new($me.Open(), [System.Text.UTF8Encoding]::new($false))
+        try { $mw.Write(($manifest -join "`r`n")) } finally { $mw.Dispose() }
+    } finally { $zip.Dispose() }
+
+    $null = Invoke-BackupCipher -Mode Encrypt -InFile $zipPath -OutFile $encPath
+    # 加密完当场回读解密,sha256 必须与 zip 逐字节一致 ⇒ 钥匙不对/写坏当场暴露,不留假密文
+    $verifyPath = "$encPath.verify.tmp"
+    $null = Invoke-BackupCipher -Mode Decrypt -InFile $encPath -OutFile $verifyPath
+    $shaZip = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash
+    $shaBack = (Get-FileHash -LiteralPath $verifyPath -Algorithm SHA256).Hash
+    if ($shaZip -ne $shaBack) { throw '加密回读校验不一致(sha256 不相等)⇒ 不保留这份密文' }
+    Remove-Item -LiteralPath $verifyPath -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $zipPath -Force -ErrorAction SilentlyContinue
+    Write-Host "[OK] 配置小包已加密: $encPath($([math]::Round((Get-Item -LiteralPath $encPath).Length / 1KB, 1)) KB,$($bundle.Count) 个文件)" -ForegroundColor Green
+
+    # 本地轮转(与数据库 dump 同一 $retentionDays;本包只在成功产出后才删过期旧包)
+    $cfgCutoff = (Get-Date).AddDays(-$retentionDays)
+    foreach ($old in @(Get-ChildItem -LiteralPath $configDir -File -Filter 'ihui_config_*.zip.enc' -ErrorAction SilentlyContinue |
+            Where-Object { $_.LastWriteTime -lt $cfgCutoff -and $_.Name -ne (Split-Path -Leaf $encPath) })) {
+        Remove-Item -LiteralPath $old.FullName -Force -ErrorAction SilentlyContinue
+        Write-Host "  删除本地过期配置小包:$($old.Name)"
+    }
+
+    # 同步网盘(与数据库云目录同级的 prod-config;只增不删)
+    if ($cloudDir) {
+        $cloudConfigDir = Join-Path (Split-Path -Parent $cloudDir) 'prod-config'
+        if (-not (Test-Path -LiteralPath $cloudConfigDir)) { New-Item -ItemType Directory -Force -Path $cloudConfigDir | Out-Null }
+        $cloudEnc = Join-Path $cloudConfigDir (Split-Path -Leaf $encPath)
+        Copy-Item -LiteralPath $encPath -Destination $cloudEnc -Force
+        if (-not (Test-Path -LiteralPath $cloudEnc)) { throw "配置小包复制后回读失败:$cloudEnc" }
+        if ((Get-Item -LiteralPath $cloudEnc).Length -ne (Get-Item -LiteralPath $encPath).Length) { throw "配置小包云端副本长度不一致:$cloudEnc" }
+        Write-Host "[OK] 配置小包已同步网盘: $cloudEnc" -ForegroundColor Green
+        $cloudCfgCount = @(Get-ChildItem -LiteralPath $cloudConfigDir -File -Filter 'ihui_config_*.zip.enc' -ErrorAction SilentlyContinue).Count
+        Write-Host "[OK] 网盘配置小包(永久保留):$cloudCfgCount 份" -ForegroundColor Green
+    }
+    $configBackupOk = $true
+} catch {
+    Write-Host "[ERROR] 配置小包备份失败: $($_.Exception.Message)" -ForegroundColor Red
+    foreach ($p in @($verifyPath, $zipPath, $encPath)) {
+        if ($p -and (Test-Path -LiteralPath $p)) { Remove-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue }
+    }
+    $failures += '配置小包'
 }
 
 Write-Host "`n备份目录: $backupDir" -ForegroundColor Cyan

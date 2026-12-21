@@ -61,7 +61,7 @@
  *   node scripts/check-ops-patrol.mjs --self-test     # 逻辑自检(零副作用)
  */
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createDecipheriv, createHash, pbkdf2Sync } from 'node:crypto'
 import {
   existsSync,
   lstatSync,
@@ -77,6 +77,9 @@ import {
   symlinkSync,
   createReadStream,
   utimesSync,
+  openSync,
+  readSync,
+  closeSync,
 } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -2502,10 +2505,12 @@ export function listDumpFiles(dir) {
   }
   const out = []
   for (const n of names) {
-    if (!/\.dump$/i.test(n)) continue
+    // 网盘副本自 2026-12-21 起是 AES-256 密文(`<名>.dump.enc`,见 deploy/win/ihui-pg-backup.ps1);
+    // 本地源仍是明文 `.dump`。enc=true 标出密文那种,覆盖对账按"去掉 .enc 同名"配对。
+    if (!/\.dump(\.enc)?$/i.test(n)) continue
     try {
       const st = lstatSync(join(dir, n))
-      if (st.isFile()) out.push({ name: n, mtimeMs: st.mtimeMs, bytes: st.size })
+      if (st.isFile()) out.push({ name: n, mtimeMs: st.mtimeMs, bytes: st.size, enc: /\.enc$/i.test(n) })
     } catch {
       /* 单项取不到不影响整体判定 */
     }
@@ -2537,8 +2542,67 @@ export function sha256File(path) {
 }
 
 /**
+ * 密文副本的"解密后明文"流式 SHA-256(2026-12-21 起网盘副本是 `deploy/win/ihui-pg-backup.ps1` 产的
+ * AES-256-CBC 密文 `<名>.dump.enc`:魔数 "IHUIBAK1"(8B) + 盐(16B) + IV(16B) + 密文,密钥 = PBKDF2-SHA256
+ * 10 万次迭代,钥匙文件 `<devEnv>/secrets/backup_encryption_key.txt` 64 位十六进制)。
+ * 只流式读→解密→喂哈希,明文不落盘不打印;魔数不符/钥匙缺或坏/尾部校验失败一律 reject,由调用方落"未判定"。
+ */
+export function sha256FileDecrypted(encPath, keyFile) {
+  return new Promise((resolveP, rejectP) => {
+    let fd = null
+    try {
+      const header = Buffer.alloc(40)
+      fd = openSync(encPath, 'r')
+      const got = readSync(fd, header, 0, 40, 0)
+      if (got !== 40 || header.subarray(0, 8).toString('latin1') !== 'IHUIBAK1') {
+        return rejectP(new Error('密文头不符(不是本工具的密文或文件损坏)'))
+      }
+      const keyHex = readFileSync(keyFile, 'utf8').trim()
+      if (!/^[0-9a-fA-F]{64}$/.test(keyHex)) return rejectP(new Error('加密钥匙格式不对(应为 64 位十六进制)'))
+      const dk = pbkdf2Sync(Buffer.from(keyHex, 'hex'), header.subarray(8, 24), 100000, 32, 'sha256')
+      const dec = createDecipheriv('aes-256-cbc', dk, header.subarray(24, 40))
+      const h = createHash('sha256')
+      let bytes = 0
+      const rs = createReadStream(encPath, { start: 40 })
+      rs.on('data', (c) => {
+        const p = dec.update(c)
+        if (p.length) {
+          h.update(p)
+          bytes += p.length
+        }
+      })
+      rs.on('error', (e) => rejectP(new Error(String(e?.code || e?.message || e))))
+      rs.on('end', () => {
+        try {
+          const fin = dec.final()
+          if (fin.length) {
+            h.update(fin)
+            bytes += fin.length
+          }
+          resolveP({ hash: h.digest('hex'), bytes })
+        } catch (e) {
+          rejectP(new Error('解密失败(PKCS7 尾部校验不等,密文可能被截断/改动)'))
+        }
+      })
+    } catch (e) {
+      rejectP(e)
+    } finally {
+      if (fd !== null) {
+        try {
+          closeSync(fd)
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+  })
+}
+
+/**
  * 副本目录的默认推导(禁写死盘符,§15b/§5b"机器事实每次现取"):
  * ① `IHUI_OFFSITE_BACKUP_DIR` 显式覆盖优先(换机/验证用);
+ * ①' `IHUI_BACKUP_CLOUD_DIR` —— 备份脚本自己读的那个覆盖口(机器级 env,现值 = …\IHUI-PG-BACKUP\prod-daily)。
+ *     与脚本同一真相源:脚本把密文同步到哪,巡检就量哪;不另抄一份路径(2026-12-21 补,修"副本目录指到父目录恒假红")。
  * ② 否则借 `key-dir.mjs` 的唯一候选序拿到 `<drive>/BaiduSyncdisk/密钥`,取其父目录再拼
  *    `IHUI-PG-BACKUP`(与备份脚本既有的"异地"落点同名)。**不在别处再抄一份 F→D→E→G→C**。
  * ③ 全落空 ⇒ null —— 调用方一律落未判定并点名原因,不得读成"备份失败"或"没问题"。
@@ -2546,6 +2610,8 @@ export function sha256File(path) {
 function defaultOffsiteReplicaDir() {
   const fromEnv = String(process.env.IHUI_OFFSITE_BACKUP_DIR || '').trim()
   if (fromEnv) return fromEnv.replace(/\\/g, '/')
+  const cloudDir = String(process.env.IHUI_BACKUP_CLOUD_DIR || '').trim()
+  if (cloudDir) return cloudDir.replace(/\\/g, '/')
   const secretsRoot = resolveSecretsRoot()
   if (!secretsRoot) return null
   return join(dirname(secretsRoot), 'IHUI-PG-BACKUP').replace(/\\/g, '/')
@@ -2579,11 +2645,11 @@ export async function checkBackupReplicaPresence({
   if (!src) {
     rows.push({ id: 'P7·覆盖对账', state: 'undetermined', detail: `源备份目录取不到:${sourceDir} ⇒ 未判定(机主明令:源目录取不到不得判红)(${P7_BOUNDARY_NOTE})` })
   } else if (!replicaDir) {
-    rows.push({ id: 'P7·覆盖对账', state: 'undetermined', detail: '网盘根解析不到(IHUI_OFFSITE_BACKUP_DIR 未设且 key-dir 候选序全落空)⇒ 未判定,不读成"没副本"也不读成"没这回事"。出路:设 IHUI_OFFSITE_BACKUP_DIR 指到副本目录(${P7_BOUNDARY_NOTE})' })
+    rows.push({ id: 'P7·覆盖对账', state: 'undetermined', detail: '网盘根解析不到(IHUI_OFFSITE_BACKUP_DIR 与 IHUI_BACKUP_CLOUD_DIR 均未设且 key-dir 候选序全落空)⇒ 未判定,不读成"没副本"也不读成"没这回事"。出路:设 IHUI_OFFSITE_BACKUP_DIR 指到副本目录(${P7_BOUNDARY_NOTE})' })
   } else if (!rep) {
     rows.push({ id: 'P7·覆盖对账', state: 'undetermined', detail: `副本目录取不到:${replicaDir} ⇒ 未判定(本机可能没有该层,属机器态;写"没问题"或"有问题"都是把没读成判过)(${P7_BOUNDARY_NOTE})` })
   } else {
-    const have = new Set(rep.map((f) => f.name))
+    const have = new Set(rep.map((f) => f.name.replace(/\.enc$/i, '')))
     const missing = srcWindow.map((f) => f.name).filter((n) => !have.has(n))
     rows.push(
       missing.length
@@ -2602,22 +2668,36 @@ export async function checkBackupReplicaPresence({
   }
 
   // ③ 内容一致性:两侧同名且都在的、mtime 最新的一对做流式全文件 SHA-256。
-  //    配对按**源侧 mtime** 取最新(源是权威侧);任一侧读不到 ⇒ 未判定并写原因,不判红。
+  //    配对按**源侧 mtime** 取最新(源是权威侧);副本可能是明文同名 `.dump`,也可能是密文
+  //    `<名>.dump.enc`(2026-12-21 起网盘侧只落 AES-256 密文)⇒ 密文那种先流式解密再算明文哈希,同一把尺子。
+  //    任一侧读不到/解不开 ⇒ 未判定并写原因,不判红。
   //    打印只许哈希与字节数 —— 明细里出现 dump 路径可以,出现其内容不可以(自检钉死)。
+  const keyFile = join(devEnv, 'secrets', 'backup_encryption_key.txt')
   if (!src || !rep) {
     rows.push({ id: 'P7·同哈希', state: 'undetermined', detail: `两侧至少一边取不到清单(源${src ? '在' : '无'}/副本${rep ? '在' : '无'})⇒ 未判定(${P7_BOUNDARY_NOTE})` })
   } else {
-    const repByName = new Map(rep.map((f) => [f.name, f]))
+    const repByName = new Map()
+    for (const f of rep) {
+      const base = f.name.replace(/\.enc$/i, '')
+      // 同基名同时有明文与密文时按明文比(维持旧行为);只有密文时走解密后哈希
+      if (!repByName.has(base) || !f.enc) repByName.set(base, f)
+    }
     const pairs = src.filter((f) => repByName.has(f.name))
     if (!pairs.length) {
-      rows.push({ id: 'P7·同哈希', state: 'undetermined', detail: '两侧没有任何同名 .dump 可配 ⇒ 未判定(副本缺份由覆盖对账点名,不在这里顶账)(' + P7_BOUNDARY_NOTE + ')' })
+      rows.push({ id: 'P7·同哈希', state: 'undetermined', detail: '两侧没有任何同名 .dump 可配(密文副本按去掉 .enc 后的同名配对)⇒ 未判定(副本缺份由覆盖对账点名,不在这里顶账)(' + P7_BOUNDARY_NOTE + ')' })
     } else {
       const pair = pairs.reduce((a, b) => (b.mtimeMs > a.mtimeMs ? b : a))
+      const repFile = repByName.get(pair.name)
       try {
         const a = await hashFile(join(sourceDir, pair.name))
-        const b = await hashFile(join(replicaDir, pair.name))
+        const b = repFile.enc
+          ? await sha256FileDecrypted(join(replicaDir, repFile.name), keyFile)
+          : await hashFile(join(replicaDir, repFile.name))
         const same = a.hash === b.hash && a.bytes === b.bytes
-        const evidence = `对 ${pair.name} 流式全文件:源 sha256:${a.hash.slice(0, 16)}…/${a.bytes} B vs 副本 sha256:${b.hash.slice(0, 16)}…/${b.bytes} B(只报哈希与字节数,内容永不打印)`
+        const repSide = repFile.enc
+          ? `副本密文 ${repFile.name} 解密后 sha256:${b.hash.slice(0, 16)}…/${b.bytes} B`
+          : `副本 sha256:${b.hash.slice(0, 16)}…/${b.bytes} B`
+        const evidence = `对 ${pair.name} 流式全文件:源 sha256:${a.hash.slice(0, 16)}…/${a.bytes} B vs ${repSide}(只报哈希与字节数,内容永不打印)`
         rows.push(
           same
             ? { id: 'P7·同哈希', state: 'ok', detail: `${evidence} ⇒ 同值(${P7_BOUNDARY_NOTE})` }
