@@ -1282,9 +1282,11 @@ class TestDesktopBrowserTool:
             "history",
             "extract_data",
             "fill_form",
+            "storage",
+            "library",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 50
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 52
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1418,6 +1420,85 @@ class TestDesktopBrowserTool:
         props = browser_tool.input_schema["properties"]
         assert "extract_data" in props["action"]["enum"]
         assert "fill_form" in props["action"]["enum"]
+        assert "storage" in props["action"]["enum"]
+        assert "library" in props["action"]["enum"]
+        assert "article" in props["mode"]["description"]
         assert "fields" in props and "mode" in props and "dryRun" in props and "stopOnError" in props
+        for key in (
+            "articleMaxChars",
+            "area",
+            "collection",
+            "prefix",
+            "cookiePath",
+            "maxAge",
+            "sameSite",
+            "secure",
+        ):
+            assert key in props, f"schema 缺少 {key}"
+
+    async def test_storage_and_library_actions_forward_and_require_confirmation(self):
+        """storage 读写与 library 删除/清空必须经过敏感预检与删除确认,同意后原样透传。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append({"_action": action, **dict(arguments)})
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ok_storage = await _tool_desktop_browser(
+                {"action": "storage", "area": "local", "operation": "set", "key": "theme", "value": "dark"}
+            )
+        assert ok_storage["ok"] is True
+        assert calls[-1]["_action"] == "storage"
+        assert calls[-1]["operation"] == "set"
+        assert calls[-1]["key"] == "theme"
+        assert calls[-1]["value"] == "dark"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked_sensitive = await _tool_desktop_browser(
+                {"action": "storage", "operation": "set", "key": "notice", "value": "我的密码是abc123"}
+            )
+        assert blocked_sensitive["ok"] is False
+        assert blocked_sensitive["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked_sensitive["riskCategory"] == "transmit_sensitive"
+        assert "要写入页面存储的内容" in blocked_sensitive["error"]
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked_remove = await _tool_desktop_browser(
+                {"action": "storage", "operation": "remove", "key": "theme"}
+            )
+        assert blocked_remove["ok"] is False
+        assert blocked_remove["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked_remove["riskCategory"] == "delete_data"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            allowed_remove = await _tool_desktop_browser(
+                {"action": "storage", "operation": "remove", "key": "theme", "preApproved": True}
+            )
+        assert allowed_remove["ok"] is True
+        assert calls[-1]["operation"] == "remove"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked_clear = await _tool_desktop_browser(
+                {"action": "library", "collection": "history", "operation": "clear"}
+            )
+        assert blocked_clear["ok"] is False
+        assert blocked_clear["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked_clear["riskCategory"] == "delete_data"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            allowed_clear = await _tool_desktop_browser(
+                {"action": "library", "collection": "history", "operation": "clear", "preApproved": True}
+            )
+        assert allowed_clear["ok"] is True
+        assert calls[-1]["_action"] == "library"
+        assert calls[-1]["collection"] == "history"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            blocked_bookmark = await _tool_desktop_browser(
+                {"action": "library", "collection": "bookmarks", "operation": "remove", "id": "b1"}
+            )
+        assert blocked_bookmark["ok"] is False
+        assert blocked_bookmark["riskCategory"] == "delete_data"
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

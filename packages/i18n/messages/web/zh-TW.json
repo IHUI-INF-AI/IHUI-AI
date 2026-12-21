@@ -771,6 +771,8 @@
       "extract_dom": "擷取頁面內容",
       "extract_data": "擷取結構化資料",
       "fill_form": "批次填寫表單",
+      "storage": "管理頁面儲存",
+      "library": "管理書籤與歷史",
       "scroll": "捲動頁面",
       "wait_for_element": "等待元素出現",
       "screenshot": "頁面截圖",

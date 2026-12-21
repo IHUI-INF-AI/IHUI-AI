@@ -42,6 +42,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager};
 
+use crate::browser_bookmarks;
 use crate::embedded_browser::{
     active_webview, embedded_browser_state, handle_sentinel, is_browsable_url, set_memory_low,
     set_suspend, SentinelAction, BROWSER_WINDOW_LABEL,
@@ -109,9 +110,11 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "extensions",
     "site_mode",
     "network",
-    // 2026-12-21 结构化数据提取与批量表单填写。
+    // 2026-12-21 结构化数据提取、批量表单填写、页面存储与书签历史管理。
     "extract_data",
     "fill_form",
+    "storage",
+    "library",
 ];
 
 fn action_enabled() -> bool {
@@ -480,6 +483,18 @@ fn confirm_target(action: &str, params: &Value) -> String {
         "to",
         "toX",
         "toY",
+        "area",
+        "operation",
+        "key",
+        "prefix",
+        "cookiePath",
+        "domain",
+        "maxAge",
+        "sameSite",
+        "secure",
+        "collection",
+        "id",
+        "title",
     ] {
         if let Some(v) = params.get(key) {
             let raw = match v {
@@ -1853,7 +1868,9 @@ async fn do_select_option(app: &AppHandle, dock_tabs: bool, params: &Value) -> R
 }
 
 fn parse_extract_modes(params: &Value) -> Result<Vec<String>, String> {
-    const ALL: [&str; 6] = ["tables", "links", "forms", "meta", "jsonld", "outline"];
+    const ALL: [&str; 7] = [
+        "tables", "links", "forms", "meta", "jsonld", "outline", "article",
+    ];
     let mut raw: Vec<String> = Vec::new();
     match params.get("mode").or_else(|| params.get("modes")) {
         Some(Value::Array(arr)) => {
@@ -1894,7 +1911,7 @@ fn parse_extract_modes(params: &Value) -> Result<Vec<String>, String> {
             }
         } else {
             return Err(format!(
-                "extract_data 不支持的模式: {m}（可选 tables/links/forms/meta/jsonld/outline/all）"
+                "extract_data 不支持的模式: {m}（可选 tables/links/forms/meta/jsonld/outline/article/all）"
             ));
         }
     }
@@ -1913,6 +1930,7 @@ async fn do_extract_data(app: &AppHandle, dock_tabs: bool, params: &Value) -> Re
         "maxRows": budget_field(params, &["maxRows"], 100, 500),
         "maxChars": budget_field(params, &["maxChars"], 200, 1000),
         "maxTables": budget_field(params, &["maxTables"], 10, 30),
+        "articleMaxChars": budget_field(params, &["articleMaxChars"], 12000, 50000),
     });
     let (mut out, target, _) = agent_tools::call_tool_for(
         app,
@@ -1929,6 +1947,235 @@ async fn do_extract_data(app: &AppHandle, dock_tabs: bool, params: &Value) -> Re
         out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
     }
     Ok(out)
+}
+
+async fn do_storage(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let area = p_str(params, "area")
+        .or_else(|| p_str(params, "scope"))
+        .unwrap_or_else(|| "local".to_string());
+    let operation = p_str(params, "operation").unwrap_or_else(|| "list".to_string());
+    let opts = json!({
+        "area": area,
+        "operation": operation,
+        "key": p_str(params, "key"),
+        "value": params.get("value").cloned().unwrap_or(Value::Null),
+        "prefix": p_str(params, "prefix"),
+        "maxItems": budget_field(params, &["maxItems"], 100, 500),
+        "maxChars": budget_field(params, &["maxChars"], 500, 5000),
+        "cookiePath": p_str(params, "cookiePath").or_else(|| p_str(params, "path")),
+        "domain": p_str(params, "domain"),
+        "maxAge": params.get("maxAge").cloned().unwrap_or(Value::Null),
+        "sameSite": p_str(params, "sameSite"),
+        "secure": p_bool(params, "secure", false),
+    });
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "storage",
+        vec![opts],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    out["action"] = json!("storage");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    Ok(out)
+}
+
+fn library_matches_query(query: &str, title: &str, url: &str) -> bool {
+    query.is_empty()
+        || title.to_lowercase().contains(query)
+        || url.to_lowercase().contains(query)
+}
+
+fn library_collection(params: &Value) -> Result<String, String> {
+    let raw = p_str(params, "collection")
+        .unwrap_or_else(|| "bookmarks".to_string())
+        .trim()
+        .to_ascii_lowercase();
+    match raw.as_str() {
+        "bookmark" | "bookmarks" | "favorite" | "favorites" => Ok("bookmarks".to_string()),
+        "history" | "browsing_history" | "browsing-history" => Ok("history".to_string()),
+        other => Err(format!(
+            "library collection 不支持: {other}（可选 bookmarks/history）"
+        )),
+    }
+}
+
+async fn do_library(app: &AppHandle, _dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let collection = library_collection(params)?;
+    let operation = p_str(params, "operation")
+        .unwrap_or_else(|| "list".to_string())
+        .trim()
+        .to_ascii_lowercase();
+    let query = p_str(params, "query")
+        .or_else(|| p_str(params, "q"))
+        .unwrap_or_default()
+        .trim()
+        .to_lowercase();
+    let limit = p_u64(params, "limit").unwrap_or(100).clamp(1, 500) as usize;
+    if collection == "bookmarks" {
+        match operation.as_str() {
+            "list" | "search" => {
+                let data = browser_bookmarks::embedded_browser_data(app.clone())?;
+                let filtered: Vec<&browser_bookmarks::Bookmark> = data
+                    .bookmarks
+                    .iter()
+                    .filter(|b| library_matches_query(&query, &b.title, &b.url))
+                    .collect();
+                let total = filtered.len();
+                let items: Vec<Value> = filtered
+                    .into_iter()
+                    .take(limit)
+                    .map(|b| {
+                        json!({
+                            "id": b.id,
+                            "url": b.url,
+                            "title": b.title,
+                            "createdAt": b.created_at,
+                        })
+                    })
+                    .collect();
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "bookmarks",
+                    "operation": "list",
+                    "query": query,
+                    "total": total,
+                    "count": items.len(),
+                    "truncated": total > items.len(),
+                    "items": items,
+                }))
+            }
+            "add" => {
+                let url = p_str(params, "url").ok_or_else(|| "library add 需要 url".to_string())?;
+                let title = p_str(params, "title");
+                let bookmark = browser_bookmarks::embedded_browser_add_bookmark(app.clone(), url, title)?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "bookmarks",
+                    "operation": "add",
+                    "bookmark": bookmark,
+                }))
+            }
+            "update" => {
+                let id = p_str(params, "id").ok_or_else(|| "library update 需要 id".to_string())?;
+                let title = p_str(params, "title").ok_or_else(|| "library update 需要 title".to_string())?;
+                let url = p_str(params, "url");
+                let bookmark = browser_bookmarks::embedded_browser_update_bookmark(app.clone(), id, title, url)?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "bookmarks",
+                    "operation": "update",
+                    "bookmark": bookmark,
+                }))
+            }
+            "remove" | "delete" => {
+                let id = p_str(params, "id").ok_or_else(|| "library remove 需要 id".to_string())?;
+                browser_bookmarks::embedded_browser_delete_bookmark(app.clone(), id.clone())?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "bookmarks",
+                    "operation": "remove",
+                    "removed": true,
+                    "id": id,
+                }))
+            }
+            "import" => {
+                let path = p_str(params, "path").ok_or_else(|| "library import 需要 path（书签 HTML 文件）".to_string())?;
+                let summary = browser_bookmarks::embedded_browser_import_bookmarks_html(app.clone(), path.clone())?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "bookmarks",
+                    "operation": "import",
+                    "path": path,
+                    "summary": serde_json::to_value(summary).unwrap_or(Value::Null),
+                }))
+            }
+            "export" => {
+                let path = p_str(params, "path").ok_or_else(|| "library export 需要 path（书签 HTML 导出路径）".to_string())?;
+                let count = browser_bookmarks::embedded_browser_export_bookmarks_html(app.clone(), path.clone())?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "bookmarks",
+                    "operation": "export",
+                    "path": path,
+                    "count": count,
+                }))
+            }
+            other => Err(format!(
+                "library bookmarks 不支持的 operation: {other}（可选 list/search/add/update/remove/import/export）"
+            )),
+        }
+    } else {
+        match operation.as_str() {
+            "list" | "search" => {
+                let data = browser_bookmarks::embedded_browser_data(app.clone())?;
+                let filtered: Vec<&browser_bookmarks::HistoryEntry> = data
+                    .history
+                    .iter()
+                    .filter(|h| library_matches_query(&query, &h.title, &h.url))
+                    .collect();
+                let total = filtered.len();
+                let items: Vec<Value> = filtered
+                    .into_iter()
+                    .take(limit)
+                    .map(|h| {
+                        json!({
+                            "url": h.url,
+                            "title": h.title,
+                            "visitedAt": h.visited_at,
+                        })
+                    })
+                    .collect();
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "history",
+                    "operation": "list",
+                    "query": query,
+                    "total": total,
+                    "count": items.len(),
+                    "truncated": total > items.len(),
+                    "items": items,
+                }))
+            }
+            "delete" | "remove" => {
+                let url = p_str(params, "url").ok_or_else(|| "library history delete 需要 url".to_string())?;
+                browser_bookmarks::embedded_browser_delete_history(app.clone(), url.clone())?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "history",
+                    "operation": "delete",
+                    "deleted": true,
+                    "url": url,
+                }))
+            }
+            "clear" => {
+                browser_bookmarks::embedded_browser_clear_history(app.clone())?;
+                Ok(json!({
+                    "ok": true,
+                    "action": "library",
+                    "collection": "history",
+                    "operation": "clear",
+                    "cleared": true,
+                }))
+            }
+            other => Err(format!(
+                "library history 不支持的 operation: {other}（可选 list/search/delete/clear）"
+            )),
+        }
+    }
 }
 
 fn merged_field_params(base: &Value, field: &Value) -> Value {
@@ -3345,6 +3592,8 @@ async fn embedded_browser_agent_inner(
         "hover" => do_hover(&app, dock_tabs, &params).await,
         "select_option" => do_select_option(&app, dock_tabs, &params).await,
         "fill_form" => do_fill_form(&app, dock_tabs, &params).await,
+        "storage" => do_storage(&app, dock_tabs, &params).await,
+        "library" => do_library(&app, dock_tabs, &params).await,
         "press_key" => do_press_key(&app, dock_tabs, &params).await,
         "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
         "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
@@ -3909,7 +4158,7 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 50);
+        assert_eq!(AGENT_ACTIONS.len(), 52);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -3918,7 +4167,7 @@ mod tests {
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
             "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
-            "extract_data", "fill_form",
+            "extract_data", "fill_form", "storage", "library",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -3947,6 +4196,8 @@ mod tests {
             "type",
             "click",
             "fill_form",
+            "storage",
+            "library",
         ] {
             assert!(is_confirmable_action(a), "{a} 会改页面/传数据，应当可确认");
         }
@@ -3973,6 +4224,8 @@ mod tests {
             "upload_file",
             "dialog",
             "fill_form",
+            "storage",
+            "library",
         ] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
         }
@@ -4414,13 +4667,14 @@ mod tests {
     #[test]
     fn extract_data_modes_parse_defaults_and_reject_unknown() {
         let default_modes = parse_extract_modes(&json!({})).expect("默认应支持 all");
-        assert_eq!(default_modes.len(), 6);
+        assert_eq!(default_modes.len(), 7);
         assert!(default_modes.contains(&"tables".to_string()));
         assert!(default_modes.contains(&"jsonld".to_string()));
+        assert!(default_modes.contains(&"article".to_string()));
 
         let picked = parse_extract_modes(&json!({"mode": "tables, links, all"}))
             .expect("all 与具名模式应合并去重");
-        assert_eq!(picked.len(), 6);
+        assert_eq!(picked.len(), 7);
 
         let only = parse_extract_modes(&json!({"modes": ["tables", "links"]})).expect("数组模式");
         assert_eq!(only, vec!["tables".to_string(), "links".to_string()]);
@@ -4483,6 +4737,33 @@ mod tests {
             ]
         });
         assert_ne!(fp, confirm_target("fill_form", &changed), "字段值变化必须改变指纹");
+    }
+
+    #[test]
+    fn confirm_target_hashes_storage_value_and_library_fields() {
+        let storage = json!({"area": "local", "operation": "set", "key": "token", "value": "secret-value"});
+        let fp = confirm_target("storage", &storage);
+        assert!(fp.contains("area=local") && fp.contains("operation=set") && fp.contains("key=token"));
+        assert!(fp.contains("value#"));
+        assert!(!fp.contains("secret-value"), "存储值原文不得进入确认指纹: {fp}");
+        let changed = json!({"area": "local", "operation": "set", "key": "token", "value": "other-value"});
+        assert_ne!(fp, confirm_target("storage", &changed));
+
+        let lib = confirm_target("library", &json!({"collection": "bookmarks", "operation": "add", "url": "https://example.com/a"}));
+        assert!(lib.contains("collection=bookmarks") && lib.contains("operation=add"));
+        assert_ne!(lib, confirm_target("library", &json!({"collection": "history", "operation": "clear"})));
+    }
+
+    #[test]
+    fn library_collection_and_query_filtering() {
+        assert_eq!(library_collection(&json!({})).unwrap(), "bookmarks");
+        assert_eq!(library_collection(&json!({"collection": "Favorites"})).unwrap(), "bookmarks");
+        assert_eq!(library_collection(&json!({"collection": "browsing_history"})).unwrap(), "history");
+        assert!(library_collection(&json!({"collection": "passwords"})).is_err());
+        assert!(library_matches_query("", "任意", "https://a"));
+        assert!(library_matches_query("ihui", "IHUI 官网", "https://a"));
+        assert!(library_matches_query("example", "标题无关", "https://EXAMPLE.com/x"));
+        assert!(!library_matches_query("不存在", "标题", "https://a"));
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

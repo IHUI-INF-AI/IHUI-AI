@@ -8758,6 +8758,8 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "extract_dom",
         "extract_data",
         "fill_form",
+        "storage",
+        "library",
         "scroll",
         "wait_for_element",
         "screenshot",
@@ -8891,10 +8893,20 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     risk = str(arguments.get("risk") or "").strip().lower()
     if action == "upload_file" and not risk:
         risk = "upload"
+    storage_op = str(arguments.get("operation") or "list").strip().lower()
+    library_op = storage_op
+    if action == "storage" and not risk and storage_op in ("remove", "clear"):
+        risk = "delete_data"
+    if action == "library" and not risk and library_op in ("remove", "delete", "clear"):
+        risk = "delete_data"
     pre_approved = bool(arguments.get("preApproved"))
     sensitive_text = ""
     if action == "type":
         sensitive_text = str(arguments.get("text") or "")
+    elif action == "storage" and storage_op == "set":
+        sensitive_text = "\n".join(
+            part for part in (str(arguments.get("key") or ""), str(arguments.get("value") or "")) if part
+        )
     elif action == "fill_form":
         chunks = []
         fill_fields = arguments.get("fields")
@@ -8910,21 +8922,30 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                 if isinstance(vals, list):
                     chunks.extend(str(v) for v in vals if v is not None and str(v))
         sensitive_text = "\n".join(chunks)
-    if not risk and action in ("type", "fill_form") and not pre_approved:
+    if not risk and action in ("type", "fill_form", "storage") and not pre_approved:
         from .browser_confirmation_policy import classify_sensitive_data
 
         hit, classes = classify_sensitive_data(sensitive_text)
         if hit:
-            return {
-                "tool": "desktop_browser",
-                "ok": False,
-                "errorCode": "CONFIRM_REQUIRED",
-                "error": (
+            if action == "storage":
+                error_text = (
+                    f"要写入页面存储的内容命中敏感数据类别({'/'.join(classes)}),须先向用户说清"
+                    "要写入哪个站点的哪个存储键、用途是什么。更稳的做法是 action='confirm' "
+                    f"(targetAction='{action}'、targetParams=本次参数)让用户在页面顶部点「同意执行」,"
+                    "或不要让 AI 写入敏感值。"
+                )
+            else:
+                error_text = (
                     f"输入内容命中敏感数据类别({'/'.join(classes)}),须先向用户说清"
                     "填什么、填到哪个站点的哪个字段。更稳的做法是 action='confirm' "
                     f"(targetAction='{action}'、targetParams=本次参数)让用户在页面顶部点「同意执行」,"
                     "或 action='handoff' 让用户自己填。"
-                ),
+                )
+            return {
+                "tool": "desktop_browser",
+                "ok": False,
+                "errorCode": "CONFIRM_REQUIRED",
+                "error": error_text,
                 "friction": "always_confirm",
                 "riskCategory": "transmit_sensitive",
             }
@@ -8934,7 +8955,9 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
         decision = classify_browser_action(
             action=risk,
             target=str(arguments.get("selector") or ""),
-            payload_text=str(arguments.get("text") or "") + ("\n" + sensitive_text if action == "fill_form" and sensitive_text else ""),
+            payload_text=str(arguments.get("text") or "")
+            + ("\n" + sensitive_text if action == "fill_form" and sensitive_text else "")
+            + ("\n" + str(arguments.get("value") or "") if action == "storage" and arguments.get("value") else ""),
             pre_approved=pre_approved,
         )
         if decision.friction == FRICTION_HANDOFF:
@@ -17334,6 +17357,8 @@ _TOOLS: list[MCPTool] = [
                         "extract_dom",
                         "extract_data",
                         "fill_form",
+                        "storage",
+                        "library",
                         "scroll",
                         "wait_for_element",
                         "screenshot",
@@ -17378,7 +17403,7 @@ _TOOLS: list[MCPTool] = [
                         "site_mode",
                         "network",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲),fill_form=按字段列表批量输入/选择/勾选/点击,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17398,7 +17423,7 @@ _TOOLS: list[MCPTool] = [
                 "roleName": {"type": "string", "description": "与 role 搭配的元素可访问名文本"},
                 "label": {"type": "string", "description": "按表单 label/aria-label 文本定位元素;select_option 选选项文字请用 optionLabel 以免冲突"},
                 "placeholder": {"type": "string", "description": "按 placeholder 文本定位输入框"},
-                "title": {"type": "string", "description": "按 title 属性定位"},
+                "title": {"type": "string", "description": "按 title 属性定位;library bookmarks add/update 的书签标题"},
                 "alt": {"type": "string", "description": "按图片 alt 文本定位"},
                 "exact": {"type": "boolean", "default": False, "description": "语义定位(roleName/textMatch/label/placeholder/title/alt)是否精确匹配"},
                 "x": {"type": "number", "description": "坐标点击/悬停的 X(视口 CSS 像素;或与 y 一起作定位条件)"},
@@ -17413,7 +17438,7 @@ _TOOLS: list[MCPTool] = [
                 "force": {"type": "boolean", "default": False, "description": "click/hover/drag 时忽略遮挡检测强制执行(谨慎使用)"},
                 "text": {"type": "string", "description": "type 要写入的文本;select_option 的选项文字;wait_for 的页面可见文本等待;dialog 不适用"},
                 "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值;console_messages/network_requests 读取后是否清空缓冲"},
-                "url": {"type": "string", "description": "navigate/new_tab 的目标地址(仅 http/https)"},
+                "url": {"type": "string", "description": "navigate/new_tab 的目标地址(仅 http/https);library bookmarks add/update 的书签地址或 history delete 的待删地址"},
                 "direction": {
                     "type": "string",
                     "enum": ["up", "down", "left", "right"],
@@ -17429,9 +17454,18 @@ _TOOLS: list[MCPTool] = [
                 },
                 "maxNodes": {"type": "integer", "default": 60, "description": "extract_dom 最多节点(上限 200);snapshot 也接受它作为 maxRows 兼容别名"},
                 "maxRows": {"type": "integer", "default": 80, "description": "snapshot 最多返回多少行可交互元素(ref 行,上限 300);extract_data 每张表最多返回行数(默认 100,上限 500)"},
-                "maxChars": {"type": "integer", "description": "page_source 返回正文最大字符数(默认 20000,上限 200000);extract_data 单个单元格/链接/字段文本上限(默认 200,上限 1000)"},
-                "mode": {"type": "string", "default": "all", "description": "extract_data 提取内容:tables/links/forms/meta/jsonld/outline,可逗号组合或传 all 取全部"},
-                "maxItems": {"type": "integer", "default": 60, "description": "extract_data 各列表最多返回条数(上限 200)"},
+                "maxChars": {"type": "integer", "description": "page_source 返回正文最大字符数(默认 20000,上限 200000);extract_data 单个单元格/链接/字段文本上限(默认 200,上限 1000);storage 单个存储值截断上限(默认 500,上限 5000)"},
+                "mode": {"type": "string", "default": "all", "description": "extract_data 提取内容:tables/links/forms/meta/jsonld/outline/article,可逗号组合或传 all 取全部"},
+                "articleMaxChars": {"type": "integer", "default": 12000, "description": "extract_data 的 article 正文最大字符数(500-50000)"},
+                "maxItems": {"type": "integer", "default": 60, "description": "extract_data 各列表最多返回条数(上限 200);storage 列表最多返回条数(默认 100,上限 500)"},
+                "area": {"type": "string", "enum": ["local", "session", "cookie"], "default": "local", "description": "storage 存储区域:local=localStorage,session=sessionStorage,cookie=document.cookie"},
+                "collection": {"type": "string", "enum": ["bookmarks", "history"], "default": "bookmarks", "description": "library 管理对象:bookmarks=书签,history=浏览历史"},
+                "prefix": {"type": "string", "description": "storage 列出 local/session 时只返回键名以该前缀开头的项"},
+                "cookiePath": {"type": "string", "default": "/", "description": "storage 操作 cookie 时的 path 属性(默认 /)"},
+                "domain": {"type": "string", "description": "storage 操作 cookie 时的 domain 属性(可选)"},
+                "maxAge": {"type": "integer", "description": "storage 操作 cookie 时的有效期秒数(负数=立即删除,0=浏览器会话结束失效)"},
+                "sameSite": {"type": "string", "enum": ["Lax", "Strict", "None"], "description": "storage 操作 cookie 时的 SameSite 属性"},
+                "secure": {"type": "boolean", "default": False, "description": "storage 操作 cookie 时是否加 Secure(仅 HTTPS 发送)"},
                 "maxTables": {"type": "integer", "default": 10, "description": "extract_data 最多提取多少张表格(上限 30)"},
                 "fields": {
                     "type": "array",
@@ -17463,8 +17497,8 @@ _TOOLS: list[MCPTool] = [
                 "stopOnError": {"type": "boolean", "default": True, "description": "fill_form:遇错立即停止(默认 true);false 时跳过失败字段继续填写后续字段"},
                 "maxBodyChars": {"type": "integer", "default": 4000, "description": "snapshot 正文语义预算字符数,上限 20000"},
                 "state": {"type": "string", "enum": ["visible", "hidden", "attached", "detached"], "default": "visible", "description": "wait_for_element/wait_for 等元素状态:visible 可见、hidden 不可见、attached 已挂载、detached 已移除"},
-                "key": {"type": "string", "description": "press_key 按键名或组合,如 Enter/Escape/Tab/ArrowLeft/Space/a/F1/Ctrl+A"},
-                "value": {"type": "string", "description": "select_option 目标 option 的 value"},
+                "key": {"type": "string", "description": "press_key 按键名或组合,如 Enter/Escape/Tab/ArrowLeft/Space/a/F1/Ctrl+A;storage get/set/remove 的存储键名"},
+                "value": {"type": "string", "description": "select_option 目标 option 的 value;storage set 要写入的字符串值"},
                 "values": {"type": "array", "items": {"type": "string"}, "description": "select_option 多选(select multiple)时的一组 value/标签"},
                 "optionLabel": {"type": "string", "description": "select_option 按选项可见文字匹配(等价于 value/label,专为避免与定位 label 冲突)"},
                 "urlContains": {"type": "string", "description": "wait_for 等待地址包含该子串"},
@@ -17476,7 +17510,7 @@ _TOOLS: list[MCPTool] = [
                 "filter": {"type": "string", "description": "network_requests 按 URL/方法/类型/状态码子串过滤"},
                 "failedOnly": {"type": "boolean", "default": False, "description": "network_requests 只看失败请求(网络错误或状态码>=400)"},
                 "status": {"type": "integer", "description": "network_requests 按精确 HTTP 状态码过滤"},
-                "limit": {"type": "integer", "default": 100, "description": "console_messages/network_requests/history 返回条数上限(1-200)", "minimum": 1, "maximum": 200},
+                "limit": {"type": "integer", "default": 100, "description": "console_messages/network_requests/history 返回条数上限(1-200);library 列表返回条数上限(默认 100,1-500)", "minimum": 1, "maximum": 500},
                 "choice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:只作用于下一次脚本弹窗(alert/confirm/prompt);默认始终 dismiss 防卡死"},
                 "defaultChoice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:设置持久的弹窗默认策略(初始为 dismiss)"},
                 "promptText": {"type": "string", "description": "dialog:接受 prompt 时要填的文本"},
@@ -17491,10 +17525,10 @@ _TOOLS: list[MCPTool] = [
                 "fullPage": {"type": "boolean", "default": False, "description": "screenshot:true 时截整页长图(上限 4000x16000)"},
                 "tabId": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的目标标签 id(state 或 tabs list 里可见);tabs duplicate/mute/pin 等不传时默认当前活动标签"},
                 "index": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的 0-based 标签序号(无 tabId 时用);select_option 可传要选第几个 option"},
-                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set) 的子操作"},
+                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set)、storage(list/get/set/remove/clear)、library(bookmarks: list/search/add/update/remove/import/export;history: list/search/delete/clear) 的子操作"},
                 "container": {"type": "string", "description": "身份容器 id(默认 default);new_tab/tabs new 时指定标签落入的容器,各容器 Cookie/缓存/本地存储彼此隔离"},
                 "name": {"type": "string", "description": "containers create/rename 的容器名称(1-24 字)", "maxLength": 24},
-                "query": {"type": "string", "description": "tabs search 的标题/URL/容器关键词"},
+                "query": {"type": "string", "description": "tabs search 的标题/URL/容器关键词;library 书签或历史的搜索关键词(匹配标题/URL)"},
                 "ids": {"type": "array", "items": {"type": "integer"}, "description": "tabs reorder 的目标标签顺序(tabId 数组)"},
                 "percent": {"type": "number", "description": "zoom set 的缩放百分比(如 125 表示 125%)"},
                 "forward": {"type": "boolean", "default": True, "description": "find:true 下一个命中,false 上一个命中"},
@@ -17502,13 +17536,13 @@ _TOOLS: list[MCPTool] = [
                 "enabled": {"type": "boolean", "description": "reader:true 进入阅读模式、false 退出;省略则切换"},
                 "dark": {"type": "boolean", "description": "reader 可选:深色阅读主题"},
                 "targetLang": {"type": "string", "description": "translate 目标语言(如 zh-CN/en/ja);再次调用恢复原文"},
-                "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径"},
+                "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径;library bookmarks import/export 的书签 HTML 文件路径"},
                 "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径"},
                 "landscape": {"type": "boolean", "default": False, "description": "print_pdf 是否横向打印"},
                 "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},
                 "overwrite": {"type": "boolean", "default": False, "description": "print_pdf 目标文件已存在时是否覆盖"},
-                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id"},
+                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id;library bookmarks update/remove 的书签 id"},
                 "kind": {"type": "string", "description": "permissions set 的权限类型(camera/microphone/geolocation/notifications/clipboard 等);extensions open 的页面类型 popup/options"},
                 "allowed": {"type": "boolean", "description": "permissions set:true 允许、false 拒绝"},
                 "decision": {"type": "string", "enum": ["allow-once", "always", "deny"], "description": "permissions decide 对页面权限请求条的作答"},

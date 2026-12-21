@@ -1002,6 +1002,7 @@
       var maxRows = Math.max(1, Math.min(500, Number(opts.maxRows) || 100));
       var maxChars = Math.max(20, Math.min(1000, Number(opts.maxChars) || 200));
       var maxTables = Math.max(1, Math.min(30, Number(opts.maxTables) || 10));
+      var articleMaxChars = Math.max(500, Math.min(50000, Number(opts.articleMaxChars) || 12000));
       var sel = opts.selector ? String(opts.selector) : '';
       var root = document;
       if (sel) {
@@ -1347,8 +1348,327 @@
         counts.formFields = fieldTotal;
       }
 
+      if (hasMode('article')) {
+        var articleBase = sel ? root : (document.body || document.documentElement);
+        var articleCandidates = [];
+        var candSel = 'article,main,[role="main"],[itemprop="articleBody"],.article,.article-content,.post-content,.entry-content,.markdown-body,.rich_media_content,#js_content,#article,#content';
+        function pushCand(el) { if (el && articleCandidates.indexOf(el) < 0) articleCandidates.push(el); }
+        if (sel) pushCand(root);
+        var primaryCands = articleBase.querySelectorAll ? articleBase.querySelectorAll(candSel) : [];
+        for (var pi = 0; pi < primaryCands.length && pi < 40; pi++) pushCand(primaryCands[pi]);
+        function candidateMetrics(el) {
+          var rawTextValue = String(el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+          var len = rawTextValue.length;
+          if (len < 80) return null;
+          var linkLen = 0;
+          try {
+            var anchors = el.querySelectorAll('a');
+            for (var ai = 0; ai < anchors.length && ai < 200; ai++) linkLen += String(anchors[ai].innerText || anchors[ai].textContent || '').length;
+          } catch (e) {}
+          var density = len ? linkLen / len : 1;
+          var paras = 0;
+          try { paras = el.querySelectorAll('p,pre,blockquote,li').length; } catch (e) {}
+          var tag = String(el.tagName || '').toLowerCase();
+          var role = attr(el, 'role', 30).toLowerCase();
+          var clsId = ((el.id || '') + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
+          var score = Math.min(len, 4000) / 10 + Math.min(paras, 40) * 35 + (len >= 300 ? 80 : 0);
+          if (attr(el, 'itemprop', 30) === 'articleBody') score += 420;
+          else if (tag === 'article') score += 420;
+          else if (role === 'main') score += 200;
+          else if (tag === 'main') score += 150;
+          if (/article|content|post|entry|main|markdown|body/.test(clsId)) score += 80;
+          if (/(^|\s)(nav|menu|footer|header|sidebar|comment|related|recommend|advert|banner|breadcrumb)/.test(clsId)) score -= 260;
+          if (tag === 'nav' || tag === 'aside' || tag === 'footer' || tag === 'header' || tag === 'form') score -= 500;
+          if (density > 0.45) score -= (density - 0.45) * 900;
+          if (density > 0.7) score -= 400;
+          return { el: el, len: len, paras: paras, density: density, score: score };
+        }
+        var best = null;
+        for (var ci = 0; ci < articleCandidates.length; ci++) {
+          var cm = candidateMetrics(articleCandidates[ci]);
+          if (cm && (!best || cm.score > best.score)) best = cm;
+        }
+        if (!best && !sel) {
+          var divs = articleBase.querySelectorAll ? articleBase.querySelectorAll('div,section') : [];
+          var scanned = 0;
+          for (var di = 0; di < divs.length && scanned < 160; di++) {
+            var dEl = divs[di];
+            try {
+              var dLen = String(dEl.innerText || dEl.textContent || '').length;
+              if (dLen < 150) continue;
+            } catch (e) { continue; }
+            scanned++;
+            var dm = candidateMetrics(dEl);
+            if (dm && (!best || dm.score > best.score)) best = dm;
+          }
+        }
+        if (!best && articleBase && articleBase !== document) best = candidateMetrics(articleBase);
+        var article = { title: '', byline: '', publishedAt: '', excerpt: '', text: '', charCount: 0, textLength: 0, truncated: false, paragraphCount: 0, linkDensity: 0, container: '' };
+        if (best) {
+          var aEl = best.el;
+          var aTag = String(aEl.tagName || '').toLowerCase();
+          var aId = attr(aEl, 'id', 60);
+          var aClass = attr(aEl, 'class', 80);
+          article.container = aTag + (aId ? '#' + aId : '') + (aClass ? '.' + aClass.split(/\s+/).slice(0, 2).join('.') : '');
+          var titleEl = aEl.querySelector ? aEl.querySelector('h1') : null;
+          if (!titleEl) titleEl = document.querySelector('meta[property="og:title"]');
+          if (titleEl && titleEl.tagName && String(titleEl.tagName).toLowerCase() !== 'meta') article.title = text(titleEl.innerText || titleEl.textContent || '', 300);
+          var ogTitleEl = document.querySelector('meta[property="og:title"]');
+          if (!article.title && ogTitleEl) article.title = text(ogTitleEl.getAttribute('content') || '', 300);
+          if (!article.title) article.title = text(document.title || '', 300);
+          var authorEl = document.querySelector('meta[name="author"], meta[property="article:author"]');
+          if (authorEl) article.byline = text(authorEl.getAttribute('content') || '', 160);
+          if (!article.byline && aEl.querySelector) {
+            var byEl = aEl.querySelector('[rel="author"], [itemprop="author"], .author, .byline, [class*="byline"]');
+            if (byEl) article.byline = text(byEl.innerText || byEl.textContent || '', 160);
+          }
+          var timeEl = document.querySelector('meta[property="article:published_time"], meta[name="pubdate"], time[datetime]');
+          if (timeEl) article.publishedAt = text(timeEl.getAttribute('content') || timeEl.getAttribute('datetime') || '', 80);
+          var descEl = document.querySelector('meta[name="description"], meta[property="og:description"]');
+          if (descEl) article.excerpt = text(descEl.getAttribute('content') || '', 300);
+          var blocks = [];
+          try {
+            var pNodes = aEl.querySelectorAll('p,pre,blockquote,h2,h3,li');
+            for (var pj = 0; pj < pNodes.length && blocks.length < 300; pj++) {
+              var pn = pNodes[pj];
+              if (!isVisible(pn)) continue;
+              if (pn.closest && pn.closest('nav,footer,aside,header,form,[aria-hidden="true"],[id^="__ihui_"],[class*="comment"],[class*="related"],[class*="recommend"],[class*="advert"],[class*="share"]')) continue;
+              var pText = String(pn.innerText || pn.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+              if (pText.length < 2) continue;
+              var pTag = String(pn.tagName || '').toLowerCase();
+              if ((pTag === 'h2' || pTag === 'h3') && pText.length > 160) continue;
+              if (blocks.length && blocks[blocks.length - 1] === pText) continue;
+              blocks.push(pText);
+            }
+          } catch (e) {}
+          if (blocks.length < 2) {
+            var fallbackText = String(aEl.innerText || aEl.textContent || '').replace(/\r/g, '');
+            var lines = fallbackText.split(/\n+/).map(function (s) { return s.replace(/[ \t]+/g, ' ').trim(); }).filter(function (s) { return s.length >= 2; });
+            if (lines.length > blocks.length) blocks = lines.slice(0, 300);
+          }
+          var joined = blocks.join('\n\n');
+          article.paragraphCount = blocks.length;
+          article.textLength = joined.length;
+          article.charCount = joined.length;
+          if (joined.length > articleMaxChars) {
+            article.text = joined.slice(0, Math.max(1, articleMaxChars - 1)) + '…';
+            article.truncated = true;
+          } else {
+            article.text = joined;
+          }
+          article.charCount = article.text.length;
+          article.linkDensity = Math.round(best.density * 1000) / 1000;
+          if (!article.excerpt && blocks.length) article.excerpt = blocks[0].slice(0, 300);
+        }
+        out.article = article;
+        counts.article = best ? 1 : 0;
+        counts.articleChars = article.text.length;
+      }
+
       out.counts = counts;
       return out;
+    }
+
+    function isSensitiveStorageKey(key) {
+      var k = String(key || '');
+      if (/(密码|令牌|密钥|凭证|会话|授权码)/.test(k)) return true;
+      return /(^|[-_.])(pass(word|wd)?|pwd|secret|token|auth|session|sid|csrf|credential|bearer|jwt|api[-_]?key|access[-_]?key|private[-_]?key|refresh[-_]?token)([-_.]|$)/i.test(k)
+        || /(password|passwd|access[_-]?token|refresh[_-]?token|api[_-]?key|apikey|sessionid|csrf[_-]?token|auth[_-]?token)/i.test(k);
+    }
+
+    function parseDocumentCookies() {
+      var out = [];
+      var raw = '';
+      try { raw = String(document.cookie || ''); } catch (e) { return out; }
+      if (!raw.trim()) return out;
+      var parts = raw.split(';');
+      for (var i = 0; i < parts.length; i++) {
+        var part = parts[i].trim();
+        if (!part) continue;
+        var eq = part.indexOf('=');
+        if (eq < 0) continue;
+        var k = part.slice(0, eq).trim();
+        if (!k) continue;
+        var v = part.slice(eq + 1).trim();
+        try { v = decodeURIComponent(v); } catch (e) {}
+        out.push({ key: k, value: v });
+      }
+      return out;
+    }
+
+    function storageAction(opts) {
+      opts = opts || {};
+      var area = String(opts.area || opts.scope || 'local').toLowerCase();
+      if (area === 'localstorage') area = 'local';
+      if (area === 'sessionstorage') area = 'session';
+      if (area === 'cookies') area = 'cookie';
+      var op = String(opts.operation || 'list').toLowerCase();
+      var maxItems = Math.max(1, Math.min(500, Number(opts.maxItems) || 100));
+      var maxChars = Math.max(20, Math.min(5000, Number(opts.maxChars) || 500));
+      var prefix = opts.prefix == null ? '' : String(opts.prefix);
+      var key = opts.key == null ? '' : String(opts.key);
+      var value = opts.value == null ? '' : String(opts.value);
+      var clipRaw = function (raw) {
+        var s = String(raw == null ? '' : raw);
+        return s.length > maxChars ? s.slice(0, Math.max(1, maxChars - 1)) + '…' : s;
+      };
+      if (op !== 'list' && op !== 'get' && op !== 'set' && op !== 'remove' && op !== 'clear') {
+        return fail('PARAM_INVALID', 'storage 不支持的 operation: ' + op + '（可选 list/get/set/remove/clear）');
+      }
+      if (area === 'local' || area === 'session') {
+        var store = null;
+        try {
+          store = area === 'local' ? window.localStorage : window.sessionStorage;
+          if (!store) return fail('STORAGE_UNAVAILABLE', '浏览器未提供 ' + area + 'Storage');
+        } catch (e) {
+          return fail('STORAGE_UNAVAILABLE', '无法访问 ' + area + 'Storage（可能被浏览器策略或第三方存储隔离禁用）');
+        }
+        if (op === 'list') {
+          var keys = [];
+          try {
+            for (var i = 0; i < store.length; i++) {
+              var k0 = store.key(i);
+              if (k0 == null || (prefix && k0.indexOf(prefix) !== 0)) continue;
+              keys.push(k0);
+            }
+          } catch (e2) {
+            return fail('STORAGE_UNAVAILABLE', '读取 ' + area + 'Storage 失败: ' + ((e2 && e2.message) || String(e2)));
+          }
+          var entries = [];
+          var truncated = keys.length > maxItems;
+          for (var ei = 0; ei < keys.length && ei < maxItems; ei++) {
+            var ek = keys[ei];
+            var ev = null;
+            try { ev = store.getItem(ek); } catch (e3) {}
+            var es = isSensitiveStorageKey(ek);
+            entries.push({ key: ek, value: es ? '••••' : clipRaw(ev), sensitive: es });
+          }
+          var anySensitive = entries.some(function (x) { return x.sensitive; });
+          return { ok: true, area: area, operation: 'list', total: keys.length, count: entries.length, truncated: truncated, entries: entries, sensitive: anySensitive };
+        }
+        if (op === 'get') {
+          if (!key) return fail('PARAM_INVALID', 'storage get 需要 key');
+          var rawVal = null;
+          try { rawVal = store.getItem(key); } catch (e4) {
+            return fail('STORAGE_UNAVAILABLE', '读取 ' + area + 'Storage 失败: ' + ((e4 && e4.message) || String(e4)));
+          }
+          var found = rawVal !== null;
+          var sens = isSensitiveStorageKey(key);
+          return { ok: true, area: area, operation: 'get', key: key, found: found, value: !found ? '' : (sens ? '••••' : clipRaw(rawVal)), sensitive: found && sens };
+        }
+        if (op === 'set') {
+          if (!key) return fail('PARAM_INVALID', 'storage set 需要 key');
+          if (key.length > 512) return fail('PARAM_INVALID', 'storage key 过长（上限 512 字符）');
+          if (value.length > 200000) return fail('PARAM_INVALID', 'storage value 过长（上限 200000 字符）');
+          var sensSet = isSensitiveStorageKey(key);
+          try { store.setItem(key, value); } catch (e5) {
+            return fail('STORAGE_UNAVAILABLE', '写入 ' + area + 'Storage 失败（可能已超出配额）: ' + ((e5 && e5.message) || String(e5)));
+          }
+          return { ok: true, area: area, operation: 'set', key: key, value: sensSet ? '••••' : clipRaw(value), sensitive: sensSet, length: store.length };
+        }
+        if (op === 'remove') {
+          if (!key) return fail('PARAM_INVALID', 'storage remove 需要 key');
+          var existed = false;
+          try { existed = store.getItem(key) !== null; store.removeItem(key); } catch (e6) {
+            return fail('STORAGE_UNAVAILABLE', '删除 ' + area + 'Storage 失败: ' + ((e6 && e6.message) || String(e6)));
+          }
+          return { ok: true, area: area, operation: 'remove', key: key, removed: existed, length: store.length };
+        }
+        if (op === 'clear') {
+          var cleared = 0;
+          var removedKeys = [];
+          try {
+            var allKeys = [];
+            for (var ci = 0; ci < store.length; ci++) {
+              var ck = store.key(ci);
+              if (ck == null) continue;
+              if (prefix && ck.indexOf(prefix) !== 0) continue;
+              allKeys.push(ck);
+            }
+            for (var cj = 0; cj < allKeys.length; cj++) { store.removeItem(allKeys[cj]); cleared++; removedKeys.push(allKeys[cj]); }
+          } catch (e7) {
+            return fail('STORAGE_UNAVAILABLE', '清空 ' + area + 'Storage 失败: ' + ((e7 && e7.message) || String(e7)));
+          }
+          return { ok: true, area: area, operation: 'clear', prefix: prefix, cleared: cleared, length: store.length, keys: removedKeys.slice(0, 50) };
+        }
+      }
+      if (area === 'cookie') {
+        var cPath = opts.cookiePath != null ? String(opts.cookiePath) : (opts.path != null ? String(opts.path) : '/');
+        if (!cPath) cPath = '/';
+        if (/[;\r\n]/.test(cPath)) return fail('PARAM_INVALID', 'cookiePath 不能包含分号或换行');
+        var cDomain = opts.domain != null ? String(opts.domain).trim() : '';
+        if (cDomain && /[;\s\r\n]/.test(cDomain)) return fail('PARAM_INVALID', 'domain 不能包含空白或分号');
+        var buildCookieAttrs = function (forClear) {
+          var attrs = '';
+          if (forClear) return '; path=' + cPath + (cDomain ? '; domain=' + cDomain : '') + '; max-age=0';
+          if (cPath) attrs += '; path=' + cPath;
+          if (cDomain) attrs += '; domain=' + cDomain;
+          if (opts.maxAge != null && opts.maxAge !== '') {
+            var ma = Math.floor(Number(opts.maxAge));
+            if (!Number.isFinite(ma)) return null;
+            attrs += '; max-age=' + ma;
+          }
+          if (opts.sameSite != null && opts.sameSite !== '') {
+            var ssRaw = String(opts.sameSite).toLowerCase();
+            var ss = ssRaw === 'strict' ? 'Strict' : ssRaw === 'lax' ? 'Lax' : ssRaw === 'none' ? 'None' : '';
+            if (!ss) return null;
+            attrs += '; samesite=' + ss;
+          }
+          if (opts.secure === true) attrs += '; secure';
+          return attrs;
+        };
+        var validateCookieKey = function (k) { return !!k && !/[\s;=,\r\n]/.test(k); };
+        if (op === 'list') {
+          var allCookies = parseDocumentCookies();
+          var matched = allCookies.filter(function (c) { return !prefix || c.key.indexOf(prefix) === 0; });
+          var cEntries = [];
+          for (var ck2 = 0; ck2 < matched.length && ck2 < maxItems; ck2++) {
+            var cSens = isSensitiveStorageKey(matched[ck2].key);
+            cEntries.push({ key: matched[ck2].key, value: cSens ? '••••' : clipRaw(matched[ck2].value), sensitive: cSens });
+          }
+          return { ok: true, area: 'cookie', operation: 'list', total: matched.length, count: cEntries.length, truncated: matched.length > cEntries.length, entries: cEntries, sensitive: cEntries.some(function (x) { return x.sensitive; }), note: 'document.cookie 仅含当前页面可见 Cookie，HttpOnly Cookie 不可见' };
+        }
+        if (op === 'get') {
+          if (!validateCookieKey(key)) return fail('PARAM_INVALID', 'cookie get 需要合法 key（不能包含空白、分号、等号或逗号）');
+          var cookieHit = parseDocumentCookies().filter(function (c) { return c.key === key; })[0];
+          var cGetSens = isSensitiveStorageKey(key);
+          return { ok: true, area: 'cookie', operation: 'get', key: key, found: !!cookieHit, value: cookieHit ? (cGetSens ? '••••' : clipRaw(cookieHit.value)) : '', sensitive: !!cookieHit && cGetSens };
+        }
+        if (op === 'set') {
+          if (!validateCookieKey(key)) return fail('PARAM_INVALID', 'cookie set 需要合法 key（不能包含空白、分号、等号或逗号）');
+          if (/[\r\n]/.test(value)) return fail('PARAM_INVALID', 'cookie value 不能包含换行');
+          var attrsSet = buildCookieAttrs(false);
+          if (attrsSet == null) return fail('PARAM_INVALID', 'cookie 属性不合法（maxAge 须为数字，sameSite 仅支持 Lax/Strict/None）');
+          var cSetSens = isSensitiveStorageKey(key);
+          try { document.cookie = key + '=' + encodeURIComponent(value) + attrsSet; } catch (e8) {
+            return fail('STORAGE_UNAVAILABLE', '写入 Cookie 失败: ' + ((e8 && e8.message) || String(e8)));
+          }
+          var readBack = parseDocumentCookies().filter(function (c) { return c.key === key; })[0];
+          return { ok: true, area: 'cookie', operation: 'set', key: key, value: cSetSens ? '••••' : clipRaw(value), sensitive: cSetSens, cookiePath: cPath, domain: cDomain || undefined, verified: !!readBack };
+        }
+        if (op === 'remove') {
+          if (!validateCookieKey(key)) return fail('PARAM_INVALID', 'cookie remove 需要合法 key');
+          var existedCookie = parseDocumentCookies().some(function (c) { return c.key === key; });
+          try { document.cookie = key + '=' + buildCookieAttrs(true); } catch (e9) {
+            return fail('STORAGE_UNAVAILABLE', '删除 Cookie 失败: ' + ((e9 && e9.message) || String(e9)));
+          }
+          var stillThere = parseDocumentCookies().some(function (c) { return c.key === key; });
+          return { ok: true, area: 'cookie', operation: 'remove', key: key, existed: existedCookie, removed: existedCookie && !stillThere, remaining: stillThere, cookiePath: cPath };
+        }
+        if (op === 'clear') {
+          var listed = parseDocumentCookies().filter(function (c) { return !prefix || c.key.indexOf(prefix) === 0; });
+          var attempted = 0;
+          for (var cc = 0; cc < listed.length; cc++) {
+            try {
+              document.cookie = listed[cc].key + '=; path=' + cPath + (cDomain ? '; domain=' + cDomain : '') + '; max-age=0';
+              attempted++;
+            } catch (e10) {}
+          }
+          var remainingCookies = parseDocumentCookies().filter(function (c) { return !prefix || c.key.indexOf(prefix) === 0; });
+          return { ok: true, area: 'cookie', operation: 'clear', prefix: prefix, attempted: attempted, cleared: listed.length - remainingCookies.length, remaining: remainingCookies.length, note: '仅清理当前路径下页面可见 Cookie；HttpOnly 或其它路径 Cookie 需用 clear_data 清理站点数据' };
+        }
+      }
+      return fail('PARAM_INVALID', 'storage area 不支持: ' + area + '（可选 local/session/cookie）');
     }
 
     function snapshot(budget) {
@@ -1397,6 +1717,7 @@
       type: typeInto,
       readInput: readInput,
       extractData: extractData,
+      storage: storageAction,
       selectOption: selectOption,
       hover: hoverSynthetic,
       focus: focusLocator,

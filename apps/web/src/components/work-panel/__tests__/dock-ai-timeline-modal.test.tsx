@@ -55,6 +55,8 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.failed': '操作失败',
     'aiAction.extract_data': '提取结构化数据',
     'aiAction.fill_form': '批量填写表单',
+    'aiAction.storage': '管理页面存储',
+    'aiAction.library': '管理书签与历史',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -147,12 +149,14 @@ describe('DockAiTimelineModal', () => {
     expect(loadHistory).toHaveBeenCalledTimes(2)
   })
 
-  it('结构提取与批量填表动作显示本地化名称', async () => {
+  it('结构提取、批量填表、存储与书签动作显示本地化名称', async () => {
     const loadHistory = vi.fn(async () => ({
       control: { owner: 'agent', phase: 'idle' },
       actions: [
         { seq: 1, ts: 1000, action: 'extract_data', ok: true, durationMs: 12 },
         { seq: 2, ts: 2000, action: 'fill_form', ok: true, durationMs: 18 },
+        { seq: 3, ts: 3000, action: 'storage', ok: true, durationMs: 9 },
+        { seq: 4, ts: 4000, action: 'library', ok: true, durationMs: 14 },
       ],
     }))
     render(
@@ -160,6 +164,8 @@ describe('DockAiTimelineModal', () => {
     )
     expect(await screen.findByText('提取结构化数据')).toBeTruthy()
     expect(screen.getByText('批量填写表单')).toBeTruthy()
+    expect(screen.getByText('管理页面存储')).toBeTruthy()
+    expect(screen.getByText('管理书签与历史')).toBeTruthy()
   })
 
   it('控制态最近动作为内部失败标记时显示本地化文案', async () => {

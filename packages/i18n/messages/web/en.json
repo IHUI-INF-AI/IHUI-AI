@@ -771,6 +771,8 @@
       "extract_dom": "Extract page content",
       "extract_data": "Extract structured data",
       "fill_form": "Fill form fields",
+      "storage": "Manage page storage",
+      "library": "Manage bookmarks & history",
       "scroll": "Scroll page",
       "wait_for_element": "Wait for element",
       "screenshot": "Take screenshot",

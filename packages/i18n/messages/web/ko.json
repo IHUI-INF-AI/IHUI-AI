@@ -771,6 +771,8 @@
       "extract_dom": "페이지 내용 추출",
       "extract_data": "구조화된 데이터 추출",
       "fill_form": "양식 일괄 입력",
+      "storage": "페이지 저장소 관리",
+      "library": "북마크 및 방문 기록 관리",
       "scroll": "페이지 스크롤",
       "wait_for_element": "요소 표시 대기",
       "screenshot": "페이지 스크린샷",

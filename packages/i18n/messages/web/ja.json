@@ -771,6 +771,8 @@
       "extract_dom": "ページ内容を抽出",
       "extract_data": "構造化データを抽出",
       "fill_form": "フォームを一括入力",
+      "storage": "ページストレージを管理",
+      "library": "ブックマークと履歴を管理",
       "scroll": "ページをスクロール",
       "wait_for_element": "要素の表示を待機",
       "screenshot": "ページをスクリーンショット",

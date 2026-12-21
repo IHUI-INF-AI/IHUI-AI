@@ -109,6 +109,8 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'extract_dom',
   'extract_data',
   'fill_form',
+  'storage',
+  'library',
   'scroll',
   'wait_for_element',
   'screenshot',
