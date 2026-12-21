@@ -90,17 +90,31 @@ export async function runExternalProbe({
   }
   let id = ''
   try {
-    const res = await fetch(GLOBALPING_API, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(20000),
-    })
-    const json = await res.json()
-    id = json?.id || ''
-    if (!id) {
-      return { verdict: 'undetermined', id, error: '探点服务拒绝了请求: ' + JSON.stringify(json).slice(0, 300) }
+    let lastErr = ''
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const res = await fetch(GLOBALPING_API, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(20000),
+        })
+        const text = await res.text()
+        let json = null
+        try {
+          json = JSON.parse(text)
+        } catch {}
+        id = json?.id || ''
+        if (id) break
+        lastErr = `探点服务拒绝了请求: ${text.slice(0, 300)}`
+        // 429/5xx 属于瞬时故障，退避重试；4xx 参数类拒绝无需重试
+        if (res.status < 500 && res.status !== 429) break
+      } catch (e) {
+        lastErr = `探点服务请求失败: ${String(e?.message || e).slice(0, 200)}`
+      }
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)))
     }
+    if (!id) return { verdict: 'undetermined', id, error: lastErr || '探点服务未返回测量编号' }
   } catch (e) {
     return { verdict: 'undetermined', id, error: '探点服务请求失败: ' + String(e?.message || e).slice(0, 200) }
   }
