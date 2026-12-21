@@ -281,17 +281,17 @@ export const PROMOTIONS: readonly Icon[] = [
 //   (weixin://contacts/profile/<wxid> 在新版 PC 微信已失效),改用复制 + 引导最稳。
 //   原 footer-icon-3.png 是 2534×2534 全空白色块 → 弃用。
 export const QRS: readonly Qr[] = [
-  { src: '/footer/erweima/footer-icon-2-480.webp', altKey: 'officialApp' },
+  { src: '/footer/erweima/footer-icon-2-480.webp', altKey: 'officialApp', subtitle: 'AI智汇社' },
   {
     src: '/footer/erweima/wechat-vx-480.webp?v=20261021',
     altKey: 'officialWechat',
     action: 'copy',
     copyValue: 'ok502319984',
-    subtitle: 'WeChat: ok502319984',
+    subtitle: 'ok502319984',
   },
   // 2026-07-20 新增:企微社区群二维码(源图来自用户桌面 微信图片_20260720200339_23_530.jpg)
   // hover 弹窗在 SiteFooter QrItem 实现(放大到 ~240px 让用户扫码)
-  { src: '/footer/erweima/community-group-480.webp', altKey: 'communityGroup' },
+  { src: '/footer/erweima/community-group-480.webp', altKey: 'communityGroup', subtitle: '智汇AI 社群' },
 ]
 
 // 跑马灯专用:模型 + 推广平台拼接(24 张无缝循环)

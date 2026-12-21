@@ -213,6 +213,11 @@ function QrItem({ qr, t }: { qr: Qr; t: ReturnType<typeof useTranslations<'foote
         </div>
       </div>
       <span className="text-size-badge leading-tight text-muted-foreground">{t(qr.altKey)}</span>
+      {qr.subtitle && (
+        <span className="whitespace-nowrap text-size-badge leading-tight text-muted-foreground/75">
+          {qr.subtitle}
+        </span>
+      )}
     </div>
   )
 }
