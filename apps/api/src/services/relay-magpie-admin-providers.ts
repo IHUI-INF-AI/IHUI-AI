@@ -68,6 +68,7 @@ interface MagpieAdminSettings {
   keyOrder?: string[]
   agentAccounts?: Record<string, string>
   remoteMagpie?: { rootUrl: string }
+  systemOneUrl?: string
 }
 
 interface ProviderSnapshot {
@@ -175,6 +176,7 @@ export interface MagpieProviderView {
   freeOnly: boolean
   listOff: boolean
   remoteMagpie?: { rootUrl: string }
+  systemOneUrl?: string
   createdAt?: string
   updatedAt?: string
 }
@@ -516,6 +518,7 @@ function providerViewOf(snap: ProviderSnapshot): MagpieProviderView {
     freeOnly: Boolean(admin.freeOnly),
     listOff: Boolean(admin.listOff),
     ...(admin.remoteMagpie ? { remoteMagpie: admin.remoteMagpie } : {}),
+    ...(admin.systemOneUrl ? { systemOneUrl: admin.systemOneUrl } : {}),
     createdAt: config?.createdAt?.toISOString(),
     updatedAt: config?.updatedAt?.toISOString(),
   }
@@ -675,6 +678,19 @@ export async function getRemoteMagpieConnection(
     )
   }
   return { rootUrl, apiKey, providerId: snap.code }
+}
+
+/** 读取 Provider 的 System One 决策接口地址（未配置返回空串，由调用方按 baseUrl 推导）。 */
+export async function getProviderSystemOneUrl(providerCode: string): Promise<string> {
+  const code = slugifyProviderId(providerCode)
+  if (!code) return ''
+  const rows = await db
+    .select({ extraConfig: aiModelConfig.extraConfig })
+    .from(aiModelConfig)
+    .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.providerCode, code)))
+    .limit(1)
+  const admin = readAdminSettings(rows[0]?.extraConfig ?? null)
+  return typeof admin.systemOneUrl === 'string' ? admin.systemOneUrl.trim() : ''
 }
 
 function normalizeModelsInput(raw: unknown): ModelInput[] {
@@ -895,6 +911,9 @@ async function saveProvider(body: JsonRecord): Promise<MagpieProvidersState> {
   }
   if (typeof body.remoteMagpieRoot === 'string' && body.remoteMagpieRoot.trim()) {
     adminPatch.remoteMagpie = { rootUrl: body.remoteMagpieRoot.trim() }
+  }
+  if (typeof body.systemOneUrl === 'string') {
+    adminPatch.systemOneUrl = body.systemOneUrl.trim().slice(0, 500)
   }
   const modelPrefsPatch = asRecord(body.modelPrefs)
   if (Object.keys(modelPrefsPatch).length > 0) {

@@ -646,6 +646,7 @@ import v1MagpieLibraryRoutes from './v1-magpie-library.js'
 import v1MagpieAdminRoutes from './v1-magpie-admin.js'
 // Magpie 远端只读接口（limit/accounts/quotas，2026-12-21 第 174 批）
 import v1MagpieRemoteRoutes from './v1-magpie-remote.js'
+import { v1SystemOneRoutes } from './v1-systemone.js'
 // 用户自定义属性(2026-09-17,补强 55)
 import adminRelayUserAttributesRoutes from './admin/relay-user-attributes.js'
 // 运营洞察(2026-09-17,补强 62,差异化)
@@ -1706,6 +1707,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(v1MagpieLibraryRoutes)
   server.register(v1MagpieAdminRoutes)
   server.register(v1MagpieRemoteRoutes)
+  server.register(v1SystemOneRoutes)
   // 数据管理(2026-09-17,补强 56)
   server.register(adminRelayDataManagementRoutes, { prefix: '/api/admin' })
   // 企业合规闭环(2026-09-17,补强 61,差异化:认证/发票/合同/对公结算)
