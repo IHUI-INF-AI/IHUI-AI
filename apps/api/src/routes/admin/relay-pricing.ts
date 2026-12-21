@@ -34,6 +34,11 @@ import {
   deleteDiscountSchedule,
   getPricingSuggestions,
 } from '../../services/price-history-service.js'
+import { invalidatePointsPromotions } from '../../services/points-promotion-resolver.js'
+import {
+  MAX_PROMOTION_DISCOUNT_MULTIPLIER,
+  MIN_PROMOTION_DISCOUNT_MULTIPLIER,
+} from '../../services/points-promotion.js'
 
 // =============================================================================
 // Zod 校验 schema
@@ -59,12 +64,21 @@ const listDiscountsQuerySchema = z.object({
   modelId: z.transform(emptyToUndefined).pipe(z.string().max(128).optional()),
 })
 
+/**
+ * 限时活动折扣只允许 0.60~1.00:日常倍率=成本×3,最低 6 折后仍为成本×1.8,
+ * 保留正毛利;活动价展示与实际扣费同源。
+ */
+const discountMultiplierSchema = z
+  .number()
+  .min(MIN_PROMOTION_DISCOUNT_MULTIPLIER, '活动折扣最低 0.60(6 折,成本×1.8 毛利保护线)')
+  .max(MAX_PROMOTION_DISCOUNT_MULTIPLIER, '活动折扣不能超过 1.00(不允许活动加价)')
+
 const createDiscountBodySchema = z.object({
   name: z.string().min(1, '名称不能为空').max(128),
   /** null=全部模型,不传默认 null */
   modelId: z.string().max(128).nullable().optional(),
-  /** 0.80 = 8 折 */
-  discountMultiplier: z.number().min(0.01, '折扣倍率必须 > 0').max(99.99),
+  /** 0.80 = 8 折,允许区间 0.60~1.00 */
+  discountMultiplier: discountMultiplierSchema,
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime(),
   enabled: z.boolean().optional(),
@@ -74,7 +88,7 @@ const createDiscountBodySchema = z.object({
 const updateDiscountBodySchema = z.object({
   name: z.string().min(1).max(128).optional(),
   modelId: z.string().max(128).nullable().optional(),
-  discountMultiplier: z.number().min(0.01).max(99.99).optional(),
+  discountMultiplier: discountMultiplierSchema.optional(),
   startsAt: z.transform(emptyToUndefined).pipe(z.iso.datetime().optional()),
   endsAt: z.transform(emptyToUndefined).pipe(z.iso.datetime().optional()),
   enabled: z.boolean().optional(),
@@ -169,6 +183,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
         enabled: parsed.data.enabled ?? true,
         createdBy: parsed.data.createdBy,
       })
+      invalidatePointsPromotions()
       return reply.status(201).send(success(row))
     } catch (e) {
       request.log.error(e)
@@ -206,6 +221,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
         enabled: parsed.data.enabled,
       })
       if (!row) return reply.status(404).send(error(404, '折扣不存在'))
+      invalidatePointsPromotions()
       return reply.send(success(row))
     } catch (e) {
       request.log.error(e)
@@ -225,6 +241,7 @@ const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
     try {
       const deleted = await deleteDiscountSchedule(p.data.id)
       if (!deleted) return reply.status(404).send(error(404, '折扣不存在'))
+      invalidatePointsPromotions()
       return reply.send(success({ id: p.data.id, deleted: true }))
     } catch (e) {
       request.log.error(e)

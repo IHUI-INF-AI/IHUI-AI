@@ -43,6 +43,11 @@ import {
   loadPointsMultiplierOverrides,
   lookupPointsMultiplierOverride,
 } from './points-multiplier-resolver.js'
+import { getActivePointsPromotions } from './points-promotion-resolver.js'
+import {
+  applyPromotionToMultiplier,
+  selectActivePointsPromotion,
+} from './points-promotion.js'
 import {
   credentialShapeIssue,
   detectPhoneMask,
@@ -2840,7 +2845,10 @@ export async function listUserPoolModels(
   const cacheMode = includeOpsPool ? 'ops' : 'me'
 
   const providers = [...byProvider.keys()]
-  const pointsOverrides = await loadPointsMultiplierOverrides()
+  const [pointsOverrides, activePromotions] = await Promise.all([
+    loadPointsMultiplierOverrides(),
+    getActivePointsPromotions(),
+  ])
   // 预置:一次查全(避免 12 次往返),按平台+模型名排序保证输出稳定
   const presetRows = await dbRead
     .select({
@@ -2960,11 +2968,15 @@ export async function listUserPoolModels(
         source: 'preset',
         verified: true,
         verifiedAt: verifiedAtMs,
-        pointsMultiplier: resolvePointsMultiplierWithOverride(
-          preset.id,
-          lookupPointsMultiplierOverride(pointsOverrides, preset.id, preset.name) ??
-            parsePointsMultiplierOverride(preset.pointsMultiplier),
-        ),
+        pointsMultiplier: (() => {
+          const base = resolvePointsMultiplierWithOverride(
+            preset.id,
+            lookupPointsMultiplierOverride(pointsOverrides, preset.id, preset.name) ??
+              parsePointsMultiplierOverride(preset.pointsMultiplier),
+          )
+          const promo = selectActivePointsPromotion(activePromotions, preset.id, preset.name)
+          return applyPromotionToMultiplier(base, promo?.discountMultiplier)
+        })(),
         ...(preset.contextLength ? { contextLength: preset.contextLength } : {}),
         ...(preset.inputPricePerMillion !== undefined
           ? { inputPricePerMillion: preset.inputPricePerMillion }
@@ -3001,10 +3013,14 @@ export async function listUserPoolModels(
         source: 'upstream',
         verified: true,
         verifiedAt: verifiedAtMs,
-        pointsMultiplier: resolvePointsMultiplierWithOverride(
-          id,
-          lookupPointsMultiplierOverride(pointsOverrides, id),
-        ),
+        pointsMultiplier: (() => {
+          const base = resolvePointsMultiplierWithOverride(
+            id,
+            lookupPointsMultiplierOverride(pointsOverrides, id),
+          )
+          const promo = selectActivePointsPromotion(activePromotions, id, upstreamId)
+          return applyPromotionToMultiplier(base, promo?.discountMultiplier)
+        })(),
         ...(bareMeta?.contextLength !== undefined ? { contextLength: bareMeta.contextLength } : {}),
         ...(bareMeta?.inputPricePerMillion !== undefined
           ? { inputPricePerMillion: bareMeta.inputPricePerMillion }

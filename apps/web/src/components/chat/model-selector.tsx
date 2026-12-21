@@ -531,6 +531,25 @@ export function ModelSelector({
     }))
   }, [groupedByVendor, isAdmin])
 
+  // 当前目录里生效的限时活动(去重),用于弹层顶部一条紧凑提示;模型行内同时显示
+  // 活动价与划线的日常价,活动价即实际扣费价。
+  const activePromotions = React.useMemo(() => {
+    const map = new Map<string, NonNullable<ModelOption['promotion']>>()
+    for (const opt of displayOptions) {
+      if (opt.promotion) map.set(opt.promotion.id, opt.promotion)
+    }
+    return Array.from(map.values())
+  }, [displayOptions])
+  const singlePromotion = activePromotions.length === 1 ? activePromotions[0] : null
+  const singlePromotionEndsAt = singlePromotion
+    ? new Intl.DateTimeFormat('zh-CN', {
+        month: 'numeric',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(singlePromotion.endsAt))
+    : null
+
   // 2026-11-18 晚些(用户定档「所有模型必须实时验证」):撤销 2026-11-11 的
   // "未验证模型独立分组" —— 服务端已对每条下发真实核对结论,无证据的行整块不返回,
   // 所以此处不再需要抽离,各厂商组按原样渲染。
@@ -675,6 +694,21 @@ export function ModelSelector({
             ' [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-md [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
           )}
         >
+          {/* 限时活动提示:活动价=实扣价,日常价在模型行内划线展示 */}
+          {activePromotions.length > 0 ? (
+            <div className="mx-1 mb-1.5 flex items-center justify-between gap-2 rounded-md bg-orange-500/10 px-2 py-1 text-size-badge text-orange-600 dark:text-orange-400">
+              <span className="min-w-0 truncate font-medium">
+                {singlePromotion
+                  ? `${singlePromotion.name} · ${singlePromotion.discountLabel}`
+                  : `${activePromotions.length} 项限时活动进行中`}
+              </span>
+              {singlePromotionEndsAt ? (
+                <span className="shrink-0 tabular-nums opacity-80">
+                  {singlePromotionEndsAt} 结束
+                </span>
+              ) : null}
+            </div>
+          ) : null}
           {/* 2026-12-03 用户定档:号池归属切换键放最顶 —— 「我的号池」只用自己的账号;
               「平台+运营池」走平台官链 + 运营池共享号,不碰本人号。 */}
           <div className={cn('px-1 pb-1.5', !isAdmin && 'hidden')} aria-hidden={!isAdmin}>

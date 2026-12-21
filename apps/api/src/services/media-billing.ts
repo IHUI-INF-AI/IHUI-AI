@@ -33,6 +33,8 @@ import {
   type MediaCategory,
   type MediaPointsQuote,
 } from './media-billing-pricing.js'
+import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
+import { applyPromotionToUnitPrice } from './points-promotion.js'
 
 export type { MediaCategory }
 export { requiredBillingMode }
@@ -87,12 +89,16 @@ export async function resolveMediaPointsQuote(
 ): Promise<MediaPointsQuote | null> {
   const pricing = await findActivePricingForMode(modelId, requiredBillingMode(category))
   if (!pricing) return null
+  // 限时活动价与模型目录同源:活动期按同一折扣下调用户单位价(costUnitPrice 保持成本原价,
+  // 用于成本账审计),日常无活动时原价不变。
+  const promo = await getActivePointsPromotionForModel(modelId)
+  const perUnitPrice = applyPromotionToUnitPrice(pricing.perUnitPrice, promo?.discountMultiplier)
   return quoteMediaPoints({
     category,
     units,
     pricing: {
       billingMode: pricing.billingMode,
-      perUnitPrice: pricing.perUnitPrice,
+      perUnitPrice,
       videoUnit: pricing.videoUnit,
       costUnitPrice: pricing.costUnitPrice,
     },

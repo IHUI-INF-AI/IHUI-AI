@@ -31,6 +31,18 @@ export interface LlmModelCaps {
 
 export type ChatModelPoolScope = 'personal' | 'ops'
 
+/** 当前生效的限时活动元数据(展示与实际扣费共用同一记录) */
+export interface PointsPromotionInfo {
+  id: string
+  name: string
+  /** 0.60 = 6 折 */
+  discountMultiplier: number
+  /** 面向用户展示的折扣文案,如 "6折" */
+  discountLabel: string
+  startsAt: string
+  endsAt: string
+}
+
 /** 统一目录里的一条接入通道(平台 / 某端口号池),聚合行内部展开用。 */
 export interface LlmModelRoute {
   id: string
@@ -43,14 +55,20 @@ export interface LlmModelRoute {
   health_status?: string
   health_reason?: string
   health_error?: string
-  /** 聚合路由行由目录派生时补的价格/倍率(消费面统一驼峰) */
+  /** 当前实际扣费倍率(活动期=活动价,无活动=日常基准) */
   points_multiplier?: number
+  /** 日常基准倍率(成本×3);仅活动生效时下发 */
+  base_points_multiplier?: number
+  /** 当前生效的限时活动 */
+  promotion?: PointsPromotionInfo
   inputPricePerMillion?: number
   outputPricePerMillion?: number
   /** 媒体模型按单位计费(图片/视频/音频);token 模型缺省 */
   billing_mode?: 'token' | 'per_image' | 'per_video' | 'per_call'
-  /** 单位价(智汇值=分/单位);仅非 token 计费行下发 */
+  /** 单位价(智汇值=分/单位,活动期=实扣活动价);仅非 token 计费行下发 */
   per_unit_price?: number
+  /** 日常单位价;仅活动生效时下发 */
+  base_per_unit_price?: number
   video_unit?: 'call' | 'second' | null
 }
 
@@ -81,9 +99,16 @@ export interface LlmModel {
   routes?: LlmModelRoute[]
   route_count?: number
   account_count?: number
+  /** 当前实际扣费倍率(活动价),旧接口 /llm/models 也返回该字段 */
+  points_multiplier?: number
+  /** 日常基准倍率;仅活动生效时下发 */
+  base_points_multiplier?: number
+  /** 当前生效的限时活动 */
+  promotion?: PointsPromotionInfo
   /** 媒体模型按单位计费;token 模型缺省 */
   billing_mode?: 'token' | 'per_image' | 'per_video' | 'per_call'
   per_unit_price?: number
+  base_per_unit_price?: number
   video_unit?: 'call' | 'second' | null
   /** 模型能力位(可选,后端 /llm/models 升级后返回) */
   caps?: LlmModelCaps

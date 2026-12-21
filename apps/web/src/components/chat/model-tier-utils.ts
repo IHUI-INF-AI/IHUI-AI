@@ -25,6 +25,7 @@ import {
   type ModelTier,
   type ModelUsageCategory,
 } from '@ihui/shared'
+import type { PointsPromotionInfo } from '@ihui/api-client'
 import {
   internalCodenameLabelOf,
   modelRowLabelOf,
@@ -41,12 +42,20 @@ export interface ModelRouteOption {
   provider: string
   bareModel?: string
   accountCount?: number
+  /** 当前实际扣费倍率(活动期=活动价) */
   pointsMultiplier?: number
+  /** 日常基准倍率(仅活动生效时有值,用于展示日常价) */
+  basePointsMultiplier?: number
+  /** 当前生效的限时活动 */
+  promotion?: PointsPromotionInfo
   points_multiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
   billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  /** 当前实际扣费单位价(活动期=活动价) */
   perUnitPrice?: number
+  /** 日常单位价(仅活动生效时有值) */
+  basePerUnitPrice?: number
   videoUnit?: 'call' | 'second' | null
   health_status?: string
   health_reason?: string
@@ -85,14 +94,20 @@ export interface ModelOption {
    *  - 0 = 免费模型
    *  - 唯一来源 `/llm/models` 的 points_multiplier,前端不再做展示刻度映射 */
   pointsMultiplier?: number
+  /** 日常基准倍率(活动生效时展示“日常xx”划线价,不参与扣费) */
+  basePointsMultiplier?: number
+  /** 当前生效的限时活动(展示活动价与截止提示用) */
+  promotion?: PointsPromotionInfo
   /** 真实单价(元/百万 token,2026-11-13 立):倍率只是官方对齐档位,横比以单价为准。
    *  由后端模型目录带出;缺省则选择器不显示单价行。 */
   inputPricePerMillion?: number
   outputPricePerMillion?: number
   /** 媒体模型按单位计费(图片/视频/音频);token 模型缺省 */
   billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
-  /** 单位价(智汇值):按张/按次/按秒;展示优先于倍率 */
+  /** 单位价(智汇值):按张/按次/按秒,活动期=活动价;展示优先于倍率 */
   perUnitPrice?: number
+  /** 日常单位价(活动生效时展示“日常xx”划线价) */
+  basePerUnitPrice?: number
   videoUnit?: 'call' | 'second' | null
   /** 模型最高支持的上下文 tokens(2026-12-15 立):来自统一目录 `context_length`,
    *  详情只展示这个上限,不再把 16K 探针规模当成上下文能力。 */

@@ -487,6 +487,24 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
   const value = opt.pointsMultiplier
   const mediaUnitPrice = formatMediaUnitPrice(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
   const mediaUnitPriceLabel = formatMediaUnitPriceLabel(opt.perUnitPrice, opt.billingMode, opt.videoUnit)
+  const promo = opt.promotion
+  const mediaBasePrice = formatMediaUnitPrice(
+    opt.basePerUnitPrice,
+    opt.billingMode,
+    opt.videoUnit,
+  )
+  const hasMediaPromo =
+    Boolean(promo) &&
+    Boolean(mediaBasePrice) &&
+    opt.basePerUnitPrice !== undefined &&
+    opt.perUnitPrice !== undefined &&
+    opt.basePerUnitPrice !== opt.perUnitPrice
+  const hasMultiplierPromo =
+    Boolean(promo) &&
+    typeof opt.basePointsMultiplier === 'number' &&
+    typeof value === 'number' &&
+    opt.basePointsMultiplier !== value
+  const promoTitle = promo ? `${promo.name}（${promo.discountLabel}）` : undefined
   return (
     <div className="flex shrink-0 items-center gap-1.5">
       {/* 正式版(灰色徽章) */}
@@ -518,20 +536,46 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           完整“智汇值”口径放在悬停提示里;其余模型显示倍率 */}
       {mediaUnitPrice ? (
         <span
-          className="shrink-0 text-body tabular-nums text-muted-foreground"
-          title={mediaUnitPriceLabel ?? undefined}
+          className="flex shrink-0 items-baseline gap-1.5"
+          title={promoTitle ?? mediaUnitPriceLabel ?? undefined}
           aria-label={mediaUnitPriceLabel ?? undefined}
         >
-          {mediaUnitPrice}
+          <span
+            className={cn(
+              'text-body tabular-nums',
+              hasMediaPromo ? 'font-medium text-foreground' : 'text-muted-foreground',
+            )}
+          >
+            {mediaUnitPrice}
+          </span>
+          {hasMediaPromo && mediaBasePrice ? (
+            <span className="text-size-badge tabular-nums text-muted-foreground line-through">
+              日常{mediaBasePrice}
+            </span>
+          ) : null}
         </span>
       ) : value !== undefined ? (
         <span
-          className={cn(
-            'shrink-0 text-body tabular-nums',
-            value === 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground',
-          )}
+          className="flex shrink-0 items-baseline gap-1.5"
+          title={promoTitle ?? undefined}
         >
-          {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
+          <span
+            className={cn(
+              'text-body tabular-nums',
+              value === 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : hasMultiplierPromo
+                  ? 'font-medium text-foreground'
+                  : 'text-muted-foreground',
+            )}
+          >
+            {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
+          </span>
+          {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
+            <span className="text-size-badge tabular-nums text-muted-foreground line-through">
+              日常{formatMultiplier(opt.basePointsMultiplier)}x
+            </span>
+          ) : null}
         </span>
       ) : null}
     </div>

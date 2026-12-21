@@ -189,8 +189,9 @@ describe('GET /api/chat/models', () => {
     expect(hy4.context_length).toBe(1_048_576)
     expect(hy4.inputPricePerMillion).toBe(10)
     expect(hy4.outputPricePerMillion).toBe(10)
-    // 2026-12-21:展示倍率按 1/30 对外(实际扣费 1.0x → 展示 0.0333x),真实单价仍是 10 元/百万。
-    expect(hy4.points_multiplier).toBeCloseTo(0.0333, 4)
+    // 2026-12-21:展示倍率=实际扣费倍率(1.0x 直接展示 1x),不再做 /30 展示换算;
+    // 真实单价按 1x=10 元/百万 token 派生。
+    expect(hy4.points_multiplier).toBe(1)
     expect(hy4.health_status).toBe('healthy')
   })
 

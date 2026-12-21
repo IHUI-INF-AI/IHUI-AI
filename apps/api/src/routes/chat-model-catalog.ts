@@ -39,7 +39,15 @@ import {
   loadPointsMultiplierOverrides,
   lookupPointsMultiplierOverride,
 } from '../services/points-multiplier-resolver.js'
-import { toDisplayPointsMultiplier } from '../services/points-multiplier.js'
+import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
+import {
+  applyPromotionToMultiplier,
+  applyPromotionToUnitPrice,
+  selectActivePointsPromotion,
+  toPublicPointsPromotion,
+  type ActivePointsPromotion,
+  type PublicPointsPromotion,
+} from '../services/points-promotion.js'
 import {
   loadMediaModelPricingMap,
   lookupMediaModelPricing,
@@ -59,14 +67,21 @@ export interface ChatModelRoute {
   bare_model?: string
   account_count?: number
   source?: 'preset' | 'upstream'
+  /** 当前实际扣费倍率(活动期=活动价,无活动=日常基准) */
   points_multiplier?: number
+  /** 日常基准倍率(成本×3);仅活动生效时下发,用于界面展示“日常价” */
+  base_points_multiplier?: number
+  /** 当前生效的限时活动元数据 */
+  promotion?: PublicPointsPromotion
   context_length?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
   /** 媒体模型按单位计费(图片/视频/音频);token 模型缺省 */
   billing_mode?: MediaBillingMode | 'token'
-  /** 单位价(智汇值=分/单位):按张、按次或按秒;仅非 token 计费行下发 */
+  /** 单位价(智汇值=分/单位):按张、按次或按秒;仅非 token 计费行下发。活动期=实扣活动价 */
   per_unit_price?: number
+  /** 日常单位价;仅活动生效时下发,用于界面展示“日常价” */
+  base_per_unit_price?: number
   video_unit?: 'call' | 'second' | null
   /** 该通道自己的健康结论:平台通道可能额度耗尽,同行的号池通道仍可用 */
   health_status?: string
@@ -83,6 +98,8 @@ export interface ChatModelCatalogItem {
   context_length: number
   input_price: number
   points_multiplier?: number
+  base_points_multiplier?: number
+  promotion?: PublicPointsPromotion
   category?: string
   model_tier?: string
   capabilities?: Record<string, unknown>
@@ -97,6 +114,7 @@ export interface ChatModelCatalogItem {
   outputPricePerMillion?: number
   billing_mode?: MediaBillingMode | 'token'
   per_unit_price?: number
+  base_per_unit_price?: number
   video_unit?: 'call' | 'second' | null
   /** 号池行才有:可调度账号数(平台行不带) */
   account_count?: number
@@ -219,6 +237,10 @@ function toRoute(item: ChatModelCatalogItem): ChatModelRoute {
     ...(item.account_count !== undefined ? { account_count: item.account_count } : {}),
     ...(item.source ? { source: item.source } : {}),
     ...(item.points_multiplier !== undefined ? { points_multiplier: item.points_multiplier } : {}),
+    ...(item.base_points_multiplier !== undefined
+      ? { base_points_multiplier: item.base_points_multiplier }
+      : {}),
+    ...(item.promotion ? { promotion: item.promotion } : {}),
     ...(item.context_length ? { context_length: item.context_length } : {}),
     ...(item.inputPricePerMillion !== undefined
       ? { inputPricePerMillion: item.inputPricePerMillion }
@@ -228,6 +250,9 @@ function toRoute(item: ChatModelCatalogItem): ChatModelRoute {
       : {}),
     ...(item.billing_mode ? { billing_mode: item.billing_mode } : {}),
     ...(item.per_unit_price !== undefined ? { per_unit_price: item.per_unit_price } : {}),
+    ...(item.base_per_unit_price !== undefined
+      ? { base_per_unit_price: item.base_per_unit_price }
+      : {}),
     ...(item.video_unit !== undefined ? { video_unit: item.video_unit } : {}),
     ...(item.health_status ? { health_status: item.health_status } : {}),
     ...(item.health_error ? { health_error: item.health_error } : {}),
@@ -251,8 +276,7 @@ function routeRank(route: ChatModelRoute): number {
 /**
  * 倍率 → 展示单价(人民币元/百万 token)。
  * 口径:实际扣费 1x = 1 智汇值/千 token = 1000 智汇值/百万 = 10 元/百万(1 元 = 100 智汇值)。
- * 入参必须是扣费口径的原始倍率;展示倍率按 POINTS_MULTIPLIER_DISPLAY_DIVISOR 换算,
- * 消息成本单价仍按真实扣费口径派生,两者不混用。
+ * 入参必须是实际扣费倍率(活动期即活动后倍率),展示与实际扣费同源。
  */
 export function pricePerMillionFromMultiplier(multiplier: number | undefined): number | undefined {
   if (typeof multiplier !== 'number' || !Number.isFinite(multiplier) || multiplier < 0)
@@ -269,16 +293,64 @@ function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem
   if (derived === undefined) return item
   return {
     ...item,
-    // 2026-12-21:输出面统一换成对外展示倍率(实际扣费不变);真实单价仍用原始倍率派生。
-    ...(actual !== undefined ? { points_multiplier: toDisplayPointsMultiplier(actual) } : {}),
     inputPricePerMillion: derived,
     outputPricePerMillion: derived,
   }
 }
 
+/**
+ * 对同一逻辑模型组的全部路由统一应用活动价:优先按组内所有通道的模型键匹配活动,
+ * 避免平台行命中活动、号池行却没命中导致同模型多渠道不同价。
+ */
+function applyPromotionToCatalogGroup(
+  sorted: ChatModelCatalogItem[],
+  promotions: readonly ActivePointsPromotion[],
+): ChatModelCatalogItem[] {
+  if (sorted.length === 0 || promotions.length === 0) return sorted
+  const preferred = sorted.find((row) => row.channel === 'platform') ?? sorted[0]!
+  const aliases = sorted.flatMap((row) => [row.id, row.name, row.bare_model])
+  const promo = selectActivePointsPromotion(
+    promotions,
+    preferred.id,
+    preferred.name ?? preferred.bare_model,
+    aliases,
+  )
+  if (!promo) return sorted
+  const publicPromo = toPublicPointsPromotion(promo)
+  return sorted.map((row) => {
+    const next: ChatModelCatalogItem = { ...row }
+    let discounted = false
+    if (typeof row.points_multiplier === 'number') {
+      const base = row.points_multiplier
+      const effective = applyPromotionToMultiplier(base, promo.discountMultiplier)
+      if (effective !== base) {
+        next.base_points_multiplier = base
+        next.points_multiplier = effective
+        discounted = true
+      }
+    }
+    if (
+      row.billing_mode &&
+      row.billing_mode !== 'token' &&
+      typeof row.per_unit_price === 'number'
+    ) {
+      const baseUnit = row.per_unit_price
+      const effectiveUnit = applyPromotionToUnitPrice(baseUnit, promo.discountMultiplier)
+      if (effectiveUnit !== baseUnit) {
+        next.base_per_unit_price = baseUnit
+        next.per_unit_price = effectiveUnit
+        discounted = true
+      }
+    }
+    if (discounted) next.promotion = publicPromo
+    return next
+  })
+}
+
 function aggregateCatalog(
   routes: ChatModelCatalogItem[],
   maxContextByKey: ReadonlyMap<string, number> = new Map(),
+  promotions: readonly ActivePointsPromotion[] = [],
 ): ChatModelCatalogItem[] {
   const groups = new Map<string, ChatModelCatalogItem[]>()
   for (const route of routes) {
@@ -290,9 +362,11 @@ function aggregateCatalog(
 
   const out: ChatModelCatalogItem[] = []
   for (const [key, list] of groups) {
-    const sorted = [...list]
-      .sort((a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)))
-      .map(withMultiplierPricing)
+    const sortedBase = [...list].sort(
+      (a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)),
+    )
+    // 活动价必须先于 withMultiplierPricing 应用:单价按活动后倍率派生,展示与扣费同源。
+    const sorted = applyPromotionToCatalogGroup(sortedBase, promotions).map(withMultiplierPricing)
     const platform = sorted.find((row) => row.channel === 'platform')
     const preferred = platform ?? sorted[0]!
     const poolRoutes = sorted.filter((row) => row.channel === 'pool')
@@ -642,6 +716,19 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 媒体模型单价读取超时,本次按倍率展示')
     }
 
+    // 2026-12-21:限时活动价是真实可扣费的活动价(不是展示刻度):目录展示与实际扣费
+    // 共用同一活动记录与同一折扣下限;无活动/活动过期自动恢复日常基准价。
+    let activePromotions: ActivePointsPromotion[] = []
+    try {
+      activePromotions = await withDeadline(
+        getActivePointsPromotions(),
+        800,
+        '限时活动价',
+      )
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 限时活动读取超时,本次按日常价展示')
+    }
+
     let maxContextByKey = new Map<string, number>()
     try {
       const contextIndex = await withDeadline(contextIndexTask, 1_000, '模型上下文索引')
@@ -657,7 +744,7 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 上下文窗口索引超时,本次只用通道上报值')
     }
 
-    const models = aggregateCatalog(rawRoutes, maxContextByKey)
+    const models = aggregateCatalog(rawRoutes, maxContextByKey, activePromotions)
     // 2026-12-14:普通用户看到的模型名原样返回,不再改写、也不再删档;
     // 只把供应商字段白标为 zhihui 并隐藏上游图标。模型叫什么就是什么,
     // 用户才能一眼认出 GLM-5.4、Claude Sonnet 5、GPT-Image 2.5。

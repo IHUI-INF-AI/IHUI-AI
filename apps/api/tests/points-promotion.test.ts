@@ -1,0 +1,105 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍‌​​‌‌‌​‍‍‌​​‌‌‌‍‍‌​​​‌​‌‍‍​​‌​‌‌​‌‌‌‍‍​​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 限时活动价纯函数测试(2026-12-21 立)。
+ * 钉住:日常基准不动、活动折扣只允许 0.60~1.00、展示=实扣同源、到期自动恢复。
+ */
+import { describe, expect, it } from 'vitest'
+import {
+  applyPromotionToMultiplier,
+  applyPromotionToUnitPrice,
+  parsePromotionDiscount,
+  promotionDiscountLabel,
+  selectActivePointsPromotion,
+  toActivePointsPromotion,
+  toPublicPointsPromotion,
+  type PromotionScheduleLike,
+} from '../src/services/points-promotion.js'
+
+const NOW = Date.parse('2026-12-21T12:00:00.000+08:00')
+
+function schedule(overrides: Partial<PromotionScheduleLike> = {}): PromotionScheduleLike {
+  return {
+    id: 'promo-1',
+    name: '年末全场 6 折',
+    modelId: null,
+    discountMultiplier: '0.60',
+    startsAt: new Date(NOW - 60_000),
+    endsAt: new Date(NOW + 60_000),
+    enabled: true,
+    ...overrides,
+  }
+}
+
+describe('points promotion', () => {
+  it('折扣下限 0.60(成本×1.8)且不允许加价,非法折扣 fail-closed', () => {
+    expect(parsePromotionDiscount('0.60')).toBe(0.6)
+    expect(parsePromotionDiscount(1)).toBe(1)
+    expect(parsePromotionDiscount('0.59')).toBeNull()
+    expect(parsePromotionDiscount('0.10')).toBeNull()
+    expect(parsePromotionDiscount('1.20')).toBeNull()
+    expect(parsePromotionDiscount('')).toBeNull()
+  })
+
+  it('活动折扣应用到倍率与媒体单价,展示值与实扣值一致', () => {
+    // 成本×3 日常:34.56 / 4.76;6 折后约等于 WorkBuddy/Trae 以下且仍为成本×1.8。
+    expect(applyPromotionToMultiplier(34.56, 0.6)).toBe(20.74)
+    expect(applyPromotionToMultiplier(4.76, 0.6)).toBe(2.86)
+    expect(applyPromotionToMultiplier(0, 0.6)).toBe(0)
+    expect(applyPromotionToMultiplier(4.76, null)).toBe(4.76)
+    expect(applyPromotionToMultiplier(4.76, 1)).toBe(4.76)
+    expect(applyPromotionToUnitPrice(43.2, 0.6)).toBe(25.92)
+  })
+
+  it('时间窗口:未开始/已结束/停用/越界折扣均不生效', () => {
+    expect(toActivePointsPromotion(schedule(), NOW)).not.toBeNull()
+    expect(
+      toActivePointsPromotion(
+        schedule({ startsAt: new Date(NOW + 1), endsAt: new Date(NOW + 60_000) }),
+        NOW,
+      ),
+    ).toBeNull()
+    expect(
+      toActivePointsPromotion(
+        schedule({ startsAt: new Date(NOW - 60_000), endsAt: new Date(NOW) }),
+        NOW,
+      ),
+    ).toBeNull()
+    expect(toActivePointsPromotion(schedule({ enabled: false }), NOW)).toBeNull()
+    expect(toActivePointsPromotion(schedule({ discountMultiplier: '0.59' }), NOW)).toBeNull()
+  })
+
+  it('同一逻辑模型跨渠道同价:全模型活动与模型专属别名命中同一活动', () => {
+    const globalPromo = toActivePointsPromotion(
+      schedule({ id: 'promo-1', discountMultiplier: '0.80' }),
+      NOW,
+    )!
+    const deepseekPromo = toActivePointsPromotion(
+      schedule({ id: 'promo-ds', modelId: 'deepseek/deepseek-v4.1-flash-1017' }),
+      NOW,
+    )!
+    const promotions = [globalPromo, deepseekPromo]
+    const poolHit = selectActivePointsPromotion(
+      promotions,
+      'workbuddy/deepseek-v4.1-flash',
+      'DeepSeek V4.1 Flash',
+    )
+    expect(poolHit?.id).toBe('promo-ds')
+    expect(poolHit?.discountMultiplier).toBe(0.6)
+  })
+
+  it('多个活动同时命中取最优惠(折扣最低);公开元数据带中文折数', () => {
+    const globalEight = toActivePointsPromotion(schedule({ id: 'g8', discountMultiplier: '0.80' }), NOW)!
+    const specificSix = toActivePointsPromotion(
+      schedule({ id: 's6', modelId: 'gpt-5.6', discountMultiplier: '0.60' }),
+      NOW,
+    )!
+    const hit = selectActivePointsPromotion([globalEight, specificSix], 'openrouter/gpt-5.6')
+    expect(hit?.id).toBe('s6')
+    const publicPromo = toPublicPointsPromotion(hit!)
+    expect(publicPromo.discountLabel).toBe('6折')
+    expect(promotionDiscountLabel(0.75)).toBe('7.5折')
+  })
+})

@@ -22,6 +22,12 @@ import {
   lookupPointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
 } from './points-multiplier.js'
+import {
+  applyPromotionToMultiplier,
+  toPublicPointsPromotion,
+  type PublicPointsPromotion,
+} from './points-promotion.js'
+import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
 
 /** 覆盖表构造/查找的纯实现住在 points-multiplier.ts,本层只做 IO 与缓存。 */
 export {
@@ -97,15 +103,44 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
   }
 }
 
-/** 运行时倍率:DB 覆盖优先,否则关键词推断。 */
+export interface EffectivePointsMultiplierDetail {
+  /** 日常基准倍率(成本×3,后台可编辑) */
+  baseMultiplier: number
+  /** 当前实际扣费倍率(活动期已应用活动折扣,展示与扣费同值) */
+  multiplier: number
+  /** 当前生效的限时活动;无活动为 null */
+  promotion: PublicPointsPromotion | null
+}
+
+/**
+ * 运行时倍率明细:日常基准(DB 覆盖优先,否则关键词推断)+ 限时活动折扣。
+ * 展示与扣费都必须走本函数,保证活动价与实扣同源。
+ */
+export async function getEffectivePointsMultiplierDetail(
+  modelId: string,
+  displayName?: string | null,
+  extraAliases?: ReadonlyArray<string | null | undefined>,
+): Promise<EffectivePointsMultiplierDetail> {
+  const map = await loadPointsMultiplierOverrides()
+  const baseMultiplier = resolvePointsMultiplierWithOverride(
+    modelId,
+    lookupPointsMultiplierOverride(map, modelId, displayName),
+  )
+  const promo = await getActivePointsPromotionForModel(modelId, displayName, extraAliases)
+  const multiplier = applyPromotionToMultiplier(baseMultiplier, promo?.discountMultiplier)
+  return {
+    baseMultiplier,
+    multiplier,
+    promotion: promo ? toPublicPointsPromotion(promo) : null,
+  }
+}
+
+/** 运行时实际扣费倍率:日常基准 + 当前限时活动折扣,免费 0 保持 0。 */
 export async function getPointsMultiplier(
   modelId: string,
   displayName?: string | null,
 ): Promise<number> {
-  const map = await loadPointsMultiplierOverrides()
-  return resolvePointsMultiplierWithOverride(
-    modelId,
-    lookupPointsMultiplierOverride(map, modelId, displayName),
-  )
+  const detail = await getEffectivePointsMultiplierDetail(modelId, displayName)
+  return detail.multiplier
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

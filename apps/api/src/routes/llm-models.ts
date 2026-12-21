@@ -9,15 +9,19 @@ import { db } from '../db/index.js'
 import { zhsAiModelInfo } from '@ihui/database'
 import { checkAuth, authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
+import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
 import {
-  resolvePointsMultiplierWithOverride,
-  toDisplayPointsMultiplier,
-} from '../services/points-multiplier.js'
-import {
-  getPointsMultiplier,
   loadPointsMultiplierOverrides,
   lookupPointsMultiplierOverride,
+  getEffectivePointsMultiplierDetail,
 } from '../services/points-multiplier-resolver.js'
+import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
+import {
+  applyPromotionToMultiplier,
+  selectActivePointsPromotion,
+  toPublicPointsPromotion,
+  type PublicPointsPromotion,
+} from '../services/points-promotion.js'
 import { isSystemAdminUser } from '../db/queries.js'
 import { fetchWithinDeadline, isDeadlineAbort } from '../utils/fetch-deadline.js'
 import { ErrorCode, type ErrorCodeKey } from '../errors/codes.js'
@@ -110,19 +114,26 @@ export interface AiModelInfoItem {
   status: number
   createdAt: string | null
   updatedAt: string | null
-  /** 积分消耗倍数(由 modelCode/code/name 推断:0x 免费 / 1x 经济 / 3x 标准 / 10x 高级 / 30x 旗舰) */
+  /** 积分消耗倍数(当前实际扣费倍率,活动期=活动价;0x 免费) */
   pointsMultiplier: number
+  /** 日常基准倍率(仅活动生效时下发) */
+  basePointsMultiplier?: number
+  /** 当前限时活动元数据 */
+  promotion?: PublicPointsPromotion
   /** 是否可用(best-effort:由 ai-service provider 健康推导;空健康度或缺省 → 视为可用) */
   available?: boolean
 }
 
 /** 为 ai-service 返回的模型列表安全附加 points_multiplier(兼容数组 / {models|data|items: []})。
- *  options.display=true 时输出对外展示倍率（实际扣费倍率 ÷ 30）；聊天目录内部取数保持实际口径。 */
+ *  输出当前实际扣费倍率(日常基准 + 限时活动折扣),不再存在展示刻度换算。 */
 export async function attachPointsMultiplier(
   data: unknown,
-  options?: { display?: boolean },
+  _options?: { display?: boolean },
 ): Promise<unknown> {
-  const overrides = await loadPointsMultiplierOverrides()
+  const [overrides, promotions] = await Promise.all([
+    loadPointsMultiplierOverrides(),
+    getActivePointsPromotions(),
+  ])
   const withMultiplier = (m: unknown): unknown => {
     if (typeof m !== 'object' || m === null) return m
     const obj = m as Record<string, unknown>
@@ -140,13 +151,18 @@ export async function attachPointsMultiplier(
         : typeof obj.display_name === 'string'
           ? obj.display_name
           : undefined
-    const actual = resolvePointsMultiplierWithOverride(
+    const base = resolvePointsMultiplierWithOverride(
       id,
       lookupPointsMultiplierOverride(overrides, id, displayName),
     )
+    const promo = selectActivePointsPromotion(promotions, id, displayName)
+    const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier)
     return {
       ...obj,
-      points_multiplier: options?.display ? toDisplayPointsMultiplier(actual) : actual,
+      points_multiplier: effective,
+      ...(promo && effective !== base
+        ? { base_points_multiplier: base, promotion: toPublicPointsPromotion(promo) }
+        : {}),
     }
   }
   if (Array.isArray(data)) return data.map(withMultiplier)
@@ -339,7 +355,7 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         raw.models = raw.models.filter((m) => !m.id || !isRestrictedModel(m.id))
       }
     }
-    return reply.send(success(await attachPointsMultiplier(data, { display: true })))
+    return reply.send(success(await attachPointsMultiplier(data)))
   })
 
   /**
@@ -418,13 +434,26 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
       })
 
       // 映射为前端兼容格式
-      const pointsOverrides = await loadPointsMultiplierOverrides()
+      const [pointsOverrides, activePromotions] = await Promise.all([
+        loadPointsMultiplierOverrides(),
+        getActivePointsPromotions(),
+      ])
       const items: AiModelInfoItem[] = sorted.map((m) => {
         // G-726(2026-09-29):三态判定。'unknown' = 本轮未取到健康度 ⇒ **省略 available 字段**,
         // 既不显示"可用"也不显示"不可用";另两态照旧给布尔(与改动前同形)。
         const availability = resolveProviderAvailability(
           inferProviderCode(m.modelCode, m.code, m.name),
           health,
+        )
+        const modelKey = m.modelCode ?? m.code ?? m.name
+        const baseMultiplier = resolvePointsMultiplierWithOverride(
+          modelKey,
+          lookupPointsMultiplierOverride(pointsOverrides, modelKey),
+        )
+        const promo = selectActivePointsPromotion(activePromotions, modelKey)
+        const effectiveMultiplier = applyPromotionToMultiplier(
+          baseMultiplier,
+          promo?.discountMultiplier,
         )
         return {
           id: m.id,
@@ -450,12 +479,13 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
           status: m.status,
           createdAt: m.createdAt ? m.createdAt.toISOString() : null,
           updatedAt: m.updatedAt ? m.updatedAt.toISOString() : null,
-          pointsMultiplier: toDisplayPointsMultiplier(
-            resolvePointsMultiplierWithOverride(
-              m.modelCode ?? m.code ?? m.name,
-              lookupPointsMultiplierOverride(pointsOverrides, m.modelCode ?? m.code ?? m.name),
-            ),
-          ),
+          pointsMultiplier: effectiveMultiplier,
+          ...(promo && effectiveMultiplier !== baseMultiplier
+            ? {
+                basePointsMultiplier: baseMultiplier,
+                promotion: toPublicPointsPromotion(promo),
+              }
+            : {}),
           ...(availability === 'unknown' ? {} : { available: availability === 'available' }),
         }
       })
@@ -488,6 +518,8 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(404).send(error(404, 'Model not found'))
       }
 
+      const modelKey = m.modelCode ?? m.code ?? m.name
+      const detail = await getEffectivePointsMultiplierDetail(modelKey)
       const item: AiModelInfoItem = {
         id: m.id,
         name: m.name,
@@ -512,9 +544,13 @@ export const llmModelsRoutes: FastifyPluginAsync = async (server) => {
         status: m.status,
         createdAt: m.createdAt ? m.createdAt.toISOString() : null,
         updatedAt: m.updatedAt ? m.updatedAt.toISOString() : null,
-        pointsMultiplier: toDisplayPointsMultiplier(
-          await getPointsMultiplier(m.modelCode ?? m.code ?? m.name),
-        ),
+        pointsMultiplier: detail.multiplier,
+        ...(detail.promotion && detail.multiplier !== detail.baseMultiplier
+          ? {
+              basePointsMultiplier: detail.baseMultiplier,
+              promotion: detail.promotion,
+            }
+          : {}),
       }
 
       return reply.send(success(item))

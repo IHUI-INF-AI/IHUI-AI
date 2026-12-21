@@ -14,29 +14,6 @@ import { IHUI_POINTS_MAP, inferPointsMultiplierFromRules } from '@ihui/shared'
 export { IHUI_POINTS_MAP }
 
 /**
- * 对外展示倍率刻度（2026-12-21 立）。
- *
- * 数据层 `points_multiplier` 仍是实际扣费倍率（1x = 1 智汇值/千 token = 10 元/百万 token），
- * 扣费公式与利润一分不改；只在面向用户与后台的读写边界把数字按 1/30 展示：
- * 展示 1x = 30 智汇值/千 token = 300 元/百万 token。
- * 这样同一档成本不变，但界面倍率落在与 WorkBuddy / Trae 同量级的 0.001x~1.2x 区间，
- * 不会出现 34.56x 这种把用户吓跑的展示；后台按展示值修改时会原样乘回存储口径。
- */
-export const POINTS_MULTIPLIER_DISPLAY_DIVISOR = 30
-
-/** 实际扣费倍率 → 对外展示倍率（保留 4 位小数，后台往返保存可精确还原两位小数实际值）。 */
-export function toDisplayPointsMultiplier(actual: number): number {
-  if (!Number.isFinite(actual) || actual <= 0) return actual
-  return Number((actual / POINTS_MULTIPLIER_DISPLAY_DIVISOR).toFixed(4))
-}
-
-/** 对外展示倍率 → 实际扣费倍率（后台改价写库前换算，保留两位小数匹配 numeric(5,2)）。 */
-export function fromDisplayPointsMultiplier(display: number): number {
-  if (!Number.isFinite(display) || display <= 0) return display
-  return Number((display * POINTS_MULTIPLIER_DISPLAY_DIVISOR).toFixed(2))
-}
-
-/**
  * 把 DB 的 numeric(5,2) 覆盖值解析成有限非负数;空值/坏值返回 null。
  * 单独抽出来是为了让"后台配置值"与"关键词推断"有明确边界:
  * null = 没配,继续走 inferPointsMultiplier;0 = 显式免费,不要被当成没配。
@@ -232,6 +209,14 @@ export function buildPointsMultiplierOverrideMap(
     }
   }
   return map
+}
+
+/** 某模型可用于逻辑归组/活动匹配的全部键（与覆盖表 build 端同源）。 */
+export function pointsMultiplierLookupKeys(
+  modelId: string,
+  displayName?: string | null,
+): string[] {
+  return pointsMultiplierRowKeys({ modelId, displayName, pointsMultiplier: 0 })
 }
 
 /** 按模型名查覆盖值;依次试完整名、最后一段、紧凑逻辑模型名与展示名。 */

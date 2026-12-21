@@ -7,8 +7,12 @@ import { resolve } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-const SOURCE = readFileSync(
+const SELECTOR_SRC = readFileSync(
   resolve(process.cwd(), 'src/components/chat/model-selector.tsx'),
+  'utf8',
+)
+const PARTS_SRC = readFileSync(
+  resolve(process.cwd(), 'src/components/chat/model-selector-parts.tsx'),
   'utf8',
 )
 
@@ -21,27 +25,28 @@ const SOURCE = readFileSync(
  */
 describe('模型行徽章单一出口', () => {
   it('不再出现本地 MODEL_ROW_BADGE_CLASS', () => {
-    expect(SOURCE).not.toContain('MODEL_ROW_BADGE_CLASS')
+    expect(SELECTOR_SRC).not.toContain('MODEL_ROW_BADGE_CLASS')
+    expect(PARTS_SRC).not.toContain('MODEL_ROW_BADGE_CLASS')
   })
 
   it('ModelRowBadge 使用共享 Badge 的 md 档', () => {
-    const start = SOURCE.indexOf('function ModelRowBadge')
-    const end = SOURCE.indexOf('\n}\n', start)
-    const wrapper = start >= 0 && end > start ? SOURCE.slice(start, end + 3) : ''
+    const start = PARTS_SRC.indexOf('function ModelRowBadge')
+    const end = PARTS_SRC.indexOf('\n}\n', start)
+    const wrapper = start >= 0 && end > start ? PARTS_SRC.slice(start, end + 3) : ''
     expect(wrapper).toContain('size="md"')
     expect(wrapper).toContain('variant="outline"')
     expect(wrapper).toContain('border-transparent')
   })
 
   it('所有模型行徽章都走 ModelRowBadge', () => {
-    const opens = (SOURCE.match(/<ModelRowBadge\b/g) ?? []).length
-    const closes = (SOURCE.match(/<\/ModelRowBadge>/g) ?? []).length
+    const opens = (PARTS_SRC.match(/<ModelRowBadge\b/g) ?? []).length
+    const closes = (PARTS_SRC.match(/<\/ModelRowBadge>/g) ?? []).length
     expect(opens).toBeGreaterThanOrEqual(8)
     expect(closes).toBe(opens)
   })
 
   it('弹层在按钮正上方居中,不再左右贴边', () => {
-    const menu = SOURCE.slice(SOURCE.indexOf('<DropdownMenu.Content'))
+    const menu = SELECTOR_SRC.slice(SELECTOR_SRC.indexOf('<DropdownMenu.Content'))
     expect(menu.slice(0, 200)).toContain('align="center"')
   })
 })

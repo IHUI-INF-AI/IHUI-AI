@@ -123,10 +123,13 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
               health_reason: m.health_reason,
               health_error: m.health_error,
               points_multiplier: m.points_multiplier,
+              base_points_multiplier: m.base_points_multiplier,
+              promotion: m.promotion,
               inputPricePerMillion: m.inputPricePerMillion,
               outputPricePerMillion: m.outputPricePerMillion,
               billing_mode: m.billing_mode,
               per_unit_price: m.per_unit_price,
+              base_per_unit_price: m.base_per_unit_price,
               video_unit: m.video_unit,
             },
           ]
@@ -150,6 +153,8 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
       const routeHealth = route.health_status ?? m.health_status
       if (routeHealth === 'down' && category !== 'asr' && category !== 'ocr') continue
       const routeTier = typeof route.points_multiplier === 'number' ? route.points_multiplier : tier
+      const baseTier = route.base_points_multiplier ?? m.base_points_multiplier
+      const promotion = route.promotion ?? m.promotion
       // 2026-12-03:provider 进键 —— 同一裸模型名会同时挂在多个反代端口,
       // 只按 id 去重会把其余端口吃掉,后台跨端口切换就无从选起。
       const dedupeKey = `${channel}|${poolScope ?? ''}|${route.provider || m.provider || ''}|${route.id}`
@@ -171,11 +176,22 @@ export function buildOptionsFromApi(models: SelectorModel[]): ModelOption[] {
         // 已知元数据只补充徽章 / 锁定,积分倍数一律由后端下发值覆盖
         ...known,
         pointsMultiplier: routeTier,
+        ...(promotion
+          ? {
+              promotion,
+              ...(baseTier !== undefined && baseTier !== routeTier
+                ? { basePointsMultiplier: baseTier }
+                : {}),
+            }
+          : {}),
         ...((route.billing_mode ?? m.billing_mode)
           ? { billingMode: route.billing_mode ?? m.billing_mode }
           : {}),
         ...((route.per_unit_price ?? m.per_unit_price) !== undefined
           ? { perUnitPrice: route.per_unit_price ?? m.per_unit_price }
+          : {}),
+        ...((route.base_per_unit_price ?? m.base_per_unit_price) !== undefined && promotion
+          ? { basePerUnitPrice: route.base_per_unit_price ?? m.base_per_unit_price }
           : {}),
         ...((route.video_unit ?? m.video_unit) !== undefined
           ? { videoUnit: route.video_unit ?? m.video_unit }

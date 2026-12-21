@@ -1,0 +1,173 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍‌​​‌‌‌​‍‍‌​​‌‌‌‍‍‌​​​‌​‌‍‍​​‌​‌‌​‌‌‌‍‍​​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 限时活动价纯函数(2026-12-21 立)。
+ *
+ * 定价红线:
+ *   · 日常倍率固定为成本×3(DB 已按此写入),不做任何展示换算;
+ *   · 只有真实限时活动可以低于日常价,活动折扣下限 0.60(即成本×1.8),保留正毛利;
+ *   · 展示倍率 = 实际扣费倍率,同一个逻辑模型跨平台/号池渠道统一匹配同一活动。
+ */
+import { pointsMultiplierLookupKeys } from './points-multiplier.js'
+
+/** 活动折扣下限:0.60 = 6 折 = 成本×1.8,仍保留成本 80% 的毛利。 */
+export const MIN_PROMOTION_DISCOUNT_MULTIPLIER = 0.6
+/** 折扣上限 1.0(原价);大于 1 视为无效,不允许活动加价。 */
+export const MAX_PROMOTION_DISCOUNT_MULTIPLIER = 1
+
+export interface PromotionScheduleLike {
+  id: string
+  name: string
+  modelId: string | null
+  discountMultiplier: string | number
+  startsAt: Date | string
+  endsAt: Date | string
+  enabled: boolean
+}
+
+export interface ActivePointsPromotion {
+  id: string
+  name: string
+  modelId: string | null
+  /** 0.60 = 6 折 */
+  discountMultiplier: number
+  startsAt: string
+  endsAt: string
+  /** 预计算的活动匹配键(全模型活动为空数组) */
+  matchKeys: string[]
+}
+
+export interface PublicPointsPromotion {
+  id: string
+  name: string
+  discountMultiplier: number
+  /** 面向用户展示的折扣文案,如 "6折" / "7.5折" */
+  discountLabel: string
+  startsAt: string
+  endsAt: string
+}
+
+function toTimeMs(value: Date | string): number {
+  const t = value instanceof Date ? value.getTime() : Date.parse(value)
+  return Number.isFinite(t) ? t : Number.NaN
+}
+
+/**
+ * 校验并归一化活动折扣。非法值返回 null(活动不生效,fail-closed),
+ * 防止误填 0.1 折或 >1 的加价把定价链路带偏。
+ */
+export function parsePromotionDiscount(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n)) return null
+  if (n < MIN_PROMOTION_DISCOUNT_MULTIPLIER || n > MAX_PROMOTION_DISCOUNT_MULTIPLIER) return null
+  return Number(n.toFixed(2))
+}
+
+/** 折扣 → 中文折数("6折"/"7.5折")。 */
+export function promotionDiscountLabel(discountMultiplier: number): string {
+  const fold = Number((discountMultiplier * 10).toFixed(2))
+  return `${fold}折`
+}
+
+/** 调度行 → 当前生效的活动对象;未启用/不在窗口/折扣越界返回 null。 */
+export function toActivePointsPromotion(
+  row: PromotionScheduleLike,
+  nowMs: number = Date.now(),
+): ActivePointsPromotion | null {
+  if (!row.enabled) return null
+  const startsAt = toTimeMs(row.startsAt)
+  const endsAt = toTimeMs(row.endsAt)
+  if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt)) return null
+  if (startsAt > nowMs || endsAt <= nowMs) return null
+  const discount = parsePromotionDiscount(row.discountMultiplier)
+  if (discount === null) return null
+  const modelId = row.modelId?.trim() || null
+  return {
+    id: row.id,
+    name: row.name,
+    modelId,
+    discountMultiplier: discount,
+    startsAt: new Date(startsAt).toISOString(),
+    endsAt: new Date(endsAt).toISOString(),
+    matchKeys: modelId ? pointsMultiplierLookupKeys(modelId) : [],
+  }
+}
+
+function matchesPromotion(
+  promo: ActivePointsPromotion,
+  targetKeys: ReadonlySet<string>,
+): boolean {
+  if (!promo.modelId) return true
+  return promo.matchKeys.some((key) => targetKeys.has(key))
+}
+
+/**
+ * 为模型挑选当前生效活动。匹配规则与倍率覆盖同源(完整名/裸名/紧凑名/已登记别名),
+ * 保证平台行与号池行命中同一活动;多个活动同时命中时取对用户最优惠(折扣最低)的一个。
+ */
+export function selectActivePointsPromotion(
+  promotions: readonly ActivePointsPromotion[],
+  modelId: string,
+  displayName?: string | null,
+  extraAliases?: ReadonlyArray<string | null | undefined>,
+): ActivePointsPromotion | null {
+  if (promotions.length === 0) return null
+  const targetKeys = new Set<string>()
+  for (const key of pointsMultiplierLookupKeys(modelId, displayName)) targetKeys.add(key)
+  for (const alias of extraAliases ?? []) {
+    if (!alias) continue
+    for (const key of pointsMultiplierLookupKeys(alias)) targetKeys.add(key)
+  }
+  let chosen: ActivePointsPromotion | null = null
+  for (const promo of promotions) {
+    if (!matchesPromotion(promo, targetKeys)) continue
+    if (
+      !chosen ||
+      promo.discountMultiplier < chosen.discountMultiplier ||
+      (promo.discountMultiplier === chosen.discountMultiplier && promo.endsAt > chosen.endsAt)
+    ) {
+      chosen = promo
+    }
+  }
+  return chosen
+}
+
+/** 活动对象 → 对外公开元数据(不含匹配键)。 */
+export function toPublicPointsPromotion(promo: ActivePointsPromotion): PublicPointsPromotion {
+  return {
+    id: promo.id,
+    name: promo.name,
+    discountMultiplier: promo.discountMultiplier,
+    discountLabel: promotionDiscountLabel(promo.discountMultiplier),
+    startsAt: promo.startsAt,
+    endsAt: promo.endsAt,
+  }
+}
+
+/**
+ * 对基础倍率应用活动折扣。0(免费)保持 0;无活动/原价活动返回基础值;
+ * 结果保留两位小数,与界面展示和实际扣费使用同一数值。
+ */
+export function applyPromotionToMultiplier(
+  baseMultiplier: number,
+  discountMultiplier?: number | null,
+): number {
+  if (!Number.isFinite(baseMultiplier) || baseMultiplier <= 0) return baseMultiplier
+  if (discountMultiplier === null || discountMultiplier === undefined) return baseMultiplier
+  if (discountMultiplier >= 1) return baseMultiplier
+  return Number((baseMultiplier * discountMultiplier).toFixed(2))
+}
+
+/** 对媒体单位价(分/张、分/秒、分/次)应用同一活动折扣,保留两位小数。 */
+export function applyPromotionToUnitPrice(
+  baseUnitPrice: number,
+  discountMultiplier?: number | null,
+): number {
+  if (!Number.isFinite(baseUnitPrice) || baseUnitPrice <= 0) return baseUnitPrice
+  if (discountMultiplier === null || discountMultiplier === undefined) return baseUnitPrice
+  if (discountMultiplier >= 1) return baseUnitPrice
+  return Number((baseUnitPrice * discountMultiplier).toFixed(2))
+}

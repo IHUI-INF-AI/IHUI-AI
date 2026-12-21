@@ -30,7 +30,7 @@
  * - 否则 → 维持当前倍率
  */
 import { toFiniteNumberOrNull as parseNullableNumber } from '@ihui/shared/utils/number-guard'
-import { eq, and, gte, lte, asc, desc, sql, isNull, or } from 'drizzle-orm'
+import { eq, and, gte, gt, lte, asc, desc, sql, isNull, or } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import {
   modelPriceHistory,
@@ -220,7 +220,8 @@ export async function getActiveDiscounts(): Promise<PriceDiscountSchedule[]> {
       and(
         eq(priceDiscountSchedules.enabled, true),
         lte(priceDiscountSchedules.startsAt, now),
-        gte(priceDiscountSchedules.endsAt, now),
+        // 与活动解析器一致:结束时刻当刻即失效(右开区间)。
+        gt(priceDiscountSchedules.endsAt, now),
       ),
     )
     .orderBy(asc(priceDiscountSchedules.startsAt))

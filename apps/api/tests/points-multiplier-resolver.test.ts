@@ -16,24 +16,19 @@ import { inferPointsMultiplierFromRules } from '@ihui/shared'
 import {
   buildPointsMultiplierOverrideMap,
   findPointsMultiplierGroupMembers,
-  fromDisplayPointsMultiplier,
   inferPointsMultiplier,
   lookupPointsMultiplierOverride,
   normalizePointsModelId,
   parsePointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
-  toDisplayPointsMultiplier,
 } from '../src/services/points-multiplier.js'
 
 describe('points multiplier override', () => {
-  it('展示倍率按 1/30 换算且往返保存可还原实际扣费倍率，免费 0 保持 0', () => {
-    expect(toDisplayPointsMultiplier(34.56)).toBe(1.152)
-    expect(toDisplayPointsMultiplier(4.76)).toBe(0.1587)
-    expect(toDisplayPointsMultiplier(0.03)).toBe(0.001)
-    expect(toDisplayPointsMultiplier(0)).toBe(0)
-    expect(fromDisplayPointsMultiplier(0.1587)).toBe(4.76)
-    expect(fromDisplayPointsMultiplier(1.152)).toBe(34.56)
-    expect(fromDisplayPointsMultiplier(0)).toBe(0)
+  it('不再存在任何 1/30 展示换算,实际扣费倍率直接等于展示倍率', () => {
+    // 日常基准 = 成本×3;展示与实际扣费同源,任何 /30 或 ×30 的隐藏刻度都不得回潮。
+    expect(resolvePointsMultiplierWithOverride('claude-opus-5-5', 34.56)).toBe(34.56)
+    expect(resolvePointsMultiplierWithOverride('claude-opus-5-5', 4.76)).toBe(4.76)
+    expect(resolvePointsMultiplierWithOverride('claude-opus-5-5', 0)).toBe(0)
   })
 
   it('显式 0 是合法覆盖,不得回落成推断值', () => {

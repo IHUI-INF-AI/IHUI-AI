@@ -24,6 +24,13 @@ import {
   lookupPointsMultiplierOverride,
 } from '../services/points-multiplier-resolver.js'
 import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
+import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
+import {
+  applyPromotionToMultiplier,
+  applyPromotionToUnitPrice,
+  selectActivePointsPromotion,
+  toPublicPointsPromotion,
+} from '../services/points-promotion.js'
 
 /**
  * 2026-12-21:公开模型定价与用户实际扣费同源。
@@ -38,18 +45,43 @@ async function withMultiplierPricing<
     billingMode?: string | null
     inputPrice: number
     outputPrice: number
+    perUnitPrice?: number | null
     currency: string
   },
 >(items: T[]): Promise<T[]> {
   if (items.length === 0) return items
-  const overrides = await loadPointsMultiplierOverrides()
+  const [overrides, promotions] = await Promise.all([
+    loadPointsMultiplierOverrides(),
+    getActivePointsPromotions(),
+  ])
   return items.map((item) => {
-    if (item.billingMode && item.billingMode !== 'token') return item
-    const multiplier = resolvePointsMultiplierWithOverride(
+    const promo = selectActivePointsPromotion(promotions, item.modelId)
+    // 非 token 的媒体模型按单位价展示活动价,与 media-billing 实际扣费同源。
+    if (item.billingMode && item.billingMode !== 'token') {
+      if (typeof item.perUnitPrice !== 'number' || !promo) return item
+      const discounted = applyPromotionToUnitPrice(item.perUnitPrice, promo.discountMultiplier)
+      if (discounted === item.perUnitPrice) return item
+      return {
+        ...item,
+        perUnitPrice: discounted,
+        basePerUnitPrice: item.perUnitPrice,
+        promotion: toPublicPointsPromotion(promo),
+      }
+    }
+    const base = resolvePointsMultiplierWithOverride(
       item.modelId,
       lookupPointsMultiplierOverride(overrides, item.modelId),
     )
-    return { ...item, inputPrice: multiplier, outputPrice: multiplier, currency: 'CNY' }
+    const multiplier = applyPromotionToMultiplier(base, promo?.discountMultiplier)
+    return {
+      ...item,
+      inputPrice: multiplier,
+      outputPrice: multiplier,
+      currency: 'CNY',
+      ...(promo && multiplier !== base
+        ? { baseInputPrice: base, baseOutputPrice: base, promotion: toPublicPointsPromotion(promo) }
+        : {}),
+    }
   })
 }
 

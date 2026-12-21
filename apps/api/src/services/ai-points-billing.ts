@@ -19,6 +19,8 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { LLM_COST_MARKUP, getLlmPointsRates } from './llm-points-pricing.js'
 import { getPointsMultiplier } from './points-multiplier-resolver.js'
+import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
+import { applyPromotionToUnitPrice } from './points-promotion.js'
 import { recordAiCost } from '../plugins/ai-cost.js'
 import { logger } from '../utils/logger.js'
 import {
@@ -136,9 +138,13 @@ export async function quoteLlmPoints(input: {
         if (isSplitTokenBillingModel(input.modelId)) {
           const splitRates = await getLlmPointsRates(input.modelId)
           if (splitRates) {
+            // TTS/:batch 分项费率也必须与普通模型同一活动折扣,否则页面显示活动价、
+            // 分项模型却仍按日常价扣费,形成两套价格。
+            const promo = await getActivePointsPromotionForModel(input.modelId)
+            const discount = promo?.discountMultiplier
             return {
-              inputPointsPer1k: splitRates.inputPointsPer1k,
-              outputPointsPer1k: splitRates.outputPointsPer1k,
+              inputPointsPer1k: applyPromotionToUnitPrice(splitRates.inputPointsPer1k, discount),
+              outputPointsPer1k: applyPromotionToUnitPrice(splitRates.outputPointsPer1k, discount),
               pricingModelId: splitRates.pricingModelId || input.modelId,
               pricingSource: 'ai_pricing' as const,
             }

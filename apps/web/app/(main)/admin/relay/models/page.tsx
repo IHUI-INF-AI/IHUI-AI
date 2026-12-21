@@ -37,8 +37,15 @@ import { Tooltip } from '@/components/feedback'
 import { useClipboard } from '@/hooks/use-clipboard'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { createDateFormatter } from '@/lib/date-format'
+import { PromotionPanel } from './promotion-panel'
 
 const PAGE_SIZE = 20
+
+interface RelayModelPromotion {
+  id: string
+  name: string
+  discountLabel: string
+}
 
 interface RelayModel {
   id: number
@@ -50,7 +57,12 @@ interface RelayModel {
   outputPricePer1k: string
   contextLength: number | null
   isRelayPublic: boolean
+  /** 当前实际生效倍率(活动期=活动价,无活动=日常基准) */
   pointsMultiplier: string
+  /** 日常基准倍率(成本×3) */
+  basePointsMultiplier?: string
+  /** 当前生效的限时活动 */
+  promotion?: RelayModelPromotion
   relayPriceMultiplier: string | null
   relaySortOrder: number | null
   relayDisplayName: string | null
@@ -159,9 +171,30 @@ export default function AdminRelayModelsPage() {
       key: 'points',
       title: '智汇值倍数',
       align: 'right',
-      render: (m) => (
-        <span className="tabular-nums">{Number(m.pointsMultiplier ?? 1).toFixed(2)}</span>
-      ),
+      render: (m) => {
+        const effective = Number(m.pointsMultiplier ?? 1)
+        const daily = m.basePointsMultiplier !== undefined ? Number(m.basePointsMultiplier) : null
+        const hasPromo = Boolean(m.promotion) && daily !== null && daily !== effective
+        return (
+          <div className="flex flex-col items-end leading-tight" title={m.promotion?.name}>
+            <span
+              className={`tabular-nums ${hasPromo ? 'font-medium text-orange-600 dark:text-orange-400' : ''}`}
+            >
+              {effective.toFixed(2)}
+            </span>
+            {hasPromo && daily !== null ? (
+              <span className="text-size-badge tabular-nums text-muted-foreground line-through">
+                日常{daily.toFixed(2)}
+              </span>
+            ) : null}
+            {hasPromo && m.promotion ? (
+              <span className="text-size-badge text-orange-600/80 dark:text-orange-400/80">
+                {m.promotion.discountLabel}
+              </span>
+            ) : null}
+          </div>
+        )
+      },
     },
     {
       key: 'sortOrder',
@@ -272,7 +305,8 @@ export default function AdminRelayModelsPage() {
   const openEdit = (m: RelayModel) => {
     setEditTarget(m)
     setForm({
-      pointsMultiplier: m.pointsMultiplier ?? '1.00',
+      // 编辑日常基准价(成本×3),不把活动价写回数据库
+      pointsMultiplier: m.basePointsMultiplier ?? m.pointsMultiplier ?? '1.00',
       relayPriceMultiplier: m.relayPriceMultiplier ?? '1.0000',
       relaySortOrder: String(m.relaySortOrder ?? 0),
       relayDisplayName: m.relayDisplayName ?? '',
@@ -299,8 +333,10 @@ export default function AdminRelayModelsPage() {
         icon={Package}
         titleClassName="flex items-center gap-2"
         title="模型管理"
-        subtitle="网关模型上下架、定价倍率与展示排序"
+        subtitle="网关模型上下架、定价倍率、限时活动与展示排序"
       />
+
+      <PromotionPanel />
 
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
@@ -368,7 +404,7 @@ export default function AdminRelayModelsPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="model-points">智汇值倍率</Label>
+                <Label htmlFor="model-points">日常智汇值倍率</Label>
                 <Input
                   id="model-points"
                   type="number"
@@ -377,7 +413,9 @@ export default function AdminRelayModelsPage() {
                   value={form.pointsMultiplier}
                   onChange={(e) => setForm((f) => ({ ...f, pointsMultiplier: e.target.value }))}
                 />
-                <p className="text-label text-muted-foreground">同款模型全渠道同步为同一倍率</p>
+                <p className="text-label text-muted-foreground">
+                  日常基准按成本×3 固定；限时活动可下调，展示价=实际扣费价
+                </p>
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="model-price">售价倍率</Label>

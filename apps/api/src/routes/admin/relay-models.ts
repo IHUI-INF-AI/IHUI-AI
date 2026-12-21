@@ -33,11 +33,15 @@ import {
 } from '../../services/points-multiplier-resolver.js'
 import {
   findPointsMultiplierGroupMembers,
-  fromDisplayPointsMultiplier,
   inferPointsMultiplier,
   parsePointsMultiplierOverride,
-  toDisplayPointsMultiplier,
 } from '../../services/points-multiplier.js'
+import { getActivePointsPromotions } from '../../services/points-promotion-resolver.js'
+import {
+  applyPromotionToMultiplier,
+  selectActivePointsPromotion,
+  toPublicPointsPromotion,
+} from '../../services/points-promotion.js'
 import { assertPricedForPublish } from '../../services/model-pricing-admin.js'
 
 const listQuerySchema = paginationSchema.extend({
@@ -159,16 +163,27 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           .where(finalWhere),
       ])
       // 2026-12-21:平台运维列表与用户选择器、扣费同源——同逻辑模型全渠道显示同一基准倍率，
-      // 不再把各通道原始/遗留 1.00x 直接暴露成不同价格。
-      const overrides = await loadPointsMultiplierOverrides()
+      // 且活动期同时返回日常基准价与实际生效活动价(不再做任何 /30 展示换算)。
+      const [overrides, activePromotions] = await Promise.all([
+        loadPointsMultiplierOverrides(),
+        getActivePointsPromotions(),
+      ])
       const hydrated = list.map((row) => {
         const canonical = lookupPointsMultiplierOverride(overrides, row.modelId, row.displayName)
-        const value =
+        const base =
           canonical ??
           parsePointsMultiplierOverride(row.pointsMultiplier) ??
           inferPointsMultiplier(row.modelId)
-        // 2026-12-21:列表与用户选择器同一展示刻度（扣费口径 ÷ 30），后台改价按同一刻度写回。
-        return { ...row, pointsMultiplier: toDisplayPointsMultiplier(value).toFixed(4) }
+        const promo = selectActivePointsPromotion(activePromotions, row.modelId, row.displayName)
+        const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier)
+        return {
+          ...row,
+          pointsMultiplier: effective.toFixed(4),
+          basePointsMultiplier: base.toFixed(4),
+          ...(promo && effective !== base
+            ? { promotion: toPublicPointsPromotion(promo) }
+            : {}),
+        }
       })
       return reply.send(success({ list: hydrated, total: totalRows[0]?.c ?? 0, page, pageSize }))
     } catch (e) {
@@ -304,8 +319,8 @@ const relayModelsRoutes: FastifyPluginAsync = async (server) => {
           .where(eq(aiModelConfigModels.id, rowId))
           .limit(1)
         if (!target) return reply.status(404).send(error(404, '模型行不存在'))
-        // 后台表单展示的是对外倍率（÷30），写入数据库前还原为实际扣费倍率（×30）。
-        setData.pointsMultiplier = fromDisplayPointsMultiplier(d.pointsMultiplier).toFixed(2)
+        // 后台表单编辑的是日常基准倍率(成本×3),活动价由活动折扣自动派生,不写回库。
+        setData.pointsMultiplier = d.pointsMultiplier.toFixed(2)
 
         if (target.ownerUuid === null) {
           // 2026-12-21:一个模型全渠道统一——后台改某个渠道的倍率时，
