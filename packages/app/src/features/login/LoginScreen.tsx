@@ -452,16 +452,17 @@ function ThirdPartyLoginArea({
               const disabled = !opt.enabled || opt.forceDisabled === true
               const isLoading = loadingPlatform === opt.platform
               return (
-                <Tappable
+                <Button
                   key={opt.platform}
-                  style={[styles.thirdPartyBtn, disabled ? styles.thirdPartyBtnDisabled : null]}
+                  variant="ghost"
+                  size="icon-xl"
+                  style={styles.thirdPartyBtn}
                   onPress={() => !disabled && onLogin?.(opt.platform)}
                   disabled={disabled}
-                  accessibilityRole="button"
                   accessibilityLabel={opt.label}
                 >
                   {renderThirdPartyIcon(opt, isLoading)}
-                </Tappable>
+                </Button>
               )
             })}
           </View>
@@ -1970,9 +1971,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       minHeight: rnControlHeight.touch,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    thirdPartyBtnDisabled: {
-      opacity: 0.5,
     },
     // ===== QR tab =====
     qrContainer: {
