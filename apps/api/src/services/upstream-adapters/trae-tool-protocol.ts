@@ -559,27 +559,89 @@ function dedupeTraeCalls(calls: TraeParsedToolCall[] | null): TraeParsedToolCall
  *
  * 返回 null 表示不是收尾总结（包括所有工具调用形状与流式中途的半截 JSON）。
  */
+/**
+ * 宽松抽取以 summary/final_answer 开头的 JSON 里的摘要字符串。
+ * 模型常把未转义双引号或裸换行直接写进 summary 字符串（整段 JSON 不合法），
+ * 这时不追求解析整个对象，只按“引号后跟逗号/右花括号才算字符串结束”的规则
+ * 把摘要正文取出来；失败返回 null，由调用方保留原文。
+ */
+function extractLooseSummaryString(clean: string): string | null {
+  const startMatch = /^\{\s*"(?:summary|final_answer|answer|final)"\s*:\s*"/.exec(clean)
+  if (!startMatch) return null
+  let raw = ''
+  for (let i = startMatch[0].length; i < clean.length; i += 1) {
+    const c = clean[i]!
+    if (c === '\\') {
+      const next = clean[i + 1]
+      if (next !== undefined) {
+        raw += c + next
+        i += 1
+      } else {
+        raw += c
+      }
+      continue
+    }
+    if (c === '"') {
+      let j = i + 1
+      while (j < clean.length && /\s/.test(clean[j]!)) j += 1
+      // 只有后面是对象结构的下一字段或结尾才认为 summary 字符串结束，
+      // 否则是模型写进正文里的未转义引号，转义后保留在摘要中。
+      if (clean[j] === ',' || clean[j] === '}') break
+      raw += '\\"'
+      continue
+    }
+    if (c === '\n') {
+      raw += '\\n'
+      continue
+    }
+    if (c === '\r') {
+      raw += '\\r'
+      continue
+    }
+    if (c === '\t') {
+      raw += '\\t'
+      continue
+    }
+    raw += c
+  }
+  const trimmed = raw.trim()
+  if (trimmed === '') return null
+  try {
+    const decoded: unknown = JSON.parse(`"${raw}"`)
+    if (typeof decoded === 'string' && decoded.trim() !== '') return decoded.trim()
+  } catch {
+    // 仍是坏的转义时退回原始正文，不吞内容。
+  }
+  return trimmed
+}
+
 export function extractTraeFinalSummary(text: string): string | null {
   const clean = stripWrappers(text).trim()
   if (!clean.startsWith('{') || !clean.endsWith('}')) return null
   const parsed = relaxJson(clean)
-  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return null
-  const obj = parsed as Record<string, unknown>
-  // 工具调用形状交给 parseTraeToolCalls 处理，避免把带 name 的单调用误认成总结。
-  if (Array.isArray(obj.tool_calls) || Array.isArray(obj.calls)) return null
-  if (typeof obj.name === 'string' && obj.name.trim() !== '') return null
-  const fn = obj.function
-  if (fn !== null && typeof fn === 'object' && !Array.isArray(fn)) {
-    if (typeof (fn as Record<string, unknown>).name === 'string') return null
+  if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const obj = parsed as Record<string, unknown>
+    // 工具调用形状交给 parseTraeToolCalls 处理，避免把带 name 的单调用误认成总结。
+    if (Array.isArray(obj.tool_calls) || Array.isArray(obj.calls)) return null
+    if (typeof obj.name === 'string' && obj.name.trim() !== '') return null
+    const fn = obj.function
+    if (fn !== null && typeof fn === 'object' && !Array.isArray(fn)) {
+      if (typeof (fn as Record<string, unknown>).name === 'string') return null
+    }
+    for (const key of ['summary', 'final_answer', 'answer', 'final'] as const) {
+      const value = obj[key]
+      if (typeof value === 'string' && value.trim() !== '') return value.trim()
+      if (value !== undefined && value !== null && typeof value === 'object')
+        return JSON.stringify(value)
+    }
+    // summary 为空但仍有 next_action / plan 等收尾字段时保留原始 JSON，不吞模型输出。
+    if ('summary' in obj || 'next_action' in obj || 'plan' in obj) return clean
+    return null
   }
-  for (const key of ['summary', 'final_answer', 'answer', 'final'] as const) {
-    const value = obj[key]
-    if (typeof value === 'string' && value.trim() !== '') return value.trim()
-    if (value !== undefined && value !== null && typeof value === 'object')
-      return JSON.stringify(value)
-  }
-  // summary 为空但仍有 next_action / plan 等收尾字段时保留原始 JSON，不吞模型输出。
-  if ('summary' in obj || 'next_action' in obj || 'plan' in obj) return clean
+  // 整段 JSON 因 summary 字符串里有未转义引号/裸换行而解析失败时，仍按收尾总结收口。
+  const loose = extractLooseSummaryString(clean)
+  if (loose !== null) return loose
+  if (/^\{\s*"(?:summary|final_answer|answer|final)"\s*:/.test(clean)) return clean
   return null
 }
 

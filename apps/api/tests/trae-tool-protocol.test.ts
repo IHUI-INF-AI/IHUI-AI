@@ -222,6 +222,11 @@ describe('Trae 工具协议桥', () => {
     expect(extractTraeFinalSummary('{"name":"get_weather","arguments":{"city":"北京"}}')).toBeNull()
   })
 
+  it('summary 字符串内含未转义双引号或裸换行（整段 JSON 不合法）→ 宽松提取正文', () => {
+    const text = '{"summary":"他说"这是答案"，\n第二行","next_action":"结束"}'
+    expect(extractTraeFinalSummary(text)).toBe('他说"这是答案"，\n第二行')
+  })
+
   it('summary 为空但带 next_action 的收尾对象 → 保留原文，不吞输出', () => {
     const text = '{"summary":"","next_action":"请确认是否继续"}'
     expect(extractTraeFinalSummary(text)).toBe(text)
