@@ -83,12 +83,14 @@ export function RelayImportEndpointFields({ form, patch }: Props) {
         />
       </div>
       <div className="space-y-1">
-        <Label htmlFor="relay-gen-balance-path">余额字段路径（可选）</Label>
+        <Label htmlFor="relay-gen-balance-path">
+          余额字段路径（可选，支持 {';'} 多段、{'$'} 四则运算、末尾 @ 时间）
+        </Label>
         <Input
           id="relay-gen-balance-path"
           value={form.balancePath}
           onChange={(e) => patch({ balancePath: e.target.value })}
-          placeholder="data.balance"
+          placeholder="data.balance;重置: quota.resetsAt@"
         />
       </div>
       <div className="space-y-1">

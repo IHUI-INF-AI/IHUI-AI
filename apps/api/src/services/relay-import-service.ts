@@ -598,12 +598,165 @@ function readJsonPath(root: unknown, path: string): unknown {
   return cur
 }
 
+type BalanceExprToken =
+  { type: 'num'; value: number } | { type: 'ref'; value: string } | { type: 'op'; value: string }
+
+function tokenizeBalanceExpr(raw: string): BalanceExprToken[] | null {
+  const tokens: BalanceExprToken[] = []
+  const re = /\s*(\d+(?:\.\d+)?|[A-Za-z_][\w$]*(?:\.[A-Za-z0-9_$]+|\[\d+\])*|[()+\-*/])/g
+  let index = 0
+  while (index < raw.length) {
+    if (/^\s*$/.test(raw.slice(index))) break
+    re.lastIndex = index
+    const match = re.exec(raw)
+    if (!match || match.index !== index) return null
+    const token = match[1]!
+    if (/^\d/.test(token)) tokens.push({ type: 'num', value: Number(token) })
+    else if (/^[A-Za-z_]/.test(token)) tokens.push({ type: 'ref', value: token })
+    else tokens.push({ type: 'op', value: token })
+    index = re.lastIndex
+  }
+  return tokens.length > 0 ? tokens : null
+}
+
+/** 安全解释 `$ data.quota / 500000` 这类余额四则运算，不执行任意脚本。 */
+function evaluateBalanceExpr(root: unknown, raw: string): number | undefined {
+  const tokens = tokenizeBalanceExpr(raw)
+  if (!tokens) return undefined
+  let pos = 0
+  const peek = (): BalanceExprToken | undefined => tokens[pos]
+  const takeOp = (op: string): boolean => {
+    const t = peek()
+    if (t?.type === 'op' && t.value === op) {
+      pos += 1
+      return true
+    }
+    return false
+  }
+  const factor = (): number | undefined => {
+    if (takeOp('-')) {
+      const v = factor()
+      return v === undefined ? undefined : -v
+    }
+    if (takeOp('+')) return factor()
+    if (takeOp('(')) {
+      const v = expr()
+      return v !== undefined && takeOp(')') ? v : undefined
+    }
+    const t = peek()
+    if (!t) return undefined
+    if (t.type === 'num') {
+      pos += 1
+      return t.value
+    }
+    if (t.type === 'ref') {
+      pos += 1
+      const rawValue = readJsonPath(root, t.value)
+      const num = typeof rawValue === 'number' ? rawValue : Number(rawValue)
+      return Number.isFinite(num) ? num : undefined
+    }
+    return undefined
+  }
+  const term = (): number | undefined => {
+    let v = factor()
+    if (v === undefined) return undefined
+    for (;;) {
+      if (takeOp('*')) {
+        const rhs = factor()
+        if (rhs === undefined) return undefined
+        v *= rhs
+      } else if (takeOp('/')) {
+        const rhs = factor()
+        if (rhs === undefined || rhs === 0) return undefined
+        v /= rhs
+      } else {
+        return v
+      }
+    }
+  }
+  const expr = (): number | undefined => {
+    let v = term()
+    if (v === undefined) return undefined
+    for (;;) {
+      if (takeOp('+')) {
+        const rhs = term()
+        if (rhs === undefined) return undefined
+        v += rhs
+      } else if (takeOp('-')) {
+        const rhs = term()
+        if (rhs === undefined) return undefined
+        v -= rhs
+      } else {
+        return v
+      }
+    }
+  }
+  const result = expr()
+  if (result === undefined || pos !== tokens.length || !Number.isFinite(result)) return undefined
+  return Number(result.toFixed(10))
+}
+
+function evaluateBalanceValue(root: unknown, expr: string): unknown {
+  const text = expr.trim()
+  if (text.startsWith('$')) return evaluateBalanceExpr(root, text.slice(1))
+  return readJsonPath(root, text)
+}
+
+/** 把 Unix 秒/毫秒或日期文本统一显示为 YYYY-MM-DD。 */
+function formatBalanceTime(value: unknown): string | undefined {
+  if (
+    typeof value === 'number' ||
+    (typeof value === 'string' && /^\d{10,13}$/.test(value.trim()))
+  ) {
+    const num = Number(value)
+    if (!Number.isFinite(num)) return undefined
+    const ms = num >= 1e12 ? num : num * 1000
+    const date = new Date(ms)
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10)
+  }
+  if (typeof value === 'string' && value.trim()) {
+    const date = new Date(value.trim())
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 10)
+  }
+  return undefined
+}
+
+interface ParsedBalanceSegment {
+  raw: string
+  label?: string
+  kind: 'value' | 'time'
+  expr: string
+}
+
+function parseBalanceSegment(segment: string): ParsedBalanceSegment {
+  let rest = segment.trim()
+  let label: string | undefined
+  const labelled = /^([^:$.\[\]/]+):\s*(.+)$/.exec(rest)
+  if (labelled) {
+    label = labelled[1]!.trim()
+    rest = labelled[2]!.trim()
+  }
+  let kind: 'value' | 'time' = 'value'
+  if (rest.endsWith('@')) {
+    kind = 'time'
+    rest = rest.slice(0, -1).trim()
+  }
+  return { raw: segment.trim(), ...(label ? { label } : {}), kind, expr: rest }
+}
+
+export interface ImportBalanceMatch {
+  path: string
+  value: unknown
+  label?: string
+  kind?: 'value' | 'time'
+}
+
 export interface ImportBalanceResult {
   code: string
   ok: boolean
   status: number
   value?: unknown
-  matches?: Array<{ path: string; value: unknown }>
+  matches?: ImportBalanceMatch[]
   error?: string
 }
 
@@ -705,9 +858,20 @@ export async function queryImportBalanceRequest(
       .split(';')
       .map((s) => s.trim())
       .filter(Boolean)
-    const matches = segments
-      .map((p) => ({ path: p, value: readJsonPath(parsed, p) }))
-      .filter((m) => m.value !== undefined)
+    const matches: ImportBalanceMatch[] = []
+    for (const segment of segments) {
+      const seg = parseBalanceSegment(segment)
+      if (!seg.expr) continue
+      let value = evaluateBalanceValue(parsed, seg.expr)
+      if (seg.kind === 'time') value = formatBalanceTime(value)
+      if (value === undefined) continue
+      matches.push({
+        path: seg.raw,
+        value,
+        ...(seg.label ? { label: seg.label } : {}),
+        ...(seg.kind === 'time' ? { kind: 'time' as const } : {}),
+      })
+    }
     if (matches.length === 0) {
       return { code, ok: false, status, error: `余额响应中没有找到路径：${source.path}` }
     }

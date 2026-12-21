@@ -11,7 +11,7 @@ import { Button } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
 import type { RelayImportBalanceResult, RelayImportProviderView } from './relay-import-types'
 
-function formatBalance(value: unknown): string {
+function formatBalanceValue(value: unknown): string {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
     return String(value)
   }
@@ -20,6 +20,16 @@ function formatBalance(value: unknown): string {
   } catch {
     return String(value)
   }
+}
+
+function formatBalanceResult(result: RelayImportBalanceResult): string {
+  const matches = result.matches
+  if (matches?.length && (matches.length > 1 || matches.some((m) => m.label || m.kind))) {
+    return matches
+      .map((m) => `${m.label ? `${m.label}：` : ''}${formatBalanceValue(m.value)}`)
+      .join(' · ')
+  }
+  return formatBalanceValue(result.value)
 }
 
 /** 已由导入链接添加的 provider 列表：展示本地图标、官网与实时余额查询（2026-12-21，第 167 批）。 */
@@ -166,7 +176,7 @@ export function RelayImportProviders() {
                       }
                     >
                       {balance.ok
-                        ? `余额：${formatBalance(balance.value)}`
+                        ? `余额：${formatBalanceResult(balance)}`
                         : balance.error || '查询余额失败'}
                     </p>
                   ) : null}

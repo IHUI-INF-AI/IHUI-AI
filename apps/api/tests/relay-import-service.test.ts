@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import type { safeFetch as SafeFetchFn } from '../src/utils/ssrf-guard.js'
 
 const spies = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -351,7 +352,7 @@ describe('Magpie 导入链接服务（预览 / 确认添加 / 图标下载）', 
       { code: 'acme' },
       {
         loadSource,
-        fetcher: fetcher as unknown as typeof import('../src/utils/ssrf-guard.js').safeFetch,
+        fetcher: fetcher as unknown as typeof SafeFetchFn,
       },
     )
     expect(result).toMatchObject({
@@ -380,6 +381,56 @@ describe('Magpie 导入链接服务（预览 / 确认添加 / 图标下载）', 
 
     const empty = await queryImportBalanceRequest({ code: '  ' }).catch((e) => e)
     expect(empty).toMatchObject({ statusCode: 400 })
+  })
+
+  it('余额路径支持 $ 四则运算与 @ 时间格式化', async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            data: { quota: 1200000, used: 300000, balance: '42.5' },
+            quota: { resetsAt: 1767225600000 },
+            dateText: '2026-03-05T08:00:00Z',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+    )
+    const loadSource = vi.fn(async () => ({
+      url: 'https://api.acme.example/balance',
+      method: 'GET' as const,
+      path: '$ data.quota / 500000 - data.used / 500000;重置: quota.resetsAt@;到期: dateText@;data.balance',
+      apiKey: 'sk-secret',
+    }))
+    const result = await queryImportBalanceRequest(
+      { code: 'acme' },
+      {
+        loadSource,
+        fetcher: fetcher as unknown as typeof SafeFetchFn,
+      },
+    )
+    expect(result.ok).toBe(true)
+    expect(result.matches).toEqual([
+      { path: '$ data.quota / 500000 - data.used / 500000', value: 1.8 },
+      { path: '重置: quota.resetsAt@', value: '2026-01-01', label: '重置', kind: 'time' },
+      { path: '到期: dateText@', value: '2026-03-05', label: '到期', kind: 'time' },
+      { path: 'data.balance', value: '42.5' },
+    ])
+    expect(result.value).toEqual(result.matches)
+
+    const divided = await queryImportBalanceRequest(
+      { code: 'acme' },
+      {
+        loadSource: async () => ({
+          url: 'https://api.acme.example/balance',
+          method: 'GET' as const,
+          path: '$ data.quota / 500000',
+          apiKey: 'sk-secret',
+        }),
+        fetcher: fetcher as unknown as typeof SafeFetchFn,
+      },
+    )
+    expect(divided.ok).toBe(true)
+    expect(divided.value).toBe(2.4)
   })
 
   it('RelayImportError 带状态码，确认添加在数据库唯一冲突时映射为 409', async () => {

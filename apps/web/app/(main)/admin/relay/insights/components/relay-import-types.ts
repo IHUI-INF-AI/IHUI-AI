@@ -63,11 +63,19 @@ export interface RelayImportProviderView {
   balanceConfigured: boolean
 }
 
+export interface RelayImportBalanceMatch {
+  path: string
+  value: unknown
+  label?: string
+  kind?: 'value' | 'time'
+}
+
 export interface RelayImportBalanceResult {
   code: string
   ok: boolean
   status: number
   value?: unknown
+  matches?: RelayImportBalanceMatch[]
   error?: string
 }
 
