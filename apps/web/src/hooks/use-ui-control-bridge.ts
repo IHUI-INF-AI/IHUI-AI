@@ -18,17 +18,12 @@ import * as React from 'react'
 
 import { extractAgentEnvelope } from '@/lib/agent-envelope'
 import { useTranslations } from 'next-intl'
-import {
-  createNotificationClient,
-  reportAgentControlCapability,
-  reportAgentControlResult,
-} from '@ihui/api-client'
+import { createNotificationClient } from '@ihui/api-client'
 import {
   createAssignmentTokenLedger,
   createReplayWatermark,
   isAgentActionAssignedToInstance,
   unassignedAgentActionLogMessage,
-  withRespondedIdentity,
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
 import type {
@@ -45,6 +40,7 @@ import {
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { reportCapabilitySafely, reportResultSafely } from '@/lib/agent-control-reporting'
 import { createPrefixedClientId } from '@/lib/client-id'
 
 /**
@@ -125,22 +121,11 @@ function buildCapability(): AgentControlCapability {
 }
 
 async function reportCapability(): Promise<void> {
-  try {
-    const res = await reportAgentControlCapability(buildCapability())
-    if (!res.success) console.warn('[web-ui] agent-control capability report failed')
-  } catch (err) {
-    console.warn('[web-ui] agent-control capability report error:', err)
-  }
+  await reportCapabilitySafely(buildCapability(), 'web-ui')
 }
 
 async function reportResult(response: AgentActionResponse): Promise<void> {
-  const payload = withRespondedIdentity(response, assignmentTokens, selfIdentity())
-  try {
-    const res = await reportAgentControlResult(payload)
-    if (!res.success) console.warn('[web-ui] agent-control result report failed')
-  } catch (err) {
-    console.warn('[web-ui] agent-control result report error:', err)
-  }
+  await reportResultSafely(response, assignmentTokens, selfIdentity(), 'web-ui')
 }
 
 function isUiAction(action: unknown): action is UiControlActionType {

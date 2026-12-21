@@ -4,13 +4,14 @@
 
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Gauge } from 'lucide-react'
 
 import { toast } from '@/components/common/Toaster'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { cn } from '@/lib/utils'
+import { useLayerEscape } from '@/hooks/use-layer-escape'
 import { describeMasterError } from './master-error-text'
 import {
   MODEL_TIER_OPTIONS,
@@ -27,6 +28,9 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
   const [saving, setSaving] = useState(false)
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const pickerId = useId()
+
+  useLayerEscape(open, pickerId, () => setOpen(false))
 
   const tier = normalizeModelTier(persona.modelTier)
   const blocked = disabled || saving
@@ -36,14 +40,9 @@ export function MasterTierPicker({ disabled = false }: { disabled?: boolean }) {
     const onPointerDown = (event: MouseEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
     }
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
     document.addEventListener('mousedown', onPointerDown)
-    document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('mousedown', onPointerDown)
-      document.removeEventListener('keydown', onKey)
     }
   }, [open])
 

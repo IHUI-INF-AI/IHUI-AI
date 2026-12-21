@@ -29,17 +29,12 @@ import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { extractAgentEnvelope } from '@/lib/agent-envelope'
-import {
-  createNotificationClient,
-  reportAgentControlCapability,
-  reportAgentControlResult,
-} from '@ihui/api-client'
+import { createNotificationClient } from '@ihui/api-client'
 import {
   createAssignmentTokenLedger,
   createReplayWatermark,
   isAgentActionAssignedToInstance,
   unassignedAgentActionLogMessage,
-  withRespondedIdentity,
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
 import type {
@@ -68,6 +63,7 @@ import {
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
+import { reportCapabilitySafely, reportResultSafely } from '@/lib/agent-control-reporting'
 import { createPrefixedClientId } from '@/lib/client-id'
 
 // ===== Constants =====
@@ -238,28 +234,13 @@ function buildCapability(): AgentControlCapability {
 }
 
 async function reportCapability(): Promise<void> {
-  try {
-    const res = await reportAgentControlCapability(buildCapability())
-    if (!res.success) {
-      console.warn('[desktop] agent-control capability report failed')
-    }
-  } catch (err) {
-    console.warn('[desktop] agent-control capability report error:', err)
-  }
+  await reportCapabilitySafely(buildCapability(), 'desktop')
 }
 
 // ===== Result reporting =====
 
 async function reportResult(response: AgentActionResponse): Promise<void> {
-  const payload = withRespondedIdentity(response, assignmentTokens, selfIdentity())
-  try {
-    const res = await reportAgentControlResult(payload)
-    if (!res.success) {
-      console.warn('[desktop] agent-control result report failed')
-    }
-  } catch (err) {
-    console.warn('[desktop] agent-control result report error:', err)
-  }
+  await reportResultSafely(response, assignmentTokens, selfIdentity(), 'desktop')
 }
 
 // ===== Action execution =====
