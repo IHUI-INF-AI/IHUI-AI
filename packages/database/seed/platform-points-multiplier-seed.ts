@@ -93,20 +93,20 @@ const ENTRIES: PlatformMultiplierEntry[] = [
   {
     providerCode: 'huggingface',
     modelId: 'thinkingmachines/inkling-2-small',
-    multiplier: 0.5,
-    note: '同模型跨渠道统一 0.50x',
+    multiplier: 1,
+    note: '同模型跨渠道统一 1.00x（覆盖 Cloudflare 0.72 输出成本）',
   },
   {
     providerCode: 'openrouter',
     modelId: 'thinkingmachines/inkling-2-small',
-    multiplier: 0.5,
-    note: '同模型跨渠道统一 0.50x',
+    multiplier: 1,
+    note: '同模型跨渠道统一 1.00x（覆盖 Cloudflare 0.72 输出成本）',
   },
   {
     providerCode: 'cloudflare_workers_ai',
     modelId: '@cf/thinkingmachines/inkling-2-small',
-    multiplier: 0.5,
-    note: '同模型跨渠道统一 0.50x',
+    multiplier: 1,
+    note: '同模型跨渠道统一 1.00x（覆盖本渠道 0.72 输出成本）',
   },
   {
     providerCode: 'cloudflare_workers_ai',

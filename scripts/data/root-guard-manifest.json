@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-21T07:15:31.646Z",
+  "sealedAt": "2026-12-21T07:56:33.922Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 6ed9417ace 对 scripts/git-guardian.mjs 属 Prettier 换行与 sleepSync 共享化重构、无逻辑风险，按 HEAD 重封清单",
+  "reason": "复核 c7d4729827 对 guardian-pushgate-cache.mjs 仅为 pid 存活探测共享化与 Prettier 换行，无语义变化，按部署环提示重封清单",
   "targets": [
     {
       "id": "guardian-runner",
@@ -58,7 +58,7 @@
       "id": "guardian-pushgate-cache",
       "path": "scripts/lib/guardian-pushgate-cache.mjs",
       "mode": "file",
-      "sha256": "e46ff1db9d8bbe2154c141628d2a0467c8981eba654260cf860538f63a663e22"
+      "sha256": "ba280e1d3d12481484d2463b21b9c3990d13b1e43b3c1ce08823d3d99c59f4d0"
     },
     {
       "id": "push-attempt-triage",
