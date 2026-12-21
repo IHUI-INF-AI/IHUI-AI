@@ -10,9 +10,8 @@ import { Marquee } from '@/components/marketing/Marquee'
 import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
 import { HomeFeatureGrid } from '@/components/marketing/HomeFeatureGrid'
 import { HomeScenarios } from '@/components/marketing/HomeScenarios'
-import { HomeCapabilityAtlas, focusAtlasDomain } from '@/components/marketing/HomeCapabilityAtlas'
+import { HomeCapabilityAtlas } from '@/components/marketing/HomeCapabilityAtlas'
 import { HomePersonas } from '@/components/marketing/HomePersonas'
-import { CAPABILITY_DOMAINS } from '@/components/marketing/home-capability-atlas'
 import { HomeRoi } from '@/components/marketing/HomeRoi'
 import { HomeComparison } from '@/components/marketing/HomeComparison'
 import { HomePage3Magazine } from '@/components/marketing/HomePage3Magazine'
@@ -73,7 +72,8 @@ interface SectionProps {
   pageIndex: number
 }
 
-/** Page 1: Hero（主标 + 副标 + 一句价值句 + 2 CTA）+ 2 枚信任徽章 + 10 大领域速览 + 通知跑马灯 */
+/** Page 1: Hero（主标 + 副标 + 一句价值句 + 2 CTA）+ 2 枚信任徽章 + 通知跑马灯
+ *  2026-12-21 能力速览（10 大领域格子）整体迁出首屏，改由第 2 屏「能力全景」独立成页并完整列出全部 96 项。 */
 function HeroSection({ pageIndex }: SectionProps) {
   const t = useTranslations('marketing')
   const entryPlan = getHomeEntryPlan()
@@ -102,30 +102,6 @@ function HeroSection({ pageIndex }: SectionProps) {
               {earlyBirdText}
             </span>
           ) : null}
-        </div>
-        <div className="mx-auto w-full max-w-5xl">
-          <ul className="grid w-full grid-cols-2 gap-1.5 min-[640px]:grid-cols-3 min-[900px]:grid-cols-5">
-            {CAPABILITY_DOMAINS.map((d) => {
-              const Icon = d.icon
-              return (
-                <li key={d.id}>
-                  <button
-                    type="button"
-                    onClick={() => focusAtlasDomain(d.id)}
-                    className="group flex w-full items-center gap-1.5 rounded-lg border border-line-container bg-card px-2.5 py-1.5 text-left transition-colors hover:border-line-container-strong hover:bg-primary/5"
-                  >
-                    <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate text-size-caption font-medium text-foreground min-[768px]:text-label">
-                      {d.name}
-                    </span>
-                    <span className="shrink-0 text-size-badge text-muted-foreground">
-                      {d.items.length}
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
         </div>
       </div>
     </HomeSectionFrame>
