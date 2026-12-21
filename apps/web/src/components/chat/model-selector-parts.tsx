@@ -219,8 +219,8 @@ export function formatMultiplier(value: number): string {
  * 2026-12-14:去掉常驻但透明的选中勾占位(白占 16px + 间距),
  * 改为选中行浅底,模型图标左侧不再空一块。
  * 2026-12-15:整行放大(名称 18px、图标 24px、徽章 12px/24px、详情钮 36px)。
- * 2026-12-22:随弹层收窄统一字号层级(顶部当前模型名 16px、行内主信息 14px、次级信息 12px,
- * 图标 20px、详情钮 32px),行内只保留 14/12 两档;活动价与划线日常价上下两行右对齐,
+ * 2026-12-22:随弹层统一放大的 18/16/14 字号层级(顶部当前模型名 18px、行内主信息 16px、
+ * 次级信息 14px,图标 22px、详情钮 32px);活动价与划线日常价上下两行右对齐,
  * 给模型名让出宽度。
  * 徽章几何不再在本文件手写:统一走 @ihui/ui-react 的 <Badge size="md">,
  * 固定 24px 高 + leading-none + 顶部光学补偿,中文墨迹才真正居中。
@@ -276,7 +276,7 @@ export function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1.5 text-body outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1.5 text-title outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
@@ -287,11 +287,11 @@ export function ModelOptionRow({
         <BrandIconDeferred
           vendor={iconVendor}
           iconUrl={opt.iconUrl}
-          size={20}
+          size={22}
           className="shrink-0 text-muted-foreground"
         />
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="min-w-0 flex-1 truncate text-body font-medium">
+          <span className="min-w-0 flex-1 truncate text-title font-medium">
             {publicModelLabel(opt.label)}
           </span>
           {active && (
@@ -394,7 +394,7 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
     })
   }
   if (items.length === 0) {
-    return <span className="text-label text-muted-foreground">{t('modelDetailEmpty')}</span>
+    return <span className="text-body text-muted-foreground">{t('modelDetailEmpty')}</span>
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -429,14 +429,14 @@ export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showSco
     >
       <ModelCapsBadges opt={opt} />
       {showScope && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted-foreground/70">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body text-muted-foreground/70">
           {scopeLabel ? <span>{scopeLabel}</span> : null}
           {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
           <span className="min-w-0 truncate">ID: {opt.value}</span>
         </div>
       )}
       {opt.healthError ? (
-        <div className="break-words text-label text-destructive">{opt.healthError}</div>
+        <div className="break-words text-body text-destructive">{opt.healthError}</div>
       ) : null}
     </div>
   )
@@ -548,14 +548,14 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
         >
           <span
             className={cn(
-              'text-body tabular-nums',
+              'text-title tabular-nums',
               hasMediaPromo ? 'font-medium text-foreground' : 'text-muted-foreground',
             )}
           >
             {mediaUnitPrice}
           </span>
           {hasMediaPromo && mediaBasePrice ? (
-            <span className="text-label tabular-nums text-muted-foreground line-through">
+            <span className="text-body tabular-nums text-muted-foreground line-through">
               日常{mediaBasePrice}
             </span>
           ) : null}
@@ -564,7 +564,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
         <span className="flex shrink-0 flex-col items-end gap-0.5" title={promoTitle ?? undefined}>
           <span
             className={cn(
-              'text-body tabular-nums',
+              'text-title tabular-nums',
               value === 0
                 ? 'text-emerald-600 dark:text-emerald-400'
                 : hasMultiplierPromo
@@ -575,7 +575,7 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
             {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
           </span>
           {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
-            <span className="text-label tabular-nums text-muted-foreground line-through">
+            <span className="text-body tabular-nums text-muted-foreground line-through">
               日常{formatMultiplier(opt.basePointsMultiplier)}x
             </span>
           ) : null}

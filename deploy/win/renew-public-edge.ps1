@@ -12,7 +12,8 @@ param(
   [string]$WwwDomain = 'www.aizhs.top',
   [string]$Email = 'admin@aizhs.top',
   [string]$LegoDir = '',
-  [string]$ServiceName = 'IHUI-PUBLIC-EDGE'
+  [string]$ServiceName = 'IHUI-PUBLIC-EDGE',
+  [string]$H3ServiceName = 'IHUI-PUBLIC-EDGE-H3'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -59,6 +60,12 @@ if (-not (Test-Path -LiteralPath $cert) -or -not (Test-Path -LiteralPath $key)) 
 if (Get-Service -Name $ServiceName -ErrorAction SilentlyContinue) {
   Restart-Service -Name $ServiceName -Force
   Start-Sleep -Seconds 2
+}
+# HTTP/3(Caddy) 启动时把证书读进内存，不会自动跟随文件更新；续期后必须一并重启，否则 QUIC 继续用旧证。
+if ($H3ServiceName -and (Get-Service -Name $H3ServiceName -ErrorAction SilentlyContinue)) {
+  Restart-Service -Name $H3ServiceName -Force
+  Start-Sleep -Seconds 2
+  Write-Host "HTTP/3 边缘已重载证书：$H3ServiceName"
 }
 Write-Host "证书已就绪并应用：$cert"
 
