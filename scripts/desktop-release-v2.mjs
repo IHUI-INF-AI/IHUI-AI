@@ -22,20 +22,13 @@
  * 注意：这只是**文件字节**的 minisign 签名，不等于 Authenticode；正式对外发版仍需
  * SignPath/EV 对 exe 做代码签名，否则 SmartScreen 信誉会下降。
  */
+import { takeFlagValue } from './lib/flag-value.mjs'
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-
-function take(args, name, fallback = '') {
-  const at = args.indexOf(name)
-  if (at < 0) return fallback
-  const value = args[at + 1]
-  if (!value || value.startsWith('-')) throw new Error(`${name} 缺值`)
-  return value
-}
 
 function run(cmd, args, opts = {}) {
   const result = spawnSync(cmd, args, {
@@ -75,8 +68,8 @@ function runText(cmd, args) {
 
 function main() {
   const args = process.argv.slice(2)
-  const exe = resolve(take(args, '--exe'))
-  const version = take(args, '--version').replace(/^v/, '')
+  const exe = resolve(takeFlagValue(args, '--exe'))
+  const version = takeFlagValue(args, '--version').replace(/^v/, '')
   // 版本号只有一套：发出去的桌面 feed 版本必须逐字等于全端版本真源 app-version.json。
   // 2026-12-16 复盘：桌面 v2 feed 曾单独沿用 0.1.x 号段（最后 0.1.98），而全端真源已走到
   // 1.33.x，客户端拿安装记录 1.33.2 跟 0.1.98 比永远判“已是最新”，更新弹窗从此哑火。
@@ -92,16 +85,16 @@ function main() {
     )
   }
   if (!existsSync(exe)) throw new Error(`exe 不存在：${exe}`)
-  const platform = take(args, '--platform', 'windows-x86_64')
-  const resources = resolve(take(args, '--resources', ''))
-  const resourcesGiven = take(args, '--resources', '')
+  const platform = takeFlagValue(args, '--platform', 'windows-x86_64')
+  const resources = resolve(takeFlagValue(args, '--resources', ''))
+  const resourcesGiven = takeFlagValue(args, '--resources', '')
   if (!resourcesGiven) {
     throw new Error(
       '缺少 --resources <运行时资源目录>：v2 更新包必须携带完整运行时文件（WebView2Loader.dll、ihui-tool-host.exe、cli、node、wallboard），' +
         '只带 exe 会像 1.34.3 一样缺 DLL 崩溃并被回滚',
     )
   }
-  const outDir = resolve(take(args, '--out-dir', join(ROOT, 'dist')))
+  const outDir = resolve(takeFlagValue(args, '--out-dir', join(ROOT, 'dist')))
   mkdirSync(outDir, { recursive: true })
   const zipPath = join(outDir, `ihui-${version}-${platform}.zip`)
 
@@ -122,7 +115,7 @@ function main() {
   console.log(`[release-v2] zip ${payload.path} ${payload.size} bytes`)
 
   const signaturePath = `${zipPath}.sig`
-  const providedSig = take(args, '--signature', '')
+  const providedSig = takeFlagValue(args, '--signature', '')
   if (providedSig) {
     if (!existsSync(providedSig)) throw new Error(`签名文件不存在：${providedSig}`)
     console.log(`[release-v2] 使用外部签名 ${providedSig}`)
@@ -131,7 +124,7 @@ function main() {
       throw new Error('缺少 TAURI_SIGNING_PRIVATE_KEY；或显式传 --signature <file>')
     }
     // 本机优先 repo 内 CLI；纯 Rust CI 没有 apps/web 的 node_modules，回退全局 tauri。
-    const explicitTauri = take(args, '--tauri-bin', '') || process.env.IHUI_TAURI_BIN || ''
+    const explicitTauri = takeFlagValue(args, '--tauri-bin', '') || process.env.IHUI_TAURI_BIN || ''
     const localTauri = join(
       ROOT,
       'node_modules',
@@ -166,9 +159,9 @@ function main() {
   ])
   console.log('[release-v2] signature covers zip bytes')
 
-  const baseUrl = take(args, '--base-url', '')
-  const githubRelease = take(args, '--github-release', '')
-  let url = take(args, '--url', '')
+  const baseUrl = takeFlagValue(args, '--base-url', '')
+  const githubRelease = takeFlagValue(args, '--github-release', '')
+  let url = takeFlagValue(args, '--url', '')
   if (!url) {
     if (!baseUrl) throw new Error('需要 --url 或 --base-url（payload 的 https 地址）')
     url = `${baseUrl.replace(/\/$/, '')}/${basename(zipPath)}`
@@ -188,13 +181,13 @@ function main() {
     feedOut,
   ]
   for (const flag of ['--rollout', '--min-supported', '--rollback-to', '--notes']) {
-    const value = take(args, flag, '')
+    const value = takeFlagValue(args, flag, '')
     if (value) feedArgs.push(flag, value)
   }
   for (const revoked of args.reduce((acc, v, i) => (v === '--revoked' ? [...acc, i] : acc), [])) {
     feedArgs.push('--revoked', args[revoked + 1])
   }
-  const tsOut = take(args, '--ts-out', '')
+  const tsOut = takeFlagValue(args, '--ts-out', '')
   if (tsOut) feedArgs.push('--ts-out', tsOut)
   run(process.execPath, feedArgs)
   console.log(`[release-v2] feed ${feedOut}`)

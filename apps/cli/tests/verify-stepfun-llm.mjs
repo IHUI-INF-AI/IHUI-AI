@@ -12,22 +12,15 @@
  * 验证后自动清理敏感数据,只在 stdout 打印脱敏后的统计。
  */
 
-import { readFileSync } from 'node:fs';
+import { loadEnvFileKeys } from '../../../scripts/lib/env-file.mjs'
 import { resolve } from 'node:path';
 
 const repoRoot = resolve(process.cwd(), '..', '..');
 const envPath = resolve(repoRoot, '.env');
 
-function loadEnv() {
-  const env = {};
-  for (const line of readFileSync(envPath, 'utf-8').split(/\r?\n/)) {
-    const m = line.match(/^([A-Z_][A-Z0-9_]*)=(.*)$/);
-    if (m) env[m[1]] = m[2].trim();
-  }
-  return env;
-}
 
-const env = loadEnv();
+
+const env = loadEnvFileKeys(envPath);
 const provider = env.STEPFUN_API_KEY ? 'stepfun' : env.AGNES_API_KEY ? 'agnes' : null;
 if (!provider) {
   console.error('✗ .env 未配置 STEPFUN_API_KEY 或 AGNES_API_KEY');

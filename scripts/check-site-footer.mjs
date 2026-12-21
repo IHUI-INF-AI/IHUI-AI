@@ -36,6 +36,7 @@
  *
  * 退出码: 0=通过, 1=失败(判据红), 2=无法判定(未判定:取材失败 / 参数矛盾)
  */
+import { makeErrorCheck } from './lib/verdict-check.mjs'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolveRootArgFromList, faceFromArgvOf } from './lib/scan-utils.mjs'
 import { fileURLToPath } from 'node:url'
@@ -130,16 +131,8 @@ function faceListed(rel) {
 }
 
 const errors = []
+const check = makeErrorCheck(errors)
 const warnings = []
-
-function check(label, cond, hint) {
-  if (cond) {
-    console.log(`  \u2713 ${label}`)
-  } else {
-    errors.push(`${label}${hint ? ' — ' + hint : ''}`)
-    console.log(`  \u2717 ${label}${hint ? ' — ' + hint : ''}`)
-  }
-}
 
 // 1. SiteFooter.tsx 关键 class 守门
 const SF_REL = 'apps/web/src/components/marketing/SiteFooter.tsx'

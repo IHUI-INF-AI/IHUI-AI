@@ -7,7 +7,7 @@
  */
 
 /** 将路径归一化为可比较的形式：/api/admin/users/:param */
-import { GATE_UNKNOWN, resolveGateKeys } from './route-registration-extract.mjs'
+import { GATE_UNKNOWN, resolveGateKeys, skipComment } from './route-registration-extract.mjs'
 export function normalizePath(prefix, localPath) {
   if (!prefix) return localPath
   if (localPath === '/' || localPath === '') return prefix
@@ -29,14 +29,6 @@ function skipQuotedLiteral(text, i) {
 }
 
 /** 跳过注释(行注释/块注释),返回注释结束处的下标 */
-function skipCommentLiteral(text, i) {
-  if (text[i + 1] === '/') {
-    const nl = text.indexOf('\n', i)
-    return nl === -1 ? text.length : nl
-  }
-  const end = text.indexOf('*/', i + 2)
-  return end === -1 ? text.length : end + 1
-}
 
 /**
  * 从 `openLine` 行**末尾**那个 `{` 起,按行配对找到该块的闭合行号(0 基)。
@@ -69,7 +61,7 @@ export function findMatchingBracket(text, openIdx, openChar, closeChar) {
   for (let i = openIdx; i < text.length; i++) {
     const ch = text[i]
     if (ch === '/' && (text[i + 1] === '/' || text[i + 1] === '*')) {
-      i = skipCommentLiteral(text, i)
+      i = skipComment(text, i)
       continue
     }
     if (ch === "'" || ch === '"' || ch === '`') {

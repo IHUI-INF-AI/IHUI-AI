@@ -8,6 +8,7 @@
 // 语义不变量:命中早退在本函数内 process.exit(0)(与拆分前同位)、写入段含 mkdirSync
 // 与「failed === 0 才写」守卫、TTL 10 分钟、指纹 = HEAD:apps/packages 树 hash + 脏文件内容 hash。
 
+import { isPidAlive as pidLooksAlive } from './script-utils.mjs'
 import { readFileSync, writeFileSync, mkdirSync, openSync, closeSync, unlinkSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -60,9 +61,13 @@ function isFingerprintRelevantDirty(rel) {
 export function computeGateFingerprint({ gateSpecs } = {}) {
   try {
     // 派生统一走层(scripts/lib/face-reader.mjs):绝对 git + 显式 stdio/windowsHide + timeout。
-    const trees = gitRaw(['rev-parse', 'HEAD:apps', 'HEAD:packages', 'HEAD^{tree}'], process.cwd(), {
-      timeout: 300_000,
-    }).trim()
+    const trees = gitRaw(
+      ['rev-parse', 'HEAD:apps', 'HEAD:packages', 'HEAD^{tree}'],
+      process.cwd(),
+      {
+        timeout: 300_000,
+      },
+    ).trim()
     // -z:NUL 分隔,路径无转义歧义;rename 条目 "R  new\0old\0" 需跳过 old 段。
     // -uall:未跟踪目录按文件逐条列出(默认 `?? dir/` 看不到目录内部后续变化)。
     const statusRaw = gitRaw(
@@ -113,7 +118,11 @@ export function computeGateFingerprint({ gateSpecs } = {}) {
  * 命中 ⇒ 本函数内 process.exit(0)(拆分前同位语义);未命中 ⇒ 返回,继续跑批。
  */
 export function pushGateCacheEarlyExit({ pushGate, cliArgs, C, checks }) {
-  if (pushGate && !cliArgs.includes('--no-cache') && process.env.HUSKY_SKIP_PUSHGATE_CACHE !== '1') {
+  if (
+    pushGate &&
+    !cliArgs.includes('--no-cache') &&
+    process.env.HUSKY_SKIP_PUSHGATE_CACHE !== '1'
+  ) {
     const cache = readPushGateCache()
     const fp = computeGateFingerprint({ gateSpecs: gateSpecsOf(checks) })
     if (
@@ -135,17 +144,6 @@ export function pushGateCacheEarlyExit({ pushGate, cliArgs, C, checks }) {
 
 const PUSHGATE_FLIGHT_LOCK = resolve(process.cwd(), '.ihui-agent/state/push-gate-flight.lock')
 const PUSHGATE_FLIGHT_STALE_MS = 45 * 60 * 1000
-
-function pidLooksAlive(pid) {
-  if (!Number.isInteger(pid) || pid <= 0) return false
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (e) {
-    // Windows 上跨用户(如 SYSTEM)进程会返回 EPERM:权限不足只说明进程存在,不能当死锁回收。
-    return e?.code === 'EPERM'
-  }
-}
 
 /**
  * push 门单飞锁(2026-12-20 立):同一 checkout 只允许一条 push 门批处理在跑。
@@ -192,7 +190,11 @@ export function acquirePushGateSingleFlight({ pushGate, cliArgs, C, checks }) {
     } catch {
       /* 锁文件正在被写入/已消失,下一轮重试 */
     }
-    if (rec && (!pidLooksAlive(rec.pid) || Date.now() - Number(rec.startedAt || 0) > PUSHGATE_FLIGHT_STALE_MS)) {
+    if (
+      rec &&
+      (!pidLooksAlive(rec.pid) ||
+        Date.now() - Number(rec.startedAt || 0) > PUSHGATE_FLIGHT_STALE_MS)
+    ) {
       try {
         unlinkSync(PUSHGATE_FLIGHT_LOCK)
       } catch {
@@ -211,7 +213,15 @@ export function acquirePushGateSingleFlight({ pushGate, cliArgs, C, checks }) {
 }
 
 /** push-gate 全部通过 → 写缓存(内容指纹键控,同内容短窗口内重复 push 复用)。写失败不影响放行。 */
-export function writePushGateCache({ C, failed, skipped = 0, undetermined = 0, infoDegraded = 0, pushGate, checks }) {
+export function writePushGateCache({
+  C,
+  failed,
+  skipped = 0,
+  undetermined = 0,
+  infoDegraded = 0,
+  pushGate,
+  checks,
+}) {
   // BUG-19④:只看 failed===0 会把"跳过的批次"(HUSKY_SKIP_* 自跳 / 快档延后 /
   // 未判定 / info 失败)缓存成 passed,下一轮 pushGateCacheEarlyExit 命中即 exit(0) 连门都不跑。
   // 只有**全部档位都为零**的批次才是"真·全部通过",才配写 passed:true。
@@ -227,9 +237,7 @@ export function writePushGateCache({ C, failed, skipped = 0, undetermined = 0, i
           ts: Date.now(),
         }),
       )
-      console.info(
-        `${C.dim}⚡ [push-gate] 结果已缓存(内容与门集一致时重复推送免重跑)${C.reset}`,
-      )
+      console.info(`${C.dim}⚡ [push-gate] 结果已缓存(内容与门集一致时重复推送免重跑)${C.reset}`)
     } catch {
       /* 缓存写失败不影响放行 */
     }

@@ -148,3 +148,12 @@ export function looseFlagValue(argv, name) {
   const i = argv.indexOf(`--${name}`)
   return i >= 0 ? argv[i + 1] : undefined
 }
+
+/** 取旗标紧邻值（缺失即抛）；桌面发布/订阅脚本共用的严格取值口径。 */
+export function takeFlagValue(args, name, fallback = '') {
+  const at = args.indexOf(name)
+  if (at < 0) return fallback
+  const value = args[at + 1]
+  if (!value || value.startsWith('-')) throw new Error(`${name} 缺值`)
+  return value
+}

@@ -7,6 +7,7 @@
  * 只放跨脚本逐字重复、无语义分歧的基础原语;业务判据留在各自脚本。
  */
 
+import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 
 /** 同步退避:非正数直接返回;执行环境不支持 Atomics.wait 时静默跳过,不阻断主流程。 */
@@ -50,4 +51,14 @@ export function sha256Hex(data) {
 /** 断言为真,否则抛出带说明的错误。 */
 export function assertOk(cond, msg) {
   if (!cond) throw new Error(msg || '断言不成立')
+}
+
+/** 在指定仓库根下捕获 git 输出（显式接管 stdio、隐藏窗口，不 trim）。 */
+export function gitText(args, cwd) {
+  return execFileSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  })
 }

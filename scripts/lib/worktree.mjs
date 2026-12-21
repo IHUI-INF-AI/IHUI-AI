@@ -39,10 +39,21 @@ export function isRootLinkedWorktree(root = process.cwd()) {
   const gitPath = join(root, '.git')
   try {
     if (!existsSync(gitPath) || !statSync(gitPath).isFile()) return false
-    const content = readFileSync(gitPath, 'utf8').trim().replace(/^gitdir:\s*/i, '')
+    const content = readFileSync(gitPath, 'utf8')
+      .trim()
+      .replace(/^gitdir:\s*/i, '')
     return content.replace(/\\/g, '/').toLowerCase().includes('/worktrees/')
   } catch {
     return false
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** 解析 worktree 链接白名单（逗号/分号/空白分隔，无 @ 前缀默认补 @ihui/）。 */
+export function addWorktreeWhitelist(set, text) {
+  for (const part of String(text).split(/[,;\s]+/)) {
+    const v = part.trim()
+    if (!v) continue
+    set.add(v.startsWith('@') ? v : `@ihui/${v}`)
+  }
+}

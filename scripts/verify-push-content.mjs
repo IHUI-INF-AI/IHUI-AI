@@ -19,7 +19,7 @@
  * 结论：PUSH-CONTENT state=ok|bad|undetermined checks=<n> failed=<k>（失败逐条点名）
  * 探针表单源：scripts/data/push-content-probes.json（每项 { path, mustExist? , requirePattern?, reason }）
  */
-import { execFileSync } from 'node:child_process'
+import { gitText } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -41,21 +41,18 @@ export function evaluateProbes(probes, readFile) {
       continue
     }
     if (p.requirePattern && !content.includes(p.requirePattern)) {
-      failed.push({ path: p.path, why: 'no-pattern', pattern: p.requirePattern, reason: p.reason ?? '' })
+      failed.push({
+        path: p.path,
+        why: 'no-pattern',
+        pattern: p.requirePattern,
+        reason: p.reason ?? '',
+      })
     }
   }
   return { checks: probes.length, failed }
 }
 
-function git(args) {
-  // §5b：派生 git 必须显式接管 stdio（门 193），并 windowsHide 防弹窗
-  return execFileSync('git', args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
-  })
-}
+const git = (args) => gitText(args, ROOT)
 
 function parseArgs(argv) {
   const out = { remote: 'origin', ref: 'main', probes: DEFAULT_PROBES }
@@ -93,7 +90,9 @@ function main() {
   try {
     list = JSON.parse(fs.readFileSync(path.join(ROOT, probes), 'utf8'))
   } catch (e) {
-    console.log(`PUSH-CONTENT state=undetermined reason=probes-read-failed detail=${String(e?.message ?? e).slice(0, 120)}`)
+    console.log(
+      `PUSH-CONTENT state=undetermined reason=probes-read-failed detail=${String(e?.message ?? e).slice(0, 120)}`,
+    )
     process.exit(2)
   }
   if (!Array.isArray(list) || list.length === 0) {

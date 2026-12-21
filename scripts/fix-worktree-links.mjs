@@ -38,6 +38,7 @@
 
 /* eslint-disable no-console -- 守门/修复脚本为 CLI 工具,需 console 输出诊断信息 */
 
+import { addWorktreeWhitelist as addWhitelist } from './lib/worktree.mjs'
 import { execFileSync } from 'node:child_process'
 import {
   copyFileSync,
@@ -104,7 +105,8 @@ export function indexLocalPackages(worktreeRoot) {
       if (!existsSync(pkgJson)) continue
       try {
         const pkg = JSON.parse(readFileSync(pkgJson, 'utf8'))
-        if (typeof pkg.name === 'string' && pkg.name && !map.has(pkg.name)) map.set(pkg.name, join(areaDir, ent.name))
+        if (typeof pkg.name === 'string' && pkg.name && !map.has(pkg.name))
+          map.set(pkg.name, join(areaDir, ent.name))
       } catch {
         // package.json 损坏 ⇒ 该包视为本地不可用,由调用方按"本地缺包"记录
       }
@@ -332,7 +334,11 @@ export function replaceLink(change) {
       renameSync(tmpLink, linkPath)
     } catch {
       // rename 失败(少量文件系统不允许覆盖)⇒ 直接在原位置重建
-      symlinkSync(mode === 'relative-symlink' ? change.relativeTarget : change.afterTarget, linkPath, mode === 'relative-symlink' ? 'dir' : 'junction')
+      symlinkSync(
+        mode === 'relative-symlink' ? change.relativeTarget : change.afterTarget,
+        linkPath,
+        mode === 'relative-symlink' ? 'dir' : 'junction',
+      )
     }
     const afterReal = realpathSync(linkPath)
     if (!isInside(change.worktree, afterReal)) {
@@ -374,7 +380,10 @@ function removeLinkOnly(p) {
 }
 
 function formatBusyReason(list) {
-  const sample = list.slice(0, 3).map((p) => `${p.name}#${p.pid}(cwd=${p.cwd})`).join(', ')
+  const sample = list
+    .slice(0, 3)
+    .map((p) => `${p.name}#${p.pid}(cwd=${p.cwd})`)
+    .join(', ')
   return `${list.length} 个进程占用: ${sample}${list.length > 3 ? ' …' : ''}`
 }
 
@@ -388,7 +397,10 @@ function formatBusyReason(list) {
  *   - @ihui/<pkg> 重建为指向本树 `packages|apps/<pkg>` 的相对软链。
  * 这样既不碰别的工作树,又让本树的 tsc/测试真正解析到自己的代码。
  */
-export function buildMaterializationPlan(worktreeRoot, { knownRoots, whitelist = new Set(DEFAULT_WHITELIST) }) {
+export function buildMaterializationPlan(
+  worktreeRoot,
+  { knownRoots, whitelist = new Set(DEFAULT_WHITELIST) },
+) {
   const scan = scanWorktree(worktreeRoot, { whitelist, knownRoots })
   if ((scan.externalNodeModules ?? []).length === 0) return null
   const localIndex = indexLocalPackages(worktreeRoot)
@@ -425,7 +437,13 @@ export function buildMaterializationPlan(worktreeRoot, { knownRoots, whitelist =
         }
       }
       const localOk = Boolean(localReal) && isInside(worktreeRoot, localReal)
-      return { package: pkg, name, localDir: localOk ? localReal : '', ownerLink: join(ownerScopeReal, name), fallback: !localOk }
+      return {
+        package: pkg,
+        name,
+        localDir: localOk ? localReal : '',
+        ownerLink: join(ownerScopeReal, name),
+        fallback: !localOk,
+      }
     })
     items.push({
       ...ext,
@@ -537,14 +555,22 @@ export function rebuildOneSharedNodeModules(item) {
   }
 }
 
-
 /**
  * 主流程:扫描 → 计划(不执行)。
  * @param {object} opts
  * @param {Array} [opts.entries] 显式扫描根(测试注入;默认走 git worktree list)
  * @returns {{worktrees:Array, knownRoots:Array}}
  */
-export function runFixPlan({ repoRoot = ROOT, whitelist = new Set(DEFAULT_WHITELIST), protectedPaths = DEFAULT_PROTECTED, skip = new Set(), only = new Set(), busy = new Map(), entries = null, materializeShared = false }) {
+export function runFixPlan({
+  repoRoot = ROOT,
+  whitelist = new Set(DEFAULT_WHITELIST),
+  protectedPaths = DEFAULT_PROTECTED,
+  skip = new Set(),
+  only = new Set(),
+  busy = new Map(),
+  entries = null,
+  materializeShared = false,
+}) {
   entries = entries ?? listScanRoots(repoRoot)
   const knownRoots = [repoRoot]
   for (const e of entries) {
@@ -624,7 +650,8 @@ function countTotals(worktrees) {
   for (const wt of worktrees) {
     totals.whitelisted += wt.plan.whitelisted
     totals.unfixable += wt.plan.unfixable.length
-    for (const u of wt.plan.unfixable) totals.unfixableByReason[u.reason] = (totals.unfixableByReason[u.reason] ?? 0) + 1
+    for (const u of wt.plan.unfixable)
+      totals.unfixableByReason[u.reason] = (totals.unfixableByReason[u.reason] ?? 0) + 1
     if ((wt.plan.externalNodeModules ?? []).length > 0) totals.sharedNodeModulesWorktrees++
     const mats = wt.plan.materializations ?? []
     if (wt.status === 'planned') {
@@ -637,7 +664,8 @@ function countTotals(worktrees) {
       // 占用中整树跳过:待处理面 = 可改条数 + 不可安全修复条数(后者同样被跳过)
       totals.busyLinks += wt.plan.changes.length + wt.plan.unfixable.length
       totals.busyWorktrees++
-    } else if (wt.status === 'protected') totals.protectedLinks += wt.plan.changes.length + wt.plan.unfixable.length
+    } else if (wt.status === 'protected')
+      totals.protectedLinks += wt.plan.changes.length + wt.plan.unfixable.length
     else totals.skippedLinks += wt.plan.changes.length + wt.plan.unfixable.length
   }
   return totals
@@ -649,7 +677,11 @@ function printPlan(report, { apply, limit }) {
   console.log(apply ? 'worktree 链接修复(--apply)' : 'worktree 链接修复计划(dry-run,零写入)')
   console.log(
     `  将改动 ${totals.planned} 条 / 跳过 ${totals.busyLinks} 条(占用中)/ 白名单 ${totals.whitelisted} 条` +
-      ` / 无法安全修复 ${totals.unfixable} 条(${Object.entries(reasons).map(([k, v]) => `${k}=${v}`).join(', ') || '无'})` +
+      ` / 无法安全修复 ${totals.unfixable} 条(${
+        Object.entries(reasons)
+          .map(([k, v]) => `${k}=${v}`)
+          .join(', ') || '无'
+      })` +
       ` / 受保护 ${totals.protectedLinks} 条`,
   )
   if (totals.materializeWorktrees > 0) {
@@ -660,26 +692,41 @@ function printPlan(report, { apply, limit }) {
   }
   console.log(`  涉及 worktree ${totals.worktrees} 个(其中占用中 ${totals.busyWorktrees} 个)`)
   if (totals.sharedNodeModulesWorktrees > 0) {
-    console.log(`  根因提示:${totals.sharedNodeModulesWorktrees} 个 worktree 的 node_modules 整目录是外部 junction(共享依赖布局)`)
+    console.log(
+      `  根因提示:${totals.sharedNodeModulesWorktrees} 个 worktree 的 node_modules 整目录是外部 junction(共享依赖布局)`,
+    )
   }
   for (const wt of report.worktrees) {
     if (wt.status === 'planned') {
       console.log(`\n[${wt.path}] 将改动 ${wt.plan.changes.length} 条`)
     } else {
-      const label = wt.status === 'busy' ? '占用中,跳过' : wt.status === 'protected' ? '受保护,跳过' : '显式跳过'
+      const label =
+        wt.status === 'busy'
+          ? '占用中,跳过'
+          : wt.status === 'protected'
+            ? '受保护,跳过'
+            : '显式跳过'
       console.log(`\n[${wt.path}] ${label}: ${wt.reason}`)
-      if (wt.plan.changes.length > 0) console.log(`  (本可通过重指解决 ${wt.plan.changes.length} 条,因跳过未执行)`)
+      if (wt.plan.changes.length > 0)
+        console.log(`  (本可通过重指解决 ${wt.plan.changes.length} 条,因跳过未执行)`)
       continue
     }
     const shown = wt.plan.changes.slice(0, limit)
     for (const c of shown) {
-      console.log(`  - ${c.link}: ${c.beforeTarget}  ->  ${toDisplayPath(c.afterTarget)}  (相对 ${c.relativeTarget})`)
+      console.log(
+        `  - ${c.link}: ${c.beforeTarget}  ->  ${toDisplayPath(c.afterTarget)}  (相对 ${c.relativeTarget})`,
+      )
     }
-    if (wt.plan.changes.length > shown.length) console.log(`  … 其余 ${wt.plan.changes.length - shown.length} 条省略`)
+    if (wt.plan.changes.length > shown.length)
+      console.log(`  … 其余 ${wt.plan.changes.length - shown.length} 条省略`)
     const groups = new Map()
     for (const u of wt.plan.unfixable) {
       const key = `${u.reason}|${u.physicalOwner ?? u.physicalLinkDir ?? ''}`
-      const g = groups.get(key) ?? { reason: u.reason, owner: u.physicalOwner ?? u.physicalLinkDir ?? '', items: [] }
+      const g = groups.get(key) ?? {
+        reason: u.reason,
+        owner: u.physicalOwner ?? u.physicalLinkDir ?? '',
+        items: [],
+      }
       g.items.push(u)
       groups.set(key, g)
     }
@@ -705,7 +752,9 @@ function printPlan(report, { apply, limit }) {
     for (const wt of report.worktrees) {
       const ext = wt.plan.externalNodeModules ?? []
       if (ext.length === 0) continue
-      console.log(`  [${wt.path}] 外部 node_modules ${ext.length} 个,junction 属性来自:${ext[0].ownerWorktree ?? ext[0].physical}`)
+      console.log(
+        `  [${wt.path}] 外部 node_modules ${ext.length} 个,junction 属性来自:${ext[0].ownerWorktree ?? ext[0].physical}`,
+      )
       for (const e of ext.slice(0, limit)) console.log(`    - ${e.path} -> ${e.physical}`)
       if (ext.length > limit) console.log(`    … 其余 ${ext.length - limit} 个省略`)
     }
@@ -729,15 +778,25 @@ function executePlan(report) {
       }
       console.log(`  [重建] ${wt.path} ${m.path}`)
       console.log(`        owner: ${toDisplayPath(m.owner)}`)
-      console.log(`        依赖项 ${m.ownerEntries} 个沿用 junction;@ihui 本地化 ${m.localLinks} 条`)
+      console.log(
+        `        依赖项 ${m.ownerEntries} 个沿用 junction;@ihui 本地化 ${m.localLinks} 条`,
+      )
       const res = rebuildOneSharedNodeModules(m)
-      if (res.ok) rebuilt.push({ nodeModules: m.path, localLinks: res.localLinks, fallbackLinks: res.fallbackLinks, entries: res.entries })
+      if (res.ok)
+        rebuilt.push({
+          nodeModules: m.path,
+          localLinks: res.localLinks,
+          fallbackLinks: res.fallbackLinks,
+          entries: res.entries,
+        })
       else failed.push({ link: m.path, error: res.error })
     }
     for (const change of wt.plan.changes) {
       console.log(`  [改] ${wt.path} ${change.link}`)
       console.log(`        before: ${change.beforeTarget}`)
-      console.log(`        after : ${toDisplayPath(change.afterTarget)}  (相对 ${change.relativeTarget})`)
+      console.log(
+        `        after : ${toDisplayPath(change.afterTarget)}  (相对 ${change.relativeTarget})`,
+      )
       const res = replaceLink(change)
       if (res.ok) applied.push({ ...change, mode: res.mode, finalTarget: res.afterTarget })
       else failed.push({ ...change, error: res.error })
@@ -753,7 +812,8 @@ function executePlan(report) {
       rebuilt,
       failed,
       remainingViolations: recheck.violations.length,
-      remainingPhysicallyOwned: recheck.violations.filter((v) => v.physicallyOwned !== false).length,
+      remainingPhysicallyOwned: recheck.violations.filter((v) => v.physicallyOwned !== false)
+        .length,
     })
   }
   return results
@@ -787,9 +847,11 @@ function buildArgs(argv) {
     else if (a === '--only') addPathList(opts.only, argv[++i] ?? '')
     else if (a.startsWith('--only=')) addPathList(opts.only, a.slice('--only='.length))
     else if (a === '--protect') addPathList(opts.protectedPaths, argv[++i] ?? '')
-    else if (a.startsWith('--protect=')) addPathList(opts.protectedPaths, a.slice('--protect='.length))
+    else if (a.startsWith('--protect='))
+      addPathList(opts.protectedPaths, a.slice('--protect='.length))
     else if (a === '--whitelist') addWhitelist(opts.whitelist, argv[++i] ?? '')
-    else if (a.startsWith('--whitelist=')) addWhitelist(opts.whitelist, a.slice('--whitelist='.length))
+    else if (a.startsWith('--whitelist='))
+      addWhitelist(opts.whitelist, a.slice('--whitelist='.length))
     else if (a === '--limit') opts.limit = Number(argv[++i] ?? 5000) || 5000
     else if (a.startsWith('--limit=')) opts.limit = Number(a.slice(8)) || 5000
     else if (a === '--help' || a === '-h') {
@@ -807,14 +869,6 @@ function addPathList(list, text) {
   for (const part of String(text).split(/[,;]+/)) if (part.trim()) list.push(resolve(part.trim()))
 }
 
-function addWhitelist(set, text) {
-  for (const part of String(text).split(/[,;\s]+/)) {
-    const v = part.trim()
-    if (!v) continue
-    set.add(v.startsWith('@') ? v : `@ihui/${v}`)
-  }
-}
-
 function runSelfTest() {
   const assert = (cond, msg) => {
     if (!cond) throw new Error(`self-test 失败:${msg}`)
@@ -823,12 +877,25 @@ function runSelfTest() {
   try {
     const mainRoot = join(base, 'main')
     const wtRoot = join(base, 'wt')
-    for (const dir of [join(mainRoot, 'packages', 'app'), join(wtRoot, 'packages', 'app'), join(wtRoot, 'packages', 'shared')]) {
+    for (const dir of [
+      join(mainRoot, 'packages', 'app'),
+      join(wtRoot, 'packages', 'app'),
+      join(wtRoot, 'packages', 'shared'),
+    ]) {
       mkdirSync(dir, { recursive: true })
     }
-    writeFileSync(join(mainRoot, 'packages', 'app', 'package.json'), JSON.stringify({ name: '@ihui/rn-app' }))
-    writeFileSync(join(wtRoot, 'packages', 'app', 'package.json'), JSON.stringify({ name: '@ihui/rn-app' }))
-    writeFileSync(join(wtRoot, 'packages', 'shared', 'package.json'), JSON.stringify({ name: '@ihui/shared' }))
+    writeFileSync(
+      join(mainRoot, 'packages', 'app', 'package.json'),
+      JSON.stringify({ name: '@ihui/rn-app' }),
+    )
+    writeFileSync(
+      join(wtRoot, 'packages', 'app', 'package.json'),
+      JSON.stringify({ name: '@ihui/rn-app' }),
+    )
+    writeFileSync(
+      join(wtRoot, 'packages', 'shared', 'package.json'),
+      JSON.stringify({ name: '@ihui/shared' }),
+    )
     const scope = join(wtRoot, 'apps', 'web', 'node_modules', '@ihui')
     mkdirSync(scope, { recursive: true })
     const link = join(scope, 'rn-app')
@@ -838,7 +905,10 @@ function runSelfTest() {
     const missingLink = join(scope, 'i18n')
     symlinkSync(join(mainRoot, 'packages', 'app'), missingLink, 'junction')
 
-    const plan = planWorktree(wtRoot, { whitelist: new Set(DEFAULT_WHITELIST), knownRoots: [mainRoot, wtRoot] })
+    const plan = planWorktree(wtRoot, {
+      whitelist: new Set(DEFAULT_WHITELIST),
+      knownRoots: [mainRoot, wtRoot],
+    })
     assert(plan.changes.length === 1, `应只计划 1 条(rn-app),实际 ${plan.changes.length}`)
     assert(plan.changes[0].package === '@ihui/rn-app', '计划的应是 rn-app')
     assert(
@@ -847,7 +917,9 @@ function runSelfTest() {
     )
     assert(plan.whitelisted === 1, 'eslint-config 应命中白名单')
     assert(
-      plan.unfixable.some((u) => u.package === '@ihui/i18n' && u.reason === 'local-package-missing'),
+      plan.unfixable.some(
+        (u) => u.package === '@ihui/i18n' && u.reason === 'local-package-missing',
+      ),
       '本地缺包必须记 unfixable',
     )
 
@@ -864,7 +936,10 @@ function runSelfTest() {
       busy: new Map([[normalizePath(wtRoot), [{ pid: 1, name: 'node.exe', cwd: wtRoot }]]]),
       entries: [{ path: wtRoot }],
     })
-    assert(busyReport.worktrees.some((w) => w.status === 'busy'), '注入 busy 的 worktree 必须标 busy')
+    assert(
+      busyReport.worktrees.some((w) => w.status === 'busy'),
+      '注入 busy 的 worktree 必须标 busy',
+    )
 
     const res = replaceLink(plan.changes[0])
     assert(res.ok, `replaceLink 应成功:${res.error ?? ''}`)
@@ -885,16 +960,26 @@ function runSelfTest() {
       busy: new Map(),
       entries: [{ path: wtRoot }],
     })
-    assert(report.worktrees.every((w) => w.status === 'protected'), '受保护 worktree 必须全部标 protected')
+    assert(
+      report.worktrees.every((w) => w.status === 'protected'),
+      '受保护 worktree 必须全部标 protected',
+    )
 
     // 安全闸阴性对照:node_modules 整目录是外部 junction 时,内侧链接不属于本树,
     // 必须判 shared-node-modules 且 changes=0(否则会把别的树的链接改坏)
     const sharedRoot = join(base, 'shared-wt')
     mkdirSync(join(mainRoot, 'node_modules', '@ihui'), { recursive: true })
-    symlinkSync(join(mainRoot, 'packages', 'app'), join(mainRoot, 'node_modules', '@ihui', 'rn-app'), 'junction')
+    symlinkSync(
+      join(mainRoot, 'packages', 'app'),
+      join(mainRoot, 'node_modules', '@ihui', 'rn-app'),
+      'junction',
+    )
     mkdirSync(sharedRoot, { recursive: true })
     symlinkSync(join(mainRoot, 'node_modules'), join(sharedRoot, 'node_modules'), 'junction')
-    const sharedPlan = planWorktree(sharedRoot, { whitelist: new Set(), knownRoots: [mainRoot, sharedRoot] })
+    const sharedPlan = planWorktree(sharedRoot, {
+      whitelist: new Set(),
+      knownRoots: [mainRoot, sharedRoot],
+    })
     assert(sharedPlan.changes.length === 0, '共享 node_modules 的树不得计划任何改动')
     assert(
       sharedPlan.unfixable.some((u) => u.reason === 'shared-node-modules'),
@@ -904,18 +989,30 @@ function runSelfTest() {
 
     // 共享 node_modules 的安全重建:依赖项沿用 junction,@ihui 转本地,不重装
     mkdirSync(join(sharedRoot, 'packages', 'app'), { recursive: true })
-    writeFileSync(join(sharedRoot, 'packages', 'app', 'package.json'), JSON.stringify({ name: '@ihui/rn-app' }))
+    writeFileSync(
+      join(sharedRoot, 'packages', 'app', 'package.json'),
+      JSON.stringify({ name: '@ihui/rn-app' }),
+    )
     const matPlan = buildMaterializationPlan(sharedRoot, { knownRoots: [mainRoot, sharedRoot] })
     assert(matPlan && matPlan.items.length === 1, '应计划重建 1 个 node_modules')
-    assert(matPlan.items[0].localLinks === 1 && matPlan.items[0].fallbackLinks === 0, '全部 @ihui 都应转本地')
+    assert(
+      matPlan.items[0].localLinks === 1 && matPlan.items[0].fallbackLinks === 0,
+      '全部 @ihui 都应转本地',
+    )
     const rebuild = rebuildOneSharedNodeModules(matPlan.items[0])
     assert(rebuild.ok, `重建应成功:${rebuild.error ?? ''}`)
     assert(
       isInside(sharedRoot, realpathSync(join(sharedRoot, 'node_modules', '@ihui', 'rn-app'))),
       '重建后 @ihui/rn-app 必须解析到本树',
     )
-    const afterScan = scanWorktree(sharedRoot, { whitelist: new Set(), knownRoots: [mainRoot, sharedRoot] })
-    assert(afterScan.violations.length === 0, `重建后不应再有违规,实际 ${afterScan.violations.length}`)
+    const afterScan = scanWorktree(sharedRoot, {
+      whitelist: new Set(),
+      knownRoots: [mainRoot, sharedRoot],
+    })
+    assert(
+      afterScan.violations.length === 0,
+      `重建后不应再有违规,实际 ${afterScan.violations.length}`,
+    )
   } finally {
     try {
       rmSync(base, { recursive: true, force: true })
@@ -951,10 +1048,13 @@ function main() {
     busyError = probe.error ?? ''
     busy = probe.busy
     if (!busyOk && opts.apply) {
-      console.error(`未判定:占用状态取不到(${busyError});--apply 拒绝执行(可用 --no-busy-check 显式承担风险)`)
+      console.error(
+        `未判定:占用状态取不到(${busyError});--apply 拒绝执行(可用 --no-busy-check 显式承担风险)`,
+      )
       process.exit(EXIT_UNKNOWN)
     }
-    if (!busyOk) console.error(`警告:占用状态未判定(${busyError});dry-run 按未占用展示,--apply 会拒绝执行`)
+    if (!busyOk)
+      console.error(`警告:占用状态未判定(${busyError});dry-run 按未占用展示,--apply 会拒绝执行`)
   }
 
   let report
@@ -994,7 +1094,9 @@ function main() {
     } finally {
       console.log = origLog
     }
-    process.stdout.write(`${JSON.stringify({ mode: 'apply', busyOk, busyError, totals: report.totals, results }, null, 2)}\n`)
+    process.stdout.write(
+      `${JSON.stringify({ mode: 'apply', busyOk, busyError, totals: report.totals, results }, null, 2)}\n`,
+    )
     process.exit(results.some((r) => r.failed.length > 0) ? EXIT_FAILED : EXIT_OK)
   }
 
@@ -1003,20 +1105,29 @@ function main() {
   const applied = results.reduce((n, r) => n + r.applied.length, 0)
   const failed = results.reduce((n, r) => n + r.failed.length, 0)
   const rebuiltDirs = results.reduce((n, r) => n + (r.rebuilt?.length ?? 0), 0)
-  const localLinks = results.reduce((n, r) => n + (r.rebuilt ?? []).reduce((m, x) => m + x.localLinks, 0), 0)
-  console.log(`\n修复完成: 重指链接 ${applied} 条 / 重建 node_modules ${rebuiltDirs} 个目录(${localLinks} 条 @ihui 转本地)/ 失败 ${failed} 条`)
+  const localLinks = results.reduce(
+    (n, r) => n + (r.rebuilt ?? []).reduce((m, x) => m + x.localLinks, 0),
+    0,
+  )
+  console.log(
+    `\n修复完成: 重指链接 ${applied} 条 / 重建 node_modules ${rebuiltDirs} 个目录(${localLinks} 条 @ihui 转本地)/ 失败 ${failed} 条`,
+  )
   for (const r of results) {
     if (r.failed.length) {
       console.log(`  [失败] ${r.path}`)
       for (const f of r.failed) console.log(`    - ${f.link}: ${f.error}`)
     }
     if (r.remainingViolations > 0) {
-      console.log(`  [残留] ${r.path} 仍有 ${r.remainingViolations} 条违规(其中物理归属本树 ${r.remainingPhysicallyOwned ?? 0} 条)`)
+      console.log(
+        `  [残留] ${r.path} 仍有 ${r.remainingViolations} 条违规(其中物理归属本树 ${r.remainingPhysicallyOwned ?? 0} 条)`,
+      )
     }
   }
   process.exit(failed > 0 ? EXIT_FAILED : EXIT_OK)
 }
 
-const isMain = process.argv[1] && normalizePath(process.argv[1]) === normalizePath(fileURLToPath(import.meta.url))
+const isMain =
+  process.argv[1] &&
+  normalizePath(process.argv[1]) === normalizePath(fileURLToPath(import.meta.url))
 if (isMain) main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
