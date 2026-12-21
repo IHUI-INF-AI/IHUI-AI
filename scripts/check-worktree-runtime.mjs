@@ -20,8 +20,7 @@ import { readWorktreeFile } from './lib/face-reader.mjs'
 // `node scripts/check-worktree-runtime.mjs` 在无 git 的 PATH 下会 spawnSync ENOENT,
 // 把"取不到输入"伪装成业务结论(§0.3)。绝对路径统一走 gitdir 的 resolveGitBin。
 import { resolveGitBin } from './lib/gitdir.mjs'
-import { sanitizedGitEnv } from './lib/git-clean-env.mjs'
-const gitEnv = () => sanitizedGitEnv()
+import { sanitizedGitEnv as gitEnv } from './lib/git-clean-env.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')

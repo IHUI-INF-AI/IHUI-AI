@@ -56,7 +56,7 @@ import { NewsInteraction } from '@/components/news/NewsInteraction'
 import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { NewsComments } from '@/components/news/NewsComments'
 import { RelatedNewsPanel } from './RelatedNewsPanel'
-import { formatDateOnly } from '@/lib/date-utils'
+import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { unwrapNewsResult } from '../helpers'
@@ -112,8 +112,7 @@ export default function NewsDetailPage() {
     }
   }, [article?.title])
 
-  const fmtDate = (v?: string | null) => formatDateOnly(v)
-
+  
   if (isLoading)
     return (
       <div className="empty-state-center">

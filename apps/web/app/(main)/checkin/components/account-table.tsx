@@ -4,7 +4,7 @@
 
 'use client'
 
-import { formatLocalYmd } from '@ihui/shared/utils/date-utils'
+import { formatLocalYmd as localDateStr } from '@ihui/shared/utils/date-utils'
 
 // 签到账号表:平台/分组筛选、勾选批量、行内重命名、积分与操作列全部内聚。
 // 页面只保留数据与动作,不再重复写表格结构。
@@ -71,7 +71,6 @@ interface AccountTableProps {
   onDelete: (account: CheckinAccount) => void
 }
 
-const localDateStr = (d: Date) => formatLocalYmd(d)
 
 // 今日是否已签到:最近一次记录成功且发生在本地今天。今日失败不算已签,允许当天重试。
 const isCheckedInToday = (account: CheckinAccount) => {

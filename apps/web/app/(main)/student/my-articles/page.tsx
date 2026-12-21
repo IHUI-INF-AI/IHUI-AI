@@ -15,7 +15,7 @@ import { Newspaper, Loader2, Eye, Edit } from 'lucide-react'
 
 import { deleteArticle, listMyArticles } from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { formatDateOnly } from '@/lib/date-utils'
+import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -85,8 +85,7 @@ export default function MyArticlesPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const fmtDate = (v?: string | null) => formatDateOnly(v)
-
+  
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="flex items-start justify-between">

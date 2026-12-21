@@ -15,7 +15,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { SafeHtml, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { ImageViewer, CodeViewer } from '@/components/media'
-import { formatDateOnly } from '@/lib/date-utils'
+import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { formatFileSizeOrDash } from '@/lib/file-size'
 
 const CODE_EXTENSIONS = [
@@ -88,8 +88,7 @@ export default function ResourceDetailPage() {
     queryFn: () => apiOrThrow<DetailResponse>(`/api/resources/${id}`),
   })
 
-  const fmtDate = (v?: string | null) => formatDateOnly(v)
-
+  
 
   if (isLoading)
     return (

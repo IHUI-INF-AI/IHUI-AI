@@ -34,11 +34,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { textSummary } from './lib/text-summary.mjs'
+export const textOf = textSummary
 import { hasOwn, isFullSha } from './lib/decision-log.mjs'
 import { writeJsonLines as writeLines } from './lib/json-file.mjs'
 
 export { isFullSha }
-export const textOf = (v, max = MAX_TEXT) => textSummary(v, max)
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')

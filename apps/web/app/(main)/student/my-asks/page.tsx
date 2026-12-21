@@ -14,7 +14,7 @@ import { HelpCircle, Loader2, Eye, MessageSquare } from 'lucide-react'
 
 import { deleteAsk, getMyAsks } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
-import { formatDateOnly } from '@/lib/date-utils'
+import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { AuthGatePrompt, ListPager, PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -83,8 +83,7 @@ export default function MyAsksPage() {
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const fmtDate = (v?: string | null) => formatDateOnly(v)
-
+  
   return (
     <PageShell className="mx-auto w-full max-w-6xl space-y-4">
       <header className="space-y-1">

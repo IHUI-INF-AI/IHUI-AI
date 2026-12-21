@@ -8,7 +8,7 @@
  * 立因:audit-decision-chain 与 feedback-loop-status 各写一份 textOf,逐字同体。
  * 保留原语义:数组/对象/标量一律压成一个短串,超长截断加省略号。
  */
-export function textSummary(v, max) {
+export function textSummary(v, max = 400) {
   if (v === null || v === undefined) return ''
   let s
   if (Array.isArray(v)) s = v.map((x) => textSummary(x, max)).filter(Boolean).join(', ')

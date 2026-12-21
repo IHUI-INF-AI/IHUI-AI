@@ -19,7 +19,7 @@
  * 结论：PUSH-CONTENT state=ok|bad|undetermined checks=<n> failed=<k>（失败逐条点名）
  * 探针表单源：scripts/data/push-content-probes.json（每项 { path, mustExist? , requirePattern?, reason }）
  */
-import { gitText } from './lib/script-utils.mjs'
+import { gitText, makeGitRunner } from './lib/script-utils.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -52,7 +52,7 @@ export function evaluateProbes(probes, readFile) {
   return { checks: probes.length, failed }
 }
 
-const git = (args) => gitText(args, ROOT)
+const git = makeGitRunner(gitText, ROOT)
 
 function parseArgs(argv) {
   const out = { remote: 'origin', ref: 'main', probes: DEFAULT_PROBES }
