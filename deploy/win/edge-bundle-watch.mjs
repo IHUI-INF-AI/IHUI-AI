@@ -212,18 +212,74 @@ async function waitPortListening(port, timeoutMs) {
   return false
 }
 
+async function queryServiceState(serviceName) {
+  const r = await run('sc.exe', ['query', serviceName], 8000)
+  const text = r.out || ''
+  if (r.code === 1060 || /does not exist/i.test(text) || /指定的服务未安装/.test(text)) return 'missing'
+  const m = /STATE\s*:\s*\d+\s+([A-Z_]+)/.exec(text)
+  if (!m) return r.code === 0 ? 'unknown' : 'unknown'
+  const state = m[1]
+  if (state === 'RUNNING') return 'running'
+  if (state === 'STOPPED') return 'stopped'
+  return 'pending'
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// 2026-12-21：服务启停别再起 PowerShell（高负载下启动慢且曾把 Stop-Service 拖到 60s 超时，令本地加速器中断 100s+）。
+// 直接用系统自带 sc.exe 发停止/启动指令 + 轮询状态；NSSM 停止超过 12s 未完成时定点清理服务进程树，最坏十几秒收口。
 async function restartEdgeService(serviceName) {
   const isLocal = serviceName === LOCAL_EDGE_SERVICE
-  const cmd = `$ErrorActionPreference='Stop'; $svc=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if(-not $svc){exit 0}; if($svc.Status -ne 'Stopped'){ Stop-Service -Name '${serviceName}' -Force -ErrorAction Stop; $d=(Get-Date).AddSeconds(30); while((Get-Date) -lt $d){ if((Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue).Status -eq 'Stopped'){break}; Start-Sleep -Milliseconds 300 } }; Start-Sleep -Milliseconds 800; Start-Service -Name '${serviceName}' -ErrorAction Stop; Start-Sleep -Milliseconds 1500; $now=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if($now -and $now.Status -eq 'Running'){exit 0}; Write-Output ('status=' + $now.Status); exit 1`
   let last = { code: 1, out: '' }
   for (let attempt = 1; attempt <= 2; attempt++) {
-    last = await runWithoutPipeWait('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 60000)
-    if (last.code === 0) {
+    let st = await queryServiceState(serviceName)
+    let stopRes = { out: '' }
+    if (st === 'missing') return { code: 0, out: 'service missing' }
+    if (st !== 'stopped') {
+      stopRes = await run('sc.exe', ['stop', serviceName], 8000)
+      let stopped = false
+      const stopDeadline = Date.now() + 15000
+      while (Date.now() < stopDeadline) {
+        await sleep(400)
+        st = await queryServiceState(serviceName)
+        if (st === 'stopped' || st === 'missing') {
+          stopped = true
+          break
+        }
+      }
+      if (!stopped) {
+        // 兜底：按服务 PID 强制结束整个进程树（NSSM 卡在优雅停止时避免长时间中断）。
+        try {
+          const q = await run('sc.exe', ['queryex', serviceName], 6000)
+          const pm = /PID\s*:\s*(\d+)/.exec(q.out || '')
+          const pid = pm ? Number(pm[1]) : 0
+          if (pid > 0) await run('taskkill.exe', ['/F', '/T', '/PID', String(pid)], 8000)
+          await sleep(700)
+        } catch {}
+      }
+    } else {
+      await sleep(300)
+    }
+    const startRes = await run('sc.exe', ['start', serviceName], 15000)
+    let running = false
+    const startDeadline = Date.now() + 20000
+    while (Date.now() < startDeadline) {
+      await sleep(400)
+      st = await queryServiceState(serviceName)
+      if (st === 'running') {
+        running = true
+        break
+      }
+    }
+    if (running) {
+      last = { code: 0, out: '' }
       if (!isLocal) return last
       if (await waitPortListening(443, 10000)) return last
-      last = { code: 1, out: (last.out || '') + '\nport 443 not listening after restart' }
+      last = { code: 1, out: 'port 443 not listening after restart' }
+    } else {
+      last = { code: 1, out: `service not running after start: ${st}; stop=${(stopRes.out || '').trim().slice(0, 120)}; start=${(startRes.out || '').trim().slice(0, 120)}` }
     }
-    await new Promise((r) => setTimeout(r, 1200))
+    await sleep(1200)
   }
   return last
 }
@@ -242,12 +298,7 @@ function isDeployInProgress() {
 }
 
 async function serviceState(serviceName) {
-  const cmd = `$ErrorActionPreference='SilentlyContinue'; $s=Get-Service -Name '${serviceName}' -ErrorAction SilentlyContinue; if(-not $s){Write-Output 'Missing'; exit 2}; Write-Output $s.Status; if($s.Status -eq 'Running'){exit 0}; exit 1`
-  const r = await run('powershell', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', cmd], 45000)
-  if (r.code === 0) return 'running'
-  if (r.code === 1) return 'stopped'
-  if (/Missing/.test(r.out || '')) return 'missing'
-  return 'unknown'
+  return await queryServiceState(serviceName)
 }
 
 async function syncEdgeScriptVersion() {
@@ -290,6 +341,10 @@ async function syncEdgeScriptVersion() {
     }
     log(`EDGE CODE DRIFT: ${saved.slice(0, 12)} -> ${current.slice(0, 12)} -> restart ${target.service}`)
     if (DRY_RUN) { log(`DRY_RUN skipped edge code restart ${target.service}`); continue }
+    if (isDeployInProgress()) {
+      log(`deploy in progress -> defer edge code restart ${target.service} until deploy finishes`)
+      continue
+    }
     const restart = await restartEdgeService(target.service)
     log(`${target.service} code restart code=${restart.code} ${restart.code === 0 ? '' : restart.out}`)
     if (restart.code === 0) {
