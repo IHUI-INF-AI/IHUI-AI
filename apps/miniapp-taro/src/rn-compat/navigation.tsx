@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 
 import { MINI_TAB_PAGE_LIST } from '../constants/tab-bar-pages'
+import { CompatPassthrough } from './passthrough'
 import { RN_ROUTE_MAP } from './route-map.generated'
 import { onToast } from '@/host/on-toast'
 
@@ -676,13 +677,11 @@ export const StackActions = {
   popToTop: () => ({ type: 'popToTop' }),
 }
 
-export function NavigationContainer({ children }: { children?: ReactNode }) {
-  return <>{children}</>
-}
+export const NavigationContainer = CompatPassthrough
 
 export function createNativeStackNavigator() {
   return {
-    Navigator: ({ children }: { children?: ReactNode }) => <>{children}</>,
+    Navigator: CompatPassthrough,
     Screen: ({
       component: Component,
     }: {
@@ -690,7 +689,7 @@ export function createNativeStackNavigator() {
       name?: string
       params?: RouteParams
     }) => (Component ? <>{Component({})}</> : null),
-    Group: ({ children }: { children?: ReactNode }) => <>{children}</>,
+    Group: CompatPassthrough,
   }
 }
 
