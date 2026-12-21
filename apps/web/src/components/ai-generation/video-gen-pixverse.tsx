@@ -6,6 +6,7 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
+import { AI_VIDEO_ASPECT_RATIOS } from '@ihui/shared'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -24,7 +25,7 @@ import {
 
 const DURATIONS = ['5', '8'] as const
 const RESOLUTIONS = ['360p', '540p', '720p', '1080p'] as const
-const ASPECT_RATIOS = ['16:9', '9:16', '1:1'] as const
+const ASPECT_RATIOS = AI_VIDEO_ASPECT_RATIOS
 const MODELS = ['v4.5', 'v4', 'v3.5'] as const
 
 export function VideoGenPixverse() {

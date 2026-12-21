@@ -8,6 +8,7 @@ import { useUiField } from '@/lib/ui-field-registry'
 import { View, Text, Input, Textarea } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { ModelConfigType } from '@ihui/types'
+import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
 import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   SAMPLING_DIALOG_COPY,
@@ -118,7 +119,7 @@ export interface SelecterOptionObj {
   [key: string]: unknown
 }
 
-const ASPECT_RATIOS = ['1:1', '3:4', '4:3', '16:9', '9:16']
+const ASPECT_RATIOS = MODEL_CONFIG_ASPECT_RATIOS
 const RESOLUTIONS = ['512', '768', '1024', '1536', '2048']
 const FRAME_COUNTS = [16, 24, 30, 60]
 const TIMBRES = [

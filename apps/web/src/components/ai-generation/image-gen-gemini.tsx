@@ -4,6 +4,7 @@
 
 'use client'
 
+import { AI_IMAGE_SIZES_STAR } from '@ihui/shared'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -18,7 +19,7 @@ import {
   ImageGenGallery,
 } from './generation-ui'
 
-const SIZES = ['1024*1024', '1280*720', '720*1280'] as const
+const SIZES = AI_IMAGE_SIZES_STAR
 const MODELS = ['imagen-3.0-generate-002', 'imagen-4.0-generate-001'] as const
 
 interface GeminiPrediction {

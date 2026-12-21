@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'
+import { AI_IMAGE_SIZES } from '@ihui/shared'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
   AiGenerateButton,
@@ -19,7 +20,7 @@ import {
   ImageGenGallery,
 } from './generation-ui'
 
-const SIZES = ['1024x1024', '1280x720', '720x1280'] as const
+const SIZES = AI_IMAGE_SIZES
 const MODELS = ['cogview-4-250304', 'cogview-4', 'cogview-3-flash'] as const
 
 interface ZhipuImageResult {

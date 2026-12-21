@@ -6,6 +6,7 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
+import { AI_IMAGE_SIZES_STAR } from '@ihui/shared'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -21,7 +22,7 @@ import {
   ImageGenTaskResult,
 } from './generation-ui'
 
-const SIZES = ['1024*1024', '1280*720', '720*1280'] as const
+const SIZES = AI_IMAGE_SIZES_STAR
 const COUNTS = ['1', '2', '3', '4'] as const
 
 export const ImageGenQwen = React.memo(function ImageGenQwen() {

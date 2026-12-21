@@ -5,6 +5,7 @@
 'use client'
 
 import { unwrapApiResult } from '@/lib/api-result'
+import { AI_GENERATION_STYLE_OPTIONS } from '@ihui/shared'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -20,12 +21,7 @@ import {
   ImageGenGallery,
 } from './generation-ui'
 
-const STYLES = [
-  { value: 'photo', labelKey: 'stylePhoto' as const },
-  { value: 'anime', labelKey: 'styleAnime' as const },
-  { value: 'oil', labelKey: 'styleOil' as const },
-  { value: 'watercolor', labelKey: 'styleWatercolor' as const },
-] as const
+const STYLES = AI_GENERATION_STYLE_OPTIONS
 
 const RATIOS = [
   { value: '1:1', w: 1024, h: 1024 },
