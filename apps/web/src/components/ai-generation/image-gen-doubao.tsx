@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
 
 import { fetchApi } from '@/lib/api'
+import { AI_IMAGE_SIZES } from '@ihui/shared'
 import { extractMediaUrls } from '@/lib/ai-media'
 import {
   AdvancedParamsPanel,
@@ -51,7 +52,7 @@ const DOUBAO_FIELDS: ReadonlyArray<ParamFieldSpec> = [
   { key: 'user', label: 'user', type: 'text', placeholder: '-' },
 ]
 
-const SIZES = ['1024x1024', '1280x720', '720x1280'] as const
+const SIZES = AI_IMAGE_SIZES
 const MODELS = [
   { value: 'doubao-pro', labelKey: 'modelDoubaoPro' as const },
   { value: 'doubao-lite', labelKey: 'modelDoubaoLite' as const },

@@ -6,6 +6,7 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
+import { AI_GENERATION_STYLE_OPTIONS } from '@ihui/shared'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -21,12 +22,7 @@ import {
   VideoGenTaskResult,
 } from './generation-ui'
 
-const STYLES = [
-  { value: 'photo', labelKey: 'stylePhoto' as const },
-  { value: 'anime', labelKey: 'styleAnime' as const },
-  { value: 'oil', labelKey: 'styleOil' as const },
-  { value: 'watercolor', labelKey: 'styleWatercolor' as const },
-] as const
+const STYLES = AI_GENERATION_STYLE_OPTIONS
 
 export function VideoGenOneClick() {
   const t = useTranslations('aiGeneration')

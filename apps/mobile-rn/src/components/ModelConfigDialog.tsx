@@ -37,6 +37,7 @@ import {
 } from '@ihui/shared/ui/model-config-dialog-spec'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
+import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
 import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
 
 const toUnit = (px: number) => px
@@ -87,7 +88,7 @@ export interface ModelConfigDialogProps {
   systemVoices?: Array<{ id: string; name: string }>
 }
 
-const ASPECT_RATIOS = ['1:1', '3:4', '4:3', '16:9', '9:16'] as const
+const ASPECT_RATIOS = MODEL_CONFIG_ASPECT_RATIOS
 const RESOLUTIONS = ['512x512', '1024x1024', '2048x2048'] as const
 const FRAME_COUNTS = [5, 8, 16, 24] as const
 const TIMBRES: ReadonlyArray<{ id: string; nameKey: string }> = [
