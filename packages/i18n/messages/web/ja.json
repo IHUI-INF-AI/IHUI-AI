@@ -769,6 +769,8 @@
       "click": "要素をクリック",
       "type": "文字を入力",
       "extract_dom": "ページ内容を抽出",
+      "extract_data": "構造化データを抽出",
+      "fill_form": "フォームを一括入力",
       "scroll": "ページをスクロール",
       "wait_for_element": "要素の表示を待機",
       "screenshot": "ページをスクリーンショット",

@@ -31,6 +31,7 @@ import {
   createRelayImportStore,
   downloadImportIcon,
   previewImportLinkRequest,
+  queryImportBalanceRequest,
   type RelayImportStore,
 } from '../src/services/relay-import-service.js'
 
@@ -330,6 +331,55 @@ describe('Magpie 导入链接服务（预览 / 确认添加 / 图标下载）', 
     await expect(
       buildImportLinkRequest({ params: { name: ['ok', 2] } as unknown as Record<string, string> }),
     ).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('余额运行时查询按路径取值、替换 {key} 且失败时返回可读错误', async () => {
+    const fetcher = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ data: { balance: 12.5 }, list: [{ left: 3 }] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+    )
+    const loadSource = vi.fn(async () => ({
+      url: 'https://api.acme.example/balance?key={key}',
+      method: 'GET' as const,
+      path: 'data.balance;list[0].left',
+      apiKey: 'sk-secret',
+    }))
+    const result = await queryImportBalanceRequest(
+      { code: 'acme' },
+      {
+        loadSource,
+        fetcher: fetcher as unknown as typeof import('../src/utils/ssrf-guard.js').safeFetch,
+      },
+    )
+    expect(result).toMatchObject({
+      code: 'acme',
+      ok: true,
+      status: 200,
+      matches: [
+        { path: 'data.balance', value: 12.5 },
+        { path: 'list[0].left', value: 3 },
+      ],
+    })
+    expect(loadSource).toHaveBeenCalledWith('acme')
+    const [calledUrl, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit]
+    expect(calledUrl).toBe('https://api.acme.example/balance?key=sk-secret')
+    expect((init.headers as Record<string, string>).authorization).toBe('Bearer sk-secret')
+
+    const missing = await queryImportBalanceRequest(
+      { code: 'acme' },
+      {
+        loadSource,
+        fetcher: (async () => new Response(JSON.stringify({ data: {} }), { status: 200 })) as never,
+      },
+    )
+    expect(missing).toMatchObject({ code: 'acme', ok: false, status: 200 })
+    expect(missing.error).toContain('没有找到路径')
+
+    const empty = await queryImportBalanceRequest({ code: '  ' }).catch((e) => e)
+    expect(empty).toMatchObject({ statusCode: 400 })
   })
 
   it('RelayImportError 带状态码，确认添加在数据库唯一冲突时映射为 409', async () => {

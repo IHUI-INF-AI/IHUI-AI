@@ -8756,6 +8756,8 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "click",
         "type",
         "extract_dom",
+        "extract_data",
+        "fill_form",
         "scroll",
         "wait_for_element",
         "screenshot",
@@ -8890,10 +8892,28 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     if action == "upload_file" and not risk:
         risk = "upload"
     pre_approved = bool(arguments.get("preApproved"))
-    if not risk and action == "type" and not pre_approved:
+    sensitive_text = ""
+    if action == "type":
+        sensitive_text = str(arguments.get("text") or "")
+    elif action == "fill_form":
+        chunks = []
+        fill_fields = arguments.get("fields")
+        if isinstance(fill_fields, list):
+            for item in fill_fields:
+                if not isinstance(item, dict):
+                    continue
+                for key in ("value", "text", "optionLabel"):
+                    val = item.get(key)
+                    if isinstance(val, str) and val:
+                        chunks.append(val)
+                vals = item.get("values")
+                if isinstance(vals, list):
+                    chunks.extend(str(v) for v in vals if v is not None and str(v))
+        sensitive_text = "\n".join(chunks)
+    if not risk and action in ("type", "fill_form") and not pre_approved:
         from .browser_confirmation_policy import classify_sensitive_data
 
-        hit, classes = classify_sensitive_data(str(arguments.get("text") or ""))
+        hit, classes = classify_sensitive_data(sensitive_text)
         if hit:
             return {
                 "tool": "desktop_browser",
@@ -8902,7 +8922,7 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                 "error": (
                     f"输入内容命中敏感数据类别({'/'.join(classes)}),须先向用户说清"
                     "填什么、填到哪个站点的哪个字段。更稳的做法是 action='confirm' "
-                    "(targetAction='type'、targetParams=本次参数)让用户在页面顶部点「同意执行」,"
+                    f"(targetAction='{action}'、targetParams=本次参数)让用户在页面顶部点「同意执行」,"
                     "或 action='handoff' 让用户自己填。"
                 ),
                 "friction": "always_confirm",
@@ -8914,7 +8934,7 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
         decision = classify_browser_action(
             action=risk,
             target=str(arguments.get("selector") or ""),
-            payload_text=str(arguments.get("text") or ""),
+            payload_text=str(arguments.get("text") or "") + ("\n" + sensitive_text if action == "fill_form" and sensitive_text else ""),
             pre_approved=pre_approved,
         )
         if decision.friction == FRICTION_HANDOFF:
@@ -17312,6 +17332,8 @@ _TOOLS: list[MCPTool] = [
                         "click",
                         "type",
                         "extract_dom",
+                        "extract_data",
+                        "fill_form",
                         "scroll",
                         "wait_for_element",
                         "screenshot",
@@ -17356,7 +17378,7 @@ _TOOLS: list[MCPTool] = [
                         "site_mode",
                         "network",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲),fill_form=按字段列表批量输入/选择/勾选/点击,scroll=滚动,wait_for_element/wait_for=等待,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17368,7 +17390,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "selector": {
                     "type": "string",
-                    "description": "CSS 选择器;click/type/hover/select_option/get_attribute 等可作定位条件(不传 ref 时),extract_dom 可填根节点(默认 body),screenshot 传它截单元素,drag 作为起点,upload_file 指向 input[type=file]",
+                    "description": "CSS 选择器;click/type/hover/select_option/get_attribute 等可作定位条件(不传 ref 时),extract_dom 可填根节点(默认 body),extract_data 可限定提取范围,screenshot 传它截单元素,drag 作为起点,upload_file 指向 input[type=file]",
                 },
                 "xpath": {"type": "string", "description": "XPath 定位(与 selector/ref 二选一)"},
                 "textMatch": {"type": "string", "description": "按可见文本/无障碍名定位元素(如 textMatch='立即购买')"},
@@ -17406,7 +17428,39 @@ _TOOLS: list[MCPTool] = [
                     "description": "extract_dom/get_attribute 要读的属性名;extract_dom 特殊值 text=可见文字,value=表单值;get_attribute 默认读 id/class/name/type/href/value/title/aria-label/role/placeholder/disabled/checked",
                 },
                 "maxNodes": {"type": "integer", "default": 60, "description": "extract_dom 最多节点(上限 200);snapshot 也接受它作为 maxRows 兼容别名"},
-                "maxRows": {"type": "integer", "default": 80, "description": "snapshot 最多返回多少行可交互元素(ref 行),上限 300"},
+                "maxRows": {"type": "integer", "default": 80, "description": "snapshot 最多返回多少行可交互元素(ref 行,上限 300);extract_data 每张表最多返回行数(默认 100,上限 500)"},
+                "maxChars": {"type": "integer", "description": "page_source 返回正文最大字符数(默认 20000,上限 200000);extract_data 单个单元格/链接/字段文本上限(默认 200,上限 1000)"},
+                "mode": {"type": "string", "default": "all", "description": "extract_data 提取内容:tables/links/forms/meta/jsonld/outline,可逗号组合或传 all 取全部"},
+                "maxItems": {"type": "integer", "default": 60, "description": "extract_data 各列表最多返回条数(上限 200)"},
+                "maxTables": {"type": "integer", "default": 10, "description": "extract_data 最多提取多少张表格(上限 30)"},
+                "fields": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "description": "fill_form 字段列表:每项自带定位条件(ref/selector/xpath/textMatch/role+roleName/label/placeholder等)与动作;value/text=输入文字,action=type/clear/select/check/uncheck/click,checked=勾选目标,select 还可用 value/values/optionLabel/optionIndex,clear 默认 true",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "ref": {"type": "string"},
+                            "selector": {"type": "string"},
+                            "xpath": {"type": "string"},
+                            "textMatch": {"type": "string"},
+                            "role": {"type": "string"},
+                            "roleName": {"type": "string"},
+                            "label": {"type": "string"},
+                            "placeholder": {"type": "string"},
+                            "action": {"type": "string", "enum": ["type", "clear", "select", "check", "uncheck", "click"]},
+                            "value": {"type": "string"},
+                            "text": {"type": "string"},
+                            "checked": {"type": "boolean"},
+                            "optionLabel": {"type": "string"},
+                            "values": {"type": "array", "items": {"type": "string"}},
+                            "optionIndex": {"type": "integer"},
+                            "clear": {"type": "boolean", "default": True},
+                        },
+                    },
+                },
+                "dryRun": {"type": "boolean", "default": False, "description": "fill_form:true 时只校验每个字段的定位与可填状态,不修改页面"},
+                "stopOnError": {"type": "boolean", "default": True, "description": "fill_form:遇错立即停止(默认 true);false 时跳过失败字段继续填写后续字段"},
                 "maxBodyChars": {"type": "integer", "default": 4000, "description": "snapshot 正文语义预算字符数,上限 20000"},
                 "state": {"type": "string", "enum": ["visible", "hidden", "attached", "detached"], "default": "visible", "description": "wait_for_element/wait_for 等元素状态:visible 可见、hidden 不可见、attached 已挂载、detached 已移除"},
                 "key": {"type": "string", "description": "press_key 按键名或组合,如 Enter/Escape/Tab/ArrowLeft/Space/a/F1/Ctrl+A"},
@@ -17450,7 +17504,6 @@ _TOOLS: list[MCPTool] = [
                 "targetLang": {"type": "string", "description": "translate 目标语言(如 zh-CN/en/ja);再次调用恢复原文"},
                 "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径"},
                 "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径"},
-                "maxChars": {"type": "integer", "default": 20000, "description": "page_source 返回正文最大字符数(1-200000)"},
                 "landscape": {"type": "boolean", "default": False, "description": "print_pdf 是否横向打印"},
                 "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},

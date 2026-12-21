@@ -9,10 +9,19 @@
 
 import { bizDayKey, shiftBizDayKey } from './biz-day.js'
 
-/** 签到奖励（仅当日有效）：第1天100，逐日+50，第7天起500封顶 */
+/** 7 天一循环：第 7 天奖励 300 封顶，领完后下一签回到第 1 天，不做永久高额日发。 */
+export const SIGN_IN_CYCLE_LENGTH = 7
+export const SIGN_IN_CYCLE_REWARDS = [100, 100, 120, 150, 180, 220, 300] as const
+
+/** 连续签到天数 → 本轮 7 天中的第几天（1–7，按模循环，不截断为永久第 7 天）。 */
+export function signInCycleDay(consecutiveDays: number): number {
+  const n = Number.isFinite(consecutiveDays) ? Math.floor(consecutiveDays) : 1
+  return ((Math.max(1, n) - 1) % SIGN_IN_CYCLE_LENGTH) + 1
+}
+
+/** 签到奖励（仅当日有效）：7 天一轮 100/100/120/150/180/220/300，第 7 天最高 300。 */
 export function calcSignInReward(consecutiveDays: number): number {
-  if (consecutiveDays >= 7) return 500
-  return 100 + (Math.max(1, consecutiveDays) - 1) * 50
+  return SIGN_IN_CYCLE_REWARDS[signInCycleDay(consecutiveDays) - 1]
 }
 
 /**

@@ -769,6 +769,8 @@
       "click": "요소 클릭",
       "type": "텍스트 입력",
       "extract_dom": "페이지 내용 추출",
+      "extract_data": "구조화된 데이터 추출",
+      "fill_form": "양식 일괄 입력",
       "scroll": "페이지 스크롤",
       "wait_for_element": "요소 표시 대기",
       "screenshot": "페이지 스크린샷",

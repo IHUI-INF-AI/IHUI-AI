@@ -51,6 +51,26 @@ export interface RelayImportCommitResult {
   warnings: string[]
 }
 
+export interface RelayImportProviderView {
+  configId: number
+  code: string
+  name: string
+  baseUrl: string
+  apiFormat: string
+  website: string | null
+  keysUrl: string | null
+  iconDataUrl: string | null
+  balanceConfigured: boolean
+}
+
+export interface RelayImportBalanceResult {
+  code: string
+  ok: boolean
+  status: number
+  value?: unknown
+  error?: string
+}
+
 export interface RelayImportBuildResult {
   link: string
   preview: RelayImportPreviewData

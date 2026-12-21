@@ -23,8 +23,6 @@ interface SignInHistoryItem {
   consecutiveDays: number
 }
 
-const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
-
 const WEEKDAY_KEY: Record<number, string> = {
   0: 'day0',
   1: 'day1',
@@ -35,7 +33,7 @@ const WEEKDAY_KEY: Record<number, string> = {
   6: 'day6',
 }
 
-/** 积分中心「签到」标签：今日签到、本周周历与签到历史。 */
+/** 积分中心「签到」标签：今日签到、7 天奖励周期与签到历史。 */
 export function PointsSignInTab({ active }: { active: boolean }) {
   const t = useTranslations('points.signIn')
   const locale = useLocale()
@@ -55,8 +53,6 @@ export function PointsSignInTab({ active }: { active: boolean }) {
     return <AuthGatePrompt message="请先登录后签到并查看记录" />
   }
 
-  const fmtShort = (v?: string) =>
-    formatDateTimeFields(v, { month: '2-digit', day: '2-digit' }, { locale, empty: '-' })
   const fmtFull = (v?: string) =>
     formatDateTimeFields(
       v,
@@ -65,9 +61,13 @@ export function PointsSignInTab({ active }: { active: boolean }) {
     )
 
   const today = todayQ.data
-  const week = today?.week ?? []
   const signedIn = today?.signedIn ?? false
   const consecutive = today?.consecutiveDays ?? 0
+  const cycleDay = today?.cycleDay ?? 1
+  const cycleRewards =
+    today?.cycleRewards && today.cycleRewards.length > 0
+      ? today.cycleRewards
+      : [100, 100, 120, 150, 180, 220, 300]
 
   return (
     <div className="space-y-4">
@@ -144,40 +144,39 @@ export function PointsSignInTab({ active }: { active: boolean }) {
 
       <section className="space-y-3">
         <h2 className="flex items-center gap-1.5 whitespace-nowrap section-title-sm text-muted-foreground">
-          <Calendar className="h-4 w-4 shrink-0" />
-          {t('weekCalendar')}
+          <Gift className="h-4 w-4 shrink-0" />
+          {t('title')}
         </h2>
         <div className="grid grid-cols-7 gap-2">
-          {WEEKDAYS.map((d) => {
-            const item = week.find((w) => w.day === d)
-            const isSigned = item?.signed ?? false
+          {cycleRewards.map((reward, idx) => {
+            const dayNum = idx + 1
+            const isCurrent = dayNum === cycleDay
+            const isDone = signedIn && isCurrent
             return (
               <div
-                key={d}
+                key={dayNum}
                 className={cn(
-                  'flex flex-col items-center gap-1 rounded-lg border border-line-container p-2 text-center transition-colors',
-                  isSigned ? 'border-line-selected bg-primary/5' : 'hover:bg-accent/50',
+                  'flex flex-col items-center gap-1 rounded-lg border p-2 text-center transition-colors',
+                  isCurrent
+                    ? 'border-line-selected bg-primary/5'
+                    : 'border-line-container hover:bg-accent/50',
                 )}
               >
-                <span className="whitespace-nowrap text-label text-muted-foreground">
-                  {t(WEEKDAY_KEY[d] ?? 'dayUnknown')}
+                <span className="flex items-center gap-1 whitespace-nowrap text-label text-muted-foreground">
+                  {isDone && <Check className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400" />}
+                  {t(WEEKDAY_KEY[idx] ?? 'day6')}
                 </span>
                 <span
                   className={cn(
                     'flex h-8 w-8 items-center justify-center rounded-lg text-label font-medium tabular-nums',
-                    isSigned ? 'bg-cta text-cta-foreground' : 'bg-muted text-muted-foreground',
+                    isDone
+                      ? 'bg-cta text-cta-foreground'
+                      : isCurrent
+                        ? 'bg-primary/10 text-primary'
+                        : 'bg-muted text-muted-foreground',
                   )}
                 >
-                  {isSigned ? (
-                    <Check className="h-4 w-4 shrink-0" />
-                  ) : item ? (
-                    fmtShort(item.date)
-                  ) : (
-                    '-'
-                  )}
-                </span>
-                <span className="whitespace-nowrap text-label tabular-nums text-muted-foreground">
-                  {formatZhihuiSigned(item?.reward ?? 0)}
+                  {formatZhihuiSigned(reward)}
                 </span>
               </div>
             )
