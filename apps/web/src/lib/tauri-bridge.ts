@@ -1749,6 +1749,25 @@ export interface DockExtensionInfo {
   id: string
   name: string
   enabled: boolean
+  /** manifest 声明的弹窗页相对路径；未声明时为 null。 */
+  popupPath: string | null
+  /** manifest 声明的选项页相对路径；未声明时为 null。 */
+  optionsPath: string | null
+}
+
+function normalizeDockExtensionInfo(raw: unknown): DockExtensionInfo {
+  const item = (raw ?? {}) as Partial<DockExtensionInfo>
+  const pathOf = (value: unknown): string | null => {
+    const text = typeof value === 'string' ? value.trim() : ''
+    return text.length > 0 ? text : null
+  }
+  return {
+    id: String(item.id ?? ''),
+    name: String(item.name ?? ''),
+    enabled: Boolean(item.enabled),
+    popupPath: pathOf(item.popupPath),
+    optionsPath: pathOf(item.optionsPath),
+  }
 }
 
 /** 读取停靠浏览器扩展列表（仅桌面端 WebView2 支持）。 */
@@ -1758,14 +1777,10 @@ export async function getDockedBrowserExtensions(): Promise<{
 }> {
   if (!isTauri()) return { items: [], error: '浏览器扩展管理仅支持桌面端' }
   try {
-    const raw = await invokeDockIpc<DockExtensionInfo[]>('embedded_browser_dock_extensions_list')
+    const raw = await invokeDockIpc<unknown>('embedded_browser_dock_extensions_list')
     const items = Array.isArray(raw)
       ? raw
-          .map((item) => ({
-            id: String(item?.id ?? ''),
-            name: String(item?.name ?? ''),
-            enabled: Boolean(item?.enabled),
-          }))
+          .map((item) => normalizeDockExtensionInfo(item))
           .filter((item) => item.id.trim().length > 0)
       : []
     return { items, error: null }
@@ -1781,21 +1796,22 @@ export async function addDockedBrowserExtension(
 ): Promise<{ info: DockExtensionInfo | null; error: string | null }> {
   if (!isTauri()) return { info: null, error: '浏览器扩展管理仅支持桌面端' }
   try {
-    const info = await invokeDockIpc<DockExtensionInfo>('embedded_browser_dock_extension_add', {
+    const info = await invokeDockIpc<unknown>('embedded_browser_dock_extension_add', {
       path,
     })
-    return {
-      info: {
-        id: String(info?.id ?? ''),
-        name: String(info?.name ?? ''),
-        enabled: Boolean(info?.enabled),
-      },
-      error: null,
-    }
+    return { info: normalizeDockExtensionInfo(info), error: null }
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
     return { info: null, error: err.message }
   }
+}
+
+/** 在停靠浏览器新标签打开扩展 manifest 声明的弹窗页或选项页。 */
+export function openDockedBrowserExtensionPage(
+  id: string,
+  kind: 'popup' | 'options',
+): Promise<string | null> {
+  return invokeDockAction('embedded_browser_dock_extension_open_page', { id, kind })
 }
 
 /** 启用或停用指定扩展，成功后页面自动重载。 */

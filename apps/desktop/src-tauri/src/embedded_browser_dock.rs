@@ -4523,10 +4523,117 @@ pub async fn embedded_browser_dock_clear_autofill(app: AppHandle) -> Result<Valu
 
 /// 停靠浏览器已安装的 Chromium 扩展（来自 WebView2 专属 profile）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct DockExtensionInfo {
     pub id: String,
     pub name: String,
     pub enabled: bool,
+    /// manifest 声明的弹窗页相对路径（action/browser_action/page_action.default_popup）。
+    #[serde(default)]
+    pub popup_path: Option<String>,
+    /// manifest 声明的选项页相对路径（options_ui.page / options_page）。
+    #[serde(default)]
+    pub options_path: Option<String>,
+}
+
+/// 扩展安装来源记录：WebView2 只返回扩展 id/名称/启用态，不提供 manifest，
+/// 想安全地打开扩展自己的弹窗页/选项页，需要记住它当初从哪个本地文件夹导入。
+static DOCK_EXTENSION_SOURCES: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+static DOCK_EXTENSION_SOURCES_FILE: OnceLock<PathBuf> = OnceLock::new();
+
+fn extension_sources_store(app: &AppHandle) -> &'static Mutex<HashMap<String, String>> {
+    DOCK_EXTENSION_SOURCES.get_or_init(|| {
+        let loaded = std::fs::read_to_string(dock_data_file(
+            app,
+            &DOCK_EXTENSION_SOURCES_FILE,
+            "dock-extension-sources.json",
+        ))
+        .ok()
+        .and_then(|raw| serde_json::from_str::<HashMap<String, String>>(&raw).ok())
+        .unwrap_or_default();
+        Mutex::new(loaded)
+    })
+}
+
+fn remember_extension_source(app: &AppHandle, id: &str, folder: &str) {
+    {
+        let mut guard = extension_sources_store(app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        guard.insert(id.to_string(), folder.to_string());
+        let snapshot = guard.clone();
+        drop(guard);
+        if let Ok(text) = serde_json::to_string(&snapshot) {
+            write_json_atomic(
+                dock_data_file(app, &DOCK_EXTENSION_SOURCES_FILE, "dock-extension-sources.json"),
+                &text,
+            );
+        }
+    }
+}
+
+fn forget_extension_source(app: &AppHandle, id: &str) {
+    let snapshot = {
+        let mut guard = extension_sources_store(app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        guard.remove(id);
+        guard.clone()
+    };
+    if let Ok(text) = serde_json::to_string(&snapshot) {
+        write_json_atomic(
+            dock_data_file(app, &DOCK_EXTENSION_SOURCES_FILE, "dock-extension-sources.json"),
+            &text,
+        );
+    }
+}
+
+/// 安全归一扩展页面的相对路径：禁止绝对路径、反斜杠、协议、查询串与 `..` 穿越。
+fn safe_extension_page_path(raw: &str) -> Option<String> {
+    let mut s = raw.trim().replace('\\', "/");
+    while let Some(rest) = s.strip_prefix("./") {
+        s = rest.to_string();
+    }
+    let s = s.trim_start_matches('/');
+    if s.is_empty() || s.contains(':') || s.contains('?') || s.contains('#') {
+        return None;
+    }
+    let segments: Vec<&str> = s.split('/').collect();
+    if segments
+        .iter()
+        .any(|seg| seg.is_empty() || *seg == "." || *seg == ".." || seg.contains('\0'))
+    {
+        return None;
+    }
+    Some(segments.join("/"))
+}
+
+fn extension_manifest_pages(manifest: &Value) -> (Option<String>, Option<String>) {
+    let popup = manifest
+        .get("action")
+        .or_else(|| manifest.get("browser_action"))
+        .or_else(|| manifest.get("page_action"))
+        .and_then(|action| action.get("default_popup"))
+        .and_then(Value::as_str)
+        .and_then(safe_extension_page_path);
+    let options = manifest
+        .get("options_ui")
+        .and_then(|ui| ui.get("page"))
+        .and_then(Value::as_str)
+        .or_else(|| manifest.get("options_page").and_then(Value::as_str))
+        .and_then(safe_extension_page_path);
+    (popup, options)
+}
+
+fn extension_pages_for_source(folder: &str) -> (Option<String>, Option<String>) {
+    let manifest_path = PathBuf::from(folder).join("manifest.json");
+    let manifest = std::fs::read_to_string(&manifest_path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
+    match manifest {
+        Some(value) => extension_manifest_pages(&value),
+        None => (None, None),
+    }
 }
 
 /// 校验用户挑选的扩展文件夹：必须是目录，且包含合法的 manifest.json（含 manifest_version）。
@@ -4574,6 +4681,8 @@ unsafe fn dock_extension_info(ext: &webview2_com::Microsoft::Web::WebView2::Win3
         name: if name.trim().is_empty() { id.clone() } else { name },
         id,
         enabled,
+        popup_path: None,
+        options_path: None,
     }
 }
 
@@ -4638,7 +4747,7 @@ where
 #[cfg(target_os = "windows")]
 async fn list_dock_extensions(app: &AppHandle) -> Result<Vec<DockExtensionInfo>, String> {
     use webview2_com::ProfileGetBrowserExtensionsCompletedHandler;
-    run_dock_profile7_task(app, |profile7, tx| {
+    let mut items = run_dock_profile7_task(app, |profile7, tx| {
         let tx_handler = tx.clone();
         let handler = ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |hr, list| {
             let out = (|| -> Result<Vec<DockExtensionInfo>, String> {
@@ -4661,7 +4770,19 @@ async fn list_dock_extensions(app: &AppHandle) -> Result<Vec<DockExtensionInfo>,
             let _ = tx.send(Err(format!("读取扩展列表调用失败: {e}")));
         }
     })
-    .await
+    .await?;
+    let sources = extension_sources_store(app)
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    for item in &mut items {
+        if let Some(folder) = sources.get(&item.id) {
+            let (popup, options) = extension_pages_for_source(folder);
+            item.popup_path = popup;
+            item.options_path = options;
+        }
+    }
+    Ok(items)
 }
 
 #[cfg(target_os = "windows")]
@@ -4669,7 +4790,8 @@ async fn add_dock_extension(app: &AppHandle, folder_path: String) -> Result<Dock
     use webview2_com::ProfileAddBrowserExtensionCompletedHandler;
     let dir = validate_extension_folder(&folder_path)?;
     let path_owned = dir.to_string_lossy().to_string();
-    run_dock_profile7_task(app, move |profile7, tx| {
+    let path_for_com = path_owned.clone();
+    let mut info = run_dock_profile7_task(app, move |profile7, tx| {
         let tx_handler = tx.clone();
         let handler = ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |hr, ext| {
             let out = (|| -> Result<DockExtensionInfo, String> {
@@ -4684,12 +4806,17 @@ async fn add_dock_extension(app: &AppHandle, folder_path: String) -> Result<Dock
             let _ = tx_handler.send(out);
             Ok(())
         }));
-        let wide: Vec<u16> = path_owned.encode_utf16().chain(std::iter::once(0)).collect();
+        let wide: Vec<u16> = path_for_com.encode_utf16().chain(std::iter::once(0)).collect();
         if let Err(e) = unsafe { profile7.AddBrowserExtension(windows::core::PCWSTR(wide.as_ptr()), &handler) } {
             let _ = tx.send(Err(format!("加载扩展调用失败: {e}")));
         }
     })
-    .await
+    .await?;
+    remember_extension_source(app, &info.id, &path_owned);
+    let (popup, options) = extension_pages_for_source(&path_owned);
+    info.popup_path = popup;
+    info.options_path = options;
+    Ok(info)
 }
 
 #[cfg(target_os = "windows")]
@@ -4742,10 +4869,11 @@ async fn set_dock_extension_enabled(
 #[cfg(target_os = "windows")]
 async fn remove_dock_extension(app: &AppHandle, extension_id: String) -> Result<(), String> {
     use webview2_com::{BrowserExtensionRemoveCompletedHandler, ProfileGetBrowserExtensionsCompletedHandler};
-    run_dock_profile7_task(app, move |profile7, tx| {
+    let id_for_task = extension_id.clone();
+    let outcome = run_dock_profile7_task(app, move |profile7, tx| {
         let tx_list = tx.clone();
         let tx_op = tx.clone();
-        let id_for_list = extension_id.clone();
+        let id_for_list = id_for_task.clone();
         let handler = ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |hr, list| {
             let found = (|| -> Result<Option<webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2BrowserExtension>, String> {
                 hr.map_err(|e| format!("读取扩展列表失败: {e}"))?;
@@ -4779,7 +4907,11 @@ async fn remove_dock_extension(app: &AppHandle, extension_id: String) -> Result<
             let _ = tx.send(Err(format!("读取扩展列表调用失败: {e}")));
         }
     })
-    .await
+    .await;
+    if outcome.is_ok() {
+        forget_extension_source(app, &extension_id);
+    }
+    outcome
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -4847,6 +4979,60 @@ pub async fn embedded_browser_dock_extension_remove(
     log::info!("[embedded-browser-dock] 已移除扩展 id={id}");
     let _ = reload_active(&app);
     Ok(())
+}
+
+/// 打开扩展在 manifest 中声明的弹窗页（popup）或选项页（options）：
+/// 只从记录过的安装目录读取 manifest 并校验相对路径，不接受前端传入任意 URL。
+#[tauri::command]
+pub async fn embedded_browser_dock_extension_open_page(
+    app: AppHandle,
+    id: String,
+    kind: String,
+) -> Result<Value, String> {
+    if id.is_empty() || !id.chars().all(|c| c.is_ascii_alphanumeric()) {
+        return Err("扩展 ID 不合法".to_string());
+    }
+    if kind != "popup" && kind != "options" {
+        return Err("不支持的扩展页面类型".to_string());
+    }
+    let folder = {
+        let guard = extension_sources_store(&app)
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        guard.get(&id).cloned()
+    }
+    .ok_or_else(|| "未找到该扩展的安装来源，请重新导入扩展文件夹".to_string())?;
+    let (popup, options) = extension_pages_for_source(&folder);
+    let rel = (if kind == "popup" { popup } else { options }).ok_or_else(|| {
+        if kind == "popup" {
+            "该扩展未声明弹窗页".to_string()
+        } else {
+            "该扩展未声明选项页".to_string()
+        }
+    })?;
+    let parsed: Url = format!("chrome-extension://{id}/{rel}")
+        .parse()
+        .map_err(|e| format!("扩展页面地址解析失败: {e}"))?;
+    let max_tabs = crate::browser_settings::current().max_dock_tabs as usize;
+    let count = { real_tab_count(&state(&app)) };
+    if count >= max_tabs {
+        return Err(format!(
+            "停靠面板标签已达上限（{max_tabs} 个），可在浏览器设置里调大上限或关闭不用的标签"
+        ));
+    }
+    let (_value, tab_id) = new_tab_with_id(&app, Some("about:blank".to_string()))?;
+    let wv = app
+        .get_webview(&tab_label(tab_id))
+        .ok_or_else(|| "新建标签页失败".to_string())?;
+    if let Err(e) = wv.navigate(parsed.clone()) {
+        let _ = close_tab(&app, tab_id);
+        return Err(format!("打开扩展页面失败: {e}"));
+    }
+    update_tab(&app, tab_id, Some(parsed.to_string()), None);
+    log::info!(
+        "[embedded-browser-dock] 已打开扩展页面 id={id} kind={kind} tab={tab_id}"
+    );
+    Ok(json!({ "ok": true, "tabId": tab_id, "url": parsed.to_string() }))
 }
 
 /// 打印 / 另存 PDF：优先走 WebView2 原生打印预览（含“另存为 PDF”），
@@ -7497,6 +7683,36 @@ pub async fn embedded_browser_dock_find(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extension_page_paths_are_sanitized_and_manifest_parsed() {
+        assert_eq!(safe_extension_page_path("popup.html").as_deref(), Some("popup.html"));
+        assert_eq!(
+            safe_extension_page_path("./pages/options.html").as_deref(),
+            Some("pages/options.html")
+        );
+        assert_eq!(safe_extension_page_path("/popup.html").as_deref(), Some("popup.html"));
+        assert_eq!(safe_extension_page_path("../secret.html"), None);
+        assert_eq!(safe_extension_page_path("pages/../../secret.html"), None);
+        assert_eq!(safe_extension_page_path("https://evil.example/x.html"), None);
+        assert_eq!(safe_extension_page_path("popup.html?x=1"), None);
+        assert_eq!(safe_extension_page_path("popup.html#hash"), None);
+        assert_eq!(safe_extension_page_path("pages\\popup.html").as_deref(), Some("pages/popup.html"));
+        let manifest: Value = serde_json::from_str(
+            r#"{"manifest_version":3,"action":{"default_popup":"ui/popup.html"},"options_ui":{"page":"ui/options.html"}}"#,
+        )
+        .unwrap();
+        let (popup, options) = extension_manifest_pages(&manifest);
+        assert_eq!(popup.as_deref(), Some("ui/popup.html"));
+        assert_eq!(options.as_deref(), Some("ui/options.html"));
+        let legacy: Value = serde_json::from_str(
+            r#"{"manifest_version":2,"browser_action":{"default_popup":"pop.html"},"options_page":"opt.html"}"#,
+        )
+        .unwrap();
+        let (popup2, options2) = extension_manifest_pages(&legacy);
+        assert_eq!(popup2.as_deref(), Some("pop.html"));
+        assert_eq!(options2.as_deref(), Some("opt.html"));
+    }
 
     #[test]
     fn pick_navigation_requires_token() {

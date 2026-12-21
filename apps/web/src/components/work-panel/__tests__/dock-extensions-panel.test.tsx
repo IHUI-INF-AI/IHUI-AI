@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   addExtension: vi.fn(),
   setEnabled: vi.fn(),
   removeExtension: vi.fn(),
+  openExtensionPage: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
 }))
@@ -22,6 +23,7 @@ vi.mock('@/lib/tauri-bridge', () => ({
   addDockedBrowserExtension: mocks.addExtension,
   setDockedBrowserExtensionEnabled: mocks.setEnabled,
   removeDockedBrowserExtension: mocks.removeExtension,
+  openDockedBrowserExtensionPage: mocks.openExtensionPage,
 }))
 
 vi.mock('sonner', () => ({
@@ -50,12 +52,15 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     extensionsDisabledToast: '已停用 {name}',
     extensionsRemoveFailed: '移除失败：{error}',
     extensionsRemovedToast: '已移除 {name}',
+    extensionsOpenPopup: '打开扩展弹窗页',
+    extensionsOpenOptions: '打开扩展选项页',
+    extensionsOpenPageFailed: '打开扩展页面失败：{error}',
   }
   const template = labels[key] ?? key
   return template.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
 }
 
-const demo = { id: 'ext-demo', name: '演示扩展', enabled: true }
+const demo = { id: 'ext-demo', name: '演示扩展', enabled: true, popupPath: null, optionsPath: null }
 
 afterEach(() => {
   cleanup()
@@ -102,6 +107,39 @@ describe('DockExtensionsPanel 扩展管理', () => {
     expect(await screen.findByText('演示扩展')).toBeTruthy()
     expect(mocks.success).toHaveBeenCalledWith('已导入扩展 演示扩展')
     expect(mocks.getExtensions).toHaveBeenCalledTimes(2)
+  })
+
+  it('按 manifest 声明展示弹窗页/选项页入口，打开失败时给出错误提示', async () => {
+    const withPages = {
+      ...demo,
+      popupPath: 'popup.html',
+      optionsPath: 'pages/options.html',
+    }
+    mocks.getExtensions.mockResolvedValue({ items: [withPages], error: null })
+    mocks.openExtensionPage.mockResolvedValue(null)
+    render(<DockExtensionsPanel t={t} />)
+
+    expect(await screen.findByText('演示扩展')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '打开扩展弹窗页: 演示扩展' }))
+    await waitFor(() => expect(mocks.openExtensionPage).toHaveBeenCalledWith('ext-demo', 'popup'))
+    fireEvent.click(screen.getByRole('button', { name: '打开扩展选项页: 演示扩展' }))
+    await waitFor(() => expect(mocks.openExtensionPage).toHaveBeenCalledWith('ext-demo', 'options'))
+    expect(mocks.error).not.toHaveBeenCalled()
+
+    mocks.openExtensionPage.mockResolvedValue('该扩展未声明选项页')
+    fireEvent.click(screen.getByRole('button', { name: '打开扩展选项页: 演示扩展' }))
+    await waitFor(() =>
+      expect(mocks.error).toHaveBeenCalledWith('打开扩展页面失败：该扩展未声明选项页'),
+    )
+  })
+
+  it('未声明弹窗页/选项页的扩展不显示对应入口', async () => {
+    mocks.getExtensions.mockResolvedValue({ items: [demo], error: null })
+    render(<DockExtensionsPanel t={t} />)
+
+    expect(await screen.findByText('演示扩展')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: '打开扩展弹窗页: 演示扩展' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '打开扩展选项页: 演示扩展' })).toBeNull()
   })
 
   it('移除扩展后刷新列表；失败时给出错误提示', async () => {

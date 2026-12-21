@@ -8457,6 +8457,7 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_extension_add,
             embedded_browser_dock::embedded_browser_dock_extension_set_enabled,
             embedded_browser_dock::embedded_browser_dock_extension_remove,
+            embedded_browser_dock::embedded_browser_dock_extension_open_page,
             embedded_browser_dock::embedded_browser_dock_print,
             embedded_browser_dock::embedded_browser_dock_page_visible,
             embedded_browser_dock::embedded_browser_dock_store,

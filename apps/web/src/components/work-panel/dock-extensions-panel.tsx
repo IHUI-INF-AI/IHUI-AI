@@ -6,12 +6,13 @@
 
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { FolderPlus, Puzzle } from 'lucide-react'
+import { AppWindow, FolderPlus, Puzzle, Settings } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Switch } from '@ihui/ui-react'
+import { Button, Switch, Tooltip } from '@ihui/ui-react'
 import {
   addDockedBrowserExtension,
   getDockedBrowserExtensions,
+  openDockedBrowserExtensionPage,
   pickDirectory,
   removeDockedBrowserExtension,
   setDockedBrowserExtensionEnabled,
@@ -32,6 +33,7 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
   const [error, setError] = React.useState<string | null>(null)
   const [importing, setImporting] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const [openingKey, setOpeningKey] = React.useState<string | null>(null)
 
   const refresh = React.useCallback(async () => {
     setLoading(true)
@@ -96,7 +98,16 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
     await refresh()
   }
 
-  const disabled = importing || busyId !== null
+  const handleOpenPage = async (ext: DockExtensionInfo, kind: 'popup' | 'options') => {
+    if (busyId || importing || openingKey) return
+    const key = `${ext.id}:${kind}`
+    setOpeningKey(key)
+    const err = await openDockedBrowserExtensionPage(ext.id, kind)
+    setOpeningKey(null)
+    if (err) toast.error(t('extensionsOpenPageFailed', { error: err }))
+  }
+
+  const disabled = importing || busyId !== null || openingKey !== null
 
   return (
     <div className="space-y-2" data-testid="dock-extensions-panel">
@@ -159,6 +170,34 @@ export function DockExtensionsPanel({ t, onCountChange }: DockExtensionsPanelPro
                     {t('extensionsId', { id: ext.id })}
                   </div>
                 </div>
+                {ext.popupPath ? (
+                  <Tooltip content={t('extensionsOpenPopup')}>
+                    <Button
+                      type="button"
+                      size="icon-2xs"
+                      variant="icon-muted"
+                      disabled={disabled || rowBusy || !ext.enabled}
+                      aria-label={`${t('extensionsOpenPopup')}: ${ext.name}`}
+                      onClick={() => void handleOpenPage(ext, 'popup')}
+                    >
+                      <AppWindow aria-hidden="true" className="h-3.5 w-3.5" />
+                    </Button>
+                  </Tooltip>
+                ) : null}
+                {ext.optionsPath ? (
+                  <Tooltip content={t('extensionsOpenOptions')}>
+                    <Button
+                      type="button"
+                      size="icon-2xs"
+                      variant="icon-muted"
+                      disabled={disabled || rowBusy || !ext.enabled}
+                      aria-label={`${t('extensionsOpenOptions')}: ${ext.name}`}
+                      onClick={() => void handleOpenPage(ext, 'options')}
+                    >
+                      <Settings aria-hidden="true" className="h-3.5 w-3.5" />
+                    </Button>
+                  </Tooltip>
+                ) : null}
                 <span
                   className={
                     ext.enabled
