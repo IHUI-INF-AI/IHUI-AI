@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import fs from 'node:fs'
 import 'dotenv/config'
 // 浏览器禁令（机主铁律）：进程内硬闸，禁自起 Chromium；见 lib/browser-ban.ts
@@ -63,18 +62,6 @@ import {
   stopTaxSessionKeepaliveScheduler,
 } from './jobs/tax-session-keepalive.js'
 import {
-  startOfficialSessionAutosaveScheduler,
-  stopOfficialSessionAutosaveScheduler,
-} from './jobs/official-session-autosave.js'
-import {
-  startOfficialSessionKeepaliveScheduler,
-  stopOfficialSessionKeepaliveScheduler,
-} from './jobs/official-session-keepalive.js'
-import {
-  startOfficialApiWatcher,
-  stopOfficialApiWatcher,
-} from './services/official-channel/official-api-watcher.js'
-import {
   startFreeTokenRadarScheduler,
   stopFreeTokenRadarScheduler,
 } from './jobs/free-tokens-radar.js'
@@ -101,6 +88,11 @@ import {
   startRelayModelsSyncScheduler,
   stopRelayModelsSyncScheduler,
 } from './jobs/relay-models-sync.js'
+// Magpie Daily warm-up（第 194 批）：每日按设定 UTC 时刻对号池做一次预热巡检
+import {
+  startMagpieDailyWarmupScheduler,
+  stopMagpieDailyWarmupScheduler,
+} from './services/relay-magpie-daily-warmup.js'
 // Trae 上游目录自动同步(2026-12-20):直连云端 batch_get_detail_param 获取真实倍率/上下文并更新目录
 import { startTraeUpstreamCatalogSyncScheduler } from './jobs/trae-upstream-catalog-sync.js'
 // 门 121 接线(2026-11-01):四族「写了保留策略却从未有人执行」的清理作业 ——
@@ -282,7 +274,7 @@ function checkInternalAuthMode(): void {
     assertInternalSecretAuthModeAtStartup()
   } catch (err) {
     logger.error(
-      `❌ 内部服务鉴权档位不安全,启动中止: ${errorMessage(err)}`,
+      `❌ 内部服务鉴权档位不安全,启动中止: ${err instanceof Error ? err.message : String(err)}`,
     )
     process.exit(1)
   }
@@ -389,24 +381,6 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startTaxSessionKeepaliveScheduler()
   }
 
-  // 人社/医保官方网厅登录会话自动入池(每 2 分钟巡检内置浏览器已登录的官方页面,
-  // 加密保存 Cookie 与本地存储;ENABLE_OFFICIAL_SESSION_AUTOSAVE=false 禁用)
-  if (process.env.ENABLE_OFFICIAL_SESSION_AUTOSAVE !== 'false') {
-    startOfficialSessionAutosaveScheduler()
-  }
-
-  // 医保/人社官方网厅登录会话保活(每 5 分钟在已登录官方页面刷新医保票据、
-  // 滑动续期人社会话并写回号池;ENABLE_OFFICIAL_SESSION_KEEPALIVE=false 禁用)
-  if (process.env.ENABLE_OFFICIAL_SESSION_KEEPALIVE !== 'false') {
-    startOfficialSessionKeepaliveScheduler()
-  }
-
-  // 官方网厅数据接口常驻监听(自动发现内置浏览器所有官方页面并沉淀真实接口地址/字段;
-  // ENABLE_OFFICIAL_API_WATCHER=false 禁用)
-  if (process.env.ENABLE_OFFICIAL_API_WATCHER !== 'false') {
-    startOfficialApiWatcher()
-  }
-
   // 启动免费额度雷达(每小时第 5 分钟抓厂商官方活动页,ENABLE_FREE_TOKEN_RADAR=false 禁用)
   if (process.env.ENABLE_FREE_TOKEN_RADAR !== 'false') {
     startFreeTokenRadarScheduler()
@@ -444,6 +418,9 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // DEFAULT_MODEL_SYNC_CRON 单源定义,RELAY_MODEL_SYNC_CRON 可覆盖;
   // ENABLE_RELAY_MODEL_SYNC=false 的禁用短路在 job 内部,不在这里重复判断)
   startRelayModelsSyncScheduler()
+
+  // Magpie Daily warm-up（每 5 分钟检查是否到点；默认关闭，由管理 API 开启）
+  startMagpieDailyWarmupScheduler()
 
   // 启动 Trae 云端目录同步(每 15 分钟,错开 7/22/37/52 分;直连上游接口,真实倍率/上下文写回 DB)
   startTraeUpstreamCatalogSyncScheduler()
@@ -627,9 +604,6 @@ async function start() {
       syncStopPhase('stopTrendingScheduler', stopTrendingScheduler),
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
       syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
-      syncStopPhase('stopOfficialSessionAutosaveScheduler', stopOfficialSessionAutosaveScheduler),
-      syncStopPhase('stopOfficialSessionKeepaliveScheduler', stopOfficialSessionKeepaliveScheduler),
-      syncStopPhase('stopOfficialApiWatcher', stopOfficialApiWatcher),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
       syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
       syncStopPhase('stopLiteLLMPriceSyncScheduler', stopLiteLLMPriceSyncScheduler),
@@ -640,6 +614,7 @@ async function start() {
       syncStopPhase('stopRelayAlertEvaluationScheduler', stopRelayAlertEvaluationScheduler),
       // 与上面的 startRelayModelsSyncScheduler 对称:node-cron 任务不显式 stop 会跟着进程残留
       syncStopPhase('stopRelayModelsSyncScheduler', stopRelayModelsSyncScheduler),
+      syncStopPhase('stopMagpieDailyWarmupScheduler', stopMagpieDailyWarmupScheduler),
       syncStopPhase('stopImageTaskWorker', stopImageTaskWorker),
       syncStopPhase('stopBackupCronScheduler', stopBackupCronScheduler),
       syncStopPhase('stopHrJobsScheduler', stopHrJobsScheduler),

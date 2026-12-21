@@ -22,6 +22,12 @@ import {
   type MagpieAdminCaller,
 } from '../services/relay-magpie-admin-auth.js'
 import {
+  MagpieWarmupError,
+  readMagpieWarmupSettings,
+  runMagpieDailyWarmup,
+  updateMagpieWarmupSettings,
+} from '../services/relay-magpie-daily-warmup.js'
+import {
   addMagpieGatewayKey,
   getMagpieGatewayKey,
   listMagpieGatewayKeys,
@@ -833,6 +839,29 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
     try {
       return await handleRoutingGroupsAction(action, bodyOf(request))
     } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  // Magpie Daily warm-up（第 194 批）：查看/修改每日预热设置，或立即执行一次。
+  app.get(`${BASE}/warmup`, { preHandler: preAdmin }, async (_request, reply) => {
+    setNoStore(reply)
+    return readMagpieWarmupSettings()
+  })
+
+  app.post(`${BASE}/warmup`, { preHandler: preAdmin }, async (request, reply) => {
+    setNoStore(reply)
+    const body = bodyOf(request)
+    try {
+      if (body.runNow === true) {
+        const outcome = await runMagpieDailyWarmup({ force: true })
+        return { ran: outcome.ran, result: outcome.result ?? null, settings: outcome.settings }
+      }
+      return updateMagpieWarmupSettings(body)
+    } catch (err) {
+      if (err instanceof MagpieWarmupError) {
+        return reply.code(err.statusCode).send({ error: err.message, code: err.code })
+      }
       return sendError(reply, err)
     }
   })

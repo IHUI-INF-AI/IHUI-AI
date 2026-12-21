@@ -436,3 +436,12 @@
 - **写入错误映射**：`INVALID_SLUG` 400、`SLUG_IN_USE`/唯一约束 23505 → 409 `routing_group_slug_in_use`、自引用/成环/超过 8 层 400 具名错误码、被引用 `ROUTING_GROUP_IN_USE:` → 409 `routing_group_in_use` 并点名引用方；不存在 → 404 `routing_group_not_found`。
 - **验证读数**：`relay-magpie-remote-serving + relay-magpie-remote-api-routes + relay-magpie-usage` 3 文件 24 条通过；Prettier 4 文件；ESLint 4 文件 0 错 0 告警。
 - **仍未落地（不冒称穷尽）**：Daily warm-up；Codex 厂商真实重置额度调用；`update-push` 真正签名下载/验签/重启；Agent 版本检测更新；Trae 桌面探针 `checkin_trae_web_login_probe`；用量游标不含 agent 会话文件直读与 reported 上行；Counting users（零付费不接外部遥测）。
+
+### 第 194 批（2026-12-22）：Magpie Daily warm-up 每日预热（调度 + 状态持久化 + 管理 API）
+
+- **预热服务**：新增 `relay-magpie-daily-warmup.ts`。默认 UTC 03:00、默认关闭；状态存于 Relay Library 配置同目录 `warmup.json`（`RELAY_MAGPIE_WARMUP_FILE` 可覆盖），原子写盘 0600，损坏文件容错回落默认。`magpieWarmupFilePath / utcDayKey / normalizeWarmupSettings / readMagpieWarmupSettings / saveMagpieWarmupSettings` 导出。
+- **到点判据**：`warmupDecision(settings, now)` 返回 `disabled / before_scheduled_time / already_ran_today / due` 四态；`runMagpieDailyWarmup` 执行真实号池巡检 `sweepAccountPool()`（临期换票、闲置保活、健康检查），同一天不重复执行；巡检抛错记录 `status:'failed'` 与截断错误信息，绝不冒称 ok；`force` 可立即执行。
+- **调度器装车**：`startMagpieDailyWarmupScheduler` 每 5 分钟检查一次并在启动 60 秒后首检，`ENABLE_MAGPIE_DAILY_WARMUP=false` 可关；已接入 `apps/api/src/index.ts` 启动与优雅停机 `syncStopPhase`。
+- **管理 API**：`v1-magpie-admin.ts` 新增 `GET /v1/magpie/admin/warmup` 读取设置与上次结果；`POST` 更新 `enabled/hourUtc/minuteUtc`（类型或范围错误 400 具名错误码）或 `{runNow:true}` 立即执行并返回结果。
+- **验证读数**：新增 `tests/relay-magpie-daily-warmup.test.ts`（5 条：默认/损坏容错、四态判据、写入校验、执行器成功/失败/force、同日跳过），与 `relay-magpie-admin.test.ts` 合计 2 文件 16 条通过；Prettier 4 文件；ESLint 4 文件 0 错 0 告警。
+- **边界说明**：本预热复用平台既有号池巡检（换票/保活/健康检查），不向各厂商发送额外对话请求；其余未落地项：Codex 厂商真实重置额度调用、`update-push` 真正签名下载/验签/重启、Agent 版本检测更新、Trae 桌面探针 `checkin_trae_web_login_probe`、用量游标不含 agent 会话文件直读与 reported 上行、Counting users（零付费不接外部遥测）。
