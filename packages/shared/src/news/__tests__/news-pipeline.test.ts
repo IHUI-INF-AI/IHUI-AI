@@ -132,6 +132,21 @@ describe('资讯生产流水线共享规则', () => {
     expect(bench.precision).toBe(1)
     expect(bench.recall).toBe(1)
     expect(bench.configHash).toBeTruthy()
+    expect(bench.eitherCount).toBe(0)
+    expect(bench.thresholdSweep).toHaveLength(26)
+    expect(bench.thresholdSweep[0]?.threshold).toBe(40)
+    expect(bench.thresholdSweep.at(-1)?.threshold).toBe(90)
+    expect(bench.bestThreshold?.f1).toBe(1)
+
+    const withEither = evaluateNewsSelectBench([
+      { id: 'a', ...strongInput, expectedDecision: 'select' },
+      { id: 'b', title: '限时特惠课程推荐', summary: '优惠折扣', sourceTier: 'T2', expectedDecision: 'reject' },
+      { id: 'c', title: '某公司举办招聘宣讲会', summary: '内推实习', sourceTier: 'T2', expectedDecision: 'either' },
+    ])
+    expect(withEither.total).toBe(2)
+    expect(withEither.eitherCount).toBe(1)
+    expect(withEither.predictions).toHaveLength(3)
+    expect(withEither.thresholdSweep.every((point) => point.truePositive + point.falsePositive + point.trueNegative + point.falseNegative === 2)).toBe(true)
   })
 
   it('配置归一化带边界与默认值', () => {

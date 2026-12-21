@@ -538,25 +538,32 @@ export interface NewsPipelineJudgment {
   humanReview?: NewsPipelineHumanReview
 }
 
+export type NewsSelectBenchExpectedDecision = 'select' | 'reject' | 'either'
+
 export interface NewsSelectBenchSample {
   id?: string
   title: string
   summary: string
   sourceTier: NewsEngineSourceTier
-  expectedSelected: boolean
+  /** 兼容旧调用：布尔标注；也可用 expectedDecision 明确标注两可 either。 */
+  expectedSelected?: boolean
+  expectedDecision?: NewsSelectBenchExpectedDecision
 }
 
 export interface NewsSelectBenchPrediction {
   index: number
   id: string
   expectedSelected: boolean
+  expectedDecision: NewsSelectBenchExpectedDecision
   predictedSelected: boolean
+  prefilterPassed: boolean
   score: number
   threshold: number
 }
 
-export interface NewsSelectBenchResult {
-  total: number
+export interface NewsSelectBenchThresholdPoint {
+  threshold: number
+  selected: number
   truePositive: number
   falsePositive: number
   trueNegative: number
@@ -565,6 +572,22 @@ export interface NewsSelectBenchResult {
   precision: number
   recall: number
   f1: number
+}
+
+export interface NewsSelectBenchResult {
+  total: number
+  eitherCount: number
+  truePositive: number
+  falsePositive: number
+  trueNegative: number
+  falseNegative: number
+  accuracy: number
+  precision: number
+  recall: number
+  f1: number
+  /** 40–90 分每 2 分一档的门槛扫描，便于查看不同门槛下的查准/查全/F1。 */
+  thresholdSweep: NewsSelectBenchThresholdPoint[]
+  bestThreshold: NewsSelectBenchThresholdPoint | null
   predictions: NewsSelectBenchPrediction[]
   configHash: string
 }
@@ -580,11 +603,15 @@ export function evaluateNewsSelectBench(samples: NewsSelectBenchSample[]): NewsS
     }
     const prefilter = prefilterNewsItem(input)
     const dual = scoreNewsPipelineHeuristic(input)
+    const expectedDecision: NewsSelectBenchExpectedDecision =
+      sample.expectedDecision ?? (sample.expectedSelected ? 'select' : 'reject')
     return {
       index,
       id: sample.id ?? `sample-${index + 1}`,
-      expectedSelected: sample.expectedSelected,
+      expectedSelected: expectedDecision === 'select',
+      expectedDecision,
       predictedSelected: prefilter.passed && dual.selected,
+      prefilterPassed: prefilter.passed,
       score: dual.score,
       threshold: dual.threshold,
     }
@@ -593,22 +620,77 @@ export function evaluateNewsSelectBench(samples: NewsSelectBenchSample[]): NewsS
   let falsePositive = 0
   let trueNegative = 0
   let falseNegative = 0
+  let eitherCount = 0
   for (const item of predictions) {
+    if (item.expectedDecision === 'either') {
+      eitherCount += 1
+      continue
+    }
     if (item.expectedSelected && item.predictedSelected) truePositive += 1
     else if (!item.expectedSelected && item.predictedSelected) falsePositive += 1
     else if (!item.expectedSelected && !item.predictedSelected) trueNegative += 1
     else falseNegative += 1
   }
-  const total = predictions.length
+  const total = truePositive + falsePositive + trueNegative + falseNegative
   const precision = truePositive + falsePositive > 0 ? truePositive / (truePositive + falsePositive) : 0
   const recall = truePositive + falseNegative > 0 ? truePositive / (truePositive + falseNegative) : 0
   const f1 = precision + recall > 0 ? (2 * precision * recall) / (precision + recall) : 0
   const accuracy = total > 0 ? (truePositive + trueNegative) / total : 0
+
+  const thresholdSweep: NewsSelectBenchThresholdPoint[] = []
+  for (let threshold = 40; threshold <= 90; threshold += 2) {
+    let pointTp = 0
+    let pointFp = 0
+    let pointTn = 0
+    let pointFn = 0
+    for (const prediction of predictions) {
+      if (prediction.expectedDecision === 'either') continue
+      const predicted = prediction.prefilterPassed && prediction.score >= threshold
+      if (prediction.expectedSelected && predicted) pointTp += 1
+      else if (!prediction.expectedSelected && predicted) pointFp += 1
+      else if (!prediction.expectedSelected && !predicted) pointTn += 1
+      else pointFn += 1
+    }
+    const pointTotal = pointTp + pointFp + pointTn + pointFn
+    const pointPrecision = pointTp + pointFp > 0 ? pointTp / (pointTp + pointFp) : 0
+    const pointRecall = pointTp + pointFn > 0 ? pointTp / (pointTp + pointFn) : 0
+    const pointF1 =
+      pointPrecision + pointRecall > 0
+        ? (2 * pointPrecision * pointRecall) / (pointPrecision + pointRecall)
+        : 0
+    thresholdSweep.push({
+      threshold,
+      selected: pointTp + pointFp,
+      truePositive: pointTp,
+      falsePositive: pointFp,
+      trueNegative: pointTn,
+      falseNegative: pointFn,
+      accuracy: pointTotal > 0 ? (pointTp + pointTn) / pointTotal : 0,
+      precision: pointPrecision,
+      recall: pointRecall,
+      f1: pointF1,
+    })
+  }
+  let bestThreshold: NewsSelectBenchThresholdPoint | null = null
+  for (const point of thresholdSweep) {
+    if (
+      bestThreshold === null ||
+      point.f1 > bestThreshold.f1 ||
+      (point.f1 === bestThreshold.f1 && point.accuracy > bestThreshold.accuracy) ||
+      (point.f1 === bestThreshold.f1 &&
+        point.accuracy === bestThreshold.accuracy &&
+        Math.abs(point.threshold - 70) < Math.abs(bestThreshold.threshold - 70))
+    ) {
+      bestThreshold = point
+    }
+  }
+
   const configHash = stableNewsEngineHash(
     JSON.stringify({ version: NEWS_PIPELINE_VERSION, thresholds: NEWS_PIPELINE_TIER_THRESHOLDS }),
   )
   return {
     total,
+    eitherCount,
     truePositive,
     falsePositive,
     trueNegative,
@@ -617,6 +699,8 @@ export function evaluateNewsSelectBench(samples: NewsSelectBenchSample[]): NewsS
     precision,
     recall,
     f1,
+    thresholdSweep,
+    bestThreshold,
     predictions,
     configHash,
   }

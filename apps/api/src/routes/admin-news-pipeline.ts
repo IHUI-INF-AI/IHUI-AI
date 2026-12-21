@@ -11,7 +11,8 @@
  * GET  /api/admin/news/pipeline/runs          最近运行记录
  * GET  /api/admin/news/pipeline/articles      最近条目与诊断/人工评分
  * POST /api/admin/news/pipeline/feedback      保存人工评分更正
- * GET  /api/admin/news/pipeline/select-bench  SelectBench 人工反馈校准
+ * GET  /api/admin/news/pipeline/select-bench  SelectBench 人工反馈校准（含门槛扫描）
+ * POST /api/admin/news/pipeline/relation-bench 关系评测（JSONL 金标 / 结构化样本，输出混淆矩阵与门槛扫描）
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
@@ -25,6 +26,7 @@ import {
   saveNewsPipelineConfig,
   submitNewsArticleFeedback,
 } from '../services/news-pipeline.js'
+import { runNewsRelationBench } from '../services/news-eval.js'
 import { error, success } from '../utils/response.js'
 
 const configSchema = z.object({
@@ -67,6 +69,48 @@ const feedbackSchema = z.object({
 const limitQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(80).optional(),
 })
+
+const relationLabelSchema = z.enum(['SAME_OCCURRENCE', 'SAME_STORY', 'UNRELATED', 'ROUNDUP'])
+
+const relationArticleSchema = z.object({
+  title: z.string().min(1).max(400),
+  source: z.string().max(200).optional(),
+  summary: z.string().max(4000).optional(),
+  url: z.string().max(1000).optional(),
+  firstParty: z.boolean().optional(),
+  publishedAt: z.string().max(64).nullable().optional(),
+})
+
+const relationCaseSchema = z.object({
+  caseId: z.string().min(1).max(120),
+  a: relationArticleSchema,
+  b: relationArticleSchema,
+  samplingContext: z
+    .object({
+      benchmarkSplit: z.string().max(60).optional(),
+      samplingStratum: z.string().max(60).optional(),
+    })
+    .optional(),
+  gold: z.object({ relation: relationLabelSchema }),
+  prediction: z
+    .object({
+      relation: relationLabelSchema.nullable().optional(),
+      confidence: z.number().min(0).max(1).nullable().optional(),
+      error: z.string().max(300).nullable().optional(),
+    })
+    .optional(),
+})
+
+const relationBenchSchema = z
+  .object({
+    goldJsonl: z.string().max(500_000).optional(),
+    cases: z.array(relationCaseSchema).max(300).optional(),
+    thresholds: z.array(z.number().min(0).max(1)).max(12).optional(),
+    split: z.string().max(60).optional(),
+  })
+  .refine((value) => Boolean(value.goldJsonl?.trim()) || Boolean(value.cases?.length), {
+    message: '请提供 goldJsonl 或 cases 标注样本',
+  })
 
 function currentAdminId(request: { user?: { id?: string; userId?: string } }): string {
   return request.user?.id ?? request.user?.userId ?? 'admin'
@@ -183,6 +227,22 @@ export const adminNewsPipelineRoutes: FastifyPluginAsync = async (server) => {
       server.log.error({ err }, 'news select bench failed')
       reply.code(500)
       return error(500, 'SelectBench 校准失败')
+    }
+  })
+
+  server.post('/news/pipeline/relation-bench', { preHandler: [requireAdmin] }, async (request, reply) => {
+    const parsed = relationBenchSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      reply.code(400)
+      return error(400, parsed.error.issues[0]?.message ?? '关系评测参数无效')
+    }
+    try {
+      const report = runNewsRelationBench(parsed.data)
+      return success({ report })
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '关系评测失败'
+      reply.code(400)
+      return error(400, message)
     }
   })
 }
