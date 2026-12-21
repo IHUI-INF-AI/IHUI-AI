@@ -19326,7 +19326,7 @@
       "row8Us": "{agents} エージェント",
       "subtitle": "智匯AI vs Claude Code vs Cursor vs ChatGPT · {platforms} プラットフォーム + {models} LLM + トリプルスタック + エージェント広場",
       "title": "プラットフォーム機能一覧",
-      "titleEn": "COMPETITIVE COMPARISON"
+      "titleEn": "WHY IHUI"
     },
     "connect": "お問い合わせ",
     "content": "コンテンツ",
@@ -19401,7 +19401,7 @@
       "tagHot": "人気",
       "tagNews": "ニュース",
       "title": "最新ニュース",
-      "titleEn": "最新ニュース",
+      "titleEn": "LATEST UPDATES",
       "error": "ニュースの読み込みに失敗しました。もう一度お試しください",
       "retry": "再試行",
       "viewMore": "もっと見る",
@@ -19492,7 +19492,7 @@
       "recommended": "おすすめ",
       "subtitle": "異なるニーズに応える柔軟な料金プラン",
       "title": "プランを選択",
-      "titleEn": "プランを選ぶ"
+      "titleEn": "PLANS & PRICING"
     },
     "qrAlt": "ミニプログラムQRコード",
     "roi": {
@@ -19546,7 +19546,7 @@
       },
       "subtitle": "智匯AIコミュニティが意思決定者にもたらす定量収益 · 詳細計算公式 · データは実ユーザーケースと業界ベンチマークから",
       "title": "定量 ROI · データ裏付け収益",
-      "titleEn": "QUANTIFIED ROI"
+      "titleEn": "ROI & SAVINGS"
     },
     "scanTip": "スキャンしてミニプログラムを体験",
     "scenarios": {

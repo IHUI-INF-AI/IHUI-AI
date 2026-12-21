@@ -8,7 +8,6 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Sparkles } from 'lucide-react'
 import { Button, Card } from '@ihui/ui-react'
-import { RevealOnView } from '@/components/common/RevealOnView'
 import { formatCny } from '@/lib/display-currency'
 import { HOME_PLANS } from '@/lib/home-pricing'
 
@@ -18,6 +17,8 @@ import { HOME_PLANS } from '@/lib/home-pricing'
  * （19.9 / 69 / 199 / 699 / 1699）完全对不上 —— 用户从首页看到的价格
  * 进定价页就变脸，属于售卖链路的价格打架。现在只认 catalog，改价只改一处。
  * 2026-12-20：过滤逻辑抽到 @/lib/home-pricing，首页体验月提示与定价卡共用。
+ * 2026-12-21：统一版式去掉入场观察器与彩色渐变/光晕，改用黑白语义令牌；
+ * 五张价格卡按可用宽度 2/3/5 列自适应并居中排布，避免落单。
  */
 
 export function HomePage4Pricing() {
@@ -25,57 +26,52 @@ export function HomePage4Pricing() {
   const locale = useLocale()
 
   return (
-    // 2026-07-20 改:去掉 max-w-7xl mx-auto,容器改 w-full 撑满营销区域
-    <section className="w-full px-4 py-4 min-[640px]:py-6">
-      <RevealOnView as="div" className="mb-4 text-center min-[640px]:mb-5">
-        <h2 className="text-heading font-bold tracking-tight min-[640px]:text-display">
-          {t('title')}
-        </h2>
-        <h3 className="font-edix mt-0.5 text-size-badge uppercase tracking-wider text-muted-foreground">
+    <section aria-label={t('title')} className="mx-auto w-full max-w-6xl px-4 py-4">
+      <div className="mb-4 text-center min-[640px]:mb-5">
+        <p className="font-edix text-size-badge font-semibold uppercase tracking-[0.25em] text-muted-foreground">
           {t('titleEn')}
-        </h3>
-        <p className="mt-1 text-label text-muted-foreground min-[640px]:text-body">
+        </p>
+        <h2 className="page-title mt-1 justify-center min-[640px]:text-3xl">{t('title')}</h2>
+        <p className="mx-auto mt-2 max-w-2xl text-label text-muted-foreground min-[768px]:text-body">
           {t('subtitle')}
         </p>
-      </RevealOnView>
+      </div>
 
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 tablet-lg:grid-cols-3 min-[1200px]:grid-cols-5 min-[1024px]:gap-3">
-        {HOME_PLANS.map((plan, i) => {
+      <div className="flex flex-wrap items-stretch justify-center gap-3">
+        {HOME_PLANS.map((plan) => {
           const isRecommended = plan.id === 'creator_monthly'
           return (
-            <RevealOnView key={plan.id} delay={0.05 * (i + 1)} className="group h-full">
+            <div
+              key={plan.id}
+              className="flex w-full min-[560px]:w-[calc(50%-6px)] min-[860px]:w-[calc(33.333%-8px)] min-[1320px]:w-[calc(20%-9.6px)]"
+            >
               <Card
                 className={
                   isRecommended
-                    ? 'relative flex h-full flex-col overflow-hidden rounded-lg border-2 border-line-selected bg-card p-3 shadow-elevation-lg shadow-primary/20 transition-all duration-300 animate-pulse-glow-light group-hover:border-line-selected group-hover:bg-primary/5'
-                    : 'relative flex h-full flex-col overflow-hidden rounded-lg border border-line-container bg-card p-3 shadow-elevation-sm transition-all duration-300 group-hover:bg-primary/5'
+                    ? 'relative flex h-full w-full flex-col rounded-xl border-2 border-line-focus bg-card p-4'
+                    : 'relative flex h-full w-full flex-col rounded-xl border border-line-container bg-card p-4'
                 }
               >
-                {isRecommended && (
-                  <div className="absolute right-2 top-2 z-10">
-                    {/* 推荐角标是双色系装饰渐变,其前景与 from-primary 同步反转、两态 ≥15:1 无缺陷;
-                        换成 from-cta 会把黑→翠绿改成蓝→翠绿,属营销观感决策,不在同源迁移范围内。 */}
-                    {/* r5-cta-exempt: 装饰性双色渐变角标,非"品牌实底 + 其上文字"档(判据只认同行或紧邻上行) */}
-                    <span className="inline-flex items-center gap-1 rounded-md bg-gradient-to-r from-primary to-emerald-500 px-2 py-0.5 text-size-badge font-semibold text-primary-foreground shadow-elevation-md shadow-primary/30">
-                      <Sparkles className="h-3 w-3" />
+                <div className="mb-2 flex min-h-5 justify-end">
+                  {isRecommended && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-size-badge font-semibold text-background">
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
                       {t('recommended')}
                     </span>
-                  </div>
-                )}
+                  )}
+                </div>
 
-                <div className="mb-2">
-                  <h3 className="text-base font-bold leading-tight tracking-tight">{plan.name}</h3>
-                  <p className="mt-0.5 text-size-caption text-muted-foreground">{plan.promise}</p>
+                <div className="mb-3">
+                  <h3 className="text-base font-bold leading-tight tracking-tight text-foreground">
+                    {plan.name}
+                  </h3>
+                  <p className="mt-1 text-size-caption leading-relaxed text-muted-foreground">
+                    {plan.promise}
+                  </p>
                 </div>
 
                 <div className="mb-3 flex items-baseline gap-1">
-                  <span
-                    className={
-                      isRecommended
-                        ? 'bg-gradient-to-r from-primary to-emerald-500 bg-clip-text text-display font-bold leading-none tracking-tight text-transparent'
-                        : 'text-display font-bold leading-none tracking-tight'
-                    }
-                  >
+                  <span className="text-display font-bold leading-none tracking-tight text-foreground">
                     {formatCny(plan.priceCents / 100, {
                       digits: plan.priceCents % 100 === 0 ? 0 : plan.priceCents % 10 === 0 ? 1 : 2,
                     })}
@@ -88,19 +84,24 @@ export function HomePage4Pricing() {
                 <ul className="mb-3 flex-1 min-w-0 space-y-1.5">
                   {plan.deliverables.slice(0, 3).map((line) => (
                     <li key={line} className="flex items-start gap-1.5 text-label">
-                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-primary" />
+                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-foreground" />
                       <span className="text-muted-foreground">{line}</span>
                     </li>
                   ))}
                 </ul>
 
-                <Button asChild className="w-full rounded-md" size="sm">
+                <Button
+                  asChild
+                  variant={isRecommended ? 'default' : 'outline'}
+                  className="w-full rounded-lg"
+                  size="sm"
+                >
                   <Link href="/pricing" prefetch={false}>
                     {t('cta')}
                   </Link>
                 </Button>
               </Card>
-            </RevealOnView>
+            </div>
           )
         })}
       </div>

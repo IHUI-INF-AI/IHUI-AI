@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-20T06:49:22.628Z",
+  "sealedAt": "2026-12-21T07:15:31.646Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 guardian-executor 首败早停修复后按 HEAD 面重封根护栏清单",
+  "reason": "复核 6ed9417ace 对 scripts/git-guardian.mjs 属 Prettier 换行与 sleepSync 共享化重构、无逻辑风险，按 HEAD 重封清单",
   "targets": [
     {
       "id": "guardian-runner",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "9c7bea74bf7f5485ba64450697d39727a66bb5ca180f0b9373f47ebd79c74c1c"
+      "sha256": "1ad3b3febf9698a3f2034a161e495e21354afa90e1638c936c250f4777225f1f"
     },
     {
       "id": "gate-scope",
