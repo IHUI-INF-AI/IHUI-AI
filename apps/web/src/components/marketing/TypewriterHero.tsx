@@ -5,15 +5,13 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { MessageSquare, GraduationCap } from 'lucide-react'
+import { Sparkles, ArrowDown } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { BrandSlogan } from '@/components/brand/BrandSlogan'
 import { overviewValue, useHomeOverview } from '@/hooks/use-home-overview'
 import { DOWNLOADS } from '@/lib/downloads'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { useChatStore } from '@/stores/chat'
 
 /**
  * 第 1 页：品牌主标 + 副标 + 一句价值句 + 2 个 CTA
@@ -58,16 +56,27 @@ function TypewriterHero() {
 
 export function TypewriterHeroSection() {
   const t = useTranslations('marketing')
-  const router = useRouter()
-  const openPanel = useAiPanelStore((s) => s.openPanel)
+  const openMaster = useAiPanelStore((s) => s.openMaster)
 
-  // 2026-09-08 改:不再跳转 /ask(问答社区),改为拉起 AI 侧边面板 + 预填「你是什么模型？」
-  // 并自动发送(draftInput + draftAutoSend 由 MessageInput 消费),直接发起对话
-  const handleOpenChat = () => {
-    useChatStore.setState({ draftInput: '你是什么模型？', draftAutoSend: true })
-    openPanel()
+  // 2026-12-21 首屏 CTA 重做：不再发「你是什么模型？」这种无意义问题，
+  // 主按钮直接唤起 AI 总管并把焦点送到输入框，用户开口就能派活。
+  const handleStart = () => {
+    openMaster()
+    if (typeof window === 'undefined') return
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document
+          .querySelector('[data-testid="master-chat-panel"]')
+          ?.querySelector<HTMLTextAreaElement>('textarea')
+          ?.focus()
+      })
+    })
   }
-  const handleLearnMore = () => router.push('/learn')
+  // 次按钮不再跳去在线学习页，而是平滑滚到第 2 屏「能力全景」，
+  // 让第一次来的人先看清 10 大领域 96 项能力再决定用哪个。
+  const handleExplore = () => {
+    document.getElementById('home-page-2')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     // 2026-07-20 改:去掉 py-8 min-[768px]:py-12(父容器已用 pt-8 min-[768px]:pt-12 留顶间距,
@@ -76,17 +85,17 @@ export function TypewriterHeroSection() {
       <TypewriterHero />
 
       <div className="flex flex-wrap items-center justify-center gap-3">
-        <Button size="lg" onClick={handleOpenChat} aria-label={t('typewriter.ctaPrimary')}>
-          <MessageSquare className="mr-1.5 h-4 w-4" />
+        <Button size="lg" onClick={handleStart} aria-label={t('typewriter.ctaPrimary')}>
+          <Sparkles className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaPrimary')}
         </Button>
         <Button
           size="lg"
           variant="outline"
-          onClick={handleLearnMore}
+          onClick={handleExplore}
           aria-label={t('typewriter.ctaSecondary')}
         >
-          <GraduationCap className="mr-1.5 h-4 w-4" />
+          <ArrowDown className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaSecondary')}
         </Button>
       </div>
