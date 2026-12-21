@@ -19,26 +19,15 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useChatStore } from '@/stores/chat'
 
 /**
- * 第 2 屏：能力全景（2026-12-21 首页改版核心）
+ * 第 2 屏：能力全景 / 能力速览（2026-12-21 首页改版核心，独立成页）
  *
- * 一屏把「智汇 AI 能干的全部实用能力」摊开：10 大领域 / 96 项能力，
+ * 一页把「智汇 AI 能干的全部实用能力」完整列出：10 大领域 / 96 项能力，
  * 每一项都是可点击的真实功能入口（不是宣传词）。支持：
  * - 关键词即时过滤（名称 + 描述 + 领域名）
  * - 领域筛选（点击领域 chip 只看该领域，条目更宽松可读）
- * - 首屏能力速览胶囊派发 `home-atlas-focus` 事件，定位到对应领域
  */
 
-export const HOME_ATLAS_FOCUS_EVENT = 'home-atlas-focus'
 export const HOME_ATLAS_SECTION_ID = 'home-capability-atlas'
-
-/** 首屏能力速览 → 能力全景：切换到指定领域并滚到本屏 */
-export function focusAtlasDomain(domainId: string): void {
-  if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent(HOME_ATLAS_FOCUS_EVENT, { detail: { domainId } }))
-  document
-    .getElementById(HOME_ATLAS_SECTION_ID)
-    ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
 
 const ALL = 'all'
 
@@ -51,19 +40,6 @@ export function HomeCapabilityAtlas() {
   const t = useTranslations('marketing.atlas')
   const [query, setQuery] = React.useState('')
   const [activeDomain, setActiveDomain] = React.useState<string>(ALL)
-
-  // 监听首屏胶囊的定位事件
-  React.useEffect(() => {
-    const handler = (e: Event) => {
-      const id = (e as CustomEvent<{ domainId?: string }>).detail?.domainId
-      if (id && CAPABILITY_DOMAINS.some((d) => d.id === id)) {
-        setQuery('')
-        setActiveDomain(id)
-      }
-    }
-    window.addEventListener(HOME_ATLAS_FOCUS_EVENT, handler)
-    return () => window.removeEventListener(HOME_ATLAS_FOCUS_EVENT, handler)
-  }, [])
 
   const q = query.trim().toLowerCase()
   const domains: { domain: CapabilityDomain; items: CapabilityItem[] }[] = React.useMemo(() => {
