@@ -10,6 +10,7 @@
  *   B. 补偿路径:算薪后调 /hr-payroll/revert,工资单被删、周期回到 draft,
  *      且**已 approved 的周期拒绝撤回**。
  */
+import { createInternalCaller, createHrCleanup } from './lib/e2e-internal-caller.mjs'
 import { createHmac } from 'node:crypto'
 import postgres from 'postgres'
 
@@ -27,40 +28,9 @@ const sql = postgres(process.env.DATABASE_URL, { max: 1 })
 const deptId = '11111111-1111-4111-8111-111111111111'
 const emp1 = '22222222-2222-4222-8222-222222222221'
 
-async function caller(method, path, params) {
-  const qs = method.toUpperCase() === 'GET' && Object.keys(params ?? {}).length
-    ? `?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))}` : ''
-  const url = `http://127.0.0.1:${PORT}/api${path}${qs}`
-  const ts = String(Math.floor(Date.now() / 1000))
-  const sig = createHmac('sha256', TOKEN).update(`legacy-v1\n${ADMIN_ID}\n${ts}`, 'utf8').digest('hex')
-  const res = await fetch(url, {
-    method: method.toUpperCase(),
-    headers: {
-      'content-type': 'application/json',
-      'x-internal-service-token': TOKEN,
-      'x-user-id': ADMIN_ID,
-      'x-internal-service-timestamp': ts,
-      'x-internal-service-signature': sig,
-      'x-tenant-id': TENANT,
-    },
-    body: method.toUpperCase() === 'GET' ? undefined : JSON.stringify(params ?? {}),
-  })
-  const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(body)?.slice(0, 200)}`)
-  return body
-}
+const caller = createInternalCaller({ port: PORT, token: TOKEN, adminId: ADMIN_ID, tenant: TENANT })
 
-async function cleanup() {
-  await sql`DELETE FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_payroll_period WHERE period_month = '2026-11'`
-  await sql`DELETE FROM hr_attendance_monthly WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_attendance_daily WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_attendance_record WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_salary_config WHERE employee_id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_employee WHERE id = ${emp1}::uuid`
-  await sql`DELETE FROM hr_department WHERE id = ${deptId}::uuid`
-  await sql`DELETE FROM hr_attendance_rule WHERE department_id = ${deptId}::uuid`
-}
+const cleanup = createHrCleanup({ sql, emp1, deptId })
 
 async function seedData() {
   await sql`INSERT INTO hr_department (id, name, sort_order, created_at, updated_at)
@@ -85,7 +55,8 @@ async function main() {
   await caller('POST', '/hr-settle/daily', { periodMonth: '2026-11' })
   await caller('POST', '/hr-settle/monthly', { periodMonth: '2026-11' })
   await caller('POST', '/hr-payroll/calculate', { periodMonth: '2026-11' })
-  const before = await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
+  const before =
+    await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
   assert(before[0].c > 0, `算薪后工资单 ${before[0].c} 条`)
   const [p1] = await sql`SELECT status FROM hr_payroll_period WHERE period_month = '2026-11'`
   assert(p1.status === 'calculated', `周期状态 ${p1.status}`)
@@ -94,7 +65,8 @@ async function main() {
   const r1 = await caller('POST', '/hr-payroll/revert', { periodMonth: '2026-11' })
   assert(r1.data.skipped === true, `撤回被跳过(reason=${r1.data.reason})`)
   assert(String(r1.data.reason).includes('calculated'), '原因是周期已 calculated')
-  const stillThere = await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
+  const stillThere =
+    await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
   assert(stillThere[0].c === before[0].c, '工资单未被删')
 
   console.log('\n[4] 补偿路径:周期回 draft 后撤回成功')
@@ -102,16 +74,19 @@ async function main() {
   const r2 = await caller('POST', '/hr-payroll/revert', { periodMonth: '2026-11' })
   assert(r2.data.skipped === false, '撤回执行')
   assert(r2.data.deletedItems === before[0].c, `删除 ${r2.data.deletedItems} 条工资单`)
-  const after = await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
+  const after =
+    await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
   assert(after[0].c === 0, '工资单已清空')
 
   console.log('\n[5] 撤回不越界:考勤月结必须保留')
-  const [monthly] = await sql`SELECT count(*)::int AS c FROM hr_attendance_monthly WHERE employee_id = ${emp1}::uuid`
+  const [monthly] =
+    await sql`SELECT count(*)::int AS c FROM hr_attendance_monthly WHERE employee_id = ${emp1}::uuid`
   assert(monthly.c > 0, `hr_attendance_monthly 仍有 ${monthly.c} 条(未被误删)`)
 
   console.log('\n[6] 撤回后重算:幂等键仍在,可再次算薪')
   await caller('POST', '/hr-payroll/calculate', { periodMonth: '2026-11' })
-  const redo = await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
+  const redo =
+    await sql`SELECT count(*)::int AS c FROM hr_payroll_item WHERE employee_id = ${emp1}::uuid`
   assert(redo[0].c > 0, `重算后工资单 ${redo[0].c} 条`)
 
   console.log('\n[7] 无周期时撤回:安全跳过')
@@ -127,7 +102,9 @@ async function main() {
 
 main().catch(async (e) => {
   console.error('\n❌ FAILED:', e.message)
-  try { await cleanup() } catch {}
+  try {
+    await cleanup()
+  } catch {}
   await sql.end()
   process.exit(1)
 })

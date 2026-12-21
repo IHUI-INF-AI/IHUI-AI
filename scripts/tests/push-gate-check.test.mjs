@@ -111,6 +111,46 @@ test('拒绝非快进更新与删除 main；非 main 分支不做代码门', asy
   }
 });
 
+test('官网营销页新增彩色渐变/硬编码颜色 → 推送接收端拦截；旧存量行与语义令牌放行', async () => {
+  const repo = makeRepo();
+  try {
+    const legacy = 'apps/web/src/components/marketing/Legacy.tsx';
+    const base = commitFiles(repo, {
+      [legacy]: "export const Legacy = () => <div className=\"bg-emerald-500/10\" />;\n",
+    }, 'base legacy');
+    const good = commitFiles(repo, {
+      [legacy]:
+        "export const Legacy = () => <div className=\"bg-emerald-500/10\" />;\nexport const Clean = () => <span className=\"bg-card text-foreground\">ok</span>;\n",
+    }, 'keep legacy add semantic');
+    const rGood = await checkPush({ cwd: repo.dir, oldrev: base, newrev: good, ref: 'refs/heads/main' });
+    assert.equal(rGood.ok, true, rGood.errors.join('\n'));
+
+    const bad = commitFiles(repo, {
+      'apps/web/src/components/marketing/HomeCapabilityAtlas.tsx':
+        'export const Bad = () => <div className="bg-gradient-to-br from-violet-500/15 to-emerald-500/10 bg-clip-text text-transparent" />;\n',
+    }, 'bad marketing');
+    const rBad = await checkPush({ cwd: repo.dir, oldrev: good, newrev: bad, ref: 'refs/heads/main' });
+    assert.equal(rBad.ok, false);
+    assert.match(rBad.errors.join('\n'), /官网营销页视觉语言红线/);
+
+    const cssBad = commitFiles(repo, {
+      'apps/web/src/components/marketing/hero.css': '.hero { color: #7c3aed; }\n',
+    }, 'bad css marketing');
+    const rCssBad = await checkPush({ cwd: repo.dir, oldrev: bad, newrev: cssBad, ref: 'refs/heads/main' });
+    assert.equal(rCssBad.ok, false);
+    assert.match(rCssBad.errors.join('\n'), /hero\.css:1/);
+
+    const clean = commitFiles(repo, {
+      'apps/web/src/components/marketing/HomeCapabilityAtlas.tsx':
+        'export const Good = () => <div className="bg-card text-foreground border-line-divider" />;\n',
+    }, 'clean marketing');
+    const rClean = await checkPush({ cwd: repo.dir, oldrev: cssBad, newrev: clean, ref: 'refs/heads/main' });
+    assert.equal(rClean.ok, true, rClean.errors.join('\n'));
+  } finally {
+    await cleanup(repo.dir);
+  }
+});
+
 test('runPreReceive 在转发前拦截；通过时按顺序转发一次', async () => {
   const repo = makeRepo();
   try {

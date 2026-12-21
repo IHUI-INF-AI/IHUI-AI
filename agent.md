@@ -32,6 +32,12 @@
 - 第 3/4 条（会话开始先读本件、未读到要主动定位再开工）是 `AGENTS.md` 没有的读取协议，**为本件独有**，不因上一条归并而失效。
 - 该协议现读链路（2026-12-04 现读）：web 端 `apps/web/src/hooks/use-agent-md-reference.ts:16`、`packages/shared/src/chat/workspace-context-loader.ts:276` 的文件名集合含 `agent.md`；ai-service 引擎侧已接入 —— `apps/ai-service/app/core/agents_md.py` 的 `DEFAULT_BASE_INSTRUCTION_FILENAMES` 现含 `agent.md`（原只留 `fallback_filenames` 且默认空，服务端工作区读不到）。⇒ 本件四条对 web 浏览器工作区与桌面/服务端工作区**全链路成立**；`AGENTS.md` 仍是判据源，本件只补读取协议与机主原话，不另立第二份口径。
 
+## 官网营销页视觉语言红线（判据见 `AGENTS.md` §4，本件只留执行口径）
+
+- 官网营销页（`apps/web/src/components/marketing/**`、`apps/web/app/(marketing)/**`）只允许项目语义令牌与品牌黑白语言；禁止自创彩色渐变、极光光晕、渐变文字、名色调色板、任意/硬编码颜色（含 CSS/SVG 裸色值与任意渐变）。
+- **「继续优化美化 / 美化不够」不等于自由创作授权**；凡改变官网视觉风格方向（色系、渐变、光效、版式语言），必须先向李总说明方案并获明确同意，不得先斩后奏；改完用真实页面截图请李总确认。
+- 守门 `scripts/check-marketing-visual-language.mjs` 已硬接提交前检查、`land-file`（含 `--no-guard`）、`object-space-land` 与推送中继接收端，没有跳过变量；被拦时改回语义令牌与品牌黑白语言，不得绕门。
+
 ## 能力来源边界（机主 2026-11-27 强制）
 
 回答任何“项目有没有 / 能不能 / 是不是”的问题前，必须先做来源判定，且由助手自行完成，不得反问机主“这是项目内还是外部工具”：

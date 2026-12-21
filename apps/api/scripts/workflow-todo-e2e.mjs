@@ -10,6 +10,7 @@
  *   ② 不复活:已 ignored 的待办,重跑不会被打回 open;
  *   ③ 可操作:列表/认领/结清走真实 HTTP。
  */
+import { createInternalCaller } from '../../../packages/database/scripts/lib/e2e-internal-caller.mjs'
 import { createHmac } from 'node:crypto'
 import postgres from 'postgres'
 
@@ -27,33 +28,14 @@ const sql = postgres(process.env.DATABASE_URL, { max: 1 })
 const SRC = 'e2e.todo-test'
 const REF = '2026-11'
 
-async function caller(method, path, params) {
-  const qs = method.toUpperCase() === 'GET' && Object.keys(params ?? {}).length
-    ? `?${new URLSearchParams(Object.entries(params).map(([k, v]) => [k, String(v)]))}` : ''
-  const url = `http://127.0.0.1:${PORT}/api${path}${qs}`
-  const ts = String(Math.floor(Date.now() / 1000))
-  const sig = createHmac('sha256', TOKEN).update(`legacy-v1\n${ADMIN_ID}\n${ts}`, 'utf8').digest('hex')
-  const res = await fetch(url, {
-    method: method.toUpperCase(),
-    headers: {
-      'content-type': 'application/json',
-      'x-internal-service-token': TOKEN,
-      'x-user-id': ADMIN_ID,
-      'x-internal-service-timestamp': ts,
-      'x-internal-service-signature': sig,
-      'x-tenant-id': TENANT,
-    },
-    body: method.toUpperCase() === 'GET' ? undefined : JSON.stringify(params ?? {}),
-  })
-  const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(`${method} ${path} → ${res.status} ${JSON.stringify(body)?.slice(0, 200)}`)
-  return body
-}
+const caller = createInternalCaller({ port: PORT, token: TOKEN, adminId: ADMIN_ID, tenant: TENANT })
 
 /** 直接调服务层写入(避免为了造数先建流程) */
-const { upsertTodos, resolveTodosByKeys, listTodos: _listTodos } = await import(
-  '../src/services/workflow-todo.ts'
-)
+const {
+  upsertTodos,
+  resolveTodosByKeys,
+  listTodos: _listTodos,
+} = await import('../src/services/workflow-todo.ts')
 
 async function cleanup() {
   await sql`DELETE FROM workflow_todo WHERE source_type = ${SRC}`
@@ -152,7 +134,10 @@ async function main() {
   console.log('\n[7] 路由:结清必须填说明')
   let rejected = false
   try {
-    await caller('POST', `/workflow-todos/${openTodo.id}/resolve`, { status: 'resolved', note: '  ' })
+    await caller('POST', `/workflow-todos/${openTodo.id}/resolve`, {
+      status: 'resolved',
+      note: '  ',
+    })
   } catch (e) {
     rejected = String(e.message).includes('400')
   }
@@ -182,7 +167,9 @@ async function main() {
 
 main().catch(async (e) => {
   console.error('\n❌ FAILED:', e.message)
-  try { await cleanup() } catch {}
+  try {
+    await cleanup()
+  } catch {}
   await sql.end()
   process.exit(1)
 })
