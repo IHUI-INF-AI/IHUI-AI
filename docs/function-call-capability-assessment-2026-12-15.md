@@ -1473,3 +1473,15 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - `trae/Doubao-Seed-2.1-Pro`：8802/8805 直连简单工具调用约 15 秒能正确返回 `search_engine_query`，但进 Agentic 多轮后约 130~200 秒超时；网关日志出现 `[trae] tool JSON 解析失败`（模型在拿到工具回执后输出 `{"summary":...,"next_action":...}` 而非 Trae 网关约定的工具 JSON），属于 Trae 适配层工具协议兼容性待修，不是模型答案判错。
   - `workbuddy/glm-5.4`：简单工具调用 1.6 秒正常，但当前 API key 对应工作台号池只有 1 个可调度账号且很快进入冷却；`workbuddy/claude-opus-5-5` 403 `request illegal`、`workbuddy/deepseek-v4-pro` 402；`qoder/*` 账号池当前 `schedulable=0`；`Minimax-M3.1-Flash` 30 秒超时；裸模型名会走 key 池（违反零付费账号池约束），已停止使用。
 - **⑤ 仍未闭合**：Agentic `web_search/base`、`web_search/no_snippet`、`memory` 三套件全量 live 尚无有效完整读数；Trae 工具协议兼容性（summary/next_action 恢复）与网关 8802/8805 连接中断需继续修；`web_search` 零成本检索源（头条英文查询返回无关结果、Bing 本地化）质量仍是主要瓶颈。
+
+## 13.57 Trae 工具回执后 summary 收尾对象提前收口（2026-12-21 11:25 现读）
+
+- **① 根因定位**：Trae 自带 agent 提示词会让模型在拿到工具回执后输出 `{"summary":"...","next_action":"..."}` 这类结构化收尾对象，而不是调用方要求的 `{"tool_calls":[...]}`；旧适配层把它当解析失败后回退正文，但上游事件流在该对象之后**既不发送 done 事件也不关闭连接**，于是一直等到 SSE 空闲看门狗 180 秒，评测单题 110/130 秒超时。日志 `[trae] tool JSON 解析失败` 中出现 `{"summary":...}` 形状的条目即此现象。
+- **② 程序侧确定性修复**：
+  - `apps/api/src/services/upstream-adapters/trae-tool-protocol.ts` 新增 `extractTraeFinalSummary`：仅识别完整结构化的收尾总结对象（排除 `tool_calls`/`calls`/带 `name` 的工具调用形状与流式中途半截 JSON），优先取 `summary/final_answer/answer/final` 字符串；对模型在 summary 字符串里写未转义双引号或裸换行导致整段 JSON 不合法的情况，走“引号后验逗号/右花括号”的宽松字符串提取；summary 为空但带 `next_action/plan` 时保留原文不吞内容。
+  - `apps/api/src/services/upstream-adapters/trae-adapter.ts` 的 `translateUpstreamEvents` 在工具模式每个 text/thought 增量写入缓冲后检测该函数，命中即记录 `terminalSummary` 并 `break` 取消上游流，随后按普通 content + `finish_reason=stop` 输出提取后的正文；结构化收尾不再打印 `tool JSON 解析失败`。
+- **③ 回归验证**：`tests/trae-tool-protocol.test.ts` 补充 summary 提取、半截 JSON、工具调用形状排除、宽松引号/换行、空 summary 保留原文 5 类用例；`tests/relay-trae-adapter-http.test.ts` 增加“上游发完两帧 summary JSON 后不 done 不关流，适配器 5 秒内收口并提取正文”的流式+非流式真 HTTP 往返用例。现读 `vitest run tests/trae-tool-protocol.test.ts tests/relay-trae-adapter-http.test.ts` **44 passed**。提交 `db6f40a61f`（精确临时索引，仅 4 文件，未夹带工作树他人改动）与 `b80c48dc85`（宽松提取补丁，2 文件）。
+- **④ 实测与加载边界（如实记录）**：
+  - 8805 生产 API 由 `IHUI-API` Windows 服务（LocalSystem，pid 22408）承载，普通管理员进程 `Stop-Process`/`sc stop` 均返回 Access denied，当前无权重启；因此 8805 仍运行旧适配层，不能把这次源码修复当成 8805 已生效。
+  - 独立测试网关 8815 已用当前仓库源码重启两次（pid 从 41604→新 pid，health 200）；直接向 8815 发 Trae 两轮工具回执+强制 summary 请求仍 70 秒未返回，同时 8815 日志出现 `no_key_pool_candidates model=trae/Doubao-Seed-2.1-Pro`（号池 trae 统计 schedulable=11，但该次探测没有返回可测正文），本轮未能取得“新代码在 live 请求中明显加速/成功”的实证，**不宣称已解决 live 超时**。
+  - Agentic 三套件全量 live 仍无有效完整读数；下一步需让 8805 生产服务加载新代码（或从独立可用网关跑通），并继续排查号池/上游供给。
