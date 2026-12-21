@@ -14,7 +14,7 @@
  * 读取面只认全局配置(owner_uuid IS NULL):BYOK 个人配置不应影响平台公共定价。
  * 缓存 30s,后台保存后主动失效;查询失败时回空表(继续走推断),不把定价链路拖死。
  */
-import { asc, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import {
@@ -65,7 +65,16 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
         })
         .from(aiModelConfigModels)
         .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
-        .where(isNull(aiModelConfig.ownerUuid))
+        // 只收全局启用且公开在架的模型行：停用/隐藏/非公开旧行（常见遗留 1.00x）
+        // 不能参与“组内取最高”，否则会把同逻辑模型的正常低价档 / 个人号池档抬高。
+        .where(
+          and(
+            isNull(aiModelConfig.ownerUuid),
+            eq(aiModelConfig.enabled, true),
+            eq(aiModelConfigModels.enabled, true),
+            eq(aiModelConfigModels.isRelayPublic, true),
+          ),
+        )
         .orderBy(
           desc(aiModelConfigModels.isRelayPublic),
           desc(aiModelConfigModels.updatedAt),
