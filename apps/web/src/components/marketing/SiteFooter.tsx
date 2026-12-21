@@ -321,12 +321,10 @@ export function SiteFooter({ className }: { className?: string }) {
     >
       <div className="flex w-full flex-col gap-0">
         {/* Row 1: 公司信息 + 生态合作 + 官方推广
-            2026-12-20 改:页脚三块按「页脚自身容器宽度」排版(原生 CSS @container,见 globals.css
-            的 .site-footer / .site-footer-main)。工作区打开侧栏时主区只有 ~620px,按视口断点切三栏
-            会把生态合作挤成竖排图标墙;现改为:
-            - 窄容器(<940px):公司信息 → 生态合作(支持平台 14 列 × 2 行)→ 官方推广,整宽依次排开
-            - 宽容器(≥940px):上排公司信息 + 官方推广左右并列,下排生态合作占满整宽(支持平台 28 个一行)
-            支持平台与其余 4 类分组解耦,不再被挤在窄列里每行只放 1 个图标。 */}
+            2026-12-21 按李总要求恢复改版前的左中右三栏格局(原生 CSS @container,见 globals.css
+            的 .site-footer / .site-footer-main)。宽容器(≥1024px)为「左公司信息 / 中生态合作 /
+            右官方推广+二维码」;中栏支持平台 14 列×2 行,生态 4 组默认折叠、点按钮再展开。
+            窄容器(<1024px)仍按公司信息 → 生态合作 → 官方推广依次排开,避免窄列图标墙。 */}
         <div className="site-footer-main">
           {/* 栏 1: 公司信息(顶) + 4 个 Dialog 按钮(底)
               - flex flex-col justify-between 让按钮沉底,消除公司信息下方空白
