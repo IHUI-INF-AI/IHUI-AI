@@ -1,3 +1,7 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 """生产 JWT 配置与主 API .env 对齐回归锁（2026-12-21）。
 
 生产曾出现主 API 接受令牌而 ai-service 对所有令牌回 401 的配置漂移：
@@ -25,26 +29,42 @@ def test_sync_jwt_from_api_env_overrides_stale_values(tmp_path: Path) -> None:
     env_file = _write_api_env(tmp_path, "JWT_SECRET=api-shared-secret-value\n")
     target = Settings(_env_file=None, jwt_secret="stale", jwt_issuer="stale-issuer")
 
-    assert config.sync_jwt_from_api_env(target, env_file) is True
+    assert config.sync_jwt_from_api_env(target, env_file, tmp_path / "missing.prod.env") is True
     assert target.jwt_secret == "api-shared-secret-value"
+    assert target.jwt_issuer == "ihui-ai"
+
+
+def test_sync_jwt_from_api_env_honors_production_local_override(tmp_path: Path) -> None:
+    """主 API 生产启动器用 .env.production.local 覆盖 .env，JWT 必须按同序取后者。"""
+    base = _write_api_env(tmp_path, "JWT_SECRET=base-secret\n")
+    prod_local = tmp_path / ".env.production.local"
+    prod_local.write_text("JWT_SECRET=prod-local-secret\n", encoding="utf-8")
+    target = Settings(_env_file=None, jwt_secret="stale", jwt_issuer="stale-issuer")
+
+    assert config.sync_jwt_from_api_env(target, base, prod_local) is True
+    assert target.jwt_secret == "prod-local-secret"
     assert target.jwt_issuer == "ihui-ai"
 
 
 def test_sync_jwt_from_api_env_keeps_existing_when_missing(tmp_path: Path) -> None:
     target = Settings(_env_file=None, jwt_secret="existing", jwt_issuer="custom")
+    missing_prod = tmp_path / "missing.prod.env"
 
-    assert config.sync_jwt_from_api_env(target, tmp_path / "missing.env") is False
+    assert config.sync_jwt_from_api_env(target, tmp_path / "missing.env", missing_prod) is False
     assert target.jwt_secret == "existing"
     assert target.jwt_issuer == "custom"
 
     empty_file = _write_api_env(tmp_path, "JWT_SECRET=\n")
-    assert config.sync_jwt_from_api_env(target, empty_file) is False
+    assert config.sync_jwt_from_api_env(target, empty_file, missing_prod) is False
     assert target.jwt_secret == "existing"
 
 
 def test_sync_runtime_updates_settings_and_process_env(monkeypatch, tmp_path: Path) -> None:
     env_file = _write_api_env(tmp_path, "JWT_SECRET=api-runtime-secret\n")
+    prod_local = tmp_path / ".env.production.local"
+    prod_local.write_text("JWT_SECRET=api-prod-override-secret\n", encoding="utf-8")
     monkeypatch.setattr(config, "API_ENV_FILE", env_file)
+    monkeypatch.setattr(config, "API_PROD_ENV_FILE", prod_local)
     monkeypatch.setattr(settings, "jwt_secret", "stale")
     monkeypatch.setattr(settings, "jwt_issuer", "stale-issuer")
     monkeypatch.setenv("JWT_SECRET", "stale-env")
@@ -52,7 +72,8 @@ def test_sync_runtime_updates_settings_and_process_env(monkeypatch, tmp_path: Pa
 
     config._sync_runtime_jwt_from_api_env()
 
-    assert settings.jwt_secret == "api-runtime-secret"
+    assert settings.jwt_secret == "api-prod-override-secret"
     assert settings.jwt_issuer == "ihui-ai"
-    assert os.environ["JWT_SECRET"] == "api-runtime-secret"
+    assert os.environ["JWT_SECRET"] == "api-prod-override-secret"
     assert os.environ["JWT_ISSUER"] == "ihui-ai"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
