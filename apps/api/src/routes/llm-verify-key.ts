@@ -26,7 +26,7 @@ interface ProviderConfig {
   apiFormat: ApiFormat
 }
 
-/** 厂商配置(与前端 byok-wizard.tsx PROVIDERS 对齐) */
+/** 厂商配置(与前端 BYOK_PROVIDERS 对齐) */
 const PROVIDER_CONFIGS: Record<string, ProviderConfig> = {
   openai: {
     baseUrl: 'https://api.openai.com/v1',

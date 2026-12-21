@@ -237,7 +237,6 @@ export default async function AiNewsPage({
   }
   if (desk === 'model') return <NewsModelDesk modelId={modelId ?? ''} />
   if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
-  const t = await getTranslations('aiNews')
   const pageLocale = await readPreferredLocale()
   const homeTitle =
     pageLocale === 'zh-TW'

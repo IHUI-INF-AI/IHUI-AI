@@ -20,3 +20,32 @@ export function cancelTimer(timer: ReturnType<typeof setTimeout> | null): null {
   if (timer) clearTimeout(timer)
   return null
 }
+
+/** 周期定时器控制器:start 自动清旧表,stop 幂等清表并复位,unref 兼容 Node/Bun 不阻止进程退出。 */
+export interface IntervalController {
+  start(callback: () => void, ms: number): void
+  stop(): void
+  unref(): void
+}
+
+export function createIntervalController(): IntervalController {
+  let timer: ReturnType<typeof setInterval> | null = null
+  return {
+    start(callback, ms) {
+      if (timer) {
+        clearInterval(timer)
+        timer = null
+      }
+      timer = setInterval(callback, ms)
+    },
+    stop() {
+      if (timer) {
+        clearInterval(timer)
+        timer = null
+      }
+    },
+    unref() {
+      ;(timer as { unref?: () => void } | null)?.unref?.()
+    },
+  }
+}

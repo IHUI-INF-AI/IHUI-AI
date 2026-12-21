@@ -32,6 +32,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { and, asc, desc, eq, sql } from 'drizzle-orm'
 import { config } from '../config/index.js'
+import { finiteNumberOrNull as numberOrNull } from '@ihui/shared/utils/number-guard'
 import { buildSseCorsHeaders } from '../plugins/cors-origin.js'
 import {
   createSession,
@@ -251,9 +252,7 @@ function captureMobileLedgerFrame(
   }
   const conversationId = typeof frame.conversationId === 'string' ? frame.conversationId : null
   const messageId = typeof frame.messageId === 'string' ? frame.messageId : ctx.messageId
-  const numberOrNull = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-
+  
   if (eventName === 'usage') {
     const ledger = frame.contextLedger
     if (!ledger || typeof ledger !== 'object') return

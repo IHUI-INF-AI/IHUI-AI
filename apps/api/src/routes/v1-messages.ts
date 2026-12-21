@@ -48,6 +48,7 @@ import {
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
   privacyMaskSummary,
+  privacyMaskMeta,
   type PrivacyMaskSession,
   type PrivacyStreamUnmasker,
 } from '../services/relay-privacy-mask.js'
@@ -234,10 +235,7 @@ async function streamAnthropicMessages(
   const privacyStream: PrivacyStreamUnmasker | null = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => {
-    const s = privacyMaskSummary(opts.privacySession)
-    return s ? { privacyMasked: s } : {}
-  }
+  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
   const raw = reply.raw
   raw.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -661,7 +659,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
       }
 
-      // BYOK 平台模式:若用户对该 model 有私有 ai_model_config,走 BYOK 计费分支
+      // BYOK 自带密钥模式(平台零手续费):若用户对该 model 有私有 ai_model_config,走 BYOK 计费分支
       let mode: 'relay' | 'byok' = 'relay'
       if (apiKey?.userId) {
         try {

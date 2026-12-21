@@ -24,6 +24,7 @@
  */
 
 import { useEffect, useState } from 'react'
+import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { View, Text, Input } from '@tarojs/components'
 import LineIcon from '@/components/LineIcon'
 import { useI18n } from '@/i18n'
@@ -94,8 +95,6 @@ export default function QueueInteractionBar({
   onModeChange,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editDraft, setEditDraft] = useState('')
   // 被拒动作的场景提示(D69 组合矩阵判不过的组合不渲染 —— 宁缺不臆造)
   const [deniedHint, setDeniedHint] = useState<{
     action: QueueDeniedAction
@@ -114,6 +113,11 @@ export default function QueueInteractionBar({
   const undoVerdict = interactionAllowed('undo', perms)
   const editVerdict = interactionAllowed('edit', perms)
   const interruptVerdict = interactionAllowed('interruptAndRun', perms)
+  const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } = useQueueEdit(
+    onEdit,
+    () => editVerdict.allowed,
+    () => setDeniedHint({ action: 'undo', reason: 'emptyQueue' }),
+  )
 
   // 许可面变化(流结束/队列清空)后,旧拒因提示立即失效,不残留上一句
   useEffect(() => {
@@ -123,29 +127,6 @@ export default function QueueInteractionBar({
   const modeResolution = effectiveMode(mode, false)
 
   if (items.length === 0) return null
-
-  const startEdit = (itemId: string, currentText: string): void => {
-    if (!editVerdict.allowed) {
-      setDeniedHint({ action: 'undo', reason: 'emptyQueue' })
-      return
-    }
-    setEditingId(itemId)
-    setEditDraft(currentText)
-  }
-
-  const confirmEdit = (): void => {
-    if (editingId === null) return
-    const text = editDraft.trim()
-    setEditingId(null)
-    setEditDraft('')
-    if (!text) return
-    onEdit?.(editingId, text)
-  }
-
-  const cancelEdit = (): void => {
-    setEditingId(null)
-    setEditDraft('')
-  }
 
   const handleInterrupt = (): void => {
     if (!interruptVerdict.allowed) {

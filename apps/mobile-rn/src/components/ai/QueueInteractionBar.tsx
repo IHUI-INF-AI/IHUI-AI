@@ -21,6 +21,7 @@ import {
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
 import { STROKE_WIDTH, ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
@@ -105,8 +106,6 @@ export function QueueInteractionBar({
   onModeChange,
 }: QueueInteractionBarProps) {
   const { t } = useI18n()
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editDraft, setEditDraft] = useState('')
   // D38 收口:被拒动作的场景提示(inputNotices.queue.denied.*,shared 五语言词包)。
   // 与 web 同判据:deniedNotice 组合矩阵判不过的组合不渲染(宁缺不臆造)。
   const [deniedHint, setDeniedHint] = useState<{
@@ -129,6 +128,7 @@ export function QueueInteractionBar({
   const reorderVerdict = interactionAllowed('reorder', perms)
   const undoVerdict = interactionAllowed('undo', perms)
   const interruptVerdict = interactionAllowed('interruptAndRun', perms)
+  const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } = useQueueEdit(onEdit)
 
   // 许可面变化(流式结束/队列清空)即过期的拒因提示随之失效,不残留旧话
   useEffect(() => {
@@ -140,25 +140,6 @@ export function QueueInteractionBar({
   const modeResolution = effectiveMode(mode, supportsInterjection)
 
   if (items.length === 0) return null
-
-  const startEdit = (itemId: string, currentText: string): void => {
-    setEditingId(itemId)
-    setEditDraft(currentText)
-  }
-
-  const confirmEdit = (): void => {
-    if (editingId === null) return
-    const text = editDraft.trim()
-    setEditingId(null)
-    setEditDraft('')
-    if (!text) return
-    onEdit?.(editingId, text)
-  }
-
-  const cancelEdit = (): void => {
-    setEditingId(null)
-    setEditDraft('')
-  }
 
   const handleInterrupt = (): void => {
     if (!interruptVerdict.allowed) {

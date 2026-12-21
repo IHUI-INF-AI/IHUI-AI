@@ -59,6 +59,7 @@
  *   - scripts/safe-gc.mjs:手动 gc 前必须 acquire(杜绝 gc 与写操作并发)
  */
 import { isPidAlive as isPidAliveShared, removeDirQuiet } from './lib/script-utils.mjs'
+// 导出绑定必须先于脚本末尾的 CLI 分发初始化，否则 main() 会在 TDZ 中读取 isPidAlive
 import { runTrimmedCommand } from './lib/exec-utils.mjs'
 import { execSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'

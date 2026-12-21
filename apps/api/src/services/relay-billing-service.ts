@@ -22,7 +22,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep as sleepMs } from '@ihui/shared/utils/async'
-import { eq, and, sql, desc, isNull, isNotNull } from 'drizzle-orm'
+import { eq, and, sql, desc, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { captureRelayOtelCall } from './relay-otel-export-service.js'
@@ -199,9 +199,9 @@ export interface RecordCallInput {
   conversationId?: string | null
   /** 额外 metadata(如 upstream_model / provider_code / key_pool_id) */
   metadata?: Record<string, unknown>
-  /** 计费模式:'relay'=网关(默认,平台扣全额含上游成本+加价) | 'byok'=BYOK(平台只收抽成,不碰大厂成本) */
+  /** 计费模式:'relay'=网关(默认,平台扣全额含上游成本+加价) | 'byok'=自带密钥(平台零手续费,不碰厂商成本) */
   mode?: 'relay' | 'byok'
-  /** BYOK 模式下的平台抽成率(0.10=10%),未传时由 getByokCommissionRate 兜底读取全局默认 */
+  /** @deprecated 自带密钥调用已永久免手续费,本字段仅为兼容旧调用保留,计费时忽略 */
   commissionRate?: number
   /** prompt cache 命中读取的 token 数(按 input price × 0.1 计费,OpenAI/Claude 标准) */
   cacheReadTokens?: number
@@ -268,7 +268,7 @@ export interface RecordCallResult {
   newCostBalanceCents: number
   /** BYOK 模式:大厂上游原价(分,用户直接付给大厂,平台不碰) */
   upstreamCostCents?: number
-  /** BYOK 模式:平台服务费(分,= upstreamCostCents × commissionRate,免费 provider 为 0) */
+  /** BYOK 模式:平台手续费(分,永久为 0) */
   platformFeeCents?: number
   /**
    * F-35(2026-11-11):两段式结算结果。仅在预扣对账**连续失败**时出现,
@@ -1148,14 +1148,14 @@ export async function calculateCost(
 }
 
 // =============================================================================
-// 2b. BYOK 平台模式计费(2026-07-30 立)
+// 2b. BYOK 自带密钥计费(2026-07-30 立;2026-12-21 起永久免手续费)
 // =============================================================================
-// 用户用自己的 API Key 调用大厂模型,大厂直接扣用户账户,平台只收服务费(上游原价 × 抽成率)。
-// 免费 provider(cloudflare/huggingface/pollinations 等)平台不抽成。
+// 用户用自己的 API Key 调用大厂模型,大厂直接扣用户账户,平台不收任何手续费。
+// 免费与付费 provider 的平台手续费均恒为 0,平台不赚取任何差价。
 // =============================================================================
 
 /**
- * 判断模型是否属于免费 provider(平台对 BYOK 调用不抽成)。
+ * 判断模型是否属于免费 provider(自带密钥调用同样免手续费,仅用于标记渠道属性)。
  * 前缀清单单源见 free-provider-prefixes。
  */
 export function isFreeProvider(model: string): boolean {
@@ -1164,7 +1164,7 @@ export function isFreeProvider(model: string): boolean {
 
 /**
  * 模型名 → provider_code 映射(与 ai-service 侧 llm_gateway.py 的 _model_to_provider_code 一致)。
- * 用于 BYOK 模式下查 ai_model_config 中用户私有配置/全局抽成率,
+ * 用于 BYOK 模式下查 ai_model_config 中用户私有配置,
  * 以及写入 llm_call_logs.provider_code 审计字段。
  * 只覆盖主要厂商,未命中默认 'openai'。
  */
@@ -1200,9 +1200,9 @@ export function modelToProviderCode(model: string): string {
 export interface ByokCostResult {
   /** 大厂上游原价(分,用户直接付给大厂,平台不碰) */
   upstreamCostCents: number
-  /** 平台服务费(分,= upstreamCostCents × commissionRate,免费 provider 为 0) */
+  /** 平台手续费(分,永久为 0) */
   platformFeeCents: number
-  /** 抽成率(0.10=10%) */
+  /** 平台手续费率(永久为 0,仅保留字段兼容旧调用方) */
   commissionRate: number
   /** 基础输入单价(分/千 token) */
   baseInputPricePer1k: number
@@ -1222,14 +1222,13 @@ export interface ByokCostResult {
  *
  * - upstreamCostCents = roundCents(baseInput × promptTokens/1000 + baseOutput × completionTokens/1000)
  * - isFree = isFreeProvider(model)
- * - platformFeeCents = isFree ? 0 : roundCents(upstreamCostCents × commissionRate)
- *   (2026-09-13 起统一 6 位小数,不再整数取整——整数取整下 <0.5 分抽成恒为 0,形成免费敞口)
+ * - platformFeeCents 恒为 0(2026-12-21 起自带密钥调用永久免手续费,不再读取历史抽成率)
  */
 export async function calculateByokCost(
   model: string,
   promptTokens: number,
   completionTokens: number,
-  commissionRate: number,
+  _legacyCommissionRate?: number,
 ): Promise<ByokCostResult> {
   const dbModelId = normalizeModelId(stripLiteLLMPrefix(model))
 
@@ -1276,12 +1275,11 @@ export async function calculateByokCost(
     (baseInputPricePer1k * promptTokens) / 1000 + (baseOutputPricePer1k * completionTokens) / 1000,
   )
   const isFree = isFreeProvider(model)
-  const platformFeeCents = isFree ? 0 : roundCents(upstreamCostCents * commissionRate)
 
   return {
     upstreamCostCents,
-    platformFeeCents,
-    commissionRate,
+    platformFeeCents: 0,
+    commissionRate: 0,
     baseInputPricePer1k,
     baseOutputPricePer1k,
     source,
@@ -1311,25 +1309,11 @@ export async function isByokCall(userId: string, model: string): Promise<boolean
 }
 
 /**
- * 查询指定 provider 的 BYOK 平台默认抽成率(从 ai_model_config 全局配置行)。
- * WHERE provider_code = ? AND owner_uuid IS NULL AND enabled = true
- * 默认 0.10(10%)。
+ * 历史兼容接口:自带密钥调用已永久免手续费,无论 provider 配置如何均返回 0。
+ * 保留导出仅为兼容旧脚本与历史调用方,不再读取数据库中的历史抽成配置。
  */
-export async function getByokCommissionRate(providerCode: string): Promise<number> {
-  const [row] = await dbRead
-    .select({ rate: aiModelConfig.byokCommissionRate })
-    .from(aiModelConfig)
-    .where(
-      and(
-        eq(aiModelConfig.providerCode, providerCode),
-        isNull(aiModelConfig.ownerUuid),
-        eq(aiModelConfig.enabled, true),
-      ),
-    )
-    .limit(1)
-  if (!row?.rate) return 0.1
-  const n = Number(row.rate)
-  return Number.isFinite(n) && n >= 0 ? n : 0.1
+export async function getByokCommissionRate(_providerCode: string): Promise<number> {
+  return 0
 }
 
 // =============================================================================
@@ -1445,7 +1429,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   const billableTokens = isCacheHit || failureZeroed ? 0 : input.totalTokens
 
   // 网关模式:全额成本(上游 × 网关倍率),平台扣全额
-  // BYOK 模式:平台只收 platformFeeCents(上游原价 × 抽成率),不碰大厂成本 upstreamCostCents
+  // BYOK 模式:平台永久免手续费(platformFeeCents 恒为 0),也不碰大厂成本 upstreamCostCents
   let costCentsToDeduct: number
   let multiplier = 1
   let pricingSource: 'ai_pricing' | 'model_config' | 'default' | 'unavailable' = 'default'
@@ -1459,20 +1443,17 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     costCentsToDeduct = 0
     pricingSource = 'default'
   } else if (mode === 'byok') {
-    // BYOK:抽成率优先用入参,否则查全局默认
-    const providerCode = modelToProviderCode(input.model)
-    const rate = input.commissionRate ?? (await getByokCommissionRate(providerCode))
+    // BYOK:平台永久免手续费,只记录上游原价用于透明展示,不向用户扣任何费用
     const byokCost = await calculateByokCost(
       input.model,
       input.promptTokens,
       input.completionTokens,
-      rate,
     )
-    costCentsToDeduct = byokCost.platformFeeCents
+    costCentsToDeduct = 0
     pricingSource = byokCost.source
     upstreamCostCents = byokCost.upstreamCostCents
-    platformFeeCents = byokCost.platformFeeCents
-    commissionRate = rate
+    platformFeeCents = 0
+    commissionRate = 0
   } else {
     // 网关(默认)
     const cost = await calculateCost(
@@ -1652,7 +1633,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   // 2026-08-01 立:若 Key 所属组存在且 enabled,扣组池(sharedTokenBalance / sharedCostBalanceCents)
   // 无组则扣 Key 个人余额(向后兼容)
   // tokenBalance/costBalanceCents = -1 时不扣减(无限额度),只累加统计
-  // BYOK 模式:costBalanceCents 只扣 platformFeeCents(不扣大厂成本 upstreamCostCents)
+  // BYOK 模式:自带密钥永久免手续费,不扣成本余额(platformFeeCents 恒为 0)
   //
   // 两段式计费(2026-09-12 立):preDeducted 传入时跳过全额扣减(预扣已在 preDeductQuota 发生),
   // 只累计统计,并在结尾 settlePreDeduction 按实际用量补差价/退差额。
@@ -1865,7 +1846,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   }
 
   // 4. 异步触发 relay 返佣(2026-07-31 立,被邀请人消费 → 邀请人返佣)
-  // 不阻塞主链路,失败不影响已返回给用户的响应;BYOK 模式也触发(基于 platformFeeCents 返佣)
+  // 不阻塞主链路,失败不影响已返回给用户的响应;BYOK 模式因 platformFeeCents 恒为 0 不触发返佣
   const relayLogId = logRow?.id
   if (costCentsToDeduct > 0 && relayLogId) {
     setImmediate(() => {

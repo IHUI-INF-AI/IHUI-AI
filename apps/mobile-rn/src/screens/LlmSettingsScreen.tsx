@@ -7,11 +7,11 @@
  * `packages/app/src/features/llm-settings/LlmSettingsScreen.tsx`(经 `@ihui/rn-app` 具名导出)。
  * 本文件管平台侧:供应商列表取数、BYOK 四步状态机推进、verify-key / create 请求、提示。
  *
- * 端点契约(与 web helpers-v2.ts / byok-wizard.tsx 同源):
+ * 端点契约(与 web helpers-v2.ts 同源;自带密钥调用永久免手续费):
  *  - GET  /api/v2/user/llm-providers   ⇒ { groups: [{ providers: UserLlmProvider[] }], total }
  *  - POST /api/llm/verify-key          ⇒ { valid, message? }
  *  - POST /api/v2/user/llm-providers   ⇒ { id, created, name }
- * 厂商清单 = web byok-wizard PROVIDERS 常量的镜像(10 家;改清单须两端同笔)。
+ * 厂商清单 = @ihui/shared BYOK_PROVIDERS 的镜像(改清单须两端同笔)。
  */
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'

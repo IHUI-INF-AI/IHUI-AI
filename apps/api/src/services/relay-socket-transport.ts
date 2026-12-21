@@ -26,6 +26,7 @@
  * 3. **错误即数据**:建连失败统一抛 UpstreamSocketOpenError(带上游 status/bodyText),
  *    好让转发层沿用既有的 classifyFailure + 401 自愈,而不是另起一套错误判定。
  */
+import { createIntervalController } from '@ihui/shared/utils/timer-slot'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import WebSocket from 'ws'
 import { fetch as undiciFetch } from 'undici'
@@ -304,17 +305,13 @@ async function openWsSocket(
          */
         const heartbeatMs = opts.heartbeatMs ?? DEFAULT_SOCKET_HEARTBEAT_MS
         let missedPongs = 0
-        let heartbeatTimer: NodeJS.Timeout | null = null
+        const heartbeat = createIntervalController()
         const stopHeartbeat = (): void => {
-          if (heartbeatTimer) {
-            clearInterval(heartbeatTimer)
-            heartbeatTimer = null
-          }
+          heartbeat.stop()
         }
         const startHeartbeat = (): void => {
           if (heartbeatMs <= 0) return
-          stopHeartbeat()
-          const timer = setInterval(() => {
+          heartbeat.start(() => {
             if (ws.readyState !== WebSocket.OPEN) return
             if (missedPongs >= SOCKET_HEARTBEAT_MISS_LIMIT) {
               stopHeartbeat()
@@ -336,8 +333,7 @@ async function openWsSocket(
               /* 发送竞态:交给 close/error 分支收尾 */
             }
           }, heartbeatMs)
-          timer.unref?.()
-          heartbeatTimer = timer
+          heartbeat.unref()
         }
         ws.on('pong', () => {
           missedPongs = 0

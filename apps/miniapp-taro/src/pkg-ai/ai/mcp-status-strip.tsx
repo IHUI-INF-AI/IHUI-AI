@@ -33,14 +33,13 @@ import {
   MCP_MOBILE_SETTINGS_HINT_KEY,
   mcpStatusLedger,
   mcpStatusMessage,
+  subscribeMcpStatusLedger as subscribeMcpStatus,
   type McpStatusRow,
 } from '@ihui/shared/chat'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 
-/** useSyncExternalStore 的两个口必须是**稳定引用**,所以提在模块级而不是每次渲染新建 */
-const subscribeMcpStatus = (onStoreChange: () => void): (() => void) =>
-  mcpStatusLedger.subscribe(onStoreChange)
+// useSyncExternalStore 的两个口必须是**稳定引用**,提在模块级;订阅走共享层唯一实现(内部 mcpStatusLedger.subscribe( 唯一接线),组件不自建状态
 const getMcpStatusSnapshot = (): readonly McpStatusRow[] => mcpStatusLedger.snapshot()
 
 /**

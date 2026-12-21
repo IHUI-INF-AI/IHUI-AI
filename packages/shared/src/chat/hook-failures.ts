@@ -38,6 +38,7 @@
 // 穷尽 switch 零 default + `assertNever`。端内不得再建第二套 hook 失败判定。
 
 import { sanitizeEvidenceText } from '../utils/redact'
+import { finiteNumberOrNull as numOrNull } from '../utils/number-guard'
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.hookFailures')`;本票未接线,契约先行) */
 export const HOOK_FAILURES_NAMESPACE = 'ai.pane.hookFailures' as const
@@ -167,9 +168,7 @@ export function readHookFailureEvent(raw: unknown): HookFailureNarrow | null {
   const state = rec.state
   if (typeof state !== 'string' || !isHookStatusState(state)) return null
   const strOrNull = (v: unknown): string | null => (typeof v === 'string' ? v : null)
-  const numOrNull = (v: unknown): number | null =>
-    typeof v === 'number' && Number.isFinite(v) ? v : null
-  return {
+    return {
     state,
     context: {
       hookName: strOrNull(rec.hookName),

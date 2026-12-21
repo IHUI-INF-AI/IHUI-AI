@@ -5,21 +5,10 @@
 'use client'
 
 import { unwrapApiResult } from '@/lib/api-result'
-import * as React from 'react'
 import Link from 'next/link'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { toast } from 'sonner'
-import {
-  Server,
-  Package,
-  KeyRound,
-  Activity,
-  Coins,
-  ArrowRight,
-  Pencil,
-  Percent,
-} from 'lucide-react'
+import { Server, Package, KeyRound, Activity, Coins, ArrowRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import {
@@ -27,22 +16,12 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardDescription,
   Button,
-  Input,
-  Label,
   Badge,
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
 } from '@ihui/ui-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
-import { DataTable, type Column } from '@/components/data/DataTable'
 import { createNumberFormatter } from '@/lib/format'
 
 interface ProviderDist {
@@ -57,12 +36,6 @@ interface RelayStats {
   providerDistribution: ProviderDist[]
   last30dCalls: number
   last30dTokens: number
-}
-
-interface CommissionProvider {
-  providerCode: string
-  byokCommissionRate: number
-  isEnabled: boolean
 }
 
 const STATS = [
@@ -107,7 +80,6 @@ const RELAY_SUB_PAGES = [
 
 export default function AdminRelayOverviewPage() {
   const locale = useLocale()
-  const qc = useQueryClient()
   const { data, isLoading } = useQuery({
     queryKey: ['admin', 'relay', 'stats'],
     queryFn: async () => {
@@ -115,87 +87,6 @@ export default function AdminRelayOverviewPage() {
       return unwrapApiResult(r)
     },
   })
-
-  // ===== BYOK 抽成配置 =====
-  const [editTarget, setEditTarget] = React.useState<CommissionProvider | null>(null)
-  const [rateInput, setRateInput] = React.useState<string>('10')
-  const commissionQ = useQuery({
-    queryKey: ['admin', 'relay', 'commission'],
-    queryFn: async () => {
-      const r = await fetchApi<{ providers: CommissionProvider[] }>('/api/admin/relay/commission')
-      if (!r.success) throw new Error(r.error)
-      return r.data.providers
-    },
-  })
-  const updateCommission = useMutation({
-    mutationFn: async (vars: {
-      providerCode: string
-      rate: number
-    }): Promise<{
-      data: { providerCode: string; byokCommissionRate: number }
-      status: number
-    }> => {
-      // 2026-09-09 0-5 直接 fetch 清单化迁移:改走共享 fetchApi。
-      // 原豁免理由「ApiResult success 分支不携带 HTTP status」已消除——
-      // 0-5 迁移为 success 分支补齐可选 status,200(更新)/201(新建)可区分。
-      // 鉴权/CSRF/设备指纹/credentials(transport 默认 include)由共享层统一承担。
-      // 2026-09-04 桌面端 SaaS 化:与 lib/api.ts detectApiBaseUrl 同语义——
-      // Tauri 下 NEXT_PUBLIC_API_BASE_URL(桌面构建注入的线上地址)优先,
-      // 未注入(本地三端联调)回退 127.0.0.1:8802;浏览器端空串即同源路径,
-      // 绝对 URL 由共享层 normalizeUrl 直通,同源路径走 rewrite。
-      const baseUrl =
-        typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
-          ? process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8802'
-          : process.env.NEXT_PUBLIC_API_BASE_URL || ''
-      const res = await fetchApi<{
-        providerCode: string
-        byokCommissionRate: number
-      }>(`${baseUrl}/api/admin/relay/commission/${encodeURIComponent(vars.providerCode)}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ byokCommissionRate: vars.rate }),
-      })
-      if (
-        !res.success ||
-        !res.data ||
-        typeof res.data.providerCode !== 'string' ||
-        typeof res.data.byokCommissionRate !== 'number'
-      ) {
-        throw new Error(res.error ?? '响应数据格式错误')
-      }
-      return {
-        data: {
-          providerCode: res.data.providerCode,
-          byokCommissionRate: res.data.byokCommissionRate,
-        },
-        status: res.status ?? 200,
-      }
-    },
-    onSuccess: (result) => {
-      if (result.status === 201) {
-        toast.success(`已为新 provider 创建默认抽成配置 (${result.data.providerCode})`)
-      } else {
-        toast.success(`抽成率已更新 (${result.data.providerCode})`)
-      }
-      setEditTarget(null)
-      qc.invalidateQueries({ queryKey: ['admin', 'relay', 'commission'] })
-    },
-    onError: (e: Error) => toast.error(e.message || '更新失败'),
-  })
-
-  const openCommissionEdit = (p: CommissionProvider) => {
-    setEditTarget(p)
-    setRateInput(String(Math.round(p.byokCommissionRate * 1000) / 10))
-  }
-  const submitCommissionEdit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!editTarget) return
-    const pct = Number(rateInput)
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) {
-      toast.error('抽成率必须在 0~100 之间')
-      return
-    }
-    updateCommission.mutate({ providerCode: editTarget.providerCode, rate: pct / 100 })
-  }
 
   const numFmt = createNumberFormatter(locale)
   const stats = data ?? {
@@ -207,52 +98,6 @@ export default function AdminRelayOverviewPage() {
     last30dTokens: 0,
   }
   const maxProviderCount = Math.max(1, ...stats.providerDistribution.map((p) => p.count))
-  const commissionList = commissionQ.data ?? []
-
-  const commissionColumns: Column<CommissionProvider>[] = [
-    {
-      key: 'providerCode',
-      title: 'Provider',
-      render: (p) => <span className="font-mono text-label">{p.providerCode}</span>,
-    },
-    {
-      key: 'rate',
-      title: '抽成率',
-      align: 'right',
-      render: (p) => (
-        <span className="tabular-nums">{(p.byokCommissionRate * 100).toFixed(1)}%</span>
-      ),
-    },
-    {
-      key: 'enabled',
-      title: '状态',
-      render: (p) =>
-        p.isEnabled ? (
-          <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-            启用
-          </Badge>
-        ) : (
-          <Badge variant="secondary">禁用</Badge>
-        ),
-    },
-    {
-      key: 'action',
-      title: '操作',
-      align: 'right',
-      render: (p) => (
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          className="px-2 text-label"
-          onClick={() => openCommissionEdit(p)}
-        >
-          <Pencil className="mr-1 h-3 w-3" />
-          编辑
-        </Button>
-      ),
-    },
-  ]
 
   return (
     <AdminPageContainer>
@@ -347,29 +192,16 @@ export default function AdminRelayOverviewPage() {
       </Card>
 
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-body">
-            <Percent className="h-4 w-4 text-primary" />
-            自带密钥平台抽成配置
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center justify-between gap-2 text-body">
+            <span>自带密钥计费策略</span>
+            <Badge variant="secondary">平台手续费 0</Badge>
           </CardTitle>
-          <CardDescription className="text-label">
-            用户自带 Key 调用时平台收取的服务费比例(免费 provider 不收费)
-          </CardDescription>
         </CardHeader>
         <CardContent>
-          {commissionQ.isLoading ? (
-            <Skeleton className="h-20 w-full" />
-          ) : commissionList.length === 0 ? (
-            <p className="py-6 text-center text-body text-muted-foreground">
-              暂无全局 provider 配置
-            </p>
-          ) : (
-            <DataTable
-              columns={commissionColumns}
-              data={commissionList}
-              rowKey={(p) => p.providerCode}
-            />
-          )}
+          <p className="text-label text-muted-foreground">
+            用户自带密钥调用时，费用由用户直接向模型厂商结算，平台不收取任何手续费；后台不再提供抽成配置。
+          </p>
         </CardContent>
       </Card>
 
@@ -416,54 +248,6 @@ export default function AdminRelayOverviewPage() {
           </Link>
         ))}
       </div>
-
-      <Dialog open={editTarget !== null} onOpenChange={(v) => !v && setEditTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>编辑自带密钥抽成率</DialogTitle>
-            <DialogDescription>
-              {editTarget
-                ? `设置 ${editTarget.providerCode} 的平台服务费抽成比例`
-                : '设置 provider 的平台服务费抽成比例'}
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitCommissionEdit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="commission-rate" className="text-label">
-                抽成率(%)
-              </Label>
-              <Input
-                id="commission-rate"
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                min={0}
-                max={100}
-                value={rateInput}
-                onChange={(e) => setRateInput(e.target.value)}
-                className="h-9"
-              />
-              <p className="text-label text-muted-foreground">
-                范围 0~100,支持 1 位小数(如 10.5 表示 10.5%)
-              </p>
-            </div>
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="tertiary"
-                size="sm"
-                onClick={() => setEditTarget(null)}
-                disabled={updateCommission.isPending}
-              >
-                取消
-              </Button>
-              <Button type="submit" size="sm" disabled={updateCommission.isPending}>
-                {updateCommission.isPending ? '保存中…' : '保存'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
     </AdminPageContainer>
   )
 }

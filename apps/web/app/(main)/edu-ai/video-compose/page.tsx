@@ -5,6 +5,7 @@
 'use client'
 
 import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
+import { extractUrlsFromResult as extractUrls } from '@ihui/shared/utils/extract-urls'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -89,9 +90,6 @@ const STEP_ICON: Record<ComposeStepName, React.ComponentType<{ className?: strin
   subtitle: Subtitles,
 }
 
-function isUrl(value: string): boolean {
-  return /^https?:\/\/\S+$/.test(value)
-}
 
 /** 从步骤 result 提取文本内容(脚本/字幕的 chat 补全结果) */
 function extractText(result: unknown): string | null {
@@ -108,38 +106,6 @@ function extractText(result: unknown): string | null {
   return null
 }
 
-/** 深度遍历 result 收集其中的 URL(素材图/合成视频链接),媒体类字段优先 */
-function extractUrls(result: unknown): string[] {
-  const urls: string[] = []
-  const seen = new Set<string>()
-  const push = (value: unknown): void => {
-    if (typeof value === 'string' && isUrl(value) && !seen.has(value)) {
-      seen.add(value)
-      urls.push(value)
-    }
-  }
-  const walk = (node: unknown, depth: number): void => {
-    if (depth > 8 || node === null || node === undefined) return
-    if (typeof node === 'string') {
-      push(node)
-      return
-    }
-    if (Array.isArray(node)) {
-      for (const item of node) walk(item, depth + 1)
-      return
-    }
-    if (typeof node !== 'object') return
-    const record = node as Record<string, unknown>
-    for (const key of ['video_url', 'url', 'cover_url', 'thumbnail_url']) {
-      push(record[key])
-    }
-    for (const value of Object.values(record)) {
-      if (value && typeof value === 'object') walk(value, depth + 1)
-    }
-  }
-  walk(result, 0)
-  return urls
-}
 
 /** 步骤耗时(秒);startedAt/finishedAt 齐全时才返回 */
 function stepElapsedSeconds(step: ComposeStep): number | null {

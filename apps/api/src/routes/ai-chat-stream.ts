@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { finiteNumberOrNull as numberOrNull } from '@ihui/shared/utils/number-guard'
 import { asRecord } from '@ihui/shared/utils/record-guard'
 import { asNonEmptyString } from '@ihui/shared/utils/trim-string'
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
@@ -1231,9 +1232,7 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       opts.resolvedModel ?? opts.billing?.modelId ?? 'platform-auto'
     }:platform:${opts.mode === 'build' || (opts.agentTools?.length ?? 0) > 0 ? 'tools' : 'plain'}`
 
-    const numberOrNull = (v: unknown): number | null =>
-      typeof v === 'number' && Number.isFinite(v) ? v : null
-
+    
     /** 按命名帧种类落账本。payload 为帧 data 的对象形态(已 JSON.parse)。 */
     function captureLedgerPayload(eventName: string, payload: unknown): void {
       if (!ledgerUserId || !ledgerConversationId) return

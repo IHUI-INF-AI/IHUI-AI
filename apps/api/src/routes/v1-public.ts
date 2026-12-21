@@ -55,7 +55,7 @@ import {
 } from '../plugins/api-key-auth.js'
 import { requireCapability } from '../utils/capability-guard.js'
 import { error, success } from '../utils/response.js'
-import { estimateTextTokens } from '../utils/token-estimate.js'
+import { coerceUsageTokenCount as safeInt, estimateTextTokens } from '../utils/token-estimate.js'
 import {
   deriveModelSpec,
   modelSpecToWire,
@@ -130,6 +130,7 @@ import {
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
   privacyMaskSummary,
+  privacyMaskMeta,
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
@@ -561,7 +562,7 @@ async function fetchModels(
       : []
 
     // BYOK 平台模式(2026-07-30):鉴权用户额外查其私有 BYOK 配置下的 models,
-    // 合并到返回结果,owned_by 标记为 'byok'(用户用自己的 key 调用,平台只收抽成)
+    // 合并到返回结果,owned_by 标记为 'byok'(用户用自己的 key 调用,平台零手续费)
     let byokModels: Array<{
       id: string
       providerCode: string
@@ -1029,7 +1030,7 @@ async function streamChatCompletion(
     promptText?: string
     /** 格②(2026-09-26):由 handler 起表后传入的单调钟(替代原墙钟 epoch startTime) */
     sw: Stopwatch
-    /** 计费模式:'relay'=网关(默认) | 'byok'=BYOK(平台只收抽成) */
+    /** 计费模式:'relay'=网关(默认) | 'byok'=自带密钥(平台零手续费) */
     mode?: 'relay' | 'byok'
     /** P0 模型映射元信息(审计用,记录原始模型 + 映射后模型 + 作用域) */
     modelMappingMeta?: Record<string, unknown>
@@ -1156,10 +1157,7 @@ async function streamChatCompletion(
   const privacyStream = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
-  const privacyMeta = (): Record<string, unknown> => {
-    const s = privacyMaskSummary(opts.privacySession)
-    return s ? { privacyMasked: s } : {}
-  }
+  const privacyMeta = (): Record<string, unknown> => privacyMaskMeta(opts.privacySession)
   const pushPrivacyText = (text: string): string =>
     privacyStream ? privacyStream.content.push(text) : text
   const flushPrivacyStream = (): void => {
@@ -2445,7 +2443,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     }
 
     // BYOK 平台模式(2026-07-30):若用户对该 model 有私有 ai_model_config,走 BYOK 计费分支
-    // mode='byok' 时 recordCall 只扣 platformFeeCents(上游原价 × 抽成率),不扣大厂成本
+    // mode='byok' 时 recordCall 平台手续费恒为 0,不扣大厂成本
     let mode: 'relay' | 'byok' = 'relay'
     if (apiKey?.userId) {
       try {
@@ -2514,7 +2512,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
     // 两段式计费第一阶段(2026-09-12 立):预扣预估用量(封顶当前余额),
     // recordCall 收到凭证后自动结算(多退少补),敞口上限 = 单次预扣额。
-    // 仅 relay 模式预扣;BYOK 只抽成不预扣;无限额度 Key preDeductQuota 返回 null。
+    // 仅 relay 模式预扣;BYOK 零手续费且不预扣;无限额度 Key preDeductQuota 返回 null。
     // 用户级并发限制(H,2026-09-16 立):同一用户挂起请求数超上限直接 429
     // (进程内计数,单实例正确;多实例需迁 Redis——见 user-concurrency-service)。
     // 释放挂在 reply.raw 'close'(正常完成与客户端断开都触发),防漏释放。
@@ -3022,15 +3020,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const cacheTokens = parseCacheTokens(data.usage)
       // P0-5 防御:ai-service 偶发把 usage 序列化为 '***' 字符串(LLMMetrics 中间件脱敏),
       // 此时按字符数估算(1 token ≈ 4 字符,中英文混合),避免 recordCall 写库失败。
-      const safeInt = (v: unknown, fallbackChars: number): number => {
-        if (typeof v === 'number' && Number.isFinite(v) && v >= 0) return Math.floor(v)
-        if (typeof v === 'string') {
-          const n = Number(v)
-          if (Number.isFinite(n) && n >= 0) return Math.floor(n)
-          return Math.max(1, Math.ceil(fallbackChars / 4))
-        }
-        return Math.max(1, Math.ceil(fallbackChars / 4))
-      }
       const safePrompt = safeInt(promptTokens, promptText.length)
       const safeCompletion = safeInt(completionTokens, (data.content ?? '').length)
       const safeTotal = safeInt(totalTokens, promptText.length + (data.content ?? '').length)

@@ -7,10 +7,10 @@
  *
  * 覆盖点:
  * - isFreeProvider:免费 provider 前缀匹配
- * - calculateByokCost:上游原价 + 抽成(不乘网关倍率,免费 provider 抽成 0)
+ * - calculateByokCost:上游原价(不乘网关倍率),平台手续费恒 0
  * - isByokCall:用户私有 ai_model_config 配置存在性判断
- * - getByokCommissionRate:全局抽成率(默认 0.1,容错无效值)
- * - recordCall mode='byok':只扣 platformFeeCents,不扣 upstreamCostCents,metadata.byokMode=true
+ * - getByokCommissionRate:历史兼容接口(恒返回 0)
+ * - recordCall mode='byok':平台手续费恒 0,不扣 upstreamCostCents,metadata.byokMode=true
  *
  * 测试模式:vi.mock 掉 db / @ihui/database(对齐 api-key-quota.test.ts)。
  * 测试文件豁免 any(mock 类型断言必需,AGENTS.md §3)。
@@ -23,7 +23,7 @@ import type { FastifyRequest } from 'fastify'
  * 返回值是 dbRead.select() 的返回值(即 { from: fn }),从 from 开始链式调用。
  *
  * 同时支持两种链式:
- * - select().from().where().limit()(calculateByokCost modelRow / isByokCall / getByokCommissionRate)
+ * - select().from().where().limit()(calculateByokCost modelRow / isByokCall)
  * - select().from().where().orderBy().limit()(calculateByokCost pricingRow)
  */
 function chain(limitReturn: unknown[]) {
@@ -160,21 +160,21 @@ describe('relay-billing-service — BYOK 计费链路', () => {
   })
 
   // ===========================================================================
-  // 2. calculateByokCost — 上游原价 + 抽成(不乘倍率,免费 provider 抽成 0)
+  // 2. calculateByokCost — 上游原价(不乘倍率),平台手续费恒 0
   // ===========================================================================
   describe('calculateByokCost', () => {
-    it('付费 provider + 10% 抽成:platformFeeCents = upstream × 0.1(保留小数)', async () => {
+    it('付费 provider:历史抽成入参被忽略,platformFeeCents 恒为 0', async () => {
       // aiPricing 返回 inputPrice=10 分/千 token,outputPrice=30 分/千 token
       // 100 prompt + 200 completion → upstream = 10*100/1000 + 30*200/1000 = 1 + 6 = 7 分
-      // platformFee = 7 × 0.1 = 0.7 分(2026-09-13 起 roundCents 保留小数,不再取整)
+      // 2026-12-21 起自带密钥永久免手续费,platformFee 恒 0
       mockDbReadSelect
         .mockReturnValueOnce(chain([])) // modelRow 空(第 1 次 select)
         .mockReturnValueOnce(chain([{ inputTokenPrice: 10, outputTokenPrice: 30 }])) // pricingRow(第 2 次)
 
       const result = await calculateByokCost('gpt-4o', 100, 200, 0.1)
       expect(result.upstreamCostCents).toBe(7)
-      expect(result.platformFeeCents).toBe(0.7)
-      expect(result.commissionRate).toBe(0.1)
+      expect(result.platformFeeCents).toBe(0)
+      expect(result.commissionRate).toBe(0)
       expect(result.isFree).toBe(false)
       expect(result.source).toBe('ai_pricing')
     })
@@ -201,7 +201,7 @@ describe('relay-billing-service — BYOK 计费链路', () => {
       const result = await calculateByokCost('deepseek-chat', 1000, 1000, 0.2)
       // upstream = 10*1000/1000 + 10*1000/1000 = 20 分(若误乘倍率会变 40)
       expect(result.upstreamCostCents).toBe(20)
-      expect(result.platformFeeCents).toBe(4) // round(20 × 0.2)
+      expect(result.platformFeeCents).toBe(0)
     })
 
     it('定价表无记录 + model_config 无记录 → 默认 0 成本,platformFee=0', async () => {
@@ -242,45 +242,22 @@ describe('relay-billing-service — BYOK 计费链路', () => {
   })
 
   // ===========================================================================
-  // 4. getByokCommissionRate — 全局抽成率(默认 0.1,容错)
+  // 4. getByokCommissionRate — 历史兼容接口(恒返回 0,不再查库)
   // ===========================================================================
   describe('getByokCommissionRate', () => {
-    it('有全局配置 → 返回配置值', async () => {
-      // select alias: { rate: aiModelConfig.byokCommissionRate } → 字段名 rate
-      mockDbReadSelect.mockReturnValueOnce(chain([{ rate: '0.15' }]))
-
+    it('历史抽成字段不再生效:任何 provider 均返回 0 且不查询数据库', async () => {
       const rate = await getByokCommissionRate('openai')
-      expect(rate).toBe(0.15)
-    })
-
-    it('无全局配置 → 默认 0.1', async () => {
-      mockDbReadSelect.mockReturnValueOnce(chain([]))
-
-      const rate = await getByokCommissionRate('openai')
-      expect(rate).toBe(0.1)
-    })
-
-    it('配置值为无效字符串 → 默认 0.1', async () => {
-      mockDbReadSelect.mockReturnValueOnce(chain([{ rate: 'not-a-number' }]))
-
-      const rate = await getByokCommissionRate('openai')
-      expect(rate).toBe(0.1)
-    })
-
-    it('配置值为负数 → 默认 0.1', async () => {
-      mockDbReadSelect.mockReturnValueOnce(chain([{ rate: '-0.5' }]))
-
-      const rate = await getByokCommissionRate('openai')
-      expect(rate).toBe(0.1)
+      expect(rate).toBe(0)
+      expect(mockDbReadSelect).not.toHaveBeenCalled()
     })
   })
 
   // ===========================================================================
-  // 5. recordCall mode='byok' — 只扣 platformFeeCents,不扣 upstreamCostCents
+  // 5. recordCall mode='byok' — 平台手续费恒 0,不扣 upstreamCostCents
   // ===========================================================================
   describe("recordCall mode='byok'", () => {
-    it('付费 provider:扣减 platformFeeCents,metadata.byokMode=true,upstream/platformFee 透传', async () => {
-      // calculateByokCost 内部两次 select(传了 commissionRate,跳过 getByokCommissionRate)
+    it('付费 provider:平台手续费恒 0,metadata.byokMode=true,upstream 透传', async () => {
+      // calculateByokCost 内部两次定价 select
       mockDbReadSelect
         .mockReturnValueOnce(chain([{ inputPricePer1k: 10, outputPricePer1k: 10 }]))
         .mockReturnValueOnce(chain([]))
@@ -312,10 +289,10 @@ describe('relay-billing-service — BYOK 计费链路', () => {
         commissionRate: 0.1,
       })
 
-      // upstream = 10*100/1000 + 10*100/1000 = 2 分,platformFee = 2 × 0.1 = 0.2 分(保留小数)
+      // upstream = 10*100/1000 + 10*100/1000 = 2 分,平台手续费永久为 0(历史 commissionRate 入参被忽略)
       expect(result.upstreamCostCents).toBe(2)
-      expect(result.platformFeeCents).toBe(0.2)
-      expect(result.costCents).toBe(0.2) // 只扣 platformFee,不扣 upstream
+      expect(result.platformFeeCents).toBe(0)
+      expect(result.costCents).toBe(0) // 不扣平台手续费,也不扣 upstream
       expect(result.newTokenBalance).toBe(800) // 1000 - 200
       // mock 的 update.returning 返回固定值,不模拟 SQL 扣减表达式 → 余额仍为初始 500
       expect(result.newCostBalanceCents).toBe(500)
@@ -327,8 +304,8 @@ describe('relay-billing-service — BYOK 计费链路', () => {
       const meta = insertedValues!.metadata as Record<string, unknown>
       expect(meta.byokMode).toBe(true)
       expect(meta.upstreamCostCents).toBe(2)
-      expect(meta.platformFeeCents).toBe(0.2)
-      expect(meta.commissionRate).toBe(0.1)
+      expect(meta.platformFeeCents).toBe(0)
+      expect(meta.commissionRate).toBe(0)
     })
 
     it('免费 provider:platformFeeCents=0,costCents=0,余额不扣成本', async () => {
@@ -363,7 +340,7 @@ describe('relay-billing-service — BYOK 计费链路', () => {
         commissionRate: 0.1,
       })
 
-      // upstream = 5*1000/1000 + 5*1000/1000 = 10 分,platformFee = 0(免费 provider)
+      // upstream = 5*1000/1000 + 5*1000/1000 = 10 分,platformFee = 0(所有 provider 均免手续费)
       expect(result.upstreamCostCents).toBe(10)
       expect(result.platformFeeCents).toBe(0)
       expect(result.costCents).toBe(0)

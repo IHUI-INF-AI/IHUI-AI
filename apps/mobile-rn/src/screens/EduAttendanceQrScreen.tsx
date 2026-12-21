@@ -21,6 +21,7 @@
  *   成功以服务端回读为准 —— 列表刷新交给调用侧(EduMyAttendanceScreen 的 focus 腿)。
  */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { parseAttendanceQrToken as parseAttendancePayload } from '@ihui/shared/utils/edu-attendance-qr'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
@@ -73,15 +74,6 @@ interface QrCheckInResult {
  * 签到二维码 payload 的登录态判据与 QR 载荷解析:结构由后端 JSON.stringify 定,
  * 这里只做「是不是本系统签到码」的形态闸,不在此复算签名/有效期(§0.6 判据单源在 server)。
  */
-const parseAttendancePayload = (raw: string): string | null => {
-  try {
-    const obj = JSON.parse(raw) as { type?: unknown; token?: unknown }
-    if (obj?.type !== 'edu-attendance-checkin') return null
-    return typeof obj.token === 'string' && obj.token.length > 0 ? obj.token : null
-  } catch {
-    return null
-  }
-}
 
 /** 二维码画布统一取 DISPLAY_GLYPH_SIZES.qrCanvas(180),与分享码/收款码同档。 */
 // =============================================================================

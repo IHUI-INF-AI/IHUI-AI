@@ -189,7 +189,7 @@ export function NewsModelDeskView({
 
       <div className="grid gap-4 tablet-lg:grid-cols-[minmax(0,1.12fr)_minmax(0,0.88fr)]">
         <ModelParamsSection rows={paramRows} />
-        <ModelOfficialSection platform={platform} prefillHref={prefillHref} />
+        <ModelOfficialSection platform={platform ?? undefined} prefillHref={prefillHref} />
       </div>
 
       {authorityProfile ? (

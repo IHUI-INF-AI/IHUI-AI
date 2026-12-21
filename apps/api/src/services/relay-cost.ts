@@ -9,7 +9,7 @@
  * 把成本写进**顶层列** `llm_call_logs.cost_cents`(numeric(18,6),单位:分),
  * 见 `costCents: isCacheHit ? 0 : (input.costCents ?? costCentsToDeduct)`。
  * `metadata` 里没有整单成本键 —— 只有 multiplier / pricingSource / billingMode 等审计键,
- * BYOK 行的 `metadata.upstreamCostCents`、`metadata.platformFeeCents` 是上游成本与平台抽成,
+ * BYOK 行的 `metadata.upstreamCostCents`、`metadata.platformFeeCents` 是上游成本与平台手续费(新行为 0,历史行可能含旧抽成),
  * 都不是"本次调用对客成本"。因此任何 `metadata->>'costCents'` 的读取都恒为 NULL(汇总恒 0)。
  *
  * 约定:

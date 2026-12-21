@@ -18,6 +18,7 @@ import type { WebSocket } from '@fastify/websocket'
 import type { FastifyRequest, FastifyReply } from 'fastify'
 import { verifyAccessToken, verifyHostToken, verifyWsToken } from '@ihui/auth'
 import { getUserStatus } from '../db/usercenter-queries.js'
+import { getWsAutoRecoveryManager } from './ws-auto-recovery.js'
 
 /**
  * WS 升级 fail-fast(2026-10-31 安全强化第 15 批):升级**前**拒绝连凭据都不带的
@@ -179,3 +180,18 @@ export class WsRateLimiter {
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/** F-461:消息收发时刷新 ws-auto-recovery 的活动时间(内存时间戳,轻量、不落库)。 */
+export function touchActivity(): void {
+  getWsAutoRecoveryManager().recordActivity?.()
+}
+
+/** 发送 JSON 消息并刷新活动时间;连接已关闭时吞掉发送异常(与既有 send 行为一致)。 */
+export function sendWsJson(socket: WebSocket, obj: unknown): void {
+  touchActivity()
+  try {
+    socket.send(JSON.stringify(obj))
+  } catch {
+    /* 连接已关闭 */
+  }
+}
