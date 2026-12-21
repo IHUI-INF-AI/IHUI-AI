@@ -82,14 +82,19 @@ import { forwardToPiProvider } from './relay-pi-provider-forward.js'
 // 类型
 // =============================================================================
 
+export type UpstreamEndpoint = 'chat' | 'images' | 'embeddings' | 'rerank'
+
 export interface UpstreamForwardRequest {
   /** 模型名(允许带 LiteLLM 前缀,内部去前缀后选渠道与直呼上游) */
   model: string
-  /** chat 端点必填;images 端点忽略(body 由 bodyOverride 提供)。
+  /** chat 端点必填;images/embeddings/rerank 端点忽略(body 由 bodyOverride 提供)。
    *  2026-10-22 放宽:支持 function-calling 回环(role tool/assistant.tool_calls/多模态 content 数组) */
   messages?: Array<{ role: string; content?: unknown; [key: string]: unknown }>
-  /** 上游端点(2026-09-13):chat=POST /chat/completions(默认);images=POST /images/generations */
-  endpoint?: 'chat' | 'images'
+  /** 上游端点(2026-09-13):chat=POST /chat/completions(默认);images=POST /images/generations;
+   *  embeddings=POST /embeddings;rerank=POST /rerank */
+  endpoint?: UpstreamEndpoint
+  /** 检索模型显式厂商前缀（voyage/rerank-3 → voyage），仅在 provider 存在配置时作为筛选。 */
+  providerCodeHint?: string
   temperature?: number
   maxTokens?: number
   stream: boolean
@@ -183,6 +188,8 @@ interface ForwardFailure {
   lastHttpStatus?: number
   /** F-678:429 时上游给出的 Retry-After(原样;供 v1-public 对外透传) */
   retryAfter?: string
+  /** 最后一次上游非 2xx 响应体原文片段（上限 2000 字，供检索端点把上游拒绝原话交还客户端） */
+  upstreamError?: string
 }
 
 /**
@@ -322,7 +329,7 @@ function rememberPromptText(
  * 保留裸域名补 /v1 是为了 `https://api.deepseek.com`、`http://127.0.0.1:11434` 这类
  * 只配到主机的写法不失效。
  */
-export function upstreamEndpointUrl(baseUrl: string, endpoint: 'chat' | 'images'): string {
+export function upstreamEndpointUrl(baseUrl: string, endpoint: UpstreamEndpoint): string {
   const trimmed = baseUrl.replace(/\/+$/, '')
   let hasPath = false
   try {
@@ -333,7 +340,10 @@ export function upstreamEndpointUrl(baseUrl: string, endpoint: 'chat' | 'images'
     hasPath = false
   }
   const base = /\/v\d+$/.test(trimmed) || hasPath ? trimmed : `${trimmed}/v1`
-  return endpoint === 'images' ? `${base}/images/generations` : `${base}/chat/completions`
+  if (endpoint === 'images') return `${base}/images/generations`
+  if (endpoint === 'embeddings') return `${base}/embeddings`
+  if (endpoint === 'rerank') return `${base}/rerank`
+  return `${base}/chat/completions`
 }
 
 const MAX_CANDIDATES = 3 // 逐请求 failover 最多尝试的渠道数
@@ -482,6 +492,10 @@ function buildOutboundBody(
     delete imagesBody.stream
     delete imagesBody.messages
     return imagesBody
+  }
+  if (endpoint === 'embeddings' || endpoint === 'rerank') {
+    // 检索端点按 Magpie 口径：调用方 body 原样送到上游（vendor 专有字段一个不丢），只强制回填 model。
+    return { ...(req.bodyOverride ?? {}), model: rawModel }
   }
   const chatBody: Record<string, unknown> = {
     model: rawModel,
@@ -670,6 +684,8 @@ export async function forwardToChannel(
   if (piResult) return piResult
   const rawModel = stripLiteLLMModelPrefix(req.model)
   const endpoint = req.endpoint ?? 'chat'
+  // 检索端点（embedding/rerank）不走账号池，也不记录「回退 ai-service」噪声日志。
+  const retrievalEndpoint = endpoint === 'embeddings' || endpoint === 'rerank'
   let candidates: SelectedChannelKey[]
   try {
     candidates = await selectChannelCandidates(
@@ -677,8 +693,10 @@ export async function forwardToChannel(
       req.userId,
       req.affinityKey,
       MAX_CANDIDATES,
+      req.providerCodeHint ? { providerCode: req.providerCodeHint } : undefined,
     )
   } catch (err) {
+    if (retrievalEndpoint) return null
     // 渠道查询异常 → 回退 ai-service。**返回值一个字节没动**,加的只是可观测面:
     // 此前这一支既无日志也无计数,"渠道表查不动了"与"站点压根没配渠道"在观面上同形。
     recordRelayUpstreamFallback('channel_query_error')
@@ -699,7 +717,11 @@ export async function forwardToChannel(
   const attemptAccountPool = async (
     fallbackKind: 'no_key_pool_candidates' | 'key_pool_failed',
     fallbackDetail: string | null,
-  ): Promise<{ poolResult: ForwardResult; poolThrew: unknown; middlewareRejected?: ForwardResult }> => {
+  ): Promise<{
+    poolResult: ForwardResult
+    poolThrew: unknown
+    middlewareRejected?: ForwardResult
+  }> => {
     if (fallbackKind === 'no_key_pool_candidates') {
       recordRelayUpstreamFallback('no_key_pool_candidates')
       await warnRelayFallback(
@@ -741,7 +763,11 @@ export async function forwardToChannel(
         }
       } catch (err) {
         if (err instanceof MiddlewareRejectError) {
-          return { poolResult: null, poolThrew: null, middlewareRejected: { ok: false, reason: err.message, lastHttpStatus: err.status } }
+          return {
+            poolResult: null,
+            poolThrew: null,
+            middlewareRejected: { ok: false, reason: err.message, lastHttpStatus: err.status },
+          }
         }
         logger.warn('[relay-upstream-forwarder] 账号池 onRequest 中间件异常，已跳过', {
           error: err instanceof Error ? err.message : String(err),
@@ -802,6 +828,7 @@ export async function forwardToChannel(
     return { poolResult, poolThrew }
   }
   if (candidates.length === 0) {
+    if (retrievalEndpoint) return null
     // 渠道未配置该模型 → 回落到第三方 AI IDE 账号池;仍无结果则照旧回退 ai-service(向后兼容)
     const { poolResult, middlewareRejected } = await attemptAccountPool(
       'no_key_pool_candidates',
@@ -845,6 +872,7 @@ export async function forwardToChannel(
   let lastError = 'no channel candidate succeeded'
   let lastHttpStatus: number | undefined
   let lastRetryAfter: string | undefined
+  let lastErrorBody: string | undefined
   // key 池确实试过且失败 ⇒ 才允许改投账号池;插件跳过/客户端断开/请求侧 4xx 不回落
   let channelTried = false
   let channelClientError = false
@@ -1073,7 +1101,18 @@ export async function forwardToChannel(
           // F-676:429 的退避头同样喂给渠道熔断 —— 上游说 300s 就 300s 不进 half-open,
           // 不再一律 60s 后重新 probe(那等于每 60s 主动撞一次限流)。
           const rateBackoffMs = resp.status === 429 ? planRateBackoff(resp.headers).ms : 0
-          // F-618:非 2xx 的 body 必须消费/取消,否则 undici 不归还 socket(失败风暴下连接池耗尽)
+          // F-618:非 2xx 的 body 必须消费/取消,否则 undici 不归还 socket(失败风暴下连接池耗尽)。
+          // 2026-12-21:读取克隆体留 500 字片段,供检索端点把上游拒绝原话交还调用方。
+          if (typeof resp.clone === 'function') {
+            const errText = await resp
+              .clone()
+              .text()
+              .catch(() => '')
+            if (errText.trim()) {
+              // 保留上游原文（不压缩内部空白，避免改变 JSON 字符串值），上限 2000 字。
+              lastErrorBody = errText.trim().slice(0, 2000)
+            }
+          }
           await resp.body?.cancel().catch(() => {})
           // F-617:只有 5xx / 429 / 网络错误才是渠道故障;4xx 是请求本身的问题,
           // 一律计进熔断 ⇒ 3 个坏参数请求就能把全部候选打掉(自伤式熔断)。
@@ -1123,6 +1162,34 @@ export async function forwardToChannel(
             continue candidatesLoop
           }
         }
+        // 检索端点：只校验响应是合法 JSON 对象且不是空错误信封；具体字段按厂商原样透传
+        // （Cohere v2 embeddings/embeddings、Voyage data、Jina/Cohere results|data 都合法）。
+        if (!req.stream && retrievalEndpoint && typeof resp.clone === 'function') {
+          let protocolOk = true
+          try {
+            const probe = (await resp.clone().json()) as unknown
+            if (!probe || typeof probe !== 'object') protocolOk = false
+            else if (!Array.isArray(probe)) {
+              const rec = probe as Record<string, unknown>
+              const hasPayload =
+                Array.isArray(rec['data']) ||
+                Array.isArray(rec['results']) ||
+                Array.isArray(rec['embeddings']) ||
+                isPlainRecord(rec['embeddings']) ||
+                Array.isArray(rec['embeddings_by_type'])
+              if (rec['error'] && !hasPayload) protocolOk = false
+            }
+          } catch {
+            protocolOk = false
+          }
+          if (!protocolOk) {
+            lastHttpStatus = 502
+            lastError = `upstream invalid ${endpoint} protocol body`
+            await resp.body?.cancel().catch(() => {})
+            await recordChannelResult(channel.keyPoolId, false, breakerLatency).catch(() => {})
+            continue candidatesLoop
+          }
+        }
 
         // F-617:成功只认 2xx;上面 4xx 分支不记成功也不记失败
         // F-337:流式请求若由调用方在流结束后判定成败(deferStreamSuccess),这里不预记成功——
@@ -1165,7 +1232,13 @@ export async function forwardToChannel(
     }
   }
 
-  if (channelTried && !channelClientError && !clientAborted && !req.signal?.aborted) {
+  if (
+    !retrievalEndpoint &&
+    channelTried &&
+    !channelClientError &&
+    !clientAborted &&
+    !req.signal?.aborted
+  ) {
     const { poolResult, middlewareRejected } = await attemptAccountPool(
       'key_pool_failed',
       `${lastError}${lastHttpStatus ? ` (HTTP ${lastHttpStatus})` : ''}`,
@@ -1182,6 +1255,7 @@ export async function forwardToChannel(
     reason: lastError,
     lastHttpStatus,
     ...(lastRetryAfter ? { retryAfter: lastRetryAfter } : {}),
+    ...(retrievalEndpoint && lastErrorBody ? { upstreamError: lastErrorBody } : {}),
   }
 }
 

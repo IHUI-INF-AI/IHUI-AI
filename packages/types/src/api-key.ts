@@ -448,6 +448,8 @@ export interface V1ModelsResponse {
      * - thinking:supported=true 才有档位;false = 明确不支持(不是「未判定」)。
      */
     capabilities?: string[]
+    /** 检索模型类型（2026-12-21，对标 Magpie 检索目录）：默认对话目录不出现，kind 过滤时附带。 */
+    kind?: 'embedding' | 'rerank'
     context_window?: number
     /**
      * 多档上下文(2026-11-17 补):同一模型名在不同上游/档位下的多个可用上限,
@@ -502,6 +504,21 @@ export interface V1ModelsResponse {
       multiplier: number
       rule_name: string | null
       from_multiplier: number
+    }
+    /**
+     * models.dev 公开元数据(2026-12-20 补,对标 Magpie 的模型目录元数据来源):
+     * 显示名/描述/reasoning/tool_call/上下文与输出上限/每百万 token 成本(美元)。
+     * 只在匹配到元数据时出场,无匹配或冷拉取超时则整键省略(不编造)。
+     */
+    models_dev?: {
+      name: string
+      description?: string
+      reasoning: boolean
+      tool_call: boolean
+      context_limit?: number
+      output_limit?: number
+      cost_input?: number
+      cost_output?: number
     }
   }>
 }

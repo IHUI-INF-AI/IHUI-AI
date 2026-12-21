@@ -31,6 +31,12 @@ import { requireCapabilityRules } from '../utils/capability-guard.js'
 import { error } from '../utils/response.js'
 // P0 第二批次(2026-07-31 立):rerank/moderations 计费集成
 import { recordCall, modelToProviderCode } from '../services/relay-billing-service.js'
+import {
+  extractRetrievalUsage,
+  forwardRetrievalViaGateway,
+  parseUpstreamErrorBody,
+  readRetrievalResponse,
+} from '../services/relay-retrieval-service.js'
 
 /** 鉴权后注入 request 的 API Key 上下文(与 v1-public.ts ApiKeyContext 结构一致) */
 interface ApiKeyContext {
@@ -59,6 +65,8 @@ interface RerankResult {
 interface RerankResponse {
   id: string
   results: RerankResult[]
+  /** Voyage 形态：data 与 Cohere/Jina 的 results 同义。 */
+  data?: RerankResult[]
   meta?: {
     tokens?: { input?: number; output?: number }
     billed_units?: { input?: number; output?: number }
@@ -89,13 +97,19 @@ interface UpstreamConfig {
 // Zod schemas(请求体校验)
 // =============================================================================
 
-const rerankSchema = z.object({
-  model: z.string().min(1),
-  query: z.string().min(1),
-  documents: z.array(z.union([z.string(), z.object({ text: z.string() })])).min(1),
-  top_n: z.number().int().positive().optional(),
-  return_documents: z.boolean().optional().default(true),
-})
+const rerankSchema = z
+  .object({
+    model: z.string().min(1),
+    query: z.string().min(1),
+    documents: z
+      .array(z.union([z.string().min(1), z.object({ text: z.string().min(1) }).passthrough()]))
+      .min(1)
+      .max(2048),
+    top_n: z.number().int().positive().optional(),
+    top_k: z.number().int().positive().optional(),
+    return_documents: z.boolean().optional(),
+  })
+  .passthrough()
 
 const moderationsSchema = z.object({
   model: z.string().optional().default('text-moderation-latest'),
@@ -159,9 +173,11 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
               },
             },
             top_n: { type: 'integer', minimum: 1 },
-            return_documents: { type: 'boolean', default: true },
+            top_k: { type: 'integer', minimum: 1 },
+            return_documents: { type: 'boolean' },
           },
           required: ['model', 'query', 'documents'],
+          additionalProperties: true,
         },
       },
       // F-277:计费端点漏挂 ApiKeyQuota ⇒ 单 Key 无上限消耗平台额度
@@ -173,18 +189,84 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { model, query, documents, top_n, return_documents } = parsed.data
+      const rawBody = { ...(request.body as Record<string, unknown>) }
+      const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
+
+      // 2026-12-21（对标 Magpie）：先走统一网关的 /rerank 渠道路由，厂商响应（Cohere/Jina results
+      // 或 Voyage data）原样透传；不支持检索的模型在服务层直接 404。
+      const gateway = await forwardRetrievalViaGateway({
+        kind: 'rerank',
+        model,
+        body: rawBody,
+        ...(apiKey?.userId ? { userId: apiKey.userId } : {}),
+        ...(apiKey?.id ? { apiKeyId: apiKey.id } : {}),
+      })
+      if (gateway.ok) {
+        const read = await readRetrievalResponse(gateway.response)
+        if (!read.ok) return reply.status(502).send(error(502, read.message))
+        const usage = extractRetrievalUsage('rerank', read.json, rawBody)
+        if (apiKey) {
+          void recordCall({
+            apiKeyId: apiKey.id,
+            userId: apiKey.userId,
+            model,
+            prompt: query.slice(0, 5000),
+            response: read.text.slice(0, 5000),
+            promptTokens: usage.promptTokens,
+            completionTokens: 0,
+            totalTokens: usage.totalTokens,
+            latencyMs: Math.round(gateway.latencyMs ?? 0),
+            status: 'success',
+            providerCode: gateway.providerCode ?? modelToProviderCode(model),
+            clientIp: request.ip,
+            httpStatus: gateway.response.status,
+            metadata: {
+              endpoint: 'rerank',
+              routedVia: 'gateway',
+              documentsCount: documents.length,
+              ...(gateway.channelGroup ? { channelGroup: gateway.channelGroup } : {}),
+              ...(gateway.upstreamModel ? { upstreamModel: gateway.upstreamModel } : {}),
+            },
+          }).catch((e) => {
+            console.error('[v1/rerank] recordCall FAIL', e?.message || e)
+          })
+        }
+        return reply
+          .status(gateway.response.status)
+          .header(
+            'content-type',
+            gateway.response.headers?.get?.('content-type') ?? 'application/json; charset=utf-8',
+          )
+          .send(read.json)
+      }
+      if (gateway.notFound && gateway.invalid) {
+        return reply.status(404).send(error(404, gateway.message))
+      }
+      if (!gateway.notFound) {
+        if (gateway.retryAfter) reply.header('Retry-After', gateway.retryAfter)
+        const raw = parseUpstreamErrorBody(gateway.upstreamError)
+        if (raw) {
+          return reply
+            .status(gateway.status)
+            .header('content-type', 'application/json; charset=utf-8')
+            .send(raw)
+        }
+        return reply.status(gateway.status).send(error(gateway.code, gateway.message))
+      }
 
       const upstream = getRerankUpstream()
       if (!upstream) {
-        return reply.status(502).send(error(5013, '上游 rerank 渠道未配置'))
+        // 网关无渠道且未配置旧环境变量：按 Magpie 口径返回 404，而不是笼统 502。
+        return reply.status(404).send(error(404, `模型 ${model} 未配置可用的重排渠道`))
       }
 
       try {
         const body: Record<string, unknown> = {
+          ...rawBody,
           model,
           query,
           documents,
-          return_documents,
+          return_documents: return_documents ?? true,
         }
         if (top_n !== undefined) body.top_n = top_n
 
@@ -206,40 +288,39 @@ const v1RerankModerations: FastifyPluginAsync = async (server) => {
             .send(error(502, `上游 rerank 调用失败 (${resp.status}): ${errText.slice(0, 200)}`))
         }
 
-        const data = (await resp.json()) as Partial<RerankResponse>
+        const rawData = (await resp.json()) as Partial<RerankResponse>
+        const rawResults = Array.isArray(rawData.results)
+          ? rawData.results
+          : Array.isArray(rawData.data)
+            ? rawData.data
+            : []
         const result: RerankResponse = {
-          id: data.id ?? `rerank-${randomUUID()}`,
-          results: Array.isArray(data.results) ? data.results : [],
-          meta: data.meta,
+          id: rawData.id ?? `rerank-${randomUUID()}`,
+          results: rawResults,
+          meta: rawData.meta,
         }
         // P0 第二批次(2026-07-31 立):rerank 计费(按 input tokens 计费,output tokens 为 0)
-        const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
         if (apiKey) {
-          // F-90:兜底估算必须把 documents 计入 —— rerank 的成本几乎全部来自文档,
-          // 只看 query.length 会把 100 篇长文档算成几 token,系统性少计费 2~3 个数量级。
-          const fallbackChars = documents.reduce(
-            (sum, d) => sum + (typeof d === 'string' ? d.length : d.text.length),
-            query.length,
-          )
-          const inputTokens =
-            data.meta?.tokens?.input ??
-            data.meta?.billed_units?.input ??
-            Math.ceil(fallbackChars / 4)
+          const usage = extractRetrievalUsage('rerank', rawData, rawBody)
           void recordCall({
             apiKeyId: apiKey.id,
             userId: apiKey.userId,
             model,
-            prompt: query,
+            prompt: query.slice(0, 5000),
             response: JSON.stringify(result.results.slice(0, 10)),
-            promptTokens: inputTokens,
+            promptTokens: usage.promptTokens,
             completionTokens: 0,
-            totalTokens: inputTokens,
+            totalTokens: usage.totalTokens,
             latencyMs: 0,
             status: 'success',
             providerCode: modelToProviderCode(model),
             clientIp: request.ip,
             httpStatus: resp.status,
-            metadata: { endpoint: 'rerank', documentsCount: documents.length },
+            metadata: {
+              endpoint: 'rerank',
+              routedVia: 'legacy',
+              documentsCount: documents.length,
+            },
           }).catch((e) => {
             console.error('[v1/rerank] recordCall FAIL', e?.message || e)
           })

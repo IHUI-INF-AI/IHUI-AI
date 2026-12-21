@@ -35,8 +35,8 @@ import {
   aiRelayChannelGroups,
   aiRelayChannelGroupMembers,
 } from '@ihui/database'
+import { decryptJSON, type EncryptedPayload } from '../utils/crypto.js'
 import { checkQuota } from './channel-quota-service.js'
-import { decryptApiKey } from '../utils/decrypt-api-key.js'
 
 // ============================================================================
 // 常量
@@ -352,6 +352,12 @@ export function stopRelayChannelRouterSweep(): void {
 // 工具函数
 // ============================================================================
 /** 解密 api_key_enc(存储格式:JSON.stringify(encryptJSON(plainKey)))。 */
+function decryptApiKey(apiKeyEnc: string): string {
+  const payload = JSON.parse(apiKeyEnc) as EncryptedPayload
+  const plain = decryptJSON(payload)
+  return typeof plain === 'string' ? plain : String(plain)
+}
+
 /** 记录最近调用(滑动窗口,保留最近 MAX_RECENT_CALLS 条)。 */
 function pushRecentCall(keyPoolId: string, record: CallRecord): void {
   const list = recentCallsMap.get(keyPoolId) ?? []
@@ -701,11 +707,20 @@ async function selectByStrategy(
  * @param limit 最多返回的候选数(默认 3,转发层逐个尝试实现 failover)
  * @returns 有序候选列表(空 = 无可用渠道)
  */
+export interface SelectChannelCandidatesOptions {
+  /**
+   * 检索模型（embedding/rerank）的显式厂商前缀，如 voyage/rerank-3 的 voyage。
+   * 只在该 provider 存在配置时生效；前缀其实是模型自身命名（如 BAAI/bge-m3）时自动回退全量匹配。
+   */
+  providerCode?: string
+}
+
 export async function selectChannelCandidates(
   model: string,
   userId?: string,
   affinityKey?: string,
   limit = 3,
+  options?: SelectChannelCandidatesOptions,
 ): Promise<SelectedChannelKey[]> {
   if (limit <= 0) return []
   // session-affinity 策略的亲和性 key:优先用传入的 affinityKey,否则回退到 userId
@@ -762,22 +777,27 @@ export async function selectChannelCandidates(
   }
 
   // 2. 查全部启用 config → providerCode + baseUrl(每个 config = 一条独立上游链路)
-  const configs = await dbRead
-    .select({
-      id: aiModelConfig.id,
-      providerCode: aiModelConfig.providerCode,
-      baseUrl: aiModelConfig.baseUrl,
-    })
-    .from(aiModelConfig)
-    .where(
-      and(
-        inArray(aiModelConfig.id, configIds),
-        eq(aiModelConfig.enabled, true),
-        // 2026-11-23:公开调用只能落在全局配置(owner_uuid IS NULL);
-        // owner 名下的 BYOK/号池配置即使被历史数据标成 public 也不得接公网流量。
-        isNull(aiModelConfig.ownerUuid),
-      ),
-    )
+  const readConfigs = (providerCode?: string) =>
+    dbRead
+      .select({
+        id: aiModelConfig.id,
+        providerCode: aiModelConfig.providerCode,
+        baseUrl: aiModelConfig.baseUrl,
+      })
+      .from(aiModelConfig)
+      .where(
+        and(
+          inArray(aiModelConfig.id, configIds),
+          eq(aiModelConfig.enabled, true),
+          // 2026-11-23:公开调用只能落在全局配置(owner_uuid IS NULL);
+          // owner 名下的 BYOK/号池配置即使被历史数据标成 public 也不得接公网流量。
+          isNull(aiModelConfig.ownerUuid),
+          ...(providerCode ? [eq(aiModelConfig.providerCode, providerCode)] : []),
+        ),
+      )
+  const providerHint = options?.providerCode?.trim()
+  let configs = await readConfigs(providerHint || undefined)
+  if (configs.length === 0 && providerHint) configs = await readConfigs()
   if (configs.length === 0) return []
 
   // 按 configIds 的顺序(PASS 优先)重排 —— inArray 不保证返回顺序。

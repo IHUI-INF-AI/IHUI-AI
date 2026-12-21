@@ -149,6 +149,11 @@ import {
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
 import { callerFromHeaders } from '../utils/relay-caller-context.js'
 import { explainModelAvailability } from '../services/model-availability-explain.js'
+import {
+  detectRetrievalKind,
+  modelMatchesKindFilter,
+  type ModelsKindFilter,
+} from '../services/relay-retrieval-service.js'
 // 文件上传安全校验(CWE-434 防护:magic number + 扩展名白名单 + 大小限制)
 import {
   validateUploadFile,
@@ -467,49 +472,91 @@ function toLiteLLMModelId(modelId: string, providerCode: string, baseUrl: string
 async function fetchModels(
   userId?: string,
   includeUnavailable = false,
+  kindFilter: ModelsKindFilter = 'chat',
 ): Promise<{
   body: V1ModelsResponse
   source: 'db' | 'live' | 'cache' | 'fallback'
 }> {
   const now = Date.now()
+  const includeChat = kindFilter === 'chat' || kindFilter === 'all'
+  const includeRetrieval = kindFilter !== 'chat'
   // F-445:缓存按调用者分键(匿名归 '__public__'),避免 A 的私有 BYOK 模型
   // 经单键全局缓存泄漏给 B,或 BYOK 用户看不到自己的模型。
   // 2026-11-17:附带不可用清单是**另一种形状的响应**,必须单独占一个缓存键,
   // 否则带 ?include_unavailable=1 的请求会命中默认清单的缓存。
-  const cacheKey = `${userId ?? '__public__'}${includeUnavailable ? ':unavail' : ''}`
+  // 2026-12-21:/v1/models?kind=... 的检索模型目录同样单独分键。
+  const kindKey = kindFilter === 'chat' ? '' : `:${kindFilter}`
+  const cacheKey = `${userId ?? '__public__'}${kindKey}${includeUnavailable ? ':unavail' : ''}`
 
   // 1. 优先 DB 驱动:查网关已上架模型(admin 控制可见性)
   try {
-    const dbModels = await dbRead
-      .select({
-        id: aiModelConfigModels.modelId,
-        relayDisplayName: aiModelConfigModels.relayDisplayName,
-        displayName: aiModelConfigModels.displayName,
-        sortOrder: aiModelConfigModels.relaySortOrder,
-        providerCode: aiModelConfig.providerCode,
-        configName: aiModelConfig.name,
-        baseUrl: aiModelConfig.baseUrl,
-      })
-      .from(aiModelConfigModels)
-      .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
-      .where(
-        and(
-          eq(aiModelConfigModels.isRelayPublic, true),
-          eq(aiModelConfigModels.enabled, true),
-          eq(aiModelConfig.enabled, true),
-          // 2026-11-23 根治私有配置泄漏:公开目录只认全局配置(owner_uuid IS NULL)。
-          // owner 名下的 BYOK/号池行即使历史数据 is_relay_public=true 也不得对外。
-          isNull(aiModelConfig.ownerUuid),
-          // 2026-12-06 立(用户口径"必须保证百分百能调通才能进来"):
-          // 只出实测 PASS 且有实测时间戳的模型 —— NULL(从未测过)不再放行,
-          // 否则目录里大半是从没被任何探测碰过的库存条目(实测 422 条脏数据)。
-          eq(aiModelConfigModels.lastTestStatus, 'PASS'),
-          sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
-          // 同批口径:图像/语音/OCR/嵌入/视频类不是对话模型,不进 OpenAI 兼容目录。
-          sql`${aiModelConfigModels.modelId} !~* '(image|audio|asr|ocr|tts|speech|embed|whisper|video|wan2|moss-image)'`,
-        ),
-      )
-      .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
+    const dbModels = includeChat
+      ? (
+          await dbRead
+            .select({
+              id: aiModelConfigModels.modelId,
+              relayDisplayName: aiModelConfigModels.relayDisplayName,
+              displayName: aiModelConfigModels.displayName,
+              sortOrder: aiModelConfigModels.relaySortOrder,
+              providerCode: aiModelConfig.providerCode,
+              configName: aiModelConfig.name,
+              baseUrl: aiModelConfig.baseUrl,
+            })
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(
+              and(
+                eq(aiModelConfigModels.isRelayPublic, true),
+                eq(aiModelConfigModels.enabled, true),
+                eq(aiModelConfig.enabled, true),
+                // 2026-11-23 根治私有配置泄漏:公开目录只认全局配置(owner_uuid IS NULL)。
+                // owner 名下的 BYOK/号池行即使历史数据 is_relay_public=true 也不得对外。
+                isNull(aiModelConfig.ownerUuid),
+                // 2026-12-06 立(用户口径"必须保证百分百能调通才能进来"):
+                // 只出实测 PASS 且有实测时间戳的模型 —— NULL(从未测过)不再放行,
+                // 否则目录里大半是从没被任何探测碰过的库存条目(实测 422 条脏数据)。
+                eq(aiModelConfigModels.lastTestStatus, 'PASS'),
+                sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
+                // 同批口径:图像/语音/OCR/嵌入/重排/视频类不是对话模型,不进默认对话目录。
+                sql`${aiModelConfigModels.modelId} !~* '(image|audio|asr|ocr|tts|speech|embed|rerank|whisper|video|wan2|moss-image)'`,
+              ),
+            )
+            .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
+        ).filter((row) => detectRetrievalKind(row.id) === null)
+      : []
+    const retrievalRows = includeRetrieval
+      ? (
+          await dbRead
+            .select({
+              id: aiModelConfigModels.modelId,
+              relayDisplayName: aiModelConfigModels.relayDisplayName,
+              displayName: aiModelConfigModels.displayName,
+              sortOrder: aiModelConfigModels.relaySortOrder,
+              providerCode: aiModelConfig.providerCode,
+              configName: aiModelConfig.name,
+              baseUrl: aiModelConfig.baseUrl,
+            })
+            .from(aiModelConfigModels)
+            .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+            .where(
+              and(
+                eq(aiModelConfigModels.isRelayPublic, true),
+                eq(aiModelConfigModels.enabled, true),
+                eq(aiModelConfig.enabled, true),
+                isNull(aiModelConfig.ownerUuid),
+                eq(aiModelConfigModels.lastTestStatus, 'PASS'),
+                sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
+                sql`${aiModelConfigModels.modelId} ~* '(embed|rerank|bge|voyage|e5|gte|jina|nomic|arctic|clip)'`,
+              ),
+            )
+            .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
+        ).filter((row) => {
+          const kind = detectRetrievalKind(row.id)
+          if (kindFilter === 'embedding') return kind === 'embedding'
+          if (kindFilter === 'rerank') return kind === 'rerank'
+          return kind !== null
+        })
+      : []
 
     // BYOK 平台模式(2026-07-30):鉴权用户额外查其私有 BYOK 配置下的 models,
     // 合并到返回结果,owned_by 标记为 'byok'(用户用自己的 key 调用,平台只收抽成)
@@ -519,7 +566,7 @@ async function fetchModels(
       configName: string
       baseUrl: string
     }> = []
-    if (userId) {
+    if (userId && includeChat) {
       try {
         byokModels = await dbRead
           .select({
@@ -543,13 +590,19 @@ async function fetchModels(
       }
     }
 
-    if (dbModels.length > 0 || byokModels.length > 0) {
+    if (!includeChat && retrievalRows.length === 0) {
+      const empty: V1ModelsResponse = { object: 'list', data: [] }
+      modelsCache.set(cacheKey, { data: empty, fetchedAt: now })
+      return { body: empty, source: 'db' }
+    }
+
+    if (dbModels.length > 0 || byokModels.length > 0 || retrievalRows.length > 0) {
       // P0 修复:DB 路径只上架 provider 实际可用的平台模型;
       // 硬不可用(down/not_configured/受限态 402·401·403·429)剔除。
       // 仅在存在上架平台模型时拉取一次 ai-service 可用性;
       // 缓存命中 / live / 仅 BYOK 路径不打额外上游。
       let health: ProviderHealthSnapshot = { providers: new Map(), known: false }
-      if (dbModels.length > 0) {
+      if (dbModels.length > 0 || retrievalRows.length > 0) {
         try {
           health = await fetchProviderHealth()
         } catch {
@@ -612,6 +665,25 @@ async function fetchModels(
             }
           }),
       )
+      const retrievalList = await Promise.all(
+        retrievalRows
+          .filter(
+            (m) => !(health.known && isProviderHardUnavailable(m.providerCode, health.providers)),
+          )
+          .map(async (m) => {
+            const kind = detectRetrievalKind(m.id) as 'embedding' | 'rerank'
+            const availability = resolveProviderAvailability(m.providerCode, health)
+            return {
+              id: toLiteLLMModelId(m.id, m.providerCode, m.baseUrl),
+              object: 'model' as const,
+              created: Math.floor(now / 1000),
+              owned_by: m.providerCode || m.configName || 'ihui',
+              ...(availability === 'unknown' ? {} : { available: availability === 'available' }),
+              kind,
+              capabilities: [kind],
+            }
+          }),
+      )
       // 官方名归一兜底(2026-09-13 立):同一模型(大小写不敏感)目录只允许出现一条,
       // relaySortOrder 升序在前者优先,防 DB 存量大小写重复导致目录双条目。
       // 2026-12-06 补:去重键按"裸名"比 —— 同一模型挂在不同渠道下会以
@@ -620,7 +692,7 @@ async function fetchModels(
       const seenModelIds = new Set<string>()
       // 2026-12-06:组内先让"不带 openrouter/ 前缀"的形态排前面 —— 同名的两条都能调通时,
       // 客户端应该拿到更短的那个 id(裸名一致性好,也不会被误当成另一个模型)。
-      const orderedRelayList = [...relayList].sort((a, b) => {
+      const orderedRelayList = [...relayList, ...retrievalList].sort((a, b) => {
         const pa = a.id.startsWith('openrouter/') ? 1 : 0
         const pb = b.id.startsWith('openrouter/') ? 1 : 0
         return pa - pb
@@ -633,18 +705,20 @@ async function fetchModels(
         seenModelIds.add(key)
         return true
       })
-      const byokList = byokModels.map((m) => ({
-        id: toLiteLLMModelId(m.id, m.providerCode, m.baseUrl),
-        object: 'model' as const,
-        created: Math.floor(now / 1000),
-        owned_by: 'byok',
-        available: true,
-      }))
+      const byokList = includeChat
+        ? byokModels.map((m) => ({
+            id: toLiteLLMModelId(m.id, m.providerCode, m.baseUrl),
+            object: 'model' as const,
+            created: Math.floor(now / 1000),
+            owned_by: 'byok',
+            available: true,
+          }))
+        : []
       // 2026-11-17:对标对照站「未开通条目不过滤,附原因原文」——
       // 只在显式请求 ?include_unavailable=1 时追加,默认清单形状一个字不变(老客户端零感知)。
       // 原因只给**归一后的一句中文**(不把 lastTestError 原文发到公开端点)。
       const unavailableList: V1ModelsResponse['data'] = []
-      if (includeUnavailable) {
+      if (includeUnavailable && includeChat) {
         try {
           const rows = await dbRead
             .select({
@@ -720,9 +794,8 @@ async function fetchModels(
         else if (Array.isArray(obj.models)) models = obj.models
       }
       if (models.length > 0) {
-        const mapped: V1ModelsResponse = {
-          object: 'list',
-          data: models.map((m) => {
+        const allMapped = models
+          .map((m) => {
             const mo = (m ?? {}) as Record<string, unknown>
             const id =
               (typeof mo.id === 'string' && mo.id) ||
@@ -736,9 +809,18 @@ async function fetchModels(
               (typeof mo.manufacturer === 'string' && mo.manufacturer) ||
               'ihui'
             const created = typeof mo.created === 'number' ? mo.created : Math.floor(now / 1000)
-            return { id, object: 'model' as const, created, owned_by: ownedBy, available: true }
-          }),
-        }
+            const retrievalKind = detectRetrievalKind(id)
+            return {
+              id,
+              object: 'model' as const,
+              created,
+              owned_by: ownedBy,
+              available: true,
+              ...(retrievalKind ? { kind: retrievalKind, capabilities: [retrievalKind] } : {}),
+            }
+          })
+          .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
+        const mapped: V1ModelsResponse = { object: 'list', data: allMapped }
         modelsCache.set(cacheKey, { data: mapped, fetchedAt: now })
         return { body: mapped, source: 'live' }
       }
@@ -752,10 +834,20 @@ async function fetchModels(
   if (stale) {
     return { body: stale.data, source: 'cache' }
   }
+  const fallbackData = FALLBACK_MODELS.data
+    .filter((m) => modelMatchesKindFilter(m.id, kindFilter))
+    .map((m) => {
+      const retrievalKind = detectRetrievalKind(m.id)
+      return {
+        ...m,
+        available: true,
+        ...(retrievalKind ? { kind: retrievalKind, capabilities: [retrievalKind] } : {}),
+      }
+    })
   return {
     body: {
-      ...FALLBACK_MODELS,
-      data: FALLBACK_MODELS.data.map((m) => ({ ...m, available: true })),
+      object: 'list',
+      data: fallbackData,
     },
     source: 'fallback',
   }
@@ -1222,7 +1314,9 @@ async function streamChatCompletion(
         egressRegion: opts.egressRegion ?? null,
         bodyOverride: channelParamOps.body,
         signal: controller.signal,
-        ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+        ...(callerFromHeaders(request.headers)
+          ? { caller: callerFromHeaders(request.headers) }
+          : {}),
         // F-337:流是否正常结束只有读完流才知道 ⇒ 建连阶段不记成功
         deferStreamSuccess: true,
       }
@@ -1262,7 +1356,9 @@ async function streamChatCompletion(
                   const mw = await runEventMiddleware(evt, {
                     model,
                     endpoint: 'chat',
-                    ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+                    ...(callerFromHeaders(request.headers)
+                      ? { caller: callerFromHeaders(request.headers) }
+                      : {}),
                   })
                   return mw.event
                 },
@@ -1717,7 +1813,12 @@ async function streamChatCompletion(
  * F-337 回归测试入口(仅导出,行为不变):直接驱动渠道流式腿,断言流内错误帧在
  * 计费 / 熔断 / 客户端通知三处都按失败处理。
  */
-export const __test__ = { streamChatCompletion, requestMetadataSchema, chatPatchesSchema }
+export const __test__ = {
+  modelMatchesKindFilter,
+  streamChatCompletion,
+  requestMetadataSchema,
+  chatPatchesSchema,
+}
 
 /** chat/completions 共享处理核签名 */
 export type V1ChatCore = (
@@ -2270,7 +2371,12 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         if (session.blocked) {
           return reply
             .status(503)
-            .send(error(503, `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`))
+            .send(
+              error(
+                503,
+                `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`,
+              ),
+            )
         }
         if (session.active) {
           privacySession = session
@@ -2639,7 +2745,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             repetitionPenalty: repetition_penalty,
             logitBias: logit_bias,
             userId: apiKey?.userId,
-            ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+            ...(callerFromHeaders(request.headers)
+              ? { caller: callerFromHeaders(request.headers) }
+              : {}),
             affinityKey: apiKey?.id,
             egressRegion: apiKey?.egressRegion ?? null,
             bodyOverride: paramOpsResult.body,
@@ -2764,10 +2872,10 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             model: billingModel,
             prompt: promptText,
             metadata: {
-            ...(modelMappingMeta ?? {}),
-            ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
-            latencyTrusted: latency.latencyTrusted,
-          },
+              ...(modelMappingMeta ?? {}),
+              ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+              latencyTrusted: latency.latencyTrusted,
+            },
             response: null,
             promptTokens: 0,
             completionTokens: 0,
@@ -2884,10 +2992,10 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             model: billingModel,
             prompt: promptText,
             metadata: {
-            ...(modelMappingMeta ?? {}),
-            ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
-            latencyTrusted: latency.latencyTrusted,
-          },
+              ...(modelMappingMeta ?? {}),
+              ...(privacyAudit ? { privacyMasked: privacyAudit } : {}),
+              latencyTrusted: latency.latencyTrusted,
+            },
             response: null,
             promptTokens: 0,
             completionTokens: 0,
@@ -3158,6 +3266,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
                         cost_output: { type: 'number' },
                       },
                     },
+                    kind: { type: 'string' },
                   },
                   additionalProperties: true,
                 },
@@ -3165,6 +3274,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             },
           },
           401: errorResponseSchema,
+          400: errorResponseSchema,
         },
       },
       preHandler: [requireApiKeyAuth, requireCapability('models:read'), requireApiKeyQuota()],
@@ -3174,15 +3284,31 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
       // 2026-11-17:?include_unavailable=1 时把「拿不到的模型」也列出来并附原因
       // (对照站行为);默认仍只给可用清单,老客户端形状不变。
-      const q = request.query as { include_unavailable?: string } | undefined
+      const q = request.query as { include_unavailable?: string; kind?: string } | undefined
       const raw = q?.include_unavailable
       const includeUnavailable = raw === '1' || raw === 'true'
-      const { body, source } = await fetchModels(apiKey?.userId, includeUnavailable)
+      // 2026-12-21（对标 Magpie Gateway Key kinds）：默认只列对话模型，老客户端形状不变；
+      // ?kind=embedding|rerank|retrieval|all 可发现检索模型（检索条目附 kind 字段）。
+      const kindRaw = typeof q?.kind === 'string' ? q.kind.trim().toLowerCase() : 'chat'
+      const kindFilter = kindRaw === '' ? 'chat' : kindRaw
+      if (
+        kindFilter !== 'chat' &&
+        kindFilter !== 'embedding' &&
+        kindFilter !== 'rerank' &&
+        kindFilter !== 'retrieval' &&
+        kindFilter !== 'all'
+      ) {
+        return reply.status(400).send(error(400, 'kind 只支持 chat/embedding/rerank/retrieval/all'))
+      }
+      const { body, source } = await fetchModels(apiKey?.userId, includeUnavailable, kindFilter)
       reply.header('X-Model-Source', source)
+      if (kindFilter !== 'chat' && kindFilter !== 'all') return reply.send(body)
       const piModels = await listPiGatewayModels()
       if (piModels.length === 0) return reply.send(body)
       const existingIds = new Set((body.data ?? []).map((item) => item.id))
-      const appended = piModels.filter((item) => typeof item.id === 'string' && !existingIds.has(item.id))
+      const appended = piModels.filter(
+        (item) => typeof item.id === 'string' && !existingIds.has(item.id),
+      )
       return reply.send({ ...body, data: [...(body.data ?? []), ...appended] })
     },
   )

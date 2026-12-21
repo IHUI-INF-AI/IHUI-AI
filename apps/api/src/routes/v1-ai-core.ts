@@ -70,11 +70,23 @@ import { PERMISSION_MODES, normalizePermissionMode } from '@ihui/types'
 import { requireApiKeyAuth, requireApiKeyQuota } from '../plugins/api-key-auth.js'
 import { requireCapability } from '../utils/capability-guard.js'
 import { error } from '../utils/response.js'
-import { getUserId, maskKey, jsonInit, deriveModelCapabilities } from './v1-shared.js'
+import {
+  getUserId,
+  maskKey,
+  jsonInit,
+  deriveModelCapabilities,
+  type ApiKeyContext,
+} from './v1-shared.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { isUuidString } from '../utils/uuid.js'
 import { recordCall, modelToProviderCode } from '../services/relay-billing-service.js'
+import {
+  extractRetrievalUsage,
+  forwardRetrievalViaGateway,
+  parseUpstreamErrorBody,
+  readRetrievalResponse,
+} from '../services/relay-retrieval-service.js'
 
 /**
  * F-191(2026-11-08):系统 token 转发的 AI 调用此前只限流、不记账。
@@ -119,11 +131,19 @@ function recordAiCoreCall(
 // Zod schemas
 // =============================================================================
 
-const embeddingsSchema = z.object({
-  model: z.string().min(1),
-  input: z.union([z.string(), z.array(z.string()).max(100)]),
-  dimensions: z.number().int().positive().optional(),
-})
+const embeddingsSchema = z
+  .object({
+    model: z.string().min(1),
+    input: z.union([
+      z.string().min(1),
+      z
+        .array(z.union([z.string().min(1), z.array(z.number().int())]))
+        .min(1)
+        .max(2048),
+    ]),
+    dimensions: z.number().int().positive().optional(),
+  })
+  .passthrough()
 
 const chatVisionSchema = z.object({
   model: z.string().min(1),
@@ -255,6 +275,9 @@ const errorResponseSchema = {
   type: 'object',
   properties: { code: { type: 'number' }, message: { type: 'string' } },
 }
+
+// 检索网关可能把上游拒绝 JSON 原样交还客户端（字段形态由厂商决定，不做白名单剥离）。
+const gatewayErrorResponseSchema = { type: 'object', additionalProperties: true }
 
 // =============================================================================
 // 辅助函数
@@ -409,20 +432,27 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
             dimensions: { type: 'number' },
           },
           required: ['model', 'input'],
+          additionalProperties: true,
         },
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              object: { type: 'string' },
-              data: { type: 'array' },
-              model: { type: 'string' },
-              usage: { type: 'object' },
-            },
-          },
-          400: errorResponseSchema,
+          // 统一网关路径按 Magpie 口径原样透传厂商响应（usage 可能是 snake_case、meta 等扩展键），
+          // 并保留上游常见 4xx/5xx 拒绝状态与错误体。
+          200: { type: 'object', additionalProperties: true },
+          400: gatewayErrorResponseSchema,
           401: errorResponseSchema,
-          503: errorResponseSchema,
+          403: gatewayErrorResponseSchema,
+          404: gatewayErrorResponseSchema,
+          405: gatewayErrorResponseSchema,
+          408: gatewayErrorResponseSchema,
+          409: gatewayErrorResponseSchema,
+          413: gatewayErrorResponseSchema,
+          415: gatewayErrorResponseSchema,
+          422: gatewayErrorResponseSchema,
+          429: gatewayErrorResponseSchema,
+          500: gatewayErrorResponseSchema,
+          502: gatewayErrorResponseSchema,
+          503: gatewayErrorResponseSchema,
+          504: gatewayErrorResponseSchema,
         },
       },
       preHandler: [requireApiKeyAuth, requireCapability('embeddings:write'), requireApiKeyQuota()],
@@ -433,8 +463,72 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const { model, input, dimensions } = parsed.data
+      const rawBody = { ...(request.body as Record<string, unknown>) }
+      const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
 
-      // 转发到 ai-service /api/llm/embeddings(2026-07-22 立已补建 HTTP 端点)
+      // 2026-12-21（对标 Magpie）：先走统一网关的 /embeddings 渠道路由，厂商响应原样透传。
+      const gateway = await forwardRetrievalViaGateway({
+        kind: 'embedding',
+        model,
+        body: rawBody,
+        ...(apiKey?.userId ? { userId: apiKey.userId } : {}),
+        ...(apiKey?.id ? { apiKeyId: apiKey.id } : {}),
+      })
+      if (gateway.ok) {
+        const read = await readRetrievalResponse(gateway.response)
+        if (!read.ok) return reply.status(502).send(error(502, read.message))
+        const usage = extractRetrievalUsage('embedding', read.json, rawBody)
+        if (apiKey) {
+          void recordCall({
+            apiKeyId: apiKey.id,
+            userId: apiKey.userId,
+            model,
+            prompt: JSON.stringify(rawBody['input'] ?? '').slice(0, 5000),
+            response: read.text.slice(0, 5000),
+            promptTokens: usage.promptTokens,
+            completionTokens: 0,
+            totalTokens: usage.totalTokens,
+            latencyMs: Math.round(gateway.latencyMs ?? 0),
+            status: 'success',
+            providerCode: gateway.providerCode ?? modelToProviderCode(model),
+            clientIp: request.ip,
+            httpStatus: gateway.response.status,
+            metadata: {
+              endpoint: 'embeddings',
+              routedVia: 'gateway',
+              ...(gateway.channelGroup ? { channelGroup: gateway.channelGroup } : {}),
+              ...(gateway.upstreamModel ? { upstreamModel: gateway.upstreamModel } : {}),
+            },
+          }).catch((e: unknown) => {
+            request.log.error({ err: e }, '[v1/embeddings] recordCall FAIL')
+          })
+        }
+        return reply
+          .status(200)
+          .header(
+            'content-type',
+            gateway.response.headers?.get?.('content-type') ?? 'application/json; charset=utf-8',
+          )
+          .send(read.json)
+      }
+      if (gateway.notFound && gateway.invalid) {
+        return reply.status(404).send(error(404, gateway.message))
+      }
+      if (!gateway.notFound) {
+        if (gateway.retryAfter) reply.header('Retry-After', gateway.retryAfter)
+        const status = gateway.status as
+          400 | 401 | 403 | 404 | 405 | 408 | 409 | 413 | 415 | 422 | 429 | 500 | 502 | 503 | 504
+        const raw = parseUpstreamErrorBody(gateway.upstreamError)
+        if (raw) {
+          return reply
+            .status(status)
+            .header('content-type', 'application/json; charset=utf-8')
+            .send(raw)
+        }
+        return reply.status(status).send(error(gateway.code, gateway.message))
+      }
+
+      // 网关没有该模型渠道 → 保留既有 ai-service 兼容链路（零渠道站点不受影响）。
       try {
         const body: Record<string, unknown> = { model, input }
         if (dimensions !== undefined) body.dimensions = dimensions
@@ -478,10 +572,18 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
           },
         }
         // F-191:按上游 usage 归账到调用者
-        recordAiCoreCall(request, 'embeddings', result.model, JSON.stringify(input), '', {
-          prompt_tokens: data.usage?.prompt_tokens,
-          total_tokens: data.usage?.total_tokens,
-        })
+        recordAiCoreCall(
+          request,
+          'embeddings',
+          result.model,
+          JSON.stringify(input),
+          '',
+          {
+            prompt_tokens: data.usage?.prompt_tokens,
+            total_tokens: data.usage?.total_tokens,
+          },
+          { routedVia: 'legacy' },
+        )
         return reply.send(result)
       } catch (e) {
         return reply
