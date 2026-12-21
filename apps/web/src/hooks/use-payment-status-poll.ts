@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { clearTimeoutSlot, createTimeoutSlot } from '@ihui/shared/utils/timer-slot'
 
 /**
  * 支付状态轮询提示(W-06,2026-11-08)。
@@ -61,18 +62,11 @@ export function usePaymentStatusPoll({
     let settled = false
     let attempts = 0
     let failures = 0
-    let timer: ReturnType<typeof setTimeout> | null = null
-
-    const clear = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
-    }
+    const timer = createTimeoutSlot()
 
     const schedule = (ms: number) => {
-      clear()
-      if (!cancelled && !settled) timer = setTimeout(() => void run(), ms)
+      clearTimeoutSlot(timer)
+      if (!cancelled && !settled) timer.current = setTimeout(() => void run(), ms)
     }
 
     const backoff = () => Math.min(intervalMs * 2 ** failures, intervalMs * 8)
@@ -129,7 +123,7 @@ export function usePaymentStatusPoll({
 
     return () => {
       cancelled = true
-      clear()
+      clearTimeoutSlot(timer)
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
     // fetcher/onSettled 只通过 ref 读取:调用方传内联函数时不应重启轮询

@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { X, ChevronDown, XCircle, Search, Pin, PinOff, RotateCcw } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { makeDragEndHandler } from '@/lib/ui-handlers'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { MENU_ITEM_CLASS } from '@/lib/menu-item'
 
@@ -553,10 +554,7 @@ export function TagsView() {
     setDragIndex(null)
     setOverIndex(null)
   }
-  const onDragEnd = () => {
-    setDragIndex(null)
-    setOverIndex(null)
-  }
+  const onDragEnd = makeDragEndHandler(setDragIndex, setOverIndex)
 
   // 2026-07-25 用户反馈:即使无 tag 也不返回 null,显示一行 placeholder 占位
   // 填满"右侧工作展示区最上面那块空白区域",不让裸背景露出来。

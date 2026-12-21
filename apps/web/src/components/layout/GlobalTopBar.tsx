@@ -46,7 +46,7 @@ import {
   subscribeModalDim,
   type ModalDimState,
 } from '@/lib/modal-overlay-watcher'
-import { startWindowDragFromMouseDown } from '@/lib/window-drag'
+import { makeWindowDragHandler } from '@/lib/window-drag'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { TagsView, TagsViewSearchButton, TagsViewChevronButton } from './TagsView'
 import { TopBarNotificationBell } from './topbar-notification-bell'
@@ -525,9 +525,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
    * 顶栏空白区域拖拽(2026-09-21 用户要求"直接点击就可以拖拽,不需要长按")。
    * 按下即拖的实现与理由见 lib/window-drag.ts。
    */
-  const handleDragRegionMouseDown = (e: React.MouseEvent) => {
-    startWindowDragFromMouseDown(e, isDesktop)
-  }
+  const handleDragRegionMouseDown = makeWindowDragHandler(isDesktop)
 
   /**
    * 顶栏双击 → **最小化**(2026-12-09 李总实报"双击窗口顶部区域不能触发最小化";

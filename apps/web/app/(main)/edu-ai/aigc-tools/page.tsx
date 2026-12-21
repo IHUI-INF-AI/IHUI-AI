@@ -13,6 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
+import { makeDetailOpener } from '@/lib/ui-handlers'
 import { ListPager, PageShell } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -171,10 +172,7 @@ export default function EduAiAigcToolsPage() {
   const tools = data?.list ?? []
   const detail = detailQuery.data
 
-  const openDetail = (id: string) => {
-    setSelectedId(id)
-    setDetailOpen(true)
-  }
+  const openDetail = makeDetailOpener(setSelectedId, setDetailOpen)
 
   return (
     <PageShell className="space-y-4">

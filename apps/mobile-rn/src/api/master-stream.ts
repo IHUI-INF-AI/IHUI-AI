@@ -20,6 +20,7 @@
  * - 复用端内唯一的 access token 新鲜度与 401 单次续期出口 `runWithFreshToken`。
  */
 import { normalizeUrlPublic } from '@ihui/api-client'
+import { clearTimeoutSlot, createTimeoutSlot } from '@ihui/shared/utils/timer-slot'
 import type { MasterStreamRequest, MasterStreamStarter } from '@ihui/rn-app'
 import { API_BASE_URL, DIRECT_WEB_BASE_URL } from '../lib/config'
 import {
@@ -83,19 +84,12 @@ function postXhrStream(
     let seen = 0
     let connected = false
     let settled = false
-    let timer: ReturnType<typeof setTimeout> | null = null
-
-    const clearTimer = () => {
-      if (timer) {
-        clearTimeout(timer)
-        timer = null
-      }
-    }
+    const timer = createTimeoutSlot()
     const cleanupAbort = () => signal?.removeEventListener('abort', onAbort)
     const settle = (fn: () => void) => {
       if (settled) return
       settled = true
-      clearTimer()
+      clearTimeoutSlot(timer)
       cleanupAbort()
       fn()
     }
@@ -120,7 +114,7 @@ function postXhrStream(
       // readyState 2（HEADERS_RECEIVED）起算已建立响应：此后断开不再回退重放。
       if (xhr.readyState >= 2 && !connected) {
         connected = true
-        clearTimer()
+        clearTimeoutSlot(timer)
       }
     }
     xhr.onprogress = () => {
@@ -163,7 +157,7 @@ function postXhrStream(
       settle(() => reject(err))
     }
     if (connectTimeoutMs && connectTimeoutMs > 0) {
-      timer = setTimeout(() => {
+      timer.current = setTimeout(() => {
         xhr.abort()
       }, connectTimeoutMs)
     }
