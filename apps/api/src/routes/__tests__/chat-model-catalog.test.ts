@@ -157,7 +157,12 @@ describe('GET /api/chat/models', () => {
       'deepseek/deepseek-v4-flash',
       'workbuddy/hy4flash-free',
     ])
-    expect(hoisted.poolOpts).toEqual({ includeOpsPool: true, splitScopes: true, fast: true })
+    expect(hoisted.poolOpts).toEqual({
+      includeOpsPool: true,
+      splitScopes: true,
+      fast: true,
+      applyPromotion: false,
+    })
 
     const deepseek = body.data.models[0]!
     expect(deepseek.channel).toBe('platform')

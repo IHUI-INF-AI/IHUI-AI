@@ -128,11 +128,12 @@ export interface AiModelInfoItem {
  *  输出当前实际扣费倍率(日常基准 + 限时活动折扣),不再存在展示刻度换算。 */
 export async function attachPointsMultiplier(
   data: unknown,
-  _options?: { display?: boolean },
+  options?: { display?: boolean; applyPromotion?: boolean },
 ): Promise<unknown> {
+  const applyPromotion = options?.applyPromotion !== false
   const [overrides, promotions] = await Promise.all([
     loadPointsMultiplierOverrides(),
-    getActivePointsPromotions(),
+    applyPromotion ? getActivePointsPromotions() : Promise.resolve([]),
   ])
   const withMultiplier = (m: unknown): unknown => {
     if (typeof m !== 'object' || m === null) return m

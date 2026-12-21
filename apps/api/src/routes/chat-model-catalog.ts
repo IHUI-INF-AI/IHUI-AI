@@ -559,6 +559,8 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
             // 目录先读预置行:冷启动 12 个上游并发探测会越过 6s 预算,整份号池行被切掉,
             // 选择器随后 409。fast 只影响“看见”,发送端 isPoolChatModel 仍做完整复核。
             fast: true,
+            // 号池行先带日常基准,聚合阶段再按逻辑模型组统一应用一次活动折扣。
+            applyPromotion: false,
           })
         : null
 
@@ -610,7 +612,12 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
     // 积分倍率补全要查库,同样给 1.5s 硬预算;失败就按原目录返回,不能把目录拖到路由超时。
     let withPoints: unknown = rawModels
     try {
-      withPoints = await withDeadline(attachPointsMultiplier(rawModels), 1_500, '积分倍率补全')
+      withPoints = await withDeadline(
+        // 平台行先带日常基准,活动折扣由聚合阶段统一应用一次,避免重复打折。
+        attachPointsMultiplier(rawModels, { applyPromotion: false }),
+        1_500,
+        '积分倍率补全',
+      )
     } catch (e) {
       request.log.warn(e, '[chat-model-catalog] 积分倍率补全超时,本次按原目录返回')
     }

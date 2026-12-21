@@ -2797,8 +2797,16 @@ export function poolModelHiddenReason(
  */
 export async function listUserPoolModels(
   userId: string,
-  opts: { refresh?: boolean; includeOpsPool?: boolean; splitScopes?: boolean; fast?: boolean } = {},
+  opts: {
+    refresh?: boolean
+    includeOpsPool?: boolean
+    splitScopes?: boolean
+    fast?: boolean
+    /** false=只返回日常基准倍率(统一目录随后对整组统一应用一次活动折扣,避免重复打折) */
+    applyPromotion?: boolean
+  } = {},
 ): Promise<UserPoolModelItem[]> {
+  const applyPromotion = opts.applyPromotion !== false
   const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
   const includeOpsPool = opts.includeOpsPool ?? opts.splitScopes ?? false
   // 归属面与转发器 selectAccountCandidates 对齐(2026-12-03 收口):
@@ -2847,7 +2855,7 @@ export async function listUserPoolModels(
   const providers = [...byProvider.keys()]
   const [pointsOverrides, activePromotions] = await Promise.all([
     loadPointsMultiplierOverrides(),
-    getActivePointsPromotions(),
+    applyPromotion ? getActivePointsPromotions() : Promise.resolve([]),
   ])
   // 预置:一次查全(避免 12 次往返),按平台+模型名排序保证输出稳定
   const presetRows = await dbRead
@@ -2974,7 +2982,9 @@ export async function listUserPoolModels(
             lookupPointsMultiplierOverride(pointsOverrides, preset.id, preset.name) ??
               parsePointsMultiplierOverride(preset.pointsMultiplier),
           )
-          const promo = selectActivePointsPromotion(activePromotions, preset.id, preset.name)
+          const promo = applyPromotion
+            ? selectActivePointsPromotion(activePromotions, preset.id, preset.name)
+            : null
           return applyPromotionToMultiplier(base, promo?.discountMultiplier)
         })(),
         ...(preset.contextLength ? { contextLength: preset.contextLength } : {}),
@@ -3018,7 +3028,9 @@ export async function listUserPoolModels(
             id,
             lookupPointsMultiplierOverride(pointsOverrides, id),
           )
-          const promo = selectActivePointsPromotion(activePromotions, id, upstreamId)
+          const promo = applyPromotion
+            ? selectActivePointsPromotion(activePromotions, id, upstreamId)
+            : null
           return applyPromotionToMultiplier(base, promo?.discountMultiplier)
         })(),
         ...(bareMeta?.contextLength !== undefined ? { contextLength: bareMeta.contextLength } : {}),
