@@ -4958,7 +4958,7 @@ foreach ($p in $ProxyCandidates) {
 }
 $gitNet = @()
 if ($Proxy) { $gitNet = @('-c', "http.proxy=$Proxy", '-c', "https.proxy=$Proxy"); Log "git 网络走代理 $Proxy" }
-else { Log "WARN  未探测到可用代理(候选:$($ProxyCandidates -join ',')),将尝试直连" }
+else { Log "未探测到本机代理候选($($ProxyCandidates -join ',')),git 走直连(本机中继/镜像可用时不告警)" }
 
 Update-DeployLockHeartbeat   # fetch 走代理时可能很慢(取源回退链),阶段边界续心跳
 # ── 带秒级墙钟的 git 调用(2026-10-23 加:第二个把部署环钉死的病灶)─────────────────
