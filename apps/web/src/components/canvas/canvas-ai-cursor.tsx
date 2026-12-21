@@ -181,7 +181,9 @@ function starPoints(cx: number, cy: number, outer: number, inner: number): strin
   for (let index = 0; index < 8; index += 1) {
     const angle = (Math.PI / 4) * index - Math.PI / 2
     const radius = index % 2 === 0 ? outer : inner
-    points.push(`${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`)
+    points.push(
+      `${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`,
+    )
   }
   return points.join(' ')
 }
@@ -240,6 +242,8 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
   const crossKey = `cac-cross-key-${uid}`
   const dotClass = `cac-dot-${uid}`
   const dotKey = `cac-dot-key-${uid}`
+  const stateEnterClass = `cac-state-in-${uid}`
+  const stateEnterKey = `cac-state-in-key-${uid}`
   const contentClass =
     state === 'error'
       ? errorClass
@@ -278,25 +282,33 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
         @keyframes ${hueKey} { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.95; } }
         @keyframes ${starKey} {
           0%, 100% { transform: scale(0.55); opacity: 0.25; }
-          50% { transform: scale(1.12); opacity: 1; }
+          50% { transform: translateY(-1px) scale(1.12); opacity: 1; }
         }
         @keyframes ${donePopKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.055); } }
         @keyframes ${checkKey} {
-          0%, 100% { transform: scale(0.94); opacity: 0.9; }
-          45% { transform: scale(1.12); opacity: 1; }
-          60% { transform: scale(1); opacity: 1; }
+          0% { transform: scale(0.82); opacity: 0.6; }
+          32% { transform: scale(1.14); opacity: 1; }
+          52% { transform: scale(0.97); opacity: 1; }
+          68%, 100% { transform: scale(1); opacity: 1; }
         }
         @keyframes ${errorKey} {
-          0%, 68%, 100% { transform: translateX(0); }
-          74% { transform: translateX(-2.2px); }
-          81% { transform: translateX(2.2px); }
-          88% { transform: translateX(-1.4px); }
-          94% { transform: translateX(1.4px); }
+          0%, 36%, 100% { transform: translateX(0); }
+          4% { transform: translateX(-2.6px); }
+          9% { transform: translateX(2.6px); }
+          14% { transform: translateX(-1.9px); }
+          19% { transform: translateX(1.9px); }
+          24% { transform: translateX(-0.8px); }
+          29% { transform: translateX(0.8px); }
         }
-        @keyframes ${crossKey} { 0%, 100% { transform: scale(0.96); } 50% { transform: scale(1.12); } }
+        @keyframes ${crossKey} { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
         @keyframes ${dotKey} {
-          0%, 60%, 100% { transform: translateY(0); opacity: 0.42; }
-          30% { transform: translateY(-4px); opacity: 1; }
+          0%, 60%, 100% { transform: translateY(0) scale(0.92); opacity: 0.38; }
+          30% { transform: translateY(-4.2px) scale(1.12); opacity: 1; }
+        }
+        @keyframes ${stateEnterKey} {
+          0% { opacity: 0.55; transform: scale(0.9); }
+          60% { opacity: 1; transform: scale(1.03); }
+          100% { opacity: 1; transform: scale(1); }
         }
         .${pulseClass} { animation: ${pulseKey} 1.8s ease-in-out infinite; }
         .${sheenClass} { animation: ${sheenKey} 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
@@ -304,7 +316,9 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
         .${checkClass} { transform-origin: 53px 11.5px; }
         .${crossClass} { transform-origin: 53px 12.25px; }
         .${starClass} { transform-box: view-box; animation: ${starKey} 1.2s ease-in-out infinite; }
+        .${stateEnterClass} { transform-box: view-box; transform-origin: 32px 32px; animation: ${stateEnterKey} 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
         .${actGlintClass} { transform-box: fill-box; transform-origin: center; }
+        .${dotClass} { transform-box: fill-box; transform-origin: center; }
         .${actPulseClass} { animation: ${actPulseKey} 1.8s ease-in-out infinite; }
         .${actGlintClass} { animation: ${actGlintKey} 1.8s ease-in-out infinite; }
         .${textWaitClass} { animation: ${textWaitKey} 1.2s ease-in-out infinite; }
@@ -317,7 +331,7 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
         .${hueClass} { animation: ${hueKey} 1.8s ease-in-out infinite; }
         .${dotClass} { animation: ${dotKey} 0.9s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
-          .${pulseClass}, .${sheenClass}, .${textWaitClass}, .${floatClass}, .${actPulseClass}, .${actGlintClass}, .${genPulseClass}, .${hueClass}, .${starClass}, .${donePopClass}, .${checkClass}, .${errorClass}, .${crossClass}, .${dotClass} { animation: none; }
+          .${pulseClass}, .${sheenClass}, .${textWaitClass}, .${floatClass}, .${actPulseClass}, .${actGlintClass}, .${genPulseClass}, .${hueClass}, .${starClass}, .${donePopClass}, .${checkClass}, .${errorClass}, .${crossClass}, .${dotClass}, .${stateEnterClass} { animation: none; }
           .${sheenClass} { opacity: 0; }
           .${actGlintClass} { opacity: 0; }
           .${hueClass} { opacity: 0.5; }
@@ -353,16 +367,44 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
           <stop offset="0.5" stopColor="#ffffff" stopOpacity="0.92" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
         </linearGradient>
-        <filter id={auraId} x="-80%" y="-80%" width="260%" height="260%" colorInterpolationFilters="sRGB">
+        <filter
+          id={auraId}
+          x="-80%"
+          y="-80%"
+          width="260%"
+          height="260%"
+          colorInterpolationFilters="sRGB"
+        >
           <feGaussianBlur stdDeviation="4.4" />
         </filter>
-        <filter id={auraSoftId} x="-80%" y="-80%" width="260%" height="260%" colorInterpolationFilters="sRGB">
+        <filter
+          id={auraSoftId}
+          x="-80%"
+          y="-80%"
+          width="260%"
+          height="260%"
+          colorInterpolationFilters="sRGB"
+        >
           <feGaussianBlur stdDeviation="2.6" />
         </filter>
-        <filter id={softId} x="-80%" y="-80%" width="260%" height="260%" colorInterpolationFilters="sRGB">
+        <filter
+          id={softId}
+          x="-80%"
+          y="-80%"
+          width="260%"
+          height="260%"
+          colorInterpolationFilters="sRGB"
+        >
           <feGaussianBlur stdDeviation="1.2" />
         </filter>
-        <filter id={textGlowId} x="-60%" y="-60%" width="220%" height="220%" colorInterpolationFilters="sRGB">
+        <filter
+          id={textGlowId}
+          x="-60%"
+          y="-60%"
+          width="220%"
+          height="220%"
+          colorInterpolationFilters="sRGB"
+        >
           <feGaussianBlur stdDeviation="1" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
@@ -371,159 +413,234 @@ export function CanvasAiCursor({ point, state = 'acting' }: CanvasAiCursorProps)
         </filter>
       </defs>
       <g className={contentClass}>
-        <g className={pulseClass} style={{ animationDuration: palette.pulseSeconds }}>
-          <use
-            href={`#${shapeId}`}
-            fill={palette.auraOuter}
-            opacity={palette.auraOuterOpacity}
-            filter={`url(#${auraId})`}
-          />
-          <use
-            href={`#${shapeId}`}
-            fill={palette.auraInner}
-            opacity={palette.auraInnerOpacity}
-            filter={`url(#${auraSoftId})`}
-          />
-        </g>
-        <use href={`#${shapeId}`} fill={palette.depth} transform="translate(1.4 1.9)" />
-        <use
-          href={`#${shapeId}`}
-          fill={`url(#${bodyId})`}
-          fillOpacity={palette.bodyOpacity}
-          stroke={palette.bodyStroke}
-          strokeWidth={2.5}
-          strokeLinejoin="round"
-        />
-        <g clipPath={`url(#${clipId})`}>
-          {palette.altBody ? (
-            <use href={`#${shapeId}`} fill={`url(#${altBodyId})`} className={hueClass} />
-          ) : null}
-          <polygon points="2,1 24,49 14,10" fill={`url(#${facetAId})`} />
-          <polygon points="2,1 50,27 24,20" fill={palette.highlight} opacity={0.44} />
-          <polygon points="20,42 50,29 24,52" fill={`url(#${facetBId})`} />
-          <polygon points="14,10 24,20 14,34" fill="#ffffff" opacity={0.3} />
-          <line x1="3" y1="2" x2="19" y2="36" stroke="#ffffff" strokeWidth={0.8} opacity={0.66} />
-          <line x1="17" y1="8" x2="44" y2="27" stroke="#ffffff" strokeWidth={0.8} opacity={0.66} />
-          <line x1="22" y1="45" x2="44" y2="32" stroke="#ffffff" strokeWidth={0.8} opacity={0.66} />
-          <use href={`#${shapeId}`} fill="none" stroke={palette.edge} strokeWidth={5} opacity={0.36} />
-          <ellipse
-            cx="12"
-            cy="10"
-            rx="10"
-            ry="3.2"
-            fill={palette.tip}
-            opacity={0.8}
-            transform="rotate(38 12 10)"
-            filter={`url(#${softId})`}
-          />
-          {palette.sheenSeconds ? (
-            <rect
-              className={sheenClass}
-              x="-8"
-              y="-14"
-              width="20"
-              height="92"
-              fill={`url(#${shineId})`}
-              style={{ animationDuration: palette.sheenSeconds }}
+        <g key={state} className={stateEnterClass}>
+          <g className={pulseClass} style={{ animationDuration: palette.pulseSeconds }}>
+            <use
+              href={`#${shapeId}`}
+              fill={palette.auraOuter}
+              opacity={palette.auraOuterOpacity}
+              filter={`url(#${auraId})`}
             />
-          ) : null}
-        </g>
-        {state === 'acting' && (
-          <g className={actGlintClass} data-testid="canvas-ai-cursor-acting-glint">
-            <circle cx="0" cy="0" r="3.4" fill="#ffffff" opacity="0.72" filter={`url(#${softId})`} />
-            <circle cx="0" cy="0" r="1.6" fill="#ffffff" />
+            <use
+              href={`#${shapeId}`}
+              fill={palette.auraInner}
+              opacity={palette.auraInnerOpacity}
+              filter={`url(#${auraSoftId})`}
+            />
           </g>
-        )}
-        <circle cx="2.5" cy="2.5" r="1.5" fill={palette.tip} filter={`url(#${textGlowId})`} />
-        <g className={state === 'waiting' ? textWaitClass : undefined} filter={`url(#${textGlowId})`}>
-          <text
-            {...CURSOR_TEXT}
-            textAnchor="middle"
-            fill="#ffffff"
-            stroke={palette.textStroke}
-            strokeWidth={1.6}
-            paintOrder="stroke"
+          <use href={`#${shapeId}`} fill={palette.depth} transform="translate(1.4 1.9)" />
+          <use
+            href={`#${shapeId}`}
+            fill={`url(#${bodyId})`}
+            fillOpacity={palette.bodyOpacity}
+            stroke={palette.bodyStroke}
+            strokeWidth={2.5}
             strokeLinejoin="round"
-          >
-            AI
-          </text>
-        </g>
-        {state === 'waiting' && (
-          <g data-testid="canvas-ai-cursor-waiting-dots">
-            {[0, 1, 2].map((dot) => (
-              <circle
-                key={dot}
-                className={dotClass}
-                cx={42.5 + dot * 6}
-                cy="10.5"
-                r={dot === 1 ? 2.5 : 2.2}
-                fill="#e0f2fe"
-                stroke="#0369a1"
-                strokeWidth="1.3"
-                style={{ animationDelay: `${-dot * 0.16}s` }}
-              />
-            ))}
-          </g>
-        )}
-        {state === 'generating' && (
-          <g data-testid="canvas-ai-cursor-generating-star">
-            <g className={starClass} style={{ transformOrigin: '53px 11px', animationDelay: '0s' }}>
-              <polygon
-                points={starPoints(53, 11, 8.8, 2.3)}
-                fill="#ffffff"
-                stroke="#5b21b6"
-                strokeWidth="1.2"
-                strokeLinejoin="round"
-              />
-            </g>
-            <g className={starClass} style={{ transformOrigin: '40.5px 4.5px', animationDelay: '-0.4s' }}>
-              <polygon
-                points={starPoints(40.5, 4.5, 4.4, 1.1)}
-                fill="#f5d0fe"
-                stroke="#5b21b6"
-                strokeWidth="0.9"
-                strokeLinejoin="round"
-              />
-            </g>
-            <g className={starClass} style={{ transformOrigin: '60.5px 21px', animationDelay: '-0.8s' }}>
-              <polygon
-                points={starPoints(60.5, 21, 3.6, 1)}
-                fill="#a5f3fc"
-                stroke="#5b21b6"
-                strokeWidth="0.9"
-                strokeLinejoin="round"
-              />
-            </g>
-          </g>
-        )}
-        {state === 'done' && (
-          <g className={checkClass} data-testid="canvas-ai-cursor-done-check">
-            <polyline
-              points="44.5,11 50,16.5 60,4.5"
-              fill="none"
-              stroke={palette.textStroke}
-              strokeWidth="6.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <polyline
-              points="44.5,11 50,16.5 60,4.5"
-              fill="none"
+          />
+          <g clipPath={`url(#${clipId})`}>
+            {palette.altBody ? (
+              <use href={`#${shapeId}`} fill={`url(#${altBodyId})`} className={hueClass} />
+            ) : null}
+            <polygon points="2,1 24,49 14,10" fill={`url(#${facetAId})`} />
+            <polygon points="2,1 50,27 24,20" fill={palette.highlight} opacity={0.44} />
+            <polygon points="20,42 50,29 24,52" fill={`url(#${facetBId})`} />
+            <polygon points="14,10 24,20 14,34" fill="#ffffff" opacity={0.3} />
+            <line x1="3" y1="2" x2="19" y2="36" stroke="#ffffff" strokeWidth={0.8} opacity={0.66} />
+            <line
+              x1="17"
+              y1="8"
+              x2="44"
+              y2="27"
               stroke="#ffffff"
-              strokeWidth="3.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              strokeWidth={0.8}
+              opacity={0.66}
             />
+            <line
+              x1="22"
+              y1="45"
+              x2="44"
+              y2="32"
+              stroke="#ffffff"
+              strokeWidth={0.8}
+              opacity={0.66}
+            />
+            <use
+              href={`#${shapeId}`}
+              fill="none"
+              stroke={palette.edge}
+              strokeWidth={5}
+              opacity={0.36}
+            />
+            <ellipse
+              cx="12"
+              cy="10"
+              rx="10"
+              ry="3.2"
+              fill={palette.tip}
+              opacity={0.8}
+              transform="rotate(38 12 10)"
+              filter={`url(#${softId})`}
+            />
+            {palette.sheenSeconds ? (
+              <rect
+                className={sheenClass}
+                x="-8"
+                y="-14"
+                width="20"
+                height="92"
+                fill={`url(#${shineId})`}
+                style={{ animationDuration: palette.sheenSeconds }}
+              />
+            ) : null}
           </g>
-        )}
-        {state === 'error' && (
-          <g className={crossClass} data-testid="canvas-ai-cursor-error-cross">
-            <line x1="46.5" y1="6" x2="59.5" y2="18.5" stroke={palette.textStroke} strokeWidth="6.8" strokeLinecap="round" />
-            <line x1="59.5" y1="6" x2="46.5" y2="18.5" stroke={palette.textStroke} strokeWidth="6.8" strokeLinecap="round" />
-            <line x1="46.5" y1="6" x2="59.5" y2="18.5" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
-            <line x1="59.5" y1="6" x2="46.5" y2="18.5" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+          {state === 'acting' && (
+            <g className={actGlintClass} data-testid="canvas-ai-cursor-acting-glint">
+              <circle
+                cx="0"
+                cy="0"
+                r="3.4"
+                fill="#ffffff"
+                opacity="0.72"
+                filter={`url(#${softId})`}
+              />
+              <circle cx="0" cy="0" r="1.6" fill="#ffffff" />
+            </g>
+          )}
+          <circle cx="2.5" cy="2.5" r="1.5" fill={palette.tip} filter={`url(#${textGlowId})`} />
+          <g
+            className={state === 'waiting' ? textWaitClass : undefined}
+            filter={`url(#${textGlowId})`}
+          >
+            <text
+              {...CURSOR_TEXT}
+              textAnchor="middle"
+              fill="#ffffff"
+              stroke={palette.textStroke}
+              strokeWidth={1.6}
+              paintOrder="stroke"
+              strokeLinejoin="round"
+            >
+              AI
+            </text>
           </g>
-        )}
+          {state === 'waiting' && (
+            <g data-testid="canvas-ai-cursor-waiting-dots">
+              {[0, 1, 2].map((dot) => (
+                <circle
+                  key={dot}
+                  className={dotClass}
+                  cx={42.5 + dot * 6}
+                  cy="10.5"
+                  r={dot === 1 ? 2.8 : 2.45}
+                  fill="#e0f2fe"
+                  stroke="#0369a1"
+                  strokeWidth="1.4"
+                  style={{ animationDelay: `${-dot * 0.16}s` }}
+                />
+              ))}
+            </g>
+          )}
+          {state === 'generating' && (
+            <g data-testid="canvas-ai-cursor-generating-star">
+              <g
+                className={starClass}
+                style={{ transformOrigin: '53px 11px', animationDelay: '0s' }}
+              >
+                <polygon
+                  points={starPoints(53, 11, 8.8, 2.3)}
+                  fill="#ffffff"
+                  stroke="#5b21b6"
+                  strokeWidth="1.2"
+                  strokeLinejoin="round"
+                />
+              </g>
+              <g
+                className={starClass}
+                style={{ transformOrigin: '40.5px 4.5px', animationDelay: '-0.4s' }}
+              >
+                <polygon
+                  points={starPoints(40.5, 4.5, 4.4, 1.1)}
+                  fill="#f5d0fe"
+                  stroke="#5b21b6"
+                  strokeWidth="0.9"
+                  strokeLinejoin="round"
+                />
+              </g>
+              <g
+                className={starClass}
+                style={{ transformOrigin: '60.5px 21px', animationDelay: '-0.8s' }}
+              >
+                <polygon
+                  points={starPoints(60.5, 21, 3.6, 1)}
+                  fill="#a5f3fc"
+                  stroke="#5b21b6"
+                  strokeWidth="0.9"
+                  strokeLinejoin="round"
+                />
+              </g>
+            </g>
+          )}
+          {state === 'done' && (
+            <g className={checkClass} data-testid="canvas-ai-cursor-done-check">
+              <polyline
+                points="44.5,11 50,16.5 60,4.5"
+                fill="none"
+                stroke={palette.textStroke}
+                strokeWidth="6.4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <polyline
+                points="44.5,11 50,16.5 60,4.5"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="3.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          )}
+          {state === 'error' && (
+            <g className={crossClass} data-testid="canvas-ai-cursor-error-cross">
+              <line
+                x1="46.5"
+                y1="6"
+                x2="59.5"
+                y2="18.5"
+                stroke={palette.textStroke}
+                strokeWidth="6.8"
+                strokeLinecap="round"
+              />
+              <line
+                x1="59.5"
+                y1="6"
+                x2="46.5"
+                y2="18.5"
+                stroke={palette.textStroke}
+                strokeWidth="6.8"
+                strokeLinecap="round"
+              />
+              <line
+                x1="46.5"
+                y1="6"
+                x2="59.5"
+                y2="18.5"
+                stroke="#ffffff"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <line
+                x1="59.5"
+                y1="6"
+                x2="46.5"
+                y2="18.5"
+                stroke="#ffffff"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+            </g>
+          )}
+        </g>
       </g>
     </svg>
   )

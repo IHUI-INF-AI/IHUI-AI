@@ -105,7 +105,9 @@ describe('CanvasAiCursor · 单一几何源', () => {
       }
       // 生成态用三颗错峰闪烁的星芒，而不是旋转弧环
       if (state === 'generating') {
-        const stars = svg.querySelectorAll('[data-testid="canvas-ai-cursor-generating-star"] polygon')
+        const stars = svg.querySelectorAll(
+          '[data-testid="canvas-ai-cursor-generating-star"] polygon',
+        )
         expect(stars).toHaveLength(3)
       }
       // 每一态都必须带可见动效类，且样式里不再出现旋转关键帧
