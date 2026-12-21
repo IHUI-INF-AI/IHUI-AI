@@ -24,6 +24,18 @@ from pydantic_settings import BaseSettings
 
 logger = logging.getLogger(__name__)
 
+#: 运行时共享 JWT 密钥校准状态（只记录状态/来源名，不记录密钥本体；供健康诊断读取）。
+_RUNTIME_JWT_SYNC_STATE: dict[str, object] = {
+    "status": "pending",
+    "source": "",
+    "at": 0,
+}
+
+
+def get_runtime_jwt_sync_state() -> dict[str, object]:
+    """返回启动期共享 JWT 密钥校准状态快照（公开诊断只暴露 status/at）。"""
+    return dict(_RUNTIME_JWT_SYNC_STATE)
+
 if TYPE_CHECKING:
     # 延迟 import 避免循环依赖(config.py → provider_config.py),仅用于类型注解
     from app.core.provider_config import ProviderConfig
@@ -683,12 +695,56 @@ def _read_windows_service_env(service_name: str) -> dict[str, str]:
     return _parse_windows_service_env(raw)
 
 
+def _jwt_env_file_candidates() -> list[tuple[str, Path]]:
+    """列出主 API / Web 可能存放共享密钥的 .env 路径（按优先级、去重）。
+
+    生产存在构建源树与部署运行树两份目录（D:\\IHUI-AI 与 D:\\DevEnv\\ihui-prod），
+    运行中的主 API 与 ai-service 可能来自不同树；仅按 ai-service 自身相对路径找
+    apps/api/.env 会漏掉另一棵树里的实际签发密钥。这里把环境变量显式根、当前
+    源码树相对路径、生产常见根都纳入候选，由 /api/auth/me 实时实证裁决。
+    """
+    raw_roots: list[object] = [
+        ENV_FILE.parents[2],
+        os.environ.get("IHUI_ROOT"),
+        os.environ.get("IHUI_PROD_ROOT"),
+        Path("D:/IHUI-AI"),
+        Path("D:/DevEnv/ihui-prod"),
+    ]
+    roots: list[Path] = []
+    seen_roots: set[str] = set()
+    for raw in raw_roots:
+        if not raw:
+            continue
+        text = str(raw).strip()
+        if not text or text in seen_roots:
+            continue
+        seen_roots.add(text)
+        roots.append(Path(text))
+    candidates: list[tuple[str, Path]] = []
+    seen_files: set[str] = set()
+    for root in roots:
+        for rel, tag in (
+            (Path("apps/api/.env"), "api-env"),
+            (Path("apps/api/.env.production.local"), "api-prod-env"),
+            (Path("apps/ai-service/.env"), "ai-env"),
+            (Path("apps/web/.env.local"), "web-env"),
+        ):
+            path = root / rel
+            key = str(path)
+            if key in seen_files:
+                continue
+            seen_files.add(key)
+            candidates.append((f"{tag}:{root.name}", path))
+    candidates.append(("sync-api-env", _SYNC_API_ENV_FILE))
+    return candidates
+
+
 def collect_jwt_secret_candidates() -> list[tuple[str, str]]:
     """收集共享 JWT_SECRET 的全部可能来源（按优先级去重，不输出密钥值）。
 
     运行时实际签发源可能与磁盘 .env 不一致：NSSM 环境块会压过 dotenv；生产蓝绿、
-    旧单实例启动器、网盘密钥副本也可能各留一份。这里全部列为候选，再由主 API 的
-    /api/auth/me 实时校验锁定唯一当前有效密钥。
+    旧单实例启动器、网盘密钥副本、构建源/运行树两份目录也可能各留一份。这里全部
+    列为候选，再由主 API 的 /api/auth/me 实时校验锁定唯一当前有效密钥。
     """
     candidates: list[tuple[str, str]] = []
 
@@ -702,9 +758,8 @@ def collect_jwt_secret_candidates() -> list[tuple[str, str]]:
 
     for service_name in _API_SERVICE_NAMES:
         _add(f"nssm:{service_name}", _read_windows_service_env(service_name).get("JWT_SECRET"))
-    _add("api-env", _read_env_values(API_ENV_FILE).get("JWT_SECRET"))
-    _add("api-prod-env", _read_env_values(API_PROD_ENV_FILE).get("JWT_SECRET"))
-    _add("sync-api-env", _read_env_values(_SYNC_API_ENV_FILE).get("JWT_SECRET"))
+    for label, path in _jwt_env_file_candidates():
+        _add(label, _read_env_values(path).get("JWT_SECRET"))
     _add("current-settings", settings.jwt_secret)
     _add("process-env", os.environ.get("JWT_SECRET"))
     return candidates
@@ -739,11 +794,13 @@ def resolve_jwt_secret_against_api(
             base_candidates.append(base)
     candidates = collect_jwt_secret_candidates()
     if not base_candidates or not candidates:
+        _RUNTIME_JWT_SYNC_STATE.update(status="skipped", source="", at=int(time.time()))
         return None
     try:
         import httpx
         import jwt
     except ImportError:
+        _RUNTIME_JWT_SYNC_STATE.update(status="skipped", source="", at=int(time.time()))
         return None
     now = int(time.time())
     payload = {
@@ -787,18 +844,23 @@ def resolve_jwt_secret_against_api(
                         and (resp.status_code, resp.text[:300]) != baseline
                     ):
                         _apply_runtime_jwt_secret(secret)
+                        _RUNTIME_JWT_SYNC_STATE.update(
+                            status="matched", source=source, at=int(time.time())
+                        )
                         logger.warning(
                             "[jwt-sync] 已按主 API 实时校验锁定共享 JWT 密钥（候选=%s，入口=%s）",
                             source,
                             base,
                         )
                         return source
+            _RUNTIME_JWT_SYNC_STATE.update(status="unmatched", source="", at=int(time.time()))
             logger.warning(
                 "[jwt-sync] 主 API 未接受 %d 个候选密钥，保留现有 JWT 配置",
                 len(candidates),
             )
             return None
     except Exception as e:  # noqa: BLE001 - 配置解析失败不阻塞启动
+        _RUNTIME_JWT_SYNC_STATE.update(status="error", source="", at=int(time.time()))
         logger.warning("[jwt-sync] 主 API 实时校验异常（保留现有配置）: %s", type(e).__name__)
         return None
 
