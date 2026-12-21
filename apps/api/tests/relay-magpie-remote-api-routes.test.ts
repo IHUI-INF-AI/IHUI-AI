@@ -127,13 +127,22 @@ describe('Magpie 远端只读接口 HTTP', () => {
       method: 'POST',
       url: '/v1/magpie/quotas/refresh',
       headers: { authorization: 'Bearer test' },
-      payload: { id: 'k1' },
+      payload: { id: 'acme/k1' },
     })
     expect(refresh.statusCode).toBe(200)
     expect(refresh.json()).toEqual({
       refreshed: true,
       cards: [{ id: 'acme/k1', kind: 'key' }],
     })
+    mocks.listQuotas.mockResolvedValue([{ id: 'acme/k1', kind: 'key' }])
+    const forbidden = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/quotas/refresh',
+      headers: { authorization: 'Bearer test' },
+      payload: { id: 'beta/ungranted' },
+    })
+    expect(forbidden.statusCode).toBe(403)
+    expect(forbidden.json()).toMatchObject({ error: 'gateway_key_held' })
   })
 
   it('GET routing-groups 返回调用者可见路由组且 no-store，未带 Key 401', async () => {

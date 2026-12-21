@@ -408,14 +408,110 @@ export async function listMagpieAccountsForCaller(
   })
 }
 
+export interface QuotaRoutingGroupLike {
+  slug: string
+  members?: Array<{ model?: string; enabled?: boolean }>
+}
+
+function unrestrictedAllowed(allowed: string[]): boolean {
+  return allowed.some((raw) => {
+    const p = raw.trim().toLowerCase()
+    return p === '*' || p === 'all'
+  })
+}
+
+function providerServesAllowedModel(
+  provider: MagpieProviderView,
+  allowed: string[],
+  groups: QuotaRoutingGroupLike[],
+): boolean {
+  const models = publicModelIdsOf(provider, null)
+  for (const id of models) {
+    if (modelAllowed(id, allowed, provider.id)) return true
+  }
+  // 路由组授权：Key 名单里点名的组所包含的成员模型，对应的 Provider 也可被看到配额。
+  for (const pattern of allowed) {
+    const p = pattern.trim()
+    if (!p) continue
+    const slug = p.includes('group/') ? p.slice(p.indexOf('group/') + 'group/'.length) : ''
+    if (!slug) continue
+    const group = groups.find((g) => g.slug === slug)
+    if (!group) continue
+    const members = (group.members ?? []).filter((m) => m.enabled !== false && m.model)
+    for (const member of members) {
+      const modelId = String(member.model).trim()
+      const bare = modelId.startsWith(`${provider.id}/`)
+        ? modelId.slice(provider.id.length + 1)
+        : modelId
+      if (models.includes(modelId) || models.includes(bare)) return true
+    }
+  }
+  return false
+}
+
+function accountAllowedForCaller(
+  provider: MagpieProviderView,
+  account: { allowedModels?: string[] },
+  allowed: string[],
+): boolean {
+  const own = Array.isArray(account.allowedModels)
+    ? account.allowedModels.filter((m): m is string => typeof m === 'string' && m.trim().length > 0)
+    : []
+  if (own.length === 0) return true
+  return own.some((modelId) => modelAllowed(modelId, allowed, provider.id))
+}
+
+/**
+ * 受限 Key 的配额可见范围（对标 Magpie 配额卡片权限）：Key 列了允许模型时，只告知
+ * 提供这些模型（或 Key 点名路由组成员模型）的 Provider 及其账号/余额 Key 卡片；
+ * 未列模型或通配 `*`/`all` 的 Key 不受裁剪。
+ */
+export function filterProvidersForQuotaScope(
+  providers: MagpieProviderView[],
+  allowedModels: string[] | null | undefined,
+  groups: QuotaRoutingGroupLike[] = [],
+): MagpieProviderView[] {
+  const allowed = Array.isArray(allowedModels)
+    ? allowedModels.map((m) => String(m).trim()).filter(Boolean)
+    : []
+  if (allowed.length === 0 || unrestrictedAllowed(allowed)) return providers
+  return providers
+    .filter((p) => providerServesAllowedModel(p, allowed, groups))
+    .map((p) => ({
+      ...p,
+      accounts: (p.accounts ?? []).filter((a) =>
+        accountAllowedForCaller(p, a as { allowedModels?: string[] }, allowed),
+      ),
+    }))
+}
+
 export async function listMagpieQuotasForCaller(
   caller: MagpieGatewayCaller,
   shape: 'entries' | 'cards',
 ): Promise<JsonRecord[]> {
   const row = await getGatewayKeyRow(caller.id)
   assertQuotaVisible(row)
+  const { allowedModels } = policyOf(row)
   const providers = await listMagpieProviders()
-  return shape === 'cards' ? buildQuotaCards(providers) : buildQuotaEntries(providers)
+  let scoped = providers
+  const allowed = allowedModels ?? []
+  if (allowed.length > 0 && !unrestrictedAllowed(allowed)) {
+    let groups: QuotaRoutingGroupLike[] = []
+    try {
+      groups = await listRoutingGroups()
+    } catch {
+      groups = []
+    }
+    scoped = filterProvidersForQuotaScope(providers, allowed, groups)
+    if (scoped.length === 0) {
+      throw new MagpieGatewayApiError(
+        '该网关 Key 未被允许查看任何配额卡片',
+        403,
+        'gateway_key_held',
+      )
+    }
+  }
+  return shape === 'cards' ? buildQuotaCards(scoped) : buildQuotaEntries(scoped)
 }
 
 /**

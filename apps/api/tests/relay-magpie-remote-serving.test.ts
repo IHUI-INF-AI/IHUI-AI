@@ -11,6 +11,7 @@ import {
   buildLimitPayload,
   buildQuotaCards,
   buildQuotaEntries,
+  filterProvidersForQuotaScope,
   modelAllowed,
   normalizeQuotaWindows,
   type GatewayKeyPolicyRow,
@@ -176,6 +177,43 @@ describe('Magpie 远端只读服务纯构造', () => {
       kind: 'key',
       note: '余额 12.5',
     })
+  })
+
+  it('受限 Key 配额范围：只保留允许模型或点名路由组可用的 Provider 与账号', () => {
+    const beta = {
+      id: 'beta',
+      name: 'Beta',
+      models: [{ id: 'beta/model-b', isRelayPublic: true, enabled: true }],
+      accounts: [{ id: 'b1', name: 'b', on: true, windows: [] }],
+      keyList: [],
+    } as unknown as MagpieProviderView
+    const scopedProvider = {
+      ...provider,
+      accounts: [
+        ...(provider.accounts ?? []),
+        { id: 'a2', name: 'limited', on: true, allowedModels: ['acme/chat-b'], windows: [] },
+      ],
+    } as unknown as MagpieProviderView
+    const providers = [scopedProvider, beta]
+    expect(filterProvidersForQuotaScope(providers, ['acme/chat-a']).map((p) => p.id)).toEqual([
+      'acme',
+    ])
+    expect(
+      filterProvidersForQuotaScope(providers, ['acme/chat-a'])[0].accounts?.map((a) => a.id),
+    ).toEqual(['a1'])
+    expect(
+      filterProvidersForQuotaScope(
+        providers,
+        ['group/daily'],
+        [{ slug: 'daily', members: [{ model: 'beta/model-b' }] }],
+      ).map((p) => p.id),
+    ).toEqual(['beta'])
+    expect(filterProvidersForQuotaScope(providers, ['acme/not-served'])).toEqual([])
+    expect(filterProvidersForQuotaScope(providers, ['*']).map((p) => p.id)).toEqual([
+      'acme',
+      'beta',
+    ])
+    expect(filterProvidersForQuotaScope(providers, null).map((p) => p.id)).toEqual(['acme', 'beta'])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

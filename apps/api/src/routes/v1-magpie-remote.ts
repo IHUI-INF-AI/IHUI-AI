@@ -125,7 +125,37 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       const caller = callerOf(request, reply)
       if (!caller) return reply
       try {
+        const q = (request.query ?? {}) as Record<string, unknown>
+        const body =
+          request.body && typeof request.body === 'object' && !Array.isArray(request.body)
+            ? (request.body as Record<string, unknown>)
+            : {}
+        const rawNames = q.card ?? q.id ?? q.cards ?? body.card ?? body.id ?? body.cards
+        const names = (
+          Array.isArray(rawNames)
+            ? rawNames.filter((v): v is string => typeof v === 'string')
+            : typeof rawNames === 'string'
+              ? rawNames.split(',')
+              : []
+        )
+          .map((s) => s.trim())
+          .filter(Boolean)
+        const wanted = new Set(names)
         const cards = await listMagpieQuotasForCaller(caller, 'cards')
+        if (wanted.size > 0) {
+          const ids = new Set(cards.map((card) => String(card.id ?? '')))
+          if (Array.from(wanted).some((name) => !ids.has(name))) {
+            throw new MagpieGatewayApiError(
+              '该网关 Key 无权刷新未被告知的配额卡片',
+              403,
+              'gateway_key_held',
+            )
+          }
+          return reply.send({
+            refreshed: true,
+            cards: cards.filter((card) => wanted.has(String(card.id ?? ''))),
+          })
+        }
         return reply.send({ refreshed: true, cards })
       } catch (err) {
         return sendError(reply, err)
