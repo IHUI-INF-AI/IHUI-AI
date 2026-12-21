@@ -274,10 +274,6 @@ interface ModelRow {
   enabled: boolean
   is_default: boolean
   sort_order: number
-  health_status: string
-  last_health_check_at: string | null
-  usage_30d_tokens: number
-  usage_30d_cost_cents: number
   created_at: string
   updated_at: string
 }
@@ -307,10 +303,11 @@ function parseModelRow(row: ModelRow): Record<string, unknown> {
     enabled: row.enabled,
     isDefault: row.is_default,
     sortOrder: row.sort_order,
-    healthStatus: row.health_status,
-    lastHealthCheckAt: row.last_health_check_at,
-    usage30dTokens: row.usage_30d_tokens,
-    usage30dCostCents: row.usage_30d_cost_cents,
+    // 健康与用量统计在 provider 主表；model 子表无这四列，保持返回形状稳定由前端按可选值展示。
+    healthStatus: 'unknown',
+    lastHealthCheckAt: null,
+    usage30dTokens: 0,
+    usage30dCostCents: 0,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }
@@ -785,15 +782,11 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
             config_id, model_id, display_name, context_length,
             input_price_per_1k, output_price_per_1k,
             default_params, enabled, is_default, sort_order,
-            health_status, last_health_check_at,
-            usage_30d_tokens, usage_30d_cost_cents,
             created_at, updated_at
           ) VALUES (
             ${p.data.id}, ${normalizedModelId}, ${data.displayName ?? normalizedModelId}, ${data.contextLength},
             ${data.inputPricePer1k}, ${data.outputPricePer1k},
             ${JSON.stringify(data.defaultParams)}::jsonb, ${data.enabled}, ${data.isDefault}, ${data.sortOrder},
-            'unknown', NULL,
-            0, 0,
             NOW(), NOW()
           )
           RETURNING id
