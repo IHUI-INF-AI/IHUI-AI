@@ -183,6 +183,30 @@ export async function listMagpieLoginUsage(agent: string): Promise<LoginUsageRow
   })
 }
 
+/** 网关 Key 限额可跟随的订阅窗口（源自全局账号池 extraMetadata.windows 的真实读数）。 */
+export async function listMagpieAccountWindows(): Promise<{ windows: JsonRecord[] }> {
+  const rows = await db
+    .select()
+    .from(aiRelayAccountPool)
+    .where(and(isNull(aiRelayAccountPool.ownerUserId), eq(aiRelayAccountPool.isEnabled, true)))
+  const windows: JsonRecord[] = []
+  for (const row of rows) {
+    const meta = accountExtra(row)
+    const list = Array.isArray(meta.windows) ? meta.windows : []
+    const alias = typeof meta.alias === 'string' && meta.alias ? meta.alias : row.name
+    for (const item of list) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+      windows.push({
+        ...(item as JsonRecord),
+        agent: row.providerCode,
+        accountId: row.id,
+        account: alias,
+      })
+    }
+  }
+  return { windows }
+}
+
 export async function handleMagpieLoginAction(
   action: string,
   bodyRaw: Record<string, unknown>,

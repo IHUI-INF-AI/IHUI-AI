@@ -61,6 +61,10 @@ import {
   writeRoutingGroupOrder,
 } from '../services/relay-magpie-routing-order.js'
 import {
+  readRoutingDefaults,
+  updateRoutingDefaults,
+} from '../services/relay-magpie-routing-defaults.js'
+import {
   handleMagpieProviderAction,
   listMagpieProvidersState,
 } from '../services/relay-magpie-admin-providers.js'
@@ -69,6 +73,7 @@ import {
   cancelMagpieSignIn,
   getMagpieSignInStatus,
   handleMagpieLoginAction,
+  listMagpieAccountWindows,
   listMagpieLoginUsage,
   startMagpieSignIn,
   submitMagpieSignInCallback,
@@ -500,7 +505,7 @@ async function handleRoutingGroupsAction(action: string, body: Record<string, un
       return serializeRoutingGroup(updated)
     }
     case 'defaults':
-      return { defaults: [] }
+      return { defaults: await updateRoutingDefaults(body) }
     case 'template': {
       const all = await listRoutingGroups()
       const target = findGroup(all, targetRefOf(body))
@@ -669,7 +674,7 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
     { preHandler: preAdmin },
     async (_request, reply) => {
       try {
-        return { windows: [] }
+        return await listMagpieAccountWindows()
       } catch (err) {
         return sendError(reply, err)
       }
@@ -708,7 +713,11 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
 
   app.get(`${BASE}/routing-groups`, { preHandler: preAdmin }, async (_request, reply) => {
     try {
-      const [groups, order] = await Promise.all([listRoutingGroups(), readRoutingGroupOrder()])
+      const [groups, order, defaults] = await Promise.all([
+        listRoutingGroups(),
+        readRoutingGroupOrder(),
+        readRoutingDefaults(),
+      ])
       const rank = new Map(order.map((id, i) => [id, i]))
       const sorted = groups.slice().sort((a, b) => {
         const ra = rank.get(a.id) ?? Number.MAX_SAFE_INTEGER
@@ -721,6 +730,7 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
         groups: serialized,
         combos: serialized.filter((g) => g.combo),
         routingGroups: serialized,
+        defaults,
       }
     } catch (err) {
       return sendError(reply, err)

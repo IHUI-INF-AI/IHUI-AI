@@ -52,6 +52,7 @@ vi.mock('../src/services/relay-magpie-gateway-keys.js', () => ({
   listMagpieKeyMcp: spies.listMcp,
 }))
 vi.mock('../src/services/relay-magpie-account-groups.js', () => ({
+  magpieAdminDir: () => process.env.IHUI_MAGPIE_ADMIN_DIR || '/tmp/ihui-magpie-admin-test',
   listMagpieAccountGroups: spies.listAccountGroups,
   addMagpieAccountGroup: spies.addAccountGroup,
   setMagpieAccountGroup: spies.setAccountGroup,
