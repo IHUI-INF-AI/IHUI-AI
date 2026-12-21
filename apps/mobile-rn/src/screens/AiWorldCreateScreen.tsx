@@ -19,6 +19,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import { BrandHero, CategoryMenu, TextField, ErrorState, FieldError } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -283,7 +284,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     backgroundColor: tokens.surface.inputBg,
   },
-  textarea: { minHeight: 120, lineHeight: 21 },
+  textarea: { minHeight: 120, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],

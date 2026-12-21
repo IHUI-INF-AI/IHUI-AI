@@ -533,12 +533,7 @@ export function MasterReportsSheet({
                 <Button
                   variant="outline"
                   size="mini"
-                  style={
-                    autoHandling || batchExecuting || batchFollowupExecuting || followupId !== null
-                      ? styles.reportActionDisabled
-                      : undefined
-                  }
-                  onPress={() => void handleAllPending()}
+                                    onPress={() => void handleAllPending()}
                   disabled={
                     autoHandling ||
                     batchExecuting ||
@@ -559,8 +554,7 @@ export function MasterReportsSheet({
                 <Button
                   variant="outline"
                   size="mini"
-                  style={batchExecuting || autoHandling ? styles.reportActionDisabled : undefined}
-                  onPress={() => void handleExecuteBatch()}
+                                    onPress={() => void handleExecuteBatch()}
                   disabled={batchExecuting || autoHandling || !onExecuteBatch}
                   accessibilityRole="button"
                   accessibilityLabel={`批量交给总管 ${batchTargets.length} 条`}
@@ -572,12 +566,7 @@ export function MasterReportsSheet({
                 <Button
                   variant="outline"
                   size="mini"
-                  style={
-                    batchFollowupExecuting || followupId !== null || autoHandling
-                      ? styles.reportActionDisabled
-                      : undefined
-                  }
-                  onPress={() => void handleFollowupBatch()}
+                                    onPress={() => void handleFollowupBatch()}
                   disabled={
                     batchFollowupExecuting ||
                     followupId !== null ||
@@ -838,10 +827,7 @@ export function MasterReportsSheet({
                                   <Button
                                     variant="outline"
                                     size="mini"
-                                    style={
-                                      running || executed ? styles.reportActionDisabled : undefined
-                                    }
-                                    onPress={() => void handleExecute(item)}
+                                                                        onPress={() => void handleExecute(item)}
                                     disabled={running || executed}
                                     accessibilityRole="button"
                                     accessibilityLabel={
@@ -903,8 +889,7 @@ export function MasterReportsSheet({
                                   <Button
                                     variant="outline"
                                     size="mini"
-                                    style={followupBusy ? styles.reportActionDisabled : undefined}
-                                    onPress={() => void handleRequestFollowup(item)}
+                                                                        onPress={() => void handleRequestFollowup(item)}
                                     disabled={followupBusy}
                                     accessibilityRole="button"
                                     accessibilityLabel={
@@ -979,8 +964,7 @@ export function MasterReportsSheet({
                   <Button
                     variant="outline"
                     size="mini"
-                    style={loadingMore ? styles.reportActionDisabled : undefined}
-                    onPress={onLoadMore}
+                                        onPress={onLoadMore}
                     disabled={loadingMore}
                     accessibilityRole="button"
                     accessibilityLabel={
@@ -999,8 +983,7 @@ export function MasterReportsSheet({
                 <Button
                   variant="outline"
                   size="mini"
-                  style={marking || unread <= 0 ? styles.reportActionDisabled : undefined}
-                  onPress={() => void onMarkAllRead?.()}
+                                    onPress={() => void onMarkAllRead?.()}
                   disabled={marking || unread <= 0 || !onMarkAllRead}
                   accessibilityRole="button"
                   accessibilityLabel="全部已读"

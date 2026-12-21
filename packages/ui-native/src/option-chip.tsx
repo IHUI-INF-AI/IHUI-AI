@@ -172,6 +172,7 @@ export function OptionChip({
           borderColor: bordered ? palette.borderColor : 'transparent',
         },
         style,
+        disabled && { opacity: 0.5 },
       ]}
     >
       {leading}

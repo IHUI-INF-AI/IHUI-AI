@@ -19,6 +19,7 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
+  RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import {
   BrandHero,
@@ -502,7 +503,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     backgroundColor: tokens.surface.inputBg,
   },
-  textarea: { minHeight: 100, lineHeight: 21 },
+  textarea: { minHeight: 100, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],
   },

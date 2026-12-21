@@ -63,6 +63,7 @@ import {
   FONT_WEIGHTS,
   ICON_SIZES,
   STROKE_WIDTH,
+  TYPE_TRACKING,
   rnType,
   getRnTokens,
   rnRadiusFor,
@@ -763,7 +764,7 @@ const styles = StyleSheet.create({
   },
   panelFooterText: {
     fontSize: rnType.caption.size,
-    letterSpacing: 0.2,
+    letterSpacing: TYPE_TRACKING.field,
   },
   panelRow: {
     flexDirection: 'row',

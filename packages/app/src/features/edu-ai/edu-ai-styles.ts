@@ -144,8 +144,7 @@ export function createEduAiStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
-    pagerBtnDisabled: { opacity: 0.4 },
-    /* 空态 2026-12-15 迁 EmptyState(虚线框 + 一行字 → 图标砖 + 标题,全站同一套空态语言) */
+        /* 空态 2026-12-15 迁 EmptyState(虚线框 + 一行字 → 图标砖 + 标题,全站同一套空态语言) */
     detailHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     detailTitle: {
       fontSize: rnType.subtitle.size,
