@@ -322,9 +322,9 @@ export function SiteFooter({ className }: { className?: string }) {
       <div className="flex w-full flex-col gap-0">
         {/* Row 1: 公司信息 + 生态合作 + 官方推广
             2026-12-21 按李总要求恢复改版前的左中右三栏格局(原生 CSS @container,见 globals.css
-            的 .site-footer / .site-footer-main)。宽容器(≥1024px)为「左公司信息 / 中生态合作 /
-            右官方推广+二维码」;中栏支持平台 14 列×2 行,生态 4 组默认折叠、点按钮再展开。
-            窄容器(<1024px)仍按公司信息 → 生态合作 → 官方推广依次排开,避免窄列图标墙。 */}
+            的 .site-footer / .site-footer-main)。容器 ≥640px 即切「左公司信息 / 中生态合作 /
+            右官方推广+二维码」三栏(兼容工作区右侧 ~722px 主区);中栏支持平台 7 列×4 行,
+            生态 4 组默认折叠、点按钮再展开。窄容器(<640px)才依次纵向排开避免图标墙。 */}
         <div className="site-footer-main">
           {/* 栏 1: 公司信息(顶) + 4 个 Dialog 按钮(底)
               - flex flex-col justify-between 让按钮沉底,消除公司信息下方空白
@@ -524,7 +524,7 @@ export function SiteFooter({ className }: { className?: string }) {
                 />
               ))}
             </div>
-            <div className="flex gap-2 pt-1">
+            <div className="flex gap-1.5 pt-1">
               {QRS.map((q) => (
                 <QrItem key={q.src} qr={q} t={t} />
               ))}
