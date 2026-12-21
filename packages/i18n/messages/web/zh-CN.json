@@ -769,6 +769,8 @@
       "click": "点击元素",
       "type": "输入文字",
       "extract_dom": "提取页面内容",
+      "extract_data": "提取结构化数据",
+      "fill_form": "批量填写表单",
       "scroll": "滚动页面",
       "wait_for_element": "等待元素出现",
       "screenshot": "页面截图",

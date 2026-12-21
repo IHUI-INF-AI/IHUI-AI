@@ -995,6 +995,362 @@
       };
     }
 
+    function extractData(opts) {
+      opts = opts || {};
+      var modes = Array.isArray(opts.modes) ? opts.modes.map(function (m) { return String(m); }) : [];
+      var maxItems = Math.max(1, Math.min(200, Number(opts.maxItems) || 60));
+      var maxRows = Math.max(1, Math.min(500, Number(opts.maxRows) || 100));
+      var maxChars = Math.max(20, Math.min(1000, Number(opts.maxChars) || 200));
+      var maxTables = Math.max(1, Math.min(30, Number(opts.maxTables) || 10));
+      var sel = opts.selector ? String(opts.selector) : '';
+      var root = document;
+      if (sel) {
+        try { root = document.querySelector(sel); } catch (e) { return fail('PARAM_INVALID', 'selector 不是合法的 CSS 选择器', { selector: sel }); }
+        if (!root) return fail('ELEMENT_NOT_FOUND', '未找到提取范围元素', { selector: sel });
+      }
+      function text(value, max) {
+        return clip(value == null ? '' : String(value), Math.max(1, Number(max) || maxChars));
+      }
+      function absUrl(raw) {
+        try { return new URL(String(raw), location.href).href; } catch (e) { return String(raw == null ? '' : raw); }
+      }
+      function rootAll(selector) {
+        var arr = [];
+        try {
+          if (root !== document && root.matches && root.matches(selector)) arr.push(root);
+          var found = root.querySelectorAll(selector);
+          for (var i = 0; i < found.length; i++) arr.push(found[i]);
+        } catch (e) {}
+        return arr;
+      }
+      function attr(el, name, max) {
+        var v = el && el.getAttribute ? el.getAttribute(name) : null;
+        return v ? text(v, max || 120) : '';
+      }
+      var out = { ok: true, url: location.href, title: String(document.title || ''), modes: modes };
+      var counts = {};
+      function hasMode(mode) { return modes.indexOf(mode) >= 0; }
+
+      if (hasMode('meta')) {
+        var meta = {
+          title: text(document.title || '', 500),
+          description: '',
+          keywords: '',
+          author: '',
+          canonical: '',
+          icon: '',
+          lang: attr(document.documentElement, 'lang', 40),
+          charset: text(document.characterSet || '', 40),
+          viewport: '',
+          robots: '',
+          themeColor: '',
+          og: {},
+          twitter: {},
+        };
+        var metas = document.querySelectorAll('meta');
+        for (var mi = 0; mi < metas.length; mi++) {
+          var mEl = metas[mi];
+          var mName = String(mEl.getAttribute('name') || mEl.getAttribute('property') || mEl.getAttribute('http-equiv') || '').toLowerCase();
+          if (!mName) continue;
+          var mContent = text(mEl.getAttribute('content') || '', 500);
+          if (mName === 'description' && !meta.description) meta.description = mContent;
+          else if (mName === 'keywords' && !meta.keywords) meta.keywords = mContent;
+          else if (mName === 'author' && !meta.author) meta.author = mContent;
+          else if (mName === 'viewport' && !meta.viewport) meta.viewport = mContent;
+          else if (mName === 'robots' && !meta.robots) meta.robots = mContent;
+          else if (mName === 'theme-color' && !meta.themeColor) meta.themeColor = mContent;
+          else if (mName.indexOf('og:') === 0 && !meta.og[mName.slice(3)]) meta.og[mName.slice(3)] = mContent;
+          else if (mName.indexOf('twitter:') === 0 && !meta.twitter[mName.slice(8)]) meta.twitter[mName.slice(8)] = mContent;
+        }
+        var canonEl = document.querySelector('link[rel~="canonical"]');
+        if (canonEl) meta.canonical = absUrl(canonEl.getAttribute('href') || '');
+        var iconEl = document.querySelector('link[rel~="icon"]');
+        if (iconEl) meta.icon = absUrl(iconEl.getAttribute('href') || '');
+        out.meta = meta;
+        counts.meta = 1;
+      }
+
+      if (hasMode('jsonld')) {
+        var jsonLd = [];
+        var ldScripts = document.querySelectorAll('script[type="application/ld+json"]');
+        for (var li = 0; li < ldScripts.length && jsonLd.length < maxItems; li++) {
+          var rawLd = String(ldScripts[li].textContent || '').trim();
+          if (!rawLd) continue;
+          var ldItem = { index: jsonLd.length, ok: false };
+          try {
+            if (rawLd.length > 200000) {
+              ldItem.truncated = true;
+              ldItem.raw = text(rawLd, 1000);
+            } else {
+              var parsedLd = JSON.parse(rawLd);
+              var serialized = JSON.stringify(parsedLd);
+              if (serialized && serialized.length > 200000) {
+                ldItem.truncated = true;
+                ldItem.raw = text(rawLd, 1000);
+              } else {
+                ldItem.ok = true;
+                ldItem.data = parsedLd;
+              }
+            }
+          } catch (e) {
+            ldItem.error = text((e && e.message) || String(e), 200);
+            ldItem.raw = text(rawLd, 500);
+          }
+          jsonLd.push(ldItem);
+        }
+        out.jsonLd = jsonLd;
+        counts.jsonLd = jsonLd.length;
+      }
+
+      if (hasMode('outline')) {
+        var outline = [];
+        var headingEls = rootAll('h1,h2,h3,h4,h5,h6,[role="heading"]');
+        for (var hi = 0; hi < headingEls.length && outline.length < maxItems; hi++) {
+          var hEl = headingEls[hi];
+          if (!isVisible(hEl)) continue;
+          var hText = text(hEl.innerText != null ? hEl.innerText : hEl.textContent || '', 200);
+          if (!hText) continue;
+          var level = Number(hEl.getAttribute('aria-level')) || Number(String(hEl.tagName || '').replace(/[^0-9]/g, '')) || 2;
+          outline.push({ level: Math.max(1, Math.min(6, level)), text: hText });
+        }
+        out.outline = outline;
+        counts.outline = outline.length;
+      }
+
+      if (hasMode('tables')) {
+        function cellText(cell) {
+          try { return text(cell.innerText != null ? cell.innerText : cell.textContent || '', maxChars); } catch (e) { return ''; }
+        }
+        var tableEls = rootAll('table');
+        var tables = [];
+        for (var ti = 0; ti < tableEls.length && tables.length < maxTables; ti++) {
+          var table = tableEls[ti];
+          if (!isVisible(table)) continue;
+          var trs = [];
+          try { trs = Array.prototype.slice.call(table.rows || []); } catch (e) { trs = []; }
+          if (!trs.length) continue;
+          var grid = [];
+          var colCount = 0;
+          for (var ri = 0; ri < trs.length; ri++) {
+            var tr = trs[ri];
+            if (!tr.cells || !tr.cells.length) continue;
+            if (!grid[ri]) grid[ri] = [];
+            var col = 0;
+            for (var ci = 0; ci < tr.cells.length; ci++) {
+              var cell = tr.cells[ci];
+              while (grid[ri][col] !== undefined) col++;
+              var cs = Math.max(1, Math.min(50, Number(cell.colSpan) || 1));
+              var rs = Math.max(1, Math.min(500, Number(cell.rowSpan) || 1));
+              var cellVal = cellText(cell);
+              for (var dr = 0; dr < rs && ri + dr < trs.length; dr++) {
+                if (!grid[ri + dr]) grid[ri + dr] = [];
+                for (var dc = 0; dc < cs; dc++) {
+                  if (grid[ri + dr][col + dc] === undefined) grid[ri + dr][col + dc] = (dr === 0 && dc === 0) ? cellVal : '';
+                }
+              }
+              col += cs;
+              if (col > colCount) colCount = col;
+            }
+          }
+          var rowsAll = [];
+          for (var gr = 0; gr < grid.length; gr++) {
+            if (!grid[gr]) continue;
+            var grow = [];
+            for (var gc = 0; gc < colCount; gc++) grow.push(grid[gr][gc] === undefined ? '' : grid[gr][gc]);
+            rowsAll.push(grow);
+          }
+          if (!rowsAll.length || colCount <= 0) continue;
+          var headerIndexes = {};
+          var thead = table.tHead;
+          if (thead && thead.rows && thead.rows.length) {
+            for (var thri = 0; thri < thead.rows.length && thri < rowsAll.length; thri++) headerIndexes[thri] = true;
+          } else if (trs[0] && trs[0].cells && trs[0].cells.length) {
+            var allTh = true;
+            for (ci = 0; ci < trs[0].cells.length; ci++) {
+              if (String(trs[0].cells[ci].tagName || '').toUpperCase() !== 'TH') { allTh = false; break; }
+            }
+            if (allTh) headerIndexes[0] = true;
+          }
+          var headerRows = [];
+          var bodyRows = [];
+          for (var rri = 0; rri < rowsAll.length; rri++) {
+            if (headerIndexes[rri]) headerRows.push(rowsAll[rri]);
+            else bodyRows.push(rowsAll[rri]);
+          }
+          var headers = [];
+          if (headerRows.length) {
+            headers = headerRows[0].slice();
+            for (var hri = 1; hri < headerRows.length; hri++) {
+              for (gc = 0; gc < colCount; gc++) {
+                if (headerRows[hri][gc]) headers[gc] = headers[gc] ? headers[gc] + ' / ' + headerRows[hri][gc] : headerRows[hri][gc];
+              }
+            }
+          }
+          var hasHeaders = false;
+          for (gc = 0; gc < headers.length; gc++) { if (headers[gc]) { hasHeaders = true; break; } }
+          var limitedRows = bodyRows.slice(0, maxRows);
+          var records = [];
+          if (hasHeaders) {
+            for (rri = 0; rri < limitedRows.length; rri++) {
+              var rec = {};
+              for (gc = 0; gc < colCount; gc++) {
+                var recKey = headers[gc] || ('column_' + (gc + 1));
+                if (Object.prototype.hasOwnProperty.call(rec, recKey)) recKey = recKey + '_' + (gc + 1);
+                rec[recKey] = limitedRows[rri][gc] || '';
+              }
+              records.push(rec);
+            }
+          }
+          var caption = '';
+          try {
+            if (table.caption) caption = text(table.caption.innerText || table.caption.textContent || '', maxChars);
+          } catch (e) {}
+          if (!caption) caption = attr(table, 'aria-label', maxChars) || attr(table, 'summary', maxChars);
+          tables.push({
+            index: tables.length,
+            caption: caption,
+            columns: colCount,
+            rowCount: bodyRows.length,
+            totalRows: rowsAll.length,
+            headers: headers,
+            rows: limitedRows,
+            records: records,
+            truncated: bodyRows.length > limitedRows.length,
+          });
+        }
+        out.tables = tables;
+        counts.tables = tables.length;
+        counts.tablesFound = tableEls.length;
+      }
+
+      if (hasMode('links')) {
+        var links = [];
+        var seenLinks = {};
+        var linksFound = 0;
+        var anchorEls = rootAll('a[href],area[href]');
+        for (var ai = 0; ai < anchorEls.length; ai++) {
+          var aEl = anchorEls[ai];
+          if (!isVisible(aEl)) continue;
+          var rawHref = String(aEl.getAttribute('href') || '').trim();
+          if (!rawHref || rawHref.charAt(0) === '#' || /^javascript:/i.test(rawHref)) continue;
+          var href = absUrl(rawHref);
+          if (!/^https?:|^mailto:|^tel:/i.test(href)) continue;
+          var linkText = text(aEl.innerText != null ? aEl.innerText : aEl.textContent || aEl.getAttribute('aria-label') || attr(aEl, 'title', maxChars), maxChars);
+          var dedupKey = href + '\n' + linkText;
+          if (seenLinks[dedupKey]) continue;
+          seenLinks[dedupKey] = true;
+          linksFound++;
+          if (links.length >= maxItems) continue;
+          var internal = false;
+          try { internal = new URL(href).origin === location.origin; } catch (e) {}
+          links.push({
+            text: linkText,
+            href: href,
+            title: attr(aEl, 'title', 120),
+            target: attr(aEl, 'target', 20),
+            rel: attr(aEl, 'rel', 60),
+            download: aEl.hasAttribute('download') ? (attr(aEl, 'download', 120) || 'true') : null,
+            internal: internal,
+          });
+        }
+        out.links = links;
+        counts.links = links.length;
+        counts.linksFound = linksFound;
+      }
+
+      if (hasMode('forms')) {
+        function fieldInfo(el) {
+          var tag = String(el.tagName || '').toLowerCase();
+          var type = tag === 'input' ? String(el.getAttribute('type') || 'text').toLowerCase() : tag;
+          if (tag === 'input' && (type === 'hidden' || type === 'submit' || type === 'button' || type === 'reset' || type === 'image')) return null;
+          var item = { tag: tag, type: type };
+          var nm = attr(el, 'name', 80);
+          if (nm) item.name = nm;
+          var id = attr(el, 'id', 80);
+          if (id) item.id = id;
+          var label = labelTextOf(el);
+          if (label) item.label = text(label, 120);
+          var ph = attr(el, 'placeholder', 120);
+          if (ph) item.placeholder = ph;
+          if (el.disabled) item.disabled = true;
+          if (el.readOnly) item.readonly = true;
+          if (el.required) item.required = true;
+          if (attr(el, 'aria-required', 10) === 'true') item.required = true;
+          if (attr(el, 'aria-disabled', 10) === 'true') item.disabled = true;
+          var role = attr(el, 'role', 30).toLowerCase();
+          if (type === 'checkbox' || type === 'radio' || role === 'checkbox' || role === 'radio' || role === 'switch') {
+            item.checked = el.checked === true || attr(el, 'aria-checked', 10) === 'true';
+          } else if (tag === 'select') {
+            item.value = text(redactValue(el, String(el.value || '')), maxChars);
+            item.multiple = !!el.multiple;
+            var opts = [];
+            var allOpts = el.options || [];
+            for (var k = 0; k < allOpts.length && k < 30; k++) {
+              opts.push({ value: text(allOpts[k].value, maxChars), label: text(allOpts[k].text, maxChars), selected: !!allOpts[k].selected, disabled: !!allOpts[k].disabled });
+            }
+            item.options = opts;
+            item.optionCount = allOpts.length;
+          } else if (tag === 'input' || tag === 'textarea') {
+            item.value = text(redactValue(el, String(el.value || '')), maxChars);
+            if (type === 'file') {
+              var acc = attr(el, 'accept', 100);
+              if (acc) item.accept = acc;
+              item.multiple = !!el.multiple;
+            }
+            var maxLen = Number(el.getAttribute('maxlength'));
+            if (maxLen > 0) item.maxLength = maxLen;
+            var minV = attr(el, 'min', 60); if (minV) item.min = minV;
+            var maxV = attr(el, 'max', 60); if (maxV) item.max = maxV;
+            var pat = attr(el, 'pattern', 120); if (pat) item.pattern = pat;
+          } else {
+            item.value = text(el.innerText != null ? el.innerText : el.textContent || '', maxChars);
+            item.editable = el.isContentEditable === true;
+          }
+          return item;
+        }
+        var controlSel = 'input,textarea,select,[contenteditable=""],[contenteditable="true"],[role="checkbox"],[role="radio"],[role="combobox"],[role="textbox"],[role="switch"]';
+        var forms = [];
+        var formEls = rootAll('form');
+        for (var fi = 0; fi < formEls.length && forms.length < maxItems; fi++) {
+          var formEl = formEls[fi];
+          if (!isVisible(formEl)) continue;
+          var controls = formEl.querySelectorAll(controlSel);
+          var fields = [];
+          for (var qi = 0; qi < controls.length && fields.length < 80; qi++) {
+            var info = fieldInfo(controls[qi]);
+            if (info) fields.push(info);
+          }
+          if (!fields.length) continue;
+          var fObj = { index: forms.length, method: text((formEl.getAttribute('method') || 'get').toLowerCase(), 10), fields: fields, fieldCount: fields.length };
+          var fId = attr(formEl, 'id', 80); if (fId) fObj.id = fId;
+          var fName = attr(formEl, 'name', 80); if (fName) fObj.name = fName;
+          var fAction = attr(formEl, 'action', 500); if (fAction) fObj.action = absUrl(fAction);
+          forms.push(fObj);
+        }
+        if (!forms.length) {
+          var loose = rootAll(controlSel);
+          var looseFields = [];
+          for (qi = 0; qi < loose.length && looseFields.length < 80; qi++) {
+            var lEl = loose[qi];
+            if (!isVisible(lEl)) continue;
+            if (lEl.closest && lEl.closest('form')) continue;
+            var lInfo = fieldInfo(lEl);
+            if (lInfo) looseFields.push(lInfo);
+          }
+          if (looseFields.length) forms.push({ index: 0, synthetic: true, method: '', fields: looseFields, fieldCount: looseFields.length });
+        }
+        out.forms = forms;
+        counts.forms = forms.length;
+        counts.formsFound = formEls.length;
+        var fieldTotal = 0;
+        for (fi = 0; fi < forms.length; fi++) fieldTotal += forms[fi].fieldCount || 0;
+        counts.formFields = fieldTotal;
+      }
+
+      out.counts = counts;
+      return out;
+    }
+
     function snapshot(budget) {
       var api = pageApi();
       if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装；请刷新页面或等待页面加载完成后重试');
@@ -1040,6 +1396,7 @@
       click: clickSynthetic,
       type: typeInto,
       readInput: readInput,
+      extractData: extractData,
       selectOption: selectOption,
       hover: hoverSynthetic,
       focus: focusLocator,

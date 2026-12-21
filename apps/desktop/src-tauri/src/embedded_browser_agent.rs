@@ -109,6 +109,9 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "extensions",
     "site_mode",
     "network",
+    // 2026-12-21 结构化数据提取与批量表单填写。
+    "extract_data",
+    "fill_form",
 ];
 
 fn action_enabled() -> bool {
@@ -486,7 +489,7 @@ fn confirm_target(action: &str, params: &Value) -> String {
             parts.push(format!("{key}={raw}"));
         }
     }
-    for key in ["text", "value", "files", "file"] {
+    for key in ["text", "value", "files", "file", "fields"] {
         if let Some(v) = params.get(key) {
             let raw = match v {
                 Value::String(s) => s.clone(),
@@ -507,6 +510,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "history"
             | "snapshot"
             | "extract_dom"
+            | "extract_data"
             | "get_attribute"
             | "console_messages"
             | "network_requests"
@@ -520,6 +524,7 @@ fn is_confirmable_action(action: &str) -> bool {
         action,
         "state"
             | "extract_dom"
+            | "extract_data"
             | "screenshot"
             | "wait_for_element"
             | "control"
@@ -1847,6 +1852,448 @@ async fn do_select_option(app: &AppHandle, dock_tabs: bool, params: &Value) -> R
     Ok(out)
 }
 
+fn parse_extract_modes(params: &Value) -> Result<Vec<String>, String> {
+    const ALL: [&str; 6] = ["tables", "links", "forms", "meta", "jsonld", "outline"];
+    let mut raw: Vec<String> = Vec::new();
+    match params.get("mode").or_else(|| params.get("modes")) {
+        Some(Value::Array(arr)) => {
+            for item in arr {
+                if let Some(s) = item.as_str() {
+                    raw.push(s.trim().to_ascii_lowercase());
+                }
+            }
+        }
+        Some(Value::String(s)) => {
+            for part in s.split([',', ' ', ';', '+']) {
+                let p = part.trim().to_ascii_lowercase();
+                if !p.is_empty() {
+                    raw.push(p);
+                }
+            }
+        }
+        Some(other) if !other.is_null() => {
+            return Err("extract_data 的 mode 需要字符串或字符串数组".to_string());
+        }
+        _ => {}
+    }
+    if raw.is_empty() {
+        return Ok(ALL.iter().map(|m| m.to_string()).collect());
+    }
+    let mut out: Vec<String> = Vec::new();
+    for m in raw {
+        if m == "all" {
+            for item in ALL {
+                let s = item.to_string();
+                if !out.contains(&s) {
+                    out.push(s);
+                }
+            }
+        } else if ALL.contains(&m.as_str()) {
+            if !out.contains(&m) {
+                out.push(m);
+            }
+        } else {
+            return Err(format!(
+                "extract_data 不支持的模式: {m}（可选 tables/links/forms/meta/jsonld/outline/all）"
+            ));
+        }
+    }
+    if out.is_empty() {
+        return Ok(ALL.iter().map(|m| m.to_string()).collect());
+    }
+    Ok(out)
+}
+
+async fn do_extract_data(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let modes = parse_extract_modes(params)?;
+    let opts = json!({
+        "modes": modes,
+        "selector": p_str(params, "selector"),
+        "maxItems": budget_field(params, &["maxItems"], 60, 200),
+        "maxRows": budget_field(params, &["maxRows"], 100, 500),
+        "maxChars": budget_field(params, &["maxChars"], 200, 1000),
+        "maxTables": budget_field(params, &["maxTables"], 10, 30),
+    });
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "extractData",
+        vec![opts],
+        Duration::from_millis(12000),
+    )
+    .await?;
+    out["action"] = json!("extract_data");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    Ok(out)
+}
+
+fn merged_field_params(base: &Value, field: &Value) -> Value {
+    let mut out = serde_json::Map::new();
+    if let Some(obj) = base.as_object() {
+        for key in [
+            "frameId",
+            "force",
+            "useCdp",
+            "synthetic",
+            "modifiers",
+            "ctrl",
+            "shift",
+            "alt",
+            "meta",
+            "button",
+            "clickCount",
+        ] {
+            if let Some(v) = obj.get(key) {
+                if !v.is_null() {
+                    out.insert(key.to_string(), v.clone());
+                }
+            }
+        }
+    }
+    if let Some(obj) = field.as_object() {
+        for (key, v) in obj {
+            if !v.is_null() {
+                out.insert(key.clone(), v.clone());
+            }
+        }
+    }
+    Value::Object(out)
+}
+
+fn resolve_fill_action(field: &Value) -> Result<String, String> {
+    let explicit = field
+        .get("action")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    if !explicit.is_empty() {
+        return match explicit.as_str() {
+            "type" | "input" | "fill" | "text" | "clear" => Ok(if explicit == "clear" {
+                "clear".to_string()
+            } else {
+                "type".to_string()
+            }),
+            "select" | "select_option" => Ok("select".to_string()),
+            "check" | "uncheck" | "click" => Ok(explicit),
+            other => Err(format!(
+                "fill_form 不支持字段动作: {other}（可选 type/clear/select/check/uncheck/click）"
+            )),
+        };
+    }
+    if let Some(flag) = field.get("checked").and_then(Value::as_bool) {
+        return Ok(if flag { "check" } else { "uncheck" }.to_string());
+    }
+    if field.get("optionLabel").is_some()
+        || field.get("values").is_some()
+        || field.get("optionIndex").is_some()
+    {
+        return Ok("select".to_string());
+    }
+    Ok("type".to_string())
+}
+
+fn compact_fill_result(action: &str, mut value: Value) -> Value {
+    let mut out = serde_json::Map::new();
+    out.insert("action".to_string(), json!(action));
+    let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(false);
+    out.insert("ok".to_string(), json!(ok));
+    if let Some(obj) = value.as_object_mut() {
+        for key in [
+            "method",
+            "code",
+            "error",
+            "value",
+            "checked",
+            "changed",
+            "selected",
+            "label",
+            "ref",
+            "selector",
+            "x",
+            "y",
+            "frameId",
+            "frameUrl",
+            "sensitive",
+            "meta",
+        ] {
+            if let Some(v) = obj.get(key) {
+                if !v.is_null() {
+                    out.insert(key.to_string(), v.clone());
+                }
+            }
+        }
+    }
+    Value::Object(out)
+}
+
+fn fill_field_failure(action: &str, code: &str, error: impl Into<String>) -> Value {
+    json!({
+        "action": action,
+        "ok": false,
+        "code": code,
+        "error": error.into(),
+    })
+}
+
+async fn run_fill_field(
+    app: &AppHandle,
+    dock_tabs: bool,
+    sub: &Value,
+    action: &str,
+) -> Result<Value, String> {
+    match action {
+        "type" | "clear" => {
+            let obj = sub.as_object().cloned().unwrap_or_default();
+            let mut next = obj;
+            if action == "clear" {
+                next.insert("text".to_string(), json!(""));
+                next.insert("clear".to_string(), json!(true));
+            } else if next.get("text").and_then(Value::as_str).is_none() {
+                let val = next
+                    .get("value")
+                    .and_then(Value::as_str)
+                    .unwrap_or("")
+                    .to_string();
+                next.insert("text".to_string(), json!(val));
+            }
+            let params = Value::Object(next);
+            let loc = require_locator(&params, "fill_form")?;
+            let _ = loc;
+            let out = do_type(app, dock_tabs, &params).await?;
+            Ok(compact_fill_result("type", out))
+        }
+        "select" => {
+            let mut next = sub.as_object().cloned().unwrap_or_default();
+            if !next.contains_key("index") {
+                if let Some(idx) = next.remove("optionIndex") {
+                    next.insert("index".to_string(), idx);
+                }
+            }
+            let params = Value::Object(next);
+            let _ = require_locator(&params, "fill_form")?;
+            let out = do_select_option(app, dock_tabs, &params).await?;
+            Ok(compact_fill_result("select", out))
+        }
+        "click" => {
+            let _ = require_locator(sub, "fill_form")?;
+            let out = do_click(app, dock_tabs, sub).await?;
+            Ok(compact_fill_result("click", out))
+        }
+        "check" | "uncheck" => {
+            let loc = require_locator(sub, "fill_form")?;
+            let (probe, _, _) = agent_tools::call_tool_for(
+                app,
+                dock_tabs,
+                sub,
+                "readInput",
+                vec![loc],
+                Duration::from_millis(8000),
+            )
+            .await?;
+            if probe.get("ok").and_then(Value::as_bool) != Some(true) {
+                let code = probe
+                    .get("code")
+                    .and_then(Value::as_str)
+                    .unwrap_or("ELEMENT_NOT_FOUND");
+                let err = probe
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("目标元素读取失败");
+                return Ok(fill_field_failure(action, code, err));
+            }
+            if probe.get("checkable").and_then(Value::as_bool) != Some(true) {
+                return Ok(fill_field_failure(
+                    action,
+                    "NOT_CHECKABLE",
+                    "目标不是复选框或单选框，不能用 check/uncheck",
+                ));
+            }
+            let desired = action == "check";
+            let current = probe.get("checked").and_then(Value::as_bool).unwrap_or(false);
+            let input_type = probe
+                .get("inputType")
+                .and_then(Value::as_str)
+                .unwrap_or("checkbox");
+            if current == desired {
+                return Ok(json!({
+                    "action": action,
+                    "ok": true,
+                    "method": "noop",
+                    "changed": false,
+                    "checked": current,
+                    "value": probe.get("value").cloned().unwrap_or(Value::Null),
+                    "meta": probe.get("meta").cloned().unwrap_or(Value::Null),
+                }));
+            }
+            if input_type == "radio" && !desired {
+                return Ok(fill_field_failure(
+                    action,
+                    "CANNOT_UNCHECK_RADIO",
+                    "单选框不能直接取消勾选，请选中同组其他选项",
+                ));
+            }
+            let mut click_out = do_click(app, dock_tabs, sub).await?;
+            if let Some(obj) = click_out.as_object_mut() {
+                obj.insert("action".to_string(), json!(action));
+                obj.insert("changed".to_string(), json!(true));
+                obj.insert("checked".to_string(), json!(desired));
+            }
+            Ok(compact_fill_result(action, click_out))
+        }
+        other => Ok(fill_field_failure(
+            other,
+            "PARAM_INVALID",
+            format!("fill_form 不支持的字段动作: {other}"),
+        )),
+    }
+}
+
+async fn do_fill_form(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let fields = params
+        .get("fields")
+        .and_then(Value::as_array)
+        .cloned()
+        .ok_or_else(|| {
+            "fill_form 需要 fields 数组（每项含定位条件及 value/text/action、checked 等）".to_string()
+        })?;
+    if fields.is_empty() {
+        return Err("fill_form 的 fields 不能为空".to_string());
+    }
+    if fields.len() > 50 {
+        return Err("fill_form 一次最多填写 50 个字段".to_string());
+    }
+    let dry_run = p_bool(params, "dryRun", false);
+    let stop_on_error = p_bool(params, "stopOnError", true);
+    let mut results: Vec<Value> = Vec::new();
+    let mut succeeded = 0usize;
+    let mut failed = 0usize;
+    let mut stopped = false;
+    let mut first_error: Option<String> = None;
+
+    for (idx, field) in fields.iter().enumerate() {
+        let sub = merged_field_params(params, field);
+        let action = match resolve_fill_action(field) {
+            Ok(a) => a,
+            Err(e) => {
+                failed += 1;
+                if first_error.is_none() {
+                    first_error = Some(format!("第 {} 个字段: {e}", idx + 1));
+                }
+                let mut entry = fill_field_failure("unknown", "PARAM_INVALID", e);
+                if let Some(obj) = entry.as_object_mut() {
+                    obj.insert("index".to_string(), json!(idx));
+                }
+                results.push(entry);
+                if stop_on_error {
+                    stopped = true;
+                    break;
+                }
+                continue;
+            }
+        };
+        let mut entry = if dry_run {
+            let probe = match require_locator(&sub, "fill_form") {
+                Ok(loc) => {
+                    agent_tools::call_tool_for(
+                        app,
+                        dock_tabs,
+                        &sub,
+                        "readInput",
+                        vec![loc],
+                        Duration::from_millis(8000),
+                    )
+                    .await
+                    .map(|(v, _, _)| v)
+                }
+                Err(e) => Err(e),
+            };
+            match probe {
+                Ok(v) => {
+                    let ok = v.get("ok").and_then(Value::as_bool).unwrap_or(false);
+                    if ok {
+                        let mut dry = serde_json::Map::new();
+                        dry.insert("action".to_string(), json!(action));
+                        dry.insert("ok".to_string(), json!(true));
+                        dry.insert("dryRun".to_string(), json!(true));
+                        for key in [
+                            "editable",
+                            "inputType",
+                            "checkable",
+                            "fileInput",
+                            "checked",
+                            "disabled",
+                            "value",
+                            "sensitive",
+                            "meta",
+                        ] {
+                            if let Some(x) = v.get(key) {
+                                if !x.is_null() {
+                                    dry.insert(key.to_string(), x.clone());
+                                }
+                            }
+                        }
+                        Value::Object(dry)
+                    } else {
+                        let code = v.get("code").and_then(Value::as_str).unwrap_or("ELEMENT_NOT_FOUND");
+                        let err = v.get("error").and_then(Value::as_str).unwrap_or("字段定位失败");
+                        fill_field_failure(&action, code, err)
+                    }
+                }
+                Err(e) => fill_field_failure(&action, "PARAM_INVALID", e),
+            }
+        } else {
+            match run_fill_field(app, dock_tabs, &sub, &action).await {
+                Ok(v) => v,
+                Err(e) => fill_field_failure(&action, "EXECUTION_FAILED", e),
+            }
+        };
+        let ok = entry.get("ok").and_then(Value::as_bool).unwrap_or(false);
+        if ok {
+            succeeded += 1;
+        } else {
+            failed += 1;
+            if first_error.is_none() {
+                let msg = entry
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("字段填写失败");
+                first_error = Some(format!("第 {} 个字段: {msg}", idx + 1));
+            }
+        }
+        if let Some(obj) = entry.as_object_mut() {
+            obj.insert("index".to_string(), json!(idx));
+        }
+        results.push(entry);
+        if !ok && stop_on_error {
+            stopped = true;
+            break;
+        }
+    }
+
+    let ok = failed == 0;
+    let mut out = json!({
+        "ok": ok,
+        "action": "fill_form",
+        "dryRun": dry_run,
+        "total": fields.len(),
+        "processed": results.len(),
+        "succeeded": succeeded,
+        "failed": failed,
+        "stoppedOnError": stopped,
+        "fields": results,
+    });
+    if !ok {
+        out["code"] = json!("FILL_FORM_FAILED");
+        out["error"] = json!(first_error.unwrap_or_else(|| "部分字段填写失败".to_string()));
+    }
+    Ok(out)
+}
+
 async fn do_get_attribute(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
     let loc = require_locator(params, "get_attribute")?;
     let attrs: Vec<String> = params
@@ -2897,6 +3344,7 @@ async fn embedded_browser_agent_inner(
         "type" => do_type(&app, dock_tabs, &params).await,
         "hover" => do_hover(&app, dock_tabs, &params).await,
         "select_option" => do_select_option(&app, dock_tabs, &params).await,
+        "fill_form" => do_fill_form(&app, dock_tabs, &params).await,
         "press_key" => do_press_key(&app, dock_tabs, &params).await,
         "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
         "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
@@ -2949,6 +3397,7 @@ async fn embedded_browser_agent_inner(
             }
             Ok(result)
         }
+        "extract_data" => do_extract_data(&app, dock_tabs, &params).await,
         "scroll" => {
             let direction = p_str(&params, "direction").unwrap_or_else(|| "down".to_string());
             if !["up", "down", "left", "right"].contains(&direction.as_str()) {
@@ -3460,7 +3909,7 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 48);
+        assert_eq!(AGENT_ACTIONS.len(), 50);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -3469,6 +3918,7 @@ mod tests {
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
             "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
+            "extract_data", "fill_form",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -3478,6 +3928,7 @@ mod tests {
     fn new_actions_follow_readonly_and_confirm_classification() {
         for a in [
             "snapshot",
+            "extract_data",
             "get_attribute",
             "wait_for",
             "console_messages",
@@ -3487,16 +3938,42 @@ mod tests {
         ] {
             assert!(!is_confirmable_action(a), "{a} 是只读观测/等待，不该弹确认条");
         }
-        for a in ["hover", "press_key", "select_option", "drag", "upload_file", "type", "click"] {
+        for a in [
+            "hover",
+            "press_key",
+            "select_option",
+            "drag",
+            "upload_file",
+            "type",
+            "click",
+            "fill_form",
+        ] {
             assert!(is_confirmable_action(a), "{a} 会改页面/传数据，应当可确认");
         }
         for a in [
-            "state", "control", "history", "snapshot", "extract_dom", "get_attribute",
-            "console_messages", "network_requests", "page_source",
+            "state",
+            "control",
+            "history",
+            "snapshot",
+            "extract_dom",
+            "extract_data",
+            "get_attribute",
+            "console_messages",
+            "network_requests",
+            "page_source",
         ] {
             assert!(is_readonly_action(a), "{a} 应可在用户接管期间只读观测");
         }
-        for a in ["click", "type", "hover", "press_key", "drag", "upload_file", "dialog"] {
+        for a in [
+            "click",
+            "type",
+            "hover",
+            "press_key",
+            "drag",
+            "upload_file",
+            "dialog",
+            "fill_form",
+        ] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
         }
     }
@@ -3932,6 +4409,80 @@ mod tests {
         // 收尾:交还 AI,别把状态留给后续用例
         apply_user_control(false, false);
         assert!(!is_user_owned());
+    }
+
+    #[test]
+    fn extract_data_modes_parse_defaults_and_reject_unknown() {
+        let default_modes = parse_extract_modes(&json!({})).expect("默认应支持 all");
+        assert_eq!(default_modes.len(), 6);
+        assert!(default_modes.contains(&"tables".to_string()));
+        assert!(default_modes.contains(&"jsonld".to_string()));
+
+        let picked = parse_extract_modes(&json!({"mode": "tables, links, all"}))
+            .expect("all 与具名模式应合并去重");
+        assert_eq!(picked.len(), 6);
+
+        let only = parse_extract_modes(&json!({"modes": ["tables", "links"]})).expect("数组模式");
+        assert_eq!(only, vec!["tables".to_string(), "links".to_string()]);
+
+        let err = parse_extract_modes(&json!({"mode": "tables,unknown"})).unwrap_err();
+        assert!(err.contains("unknown"), "错误应点名非法模式: {err}");
+        assert!(parse_extract_modes(&json!({"mode": 123})).is_err());
+    }
+
+    #[test]
+    fn fill_form_action_inference_and_field_param_isolation() {
+        assert_eq!(resolve_fill_action(&json!({"value": "abc"})).unwrap(), "type");
+        assert_eq!(resolve_fill_action(&json!({"checked": true})).unwrap(), "check");
+        assert_eq!(resolve_fill_action(&json!({"checked": false})).unwrap(), "uncheck");
+        assert_eq!(
+            resolve_fill_action(&json!({"optionLabel": "吉林"})).unwrap(),
+            "select"
+        );
+        assert_eq!(
+            resolve_fill_action(&json!({"action": "select_option"})).unwrap(),
+            "select"
+        );
+        assert_eq!(resolve_fill_action(&json!({"action": "clear"})).unwrap(), "clear");
+        assert!(resolve_fill_action(&json!({"action": "bogus"})).is_err());
+
+        let base = json!({"frameId": "f1", "dryRun": false, "text": "顶层不应下沉"});
+        let field = json!({"selector": "#name", "value": "李总", "action": "type"});
+        let merged = merged_field_params(&base, &field);
+        assert_eq!(merged.get("frameId").and_then(Value::as_str), Some("f1"));
+        assert_eq!(merged.get("selector").and_then(Value::as_str), Some("#name"));
+        assert_eq!(merged.get("value").and_then(Value::as_str), Some("李总"));
+        assert!(merged.get("dryRun").is_none(), "顶层控制参数不应混入字段参数");
+        assert!(merged.get("text").is_none(), "顶层文本不应混入字段参数");
+
+        let compact = compact_fill_result(
+            "type",
+            json!({"ok": true, "method": "cdp", "value": "李总", "secret": "drop-me", "meta": {"tag": "input"}}),
+        );
+        assert_eq!(compact.get("value").and_then(Value::as_str), Some("李总"));
+        assert!(compact.get("secret").is_none());
+        assert!(compact.get("meta").is_some());
+    }
+
+    #[test]
+    fn confirm_target_hashes_fill_form_fields_without_leaking_text() {
+        let params = json!({
+            "fields": [
+                {"selector": "#password", "value": "top-secret-password", "action": "type"},
+                {"selector": "#city", "value": "长春", "action": "type"}
+            ]
+        });
+        let fp = confirm_target("fill_form", &params);
+        assert!(fp.starts_with("fill_form|"), "必须以动作名起头: {fp}");
+        assert!(fp.contains("fields#"), "fields 必须进入确认指纹: {fp}");
+        assert!(!fp.contains("top-secret-password"), "确认指纹不得包含明文字段值");
+        let changed = json!({
+            "fields": [
+                {"selector": "#password", "value": "different-password", "action": "type"},
+                {"selector": "#city", "value": "长春", "action": "type"}
+            ]
+        });
+        assert_ne!(fp, confirm_target("fill_form", &changed), "字段值变化必须改变指纹");
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

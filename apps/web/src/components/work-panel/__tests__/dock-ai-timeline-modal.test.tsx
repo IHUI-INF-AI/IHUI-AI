@@ -53,6 +53,8 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.click': '点击元素',
     'aiAction.wait_for': '等待条件满足',
     'aiAction.failed': '操作失败',
+    'aiAction.extract_data': '提取结构化数据',
+    'aiAction.fill_form': '批量填写表单',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -143,6 +145,21 @@ describe('DockAiTimelineModal', () => {
     expect(await screen.findByText('点击元素')).toBeTruthy()
     expect(screen.getByText('空闲')).toBeTruthy()
     expect(loadHistory).toHaveBeenCalledTimes(2)
+  })
+
+  it('结构提取与批量填表动作显示本地化名称', async () => {
+    const loadHistory = vi.fn(async () => ({
+      control: { owner: 'agent', phase: 'idle' },
+      actions: [
+        { seq: 1, ts: 1000, action: 'extract_data', ok: true, durationMs: 12 },
+        { seq: 2, ts: 2000, action: 'fill_form', ok: true, durationMs: 18 },
+      ],
+    }))
+    render(
+      <DockAiTimelineModal t={t} onClose={() => {}} loadHistory={loadHistory} pollMs={0} />,
+    )
+    expect(await screen.findByText('提取结构化数据')).toBeTruthy()
+    expect(screen.getByText('批量填写表单')).toBeTruthy()
   })
 
   it('控制态最近动作为内部失败标记时显示本地化文案', async () => {

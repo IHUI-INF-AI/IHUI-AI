@@ -1280,9 +1280,11 @@ class TestDesktopBrowserTool:
             "upload_file",
             "drag",
             "history",
+            "extract_data",
+            "fill_form",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 31
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 50
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1333,5 +1335,89 @@ class TestDesktopBrowserTool:
             assert allowed["ok"] is True
             assert len(calls) == 1
             assert calls[0]["file"] == "C:\\tmp\\a.pdf"
+
+    async def test_fill_form_forwards_fields_and_blocks_sensitive_values(self):
+        """fill_form 批量字段原样透传;任一字段带敏感数据必须先确认,同意后放行。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {"action": "fill_form"}}}
+
+        fields = [
+            {"selector": "#name", "action": "type", "text": "李总"},
+            {"selector": "#city", "action": "select", "optionLabel": "长春"},
+        ]
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ok = await _tool_desktop_browser(
+                {"action": "fill_form", "fields": fields, "dryRun": True, "stopOnError": False}
+            )
+        assert ok["ok"] is True
+        assert len(calls) == 1
+        assert calls[0]["fields"] == fields
+        assert calls[0]["dryRun"] is True
+        assert calls[0]["stopOnError"] is False
+
+        blocked_calls: list[dict] = []
+
+        async def _fake2(category, action, arguments):
+            blocked_calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake2):
+            blocked = await _tool_desktop_browser(
+                {
+                    "action": "fill_form",
+                    "fields": [
+                        {"selector": "#name", "text": "李总"},
+                        {"selector": "#pwd", "text": "我的密码是abc123"},
+                    ],
+                }
+            )
+        assert blocked["ok"] is False
+        assert blocked["errorCode"] == "CONFIRM_REQUIRED"
+        assert blocked["riskCategory"] == "transmit_sensitive"
+        assert blocked_calls == []
+
+        approved_calls: list[dict] = []
+
+        async def _fake3(category, action, arguments):
+            approved_calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake3):
+            approved = await _tool_desktop_browser(
+                {
+                    "action": "fill_form",
+                    "fields": [{"selector": "#pwd", "text": "我的密码是abc123"}],
+                    "preApproved": True,
+                }
+            )
+        assert approved["ok"] is True
+        assert len(approved_calls) == 1
+
+    async def test_extract_data_forwards_options_and_schema_exposes_new_actions(self):
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append(dict(arguments))
+            return {"ok": True, "result": {"success": True, "data": {"tables": []}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ok = await _tool_desktop_browser(
+                {"action": "extract_data", "mode": "tables,links", "selector": "#main", "maxItems": 20}
+            )
+        assert ok["ok"] is True
+        assert calls[0]["mode"] == "tables,links"
+        assert calls[0]["selector"] == "#main"
+        assert calls[0]["maxItems"] == 20
+
+        from app.services.mcp_server import _TOOLS
+
+        browser_tool = next(t for t in _TOOLS if t.name == "desktop_browser")
+        props = browser_tool.input_schema["properties"]
+        assert "extract_data" in props["action"]["enum"]
+        assert "fill_form" in props["action"]["enum"]
+        assert "fields" in props and "mode" in props and "dryRun" in props and "stopOnError" in props
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
