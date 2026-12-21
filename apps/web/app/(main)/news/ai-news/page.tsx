@@ -164,7 +164,7 @@ export async function generateMetadata({
 export default async function AiNewsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[] }>
+  searchParams: Promise<{ desk?: string | string[]; storyId?: string | string[]; kind?: string | string[] }>
 }) {
   const sp = await searchParams
   const desk = Array.isArray(sp.desk) ? sp.desk[0] : sp.desk
