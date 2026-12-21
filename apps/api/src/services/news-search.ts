@@ -28,7 +28,7 @@ import {
   type NewsSearchStoryHit,
   type NewsSearchTopicHit,
 } from '@ihui/shared/news'
-import { decodeHtmlEntities } from '@ihui/shared/utils/html-entities'
+import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
 import { db } from '../db/index.js'
 
 const ARTICLE_CANDIDATE_LIMIT = 160
@@ -63,17 +63,6 @@ function stringArray(value: unknown, max = 12): string[] {
     if (out.length >= max) break
   }
   return out
-}
-
-function stripHtml(value: string): string {
-  return decodeHtmlEntities(
-    value
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' '),
-  )
-    .replace(/\s+/g, ' ')
-    .trim()
 }
 
 function hostnameOf(url: string | null | undefined): string {
@@ -132,7 +121,7 @@ async function searchArticles(query: string, tokens: string[]): Promise<NewsSear
   const scored = rows
     .map((row) => {
       const tags = stringArray(row.topicTags)
-      const contentText = stripHtml(row.content ?? '')
+      const contentText = stripHtmlToSingleLine(row.content ?? '')
       const matched = scoreNewsSearchText(
         query,
         {

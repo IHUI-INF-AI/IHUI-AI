@@ -41,3 +41,12 @@ export function decodeHtmlEntities(text: string): string {
     return NAMED_ENTITIES[body.toLowerCase()] ?? whole
   })
 }
+
+/** 把 HTML 片段压成单行纯文本：去脚本/样式与全部标签、解码实体、折叠空白。 */
+export function stripHtmlToSingleLine(value: string): string {
+  return decodeHtmlEntities(
+    value.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' '),
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+}
