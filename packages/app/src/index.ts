@@ -445,6 +445,8 @@ export type { NewsDeskHeaderProps, NewsDeskView } from './features/news/NewsDesk
 export { NewsHotBoard } from './features/news/NewsHotBoard'
 export { NewsTrendPanel } from './features/news/NewsTrendPanel'
 export { NewsDailyBoard } from './features/news/NewsDailyBoard'
+export { NewsStoriesBoard } from './features/news/NewsStoriesBoard'
+export { NewsTopicsBoard } from './features/news/NewsTopicsBoard'
 export { NewsSubscriptionsBoard } from './features/news/NewsSubscriptionsBoard'
 export { NewsArticleInsightPanel, NewsStoryTracePanel } from './features/news/NewsIntelPanels'
 export { NewsCategoryScreen } from './features/news/NewsCategoryScreen'

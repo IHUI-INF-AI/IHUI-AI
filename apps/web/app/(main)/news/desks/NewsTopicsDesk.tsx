@@ -10,8 +10,7 @@ import { Compass, Search } from 'lucide-react'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import {
   NEWS_TOPIC_GROUPS,
-  buildTopicMomentum,
-  type NewsTrendCatalogTopic,
+  buildNewsTopicOverview,
 } from '@ihui/shared/news'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
@@ -27,30 +26,6 @@ const SORT_OPTIONS = [
   { value: 'latest', labelKey: 'sortLatest' },
 ] as const
 type TopicSort = (typeof SORT_OPTIONS)[number]['value']
-
-function latestMs(topic: NewsTrendCatalogTopic): number {
-  const ms = Date.parse(topic.latest?.publishedAt ?? '')
-  return Number.isFinite(ms) ? ms : 0
-}
-
-function compareTopics(
-  a: NewsTrendCatalogTopic,
-  b: NewsTrendCatalogTopic,
-  sort: TopicSort,
-): number {
-  if (sort === 'rising') {
-    return (
-      (b.momentum?.delta ?? 0) - (a.momentum?.delta ?? 0) ||
-      (b.momentum?.recentCount ?? 0) - (a.momentum?.recentCount ?? 0) ||
-      b.count - a.count ||
-      a.slug.localeCompare(b.slug)
-    )
-  }
-  if (sort === 'latest') {
-    return latestMs(b) - latestMs(a) || b.count - a.count || a.slug.localeCompare(b.slug)
-  }
-  return b.count - a.count || b.delta - a.delta || a.slug.localeCompare(b.slug)
-}
 
 export function NewsTopicsDesk() {
   const t = useTranslations('aiNews')
@@ -93,52 +68,28 @@ export function NewsTopicsDesk() {
             : ''
     return key && t.has(key) ? t(key) : fallback
   }
-  const catalogBySlug = React.useMemo(
-    () => new Map(data.topicCatalog.map((topic) => [topic.slug, topic])),
-    [data.topicCatalog],
-  )
-  const keyword = query.trim().toLowerCase()
   const groups = React.useMemo(
     () =>
-      NEWS_TOPIC_GROUPS.filter((group) => groupFilter === 'all' || group.id === groupFilter)
-        .map((group) => {
-          const topics = group.topics
-            .map((topic) => ({ ...topic, label: topicLabel(topic.slug, topic.label) }))
-            .filter((topic) => {
-              if (!keyword) return true
-              return (
-                topic.label.toLowerCase().includes(keyword) ||
-                topic.slug.includes(keyword) ||
-                topic.keywords.some((word) => word.toLowerCase().includes(keyword))
-              )
-            })
-            .map<NewsTrendCatalogTopic>((topic) => {
-              const existing = catalogBySlug.get(topic.slug)
-              if (existing) return { ...existing, label: topic.label }
-              const dailyCounts = Array.from({ length: rangeDays }, () => 0)
-              return {
-                slug: topic.slug,
-                label: topic.label,
-                count: 0,
-                previousCount: 0,
-                delta: 0,
-                groupId: group.id,
-                groupLabel: groupLabel(group.id, group.label),
-                latest: null,
-                dailyCounts,
-                momentum: buildTopicMomentum(dailyCounts),
-              }
-            })
-            .sort((a, b) => compareTopics(a, b, sort))
-          return {
-            ...group,
-            label: groupLabel(group.id, group.label),
-            description: groupDescription(group.id, group.description),
-            topics,
-          }
-        })
-        .filter((group) => group.topics.length > 0),
-    [catalogBySlug, groupFilter, keyword, rangeDays, sort, t],
+      buildNewsTopicOverview({
+        data,
+        rangeDays,
+        groupFilter,
+        keyword: query,
+        sort,
+        labelFor: topicLabel,
+        groupLabelFor: groupLabel,
+        groupDescriptionFor: groupDescription,
+      }),
+    [
+      data,
+      groupDescription,
+      groupFilter,
+      groupLabel,
+      query,
+      rangeDays,
+      sort,
+      topicLabel,
+    ],
   )
   const activeCount = data.topicCatalog.filter((topic) => topic.count > 0).length
   const warmingCount = data.topicCatalog.filter((topic) => (topic.momentum?.delta ?? 0) > 0).length

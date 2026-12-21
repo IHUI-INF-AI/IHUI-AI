@@ -64,7 +64,9 @@ import {
   NewsDailyBoard,
   NewsDeskHeader,
   NewsHotBoard,
+  NewsStoriesBoard,
   NewsSubscriptionsBoard,
+  NewsTopicsBoard,
   NewsTrendPanel,
   type NewsDeskView,
 } from '@ihui/rn-app'
@@ -88,9 +90,17 @@ interface FloatBoxState {
 
 const FLOAT_BOX_DEFAULT: FloatBoxState = { visible: false, type: 'info', message: '' }
 
-const NEWS_DESK_VIEWS: readonly NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites', 'subscriptions']
+const NEWS_DESK_VIEWS: readonly NewsDeskView[] = [
+  'feed',
+  'hot',
+  'stories',
+  'topics',
+  'daily',
+  'favorites',
+  'subscriptions',
+]
 
-/** 深链/通知可带 `?desk=daily|hot|feed|favorites` 直达情报台视图，非法值回落默认资讯流。 */
+/** 深链/通知可带 `?desk=daily|hot|stories|topics|feed|favorites|subscriptions` 直达情报台视图，非法值回落默认资讯流。 */
 function normalizeDeskView(value: unknown): NewsDeskView {
   return typeof value === 'string' && (NEWS_DESK_VIEWS as readonly string[]).includes(value)
     ? (value as NewsDeskView)
@@ -555,6 +565,42 @@ export default function NewsScreenWrapper() {
             emptyDesc={t('newsDesk.favoritesEmptyHint')}
             hideEmptyAction
           />
+        ) : deskView === 'stories' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsStoriesBoard
+              colorScheme={resolvedTheme}
+              header={deskHeader}
+              onOpenArticle={handleOpenArticle}
+            />
+          </View>
+        ) : deskView === 'topics' ? (
+          <View
+            style={[
+              styles.boardWrap,
+              {
+                paddingTop: NAV_CHROME_OVERLAY_HEIGHT,
+                paddingBottom: tabBarScrollReserve(insets.bottom),
+              },
+            ]}
+          >
+            <NewsTopicsBoard
+              colorScheme={resolvedTheme}
+              header={deskHeader}
+              onOpenArticle={handleOpenArticle}
+              onSelectTopic={(slug) => {
+                setDeskView('feed')
+                feed.selectTopic(slug)
+              }}
+            />
+          </View>
         ) : deskView === 'subscriptions' ? (
           <View
             style={[

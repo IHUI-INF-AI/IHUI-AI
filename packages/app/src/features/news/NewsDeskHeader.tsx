@@ -10,7 +10,14 @@ import type { TFunction } from '@ihui/types'
 import { NEWS_TOPICS, newsTopicLabel, type NewsIntelligencePayload } from '@ihui/shared/news'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
-export type NewsDeskView = 'feed' | 'hot' | 'daily' | 'favorites' | 'subscriptions'
+export type NewsDeskView =
+  | 'feed'
+  | 'hot'
+  | 'stories'
+  | 'topics'
+  | 'daily'
+  | 'favorites'
+  | 'subscriptions'
 
 export interface NewsDeskHeaderProps {
   t: TFunction
@@ -73,10 +80,20 @@ export function NewsDeskHeader({
       value: stats.maxAiScore === null ? '—' : String(stats.maxAiScore),
     },
   ]
-  const views: NewsDeskView[] = ['feed', 'hot', 'daily', 'favorites', 'subscriptions']
+  const views: NewsDeskView[] = [
+    'feed',
+    'hot',
+    'stories',
+    'topics',
+    'daily',
+    'favorites',
+    'subscriptions',
+  ]
   const viewLabel: Record<NewsDeskView, string> = {
     feed: t('newsDesk.viewFeed'),
     hot: t('newsDesk.viewHot'),
+    stories: '事件',
+    topics: '主题',
     daily: t('newsDesk.viewDaily'),
     favorites: t('newsDesk.viewFavorites'),
     subscriptions: '订阅',
