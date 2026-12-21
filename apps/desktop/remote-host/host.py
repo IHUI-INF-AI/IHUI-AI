@@ -2113,6 +2113,11 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     await main_ws.send(
                         json.dumps({"type": "host_ping", "ts": int(time.time() * 1000)})
                     )
+                    # 兼容尚未升级服务端的生产环境：边缘节点对「服务端→被控端」方向
+                    # 无数据帧同样会断开（纯协议 pong 不算）。发一条不满足协助码正则的
+                    # 探测（6~10 位大写字母数字才有效），服务端只回一条 pair_code_ack
+                    # 且不写入/不消耗任何协助码，给反方向制造一条真实文字帧保活。
+                    await main_ws.send(json.dumps({"type": "pair_code", "code": "PING"}))
                 except Exception:  # noqa: BLE001
                     pass
                 last_idle_ping = time.monotonic()
@@ -2212,7 +2217,9 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             except Exception:  # noqa: BLE001
                 continue
             kind = event.get("type")
-            print(f"[host] ← {kind}", flush=True)
+            # 保活探测的回执每 15 秒一条，不刷日志（真协助码注册仍由下方正常回执）。
+            if not (kind == "pair_code_ack" and event.get("code") == "PING"):
+                print(f"[host] ← {kind}", flush=True)
             if kind == "host_ready":
                 print(f"[host] 设备已上线 deviceId={event.get('deviceId')}", flush=True)
             elif kind == "ping":
