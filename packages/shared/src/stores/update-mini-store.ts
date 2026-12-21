@@ -15,7 +15,7 @@
  */
 import { UPDATE_PROMPT } from '@ihui/design-tokens'
 import { useSyncExternalStore } from 'react'
-import { notifyListeners } from '../utils/listener-set.js'
+import { notifyListeners } from '../utils/listener-set'
 
 export type UpdateMiniState = {
   visible: boolean
