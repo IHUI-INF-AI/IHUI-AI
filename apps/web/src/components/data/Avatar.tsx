@@ -69,16 +69,21 @@ export function Avatar({
         className,
       )}
     >
-      {src && !error ? (
+      <span
+        className="flex h-full w-full select-none items-center justify-center"
+        aria-hidden={Boolean(src && !error)}
+      >
+        {initials}
+      </span>
+      {src && !error && (
         <Image
           src={toMediaImageUrl(src)}
           alt={name ?? 'avatar'}
           fill
+          loading="lazy"
           className="object-cover"
           onError={() => setError(true)}
         />
-      ) : (
-        initials
       )}
     </span>
   )

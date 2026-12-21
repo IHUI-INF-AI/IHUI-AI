@@ -7,12 +7,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ViewMoreLink } from '@/components/common/view-more-link'
-import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { FileText, type LucideIcon } from 'lucide-react'
+import { type LucideIcon } from 'lucide-react'
 import { Card } from '@ihui/ui-react'
-import { toMediaImageUrl } from '@/lib/media-proxy'
+import { ModuleCover, type CoverTheme } from './ModuleCover'
 
 export interface HomeItem {
   id: string
@@ -20,6 +19,8 @@ export interface HomeItem {
   cover?: string
   meta?: string
   price?: string
+  badge?: string
+  live?: boolean
   href: string
 }
 
@@ -31,6 +32,7 @@ interface ModuleSectionProps {
   queryKey: readonly unknown[]
   queryFn: () => Promise<HomeItem[]>
   variant?: 'card' | 'list'
+  coverTheme?: CoverTheme
 }
 
 export function ModuleSection({
@@ -41,6 +43,7 @@ export function ModuleSection({
   queryKey,
   queryFn,
   variant = 'card',
+  coverTheme = 'course',
 }: ModuleSectionProps) {
   const t = useTranslations('home.moduleSection')
   const tc = useTranslations('common')
@@ -122,8 +125,10 @@ export function ModuleSection({
             </div>
           )
         ) : items.length === 0 ? (
-          <div className="flex h-32 flex-col items-center justify-center gap-2 rounded-lg bg-muted/30 text-body text-muted-foreground">
-            <Icon className="h-5 w-5 opacity-50" aria-hidden="true" />
+          <div className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-lg bg-muted/25 px-4 py-6 text-body text-muted-foreground">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-card text-muted-foreground/70 shadow-elevation-sm">
+              <Icon className="h-4 w-4" aria-hidden="true" />
+            </span>
             <span>{t('noData')}</span>
           </div>
         ) : variant === 'list' ? (
@@ -152,7 +157,12 @@ export function ModuleSection({
         ) : (
           <div className="grid grid-cols-2 gap-3">
             {items.map((item) => (
-              <ModuleItemCard key={item.id} item={item} />
+              <ModuleItemCard
+                key={item.id}
+                item={item}
+                theme={coverTheme}
+                wide={items.length === 1}
+              />
             ))}
           </div>
         )}
@@ -161,34 +171,43 @@ export function ModuleSection({
   )
 }
 
-function ModuleItemCard({ item }: { item: HomeItem }) {
+function ModuleItemCard({
+  item,
+  theme,
+  wide,
+}: {
+  item: HomeItem
+  theme: CoverTheme
+  wide?: boolean
+}) {
   return (
     <Link
       href={item.href}
-      className="group flex flex-col gap-2.5 rounded-lg bg-muted/30 p-2 transition-colors hover:bg-muted/50"
+      className={`group flex min-w-0 rounded-lg bg-muted/30 transition-all duration-200 hover:bg-muted/50 hover:shadow-elevation-sm motion-safe:hover:-translate-y-0.5 ${
+        wide
+          ? 'col-span-2 flex-col gap-2.5 p-2 min-[460px]:grid min-[460px]:grid-cols-[minmax(0,220px)_1fr] min-[460px]:items-center min-[460px]:gap-4 min-[460px]:p-3'
+          : 'flex-col gap-2.5 p-2'
+      }`}
     >
-      <div className="relative aspect-video overflow-hidden rounded-md bg-muted">
-        {item.cover ? (
-          <Image
-            src={toMediaImageUrl(item.cover)}
-            alt={item.title}
-            fill
-            unoptimized
-            fetchPriority="low"
-            decoding="async"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            sizes="(max-width: 640px) 45vw, 260px"
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-primary/5 via-muted/40 to-muted text-muted-foreground/45">
-            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-card/70 shadow-elevation-sm">
-              <FileText className="h-5 w-5" aria-hidden="true" />
-            </span>
-          </div>
-        )}
-      </div>
-      <div className="min-w-0 space-y-1 px-1 pb-1">
-        <h3 className="line-clamp-2 min-h-10 text-body font-medium leading-5 text-foreground group-hover:text-primary">
+      <ModuleCover
+        title={item.title}
+        cover={item.cover}
+        theme={theme}
+        badge={item.badge}
+        live={item.live}
+      />
+      <div
+        className={`min-w-0 space-y-1 px-1 pb-1 ${
+          wide
+            ? 'min-[460px]:flex min-[460px]:flex-col min-[460px]:justify-center min-[460px]:pb-0'
+            : ''
+        }`}
+      >
+        <h3
+          className={`line-clamp-2 text-body font-medium leading-5 text-foreground group-hover:text-primary ${
+            wide ? 'min-[460px]:min-h-0' : 'min-h-10'
+          }`}
+        >
           {item.title}
         </h3>
         {item.meta && <p className="line-clamp-1 text-label text-muted-foreground">{item.meta}</p>}

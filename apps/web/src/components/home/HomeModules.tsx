@@ -51,6 +51,7 @@ export function HomeModules() {
         icon={GraduationCap}
         href="/learn"
         queryKey={['home', 'courses']}
+        coverTheme="course"
         queryFn={async () => {
           const d = unwrap(await getLearnCourses({ page: 1, pageSize: 4 }))
           return d.list.map((c) => ({
@@ -68,6 +69,7 @@ export function HomeModules() {
         icon={Award}
         href="/learn"
         queryKey={['home', 'recommend']}
+        coverTheme="recommend"
         queryFn={async () => {
           const list = unwrap(await getRecommendLearnCourses(4))
           return list.map((c) => ({
@@ -85,6 +87,7 @@ export function HomeModules() {
         icon={Flame}
         href="/learn"
         queryKey={['home', 'hot']}
+        coverTheme="hot"
         queryFn={async () => {
           const list = unwrap(await getHotLearnCourses(4))
           return list.map((c) => ({
@@ -102,6 +105,7 @@ export function HomeModules() {
         icon={Video}
         href="/live"
         queryKey={['home', 'live']}
+        coverTheme="live"
         queryFn={async () => {
           const d = unwrap(await getLiveList({ page: 1, pageSize: 4 }))
           return d.list.map((l) => ({
@@ -109,6 +113,8 @@ export function HomeModules() {
             title: l.title,
             cover: l.coverImage ?? undefined,
             meta: l.lecturerName ?? undefined,
+            badge: l.isLive ? t('live') : undefined,
+            live: l.isLive,
             href: `/live/${l.id}`,
           }))
         }}
@@ -136,6 +142,7 @@ export function HomeModules() {
         icon={Newspaper}
         href="/news"
         queryKey={['home', 'news']}
+        coverTheme="news"
         queryFn={async () => {
           const d = unwrap(await getNews({ page: 1, pageSize: 4 }))
           return d.list.map((n) => ({
@@ -191,6 +198,7 @@ export function HomeModules() {
         icon={Users}
         href="/community/circles"
         queryKey={['home', 'circles']}
+        coverTheme="community"
         queryFn={async () => {
           const d = unwrap(await getCircles({ page: 1, pageSize: 4 }))
           return d.list.map((c) => ({
@@ -208,6 +216,7 @@ export function HomeModules() {
         icon={BookOpen}
         href="/resources"
         queryKey={['home', 'knowledge']}
+        coverTheme="knowledge"
         queryFn={async () => {
           const d = unwrap(await getKnowledgeList({ page: 1, pageSize: 4 }))
           return d.list.map((k) => ({
