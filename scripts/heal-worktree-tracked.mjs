@@ -93,6 +93,7 @@ import {
   readFileDeletionNotices,
 } from './lib/intentional-file-deletion.mjs'
 import { flagValue } from './lib/flag-value.mjs'
+import { normalizeDotSlashPath } from './lib/script-utils.mjs'
 // 2026-11-05 结构缺陷票③:第四层反向例外 —— HEAD 里仍被引用的路径,即使父树全在位也恢复。
 import { findReferencersInRev } from './lib/rev-reference-graph.mjs'
 import { resolveWriteLockDir } from './lib/git-dir-boundary.mjs'
@@ -478,7 +479,7 @@ function restoreToHead(g, paths) {
 }
 
 /** 路径归一(与 safe-commit 的 `normalize` 同算式:统一正斜杠、去 ./ 前缀)。 */
-const normRepoPath = (p) => String(p).replace(/\\/g, '/').replace(/^\.\//, '')
+const normRepoPath = normalizeDotSlashPath
 
 /**
  * 活工作保护窗(2026-10-22 立):幻影漂移对齐的 ③a/③b 两条通道都可能把一份**刚写下的编辑**

@@ -28,6 +28,7 @@
 import { spawnSync } from 'node:child_process'
 
 import { resolveGitBin } from './gitdir.mjs'
+import { normalizeRepoRelativePath as normalizeRelPath } from './script-utils.mjs'
 
 const GIT_BIN = resolveGitBin() || 'git'
 const DEFAULT_TIMEOUT_MS = 60_000
@@ -264,12 +265,7 @@ export function parseOwnershipDirtyPaths(raw) {
 }
 
 /** 相对路径归一(反斜杠 → 正斜杠、去掉 `./` 前缀):git 面恒用正斜杠,调用方不一定。 */
-export function normalizeRelPath(p) {
-  return String(p ?? '')
-    .trim()
-    .replace(/\\/g, '/')
-    .replace(/^\.\//, '')
-}
+export { normalizeRelPath }
 
 /**
  * 工作树**归属脏集**的带原因出口(唯一实现):一次 `git status --porcelain -z`(可带 pathspec 收窄)。

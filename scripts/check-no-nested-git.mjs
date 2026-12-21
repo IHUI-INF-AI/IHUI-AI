@@ -77,6 +77,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requireFlagValue } from './lib/flag-value.mjs'
 import { gitRaw } from './lib/face-reader.mjs'
+import { normalizeRelDirPath as normRel } from './lib/script-utils.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GATE_LABEL = '[check-no-nested-git]'
@@ -163,10 +164,6 @@ const PRUNED_DIRS = new Set(['node_modules', '.pnpm', '.venv', 'venv', '__pycach
 const SANCTIONED_LANDINGS = new Set(['.worktrees', '.DevEnv'])
 
 /** 目录串归一(斜杠方向 / 前导 ./ / 尾斜杠),豁免按**逐字等值**比对,不做前缀、不做同名。 */
-function normRel(p) {
-  return String(p).replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')
-}
-
 function isoToday() {
   return new Date().toISOString().slice(0, 10)
 }

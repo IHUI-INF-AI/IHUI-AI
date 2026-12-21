@@ -21,6 +21,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { normalizeDotSlashPath as normRelPath } from './script-utils.mjs'
 
 const LIB_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(LIB_DIR, '..', '..')
@@ -30,10 +31,6 @@ export const INDEX_PENDING_LEDGER_REL = '.ihui-agent/state/index-pending-first-s
 export const INDEX_PENDING_LEDGER_VERSION = 1
 
 /** 归一为 POSIX 仓库相对路径(与消费方同一形状;key 稳定性依赖它) */
-function normRelPath(p) {
-  return String(p).replace(/\\/g, '/').replace(/^\.\//, '')
-}
-
 /** 台账唯一键 = 暂存 blob sha + 归一路径 */
 export function firstSeenKeyOf(path, blobOid) {
   return `${String(blobOid ?? 'no-blob')}|${normRelPath(path)}`

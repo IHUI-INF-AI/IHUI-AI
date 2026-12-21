@@ -46,6 +46,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
+import { isTestSourcePathLine as isTestLine } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_REL = 'docs/benchmark-evidence/2026-09/ours/frame-by-end-matrix.md'
@@ -67,8 +68,6 @@ export const ENDS = [
 ]
 
 const git = (args) => gitRaw(args, ROOT, { timeout: GIT_TIMEOUT })
-
-const isTestLine = (l) => /(^|\/)(tests?|__tests__|e2e)(\/|$)/.test(l) || /\.(test|spec)\./.test(l)
 
 /** TS 契约:帧名住在 `SSE_EVENTS` 这个对象的**值**里(`SSE_EVENT_NAMES = Object.values(SSE_EVENTS)`)。 */
 export function parseTsNames(src) {

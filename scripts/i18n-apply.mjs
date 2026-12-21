@@ -58,6 +58,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { gitRaw } from './lib/face-reader.mjs'
+import { normalizeRelDirPath as normalizeDir } from './lib/script-utils.mjs'
 
 const ROOT = process.cwd()
 const isCheck = process.argv.includes('--check')
@@ -267,9 +268,6 @@ const TARGET_CONFIG = {
 const VALID_TARGETS = Object.keys(TARGET_CONFIG)
 
 /** 目录串归一(斜杠方向 / 前导 ./ / 尾部斜杠),供"输入声明的目录 vs 本次解析的目录"对账用 */
-function normalizeDir(p) {
-  return String(p).replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '')
-}
 
 /**
  * 解析 --target。**绝不回落到 web**(2026-09-25 的修复本体)。

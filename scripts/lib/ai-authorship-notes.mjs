@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { normalizeDotSlashPath } from './script-utils.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(HERE, '..', '..')
@@ -27,7 +28,7 @@ export function notesRefForNamespace(ns = 'default') {
   return `${NOTES_NS_BASE}-${ns}`
 }
 
-const normPath = (p) => String(p).replace(/\\/g, '/').replace(/^\.\//, '')
+const normPath = normalizeDotSlashPath
 const normList = (list) => [...new Set((Array.isArray(list) ? list : []).map(normPath))].sort()
 
 export function hashPaths(paths) {
