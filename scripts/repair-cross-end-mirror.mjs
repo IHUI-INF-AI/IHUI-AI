@@ -37,7 +37,6 @@
 //   node scripts/repair-cross-end-mirror.mjs --landing-skips  --root=<dir> --paths=a,b     # 已登记待收编查询(同上)
 
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
-import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { __test__ as cov } from './check-cross-end-screen-coverage.mjs'
@@ -57,10 +56,10 @@ import {
 // 取 oid 与 collectiblePaths 同尺:库内 worktree 面用 gitRaw(['hash-object','--',p], root),
 // 这里必须问同一把尺(自拼裸 git 或换 hash-object 参数 = 两侧算法不一致 ⇒ 永远 contested)。
 import { gitRaw } from './lib/face-reader.mjs'
-import { makeRootTextReader } from './lib/script-utils.mjs'
+import { makeRootTextReader, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 const safeRead = makeRootTextReader(ROOT)
 const REGISTRY_PATH = 'scripts/data/cross-end-screen-registry.json'
 const MP_CONFIG = 'apps/miniapp-taro/src/app.config.ts'

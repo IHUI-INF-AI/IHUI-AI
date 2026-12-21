@@ -16,14 +16,13 @@ import { fetchApi } from '@ihui/api-client'
 import {
   MasterOrgScreen as SharedMasterOrgScreen,
   useMasterAgents,
-  type MasterRequest,
 } from '@ihui/rn-app'
 
+import { masterChatRequest as request } from '../utils/master-chat-bridge'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
 
-const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 export function MasterOrgScreen() {
   const navigation = useNavigation()

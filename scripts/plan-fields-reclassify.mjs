@@ -81,7 +81,7 @@
  * 结论行:`RECLASSIFY-RESULT state=clean|ready|landed|refused|undetermined declared=N changed=N unchanged=N`
  * 退出码:0 = 无需改 / 已落地;1 = dry-run 存在待改;2 = 未判定或被拒。
  */
-import { makeNamedCheckPusher } from './lib/script-utils.mjs'
+import { makeNamedCheckPusher, makeArgHas } from './lib/script-utils.mjs'
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -492,7 +492,7 @@ function selfTest() {
 
 function main() {
   const argv = process.argv.slice(2)
-  const has = (f) => argv.includes(f)
+  const has = makeArgHas(argv)
   if (has('--self-test')) return selfTest()
   if (has('--help') || has('-h')) {
     console.log(`用法:

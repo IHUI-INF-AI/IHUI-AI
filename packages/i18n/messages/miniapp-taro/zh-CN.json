@@ -76,7 +76,10 @@
   },
   "search": {
     "placeholder": "搜索课程、讲师、内容",
-    "empty": "未找到相关内容"
+    "empty": "未找到相关内容",
+    "tabs": {
+      "files": "文件"
+    }
   },
   "taskCenter": {
     "title": "任务中心",
@@ -955,7 +958,8 @@
       "expand": "展开",
       "total": "已用 {used} / 上限 {limit} · {percent}",
       "windowUnknown": "窗口未知 · 已用 {used}"
-    }
+    },
+    "thinkingTip": "提示：您可以先点击右上角三个点浮窗小程序，过一会儿再回来哟~"
   },
   "share": {
     "appTitle": "智汇 AI - 让学习更高效",
@@ -1204,7 +1208,11 @@
       "rulesTitle": "考试规则",
       "totalScore": "总分",
       "totalScoreValue": "{n} 分"
-    }
+    },
+    "attempts": "考试次数",
+    "duration": "考试时长",
+    "passScore": "及格分",
+    "totalScore": "总分"
   },
   "favorites": {
     "manage": "管理",
@@ -4644,7 +4652,11 @@
     "creditsHeatmapTabSessions": "会话",
     "creditsHeatmapLegendLabel": "图例",
     "creditsHeatmapDay": "{date}：{count} 次",
-    "creditsHeatmapSessionsEmpty": "暂无会话明细"
+    "creditsHeatmapSessionsEmpty": "暂无会话明细",
+    "creditsHeatmapLegendZero": "无消耗",
+    "creditsHeatmapLegendLow": "低",
+    "creditsHeatmapLegendMid": "中",
+    "creditsHeatmapLegendHigh": "高"
   },
   "vipLevel": {
     "benefits": "权益",
@@ -6383,5 +6395,15 @@
       "permission": "权限",
       "sensitive": "敏感"
     }
+  },
+  "pointsMall": {
+    "balance": "当前积分",
+    "empty": "暂无商品",
+    "pointsUnit": "积分",
+    "redeem": "兑换",
+    "retry": "重试",
+    "stock": "库存",
+    "subtitle": "用积分兑换好礼",
+    "title": "积分商城"
   }
 }

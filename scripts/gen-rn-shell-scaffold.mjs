@@ -52,10 +52,10 @@ import { judgeCoverage } from './check-rn-host-shell-coverage.mjs'
 import { allPropsOf, isTypescriptAvailable, requiredPropsOf } from './lib/cross-end-screen-props.mjs'
 import { RN_DIR, targetPathOf } from './lib/rn-shell-target.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
-import { makeOrderSorter } from './lib/script-utils.mjs'
+import { makeOrderSorter, makeRootJoiner } from './lib/script-utils.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
-const R = (...p) => join(ROOT, ...p)
+const R = makeRootJoiner(ROOT)
 
 export { RN_DIR }
 export const MARK = '@gen-rn-shell-scaffold'

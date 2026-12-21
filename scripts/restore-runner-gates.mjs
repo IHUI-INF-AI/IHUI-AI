@@ -13,13 +13,14 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import { gitRaw } from './lib/face-reader.mjs'
+import { makeGitRunner } from './lib/script-utils.mjs'
 
 const FILE = 'scripts/guardian-runner.mjs'
 const ANCHOR = '  // --- info (1 项) ---'
 // 本脚本以相对路径读工作树(隐含 cwd=仓根),git 派生基准与之保持一致
 const ROOT = process.cwd()
 // 2026-10-26 G-54:git 派生收口到 face-reader(回补器 g())
-const g = (a) => gitRaw(a, ROOT)
+const g = makeGitRunner(gitRaw, ROOT)
 
 const head = g(['show', `HEAD:${FILE}`])
 const wtPath = FILE

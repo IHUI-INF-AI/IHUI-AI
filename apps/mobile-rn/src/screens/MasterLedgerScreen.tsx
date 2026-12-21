@@ -11,17 +11,15 @@ import { useCallback } from 'react'
 import { useNavigation, useFocusEffect } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
-import { fetchApi } from '@ihui/api-client'
 import {
   MasterLedgerScreen as SharedMasterLedgerScreen,
   useMasterLedgerRemote,
-  type MasterRequest,
 } from '@ihui/rn-app'
 
+import { masterChatRequest as request } from '../utils/master-chat-bridge'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-const request: MasterRequest = (url, init) => fetchApi(url, init)
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 

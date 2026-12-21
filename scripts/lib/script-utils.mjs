@@ -698,3 +698,13 @@ export function makeJudgementItem(id, state, detail) {
   return { id, state, detail }
 }
 
+
+/** 构造命令行旗标检查器：传入 argv 数组，返回是否含指定旗标的判定函数。 */
+export function makeArgHas(argv) {
+  return (flag) => argv.includes(flag)
+}
+
+/** 构造仓库根路径拼接器：把相对路径片段拼到 root 下。 */
+export function makeRootJoiner(root) {
+  return (...parts) => join(root, ...parts)
+}

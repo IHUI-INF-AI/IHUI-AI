@@ -14,4 +14,4 @@ export const masterChatStorage: MasterChatStorage = {
 }
 
 /** 两端共用同一个请求实现(@ihui/api-client),总管主屏与单聊屏共用这一份 */
-export const masterChatRequest: MasterRequest = (url, init) => fetchApi(url, init)
+export const masterChatRequest = fetchApi as unknown as MasterRequest

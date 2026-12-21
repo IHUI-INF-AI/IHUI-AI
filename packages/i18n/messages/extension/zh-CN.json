@@ -352,7 +352,9 @@
   },
   "wallet": {
     "title": "钱包",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "balance": "可用余额",
+    "totalRecharge": "累计充值"
   },
   "contextMenu": {
     "translate": "IHUI AI · 翻译选区",
