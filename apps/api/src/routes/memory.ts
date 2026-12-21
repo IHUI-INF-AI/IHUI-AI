@@ -26,7 +26,13 @@ import { z } from 'zod'
 import { and, desc, eq, gte, sql } from 'drizzle-orm'
 // G-815966:百分比裁剪走具名唯一出口,不再内联手搓(棘轮门基线 0)
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
-import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
+import {
+  MEMORY_ENTRY_TYPES,
+  MEMORY_SCOPES,
+  type MemoryEntry,
+  type MemoryScope,
+  type MemoryEntryType,
+} from '@ihui/types'
 import {
   agentMemoryEpisodic,
   agentMemoryProcedural,
@@ -45,7 +51,7 @@ import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { db } from '../db/index.js'
 import { success, error } from '../utils/response.js'
 
-const SCOPES: MemoryScope[] = ['global', 'user', 'session', 'project']
+const SCOPES: readonly MemoryScope[] = MEMORY_SCOPES
 
 import { countNoiseMemories, isLikelyEmptyMemory } from '../utils/empty-memory-detect.js'
 import {
@@ -60,10 +66,8 @@ import {
 export { isLikelyEmptyMemory }
 
 const createEntrySchema = z.object({
-  scope: z.enum(['global', 'project', 'session', 'user']).default('session'),
-  type: z
-    .enum(['preference', 'convention', 'decision', 'fact', 'feedback', 'skill_ref'])
-    .default('fact'),
+  scope: z.enum(MEMORY_SCOPES).default('session'),
+  type: z.enum(MEMORY_ENTRY_TYPES).default('fact'),
   category: z.string().default('未分类'),
   text: z.string().min(1).max(2000),
   source: z.string().default('api'),
@@ -72,13 +76,13 @@ const createEntrySchema = z.object({
 })
 
 const listQuerySchema = z.object({
-  scope: z.enum(['global', 'project', 'session', 'user']).optional(),
+  scope: z.enum(MEMORY_SCOPES).optional(),
   sessionId: z.string().optional(),
   projectKey: z.string().optional(),
 })
 
 const deleteQuerySchema = z.object({
-  scope: z.enum(['global', 'project', 'session', 'user']).optional(),
+  scope: z.enum(MEMORY_SCOPES).optional(),
   sessionId: z.string().optional(),
   projectKey: z.string().optional(),
 })
@@ -767,7 +771,9 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
       if (!(await checkAuthOrInternalService(request, reply))) return
       const parsedParams = layerDeleteParamsSchema.safeParse(request.params)
       if (!parsedParams.success) {
-        return reply.status(400).send(error(400, parsedParams.error.issues[0]?.message ?? '参数错误'))
+        return reply
+          .status(400)
+          .send(error(400, parsedParams.error.issues[0]?.message ?? '参数错误'))
       }
       const parsedBody = layerUpdateBodySchema.safeParse(request.body ?? {})
       if (!parsedBody.success) {
@@ -804,11 +810,17 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
             await db
               .update(agentMemoryProcedural)
               .set({ ...changed, updatedAt: new Date() })
-              .where(and(eq(agentMemoryProcedural.id, id), eq(agentMemoryProcedural.userId, userId)))
+              .where(
+                and(eq(agentMemoryProcedural.id, id), eq(agentMemoryProcedural.userId, userId)),
+              )
           }
         } else {
           const [current] = await db
-            .select({ id: userMemories.id, content: userMemories.content, summary: userMemories.summary })
+            .select({
+              id: userMemories.id,
+              content: userMemories.content,
+              summary: userMemories.summary,
+            })
             .from(userMemories)
             .where(and(eq(userMemories.id, id), eq(userMemories.userId, userId)))
             .limit(1)
@@ -829,9 +841,7 @@ export const memoryRoutes: FastifyPluginAsync = async (server) => {
         if (updated.length === 0) {
           return reply.status(404).send(error(404, '记忆条目不存在'))
         }
-        return reply.send(
-          success({ id, layer, text, noise: isLikelyEmptyMemory(text) }),
-        )
+        return reply.send(success({ id, layer, text, noise: isLikelyEmptyMemory(text) }))
       } catch (reason) {
         if ((reason as { code?: string }).code === '23505') {
           return reply.status(409).send(error(409, '已经有完全相同的程序记忆'))

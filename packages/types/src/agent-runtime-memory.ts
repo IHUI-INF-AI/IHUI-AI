@@ -13,16 +13,24 @@
 // ============================================================================
 
 /** 记忆作用域(统一三端:CLI/api/ai-service) */
-export type MemoryScope = 'global' | 'project' | 'session' | 'user'
+/** 记忆作用域唯一清单(运行时校验/UI 选项/跨端契约共用) */
+export const MEMORY_SCOPES = ['global', 'project', 'session', 'user'] as const
+
+/** 记忆作用域 */
+export type MemoryScope = (typeof MEMORY_SCOPES)[number]
+
+/** 记忆条目类型唯一清单(运行时校验/UI 选项/CLI 选项共用) */
+export const MEMORY_ENTRY_TYPES = [
+  'preference', // 用户偏好
+  'convention', // 项目约定
+  'decision', // 历史决策
+  'fact', // 事实信息
+  'feedback', // 用户反馈
+  'skill_ref', // skill 引用(指向 SkillDefinition)
+] as const
 
 /** 记忆条目类型 */
-export type MemoryEntryType =
-  | 'preference' // 用户偏好
-  | 'convention' // 项目约定
-  | 'decision' // 历史决策
-  | 'fact' // 事实信息
-  | 'feedback' // 用户反馈
-  | 'skill_ref' // skill 引用(指向 SkillDefinition)
+export type MemoryEntryType = (typeof MEMORY_ENTRY_TYPES)[number]
 
 /** 统一记忆条目(跨端共享) */
 export interface MemoryEntry {

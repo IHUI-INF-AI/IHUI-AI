@@ -22,10 +22,12 @@
 
 import type { Command } from 'commander';
 import chalk from 'chalk';
-import type {
-  MemoryEntry,
-  MemoryScope,
-  MemoryEntryType,
+import {
+  MEMORY_ENTRY_TYPES as TYPES,
+  MEMORY_SCOPES as SCOPES,
+  type MemoryEntry,
+  type MemoryScope,
+  type MemoryEntryType,
   MemoryListQuery as SharedMemoryListQuery,
   MemoryListResponse as SharedMemoryListResponse,
   MemoryCreateInput as SharedMemoryCreateInput,
@@ -41,16 +43,6 @@ const API_PREFIX = '/api/memory';
 const DEFAULT_TIMEOUT_MS = 30_000;
 const apiRequest = createApiRequest(API_PREFIX, DEFAULT_TIMEOUT_MS);
 const TEXT_TRUNCATE_LEN = 60;
-
-const SCOPES: readonly MemoryScope[] = ['global', 'user', 'session', 'project'] as const;
-const TYPES: readonly MemoryEntryType[] = [
-  'preference',
-  'convention',
-  'decision',
-  'fact',
-  'feedback',
-  'skill_ref',
-] as const;
 
 // === 请求 / 响应类型:一律 import 自 @ihui/types,本文件不再本地定义 ===
 //

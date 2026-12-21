@@ -12,18 +12,23 @@ import { Plus, Loader2, Brain, AlertCircle, ArrowLeft } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { fetchMemory, deleteMemory, getMemoryScopeOption } from '@/lib/memory-api'
-import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
+import {
+  MEMORY_SCOPES,
+  type MemoryEntry,
+  type MemoryScope,
+  type MemoryEntryType,
+} from '@ihui/types'
 import { MemoryCard } from '@/components/memory/MemoryCard'
 import { MemoryTypeFilter, type TypeFilter } from '@/components/memory/MemoryTypeFilter'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
-const VALID_SCOPES: MemoryScope[] = ['global', 'project', 'session', 'user']
+const VALID_SCOPES: readonly MemoryScope[] = MEMORY_SCOPES
 
 export default function MemoryScopePage() {
   const params = useParams<{ scope: string }>()
   const router = useRouter()
   const rawScope = params?.scope
-  const isValidScope = rawScope ? (VALID_SCOPES as string[]).includes(rawScope) : false
+  const isValidScope = rawScope ? (VALID_SCOPES as readonly string[]).includes(rawScope) : false
   const scope = isValidScope ? (rawScope as MemoryScope) : undefined
   const scopeOpt = scope ? getMemoryScopeOption(scope) : undefined
 
