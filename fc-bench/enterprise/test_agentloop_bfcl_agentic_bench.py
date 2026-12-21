@@ -554,7 +554,7 @@ def test_memory_case_uses_snapshot_and_scores(tmp_path):
     assert "core_memory_retrieve" in llm.seen[0]
 
 
-def test_memory_prereq_runner_persists_snapshot(tmp_path):
+def test_memory_prereq_failure_without_writes_keeps_no_snapshot(tmp_path):
     llm = _ScriptedLLM([])
     out = asyncio.run(
         ab.run_memory_prereq(
@@ -562,7 +562,9 @@ def test_memory_prereq_runner_persists_snapshot(tmp_path):
         )
     )
     assert out["entries"] > 0
-    assert Path(out["snapshot"]).exists()
+    assert out["complete"] is False
+    # 未写入任何成功条目时不得落盘空/半截快照，避免下次重跑误以为有基线。
+    assert not Path(out["snapshot"]).exists()
 
 
 def test_memory_prereq_resumes_after_completed_entries(tmp_path, monkeypatch):
@@ -714,8 +716,79 @@ def test_prereq_ack_suppression_ignores_error_from_earlier_round():
         {"role": "tool", "content": '{"ok": true, "output": "saved"}'},
     ]
     assert ab._PrereqAckSuppressingLLM._tool_result_has_error(messages) is False
+    # AgentLoop 成功回执统一带 "error": null，不得被误判成失败。
+    messages.append(
+        {
+            "role": "tool",
+            "content": '{"ok": true, "error": null, "output": "{\\"status\\": \\"Key-value pair added.\\"}"}',
+        }
+    )
+    assert ab._PrereqAckSuppressingLLM._tool_result_has_error(messages) is False
     messages.append({"role": "tool", "content": '{"error": "Key not found."}'})
     assert ab._PrereqAckSuppressingLLM._tool_result_has_error(messages) is True
+
+
+def test_prereq_batch_normalizes_duplicate_keys_and_long_values():
+    long_value = "x" * 4000
+    raw_calls = [
+        {
+            "id": "c1",
+            "name": "archival_memory_add",
+            "arguments": {"key": "Future-Plans", "value": long_value},
+        },
+        {
+            "id": "c2",
+            "name": "archival_memory_add",
+            "arguments": {"key": "Future-Plans", "value": "second part"},
+        },
+    ]
+    seen: dict[str, str] = {}
+    out = ab._PrereqBatchWriteLLM._normalize_writes(raw_calls, seen)
+    keys = [c["arguments"]["key"] for c in out]
+    assert keys == ["future_plans", "future_plans_2", "future_plans_3", "future_plans_4"]
+    assert all(len(c["arguments"]["value"]) <= 1850 for c in out)
+    assert "".join(c["arguments"]["value"] for c in out[:3]) == long_value
+    assert out[3]["arguments"]["value"] == "second part"
+
+
+def test_prereq_batch_write_caps_calls_and_compiles_segment():
+    entry = {
+        "id": "memory_prereq_0-demo-0",
+        "topic": "First Order",
+        "question": [
+            [{"role": "user", "content": "I am Alice."}],
+            [{"role": "user", "content": "Ship to Seattle."}],
+        ],
+    }
+    transcript = ab._compile_memory_batch_turn(entry)
+    assert "First Order" in transcript
+    assert "[User message 1]\nI am Alice." in transcript
+    assert "[User message 2]\nShip to Seattle." in transcript
+
+    api = ab.LocalMemoryBackend("kv")
+    calls = [
+        {
+            "id": f"c{i}",
+            "name": "archival_memory_add",
+            "args": {"key": f"note_{i}", "value": f"fact {i}"},
+        }
+        for i in range(5)
+    ]
+    llm = _ScriptedLLM([{"content": "", "tool_calls": calls}])
+    wrapped = ab._PrereqBatchWriteLLM(llm, max_writes=2)
+    out = asyncio.run(
+        ab.run_agent_messages(
+            wrapped,
+            api.tools(),
+            [[{"role": "user", "content": transcript}]],
+            session_id="probe-batch",
+            max_iterations=3,
+            turn_timeout=10.0,
+        )
+    )
+    assert llm.calls == 1
+    assert set(api.archival_memory) == {"note_0", "note_1"}
+    assert out["final_text"] == "Saved."
 
 
 def test_web_search_suite_concurrency_preserves_case_order(tmp_path, monkeypatch):

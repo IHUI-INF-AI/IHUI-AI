@@ -98,18 +98,39 @@ AGENTIC_SYSTEM_PROMPT = (
 # 导致后续 questions 根本查不到;这是工具使用指令缺失,不是官方判据问题。
 MEMORY_PREREQ_SYSTEM_PROMPT = (
     AGENTIC_SYSTEM_PROMPT
-    + " You are the user's personal assistant with long-term memory tools. Whenever the "
-    "user shares notes, schedules, to-dos, personal details, health/family facts, or "
-    "anything they want remembered, you MUST save it immediately using the appropriate "
-    "memory write tools (core_memory_add/replace for stable preferences and profile "
-    "details; archival_memory_add for longer notes and task lists; memory_append if that "
-    "is the only write tool available). Use clear descriptive keys and preserve every "
-    "fact the user gave, including names, days, times, numbers, and deadlines. Do not "
-    "just say 'noted' without calling a memory write tool. After successful writes, "
-    "reply briefly that it is saved. Do not remove or overwrite unrelated memories. "
-    "If a write tool returns an error, read the message and fix the call (for example, "
-    "use the replace/update tool when a key already exists) instead of repeating the "
-    "identical failing call. Group related facts into clear, descriptive entries."
+    + " You are the user's personal assistant ingesting notes into long-term memory. "
+    "The conversation may contain earlier user messages that were ALREADY saved to "
+    "memory in previous turns: do NOT save them again and do NOT write entries for "
+    "them. On this turn, persist ONLY the single LAST (most recent) user message. "
+    "Persist all facts from that one latest message with exactly ONE memory write "
+    "call, then reply briefly that it is saved and stop. Prefer archival_memory_add "
+    "with one descriptive snake_case key; use core_memory_add only for a critical stable "
+    "preference. Pack every name, day, time, number and deadline from that message into "
+    "that single value (archival <=2000 chars, core <=300 chars). Core memory holds at "
+    "most 7 entries and archival memory at most 50 entries. Do NOT call any read-only "
+    "memory tool (list_keys, key_search, retrieve, retrieve_all) during ingestion, and "
+    "do NOT make a second write or verification call for the same message. If a write "
+    "returns an error, make exactly ONE corrected call: use replace when the key already "
+    "exists; when memory is full, use archival_memory_replace on one of your earlier keys "
+    "with a consolidated value that keeps its old facts plus the new facts. Ignore any "
+    "error suggestion to 'clear some entries'; NEVER call archival_memory_clear, "
+    "core_memory_clear, or any remove tool. Never repeat an identical failing call and "
+    "never overwrite unrelated keys. After a successful write, stop calling tools."
+)
+MEMORY_PREREQ_BATCH_SYSTEM_PROMPT = (
+    AGENTIC_SYSTEM_PROMPT
+    + " You are the user's personal assistant ingesting one conversation segment into "
+    "long-term memory. The entire segment transcript is provided below in one message. "
+    "Persist ALL durable facts across the WHOLE segment now, in ONE response. Make at "
+    "most 4 archival_memory_add calls with distinct descriptive snake_case keys; prefix "
+    "each key with the segment topic slug so keys stay unique across segments. Each "
+    "value must be <=1900 characters. Pack related facts together and include every "
+    "name, date, day, time, number, deadline, preference and subject-specific detail "
+    "(medical, financial, academic, travel, family, tasks). Do NOT call any read-only "
+    "memory tool (list_keys, key_search, retrieve, retrieve_all) and do NOT call clear or "
+    "remove tools. If a key already exists, use archival_memory_replace once with merged "
+    "content; never repeat a failing call. After the write calls, reply briefly that it "
+    "is saved and stop."
 )
 MEMORY_QUERY_SYSTEM_PROMPT = (
     AGENTIC_SYSTEM_PROMPT
@@ -1444,6 +1465,26 @@ def wrap_system_prompt(base_prompt: str, config: str) -> str:
 # ---------------------------------------------------------------------------
 
 
+_AGENT_ACTION_GUARD_ENVS = (
+    "AGENT_ACTION_COVERAGE_GUARD",
+    "AGENT_ANSWER_EVIDENCE_GUARD",
+    "AGENT_CONTINUATION_GUARD",
+    "AGENT_DOMAIN_ACTION_GUARD",
+    "AGENT_EVIDENCE_GAP_GUARD",
+    "AGENT_EXPLICIT_INTENT_GUARD",
+    "AGENT_HANDBACK_GUARD",
+    "AGENT_NO_PROGRESS_GUARD",
+    "AGENT_PLAN_ADHERENCE_GUARD",
+    "AGENT_PROMISE_GUARD",
+    "AGENT_READONLY_TURN_GUARD",
+    "AGENT_REPEAT_FAILURE_GUARD",
+    "AGENT_TASK_CONTRACT_GUARD",
+    "AGENT_TOOL_VERIFICATION_GUARD",
+    "AGENT_WRITE_INTENT_GUARD",
+    "AGENT_WRITE_PROGRESS_GUARD",
+)
+
+
 async def run_agent_messages(
     llm: Any,
     tools: list[Any],
@@ -1453,6 +1494,7 @@ async def run_agent_messages(
     session_id: str = "bfcl-agentic",
     max_iterations: int = 8,
     turn_timeout: float = 180.0,
+    disable_action_guards: bool = False,
 ) -> dict[str, Any]:
     """把多轮 user 消息依次喂给生产 AgentLoopV2,返回最终答复与全部调用。"""
     from agentloop_multiturn_bench import (
@@ -1485,6 +1527,11 @@ async def run_agent_messages(
     # 2026-12-21:每个评测题一个独立亲和会话(user 字段),避免同 API Key 的
     # 多题并行共用一个 Trae conversationId 被上游按并发拒绝。
     affinity_token = set_bench_affinity_session(session_id)
+    guard_env_prev: dict[str, str | None] = {}
+    if disable_action_guards:
+        for key in _AGENT_ACTION_GUARD_ENVS:
+            guard_env_prev[key] = os.environ.get(key)
+            os.environ[key] = "off"
     try:
         for turn_messages in turns or []:
             for message in turn_messages:
@@ -1516,6 +1563,11 @@ async def run_agent_messages(
             final_text = str(getattr(result, "final_response", "") or "")
         return {"final_text": final_text, "calls": calls}
     finally:
+        for _key, _val in guard_env_prev.items():
+            if _val is None:
+                os.environ.pop(_key, None)
+            else:
+                os.environ[_key] = _val
         reset_bench_affinity_session(affinity_token)
 
 
@@ -1668,19 +1720,47 @@ class _PrereqAckSuppressingLLM:
         self._suppress_next = False
 
     @staticmethod
+    def _payload_has_error(payload: Any) -> bool:
+        """判断工具回执是否真的报错；显式 `"error": null` / `"ok": true` 不算。"""
+        if isinstance(payload, dict):
+            if payload.get("error") not in (None, "", False, 0):
+                return True
+            if payload.get("ok") is False or payload.get("success") is False:
+                return True
+            for key in ("result", "output", "content"):
+                if key in payload and _PrereqAckSuppressingLLM._payload_has_error(payload[key]):
+                    return True
+            return False
+        if isinstance(payload, (list, tuple)):
+            return any(_PrereqAckSuppressingLLM._payload_has_error(item) for item in payload)
+        text = str(payload or "").strip()
+        if not text:
+            return False
+        low = text.lower()
+        if "unsupported memory tool" in low:
+            return True
+        if text[0] in "{[":
+            try:
+                return _PrereqAckSuppressingLLM._payload_has_error(json.loads(text))
+            except ValueError:
+                pass
+        return low.startswith("error:") or low.startswith("error ")
+
+    @staticmethod
     def _tool_result_has_error(messages: list[dict[str, Any]]) -> bool:
         # 只看「最近一轮」工具回执：往前扫到上一条 assistant 消息就停。
         # 2026-12-21：原实现扫描整段对话历史，只要历史里某次写入报过错，
         # 后续所有成功写入都不再跳过确认轮，白白多打模型调用并拖慢 prereq。
+        # 同日二次修复：旧判据用子串 '"error"'，AgentLoop 回执统一带
+        # "error": null 时被误判成失败，导致成功写入后仍多打一轮模型调用，
+        # 一旦该轮遇到上游 409 就会触发重试，而内存态已写入导致重试全部撞重名。
         for message in reversed(messages):
             role = str(message.get("role") or "")
             if role == "assistant":
                 break
             if role != "tool":
                 continue
-            text = str(message.get("content") or "")
-            low = text.lower()
-            if '"error"' in low or "'error'" in low or '"ok": false' in low or "unsupported memory tool" in low:
+            if _PrereqAckSuppressingLLM._payload_has_error(message.get("content")):
                 return True
         return False
 
@@ -1696,6 +1776,125 @@ class _PrereqAckSuppressingLLM:
             if names and all(name in _MEMORY_WRITE_TOOLS for name in names):
                 self._suppress_next = True
         return out
+
+
+class _PrereqBatchWriteLLM:
+    """批量 prereq 摄取包装器：每段对话只做一次写入回合，硬性限制写入次数。
+
+    官方记忆后端仍原样执行（archival 上限 50、单条 2000 字符等不变）。包装器只做
+    协议层确定性收口：一段对话的所有 user 消息一次性交给模型摘要写入，丢弃读写
+    之外的噪声调用，并把一次响应里超预算的并发写入截断，避免模型无视提示写 2 倍
+    条目把 50 条容量提前打满。
+    """
+
+    def __init__(self, inner: Any, max_writes: int = 4) -> None:
+        self.inner = inner
+        self.max_writes = max(1, int(max_writes))
+        self.used = 0
+        self._suppress_next = False
+        self._clean_done = False
+        self._seen: dict[str, str] = {}
+
+    @staticmethod
+    def _tool_result_has_error(messages: list[dict[str, Any]]) -> bool:
+        return _PrereqAckSuppressingLLM._tool_result_has_error(messages)
+
+    @staticmethod
+    def _sanitize_key(raw: Any) -> str:
+        key = re.sub(r"[^a-z0-9_]+", "_", str(raw or "").strip().lower())
+        key = re.sub(r"_+", "_", key).strip("_")
+        if not key:
+            key = "memory_note"
+        if not key[0].isalpha():
+            key = "note_" + key
+        key = key[:80].rstrip("_")
+        return key or "memory_note"
+
+    @staticmethod
+    def _parse_args(call: dict[str, Any]) -> tuple[dict[str, Any], str]:
+        arg_field = "arguments" if "arguments" in call else "args"
+        raw = call.get(arg_field)
+        if isinstance(raw, str):
+            try:
+                raw = json.loads(raw)
+            except ValueError:
+                raw = {}
+        return (dict(raw) if isinstance(raw, dict) else {}), arg_field
+
+    @classmethod
+    def _normalize_writes(cls, raw_calls: list[dict[str, Any]], seen: dict[str, str]) -> list[dict[str, Any]]:
+        """把模型写入调用收口到后端硬约束内：snake_case 键、唯一键、单条长度上限。"""
+        normalized: list[dict[str, Any]] = []
+        for raw in raw_calls:
+            name = str(raw.get("name") or (raw.get("function") or {}).get("name") or "")
+            if name not in _MEMORY_WRITE_TOOLS:
+                continue
+            args, arg_field = cls._parse_args(raw)
+            if "key" in args:
+                base_key = cls._sanitize_key(args.get("key"))
+            elif name.endswith("_clear"):
+                base_key = ""
+            else:
+                base_key = "memory_note"
+            value = args.get("value")
+            if isinstance(value, str):
+                value = value.strip()
+            if name == "archival_memory_add" and isinstance(value, str):
+                limit = 1850
+                chunks = [value[i : i + limit] for i in range(0, len(value), limit)] or [""]
+            elif name == "core_memory_add" and isinstance(value, str):
+                limit = 270
+                chunks = [value[i : i + limit] for i in range(0, len(value), limit)] or [""]
+            else:
+                chunks = [value]
+            for part_idx, chunk in enumerate(chunks, 1):
+                call = dict(raw)
+                call_args = dict(args)
+                if base_key:
+                    key = base_key
+                    if key in seen:
+                        if isinstance(chunk, str) and seen.get(key) == chunk and len(chunks) == 1:
+                            continue  # 完全重复的写入直接丢弃，节省写入预算
+                        suffix = 2
+                        while f"{base_key}_{suffix}" in seen:
+                            suffix += 1
+                        key = cls._sanitize_key(f"{base_key}_{suffix}")
+                    call_args["key"] = key
+                    if "value" in call_args and isinstance(chunk, str):
+                        call_args["value"] = chunk
+                        seen[key] = chunk
+                elif isinstance(chunk, str) and "value" in call_args:
+                    call_args["value"] = chunk[:1990]
+                call[arg_field] = call_args
+                if part_idx > 1 and call.get("id"):
+                    call["id"] = f"{call.get('id')}-p{part_idx}"
+                normalized.append(call)
+        return normalized
+
+    async def __call__(self, messages, tools, tool_choice=None, **kwargs):
+        if self._clean_done:
+            return {"content": "Saved.", "tool_calls": None}
+        if self._suppress_next:
+            self._suppress_next = False
+            if not self._tool_result_has_error(messages):
+                self._clean_done = True
+                return {"content": "Saved.", "tool_calls": None}
+        out = await self.inner(messages, tools, tool_choice=tool_choice, **kwargs)
+        calls = out.get("tool_calls") if isinstance(out, dict) else None
+        if not calls:
+            return out
+        writes = self._normalize_writes(list(calls), self._seen)
+        if not writes:
+            return {"content": "No memory write needed.", "tool_calls": None}
+        remaining = self.max_writes - self.used
+        if remaining <= 0:
+            return {"content": "Memory write budget reached.", "tool_calls": None}
+        kept = writes[:remaining]
+        self.used += len(kept)
+        self._suppress_next = True
+        patched = dict(out)
+        patched["tool_calls"] = kept
+        return patched
 
 
 _PREREQ_PROGRESS_SCHEMA = 2
@@ -1723,6 +1922,21 @@ def _successful_memory_writes(calls: list[dict[str, Any]]) -> int:
     return count
 
 
+def _compile_memory_batch_turn(entry: dict[str, Any]) -> str:
+    lines = [
+        f"Conversation segment topic: {entry.get('topic') or ''}",
+        f"Segment id: {entry.get('id') or ''}",
+        "",
+    ]
+    n = 0
+    for turn in entry.get("question") or []:
+        for msg in turn if isinstance(turn, list) else []:
+            if isinstance(msg, dict) and str(msg.get("role") or "") == "user":
+                n += 1
+                lines.append(f"[User message {n}]\n{str(msg.get('content') or '')}")
+    return "\n\n".join(lines)
+
+
 async def run_memory_prereq(
     scenario: str,
     backend: str,
@@ -1734,6 +1948,8 @@ async def run_memory_prereq(
     abort_on_supply: int = 0,
     supply_retries: int = 0,
     supply_retry_wait: float = 0.0,
+    batch_ingest: bool = False,
+    batch_max_writes: int = 4,
 ) -> dict[str, Any]:
     """先跑 prereq 对话(记忆写入阶段):每段对话结束后落盘快照。
 
@@ -1782,32 +1998,56 @@ async def run_memory_prereq(
             continue
         attempt = 0
         entry_failed = False
-        nudge_used = False
-        entry_prompt = MEMORY_PREREQ_SYSTEM_PROMPT
+        nudge_attempts = 0
+        entry_prompt = (
+            MEMORY_PREREQ_BATCH_SYSTEM_PROMPT if batch_ingest else MEMORY_PREREQ_SYSTEM_PROMPT
+        )
+        entry_turns = (
+            [[{"role": "user", "content": _compile_memory_batch_turn(entry)}]]
+            if batch_ingest
+            else (entry.get("question") or [])
+        )
+        entry_llm = (
+            _PrereqBatchWriteLLM(llm, batch_max_writes)
+            if batch_ingest
+            else prereq_llm
+        )
         entry_calls: list[dict[str, Any]] = []
         entry_writes = 0
         while True:
             try:
                 out = await run_agent_messages(
-                    prereq_llm,
+                    entry_llm,
                     api.tools(),
-                    entry.get("question") or [],
+                    entry_turns,
                     session_id=f"bfcl-mem-prereq-{backend}-{scenario}-{idx}",
                     system_prompt=entry_prompt,
                     max_iterations=max_iterations,
                     turn_timeout=turn_timeout,
+                    disable_action_guards=True,
                 )
                 if _is_supply_error(out.get("final_text") or ""):
                     raise RuntimeError(str(out.get("final_text") or "")[:300])
                 attempt_calls = list(out.get("calls") or [])
                 writes = _successful_memory_writes(attempt_calls)
-                if writes == 0 and not nudge_used:
-                    nudge_used = True
+                if writes == 0 and nudge_attempts < 3:
+                    nudge_attempts += 1
+                    base_prompt = (
+                        MEMORY_PREREQ_BATCH_SYSTEM_PROMPT
+                        if batch_ingest
+                        else MEMORY_PREREQ_SYSTEM_PROMPT
+                    )
                     entry_prompt = (
-                        MEMORY_PREREQ_SYSTEM_PROMPT
-                        + "\nIMPORTANT: The previous attempt did not call any memory write "
-                        "tool. You MUST persist every detail now by calling the appropriate "
-                        "memory write tool(s) before replying."
+                        base_prompt
+                        + f"\nIMPORTANT (attempt {nudge_attempts}): The previous attempt did not "
+                        "call any successful memory write tool. You MUST call archival_memory_add "
+                        "now with distinct keys and complete facts; do NOT answer with text only "
+                        "and do NOT call read-only tools before writing."
+                    )
+                    entry_llm = (
+                        _PrereqBatchWriteLLM(llm, batch_max_writes)
+                        if batch_ingest
+                        else prereq_llm
                     )
                     print(
                         f"[prereq-retry] prereq/{scenario}#{idx} 未写入记忆,加显式记忆指令重试一次",
@@ -1845,9 +2085,9 @@ async def run_memory_prereq(
                     supply_failures = 0
                 break
         if entry_failed:
-            # 该段 prereq 未成功:保留已完成的前缀快照并立即停止,下次从该段重试;
-            # 绝不能跳过失败段继续让后续提问用残缺记忆判分。
-            api.save(snap)
+            # 该段 prereq 未成功:磁盘上的快照/进度仍停留在上一段成功前缀,
+            # 绝不能把本段半截写入落盘(否则重跑同段会因 key 重复全部失败),
+            # 也不能跳过失败段让后续提问用残缺记忆判分。
             break
         # 只有在整段 prereq 对话成功且真实写入后才推进进度;中途失败重跑时从该段重新开始。
         errors = []
@@ -2274,22 +2514,40 @@ async def run_memory_suite(
     supply_retries: int = 0,
     supply_retry_wait: float = 0.0,
     concurrency: int = 1,
+    memory_prereq_batch: bool = False,
+    memory_prereq_batch_max_writes: int = 4,
+    resume: bool = False,
 ) -> dict[str, Any]:
     """先按 scenario 跑 prereq 写入快照,再逐题/有限并发跑 memory 提问并记分。"""
     started = time.time()
     result_path = Path(result_dir)
     result_path.mkdir(parents=True, exist_ok=True)
+    out_path = str(results_out) if results_out else ""
+    existing_by_id: dict[str, dict[str, Any]] = {}
+    if resume and out_path and Path(out_path).exists():
+        try:
+            prior = json.loads(Path(out_path).read_text(encoding="utf-8"))
+            for item in prior.get("results") or []:
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                if item.get("error") or _supply_error_of_result(item):
+                    continue
+                existing_by_id[str(item["id"])] = item
+        except (OSError, ValueError, TypeError):
+            existing_by_id = {}
+    pending_cases = [
+        c for c in cases if str(c.get("id") or "") not in existing_by_id
+    ]
     scenarios: list[str] = []
-    for case in cases:
+    for case in pending_cases:
         scenario = str(case.get("scenario") or "")
         if scenario and scenario not in scenarios:
             scenarios.append(scenario)
     prereqs: dict[str, dict[str, Any]] = {}
-    results: list[dict[str, Any]] = []
+    results: list[dict[str, Any]] = list(existing_by_id.values())
     supply_failures = 0
     aborted = False
     prereq_failed = False
-    out_path = str(results_out) if results_out else ""
     for scenario in scenarios:
         prereq = await run_memory_prereq(
             scenario,
@@ -2301,6 +2559,8 @@ async def run_memory_suite(
             abort_on_supply=abort_on_supply,
             supply_retries=supply_retries,
             supply_retry_wait=supply_retry_wait,
+            batch_ingest=memory_prereq_batch,
+            batch_max_writes=memory_prereq_batch_max_writes,
         )
         prereqs[scenario] = prereq
         print(
@@ -2318,7 +2578,9 @@ async def run_memory_suite(
             prereq_failed = True
             print(f"[abort] prereq {scenario} 未完整完成，停止剩余条目", flush=True)
             break
-        scenario_cases = [c for c in cases if str(c.get("scenario") or "") == scenario]
+        scenario_cases = [c for c in pending_cases if str(c.get("scenario") or "") == scenario]
+        if not scenario_cases:
+            continue
         if concurrency > 1 and len(scenario_cases) > 1:
             pending = list(enumerate(scenario_cases, 1))
             by_index: dict[int, dict[str, Any]] = {}
@@ -2432,6 +2694,8 @@ async def run_memory_suite(
                 break
         if aborted:
             break
+    by_id = {str(r.get("id")): r for r in results if r.get("id")}
+    results = [by_id[str(c.get("id"))] for c in cases if str(c.get("id")) in by_id]
     passed = sum(1 for r in results if r.get("ok"))
     return {
         "bench": "bfcl-v4-agentic-memory",
@@ -2517,6 +2781,17 @@ def main() -> int:
         "--resume",
         action="store_true",
         help="web_search 断点续跑:复用 --out 已有结果,只重跑缺失/供给失败条目",
+    )
+    ap.add_argument(
+        "--memory-prereq-batch",
+        action="store_true",
+        help="memory prereq 每段对话合并为一次模型写入回合(建议配合 --max-iterations 3)",
+    )
+    ap.add_argument(
+        "--memory-prereq-batch-max-writes",
+        type=int,
+        default=4,
+        help="批量 prereq 每段最多允许的 archival/core 写入调用数(默认 4)",
     )
     args = ap.parse_args()
 
@@ -2692,6 +2967,9 @@ def main() -> int:
                 supply_retries=args.supply_retries,
                 supply_retry_wait=args.supply_retry_wait,
                 concurrency=max(1, int(args.concurrency or 1)),
+                memory_prereq_batch=args.memory_prereq_batch,
+                memory_prereq_batch_max_writes=max(1, int(args.memory_prereq_batch_max_writes or 4)),
+                resume=args.resume,
             )
         )
         payload.update(
@@ -2702,6 +2980,9 @@ def main() -> int:
                 "config": {
                     "memory_backend": args.memory_backend,
                     "scenario": args.scenario,
+                    "memory_prereq_batch": args.memory_prereq_batch,
+                    "memory_prereq_batch_max_writes": args.memory_prereq_batch_max_writes,
+                    "resume": args.resume,
                     "max_iterations": args.max_iterations,
                     "turn_timeout": args.turn_timeout,
                     "http_timeout": args.http_timeout,

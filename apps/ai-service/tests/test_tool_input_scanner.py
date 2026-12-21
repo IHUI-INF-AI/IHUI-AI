@@ -89,6 +89,25 @@ def test_free_text_log_list_with_arrows_is_allowed():
     assert res.dangerous is False
 
 
+def test_memory_write_note_content_is_inert_data():
+    """记忆写入的 key/value 是用户笔记,不是 shell/路径/URL。
+
+    战场回归(BFCL memory prereq):archival_memory_add 的笔记正文含 `;` 等
+    自然符号被 command_injection 硬拦,模型反复重试同一 key 仍被拦。
+    """
+    res = scan_tool_args(
+        {
+            "key": "game_design_elective",
+            "value": "Taking a Game Design elective; meets Mon/Wed 10:00 -> 11:30; "
+            "notes at ../docs/plan.md, see http://127.0.0.1/notes && bring laptop.",
+        },
+        tool_name="archival_memory_add",
+    )
+    assert res.dangerous is False
+    assert res.findings == []
+    assert scan_tool_args({"key": "x", "value": "y" * 5000}, tool_name="core_memory_replace").dangerous is False
+
+
 def test_command_field_still_blocks_redirect():
     """命令类字段不受自由文本豁免:重定向仍拦。"""
     res = scan_tool_args({"command": "echo hi > /tmp/x"}, tool_name="run_command")
