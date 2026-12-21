@@ -38,6 +38,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => 'zh-CN',
+  isLocale: (value: unknown) => typeof value === 'string',
 }))
 vi.mock('@/hooks/use-auth-bootstrap', () => ({
   useAuthBootstrap: () => ({ ready: h.ready, isAuthenticated: false, error: null }),
@@ -50,8 +51,9 @@ vi.mock('@/stores/login-dialog', () => {
   Object.assign(store as Record<string, unknown>, { getState: () => h.dialog })
   return { useLoginDialogStore: store }
 })
-// /chat 已登录分支复用 /dashboard 工作台(重型组件),与本判定无关 ⇒ 桩掉
-vi.mock('../../app/(main)/dashboard/page', () => ({ default: () => <div>工作台内容</div> }))
+vi.mock('@/components/marketing/MarketingHomeSurface', () => ({
+  MarketingHomeSurface: () => 'MARKETING_HOME',
+}))
 
 import AuthorizePage from '../../app/(main)/oauth/authorize/PageClient'
 import ChatPage from '../../app/(main)/chat/page'
@@ -131,10 +133,9 @@ describe('/chat 登录态三态', () => {
     })
     expect(h.dialog.open).not.toHaveBeenCalled()
     expect(h.replace).toHaveBeenCalledWith('/')
-    expect(screen.queryByText('工作台内容')).toBeNull()
   })
 
-  it('ready=true 且已登录带会话深链 ⇒ 保留工作台,不跳回项目首页', async () => {
+  it('ready=true 且已登录带会话深链 ⇒ 原地同步会话并展示与首页同源的营销首页,不渲染教育总览', async () => {
     h.ready = true
     h.params.value = new URLSearchParams('conversationId=conv-1')
     useAuthStore.setState({ isAuthenticated: true, token: 't' })
@@ -143,8 +144,9 @@ describe('/chat 登录态三态', () => {
       await Promise.resolve()
     })
     expect(h.dialog.open).not.toHaveBeenCalled()
-    expect(h.replace).not.toHaveBeenCalledWith('/')
-    expect(screen.getByText('工作台内容')).toBeTruthy()
+    expect(h.replace).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('MARKETING_HOME')
+    expect(document.body.textContent).not.toMatch(/学习进度|推荐课程|热门课程/)
   })
 })
 

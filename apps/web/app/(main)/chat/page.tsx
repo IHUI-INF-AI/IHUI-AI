@@ -9,16 +9,16 @@
  * - AI 对话的实际承载组件是全局 docked 的 AISidePanel,通过 useAiPanelStore.open 控制
  * - /chat 路由本身只是 AI 面板的快捷入口,不应在主工作区重复渲染"任务列表"等 AI 相关 UI
  *   (用户反馈:右侧"任务列表"几行文字与 AI 面板完全重复,属于冗余)
- * - 已登录且带会话/接力/回合深链时,/chat 复用 /dashboard 承载深链同步;裸 /chat 不再把
- *   教育总览(dashboard)当成"首页"展示,改为回到真正的项目首页 /(2026-12-21 修复登录后
- *   误落教育总览的问题),保持 /chat 入口可访问,登录/深链/书签都不破坏
+ * - 已登录时,/chat 只负责同步 conversationId / turn / handoff 深链;主工作区渲染与 /
+ *   同一份 MarketingHomeSurface,不再把 /dashboard 教育总览当作 /chat 背景
+ *   (2026-12-21 根治登录后误显教育首页),且深链 URL 保持不跳走,避免标签栏重复开「首页」
+ *   以及刷新/多标签页丢会话。裸 /chat 仍交回项目首页 /。
  *
  * 2026-07-31 修复(用户反馈 web 端登录弹窗"乱七八糟"挡住 AI 对话内容):
  * - 未登录时,/chat 路由不复用营销首页(避免 marketing 首页 + AI 面板被弹窗挡的内容混乱)
  * - 改为显示简洁的"请登录"友好引导 + 自动打开 LoginDialog
- * - 登录后切换为 /dashboard 工作台内容(包含 AISidePanel),体验一致
- * - 2026-12-07 收敛:登录后背景从 /home(营销首页 7 段内容)改为 /dashboard,
- *   同一份营销内容不再在 /、/home、/chat 三处重复出现。
+ * - 2026-12-07 收敛:登录后背景曾从 /home(营销首页 7 段内容)改为 /dashboard;
+ *   2026-12-21 再收口:深链态主工作区改回与 / 同一份 MarketingHomeSurface,不再出现教育总览
  * - 不跳独立 /login 路由(用户偏好"弹窗而非独立页",与 user profile 偏好一致)
  */
 import * as React from 'react'
@@ -39,7 +39,7 @@ import { ROOT_PANE_ID, collectPaneLeaves } from '@ihui/shared/chat/multi-pane'
 import { redeemChatSessionHandoff } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 
-import DashboardPage from '../dashboard/page'
+import { MarketingHomeSurface } from '@/components/marketing/MarketingHomeSurface'
 
 /**
  * 差距⑤遗留边界2(2026-10-30):深链目标窗格解析 —— 布局树里已有**非根叶**承载该会话
@@ -61,6 +61,7 @@ function resolveDeepLinkPaneId(conversationId: string): string | null {
  * useSearchParams 需 <Suspense> 边界(output:'export' 模式),由 ChatPage 包裹。
  */
 function ChatConversationSync() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const handoffToken = searchParams.get('handoff')
   /**
@@ -78,6 +79,9 @@ function ChatConversationSync() {
         const convId = res.data.conversationId
         useChatStore.getState().setConversationId(convId)
         useAiPanelStore.getState().openPanel()
+        // 一次性 handoff 令牌兑换成功后收敛成标准会话深链:刷新不会重放失效令牌,
+        // 且当前 URL 仍是 /chat?... 不额外触发 / 页面切换。
+        router.replace(`/chat?conversationId=${encodeURIComponent(convId)}`)
       })
       .catch((e) => {
         console.warn('[chat-handoff] Web 兑换失败:', e)
@@ -85,7 +89,7 @@ function ChatConversationSync() {
     return () => {
       cancelled = true
     }
-  }, [handoffToken])
+  }, [handoffToken, router])
   React.useEffect(() => {
     if (handoffToken) return
     const convId = searchParams.get('conversationId')
@@ -99,6 +103,8 @@ function ChatConversationSync() {
     const turn = parseTurnParam(searchParams.get('turn'))
     if (!convId) {
       clearTurnDeepLink()
+      useAiPanelStore.getState().openPanel()
+      router.replace('/')
       return
     }
     if (turn === null) clearTurnDeepLink()
@@ -112,39 +118,12 @@ function ChatConversationSync() {
       }
     }
     // 已在该会话则跳过,避免冗余重载(换 turn 的重锚由版本号驱动,不走这条)
-    if (useChatStore.getState().conversationId === convId) return
-    useChatStore.getState().setConversationId(convId)
+    if (useChatStore.getState().conversationId !== convId) {
+      useChatStore.getState().setConversationId(convId)
+    }
     useAiPanelStore.getState().openPanel()
-  }, [searchParams, handoffToken])
+  }, [searchParams, handoffToken, router])
   return null
-}
-
-/**
- * /chat 已登录落点分流(2026-12-21 立):
- * - 带 handoff / conversationId / turn 深链:保留原工作台与 ChatConversationSync;
- * - 裸 /chat(含仅带 perf 等无关 query):回到项目首页 /,不再展示 /dashboard 教育总览。
- */
-function ChatHomeSurface() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const hasDeepLink = Boolean(
-    searchParams.get('handoff') ||
-      searchParams.get('conversationId') ||
-      searchParams.get('turn'),
-  )
-
-  React.useEffect(() => {
-    if (!hasDeepLink) router.replace('/')
-  }, [hasDeepLink, router])
-
-  if (!hasDeepLink) return null
-
-  return (
-    <>
-      <ChatConversationSync />
-      <DashboardPage />
-    </>
-  )
 }
 
 export default function ChatPage() {
@@ -200,11 +179,17 @@ export default function ChatPage() {
     )
   }
 
-  // 已登录:裸 /chat 交回项目首页 /;仅深链进入时才渲染工作台并同步会话。
+  // 已登录:同步会话深链,主工作区渲染与 / 同源的首页,不再渲染 /dashboard 教育总览。
+  // fill 让首页滚动区吃满 MainShell 卡片高度,避免嵌套滚动条;外层保留营销字体作用域。
   return (
-    <Suspense fallback={null}>
-      <ChatHomeSurface />
-    </Suspense>
+    <>
+      <Suspense fallback={null}>
+        <ChatConversationSync />
+      </Suspense>
+      <div className="font-scope-marketing flex min-h-0 flex-1 flex-col overflow-hidden">
+        <MarketingHomeSurface as="div" fill />
+      </div>
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
