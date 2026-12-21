@@ -411,7 +411,7 @@ export type {   MemoryDetailScreenProps,   MemoryDetailRow,   MemoryDetailSaveIn
 export { PayResultScreen } from './features/pay-result/PayResultScreen'
 export type { PayResultStatus, PayResultScreenProps } from './features/pay-result/PayResultScreen'
 export { AiWorldScreen } from './features/ai-world/AiWorldScreen'
-export type {   AiWorldTab,   AiWorldEntry,   AiWorldRankingItem,   AiWorldCategoryOption,   AiWorldChipOption,   AiWorldScreenProps, } from './features/ai-world/AiWorldScreen'
+export type {   AiWorldTab,   AiWorldEntry,   AiWorldCategoryOption,   AiWorldChipOption,   AiWorldScreenProps, } from './features/ai-world/AiWorldScreen'
 export { PublishScreen } from './features/publish/PublishScreen'
 export type { PublishTaskItem, PublishScreenProps } from './features/publish/PublishScreen'
 export { SelfMediaScreen } from './features/self-media/SelfMediaScreen'

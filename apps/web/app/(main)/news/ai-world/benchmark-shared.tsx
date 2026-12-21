@@ -5,11 +5,28 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import type { AiWorldAuthoritativeLeaderboard, AiWorldLeaderboardSourceId } from '@ihui/types'
 import { resolveVendorBrand } from '@/lib/vendor-brand'
 import { Tooltip } from '@/components/feedback'
 
 export type Data = AiWorldAuthoritativeLeaderboard
+
+const ModelLinkContext = React.createContext<((model: string) => string | undefined) | undefined>(
+  undefined,
+)
+
+/** 权威榜表格 → 站内模型详情页的统一接线；只对能匹配到详情的模型渲染链接。 */
+export function ModelLinkProvider({
+  linker,
+  children,
+}: {
+  linker?: (model: string) => string | undefined
+  children: React.ReactNode
+}) {
+  return <ModelLinkContext.Provider value={linker}>{children}</ModelLinkContext.Provider>
+}
 
 export const SOURCE_LABEL: Record<AiWorldLeaderboardSourceId, string> = {
   aa: 'AA',
@@ -81,9 +98,11 @@ export function formatTokens(n: number): string {
   return n.toLocaleString('en-US')
 }
 
-export function formatVotes(n: number): string {
-  if (n >= 10000) return `${(n / 10000).toFixed(1)}万`
-  return n.toLocaleString('zh-CN')
+export function formatVotes(n: number, locale = 'en-US'): string {
+  return new Intl.NumberFormat(locale === 'zh' ? 'zh-CN' : locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(n)
 }
 
 export function formatContext(n: number | null | undefined): string | null {
@@ -110,7 +129,7 @@ export function formatSeconds(n: number | null | undefined): string | null {
 
 export function formatDuration(n: number | null | undefined): string | null {
   if (n === null || n === undefined || !Number.isFinite(n)) return null
-  return n >= 120 ? `${(n / 60).toFixed(1)} 分钟` : `${n.toFixed(1)}s`
+  return n >= 120 ? `${(n / 60).toFixed(1)} min` : `${n.toFixed(1)}s`
 }
 
 export function PriceCell({
@@ -118,10 +137,11 @@ export function PriceCell({
 }: {
   row: { inputPrice?: number | null; outputPrice?: number | null }
 }) {
+  const t = useTranslations('aiNews.authority')
   const input = formatPrice(row.inputPrice)
   const output = formatPrice(row.outputPrice)
   if (!input && !output) return <span className="text-muted-foreground">—</span>
-  return <SourceValue value={`${input ?? '—'} / ${output ?? '—'}`} sub="输入 / 输出" />
+  return <SourceValue value={`${input ?? '—'} / ${output ?? '—'}`} sub={t('inputOutput')} />
 }
 
 export function SourceValue({ value, sub }: { value: string | null; sub?: string }) {
@@ -138,11 +158,12 @@ export function SourceValue({ value, sub }: { value: string | null; sub?: string
 
 /** 厂商图标：全部走真实官方/机构素材，不再用首字母色块冒充 logo。 */
 export function VendorLogo({ vendor, model }: { vendor: string; model: string }) {
+  const t = useTranslations('aiNews.authority')
   const brand = resolveVendorBrand(vendor, model)
   return (
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- 外链缩略图需保留原始比例,不走固定尺寸优化 */}
-      <Tooltip content={`${brand.label} 厂商图标`}>
+      <Tooltip content={t('vendorLogo', { brand: brand.label })}>
         <img
           src={brand.src}
           alt={`${brand.label} logo`}
@@ -167,15 +188,27 @@ export function ModelCell({
   reasoning?: boolean
 }) {
   const brand = resolveVendorBrand(vendor, model)
+  const t = useTranslations('aiNews.authority')
+  const modelLinker = React.useContext(ModelLinkContext)
+  const href = modelLinker?.(model)
   return (
     <div className="flex min-w-[170px] items-start gap-2">
       <VendorLogo vendor={vendor} model={model} />
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1 font-medium">
-          <span>{model}</span>
-          {cn ? <Tag tone="cn">国产</Tag> : null}
-          {openWeights ? <Tag tone="open">开源</Tag> : null}
-          {reasoning ? <Tag>推理</Tag> : null}
+          {href ? (
+            <Link
+              href={href}
+              className="underline-offset-2 transition-colors hover:text-primary hover:underline"
+            >
+              {model}
+            </Link>
+          ) : (
+            <span>{model}</span>
+          )}
+          {cn ? <Tag tone="cn">{t('tagCn')}</Tag> : null}
+          {openWeights ? <Tag tone="open">{t('tagOpen')}</Tag> : null}
+          {reasoning ? <Tag>{t('tagReasoning')}</Tag> : null}
         </div>
         <span className="mt-0.5 block text-badge text-muted-foreground">{brand.label}</span>
       </div>

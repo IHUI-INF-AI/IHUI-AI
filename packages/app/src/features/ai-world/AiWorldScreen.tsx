@@ -17,6 +17,7 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Heart, History } from 'lucide-react-native'
+import { BackChevron } from '../../components/BackChevron'
 import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
@@ -26,9 +27,8 @@ import { BrandHero } from '../../components/BrandHero'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
-/** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
-export type AiWorldTab =
-  'tools' | 'apps' | 'news' | 'papers' | 'projects' | 'rankings' | 'benchmark'
+/** AI 世界 Tab key(工具/应用/资讯/论文/项目) */
+export type AiWorldTab = 'tools' | 'apps' | 'news' | 'papers' | 'projects'
 
 /** AI 世界条目(卡片流)— 由 wrapper 从 /api/ai-world DTO 映射 */
 export interface AiWorldEntry {
@@ -45,16 +45,6 @@ export interface AiWorldEntry {
   stars?: number | null
 }
 
-/** 榜单条目 — 由 wrapper 从 /api/ai-world/rankings DTO 映射(votes 提前自 scores.votes) */
-export interface AiWorldRankingItem {
-  id: string
-  rank: number
-  modelName: string
-  provider: string | null
-  score: string | null
-  votes: number | null
-}
-
 /** 条目分类 chip(feed.categories) */
 export interface AiWorldCategoryOption {
   id: string
@@ -62,7 +52,7 @@ export interface AiWorldCategoryOption {
   slug: string
 }
 
-/** 通用横向 chip(榜单 leaderboard / 分类) */
+/** 通用横向 chip(分类) */
 export interface AiWorldChipOption {
   key: string
   label: string
@@ -106,39 +96,15 @@ export interface AiWorldScreenProps {
   hasMore: boolean
   loadingMore: boolean
   onEndReached: () => void
-  /** 全球模型榜:未注入 renderBenchmark 时原生壳只给入口,细节由 Web 承载 */
-  onPressBenchmark: () => void
-  /**
-   * benchmark tab 的深水区(权威跑分表等)由平台注入:
-   * Web 传 AuthoritativeBenchmark 整块,RN/小程序不传则回落到入口按钮。
-   */
-  renderBenchmark?: () => ReactNode
+  /** 统一模型榜入口：站内三套模型排行已收口到 Web 模型中心，RN 只留入口卡 */
+  onPressModelCenter?: () => void
   /** Tab 行之上的平台增强区(Web 传热门应用卡;RN/小程序不传则不占位) */
   renderHeaderExtra?: () => ReactNode
-  /** 榜单 pane */
-  leaderboards: AiWorldChipOption[]
-  activeLeaderboard: string
-  onSelectLeaderboard: (key: string) => void
-  rankCategories: AiWorldChipOption[]
-  activeRankCategory: string
-  onSelectRankCategory: (key: string) => void
-  rankings: AiWorldRankingItem[]
-  rankLoading: boolean
-  rankError: string
-  onRetryRankings: () => void
   /** 主 feed 重试 */
   onRetry: () => void
 }
 
-const TABS: readonly AiWorldTab[] = [
-  'tools',
-  'apps',
-  'news',
-  'papers',
-  'projects',
-  'rankings',
-  'benchmark',
-]
+const TABS: readonly AiWorldTab[] = ['tools', 'apps', 'news', 'papers', 'projects']
 
 /** 触控扩展热区(对齐原屏 hitSlop) */
 const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 }
@@ -147,9 +113,8 @@ const HIT_SLOP = { top: 8, bottom: 8, left: 8, right: 8 }
  * AiWorldScreen AI 世界(共享层)
  *
  * 2026-09-15 承接 mobile-rn AiWorldScreen 1:1 迁移(Web 对应路由 /ai-world*):
- * - 结构:顶栏(返回/标题/收藏+浏览历史入口)→ Tab(工具/应用/资讯/榜单)
- *   → 条目 pane(搜索框 + 分类 chips + FlatList 卡片流)
- *   | 榜单 pane(leaderboard chips + 分类 chips + 排行榜列表)
+ * - 结构:顶栏(返回/标题/收藏+浏览历史入口)→ Tab(工具/应用/资讯/论文/项目)
+ *   → 模型榜入口卡 → 条目 pane(搜索框 + 分类 chips + FlatList 卡片流)
  * - 平台无关:API(fetchApi /api/ai-world*)、搜索防抖、导航由 wrapper 注入
  * - 样式:getTokens(colorScheme) 语义 token(零 hex)
  * - i18n:沿用 aiWorld.*(mobile-rn i18n 既有 key)
@@ -182,19 +147,8 @@ export function AiWorldScreen({
   hasMore,
   loadingMore,
   onEndReached,
-  onPressBenchmark,
-  renderBenchmark,
+  onPressModelCenter,
   renderHeaderExtra,
-  leaderboards,
-  activeLeaderboard,
-  onSelectLeaderboard,
-  rankCategories,
-  activeRankCategory,
-  onSelectRankCategory,
-  rankings,
-  rankLoading,
-  rankError,
-  onRetryRankings,
   onRetry,
 }: AiWorldScreenProps) {
   const tk = getTokens(colorScheme)
@@ -217,63 +171,65 @@ export function AiWorldScreen({
   return (
     <PageShell
       style={styles.container}
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={t('aiWorld.title')}
-      actions={
-        <View style={styles.headerActions}>
-          <HeaderIconButton
-            icon={Heart}
-            onPress={() => onPressFavorites?.()}
-            accessibilityLabel={t('aiWorld.favorites')}
-            colorScheme={colorScheme}
-          />
-          {onPressHistory ? (
+      header={
+        <PageShell.Header
+          footer={
+            /* 页签条与标题行同壳(2026-12-14):整个头是一块悬浮玻璃,正文从它背后穿过 */
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.tabScrollInHeader}
+              contentContainerStyle={styles.tabRow}
+            >
+              {TABS.map((key) => {
+                const active = key === tab
+                return (
+                  <OptionChip
+                    key={key}
+                    selected={active}
+                    role="tab"
+                    onPress={() => onSwitchTab(key)}
+                    label={t(`aiWorld.${key}`)}
+                    variant="solid"
+                    bordered={false}
+                    palette={{
+                      activeBg: tk.brand.cta,
+                      activeBorder: 'transparent',
+                      activeText: tk.brand.ctaForeground,
+                      activeWeight: FONT_WEIGHTS.regular,
+                      inactiveBg: 'transparent',
+                      inactiveBorder: 'transparent',
+                      inactiveText: tk.text.primary,
+                      inactiveWeight: FONT_WEIGHTS.regular,
+                    }}
+                    style={styles.tabChip}
+                    textStyle={styles.tabText}
+                  />
+                )
+              })}
+            </ScrollView>
+          }
+        >
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
+          <View style={styles.headerActions}>
             <HeaderIconButton
-              icon={History}
-              onPress={() => onPressHistory?.()}
-              accessibilityLabel={t('aiWorld.history')}
+              icon={Heart}
+              onPress={() => onPressFavorites?.()}
+              accessibilityLabel={t('aiWorld.favorites')}
               colorScheme={colorScheme}
             />
-          ) : null}
-        </View>
-      }
-      headerFooter={
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.tabScrollInHeader}
-          contentContainerStyle={styles.tabRow}
-        >
-          {TABS.map((key) => {
-            const active = key === tab
-            return (
-              <OptionChip
-                key={key}
-                selected={active}
-                role="tab"
-                onPress={() => onSwitchTab(key)}
-                label={t(`aiWorld.${key}`)}
-                variant="solid"
-                bordered={false}
-                palette={{
-                  activeBg: tk.brand.cta,
-                  activeBorder: 'transparent',
-                  activeText: tk.brand.ctaForeground,
-                  activeWeight: FONT_WEIGHTS.regular,
-                  inactiveBg: 'transparent',
-                  inactiveBorder: 'transparent',
-                  inactiveText: tk.text.primary,
-                  inactiveWeight: FONT_WEIGHTS.regular,
-                }}
-                style={styles.tabChip}
-                textStyle={styles.tabText}
+            {onPressHistory ? (
+              <HeaderIconButton
+                icon={History}
+                onPress={() => onPressHistory?.()}
+                accessibilityLabel={t('aiWorld.history')}
+                colorScheme={colorScheme}
               />
-            )
-          })}
-        </ScrollView>
+            ) : null}
+          </View>
+        </PageShell.Header>
       }
-      colorScheme={colorScheme}
     >
       <BrandHero
         colorScheme={colorScheme}
@@ -283,6 +239,15 @@ export function AiWorldScreen({
         testID="ai-world-hero"
       />
       {renderHeaderExtra ? <View>{renderHeaderExtra()}</View> : null}
+      {onPressModelCenter ? (
+        <View style={styles.modelCenterCard}>
+          <Text style={styles.modelCenterTitle}>{t('aiWorld.benchmark')}</Text>
+          <Text style={styles.modelCenterDesc}>{t('aiWorld.benchmarkHint')}</Text>
+          <Button style={styles.modelCenterAction} onPress={onPressModelCenter}>
+            <Text style={styles.modelCenterActionText}>{t('aiWorld.openBenchmark')}</Text>
+          </Button>
+        </View>
+      ) : null}
 
       {error ? (
         <ErrorState
@@ -291,71 +256,9 @@ export function AiWorldScreen({
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      ) : tab === 'benchmark' ? (
-        renderBenchmark ? (
-          <View style={styles.pane}>{renderBenchmark()}</View>
-        ) : (
-          <View style={styles.pane}>
-            <View style={styles.benchmarkCard}>
-              <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
-              <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
-              <Button style={styles.benchmarkAction} onPress={onPressBenchmark}>
-                <Text style={styles.benchmarkActionText}>{t('aiWorld.openBenchmark')}</Text>
-              </Button>
-            </View>
-          </View>
-        )
-      ) : tab === 'rankings' ? (
-        <View style={styles.pane}>
-          {/* leaderboard 横向 chips */}
-          <View style={styles.filterSection}>
-            {/* 榜单/分类菜单统一走 CategoryMenu,不再手搓 Chip */}
-            <CategoryMenu
-              items={leaderboards.map((item) => ({ id: item.key, label: item.label }))}
-              selectedId={activeLeaderboard}
-              onSelect={onSelectLeaderboard}
-              colorScheme={colorScheme}
-
-              style={styles.chipList}
-              testID="ai-world-leaderboard-bar"
-            />
-            {rankCategories.length > 0 ? (
-              <CategoryMenu
-                items={rankCategories.map((item) => ({ id: item.key, label: item.label }))}
-                selectedId={activeRankCategory}
-                onSelect={onSelectRankCategory}
-                colorScheme={colorScheme}
-
-                style={styles.chipListSpaced}
-                testID="ai-world-rank-category-bar"
-              />
-            ) : null}
-          </View>
-          {rankError ? (
-            <ErrorState
-              message={rankError}
-              onRetry={onRetryRankings}
-              retryLabel={t('common.retry')}
-              colorScheme={colorScheme}
-            />
-          ) : (
-            <FlatList
-              data={rankings}
-              keyExtractor={(item) => item.id}
-              refreshControl={<Refreshable refreshing={rankLoading} onRefresh={onRetryRankings} />}
-              ListEmptyComponent={
-                rankLoading ? null : (
-                  <EmptyState title={t('aiWorld.rankEmpty')} colorScheme={colorScheme} />
-                )
-              }
-              contentContainerStyle={styles.listContent}
-              renderItem={({ item }) => <RankingRow item={item} t={t} styles={styles} />}
-            />
-          )}
-        </View>
       ) : (
         <View style={styles.pane}>
-          {/* 搜索 + 分类 chips(仅条目 Tab) */}
+          {/* 搜索 + 分类 chips */}
           <View style={styles.filterSection}>
             <View style={styles.searchRow}>
               <View style={styles.searchGrow}>
@@ -378,7 +281,6 @@ export function AiWorldScreen({
                 selectedId={activeCategorySlug ?? ''}
                 onSelect={(id) => onSelectCategory(id || null)}
                 colorScheme={colorScheme}
-
                 style={styles.chipListSpaced}
                 testID="ai-world-category-bar"
               />
@@ -393,7 +295,6 @@ export function AiWorldScreen({
                 selectedId={region}
                 onSelect={(id) => onSelectRegion(id as 'all' | 'cn' | 'global')}
                 colorScheme={colorScheme}
-
                 style={styles.regionRow}
                 testID="ai-world-region-bar"
               />
@@ -503,44 +404,6 @@ function EntryCard({
   )
 }
 
-/** 榜单行:排名徽章(前 3 金色高亮)+ 模型/厂商 + 分数/票数 */
-function RankingRow({
-  item,
-  t,
-  styles,
-}: {
-  item: AiWorldRankingItem
-  t: TFunction
-  styles: AiWorldStyles
-}) {
-  const top3 = item.rank <= 3
-  return (
-    <View style={styles.rankCard}>
-      <View style={[styles.rankBadge, top3 ? styles.rankBadgeTop3 : styles.rankBadgeNormal]}>
-        <Text style={top3 ? styles.rankTextTop3 : styles.rankTextNormal}>{item.rank}</Text>
-      </View>
-      <View style={styles.rankBody}>
-        <Text style={styles.rankModel} numberOfLines={1}>
-          {item.modelName}
-        </Text>
-        {item.provider ? (
-          <Text style={styles.rankProvider} numberOfLines={1}>
-            {item.provider}
-          </Text>
-        ) : null}
-      </View>
-      <View style={styles.rankScoreCol}>
-        {item.score ? <Text style={styles.rankScore}>{Number(item.score).toFixed(1)}</Text> : null}
-        {item.votes !== null && Number.isFinite(item.votes) ? (
-          <Text style={styles.rankVotes}>
-            {item.votes.toLocaleString()} {t('aiWorld.votes')}
-          </Text>
-        ) : null}
-      </View>
-    </View>
-  )
-}
-
 /**
  * 样式:对齐原屏 NativeWind 尺寸(xxx-2 → dp,py-1.5 → 6 等),全部颜色走
  * AppThemeTokens 语义 token,零 hex。
@@ -569,7 +432,7 @@ function createStyles(tk: AppThemeTokens) {
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.sm,
-      // 页签条挂在 PageShell 标准页头的 headerFooter 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
+      // 页签条挂在 PageShell.Header 的 footer 里,是自成一面的悬浮页头卡:卡片内距归页头自己(不叠页面 gut)\n      paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing.xs,
     },
     tabChip: {
@@ -666,69 +529,6 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.label.size,
       color: tk.text.medium,
     },
-    /* 榜单行 */
-    rankCard: {
-      ...cardSurface(tk),
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: rnSpacingFor.cardGap,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-    },
-    rankBadge: {
-      width: 32,
-      height: 32,
-      borderRadius: rnRadiusFor.chip,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    rankBadgeTop3: {
-      backgroundColor: tk.warning.amberLight,
-    },
-    rankBadgeNormal: {
-      backgroundColor: tk.surface.muted,
-    },
-    rankTextTop3: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.warning.amberText,
-    },
-    rankTextNormal: {
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.secondary,
-    },
-    rankBody: {
-      marginLeft: rnSpacing.md,
-      flex: 1,
-    },
-    rankModel: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
-    },
-    rankProvider: {
-      marginTop: rnSpacing['2xs'],
-      fontSize: rnType.label.size,
-      color: tk.text.medium,
-    },
-    rankScoreCol: {
-      marginLeft: rnSpacing.sm,
-      alignItems: 'flex-end',
-    },
-    rankScore: {
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.warning.amberText,
-    },
-    rankVotes: {
-      marginTop: rnSpacing['2xs'],
-      fontSize: rnType.caption.size,
-      color: tk.text.medium,
-    },
     loadMoreText: {
       paddingVertical: rnSpacing.md,
       textAlign: 'center',
@@ -736,27 +536,28 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    benchmarkCard: {
+    /* 模型榜入口卡 */
+    modelCenterCard: {
       ...cardSurface(tk),
-      marginVertical: rnSpacingFor.cardGap,
+      marginBottom: rnSpacingFor.cardGap,
       padding: rnSpacing.lg,
     },
-    benchmarkTitle: {
+    modelCenterTitle: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    benchmarkDesc: {
+    modelCenterDesc: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    benchmarkAction: {
+    modelCenterAction: {
       marginTop: rnSpacing.lg,
       alignSelf: 'flex-start',
     },
-    benchmarkActionText: {
+    modelCenterActionText: {
       fontSize: rnType.body.size,
       color: tk.brand.ctaForeground,
     },

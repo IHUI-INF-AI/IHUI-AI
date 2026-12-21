@@ -9,9 +9,6 @@ import type {
   AiWorldNewsBrief,
   AiWorldNewsFacets,
   PaginatedItems,
-  PaginatedRankings,
-  LeaderboardInfo,
-  LeaderboardId,
   ItemKind,
 } from './types'
 
@@ -79,32 +76,6 @@ export async function fetchAiWorldNewsBrief(): Promise<AiWorldNewsBrief> {
 
 export async function fetchAiWorldNewsFacets(): Promise<AiWorldNewsFacets> {
   return apiOrThrow<AiWorldNewsFacets>('/api/ai-world/news/facets')
-}
-
-export interface FetchRankingsParams {
-  leaderboard?: LeaderboardId
-  category?: string
-  limit?: number
-  offset?: number
-}
-
-export async function fetchAiWorldRankings(
-  params: FetchRankingsParams,
-): Promise<PaginatedRankings> {
-  const qs = new URLSearchParams()
-  if (params.leaderboard) qs.set('leaderboard', params.leaderboard)
-  if (params.category) qs.set('category', params.category)
-  if (params.limit) qs.set('limit', String(params.limit))
-  if (params.offset) qs.set('offset', String(params.offset))
-  const suffix = qs.toString()
-  return apiOrThrow<PaginatedRankings>(`/api/ai-world/rankings${suffix ? `?${suffix}` : ''}`)
-}
-
-export async function fetchLeaderboards(): Promise<LeaderboardInfo[]> {
-  const res = await apiOrThrow<{ leaderboards: LeaderboardInfo[]; total: number }>(
-    '/api/ai-world/rankings/leaderboards',
-  )
-  return res.leaderboards
 }
 
 export interface FetchTrendingParams {

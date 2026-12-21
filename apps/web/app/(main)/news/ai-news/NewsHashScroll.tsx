@@ -5,7 +5,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 
 const POLL_DELAYS = [0, 200, 500, 1000, 1800, 3000, 4500, 6500, 8500]
 const ALIGN_TOLERANCE = 32
@@ -49,15 +49,26 @@ function alignedToAnchor(el: HTMLElement, scroller: HTMLElement | null): boolean
   if (!atBottom) return false
   const elRect = el.getBoundingClientRect()
   const scrollerRect = scroller.getBoundingClientRect()
-  return elRect.top >= scrollerRect.top - 1 && elRect.top < scrollerRect.top + scrollerRect.height * 0.6
+  return (
+    elRect.top >= scrollerRect.top - 1 && elRect.top < scrollerRect.top + scrollerRect.height * 0.6
+  )
 }
 
 /** 带 hash 进入 /news/ai-news 时把滚动容器定位到锚点区块（Next Link 不保证自动滚动）。 */
 export function NewsHashScroll({ initialAnchorId }: { initialAnchorId?: string } = {}) {
   const pathname = usePathname() || ''
+  const router = useRouter()
+
+  // 旧入口 /news/ai-news#leaderboard 是模型榜的旧位置，统一改道到独立模型中心。
+  useEffect(() => {
+    if (pathname !== '/news/ai-news') return
+    if (hashId() !== 'leaderboard') return
+    router.replace('/news/leaderboard')
+  }, [pathname, router])
 
   useEffect(() => {
     if (pathname !== '/news/ai-news' && pathname !== '/news/leaderboard') return
+    if (pathname === '/news/ai-news' && hashId() === 'leaderboard') return
 
     let cancelled = false
     let userMoved = false
@@ -132,7 +143,7 @@ export function NewsHashScroll({ initialAnchorId }: { initialAnchorId?: string }
           window.setTimeout(() => {
             if (cancelled || userMoved || !activeId) return
             align('auto')
-          }, delay)
+          }, delay),
         )
       }
     }

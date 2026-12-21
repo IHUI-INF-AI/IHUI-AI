@@ -5,22 +5,21 @@
 /**
  * AiWorldScreen AI 世界页(mobile-rn 端 wrapper)
  *
- * 2026-11-30 多端对齐:
- * - 与 Web `/ai-world` 的七页签对齐:工具 / 应用 / 资讯 / 论文 / 项目 / 模型排行 / 全球模型榜
+ * 2026-12-21 模型榜收口:
+ * - 与 Web `/news/ai-world` 五页签对齐:工具 / 应用 / 资讯 / 论文 / 项目
+ * - 模型排行统一收口到 Web 模型中心,入口卡通过系统浏览器打开 `/news/leaderboard?view=authoritative`
  * - 应用/工具补国内/海外筛选,列表按 20 条分页并可触底续拉
- * - 卡片接入原生 AiWorldDetail;全球模型榜因指标口径复杂,交给 WebView 直渲同一份 Web
- * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects}、/api/ai-world/rankings*)
+ * - 数据:fetchApi(/api/ai-world、/api/ai-world/{tools|apps|news|papers|projects})
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import type { AiWorldCategory } from '@ihui/types'
+import { openExternal } from '@ihui/ui-native'
 import {
   AiWorldScreen as SharedAiWorldScreen,
   type AiWorldEntry,
-  type AiWorldRankingItem,
   type AiWorldTab,
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
@@ -39,26 +38,6 @@ interface PaginatedItems {
   total: number
   limit: number
   offset: number
-}
-
-/** 榜单端点 GET /api/ai-world/rankings 响应条目 */
-interface AiWorldRanking {
-  id: string
-  leaderboard: string
-  category: string
-  rank: number
-  modelName: string
-  provider: string | null
-  score: string | null
-  scores: Record<string, unknown> | null
-  publishedAt: string | null
-  fetchedAt: string | null
-}
-
-/** GET /api/ai-world/rankings/leaderboards 响应 */
-interface LeaderboardInfo {
-  leaderboard: string
-  categories: string[]
 }
 
 /** AI 世界条目 — 对齐后端 GET /api/ai-world/{kind} 的 DTO 字段 */
@@ -82,8 +61,8 @@ interface AiWorldEntryDto {
   trendingUpdatedAt: string | null
 }
 
-/** 各条目 Tab 对应的 REST 端点(榜单/全球模型榜走独立逻辑) */
-const KIND_ENDPOINT: Record<Exclude<AiWorldTab, 'rankings' | 'benchmark'>, string> = {
+/** 各条目 Tab 对应的 REST 端点 */
+const KIND_ENDPOINT: Record<AiWorldTab, string> = {
   tools: '/api/ai-world/tools',
   apps: '/api/ai-world/apps',
   news: '/api/ai-world/news',
@@ -94,28 +73,9 @@ const KIND_ENDPOINT: Record<Exclude<AiWorldTab, 'rankings' | 'benchmark'>, strin
 const LIST_PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 350
 
-/** 榜单 key → 展示名(与 Web 口径一致) */
-const LEADERBOARD_LABELS: Record<string, string> = {
-  lmsys: 'LMSYS 竞技场',
-  opencompass: 'OpenCompass 司南',
-  'hf-open-llm': 'Hugging Face 开源榜',
-  superclue: 'SuperCLUE',
-  'artificial-analysis': 'Artificial Analysis',
-}
-
-/** AiWorldRanking DTO → 共享层 AiWorldRankingItem(votes 提前自 scores.votes 提取) */
-function toRanking(r: AiWorldRanking): AiWorldRankingItem {
-  return {
-    id: r.id,
-    rank: r.rank,
-    modelName: r.modelName,
-    provider: r.provider,
-    score: r.score,
-    votes:
-      r.scores && typeof r.scores === 'object' && 'votes' in r.scores
-        ? Number((r.scores as Record<string, unknown>).votes)
-        : null,
-  }
+/** 旧深链可能仍带 rankings / benchmark,统一回落到工具页 */
+function normalizeTab(raw: string | undefined): AiWorldTab {
+  return raw === 'apps' || raw === 'news' || raw === 'papers' || raw === 'projects' ? raw : 'tools'
 }
 
 /** 后端返回的封面/Logo 是 /brands/... 相对路径;原生 Image 必须拿到绝对 URL */
@@ -149,21 +109,13 @@ export function AiWorldScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<AiWorldRoute>()
   const [categories, setCategories] = useState<AiWorldCategory[]>([])
-  const [tab, setTab] = useState<AiWorldTab>(route.params?.tab ?? 'tools')
+  const [tab, setTab] = useState<AiWorldTab>(() => normalizeTab(route.params?.tab))
   const [region, setRegion] = useState<RegionKey>('all')
   // —— 条目筛选/搜索(tools/apps/news/papers/projects) ——
   const [search, setSearch] = useState('')
   /** 防抖后才生效的搜索词:连续输入不逐字打请求(与原 350ms 口径一致) */
   const [appliedSearch, setAppliedSearch] = useState('')
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null)
-
-  // —— 榜单 ——
-  const [leaderboards, setLeaderboards] = useState<LeaderboardInfo[]>([])
-  const [activeLeaderboard, setActiveLeaderboard] = useState('lmsys')
-  const [activeRankCategory, setActiveRankCategory] = useState('overall')
-  const [rankings, setRankings] = useState<AiWorldRanking[]>([])
-  const [rankLoading, setRankLoading] = useState(false)
-  const [rankError, setRankError] = useState('')
 
   const loadCategories = useCallback(async () => {
     try {
@@ -181,13 +133,9 @@ export function AiWorldScreen() {
   /**
    * 取一页条目。后端是 **offset 型**(`limit`/`offset`,不是 page/pageSize),
    * 这里按 `offset = (page - 1) * pageSize` 换算 —— 调用方仍然只认"第几页"。
-   * 榜单/benchmark 两个 tab 的列表不走这个接口 ⇒ 直接回空(hook 收到空数组即清空并判到底)。
    */
   const fetcher = useCallback(
     async (q: { page: number; pageSize: number }) => {
-      if (tab === 'rankings' || tab === 'benchmark') {
-        return { success: true as const, data: [] as AiWorldEntryDto[] }
-      }
       const endpoint = KIND_ENDPOINT[tab]
       if (!endpoint) return { success: true as const, data: [] as AiWorldEntryDto[] }
       try {
@@ -229,62 +177,9 @@ export function AiWorldScreen() {
     return () => clearTimeout(timer)
   }, [tab, region, activeCategorySlug, search])
 
-  const loadRankings = useCallback(
-    async (lb: string, cat: string) => {
-      setRankLoading(true)
-      setRankError('')
-      try {
-        const res = await fetchApi<{ items: AiWorldRanking[] }>(
-          `/api/ai-world/rankings?leaderboard=${encodeURIComponent(lb)}&category=${encodeURIComponent(cat)}&limit=100`,
-        )
-        if (!res.success) throw new Error(res.error)
-        setRankings(res.data.items ?? [])
-      } catch (e) {
-        setRankError(errorMessageOr(e, t('aiWorld.rankLoadFailed')))
-        setRankings([])
-      } finally {
-        setRankLoading(false)
-      }
-    },
-    [t],
-  )
-
-  useEffect(() => {
-    if (tab !== 'rankings') return
-    void loadRankings(activeLeaderboard, activeRankCategory)
-  }, [tab, activeLeaderboard, activeRankCategory, loadRankings])
-
-  // 初次进入榜单 tab 时拉 leaderboards 元数据,并把 category 校正到有效值
-  useEffect(() => {
-    if (tab !== 'rankings' || leaderboards.length > 0) return
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await fetchApi<{ leaderboards: LeaderboardInfo[] }>(
-          '/api/ai-world/rankings/leaderboards',
-        )
-        if (cancelled || !res.success) return
-        setLeaderboards(res.data.leaderboards)
-        const current = res.data.leaderboards.find((l) => l.leaderboard === activeLeaderboard)
-        if (current && !current.categories.includes(activeRankCategory)) {
-          setActiveRankCategory(current.categories[0] ?? 'overall')
-        }
-      } catch {
-        // 元数据失败不阻塞:rankings 端点仍可用默认 lmsys/overall
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [tab, leaderboards.length, activeLeaderboard, activeRankCategory])
-
   const onRefresh = useCallback(() => {
-    if (tab === 'rankings') {
-      void loadRankings(activeLeaderboard, activeRankCategory)
-      return
-    }
     list.refresh()
-  }, [tab, activeLeaderboard, activeRankCategory, loadRankings, list.refresh])
+  }, [list.refresh])
 
   const switchTab = useCallback((next: AiWorldTab) => {
     setTab(next)
@@ -297,29 +192,15 @@ export function AiWorldScreen() {
 
   const categoriesForTab = tab === 'tools' || tab === 'apps' ? categories : []
 
-  const leaderboardsForUi = (
-    leaderboards.length > 0 ? leaderboards : [{ leaderboard: 'lmsys', categories: ['overall'] }]
-  ).map((l) => ({
-    key: l.leaderboard,
-    label: LEADERBOARD_LABELS[l.leaderboard] ?? l.leaderboard,
-  }))
-
-  const rankCategoriesForUi = useMemo(
-    () =>
-      leaderboards
-        .find((l) => l.leaderboard === activeLeaderboard)
-        ?.categories.map((c) => ({
-          key: c,
-          label: c,
-        })) ?? [],
-    [leaderboards, activeLeaderboard],
-  )
+  const openModelCenter = useCallback(() => {
+    void openExternal(`${WEB_BASE_URL.replace(/\/+$/, '')}/news/leaderboard?view=authoritative`)
+  }, [])
 
   return (
     <SharedAiWorldScreen
       t={t}
       colorScheme={resolvedTheme}
-      loading={list.loading && list.items.length === 0 && tab !== 'rankings' && tab !== 'benchmark'}
+      loading={list.loading && list.items.length === 0}
       refreshing={list.refreshing}
       filterLoading={list.loading && list.items.length > 0}
       error={list.error}
@@ -347,27 +228,8 @@ export function AiWorldScreen() {
       hasMore={list.hasMore}
       loadingMore={list.loadingMore}
       onEndReached={list.loadMore}
-      onPressBenchmark={() => switchTab('benchmark')}
-      leaderboards={leaderboardsForUi}
-      activeLeaderboard={activeLeaderboard}
-      onSelectLeaderboard={(key) => {
-        setActiveLeaderboard(key)
-        const cats = leaderboards.find((l) => l.leaderboard === key)?.categories ?? []
-        if (cats.length > 0 && !cats.includes(activeRankCategory)) {
-          setActiveRankCategory(cats[0] ?? 'overall')
-        }
-      }}
-      rankCategories={rankCategoriesForUi}
-      activeRankCategory={activeRankCategory}
-      onSelectRankCategory={setActiveRankCategory}
-      rankings={rankings.map(toRanking)}
-      rankLoading={rankLoading}
-      rankError={rankError}
-      onRetryRankings={() => void loadRankings(activeLeaderboard, activeRankCategory)}
-      onRetry={() => {
-        if (tab === 'rankings') void loadRankings(activeLeaderboard, activeRankCategory)
-        else if (tab !== 'benchmark') list.refresh()
-      }}
+      onPressModelCenter={openModelCenter}
+      onRetry={list.refresh}
     />
   )
 }

@@ -2,6 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
 import { fetchLeaderboard, fetchLeaderboardEntry } from '@/lib/ai-news-api'
+import { fetchAuthoritativeLeaderboard } from '@/lib/ai-news-api/authoritative'
+import {
+  resolveModelAuthorityProfile,
+  type ModelAuthorityProfile,
+} from '@/lib/ai-news-api/model-authority'
 import { FALLBACK_LEADERBOARD } from '@/lib/ai-news-api/leaderboard'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
 import { NewsModelDeskView } from './NewsModelDeskView'
@@ -28,13 +33,27 @@ export async function resolveNewsModelEntry(modelId: string): Promise<Leaderboar
 export async function NewsModelDesk({ modelId }: { modelId: string }) {
   const entry = await resolveNewsModelEntry(modelId)
   let peers: LeaderboardEntry[] = []
+  let authorityProfile: ModelAuthorityProfile | null = null
+  let authorityGeneratedAt: string | null = null
   if (entry) {
     const result = await Promise.allSettled([
       fetchLeaderboard(entry.category, entry.subcategory ?? undefined, 10),
+      fetchAuthoritativeLeaderboard(),
     ])
     peers = (result[0].status === 'fulfilled' ? result[0].value : [])
       .filter((item) => item.id !== entry.id && item.modelId !== entry.modelId)
       .slice(0, 5)
+    if (result[1].status === 'fulfilled' && result[1].value) {
+      authorityProfile = resolveModelAuthorityProfile(result[1].value, entry.modelName)
+      authorityGeneratedAt = result[1].value.generatedAt ?? null
+    }
   }
-  return <NewsModelDeskView entry={entry} peers={peers} />
+  return (
+    <NewsModelDeskView
+      entry={entry}
+      peers={peers}
+      authorityProfile={authorityProfile}
+      authorityGeneratedAt={authorityGeneratedAt}
+    />
+  )
 }

@@ -60,9 +60,9 @@ export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry
       description: '同一事件的 AI 综述、多源报道时间线与站内相关文章。',
     },
     leaderboard: {
-      title: 'AI 模型榜 — 大模型 Arena 评分与性价比排行 | 智汇 AI',
+      title: 'AI 模型榜 — 站内综合榜与九家权威榜 | 智汇 AI',
       description:
-        '主流大模型 Arena 综合评分、API 价格与能力对比，按性价比和能力维度查看当前排行榜。',
+        '一个入口查看两套模型排名：站内综合榜看 Arena 评分、API 价格与五维能力；全球权威榜聚合 AA、LMArena、OpenRouter 等九家官方榜单，保留各自量纲。',
     },
     reset: {
       title: 'AI 额度重置监控 — Codex / Antigravity / Claude / Grok Bot / MiniMax 日历 | 智汇 AI',
@@ -104,9 +104,9 @@ export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry
       description: '同一事件的 AI 綜述、多源報導時間線與站內相關文章。',
     },
     leaderboard: {
-      title: 'AI 模型榜 — 大模型 Arena 評分與性價比排行 | 智匯 AI',
+      title: 'AI 模型榜 — 站內綜合榜與九家權威榜 | 智匯 AI',
       description:
-        '主流大模型 Arena 綜合評分、API 價格與能力對比，按性價比和能力維度查看目前排行榜。',
+        '一個入口查看兩套模型排名：站內綜合榜看 Arena 評分、API 價格與五維能力；全球權威榜聚合 AA、LMArena、OpenRouter 等九家官方榜單，保留各自量綱。',
     },
     reset: {
       title: 'AI 額度重置監控 — Codex / Antigravity / Claude / Grok Bot / MiniMax 日曆 | 智匯 AI',
@@ -150,9 +150,9 @@ export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry
       description: 'AI summaries, multi-source timelines and related coverage for the same story.',
     },
     leaderboard: {
-      title: 'AI Model Leaderboard — Arena scores and value ranking | IHUI AI',
+      title: 'AI Model Leaderboard — In-site ranking and nine-source authority board | IHUI AI',
       description:
-        'Arena scores, API pricing and capability comparisons for leading models, ranked by value and capability.',
+        'Two ranking views in one place: Arena scores, API pricing and five capability dimensions from the in-site ranking, plus nine official boards aggregated without rewriting their metrics.',
     },
     reset: {
       title:
@@ -197,8 +197,9 @@ export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry
       description: '同じイベントの AI 総括、複数ソースの報道タイムライン、関連記事。',
     },
     leaderboard: {
-      title: 'AI モデルランキング — Arena スコアとコスパ | IHUI AI',
-      description: '主要モデルの Arena 総合スコア、API 価格、能力比較をコスパと能力で確認。',
+      title: 'AI モデルランキング — サイト内総合榜と9社の権威榜 | IHUI AI',
+      description:
+        '2つのランキングを1つの入口で：Arena スコア・API 料金・5軸能力のサイト内総合ランキングと、AA・LMArena・OpenRouter など9社の公式榜を集約した世界権威ランキング。',
     },
     reset: {
       title:
@@ -210,7 +211,8 @@ export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry
   ko: {
     hot: {
       title: 'AI 핫 이벤트 랭킹 — IHUI AI',
-      description: '지난 48시간 AI 업계에서 가장 많이 논의된 이벤트 순위, 멀티 소스 보도와 전체 타임라인.',
+      description:
+        '지난 48시간 AI 업계에서 가장 많이 논의된 이벤트 순위, 멀티 소스 보도와 전체 타임라인.',
     },
     topics: {
       title: 'AI 주제 총람 — IHUI AI',
@@ -242,8 +244,9 @@ export const NEWS_DESK_META: Record<LocaleKey, Record<DeskMetaKey, DeskMetaEntry
       description: '같은 이벤트의 AI 요약, 멀티 소스 타임라인과 관련 기사.',
     },
     leaderboard: {
-      title: 'AI 모델 랭킹 — Arena 점수와 가성비 순위 | IHUI AI',
-      description: '주요 모델의 Arena 종합 점수, API 가격, 능력 비교를 가성비와 능력 기준으로 확인.',
+      title: 'AI 모델 랭킹 — 사이트 내 종합 순위와 9개 권위 순위 | IHUI AI',
+      description:
+        '두 순위를 한 곳에서: Arena 점수·API 가격·5개 역량의 사이트 내 종합 순위와 AA·LMArena·OpenRouter 등 9개 공식 리더보드를 집계한 글로벌 권위 순위.',
     },
     reset: {
       title:

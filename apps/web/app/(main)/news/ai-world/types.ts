@@ -52,35 +52,6 @@ export interface AiWorldHotApp {
   href: string
 }
 
-export type LeaderboardId =
-  'lmsys' | 'opencompass' | 'hf-open-llm' | 'superclue' | 'artificial-analysis'
-
-export interface AiWorldRanking {
-  id: string
-  leaderboard: LeaderboardId
-  category: string
-  rank: number
-  modelName: string
-  provider: string | null
-  score: string | null
-  scores: Record<string, unknown> | null
-  metadata: Record<string, unknown> | null
-  publishedAt: string | null
-  fetchedAt: string | null
-}
-
-export interface PaginatedRankings {
-  items: AiWorldRanking[]
-  total: number
-  limit: number
-  offset: number
-}
-
-export interface LeaderboardInfo {
-  leaderboard: LeaderboardId
-  categories: string[]
-}
-
 export interface AiWorldNewsBrief {
   updatedAt: string
   degraded: boolean
