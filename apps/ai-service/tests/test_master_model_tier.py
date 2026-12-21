@@ -133,7 +133,7 @@ def test_missing_env_uses_stable_default_master_model(
     monkeypatch.setattr(settings, "litellm_model", "", raising=False)
     monkeypatch.delenv("MASTER_CHAT_MODEL", raising=False)
     assert tier_mod.resolve_master_model("auto") == tier_mod.DEFAULT_MASTER_CHAT_MODEL
-    assert tier_mod.DEFAULT_MASTER_CHAT_MODEL == "deepseek-v4-pro"
+    assert tier_mod.DEFAULT_MASTER_CHAT_MODEL == "Doubao-Seed-2.1-Turbo"
 
 
 def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
@@ -141,25 +141,33 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
 ) -> None:
     """生产 .env 若还留着旧弱模型，auto 档也不再落到它；显式 model 仍尊重用户。"""
     legacy = "account-pool:gemini/gemini-flash-lite-latest"
-    assert tier_mod.resolve_master_model("auto", env_model=legacy) == "deepseek-v4-pro"
+    assert (
+        tier_mod.resolve_master_model("auto", env_model=legacy)
+        == "Doubao-Seed-2.1-Turbo"
+    )
     assert tier_mod.resolve_master_model("auto", explicit=legacy, env_model=legacy) == legacy
 
 
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
-    chain = tier_mod.master_fallback_models("deepseek-v4-pro")
-    assert chain[0] == "qwen3.8-max"
+    chain = tier_mod.master_fallback_models("Doubao-Seed-2.1-Turbo")
+    assert chain[0] == "deepseek-v4-pro"
     assert chain[1] == "Doubao-Seed-2.1-Pro"
-    assert chain[2] == "Doubao-Seed-2.1-Turbo"
-    assert "deepseek-v4-pro" not in chain
+    assert chain[2] == "qwen3.8-max"
+    assert "Doubao-Seed-2.1-Turbo" not in chain
     assert len(chain) == len(set(chain))
     # 主模型落到其它候选时，降级链仍优先回到最稳的默认档。
-    other = tier_mod.master_fallback_models("Doubao-Seed-2.1-Turbo")
-    assert other[0] == "deepseek-v4-pro"
+    other = tier_mod.master_fallback_models("Doubao-Seed-2.1-Pro")
+    assert other[0] == "Doubao-Seed-2.1-Turbo"
     # 主模型带强制账号池前缀时，也不重复放同款裸名候选。
-    prefixed = tier_mod.master_fallback_models("account-pool:deepseek-v4-pro")
-    assert "deepseek-v4-pro" not in prefixed
+    prefixed = tier_mod.master_fallback_models("account-pool:Doubao-Seed-2.1-Turbo")
+    assert "Doubao-Seed-2.1-Turbo" not in prefixed
     # 用户显式点名模型：不追加降级链。
-    assert tier_mod.master_fallback_models("deepseek-v4-pro", explicit="deepseek-v4-pro") == []
+    assert (
+        tier_mod.master_fallback_models(
+            "deepseek-v4-pro", explicit="deepseek-v4-pro"
+        )
+        == []
+    )
 
 
 def test_master_fallback_chain_skips_retired_models() -> None:
@@ -172,15 +180,15 @@ def test_master_fallback_chain_skips_retired_models() -> None:
 def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
     try:
-        tier_mod.mark_master_model_unhealthy("deepseek-v4-pro", cooldown_s=60)
-        primary, rest = tier_mod.master_model_plan("deepseek-v4-pro")
-        assert primary == "qwen3.8-max"
-        assert rest[-1] == "deepseek-v4-pro"
-        assert "qwen3.8-max" not in rest
-        tier_mod.mark_master_model_healthy("deepseek-v4-pro")
-        assert not tier_mod.is_master_model_cooling("deepseek-v4-pro")
-        primary_again, _ = tier_mod.master_model_plan("deepseek-v4-pro")
-        assert primary_again == "deepseek-v4-pro"
+        tier_mod.mark_master_model_unhealthy("Doubao-Seed-2.1-Turbo", cooldown_s=60)
+        primary, rest = tier_mod.master_model_plan("Doubao-Seed-2.1-Turbo")
+        assert primary == "deepseek-v4-pro"
+        assert rest[-1] == "Doubao-Seed-2.1-Turbo"
+        assert "deepseek-v4-pro" not in rest
+        tier_mod.mark_master_model_healthy("Doubao-Seed-2.1-Turbo")
+        assert not tier_mod.is_master_model_cooling("Doubao-Seed-2.1-Turbo")
+        primary_again, _ = tier_mod.master_model_plan("Doubao-Seed-2.1-Turbo")
+        assert primary_again == "Doubao-Seed-2.1-Turbo"
     finally:
         tier_mod._MODEL_COOLDOWN_UNTIL.clear()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

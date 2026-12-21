@@ -19,7 +19,7 @@
     3. 用户选中 fast   ⇒ `settings.litellm_fallback_model`（快档）；
     4. 其余（auto / 没设 / 值不认识）⇒ 部署档 `MASTER_CHAT_MODEL`；部署档仍是
        已实测不可靠的旧弱模型（gemini-flash-lite-latest）或为空时，统一落到
-       `DEFAULT_MASTER_CHAT_MODEL`（deepseek-v4-pro）。
+       `DEFAULT_MASTER_CHAT_MODEL`（Doubao-Seed-2.1-Turbo）。
 
 退役守卫：任何一条腿命中 `is_retired_model` 都直接跳过、回落 auto ——
 档位不许把已永久退役的厂商重新引回主链（退役名单权威在 core.default_model）。
@@ -39,23 +39,20 @@ MODEL_TIER_FAST: Final = "fast"
 MODEL_TIER_STRONG: Final = "strong"
 MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 
-# 总管默认档（2026-12-21 实测）：账号池免费模型 deepseek-v4-pro 在 20 条
-# 真实总管交付套件上有效用例 19/19 全过，唯一超时项单条复跑 2/2 通过（8.4s/5.3s），
-# 原生 tool_calls 稳定，是当前工具调用最稳的免费模型。默认不再指向弱模型
-# gemini/gemini-flash-lite-latest。
-DEFAULT_MASTER_CHAT_MODEL: Final = "deepseek-v4-pro"
-# 主模型调用异常/空回包时的降级顺序：都用账号池网关实测可直接返回 tool_calls 的
-# 免费模型（深索 → 旧默认 kimi → glm → step → minimax → spark）。统一在这里维护，
-# 不在端点里另抄一份名单。
+# 总管默认档（2026-12-21 深夜实测）：账号池免费模型各有"偏科"——同上下文下
+# Doubao-Seed-2.1-Pro 做清单类工具调用 19.9s，但要求生成 html_report 时 150s 仍超时；
+# qwen3.8-max 同样在 html 生成上 150s 超时；deepseek-v4-pro 在 html 生成上 35.9s
+# 可返回 tool_calls，但在「查智能体→建文档」这类提示上 75s 超时；只有
+# Doubao-Seed-2.1-Turbo 两项都实测出包（18.7s / 74.9s），故作为默认腿。
+# 默认不再指向弱模型 gemini/gemini-flash-lite-latest。
+DEFAULT_MASTER_CHAT_MODEL: Final = "Doubao-Seed-2.1-Turbo"
+# 主模型调用异常/空回包时的降级顺序：deepseek 擅长长内容生成（html 35.9s），排第一；
+# Doubao-Seed-2.1-Pro 擅长清单/短工具调用（19.9s），qwen3.8-max 补充 30s 级回包能力；
+# 其余免费候选当下多为 503/429，排后但保留兜底。统一在这里维护，不在端点里另抄。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
-    # 2026-12-21 实测:主模型 deepseek-v4-pro 在长提示词/工具交付任务上会超过 90s
-    # 被主超时切断,而原降级链 kimi/minimax/hy4flash/glm/step/spark 当下全部超时或
-    # 429,导致整条链白等 2 分钟后仍失败。qwen3.8-max 同一时段 15–20s 原生返回
-    # tool_calls，排降级第一候选；豆包 Pro 实测经常 30s+ 才回，排它后面，避免
-    # 整链预算被慢候选吃光、把真正快的 qwen 挤到没时间试。
-    "qwen3.8-max",
+    "deepseek-v4-pro",
     "Doubao-Seed-2.1-Pro",
-    "Doubao-Seed-2.1-Turbo",
+    "qwen3.8-max",
     "kimi-k3.1-pro",
     "minimax-m4",
     "hy4flash",
@@ -110,8 +107,8 @@ def master_fallback_models(
     if explicit and explicit.strip():
         return []
     primary_key = _canonical_model_id(primary or "")
-    # 默认档 deepseek-v4-pro 是当前工具调用最稳的免费模型：主模型不是它时，
-    # 降级链先试它，再排其它候选（主模型就是它时自动去重，顺序与历史一致）。
+    # 默认档 Doubao-Seed-2.1-Turbo 是当前长上下文工具调用最稳的免费模型：主模型
+    # 不是它时，降级链先试它，再排其它候选（主模型就是它时自动去重）。
     ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
     out: list[str] = []
     seen: set[str] = {primary_key} if primary_key else set()

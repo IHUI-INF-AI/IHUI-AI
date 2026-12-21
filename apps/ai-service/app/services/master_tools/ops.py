@@ -134,12 +134,12 @@ ACTION_VALUES = [
     # 「查运行控制面健康」全被选成 run_list;把 health 放首位后三系都正确选 health。
     "health",
     "run_summary",
+    "chat_list",
     "dispatch",
     "run_list",
     "run_get",
     "run_logs",
     "run_history",
-    "chat_list",
     "chat_history",
     "chat_send",
     "chat_delete",
@@ -184,7 +184,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:health=检查总管运行控制面自身健康状态(用户问控制面是否正常/健康时直接选 health,不要拿 run_list 代替); run_summary=按天汇总运行(运行次数/成功率/失败数/平均与P90耗时/用量,用户问「最近N天运行情况/一共多少次运行/成功和失败情况/最近干得怎么样」时直接选 run_summary,不要用 run_list 或 run_history 代替); dispatch=派活; run_list=列运行条目; run_get=查某次详情; run_history=看某次完整对话; run_stats=看用量统计'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:health=检查总管运行控制面自身健康状态(用户问控制面是否正常/健康时直接选 health,不要拿 run_list 代替); run_summary=按天汇总运行(次数/成功率/失败数/耗时/用量,用户问「最近N天运行情况/一共多少次运行/成功和失败情况/最近干得怎么样」时直接选 run_summary,不要用 run_list 或 run_history 代替); chat_list=列出与智能体的单聊会话(用户问「有哪些单聊会话/最近和哪些智能体聊过天」时直接选 chat_list,不要拿 run_list 代替); dispatch=派活; run_list=列运行条目(不是统计汇总); run_get=查某次详情; run_history=看某次完整对话'},
         "definitionId": {
             "type": "string",
             "format": "uuid",

@@ -651,6 +651,46 @@ async def test_master_fallback_budget_truncated_timeout_does_not_cool_model(
 
 
 @pytest.mark.asyncio
+async def test_master_transient_rate_limit_retries_primary_before_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """账号池并发上限 429 属瞬时抖动：先原地重试主模型，成功时不切走、不冷却主模型。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if len(calls) == 1:
+            return {
+                "error": True,
+                "error_message": (
+                    "litellm.RateLimitError: solo_agent_parallel_limit limit=2 running=2"
+                ),
+            }
+        return {"content": "主模型重试成功", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="你好",
+        session_id="transient-retry-session",
+        model="primary-retry",
+        allowed_tools=["agent_ops"],
+        max_iterations=2,
+        skip_intent=True,
+        strict_tool_use=True,
+        fallback_models=["fallback-unused"],
+    )
+    assert calls == ["primary-retry", "primary-retry"]
+    assert "主模型重试成功" in result.final_response
+    assert not tier_mod.is_master_model_cooling("primary-retry")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
 async def test_chat_executes_all_parallel_tool_calls_in_one_round(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -720,6 +760,180 @@ async def test_chat_executes_all_parallel_tool_calls_in_one_round(
         "subagent_roles",
     ]
     assert all(tc.ok for tc in result.tool_calls)
+
+
+@pytest.mark.asyncio
+async def test_master_artifact_delivery_steers_repeated_read_tools_to_create_artifact(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """免费模型重复只读调用时，必须收口到 create_artifact，不得空转耗光预算。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        return {"ok": True, "data": {"items": [{"name": "总管助手"}]}}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append({
+            "messages": [dict(m) for m in messages],
+            "tool_choice": kwargs.get("tool_choice"),
+        })
+        seq = len(calls)
+        if seq in (1, 2):
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": f"call_{seq}",
+                    "type": "function",
+                    "function": {
+                        "name": "agent_registry",
+                        "arguments": json.dumps({"action": "list"}),
+                    },
+                }],
+            }
+        if seq == 3:
+            assert kwargs.get("tool_choice") == "required"
+            assert any(
+                m.get("role") == "user" and "create_artifact" in str(m.get("content"))
+                for m in messages
+            )
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_3",
+                    "type": "function",
+                    "function": {
+                        "name": "create_artifact",
+                        "arguments": json.dumps({
+                            "kind": "doc",
+                            "title": "我的智能体清单",
+                            "content": "总管助手：用于日常办公交付。",
+                            "message_id": "master-output",
+                        }, ensure_ascii=False),
+                    },
+                }],
+            }
+        return {"content": "已生成文档交付物《我的智能体清单》。", "model": "stub", "stub": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="请先查看我名下的智能体，然后整理成一份 doc 交付物保存，标题叫「我的智能体清单」。",
+        session_id="artifact-steer-session",
+        allowed_tools=["agent_registry", "create_artifact"],
+        skip_intent=True,
+        max_iterations=5,
+        strict_tool_use=True,
+    )
+    assert [tc.tool for tc in result.tool_calls] == [
+        "agent_registry",
+        "agent_registry",
+        "create_artifact",
+    ]
+    assert result.tool_calls[-1].ok is True
+    assert "已生成文档交付物" in result.final_response
+
+
+@pytest.mark.asyncio
+async def test_master_precheck_delete_auto_runs_precheck_after_list(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """用户只要删除前预检时，拿到清单后服务端自动挑唯一自建智能体预检，避免模型编 UUID。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    calls: list[dict] = []
+    tool_calls_seen: list[tuple[str, dict]] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        arguments = arguments or {}
+        tool_calls_seen.append((name, dict(arguments)))
+        if arguments.get("action") == "precheck_delete":
+            return {
+                "ok": True,
+                "action": "precheck_delete",
+                "data": {
+                    "definitionId": "agent-unique",
+                    "blocking": [],
+                    "warnings": [],
+                },
+            }
+        return {
+            "ok": True,
+            "action": "list",
+            "data": {
+                "items": [
+                    {"displayName": "数据助手", "inspectName": "数据助手",
+                     "sourceLabel": "我创建的", "kindLabel": "下属智能体"},
+                    {"displayName": "数据助手", "inspectName": "数据助手",
+                     "sourceLabel": "我创建的", "kindLabel": "下属智能体"},
+                    {"displayName": "数据助手-通用", "inspectName": "数据助手-通用",
+                     "sourceLabel": "我创建的", "kindLabel": "下属智能体"},
+                ],
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append({
+            "messages": [dict(m) for m in messages],
+            "tool_choice": kwargs.get("tool_choice"),
+        })
+        seq = len(calls)
+        if seq == 1:
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "agent_registry",
+                        "arguments": json.dumps({"action": "list"}),
+                    },
+                }],
+            }
+        if seq == 2:
+            assert any(
+                m.get("role") == "user" and "删除前预检已完成" in str(m.get("content"))
+                for m in messages
+            )
+            return {"content": "预检完成：这只智能体不会被拦截，没有阻断项。", "model": "stub", "stub": True}
+        raise AssertionError("不应再发起额外模型轮次")
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="请先列出我名下自己创建的智能体，挑一个只做删除前预检（precheck_delete），不要真正删除。",
+        session_id="precheck-auto-session",
+        allowed_tools=["agent_registry"],
+        skip_intent=True,
+        max_iterations=5,
+        strict_tool_use=True,
+    )
+    assert [tc.arguments.get("action") for tc in result.tool_calls] == [
+        "list",
+        "precheck_delete",
+    ]
+    assert result.tool_calls[1].arguments.get("displayName") == "数据助手-通用"
+    assert all(tc.ok for tc in result.tool_calls)
+    assert "预检完成" in result.final_response
+    assert tool_calls_seen[-1][1] == {
+        "action": "precheck_delete",
+        "displayName": "数据助手-通用",
+    }
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -100,7 +100,9 @@ async def _agent_catalog_section(user_id: str | None) -> str:
             data = result.get("data")
             if isinstance(data, dict) and isinstance(data.get("items"), list):
                 items = [item for item in data["items"] if isinstance(item, dict)]
-        section = render_agent_catalog(items, limit=12)
+        # 2026-12-21 实测：12 条目录约 1 千字符，会把免费模型长上下文首轮拖慢
+        # 几十秒；目录只是快照，真正派活前模型会用 agent_registry 核对，留 6 条足够。
+        section = render_agent_catalog(items, limit=6)
     except Exception:  # noqa: BLE001 - 目录是增强项，失败降级为"没有目录"
         logger.info("master agent catalog unavailable; degrade to persona-only prompt")
         section = ""
@@ -124,6 +126,12 @@ def _memory_recall_query(req: MasterChatRequest) -> str:
     return " ".join(query.split())[:_MEMORY_RECALL_QUERY_MAX]
 
 
+#: 注入提示词的长期记忆块字符上限。实测一次召回 3 条就超过 1 千字符，叠加
+#: 目录/汇报后把总管系统提示词推到 1.3 万字符，免费模型长上下文首轮延迟翻倍；
+#: 截断到摘要级，保留最高相关几条的要点即可。
+_MEMORY_CONTEXT_MAX_CHARS = 450
+
+
 async def _agent_memory_section(user_id: str | None, query: str = "") -> str:
     """该用户 agent 长期记忆的可注入块；失败/空一律返回空串，绝不让对话因此报错。
 
@@ -136,7 +144,10 @@ async def _agent_memory_section(user_id: str | None, query: str = "") -> str:
         block = await asyncio.to_thread(
             agent_longterm_memory.recall_for_context, user_id, query, 5
         )
-        return block or ""
+        block = str(block or "")
+        if len(block) > _MEMORY_CONTEXT_MAX_CHARS:
+            block = block[:_MEMORY_CONTEXT_MAX_CHARS].rstrip() + "\n…"
+        return block
     except Exception:  # noqa: BLE001 - 记忆是增强项，失败降级为"无记忆"
         logger.info("master agent long-term memory unavailable; skip")
         return ""
@@ -198,6 +209,8 @@ async def _master_reports_section(user_id: str | None) -> str:
         status = "成功" if item.get("ok") else "没跑成"
         title = str(item.get("title") or "值班汇报")
         summary = str(item.get("summary") or "").strip()
+        if len(summary) > 100:
+            summary = summary[:100].rstrip() + "…"
         lines.append(f"- [{status}] {title}：{summary or '（无摘要）'}")
     return "\n".join(lines)
 

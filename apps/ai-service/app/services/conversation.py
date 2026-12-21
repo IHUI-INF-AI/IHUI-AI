@@ -63,20 +63,17 @@ def _auto_fallback_timeout_seconds() -> float:
     return seconds if seconds > 0 else _AUTO_FALLBACK_TIMEOUT_DEFAULT
 
 
-# 总管默认档 deepseek-v4-pro 走免费账号池，带完整系统提示词与工具清单时单次
-# 真实响应实测 45–55 秒（2026-12-21 实测 53.4 秒）；旧默认 20 秒单次上限 + 45 秒
-# 总预算会在主模型还没返回时就判超时，降级链剩余预算不足 1 秒直接报
-# 「降级候选总预算已用尽」，默认档反而比显式点选模型更不可用。
-# 健康通道实测单次 20–65 秒；主模型留 90 秒、每次降级候选留 60 秒、整链共享
-# 210 秒，既覆盖正常长文生成，又给第二个候选留下足够时间，并保证总管外层
-# 240 秒总超时前一定收口，不会让挂起任务叠加。第二轮总结轮若主模型卡住，
-# 90 秒即换下一个候选，而不是拖到 120 秒把剩余预算挤到只剩二十几秒。
+# 总管默认档 Doubao-Seed-2.1-Turbo 走免费账号池，带完整系统提示词与精简工具清单
+# 时：常规清单/文档响应 15–40 秒，要求一次生成完整 html_report 时实测 80–140 秒
+# 才返回 tool_calls。主模型给 140 秒（覆盖长内容生成与账号池排队抖动）、每次降级
+# 候选 60 秒、整链共享 220 秒：主模型卡死时仍能切 deepseek/qwen/豆包 Pro 等候选，
+# 并保证总管外层 240 秒总超时前一定收口（留 20 秒给落库/收尾），不会让挂起任务叠加。
 _MODEL_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_ATTEMPT_TIMEOUT_SECONDS"
-_MODEL_ATTEMPT_TIMEOUT_DEFAULT = 90.0
+_MODEL_ATTEMPT_TIMEOUT_DEFAULT = 140.0
 _MODEL_FALLBACK_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_FALLBACK_TIMEOUT_SECONDS"
 _MODEL_FALLBACK_ATTEMPT_TIMEOUT_DEFAULT = 60.0
 _MODEL_CHAIN_BUDGET_ENV = "CONVERSATION_MODEL_CHAIN_BUDGET_SECONDS"
-_MODEL_CHAIN_BUDGET_DEFAULT = 210.0
+_MODEL_CHAIN_BUDGET_DEFAULT = 220.0
 
 
 def _float_timeout_env(name: str, default: float) -> float:
@@ -203,6 +200,29 @@ _OPERATIONAL_REQUEST_RE = re.compile(
     r"|帮我|给我|列出|查出|查询|查看|整理成|生成(?:一份|一个|一张|表格|文档|交付物|演示|报告|sheet|slides|doc)"
     r"|保存(?:交付物|为|成)|交付物|定时任务|运行记录|健康状态|工具包)"
 )
+# 用户明确要文件交付物时，工具回执到手后提醒模型尽快收口到 create_artifact，
+# 避免免费模型在只读工具里原地打转把预算耗光。
+_ARTIFACT_DELIVERY_RE = re.compile(
+    r"(?:交付物|html\s*报告|网页|(?:生成|创建|制作|保存|整理成|输出|导出|写|做)"
+    r"[^。；\n]{0,24}(?:文档|报告|简报|周报|纪要|邮件|计划|清单|表格|sheet|slides|演示稿?|幻灯片|ppt|网页|html))",
+    re.IGNORECASE,
+)
+# 用户只要求删除前预检（precheck_delete）时，模型常在清单类只读工具里多轮打转，
+# 预算耗尽还没调到真正的预检动作；第一轮回执后直接把它收口到 precheck_delete。
+_PRECHECK_DELETE_RE = re.compile(
+    r"(?:precheck_delete|删除前预检|只做删除前|删除前检查|删.{0,6}会不会被拦截|需要先处理什么)"
+)
+
+
+def _artifact_kind_hint(user_input: str) -> str:
+    text = (user_input or "").lower()
+    if "html" in text or "网页" in text:
+        return "html_report"
+    if "sheet" in text or "表格" in text or "excel" in text:
+        return "sheet"
+    if any(word in text for word in ("slides", "演示", "幻灯片", "ppt")):
+        return "slides"
+    return "doc"
 
 def _visible_tool_names(tools: list[dict[str, Any]] | None) -> set[str]:
     names: set[str] = set()
@@ -1240,6 +1260,25 @@ def _reply_is_empty(result: dict[str, Any]) -> bool:
     return not (result.get("tool_calls") or [])
 
 
+_TRANSIENT_MODEL_FAILURE_MARKERS = (
+    "RateLimitError",
+    "solo_agent_parallel_limit",
+    "ServiceUnavailableError",
+    "AI service unavailable (502)",
+    "模型服务当前繁忙",
+    "rate_limit",
+    "HTTP 429",
+    "HTTP 502",
+    "HTTP 503",
+)
+
+
+def _is_transient_model_failure_text(text: str) -> bool:
+    """账号池并发/上游抖动类报错：先原地重试主模型，别急着切走并把它冷却 90 秒。"""
+    low = str(text or "").lower()
+    return any(marker.lower() in low for marker in _TRANSIENT_MODEL_FAILURE_MARKERS)
+
+
 def _tool_receipt_summary(tool_calls: list[Any]) -> str:
     """工具已成功执行但末轮模型失败/空回复时,用成功工具回执收口文本。"""
     ok_calls = [tc for tc in tool_calls if getattr(tc, "ok", False)]
@@ -1262,6 +1301,76 @@ def _tool_receipt_summary(tool_calls: list[Any]) -> str:
         "（末轮模型总结不可用，以下为工具执行回执）\n\n"
         f"{receipt[:1200]}"
     ).strip()
+
+
+def _artifact_payload_from_result(result: Any) -> dict[str, Any]:
+    """从 create_artifact 工具回执里取产物元信息（兼容直接/包裹两种形态）。"""
+    if not isinstance(result, dict):
+        return {}
+    artifact = result.get("artifact")
+    if isinstance(artifact, dict):
+        return artifact
+    for key in ("data", "result"):
+        nested = result.get(key)
+        if isinstance(nested, dict):
+            artifact = nested.get("artifact")
+            if isinstance(artifact, dict):
+                return artifact
+    return {}
+
+
+def _artifact_completion_summary(call: Any) -> str:
+    """交付物成功落盘后的确定性收口句，不再白等末轮模型总结。"""
+    meta = _artifact_payload_from_result(getattr(call, "result", None))
+    title = str(meta.get("title") or "").strip()
+    kind = str(meta.get("kind") or "").strip()
+    label = {
+        "doc": "文档",
+        "sheet": "表格",
+        "slides": "演示稿",
+        "html_report": "网页报告",
+    }.get(kind, "交付物")
+    if title:
+        return f"已生成{label}《{title}》，已保存到当前会话，可直接打开查看，也可以继续让我修改。"
+    return f"已生成{label}，已保存到当前会话，可直接打开查看，也可以继续让我修改。"
+
+
+def _precheck_candidate_from_records(records: list[Any]) -> str:
+    """从已成功执行的 agent_registry 清单回执里挑一只可预检的自建智能体。
+
+    优先挑中文名在清单里只出现一次的（当前库里用户自建的「数据助手」有多只重名），
+    避免把重名交给后端判成 AGENT_AMBIGUOUS。
+    """
+    counts: dict[str, int] = {}
+    candidates: list[str] = []
+    for record in records:
+        if getattr(record, "tool", "") != "agent_registry" or not getattr(record, "ok", False):
+            continue
+        args = getattr(record, "arguments", None) or {}
+        if str(args.get("action") or "") != "list":
+            continue
+        result = getattr(record, "result", None) or {}
+        data = result.get("data")
+        items = data.get("items") if isinstance(data, dict) else None
+        if not isinstance(items, list):
+            continue
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            name = str(item.get("inspectName") or item.get("displayName") or "").strip()
+            if not name:
+                continue
+            counts[name] = counts.get(name, 0) + 1
+            if str(item.get("sourceLabel") or "") != "我创建的":
+                continue
+            if str(item.get("kindLabel") or "") == "总管本人" or name in ("总管", "总管本人"):
+                continue
+            if name not in candidates:
+                candidates.append(name)
+    for name in candidates:
+        if counts.get(name) == 1:
+            return name
+    return candidates[0] if candidates else ""
 
 
 # ---------------------------------------------------------------------------
@@ -1735,12 +1844,19 @@ class ConversationService:
         final_response = ""
 
         async def _complete_with_auto(
-            call_messages: list[dict[str, Any]], call_kwargs: dict[str, Any]
+            call_messages: list[dict[str, Any]],
+            call_kwargs: dict[str, Any],
+            *,
+            deadline_override: float | None = None,
         ) -> dict[str, Any]:
             """主对话模型调用：有总管降级链时逐级换模型；无链保持原切 auto 路由行为。"""
             nonlocal active_model
             chain_enabled = bool(fallback_models)
-            chain_deadline = model_chain_deadline if chain_enabled else 0.0
+            chain_deadline = (
+                min(model_chain_deadline, deadline_override)
+                if chain_enabled and deadline_override is not None
+                else (model_chain_deadline if chain_enabled else 0.0)
+            )
             needs_tools = bool(call_kwargs.get("tools"))
 
             def _mark_unhealthy(m: str) -> None:
@@ -1851,17 +1967,57 @@ class ConversationService:
                     last = {"error": True, "error_message": "主模型与降级候选均失败"}
                 return last
 
+            primary_retry_used = False
+
+            async def _retry_primary_once(attempt_timeout: float) -> dict[str, Any] | None:
+                """主模型超时/并发抖动时原地重试一次，避免直接切到慢候选或把主模型冷却。"""
+                nonlocal primary_retry_used
+                if primary_retry_used:
+                    return None
+                remaining = chain_deadline - time.monotonic()
+                if remaining <= 5.0:
+                    return None
+                primary_retry_used = True
+                await asyncio.sleep(min(2.0, max(0.0, remaining - 2.0)))
+                remaining = chain_deadline - time.monotonic()
+                if remaining <= 2.0:
+                    return None
+                retry_timeout = min(attempt_timeout, remaining - 1.0)
+                try:
+                    retried = await asyncio.wait_for(
+                        llm_gateway.complete(
+                            call_messages,
+                            model=active_model,
+                            _skip_fallback=True,
+                            **call_kwargs,
+                        ),
+                        timeout=retry_timeout,
+                    )
+                except Exception as exc:  # noqa: BLE001 -- 重试失败交给后续降级链
+                    logger.warning(
+                        "对话主模型 %s 原地重试仍失败: %s",
+                        active_model,
+                        str(exc)[:160],
+                    )
+                    return None
+                if isinstance(retried, dict) and not _unusable(retried):
+                    _mark_healthy(active_model)
+                    logger.info("对话主模型原地重试成功: %s", active_model)
+                    return retried
+                return None
+
             is_auto = not active_model or str(active_model).strip().lower() == "auto"
             if is_auto:
                 active_model = "auto"
                 return await _call_auto()
             primary_budget_limited = False
+            attempt_timeout = _model_attempt_timeout_seconds()
             try:
                 if chain_enabled:
                     remaining = chain_deadline - time.monotonic()
                     if remaining <= 1.0:
                         raise TimeoutError("总管模型总预算已用尽")
-                    primary_budget_limited = remaining < _model_attempt_timeout_seconds() - 0.01
+                    primary_budget_limited = remaining < attempt_timeout - 0.01
                     # 外层已有总管显式降级链，必须关掉 llm_gateway 内置 FallbackRouter，
                     # 否则一个坏模型会先在网关里按默认链串行试遍无关模型（实测白烧几十秒），
                     # 再回到本层重复降级，240 秒外层超时必被拖穿。
@@ -1872,7 +2028,7 @@ class ConversationService:
                             _skip_fallback=True,
                             **call_kwargs,
                         ),
-                        timeout=min(_model_attempt_timeout_seconds(), remaining),
+                        timeout=min(attempt_timeout, remaining),
                     )
                 else:
                     # 2026-12-21 实测:显式点选模型时 chain_enabled=False,此前这里裸等
@@ -1882,7 +2038,7 @@ class ConversationService:
                         llm_gateway.complete(
                             call_messages, model=active_model, **call_kwargs
                         ),
-                        timeout=_model_attempt_timeout_seconds(),
+                        timeout=attempt_timeout,
                     )
             except Exception as exc:
                 logger.warning(
@@ -1890,6 +2046,13 @@ class ConversationService:
                     active_model,
                     str(exc)[:200],
                 )
+                if chain_enabled and not primary_budget_limited:
+                    exc_text = f"{type(exc).__name__}: {exc}"
+                    is_timeout = isinstance(exc, (asyncio.TimeoutError, TimeoutError))
+                    if is_timeout or _is_transient_model_failure_text(exc_text):
+                        retried = await _retry_primary_once(attempt_timeout)
+                        if retried is not None:
+                            return retried
                 if not primary_budget_limited:
                     _mark_unhealthy(active_model)
                 fallback = await _call_fallback()
@@ -1914,6 +2077,16 @@ class ConversationService:
                         or "tool degraded / empty reply"
                     )[:200],
                 )
+                if chain_enabled and not primary_budget_limited:
+                    failure_text = str(
+                        result.get("error_message")
+                        or result.get("error")
+                        or ""
+                    )
+                    if _is_transient_model_failure_text(failure_text):
+                        retried = await _retry_primary_once(attempt_timeout)
+                        if retried is not None:
+                            return retried
                 _mark_unhealthy(active_model)
                 fallback = await _call_fallback()
                 if fallback.get("error") or _reply_is_empty(fallback):
@@ -2136,6 +2309,23 @@ class ConversationService:
             # 5. Tool loop
             forced_tool_choice: Any = None
             zero_tool_retries = 0
+            visible_tool_names = _visible_tool_names(tools)
+            artifact_delivery = (
+                strict_tool_use
+                and "create_artifact" in visible_tool_names
+                and bool(_ARTIFACT_DELIVERY_RE.search(user_input or ""))
+            )
+            artifact_kind_hint = _artifact_kind_hint(user_input or "")
+            artifact_steered = False
+            artifact_completed_call: Any = None
+            precheck_delete_intent = (
+                strict_tool_use
+                and "agent_registry" in visible_tool_names
+                and bool(_PRECHECK_DELETE_RE.search(user_input or ""))
+            )
+            precheck_delete_steered = False
+            precheck_delete_auto_done = False
+            prior_tool_signatures: set[tuple[str, str]] = set()
             for it in range(max_iterations):
                 iterations = it + 1
                 llm_clock = stages.clock()
@@ -2144,7 +2334,19 @@ class ConversationService:
                     call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = forced_tool_choice or "auto"
                 if on_token is None:
-                    result = await _complete_with_auto(messages, call_kwargs)
+                    result = await _complete_with_auto(
+                        messages,
+                        call_kwargs,
+                        deadline_override=(
+                            time.monotonic() + 20.0
+                            if artifact_completed_call is not None
+                            else (
+                                time.monotonic() + 30.0
+                                if precheck_delete_auto_done
+                                else None
+                            )
+                        ),
+                    )
                 else:
                     # 2026-12-03 流式打磨:逐字通道下每轮都走 astream —— 模型这一轮
                     # 说的话(过渡语或最终答案)边生成边交给前端,不用等整轮跑完。
@@ -2183,7 +2385,14 @@ class ConversationService:
                         "error": True,
                         "error_message": err_msg,
                     })
-                    final_response = _tool_receipt_summary(tool_calls) or f"[LLM 调用失败] {err_msg}"
+                    final_response = (
+                        _artifact_completion_summary(artifact_completed_call)
+                        if artifact_completed_call is not None
+                        else (
+                            _tool_receipt_summary(tool_calls)
+                            or f"[LLM 调用失败] {err_msg}"
+                        )
+                    )
                     break
 
                 content = str(result.get("content", "") or "")
@@ -2409,6 +2618,177 @@ class ConversationService:
                         "content": result_json,
                     })
 
+                if (
+                    strict_tool_use
+                    and precheck_delete_intent
+                    and not precheck_delete_steered
+                    and it < max_iterations - 1
+                ):
+                    precheck_done = any(
+                        tc.tool == "agent_registry"
+                        and tc.ok
+                        and str((tc.arguments or {}).get("action") or "") == "precheck_delete"
+                        for tc in tool_calls
+                    )
+
+                    async def _run_auto_registry(auto_args: dict[str, Any]) -> dict[str, Any]:
+                        auto_call_id = f"auto_precheck_{it}_{len(tool_calls)}"
+                        messages.append({
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": auto_call_id,
+                                "type": "function",
+                                "function": {
+                                    "name": "agent_registry",
+                                    "arguments": json.dumps(auto_args, ensure_ascii=False),
+                                },
+                            }],
+                        })
+                        auto_result, auto_ms = await _execute_tool_call(
+                            "agent_registry",
+                            auto_args,
+                            user_id=user_id,
+                            session_id=sid,
+                            user_role=user_role,
+                        )
+                        auto_ok = bool(auto_result.get("ok"))
+                        auto_record = ToolCallRecord(
+                            tool="agent_registry",
+                            arguments=auto_args,
+                            result=auto_result,
+                            ok=auto_ok,
+                            duration_ms=auto_ms,
+                        )
+                        tool_calls.append(auto_record)
+                        _stage_ms(
+                            "tool_execute", "ok" if auto_ok else "failed",
+                            auto_record.duration_ms, 1, "tool=agent_registry",
+                        )
+                        trace.append({
+                            "node": "tool_execute",
+                            "tool": "agent_registry",
+                            "ok": auto_ok,
+                            "duration_ms": auto_record.duration_ms,
+                            "auto_precheck": True,
+                        })
+                        raw_auto = scan_and_frame_tool_result(
+                            json.dumps(auto_result, ensure_ascii=False)[:2400],
+                            tool_name="agent_registry",
+                        )
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": auto_call_id,
+                            "name": "agent_registry",
+                            "content": raw_auto,
+                        })
+                        return auto_result
+
+                    if not precheck_done:
+                        has_registry_list = any(
+                            tc.tool == "agent_registry"
+                            and tc.ok
+                            and str((tc.arguments or {}).get("action") or "") == "list"
+                            for tc in tool_calls
+                        )
+                        if not has_registry_list:
+                            await _run_auto_registry({"action": "list"})
+                        candidate = _precheck_candidate_from_records(tool_calls)
+                        if candidate:
+                            precheck_result = await _run_auto_registry({
+                                "action": "precheck_delete",
+                                "displayName": candidate,
+                            })
+                            if precheck_result.get("ok"):
+                                precheck_delete_auto_done = True
+                                precheck_delete_steered = True
+                                messages.append({
+                                    "role": "user",
+                                    "content": (
+                                        "删除前预检已完成，完整回执见上一条工具消息。请直接用中文"
+                                        "简短告诉用户：会不会被拦截、有哪些警告或无法校验项、"
+                                        "需要先处理什么；不要再调用任何工具。"
+                                    ),
+                                })
+                            else:
+                                messages.append({
+                                    "role": "user",
+                                    "content": (
+                                        "刚才按中文名自动预检没有成功。请立刻调用 agent_registry，"
+                                        "action 设为 \"precheck_delete\"，displayName 填清单里"
+                                        "另一只名字只出现一次、非系统内置且非总管本人的智能体中文名；"
+                                        "不要编造 UUID，也不要调用 delete/disable/enable/update。"
+                                    ),
+                                })
+                                forced_tool_choice = "required"
+                                precheck_delete_steered = True
+                        else:
+                            messages.append({
+                                "role": "user",
+                                "content": (
+                                    "用户只要求删除前预检（precheck_delete），没有授权真正删除、"
+                                    "停用或修改任何智能体。请立刻调用 agent_registry，参数 action "
+                                    "设为 \"precheck_delete\"，displayName 填清单里非系统内置、"
+                                    "非总管本人的智能体中文名（优先挑名字只出现一次的）；不要编造 UUID，"
+                                    "不要再查其它清单，也不要调用 delete/disable/enable/update。"
+                                ),
+                            })
+                            forced_tool_choice = "required"
+                            precheck_delete_steered = True
+
+                if strict_tool_use and artifact_delivery and it < max_iterations - 1:
+                    round_signatures = [
+                        (
+                            tool_name,
+                            json.dumps(args or {}, ensure_ascii=False, sort_keys=True),
+                        )
+                        for _, tool_name, args, exec_result, _ in round_exec
+                        if exec_result.get("ok")
+                    ]
+                    duplicate_read_round = bool(round_signatures) and all(
+                        sig in prior_tool_signatures for sig in round_signatures
+                    )
+                    prior_tool_signatures.update(round_signatures)
+                    artifact_done = any(
+                        tc.tool == "create_artifact" and tc.ok for tc in tool_calls
+                    )
+                    if not artifact_done:
+                        if duplicate_read_round:
+                            messages.append({
+                                "role": "user",
+                                "content": (
+                                    "上一轮重复调用了已经成功的查询工具，没有推进任务。"
+                                    "已有工具回执足够，下一步必须直接调用 create_artifact"
+                                    f"（kind=\"{artifact_kind_hint}\"），基于上面的真实回执写完整正文；"
+                                    "正文逐项覆盖用户原话里的每个要求和关键词（如总数、启用情况、"
+                                    "名称、用途等），直接沿用原话关键词，不得漏项或编造；"
+                                    "不要再调用任何只读查询工具，也不要只输出文字或解释。"
+                                ),
+                            })
+                            forced_tool_choice = "required"
+                        elif not artifact_steered:
+                            messages.append({
+                                "role": "user",
+                                "content": (
+                                    "工具回执已拿到。请基于已查证的内容调用 create_artifact"
+                                    f"（kind=\"{artifact_kind_hint}\"）生成交付物，正文逐项覆盖"
+                                    "用户原话里的要求和关键词；若信息已足够，下一轮直接生成，不要重复相同查询。"
+                                ),
+                            })
+                            artifact_steered = True
+
+                if strict_tool_use and artifact_delivery:
+                    completed = next(
+                        (
+                            tc
+                            for tc in reversed(tool_calls)
+                            if tc.tool == "create_artifact" and tc.ok
+                        ),
+                        None,
+                    )
+                    if completed is not None:
+                        artifact_completed_call = completed
+
                 # 5.3.1 全部 tool 失败时直接构造失败响应,不让 LLM 总结(防止幻觉"已完成")
                 # 2026-12-14 收窄:此前"本轮全失败"就短路 ⇒ 模型只调错一次(比如把 name
                 # 写成 devops-engineer),总管立刻吐「这次操作没有跑通」,一句话的机会都不给。
@@ -2465,7 +2845,15 @@ class ConversationService:
                         if summary.pop("_auto_fallback_used", False):
                             active_model = "auto"
                     else:
-                        summary = await _complete_with_auto(messages, {})
+                        summary = await _complete_with_auto(
+                            messages,
+                            {},
+                            deadline_override=(
+                                time.monotonic() + 20.0
+                                if artifact_completed_call is not None
+                                else None
+                            ),
+                        )
                     # P0-7: summarize 调用检查 error
                     if summary.get("error"):
                         err_msg = summary.get("error_message", "未知错误")
@@ -2486,13 +2874,21 @@ class ConversationService:
                         # final_response 保留之前的 content 或设置错误提示
                         if not final_response:
                             final_response = (
-                                _tool_receipt_summary(tool_calls)
-                                or f"[LLM 摘要失败] {err_msg}"
+                                _artifact_completion_summary(artifact_completed_call)
+                                if artifact_completed_call is not None
+                                else (
+                                    _tool_receipt_summary(tool_calls)
+                                    or f"[LLM 摘要失败] {err_msg}"
+                                )
                             )
                     else:
                         final_response = (
                             str(summary.get("content", "") or "").strip()
-                            or _tool_receipt_summary(tool_calls)
+                            or (
+                                _artifact_completion_summary(artifact_completed_call)
+                                if artifact_completed_call is not None
+                                else _tool_receipt_summary(tool_calls)
+                            )
                         )
                         stub = stub or summary.get("stub", False)
                         _stage_ms("llm_summarize", "ok", None, 0, "摘要腿给出回复(旧实现耗时写死 0.0 ⇒ 段账按未判定记)")
@@ -2700,23 +3096,79 @@ class ConversationService:
 
     @staticmethod
     def _compact_prompt_schema(node: Any, *, key: str = "", depth: int = 0) -> Any:
-        """给总管工具 schema 瘦身：只裁剪模型提示词里的冗长描述文字。
+        """给总管工具 schema 瘦身：只保留模型决策需要的结构、枚举与关键描述。
 
         免费账号池对长提示词的响应时间是非线性的（实测 1.4 万字符 17–40 秒，
-        2.8 万字符 >130 秒）。工具 schema 的字段名、枚举、必填项、嵌套结构原样保留，
-        只把描述压到够用长度，避免九件套 2.5 万字符把第二轮总结拖到超时。
-        执行层仍用 mcp_server 原始 schema 校验参数，这里只影响发给模型的那份。
+        2.8 万字符 >130 秒）。工具 schema 的字段名、枚举、嵌套结构原样保留；
+        正则/长度/最值等仅用于执行层校验的约束不发给模型（执行层仍用 mcp_server
+        原始 schema 校验），可空字段也不塞进 required —— 否则九件套 2.5 万字符
+        会把第二轮总结拖到超时。
         """
         if isinstance(node, dict):
+            props = node.get("properties")
             out: dict[str, Any] = {}
             for k, v in node.items():
+                if k in {
+                    "additionalProperties",
+                    "title",
+                    "format",
+                    "pattern",
+                    "minLength",
+                    "maxLength",
+                    "minimum",
+                    "maximum",
+                    "exclusiveMinimum",
+                    "exclusiveMaximum",
+                    "minItems",
+                    "maxItems",
+                    "minProperties",
+                    "maxProperties",
+                    "default",
+                    "examples",
+                }:
+                    continue
+                if k == "required" and isinstance(v, list) and isinstance(props, dict):
+                    kept: list[str] = []
+                    for name in v:
+                        prop = props.get(name)
+                        if isinstance(prop, dict):
+                            ptype = prop.get("type")
+                            nullable = ptype == "null" or (
+                                isinstance(ptype, list) and "null" in ptype
+                            )
+                            enum = prop.get("enum")
+                            if isinstance(enum, list) and any(x is None for x in enum):
+                                nullable = True
+                            if nullable:
+                                continue
+                        kept.append(name)
+                    if kept:
+                        out[k] = kept
+                    continue
+                if k == "properties" and isinstance(v, dict):
+                    slim_props: dict[str, Any] = {}
+                    for pname, pschema in v.items():
+                        if not isinstance(pschema, dict):
+                            slim_props[pname] = pschema
+                            continue
+                        if pname == "action":
+                            slim_props[pname] = ConversationService._compact_prompt_schema(
+                                pschema, key=pname, depth=depth + 1
+                            )
+                            continue
+                        slim: dict[str, Any] = {}
+                        if isinstance(pschema.get("enum"), list):
+                            slim["enum"] = pschema["enum"]
+                        slim_props[pname] = slim
+                    out[k] = slim_props
+                    continue
                 if k == "description" and isinstance(v, str):
                     if key == "action":
                         limit = 320
                     elif depth <= 1:
-                        limit = 28
+                        limit = 24
                     else:
-                        limit = 14
+                        limit = 10
                     out[k] = v if len(v) <= limit else v[:limit].rstrip() + "…"
                 else:
                     out[k] = ConversationService._compact_prompt_schema(

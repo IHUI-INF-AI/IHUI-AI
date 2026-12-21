@@ -2686,8 +2686,10 @@ def test_agent_ops_description_guides_health_action_choice() -> None:
     enum = ops_module.INPUT_SCHEMA["properties"]["action"]["enum"]
     assert enum[0] == "health"
     assert enum[1] == "run_summary"
+    assert enum[2] == "chat_list"
     assert "run_summary=按天汇总运行" in action_desc
     assert "不要用 run_list 或 run_history 代替" in action_desc
+    assert "chat_list=列出与智能体的单聊会话" in action_desc
     assert len(enum) == len(set(enum))
 
 
