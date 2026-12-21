@@ -141,7 +141,7 @@ export function ProviderCardV2({
   const { data: balance } = useQuery({
     queryKey: ['v2-provider-balance', provider.id],
     queryFn: () => fetchProviderBalanceV2(provider.id),
-    enabled: allow && provider.hasApiKey,
+    enabled: allow && Boolean(provider.hasApiKey),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
     retry: false,
