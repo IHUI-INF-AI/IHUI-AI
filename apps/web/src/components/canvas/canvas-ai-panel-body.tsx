@@ -69,11 +69,16 @@ function CanvasChatNodeBody() {
         window.dispatchEvent(new CustomEvent(CANVAS_AI_REFRESH_EVENT))
       }
     }
-    const notifyCanvasActivity = (active: boolean) => {
+    const notifyCanvasActivity = (active: boolean, outcome?: 'done' | 'error') => {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent(CANVAS_AI_ACTIVITY_EVENT, {
-            detail: { active, phase: 'thinking', toolName: 'canvas_ops' },
+            detail: {
+              active,
+              phase: 'thinking',
+              toolName: 'canvas_ops',
+              ...(outcome ? { outcome } : {}),
+            },
           }),
         )
       }
@@ -83,12 +88,12 @@ function CanvasChatNodeBody() {
     notifyCanvasActivity(true)
     void sendMessage(content, { extraTools: ['canvas_ops'], stayOnPage: true })
       .then((ok) => {
-        notifyCanvasActivity(false)
+        notifyCanvasActivity(false, ok ? 'done' : 'error')
         notifyCanvasRefresh()
         if (!ok) setDraft((current) => current || content)
       })
       .catch(() => {
-        notifyCanvasActivity(false)
+        notifyCanvasActivity(false, 'error')
         notifyCanvasRefresh()
         setDraft((current) => current || content)
       })

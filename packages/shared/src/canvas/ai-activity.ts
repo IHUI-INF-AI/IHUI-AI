@@ -29,6 +29,8 @@ export interface CanvasAiActivityDetail {
   phase?: string
   toolName?: string
   args?: Record<string, unknown> | null
+  /** 请求收尾结果:缺省按完成处理,error 用于把 AI 光标切到失败/中断态 */
+  outcome?: 'done' | 'error'
 }
 
 export interface CanvasAiGeneratingSummary {
@@ -334,6 +336,70 @@ export function summarizeCanvasGeneratingNodes(
     label: `AI 正在生成 ${generating.length} 个素材${suffix}…`,
     startedAt,
   }
+}
+
+export type CanvasAiCursorState = 'waiting' | 'acting' | 'generating' | 'done' | 'error'
+
+export interface CanvasAiCursorActivitySnapshot {
+  targetNodeIds: readonly string[]
+  nodeBadges: Readonly<Record<string, string>>
+}
+
+export interface CanvasAiCursorInput {
+  nodes: readonly CanvasNode[]
+  activity: CanvasAiCursorActivitySnapshot | null
+  activitySettled: boolean
+  activityOutcome: 'done' | 'error'
+  flashOutcome: { nodeId: string; state: 'done' | 'error' } | null
+  chatStreaming: boolean
+}
+
+export interface CanvasAiCursorResolution {
+  node: CanvasNode
+  state: CanvasAiCursorState
+}
+
+/** 把 AI 活动/节点生成/回填结果统一解析成光标落点与状态，供画布宿主直接渲染。 */
+export function resolveCanvasAiCursor(input: CanvasAiCursorInput): CanvasAiCursorResolution | null {
+  const { nodes, activity, activitySettled, activityOutcome, flashOutcome, chatStreaming } = input
+  const targetSet = new Set(activity?.targetNodeIds ?? [])
+  const target =
+    targetSet.size > 0 ? (nodes.find((node) => targetSet.has(node.id)) ?? null) : null
+  const generating =
+    nodes.find((node) => String(node.data?.status ?? '') === 'generating') ?? null
+  const chatAnchor = nodes.find((node) => node.type === 'ai-panel:chat') ?? null
+  const settledState: CanvasAiCursorState = activityOutcome === 'error' ? 'error' : 'done'
+  if (target) {
+    const status = String(target.data?.status ?? '')
+    const badge = activity?.nodeBadges[target.id] ?? ''
+    const failed = status === 'failed' || status === 'error'
+    const isGenerating =
+      status === 'generating' || (!activitySettled && badge.includes('生成'))
+    const state: CanvasAiCursorState = failed
+      ? 'error'
+      : isGenerating
+        ? 'generating'
+        : activitySettled
+          ? settledState
+          : 'acting'
+    return { node: target, state }
+  }
+  if (activity) {
+    if (generating) return { node: generating, state: 'generating' }
+    if (activitySettled) {
+      return chatAnchor ? { node: chatAnchor, state: settledState } : null
+    }
+    return chatAnchor ? { node: chatAnchor, state: 'waiting' } : null
+  }
+  if (generating) return { node: generating, state: 'generating' }
+  if (chatStreaming) {
+    return chatAnchor ? { node: chatAnchor, state: 'waiting' } : null
+  }
+  if (flashOutcome) {
+    const outcomeNode = nodes.find((node) => node.id === flashOutcome.nodeId) ?? null
+    if (outcomeNode) return { node: outcomeNode, state: flashOutcome.state }
+  }
+  return null
 }
 
 function nodeSignature(node: CanvasNode): string {

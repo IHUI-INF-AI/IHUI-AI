@@ -9,6 +9,7 @@ import {
   canvasAiActivityTargetNodeIds,
   computeCanvasAiFollowViewport,
   describeCanvasAiActivity,
+  resolveCanvasAiCursor,
   summarizeCanvasAiChanges,
   summarizeCanvasGeneratingNodes,
   type CanvasDocument,
@@ -491,6 +492,120 @@ describe('summarizeCanvasGeneratingNodes(后台生成中的持续状态)', () =>
       summarizeCanvasGeneratingNodes([
         { ...base, id: 'done', type: 'image', title: '完成图', data: { status: 'done' } },
       ]),
+    ).toBeNull()
+  })
+})
+
+describe('resolveCanvasAiCursor(AI 光标落点与状态)', () => {
+  const baseNode: Omit<CanvasNode, 'id' | 'type' | 'title'> = {
+    x: 0,
+    y: 0,
+    width: 200,
+    height: 160,
+    z: 1,
+    data: {},
+  }
+  const chatNode: CanvasNode = { ...baseNode, id: 'chat', type: 'ai-panel:chat', title: 'AI 对话' }
+  const taskNode: CanvasNode = { ...baseNode, id: 'task', type: 'ai-panel:tasks', title: '任务' }
+  const input = {
+    nodes: [chatNode, taskNode],
+    activity: null,
+    activitySettled: false,
+    activityOutcome: 'done' as const,
+    flashOutcome: null,
+    chatStreaming: false,
+  }
+
+  it('空闲时不出光标；思考流式时在 AI 对话节点显示等待态', () => {
+    expect(resolveCanvasAiCursor(input)).toBeNull()
+    expect(resolveCanvasAiCursor({ ...input, chatStreaming: true })).toEqual({
+      node: chatNode,
+      state: 'waiting',
+    })
+  })
+
+  it('工具活动无目标时等待、点名节点时执行、点名生成时切生成态', () => {
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: [], nodeBadges: {} },
+      }),
+    ).toEqual({ node: chatNode, state: 'waiting' })
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: ['task'], nodeBadges: { task: 'AI 修改中' } },
+      }),
+    ).toEqual({ node: taskNode, state: 'acting' })
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: ['task'], nodeBadges: { task: 'AI 生成中' } },
+      }),
+    ).toEqual({ node: taskNode, state: 'generating' })
+  })
+
+  it('活动收尾宽限按结果切完成或失败态，节点失败优先判红', () => {
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: ['task'], nodeBadges: { task: 'AI 修改中' } },
+        activitySettled: true,
+        activityOutcome: 'done',
+      }),
+    ).toEqual({ node: taskNode, state: 'done' })
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: ['task'], nodeBadges: {} },
+        activitySettled: true,
+        activityOutcome: 'error',
+      }),
+    ).toEqual({ node: taskNode, state: 'error' })
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: ['task'], nodeBadges: {} },
+        activitySettled: true,
+        activityOutcome: 'done',
+        nodes: [chatNode, { ...taskNode, data: { status: 'failed' } }],
+      }),
+    ).toEqual({ node: { ...taskNode, data: { status: 'failed' } }, state: 'error' })
+  })
+
+  it('思考活动无目标收尾失败时 AI 对话节点显示失败态', () => {
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        activity: { targetNodeIds: [], nodeBadges: {} },
+        activitySettled: true,
+        activityOutcome: 'error',
+      }),
+    ).toEqual({ node: chatNode, state: 'error' })
+  })
+
+  it('后台生成节点与回填结果态在活动结束后继续驱动光标', () => {
+    const generatingNode: CanvasNode = {
+      ...taskNode,
+      id: 'media',
+      type: 'image',
+      data: { status: 'generating' },
+    }
+    expect(resolveCanvasAiCursor({ ...input, nodes: [chatNode, generatingNode] })).toEqual({
+      node: generatingNode,
+      state: 'generating',
+    })
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        flashOutcome: { nodeId: 'task', state: 'done' },
+      }),
+    ).toEqual({ node: taskNode, state: 'done' })
+    expect(
+      resolveCanvasAiCursor({
+        ...input,
+        flashOutcome: { nodeId: 'missing', state: 'error' },
+      }),
     ).toBeNull()
   })
 })

@@ -5,6 +5,9 @@
 'use client'
 
 import * as React from 'react'
+import type { CanvasAiCursorState } from '@ihui/shared/canvas'
+
+export type { CanvasAiCursorState } from '@ihui/shared/canvas'
 
 /**
  * 圆角飞镖箭头轮廓参考 MIT 开源项目 jryang2026-code/morandi-codex-cursors
@@ -22,8 +25,6 @@ const CURSOR_TEXT = {
   fontFamily: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
   letterSpacing: -0.1,
 } as const
-
-export type CanvasAiCursorState = 'waiting' | 'acting' | 'generating' | 'done' | 'error'
 
 interface CursorPalette {
   body: readonly (readonly [string, string])[]
