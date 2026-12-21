@@ -62,17 +62,18 @@ export async function loadPointsMultiplierOverrides(force = false): Promise<Map<
           displayName: aiModelConfigModels.displayName,
           providerCode: aiModelConfig.providerCode,
           pointsMultiplier: aiModelConfigModels.pointsMultiplier,
+          isRelayPublic: aiModelConfigModels.isRelayPublic,
         })
         .from(aiModelConfigModels)
         .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
-        // 只收全局启用且公开在架的模型行：停用/隐藏/非公开旧行（常见遗留 1.00x）
-        // 不能参与“组内取最高”，否则会把同逻辑模型的正常低价档 / 个人号池档抬高。
+        // 只收启用中的全局配置行：停用旧行（常见遗留 1.00x）不参与定价归一组，
+        // 否则会把同逻辑模型的正常低价档 / 个人号池档抬高。非公开行的取舍在
+        // buildPointsMultiplierOverrideMap 内按 isRelayPublic 单独处理。
         .where(
           and(
             isNull(aiModelConfig.ownerUuid),
             eq(aiModelConfig.enabled, true),
             eq(aiModelConfigModels.enabled, true),
-            eq(aiModelConfigModels.isRelayPublic, true),
           ),
         )
         .orderBy(

@@ -46,6 +46,8 @@ export interface PointsMultiplierOverrideRow {
   displayName?: string | null
   providerCode?: string | null
   pointsMultiplier: string | number | null
+  /** 是否公开在架；同组有公开行时只按公开行取基准，非公开/停用旧行不参与抬价。 */
+  isRelayPublic?: boolean | null
 }
 
 /** 逻辑模型归一:忽略大小写、空格、连字符与点号,保留中文,便于跨通道对齐同一模型。 */
@@ -124,7 +126,12 @@ export function buildPointsMultiplierOverrideMap(
 
   const canonicalByRoot = new Map<string, number>()
   for (const [root, list] of componentRows) {
-    const chosen = [...list].sort((a, b) => {
+    // 同组只要存在公开在架行，就只从公开行里选最高倍率；非公开行（上游内部/已下架但
+    // 未清 flag 的遗留 1x）仅继承此基准，不能反过来把公开模型抬回 1x。整组都没有
+    // 公开行时（如 pollinations 这类平台直连行）才用整组最高值兜底。
+    const publicRows = list.filter((item) => item.row.isRelayPublic === true)
+    const candidates = publicRows.length > 0 ? publicRows : list
+    const chosen = [...candidates].sort((a, b) => {
       if (a.value !== b.value) return b.value - a.value
       return normalizePointsModelId(a.row.modelId).localeCompare(
         normalizePointsModelId(b.row.modelId),

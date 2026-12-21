@@ -126,6 +126,32 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'auto')).toBe(2.2)
     expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(2.2)
   })
+
+  it('同组有公开行时不让非公开遗留 1x 抬价；无公开行的直连模型保留自身倍率', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'whisper-large-v3-turbo',
+        providerCode: 'groq',
+        pointsMultiplier: '1.00',
+        isRelayPublic: false,
+      },
+      {
+        modelId: '@cf/openai/whisper-large-v3-turbo',
+        providerCode: 'cloudflare_workers_ai',
+        pointsMultiplier: '0.05',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'openai-fast',
+        providerCode: 'pollinations',
+        pointsMultiplier: '0.10',
+        isRelayPublic: false,
+      },
+    ])
+    expect(lookupPointsMultiplierOverride(map, '@cf/openai/whisper-large-v3-turbo')).toBe(0.05)
+    expect(lookupPointsMultiplierOverride(map, 'groq/whisper-large-v3-turbo')).toBe(0.05)
+    expect(lookupPointsMultiplierOverride(map, 'pollinations/openai-fast')).toBe(0.1)
+  })
 })
 
 describe('points multiplier keyword inference (2026-11-23 cost anomalies)', () => {
