@@ -26,6 +26,7 @@ $CredFile = Join-Path $StateDir 'remote-host-cred.json'
 $LogDir = Join-Path $StateDir 'logs'
 $LogFile = Join-Path $LogDir 'remote-host.log'
 $ErrFile = Join-Path $LogDir 'remote-host.err.log'
+$PairCodeFile = Join-Path $StateDir 'remote-host-pair-code.txt'
 $TaskName = 'IHUI-RemoteHost'
 $RunKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $RunValueName = 'IHUI-RemoteHost'
@@ -63,6 +64,17 @@ function Show-Status {
   $hostp = @(Get-RemoteHostProcesses)
   Write-Host "守护进程：$(if ($daemon.Count) { '运行中 PID ' + ($daemon.ProcessId -join ',') } else { '未运行' })"
   Write-Host "被控进程：$(if ($hostp.Count) { '运行中 PID ' + ($hostp.ProcessId -join ',') } else { '未运行' })"
+  if (Test-Path -LiteralPath $PairCodeFile) {
+    $pc = @(Get-Content -LiteralPath $PairCodeFile -Encoding UTF8 -ErrorAction SilentlyContinue)
+    if ($pc.Count -ge 2 -and $pc[0] -match '^[A-Z0-9]{8}$' -and $pc[1] -match '^\d+$') {
+      $age = [int]((Get-Date).ToUniversalTime() - [DateTimeOffset]::FromUnixTimeSeconds([int64]$pc[1]).UtcDateTime).TotalSeconds
+      if ($age -ge 0 -and $age -lt 300) {
+        Write-Host "协助连接码：$($pc[0])（还剩 $([int](300 - $age)) 秒有效；手机与电脑不同账号时，在手机远控页点「用协助码连接」输入）"
+      } else {
+        Write-Host "协助连接码：$($pc[0]) 已过期（被控端联网后每 4 分钟自动刷新）"
+      }
+    }
+  }
   if (Test-Path -LiteralPath $LogFile) {
     $online = Select-String -LiteralPath $LogFile -Pattern '设备已上线' -Encoding UTF8 | Select-Object -Last 1
     if ($online) { Write-Host "最近上线记录：$($online.Line)" }

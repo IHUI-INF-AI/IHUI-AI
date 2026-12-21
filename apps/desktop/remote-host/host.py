@@ -531,6 +531,19 @@ def _new_pair_code(length: int = 8) -> str:
     return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
 
 
+def _record_pair_code(code: str) -> None:
+    """把当前协助码落到固定小文件，供远程被控端 -Status 与用户随时查看（不含任何凭据）。"""
+    try:
+        path = os.path.join(os.path.expanduser("~"), ".ihui", "remote-host-pair-code.txt")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(f"{code}\n{int(time.time())}\n")
+        os.replace(tmp, path)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 # ────────────────────────── 远程开机（WOL，对齐 UU 远程「远程开机」） ──────────────────────────
 # 关机的电脑只有同网段的网卡能听见魔术包，所以控制端不直接发，而是让同账号另一台在线
 # 设备（本进程）代发广播 —— 这就是 UU 的「局域网唤醒」思路，不需要任何付费硬件。
@@ -1902,6 +1915,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     async def announce_pair_code() -> None:
         try:
             await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            _record_pair_code(pair_code_holder["code"])
             print(f"[host] 协助连接码：{pair_code_holder['code']}（5 分钟内有效）", flush=True)
         except Exception:  # noqa: BLE001
             return
@@ -1912,6 +1926,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             pair_code_holder["code"] = _new_pair_code()
             try:
                 await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+                _record_pair_code(pair_code_holder["code"])
                 print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
             except Exception:  # noqa: BLE001
                 return
