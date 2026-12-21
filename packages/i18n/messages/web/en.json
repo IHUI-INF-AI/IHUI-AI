@@ -20002,7 +20002,8 @@
         "advancedSettings": "Advanced settings (optional)",
         "createdNextHint": "Next: click “Fetch upstream models” and test the connection",
         "balanceInline": "Balance",
-        "autoModelsAdded": "Added {count} models"
+        "autoModelsAdded": "Added {count} models",
+        "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model"
       },
       "quickStartTitle": "Pick a platform to start — copy the key from its site in one click:",
       "quickRecommend": "Recommended",
@@ -20073,7 +20074,14 @@
       "balanceLabel": "Balance",
       "balanceUnavailable": "Balance unavailable",
       "showAllModels": "Show all {count} models",
-      "collapseModels": "Collapse models"
+      "collapseModels": "Collapse models",
+      "refreshBalance": "Refresh balance",
+      "syncModels": "Sync models",
+      "syncModelsTooltip": "Fetch every available upstream model and rerun connectivity tests",
+      "syncModelsAdded": "Synced {added} new models · {total} total",
+      "syncModelsNone": "Up to date · {total} models",
+      "syncModelsFailed": "Failed to sync models",
+      "syncTestFailedDesc": "Models synced, but connectivity test failed: {error}"
     }
   },
   "market": {

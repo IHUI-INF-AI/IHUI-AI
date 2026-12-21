@@ -20008,7 +20008,8 @@
         "advancedSettings": "進階設定（可選）",
         "createdNextHint": "下一步：點「拉取上游模型」並測試連通",
         "balanceInline": "餘額",
-        "autoModelsAdded": "已加入 {count} 個模型"
+        "autoModelsAdded": "已加入 {count} 個模型",
+        "autoUpstreamFallback": "未取得上游模型清單，已改用平台預設模型"
       },
       "quickStartTitle": "選個平臺開始，金鑰在官網一鍵複製：",
       "quickRecommend": "推薦",
@@ -20073,7 +20074,14 @@
       "balanceLabel": "餘額",
       "balanceUnavailable": "餘額暫不可查",
       "showAllModels": "展開全部 {count} 個模型",
-      "collapseModels": "收起模型"
+      "collapseModels": "收起模型",
+      "refreshBalance": "重新整理餘額",
+      "syncModels": "同步模型",
+      "syncModelsTooltip": "取得上游全部可用模型並重新測試連線",
+      "syncModelsAdded": "已同步 {added} 個新模型，共 {total} 個模型",
+      "syncModelsNone": "已是最新，共 {total} 個模型",
+      "syncModelsFailed": "同步模型失敗",
+      "syncTestFailedDesc": "模型已同步，但連線測試未通過：{error}"
     }
   },
   "market": {

@@ -29,6 +29,7 @@ import {
   Edit3,
   Loader2,
   Plus,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Star,
@@ -42,6 +43,7 @@ import { TruncatedText } from '@/components/common'
 import { formatDate } from '@/lib/date-utils'
 
 import {
+  autoConfigureProviderV2,
   deleteModelV2,
   deleteProviderV2,
   fetchModelsV2,
@@ -138,7 +140,11 @@ export function ProviderCardV2({
   const models = modelsData?.list ?? provider.models ?? []
 
   // 上游剩余额度（只读、不计费；仅平台支持且配置了密钥时查询）
-  const { data: balance } = useQuery({
+  const {
+    data: balance,
+    isFetching: balanceFetching,
+    refetch: refetchBalance,
+  } = useQuery({
     queryKey: ['v2-provider-balance', provider.id],
     queryFn: () => fetchProviderBalanceV2(provider.id),
     enabled: allow && Boolean(provider.hasApiKey),
@@ -169,6 +175,33 @@ export function ProviderCardV2({
   const toggleMut = useMutation({
     mutationFn: (enabled: boolean) => toggleProviderV2(provider.id, enabled),
     onSuccess: invalidate,
+  })
+
+  // 同步上游全部模型、重新测试连通性并更新余额（已有服务商一键补齐）
+  const syncMut = useMutation({
+    mutationFn: () => autoConfigureProviderV2(provider.id),
+    onSuccess: (res) => {
+      qc.setQueryData(['v2-models', provider.id], { list: res.models, total: res.models.length })
+      qc.setQueryData(['v2-provider-balance', provider.id], res.balance)
+      qc.invalidateQueries({ queryKey: ['v2-providers'] })
+      const testFailed = res.testOk === false
+      const description = testFailed
+        ? t('syncTestFailedDesc', { error: res.testError ?? t('testFailed') })
+        : undefined
+      const options = description ? { description } : undefined
+      if (res.modelsAdded > 0) {
+        const message = t('syncModelsAdded', { added: res.modelsAdded, total: res.modelsTotal })
+        if (testFailed) toast.warning(message, options)
+        else toast.success(message, options)
+      } else if (res.modelError) {
+        toast.warning(t('syncModelsFailed'), { description: res.modelError })
+      } else {
+        const message = t('syncModelsNone', { total: res.modelsTotal })
+        if (testFailed) toast.warning(message, options)
+        else toast.success(message, options)
+      }
+    },
+    onError: (e: Error) => toast.error(t('syncModelsFailed'), { description: e.message }),
   })
 
   // 拉取上游 model
@@ -341,6 +374,25 @@ export function ProviderCardV2({
                   </span>
                 </Tooltip>
               )}
+              <Tooltip content={t('refreshBalance')}>
+                <span className="inline-flex">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-4 w-4 p-0 text-muted-foreground"
+                    onClick={() => void refetchBalance()}
+                    disabled={balanceFetching}
+                    aria-label={t('refreshBalance')}
+                  >
+                    {balanceFetching ? (
+                      <Loader2 className="h-2.5 w-2.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="h-2.5 w-2.5" />
+                    )}
+                  </Button>
+                </span>
+              </Tooltip>
             </>
           ) : null}
         </div>
@@ -546,6 +598,24 @@ export function ProviderCardV2({
                     <ShieldCheck className="mr-1 h-3 w-3 shrink-0" />
                   )}
                   {t('test')}
+                </Button>
+              </span>
+            </Tooltip>
+            <Tooltip content={!provider.hasApiKey ? t('needKeyFirst') : t('syncModelsTooltip')}>
+              <span className="inline-flex">
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="shrink-0 whitespace-nowrap px-2 text-label"
+                  onClick={() => syncMut.mutate()}
+                  disabled={syncMut.isPending || !provider.hasApiKey}
+                >
+                  {syncMut.isPending ? (
+                    <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
+                  ) : (
+                    <RefreshCw className="mr-1 h-3 w-3 shrink-0" />
+                  )}
+                  {t('syncModels')}
                 </Button>
               </span>
             </Tooltip>
