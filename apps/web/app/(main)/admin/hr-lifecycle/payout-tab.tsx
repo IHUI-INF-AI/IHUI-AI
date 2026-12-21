@@ -22,7 +22,7 @@ import {
   type BankCoverage,
   type PayoutSummary,
 } from './types'
-import { Card, Empty, Badge, field, btnGhost, downloadText } from './ui'
+import { Card, Empty, Badge, field, btnGhost, downloadText, makeHrlInvalidator } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 export function PayoutTab() {
@@ -48,7 +48,7 @@ export function PayoutTab() {
     queryFn: () => api<PayoutSummary>(`${PAYOUT_RESOURCE}/summary?periodMonth=${periodMonth}`),
   })
   const summary = summaryQ.data
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['hrl'] })
+  const invalidate = makeHrlInvalidator(qc)
 
   // ---------- 工资条(2026-11-23 补):生成 → 推送 → 员工签收 ----------
   interface HrPayslip {

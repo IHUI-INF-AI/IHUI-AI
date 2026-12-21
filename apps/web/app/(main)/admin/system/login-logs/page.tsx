@@ -10,7 +10,7 @@ import { LogIn } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { exportFromApi } from '@/lib/export-utils'
-import { useLogList } from '@/hooks/use-log-list'
+import { useLogList, makeLogResetHandler } from '@/hooks/use-log-list'
 import { useConfirm } from '@/hooks/use-confirm'
 
 import { LoginLogFilter } from './LoginLogFilter'
@@ -44,11 +44,7 @@ export default function LoginLogsPage() {
     log.setPage(1)
     setApplied(search)
   }
-  const handleReset = () => {
-    setSearch(EMPTY_SEARCH)
-    setApplied(EMPTY_SEARCH)
-    log.setPage(1)
-  }
+  const handleReset = makeLogResetHandler({ emptySearch: EMPTY_SEARCH, setSearch, setApplied, log })
   const handleExport = () =>
     exportFromApi(log.buildExportUrl(), 'login-logs', getExportColumns(t)).then((ok) =>
       ok ? toast.success(t('common.exportSuccess')) : toast.error(t('common.exportFailed')),

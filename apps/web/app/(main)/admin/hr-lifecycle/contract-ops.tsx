@@ -18,7 +18,7 @@ import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { HR_CONTRACT_TYPES } from '@ihui/types'
 import { rowsOf } from '@/lib/api-rows'
 import { api, HR_RESOURCE, todayStr, type HrContract } from './types'
-import { Card, Empty, Badge, field, btnGhost } from './ui'
+import { Card, Empty, Badge, field, btnGhost, makeHrlInvalidator } from './ui'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 interface ContractSummary {
@@ -80,7 +80,7 @@ export function ContractOps() {
       ),
   })
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ['hrl'] })
+  const invalidate = makeHrlInvalidator(qc)
 
   const empQ = useQuery({
     queryKey: ['hrl', 'employees-for-contract'],

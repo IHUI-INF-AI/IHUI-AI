@@ -9,7 +9,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash, createHmac, randomBytes } from 'node:crypto'
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -545,4 +545,35 @@ export function makeViolationPusher(violations) {
 /** 构造根目录下的 node 同步执行器(自检脚本共用)。 */
 export function makeQaRunner(root, spawnSyncFn) {
   return (a, t = 90000) => spawnSyncFn('node', a, { windowsHide: true, encoding: 'utf8', cwd: root, timeout: t })
+}
+
+/** 构造取值参数读取器(缺值写入 opts.error 并返回空串)。 */
+export function makeOptionValueTaker(argv, state, arg, opts) {
+  return () => {
+    const value = argv[state.i + 1]
+    if (value === undefined) {
+      opts.error = `${arg} 缺少取值`
+      return ''
+    }
+    state.i += 1
+    return value
+  }
+}
+
+/** 构造必填选项值读取器(缺值或撞下一开关直接抛错)。 */
+export function makeMissingOptionValueTaker(argv, state, arg) {
+  return () => {
+    const value = argv[++state.i]
+    if (value === undefined || value.startsWith('--')) throw new Error(`${arg} 缺参数`)
+    return value
+  }
+}
+
+/** 安静删除单个文件(不存在或失败不抛出)。 */
+export function removeFileQuiet(file) {
+  try {
+    unlinkSync(file)
+  } catch {
+    /* 文件已不存在 */
+  }
 }

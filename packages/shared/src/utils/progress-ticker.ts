@@ -15,3 +15,13 @@ export function startProgressTicker(onTick: () => void): () => void {
   const timer = setInterval(onTick, PROGRESS_TICKER_INTERVAL_MS)
   return () => clearInterval(timer)
 }
+
+export interface ProgressTickerRef {
+  current: (() => void) | null
+}
+
+/** 停止并清空进度模拟计时器引用。 */
+export function stopProgressTicker(ref: ProgressTickerRef): void {
+  ref.current?.()
+  ref.current = null
+}

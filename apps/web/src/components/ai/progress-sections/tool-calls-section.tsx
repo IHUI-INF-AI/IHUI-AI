@@ -22,7 +22,7 @@ import {
   resolveToolCallFamily,
 } from '@/lib/explore-tool-call'
 import { Tooltip } from '@/components/feedback'
-import { FoldableSection } from './foldable-section'
+import { FoldableSection, makeToggleExpandHandler } from './foldable-section'
 import { describeToolActivityByStatus } from '@ihui/shared/chat'
 import { formatDuration } from './foldable-section'
 import { CopyButton } from './copy-button'
@@ -206,9 +206,7 @@ export const ToolCallItem = React.memo(function ToolCallItem({
   const resultText = formatResultJson(tool.result)
   const hasDetail = Object.keys(tool.args).length > 0 || resultText.length > 0
 
-  const toggleExpand = () => {
-    if (hasDetail) setExpanded((v) => !v)
-  }
+  const toggleExpand = makeToggleExpandHandler(hasDetail, setExpanded)
 
   return (
     <div className="rounded-md transition-colors hover:bg-accent/40">

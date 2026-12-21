@@ -18,7 +18,7 @@ import type { OperLog } from './types'
 import { LogPager, AdminPageContainer, AdminPageTitle } from '@/components/common'
 import { LogActionsToolbar } from '@/components/common/log-actions-toolbar'
 import { useConfirm } from '@/hooks/use-confirm'
-import { useLogList } from '@/hooks/use-log-list'
+import { useLogList, makeLogResetHandler } from '@/hooks/use-log-list'
 
 const PAGE_SIZE = 15
 const EMPTY_SEARCH = { title: '', operName: '', businessType: '' }
@@ -47,11 +47,7 @@ export default function OperationLogsPage() {
     log.setPage(1)
     setApplied(search)
   }
-  const handleReset = () => {
-    setSearch(EMPTY_SEARCH)
-    setApplied(EMPTY_SEARCH)
-    log.setPage(1)
-  }
+  const handleReset = makeLogResetHandler({ emptySearch: EMPTY_SEARCH, setSearch, setApplied, log })
   const handleExport = () =>
     exportFromApi(log.buildExportUrl(), 'operation-logs', [
       { key: 'id', title: t('operationLogs.table.id') },
