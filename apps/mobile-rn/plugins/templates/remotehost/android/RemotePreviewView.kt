@@ -87,6 +87,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   private var cfgSerial = 0L
   private var dropUntilKey = true
   private var nextPtsUs = 0L
+  private var decodeEpoch = 0L
 
   @Volatile private var wsUrl = ""
   @Volatile private var active = false
@@ -95,6 +96,22 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   private var lastState = ""
   private var lastFps = -1
+
+  // 原生预览是纯下行流：OkHttp/WS 协议级 ping 不被 Cloudflare 当作数据帧，
+  // 约 100 秒就会被断开。每 10 秒补一条应用层文本保活并由服务端回执。
+  private val keepaliveTick = object : Runnable {
+    override fun run() {
+      val gen = connectionGen
+      val sock = ws
+      if (!active || sock == null || gen != connectionGen) return
+      try {
+        sock.send("{\"type\":\"viewer_keepalive\",\"t\":${System.currentTimeMillis()}}")
+      } catch (_: Throwable) {
+        return
+      }
+      main.postDelayed(this, 10_000)
+    }
+  }
 
   init {
     setBackgroundColor(0xFF0B0D12.toInt())
@@ -216,12 +233,12 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     synchronized(lock) {
       dropUntilKey = true
       queue.clear()
-      if (!decodeRunning) {
-        decodeRunning = true
-        decodeThread = Thread({ decodeLoop() }, "ihui-preview-decoder").apply {
-          isDaemon = true
-          start()
-        }
+      decodeRunning = true
+      decodeEpoch += 1
+      val epoch = decodeEpoch
+      decodeThread = Thread({ decodeLoop(epoch) }, "ihui-preview-decoder").apply {
+        isDaemon = true
+        start()
       }
     }
 
@@ -233,6 +250,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           if (myGen != connectionGen) return
           sendStart(webSocket)
           emitFromAny("waiting", 0)
+          main.removeCallbacks(keepaliveTick)
+          main.postDelayed(keepaliveTick, 10_000)
         }
 
         override fun onMessage(webSocket: WebSocket, text: String) {
@@ -256,6 +275,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
           if (myGen != connectionGen) return
+          main.removeCallbacks(keepaliveTick)
           ws = null
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
@@ -263,6 +283,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
           if (myGen != connectionGen) return
           Log.w(TAG, "preview websocket failed: ${t.message}")
+          main.removeCallbacks(keepaliveTick)
           ws = null
           if (active) emitFromAny("error", 0) else emitFromAny("idle", 0)
         }
@@ -273,6 +294,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   private fun disconnect() {
     connectionGen += 1
+    main.removeCallbacks(keepaliveTick)
     val old = ws
     ws = null
     try {
@@ -282,6 +304,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
     synchronized(lock) {
       decodeRunning = false
+      decodeEpoch += 1
       queue.clear()
       cfgSps = null
       cfgPps = null
@@ -292,7 +315,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     decodeThread = null
     if (t != null && t !== Thread.currentThread()) {
       try {
-        t.join(400)
+        t.join(300)
       } catch (_: InterruptedException) {
         Thread.currentThread().interrupt()
       }
@@ -498,7 +521,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
     }
   }
 
-  private fun decodeLoop() {
+  private fun decodeLoop(epoch: Long) {
     var codec: MediaCodec? = null
     var appliedCfg = -1L
     var appliedSurface = -1L
@@ -592,7 +615,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
         var stopLoop = false
         synchronized(lock) {
-          while (decodeRunning) {
+          while (decodeRunning && epoch == decodeEpoch) {
             serial = cfgSerial
             surfId = surfaceSerial
             surf = surface
@@ -615,7 +638,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
               break
             }
           }
-          if (!decodeRunning) stopLoop = true
+          if (!decodeRunning || epoch != decodeEpoch) stopLoop = true
         }
         if (stopLoop) break
 
@@ -656,7 +679,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
             appliedCfg = -1L
             appliedSurface = -1L
             waitKey = true
-            synchronized(lock) { cueOverflowLocked() }
+            if (epoch == decodeEpoch) synchronized(lock) { cueOverflowLocked() }
           } catch (e: Throwable) {
             Log.w(TAG, "drain error: ${e.message}")
           }
@@ -704,7 +727,7 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
           appliedCfg = -1L
           appliedSurface = -1L
           waitKey = true
-          synchronized(lock) { cueOverflowLocked() }
+          synchronized(lock) { if (epoch == decodeEpoch) cueOverflowLocked() }
         } catch (e: Throwable) {
           Log.w(TAG, "decode error: ${e.message}")
         }

@@ -561,6 +561,19 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
       viewerBindings.set(socket, binding)
 
       socket.on('message', (data: Buffer, isBinary: boolean) => {
+        // 手机原生预览纯下行收帧，反代会按「客户端→服务端」无数据帧约 100 秒断开；
+        // 客户端每 10 秒发一条文本保活，服务端原路回执，两个方向都有数据帧。
+        if (!isBinary && data[0] === 0x7b) {
+          try {
+            const msg = JSON.parse(data.toString()) as { type?: string; t?: number }
+            if (msg.type === 'viewer_keepalive') {
+              sendJson(socket, { type: 'viewer_keepalive_ack', t: msg.t ?? Date.now() })
+              return
+            }
+          } catch {
+            // 不是合法 JSON 就当普通控制帧转发
+          }
+        }
         const room = binding.room
         if (room && room.socket.readyState === 1) {
           room.socket.send(data, { binary: isBinary })

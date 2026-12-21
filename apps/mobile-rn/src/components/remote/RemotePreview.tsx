@@ -84,7 +84,6 @@ export function RemotePreview({ deviceId, active }: { deviceId: string; active: 
       return
     }
     let cancelled = false
-    setPreviewUrl('')
     setState('connecting')
     setFps(0)
     void (async () => {
