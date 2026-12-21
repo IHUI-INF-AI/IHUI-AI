@@ -17,6 +17,7 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import {
   RelayImportError,
+  buildImportLinkRequest,
   commitImportLinkRequest,
   listImportPresetsRequest,
   previewImportLinkRequest,
@@ -29,6 +30,12 @@ const linkBodySchema = z.object({
 
 const commitBodySchema = linkBodySchema.extend({
   confirm: z.boolean().optional(),
+})
+
+const buildLinkBodySchema = z.object({
+  params: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
+  scheme: z.enum(['magpie', 'https']).optional(),
+  base: z.string().max(2048, 'base 过长').optional(),
 })
 
 const adminRelayImportRoutes: FastifyPluginAsync = async (server) => {
@@ -44,6 +51,23 @@ const adminRelayImportRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '列出导入预设失败'))
+    }
+  })
+
+  server.post('/relay/import/build-link', async (request, reply) => {
+    const parsed = buildLinkBodySchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const result = await buildImportLinkRequest(parsed.data)
+      return reply.send(success(result))
+    } catch (e) {
+      if (e instanceof RelayImportError) {
+        return reply.status(e.statusCode).send(error(e.statusCode, e.message))
+      }
+      request.log.error(e)
+      return reply.status(500).send(error(500, '生成导入链接失败'))
     }
   })
 

@@ -7,6 +7,7 @@ const spies = vi.hoisted(() => ({
   presets: vi.fn(),
   preview: vi.fn(),
   commit: vi.fn(),
+  build: vi.fn(),
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
@@ -20,6 +21,7 @@ vi.mock('../src/services/relay-import-service.js', async (importOriginal) => {
     listImportPresetsRequest: spies.presets,
     previewImportLinkRequest: spies.preview,
     commitImportLinkRequest: spies.commit,
+    buildImportLinkRequest: spies.build,
   }
 })
 
@@ -39,6 +41,7 @@ describe('Magpie 导入链接管理接口（真实 Fastify 注入）', () => {
     spies.presets.mockReset()
     spies.preview.mockReset()
     spies.commit.mockReset()
+    spies.build.mockReset()
   })
 
   it('presets 返回预设列表并带 no-store', async () => {
@@ -47,6 +50,49 @@ describe('Magpie 导入链接管理接口（真实 Fastify 注入）', () => {
     expect(res.statusCode).toBe(200)
     expect(res.headers['cache-control']).toBe('no-store')
     expect(res.json().data.presets).toEqual([{ id: 'deepseek', name: 'DeepSeek' }])
+  })
+
+  it('build-link：参数校验 400、解析错误 400、成功返回链接和脱敏预览且 no-store', async () => {
+    const missing = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/build-link',
+      body: {},
+    })
+    expect(missing.statusCode).toBe(400)
+
+    const { RelayImportError } = await import('../src/services/relay-import-service.js')
+    spies.build.mockRejectedValueOnce(new RelayImportError('生成导入链接至少需要一个参数', 400))
+    const empty = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/build-link',
+      body: { params: {} },
+    })
+    expect(empty.statusCode).toBe(400)
+    expect(empty.json().message).toContain('至少需要一个参数')
+
+    spies.build.mockResolvedValueOnce({
+      link: 'magpie://import?preset=deepseek&models=deepseek-chat',
+      preview: {
+        id: 'deepseek',
+        name: 'DeepSeek',
+        hasKey: false,
+        needsKey: true,
+        models: ['deepseek-chat'],
+      },
+    })
+    const ok = await server.inject({
+      method: 'POST',
+      url: '/api/admin/relay/import/build-link',
+      body: { params: { preset: 'deepseek', models: 'deepseek-chat' }, scheme: 'magpie' },
+    })
+    expect(ok.statusCode).toBe(200)
+    expect(ok.headers['cache-control']).toBe('no-store')
+    expect(spies.build).toHaveBeenCalledWith({
+      params: { preset: 'deepseek', models: 'deepseek-chat' },
+      scheme: 'magpie',
+    })
+    expect(ok.json().data.link).toBe('magpie://import?preset=deepseek&models=deepseek-chat')
+    expect(ok.json().data.preview.id).toBe('deepseek')
   })
 
   it('preview：参数校验 400，解析错误 400，成功返回脱敏预览', async () => {

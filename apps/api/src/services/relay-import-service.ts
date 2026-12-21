@@ -55,6 +55,10 @@ interface ImportLinkModule {
   listImportPresets: () => Array<{ id: string; name: string; regions?: string[] }>
   previewImportLink: (link: string, overrides?: { key?: string }) => ImportPreview
   resolveImportLink: (link: string, overrides?: { key?: string }) => ResolvedImport
+  buildImportLink: (
+    params?: Record<string, unknown>,
+    options?: { scheme?: string; base?: string },
+  ) => string
 }
 
 let importLinkModulePromise: Promise<ImportLinkModule> | null = null
@@ -126,6 +130,62 @@ export async function previewImportLinkRequest(input: {
   } catch (e) {
     if (e instanceof RelayImportError) throw e
     throw new RelayImportError(e instanceof Error ? e.message : String(e))
+  }
+}
+
+export interface BuildImportLinkResult {
+  link: string
+  preview: ImportPreview
+}
+
+/**
+ * 生成规范导入链接（Web 导入链接构建器 / 测试用）。
+ * 解析、参数白名单与校验全部复用 scripts/lib/relay-import-link.mjs，不另写第二套。
+ */
+export async function buildImportLinkRequest(input: {
+  params?: unknown
+  scheme?: unknown
+  base?: unknown
+}): Promise<BuildImportLinkResult> {
+  if (!input?.params || typeof input.params !== 'object' || Array.isArray(input.params)) {
+    throw new RelayImportError('params 必须是对象')
+  }
+  const schemeRaw = input.scheme === undefined ? 'magpie' : input.scheme
+  if (schemeRaw !== 'magpie' && schemeRaw !== 'https') {
+    throw new RelayImportError('scheme 只支持 magpie 或 https')
+  }
+  let base: string | undefined
+  if (input.base !== undefined) {
+    if (typeof input.base !== 'string') throw new RelayImportError('base 必须是字符串')
+    const trimmed = input.base.trim()
+    if (!/^https:\/\/[^\s]+$/i.test(trimmed) || trimmed.length > 2048) {
+      throw new RelayImportError('base 必须是 https:// 开头的地址')
+    }
+    base = trimmed
+  }
+  const params: Record<string, string | string[]> = {}
+  for (const [key, value] of Object.entries(input.params as Record<string, unknown>)) {
+    if (value === undefined || value === null) continue
+    if (typeof value === 'string') {
+      if (value.trim() !== '') params[key] = value.trim()
+      continue
+    }
+    if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
+      const list = value.map((item) => item.trim()).filter(Boolean)
+      if (list.length > 0) params[key] = list
+      continue
+    }
+    throw new RelayImportError(`参数 ${key} 必须是字符串或字符串数组`)
+  }
+  const mod = await loadImportLinkModule()
+  try {
+    const link = mod.buildImportLink(
+      params,
+      schemeRaw === 'https' ? { scheme: 'https', ...(base ? { base } : {}) } : {},
+    )
+    return { link, preview: mod.previewImportLink(link) }
+  } catch (e) {
+    throw new RelayImportError(e instanceof Error ? e.message : String(e), 400)
   }
 }
 
