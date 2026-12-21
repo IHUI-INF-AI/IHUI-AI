@@ -323,3 +323,28 @@ export function makeCountByKey(keyFn) {
     return m
   }
 }
+
+/** 反斜杠归一为 POSIX 分隔符并去掉 `./` 前缀(不裁剪、不改大小写)。 */
+export function normalizeDotSlashPath(p) {
+  return String(p).replace(/\\/g, '/').replace(/^\.\//, '')
+}
+
+/** 仓库相对路径归一:首尾裁剪 + 反斜杠归一 + 去掉 `./` 前缀。 */
+export function normalizeRepoRelativePath(p) {
+  return normalizeDotSlashPath(String(p ?? '').trim())
+}
+
+/** 相对仓库的目录/路径归一:去 `./` 前缀、反斜杠转正斜杠并去掉尾部分隔符。 */
+export function normalizeRelDirPath(p) {
+  return normalizeSlashPath(normalizeDotSlashPath(p))
+}
+
+/** 台账条目路径归一:在基础归一路上再去掉前导 `/`。 */
+export function normalizeRepoEntryPath(p) {
+  return normalizeDotSlashPath(p).replace(/^\//, '')
+}
+
+/** 是否命中测试文件路径行(tests / __tests__ / e2e / *.test.* / *.spec.*)。 */
+export function isTestSourcePathLine(l) {
+  return /(^|\/)(tests?|__tests__|e2e)(\/|$)/.test(l) || /\.(test|spec)\./.test(l)
+}

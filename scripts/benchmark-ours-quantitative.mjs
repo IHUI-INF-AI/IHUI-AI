@@ -23,6 +23,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gitRaw } from './lib/face-reader.mjs'
+import { isTestSourcePathLine as isTest } from './lib/script-utils.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 /** 全仓 `git grep -l` 的 timeout;与旧调用同值,写出来只为把"数字 timeout"落到本文件可见处。 */
@@ -45,8 +46,6 @@ const ITEMS = [
   ['上下文占用比例', 'contextUsage|context_used|usageRatio'],
   ['队列位次/排队态', 'queuePosition|queued|队列'],
 ]
-
-const isTest = (l) => /(^|\/)(tests?|__tests__|e2e)(\/|$)/.test(l) || /\.(test|spec)\./.test(l)
 
 function probe(pattern, path) {
   /** 2026-10-07(G-998191)迁层后的失败语义:`e?.status === 1` = git grep 无命中(git 的正常

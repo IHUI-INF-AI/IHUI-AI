@@ -70,7 +70,7 @@ import { requireFlagValue } from './lib/flag-value.mjs'
 //   · `--cached -M` 的改名对拆帧单源住 lib/git-paths.mjs(那里专门记过"一状态两路径"的帧形坑)。
 import { hasIntentionalMarker } from './lib/deletion-intent.mjs'
 import { gitStagedRenamePairs } from './lib/git-paths.mjs'
-import { posixDirname as dirOf } from './lib/script-utils.mjs'
+import { posixDirname as dirOf, normalizeRepoEntryPath as normEntry } from './lib/script-utils.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SELF_SKIP = 'HUSKY_SKIP_STAGED_DELETIONS'
@@ -291,9 +291,7 @@ export function matchAllowlist(p, entries) {
   }
   return null
 }
-export function normEntry(p) {
-  return String(p).replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\//, '')
-}
+export { normEntry }
 /** 豁免清单解析。raw 为 null = 文件不存在(合法);坏 JSON **绝不**当作空清单静默放过,必须带出错误。 */
 export function parseAllowlist(raw, sourceName) {
   if (raw === null || raw === undefined) return { entries: [], parseError: null, missing: true }
