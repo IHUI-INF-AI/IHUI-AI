@@ -63,10 +63,20 @@ def _auto_fallback_timeout_seconds() -> float:
     return seconds if seconds > 0 else _AUTO_FALLBACK_TIMEOUT_DEFAULT
 
 
+# 总管默认档 deepseek-v4-pro 走免费账号池，带完整系统提示词与工具清单时单次
+# 真实响应实测 45–55 秒（2026-12-21 实测 53.4 秒）；旧默认 20 秒单次上限 + 45 秒
+# 总预算会在主模型还没返回时就判超时，降级链剩余预算不足 1 秒直接报
+# 「降级候选总预算已用尽」，默认档反而比显式点选模型更不可用。
+# 健康通道实测单次 20–65 秒；主模型留 90 秒、每次降级候选留 60 秒、整链共享
+# 210 秒，既覆盖正常长文生成，又给第二个候选留下足够时间，并保证总管外层
+# 240 秒总超时前一定收口，不会让挂起任务叠加。第二轮总结轮若主模型卡住，
+# 90 秒即换下一个候选，而不是拖到 120 秒把剩余预算挤到只剩二十几秒。
 _MODEL_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_ATTEMPT_TIMEOUT_SECONDS"
-_MODEL_ATTEMPT_TIMEOUT_DEFAULT = 20.0
+_MODEL_ATTEMPT_TIMEOUT_DEFAULT = 90.0
+_MODEL_FALLBACK_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_FALLBACK_TIMEOUT_SECONDS"
+_MODEL_FALLBACK_ATTEMPT_TIMEOUT_DEFAULT = 60.0
 _MODEL_CHAIN_BUDGET_ENV = "CONVERSATION_MODEL_CHAIN_BUDGET_SECONDS"
-_MODEL_CHAIN_BUDGET_DEFAULT = 45.0
+_MODEL_CHAIN_BUDGET_DEFAULT = 210.0
 
 
 def _float_timeout_env(name: str, default: float) -> float:
@@ -82,6 +92,13 @@ def _float_timeout_env(name: str, default: float) -> float:
 
 def _model_attempt_timeout_seconds() -> float:
     return _float_timeout_env(_MODEL_ATTEMPT_TIMEOUT_ENV, _MODEL_ATTEMPT_TIMEOUT_DEFAULT)
+
+
+def _model_fallback_attempt_timeout_seconds() -> float:
+    return _float_timeout_env(
+        _MODEL_FALLBACK_ATTEMPT_TIMEOUT_ENV,
+        _MODEL_FALLBACK_ATTEMPT_TIMEOUT_DEFAULT,
+    )
 
 
 def _model_chain_budget_seconds() -> float:
@@ -1389,8 +1406,13 @@ async def _stream_round(
                 break
             try:
                 alt = await asyncio.wait_for(
-                    llm_gateway.complete(messages, model=candidate, **call_kwargs),
-                    timeout=min(_model_attempt_timeout_seconds(), remaining),
+                    llm_gateway.complete(
+                        messages,
+                        model=candidate,
+                        _skip_fallback=True,
+                        **call_kwargs,
+                    ),
+                    timeout=min(_model_fallback_attempt_timeout_seconds(), remaining),
                 )
             except Exception as exc:  # noqa: BLE001 -- 候选失败继续下一个
                 mark_master_model_unhealthy(candidate)
@@ -1662,6 +1684,11 @@ class ConversationService:
             ConversationResult 包含完整 trace + 最终回复。
         """
         start = time.monotonic()
+        # 降级链总预算按整次对话共享（而非每次 LLM 调用重新计时）：总管一次请求常要
+        # 「工具轮 + 总结轮」两次模型调用，旧实现每轮各自再给 180 秒，外层 240 秒硬超时
+        # 会在第二轮降级途中把整个请求取消成 504，已执行的工具回执全丢。共享一个起点后，
+        # 预算耗尽会收口成如实说明 + 工具回执，保证总耗时始终早于外层 240 秒。
+        model_chain_deadline = start + _model_chain_budget_seconds()
         # 等价替代弃用的 datetime.utcnow()（naive UTC 语义不变，2026-09-19 技术债清理）
         sid = session_id or f"conv-{int(datetime.now(UTC).replace(tzinfo=None).timestamp())}"
         # AIS-032:HTTP 路由传入的已认证主体是唯一身份来源。session_id 只是会话键:
@@ -1713,9 +1740,7 @@ class ConversationService:
             """主对话模型调用：有总管降级链时逐级换模型；无链保持原切 auto 路由行为。"""
             nonlocal active_model
             chain_enabled = bool(fallback_models)
-            chain_deadline = (
-                time.monotonic() + _model_chain_budget_seconds() if chain_enabled else 0.0
-            )
+            chain_deadline = model_chain_deadline if chain_enabled else 0.0
             needs_tools = bool(call_kwargs.get("tools"))
 
             def _mark_unhealthy(m: str) -> None:
@@ -1780,12 +1805,19 @@ class ConversationService:
                             "error_message": "降级候选总预算已用尽",
                         }
                         break
+                    attempt_timeout = _model_fallback_attempt_timeout_seconds()
+                    # 剩余总预算比单次上限还短时，这次超时是被整链预算截断的，
+                    # 不能拿它给模型记健康黑账（否则健康候选会被误冷却 90 秒）。
+                    budget_limited = remaining < attempt_timeout - 0.01
                     try:
                         fb = await asyncio.wait_for(
                             llm_gateway.complete(
-                                call_messages, model=candidate, **call_kwargs
+                                call_messages,
+                                model=candidate,
+                                _skip_fallback=True,
+                                **call_kwargs,
                             ),
-                            timeout=min(_model_attempt_timeout_seconds(), remaining),
+                            timeout=min(attempt_timeout, remaining),
                         )
                     except Exception as exc:  # noqa: BLE001 -- 继续试下一个候选
                         logger.warning(
@@ -1793,7 +1825,8 @@ class ConversationService:
                             candidate,
                             str(exc)[:160],
                         )
-                        _mark_unhealthy(candidate)
+                        if not budget_limited:
+                            _mark_unhealthy(candidate)
                         last = {
                             "error": True,
                             "error_message": f"{type(exc).__name__}: {exc}",
@@ -1822,17 +1855,34 @@ class ConversationService:
             if is_auto:
                 active_model = "auto"
                 return await _call_auto()
+            primary_budget_limited = False
             try:
                 if chain_enabled:
+                    remaining = chain_deadline - time.monotonic()
+                    if remaining <= 1.0:
+                        raise TimeoutError("总管模型总预算已用尽")
+                    primary_budget_limited = remaining < _model_attempt_timeout_seconds() - 0.01
+                    # 外层已有总管显式降级链，必须关掉 llm_gateway 内置 FallbackRouter，
+                    # 否则一个坏模型会先在网关里按默认链串行试遍无关模型（实测白烧几十秒），
+                    # 再回到本层重复降级，240 秒外层超时必被拖穿。
+                    result = await asyncio.wait_for(
+                        llm_gateway.complete(
+                            call_messages,
+                            model=active_model,
+                            _skip_fallback=True,
+                            **call_kwargs,
+                        ),
+                        timeout=min(_model_attempt_timeout_seconds(), remaining),
+                    )
+                else:
+                    # 2026-12-21 实测:显式点选模型时 chain_enabled=False,此前这里裸等
+                    # llm_gateway.complete 无超时,上游挂住会把一次对话永久吊死。统一套单次
+                    # 尝试超时,超时后交上层明确降级/报错,不再无限等。
                     result = await asyncio.wait_for(
                         llm_gateway.complete(
                             call_messages, model=active_model, **call_kwargs
                         ),
                         timeout=_model_attempt_timeout_seconds(),
-                    )
-                else:
-                    result = await llm_gateway.complete(
-                        call_messages, model=active_model, **call_kwargs
                     )
             except Exception as exc:
                 logger.warning(
@@ -1840,7 +1890,8 @@ class ConversationService:
                     active_model,
                     str(exc)[:200],
                 )
-                _mark_unhealthy(active_model)
+                if not primary_budget_limited:
+                    _mark_unhealthy(active_model)
                 fallback = await _call_fallback()
                 if fallback.get("error") or _reply_is_empty(fallback):
                     return {
@@ -2224,9 +2275,9 @@ class ConversationService:
                     else:
                         args = raw_args or {}
                     tool_name, args = _resolve_structured_tool_call(
-                    tool_name, args, _visible_tool_names(tools)
-                )
-                parsed_calls.append((tc, tool_name, args))
+                        tool_name, args, _visible_tool_names(tools)
+                    )
+                    parsed_calls.append((tc, tool_name, args))
 
                 await _emit_event(
                     on_event,
@@ -2322,7 +2373,7 @@ class ConversationService:
                     # 2026-10-31 安全强化第 10 批:外部数据先进宿主定界块(保留标签
                     # 中和),宿主失败指令保持在块外
                     raw_tool_json = scan_and_frame_tool_result(
-                        json.dumps(exec_result, ensure_ascii=False)[:4000],
+                        json.dumps(exec_result, ensure_ascii=False)[:2400],
                         tool_name=tool_name,
                     )
                     result_json = raw_tool_json
@@ -2647,20 +2698,68 @@ class ConversationService:
     # 私有:工具选择
     # =========================================================================
 
+    @staticmethod
+    def _compact_prompt_schema(node: Any, *, key: str = "", depth: int = 0) -> Any:
+        """给总管工具 schema 瘦身：只裁剪模型提示词里的冗长描述文字。
+
+        免费账号池对长提示词的响应时间是非线性的（实测 1.4 万字符 17–40 秒，
+        2.8 万字符 >130 秒）。工具 schema 的字段名、枚举、必填项、嵌套结构原样保留，
+        只把描述压到够用长度，避免九件套 2.5 万字符把第二轮总结拖到超时。
+        执行层仍用 mcp_server 原始 schema 校验参数，这里只影响发给模型的那份。
+        """
+        if isinstance(node, dict):
+            out: dict[str, Any] = {}
+            for k, v in node.items():
+                if k == "description" and isinstance(v, str):
+                    if key == "action":
+                        limit = 320
+                    elif depth <= 1:
+                        limit = 28
+                    else:
+                        limit = 14
+                    out[k] = v if len(v) <= limit else v[:limit].rstrip() + "…"
+                else:
+                    out[k] = ConversationService._compact_prompt_schema(
+                        v, key=k, depth=depth + 1
+                    )
+            return out
+        if isinstance(node, list):
+            return [
+                ConversationService._compact_prompt_schema(item, key=key, depth=depth + 1)
+                for item in node
+            ]
+        return node
+
     def _filter_tools(self, names: list[str]) -> list[dict[str, Any]]:
         """根据 name 列表返回 OpenAI tools 格式定义。"""
         all_tools = mcp_server.list_tools()
         available = {t.name: t for t in all_tools}
+        compact = False
+        try:
+            from ..agents.master_profile import MASTER_TOOL_NAMES
+
+            compact = set(names) == set(MASTER_TOOL_NAMES)
+        except Exception:  # noqa: BLE001 - 导入失败按原样返回
+            compact = False
         out: list[dict[str, Any]] = []
         for n in names:
             if n in available:
                 t = available[n]
+                description = t.description
+                schema = t.input_schema
+                if compact:
+                    description = (
+                        description
+                        if len(description or "") <= 140
+                        else (description or "")[:140].rstrip() + "…"
+                    )
+                    schema = self._compact_prompt_schema(schema)
                 out.append({
                     "type": "function",
                     "function": {
                         "name": t.name,
-                        "description": t.description,
-                        "parameters": t.input_schema,
+                        "description": description,
+                        "parameters": schema,
                     },
                 })
         return out

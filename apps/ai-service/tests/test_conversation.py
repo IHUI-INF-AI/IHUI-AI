@@ -428,9 +428,11 @@ async def test_master_fallback_models_switch_model_without_replaying_tools(
 
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
     calls: list[str | None] = []
+    skip_flags: list[object] = []
 
     async def fake_complete(messages, model=None, **kwargs):
         calls.append(model)
+        skip_flags.append(kwargs.get("_skip_fallback"))
         if model == "primary-m":
             raise RuntimeError("upstream 502")
         if model == "fallback-a":
@@ -452,6 +454,7 @@ async def test_master_fallback_models_switch_model_without_replaying_tools(
         fallback_models=["fallback-a", "fallback-b"],
     )
     assert calls == ["primary-m", "fallback-a", "fallback-b"]
+    assert skip_flags == [True, True, True]
     assert "已由降级模型完成答复" in result.final_response
     assert tier_mod.is_master_model_cooling("primary-m")
     assert not tier_mod.is_master_model_cooling("fallback-b")
@@ -507,6 +510,7 @@ async def test_stream_round_master_fallback_chain_skips_failed_candidates(
 
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
     complete_calls: list[str | None] = []
+    complete_skip: list[object] = []
 
     async def fake_astream(messages, **kwargs):
         yield {"type": "chunk", "content": "前半"}
@@ -514,6 +518,7 @@ async def test_stream_round_master_fallback_chain_skips_failed_candidates(
 
     async def fake_complete(messages, model=None, **kwargs):
         complete_calls.append(model)
+        complete_skip.append(kwargs.get("_skip_fallback"))
         if model == "fallback-empty":
             return {"content": "   ", "model": model}
         if model == "fallback-bad":
@@ -535,6 +540,7 @@ async def test_stream_round_master_fallback_chain_skips_failed_candidates(
         fallback_models=["fallback-empty", "fallback-bad", "fallback-good"],
     )
     assert complete_calls == ["fallback-empty", "fallback-bad", "fallback-good"]
+    assert complete_skip == [True, True, True]
     assert out["content"] == "前半完整收口"
     assert out["_fallback_model_used"] == "fallback-good"
     assert tokens == ["前半", "完整收口"]
@@ -584,4 +590,136 @@ async def test_stream_round_master_fallback_switches_on_tool_degraded(
     assert out["content"] == "工具真的执行后的答复"
     assert tokens == ["工具调用已发出。", "工具真的执行后的答复"]
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+def test_master_model_chain_timeouts_cover_free_pool_latency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """默认档 deepseek-v4-pro 实测 45–55 秒才回包，链路超时不能被 45 秒总预算截死。"""
+    from app.services import conversation as conv_mod
+
+    for env_name in (
+        conv_mod._MODEL_ATTEMPT_TIMEOUT_ENV,
+        conv_mod._MODEL_FALLBACK_ATTEMPT_TIMEOUT_ENV,
+        conv_mod._MODEL_CHAIN_BUDGET_ENV,
+    ):
+        monkeypatch.delenv(env_name, raising=False)
+    assert conv_mod._model_attempt_timeout_seconds() >= 90.0
+    assert conv_mod._model_fallback_attempt_timeout_seconds() >= 35.0
+    assert conv_mod._model_chain_budget_seconds() >= 150.0
+    assert conv_mod._model_chain_budget_seconds() > conv_mod._model_attempt_timeout_seconds()
+
+
+@pytest.mark.asyncio
+async def test_master_fallback_budget_truncated_timeout_does_not_cool_model(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """剩余总预算截断候选超时时，是链路没给够时间，不能把健康候选记黑账。"""
+    import asyncio
+
+    from app.core.llm_gateway import llm_gateway
+    from app.services import conversation as conv_mod
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+    monkeypatch.setattr(conv_mod, "_model_chain_budget_seconds", lambda: 1.5)
+    calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        calls.append(model)
+        if model == "primary-quick-fail":
+            raise RuntimeError("upstream 502")
+        await asyncio.sleep(5)
+        return {"content": "太晚返回", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    svc = ConversationService()
+    await svc.chat(
+        user_input="你好",
+        session_id="fallback-budget-truncated-session",
+        model="primary-quick-fail",
+        allowed_tools=["agent_ops"],
+        max_iterations=2,
+        skip_intent=True,
+        strict_tool_use=True,
+        fallback_models=["fallback-slow"],
+    )
+    assert calls == ["primary-quick-fail", "fallback-slow"]
+    assert not tier_mod.is_master_model_cooling("primary-quick-fail")
+    assert not tier_mod.is_master_model_cooling("fallback-slow")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_chat_executes_all_parallel_tool_calls_in_one_round(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """一轮返回多个并行工具调用时，每个都必须执行并写入回执（防缩进误把前几个丢掉）。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    executed: list[str] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        executed.append(name)
+        return {"ok": True, "data": {"total": 1}}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        if not any(m.get("role") == "tool" for m in messages):
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [
+                    {
+                        "id": "call_1",
+                        "type": "function",
+                        "function": {
+                            "name": "agent_registry",
+                            "arguments": json.dumps({"action": "list"}),
+                        },
+                    },
+                    {
+                        "id": "call_2",
+                        "type": "function",
+                        "function": {
+                            "name": "workspace_agents",
+                            "arguments": json.dumps({"action": "list"}),
+                        },
+                    },
+                    {
+                        "id": "call_3",
+                        "type": "function",
+                        "function": {
+                            "name": "subagent_roles",
+                            "arguments": json.dumps({"action": "list"}),
+                        },
+                    },
+                ],
+            }
+        return {"content": "已盘点全部智能体", "model": "stub", "stub": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+
+    svc = ConversationService()
+    result = await svc.chat(
+        user_input="盘点我名下全部智能体",
+        session_id="parallel-tools-round",
+        allowed_tools=["agent_registry", "workspace_agents", "subagent_roles"],
+        skip_intent=True,
+        max_iterations=3,
+        strict_tool_use=True,
+    )
+    assert executed == ["agent_registry", "workspace_agents", "subagent_roles"]
+    assert [tc.tool for tc in result.tool_calls] == [
+        "agent_registry",
+        "workspace_agents",
+        "subagent_roles",
+    ]
+    assert all(tc.ok for tc in result.tool_calls)
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

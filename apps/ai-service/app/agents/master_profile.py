@@ -97,6 +97,9 @@ def load_master_prompt() -> str:
     if _prompt_cache is not None and _prompt_cache[0] == mtime:
         return _prompt_cache[1]
     text = MASTER_PROMPT_PATH.read_text(encoding="utf-8").strip()
+    # 文件头/尾的版权与溯源注释只留在磁盘上，不塞进每次模型请求：长系统提示词
+    # 在免费账号池上每多一截都会线性变慢，注释里的零宽水印还可能被分词器拆成大量 token。
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S).strip()
     _prompt_cache = (mtime, text)
     return text
 

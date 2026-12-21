@@ -2673,5 +2673,23 @@ def test_build_payload_coerces_string_scalars_and_cleans_nested_placeholders() -
     }
 
 
+def test_agent_ops_description_guides_health_action_choice() -> None:
+    """「检查总管运行控制面健康状态」必须明确指向 action=health，不能含糊成 run_list。"""
+    desc = ops_module.DESCRIPTION
+    assert "action=health" in desc
+    assert "不要用 run_list 代替" in desc
+    action_desc = ops_module.INPUT_SCHEMA["properties"]["action"]["description"]
+    assert "health=检查总管运行控制面自身健康状态" in action_desc
+    assert "health" in ops_module.ACTION_VALUES
+    # 2026-12-21 实测:health 排在枚举末尾时 DeepSeek/Qwen/豆包都把健康查询选成 run_list;
+    # 提到枚举首位后三系都正确选 health。枚举必须去重且首位固定为 health。
+    enum = ops_module.INPUT_SCHEMA["properties"]["action"]["enum"]
+    assert enum[0] == "health"
+    assert enum[1] == "run_summary"
+    assert "run_summary=按天汇总运行" in action_desc
+    assert "不要用 run_list 或 run_history 代替" in action_desc
+    assert len(enum) == len(set(enum))
+
+
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -23,6 +23,8 @@ import type { RedisSetNxLike } from '../plugins/internal-service-ticket.js'
 import { error } from '../utils/response.js'
 
 export const ACCOUNT_POOL_ONLY_HEADER = 'x-ihui-account-pool-only'
+/** 与 apps/ai-service/app/core/account_pool_route.py 的 NO_AI_FALLBACK_HEADER 逐字相同。 */
+export const NO_AI_FALLBACK_HEADER = 'x-ihui-no-ai-fallback'
 /** 与 internal_ticket.ACCOUNT_POOL_CHAT_SCOPE / INTERNAL_TICKET_SCOPES 同笔。 */
 export const ACCOUNT_POOL_CHAT_SCOPE = 'account-pool-chat' as const
 /** 与 app/core/internal_ticket.py 的 INTERNAL_SERVICE_PRINCIPAL_AI 逐字相同。 */
@@ -35,9 +37,12 @@ export function isAccountPoolOnly(headers: object | null | undefined): boolean {
   return value === '1'
 }
 
-/** 账号池失败后禁止再回打 ai-service 兜底（内部评测/回环保护请求头）。 */
-export const NO_AI_FALLBACK_HEADER = 'x-ihui-no-ai-fallback'
-
+/**
+ * relay 通道请求禁止"账号池失败后再回打 ai-service"。
+ *
+ * 与 ACCOUNT_POOL_ONLY_HEADER 分开：relay 带真实 API key 鉴权，仍要保留用户身份
+ * 来选号；只走运营池的头会要求内部票并跳过 API key，不能给 relay 用。
+ */
 export function isNoAiFallback(headers: object | null | undefined): boolean {
   if (!headers) return false
   const raw = (headers as Record<string, unknown>)[NO_AI_FALLBACK_HEADER]

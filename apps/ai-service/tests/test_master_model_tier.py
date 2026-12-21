@@ -147,9 +147,14 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
 
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     chain = tier_mod.master_fallback_models("deepseek-v4-pro")
-    assert chain[0] == "kimi-k3.1-pro"
+    assert chain[0] == "qwen3.8-max"
+    assert chain[1] == "Doubao-Seed-2.1-Pro"
+    assert chain[2] == "Doubao-Seed-2.1-Turbo"
     assert "deepseek-v4-pro" not in chain
     assert len(chain) == len(set(chain))
+    # 主模型落到其它候选时，降级链仍优先回到最稳的默认档。
+    other = tier_mod.master_fallback_models("Doubao-Seed-2.1-Turbo")
+    assert other[0] == "deepseek-v4-pro"
     # 主模型带强制账号池前缀时，也不重复放同款裸名候选。
     prefixed = tier_mod.master_fallback_models("account-pool:deepseek-v4-pro")
     assert "deepseek-v4-pro" not in prefixed
@@ -169,9 +174,9 @@ def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
     try:
         tier_mod.mark_master_model_unhealthy("deepseek-v4-pro", cooldown_s=60)
         primary, rest = tier_mod.master_model_plan("deepseek-v4-pro")
-        assert primary == "kimi-k3.1-pro"
+        assert primary == "qwen3.8-max"
         assert rest[-1] == "deepseek-v4-pro"
-        assert "kimi-k3.1-pro" not in rest
+        assert "qwen3.8-max" not in rest
         tier_mod.mark_master_model_healthy("deepseek-v4-pro")
         assert not tier_mod.is_master_model_cooling("deepseek-v4-pro")
         primary_again, _ = tier_mod.master_model_plan("deepseek-v4-pro")

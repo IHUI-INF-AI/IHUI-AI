@@ -27,6 +27,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from contextvars import ContextVar, Token
 from typing import Final
@@ -47,6 +48,14 @@ DEFAULT_MASTER_CHAT_MODEL: Final = "deepseek-v4-pro"
 # 免费模型（深索 → 旧默认 kimi → glm → step → minimax → spark）。统一在这里维护，
 # 不在端点里另抄一份名单。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    # 2026-12-21 实测:主模型 deepseek-v4-pro 在长提示词/工具交付任务上会超过 90s
+    # 被主超时切断,而原降级链 kimi/minimax/hy4flash/glm/step/spark 当下全部超时或
+    # 429,导致整条链白等 2 分钟后仍失败。qwen3.8-max 同一时段 15–20s 原生返回
+    # tool_calls，排降级第一候选；豆包 Pro 实测经常 30s+ 才回，排它后面，避免
+    # 整链预算被慢候选吃光、把真正快的 qwen 挤到没时间试。
+    "qwen3.8-max",
+    "Doubao-Seed-2.1-Pro",
+    "Doubao-Seed-2.1-Turbo",
     "kimi-k3.1-pro",
     "minimax-m4",
     "hy4flash",
@@ -59,6 +68,25 @@ MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
 LEGACY_WEAK_MASTER_MODELS: Final[frozenset[str]] = frozenset(
     {"gemini/gemini-flash-lite-latest"}
 )
+
+
+def deployment_master_model() -> str:
+    """部署档 ``MASTER_CHAT_MODEL`` 的唯一读取口。
+
+    pydantic Settings 从 ``.env`` 读入后不会写回 ``os.environ``，此前各处只读
+    ``os.getenv`` ⇒ 运维在 ``.env`` 改的部署档永远不生效（2026-12-21 实测总管
+    一直落到旧默认 deepseek-v4-pro）。这里优先进程环境（测试/临时覆盖仍即时
+    生效），否则读 Settings 已加载的 ``.env`` 值。
+    """
+    env_val = (os.getenv("MASTER_CHAT_MODEL") or "").strip()
+    if env_val:
+        return env_val
+    try:
+        from ..core.config import settings
+
+        return str(getattr(settings, "master_chat_model", "") or "").strip()
+    except Exception:  # noqa: BLE001 - 配置读不到不拖垮模型解析
+        return ""
 
 
 def _canonical_model_id(model: str) -> str:
@@ -82,6 +110,8 @@ def master_fallback_models(
     if explicit and explicit.strip():
         return []
     primary_key = _canonical_model_id(primary or "")
+    # 默认档 deepseek-v4-pro 是当前工具调用最稳的免费模型：主模型不是它时，
+    # 降级链先试它，再排其它候选（主模型就是它时自动去重，顺序与历史一致）。
     ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
     out: list[str] = []
     seen: set[str] = {primary_key} if primary_key else set()

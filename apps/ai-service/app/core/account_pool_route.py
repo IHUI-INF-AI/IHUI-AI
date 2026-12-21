@@ -124,6 +124,8 @@ _OFFICIAL_VENDOR_PREFIXES: tuple[str, ...] = (
 
 # 与 apps/api/src/services/account-pool-gateway.ts 的头名逐字相同（HTTP 不区分大小写）。
 ACCOUNT_POOL_ONLY_HEADER = "X-Ihui-Account-Pool-Only"
+# 只禁止"账号池失败后由网关回打 ai-service"，不改变鉴权与选号范围。
+NO_AI_FALLBACK_HEADER = "X-Ihui-No-Ai-Fallback"
 # 显式强制走账号池的模型前缀：数据库里存在同名官方配置行时，普通官方厂商形态
 # 会先在 _resolve_from_db 命中该行而绕过账号池；加此前缀可跳过 DB 配置直达运营池。
 FORCE_POOL_PREFIX = "account-pool:"
@@ -410,8 +412,12 @@ def apply_account_pool_call(call_kwargs: dict[str, Any], api_base: str | None) -
     relay 的 bearer 是服务端真 key，pool 的 bearer 是占位符
     ``ACCOUNT_POOL_SERVICE_BEARER`` —— 这是两条通道唯一稳定的区分点。
 
-    relay 不打只走账号池的头、不签一次性票，但**必须照样抬高超时**：
-    少了这一步，relay 等于没通(2026-12-16 实测:调用方传 30s，spark-x2.6 每条都超时)。
+    relay 不签一次性票，但**必须照样抬高超时并禁止网关回打 ai-service**：
+    少了超时下限，relay 等于没通(2026-12-16 实测:调用方传 30s，spark-x2.6 每条都超时)。
+    禁止回打用独立头 ``X-Ihui-No-Ai-Fallback``，不碰只走运营池的票闸：relay 必须带
+    真实 API key 鉴权，网关才能拿到用户身份并把本人名下的账号池纳入选号；账号池返回
+    空结果时若没有这个头，网关会再调 ai-service /api/llm/complete，形成
+    api→ai-service→api 的 150 秒回环（2026-12-21 实测）。
 
     pool 的票是一次性的，所以每次调用都重新签，并把 litellm 重试关掉。
     签不出票时抛错，不把这次调用放去官方 key。
@@ -420,6 +426,9 @@ def apply_account_pool_call(call_kwargs: dict[str, Any], api_base: str | None) -
         return
     bearer = str(call_kwargs.get("api_key") or "")
     if bearer and bearer != ACCOUNT_POOL_SERVICE_BEARER:
+        headers = dict(call_kwargs.get("extra_headers") or {})
+        headers[NO_AI_FALLBACK_HEADER] = "1"
+        call_kwargs["extra_headers"] = headers
         _raise_call_timeout(call_kwargs, ACCOUNT_POOL_RELAY_TIMEOUT_S)
         # 2026-12-16 实测:litellm 的自动重试会把「120s 超时 × 3 次」叠成 362s,
         # 单轮就烧掉六分钟,而慢请求重试三次依然是慢请求。失败要尽快暴露给

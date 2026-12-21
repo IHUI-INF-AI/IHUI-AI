@@ -48,7 +48,7 @@ from ..agent_task_registry import (
     unregister_run_control,
     unregister_task,
 )
-from ..master_model_tier import current_tier
+from ..master_model_tier import current_tier, deployment_master_model
 
 TOOL_NAME = "agent_ops"
 
@@ -130,6 +130,10 @@ def _cancel_outcome(*, elapsed_s: float, budget_s: float) -> tuple[str, str]:
 
 
 ACTION_VALUES = [
+    # 2026-12-21 实测:DeepSeek/Qwen/豆包都按枚举首位强偏置选动作,health 排最后时
+    # 「查运行控制面健康」全被选成 run_list;把 health 放首位后三系都正确选 health。
+    "health",
+    "run_summary",
     "dispatch",
     "run_list",
     "run_get",
@@ -142,14 +146,12 @@ ACTION_VALUES = [
     "chat_rename",
     "run_artifacts",
     "run_stats",
-    "run_summary",
     "run_talk",
     "run_pause",
     "run_resume",
     "run_stop",
     "run_retry",
     "run_cancel",
-    "health",
 ]
 
 _IMPLEMENTED = frozenset(
@@ -182,7 +184,7 @@ INPUT_SCHEMA: dict[str, Any] = {
     "required": ["action"],
     "additionalProperties": False,
     "properties": {
-        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:dispatch/run_list/run_get/run_logs/run_history/chat_list/chat_history/chat_send/chat_delete/chat_rename/run_artifacts/run_stats/run_summary/run_talk/run_pause/run_resume/run_stop/run_retry/run_cancel/health'},
+        "action": {"type": "string", "enum": ACTION_VALUES, "description": '动作名:health=检查总管运行控制面自身健康状态(用户问控制面是否正常/健康时直接选 health,不要拿 run_list 代替); run_summary=按天汇总运行(运行次数/成功率/失败数/平均与P90耗时/用量,用户问「最近N天运行情况/一共多少次运行/成功和失败情况/最近干得怎么样」时直接选 run_summary,不要用 run_list 或 run_history 代替); dispatch=派活; run_list=列运行条目; run_get=查某次详情; run_history=看某次完整对话; run_stats=看用量统计'},
         "definitionId": {
             "type": "string",
             "format": "uuid",
@@ -402,7 +404,9 @@ DESCRIPTION = (
     "传 reassignTo（名字或 definitionId）可换一个执行者重跑，仅 single 或单参与者编排，多参与者会被拒绝。"
     "dispatch 传 planOnly=true 只回方案（模式/参与者/步骤/预计次数），不建 run、不调模型，"
     "适合大任务先给用户确认。"
-    "health 查运行时。"
+    "health 查总管运行控制面自身的健康状态（控制面是否可用、调度与运行队列是否正常）；"
+    "用户问「总管运行控制面健康状态/控制面是否正常」时直接调用 action=health，"
+    "不要用 run_list 代替（run_list 只列最近派发的运行记录）。"
     "同族分工：要先看有哪些智能体、看某个定义长什么样（能力/工具/最近战绩）走 agent_registry（list/inspect）；"
     "工作区里那批（对话式创建、按工作区隔离）走 workspace_agents；"
     "把它们编成固定团队长期复用走 agent_teams；一次性的多角色并行写/评走 orchestrate_agents。"
@@ -1442,7 +1446,7 @@ class AgentOpsTool:
         }
         model = (
             str(definition.model or "").strip()
-            or os.getenv("MASTER_CHAT_MODEL")
+            or deployment_master_model()
             or default_chat_model()
         )
         try:

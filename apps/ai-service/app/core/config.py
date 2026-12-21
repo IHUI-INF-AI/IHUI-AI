@@ -121,6 +121,10 @@ class Settings(BaseSettings):
     anthropic_compat_default_model: str = ""
     # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该实测腿。
     litellm_fallback_model: str = "workbuddy/deepseek-v4.1-flash"
+    # 总管默认档专用腿（2026-12-21 补齐声明）：此前 .env 虽写了 MASTER_CHAT_MODEL，
+    # 但 Settings 未声明该字段会被忽略，master_chat 又只读 os.getenv ⇒ 部署档改不动。
+    # 环境变量 MASTER_CHAT_MODEL；为空时由 master_model_tier 回落默认模型。
+    master_chat_model: str = ""
     # 总管「快档」专用腿(2026-12-15):为空时回退 litellm_fallback_model。
     # 单独开的理由:全局 fallback 还承担所有智能体主链故障时的兜底,换它影响面大;
     # 总管快档只想固定走账号池里工具调用稳、短上下文更快的腿,两者不该强绑在一个键上。
