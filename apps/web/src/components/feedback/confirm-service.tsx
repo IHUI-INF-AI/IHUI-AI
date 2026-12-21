@@ -113,6 +113,14 @@ export function confirmDeleteAction(title: string, onConfirm: () => void): void 
   confirmAction({ title }, onConfirm)
 }
 
+/** 构造按 ID 触发删除二次确认的处理器：确认后执行传入的删除动作。 */
+export function makeDeleteConfirmHandler(
+  title: string,
+  onConfirm: (id: string) => void,
+): (id: string) => void {
+  return (id) => confirmDeleteAction(title, () => onConfirm(id))
+}
+
 /** 全局单例挂载(app/layout.tsx)——渲染当前确认请求,复用应用上下文 */
 export function ConfirmServiceHost() {
   const [current, setCurrent] = React.useState<ConfirmRequest | null>(null)

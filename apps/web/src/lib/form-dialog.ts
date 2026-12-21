@@ -44,6 +44,13 @@ export function openEditFormDialog<TItem, TForm>(
   options.setOpen(true)
 }
 
+/** 构造打开编辑弹层的处理器：按当前条目转换表单并复用同一组选项。 */
+export function makeOpenEditFormHandler<TItem, TForm>(
+  options: Omit<FormDialogEditOpenOptions<TItem, TForm>, 'item'>,
+): (item: TItem) => void {
+  return (item) => openEditFormDialog({ ...options, item })
+}
+
 /** 构造关闭表单弹层处理器：保存中不关闭，否则收起并清空编辑对象与错误。 */
 export function makeCloseFormHandler(options: FormDialogCloseOptions): () => void {
   return () => closeFormDialog(options)

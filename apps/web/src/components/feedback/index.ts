@@ -8,6 +8,7 @@ export { ConfirmDialog } from './ConfirmDialog'
 export {
   confirmAction,
   confirmDeleteAction,
+  makeDeleteConfirmHandler,
   confirmDialog,
   ConfirmServiceHost,
   type ConfirmServiceOptions,

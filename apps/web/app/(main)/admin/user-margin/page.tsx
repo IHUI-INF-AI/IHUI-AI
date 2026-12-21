@@ -5,10 +5,10 @@
 'use client'
 
 import {
+  makeOpenEditFormHandler,
   makeCloseFormHandler,
   makeOpenFormHandler,
   createRequiredFormSubmit,
-  openEditFormDialog,
 } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -89,15 +89,7 @@ export default function UserMarginPage() {
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })
-  function openEdit(item: Item) {
-    openEditFormDialog({
-      item: item,
-      toForm: itemToForm,
-      setEditing,
-      setForm,
-      setOpen,
-    })
-  }
+  const openEdit = makeOpenEditFormHandler({ toForm: itemToForm, setEditing, setForm, setOpen })
   const close = makeCloseFormHandler({ pending: saveMut.isPending, setOpen, setEditing })
   const submit = createRequiredFormSubmit({
     setErr: (message) => {
