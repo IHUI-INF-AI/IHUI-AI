@@ -233,11 +233,11 @@ export const DATABASES: readonly Icon[] = [
 // - 小红书(深底白字 81% 黑底) → 不标 mono
 // - 抖音/X/GitHub/百度/微博 等(白前景+透明) → 标 mono
 // Telegram 官方社区入口（2026-12-21 李总定调：Telegram 飞机群作为官方主社区/主沟通与管理入口）
-// - TELEGRAM_GROUP_URL: 官方飞机群邀请链接（例如 https://t.me/+xxxx 或 https://t.me/群用户名）
+// - TELEGRAM_GROUP_URL: 官方公开飞机群 https://t.me/aizhs_ai（2026-12-21 创建，群用户名 @aizhs_ai）
 //   填入后页脚主按钮与推广图标自动直接进群；为空时回落到已核实的官方机器人 @aizhs_ai_bot，绝不伪造群链接。
 // - TELEGRAM_OFFICIAL_BOT_URL: 仓库 .env 已配置的官方机器人用户名（TELEGRAM_BOT_USERNAME=aizhs_ai_bot）。
 export const TELEGRAM_OFFICIAL_BOT_URL = 'https://t.me/aizhs_ai_bot'
-export const TELEGRAM_GROUP_URL = ''
+export const TELEGRAM_GROUP_URL = 'https://t.me/aizhs_ai'
 export const TELEGRAM_COMMUNITY_URL = TELEGRAM_GROUP_URL || TELEGRAM_OFFICIAL_BOT_URL
 
 // 官方推广平台（16 个；2026-12-21 全部补齐可点击入口）：
