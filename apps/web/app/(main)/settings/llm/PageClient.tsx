@@ -514,12 +514,12 @@ export default function UserLlmConfigsPage() {
               </div>
 
               {freeChannelsLoading && !freeChannelsData ? (
-                <div className="flex h-[228px] items-center justify-center gap-2 rounded-lg bg-muted/30 text-size-caption text-muted-foreground">
+                <div className="flex h-[201px] items-center justify-center gap-2 rounded-lg bg-muted/30 text-size-caption text-muted-foreground">
                   <Loader2 className="h-4 w-4 animate-spin" />
                   <span>{tV2('byok.freeProvidersLoading')}</span>
                 </div>
               ) : (
-                <div className="grid max-h-[228px] grid-cols-2 gap-1.5 overflow-y-auto pr-0.5">
+                <div className="grid max-h-[201px] grid-cols-2 gap-1.5 overflow-y-auto pr-0.5">
                   {freeChannels.map((ch) => (
                     <a
                       key={ch.code}
