@@ -163,9 +163,12 @@ export async function runOnce({ dryRun = false, nowMs = Date.now(), stateFile = 
       state.notify.exitCode = r.status
       if (r.status !== 0) state.notify.error = String(r.stderr || r.stdout || '').slice(0, 200)
     }
+    // 真正发信失败（如 Alertmanager 422/不可达）不能把本次故障标成“已告警”，否则整次故障静默丢信；
+    // 清回未告警状态，下轮巡检继续重试，直到投递成功后才不再重复发送。
+    if (!state.notify.ok) state.alertedForIncident = false
     logLine(`ALERT streak=${state.failStreak} verdict=${res.verdict} ${state.lastDetail} notifyOk=${state.notify.ok}${dryRun ? ' (dry-run)' : ''}`)
   } else if (res.verdict === 'unreachable' || res.verdict === 'degraded') {
-    logLine(`${res.verdict} streak=${state.failStreak} ${state.lastDetail} (${state.alertedForIncident ? '本故障已告警过，不重复发' : '未到阈值'})`)
+    logLine(`${res.verdict} streak=${state.failStreak} ${state.lastDetail} (${state.alertedForIncident ? '本故障已告警过，不重复发' : state.failStreak >= DEFAULT_THRESHOLD ? '上次告警未投递成功，下轮重试' : '未到阈值'})`)
   } else if (recovered) {
     logLine(`RECOVERED 外网探点恢复可达（${state.lastDetail}）`)
   }
