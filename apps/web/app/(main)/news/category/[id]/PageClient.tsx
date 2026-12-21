@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
 import { useParams, useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -17,7 +16,6 @@ import {
   Eye,
   Pin,
   FileText,
-  Newspaper,
   FolderOpen,
   Loader2,
 } from 'lucide-react'
@@ -30,6 +28,7 @@ import {
   normalizeNewsCategories,
 } from '@ihui/shared/news'
 import { Card, CardContent } from '@ihui/ui-react'
+import { NewsCoverImage } from '@/components/news/NewsCoverImage'
 import { formatDateOnly } from '@/lib/date-utils'
 import { unwrapNewsResult } from '../../helpers'
 
@@ -129,18 +128,13 @@ export default function NewsCategoryPageClient() {
               <Card className="overflow-hidden transition-colors hover:bg-accent">
                 <CardContent className="min-[640px]:p-3 flex gap-4 p-3">
                   <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-md bg-muted">
-                    {item.coverImage ? (
-                      <Image
-                        fill
-                        src={item.coverImage}
-                        alt={item.title}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Newspaper className="h-8 w-8 text-muted-foreground/50" />
-                      </div>
-                    )}
+                    <NewsCoverImage
+                      fill
+                      src={item.coverImage}
+                      alt={item.title}
+                      sizes="160px"
+                      className="h-full w-full object-cover"
+                    />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
                     <div className="flex items-center gap-2">
