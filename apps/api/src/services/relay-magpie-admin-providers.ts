@@ -647,6 +647,31 @@ export async function getMagpieProvider(idRaw: unknown): Promise<MagpieProviderV
   return providerViewOf(snap)
 }
 
+/** 取远程 Magpie Provider 的根地址与解密后的网关 Key（仅供服务端调用远端，绝不回显）。 */
+export async function getRemoteMagpieConnection(
+  idRaw: unknown,
+): Promise<{ rootUrl: string; apiKey: string; providerId: string }> {
+  const { snap } = await snapshotForId(idRaw)
+  const admin = snap.config ? readAdminSettings(snap.config.extraConfig) : {}
+  const rootUrl = admin.remoteMagpie?.rootUrl?.trim()
+  if (!rootUrl) {
+    throw new MagpieAdminError(
+      `供应商 ${snap.code} 不是远程 Magpie Provider`,
+      400,
+      'remote_magpie_not_configured',
+    )
+  }
+  const apiKey = decryptStored(snap.config?.apiKeyEnc ?? null) ?? ''
+  if (!apiKey) {
+    throw new MagpieAdminError(
+      `远程 Magpie Provider ${snap.code} 没有可用网关 Key`,
+      400,
+      'remote_magpie_key_missing',
+    )
+  }
+  return { rootUrl, apiKey, providerId: snap.code }
+}
+
 function normalizeModelsInput(raw: unknown): ModelInput[] {
   if (!Array.isArray(raw)) return []
   const out: ModelInput[] = []

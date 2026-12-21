@@ -7,15 +7,21 @@
  *  - GET  /api/admin/relay/magpie-remote           已连接的远程 Magpie 列表
  *  - POST /api/admin/relay/magpie-remote/connect   探测远端 /v1/models 并保存为 Provider
  */
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { success, error } from '../../utils/response.js'
 import { MagpieAdminError } from '../../services/relay-magpie-admin-auth.js'
 import {
   connectRemoteMagpie,
+  getRemoteMagpieConnection,
   listMagpieProviders,
 } from '../../services/relay-magpie-admin-providers.js'
+import {
+  RemoteMagpieError,
+  fetchRemoteMagpieQuotas,
+  refreshRemoteMagpieQuotas,
+} from '../../services/relay-magpie-remote.js'
 
 const connectBodySchema = z.object({
   url: z.string().trim().min(1, '缺少远程 Magpie 地址').max(500, '地址过长'),
@@ -53,6 +59,54 @@ const adminRelayMagpieRemoteRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '列出远程 Magpie 失败'))
+    }
+  })
+
+  const refreshBodySchema = z.object({ cardId: z.string().trim().max(200).optional() }).strict()
+
+  const quotasError = (reply: FastifyReply, e: unknown) => {
+    if (e instanceof MagpieAdminError) {
+      return reply.status(e.statusCode).send(error(e.statusCode, e.message, e.code))
+    }
+    if (e instanceof RemoteMagpieError) {
+      return reply.status(e.statusCode).send(error(e.statusCode, e.message, e.code))
+    }
+    return null
+  }
+
+  server.get('/relay/magpie-remote/:id/quotas', async (request, reply) => {
+    const id = String((request.params as { id?: string }).id ?? '').trim()
+    try {
+      const conn = await getRemoteMagpieConnection(id)
+      const result = await fetchRemoteMagpieQuotas({ rootUrl: conn.rootUrl, apiKey: conn.apiKey })
+      return reply.send(success({ providerId: conn.providerId, ...result }))
+    } catch (e) {
+      const mapped = quotasError(reply, e)
+      if (mapped) return mapped
+      request.log.error(e)
+      return reply.status(500).send(error(500, '读取远程 Magpie 配额失败'))
+    }
+  })
+
+  server.post('/relay/magpie-remote/:id/quotas/refresh', async (request, reply) => {
+    const id = String((request.params as { id?: string }).id ?? '').trim()
+    const parsed = refreshBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      const conn = await getRemoteMagpieConnection(id)
+      const result = await refreshRemoteMagpieQuotas({
+        rootUrl: conn.rootUrl,
+        apiKey: conn.apiKey,
+        cardId: parsed.data.cardId,
+      })
+      return reply.send(success({ providerId: conn.providerId, ...result }))
+    } catch (e) {
+      const mapped = quotasError(reply, e)
+      if (mapped) return mapped
+      request.log.error(e)
+      return reply.status(500).send(error(500, '刷新远程 Magpie 配额失败'))
     }
   })
 
