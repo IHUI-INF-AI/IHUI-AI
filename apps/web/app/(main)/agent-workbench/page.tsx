@@ -1,7 +1,7 @@
 'use client'
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { Empty } from '@/components/common'
+import { Empty, toast } from '@/components/common'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
@@ -72,7 +72,6 @@ export default function AgentWorkbenchPage() {
   const [search, setSearch] = React.useState('')
   const [creatorOpen, setCreatorOpen] = React.useState(false)
   const [actionLoading, setActionLoading] = React.useState(false)
-  const [toast, setToast] = React.useState<string | null>(null)
   const [viewMode, setViewMode] = React.useState<ViewMode>('management')
 
   const runtime = useAgentRuntime(selectedId)
@@ -115,9 +114,9 @@ export default function AgentWorkbenchPage() {
   const selected = agents.find((a) => a.id === selectedId) ?? null
   const isEmptyFilter = !!(search || statusFilter !== 'all' || modelFilter !== 'all')
 
-  const showToast = (msg: string) => {
-    setToast(msg)
-    setTimeout(() => setToast(null), 2500)
+  const showToast = (msg: string, kind: 'success' | 'error' = 'success') => {
+    if (kind === 'success') toast.success(msg)
+    else toast.error(msg)
   }
 
   const handleAction = async (
@@ -137,7 +136,7 @@ export default function AgentWorkbenchPage() {
       if (await copyTextToClipboard(JSON.stringify(config, null, 2))) {
         showToast(`已复制 ${agent.name} 配置到剪贴板`)
       } else {
-        showToast('剪贴板不可用')
+        showToast('剪贴板不可用', 'error')
       }
       return
     }
@@ -155,10 +154,10 @@ export default function AgentWorkbenchPage() {
         showToast(`${agent.name} 已${label}`)
         await loadAgents()
       } else {
-        showToast(res.error || t('errorOperation'))
+        showToast(res.error || t('errorOperation'), 'error')
       }
     } catch (e) {
-      showToast(errorMessageOr(e, t('errorNetwork')))
+      showToast(errorMessageOr(e, t('errorNetwork')), 'error')
     } finally {
       setActionLoading(false)
     }
@@ -365,12 +364,6 @@ export default function AgentWorkbenchPage() {
       </div>
 
       <AgentCreator open={creatorOpen} onOpenChange={setCreatorOpen} onCreated={loadAgents} />
-
-      {toast && (
-        <div className="fixed bottom-4 left-1/2 z-notification -translate-x-1/2 rounded-md bg-foreground px-4 py-2 text-body text-background shadow-elevation-lg">
-          {toast}
-        </div>
-      )}
     </div>
   )
 }

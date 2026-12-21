@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { FileJson, FileText, Download, RefreshCw, Loader2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
@@ -45,7 +45,6 @@ export default function DataExportPage() {
   const [loading, setLoading] = React.useState(true)
   const [creatingFormat, setCreatingFormat] = React.useState<'json' | 'csv' | null>(null)
   const [error, setError] = React.useState('')
-  const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   React.useEffect(() => {
     if (!allow) return
@@ -72,12 +71,6 @@ export default function DataExportPage() {
     }
   }, [t, allow])
 
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
-
   const handleExport = async (format: 'json' | 'csv') => {
     if (creatingFormat) return
     setCreatingFormat(format)
@@ -94,12 +87,12 @@ export default function DataExportPage() {
           exportedAt: new Date().toISOString(),
         })
         setExpiresAt(res.data.expiresAt)
-        setToast({ type: 'success', msg: t('exportSuccess') })
+        toast.success(t('exportSuccess'))
       } else {
-        setToast({ type: 'error', msg: t('exportFailed') })
+        toast.error(t('exportFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('exportFailed') })
+      toast.error(t('exportFailed'))
     } finally {
       setCreatingFormat(null)
     }
@@ -213,18 +206,6 @@ export default function DataExportPage() {
         </Card>
       ) : (
         <p className="py-4 text-center text-body text-muted-foreground">{t('exportNoHistory')}</p>
-      )}
-
-      {toast && (
-        <div
-          className={
-            toast.type === 'success'
-              ? 'fixed bottom-4 right-4 z-notification rounded-md bg-emerald-500/10 p-3 text-body text-emerald-700 shadow-elevation-md dark:text-emerald-400'
-              : 'fixed bottom-4 right-4 z-notification rounded-md bg-red-500/10 p-3 text-body text-red-700 shadow-elevation-md dark:text-red-400'
-          }
-        >
-          {toast.msg}
-        </div>
       )}
     </PageShell>
   )

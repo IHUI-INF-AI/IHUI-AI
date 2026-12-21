@@ -12,6 +12,7 @@ vi.mock('@/hooks/use-home-schema', () => ({
 }))
 
 import { PreviewBanner } from '../PreviewBanner'
+import { FLOATING_BANNER_ANCHOR_STYLE } from '@/components/layout/FloatingBanner'
 
 describe('PreviewBanner 统一悬浮提示条', () => {
   it('非草稿预览模式不渲染', () => {
@@ -27,8 +28,10 @@ describe('PreviewBanner 统一悬浮提示条', () => {
     expect(el).not.toBeNull()
     const hostClass = el?.parentElement?.getAttribute('class') ?? ''
     expect(hostClass).toContain('fixed')
-    expect(hostClass).toContain('top-20')
+    expect(hostClass).toContain('top-1.5')
     expect(hostClass).toContain('justify-center')
+    expect(hostClass).not.toContain('top-20')
+    expect(String(FLOATING_BANNER_ANCHOR_STYLE.left)).toContain('--work-area-left')
 
     const cls = el?.getAttribute('class') ?? ''
     expect(cls).toContain('bg-card')

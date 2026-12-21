@@ -86,7 +86,6 @@ export function NewsReaderAnnotations({
 }) {
   const {
     annotations,
-    notice,
     panelOpen,
     setPanelOpen,
     activeId,
@@ -204,16 +203,6 @@ export function NewsReaderAnnotations({
                 >
                   <X className="h-3.5 w-3.5" aria-hidden />
                 </Button>
-              </div>
-            )}
-
-            {notice && (
-              <div
-                role="status"
-                aria-live="polite"
-                className="fixed bottom-5 left-1/2 z-[95] -translate-x-1/2 rounded-lg bg-foreground px-3 py-1.5 text-caption text-background shadow-elevation-sm"
-              >
-                {notice}
               </div>
             )}
           </>,

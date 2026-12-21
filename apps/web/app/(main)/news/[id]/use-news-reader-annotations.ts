@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { toast } from '@/components/common'
 import type { NewsArticleDetail } from '@ihui/shared/news'
 import { NEWS_READER_BODY_ID, copyTextToClipboard } from './news-reader'
 import {
@@ -32,7 +33,6 @@ export interface ReaderSelectionToolbarState {
 
 export interface NewsReaderAnnotationsController {
   annotations: ReaderAnnotation[]
-  notice: string
   panelOpen: boolean
   setPanelOpen: React.Dispatch<React.SetStateAction<boolean>>
   activeId: string | null
@@ -57,16 +57,17 @@ export function useNewsReaderAnnotations(
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [color, setColor] = React.useState<ReaderNoteColor>('yellow')
   const [selection, setSelection] = React.useState<ReaderSelectionToolbarState | null>(null)
-  const [notice, setNotice] = React.useState('')
 
   const annotationsRef = React.useRef<ReaderAnnotation[]>([])
-  const noticeTimer = React.useRef<number | null>(null)
 
-  const showNotice = React.useCallback((text: string) => {
-    setNotice(text)
-    if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
-    noticeTimer.current = window.setTimeout(() => setNotice(''), 2600)
-  }, [])
+  const showNotice = React.useCallback(
+    (text: string, kind: 'success' | 'error' | 'info' = 'info') => {
+      if (kind === 'success') toast.success(text)
+      else if (kind === 'error') toast.error(text)
+      else toast.info(text)
+    },
+    [],
+  )
 
   const commit = React.useCallback(
     (next: ReaderAnnotation[]) => {
@@ -81,13 +82,6 @@ export function useNewsReaderAnnotations(
   React.useEffect(() => {
     annotationsRef.current = annotations
   }, [annotations])
-
-  React.useEffect(
-    () => () => {
-      if (noticeTimer.current) window.clearTimeout(noticeTimer.current)
-    },
-    [],
-  )
 
   React.useEffect(() => {
     const loaded = loadReaderAnnotations(articleId)
@@ -232,7 +226,7 @@ export function useNewsReaderAnnotations(
       window.getSelection()?.removeAllRanges()
       setActiveId(annotation.id)
       if (openEditor) setPanelOpen(true)
-      showNotice(openEditor ? '已添加高亮，写下你的想法吧' : '已添加高亮批注')
+      showNotice(openEditor ? '已添加高亮，写下你的想法吧' : '已添加高亮批注', 'success')
     },
     [color, commit, selection, showNotice],
   )
@@ -253,7 +247,7 @@ export function useNewsReaderAnnotations(
     (id: string) => {
       commit(annotationsRef.current.filter((item) => item.id !== id))
       setActiveId((previous) => (previous === id ? null : previous))
-      showNotice('已删除这条批注')
+      showNotice('已删除这条批注', 'success')
     },
     [commit, showNotice],
   )
@@ -261,7 +255,7 @@ export function useNewsReaderAnnotations(
   const clearAll = React.useCallback(() => {
     commit([])
     setActiveId(null)
-    showNotice('已清空本文全部批注')
+    showNotice('已清空本文全部批注', 'success')
   }, [commit, showNotice])
 
   const copyNotesMarkdown = React.useCallback(async () => {
@@ -271,12 +265,11 @@ export function useNewsReaderAnnotations(
     }
     const markdown = buildReaderAnnotationsMarkdown(article, annotationsRef.current, new Date())
     const ok = await copyTextToClipboard(markdown)
-    showNotice(ok ? '已复制批注 Markdown' : '复制失败，请检查剪贴板权限')
+    showNotice(ok ? '已复制批注 Markdown' : '复制失败，请检查剪贴板权限', ok ? 'success' : 'error')
   }, [article, showNotice])
 
   return {
     annotations,
-    notice,
     panelOpen,
     setPanelOpen,
     activeId,

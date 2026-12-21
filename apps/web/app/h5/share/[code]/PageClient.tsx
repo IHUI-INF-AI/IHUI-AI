@@ -18,7 +18,7 @@ import { shareOnWeb } from '@/lib/share'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { formatDate } from '@/lib/date-utils'
 import { Avatar, Button, Card, CardContent, ShareButton } from '@ihui/ui-react'
-import { PageShell } from '@/components/common'
+import { PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { TraceReplay } from '@/components/ai/trace-replay'
 import { ExportAuditReport } from './export-audit-report'
@@ -74,7 +74,6 @@ export default function H5SharePage(): React.JSX.Element {
   const ts = useTranslations('share')
   const tc = useTranslations('common')
   const [copied, setCopied] = React.useState(false)
-  const [shareTip, setShareTip] = React.useState('')
   const [thinkingOpen, setThinkingOpen] = React.useState(false)
 
   const { data, isLoading, error, refetch } = useQuery({
@@ -87,8 +86,7 @@ export default function H5SharePage(): React.JSX.Element {
   const copyLink = async () => {
     const ok = await copyTextToClipboard(shareUrl)
     if (!ok) {
-      setShareTip(th('copyFail'))
-      setTimeout(() => setShareTip(''), 2000)
+      toast.error(th('copyFail'))
       return
     }
     setCopied(true)
@@ -116,11 +114,6 @@ export default function H5SharePage(): React.JSX.Element {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-gradient-to-b from-muted/40 to-background px-4 py-4">
-      {shareTip ? (
-        <div className="fixed inset-x-0 top-4 z-popover mx-auto w-fit max-w-[80%] rounded-md bg-foreground/80 px-4 py-2 text-center text-label text-background">
-          {shareTip}
-        </div>
-      ) : null}
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col">
         <PageShell backFallbackHref="/" className="space-y-4">
           <header className="space-y-1">

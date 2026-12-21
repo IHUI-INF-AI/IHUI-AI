@@ -28,7 +28,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@ihui/ui-react'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { buildQs, type PageData } from '@/lib/edu'
@@ -59,16 +59,9 @@ export default function AuthorizationsPage() {
   const [revoking, setRevoking] = React.useState(false)
   const [logoutAllOpen, setLogoutAllOpen] = React.useState(false)
   const [logoutAllBusy, setLogoutAllBusy] = React.useState(false)
-  const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   const dateFormatter = createDateFormatter('zh-CN', 'yearMonthDayTime')
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
 
   React.useEffect(() => {
     if (!allow) return
@@ -125,12 +118,12 @@ export default function AuthorizationsPage() {
       if (res.success) {
         setSessions((prev) => prev.filter((s) => s.id !== targetId))
         setTotal((prev) => Math.max(0, prev - 1))
-        setToast({ type: 'success', msg: t('sessionRevokeSuccess') })
+        toast.success(t('sessionRevokeSuccess'))
       } else {
-        setToast({ type: 'error', msg: t('sessionRevokeFailed') })
+        toast.error(t('sessionRevokeFailed'))
       }
     } catch {
-      setToast({ type: 'error', msg: t('sessionRevokeFailed') })
+      toast.error(t('sessionRevokeFailed'))
     } finally {
       setRevoking(false)
       setConfirmId(null)
@@ -149,13 +142,13 @@ export default function AuthorizationsPage() {
         method: 'POST',
       })
       if (!res.success) {
-        setToast({ type: 'error', msg: t('sessionLogoutAllFailed') })
+        toast.error(t('sessionLogoutAllFailed'))
         return
       }
-      setToast({ type: 'success', msg: t('sessionLogoutAllDone') })
+      toast.success(t('sessionLogoutAllDone'))
       useAuthStore.getState().logout()
     } catch {
-      setToast({ type: 'error', msg: t('sessionLogoutAllFailed') })
+      toast.error(t('sessionLogoutAllFailed'))
     } finally {
       setLogoutAllBusy(false)
       setLogoutAllOpen(false)
@@ -303,14 +296,6 @@ export default function AuthorizationsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {toast && (
-        <div
-          className={`fixed right-4 top-4 z-modal rounded-md px-4 py-2 text-body text-white shadow-elevation-lg ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}
-        >
-          {toast.msg}
-        </div>
-      )}
     </PageShell>
   )
 }

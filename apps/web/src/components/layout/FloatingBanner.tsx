@@ -11,27 +11,33 @@ import { cn } from '@/lib/utils'
  * 全站统一悬浮提示条(2026-12-21 收口)。
  *
  * 与 ConnectivityBanner、RN FloatBox、小程序 NetworkBanner 同一张脸:
- * - 覆盖层固定在顶部居中(80px,避开 36px 顶栏),不占文档流,出现/消失不推挤页面;
+ * - 覆盖层固定在顶部工作区居中(距视口顶 6px,落在 36px 顶栏的空白中段,不压首页标签),
+ *   不占文档流,出现/消失不推挤页面;横向左边界取 GlobalTopBar 实测的 `--work-area-left`,
+ *   自动避让侧栏宽度、AI 面板展开与折叠;
  * - 不透明 `bg-card` 实底 + 12px 圆角(`rounded-xl`) + `line-container` 细描边 + `elevation-lg` 投影;
  * - 语义差异只落在图标颜色,文字统一 `text-foreground`。
  *
  * 同类提示(连通性、草稿预览等)一律复用本组件,禁止再手写第二套通栏/胶囊样式。
  */
+export const FLOATING_BANNER_ANCHOR_STYLE: React.CSSProperties = {
+  left: 'var(--work-area-left, var(--sidebar-width, 160px))',
+}
+
+export const FLOATING_BANNER_SURFACE_CLASS =
+  'animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg'
+
 export function FloatingBanner({
   className,
   children,
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-20 z-[9999] flex justify-center px-4">
+    <div
+      className="pointer-events-none fixed right-0 top-1.5 z-[9999] flex justify-center px-4"
+      style={FLOATING_BANNER_ANCHOR_STYLE}
+    >
       {/* stroke-exempt: 覆盖式悬浮提示卡（浮层，非流内区域容器） */}
-      <div
-        className={cn(
-          'animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-line-container bg-card px-4 py-2.5 text-body text-foreground shadow-elevation-lg',
-          className,
-        )}
-        {...props}
-      >
+      <div className={cn(FLOATING_BANNER_SURFACE_CLASS, className)} {...props}>
         {children}
       </div>
     </div>

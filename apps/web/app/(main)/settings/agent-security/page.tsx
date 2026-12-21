@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { ShieldCheck, ShieldAlert, Gavel, ScanSearch, History, Loader2 } from 'lucide-react'
 
@@ -41,7 +41,6 @@ export default function AgentSecurityPage() {
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState('')
   const [reloadKey, setReloadKey] = React.useState(0)
-  const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
   React.useEffect(() => {
     if (!allow) return
@@ -67,12 +66,6 @@ export default function AgentSecurityPage() {
     }
   }, [t, allow, reloadKey])
 
-  React.useEffect(() => {
-    if (!toast) return
-    const timer = setTimeout(() => setToast(null), 3000)
-    return () => clearTimeout(timer)
-  }, [toast])
-
   const persist = async (
     key: keyof AgentSecurityConfig,
     value: boolean | GuardPolicy | ExecPolicyMode,
@@ -85,14 +78,14 @@ export default function AgentSecurityPage() {
         body: JSON.stringify({ [key]: value }),
       })
       if (res.success) {
-        setToast({ type: 'success', msg: t('agentSecuritySaveSuccess') })
+        toast.success(t('agentSecuritySaveSuccess'))
       } else {
         setConfig((c) => ({ ...c, [key]: prev[key] }))
-        setToast({ type: 'error', msg: t('agentSecuritySaveFailed') })
+        toast.error(t('agentSecuritySaveFailed'))
       }
     } catch {
       setConfig((c) => ({ ...c, [key]: prev[key] }))
-      setToast({ type: 'error', msg: t('agentSecuritySaveFailed') })
+      toast.error(t('agentSecuritySaveFailed'))
     }
   }
 
@@ -230,14 +223,6 @@ export default function AgentSecurityPage() {
               )
             })}
           </>
-        )}
-
-        {toast && (
-          <div
-            className={`fixed right-4 top-4 z-modal rounded-md px-4 py-2 text-body text-white shadow-elevation-lg ${toast.type === 'success' ? 'bg-green-600' : 'bg-red-600'}`}
-          >
-            {toast.msg}
-          </div>
         )}
       </div>
     </PageShell>
