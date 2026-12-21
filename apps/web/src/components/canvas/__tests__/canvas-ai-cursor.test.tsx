@@ -68,4 +68,35 @@ describe('CanvasAiCursor · 单一几何源', () => {
       })
     }
   })
+
+  it('五种状态各有独立可辨认的状态符号，且互不串场', () => {
+    const cues = [
+      'canvas-ai-cursor-waiting-dots',
+      'canvas-ai-cursor-acting-glint',
+      'canvas-ai-cursor-generating-star',
+      'canvas-ai-cursor-done-check',
+      'canvas-ai-cursor-error-cross',
+    ] as const
+    const expected: Record<'waiting' | 'acting' | 'generating' | 'done' | 'error', string> = {
+      waiting: 'canvas-ai-cursor-waiting-dots',
+      acting: 'canvas-ai-cursor-acting-glint',
+      generating: 'canvas-ai-cursor-generating-star',
+      done: 'canvas-ai-cursor-done-check',
+      error: 'canvas-ai-cursor-error-cross',
+    }
+    const { rerender } = render(<CanvasAiCursor point={{ left: 10, top: 20 }} />)
+    for (const state of ['waiting', 'acting', 'generating', 'done', 'error'] as const) {
+      rerender(<CanvasAiCursor point={{ left: 10, top: 20 }} state={state} />)
+      const svg = screen.getByTestId('canvas-ai-cursor')
+      for (const cue of cues) {
+        if (cue === expected[state]) {
+          expect(svg.querySelector(`[data-testid="${cue}"]`)).not.toBeNull()
+        } else {
+          expect(svg.querySelector(`[data-testid="${cue}"]`)).toBeNull()
+        }
+      }
+      // 每一态都必须带可见动效类，静态停住不再冒充“有五态”
+      expect(svg.querySelector('style')?.textContent).toContain(`cac-${state === 'waiting' ? 'float' : state === 'generating' ? 'gen-pulse' : state === 'done' ? 'done-pop' : state === 'error' ? 'shake' : 'act-pulse'}-`)
+    }
+  })
 })

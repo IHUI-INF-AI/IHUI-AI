@@ -117,6 +117,24 @@ _PAREN_TOOL_CALL_RE = re.compile(
     r"[（(]\s*(?:调用|call)\s*[:：]?\s*([^\s）)]+)\s+([A-Za-z_][A-Za-z0-9_]*)\s*[）)]",
     re.IGNORECASE,
 )
+_CN_BRACKET_TOOL_CALL_RE = re.compile(
+    r"【\s*调用工具\s*[:：]?\s*([^\s】]+)\s*】\s*(?:参数\s*[:：]\s*)?([^\n【】]+)"
+)
+_XML_LABEL_PARAM_BLOCK_RE = re.compile(
+    r"<parameter\s*=\s*[\"']?([^>\s\"']+)[\"']?\s*>(.*?)\x3c/(?:function|tool_call)\x3e",
+    re.DOTALL | re.IGNORECASE,
+)
+_BARE_LABEL_ACTION_RE = re.compile(
+    r"^\s*([\u4e00-\u9fffA-Za-z_][\u4e00-\u9fffA-Za-z0-9_]*)\s*([.：:=])\s*([a-z][a-z0-9_]*)\s*$"
+)
+_DSML_INVOKE_RE = re.compile(
+    r"<[^>\n]*\binvoke\s+name\s*=\s*[\"']([^\"']+)[\"'][^>\n]*>(.*?)(?=<[^>\n]*\binvoke\s+name\s*=|$)",
+    re.DOTALL | re.IGNORECASE,
+)
+_DSML_PARAM_RE = re.compile(
+    r"<[^>\n]*\bparameter\s+name\s*=\s*[\"']([^\"']+)[\"'][^>\n]*>([^<]*)",
+    re.DOTALL | re.IGNORECASE,
+)
 # 强工具场景（总管）零工具调用兜底：模型只写字却没走工具却声称「已经查过 /
 # 现在直接生成 / 调用工具」，下一轮强制 tool_choice=required 再给一次机会。
 _ZERO_TOOL_CLAIM_RE = re.compile(
@@ -257,6 +275,12 @@ def _extract_embedded_json_items(content: str) -> list[dict[str, Any]]:
                 name = name or fn.get("name")
             elif isinstance(fn, str):
                 name = name or fn
+            if not name and len(obj) == 1:
+                only_key, only_value = next(iter(obj.items()))
+                if isinstance(only_key, str) and isinstance(only_value, dict):
+                    items.append({"name": only_key, "arguments": only_value})
+                    idx = max(end, start + 1)
+                    continue
             if name and (
                 "arguments" in obj
                 or "input" in obj
@@ -301,6 +325,22 @@ def _text_tool_call_candidates(content: str) -> list[dict[str, Any]]:
             if real_name:
                 xml_name = str(real_name)
         raw_items.append({"name": xml_name, "arguments": params})
+    for match in _DSML_INVOKE_RE.finditer(text):
+        params = {}
+        for pm in _DSML_PARAM_RE.finditer(match.group(2)):
+            value = pm.group(2).strip()
+            params[pm.group(1)] = _load_param_value(value)
+        raw_items.append({"name": match.group(1), "arguments": params})
+    for match in _XML_LABEL_PARAM_BLOCK_RE.finditer(text):
+        body = match.group(2)
+        if "<parameter" not in body:
+            continue
+        params = {
+            pm.group(1): _load_param_value(pm.group(2))
+            for pm in _TOOL_XML_PARAM_RE.finditer(body)
+        }
+        if params:
+            raw_items.append({"name": match.group(1), "arguments": params})
     for match in _BRACKET_TOOL_CALL_RE.finditer(text):
         params = {}
         rest = match.group(2) or ""
@@ -310,6 +350,21 @@ def _text_tool_call_candidates(content: str) -> list[dict[str, Any]]:
             key, value = part.split("=", 1)
             params[key.strip()] = _load_param_value(value.strip().strip("`"))
         raw_items.append({"name": match.group(1), "arguments": params})
+    for match in _CN_BRACKET_TOOL_CALL_RE.finditer(text):
+        params = {}
+        rest = match.group(2) or ""
+        for part in re.split(r"[,，]\s*(?=[A-Za-z_][A-Za-z0-9_]*\s*=)", rest):
+            if "=" not in part:
+                continue
+            key, value = part.split("=", 1)
+            params[key.strip()] = _load_param_value(value.strip().strip("`"))
+        raw_items.append({"name": match.group(1), "arguments": params})
+    bare = _BARE_LABEL_ACTION_RE.match(text)
+    if bare and bare.group(1) in TOOL_LABEL_TO_CODE:
+        raw_items.append({
+            "name": f"{bare.group(1)}{bare.group(2)}{bare.group(3)}",
+            "arguments": {},
+        })
     embedded = _extract_embedded_json_items(text)
     if embedded:
         raw_items.extend(embedded)
@@ -350,7 +405,7 @@ def _normalize_text_tool_call(
     resolved = _resolve_tool_name(name, visible)
     implied_action = ""
     if not resolved:
-        for sep in (".", "=", ":"):
+        for sep in (".", "=", ":", "："):
             if sep not in name:
                 continue
             head, tail = name.rsplit(sep, 1)

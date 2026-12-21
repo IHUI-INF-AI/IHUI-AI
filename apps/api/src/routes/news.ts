@@ -812,7 +812,12 @@ async function loadHotTopicsData(limit = 10) {
   const storyIds = baseRows.map((row) => String(row.storyPublicId ?? '')).filter(Boolean)
   let coverage = new Map<
     string,
-    { articleCount: number; sourceCount: number; maxAiScore: number | null }
+    {
+      articleCount: number
+      sourceCount: number
+      maxAiScore: number | null
+      developmentCount: number
+    }
   >()
   try {
     coverage = await findHotTopicCoverageStats(storyIds)
@@ -906,7 +911,12 @@ async function buildStoryArchivePage(
     : sorted.slice((page - 1) * pageSize, page * pageSize)
   let coverage = new Map<
     string,
-    { articleCount: number; sourceCount: number; maxAiScore: number | null }
+    {
+      articleCount: number
+      sourceCount: number
+      maxAiScore: number | null
+      developmentCount: number
+    }
   >()
   try {
     coverage = await findHotTopicCoverageStats(slice.map((entry) => entry.publicId))
@@ -959,8 +969,8 @@ async function loadPublicArticlePage(
   const topic = d.topic ? findNewsTopic(d.topic) : undefined
   const topicKey = topic?.slug ?? '-'
   const key = `news:articles:${d.page}:${d.pageSize}:${d.categoryId ?? '-'}:${d.search ?? '-'}:${d.selected ? '1' : '0'}:${d.firstParty ? '1' : '0'}:${d.sort}:${topicKey}`
-  return server.cacheResilience.getOrLoad(key, 120, () =>
-    findPublishedArticles({
+  return server.cacheResilience.getOrLoad(key, 120, async () => {
+    const result = await findPublishedArticles({
       page: d.page,
       pageSize: d.pageSize,
       categoryId: d.categoryId,
@@ -969,8 +979,28 @@ async function loadPublicArticlePage(
       firstParty: d.firstParty || undefined,
       sort: d.sort,
       topicKeywords: topic?.keywords,
-    }),
-  )
+    })
+    // 同一批文章按事件聚合出站内报道数、独立信源数与进展条数，供卡片展示「N 条进展 · 另外 N 家也报道了」并直达事件脉络。
+    const storyIds = result.list
+      .map((article) => article.storyPublicId)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    if (storyIds.length === 0) return result
+    const coverage = await findHotTopicCoverageStats(storyIds)
+    return {
+      ...result,
+      list: result.list.map((article) => {
+        const stat = article.storyPublicId ? coverage.get(article.storyPublicId) : undefined
+        return stat
+          ? {
+              ...article,
+              storyArticleCount: stat.articleCount,
+              storySourceCount: stat.sourceCount,
+              storyDevelopmentCount: stat.developmentCount,
+            }
+          : article
+      }),
+    }
+  })
 }
 
 const createCategorySchema = z.object({

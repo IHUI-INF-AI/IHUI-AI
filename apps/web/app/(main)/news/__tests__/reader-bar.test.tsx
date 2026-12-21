@@ -13,6 +13,7 @@ import {
 import { NewsReaderBar } from '../[id]/NewsReaderBar'
 import { NEWS_READER_BODY_ID, computeReaderProgress } from '../[id]/news-reader'
 import { drawNewsPoster } from '../[id]/news-reader-poster'
+import { annotationStorageKey } from '../[id]/news-reader-notes'
 
 const article: NewsArticleDetail = {
   id: 'article-1',
@@ -61,6 +62,7 @@ function Harness() {
 let bodyHost: HTMLDivElement
 
 beforeEach(() => {
+  window.localStorage.clear()
   bodyHost = document.createElement('div')
   bodyHost.id = NEWS_READER_BODY_ID
   bodyHost.innerHTML = article.content
@@ -181,6 +183,40 @@ describe('资讯精读工作台', () => {
     const posterDialog = await screen.findByRole('dialog')
     expect(within(posterDialog).getByText('分享海报')).toBeTruthy()
     expect(within(posterDialog).getByRole('img', { name: /分享海报预览/ })).toBeTruthy()
+  })
+
+  it('批注从本地存储恢复，重放高亮到正文并可编辑想法', async () => {
+    const text = bodyHost.textContent ?? ''
+    const start = text.indexOf('OpenAI')
+    window.localStorage.setItem(
+      annotationStorageKey(article.id),
+      JSON.stringify([
+        {
+          id: 'ann-openai',
+          start,
+          end: start + 6,
+          quote: 'OpenAI',
+          note: '',
+          color: 'yellow',
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ]),
+    )
+    render(<Harness />)
+    const button = await screen.findByRole('button', { name: /批注 1/ })
+    await waitFor(() =>
+      expect(bodyHost.querySelector('mark[data-news-annotation-id="ann-openai"]')).toBeTruthy(),
+    )
+    fireEvent.click(button)
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('精读批注')).toBeTruthy()
+    const note = within(dialog).getByLabelText('批注想法') as HTMLTextAreaElement
+    fireEvent.change(note, { target: { value: '这是一条精读想法' } })
+    await waitFor(() => expect(note.value).toBe('这是一条精读想法'))
+    expect(window.localStorage.getItem(annotationStorageKey(article.id))).toContain(
+      '这是一条精读想法',
+    )
   })
 
   it('朗读支持开始、暂停、继续、切换语速与停止', async () => {

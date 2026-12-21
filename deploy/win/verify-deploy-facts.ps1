@@ -42,11 +42,24 @@ function Resolve-NssmExe {
 function Get-ServiceLogPaths {
     param([string]$Name)
     $paths = @()
+    if (-not $Name) { return $paths }
+    # 直接读 NSSM 写进注册表的日志落点:不走 `nssm get` 子进程(实测其输出尾部带空行/空字节,
+    # Out-String 后拼进路径会让 Test-Path 全假,日志可读却判成 logs_unreadable)。
+    try {
+        $reg = "HKLM:\SYSTEM\CurrentControlSet\Services\$Name\Parameters"
+        $params = Get-ItemProperty -LiteralPath $reg -ErrorAction SilentlyContinue
+        foreach ($k in 'AppStdout', 'AppStderr') {
+            $v = [string]$params.$k
+            $v = ($v -split "`r?`n")[0].Trim()
+            if ($v) { $paths += $v }
+        }
+    } catch {}
+    if ($paths) { return $paths }
     $nssm = Resolve-NssmExe
-    if ($nssm -and $Name) {
+    if ($nssm) {
         foreach ($k in 'AppStdout', 'AppStderr') {
             try {
-                $p = (& $nssm get $Name $k 2>$null | Out-String).Trim()
+                $p = (& $nssm get $Name $k 2>$null | Select-Object -First 1 | Out-String).Trim()
                 if ($p) { $paths += $p }
             } catch {}
         }
@@ -153,7 +166,8 @@ if ($AiLogOut) { $logPaths += $AiLogOut }
 if ($AiLogErr) { $logPaths += $AiLogErr }
 if (-not $logPaths) { $logPaths = @(Get-ServiceLogPaths -Name $svc) }
 if (-not $logPaths) {
-    $logPaths = @('D:\DevEnv\logs\svc-ai-nssm.log', 'D:\DevEnv\logs\svc-ai-nssm-err.log')
+    $logRoot = Join-Path (Split-Path -Parent $ProdRoot) 'logs'
+    $logPaths = @((Join-Path $logRoot 'svc-ai-nssm.log'), (Join-Path $logRoot 'svc-ai-nssm-err.log'))
 }
 $facts = Read-AiLogFacts -Paths @($logPaths | Select-Object -Unique)
 
@@ -221,8 +235,28 @@ $prodEdge = Join-Path $ProdRoot $relEdge
 $srcFull = [System.IO.Path]::GetFullPath($SourceRoot).TrimEnd([char[]]@('\', '/'))
 $prodFull = [System.IO.Path]::GetFullPath($ProdRoot).TrimEnd([char[]]@('\', '/'))
 if ($srcFull -eq $prodFull) {
-    Emit-Pass $idC 'undetermined' "source_equals_prod; root=$ProdRoot; cannot_distinguish"
-    $undetCount++; $undetLines += $idC
+    # 单根生产(源目录=运行目录):没有第二份 prod 副本可对拍,改用 git 证明当前运行文件
+    # 与 HEAD 提交面逐字节一致(不是游离手改副本),否则才落 undetermined。
+    if (-not (Test-Path -LiteralPath $srcEdge)) {
+        Emit-Pass $idC 'undetermined' "source_missing; path=$srcEdge"
+        $undetCount++; $undetLines += $idC
+    } else {
+        try {
+            $relGit = $relEdge -replace '\\', '/'
+            $headBlob = (& git -C $ProdRoot rev-parse "HEAD:$relGit" 2>$null | Select-Object -First 1).Trim()
+            $workBlob = (& git -C $ProdRoot hash-object -- $srcEdge 2>$null | Select-Object -First 1).Trim()
+            if ($headBlob -and $workBlob -and ($headBlob -eq $workBlob)) {
+                Emit-Pass $idC 'ok' "single_root_head_match; blob=$headBlob; path=$srcEdge"
+                $okCount++
+            } else {
+                Emit-Pass $idC 'undetermined' "single_root_dirty_or_git_unavailable; head_blob=$headBlob; work_blob=$workBlob; path=$srcEdge"
+                $undetCount++; $undetLines += $idC
+            }
+        } catch {
+            Emit-Pass $idC 'undetermined' "single_root_hash_error=$($_.Exception.Message)"
+            $undetCount++; $undetLines += $idC
+        }
+    }
 } elseif (-not (Test-Path -LiteralPath $srcEdge)) {
     Emit-Pass $idC 'undetermined' "source_missing; path=$srcEdge"
     $undetCount++; $undetLines += $idC

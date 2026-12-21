@@ -385,31 +385,43 @@ export interface HotTopicCoverageStat {
   articleCount: number
   sourceCount: number
   maxAiScore: number | null
+  /** 事件快照 payload.developments 的条数（无快照或非数组时为 0） */
+  developmentCount: number
 }
 
-/** 站内文章按事件聚合：交叉统计每个热点在站内已入库文章数 / 独立信源数 / 最高 AI 分。 */
+/** 站内文章按事件聚合：交叉统计每个热点在站内已入库文章数 / 独立信源数 / 最高 AI 分 / 进展条数。 */
 export async function findHotTopicCoverageStats(
   storyIds: readonly string[],
 ): Promise<Map<string, HotTopicCoverageStat>> {
   const ids = Array.from(new Set(storyIds.map((id) => id.trim()).filter(Boolean))).slice(0, 60)
   const out = new Map<string, HotTopicCoverageStat>()
   if (ids.length === 0) return out
-  const rows = await db
-    .select({
-      storyPublicId: newsArticles.storyPublicId,
-      articleCount: sql<number>`count(*)::int`,
-      sourceCount: sql<number>`count(distinct coalesce(nullif(${newsArticles.authorName}, ''), '公开信源'))::int`,
-      maxAiScore: sql<number | null>`max(${newsArticles.aiScore})::float8`,
-    })
-    .from(newsArticles)
-    .where(
-      and(
-        eq(newsArticles.isPublished, true),
-        eq(newsArticles.status, 1),
-        inArray(newsArticles.storyPublicId, ids),
-      ),
-    )
-    .groupBy(newsArticles.storyPublicId)
+  const idByReportKey = new Map(ids.map((id) => [newsStoryReportKey(id), id] as const))
+  const [rows, developmentRows] = await Promise.all([
+    db
+      .select({
+        storyPublicId: newsArticles.storyPublicId,
+        articleCount: sql<number>`count(*)::int`,
+        sourceCount: sql<number>`count(distinct coalesce(nullif(${newsArticles.authorName}, ''), '公开信源'))::int`,
+        maxAiScore: sql<number | null>`max(${newsArticles.aiScore})::float8`,
+      })
+      .from(newsArticles)
+      .where(
+        and(
+          eq(newsArticles.isPublished, true),
+          eq(newsArticles.status, 1),
+          inArray(newsArticles.storyPublicId, ids),
+        ),
+      )
+      .groupBy(newsArticles.storyPublicId),
+    db
+      .select({
+        reportKey: newsReports.reportKey,
+        developmentCount: sql<number>`coalesce(jsonb_array_length(case when jsonb_typeof(${newsReports.payload} -> 'developments') = 'array' then ${newsReports.payload} -> 'developments' else '[]'::jsonb end), 0)::int`,
+      })
+      .from(newsReports)
+      .where(inArray(newsReports.reportKey, Array.from(idByReportKey.keys()))),
+  ])
   for (const row of rows) {
     if (!row.storyPublicId) continue
     const maxScore =
@@ -419,7 +431,26 @@ export async function findHotTopicCoverageStats(
       articleCount: Number(row.articleCount ?? 0) || 0,
       sourceCount: Number(row.sourceCount ?? 0) || 0,
       maxAiScore: maxScore !== null && Number.isFinite(maxScore) ? maxScore : null,
+      developmentCount: 0,
     })
+  }
+  for (const row of developmentRows) {
+    const storyId = idByReportKey.get(row.reportKey)
+    if (!storyId) continue
+    const count = Number(row.developmentCount ?? 0)
+    if (!Number.isFinite(count) || count <= 0) continue
+    const existing = out.get(storyId)
+    if (existing) {
+      existing.developmentCount = Math.floor(count)
+    } else {
+      out.set(storyId, {
+        storyPublicId: storyId,
+        articleCount: 0,
+        sourceCount: 0,
+        maxAiScore: null,
+        developmentCount: Math.floor(count),
+      })
+    }
   }
   return out
 }

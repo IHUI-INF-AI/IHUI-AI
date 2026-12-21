@@ -139,6 +139,7 @@ describe('文章行归一', () => {
       storyPublicId: null,
       storyArticleCount: 0,
       storySourceCount: 0,
+      storyDevelopmentCount: 0,
       topicTags: [],
     })
     expect(isNewsPinned({ pinned: true })).toBe(true)
@@ -292,20 +293,36 @@ describe('搜索词派生(提交优先,否则跟防抖)', () => {
 describe('事件聚合覆盖数归一(另外 N 家也报道了)', () => {
   it('保留列表接口补齐的报道数与独立信源数', () => {
     const [item] = normalizeNewsArticleList([
-      { id: 'a1', title: 't', storyPublicId: 's1', storyArticleCount: 8, storySourceCount: 5 },
+      {
+        id: 'a1',
+        title: 't',
+        storyPublicId: 's1',
+        storyArticleCount: 8,
+        storySourceCount: 5,
+        storyDevelopmentCount: 2,
+      },
     ])
     expect(item.storyArticleCount).toBe(8)
     expect(item.storySourceCount).toBe(5)
+    expect(item.storyDevelopmentCount).toBe(2)
   })
 
   it('缺省/脏值归零,不产生 NaN', () => {
     const [a, b] = normalizeNewsArticleList([
       { id: 'a1', title: 't' },
-      { id: 'a2', title: 't', storyArticleCount: '2.9' as never, storySourceCount: -3 },
+      {
+        id: 'a2',
+        title: 't',
+        storyArticleCount: '2.9' as never,
+        storySourceCount: -3,
+        storyDevelopmentCount: '3.7' as never,
+      },
     ])
     expect(a.storyArticleCount).toBe(0)
     expect(a.storySourceCount).toBe(0)
+    expect(a.storyDevelopmentCount).toBe(0)
     expect(b.storyArticleCount).toBe(2)
     expect(b.storySourceCount).toBe(0)
+    expect(b.storyDevelopmentCount).toBe(3)
   })
 })
