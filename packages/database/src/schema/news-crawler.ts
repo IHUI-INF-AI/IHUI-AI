@@ -11,6 +11,7 @@ import {
   boolean,
   timestamp,
   jsonb,
+  real,
   index,
   unique,
 } from 'drizzle-orm/pg-core'
@@ -141,7 +142,54 @@ export const newsEngineArticleFeedback = pgTable(
   }),
 )
 
+/** 事件归属人工锁定：force_join 强制并入锚点文章，force_isolate 强制单独成簇。 */
+export const newsEngineClusterOverrides = pgTable(
+  'news_engine_cluster_overrides',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    articleId: uuid('article_id')
+      .references(() => newsCrawlerArticles.id, { onDelete: 'cascade' })
+      .notNull(),
+    action: varchar('action', { length: 24 }).notNull(),
+    anchorArticleId: uuid('anchor_article_id').references(() => newsCrawlerArticles.id, {
+      onDelete: 'set null',
+    }),
+    note: text('note'),
+    updatedBy: varchar('updated_by', { length: 100 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    articleUniq: unique('news_engine_cluster_overrides_article_uniq').on(t.articleId),
+    actionIdx: index('news_engine_cluster_overrides_action_idx').on(t.action),
+  }),
+)
+
+/** 模型三分类与复核缓存：same_event / follow_up / unrelated。 */
+export const newsEngineClusterDecisions = pgTable(
+  'news_engine_cluster_decisions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    pairKey: varchar('pair_key', { length: 120 }).notNull(),
+    articleAId: uuid('article_a_id').notNull(),
+    articleBId: uuid('article_b_id').notNull(),
+    relation: varchar('relation', { length: 24 }).notNull(),
+    confidence: real('confidence').default(0.5).notNull(),
+    reason: text('reason'),
+    model: varchar('model', { length: 160 }),
+    reviewerModel: varchar('reviewer_model', { length: 160 }),
+    reviewed: boolean('reviewed').default(false).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    pairUniq: unique('news_engine_cluster_decisions_pair_uniq').on(t.pairKey),
+    createdIdx: index('news_engine_cluster_decisions_created_idx').on(t.createdAt),
+  }),
+)
+
 export type NewsEnginePipelineSetting = typeof newsEnginePipelineSettings.$inferSelect
 export type NewsEnginePipelineRun = typeof newsEnginePipelineRuns.$inferSelect
 export type NewsEngineArticleFeedback = typeof newsEngineArticleFeedback.$inferSelect
+export type NewsEngineClusterOverride = typeof newsEngineClusterOverrides.$inferSelect
+export type NewsEngineClusterDecision = typeof newsEngineClusterDecisions.$inferSelect
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

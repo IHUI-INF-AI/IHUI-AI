@@ -123,6 +123,14 @@ export interface NewsEngineCluster {
   itemCount: number
   hotness: number
   heatLabel: '爆发' | '升温' | '新晋' | '平稳'
+  /** 最近 6 小时相对前 6 小时的加权热度涨速（百分比，-100 到 300）。 */
+  growthRate?: number
+  /** 事件首次出现距现在不足 6 小时。 */
+  isNew?: boolean
+  /** 聚簇综合置信度（0-100）：标题相似度、共同实体与人工锁定的合成分。 */
+  confidence?: number
+  /** 是否包含人工归属锁定（强制合并或隔离）。 */
+  locked?: boolean
   keywords: string[]
   firstSeenAt: string | null
   latestAt: string | null
@@ -207,6 +215,17 @@ const STOPWORDS = new Set([
   'after',
   'over',
   'ai',
+  'show',
+  'hn',
+  'open-source',
+  'open',
+  'source',
+  'we',
+  'our',
+  'built',
+  'building',
+  'guide',
+  'tutorial',
   '发布',
   '推出',
   '上线',
@@ -413,7 +432,7 @@ const GENERIC_ENTITY_TOKENS = new Set([
   'systems',
 ])
 
-function entityTokensOf(title: string): Set<string> {
+export function extractNewsEngineEntities(title: string): Set<string> {
   const tokens = tokenizeNewsText(title).filter(
     (token) => /^[a-z]/.test(token) && token.length >= 3 && !GENERIC_ENTITY_TOKENS.has(token),
   )
@@ -539,7 +558,11 @@ function compareRepresentative(a: NewsEngineItem, b: NewsEngineItem): number {
   return safeTimestamp(a.publishedAt) - safeTimestamp(b.publishedAt)
 }
 
-function finalizeCluster(items: NewsEngineItem[], nowMs: number): NewsEngineCluster | null {
+function finalizeCluster(
+  items: NewsEngineItem[],
+  nowMs: number,
+  meta: { locked?: boolean } = {},
+): NewsEngineCluster | null {
   if (items.length === 0) return null
   const sorted = [...items].sort(compareRepresentative)
   const rep = sorted[0]
@@ -554,15 +577,29 @@ function finalizeCluster(items: NewsEngineItem[], nowMs: number): NewsEngineClus
   }
 
   let recentWeight = 0
+  let recent6hWeight = 0
+  let prev6hWeight = 0
   for (const item of bestBySource.values()) {
     const age = ageHoursOf(item, nowMs)
+    if (age <= 6) recent6hWeight += TIER_HOT_WEIGHT[item.sourceTier] * 0.5 ** (age / 24)
+    else if (age <= 12) prev6hWeight += TIER_HOT_WEIGHT[item.sourceTier] * 0.5 ** (age / 24)
     if (age > 48) continue
     recentWeight += TIER_HOT_WEIGHT[item.sourceTier] * 0.5 ** (age / 24)
   }
   const sourceCount = bestBySource.size
   const diversity = 1 + 0.18 * Math.max(0, sourceCount - 1)
   const rawHotness = recentWeight * diversity * 20 + Math.log2(items.length + 1) * 3
-  const hotness = Math.max(0, Math.min(100, Math.round(rawHotness)))
+  const growthRaw =
+    prev6hWeight > 0
+      ? ((recent6hWeight - prev6hWeight) / prev6hWeight) * 100
+      : recent6hWeight > 0
+        ? 100
+        : 0
+  const growthRate = Math.round(Math.max(-100, Math.min(300, growthRaw)))
+  const hotness = Math.max(
+    0,
+    Math.min(100, Math.round(rawHotness + Math.min(8, Math.max(0, growthRate) / 25))),
+  )
 
   const timestamps = sorted
     .map((item) => safeTimestamp(item.publishedAt) || safeTimestamp(item.fetchedAt))
@@ -570,8 +607,22 @@ function finalizeCluster(items: NewsEngineItem[], nowMs: number): NewsEngineClus
   const firstMs = timestamps.length > 0 ? Math.min(...timestamps) : 0
   const latestMs = timestamps.length > 0 ? Math.max(...timestamps) : 0
   const latestAge = latestMs > 0 ? (nowMs - latestMs) / 3_600_000 : 999
+  const firstAge = firstMs > 0 ? (nowMs - firstMs) / 3_600_000 : 999
+  const isNew = firstAge <= 6
   const heatLabel: NewsEngineCluster['heatLabel'] =
     hotness >= 60 ? '爆发' : hotness >= 30 ? '升温' : latestAge <= 24 ? '新晋' : '平稳'
+  let avgSimilarity = 0
+  if (sorted.length > 1) {
+    for (const item of sorted.slice(1)) {
+      avgSimilarity += newsEngineTextSimilarity(rep.title, item.title)
+    }
+    avgSimilarity /= sorted.length - 1
+  }
+  const confidence = meta.locked && sorted.length > 1
+    ? 100
+    : sorted.length === 1
+      ? 85
+      : Math.round(Math.max(50, Math.min(99, 55 + avgSimilarity * 110)))
 
   const keywordSource = sorted
     .slice(0, 5)
@@ -592,6 +643,10 @@ function finalizeCluster(items: NewsEngineItem[], nowMs: number): NewsEngineClus
     itemCount: sorted.length,
     hotness,
     heatLabel,
+    growthRate,
+    isNew,
+    confidence,
+    locked: Boolean(meta.locked),
     keywords,
     firstSeenAt: firstMs > 0 ? new Date(firstMs).toISOString() : null,
     latestAt: latestMs > 0 ? new Date(latestMs).toISOString() : null,
@@ -632,9 +687,152 @@ export function buildNewsEngineItems(rawItems: NewsEngineRawItem[]): NewsEngineI
     })
 }
 
+export type NewsEngineClusterRelation = 'same_event' | 'follow_up' | 'unrelated'
+
+export interface NewsEngineClusterPairAssessment {
+  relation: NewsEngineClusterRelation
+  /** 标题加权相似度 0-1。 */
+  similarity: number
+  /** 标题共享的实义词数量（中英文都计入）。 */
+  sharedEntities: number
+  /** 两篇报道发布时间差（小时）。 */
+  timeGapHours: number
+  /** 判定置信度 0-1。 */
+  confidence: number
+  reason: string
+}
+
+export type NewsEngineClusterOverrideAction = 'force_join' | 'force_isolate'
+
+export interface NewsEngineClusterOverride {
+  action: NewsEngineClusterOverrideAction
+  anchorArticleId?: string
+}
+
 export interface BuildNewsEngineClustersOptions {
   now?: number
   threshold?: number
+  /** articleId → 人工归属锁定；force_join 强制并入锚点文章，force_isolate 强制单独成簇。 */
+  overrides?: Record<string, NewsEngineClusterOverride>
+  /** 模型三分类结果：pairKey(aId,bId) → same_event / follow_up / unrelated。 */
+  pairDecisions?: Record<string, NewsEngineClusterRelation>
+}
+
+export function newsEngineClusterPairKey(aId: string, bId: string): string {
+  return aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`
+}
+
+/** 两个报道标题的实义词集合（停用词之外的 token，中文按二元组计）。 */
+function significantTitleTokens(title: string): Set<string> {
+  return new Set(tokenizeNewsText(title).filter((token) => token.length >= 2))
+}
+
+/** 返回两篇报道的共享实义词数量。 */
+export function countSharedTitleTokens(aTitle: string, bTitle: string): number {
+  const a = significantTitleTokens(aTitle)
+  const b = significantTitleTokens(bTitle)
+  let shared = 0
+  for (const token of a) {
+    if (b.has(token)) shared += 1
+  }
+  return shared
+}
+
+/**
+ * 规则三分类：同事件 / 后续进展 / 无关系。
+ * 标题相似度与共享实义词双门槛；后续进展不并入同簇，在事件线上单列。
+ */
+export function assessNewsEngineClusterPair(
+  a: Pick<NewsEngineItem, 'id' | 'title' | 'url' | 'publishedAt' | 'fetchedAt'>,
+  b: Pick<NewsEngineItem, 'id' | 'title' | 'url' | 'publishedAt' | 'fetchedAt'>,
+): NewsEngineClusterPairAssessment {
+  const urlA = canonicalNewsEngineUrl(a.url)
+  const urlB = canonicalNewsEngineUrl(b.url)
+  const tsA = safeTimestamp(a.publishedAt) || safeTimestamp(a.fetchedAt)
+  const tsB = safeTimestamp(b.publishedAt) || safeTimestamp(b.fetchedAt)
+  const timeGapHours = tsA > 0 && tsB > 0 ? Math.abs(tsA - tsB) / 3_600_000 : 0
+  const similarity = weightedJaccard(
+    tokenizeNewsText(a.title),
+    tokenizeNewsText(b.title),
+  )
+  const sharedEntities = countSharedTitleTokens(a.title, b.title)
+  if (urlA && urlA === urlB) {
+    return {
+      relation: 'same_event',
+      similarity,
+      sharedEntities,
+      timeGapHours,
+      confidence: 1,
+      reason: '同一原文链接',
+    }
+  }
+
+  const PERIODIC_COLUMN_PATTERN =
+    /(早报|晚报|日报|周报|月报|简讯|盘点|汇总|digest|daily|weekly|roundup|newsletter)/i
+  const OPPOSITE_PAIRS: ReadonlyArray<readonly [RegExp, RegExp, string]> = [
+    [/涨停/, /跌停/, '涨停与跌停相反'],
+    [/上涨|走高|大涨/, /下跌|走低|大跌/, '涨跌方向相反'],
+    [/增持|买入/, /减持|卖出/, '增减持方向相反'],
+    [/盈利|扭亏/, /亏损|预亏/, '盈亏方向相反'],
+    [/通过|批准/, /否决|驳回/, '表决结果相反'],
+    [/开源/, /闭源/, '开源与闭源相反'],
+  ]
+  const numbersOf = (title: string): string => {
+    const matches = title.match(/\d+(?:\.\d+)?/g) ?? []
+    return [...new Set(matches)].sort().join(',')
+  }
+  if (
+    PERIODIC_COLUMN_PATTERN.test(`${a.title} ${b.title}`) &&
+    numbersOf(a.title) !== numbersOf(b.title)
+  ) {
+    return {
+      relation: 'unrelated',
+      similarity,
+      sharedEntities,
+      timeGapHours,
+      confidence: 0.9,
+      reason: '周期性栏目但期号或日期不同',
+    }
+  }
+  for (const [left, right, reasonText] of OPPOSITE_PAIRS) {
+    if ((left.test(a.title) && right.test(b.title)) || (right.test(a.title) && left.test(b.title))) {
+      return {
+        relation: 'unrelated',
+        similarity,
+        sharedEntities,
+        timeGapHours,
+        confidence: 0.88,
+        reason: reasonText,
+      }
+    }
+  }
+
+  let relation: NewsEngineClusterRelation = 'unrelated'
+  let confidence = Math.max(0.55, 0.92 - similarity)
+  let reason = '标题与关键词差异较大'
+
+  if (timeGapHours > 168) {
+    relation = 'unrelated'
+    confidence = 0.8
+    reason = '发布时间相隔超过 7 天'
+  } else if (
+    similarity >= 0.46 ||
+    (similarity >= 0.24 && sharedEntities >= 2) ||
+    (similarity >= 0.2 && sharedEntities >= 3)
+  ) {
+    relation = 'same_event'
+    confidence = Math.min(0.99, 0.74 + similarity * 0.45 + Math.min(0.12, sharedEntities * 0.03))
+    reason = `标题相似度 ${Math.round(similarity * 100)}%，共享 ${sharedEntities} 个实义词`
+  } else if (similarity >= 0.12 && sharedEntities >= 1) {
+    relation = 'follow_up'
+    confidence = Math.min(0.9, 0.58 + similarity * 0.6)
+    reason = `共享 ${sharedEntities} 个实义词但动作或时间不同，判为后续进展`
+  } else if (similarity >= 0.2) {
+    relation = 'follow_up'
+    confidence = Math.min(0.86, 0.5 + similarity * 0.5)
+    reason = '标题相近但缺少同一事件证据，按后续报道处理'
+  }
+  return { relation, similarity, sharedEntities, timeGapHours, confidence, reason }
 }
 
 export function buildNewsEngineClusters(
@@ -656,65 +854,95 @@ export function buildNewsEngineClusters(
   )
   if (valid.length === 0) return []
 
-  interface WorkingCluster {
-    items: NewsEngineItem[]
-    tokens: Set<string>
+  const indexById = new Map<string, number>()
+  valid.forEach((item, index) => indexById.set(item.id, index))
+  const parent = valid.map((_, index) => index)
+  const find = (x: number): number => {
+    let root = x
+    while (parent[root] !== root) root = parent[root] as number
+    let cursor = x
+    while (parent[cursor] !== cursor) {
+      const next = parent[cursor] as number
+      parent[cursor] = root
+      cursor = next
+    }
+    return root
+  }
+  const union = (a: number, b: number): void => {
+    const ra = find(a)
+    const rb = find(b)
+    if (ra !== rb) parent[rb] = ra
   }
 
-  const byUrl = new Map<string, WorkingCluster>()
-  const clusters: WorkingCluster[] = []
+  const overrides = options.overrides ?? {}
+  const isolated = new Set<number>()
+  for (const item of valid) {
+    const override = overrides[item.id]
+    if (!override) continue
+    if (override.action === 'force_isolate') {
+      isolated.add(indexById.get(item.id) as number)
+    } else if (override.anchorArticleId) {
+      const anchorIndex = indexById.get(override.anchorArticleId)
+      const ownIndex = indexById.get(item.id)
+      if (anchorIndex !== undefined && ownIndex !== undefined && anchorIndex !== ownIndex) {
+        union(anchorIndex, ownIndex)
+      }
+    }
+  }
 
-  const ordered = [...valid].sort((a, b) => {
-    const at = safeTimestamp(a.publishedAt) || safeTimestamp(a.fetchedAt)
-    const bt = safeTimestamp(b.publishedAt) || safeTimestamp(b.fetchedAt)
-    return bt - at
-  })
+  const tokenCache = new Map<string, Set<string>>()
+  const tokensOf = (title: string): Set<string> => {
+    const cached = tokenCache.get(title)
+    if (cached) return cached
+    const tokens = new Set(tokenizeNewsText(title))
+    tokenCache.set(title, tokens)
+    return tokens
+  }
 
-  for (const item of ordered) {
-    const urlKey = canonicalNewsEngineUrl(item.url)
-    if (urlKey) {
-      const existing = byUrl.get(urlKey)
-      if (existing) {
-        existing.items.push(item)
+  for (let i = 0; i < valid.length; i += 1) {
+    if (isolated.has(i)) continue
+    const a = valid[i]
+    if (!a) continue
+    const tokensA = tokensOf(a.title)
+    for (let j = i + 1; j < valid.length; j += 1) {
+      if (isolated.has(j)) continue
+      const b = valid[j]
+      if (!b) continue
+      if (find(i) === find(j)) continue
+      const tokensB = tokensOf(b.title)
+      const key = newsEngineClusterPairKey(a.id, b.id)
+      const modelDecision = options.pairDecisions?.[key]
+      if (modelDecision) {
+        if (modelDecision === 'same_event') union(i, j)
         continue
       }
-    }
-
-    const titleTokens = tokenizeNewsText(item.title)
-    const entities = entityTokensOf(item.title)
-    let matched: WorkingCluster | null = null
-    let bestScore = 0
-    for (const cluster of clusters) {
-      const rep = cluster.items[0]
-      if (!rep) continue
-      const repTokens = tokenizeNewsText(rep.title)
-      const similarity = weightedJaccard(titleTokens, repTokens)
-      const repEntities = entityTokensOf(rep.title)
-      let sharedEntities = 0
-      for (const entity of entities) {
-        if (repEntities.has(entity)) sharedEntities += 1
+      let shared = 0
+      for (const token of tokensA) {
+        if (tokensB.has(token)) shared += 1
       }
-      const qualifies = similarity >= threshold || (sharedEntities >= 2 && similarity >= 0.14)
-      if (!qualifies) continue
-      const score = similarity + (sharedEntities >= 2 ? 0.05 : 0)
-      if (score > bestScore) {
-        bestScore = score
-        matched = cluster
-      }
+      if (shared === 0) continue
+      const similarity = weightedJaccard([...tokensA], [...tokensB])
+      // 低于规则候选线的组合直接跳过，避免为每一对都做完整判定。
+      if (similarity < 0.1 && shared < 2) continue
+      const assessment = assessNewsEngineClusterPair(a, b)
+      if (assessment.relation === 'same_event') union(i, j)
+      else if (threshold > 0 && similarity >= threshold && shared >= 2 && threshold <= 0.28) union(i, j)
     }
-    if (matched) {
-      matched.items.push(item)
-      for (const token of titleTokens) matched.tokens.add(token)
-      continue
-    }
-    const created: WorkingCluster = { items: [item], tokens: new Set(titleTokens) }
-    clusters.push(created)
-    if (urlKey) byUrl.set(urlKey, created)
   }
 
+  const groups = new Map<number, NewsEngineItem[]>()
+  valid.forEach((item, index) => {
+    const root = find(index)
+    const bucket = groups.get(root)
+    if (bucket) bucket.push(item)
+    else groups.set(root, [item])
+  })
+
   const finalized: NewsEngineCluster[] = []
-  for (const cluster of clusters) {
-    const result = finalizeCluster(cluster.items, nowMs)
+  for (const group of groups.values()) {
+    const result = finalizeCluster(group, nowMs, {
+      locked: group.some((item) => Boolean(overrides[item.id])),
+    })
     if (!result) continue
     for (const item of result.items) item.clusterId = result.id
     finalized.push(result)
@@ -836,6 +1064,10 @@ function normalizeCluster(raw: unknown): NewsEngineCluster | null {
     itemCount: asNumber(r.itemCount),
     hotness: asNumber(r.hotness),
     heatLabel,
+    growthRate: Math.max(-100, Math.min(300, Math.round(asNumber(r.growthRate)))),
+    isNew: asBoolean(r.isNew),
+    confidence: Math.max(0, Math.min(100, Math.round(asNumber(r.confidence, 85)))),
+    locked: asBoolean(r.locked),
     keywords: Array.isArray(r.keywords)
       ? r.keywords.filter((k): k is string => typeof k === 'string').slice(0, 6)
       : [],

@@ -92,6 +92,7 @@ import { newsMcpRoutes } from './news-mcp.js'
 import { newsFeedsRoutes } from './news-feeds.js'
 import { newsEngineRoutes } from './news-engine.js'
 import { adminNewsPipelineRoutes } from './admin-news-pipeline.js'
+import { adminNewsClustersRoutes } from './admin-news-clusters.js'
 import { newsPipelineRoutes } from './news-pipeline.js'
 import { newsSearchRoutes } from './news-search.js'
 import { newsAlertRoutes } from './news-alerts.js'
@@ -879,6 +880,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(newsFeedsRoutes, { prefix: '/api' })
   server.register(newsEngineRoutes, { prefix: '/api' })
   server.register(adminNewsPipelineRoutes, { prefix: '/api/admin' })
+  server.register(adminNewsClustersRoutes, { prefix: '/api/admin' })
   server.register(newsPipelineRoutes, { prefix: '/api' })
   server.register(newsSearchRoutes, { prefix: '/api' })
   server.register(newsAlertRoutes, { prefix: '/api' })

@@ -10,6 +10,8 @@ import { desc, eq, inArray, sql } from 'drizzle-orm'
 import {
   newsCrawlerArticles,
   newsCrawlerSources,
+  newsEngineClusterDecisions,
+  newsEngineClusterOverrides,
   type NewsCrawlerArticle,
   type NewsCrawlerSource,
 } from '@ihui/database'
@@ -990,7 +992,32 @@ export async function getNewsEngineOverview(limit = 40): Promise<NewsEngineOverv
     const ts = timestampOf(item)
     return ts === 0 || nowMs - ts <= SEVEN_DAYS
   })
-  const allClusters = buildNewsEngineClusters(clusterItems, { now: nowMs })
+  const overrideRows = await db.select().from(newsEngineClusterOverrides)
+  const decisionRows = await db
+    .select()
+    .from(newsEngineClusterDecisions)
+    .orderBy(desc(newsEngineClusterDecisions.createdAt))
+    .limit(3000)
+  const overrides: Record<string, { action: 'force_join' | 'force_isolate'; anchorArticleId?: string }> = {}
+  for (const row of overrideRows) {
+    if (row.action !== 'force_join' && row.action !== 'force_isolate') continue
+    overrides[row.articleId] = {
+      action: row.action,
+      anchorArticleId: row.anchorArticleId ?? undefined,
+    }
+  }
+  const pairDecisions: Record<string, 'same_event' | 'follow_up' | 'unrelated'> = {}
+  for (const row of decisionRows) {
+    if (row.relation !== 'same_event' && row.relation !== 'follow_up' && row.relation !== 'unrelated') {
+      continue
+    }
+    pairDecisions[row.pairKey] = row.relation
+  }
+  const allClusters = buildNewsEngineClusters(clusterItems, {
+    now: nowMs,
+    overrides,
+    pairDecisions,
+  })
   const clusters = allClusters.slice(0, 20)
   const latest = recent
     .filter((item) => item.participationMode === 'editorial')

@@ -36,6 +36,29 @@ function ClusterCard({
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
             <EngineHeatBadge label={cluster.heatLabel} hotness={cluster.hotness} />
+            {cluster.isNew ? (
+              <span className="rounded-md bg-sky-500/12 px-1.5 py-0.5 text-badge font-medium text-sky-700 dark:text-sky-300">
+                新事件
+              </span>
+            ) : null}
+            {typeof cluster.growthRate === 'number' && cluster.growthRate > 0 ? (
+              <span className="rounded-md bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium tabular-nums text-emerald-700 dark:text-emerald-300">
+                6 小时 +{cluster.growthRate}%
+              </span>
+            ) : null}
+            {cluster.locked ? (
+              <span className="rounded-md bg-amber-500/12 px-1.5 py-0.5 text-badge font-medium text-amber-700 dark:text-amber-300">
+                人工锁定
+              </span>
+            ) : null}
+            {typeof cluster.confidence === 'number' && cluster.itemCount > 1 ? (
+              <span
+                className="text-caption tabular-nums text-muted-foreground"
+                title="标题相似度、共同实义词与人工锁定合成的聚簇置信度"
+              >
+                置信度 {cluster.confidence}%
+              </span>
+            ) : null}
             <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
               <GitMerge className="h-3 w-3" aria-hidden />
               <span className="font-semibold tabular-nums text-foreground">

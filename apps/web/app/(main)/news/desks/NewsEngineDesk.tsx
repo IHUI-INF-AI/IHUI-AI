@@ -5,13 +5,14 @@
 'use client'
 
 import * as React from 'react'
-import { Cpu, Radar, RefreshCw } from 'lucide-react'
+import { Cpu, GitMerge, Radar, RefreshCw } from 'lucide-react'
 import { useNewsEngine } from '@ihui/shared/hooks/use-news-engine'
 import { PageShell } from '@/components/common'
 import { NewsDeskNav } from '../NewsDeskNav'
 import { cn } from '@/lib/utils'
 import { NewsEngineCapabilities } from './NewsEngineCapabilities'
 import { NewsEngineClusters } from './NewsEngineClusters'
+import { NewsEngineClusterDialog } from './NewsEngineClusterDialog'
 import { NewsEngineLatest } from './NewsEngineLatest'
 import { NewsEnginePipelineDialog } from './NewsEnginePipelineDialog'
 import { NewsEngineSources } from './NewsEngineSources'
@@ -21,6 +22,7 @@ import { NewsEngineStats } from './NewsEngineStats'
 export function NewsEngineDesk() {
   const { data, isLoading, error, refresh } = useNewsEngine()
   const [pipelineOpen, setPipelineOpen] = React.useState(false)
+  const [clusterOpen, setClusterOpen] = React.useState(false)
 
   return (
     <PageShell
@@ -49,6 +51,15 @@ export function NewsEngineDesk() {
           >
             <Cpu className="h-3.5 w-3.5" aria-hidden />
             生产流水线
+          </button>
+          <button
+            type="button"
+            onClick={() => setClusterOpen(true)}
+            aria-label="打开事件聚簇治理"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-sky-500/12 px-2.5 text-caption font-medium text-sky-700 transition-colors hover:bg-sky-500/18 dark:text-sky-300"
+          >
+            <GitMerge className="h-3.5 w-3.5" aria-hidden />
+            聚簇治理
           </button>
           <button
             type="button"
@@ -96,6 +107,11 @@ export function NewsEngineDesk() {
       <NewsEnginePipelineDialog
         open={pipelineOpen}
         onOpenChange={setPipelineOpen}
+        onDone={refresh}
+      />
+      <NewsEngineClusterDialog
+        open={clusterOpen}
+        onOpenChange={setClusterOpen}
         onDone={refresh}
       />
     </PageShell>

@@ -120,7 +120,7 @@ interface ModelCallResult {
   counted: boolean
 }
 
-async function callPipelineModel(
+export async function callNewsPipelineModel(
   model: string,
   system: string,
   user: string,
@@ -212,7 +212,7 @@ async function resolvePassWithModel(
   }
   budget.used += 1
   const prompt = scorePrompt(input, pass)
-  const result = await callPipelineModel(model, prompt.system, prompt.user, 300)
+  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 300)
   if (!result) return fallback
   const parsed = parseNewsPipelineScorePass(result.text, pass, 'model')
   return parsed ?? fallback
@@ -232,7 +232,7 @@ async function resolveWriting(
   }
   budget.used += 1
   const prompt = writePrompt(input)
-  const result = await callPipelineModel(model, prompt.system, prompt.user, 800)
+  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 800)
   if (!result) return fallback
   const payload = parseNewsPipelineWritingPayload(result.text)
   if (!payload) return fallback
@@ -253,7 +253,7 @@ async function resolveFactCheck(
   }
   budget.used += 1
   const prompt = factCheckPrompt(input, writing)
-  const result = await callPipelineModel(model, prompt.system, prompt.user, 300)
+  const result = await callNewsPipelineModel(model, prompt.system, prompt.user, 300)
   if (!result) return deterministic
   const obj = parseNewsPipelineJson(result.text)
   if (!obj) return deterministic
