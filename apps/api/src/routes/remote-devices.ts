@@ -25,6 +25,9 @@ export const remoteDevicesRoutes: FastifyPluginAsync = async (server) => {
   server.post('/remote/host-ticket', async (request, reply) => {
     await authenticate(request)
     const token = await generateHostToken(request.userId!)
+    // response-sanitizer 会把字段名含 token 的值遮蔽成 "***"，被控端拿到会连 WS 必 4003；
+    // 本端点已要求 Bearer 认证，与 POST /ws/ticket 同口径：端点级跳过脱敏。
+    request.skipResponseSanitization = true
     return reply.send(success({ wsToken: token, expiresIn: HOST_TOKEN_TTL_SECONDS }))
   })
 
