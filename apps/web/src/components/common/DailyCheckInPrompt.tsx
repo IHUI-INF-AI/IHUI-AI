@@ -238,7 +238,7 @@ export function DailyCheckInPrompt() {
 
             <DialogFooter>
               <Button
-                variant="outline"
+                variant="tertiary"
                 className="w-full min-[640px]:w-auto"
                 onClick={handleClose}
                 disabled={signMut.isPending}
