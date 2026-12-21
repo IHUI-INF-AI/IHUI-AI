@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { NativeSelect } from '@ihui/ui-react'
@@ -103,9 +103,7 @@ export default function AdminAsksPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setOpen })
   function openEdit(item: AskItem) {
     setEditing(item)
     setOpen(true)

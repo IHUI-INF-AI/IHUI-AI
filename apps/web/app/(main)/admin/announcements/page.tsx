@@ -5,7 +5,7 @@
 'use client'
 
 import {
-  openFormDialog,
+  makeOpenFormHandler,
   closeFormDialog,
   createRequiredFormSubmit,
   openEditFormDialog,
@@ -63,9 +63,7 @@ export default function AdminAnnouncementsPage() {
     },
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(a: Announcement) {
     openEditFormDialog({
       item: a,

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -133,9 +133,7 @@ export function AuthGrantPage({
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })
 
   function openEdit(item: AuthGrantItem) {
     setEditing(item)

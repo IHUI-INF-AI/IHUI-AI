@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { confirmDeleteAction } from '@/components/feedback'
 import Link from 'next/link'
@@ -77,9 +77,7 @@ export default function EduClassSchedulePage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   function openEdit(s: Schedule) {
     openEditFormDialog({
       item: s,

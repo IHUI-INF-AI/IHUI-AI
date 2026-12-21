@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog, openEditFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, closeFormDialog, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -72,9 +72,7 @@ export default function ExchangeRatesPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })
   function openEdit(item: ExchangeRate) {
     openEditFormDialog({
       item: item,

@@ -5,8 +5,8 @@
 'use client'
 
 import {
+  makeOpenFormHandler,
   createRequiredFormSubmit,
-  openFormDialog,
   closeFormDialog,
   openEditFormDialog,
 } from '@/lib/form-dialog'
@@ -67,9 +67,7 @@ export default function AdminConfigsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'configs'] }),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })
   function openEdit(c: Config) {
     openEditFormDialog({
       item: c,

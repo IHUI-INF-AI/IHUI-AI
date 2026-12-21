@@ -5,8 +5,8 @@
 'use client'
 
 import {
+  makeOpenFormHandler,
   closeFormDialog,
-  openFormDialog,
   createRequiredFormSubmit,
   openEditFormDialog,
 } from '@/lib/form-dialog'
@@ -98,9 +98,7 @@ export default function EduLearnPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setForm, form: EMPTY, setErr, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setErr, setOpen })
   function openEdit(l: Lesson) {
     openEditFormDialog({
       item: l,

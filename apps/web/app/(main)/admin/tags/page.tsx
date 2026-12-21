@@ -4,7 +4,7 @@
 
 'use client'
 
-import { closeFormDialog, openFormDialog } from '@/lib/form-dialog'
+import { makeOpenFormHandler, closeFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -55,9 +55,7 @@ export default function AdminTagsPage() {
     },
   })
 
-  function openCreate() {
-    openFormDialog({ setEditing, setOpen })
-  }
+  const openCreate = makeOpenFormHandler({ setEditing, setOpen })
   function openEdit(tag: TagItem) {
     setEditing(tag)
     setOpen(true)
