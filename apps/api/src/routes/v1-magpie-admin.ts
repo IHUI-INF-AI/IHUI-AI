@@ -60,6 +60,19 @@ import {
   readRoutingGroupOrder,
   writeRoutingGroupOrder,
 } from '../services/relay-magpie-routing-order.js'
+import {
+  handleMagpieProviderAction,
+  listMagpieProvidersState,
+} from '../services/relay-magpie-admin-providers.js'
+import { handleMagpieKeysAction } from '../services/relay-magpie-admin-keys.js'
+import {
+  cancelMagpieSignIn,
+  getMagpieSignInStatus,
+  handleMagpieLoginAction,
+  listMagpieLoginUsage,
+  startMagpieSignIn,
+  submitMagpieSignInCallback,
+} from '../services/relay-magpie-admin-logins.js'
 
 const BASE = '/v1/magpie/admin'
 
@@ -535,6 +548,94 @@ export const v1MagpieAdminRoutes: FastifyPluginAsync = async (app) => {
       throw err
     }
   }
+
+  app.get(`${BASE}/providers`, { preHandler: preAdmin }, async (request, reply) => {
+    try {
+      request.skipResponseSanitization = true
+      return await listMagpieProvidersState()
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.post(`${BASE}/provider/:action`, { preHandler: preAdmin }, async (request, reply) => {
+    const action = String((request.params as { action?: string }).action ?? '')
+    try {
+      request.skipResponseSanitization = true
+      return await handleMagpieProviderAction(action, bodyOf(request))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.post(`${BASE}/keys/:action`, { preHandler: preAdmin }, async (request, reply) => {
+    const action = String((request.params as { action?: string }).action ?? '')
+    try {
+      request.skipResponseSanitization = true
+      return await handleMagpieKeysAction(action, bodyOf(request))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.get(`${BASE}/login/usage`, { preHandler: preAdmin }, async (request, reply) => {
+    try {
+      request.skipResponseSanitization = true
+      const query = (request.query ?? {}) as { agent?: string }
+      return await listMagpieLoginUsage(String(query.agent ?? '').trim())
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.post(`${BASE}/login/:action`, { preHandler: preAdmin }, async (request, reply) => {
+    const action = String((request.params as { action?: string }).action ?? '')
+    try {
+      request.skipResponseSanitization = true
+      return await handleMagpieLoginAction(action, bodyOf(request))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.post(`${BASE}/signin`, { preHandler: preAdmin }, async (request, reply) => {
+    try {
+      return await startMagpieSignIn(bodyOf(request))
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.get(`${BASE}/signin/:id`, { preHandler: preAdmin }, async (request, reply) => {
+    try {
+      const id = String((request.params as { id?: string }).id ?? '')
+      return await getMagpieSignInStatus(id)
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.post(`${BASE}/signin/:id/cancel`, { preHandler: preAdmin }, async (request, reply) => {
+    try {
+      const id = String((request.params as { id?: string }).id ?? '')
+      cancelMagpieSignIn(id)
+      setNoStore(reply)
+      return reply.code(204).send()
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
+
+  app.post(`${BASE}/signin/:id/callback`, { preHandler: preAdmin }, async (request, reply) => {
+    try {
+      const id = String((request.params as { id?: string }).id ?? '')
+      await submitMagpieSignInCallback(id, bodyOf(request))
+      setNoStore(reply)
+      return reply.code(204).send()
+    } catch (err) {
+      return sendError(reply, err)
+    }
+  })
 
   app.get(`${BASE}/gateway-keys`, { preHandler: preAdmin }, async (request, reply) => {
     const caller = (request as FastifyRequest & { magpieAdmin: MagpieAdminCaller }).magpieAdmin
