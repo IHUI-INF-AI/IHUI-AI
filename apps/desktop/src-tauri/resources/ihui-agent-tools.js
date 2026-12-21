@@ -2216,6 +2216,325 @@
       return out;
     }
 
+    var INSPECT_DEFAULT_PROPS = [
+      'display', 'position', 'visibility', 'opacity', 'pointer-events', 'z-index', 'box-sizing',
+      'overflow-x', 'overflow-y', 'color', 'background-color', 'background-image',
+      'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width',
+      'border-top-style', 'border-top-color', 'border-radius', 'box-shadow',
+      'outline-style', 'outline-width', 'outline-color', 'font-family', 'font-size', 'font-weight',
+      'font-style', 'line-height', 'letter-spacing', 'text-align', 'text-decoration-line',
+      'text-transform', 'white-space', 'cursor', 'transform', 'flex-direction', 'flex-wrap',
+      'justify-content', 'align-items', 'gap', 'grid-template-columns', 'width', 'height',
+      'min-width', 'min-height', 'max-width', 'max-height'
+    ];
+
+    function inspectRound2(n) {
+      var v = Number(n);
+      if (!Number.isFinite(v)) return 0;
+      return Math.round(v * 100) / 100;
+    }
+
+    function inspectParent(node) {
+      if (!node) return null;
+      var p = node.parentElement || null;
+      if (!p && node.getRootNode) {
+        try {
+          var root = node.getRootNode();
+          if (root && root.host) p = root.host;
+        } catch (e) {}
+      }
+      return p || null;
+    }
+
+    function inspectNormalizeProps(list) {
+      var src = Array.isArray(list) && list.length ? list : INSPECT_DEFAULT_PROPS;
+      var out = [];
+      for (var i = 0; i < src.length && out.length < 40; i++) {
+        var raw = String(src[i] == null ? '' : src[i]).trim();
+        if (!raw) continue;
+        var name = raw.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+        if (!/^(--[a-z0-9-]{1,38}|[a-z][a-z0-9-]{0,38})$/.test(name)) continue;
+        if (out.indexOf(name) < 0) out.push(name);
+      }
+      return out;
+    }
+
+    function inspectParseColor(raw) {
+      var s = String(raw == null ? '' : raw).trim().toLowerCase();
+      if (!s || s === 'transparent') return { r: 0, g: 0, b: 0, a: 0 };
+      var m = s.match(/^rgba?\(([^)]+)\)$/);
+      if (m) {
+        var parts = m[1].replace(/\//g, ' ').split(/[\s,]+/).filter(function (v) { return v !== ''; });
+        if (parts.length >= 3) {
+          var r = Number(parts[0]), g = Number(parts[1]), b = Number(parts[2]);
+          var a = parts.length > 3 ? Number(parts[3]) : 1;
+          if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b) && Number.isFinite(a)) {
+            return {
+              r: Math.max(0, Math.min(255, r)),
+              g: Math.max(0, Math.min(255, g)),
+              b: Math.max(0, Math.min(255, b)),
+              a: Math.max(0, Math.min(1, a))
+            };
+          }
+        }
+      }
+      var srgb = s.match(/^color\(srgb\s+([^)]+)\)$/);
+      if (srgb) {
+        var sp = srgb[1].replace(/\//g, ' ').split(/\s+/).filter(function (v) { return v !== ''; });
+        if (sp.length >= 3) {
+          var sr = Number(sp[0]) * 255, sg = Number(sp[1]) * 255, sb = Number(sp[2]) * 255;
+          var sa = sp.length > 3 ? Number(sp[3]) : 1;
+          if (Number.isFinite(sr) && Number.isFinite(sg) && Number.isFinite(sb) && Number.isFinite(sa)) {
+            return {
+              r: Math.max(0, Math.min(255, sr)),
+              g: Math.max(0, Math.min(255, sg)),
+              b: Math.max(0, Math.min(255, sb)),
+              a: Math.max(0, Math.min(1, sa))
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    function inspectComposite(fg, bg) {
+      var a = fg.a + bg.a * (1 - fg.a);
+      if (!(a > 0)) return { r: 0, g: 0, b: 0, a: 0 };
+      return {
+        r: (fg.r * fg.a + bg.r * bg.a * (1 - fg.a)) / a,
+        g: (fg.g * fg.a + bg.g * bg.a * (1 - fg.a)) / a,
+        b: (fg.b * fg.a + bg.b * bg.a * (1 - fg.a)) / a,
+        a: a
+      };
+    }
+
+    function inspectLuminance(c) {
+      function channel(v) {
+        var n = v / 255;
+        return n <= 0.03928 ? n / 12.92 : Math.pow((n + 0.055) / 1.055, 2.4);
+      }
+      return 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+    }
+
+    function inspectBackground(el, view) {
+      var layers = [];
+      var cur = el;
+      var guard = 0;
+      while (cur && cur.nodeType === 1 && guard < 40) {
+        var c = null;
+        try { c = inspectParseColor(view.getComputedStyle(cur).backgroundColor); } catch (e) {}
+        if (c && c.a > 0.0001) {
+          layers.push(c);
+          if (c.a >= 0.999) break;
+        }
+        cur = inspectParent(cur);
+        guard += 1;
+      }
+      var base = { r: 255, g: 255, b: 255, a: 1 };
+      for (var i = layers.length - 1; i >= 0; i--) base = inspectComposite(layers[i], base);
+      return base;
+    }
+
+    function inspectActiveElement(doc) {
+      var a = doc && doc.activeElement ? doc.activeElement : null;
+      var guard = 0;
+      while (a && a.shadowRoot && a.shadowRoot.activeElement && guard < 10) {
+        a = a.shadowRoot.activeElement;
+        guard += 1;
+      }
+      return a;
+    }
+
+    function inspectStyleAction(opts) {
+      opts = opts || {};
+      if (!hasLocator(opts)) {
+        return fail('PARAM_INVALID', 'inspect 需要定位条件（ref/selector/xpath/textMatch/role/label 等或 x/y 坐标）');
+      }
+      var found = resolve(opts);
+      if (!found.ok) return found;
+      var el = found.el;
+      if (el.closest && el.closest('[id^="__ihui_"]')) {
+        return fail('ELEMENT_NOT_FOUND', '不能检查宿主导入的界面元素');
+      }
+      if (opts.autoScroll !== false && found.via !== 'coord') {
+        try {
+          if (el.scrollIntoView) el.scrollIntoView({ block: 'center', inline: 'center' });
+        } catch (e0) {}
+      }
+      var doc = el.ownerDocument || document;
+      var view = doc.defaultView || window;
+      var cs = view.getComputedStyle(el);
+      var rect = el.getBoundingClientRect();
+      var vw = Number(view.innerWidth) || 0;
+      var vh = Number(view.innerHeight) || 0;
+      var vx0 = Math.max(0, rect.left);
+      var vy0 = Math.max(0, rect.top);
+      var vx1 = Math.min(vw, rect.right);
+      var vy1 = Math.min(vh, rect.bottom);
+      var iw = Math.max(0, vx1 - vx0);
+      var ih = Math.max(0, vy1 - vy0);
+      var area = Math.max(0, rect.width) * Math.max(0, rect.height);
+      var visibleRatio = area > 0 ? (iw * ih) / area : 0;
+
+      var props = inspectNormalizeProps(opts.props);
+      var computed = {};
+      for (var pi = 0; pi < props.length; pi++) {
+        var val = '';
+        try { val = String(cs.getPropertyValue(props[pi]) || ''); } catch (e1) {}
+        computed[props[pi]] = clip(val, 160);
+      }
+
+      var box = {
+        padding: [
+          inspectRound2(parseFloat(cs.paddingTop) || 0),
+          inspectRound2(parseFloat(cs.paddingRight) || 0),
+          inspectRound2(parseFloat(cs.paddingBottom) || 0),
+          inspectRound2(parseFloat(cs.paddingLeft) || 0)
+        ],
+        border: [
+          inspectRound2(parseFloat(cs.borderTopWidth) || 0),
+          inspectRound2(parseFloat(cs.borderRightWidth) || 0),
+          inspectRound2(parseFloat(cs.borderBottomWidth) || 0),
+          inspectRound2(parseFloat(cs.borderLeftWidth) || 0)
+        ],
+        margin: [
+          inspectRound2(parseFloat(cs.marginTop) || 0),
+          inspectRound2(parseFloat(cs.marginRight) || 0),
+          inspectRound2(parseFloat(cs.marginBottom) || 0),
+          inspectRound2(parseFloat(cs.marginLeft) || 0)
+        ],
+        scrollWidth: Number(el.scrollWidth) || 0,
+        scrollHeight: Number(el.scrollHeight) || 0,
+        clientWidth: Number(el.clientWidth) || 0,
+        clientHeight: Number(el.clientHeight) || 0,
+        scrollTop: inspectRound2(el.scrollTop),
+        scrollLeft: inspectRound2(el.scrollLeft)
+      };
+
+      var hitTest = { skipped: true };
+      if (opts.includeHitTest !== false) {
+        if (!(rect.width > 0 && rect.height > 0)) {
+          hitTest = { skipped: true, reason: 'zero_size' };
+        } else if (!(vx1 > vx0 && vy1 > vy0)) {
+          hitTest = { skipped: true, reason: 'out_of_viewport' };
+        } else {
+          var px = (vx0 + vx1) / 2;
+          var py = (vy0 + vy1) / 2;
+          var hit = null;
+          try { hit = doc.elementFromPoint(px, py); } catch (e2) {}
+          hitTest = {
+            skipped: false,
+            sampled: 'visible_center',
+            x: inspectRound2(px),
+            y: inspectRound2(py),
+            occluded: hit ? !composedContains(el, hit) : false,
+            hit: null
+          };
+          if (hit) {
+            var hitInfo = { tag: String(hit.tagName || '').toLowerCase() };
+            try { if (hit.id) hitInfo.id = clip(hit.id, 80); } catch (e3) {}
+            try {
+              var hcls = typeof hit.className === 'string' ? hit.className : (hit.getAttribute && hit.getAttribute('class')) || '';
+              if (hcls) hitInfo.className = clip(hcls, 80);
+            } catch (e4) {}
+            try {
+              var hrole = hit.getAttribute && hit.getAttribute('role');
+              if (hrole) hitInfo.role = clip(hrole, 40);
+            } catch (e5) {}
+            try { hitInfo.text = clip(redactValue(hit, textOf(hit)), 80); } catch (e6) {}
+            hitTest.hit = hitInfo;
+            if (hitTest.occluded) hitTest.occluder = hitInfo;
+          } else {
+            hitTest.occluded = null;
+            hitTest.reason = 'no_element_at_point';
+          }
+        }
+      }
+
+      var maxAnc = Math.floor(Number(opts.ancestors));
+      if (!Number.isFinite(maxAnc)) maxAnc = 4;
+      maxAnc = Math.max(0, Math.min(12, maxAnc));
+      var ancestors = [];
+      var cur = inspectParent(el);
+      var guard = 0;
+      while (cur && cur.nodeType === 1 && guard < maxAnc) {
+        var cr = cur.getBoundingClientRect();
+        var item = {
+          tag: String(cur.tagName || '').toLowerCase(),
+          rect: {
+            x: inspectRound2(cr.left),
+            y: inspectRound2(cr.top),
+            w: inspectRound2(Math.max(0, cr.width)),
+            h: inspectRound2(Math.max(0, cr.height))
+          }
+        };
+        try { if (cur.id) item.id = clip(cur.id, 80); } catch (e7) {}
+        try {
+          var ccls = typeof cur.className === 'string' ? cur.className : (cur.getAttribute && cur.getAttribute('class')) || '';
+          if (ccls) item.className = clip(ccls, 80);
+        } catch (e8) {}
+        try {
+          var crole = cur.getAttribute && cur.getAttribute('role');
+          if (crole) item.role = clip(crole, 40);
+        } catch (e9) {}
+        ancestors.push(item);
+        cur = inspectParent(cur);
+        guard += 1;
+      }
+
+      var contrast = null;
+      var fg = inspectParseColor(cs.color);
+      if (fg) {
+        var bg = inspectBackground(el, view);
+        var fgOver = inspectComposite(fg, bg);
+        var l1 = inspectLuminance(fgOver);
+        var l2 = inspectLuminance(bg);
+        var ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        var fontSize = parseFloat(cs.fontSize) || 0;
+        var fontWeight = parseInt(cs.fontWeight, 10) || 400;
+        var largeText = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
+        contrast = {
+          foreground: 'rgb(' + Math.round(fgOver.r) + ', ' + Math.round(fgOver.g) + ', ' + Math.round(fgOver.b) + ')',
+          background: 'rgb(' + Math.round(bg.r) + ', ' + Math.round(bg.g) + ', ' + Math.round(bg.b) + ')',
+          ratio: inspectRound2(ratio),
+          largeText: largeText,
+          wcagAA: largeText ? ratio >= 3 : ratio >= 4.5,
+          wcagAAA: largeText ? ratio >= 4.5 : ratio >= 7
+        };
+      }
+
+      var active = inspectActiveElement(doc);
+      return {
+        ok: true,
+        via: found.via || 'locator',
+        target: metaOf(el),
+        rect: {
+          x: inspectRound2(rect.left),
+          y: inspectRound2(rect.top),
+          w: inspectRound2(Math.max(0, rect.width)),
+          h: inspectRound2(Math.max(0, rect.height))
+        },
+        viewport: { w: vw, h: vh, dpr: Number(view.devicePixelRatio) || 1 },
+        scroll: {
+          x: inspectRound2(view.scrollX || 0),
+          y: inspectRound2(view.scrollY || 0),
+          docWidth: Number(doc.documentElement && doc.documentElement.scrollWidth) || 0,
+          docHeight: Number(doc.documentElement && doc.documentElement.scrollHeight) || 0
+        },
+        visible: isVisible(el),
+        displayed: cs.display !== 'none',
+        visibleRatio: Math.round(visibleRatio * 1000) / 1000,
+        inViewport: visibleRatio > 0,
+        focused: !!active && active === el,
+        focusWithin: !!active && composedContains(el, active),
+        box: box,
+        hitTest: hitTest,
+        computed: computed,
+        ancestors: ancestors,
+        contrast: contrast
+      };
+    }
+
     function snapshot(budget) {
       var api = pageApi();
       if (!api) return fail('PAGE_API_UNAVAILABLE', '页内核未安装；请刷新页面或等待页面加载完成后重试');
@@ -2278,6 +2597,7 @@
       snapshot: snapshot,
       selection: selectionAction,
       highlight: highlightAction,
+      inspectStyle: inspectStyleAction,
       actHandle: actHandle,
       inspectHandle: inspectHandle,
       resolveLocator: resolve,

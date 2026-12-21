@@ -8818,6 +8818,10 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "selection",
         "highlight",
         "clipboard",
+        # 2026-12-22 元素样式/布局/对比度检查、设备与环境模拟、等待下载完成。
+        "inspect",
+        "emulate",
+        "wait_for_download",
     }
 )
 
@@ -8867,6 +8871,27 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
         except (TypeError, ValueError):
             service_timeout = 30000
         payload["timeout"] = max(service_timeout, wait_ms + 5000)
+    if action == "wait_for_download":
+        raw_download_wait = payload.get("timeoutMs")
+        if raw_download_wait is None:
+            download_wait_ms = 15000
+        else:
+            try:
+                download_wait_ms = int(raw_download_wait)
+            except (TypeError, ValueError):
+                return {
+                    "tool": "desktop_browser",
+                    "ok": False,
+                    "error": f"timeoutMs 不是整数: {raw_download_wait!r}",
+                    "errorCode": "INVALID_ARGUMENT",
+                }
+        download_wait_ms = max(500, min(120000, download_wait_ms))
+        payload["timeoutMs"] = download_wait_ms
+        try:
+            service_timeout = int(payload.get("timeout", 30000))
+        except (TypeError, ValueError):
+            service_timeout = 30000
+        payload["timeout"] = max(service_timeout, download_wait_ms + 5000)
     # confirm 与 wait_for_element 是同一型的坑,后果更重:端侧阻塞 60s 等用户点
     # 「同意执行」,整单 timeout 若停在默认 30s,API 先超时、确认条仍在页面上等 ——
     # 用户随后点了同意,凭据被消费、动作真的执行,而模型只看到 TIMEOUT。
@@ -17359,6 +17384,9 @@ _TOOLS: list[MCPTool] = [
             "selection(管理页面选区,operation=read|select|select_all|clear|copy;read 读取当前选中文字,select 按定位条件选中元素内容或 input/textarea 的 start/end 范围,select_all 全选页面文字,copy 把选中文字写入系统剪贴板,输入框/密码框内容自动脱敏);"
             "highlight(在页面上做可视化高亮标注,operation=show|list|clear;show 按定位条件或 rect={x,y,w,h} 画高亮框,支持 annotation 标注文字、color=yellow|green|blue|red|purple|orange、padding、durationMs 定时消失、autoScroll 自动滚入视口;list 列出标注,clear 按 id 或全部清除);"
             "clipboard(读写系统剪贴板文本,operation=read|write|clear;write 传 text 写入剪贴板,clear 清空,read 读取剪贴板文本并受电脑控制安全闸保护)。"
+            "inspect(检查目标元素的计算样式/盒模型/几何/祖先链/命中遮挡与颜色对比度;按定位条件传 ref/selector/xpath/textMatch 等,props 可指定 CSS 属性子集,ancestors 控制祖先层数(0-12),includeHitTest=false 跳过遮挡检测,autoScroll=false 不滚动);"
+            "emulate(模拟设备视口/媒体偏好/时区/语言,operation=get|set|reset;set 可传 viewport={width,height,deviceScaleFactor,mobile}、colorScheme=light|dark|no-preference、reducedMotion=reduce|no-preference、timezone=IANA 时区(如 Asia/Shanghai)、locale(如 zh-CN);viewport:null 或空字符串清除单项,reset=true 或 operation=reset 全部恢复;状态按标签保留到重置);"
+            "wait_for_download(等待下载达到目标状态;state=complete 完成(默认)|started 出现任务|finished 结束(完成或中断),按 id 或 fileNameContains/urlContains/pathContains 匹配(都不传时只匹配最近 2 分钟内创建的任务,不返回更早的历史记录),timeoutMs 默认 15000 最长 120000;超时返回 WAIT_TIMEOUT,下载中断折返 DOWNLOAD_INTERRUPTED)。"
             "navigate 只接受 http/https。"
             "与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是"
             "App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。"
@@ -17436,20 +17464,23 @@ _TOOLS: list[MCPTool] = [
                         "selection",
                         "highlight",
                         "clipboard",
+                        "inspect",
+                        "emulate",
+                        "wait_for_download",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备与环境(get/set/reset),wait_for_download=等待下载完成,scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
-                    "description": "snapshot 返回的元素活句柄(形如 el:abcd1234:000000000000000000000000000000000001);优先于 selector,支持 click/type/hover/select_option/get_attribute/press_key/drag/upload_file/screenshot/wait_for_element/wait_for/selection/highlight",
+                    "description": "snapshot 返回的元素活句柄(形如 el:abcd1234:000000000000000000000000000000000001);优先于 selector,支持 click/type/hover/select_option/get_attribute/press_key/drag/upload_file/screenshot/wait_for_element/wait_for/selection/highlight/inspect",
                 },
                 "frameId": {
                     "type": "string",
-                    "description": "目标框架 ID:顶层页面调用 frames 动作返回(含跨域 iframe 的 frameId);传给 snapshot/click/type/hover/select_option/get_attribute/wait_for/extract_dom/scroll/screenshot/upload_file/drag/console_messages/network_requests/selection/highlight 即可操作或观测该框架内元素;不传则操作顶层文档;跨域 iframe 内暂不支持 fullPage 截图与 networkIdle 等待",
+                    "description": "目标框架 ID:顶层页面调用 frames 动作返回(含跨域 iframe 的 frameId);传给 snapshot/click/type/hover/select_option/get_attribute/wait_for/extract_dom/scroll/screenshot/upload_file/drag/console_messages/network_requests/selection/highlight/inspect 即可操作或观测该框架内元素;不传则操作顶层文档;跨域 iframe 内暂不支持 fullPage 截图与 networkIdle 等待",
                 },
                 "selector": {
                     "type": "string",
-                    "description": "CSS 选择器;click/type/hover/select_option/get_attribute 等可作定位条件(不传 ref 时),extract_dom 可填根节点(默认 body),extract_data 可限定提取范围,screenshot 传它截单元素,drag 作为起点,upload_file 指向 input[type=file],selection select 与 highlight show 作为定位条件",
+                    "description": "CSS 选择器;click/type/hover/select_option/get_attribute 等可作定位条件(不传 ref 时),extract_dom 可填根节点(默认 body),extract_data 可限定提取范围,screenshot 传它截单元素,drag 作为起点,upload_file 指向 input[type=file],selection select 与 highlight show 作为定位条件,inspect 也用它定位目标元素",
                 },
                 "xpath": {"type": "string", "description": "XPath 定位(与 selector/ref 二选一)"},
                 "textMatch": {"type": "string", "description": "按可见文本/无障碍名定位元素(如 textMatch='立即购买')"},
@@ -17530,16 +17561,16 @@ _TOOLS: list[MCPTool] = [
                 "dryRun": {"type": "boolean", "default": False, "description": "fill_form:true 时只校验每个字段的定位与可填状态,不修改页面"},
                 "stopOnError": {"type": "boolean", "default": True, "description": "fill_form:遇错立即停止(默认 true);false 时跳过失败字段继续填写后续字段"},
                 "maxBodyChars": {"type": "integer", "default": 4000, "description": "snapshot 正文语义预算字符数,上限 20000"},
-                "state": {"type": "string", "enum": ["visible", "hidden", "attached", "detached"], "default": "visible", "description": "wait_for_element/wait_for 等元素状态:visible 可见、hidden 不可见、attached 已挂载、detached 已移除"},
+                "state": {"type": "string", "enum": ["visible", "hidden", "attached", "detached", "complete", "started", "finished"], "default": "visible", "description": "wait_for_element/wait_for 等元素状态:visible 可见、hidden 不可见、attached 已挂载、detached 已移除;wait_for_download:complete 下载完成(默认)、started 出现任务、finished 下载结束(完成或中断)"},
                 "key": {"type": "string", "description": "press_key 按键名或组合,如 Enter/Escape/Tab/ArrowLeft/Space/a/F1/Ctrl+A;storage get/set/remove 的存储键名"},
                 "value": {"type": "string", "description": "select_option 目标 option 的 value;storage set 要写入的字符串值"},
                 "values": {"type": "array", "items": {"type": "string"}, "description": "select_option 多选(select multiple)时的一组 value/标签"},
                 "optionLabel": {"type": "string", "description": "select_option 按选项可见文字匹配(等价于 value/label,专为避免与定位 label 冲突)"},
-                "urlContains": {"type": "string", "description": "wait_for 等待地址包含该子串;wait_for_response 按响应 URL 包含该子串匹配接口"},
+                "urlContains": {"type": "string", "description": "wait_for 等待地址包含该子串;wait_for_response 按响应 URL 包含该子串匹配接口;wait_for_download 按下载 URL 包含该子串匹配任务"},
                 "urlRegex": {"type": "string", "description": "wait_for 等待地址匹配该正则;wait_for_response 按响应 URL 匹配该正则"},
                 "readyState": {"type": "string", "enum": ["loading", "interactive", "complete"], "description": "wait_for 等待 document.readyState 达标"},
                 "networkIdle": {"type": "boolean", "default": False, "description": "wait_for 等待在途 fetch/XHR 归零且页面加载完成"},
-                "intervalMs": {"type": "integer", "default": 250, "description": "wait_for/wait_for_element/wait_for_response 轮询间隔毫秒(80-2000;wait_for_response 默认 120)"},
+                "intervalMs": {"type": "integer", "default": 250, "description": "wait_for/wait_for_element/wait_for_response 轮询间隔毫秒(80-2000;wait_for_response 默认 120);wait_for_download 默认 120(60-2000)"},
                 "level": {"type": "string", "enum": ["log", "info", "warn", "error", "debug"], "description": "console_messages 按级别过滤"},
                 "filter": {"type": "string", "description": "network_requests 按 URL/方法/类型/状态码子串过滤"},
                 "failedOnly": {"type": "boolean", "default": False, "description": "network_requests 只看失败请求(网络错误或状态码>=400)"},
@@ -17559,7 +17590,7 @@ _TOOLS: list[MCPTool] = [
                 "fullPage": {"type": "boolean", "default": False, "description": "screenshot:true 时截整页长图(上限 4000x16000)"},
                 "tabId": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的目标标签 id(state 或 tabs list 里可见);tabs duplicate/mute/pin 等不传时默认当前活动标签"},
                 "index": {"type": "integer", "description": "switch_tab/close_tab/tabs 操作的 0-based 标签序号(无 tabId 时用);select_option 可传要选第几个 option"},
-                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set)、storage(list/get/set/remove/clear)、library(bookmarks: list/search/add/update/remove/import/export;history: list/search/delete/clear)、request_rules(list/add/remove/clear)、selection(read/select/select_all/clear/copy)、highlight(show/list/clear)、clipboard(read/write/clear) 的子操作"},
+                "operation": {"type": "string", "description": "tabs(list/search/new/switch/close/reopen/duplicate/close_others/close_right/mute/unmute/toggle-mute/pin/unpin/toggle-pin/reorder)、containers(list/create/rename/select/delete)、zoom(action 也可)、downloads(list/clear/pause/resume/cancel/open/reveal)、permissions(list/set/clear/decide)、extensions(list/add/enable/disable/remove/open/popup/options)、site_mode(get/set)、storage(list/get/set/remove/clear)、library(bookmarks: list/search/add/update/remove/import/export;history: list/search/delete/clear)、request_rules(list/add/remove/clear)、selection(read/select/select_all/clear/copy)、highlight(show/list/clear)、clipboard(read/write/clear)、emulate(get/set/reset) 的子操作"},
                 "container": {"type": "string", "description": "身份容器 id(默认 default);new_tab/tabs new 时指定标签落入的容器,各容器 Cookie/缓存/本地存储彼此隔离"},
                 "name": {"type": "string", "description": "containers create/rename 的容器名称(1-24 字)", "maxLength": 24},
                 "query": {"type": "string", "description": "tabs search 的标题/URL/容器关键词;library 书签或历史的搜索关键词(匹配标题/URL)"},
@@ -17576,7 +17607,7 @@ _TOOLS: list[MCPTool] = [
                 "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},
                 "overwrite": {"type": "boolean", "default": False, "description": "print_pdf 目标文件已存在时是否覆盖"},
-                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id;library bookmarks update/remove 的书签 id;request_rules remove 的规则 id;highlight clear 要移除的标注 id(省略则清除全部)"},
+                "id": {"type": "string", "description": "extensions enable/disable/remove/open 的扩展 id;downloads pause/resume/cancel 的任务 id;wait_for_download 等待指定下载任务 id;permissions decide 的待处理请求 id;containers rename/select/delete 的容器 id;library bookmarks update/remove 的书签 id;request_rules remove 的规则 id;highlight clear 要移除的标注 id(省略则清除全部)"},
                 "kind": {"type": "string", "description": "permissions set 的权限类型(camera/microphone/geolocation/notifications/clipboard 等);extensions open 的页面类型 popup/options;wait_for_response 响应类型 fetch/xhr/beacon/any(默认 fetch,xhr)"},
                 "allowed": {"type": "boolean", "description": "permissions set:true 允许、false 拒绝"},
                 "decision": {"type": "string", "enum": ["allow-once", "always", "deny"], "description": "permissions decide 对页面权限请求条的作答"},
@@ -17611,10 +17642,30 @@ _TOOLS: list[MCPTool] = [
                 },
                 "padding": {"type": "number", "default": 4, "description": "highlight show 高亮框向外扩展像素(0-40)"},
                 "durationMs": {"type": "integer", "default": 0, "description": "highlight show 标注自动消失毫秒数(0 表示一直保留;>0 时 300-60000)"},
-                "autoScroll": {"type": "boolean", "default": True, "description": "highlight show 时是否先把目标元素滚到视口中央(默认 true)"},
+                "autoScroll": {"type": "boolean", "default": True, "description": "highlight show / inspect 时是否先把目标元素滚到视口中央(默认 true)"},
                 "start": {"type": "integer", "minimum": 0, "description": "selection select 针对 input/textarea 的选区起始偏移(含;省略从 0 开始)"},
                 "end": {"type": "integer", "minimum": 0, "description": "selection select 针对 input/textarea 的选区结束偏移(不含;省略到文本末尾)"},
-                "reset": {"type": "boolean", "default": False, "description": "network:true 恢复默认网络条件(取消离线/延迟/限速)"},
+                "props": {"type": "array", "items": {"type": "string"}, "maxItems": 40, "description": "inspect 要返回的 CSS 属性名子集(如 color/font-size/background-color/z-index,最多 40 个;省略返回默认诊断集合)"},
+                "ancestors": {"type": "integer", "minimum": 0, "maximum": 12, "default": 4, "description": "inspect 返回多少层祖先元素信息(0-12,默认 4)"},
+                "includeHitTest": {"type": "boolean", "default": True, "description": "inspect 是否做中心点命中检测判断元素是否被遮挡(默认 true)"},
+                "viewport": {
+                    "type": ["object", "null"],
+                    "description": "emulate set 的设备视口:对象={width,height,deviceScaleFactor,mobile},width/height 100-8000、deviceScaleFactor 0.5-4、mobile 默认 false;传 null 清除视口覆盖",
+                    "properties": {
+                        "width": {"type": "integer", "minimum": 100, "maximum": 8000},
+                        "height": {"type": "integer", "minimum": 100, "maximum": 8000},
+                        "deviceScaleFactor": {"type": "number", "minimum": 0.5, "maximum": 4},
+                        "mobile": {"type": "boolean"},
+                    },
+                },
+                "colorScheme": {"type": ["string", "null"], "description": "emulate 偏好色:light / dark / no-preference(空字符串或 null 清除)"},
+                "reducedMotion": {"type": ["string", "null"], "description": "emulate 减弱动效偏好:reduce / no-preference(空字符串或 null 清除)"},
+                "timezone": {"type": ["string", "null"], "description": "emulate 时区覆盖:IANA 时区名(如 Asia/Shanghai、UTC);空字符串或 null 恢复系统时区"},
+                "locale": {"type": ["string", "null"], "description": "emulate 语言覆盖:语言标签(如 zh-CN、en-US);空字符串或 null 恢复系统语言"},
+                "fileNameContains": {"type": "string", "description": "wait_for_download 按文件名包含该子串匹配(大小写不敏感)"},
+                "pathContains": {"type": "string", "description": "wait_for_download 按下载文件完整路径包含该子串匹配(大小写不敏感)"},
+                "timeoutMs": {"type": "integer", "minimum": 500, "maximum": 120000, "default": 15000, "description": "wait_for_download 最长等待毫秒(500-120000,默认 15000;服务端整单超时会自动多留 5 秒)"},
+                "reset": {"type": "boolean", "default": False, "description": "dialog:清空最近弹窗日志与一次性策略;network:true 恢复默认网络条件(取消离线/延迟/限速);emulate:true 清除该标签全部页面环境模拟"},
                 "waitMs": {"type": "integer", "default": 10000, "description": "wait_for_element/wait_for/wait_for_response 最长等待毫秒(500-60000;wait_for_response 默认 15000;服务端整单超时会自动多留 5 秒)"},
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
                 "message": {

@@ -614,6 +614,9 @@ fn close_host(app: &AppHandle, id: u64) {
         let _ = host.close();
     }
     untrack_host(app, id);
+    // 子 webview 关闭（关标签、闲置休眠、暂挂写资料库）后 CDP 覆盖随之失效，
+    // 必须同步忘掉该标签的模拟状态，避免下次展示 get 时谎报仍在生效。
+    forget_tab_emulation(id);
 }
 
 /// 收掉所有"不在 tabs 里"的宿位。建窗成功但 add_child 失败的半成品、
@@ -4806,6 +4809,391 @@ pub async fn embedded_browser_dock_network_conditions(
     }
 }
 
+/// 页面模拟的视口参数（CDP Emulation.setDeviceMetricsOverride）。
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockEmulationViewport {
+    pub width: u32,
+    pub height: u32,
+    pub device_scale_factor: f64,
+    pub mobile: bool,
+}
+
+/// 每个标签最近一次应用的设备/环境模拟状态（仅内存，不持久化）。
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DockEmulationState {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub viewport: Option<DockEmulationViewport>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color_scheme: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reduced_motion: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub timezone: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub locale: Option<String>,
+}
+
+static DOCK_EMULATION: OnceLock<Mutex<HashMap<u64, DockEmulationState>>> = OnceLock::new();
+
+fn emulation_store() -> &'static Mutex<HashMap<u64, DockEmulationState>> {
+    DOCK_EMULATION.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// 标签宿主关闭后清掉其页面环境模拟记录（仅内存态，无持久化）。
+fn forget_tab_emulation(tab_id: u64) {
+    if let Some(store) = DOCK_EMULATION.get() {
+        store.lock().unwrap_or_else(|e| e.into_inner()).remove(&tab_id);
+    }
+}
+
+fn emulation_viewport(v: &Value) -> Result<DockEmulationViewport, String> {
+    let obj = v.as_object().ok_or_else(|| {
+        "emulate 的 viewport 必须是对象，例如 {width:390,height:844,deviceScaleFactor:2,mobile:true}"
+            .to_string()
+    })?;
+    let width_f = obj
+        .get("width")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| "viewport 缺少数字 width".to_string())?;
+    let height_f = obj
+        .get("height")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| "viewport 缺少数字 height".to_string())?;
+    if !width_f.is_finite() || (width_f - width_f.round()).abs() > 0.01 {
+        return Err("viewport.width 必须是整数".to_string());
+    }
+    if !height_f.is_finite() || (height_f - height_f.round()).abs() > 0.01 {
+        return Err("viewport.height 必须是整数".to_string());
+    }
+    let width = width_f.round() as i64;
+    let height = height_f.round() as i64;
+    if !(100..=8000).contains(&width) || !(100..=8000).contains(&height) {
+        return Err("viewport.width / height 允许范围是 100-8000".to_string());
+    }
+    let scale = match obj.get("deviceScaleFactor") {
+        None | Some(Value::Null) => 1.0,
+        Some(v) => v
+            .as_f64()
+            .ok_or_else(|| "viewport.deviceScaleFactor 必须是数字".to_string())?,
+    };
+    if !scale.is_finite() || !(0.5..=4.0).contains(&scale) {
+        return Err("viewport.deviceScaleFactor 允许范围是 0.5-4".to_string());
+    }
+    let mobile = match obj.get("mobile") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("viewport.mobile 必须是布尔值".to_string()),
+    };
+    Ok(DockEmulationViewport {
+        width: width as u32,
+        height: height as u32,
+        device_scale_factor: (scale * 100.0).round() / 100.0,
+        mobile,
+    })
+}
+
+fn emulation_optional_string(v: &Value, field: &str) -> Result<Option<String>, String> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let s = v
+        .as_str()
+        .ok_or_else(|| format!("emulate 的 {field} 必须是字符串或 null"))?
+        .trim();
+    if s.is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(s.to_string()))
+}
+
+fn emulation_color_scheme(v: &Value) -> Result<Option<String>, String> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let raw = v
+        .as_str()
+        .ok_or_else(|| "emulate 的 colorScheme 必须是字符串".to_string())?
+        .trim()
+        .to_ascii_lowercase();
+    match raw.as_str() {
+        "" | "no-preference" | "auto" | "none" => Ok(None),
+        "light" | "dark" => Ok(Some(raw)),
+        _ => Err("emulate 的 colorScheme 只支持 light / dark / no-preference".to_string()),
+    }
+}
+
+fn emulation_reduced_motion(v: &Value) -> Result<Option<String>, String> {
+    if v.is_null() {
+        return Ok(None);
+    }
+    let raw = v
+        .as_str()
+        .ok_or_else(|| "emulate 的 reducedMotion 必须是字符串".to_string())?
+        .trim()
+        .to_ascii_lowercase();
+    match raw.as_str() {
+        "" | "no-preference" | "auto" | "none" => Ok(None),
+        "reduce" => Ok(Some(raw)),
+        _ => Err("emulate 的 reducedMotion 只支持 reduce / no-preference".to_string()),
+    }
+}
+
+fn emulation_timezone(v: &Value) -> Result<Option<String>, String> {
+    let Some(s) = emulation_optional_string(v, "timezone")? else {
+        return Ok(None);
+    };
+    let first_ok = s.chars().next().map(|c| c.is_ascii_alphabetic()).unwrap_or(false);
+    let valid = first_ok
+        && s.len() <= 64
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '_' | '-' | '+'));
+    if !valid {
+        return Err("emulate 的 timezone 需要合法的 IANA 时区名（例如 Asia/Shanghai 或 UTC）".to_string());
+    }
+    Ok(Some(s))
+}
+
+fn emulation_locale(v: &Value) -> Result<Option<String>, String> {
+    let Some(s) = emulation_optional_string(v, "locale")? else {
+        return Ok(None);
+    };
+    let first_ok = s.chars().next().map(|c| c.is_ascii_alphabetic()).unwrap_or(false);
+    let valid = first_ok
+        && s.len() <= 32
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_'));
+    if !valid {
+        return Err("emulate 的 locale 需要类似 zh-CN / en-US 的语言标签".to_string());
+    }
+    Ok(Some(s))
+}
+
+#[cfg(target_os = "windows")]
+async fn apply_emulation_fields(
+    wv: &Webview,
+    next: &DockEmulationState,
+    viewport: bool,
+    media: bool,
+    timezone: bool,
+    locale: bool,
+) -> Result<(), String> {
+    if viewport {
+        if let Some(vp) = &next.viewport {
+            let params = json!({
+                "width": vp.width,
+                "height": vp.height,
+                "deviceScaleFactor": vp.device_scale_factor,
+                "mobile": vp.mobile,
+                "screenWidth": vp.width,
+                "screenHeight": vp.height,
+            });
+            call_dock_cdp_method(wv, "Emulation.setDeviceMetricsOverride", params.to_string())
+                .await?;
+        } else {
+            call_dock_cdp_method(wv, "Emulation.clearDeviceMetricsOverride", "{}".to_string())
+                .await?;
+        }
+    }
+    if media {
+        let mut features: Vec<Value> = Vec::new();
+        if let Some(scheme) = &next.color_scheme {
+            features.push(json!({ "name": "prefers-color-scheme", "value": scheme }));
+        }
+        if let Some(motion) = &next.reduced_motion {
+            features.push(json!({ "name": "prefers-reduced-motion", "value": motion }));
+        }
+        call_dock_cdp_method(
+            wv,
+            "Emulation.setEmulatedMedia",
+            json!({ "features": features }).to_string(),
+        )
+        .await?;
+    }
+    if timezone {
+        let tz = next.timezone.clone().unwrap_or_default();
+        call_dock_cdp_method(
+            wv,
+            "Emulation.setTimezoneOverride",
+            json!({ "timezoneId": tz }).to_string(),
+        )
+        .await?;
+    }
+    if locale {
+        let loc = next.locale.clone().unwrap_or_default();
+        call_dock_cdp_method(
+            wv,
+            "Emulation.setLocaleOverride",
+            json!({ "locale": loc }).to_string(),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+/// 模拟设备视口、深浅色/减弱动效偏好、时区与语言；reset=true 或 operation=reset 全部恢复。
+pub async fn embedded_browser_dock_emulate(app: AppHandle, params: Value) -> Result<Value, String> {
+    #[cfg(target_os = "windows")]
+    {
+        let obj = params
+            .as_object()
+            .ok_or_else(|| "emulate 参数必须是对象".to_string())?;
+        let tab_id = active_tab_id(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+        let wv = active_webview(&app).ok_or_else(|| "右侧浏览器没有活动标签".to_string())?;
+        let op_raw = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .unwrap_or_default();
+        let reset_flag = obj.get("reset").and_then(Value::as_bool).unwrap_or(false);
+        let has_fields = ["viewport", "colorScheme", "reducedMotion", "timezone", "locale"]
+            .iter()
+            .any(|k| obj.contains_key(*k));
+        if reset_flag && has_fields {
+            return Err("emulate 的 reset=true 不能同时携带模拟参数；只清视口可用 viewport:null".to_string());
+        }
+        if reset_flag && matches!(op_raw.as_str(), "set" | "apply") {
+            return Err("emulate 的 reset=true 不能与 operation=set 同时使用".to_string());
+        }
+        let operation = match op_raw.as_str() {
+            "" => {
+                if reset_flag {
+                    "reset"
+                } else if has_fields {
+                    "set"
+                } else {
+                    "get"
+                }
+            }
+            "reset" | "clear" => {
+                if has_fields {
+                    return Err("emulate reset 不能同时携带模拟参数".to_string());
+                }
+                "reset"
+            }
+            "get" | "status" | "state" => {
+                if has_fields {
+                    return Err("emulate get 不接收模拟参数".to_string());
+                }
+                "get"
+            }
+            "set" | "apply" => "set",
+            other => {
+                return Err(format!(
+                    "emulate 不支持 operation={other}；可用 get / set / reset"
+                ));
+            }
+        };
+        let prev = emulation_store()
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(&tab_id)
+            .cloned()
+            .unwrap_or_default();
+
+        if operation == "get" {
+            return Ok(json!({
+                "ok": true,
+                "action": "emulate",
+                "operation": "get",
+                "tabId": tab_id,
+                "emulation": prev,
+                "applied": [],
+            }));
+        }
+
+        if operation == "reset" {
+            let next = DockEmulationState::default();
+            apply_emulation_fields(&wv, &next, true, true, true, true).await?;
+            emulation_store()
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(&tab_id);
+            log::info!("[embedded-browser-dock] 已重置页面环境模拟 tab={tab_id}");
+            return Ok(json!({
+                "ok": true,
+                "action": "emulate",
+                "operation": "reset",
+                "tabId": tab_id,
+                "reset": true,
+                "emulation": next,
+                "applied": ["viewport", "colorScheme", "reducedMotion", "timezone", "locale"],
+            }));
+        }
+
+        let mut next = prev.clone();
+        let mut applied: Vec<&'static str> = Vec::new();
+        let viewport_given = obj.contains_key("viewport");
+        if viewport_given {
+            let raw = &obj["viewport"];
+            if raw.is_null() {
+                next.viewport = None;
+            } else {
+                next.viewport = Some(emulation_viewport(raw)?);
+            }
+            applied.push("viewport");
+        }
+        let color_given = obj.contains_key("colorScheme");
+        if color_given {
+            next.color_scheme = emulation_color_scheme(&obj["colorScheme"])?;
+            applied.push("colorScheme");
+        }
+        let motion_given = obj.contains_key("reducedMotion");
+        if motion_given {
+            next.reduced_motion = emulation_reduced_motion(&obj["reducedMotion"])?;
+            applied.push("reducedMotion");
+        }
+        let tz_given = obj.contains_key("timezone");
+        if tz_given {
+            next.timezone = emulation_timezone(&obj["timezone"])?;
+            applied.push("timezone");
+        }
+        let locale_given = obj.contains_key("locale");
+        if locale_given {
+            next.locale = emulation_locale(&obj["locale"])?;
+            applied.push("locale");
+        }
+        if applied.is_empty() {
+            return Err("emulate set 至少需要 viewport / colorScheme / reducedMotion / timezone / locale 之一".to_string());
+        }
+        let media_changed = color_given || motion_given;
+        if let Err(err) =
+            apply_emulation_fields(&wv, &next, viewport_given, media_changed, tz_given, locale_given)
+                .await
+        {
+            let _ = apply_emulation_fields(&wv, &prev, true, true, true, true).await;
+            return Err(format!("页面环境模拟失败: {err}"));
+        }
+        {
+            let mut store = emulation_store().lock().unwrap_or_else(|e| e.into_inner());
+            if next == DockEmulationState::default() {
+                store.remove(&tab_id);
+            } else {
+                store.insert(tab_id, next.clone());
+            }
+        }
+        log::info!(
+            "[embedded-browser-dock] 页面环境模拟 tab={} applied={:?}",
+            tab_id,
+            applied
+        );
+        Ok(json!({
+            "ok": true,
+            "action": "emulate",
+            "operation": "set",
+            "tabId": tab_id,
+            "emulation": next,
+            "applied": applied,
+        }))
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = (&app, params);
+        Err("设备与环境模拟仅支持 Windows（WebView2）".to_string())
+    }
+}
+
 /// 清除停靠浏览器专属 profile 已保存的表单自动填充与密码，不退出网站登录态，也不影响书签与历史。
 #[cfg(target_os = "windows")]
 async fn clear_profile_autofill_data(app: &AppHandle) -> Result<(), String> {
@@ -6764,6 +7152,10 @@ pub fn tab_ids(app: &AppHandle) -> Vec<u64> {
 pub fn active_webview(app: &AppHandle) -> Option<Webview> {
     let id = active_id(app)?;
     app.get_webview(&tab_label(id))
+}
+
+pub(crate) fn active_tab_id(app: &AppHandle) -> Option<u64> {
+    active_id(app)
 }
 
 fn active_id(app: &AppHandle) -> Option<u64> {
@@ -8852,6 +9244,78 @@ mod tests {
         assert_eq!(ok, missing);
 
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn forgetting_tab_emulation_clears_only_target() {
+        let a = 9_900_001u64;
+        let b = 9_900_002u64;
+        {
+            let mut store = emulation_store().lock().unwrap();
+            store.insert(a, DockEmulationState { timezone: Some("UTC".to_string()), ..Default::default() });
+            store.insert(b, DockEmulationState { color_scheme: Some("dark".to_string()), ..Default::default() });
+        }
+        forget_tab_emulation(a);
+        {
+            let store = emulation_store().lock().unwrap();
+            assert!(!store.contains_key(&a));
+            assert_eq!(store.get(&b).and_then(|s| s.color_scheme.as_deref()), Some("dark"));
+        }
+        forget_tab_emulation(b);
+        forget_tab_emulation(9_900_003u64);
+        assert!(!emulation_store().lock().unwrap().contains_key(&b));
+    }
+
+    #[test]
+    fn emulation_viewport_and_preference_parsing() {
+        let vp = emulation_viewport(
+            &json!({"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": true}),
+        )
+        .unwrap();
+        assert_eq!(vp.width, 390);
+        assert_eq!(vp.height, 844);
+        assert_eq!(vp.device_scale_factor, 2.0);
+        assert!(vp.mobile);
+        assert!(emulation_viewport(&json!({"width": 50, "height": 800})).is_err());
+        assert!(emulation_viewport(&json!({"width": 390})).is_err());
+        assert!(
+            emulation_viewport(&json!({"width": 390, "height": 844, "deviceScaleFactor": 9}))
+                .is_err()
+        );
+        assert_eq!(
+            emulation_color_scheme(&json!("DARK")).unwrap().as_deref(),
+            Some("dark")
+        );
+        assert_eq!(emulation_color_scheme(&json!("no-preference")).unwrap(), None);
+        assert!(emulation_color_scheme(&json!("blue")).is_err());
+        assert_eq!(
+            emulation_reduced_motion(&json!("reduce")).unwrap().as_deref(),
+            Some("reduce")
+        );
+        assert!(emulation_reduced_motion(&json!("slow")).is_err());
+        assert_eq!(
+            emulation_timezone(&json!("Asia/Shanghai")).unwrap().as_deref(),
+            Some("Asia/Shanghai")
+        );
+        assert_eq!(emulation_timezone(&json!("")).unwrap(), None);
+        assert!(emulation_timezone(&json!("Asia/Shanghai;drop")).is_err());
+        assert_eq!(
+            emulation_locale(&json!("zh-CN")).unwrap().as_deref(),
+            Some("zh-CN")
+        );
+        assert!(emulation_locale(&json!("中文")).is_err());
+        let state = DockEmulationState {
+            viewport: Some(vp),
+            color_scheme: Some("dark".to_string()),
+            reduced_motion: None,
+            timezone: Some("Asia/Shanghai".to_string()),
+            locale: Some("zh-CN".to_string()),
+        };
+        let val = serde_json::to_value(&state).unwrap();
+        assert_eq!(val["viewport"]["deviceScaleFactor"], 2.0);
+        assert_eq!(val["colorScheme"], "dark");
+        assert_eq!(val["timezone"], "Asia/Shanghai");
+        assert!(val.get("reducedMotion").is_none());
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

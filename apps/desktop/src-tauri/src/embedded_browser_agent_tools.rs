@@ -1315,6 +1315,50 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
             return Some(format!("x={x:.0},y={y:.0}"));
         }
     }
+    if action == "emulate" {
+        let op = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| {
+                if obj.get("reset").and_then(Value::as_bool) == Some(true) {
+                    "reset".to_string()
+                } else if ["viewport", "colorScheme", "reducedMotion", "timezone", "locale"]
+                    .iter()
+                    .any(|k| obj.contains_key(*k))
+                {
+                    "set".to_string()
+                } else {
+                    "get".to_string()
+                }
+            });
+        return Some(format!("operation={}", clip(&op, 40)));
+    }
+    if action == "wait_for_download" {
+        if let Some(id) = obj.get("id").and_then(Value::as_str) {
+            if !id.trim().is_empty() {
+                return Some(format!("id={}", clip(id, 60)));
+            }
+        }
+        for key in ["fileNameContains", "filenameContains", "fileContains", "urlContains", "pathContains"] {
+            if let Some(s) = obj.get(key).and_then(Value::as_str) {
+                if !s.trim().is_empty() {
+                    let v = if key == "urlContains" {
+                        s.split(['?', '#']).next().unwrap_or(s).to_string()
+                    } else {
+                        s.to_string()
+                    };
+                    return Some(clip(&format!("{key}={v}"), 140));
+                }
+            }
+        }
+        let state = obj
+            .get("state")
+            .and_then(Value::as_str)
+            .unwrap_or("complete");
+        return Some(format!("state={}", clip(state, 30)));
+    }
     if action == "selection" || action == "highlight" || action == "clipboard" {
         let inferred = match action {
             "clipboard" => {
@@ -2530,6 +2574,9 @@ mod tests {
     fn injected_scripts_include_response_wait_probe_and_body_capture() {
         assert!(TOOLS_JS.contains("function responseWaitProbe"));
         assert!(TOOLS_JS.contains("function selectionAction"));
+        assert!(TOOLS_JS.contains("function inspectStyleAction"));
+        assert!(TOOLS_JS.contains("INSPECT_DEFAULT_PROPS"));
+        assert!(TOOLS_JS.contains("inspectStyle: inspectStyleAction"));
         assert!(TOOLS_JS.contains("function highlightAction"));
         assert!(TOOLS_JS.contains("__ihui_agent_highlight_root"));
         assert!(TOOLS_JS.contains("selection: selectionAction"));
@@ -2572,6 +2619,27 @@ mod tests {
         assert_eq!(
             safe_target("upload_file", &json!({ "selector": "#file", "files": ["C:\\secret.txt"] })),
             Some("selector=#file".to_string())
+        );
+        assert_eq!(
+            safe_target("emulate", &json!({ "viewport": { "width": 390, "height": 844 }, "colorScheme": "dark" })),
+            Some("operation=set".to_string())
+        );
+        assert_eq!(safe_target("emulate", &json!({})), Some("operation=get".to_string()));
+        assert_eq!(
+            safe_target("emulate", &json!({ "reset": true })),
+            Some("operation=reset".to_string())
+        );
+        assert_eq!(
+            safe_target("wait_for_download", &json!({ "id": "7-1-1" })),
+            Some("id=7-1-1".to_string())
+        );
+        assert_eq!(
+            safe_target("wait_for_download", &json!({ "fileNameContains": "报表.csv", "state": "finished" })),
+            Some("fileNameContains=报表.csv".to_string())
+        );
+        assert_eq!(
+            safe_target("wait_for_download", &json!({ "urlContains": "https://example.com/file?token=abc" })),
+            Some("urlContains=https://example.com/file".to_string())
         );
     }
 

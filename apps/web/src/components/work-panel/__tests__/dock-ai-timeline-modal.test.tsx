@@ -62,6 +62,9 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.selection': '管理页面选区',
     'aiAction.highlight': '高亮标注页面元素',
     'aiAction.clipboard': '管理剪贴板文本',
+    'aiAction.inspect': '检查元素样式与布局',
+    'aiAction.emulate': '模拟设备与环境',
+    'aiAction.wait_for_download': '等待下载完成',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -167,6 +170,9 @@ describe('DockAiTimelineModal', () => {
         { seq: 7, ts: 7000, action: 'selection', ok: true, durationMs: 13, target: 'selector=#quote' },
         { seq: 8, ts: 8000, action: 'highlight', ok: true, durationMs: 17, target: 'selector=#card-order' },
         { seq: 9, ts: 9000, action: 'clipboard', ok: true, durationMs: 8, target: 'operation=write' },
+        { seq: 10, ts: 10000, action: 'inspect', ok: true, durationMs: 11, target: 'selector=#title' },
+        { seq: 11, ts: 11000, action: 'emulate', ok: true, durationMs: 19, target: 'operation=set' },
+        { seq: 12, ts: 12000, action: 'wait_for_download', ok: true, durationMs: 21, target: 'id=7-1-1' },
       ],
     }))
     render(
@@ -181,6 +187,9 @@ describe('DockAiTimelineModal', () => {
     expect(screen.getByText('管理页面选区')).toBeTruthy()
     expect(screen.getByText('高亮标注页面元素')).toBeTruthy()
     expect(screen.getByText('管理剪贴板文本')).toBeTruthy()
+    expect(screen.getByText('检查元素样式与布局')).toBeTruthy()
+    expect(screen.getByText('模拟设备与环境')).toBeTruthy()
+    expect(screen.getByText('等待下载完成')).toBeTruthy()
   })
 
   it('控制态最近动作为内部失败标记时显示本地化文案', async () => {

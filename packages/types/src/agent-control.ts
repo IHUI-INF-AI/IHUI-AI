@@ -89,6 +89,10 @@ export type DesktopBrowserActionType =
   | 'selection'
   | 'highlight'
   | 'clipboard'
+  // 2026-12-22 元素样式/布局/对比度检查、设备与环境模拟、等待下载完成
+  | 'inspect'
+  | 'emulate'
+  | 'wait_for_download'
 
 // ================== Browser Control(由 extension 执行)==================
 
@@ -610,6 +614,9 @@ export type AgentActionErrorCode =
   | 'NOTHING_SELECTED'
   | 'CLIPBOARD_UNAVAILABLE'
   | 'COMPUTER_CONTROL_REQUIRED'
+  | 'EMULATION_UNAVAILABLE'
+  | 'DOWNLOAD_UNAVAILABLE'
+  | 'DOWNLOAD_INTERRUPTED'
   | 'FILE_NOT_FOUND'
   | 'FILE_TOO_LARGE'
   | 'CDP_ERROR'

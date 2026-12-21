@@ -1289,9 +1289,12 @@ class TestDesktopBrowserTool:
             "selection",
             "highlight",
             "clipboard",
+            "inspect",
+            "emulate",
+            "wait_for_download",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 57
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 60
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1473,7 +1476,7 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
-        for extra in ("selection", "highlight", "clipboard"):
+        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download"):
             assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
             assert extra in _DESKTOP_BROWSER_ACTIONS
         assert "pattern" in props and "ruleAction" in props and "note" in props
@@ -1493,8 +1496,22 @@ class TestDesktopBrowserTool:
             "autoScroll",
             "start",
             "end",
+            "props",
+            "ancestors",
+            "includeHitTest",
+            "viewport",
+            "colorScheme",
+            "reducedMotion",
+            "timezone",
+            "locale",
+            "fileNameContains",
+            "pathContains",
+            "timeoutMs",
         ):
             assert key in props, f"schema 缺少 {key}"
+        assert "inspect" in props["ref"]["description"]
+        assert "wait_for_download" in props["urlContains"]["description"]
+        assert "complete" in props["state"]["enum"] and "finished" in props["state"]["enum"]
         assert props["color"]["enum"] == ["yellow", "green", "blue", "red", "purple", "orange"]
         for word in ("selection", "clipboard"):
             assert word in props["operation"]["description"], f"operation 描述缺少 {word}"
@@ -1732,5 +1749,78 @@ class TestDesktopBrowserTool:
         assert cb_read["ok"] is True
         assert calls[-1]["operation"] == "read"
         assert calls[-1]["maxChars"] == 500
+
+    async def test_inspect_emulate_wait_for_download_forward_and_timeout(self):
+        """第九轮:inspect/emulate/wait_for_download 原样透传;等待下载拉高整单超时。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append({"_action": action, **dict(arguments)})
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            inspected = await _tool_desktop_browser(
+                {
+                    "action": "inspect",
+                    "selector": "#title",
+                    "props": ["color", "fontSize"],
+                    "ancestors": 3,
+                    "includeHitTest": False,
+                    "autoScroll": False,
+                }
+            )
+        assert inspected["ok"] is True
+        assert calls[-1]["_action"] == "inspect"
+        assert calls[-1]["selector"] == "#title"
+        assert calls[-1]["props"] == ["color", "fontSize"]
+        assert calls[-1]["ancestors"] == 3
+        assert calls[-1]["includeHitTest"] is False
+        assert calls[-1]["autoScroll"] is False
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            emulated = await _tool_desktop_browser(
+                {
+                    "action": "emulate",
+                    "viewport": {"width": 390, "height": 844, "deviceScaleFactor": 2, "mobile": True},
+                    "colorScheme": "dark",
+                    "reducedMotion": "reduce",
+                    "timezone": "Asia/Shanghai",
+                    "locale": "zh-CN",
+                }
+            )
+        assert emulated["ok"] is True
+        assert calls[-1]["_action"] == "emulate"
+        assert calls[-1]["viewport"]["width"] == 390
+        assert calls[-1]["colorScheme"] == "dark"
+        assert calls[-1]["reducedMotion"] == "reduce"
+        assert calls[-1]["timezone"] == "Asia/Shanghai"
+        assert calls[-1]["locale"] == "zh-CN"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            reset = await _tool_desktop_browser({"action": "emulate", "reset": True})
+        assert reset["ok"] is True
+        assert calls[-1]["reset"] is True
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            waited = await _tool_desktop_browser(
+                {"action": "wait_for_download", "fileNameContains": "报表.csv", "state": "complete"}
+            )
+        assert waited["ok"] is True
+        assert calls[-1]["_action"] == "wait_for_download"
+        assert calls[-1]["timeoutMs"] == 15000
+        assert calls[-1]["timeout"] >= 20000
+        assert calls[-1]["fileNameContains"] == "报表.csv"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            waited_long = await _tool_desktop_browser(
+                {"action": "wait_for_download", "timeoutMs": 90000, "timeout": 20000}
+            )
+        assert waited_long["ok"] is True
+        assert calls[-1]["timeoutMs"] == 90000
+        assert calls[-1]["timeout"] >= 95000
+
+        invalid = await _tool_desktop_browser({"action": "wait_for_download", "timeoutMs": "abc"})
+        assert invalid["ok"] is False
+        assert invalid["errorCode"] == "INVALID_ARGUMENT"
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

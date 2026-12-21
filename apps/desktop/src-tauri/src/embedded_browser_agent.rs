@@ -121,6 +121,10 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "selection",
     "highlight",
     "clipboard",
+    // 2026-12-22 元素样式/布局/对比度检查、设备与环境模拟、等待下载完成。
+    "inspect",
+    "emulate",
+    "wait_for_download",
 ];
 
 fn action_enabled() -> bool {
@@ -533,6 +537,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "extract_dom"
             | "extract_data"
             | "get_attribute"
+            | "inspect"
             | "wait_for_response"
             | "console_messages"
             | "network_requests"
@@ -555,8 +560,11 @@ fn is_confirmable_action(action: &str) -> bool {
             | "confirm"
             | "snapshot"
             | "get_attribute"
+            | "inspect"
             | "wait_for"
             | "wait_for_response"
+            | "wait_for_download"
+            | "emulate"
             | "console_messages"
             | "network_requests"
             | "history"
@@ -2470,6 +2478,324 @@ async fn do_clipboard(params: &Value) -> Result<Value, String> {
     }
 }
 
+fn normalize_inspect_props(raw: Option<&Value>) -> Result<Vec<String>, String> {
+    let Some(v) = raw else {
+        return Ok(Vec::new());
+    };
+    if v.is_null() {
+        return Ok(Vec::new());
+    }
+    let arr = v
+        .as_array()
+        .ok_or_else(|| "inspect 的 props 必须是 CSS 属性名数组（最多 40 个）".to_string())?;
+    if arr.len() > 40 {
+        return Err("inspect 的 props 最多 40 个属性".to_string());
+    }
+    let mut out: Vec<String> = Vec::new();
+    for item in arr {
+        let s = item
+            .as_str()
+            .ok_or_else(|| "inspect 的 props 只能包含字符串".to_string())?
+            .trim();
+        if s.is_empty() {
+            continue;
+        }
+        if s.len() > 40 {
+            return Err("inspect 的 CSS 属性名过长（最多 40 字符）".to_string());
+        }
+        let mut normalized = String::new();
+        for (idx, ch) in s.chars().enumerate() {
+            if ch.is_ascii_uppercase() {
+                if idx > 0 && !normalized.ends_with('-') {
+                    normalized.push('-');
+                }
+                normalized.push(ch.to_ascii_lowercase());
+            } else if ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-' {
+                normalized.push(ch);
+            } else {
+                return Err("inspect 的 props 含非法字符，只允许 CSS 属性名（如 color、font-size、background-color）".to_string());
+            }
+        }
+        let valid = if let Some(rest) = normalized.strip_prefix("--") {
+            !rest.is_empty() && rest.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        } else {
+            normalized
+                .chars()
+                .next()
+                .map(|c| c.is_ascii_lowercase())
+                .unwrap_or(false)
+                && !normalized.ends_with('-')
+        };
+        if !valid {
+            return Err("inspect 的 props 含非法 CSS 属性名".to_string());
+        }
+        if !out.contains(&normalized) {
+            out.push(normalized);
+        }
+    }
+    Ok(out)
+}
+
+async fn do_inspect(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let mut opts = require_locator(params, "inspect")?;
+    let props = match normalize_inspect_props(params.get("props")) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "inspect",
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    let ancestors = p_u64(params, "ancestors").unwrap_or(4).min(12);
+    if let Some(obj) = opts.as_object_mut() {
+        if !props.is_empty() {
+            obj.insert("props".to_string(), json!(props));
+        }
+        obj.insert("ancestors".to_string(), json!(ancestors));
+        obj.insert("autoScroll".to_string(), json!(p_bool(params, "autoScroll", true)));
+        obj.insert(
+            "includeHitTest".to_string(),
+            json!(p_bool(params, "includeHitTest", true)),
+        );
+    }
+    let (mut out, target, _) = agent_tools::call_tool_for(
+        app,
+        dock_tabs,
+        params,
+        "inspectStyle",
+        vec![opts],
+        Duration::from_millis(8000),
+    )
+    .await?;
+    out["action"] = json!("inspect");
+    if let Some(t) = &target {
+        out["frameId"] = json!(t.frame_id);
+        out["frameUrl"] = json!(agent_tools::sanitize_frame_url(&t.url));
+    }
+    Ok(out)
+}
+
+fn normalize_download_wait_state(params: &Value) -> Result<String, String> {
+    let raw = p_str(params, "state")
+        .unwrap_or_else(|| "complete".to_string())
+        .trim()
+        .to_ascii_lowercase();
+    match raw.as_str() {
+        "complete" | "completed" | "done" => Ok("completed".to_string()),
+        "started" | "exists" | "any" => Ok("started".to_string()),
+        "finished" | "end" | "ended" => Ok("finished".to_string()),
+        other => Err(format!(
+            "wait_for_download 的 state 不支持 {other}；可用 complete / started / finished"
+        )),
+    }
+}
+
+fn download_wait_matches(
+    item: &Value,
+    id: Option<&str>,
+    file_name: Option<&str>,
+    url: Option<&str>,
+    path: Option<&str>,
+) -> bool {
+    if let Some(id) = id {
+        if item.get("id").and_then(Value::as_str) != Some(id) {
+            return false;
+        }
+    }
+    if let Some(needle) = file_name {
+        let value = item
+            .get("fileName")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_lowercase();
+        if !value.contains(&needle.to_lowercase()) {
+            return false;
+        }
+    }
+    if let Some(needle) = url {
+        let value = item
+            .get("url")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_lowercase();
+        if !value.contains(&needle.to_lowercase()) {
+            return false;
+        }
+    }
+    if let Some(needle) = path {
+        let value = item
+            .get("path")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_lowercase();
+        if !value.contains(&needle.to_lowercase()) {
+            return false;
+        }
+    }
+    true
+}
+
+/// 从下载任务 id（`{tab_id}-{毫秒时间戳}-{序号}`）解析创建时间。
+fn download_created_ms(item: &Value) -> Option<u64> {
+    item.get("id")
+        .and_then(Value::as_str)
+        .and_then(|id| id.split('-').nth(1))
+        .and_then(|part| part.parse::<u64>().ok())
+}
+
+/// 无匹配条件等待时，只接受 recent_after_ms 之后创建的任务，过滤掉历史记录。
+fn download_recent_enough(item: &Value, recent_after_ms: u64) -> bool {
+    download_created_ms(item)
+        .map(|ms| ms >= recent_after_ms)
+        .unwrap_or(false)
+}
+
+async fn do_wait_for_download(
+    app: &AppHandle,
+    dock_tabs: bool,
+    params: &Value,
+) -> Result<Value, String> {
+    if !dock_tabs {
+        return Ok(json!({
+            "ok": false,
+            "action": "wait_for_download",
+            "code": "DOWNLOAD_UNAVAILABLE",
+            "error": "wait_for_download 仅支持右侧停靠浏览器",
+        }));
+    }
+    let id = p_str(params, "id");
+    let file_name = p_str(params, "fileNameContains")
+        .or_else(|| p_str(params, "filenameContains"))
+        .or_else(|| p_str(params, "fileContains"));
+    let url = p_str(params, "urlContains");
+    let path = p_str(params, "pathContains");
+    // 没传任何匹配条件时，只匹配最近 2 分钟内创建的任务：
+    // 下载记录跨重启保留，若不排除更早的历史任务，页面里旧的已完成项会让
+    // wait_for_download 瞬间返回旧下载（例如刚点完下载却拿到昨天的文件）；
+    // 同时保留 2 分钟窗口，兼容“点击下载后很快完成、调用等待时任务已落盘”的竞态。
+    let match_any_new = id.is_none() && file_name.is_none() && url.is_none() && path.is_none();
+    let recent_after_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+        .saturating_sub(120_000);
+    let target_state = match normalize_download_wait_state(params) {
+        Ok(v) => v,
+        Err(e) => {
+            return Ok(json!({
+                "ok": false,
+                "action": "wait_for_download",
+                "code": "PARAM_INVALID",
+                "error": e,
+            }))
+        }
+    };
+    let timeout_ms = p_u64(params, "timeoutMs")
+        .or_else(|| p_u64(params, "timeout"))
+        .unwrap_or(15_000)
+        .clamp(500, 120_000);
+    let interval_ms = p_u64(params, "intervalMs").unwrap_or(120).clamp(60, 2_000);
+    let started = std::time::Instant::now();
+    loop {
+        let snap = dock::embedded_browser_dock_downloads(app.clone());
+        let list = snap
+            .get("downloads")
+            .and_then(Value::as_array)
+            .cloned()
+            .unwrap_or_default();
+        // 下载列表按新→旧存放（新任务插在头部），因此用 find 取最新匹配项；
+        // 无匹配条件时忽略 2 分钟前的历史记录。
+        let found = list
+            .iter()
+            .find(|item| {
+                if match_any_new && !download_recent_enough(item, recent_after_ms) {
+                    return false;
+                }
+                download_wait_matches(
+                    item,
+                    id.as_deref(),
+                    file_name.as_deref(),
+                    url.as_deref(),
+                    path.as_deref(),
+                )
+            })
+            .cloned();
+        if let Some(item) = found {
+            let state = item.get("state").and_then(Value::as_str).unwrap_or("");
+            let paused = item.get("paused").and_then(Value::as_bool).unwrap_or(false);
+            let done = match target_state.as_str() {
+                "started" => true,
+                "finished" => state != "progress",
+                _ => state == "completed",
+            };
+            if done {
+                let mut download = item.clone();
+                if let Some(obj) = download.as_object_mut() {
+                    let file_path = obj.get("path").and_then(Value::as_str).unwrap_or("").to_string();
+                    let meta = std::fs::metadata(&file_path).ok();
+                    obj.insert(
+                        "fileExists".to_string(),
+                        json!(meta.as_ref().map(|m| m.is_file()).unwrap_or(false)),
+                    );
+                    if let Some(m) = &meta {
+                        obj.insert("fileSize".to_string(), json!(m.len()));
+                    }
+                }
+                return Ok(json!({
+                    "ok": true,
+                    "action": "wait_for_download",
+                    "state": state,
+                    "download": download,
+                    "matchedBy": {
+                        "id": id,
+                        "fileNameContains": file_name,
+                        "urlContains": url,
+                        "pathContains": path,
+                        "any": match_any_new,
+                    },
+                    "elapsedMs": started.elapsed().as_millis() as u64,
+                }));
+            }
+            if state == "interrupted" && !paused {
+                return Ok(json!({
+                    "ok": false,
+                    "action": "wait_for_download",
+                    "code": "DOWNLOAD_INTERRUPTED",
+                    "error": "下载中断，未能完成",
+                    "state": state,
+                    "download": item,
+                    "elapsedMs": started.elapsed().as_millis() as u64,
+                }));
+            }
+        }
+        let elapsed = started.elapsed().as_millis() as u64;
+        if elapsed >= timeout_ms {
+            let what = match target_state.as_str() {
+                "started" => "下载开始",
+                "finished" => "下载结束",
+                _ => "下载完成",
+            };
+            return Ok(json!({
+                "ok": false,
+                "action": "wait_for_download",
+                "code": "WAIT_TIMEOUT",
+                "error": format!("等待{what}超时（{timeout_ms} 毫秒）"),
+                "timeoutMs": timeout_ms,
+                "elapsedMs": elapsed,
+            }));
+        }
+        let sleep_ms = interval_ms.min(timeout_ms.saturating_sub(elapsed).max(1));
+        tauri::async_runtime::spawn_blocking(move || {
+            std::thread::sleep(Duration::from_millis(sleep_ms))
+        })
+        .await
+        .map_err(|e| format!("等待下载轮询失败: {e}"))?;
+    }
+}
+
 fn library_matches_query(query: &str, title: &str, url: &str) -> bool {
     query.is_empty()
         || title.to_lowercase().contains(query)
@@ -4304,7 +4630,13 @@ async fn embedded_browser_agent_inner(
     let window_open = app.get_window(BROWSER_WINDOW_LABEL).is_some();
     let is_page_action = !matches!(
         action.as_str(),
-        "state" | "navigate" | "new_tab" | "request_rules" | "clipboard"
+        "state"
+            | "navigate"
+            | "new_tab"
+            | "request_rules"
+            | "clipboard"
+            | "emulate"
+            | "wait_for_download"
     );
     if !dock_tabs && !window_open && is_page_action {
         return Err("内置浏览器窗口未打开".to_string());
@@ -4361,6 +4693,19 @@ async fn embedded_browser_agent_inner(
         "selection" => do_selection(&app, dock_tabs, &params).await,
         "highlight" => do_highlight(&app, dock_tabs, &params).await,
         "clipboard" => do_clipboard(&params).await,
+        "inspect" => do_inspect(&app, dock_tabs, &params).await,
+        "emulate" => {
+            if !dock_tabs {
+                return Ok(json!({
+                    "ok": false,
+                    "action": "emulate",
+                    "code": "EMULATION_UNAVAILABLE",
+                    "error": "设备与环境模拟仅支持右侧停靠浏览器",
+                }));
+            }
+            dock::embedded_browser_dock_emulate(app.clone(), params.clone()).await
+        }
+        "wait_for_download" => do_wait_for_download(&app, dock_tabs, &params).await,
         "press_key" => do_press_key(&app, dock_tabs, &params).await,
         "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
         "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
@@ -4923,6 +5268,24 @@ mod tests {
 
     #[test]
     fn selection_highlight_clipboard_helpers_validate_inputs() {
+        assert_eq!(normalize_inspect_props(Some(&json!(["color", "fontSize", "--brand-color"]))).unwrap(), vec!["color", "font-size", "--brand-color"]);
+        assert!(normalize_inspect_props(Some(&json!(["bad;property"]))).is_err());
+        assert!(normalize_inspect_props(Some(&json!("color"))).is_err());
+        let too_many: Vec<String> = (0..41).map(|i| format!("p{i}")).collect();
+        assert!(normalize_inspect_props(Some(&json!(too_many))).is_err());
+        assert_eq!(normalize_download_wait_state(&json!({})).unwrap(), "completed");
+        assert_eq!(normalize_download_wait_state(&json!({"state": "STARTED"})).unwrap(), "started");
+        assert_eq!(normalize_download_wait_state(&json!({"state": "finished"})).unwrap(), "finished");
+        assert!(normalize_download_wait_state(&json!({"state": "bogus"})).is_err());
+        let item = json!({"id": "7-1-1", "fileName": "报表.csv", "url": "https://example.com/a/Report.CSV", "path": "C:\\\\Downloads\\\\报表.csv"});
+        assert!(download_wait_matches(&item, Some("7-1-1"), Some("报表"), Some("report.csv"), Some("downloads")));
+        assert!(!download_wait_matches(&item, Some("7-1-2"), None, None, None));
+        assert!(!download_wait_matches(&item, None, Some("不存在"), None, None));
+        assert_eq!(download_created_ms(&json!({"id": "7-1797871560297-3"})), Some(1_797_871_560_297));
+        assert_eq!(download_created_ms(&json!({"id": "bad-id"})), None);
+        assert!(!download_recent_enough(&json!({"id": "7-1-1"}), 120_000));
+        assert!(download_recent_enough(&json!({"id": "7-200000-2"}), 120_000));
+        assert!(!download_recent_enough(&json!({"id": 42}), 120_000));
         assert_eq!(normalize_selection_op("SELECT_ALL").unwrap(), "select_all");
         assert_eq!(normalize_selection_op("").unwrap(), "read");
         assert_eq!(normalize_selection_op("copy").unwrap(), "copy");
@@ -4960,7 +5323,7 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 57);
+        assert_eq!(AGENT_ACTIONS.len(), 60);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -4971,6 +5334,7 @@ mod tests {
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
             "extract_data", "fill_form", "storage", "library", "request_rules",
             "selection", "highlight", "clipboard",
+            "inspect", "emulate", "wait_for_download",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -4982,8 +5346,11 @@ mod tests {
             "snapshot",
             "extract_data",
             "get_attribute",
+            "inspect",
             "wait_for",
             "wait_for_response",
+            "wait_for_download",
+            "emulate",
             "console_messages",
             "network_requests",
             "history",
@@ -5017,6 +5384,7 @@ mod tests {
             "extract_dom",
             "extract_data",
             "get_attribute",
+            "inspect",
             "wait_for_response",
             "console_messages",
             "network_requests",
@@ -5039,6 +5407,8 @@ mod tests {
             "selection",
             "highlight",
             "clipboard",
+            "emulate",
+            "wait_for_download",
         ] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
         }
