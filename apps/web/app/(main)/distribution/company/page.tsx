@@ -19,16 +19,19 @@ import {
 } from 'lucide-react'
 
 import { fetchApi, unwrapApiResult } from '@/lib/api'
-import { getOverview, getInviteInfo, getDayMonthSummary, type DayMonthSummary } from '@ihui/api-client'
+import {
+  getOverview,
+  getInviteInfo,
+  getDayMonthSummary,
+  type DayMonthSummary,
+} from '@ihui/api-client'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { formatCnyCents } from '@/lib/display-currency'
-
-const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
+import { formatYuan as fmtYuan } from '@/lib/display-currency'
 
 async function apiDayMonth(): Promise<DayMonthSummary> {
   const r = await getDayMonthSummary()
@@ -173,14 +176,7 @@ export default function DistributionCompanyPage() {
                     {loading ? (
                       <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                     ) : (
-                      <div
-                        className={cn(
-                          'page-heading',
-                          s.tone,
-                        )}
-                      >
-                        {s.value}
-                      </div>
+                      <div className={cn('page-heading', s.tone)}>{s.value}</div>
                     )}
                   </CardContent>
                 </Card>

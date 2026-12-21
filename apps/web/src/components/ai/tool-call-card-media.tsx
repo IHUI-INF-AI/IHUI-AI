@@ -4,6 +4,7 @@
 
 'use client'
 
+import { parseJsonSafe } from '@ihui/shared/utils/json-parse'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -334,7 +335,7 @@ export function parsePresentedFiles(
     const description = typeof rawDesc === 'string' ? rawDesc.trim() : ''
     out.push(description ? { path, description } : { path })
   }
-  const source = typeof result === 'string' ? safeJsonParse(result) : result
+  const source = typeof result === 'string' ? parseJsonSafe(result) : result
   const presented =
     source && typeof source === 'object' ? (source as { presented?: unknown }).presented : undefined
   if (Array.isArray(presented)) {
@@ -356,14 +357,6 @@ export function parsePresentedFiles(
     }
   }
   return out.slice(0, 8)
-}
-
-export function safeJsonParse(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
 }
 
 /** 交付卡:文件名 + 说明,点击在当前 IDE 打开(本地路径没有 HTTP 句柄,不冒充预览)。 */
@@ -785,3 +778,5 @@ export function VideoResultBlock({ videoUrl, prompt }: { videoUrl: string; promp
     </div>
   )
 }
+
+export { parseJsonSafe as safeJsonParse }

@@ -25,7 +25,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Card, CardContent } from '@ihui/ui-react'
 import { StatCard } from '@/components/data'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan as fmtYuan } from '@/lib/display-currency'
 
 interface TeamCenterData {
   totalInvitees: number
@@ -49,8 +49,6 @@ interface InviteeStatsData {
   totalInvitees: number
   vipInvitees: number
 }
-
-const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 export default function DistributionHomePage() {
   const t = useTranslations('distribution')

@@ -23,6 +23,7 @@
  *   - 配置全部从环境变量读取
  */
 
+import { parseJsonSafe } from '@ihui/shared/utils/json-parse'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { sleep } from '@ihui/shared/utils/async'
 import { createHmac } from 'node:crypto'
@@ -31,7 +32,11 @@ import { pino, type Logger } from 'pino'
 import { config } from '../config/index.js'
 import { flattenUntrustedText, sanitizeAlertMessage } from '../utils/alert-text.js'
 import { finalizeEmailHtml } from './email-assets.js'
-import { groupRecipientsByLocale, renderSystemAlertEmail, resolveBrandSmtpFrom } from './email-templates.js'
+import {
+  groupRecipientsByLocale,
+  renderSystemAlertEmail,
+  resolveBrandSmtpFrom,
+} from './email-templates.js'
 
 // 开发档判定从 config 对象取(理由同 services/clawdbot/logger.ts:顶层求值 + 测试手写
 // 全量 mock 时,具名 import 缺键会当场抛在 import 链上)。
@@ -142,14 +147,6 @@ function loadConfig(): AlertConfig {
 // 工具函数
 // ---------------------------------------------------------------------------
 
-function parseJsonSafe(text: string): Record<string, unknown> | null {
-  try {
-    return JSON.parse(text) as Record<string, unknown>
-  } catch {
-    return null
-  }
-}
-
 /**
  * 统一 POST + 重试封装。
  * 每个请求 5s 超时, 失败重试 1 次 (间隔 300ms * attempt)。
@@ -225,7 +222,7 @@ async function pushDingTalk(
   }
 
   return postWithRetry(webhook, body, (_status, text) => {
-    const j = parseJsonSafe(text)
+    const j = parseJsonSafe<Record<string, unknown>>(text)
     return j?.errcode === 0
   })
 }
@@ -243,7 +240,7 @@ async function pushWeChatWork(webhook: string, title: string, message: string): 
   }
 
   return postWithRetry(webhook, body, (_status, text) => {
-    const j = parseJsonSafe(text)
+    const j = parseJsonSafe<Record<string, unknown>>(text)
     return j?.errcode === 0
   })
 }
@@ -262,7 +259,7 @@ async function pushFeishu(webhook: string, title: string, message: string): Prom
   }
 
   return postWithRetry(webhook, body, (_status, text) => {
-    const j = parseJsonSafe(text)
+    const j = parseJsonSafe<Record<string, unknown>>(text)
     // 飞书响应: {"StatusCode": 0, "StatusMessage": "success", ...}
     // 兼容历史: {"code": 0, "msg": "ok"}
     return j?.StatusCode === 0 || j?.code === 0
@@ -299,7 +296,7 @@ async function pushSlack(
     // Slack 成功响应: 纯文本 "ok"; 兼容自定义端点 {"ok": true}
     const lower = text.trim().toLowerCase()
     if (lower === 'ok') return true
-    const j = parseJsonSafe(text)
+    const j = parseJsonSafe<Record<string, unknown>>(text)
     return j?.ok === true || j?.success === true
   })
 }
@@ -332,7 +329,7 @@ async function pushTeams(
     // Teams 成功响应: 纯文本 "1"; 兼容 {"ok": true}
     const lower = text.trim().toLowerCase()
     if (lower === '1' || lower === 'ok') return true
-    const j = parseJsonSafe(text)
+    const j = parseJsonSafe<Record<string, unknown>>(text)
     return j?.ok === true || j?.success === true
   })
 }
@@ -360,7 +357,7 @@ async function pushGenericWebhook(
     body,
     (_status, text) => {
       // 2xx 即视为成功; 但排除响应体中明确的 error/fail
-      const j = parseJsonSafe(text)
+      const j = parseJsonSafe<Record<string, unknown>>(text)
       if (j?.ok === false || j?.success === false) return false
       const lower = text.trim().toLowerCase()
       if (lower.includes('error') || lower.includes('fail')) return false
@@ -438,7 +435,7 @@ export async function pushPagerDutyEvent(params: PagerDutyEventParams): Promise<
   }
 
   return postWithRetry(url, body, (_status, text) => {
-    const j = parseJsonSafe(text)
+    const j = parseJsonSafe<Record<string, unknown>>(text)
     // PagerDuty v2 成功: {"status": "success", ...}; 兼容 mock: {"ok": true}
     return j?.status === 'success' || j?.ok === true || j?.received === true
   })
@@ -616,10 +613,7 @@ export async function pushAlertWithResult(
   const message = sanitizeAlertMessage(notification.message)
 
   if (LOG_ONLY_ALERT_TITLE_RE.test(title)) {
-    logger.info(
-      { title, source, severity },
-      '[alert] 标题命中只记账规则，跳过全部到人渠道',
-    )
+    logger.info({ title, source, severity }, '[alert] 标题命中只记账规则，跳过全部到人渠道')
     return {
       dingtalk: false,
       wechat: false,

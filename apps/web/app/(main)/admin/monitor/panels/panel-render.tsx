@@ -9,6 +9,7 @@
  * 表达式物化/单位格式化/六种面板的原生 EChart 渲染。
  * 消费方:/admin/monitor/panels 主页 与 /admin/saas 的原生化面板包装组件。
  */
+import { clampNumber } from '@ihui/shared/utils/clamp'
 import { formatDate } from '@/lib/date-utils'
 import { AlertTriangle } from 'lucide-react'
 import type { EChartsOption } from 'echarts'
@@ -397,14 +398,13 @@ function gaugeBands(
   const steps = panel.thresholds
   if (!steps || !steps.length) return [[1, baseTint]]
   const span = g.max - g.min || 1
-  const clamp = (v: number) => Math.min(1, Math.max(0, v))
   const bands: Array<[number, string]> = []
   steps.forEach((s, i) => {
     if (s.value === null) {
       if (i === 0) bands.push([0, s.color])
       return
     }
-    const f = clamp((s.value - g.min) / span)
+    const f = clampNumber((s.value - g.min) / span, 0, 1)
     if (bands.length === 0 && f > 0) bands.push([0, baseTint]) // 首档声明值之前是底色
     if (bands.length === 0 || f > bands[bands.length - 1]![0]) bands.push([f, s.color])
   })

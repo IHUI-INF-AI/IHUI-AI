@@ -24,7 +24,7 @@ import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { cn } from '@/lib/utils'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan as formatCNY } from '@/lib/display-currency'
 import { trackFunnelStage } from '@/lib/funnel'
 import { vipLevelLabel } from '@/lib/vip-level-label'
 import { translateBenefitLabel } from '@/lib/vip-benefit-labels'
@@ -67,8 +67,6 @@ interface PayStatusResult {
 }
 
 type PaymentMethod = 'wechat' | 'alipay' | 'balance'
-
-const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 function DetailsContent() {
   const t = useTranslations('vip')

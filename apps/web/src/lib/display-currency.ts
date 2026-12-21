@@ -331,6 +331,11 @@ export function formatCnyCents(cents: number, opts: MoneyFormatOptions = {}): st
   return formatFrom((Number(cents) || 0) / 100, 'CNY', opts)
 }
 
+/** 人民币分金额固定两位小数展示（¥12.34），供各页面统一复用。 */
+export function formatYuan(cents: number): string {
+  return formatCnyCents(cents, { digits: 2 })
+}
+
 /** 美元金额 */
 export function formatUsd(usd: number, opts: MoneyFormatOptions = {}): string {
   return formatFrom(usd, 'USD', opts)

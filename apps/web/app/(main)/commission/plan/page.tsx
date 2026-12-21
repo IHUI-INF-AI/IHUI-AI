@@ -16,12 +16,10 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/u
 import { StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan as fmtYuan } from '@/lib/display-currency'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { unwrapApiResult } from '@/lib/api'
-
-const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 const RULES = [
   { key: 'rule1', titleKey: 'rule1Title' },

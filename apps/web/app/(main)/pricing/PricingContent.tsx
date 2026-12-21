@@ -13,7 +13,7 @@ import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { formatCnyCents, getActiveCurrency } from '@/lib/display-currency'
+import { getActiveCurrency, formatYuan as formatCNY } from '@/lib/display-currency'
 import { CurrencySwitcher } from '@/components/common/CurrencySwitcher'
 import { inferVipTier, vipLevelLabel } from '@/lib/vip-level-label'
 import { ComparisonTable } from './ComparisonTable'
@@ -55,8 +55,6 @@ async function fetchVipLevels(): Promise<VipLevel[]> {
   }
   return r.data.items
 }
-
-const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 /** 档位短名：中文沿用旧名称，其余语言走 pricing.tierN */
 const TIER_BADGE: Record<number, string> = {
@@ -314,8 +312,7 @@ export function PricingContent(): React.JSX.Element {
                   // 2026-12-14 实测修：原 min-[1024px]:scale-[1.02] 让「推荐」卡比同排邻卡
                   // 宽 +7px、高 +7px、位置左偏 3px（1360 视口两列卡片实测 336×341 vs 329×334），
                   // 视觉上就是「两列参差」。改成不改几何的 ring 强调，卡片严格等高对齐。
-                  isPopular &&
-                    'border-line-selected shadow-elevation-md ring-1 ring-line-selected',
+                  isPopular && 'border-line-selected shadow-elevation-md ring-1 ring-line-selected',
                 )}
               >
                 {isPopular && (

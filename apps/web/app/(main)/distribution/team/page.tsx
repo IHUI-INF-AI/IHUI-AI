@@ -25,7 +25,7 @@ import {
   TableCell,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { formatCnyCents } from '@/lib/display-currency'
+import { formatYuan as fmtYuan } from '@/lib/display-currency'
 import { Avatar } from '@/components/data/Avatar'
 
 interface TeamCenterData {
@@ -50,8 +50,6 @@ interface ListData {
 }
 
 const PAGE_SIZE = 20
-
-const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 export default function DistributionTeamPage() {
   const t = useTranslations('distribution')
