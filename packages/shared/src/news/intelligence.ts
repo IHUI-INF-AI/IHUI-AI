@@ -642,6 +642,50 @@ export function normalizeNewsStoryDetail(raw: unknown): NewsStoryDetail | null {
   }
 }
 
+/** 事件双时间线排序方向：最新在前（默认）或最早在前。 */
+export type NewsChronologyOrder = 'newest' | 'oldest'
+
+export const NEWS_CHRONOLOGY_OPTIONS = [
+  { value: 'newest', label: '最新在前' },
+  { value: 'oldest', label: '最早在前' },
+] as const satisfies ReadonlyArray<{ value: NewsChronologyOrder; label: string }>
+
+function chronologyTimestamp(value: string | null | undefined): number | null {
+  if (!value) return null
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function compareChronologyValue(
+  a: string | null | undefined,
+  b: string | null | undefined,
+  order: NewsChronologyOrder,
+): number {
+  const ta = chronologyTimestamp(a)
+  const tb = chronologyTimestamp(b)
+  // 缺时间/非法时间的条目无论正序倒序都沉底，避免空值跑到时间线最前面。
+  if (ta === null && tb === null) return 0
+  if (ta === null) return 1
+  if (tb === null) return -1
+  return order === 'oldest' ? ta - tb : tb - ta
+}
+
+/** 按发布时间稳定排序报道/时间线条目，不修改入参；同时间保持原顺序。 */
+export function orderNewsStoryTimeline<T extends { publishedAt: string | null }>(
+  items: readonly T[],
+  order: NewsChronologyOrder = 'newest',
+): T[] {
+  return [...items].sort((a, b) => compareChronologyValue(a.publishedAt, b.publishedAt, order))
+}
+
+/** 按首次报道时间稳定排序核心进展节点，与报道时间线共用同一排序口径。 */
+export function orderNewsStoryDevelopments<T extends { firstReportAt: string | null }>(
+  items: readonly T[],
+  order: NewsChronologyOrder = 'newest',
+): T[] {
+  return [...items].sort((a, b) => compareChronologyValue(a.firstReportAt, b.firstReportAt, order))
+}
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)

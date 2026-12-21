@@ -9,15 +9,18 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Check, Clock3, Copy, FileText, Newspaper, Radio, Sparkles } from 'lucide-react'
-import { ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-safe'
+import { ArrowUpDown, ArrowUpRight, ExternalLink, Flame } from '@/components/icons/lucide-safe'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import {
   buildNewsStoryBrief,
   formatNewsHeat,
+  NEWS_CHRONOLOGY_OPTIONS,
   newsHotTopicDisplayHeat,
   newsHotTopicTrendView,
   normalizeNewsStoryDetail,
+  orderNewsStoryTimeline,
+  type NewsChronologyOrder,
 } from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { PageShell } from '@/components/common'
@@ -46,6 +49,7 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
   const id = decodeURIComponent(storyId ?? params?.id ?? '')
   const [copied, setCopied] = React.useState(false)
   const [copiedBrief, setCopiedBrief] = React.useState(false)
+  const [chronology, setChronology] = React.useState<NewsChronologyOrder>('newest')
 
   const storyQ = useQuery({
     queryKey: ['news', 'story', id],
@@ -59,6 +63,10 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
   const story = storyQ.data
   const topicTrend = story?.topic ? newsHotTopicTrendView(story.topic) : null
   const topicHeat = story?.topic ? newsHotTopicDisplayHeat(story.topic) : null
+  const sortedReports = React.useMemo(
+    () => orderNewsStoryTimeline(story?.reports ?? [], chronology),
+    [story?.reports, chronology],
+  )
 
   React.useEffect(() => {
     if (!story?.title) return
@@ -258,20 +266,57 @@ export function StoryClient({ storyId }: { storyId?: string } = {}) {
               </section>
             )}
 
-            <StoryInsights story={story} />
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3 shadow-elevation-sm">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <ArrowUpDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="min-w-0">
+                  <div className="text-body-sm font-semibold">时间线顺序</div>
+                  <div className="text-caption text-muted-foreground">
+                    核心进展与报道时间线同步切换，缺时间条目始终排在末尾
+                  </div>
+                </div>
+              </div>
+              <div
+                className="inline-flex shrink-0 rounded-lg bg-muted p-0.5"
+                role="group"
+                aria-label="事件时间线排序"
+              >
+                {NEWS_CHRONOLOGY_OPTIONS.map((option) => {
+                  const active = chronology === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setChronology(option.value)}
+                      className={cn(
+                        'rounded-md px-3 py-1.5 text-caption font-medium transition-colors',
+                        active
+                          ? 'bg-card text-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {option.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <StoryInsights story={story} chronology={chronology} />
 
             <section className="rounded-2xl bg-card p-5 shadow-elevation-sm">
               <div className="mb-3 flex items-center justify-between gap-2">
                 <h2 className="text-title font-semibold tracking-tight">报道时间线</h2>
                 <span className="text-caption text-muted-foreground">
-                  {story.reports.length} 篇
+                  {sortedReports.length} 篇 · {chronology === 'newest' ? '最新在前' : '最早在前'}
                 </span>
               </div>
-              {story.reports.length === 0 ? (
+              {sortedReports.length === 0 ? (
                 <p className="py-4 text-body-sm text-muted-foreground">暂无详细报道</p>
               ) : (
                 <ol className="space-y-3">
-                  {story.reports.map((report) => {
+                  {sortedReports.map((report) => {
                     const href = report.originalUrl || report.aihotUrl
                     return (
                       <li key={report.id} className="relative rounded-xl bg-muted/40 p-3.5">

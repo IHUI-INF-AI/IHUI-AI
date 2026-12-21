@@ -6,13 +6,24 @@
 
 import Link from 'next/link'
 import { ChevronRight, ListTree, ShieldCheck, Tag } from 'lucide-react'
-import type { NewsStoryDetail } from '@ihui/shared/news'
+import {
+  orderNewsStoryDevelopments,
+  orderNewsStoryTimeline,
+  type NewsChronologyOrder,
+  type NewsStoryDetail,
+} from '@ihui/shared/news'
 import { formatNewsDateTime as formatDateTime } from './helpers'
 
-/** 事件页 2.0：核心进展、一手信源、主题与实体提及。 */
-export function StoryInsights({ story }: { story: NewsStoryDetail }) {
-  const developments = story.developments ?? []
-  const officialReports = story.officialReports ?? []
+/** 事件页 2.0：核心进展、一手信源、主题与实体提及；时间线随事件页排序方向联动。 */
+export function StoryInsights({
+  story,
+  chronology = 'newest',
+}: {
+  story: NewsStoryDetail
+  chronology?: NewsChronologyOrder
+}) {
+  const developments = orderNewsStoryDevelopments(story.developments ?? [], chronology)
+  const officialReports = orderNewsStoryTimeline(story.officialReports ?? [], chronology)
   const topics = story.topics ?? []
   const mentions = story.mentions ?? []
   if (
