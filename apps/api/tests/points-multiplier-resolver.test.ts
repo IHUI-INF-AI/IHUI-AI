@@ -127,6 +127,39 @@ describe('points multiplier override', () => {
     expect(lookupPointsMultiplierOverride(map, 'cursor-default', 'Auto')).toBe(2.2)
   })
 
+  it('个人号池历史别名按同一逻辑模型归组：person- 前缀与日期后缀自动对齐公开档', () => {
+    const map = buildPointsMultiplierOverrideMap([
+      {
+        modelId: 'kimi-k3.1-pro-highspeed',
+        providerCode: 'trae',
+        pointsMultiplier: '1.91',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'mimo-v2.6-flash',
+        providerCode: 'mimo',
+        pointsMultiplier: '0.61',
+        isRelayPublic: true,
+      },
+      {
+        modelId: 'person-kimi-k3-1-pro-highspeed-261111',
+        providerCode: 'doubao',
+        pointsMultiplier: '1.00',
+        isRelayPublic: false,
+      },
+      {
+        modelId: 'person-mimo-v2-6-flash',
+        providerCode: 'doubao',
+        pointsMultiplier: '1.00',
+        isRelayPublic: false,
+      },
+    ])
+    expect(
+      lookupPointsMultiplierOverride(map, 'person-kimi-k3-1-pro-highspeed-261111'),
+    ).toBe(1.91)
+    expect(lookupPointsMultiplierOverride(map, 'person-mimo-v2-6-flash')).toBe(0.61)
+  })
+
   it('同组有公开行时不让非公开遗留 1x 抬价；无公开行的直连模型保留自身倍率', () => {
     const map = buildPointsMultiplierOverrideMap([
       {
