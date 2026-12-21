@@ -33,6 +33,16 @@ export function collectLeafValues(obj, prefix = '') {
   return map
 }
 
+/** 按点号路径读取嵌套语言包值；任一段缺失或非对象时返回 undefined。 */
+export function getNestedValue(obj, dotPath) {
+  let cur = obj
+  for (const k of dotPath.split('.')) {
+    if (!cur || typeof cur !== 'object' || !(k in cur)) return undefined
+    cur = cur[k]
+  }
+  return cur
+}
+
 /**
  * 按 `a.b.c` 点号路径写值,中间层不存在或不是对象时补 `{}`。
  *
@@ -80,8 +90,12 @@ export function mergeMessages(base, over) {
     const v = over[k]
     const b = out[k]
     if (
-      v && typeof v === 'object' && !Array.isArray(v) &&
-      b && typeof b === 'object' && !Array.isArray(b)
+      v &&
+      typeof v === 'object' &&
+      !Array.isArray(v) &&
+      b &&
+      typeof b === 'object' &&
+      !Array.isArray(b)
     ) {
       out[k] = mergeMessages(b, v)
     } else if (v !== undefined) {

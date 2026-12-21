@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import { loadKey } from './api-key.mjs';
+import { makeThrottle } from './throttle.mjs';
 
 const ROOT = path.resolve(import.meta.dirname);
 const tools = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools.json'), 'utf8'));
@@ -396,13 +397,7 @@ function checkAssertion(state, assertion) {
   return null;
 }
 
-let lastCall = 0;
-async function throttle() {
-  if (!MIN_INTERVAL_MS) return;
-  const wait = lastCall + MIN_INTERVAL_MS - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  lastCall = Date.now();
-}
+const throttle = makeThrottle(MIN_INTERVAL_MS);
 
 async function callModel(messages, forcePlan = false) {
   await throttle();

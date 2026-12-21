@@ -30,6 +30,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolvePowerShell } from '../lib/pwsh-bin.mjs'
+import { runCapturedCommand } from '../lib/exec-utils.mjs'
 
 import {
   judgeAccountLockout,
@@ -52,15 +53,7 @@ const NOTIFY = join(ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
 
 /** 显式 stdio:门 193 要求派生进程写清三根管道,不靠继承。 */
 function run(file, args, timeoutMs) {
-  const r = execFileSync(file, args, {
-    cwd: ROOT,
-    encoding: 'utf8',
-    timeout: timeoutMs,
-    windowsHide: true,
-    maxBuffer: 64 << 20,
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  return String(r || '')
+  return runCapturedCommand(file, args, { cwd: ROOT, timeoutMs })
 }
 
 /**
@@ -80,17 +73,17 @@ function collect(windowMin) {
     '$out=@{ pidMap=@{}; error=$null }',
     'try {',
     /* 先证明 Security 日志本身可读:取不到它才叫"采集失败";读到 0 条是空窗,不是失败(§0.3)。 */
-    '  $null=Get-WinEvent -LogName \'Security\' -MaxEvents 1 -ErrorAction Stop',
+    "  $null=Get-WinEvent -LogName 'Security' -MaxEvents 1 -ErrorAction Stop",
     /* 4688 进程创建:按 ProcessId(hex)兜底映像名。本机若未审核 4688 即为空 map,不影响主判据。 */
-    '  $4688=Get-WinEvent -FilterHashtable @{LogName=\'Security\'; Id=4688; StartTime=$sinceEnrich} -ErrorAction SilentlyContinue',
-    '  foreach($e in $4688){ try{ $x=[xml]$e.ToXml() } catch { continue }; $d=@{}; foreach($p in $x.Event.EventData.Data){ $d[$p.Name]=$p.\'#text\' }; if($d.ProcessId){ $out.pidMap[$d.ProcessId.ToLower()]=$d.NewProcessName } }',
+    "  $4688=Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4688; StartTime=$sinceEnrich} -ErrorAction SilentlyContinue",
+    "  foreach($e in $4688){ try{ $x=[xml]$e.ToXml() } catch { continue }; $d=@{}; foreach($p in $x.Event.EventData.Data){ $d[$p.Name]=$p.'#text' }; if($d.ProcessId){ $out.pidMap[$d.ProcessId.ToLower()]=$d.NewProcessName } }",
     /* 空窗(无匹配事件)在 Get-WinEvent 会抛错,故这里必须 SilentlyContinue:空 ≠ 取不到。 */
-    '  $ev=Get-WinEvent -FilterHashtable @{LogName=\'Security\'; Id=@(4740,4625); StartTime=$since} -ErrorAction SilentlyContinue',
+    "  $ev=Get-WinEvent -FilterHashtable @{LogName='Security'; Id=@(4740,4625); StartTime=$since} -ErrorAction SilentlyContinue",
     '  foreach($e in $ev){',
     '    try{ $x=[xml]$e.ToXml() } catch { continue }',
-    '    $d=@{}; foreach($p in $x.Event.EventData.Data){ $d[$p.Name]=$p.\'#text\' }',
+    "    $d=@{}; foreach($p in $x.Event.EventData.Data){ $d[$p.Name]=$p.'#text' }",
     '    [void]$events.Add([pscustomobject]@{',
-    '      kind=[string]$e.Id; ts=$e.TimeCreated.ToString(\'o\');',
+    "      kind=[string]$e.Id; ts=$e.TimeCreated.ToString('o');",
     '      targetUser=$d.TargetUserName; processName=$d.ProcessName; processId=$d.ProcessId;',
     '      logonType=$d.LogonType; status=$d.Status; ipAddress=$d.IpAddress; logonProcessName=$d.LogonProcessName',
     '    })',
@@ -106,13 +99,22 @@ function collect(windowMin) {
   } catch (e) {
     return { events: null, pidMap: {}, fetchError: String(e?.message || e).split(/\r?\n/)[0] }
   }
-  const txt = String(raw || '').trim().split(/\r?\n/).filter(Boolean).pop()
-  if (!txt) return { events: null, pidMap: {}, fetchError: 'Get-WinEvent 无输出(日志不可读或被策略关闭)' }
+  const txt = String(raw || '')
+    .trim()
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .pop()
+  if (!txt)
+    return { events: null, pidMap: {}, fetchError: 'Get-WinEvent 无输出(日志不可读或被策略关闭)' }
   let parsed
   try {
     parsed = JSON.parse(txt)
   } catch (e) {
-    return { events: null, pidMap: {}, fetchError: `输出无法解析为 JSON: ${String(e?.message || e).split(/\r?\n/)[0]}` }
+    return {
+      events: null,
+      pidMap: {},
+      fetchError: `输出无法解析为 JSON: ${String(e?.message || e).split(/\r?\n/)[0]}`,
+    }
   }
   if (parsed.error) return { events: null, pidMap: {}, fetchError: String(parsed.error) }
   const events = Array.isArray(parsed.events) ? parsed.events : []
@@ -138,7 +140,10 @@ function sendAlert(result, remediation) {
     result.reason,
     '',
     '逐组:',
-    ...result.groups.map((g) => `  [${g.count}次] ${g.processName} 用户=${g.targetUser} 类型=${g.logonType} ${g.statusLabel}`),
+    ...result.groups.map(
+      (g) =>
+        `  [${g.count}次] ${g.processName} 用户=${g.targetUser} 类型=${g.logonType} ${g.statusLabel}`,
+    ),
     '',
     '下一步:',
     ...remediation.map((s) => `  ${s}`),
@@ -147,13 +152,30 @@ function sendAlert(result, remediation) {
   try {
     const out = execFileSync(
       process.execPath,
-      [tsx, NOTIFY, '--subject', `[IHUI 账号锁定] ${result.state} — ${result.breaches.length} 组命中`,
-        '--message', body,
-        '--source', 'ihui/account-lockout', '--environment', 'production',
-        '--alert-id', `account-lockout-${result.state}`,
-        '--dedupe-hours', '24'],
-      { cwd: join(ROOT, 'apps', 'api'), encoding: 'utf8', timeout: 120_000,
-        windowsHide: true, maxBuffer: 8 << 20, stdio: ['ignore', 'pipe', 'pipe'] },
+      [
+        tsx,
+        NOTIFY,
+        '--subject',
+        `[IHUI 账号锁定] ${result.state} — ${result.breaches.length} 组命中`,
+        '--message',
+        body,
+        '--source',
+        'ihui/account-lockout',
+        '--environment',
+        'production',
+        '--alert-id',
+        `account-lockout-${result.state}`,
+        '--dedupe-hours',
+        '24',
+      ],
+      {
+        cwd: join(ROOT, 'apps', 'api'),
+        encoding: 'utf8',
+        timeout: 120_000,
+        windowsHide: true,
+        maxBuffer: 8 << 20,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
     )
     console.error(`   --alert:已投递 ${String(out).trim().split(/\r?\n/).slice(-1)[0] || ''}`)
   } catch (e) {
@@ -232,8 +254,13 @@ function main(argv = process.argv.slice(2)) {
   }
 
   /* 空窗降档(第十八件联动):审计策略没在记时,0 条不是「没人试」而是「没记」⇒ undetermined(§0.3)。 */
-  if (result.state === LOCKOUT_STATE.OK && (Number(result.total4740) || 0) + (Number(result.total4625) || 0) === 0) {
-    result = downgradeEmptyWindowByAuditGap(result, { auditCriticalMissing: readAuditCriticalMissing() })
+  if (
+    result.state === LOCKOUT_STATE.OK &&
+    (Number(result.total4740) || 0) + (Number(result.total4625) || 0) === 0
+  ) {
+    result = downgradeEmptyWindowByAuditGap(result, {
+      auditCriticalMissing: readAuditCriticalMissing(),
+    })
   }
 
   const remediation = remediationForLockout(result)
@@ -252,36 +279,43 @@ function main(argv = process.argv.slice(2)) {
   })
 
   if (json) {
-    console.log(JSON.stringify({
-      state: result.state,
-      reason: result.reason,
-      windowMin: result.windowMin,
-      total4740: result.total4740,
-      total4625: result.total4625,
-      lockedOut: result.lockedOut,
-      groups: result.groups,
-      byProcess: result.byProcess,
-      byUser: result.byUser,
-      byLogonType: result.byLogonType,
-      storm: result.storm,
-      observations: result.observations,
-      policy: result.policy,
-      remediation,
-    }))
+    console.log(
+      JSON.stringify({
+        state: result.state,
+        reason: result.reason,
+        windowMin: result.windowMin,
+        total4740: result.total4740,
+        total4625: result.total4625,
+        lockedOut: result.lockedOut,
+        groups: result.groups,
+        byProcess: result.byProcess,
+        byUser: result.byUser,
+        byLogonType: result.byLogonType,
+        storm: result.storm,
+        observations: result.observations,
+        policy: result.policy,
+        remediation,
+      }),
+    )
   } else {
     const mark = result.state === 'ok' ? '✓' : result.state === 'breach' ? '✗' : '?'
     console.log(`${mark} ${result.state} — ${result.reason}`)
     const t = result.policy.threshold
-    console.log(`   锁定策略: ${result.policy.state}` + (t === null || t === undefined ? '' : `(阈值 ${t})`))
+    console.log(
+      `   锁定策略: ${result.policy.state}` + (t === null || t === undefined ? '' : `(阈值 ${t})`),
+    )
     for (const g of result.groups) {
-      console.log(`   [${g.count}次] ${g.processName} 用户=${g.targetUser} 类型=${g.logonType} ${g.statusLabel}`)
+      console.log(
+        `   [${g.count}次] ${g.processName} 用户=${g.targetUser} 类型=${g.logonType} ${g.statusLabel}`,
+      )
     }
     for (const o of result.observations) console.log(`   · ${o}`)
     for (const s of remediation) console.log(`   → ${s}`)
   }
 
   if (alert && result.state === LOCKOUT_STATE.BREACH) sendAlert(result, remediation)
-  else if (alert && result.state !== LOCKOUT_STATE.OK) console.error('   --alert:本轮未判定,只留痕,不寄信')
+  else if (alert && result.state !== LOCKOUT_STATE.OK)
+    console.error('   --alert:本轮未判定,只留痕,不寄信')
 
   /* --alert 档退出码恒 0:监控器不替被监控对象承担失败(与 scheduler-health 同一口径)。 */
   if (alert) return 0
@@ -290,6 +324,7 @@ function main(argv = process.argv.slice(2)) {
   return 2
 }
 
-const IS_MAIN = process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('check-account-lockout.mjs')
+const IS_MAIN =
+  process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('check-account-lockout.mjs')
 if (IS_MAIN) process.exit(main())
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

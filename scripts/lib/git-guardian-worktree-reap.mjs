@@ -29,7 +29,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveWorktree } from './gitdir.mjs'
-import { log } from './git-guardian-log.mjs'
+import { log, makeTickStamper } from './git-guardian-log.mjs'
 
 const WORKTREE = resolveWorktree()
 const REAP_TICK = join(WORKTREE, '.ihui-agent', 'state', 'worktree-reap-tick.iso')
@@ -62,7 +62,9 @@ export function worktreeReapDue(nowMs, tickMs, intervalMs = REAP_INTERVAL_MS) {
 export function parseReapReport(text) {
   const s = String(text || '')
   if (/ℹ 无回收候选/.test(s)) return { judged: true, removed: 0, tagged: 0, failed: 0 }
-  const m = /✅ 回收 (\d+) 个(?:,其中 (\d+) 个先打 lost-commit 标签保活)?(?:,失败 (\d+) 个)?/.exec(s)
+  const m = /✅ 回收 (\d+) 个(?:,其中 (\d+) 个先打 lost-commit 标签保活)?(?:,失败 (\d+) 个)?/.exec(
+    s,
+  )
   if (m)
     return {
       judged: true,
@@ -94,14 +96,7 @@ export function reapWorktrees(opts = {}) {
     /* 没跑过 */
   }
   if (!worktreeReapDue(now, lastTick, intervalMs)) return { ran: false, why: '未到节流窗口' }
-  const stamp = (ms) => {
-    try {
-      mkdirSync(dirname(tickFile), { recursive: true })
-      writeFileSync(tickFile, new Date(ms).toISOString(), 'utf8')
-    } catch {
-      /* 戳写失败只意味着下轮多跑一遍,不影响判定 */
-    }
-  }
+  const stamp = makeTickStamper(tickFile)
   const stampRetry = () => stamp(now - intervalMs + Math.min(REAP_RETRY_MS, intervalMs))
   const call =
     typeof runner === 'function'
@@ -133,7 +128,9 @@ export function reapWorktrees(opts = {}) {
   if (!p.judged) {
     logger(
       `⚠️ worktree 回收未跑成(rc=${call.status}):` +
-        `${String(call.stderr || call.stdout).replace(/\s+/g, ' ').slice(0, 160)}` +
+        `${String(call.stderr || call.stdout)
+          .replace(/\s+/g, ' ')
+          .slice(0, 160)}` +
         ' —— 未跑成不等于没有陈旧检出,1 小时后重试(不改本守护退出码)',
     )
     stampRetry()

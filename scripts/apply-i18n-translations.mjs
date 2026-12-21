@@ -3,13 +3,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 应用 i18n 翻译映射到语言文件
  * 读取翻译映射(英文值 → 翻译值),将语言文件中值 === 英文原值的键替换为翻译值
  */
 import { writeFileSync } from 'node:fs'
-import { setNested } from './lib/i18n-tree.mjs'
+import { getNestedValue as getNested, setNested } from './lib/i18n-tree.mjs'
 import { readJSONStripBOM } from './lib/json-file.mjs'
 import { join } from 'node:path'
 
@@ -31,13 +30,6 @@ function collectLeafPaths(obj, prefix = '') {
     }
   }
   return result
-}
-
-function getNested(obj, dotPath) {
-  return dotPath.split('.').reduce((acc, k) => {
-    if (acc && typeof acc === 'object' && k in acc) return acc[k]
-    return undefined
-  }, obj)
 }
 
 let totalReplaced = 0
@@ -68,7 +60,7 @@ for (const lang of LANGS) {
   writeFileSync(
     join(MESSAGES_DIR, `${lang}.json`),
     JSON.stringify(langMessages, null, 2) + '\n',
-    'utf8'
+    'utf8',
   )
 
   console.log(`${lang}: ${replacedCount} 个键已翻译`)

@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveWorktree } from './gitdir.mjs'
-import { log } from './git-guardian-log.mjs'
+import { log, makeTickStamper } from './git-guardian-log.mjs'
 
 const WORKTREE = resolveWorktree()
 
@@ -51,7 +51,9 @@ const WORKTREE = resolveWorktree()
  *     因为"这一层根本没跑"与"跑了没候选"在日志里必须不同形。
  */
 const TEMP_SCRUB_TICK = join(WORKTREE, '.ihui-agent', 'state', 'temp-scrub-tick.iso')
-const TEMP_SCRUB_INTERVAL_MS = Number(process.env.IHUI_TEMP_SCRUB_INTERVAL_MS || 24 * 60 * 60 * 1000)
+const TEMP_SCRUB_INTERVAL_MS = Number(
+  process.env.IHUI_TEMP_SCRUB_INTERVAL_MS || 24 * 60 * 60 * 1000,
+)
 const TEMP_SCRUB_MIN_AGE_DAYS = Number(process.env.IHUI_TEMP_SCRUB_MIN_AGE_DAYS || 7)
 /**
  * 2026-10-30:整轮实测 783 秒(7 个根并集;`D:\caches\Temp` 的 3.2 万枚 qoder 面包屑冷缓存逐枚
@@ -123,14 +125,7 @@ export function scrubTempFixtures(opts = {}) {
   }
   if (!tempScrubDue(now, lastTick, intervalMs)) return { ran: false, why: '未到节流窗口' }
   // 戳只在**有结论**之后写:旧实现先写戳再执行 ⇒ 一次失败/超时白占 24h 冷却窗。
-  const stamp = (ms) => {
-    try {
-      mkdirSync(dirname(tickFile), { recursive: true })
-      writeFileSync(tickFile, new Date(ms).toISOString(), 'utf8')
-    } catch {
-      /* 戳写失败只意味着下轮多跑一遍清扫,不影响判定 */
-    }
-  }
+  const stamp = makeTickStamper(tickFile)
   // 失败档:戳写成"已过去 interval - retry" ⇒ 距下次到期只剩 retry(默认 1h)。
   const stampRetry = () => stamp(now - intervalMs + Math.min(TEMP_SCRUB_RETRY_MS, intervalMs))
   const call =
@@ -162,8 +157,9 @@ export function scrubTempFixtures(opts = {}) {
   const p = parseScrubReport(`${call.stdout}\n${call.stderr}`)
   if (call.status === 2 || (p.candidates === null && p.deleted === null)) {
     logger(
-      `⚠️ TEMP 夹具清扫未跑成(rc=${call.status}):${String(call.stderr || call.stdout).replace(/\s+/g, ' ').slice(0, 160)}` +
-        ' —— 未跑成不等于没有残留,1 小时后重试(不改本守护退出码)',
+      `⚠️ TEMP 夹具清扫未跑成(rc=${call.status}):${String(call.stderr || call.stdout)
+        .replace(/\s+/g, ' ')
+        .slice(0, 160)}` + ' —— 未跑成不等于没有残留,1 小时后重试(不改本守护退出码)',
     )
     stampRetry()
     return { ran: true, ok: false, why: '未跑成', status: call.status }
@@ -180,7 +176,9 @@ export function scrubTempFixtures(opts = {}) {
   }
   stamp(now) // 真有结论才推进 24h 节流窗
   if (p.deleted) {
-    logger(`✅ TEMP 夹具清扫:释放 ${p.deleted} 条(账龄闸 ${minAgeDays} 天,root=${p.root},候选 ${p.candidates})`)
+    logger(
+      `✅ TEMP 夹具清扫:释放 ${p.deleted} 条(账龄闸 ${minAgeDays} 天,root=${p.root},候选 ${p.candidates})`,
+    )
   }
   return { ran: true, ok: true, ...p }
 }
@@ -226,7 +224,8 @@ export function auditTempLanding(opts = {}) {
   } catch {
     /* 没跑过 */
   }
-  if (Number.isFinite(lastTick) && now - lastTick < intervalMs) return { ran: false, why: '未到节流窗口' }
+  if (Number.isFinite(lastTick) && now - lastTick < intervalMs)
+    return { ran: false, why: '未到节流窗口' }
   const call =
     typeof runner === 'function'
       ? runner()
@@ -255,7 +254,9 @@ export function auditTempLanding(opts = {}) {
   } catch (e) {
     logger(
       `⚠️ TEMP 落点哨兵未判定(rc=${call.status},JSON 取不到):` +
-        `${String(call.stderr || call.stdout || e?.message).replace(/\s+/g, ' ').slice(0, 160)}` +
+        `${String(call.stderr || call.stdout || e?.message)
+          .replace(/\s+/g, ' ')
+          .slice(0, 160)}` +
         ' —— 未判定不等于合规,下轮重试(不改本守护退出码)',
     )
     return { ran: true, ok: false, why: '未判定' }

@@ -34,11 +34,21 @@
  * 手动: `node scripts/check-duplicate-policy-literals.mjs [--staged|--worktree|--json|--strict|--self-test]`
  * **尚未接线**(不在 `scripts/guardian-runner.mjs`,也不在 pre-commit 链)—— 接线与定级由主会话单写者裁。
  */
+import { decideGateExit, isPolicySourcePath } from './lib/policy-literal-gate.mjs'
+import { makeStrictCondRecorder } from './lib/selftest-registrant.mjs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { maskCommentsStringsAndRegex } from './lib/code-mask.mjs'
-import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined, FACE_LABEL, readFace as readFaceShared } from './lib/face-reader.mjs'
+import {
+  catBatch,
+  gitRaw,
+  readWorktreeFile,
+  selectFace,
+  Undetermined,
+  FACE_LABEL,
+  readFace as readFaceShared,
+} from './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 /** ROOT 由脚本自身位置推导(§15,不得写死盘符) */
@@ -99,7 +109,8 @@ const BUNDLE_RE =
  * 为什么不干脆全判:全判会在 HEAD 面红几十处与"选项束"无关的形状,存量红只会逼人 `--no-verify`,
  * 连带废掉链上全部守门(§12e);而假阳的代价是"指使人去改没坏的东西"(AGENTS 记过多次)。
  */
-const OPTION_CALLEE_RE = /(opt|option|config|init|request|defaults?|create|update|patch|put|post|fetch|call|send|build)[a-z]*\s*\($/i
+const OPTION_CALLEE_RE =
+  /(opt|option|config|init|request|defaults?|create|update|patch|put|post|fetch|call|send|build)[a-z]*\s*\($/i
 const OPTION_NAME_RE = /(OPT|OPTION|CONFIG|DEFAULT|POLICY|SETTINGS|INIT|REQUEST|PARAM)/
 const OPTION_FN_RE = /(Default|Option|Config|Setting|Init|Request|Polic(y|ies))/
 /** 往回看的窗口:足以盖住 `export async function buildDefaultSettings(...): Settings {\n  return {` */
@@ -173,7 +184,7 @@ export function enclosingBrace(view, idx) {
 export function bundleContext(view, idx) {
   const brace = enclosingBrace(view, idx)
   if (brace === null) return 'unparsed'
-  const tail = view.slice(Math.max(0, brace - CONTEXT_BACK_WINDOW), brace).replace(/[ \t]+$/,'')
+  const tail = view.slice(Math.max(0, brace - CONTEXT_BACK_WINDOW), brace).replace(/[ \t]+$/, '')
   const after = view.slice(brace + 1, idx).replace(/^[^:]*:/, '')
   void after
   // (a) 调用实参:`foo({` —— 被调名含选项族词干
@@ -183,9 +194,14 @@ export function bundleContext(view, idx) {
   if (named) return OPTION_NAME_RE.test(named[1]) ? 'option' : 'other'
   // (c) `return {` / `=> {`:取最近的函数名
   if (/(?:return|=>)$/.test(tail)) {
-    const fns = tail.match(/(?:function\s*[A-Za-z0-9_]*|(?:const|let)\s+[A-Za-z0-9_]+\s*=\s*(?:async\s*)?\()/g)
+    const fns = tail.match(
+      /(?:function\s*[A-Za-z0-9_]*|(?:const|let)\s+[A-Za-z0-9_]+\s*=\s*(?:async\s*)?\()/g,
+    )
     const last = fns && fns.length ? fns[fns.length - 1] : ''
-    const name = (last.match(/function\s+([A-Za-z0-9_]+)/) || [])[1] || (last.match(/(?:const|let)\s+([A-Za-z0-9_]+)/) || [])[1] || ''
+    const name =
+      (last.match(/function\s+([A-Za-z0-9_]+)/) || [])[1] ||
+      (last.match(/(?:const|let)\s+([A-Za-z0-9_]+)/) || [])[1] ||
+      ''
     return OPTION_FN_RE.test(name) ? 'option' : 'other'
   }
   return 'other'
@@ -344,10 +360,7 @@ export function isNewerThanAnchor({ stagedFileCount, anchorFileCount }) {
 
 /* ------------------------------------------------------------------ 取材 */
 
-export function isSourcePath(p) {
-  const n = p.replace(/\\/g, '/')
-  return SRC_EXT.test(n) && !EXCLUDE.test(n) && SCAN_DIRS.some((d) => n.startsWith(d + '/'))
-}
+export const isSourcePath = (p) => isPolicySourcePath(p, SRC_EXT, EXCLUDE, SCAN_DIRS)
 
 /** 各面的路径清单(head=ls-tree / staged=diff --cached / worktree=ls-files)。清单与内容**同面同轮**。 */
 export function listFace(root, face) {
@@ -402,7 +415,10 @@ export function analyze(root, face) {
     codes.push(code)
     harvests.set(file, harvest(code))
   }
-  const totalCandidates = [...harvests.values()].reduce((n, h) => n + h.ladders.length + h.bundles.length, 0)
+  const totalCandidates = [...harvests.values()].reduce(
+    (n, h) => n + h.ladders.length + h.bundles.length,
+    0,
+  )
   if (totalCandidates === 0) throw new Undetermined(`${FACE_LABEL[effFace]}: ${EMPTY_NOTE}`)
 
   const result = judge({ harvests, ownKeys: declaredBooleanKeys(codes) })
@@ -425,14 +441,18 @@ export function analyze(root, face) {
       }
       headHarvests.set(f, harvest(code))
     }
-    const anchor = judge({ harvests: headHarvests, ownKeys: declaredBooleanKeys([...headCodes.values()].filter((c) => typeof c === 'string')) })
+    const anchor = judge({
+      harvests: headHarvests,
+      ownKeys: declaredBooleanKeys([...headCodes.values()].filter((c) => typeof c === 'string')),
+    })
     const anchorByKey = new Map()
     for (const r of anchor.reds) anchorByKey.set(`${r.kind}|${r.key}`, new Set(r.files).size)
     const kept = []
     const legacy = []
     for (const r of result.reds) {
       const n = anchorByKey.get(`${r.kind}|${r.key}`) ?? 0
-      if (isNewerThanAnchor({ stagedFileCount: new Set(r.files).size, anchorFileCount: n })) kept.push(r)
+      if (isNewerThanAnchor({ stagedFileCount: new Set(r.files).size, anchorFileCount: n }))
+        kept.push(r)
       else legacy.push(r)
     }
     result.legacyGroups = legacy
@@ -450,12 +470,7 @@ export function analyze(root, face) {
  * 全量档判 HEAD 的存量红**不改退出码**:它与"本次提交改了什么"无关,当场判红就是一台恒红门,
  * 唯一结局是逼人 `--no-verify` 连带废掉链上全部守门(§12e);要逐格问责跑 `--strict`。
  */
-export function decideExit({ reds, undetermined, strict, mode }) {
-  if (strict && undetermined.length) return 2
-  const judging = mode === 'staged' || strict
-  if (judging && reds.length) return 1
-  return 0
-}
+export const decideExit = decideGateExit
 
 /* ------------------------------------------------------------------ 输出 */
 
@@ -470,7 +485,9 @@ function render(res, strict = false, mode = res.fellBack ? 'full' : res.face) {
       `非选项束布尔字面量(响应形状/状态初值,不在射程)${res.counts.nonOptionBundles} · 语境配不平(未判定)${res.counts.unparsedBundles} · 形状不属阶梯${res.counts.nonLadderShapes}`,
   )
   if (res.nonLadderGroups && res.nonLadderGroups.length) {
-    lines.push(`  形状不属阶梯(等差序号/非单调)跨文件(刻意不判红:与真等差阈值表形状不可分;要判需逐条人裁,另计一票):`)
+    lines.push(
+      `  形状不属阶梯(等差序号/非单调)跨文件(刻意不判红:与真等差阈值表形状不可分;要判需逐条人裁,另计一票):`,
+    )
     for (const g of res.nonLadderGroups) lines.push(`    · [${g.seq}] ⇒ ${g.files.join(', ')}`)
   }
   if (res.sameNameDiffValue.length) {
@@ -490,15 +507,19 @@ function render(res, strict = false, mode = res.fellBack ? 'full' : res.face) {
   const legacy = res.legacyGroups || []
   if (legacy.length) {
     lines.push(`  存量组(该组在 HEAD 面已成立,只报数不判红)${legacy.length} 组:`)
-    for (const r of legacy) lines.push(`    · [${r.kind}] ${r.key} ⇒ ${r.files.slice(0, 4).join(', ')}`)
+    for (const r of legacy)
+      lines.push(`    · [${r.kind}] ${r.key} ⇒ ${r.files.slice(0, 4).join(', ')}`)
   }
-  if (res.ratchetedOut) lines.push(`  棘轮放过 ${res.ratchetedOut} 组(锚点=${'该组在 HEAD 面已涉及的文件数'})`)
+  if (res.ratchetedOut)
+    lines.push(`  棘轮放过 ${res.ratchetedOut} 组(锚点=${'该组在 HEAD 面已涉及的文件数'})`)
   if (res.undetermined.length) {
     lines.push(`  ⚠️ 未判定 ${res.undetermined.length} 条(逐条点名,绝不静默成"看起来全绿"):`)
     for (const u of res.undetermined.slice(0, 40)) lines.push(`    · ${u}`)
-    if (res.undetermined.length > 40) lines.push(`    · …其余 ${res.undetermined.length - 40} 条(--json 面全量)`)
+    if (res.undetermined.length > 40)
+      lines.push(`    · …其余 ${res.undetermined.length - 40} 条(--json 面全量)`)
   }
-  if (!res.reds.length && !res.undetermined.length) lines.push('  ✅ 无同值重述(候选存在而分组唯一)')
+  if (!res.reds.length && !res.undetermined.length)
+    lines.push('  ✅ 无同值重述(候选存在而分组唯一)')
   return lines.join('\n')
 }
 
@@ -507,19 +528,7 @@ function render(res, strict = false, mode = res.fellBack ? 'full' : res.face) {
 function selfTest() {
   let ran = 0
   let fail = 0
-  const t = (name, cond) => {
-    ran++
-    // cond 必须是**已求值的布尔**;函数会当场记红(AGENTS:恒绿断言比没有断言更糟)。
-    if (typeof cond === 'function') {
-      fail++
-      console.log(`  ❌ ${name}:cond 是函数 ⇒ 断言从未求值(应写成 (() => {...})())`)
-      return
-    }
-    if (cond !== true) {
-      fail++
-      console.log(`  ❌ ${name}`)
-    } else console.log(`  ✅ ${name}`)
-  }
+  const t = makeStrictCondRecorder({ onRan: () => ran++, onFail: () => fail++ })
 
   // LD-1 同值两份 ⇒ 必点名(DL)
   const twoFiles = new Map([
@@ -527,16 +536,31 @@ function selfTest() {
     ['apps/b/y.ts', harvest('const RETRY_MS: readonly number[] = [250, 1000, 3000]\n')],
   ])
   const r1 = judge({ harvests: twoFiles, ownKeys: new Set() })
-  t('LD-1 同值阶梯跨两文件必点名 DL', r1.reds.length === 1 && r1.reds[0].kind === 'DL' && r1.reds[0].files.length === 2)
+  t(
+    'LD-1 同值阶梯跨两文件必点名 DL',
+    r1.reds.length === 1 && r1.reds[0].kind === 'DL' && r1.reds[0].files.length === 2,
+  )
 
   // LD-2 一份出口 + 其余引用 ⇒ 不判红
   const oneHome = new Map([
-    ['packages/shared/src/ui/ladders.ts', harvest('export const BACKOFF_MS = [250, 1000, 3000] as const\n')],
-    ['apps/a/x.ts', harvest('import { BACKOFF_MS } from "@ihui/shared"\nconst used = BACKOFF_MS\n')],
-    ['apps/b/y.ts', harvest('import { BACKOFF_MS } from "@ihui/shared"\nconst used = BACKOFF_MS\n')],
+    [
+      'packages/shared/src/ui/ladders.ts',
+      harvest('export const BACKOFF_MS = [250, 1000, 3000] as const\n'),
+    ],
+    [
+      'apps/a/x.ts',
+      harvest('import { BACKOFF_MS } from "@ihui/shared"\nconst used = BACKOFF_MS\n'),
+    ],
+    [
+      'apps/b/y.ts',
+      harvest('import { BACKOFF_MS } from "@ihui/shared"\nconst used = BACKOFF_MS\n'),
+    ],
   ])
   const r2 = judge({ harvests: oneHome, ownKeys: new Set() })
-  t('LD-2 唯一出口 + 两处引用 ⇒ 零红(收成本身要让门闭嘴)', r2.reds.length === 0 && r2.counts.ladderKeys === 1)
+  t(
+    'LD-2 唯一出口 + 两处引用 ⇒ 零红(收成本身要让门闭嘴)',
+    r2.reds.length === 0 && r2.counts.ladderKeys === 1,
+  )
 
   // LD-3 同名不同值 ⇒ 不判红,但必须报名(反向锁)
   const diffValue = new Map([
@@ -545,41 +569,92 @@ function selfTest() {
   ])
   const r3 = judge({ harvests: diffValue, ownKeys: new Set() })
   t('LD-3 同名不同值不得判红(否则门逼人合并两条业务档)', r3.reds.length === 0)
-  t('LD-3b 同名不同值必须报名', r3.sameNameDiffValue.length === 1 && r3.sameNameDiffValue[0].includes('RETRY_DELAYS'))
+  t(
+    'LD-3b 同名不同值必须报名',
+    r3.sameNameDiffValue.length === 1 && r3.sameNameDiffValue[0].includes('RETRY_DELAYS'),
+  )
 
   // LD-4 第三方词汇束(语境是选项,但键未在本仓声明)⇒ 未判定,不判红
   const foreign = new Map([
-    ['apps/a/x.ts', harvest('const REDIS_OPTIONS = { enableReadyCheck: true, lazyConnect: false }\n')],
-    ['apps/b/y.ts', harvest('const REDIS_OPTIONS = { enableReadyCheck: true, lazyConnect: false }\n')],
+    [
+      'apps/a/x.ts',
+      harvest('const REDIS_OPTIONS = { enableReadyCheck: true, lazyConnect: false }\n'),
+    ],
+    [
+      'apps/b/y.ts',
+      harvest('const REDIS_OPTIONS = { enableReadyCheck: true, lazyConnect: false }\n'),
+    ],
   ])
   const r4 = judge({ harvests: foreign, ownKeys: new Set(['booleanOnlyKeyNotHere']) })
-  t('LD-4 第三方调用选项束跨文件 ⇒ 未判定而非判红', r4.reds.length === 0 && r4.undetermined.length === 1 && r4.counts.foreignBundles === 1)
+  t(
+    'LD-4 第三方调用选项束跨文件 ⇒ 未判定而非判红',
+    r4.reds.length === 0 && r4.undetermined.length === 1 && r4.counts.foreignBundles === 1,
+  )
 
   // LD-4b 同串的**响应形状**(语境 other)连未判定都不算,只计数
   const asResult = new Map([
-    ['apps/a/x.ts', harvest('function h() {\n  return {\n    enableReadyCheck: true,\n    lazyConnect: false,\n  }\n}\n')],
-    ['apps/b/y.ts', harvest('function k() {\n  return {\n    enableReadyCheck: true,\n    lazyConnect: false,\n  }\n}\n')],
+    [
+      'apps/a/x.ts',
+      harvest(
+        'function h() {\n  return {\n    enableReadyCheck: true,\n    lazyConnect: false,\n  }\n}\n',
+      ),
+    ],
+    [
+      'apps/b/y.ts',
+      harvest(
+        'function k() {\n  return {\n    enableReadyCheck: true,\n    lazyConnect: false,\n  }\n}\n',
+      ),
+    ],
   ])
   const r4b = judge({ harvests: asResult, ownKeys: new Set() })
-  t('LD-4b 响应形状的同串 ⇒ 不判红也不计未判定,单独计数(三态不并桶)', r4b.reds.length === 0 && r4b.undetermined.length === 0 && r4b.counts.nonOptionBundles === 2)
+  t(
+    'LD-4b 响应形状的同串 ⇒ 不判红也不计未判定,单独计数(三态不并桶)',
+    r4b.reds.length === 0 && r4b.undetermined.length === 0 && r4b.counts.nonOptionBundles === 2,
+  )
 
   // LD-5 自有词汇束 ⇒ 红(键序不同也算同一束)
   const ownSources = new Map([
-    ['apps/a/x.ts', 'const PROVIDER_OPTIONS = { allowDisabledPreferredProvider: true, requirePreferredProvider: true }\n'],
-    ['apps/b/y.ts', 'const REFRESH_OPTIONS = { requirePreferredProvider: true, allowDisabledPreferredProvider: true }\n'],
-    ['packages/types/src/z.ts', 'interface Q {\n  allowDisabledPreferredProvider: boolean\n  requirePreferredProvider: boolean\n}\n'],
+    [
+      'apps/a/x.ts',
+      'const PROVIDER_OPTIONS = { allowDisabledPreferredProvider: true, requirePreferredProvider: true }\n',
+    ],
+    [
+      'apps/b/y.ts',
+      'const REFRESH_OPTIONS = { requirePreferredProvider: true, allowDisabledPreferredProvider: true }\n',
+    ],
+    [
+      'packages/types/src/z.ts',
+      'interface Q {\n  allowDisabledPreferredProvider: boolean\n  requirePreferredProvider: boolean\n}\n',
+    ],
   ])
   const r5 = judge({
     harvests: new Map([...ownSources].map(([f, src]) => [f, harvest(src)])),
     ownKeys: declaredBooleanKeys([...ownSources.values()]),
   })
-  t('LD-5 自有词汇政策束(键序不同也算同一束)跨文件 ⇒ 红', r5.reds.length === 1 && r5.reds[0].kind === 'DB')
+  t(
+    'LD-5 自有词汇政策束(键序不同也算同一束)跨文件 ⇒ 红',
+    r5.reds.length === 1 && r5.reds[0].kind === 'DB',
+  )
   // LD-5b 声明住在注释里 ⇒ 不算自有词汇(叙述不承认词汇,否则门给"只在散文里出现过"的束发合格证)
   const r5b = judge({
-    harvests: new Map([...ownSources].map(([f, src]) => [f, harvest(f === 'packages/types/src/z.ts' ? '// allowDisabledPreferredProvider: boolean\n// requirePreferredProvider: boolean\nexport const q = 1\n' : src)])),
-    ownKeys: declaredBooleanKeys(['// allowDisabledPreferredProvider: boolean\n// requirePreferredProvider: boolean\nexport const q = 1\n']),
+    harvests: new Map(
+      [...ownSources].map(([f, src]) => [
+        f,
+        harvest(
+          f === 'packages/types/src/z.ts'
+            ? '// allowDisabledPreferredProvider: boolean\n// requirePreferredProvider: boolean\nexport const q = 1\n'
+            : src,
+        ),
+      ]),
+    ),
+    ownKeys: declaredBooleanKeys([
+      '// allowDisabledPreferredProvider: boolean\n// requirePreferredProvider: boolean\nexport const q = 1\n',
+    ]),
   })
-  t('LD-5b 键只在注释里出现 ⇒ 不判红,走未判定', r5b.reds.length === 0 && r5b.undetermined.length === 1)
+  t(
+    'LD-5b 键只在注释里出现 ⇒ 不判红,走未判定',
+    r5b.reds.length === 0 && r5b.undetermined.length === 1,
+  )
 
   // LD-6 注释里的阶梯不计(判据面先遮注释);用倍数推进的形状,免得"不计"来自量纲而非遮罩
   const commented = new Map([
@@ -596,23 +671,40 @@ function selfTest() {
   t('LD-7c 含变量/表达式不算', normalizeLadder('250, OTHER, 3000') === null)
 
   // LD-8 束归一与次序无关
-  t('LD-8 束归一次序无关', normalizeBundle('b: true, a: false') === normalizeBundle('a: false, b: true'))
+  t(
+    'LD-8 束归一次序无关',
+    normalizeBundle('b: true, a: false') === normalizeBundle('a: false, b: true'),
+  )
   t('LD-8b 单对不算束', normalizeBundle('a: false') === null)
   t('LD-8c 同层重复键交人工(null ⇒ 不猜)', normalizeBundle('a: true, a: false') === null)
 
   // LD-9 差值棘轮只认"文件数被推上去"
-  t('LD-9 存量组(锚点 2 / 现 2)不判红', isNewerThanAnchor({ stagedFileCount: 2, anchorFileCount: 2 }) === false)
-  t('LD-9b 新增第三份(锚点 2 / 现 3)判红', isNewerThanAnchor({ stagedFileCount: 3, anchorFileCount: 2 }) === true)
-  t('LD-9c 锚点取不到(0)按新增判,不得静默放过', isNewerThanAnchor({ stagedFileCount: 2, anchorFileCount: 0 }) === true)
+  t(
+    'LD-9 存量组(锚点 2 / 现 2)不判红',
+    isNewerThanAnchor({ stagedFileCount: 2, anchorFileCount: 2 }) === false,
+  )
+  t(
+    'LD-9b 新增第三份(锚点 2 / 现 3)判红',
+    isNewerThanAnchor({ stagedFileCount: 3, anchorFileCount: 2 }) === true,
+  )
+  t(
+    'LD-9c 锚点取不到(0)按新增判,不得静默放过',
+    isNewerThanAnchor({ stagedFileCount: 2, anchorFileCount: 0 }) === true,
+  )
 
   // LD-10 同文件两处同值不算跨文件重复(不判红)
-  const sameFile = new Map([['apps/a/x.ts', harvest('const A1 = [7, 8, 9]\nconst A2 = [7, 8, 9]\n')]])
+  const sameFile = new Map([
+    ['apps/a/x.ts', harvest('const A1 = [7, 8, 9]\nconst A2 = [7, 8, 9]\n')],
+  ])
   const r10 = judge({ harvests: sameFile, ownKeys: new Set() })
   t('LD-10 同文件重述不计跨文件红(那一型由 lint 管,本门只治跨文件)', r10.reds.length === 0)
 
   // LD-11 路径筛:叙述面与生成物不进射程
   t('LD-11 测试面排除', isSourcePath('apps/a/x.test.ts') === false)
-  t('LD-11b 生成物排除', isSourcePath('apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts') === false)
+  t(
+    'LD-11b 生成物排除',
+    isSourcePath('apps/miniapp-taro/src/i18n/generated/remote-locales.gen.ts') === false,
+  )
   t('LD-11c 声明文件排除', isSourcePath('packages/types/src/a.d.ts') === false)
   t('LD-11d 源码进射程', isSourcePath('apps/api/src/utils/a.ts') === true)
   t('LD-11e 面外目录不进射程', isSourcePath('deploy/x.mjs') === false)
@@ -620,7 +712,10 @@ function selfTest() {
   // LD-12 空清单必须判死,不得记绿
   let dead = ''
   try {
-    judge({ harvests: new Map([['apps/a/x.ts', { ladders: [], bundles: [] }]]), ownKeys: new Set() })
+    judge({
+      harvests: new Map([['apps/a/x.ts', { ladders: [], bundles: [] }]]),
+      ownKeys: new Set(),
+    })
   } catch (e) {
     dead = String(e && e.message)
   }
@@ -629,40 +724,111 @@ function selfTest() {
 
   // LD-14 等差序号表与阶梯在形状上不可分 ⇒ 摘出判红但仍报名(反向锁之二)
   t('LD-14 [1,2,3,4] 等差不算阶梯', normalizeLadder('1, 2, 3, 4') === NOT_LADDER_MARK + '1,2,3,4')
-  t('LD-14b [250,1000,3000] 倍数推进算阶梯', normalizeLadder('250, 1_000, 3_000') === '250,1000,3000')
-  t('LD-14c 非单调([250,1000,300])不算阶梯(它是一条队列不是档表,报名不判红)', normalizeLadder('250, 1000, 300') === NOT_LADDER_MARK + '250,1000,300')
+  t(
+    'LD-14b [250,1000,3000] 倍数推进算阶梯',
+    normalizeLadder('250, 1_000, 3_000') === '250,1000,3000',
+  )
+  t(
+    'LD-14c 非单调([250,1000,300])不算阶梯(它是一条队列不是档表,报名不判红)',
+    normalizeLadder('250, 1000, 300') === NOT_LADDER_MARK + '250,1000,300',
+  )
   const arith = new Map([
     ['apps/a/x.ts', harvest('const STEPS = [0, 1, 2, 3] as const\n')],
     ['apps/b/y.ts', harvest('const DAYS: readonly number[] = [0, 1, 2, 3]\n')],
   ])
   const r14 = judge({ harvests: arith, ownKeys: new Set() })
   t('LD-14d 等差跨文件 ⇒ 零红', r14.reds.length === 0)
-  t('LD-14e 但必须逐组报名(只给计数就等于没人看过)', r14.nonLadderGroups.length === 1 && r14.nonLadderGroups[0].files.length === 2)
+  t(
+    'LD-14e 但必须逐组报名(只给计数就等于没人看过)',
+    r14.nonLadderGroups.length === 1 && r14.nonLadderGroups[0].files.length === 2,
+  )
 
   // LD-15 语境:同一份布尔字面量,喂给"选项"才判红,喂给"响应/状态"不判
-  const ctxOption = maskCommentsStringsAndRegex('export const DEFAULT_SETTINGS: S = {\n  auditEnabled: true,\n  allowDangerous: false,\n}')
-  t('LD-15 具名 DEFAULT_* 右值 ⇒ option', bundleContext(ctxOption, ctxOption.indexOf('auditEnabled')) === 'option')
-  const ctxState = maskCommentsStringsAndRegex('const [s] = useState({ failed: false, submitting: false })\n')
-  t('LD-15b useState 初值 ⇒ other(不属本门射程)', bundleContext(ctxState, ctxState.indexOf('failed')) === 'other')
-  const ctxReturn = maskCommentsStringsAndRegex('async function buildDefaultSettings(): Promise<S> {\n  return {\n    auditEnabled: true,\n    allowDangerous: false,\n  }\n}\n')
-  t('LD-15c buildDefault* 的 return ⇒ option(函数名给出处)', bundleContext(ctxReturn, ctxReturn.indexOf('auditEnabled')) === 'option')
-  const ctxPlainReturn = maskCommentsStringsAndRegex('function handler(): R {\n  return {\n    ok: true,\n    dispatched: false,\n  }\n}\n')
-  t('LD-15d 普通 handler 的 return ⇒ other(响应形状归守门 134/135)', bundleContext(ctxPlainReturn, ctxPlainReturn.indexOf('ok:')) === 'other')
-  const ctxFar = maskCommentsStringsAndRegex('x'.repeat(600) + 'const A = {\n  p: true,\n  q: false,\n}\n')
-  t('LD-15e 对象起点在窗口外 ⇒ unparsed(未判定,不得静默放过)', bundleContext(ctxFar, ctxFar.length - 8) !== 'option')
+  const ctxOption = maskCommentsStringsAndRegex(
+    'export const DEFAULT_SETTINGS: S = {\n  auditEnabled: true,\n  allowDangerous: false,\n}',
+  )
+  t(
+    'LD-15 具名 DEFAULT_* 右值 ⇒ option',
+    bundleContext(ctxOption, ctxOption.indexOf('auditEnabled')) === 'option',
+  )
+  const ctxState = maskCommentsStringsAndRegex(
+    'const [s] = useState({ failed: false, submitting: false })\n',
+  )
+  t(
+    'LD-15b useState 初值 ⇒ other(不属本门射程)',
+    bundleContext(ctxState, ctxState.indexOf('failed')) === 'other',
+  )
+  const ctxReturn = maskCommentsStringsAndRegex(
+    'async function buildDefaultSettings(): Promise<S> {\n  return {\n    auditEnabled: true,\n    allowDangerous: false,\n  }\n}\n',
+  )
+  t(
+    'LD-15c buildDefault* 的 return ⇒ option(函数名给出处)',
+    bundleContext(ctxReturn, ctxReturn.indexOf('auditEnabled')) === 'option',
+  )
+  const ctxPlainReturn = maskCommentsStringsAndRegex(
+    'function handler(): R {\n  return {\n    ok: true,\n    dispatched: false,\n  }\n}\n',
+  )
+  t(
+    'LD-15d 普通 handler 的 return ⇒ other(响应形状归守门 134/135)',
+    bundleContext(ctxPlainReturn, ctxPlainReturn.indexOf('ok:')) === 'other',
+  )
+  const ctxFar = maskCommentsStringsAndRegex(
+    'x'.repeat(600) + 'const A = {\n  p: true,\n  q: false,\n}\n',
+  )
+  t(
+    'LD-15e 对象起点在窗口外 ⇒ unparsed(未判定,不得静默放过)',
+    bundleContext(ctxFar, ctxFar.length - 8) !== 'option',
+  )
 
   // LD-16 配不平的束计入未判定,不混进通过
-  const unparsedMap = new Map([['apps/a/x.ts', { ladders: [], nonLadder: [], bundles: [{ norm: 'p=true&q=false', keys: ['p', 'q'], line: 1, context: 'unparsed' }] }]])
+  const unparsedMap = new Map([
+    [
+      'apps/a/x.ts',
+      {
+        ladders: [],
+        nonLadder: [],
+        bundles: [{ norm: 'p=true&q=false', keys: ['p', 'q'], line: 1, context: 'unparsed' }],
+      },
+    ],
+  ])
   const r16 = judge({ harvests: unparsedMap, ownKeys: new Set(['p', 'q']) })
-  t('LD-16 语境判不出的束 ⇒ 计数且不判红', r16.reds.length === 0 && r16.counts.unparsedBundles === 1)
+  t(
+    'LD-16 语境判不出的束 ⇒ 计数且不判红',
+    r16.reds.length === 0 && r16.counts.unparsedBundles === 1,
+  )
 
   // LD-13 退出码三态不并桶
-  t('LD-13 无红无未判定 ⇒ 0', decideExit({ reds: [], undetermined: [], strict: false, mode: 'staged' }) === 0)
-  t('LD-13b 提交链档有新增红 ⇒ 1', decideExit({ reds: [{ files: ['a', 'b'] }], undetermined: [], strict: false, mode: 'staged' }) === 1)
-  t('LD-13c 全量档(HEAD)有红也只报数 ⇒ 0 —— 与本次提交无关的红就是恒红门(§12e)', decideExit({ reds: [{ files: ['a', 'b'] }], undetermined: [], strict: false, mode: 'head' }) === 0)
-  t('LD-13d --strict 下有红 ⇒ 1(问责档真判红)', decideExit({ reds: [{ files: ['a', 'b'] }], undetermined: [], strict: true, mode: 'head' }) === 1)
-  t('LD-13e 默认档有未判定不改变退出码,但必须打印(render 锁)', decideExit({ reds: [], undetermined: ['u'], strict: false, mode: 'staged' }) === 0)
-  t('LD-13f --strict 下有未判定 ⇒ exit 2 拒绝出合格证', decideExit({ reds: [], undetermined: ['u'], strict: true, mode: 'staged' }) === 2)
+  t(
+    'LD-13 无红无未判定 ⇒ 0',
+    decideExit({ reds: [], undetermined: [], strict: false, mode: 'staged' }) === 0,
+  )
+  t(
+    'LD-13b 提交链档有新增红 ⇒ 1',
+    decideExit({
+      reds: [{ files: ['a', 'b'] }],
+      undetermined: [],
+      strict: false,
+      mode: 'staged',
+    }) === 1,
+  )
+  t(
+    'LD-13c 全量档(HEAD)有红也只报数 ⇒ 0 —— 与本次提交无关的红就是恒红门(§12e)',
+    decideExit({ reds: [{ files: ['a', 'b'] }], undetermined: [], strict: false, mode: 'head' }) ===
+      0,
+  )
+  t(
+    'LD-13d --strict 下有红 ⇒ 1(问责档真判红)',
+    decideExit({ reds: [{ files: ['a', 'b'] }], undetermined: [], strict: true, mode: 'head' }) ===
+      1,
+  )
+  t(
+    'LD-13e 默认档有未判定不改变退出码,但必须打印(render 锁)',
+    decideExit({ reds: [], undetermined: ['u'], strict: false, mode: 'staged' }) === 0,
+  )
+  t(
+    'LD-13f --strict 下有未判定 ⇒ exit 2 拒绝出合格证',
+    decideExit({ reds: [], undetermined: ['u'], strict: true, mode: 'staged' }) === 2,
+  )
 
   console.log(`\n自检:${ran - fail}/${ran} 通过${fail ? ` — 失败 ${fail} 条` : ''}`)
   return fail === 0 ? 0 : 1
@@ -693,12 +859,18 @@ async function main() {
     }
     throw e
   }
-  const rc = decideExit({ reds: res.reds, undetermined: res.undetermined, strict, mode: res.fellBack ? 'full' : res.face })
+  const rc = decideExit({
+    reds: res.reds,
+    undetermined: res.undetermined,
+    strict,
+    mode: res.fellBack ? 'full' : res.face,
+  })
   if (json) {
     process.stdout.write(JSON.stringify({ ...res, rc, skip: SELF_SKIP }, null, 2) + '\n')
   } else {
     console.log(render(res, strict, res.fellBack ? 'full' : res.face))
-    if (strict && res.undetermined.length) console.log('  (--strict:有未判定 ⇒ 拒绝出具合格证,exit 2)')
+    if (strict && res.undetermined.length)
+      console.log('  (--strict:有未判定 ⇒ 拒绝出具合格证,exit 2)')
   }
   process.exit(rc)
 }
