@@ -1462,3 +1462,14 @@ workbuddy 5 个号仍全部 429 code=14018 额度用尽（2026-12-16 22:02 直�
   - `fc-office-832`：问产品清单华南区域金额最高产品，模型最终答出「C款 5600」但全程未调用任何允许的表格工具，靠 `run_python`/`write_file`/`run_command cat` 绕路，属于工具选择不合规（直打档 mock 下 `run_python` 读真实 xlsx 失败后仍用命令绕行）。
 - **④ 本轮程序侧确定性修复沉淀**：隐藏集 1000 夹具修正 5 批（纯算术 allow_no_call 36 条、审批/文档只读 file_search 89 条、日程下午澄清 13 条、mock 文档占位答案 79 条）；runner 判据修复 4 处（答案/参数千分位归一、纯答案自动允许零调用、撤工具后截断工具 JSON 一次纯文本重问、答案中英文间距归一），相关测试 `test_function_call_golden_via_agent.py` 42 passed、`test_office_hidden_suite_1000.py` 6 passed。
 - **⑤ 仍未闭合**：8805 生产旧 API 进程（pid 12760，Session 0）未加载新代码；Agentic 三套件（web_search/base、web_search/no_snippet、memory）全量 live；Raccoon `claimable` 滑块需内置浏览器人工接管；Minimax 401 / Zcode 无 api-key / Codex 无启用账号；全平台上游模型/倍率/节点直连自动更新与网关自动切换仍在推进。
+
+## 13.56 Agentic 框架循环级异常落账与网络断流供给识别（2026-12-21 09:40 现读）
+
+- **① 真实暴露：空消息 `httpx.ReadError` 被收口成普通答错**：`Doubao-Seed-2.1-Pro` 实测 `web_search_base_0` 在第 3 轮模型调用时遇到网关连接断开，`AgentLoopV2` 捕获异常后已有两条工具回执，按 2026-12-17 兜底逻辑返回 `success=True` 的“末轮模型总结不可用”占位答复。此前 `LoopIteration` 没有 `error/error_type` 字段，异常只写日志、不落迭代；评测侧 `_result_iteration_supply_error` 实际读不到任何东西，空消息的 `ReadError` 被记成「答非所问」而不是供给失败。
+- **② 程序侧确定性修复**：`apps/ai-service/app/services/agent_loop_v2.py` 的 `LoopIteration` 新增 `error: str = ""` 与 `error_type: str = ""`，循环级异常路径在 append 前落 `iteration.error = str(e) or type(e).__name__`（空消息异常保留异常类名，不丢信号）与 `iteration.error_type = error_type`。`fc-bench/enterprise/agentloop_bfcl_agentic_bench.py` 的 `_is_supply_error` 补齐 `readerror/remoteprotocolerror/protocolerror/server disconnected/connection reset/connection aborted/timeouterror/turn_timeout`，让评测侧按供给失败重试或中止，不把基础设施断流/超时混进模型答案分母。
+- **③ 回归验证**：`fc-bench/enterprise/test_agentloop_bfcl_agentic_bench.py` 新增空消息 `ReadError`/`TimeoutError` 用例，`pytest test_agentloop_bfcl_agentic_bench.py -q` 现读 **29 passed**；`agent_loop_v2.py` `py_compile` 通过。提交 `b465ee20a5 fix(agentic-eval): 记录循环级异常并识别空消息网络断流/超时为供给失败`（仅 3 个精确 pathspec）。
+- **④ 当前 Agentic live 实测卡点（不冒充全量结果）**：
+  - `raccoon/sn-glm-5-3-flash`：曾用 4 分片跑 `web_search/base`，并发触发上游风控 `200109 检测到异常调用或非官方客户端访问，账号已临时限制使用，限制将在几小时后自动解除`；该模型此轮只取得分段中间结果（`agentic-web-base-raccoon-glm/` 下 22 条落盘、2 条 pass），不能当 100 条全量读数。后续该平台单并发受额度/冷却限制，已停止。
+  - `trae/Doubao-Seed-2.1-Pro`：8802/8805 直连简单工具调用约 15 秒能正确返回 `search_engine_query`，但进 Agentic 多轮后约 130~200 秒超时；网关日志出现 `[trae] tool JSON 解析失败`（模型在拿到工具回执后输出 `{"summary":...,"next_action":...}` 而非 Trae 网关约定的工具 JSON），属于 Trae 适配层工具协议兼容性待修，不是模型答案判错。
+  - `workbuddy/glm-5.4`：简单工具调用 1.6 秒正常，但当前 API key 对应工作台号池只有 1 个可调度账号且很快进入冷却；`workbuddy/claude-opus-5-5` 403 `request illegal`、`workbuddy/deepseek-v4-pro` 402；`qoder/*` 账号池当前 `schedulable=0`；`Minimax-M3.1-Flash` 30 秒超时；裸模型名会走 key 池（违反零付费账号池约束），已停止使用。
+- **⑤ 仍未闭合**：Agentic `web_search/base`、`web_search/no_snippet`、`memory` 三套件全量 live 尚无有效完整读数；Trae 工具协议兼容性（summary/next_action 恢复）与网关 8802/8805 连接中断需继续修；`web_search` 零成本检索源（头条英文查询返回无关结果、Bing 本地化）质量仍是主要瓶颈。
