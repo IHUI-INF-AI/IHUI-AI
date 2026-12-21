@@ -24,8 +24,7 @@ vi.mock('@ihui/ui-react', async () => {
   const Dialog = ({ open, children }: { open?: boolean; children?: React.ReactNode }) =>
     open ? R.createElement('div', { role: 'dialog' }, children) : null
   const Div = (props: React.ComponentProps<'div'>) => R.createElement('div', props)
-  const H = (tag: string) => (props: React.ComponentProps<'div'>) =>
-    R.createElement(tag, props)
+  const H = (tag: string) => (props: React.ComponentProps<'div'>) => R.createElement(tag, props)
   const Button = (props: React.ComponentProps<'button'>) =>
     R.createElement('button', { type: 'button', ...props })
   return {
@@ -36,6 +35,7 @@ vi.mock('@ihui/ui-react', async () => {
     DialogTitle: H('h2'),
     DialogDescription: H('p'),
     Button,
+    CloseButton: Button,
   }
 })
 
