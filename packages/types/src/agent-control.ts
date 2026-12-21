@@ -82,6 +82,8 @@ export type DesktopBrowserActionType =
   | 'extensions'
   | 'site_mode'
   | 'network'
+  // 2026-12-21 自定义请求拦截/放行规则与命中统计
+  | 'request_rules'
 
 // ================== Browser Control(由 extension 执行)==================
 

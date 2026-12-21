@@ -3228,17 +3228,19 @@ pub fn apply_browser_profile_settings(app: &AppHandle) {
     }
 }
 
-/// 挂载广告/跟踪请求拦截：所有请求经过滤规则判定，命中即返回 403 空响应。
-/// 开关每次判定时现读设置，用户关掉后无需重建标签立即放行。
+/// 挂载广告/跟踪请求拦截与自定义请求规则：所有请求先经过 allow 规则放行，
+/// 再依次匹配自定义 block 规则与内置广告拦截，命中即返回 403 空响应并记录命中统计。
+/// 内置开关每次判定时现读设置，用户关掉后无需重建标签立即放行（自定义规则仍生效）。
 #[cfg(target_os = "windows")]
 fn install_dock_adblock(
     core: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
     environment: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment,
     tab_id: u64,
 ) {
+    use crate::browser_adblock::RuleDecision;
     use webview2_com::WebResourceRequestedEventHandler;
     use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
-    use windows::core::{w, PWSTR};
+    use windows::core::{w, HSTRING, PCWSTR, PWSTR};
     use windows::Win32::System::Com::IStream;
 
     let env_handler = environment.clone();
@@ -3246,9 +3248,6 @@ fn install_dock_adblock(
         let Some(args) = args else {
             return Ok(());
         };
-        if !crate::browser_settings::current().block_ads {
-            return Ok(());
-        }
         let Ok(request) = (unsafe { args.Request() }) else {
             return Ok(());
         };
@@ -3257,20 +3256,34 @@ fn install_dock_adblock(
             return Ok(());
         }
         let uri = unsafe { raw.to_string() }.unwrap_or_default();
-        if !crate::browser_adblock::should_block_url(&uri) {
+        let builtin_enabled = crate::browser_settings::current().block_ads;
+        let Some(decision) = crate::browser_adblock::evaluate_and_record(&uri, builtin_enabled)
+        else {
             return Ok(());
-        }
+        };
+        let (reason, source) = match &decision {
+            RuleDecision::Builtin => (
+                HSTRING::from("Blocked by IHUI AdBlock"),
+                "内置广告拦截".to_string(),
+            ),
+            RuleDecision::Custom(id) => (
+                HSTRING::from("Blocked by IHUI Request Rule"),
+                format!("自定义请求规则 {id}"),
+            ),
+        };
         let response = unsafe {
             env_handler.CreateWebResourceResponse(
                 None::<&IStream>,
                 403,
-                w!("Blocked by IHUI AdBlock"),
+                PCWSTR(reason.as_ptr()),
                 w!("Content-Type: text/plain\r\n"),
             )
         };
         if let Ok(response) = response {
             let _ = unsafe { args.SetResponse(&response) };
-            log::debug!("[embedded-browser-dock] 标签 {tab_id} 已拦截广告/跟踪请求: {uri}");
+            log::debug!(
+                "[embedded-browser-dock] 标签 {tab_id} 已拦截请求（{source}）: {uri}"
+            );
         }
         Ok(())
     }));

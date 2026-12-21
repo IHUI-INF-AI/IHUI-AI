@@ -270,9 +270,15 @@ export function responseFormatHint(responseFormat: unknown): string | null {
  * 每账号+模型恒定(勿随机:上游按会话维度做风控/配额,随机 id 会被判定异常流量)。
  * 版本位固定 4、变体位固定 10xx,保证输出符合 UUIDv4 形状。
  */
-export function deriveBizSessionId(accountId: string, model: string): string {
+export function deriveBizSessionId(accountId: string, model: string, scope = ''): string {
+  // 2026-12-21:旧实现只按「账号+模型」派生，同一账号上的两条独立对话（不同 case/终端用户）
+  // 会共用同一个 biz_session_id，后创建的一路持续撞 409 operation_in_progress。
+  // 传入会话级 scope（relay 的 conversationId=API Key+user）后，同会话保持稳定、跨会话互不冲突。
+  const material = scope
+    ? accountId + String.fromCharCode(0x1f) + model + String.fromCharCode(0x1f) + scope
+    : accountId + String.fromCharCode(0x1f) + model
   const digest = createHash('sha256')
-    .update(accountId + String.fromCharCode(0x1f) + model, 'utf8')
+    .update(material, 'utf8')
     .digest('hex')
   const d = digest.slice(0, 32)
   const variantNibble = ((parseInt(d.slice(16, 17), 16) & 0b1011) | 0b1000).toString(16)

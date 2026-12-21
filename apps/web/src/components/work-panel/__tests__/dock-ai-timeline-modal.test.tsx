@@ -57,6 +57,7 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.fill_form': '批量填写表单',
     'aiAction.storage': '管理页面存储',
     'aiAction.library': '管理书签与历史',
+    'aiAction.request_rules': '管理请求拦截规则',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -157,6 +158,7 @@ describe('DockAiTimelineModal', () => {
         { seq: 2, ts: 2000, action: 'fill_form', ok: true, durationMs: 18 },
         { seq: 3, ts: 3000, action: 'storage', ok: true, durationMs: 9 },
         { seq: 4, ts: 4000, action: 'library', ok: true, durationMs: 14 },
+        { seq: 5, ts: 5000, action: 'request_rules', ok: true, durationMs: 11 },
       ],
     }))
     render(
@@ -166,6 +168,7 @@ describe('DockAiTimelineModal', () => {
     expect(screen.getByText('批量填写表单')).toBeTruthy()
     expect(screen.getByText('管理页面存储')).toBeTruthy()
     expect(screen.getByText('管理书签与历史')).toBeTruthy()
+    expect(screen.getByText('管理请求拦截规则')).toBeTruthy()
   })
 
   it('控制态最近动作为内部失败标记时显示本地化文案', async () => {

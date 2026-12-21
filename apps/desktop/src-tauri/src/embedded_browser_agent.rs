@@ -110,11 +110,12 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "extensions",
     "site_mode",
     "network",
-    // 2026-12-21 结构化数据提取、批量表单填写、页面存储与书签历史管理。
+    // 2026-12-21 结构化数据提取、批量表单填写、页面存储与书签历史管理、自定义请求规则。
     "extract_data",
     "fill_form",
     "storage",
     "library",
+    "request_rules",
 ];
 
 fn action_enabled() -> bool {
@@ -2178,6 +2179,87 @@ async fn do_library(app: &AppHandle, _dock_tabs: bool, params: &Value) -> Result
     }
 }
 
+fn request_rules_state(operation: &str) -> Value {
+    let rules: Vec<Value> = crate::browser_adblock::rules_snapshot()
+        .into_iter()
+        .map(|r| {
+            let hits = crate::browser_adblock::rule_hits(&r.id);
+            json!({
+                "id": r.id,
+                "pattern": r.pattern,
+                "action": r.action,
+                "note": r.note,
+                "createdAt": r.created_at,
+                "hits": hits,
+            })
+        })
+        .collect();
+    json!({
+        "ok": true,
+        "action": "request_rules",
+        "operation": operation,
+        "count": rules.len(),
+        "rules": rules,
+        "stats": crate::browser_adblock::stats_snapshot(),
+        "builtinBlockAds": crate::browser_settings::current().block_ads,
+    })
+}
+
+fn do_request_rules(params: &Value) -> Result<Value, String> {
+    let operation = p_str(params, "operation")
+        .unwrap_or_else(|| "list".to_string())
+        .trim()
+        .to_ascii_lowercase();
+    match operation.as_str() {
+        "list" => Ok(request_rules_state("list")),
+        "add" => {
+            let pattern = p_str(params, "pattern")
+                .ok_or_else(|| "request_rules add 需要 pattern（URL 子串或含 * ? 的通配模式）".to_string())?;
+            let rule_action = p_str(params, "ruleAction")
+                .or_else(|| p_str(params, "rule_action"))
+                .or_else(|| p_str(params, "effect"))
+                .ok_or_else(|| {
+                    "request_rules add 需要 ruleAction（block=拦截 / allow=放行）".to_string()
+                })?;
+            let note = p_str(params, "note").unwrap_or_default();
+            let rule = crate::browser_adblock::add_rule(&pattern, &rule_action, &note)?;
+            let mut out = request_rules_state("add");
+            out["rule"] = json!({
+                "id": rule.id,
+                "pattern": rule.pattern,
+                "action": rule.action,
+                "note": rule.note,
+                "createdAt": rule.created_at,
+                "hits": 0,
+            });
+            Ok(out)
+        }
+        "remove" | "delete" => {
+            let id = p_str(params, "id").ok_or_else(|| "request_rules remove 需要 id".to_string())?;
+            let removed = crate::browser_adblock::remove_rule(&id)?
+                .ok_or_else(|| format!("未找到请求规则: {id}"))?;
+            let mut out = request_rules_state("remove");
+            out["removed"] = json!({
+                "id": removed.id,
+                "pattern": removed.pattern,
+                "action": removed.action,
+                "note": removed.note,
+                "createdAt": removed.created_at,
+            });
+            Ok(out)
+        }
+        "clear" => {
+            let cleared = crate::browser_adblock::clear_rules()?;
+            let mut out = request_rules_state("clear");
+            out["cleared"] = json!(cleared);
+            Ok(out)
+        }
+        other => Err(format!(
+            "request_rules 不支持的 operation: {other}（可选 list/add/remove/clear）"
+        )),
+    }
+}
+
 fn merged_field_params(base: &Value, field: &Value) -> Value {
     let mut out = serde_json::Map::new();
     if let Some(obj) = base.as_object() {
@@ -3543,7 +3625,11 @@ async fn embedded_browser_agent_inner(
     // 停靠层优先:有 dock 标签时,所有页面级动作都落 main 窗右侧工作区的子 webview。
     let dock_tabs = dock::has_tabs(&app);
     let window_open = app.get_window(BROWSER_WINDOW_LABEL).is_some();
-    if !dock_tabs && !window_open && action != "state" && action != "navigate" && action != "new_tab" {
+    let is_page_action = !matches!(
+        action.as_str(),
+        "state" | "navigate" | "new_tab" | "request_rules"
+    );
+    if !dock_tabs && !window_open && is_page_action {
         return Err("内置浏览器窗口未打开".to_string());
     }
     if dock_tabs || window_open {
@@ -3594,6 +3680,7 @@ async fn embedded_browser_agent_inner(
         "fill_form" => do_fill_form(&app, dock_tabs, &params).await,
         "storage" => do_storage(&app, dock_tabs, &params).await,
         "library" => do_library(&app, dock_tabs, &params).await,
+        "request_rules" => do_request_rules(&params),
         "press_key" => do_press_key(&app, dock_tabs, &params).await,
         "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
         "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
@@ -4158,7 +4245,7 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 52);
+        assert_eq!(AGENT_ACTIONS.len(), 53);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -4167,7 +4254,7 @@ mod tests {
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
             "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
-            "extract_data", "fill_form", "storage", "library",
+            "extract_data", "fill_form", "storage", "library", "request_rules",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -4198,6 +4285,7 @@ mod tests {
             "fill_form",
             "storage",
             "library",
+            "request_rules",
         ] {
             assert!(is_confirmable_action(a), "{a} 会改页面/传数据，应当可确认");
         }
@@ -4226,6 +4314,7 @@ mod tests {
             "fill_form",
             "storage",
             "library",
+            "request_rules",
         ] {
             assert!(!is_readonly_action(a), "{a} 不是只读动作，接管期间必须停手");
         }
@@ -4752,6 +4841,40 @@ mod tests {
         let lib = confirm_target("library", &json!({"collection": "bookmarks", "operation": "add", "url": "https://example.com/a"}));
         assert!(lib.contains("collection=bookmarks") && lib.contains("operation=add"));
         assert_ne!(lib, confirm_target("library", &json!({"collection": "history", "operation": "clear"})));
+    }
+
+    #[test]
+    fn request_rules_action_manages_custom_rules_and_stats() {
+        let _ = do_request_rules(&json!({"operation": "clear"})).expect("cleanup before test");
+        let added = do_request_rules(&json!({
+            "operation": "add",
+            "pattern": "*/e2e-request-rule.js",
+            "ruleAction": "block",
+            "note": "验收规则",
+        }))
+        .expect("add rule");
+        let id = added["rule"]["id"].as_str().expect("rule id").to_string();
+        assert_eq!(added["action"], "request_rules");
+        assert_eq!(added["rule"]["action"], "block");
+        assert_eq!(added["rule"]["hits"], 0);
+        assert_eq!(added["count"], 1);
+        let listed = do_request_rules(&json!({"operation": "list"})).expect("list rules");
+        assert!(listed["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == id));
+        assert!(listed["stats"]["blockedTotal"].is_u64());
+        assert!(do_request_rules(&json!({"operation": "add", "pattern": "*", "ruleAction": "block"})).is_err());
+        assert!(do_request_rules(&json!({"operation": "add", "pattern": "x.js", "ruleAction": "bogus"})).is_err());
+        assert!(do_request_rules(&json!({"operation": "remove"})).is_err());
+        assert!(do_request_rules(&json!({"operation": "bogus"})).is_err());
+        let removed = do_request_rules(&json!({"operation": "remove", "id": id})).expect("remove rule");
+        assert_eq!(removed["removed"]["id"], id);
+        assert_eq!(removed["count"], 0);
+        assert!(do_request_rules(&json!({"operation": "remove", "id": id})).is_err());
+        let cleared = do_request_rules(&json!({"operation": "clear"})).expect("clear rules");
+        assert!(cleared["cleared"].is_u64());
     }
 
     #[test]

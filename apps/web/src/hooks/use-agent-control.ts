@@ -159,6 +159,8 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'extensions',
   'site_mode',
   'network',
+  // 2026-12-21 自定义请求拦截/放行规则与命中统计
+  'request_rules',
 ]
 
 /**

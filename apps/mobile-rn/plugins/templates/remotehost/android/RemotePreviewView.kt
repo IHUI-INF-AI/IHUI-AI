@@ -132,6 +132,8 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
   fun setActive(value: Boolean) {
     if (active == value) return
     active = value
+    // 总览页预览激活时保持屏幕常亮：否则 10 分钟系统息屏会直接掐断预览 WebSocket/解码。
+    keepScreenOn = value
     if (active) {
       if (wsUrl.isNotEmpty()) {
         disconnect()
@@ -144,11 +146,13 @@ class RemotePreviewView(private val reactCtx: ReactContext) :
 
   override fun onAttachedToWindow() {
     super.onAttachedToWindow()
+    keepScreenOn = active
     if (active && wsUrl.isNotEmpty() && ws == null) connect()
   }
 
   override fun onDetachedFromWindow() {
     active = false
+    keepScreenOn = false
     disconnect()
     super.onDetachedFromWindow()
   }
