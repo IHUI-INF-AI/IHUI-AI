@@ -35,6 +35,7 @@
  * 用法:node scripts/check-lesson-draft.mjs <稿路径> | --self-test
  */
 import { readFileSync } from 'node:fs'
+import { makeSoftAssert } from './lib/selftest-registrant.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -252,9 +253,7 @@ function selfTest() {
       console.error(`❌ ${name}: ${error?.message ?? error}`)
     }
   }
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg || '断言失败')
-  }
+  const assert = makeSoftAssert()
 
   check('① 合法稿 ⇒ ok 且 findings 空', () => {
     const v = validateDraft(validDraft())

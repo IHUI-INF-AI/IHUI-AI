@@ -52,6 +52,7 @@
  *   node scripts/deploy-outcome-intake.mjs --self-test
  */
 import { readFileSync } from 'node:fs'
+import { makeCheckCollector } from './lib/selftest-registrant.mjs'
 import { dirname, join, resolve } from 'node:path'
 import { appendJsonLines as appendSignals } from './lib/jsonl-append.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -361,7 +362,7 @@ export function parseArgs(argv = []) {
 /** 自检:契约/映射/短 sha/去重/幂等/零信号/未知 action —— 全部走生产判据。 */
 export function runSelfTest() {
   const checks = []
-  const ok = (name, cond, why = '') => checks.push({ name, ok: Boolean(cond), why })
+  const ok = makeCheckCollector(checks)
   let contract
   try {
     contract = loadContract()

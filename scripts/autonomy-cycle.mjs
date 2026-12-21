@@ -25,6 +25,7 @@
  *   node scripts/autonomy-cycle.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
+import { makeFlagBoolLogger } from './lib/selftest-registrant.mjs'
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, statSync, unlinkSync, writeFileSync, writeSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -205,10 +206,7 @@ function clearDegraded() {
 
 function selfTest() {
   let ok = true
-  const assert = (n, c) => {
-    if (!c) ok = false
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeFlagBoolLogger(() => { ok = false })
   assert('七段脚本都在位', [SUPPLY, AUTO, CLOSE, PUSH_GUARD, PUSH_DUAL, KPI, POST_HEALTH].every((p) => existsSync(p)))
   assert('gitee 凭据自愈器在位', existsSync(GITEE_HEAL))
   assert('告警投递器在位', existsSync(NOTIFY))

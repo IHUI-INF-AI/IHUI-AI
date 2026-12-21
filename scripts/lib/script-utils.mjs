@@ -344,6 +344,11 @@ export function normalizeRepoEntryPath(p) {
   return normalizeDotSlashPath(p).replace(/^\//, '')
 }
 
+/** 构造按 row.state 统计行数的计数函数。 */
+export function makeStateCounter(rows) {
+  return (s) => rows.filter((r) => r.state === s).length
+}
+
 /** 是否命中测试文件路径行(tests / __tests__ / e2e / *.test.* / *.spec.*)。 */
 export function isTestSourcePathLine(l) {
   return /(^|\/)(tests?|__tests__|e2e)(\/|$)/.test(l) || /\.(test|spec)\./.test(l)

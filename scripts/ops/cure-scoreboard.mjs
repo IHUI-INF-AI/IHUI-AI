@@ -21,6 +21,7 @@
  * 退出码: 0=无升级项(成功率可为 100%) / 1=存在升级给人的项 / 2=账本读不到
  */
 import { readFileSync, existsSync } from 'node:fs'
+import { makeFlagBoolLogger } from '../lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -82,10 +83,7 @@ function collect({ days = 30, now = Date.now() } = {}) {
 
 function selfTest() {
   let ok = true
-  const assert = (n, c) => {
-    if (!c) ok = false
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeFlagBoolLogger(() => { ok = false })
   const s = collect({ days: 36500, now: Date.now() })
   assert('attempts 非负', s.attempts >= 0)
   assert('cured <= attempts', s.cured <= s.attempts)

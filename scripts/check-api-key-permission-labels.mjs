@@ -32,6 +32,7 @@
 //   不给无关提交制造恒红 —— §12e)。跳过变量同样以注册条目现值为准。
 
 import { dirname, resolve } from 'node:path'
+import { makeJsonCaseEqTuple } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { gitRaw, readWorktreeFile } from './lib/face-reader.mjs'
@@ -175,7 +176,7 @@ async function main() {
 
 function selfTest() {
   const cases = []
-  const eq = (name, got, want) => cases.push([name, JSON.stringify(got) === JSON.stringify(want), got, want])
+  const eq = makeJsonCaseEqTuple(cases)
 
   const UNION = "export const API_KEY_PERMISSIONS = [\n  'audio:write',\n  'voice:stt',\n]\n"
   const MAP = "const X: Record<ApiKeyPermission, string> = {\n  'audio:write': 'apiKeyPerms.audioWrite',\n  'voice:stt': 'apiKeyPerms.voiceStt',\n}\n"

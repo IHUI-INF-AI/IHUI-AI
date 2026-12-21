@@ -202,6 +202,66 @@ export function makeResultTee(resultFile) {
   }
 }
 
+/** 构造记录 { n, ok } 并打印 ok/FAIL 的断言器。 */
+export function makeBoolCaseLogger(cases) {
+  return (n, c) => {
+    cases.push({ n, ok: Boolean(c) })
+    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
+  }
+}
+
+/** 构造按四元组 [name, pass, got, want] 写入 cases 的 JSON 等值断言器。 */
+export function makeJsonCaseEqTuple(cases) {
+  return (name, got, want) => cases.push([name, JSON.stringify(got) === JSON.stringify(want), got, want])
+}
+
+/** 构造严格布尔结果记录器(附带是否误传函数)。 */
+export function makeStrictBoolResultCollector(results) {
+  return (name, cond) => results.push({ name, ok: cond === true, isFn: typeof cond === 'function' })
+}
+
+/** 构造失败即打印并退出的自检断言器。 */
+export function makeExitAssert() {
+  return (cond, msg) => {
+    if (!cond) {
+      console.error(`❌ self-test 失败: ${msg}`)
+      process.exit(1)
+    }
+  }
+}
+
+/** 构造 ok/FAIL 日志并回调失败标记的断言器。 */
+export function makeFlagBoolLogger(onFail) {
+  return (n, c) => {
+    if (!c) onFail()
+    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
+  }
+}
+
+/** 构造抛错型自检断言器(默认前缀「self-test 失败:」)。 */
+export function makeSelfTestAssert(prefix = 'self-test 失败:') {
+  return (cond, msg) => {
+    if (!cond) throw new Error(`${prefix}${msg}`)
+  }
+}
+
+/** 构造抛错型轻量断言器(无消息时用「断言失败」)。 */
+export function makeSoftAssert() {
+  return (cond, msg) => {
+    if (!cond) throw new Error(msg || '断言失败')
+  }
+}
+
+/** 构造计划校验结果收集器。 */
+export function makePlanResultRecorder(results) {
+  return (name, cond, detail = '') => results.push({ name, pass: !!cond, detail })
+}
+
+/** 构造 { name, ok, why } 检查结果收集器。 */
+export function makeCheckCollector(checks) {
+  return (name, cond, why = '') => checks.push({ name, ok: Boolean(cond), why })
+}
+
 /**
  * 旧式 [name, verdict] 用例表登记器：同时接受函数（求值一次）与布尔值，函数抛错按失败计。
  */

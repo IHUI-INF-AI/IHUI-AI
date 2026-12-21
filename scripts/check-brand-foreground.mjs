@@ -158,6 +158,7 @@
  * 紧急跳过:HUSKY_SKIP_BRAND_FOREGROUND=1
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { makeExitAssert } from './lib/selftest-registrant.mjs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 // 判定面取材的唯一出口(2026-09-26 迁,守门 118 的 loose-git 档收口)。此前本门自己派生
@@ -2085,12 +2086,7 @@ function run(options) {
 }
 
 function selfTest() {
-  const assert = (cond, msg) => {
-    if (!cond) {
-      console.error(`❌ self-test 失败: ${msg}`)
-      process.exit(1)
-    }
-  }
+  const assert = makeExitAssert()
   // R1 正例:同一块内 brand 背景 + 恒白前景
   assert(
     findR1Violations([

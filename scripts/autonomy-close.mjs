@@ -24,6 +24,7 @@
  *   node scripts/autonomy-close.mjs --self-test
  */
 import { spawnSync } from 'node:child_process'
+import { makeFlagBoolLogger } from './lib/selftest-registrant.mjs'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -103,10 +104,7 @@ function apply(items) {
 
 function selfTest() {
   let ok = true
-  const assert = (n, c) => {
-    if (!c) ok = false
-    console.log(`${c ? 'ok' : 'FAIL'} ${n}`)
-  }
+  const assert = makeFlagBoolLogger(() => { ok = false })
   const d = doneLineOf('O89 文档: 日报', '2026-12-04')
   assert('结清行是勾选态', d.startsWith('- [x] ✅(2026-12-04/自治) O89 '))
   assert('结清行保留原题面', d.includes('O89 文档: 日报'))

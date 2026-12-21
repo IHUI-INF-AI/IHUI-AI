@@ -31,6 +31,7 @@
  * 退出码:0 工作树 ⊇ HEAD / 1 存在 lost 行(需 --apply)或自检失败 / 2 参数或取版本失败
  */
 import { execFileSync } from 'node:child_process'
+import { makeSoftAssert } from './lib/selftest-registrant.mjs'
 import { readFileSync, writeFileSync, copyFileSync, mkdirSync } from 'node:fs'
 import { resolve, basename } from 'node:path'
 
@@ -216,9 +217,7 @@ function readArchivedForDoc(file, oursText, dispositionText) {
 
 function selfTest() {
   const cases = []
-  const assert = (cond, msg) => {
-    if (!cond) throw new Error(msg || '断言失败')
-  }
+  const assert = makeSoftAssert()
   const ck = (name, fn) => {
     try {
       fn()

@@ -12,6 +12,7 @@
 // 出口被摘线 ⇒ 判"尺子失明"并参与退出码(只打印不改退出码 = 下一次没人看,守门 135 同一课)。
 
 import path from 'node:path'
+import { makeStrictBoolResultCollector } from './lib/selftest-registrant.mjs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { catBatch, gitRaw, readWorktreeFile, selectFace, Undetermined } from './lib/face-reader.mjs'
@@ -220,7 +221,7 @@ function main(argv) {
 function selfTest() {
   const results = []
   // 判据:cond 必须是已求值布尔(函数对象恒 truthy ⇒ 断言从未求值)
-  const t = (name, cond) => results.push({ name, ok: cond === true, isFn: typeof cond === 'function' })
+  const t = makeStrictBoolResultCollector(results)
   const exitText = '// 唯一出口\nexport function clampPercent(v: number): number {\n  return Math.max(0, Math.min(100, v))\n}\n'
   const V1 = 'const pct = Math.max(0, Math.min(100, progress))'
   const V2 = 'const pct = Math.min(100, Math.max(0, progress))'
