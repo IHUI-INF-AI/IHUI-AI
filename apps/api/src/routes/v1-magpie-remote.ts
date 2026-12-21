@@ -219,13 +219,18 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
         request.body && typeof request.body === 'object' && !Array.isArray(request.body)
           ? (request.body as Record<string, unknown>)
           : {}
-      const rawOnly = [q.only, body.only].flatMap((v) =>
-        Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : [],
-      )
-      const only = rawOnly
-        .filter((v): v is string => typeof v === 'string')
-        .map((s) => s.trim())
-        .filter(Boolean)
+      const only: string[] = []
+      for (const source of [q.only, body.only]) {
+        if (Array.isArray(source)) {
+          for (const item of source) {
+            if (typeof item === 'string' && item.trim()) only.push(item.trim())
+          }
+        } else if (typeof source === 'string') {
+          for (const item of source.split(',')) {
+            if (item.trim()) only.push(item.trim())
+          }
+        }
+      }
       const payload = await getMagpieStatuslineForCaller(caller, { only })
       const format = queryText(q.format ?? body.format, 20).toLowerCase()
       if (format === 'json') return reply.send(payload)
