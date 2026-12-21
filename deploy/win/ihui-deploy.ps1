@@ -5638,6 +5638,60 @@ if ($env:IHUI_DEPLOY_FORCE_WEB -ne '1' -and $prevBuilt -and $buildSha -match '^[
 } elseif ($env:IHUI_DEPLOY_FORCE_WEB -eq '1') {
     Log '[FAST-PATH] IHUI_DEPLOY_FORCE_WEB=1 ⇒ 强制整包重建(不走快路径)'
 }
+function Invoke-IhuiAiServiceRestart {
+    $script:AiRestartIso = ''
+    $aiName = @('IHUI-AI-SERVICE','ihui-ai-service','svc-ai','IHUI-AI-SVC') |
+        Where-Object { $null -ne (Get-Service -Name $_ -ErrorAction SilentlyContinue) } |
+        Select-Object -First 1
+    if (-not $aiName) {
+        Log "未找到 ai-service 服务(候选:IHUI-AI-SERVICE/ihui-ai-service/svc-ai),跳过重启"
+        return @{ Skipped = $true; Failed = $false; Attempts = 0; SummaryDetail = ''; FailDetail = '' }
+    }
+    $checkinGateLib = Join-Path $PSScriptRoot 'lib\checkin-batch-gate.ps1'
+    if (Test-Path -LiteralPath $checkinGateLib) {
+        . $checkinGateLib
+        $aiMarkerPath = Get-IhuiCheckinBatchMarkerPath -Root $Root
+        $aiPreGate = Read-IhuiCheckinBatchMarker -Path $aiMarkerPath -StaleSeconds 180
+        if ($aiPreGate.State -eq 'fresh') {
+            Log ("[CHECKIN-GATE] 签到批次执行中(batch={0} 心跳年龄 {1}s)⇒ 推迟重启,上限 900s(marker={2})" -f `
+                    $aiPreGate.Batch, $aiPreGate.AgeSeconds, $aiMarkerPath)
+        }
+        $aiGate = Wait-IhuiCheckinBatchIdle -Path $aiMarkerPath -MaxWaitSeconds 900 -PollSeconds 10 -StaleSeconds 180 `
+            -HeartbeatCallback { Update-DeployLockHeartbeat } `
+            -ProgressCallback { param($w) Log ("[CHECKIN-GATE] 等待签到批次结束:已等 {0}s / 上限 900s(marker=$aiMarkerPath)" -f $w) }
+        if ($aiGate.Severity -eq 'alert') {
+            Log ("[CHECKIN-GATE] ALERT " + $aiGate.Message)
+        } elseif ($aiGate.Severity -eq 'warn') {
+            Log ("[CHECKIN-GATE] WARN  " + $aiGate.Message)
+        } else {
+            Log ("[CHECKIN-GATE] " + $aiGate.Message)
+        }
+    } else {
+        Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
+    }
+    Log "重启 ai-service 服务($aiName)使 AI 新代码生效(健康门禁前)"
+    $script:AiRestartIso = (Get-Date).ToString('o')
+    $aiAttempts = 0
+    $aiRestarted = $false
+    for ($aiTry = 1; $aiTry -le 2; $aiTry++) {
+        $aiAttempts = $aiTry
+        $null = Restart-IhuiService -Name $aiName
+        $aiOk = $false
+        $aiWaitDeadline = (Get-Date).AddSeconds(108)
+        while ((Get-Date) -lt $aiWaitDeadline) {
+            if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
+            Start-Sleep -Milliseconds 800
+        }
+        if ($aiOk) { $aiRestarted = $true; break }
+        Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
+        if ($aiTry -lt 2) { Start-Sleep -Seconds 10 }
+    }
+    if ($aiRestarted) {
+        Ok "ai-service 重启完成且健康"
+        return @{ Skipped = $false; Failed = $false; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
+    }
+    return @{ Skipped = $false; Failed = $true; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
+}
 if ($SkipWebBuild) {
     Log '[FAST-PATH] 跳过 备份/构建/切流 三段(web 源码面未变),继续执行迁移/重启/门禁'
 } else {
@@ -5830,60 +5884,6 @@ if ($rollbackJob) {
 #   旧色的 dist 目录不动 ⇒ 回滚就是"把 router 指回旧色",不必整包替换 .next。
 # ── 回退开关 ──────────────────────────────────────────────────────────────────
 #   IHUI_DEPLOY_WEB_BG=0|false|off ⇒ 走回旧的单实例停-起路径(蓝绿出问题时的原路退回)。
-function Invoke-IhuiAiServiceRestart {
-    $script:AiRestartIso = ''
-    $aiName = @('IHUI-AI-SERVICE','ihui-ai-service','svc-ai','IHUI-AI-SVC') |
-        Where-Object { $null -ne (Get-Service -Name $_ -ErrorAction SilentlyContinue) } |
-        Select-Object -First 1
-    if (-not $aiName) {
-        Log "未找到 ai-service 服务(候选:IHUI-AI-SERVICE/ihui-ai-service/svc-ai),跳过重启"
-        return @{ Skipped = $true; Failed = $false; Attempts = 0; SummaryDetail = ''; FailDetail = '' }
-    }
-    $checkinGateLib = Join-Path $PSScriptRoot 'lib\checkin-batch-gate.ps1'
-    if (Test-Path -LiteralPath $checkinGateLib) {
-        . $checkinGateLib
-        $aiMarkerPath = Get-IhuiCheckinBatchMarkerPath -Root $Root
-        $aiPreGate = Read-IhuiCheckinBatchMarker -Path $aiMarkerPath -StaleSeconds 180
-        if ($aiPreGate.State -eq 'fresh') {
-            Log ("[CHECKIN-GATE] 签到批次执行中(batch={0} 心跳年龄 {1}s)⇒ 推迟重启,上限 900s(marker={2})" -f `
-                    $aiPreGate.Batch, $aiPreGate.AgeSeconds, $aiMarkerPath)
-        }
-        $aiGate = Wait-IhuiCheckinBatchIdle -Path $aiMarkerPath -MaxWaitSeconds 900 -PollSeconds 10 -StaleSeconds 180 `
-            -HeartbeatCallback { Update-DeployLockHeartbeat } `
-            -ProgressCallback { param($w) Log ("[CHECKIN-GATE] 等待签到批次结束:已等 {0}s / 上限 900s(marker=$aiMarkerPath)" -f $w) }
-        if ($aiGate.Severity -eq 'alert') {
-            Log ("[CHECKIN-GATE] ALERT " + $aiGate.Message)
-        } elseif ($aiGate.Severity -eq 'warn') {
-            Log ("[CHECKIN-GATE] WARN  " + $aiGate.Message)
-        } else {
-            Log ("[CHECKIN-GATE] " + $aiGate.Message)
-        }
-    } else {
-        Log ("[CHECKIN-GATE] WARN  缺 deploy\win\lib\checkin-batch-gate.ps1 ⇒ 批次节流未启用,照常重启 ai-service")
-    }
-    Log "重启 ai-service 服务($aiName)使 AI 新代码生效(健康门禁前)"
-    $script:AiRestartIso = (Get-Date).ToString('o')
-    $aiAttempts = 0
-    $aiRestarted = $false
-    for ($aiTry = 1; $aiTry -le 2; $aiTry++) {
-        $aiAttempts = $aiTry
-        $null = Restart-IhuiService -Name $aiName
-        $aiOk = $false
-        $aiWaitDeadline = (Get-Date).AddSeconds(108)
-        while ((Get-Date) -lt $aiWaitDeadline) {
-            if (Test-Http -url $AiServiceHealth) { $aiOk = $true; break }
-            Start-Sleep -Milliseconds 800
-        }
-        if ($aiOk) { $aiRestarted = $true; break }
-        Log "WARN  ai-service 重启后 /health 未通过(第 $aiTry/2 次)"
-        if ($aiTry -lt 2) { Start-Sleep -Seconds 10 }
-    }
-    if ($aiRestarted) {
-        Ok "ai-service 重启完成且健康"
-        return @{ Skipped = $false; Failed = $false; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
-    }
-    return @{ Skipped = $false; Failed = $true; Attempts = $aiAttempts; SummaryDetail = "service=$aiName health=$AiServiceHealth"; FailDetail = "服务=$aiName;健康端点=$AiServiceHealth" }
-}
 
 function ConvertTo-IhuiWinArg {
     param([string]$Arg)
