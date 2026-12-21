@@ -12,6 +12,7 @@
  * - 管理 API 自身不能给任意 Key 提升 admin/library 级别，admin 级别只由管理员 JWT 接口授予；
  * - models 白名单复用 allowedModels（all = null，none = 专用禁止哨兵）。
  */
+import { readFileSync } from 'node:fs'
 import { and, desc, eq } from 'drizzle-orm'
 import {
   aiModelConfig,
@@ -22,6 +23,7 @@ import {
 import { db, dbRead } from '../db/index.js'
 import { generateApiKey, hashSecret } from '../utils/api-key-hash.js'
 import { composeApiCredential } from '../utils/api-key-credential.js'
+import { libraryConfigPath } from './relay-library-paths.js'
 import {
   MagpieAdminError,
   adminScopeOf,
@@ -430,8 +432,27 @@ export async function listMagpieKeyModels(): Promise<
   }))
 }
 
-export async function listMagpieKeyMcp(): Promise<{ servers: unknown[] }> {
-  // MCP 服务器清单由 Library 域管理，管理 Key 的 mcp 设置是筛选标记；
-  // 这里返回该域当前公开列表形状，避免客户端因缺少端点报错。
-  return { servers: [] }
+export async function listMagpieKeyMcp(): Promise<{
+  servers: Array<{ name: string; title: string; tools: string[]; own: boolean }>
+}> {
+  // 与 Magpie caller-keys/mcp 对齐：列出 Library 中已配置的 MCP 服务器（不泄露 env/headers）。
+  try {
+    const raw = readFileSync(libraryConfigPath(), 'utf8')
+    const parsed = JSON.parse(raw) as { mcpServers?: unknown }
+    const list = Array.isArray(parsed.mcpServers) ? parsed.mcpServers : []
+    const servers = list
+      .filter((s): s is Record<string, unknown> => Boolean(s) && typeof s === 'object')
+      .map((s) => {
+        const name = typeof s.name === 'string' ? s.name.trim() : ''
+        const title = typeof s.title === 'string' && s.title.trim() ? s.title.trim() : name
+        const tools = Array.isArray(s.tools)
+          ? s.tools.filter((t): t is string => typeof t === 'string')
+          : []
+        return { name, title, tools, own: false }
+      })
+      .filter((s) => s.name)
+    return { servers }
+  } catch {
+    return { servers: [] }
+  }
 }

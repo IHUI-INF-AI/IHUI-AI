@@ -707,6 +707,17 @@ def test_prereq_ack_suppression_skips_only_successful_writes(tmp_path):
     assert "Alice" in out2["final_text"]
 
 
+def test_prereq_ack_suppression_ignores_error_from_earlier_round():
+    messages = [
+        {"role": "tool", "content": '{"error": "Key name must be unique."}'},
+        {"role": "assistant", "content": "", "tool_calls": [{"name": "core_memory_add"}]},
+        {"role": "tool", "content": '{"ok": true, "output": "saved"}'},
+    ]
+    assert ab._PrereqAckSuppressingLLM._tool_result_has_error(messages) is False
+    messages.append({"role": "tool", "content": '{"error": "Key not found."}'})
+    assert ab._PrereqAckSuppressingLLM._tool_result_has_error(messages) is True
+
+
 def test_web_search_suite_concurrency_preserves_case_order(tmp_path, monkeypatch):
     active = {"now": 0, "max": 0}
 
