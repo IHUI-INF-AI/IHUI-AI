@@ -71,7 +71,8 @@
     "analysisPendingVar": "（待补充：{name}）",
     "analysisEstimate": "预计约 {tokens} 词元 · 难度 {difficulty}",
     "analysisPickFirst": "请先选择一个场景",
-    "analysisSubmit": "发起分析"
+    "analysisSubmit": "发起分析",
+    "parse": "解析文件"
   },
   "search": {
     "placeholder": "搜索课程、讲师、内容",
@@ -112,7 +113,8 @@
     "user": "用户",
     "more": "更多",
     "discountAmount": "优惠",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "operationFailed": "操作失败"
   },
   "login": {
     "loginSuccess": "登录成功",
@@ -1903,7 +1905,9 @@
     "sendCodeFailed": "验证码发送失败，请重试",
     "registering": "注册中...",
     "confirmPassword": "确认密码",
-    "confirmPasswordPlaceholder": "请再次输入密码"
+    "confirmPasswordPlaceholder": "请再次输入密码",
+    "hide": "隐藏密码",
+    "show": "显示密码"
   },
   "message": {
     "tabs": {
@@ -2293,7 +2297,20 @@
     }
   },
   "vipTrader": {
-    "openTitle": "开通会员"
+    "openTitle": "开通会员",
+    "badge": "操盘手专属",
+    "benefitCount": "共 {count} 项",
+    "benefits": "专属权益",
+    "entryStats": "收益统计",
+    "entryTeam": "我的团队",
+    "entryWithdraw": "去提现",
+    "heroDesc": "¥{price} 开通年付，赠送 {points} 智汇值，尊享大额分销与专属定制权益",
+    "lifetime": "终身有效",
+    "openNow": "立即开通",
+    "openTrader": "开通操盘手会员",
+    "opened": "已开通",
+    "subtitle": "尊享操盘手专属权益",
+    "title": "VIP 操盘手"
   },
   "vip": {
     "viewEnterprise": "查看企业版方案",
@@ -2544,7 +2561,9 @@
     "temperature": "温度 (0-2)",
     "systemPrompt": "系统提示词",
     "empty": "暂无模型",
-    "topK": "候选词数量"
+    "topK": "候选词数量",
+    "maxToken": "最大 Token",
+    "streaming": "流式输出"
   },
   "notification": {
     "settings": "通知设置"
@@ -2646,7 +2665,13 @@
     "chat": "社区",
     "company": "公司",
     "feed": "资讯",
-    "me": "我的"
+    "me": "我的",
+    "agent": "AI 智能体",
+    "community": "智汇社群",
+    "plaza": "广场",
+    "share": "分享星球",
+    "square": "广场",
+    "user": "我的"
   },
   "BottomActionBar": {
     "text1": "已默认自动切换深度思考",
@@ -3284,9 +3309,175 @@
       "company": "OPC 公司"
     },
     "docs": {
-      "faq": "常见问题"
+      "faq": "常见问题",
+      "gettingStarted": "新手指南",
+      "help": "帮助中心",
+      "home": "文档中心",
+      "quickstart": "快速上手"
     },
-    "knowledgePlanet": "知识星球"
+    "knowledgePlanet": "知识星球",
+    "admin": {
+      "agents": "智能体管理",
+      "articles": "文章审核",
+      "configs": "系统配置",
+      "dashboardStat": "数据概览",
+      "eduCourse": "课程审核",
+      "eduExam": "试卷审核",
+      "feedbacks": "用户反馈",
+      "home": "管理后台首页",
+      "live": "直播管理",
+      "memberUsers": "会员管理",
+      "news": "资讯管理",
+      "orders": "订单管理",
+      "point": "积分管理",
+      "refund": "退款管理",
+      "ticket": "工单管理",
+      "users": "用户管理",
+      "wallet": "钱包管理",
+      "withdrawal": "提现管理"
+    },
+    "agentCreate": "创建智能体",
+    "agentPlan": "智能体计划",
+    "agentPlanProgress": "计划进度",
+    "agentRules": "运行规则",
+    "agentSecurity": "智能体安全策略",
+    "aiGeneration": "AI 生成",
+    "analytics": {
+      "bi": "BI 看板",
+      "cost": "成本看板",
+      "dashboard": "数据看板"
+    },
+    "appsStudio": "AI 应用台",
+    "artifacts": "产物中心",
+    "buyConfirm": "课程购买确认",
+    "cardFavorites": "名片收藏",
+    "certificateDownload": "证书下载",
+    "chatFavorites": "对话收藏",
+    "chatSettings": "对话参数",
+    "cloudRuns": "云托管运行记录",
+    "company": "我的公司",
+    "context": "上下文管理",
+    "developer": {
+      "apiDocs": "API 文档",
+      "billing": "账单",
+      "keys": "API 密钥",
+      "logs": "调用日志",
+      "relay": "Relay 网关",
+      "webhooks": "Webhook"
+    },
+    "distributionWithdrawRecords": "分销提现记录",
+    "dramaStudio": "短剧剧本",
+    "eduAi": {
+      "aigcTools": "AIGC 工具",
+      "certification": "认证中心",
+      "courses": "课程中心",
+      "map": "学习地图",
+      "marking": "AI 批改",
+      "outbound": "智能外呼",
+      "policy": "政策解读",
+      "tbox": "T-Box",
+      "videoCompose": "视频合成",
+      "voice": "AI 语音"
+    },
+    "eduManagement": {
+      "attendance": "考勤管理",
+      "canteenProcurement": "食堂采购记账",
+      "grades": "成绩管理",
+      "homework": "作业管理",
+      "schedule": "排课管理"
+    },
+    "eduParent": "家长端",
+    "eduPoints": "教育积分",
+    "eduSchedule": "课表",
+    "enterprise": "企业服务",
+    "examSignUps": "我的考试报名",
+    "featureCenter": "能力中心",
+    "fundData": "基金行情",
+    "hrAttendance": "我的考勤",
+    "hrLeave": "我的请假",
+    "hrMyExpense": "我的报销",
+    "hrMyPerf": "我的绩效",
+    "hrMyTraining": "我的培训",
+    "hrPayroll": "工资条",
+    "invitations": "邀请管理",
+    "kbSearch": "知识库检索",
+    "knowledgeBase": "知识库",
+    "knowledgeCards": "知识卡片",
+    "knowledgeGraph": "知识图谱",
+    "learnHome": "学习中心",
+    "learnTopic": "课程专题",
+    "lecturers": "讲师",
+    "letters": "站内信",
+    "marginWallet": "保证金钱包",
+    "masterChat": "AI 总管",
+    "mediaTasks": "媒体任务",
+    "members": "会员列表",
+    "memoryManager": "记忆管理台",
+    "modelRecord": "模型备案",
+    "models": {
+      "eval": "模型评测",
+      "keys": "模型密钥",
+      "overview": "模型总览",
+      "prompts": "Prompt 管理",
+      "usage": "用量统计"
+    },
+    "myAgents": "我的智能体",
+    "myResources": "我的资源",
+    "mySignUps": "我的报名",
+    "news": "资讯",
+    "oauth": {
+      "authorized": "授权管理"
+    },
+    "openPlatform": {
+      "apiTest": "API 调试",
+      "capabilityMarket": "能力市场",
+      "connectors": "连接器生态",
+      "mcpProjects": "MCP 项目",
+      "mcpStore": "MCP 市场",
+      "registry": "能力注册表"
+    },
+    "publish": {
+      "analytics": "发布分析",
+      "calendar": "发布日历",
+      "workspace": "作品库"
+    },
+    "publishAccountPool": "发布账号池",
+    "publishAiDraft": "AI 出稿",
+    "publishMonitor": "发布监测",
+    "remoteConsole": "远程控制",
+    "resources": "资源库",
+    "searchHistory": "搜索历史",
+    "selfMedia": {
+      "automation": "自动化",
+      "koubo": "口播稿",
+      "wechat": "公众号"
+    },
+    "settingsAppearance": "外观与排版",
+    "settingsBilling": "账单管理",
+    "skillsMarket": "技能市场",
+    "skillsMarketHome": "技能广场",
+    "stock": "股票行情",
+    "subagentDetail": "子智能体详情",
+    "subagentDispatch": "新建派单",
+    "tags": "标签",
+    "tools": {
+      "pdf": "PDF 工具",
+      "voiceStt": "语音转文字"
+    },
+    "topics": "话题",
+    "traders": "交易员",
+    "videoTasks": "视频任务",
+    "voices": "语音资源",
+    "webTools": "网页工具",
+    "withdrawRecords": "提现记录",
+    "workflows": {
+      "automations": "自动化任务",
+      "home": "工作流",
+      "orchestration": "编排中心",
+      "schedule": "定时任务"
+    },
+    "workspace": "工作区",
+    "workspacePermissions": "工作区权限"
   },
   "accountPool": {
     "title": "个人号池",
@@ -4994,7 +5185,11 @@
     "coverPlaceholder": "请输入封面图地址",
     "categoryPlaceholder": "请选择分类",
     "remarkPlaceholder": "请输入备注(选填)",
-    "saving": "保存中..."
+    "saving": "保存中...",
+    "categoryPickerTitle": "选择分类",
+    "freeOff": "收费",
+    "freeOn": "免费",
+    "select": "选择"
   },
   "aiWorkspace": {
     "title": "项目详情",
@@ -5172,7 +5367,8 @@
     "reward": "奖励",
     "copy": "复制",
     "copied": "已复制",
-    "back": "返回"
+    "back": "返回",
+    "loading": "加载中..."
   },
   "lettersPage": {
     "loading": "加载中...",
@@ -5191,7 +5387,8 @@
     "subtitle": "最近的搜索记录",
     "clearAll": "清空",
     "empty": "暂无搜索历史",
-    "back": "返回"
+    "back": "返回",
+    "loading": "加载中..."
   },
   "signUpPage": {
     "title": "我的报名",
@@ -5876,7 +6073,9 @@
     "diffStatus_deleted": "删除",
     "noOnlineHint": "现在没有任何设备在线。任务派出去会排队等它上线；如果那台就是你自己的电脑，请在桌面端「设置 → 设备管理」点「一键启用」。",
     "offlineHint": "这台设备当前离线：派过去的任务会排队，它上线后自动执行。",
-    "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。"
+    "delegateOfflineHint": "它现在不在线，任务会在它上线后自动开始。",
+    "delegateLoading": "正在加载会话...",
+    "tasksLoading": "正在加载任务..."
   },
   "uiText": {
     "nicknameLengthHint": "2-20 个字符"
@@ -5956,7 +6155,8 @@
     "deleteFail": "删除失败",
     "unfavoriteFail": "取消收藏失败",
     "shareLinkCopied": "分享链接已复制",
-    "shareFail": "分享失败"
+    "shareFail": "分享失败",
+    "title": "我的名片"
   },
   "sourceWeb": "Web",
   "sourceApp": "手机",
@@ -5988,7 +6188,8 @@
     "channelIm": "即时消息",
     "channelCron": "定时",
     "channelGithub": "GitHub",
-    "channelApi": "接口"
+    "channelApi": "接口",
+    "loading": "加载中…"
   },
   "studyIndex": {
     "catDouyin": "抖音实战",
@@ -6031,7 +6232,16 @@
     "customize": "定制名片",
     "shareWechat": "微信好友",
     "shareMoments": "朋友圈",
-    "title": "我的名片"
+    "title": "我的名片",
+    "customFail": "名片定制失败，请重试",
+    "delete": "删除",
+    "deleteConfirm": "确定删除这张名片吗？",
+    "deleteFail": "删除失败",
+    "loadFailBody": "加载失败",
+    "submitFail": "名片提交失败",
+    "unnamed": "未命名",
+    "updated": "名片已更新",
+    "uploadFail": "名片图片上传失败"
   },
   "learnMap": {
     "title": "学习地图",
@@ -6100,6 +6310,78 @@
       "daily": "日报",
       "weekly": "周报",
       "monthly": "月报"
+    },
+    "clearTopic": "清除主题",
+    "desc": "评分精选、多源热点、日报周报月报，一站式追踪 AI 行业脉搏。",
+    "eyebrow": "LIVE · 7×24 情报雷达",
+    "hotBoardDesc": "同一事件被多家媒体报道时合并为一件大事，按讨论强度排序。",
+    "onlyUnread": "只看未读",
+    "publicSource": "公开信源",
+    "reportCopied": "已复制",
+    "reportCopy": "复制本期简报",
+    "reportPeriod": "最新一期 {period}",
+    "scopeAll": "全部",
+    "scopeLabel": "资讯范围",
+    "scoreHint": "AI 评分 0-100 · 越高越值得看",
+    "sortLabel": "排序方式",
+    "sourceHint": "站内快照优先 · 上游抖动不空白",
+    "unreadEmptyHint": "可以翻到下一页继续看，或关闭「只看未读」查看本页全部内容。",
+    "unreadEmptyTitle": "本页暂时没有未读文章",
+    "viewAllStories": "查看完整热点榜",
+    "viewDailyReport": "阅读完整日报"
+  },
+  "aiAssistantChat": {
+    "defaultName": "AI 助手",
+    "empty": "暂无可用助手",
+    "loadFailed": "加载失败",
+    "noUrl": "暂无访问地址",
+    "openWorkflow": "打开工作流",
+    "statusActive": "运行中",
+    "statusDraft": "草稿",
+    "statusInactive": "已停用",
+    "statusUnknown": "未知",
+    "title": "AI 助手"
+  },
+  "eduDashboard": {
+    "avgProgress": "平均进度",
+    "completedCourses": "已完成",
+    "inProgressCourses": "进行中",
+    "noCourses": "暂无学习记录",
+    "passedExams": "通过",
+    "progress": "进度",
+    "recentCourses": "最近学习",
+    "studyHours": "学习时长",
+    "title": "教育看板",
+    "totalCerts": "证书数",
+    "totalCourses": "课程总数",
+    "totalExams": "考试次数"
+  },
+  "eduExamListPage": {
+    "start": "开始考试"
+  },
+  "error": {
+    "network": "网络错误，请稍后重试"
+  },
+  "newsCategoryPage": {
+    "backToList": "返回资讯",
+    "empty": "暂无资讯",
+    "loading": "加载中...",
+    "next": "下一页",
+    "notFound": "资讯不存在",
+    "pinned": "置顶",
+    "prev": "上一页",
+    "publishedAt": "发布于 {date}",
+    "subtitle": "了解最新动态",
+    "total": "共 {total} 篇"
+  },
+  "securityAudit": {
+    "empty": "暂无审计记录",
+    "title": "安全审计",
+    "type": {
+      "login": "登录",
+      "other": "其他",
+      "permission": "权限",
+      "sensitive": "敏感"
     }
   }
 }

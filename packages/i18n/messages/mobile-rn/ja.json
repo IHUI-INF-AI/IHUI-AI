@@ -2685,7 +2685,12 @@
     "title": "モデル評価"
   },
   "tenantApps": {
-    "title": "企業アプリの認証情報"
+    "title": "企業アプリの認証情報",
+    "subtitle": "各企業が自社の Feishu / DingTalk / WeCom / WeChat アプリを登録します。シークレットは暗号化して保存し、一覧にはマスク値のみ返します。",
+    "currentTenant": "現在のテナント",
+    "refresh": "更新",
+    "delete": "削除",
+    "tenantPlaceholder": "テナント UUID または slug（例: acme）"
   },
   "apiKeys": {
     "copied": "コピーしました",
@@ -7791,7 +7796,12 @@
     "title": "食堂購買"
   },
   "eduHistory": {
-    "title": "Feishu 履歴"
+    "title": "Feishu 履歴",
+    "noIssues": "確認待ちの項目はありません",
+    "sourceCatTitle": "ソース分類",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "ignore": "無視"
   },
   "eduTeacherStudyPlan": {
     "title": "学習プラン",
@@ -9216,5 +9226,62 @@
     "captionTutorial": "実践チュートリアル、オープンソースプロジェクト、ツールの使い方。",
     "labelOpinion": "オピニオン",
     "captionOpinion": "業界観察、インタビュー、議論。"
+  },
+  "aiDraft": {
+    "toneLabel": "トーン"
+  },
+  "newsDesk": {
+    "selected": "厳選",
+    "aiScore": "AI スコア",
+    "recommendReason": "おすすめ理由",
+    "heading": "AI インテリジェンスデスク",
+    "viewFeed": "フィード",
+    "viewHot": "ホットイベント",
+    "viewDaily": "AI レポート",
+    "viewFavorites": "お気に入り",
+    "favoriteAdd": "保存",
+    "favoriteSaved": "保存済み",
+    "favoriteCancel": "保存を解除",
+    "favoritesEmpty": "保存した記事はまだありません",
+    "favoritesEmptyHint": "ニュースカードまたは記事ページで「保存」をタップすると、ここに表示されます。",
+    "favoritesLoadFailed": "保存した記事を読み込めませんでした。しばらくしてから再度お試しください。",
+    "onlySelected": "厳選のみ",
+    "sortLatest": "最新",
+    "sortScore": "スコア順",
+    "statsArticles": "収録記事",
+    "statsSources": "ソース",
+    "statsSelected": "厳選",
+    "statsHot": "ホットイベント",
+    "statsMaxScore": "最高 AI スコア",
+    "hotBoard": "マルチソース・ホットイベント",
+    "sources": "{n} メディア",
+    "participants": "{n} 人が参加",
+    "participantsCount": "{n} 人が参加",
+    "signals": "{n} シグナル",
+    "readDetail": "解説を読む",
+    "readOriginal": "原文を読む",
+    "hotEmpty": "ホットイベントはありません",
+    "reportEmpty": "レポートはまだありません。自動で更新されます。",
+    "loadingReport": "レポートを読み込み中",
+    "highlights": "注目ポイント",
+    "flashes": "速報",
+    "topics": "トピック",
+    "allTopics": "すべてのトピック",
+    "readMoreDaily": "AI レポートを見る",
+    "latestReport": "最新号",
+    "archive": "バックナンバー",
+    "copyReport": "全文をコピー",
+    "copiedReport": "コピーしました",
+    "overview": "概要",
+    "sourceUnavailable": "ソースなし",
+    "noTitle": "無題",
+    "updatedAt": "更新 {time}",
+    "scoreLabel": "AI {score}",
+    "dayBefore": "前日",
+    "reportKinds": {
+      "daily": "日次",
+      "weekly": "週次",
+      "monthly": "月次"
+    }
   }
 }

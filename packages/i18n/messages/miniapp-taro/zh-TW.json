@@ -6380,6 +6380,30 @@
     "updatedAt": "更新於 {time}",
     "reportPeriod": "最新一期 {period}",
     "sourceHint": "站內快照優先 · 上游抖動不空白",
-    "scoreHint": "AI 評分 0-100 · 越高越值得看"
+    "scoreHint": "AI 評分 0-100 · 越高越值得看",
+    "archive": "往期歸檔",
+    "copiedReport": "已複製",
+    "copyReport": "複製全文",
+    "dayBefore": "前一天",
+    "favoriteAdd": "收藏",
+    "favoriteCancel": "取消收藏",
+    "favoriteSaved": "已收藏",
+    "favoritesEmpty": "還沒收藏文章",
+    "favoritesEmptyHint": "在資訊卡右上角或詳情頁點擊「收藏」，就會出現在這裡，隨時回來繼續閱讀。",
+    "favoritesLoadFailed": "收藏清單載入失敗，請稍後重試",
+    "latestReport": "最新一期",
+    "noTitle": "未命名",
+    "overview": "總覽",
+    "participantsCount": "{n} 人參與",
+    "readMoreDaily": "查看 AI 日報",
+    "reportKinds": {
+      "daily": "日報",
+      "monthly": "月報",
+      "weekly": "週報"
+    },
+    "scoreLabel": "AI {score}",
+    "selected": "精選",
+    "sourceUnavailable": "暫無來源",
+    "viewFavorites": "我的收藏"
   }
 }

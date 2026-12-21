@@ -1414,7 +1414,7 @@
     "typeQuestion": "質問",
     "typeSuggestion": "提案",
     "typeUnknown": "不明な種類",
-    "heroSubtitle": ["気づいた問題やご意見をお聞かせください。より良い製品に活かします"]
+    "heroSubtitle": "気づいた問題やご意見をお聞かせください。より良い製品に活かします"
   },
   "feedbackHistory": {
     "createdAt": "作成日時",
@@ -4926,7 +4926,7 @@
         "fetchFailed": "取得に失敗しました",
         "retry": "再試行",
         "noRemote": "リモートが設定されていません",
-        "unsupportedProvider": "サポート되지 않는 제공자",
+        "unsupportedProvider": "サポートされていない提供者",
         "credentialsMissing": "認証情報が見つかりません",
         "connectGithub": "GitHub に接続",
         "empty": "変更リクエストがありません",

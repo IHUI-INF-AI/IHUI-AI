@@ -6387,6 +6387,23 @@
     "updatedAt": "업데이트 {time}",
     "reportPeriod": "최신호 {period}",
     "sourceHint": "로컬 스냅샷 우선 · 업스트림 장애에도 비지 않음",
-    "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음"
+    "scoreHint": "AI 평점 0–100 · 높을수록 읽을 가치 있음",
+    "archive": "지난호",
+    "copiedReport": "복사됨",
+    "copyReport": "전체 복사",
+    "dayBefore": "전날",
+    "latestReport": "최신호",
+    "noTitle": "제목 없음",
+    "overview": "개요",
+    "participantsCount": "{n}명 참여",
+    "readMoreDaily": "AI 브리핑 보기",
+    "reportKinds": {
+      "daily": "일간",
+      "monthly": "월간",
+      "weekly": "주간"
+    },
+    "scoreLabel": "AI {score}",
+    "selected": "선별",
+    "sourceUnavailable": "소스 없음"
   }
 }

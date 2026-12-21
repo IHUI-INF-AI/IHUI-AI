@@ -10682,6 +10682,7 @@
           "billing": "按 token 计费,支持充值余额,部分模型有免费额度"
         },
         "r02": {
+          "name": "硅基流动",
           "features": "国内主流开源模型聚合,OpenAI 格式兼容,国内直连速度快",
           "billing": "按 token 计费,部分开源模型免费,送新用户额度"
         },
@@ -10698,6 +10699,7 @@
           "billing": "按 token 计费,送新用户免费额度"
         },
         "r06": {
+          "name": "火山方舟",
           "features": "字节跳动旗下,聚合豆包 / DeepSeek / Kimi / Qwen 多家模型,国内直连速度快",
           "billing": "按 token 计费,送新用户试用额度,支持包年包月"
         },
@@ -10718,6 +10720,7 @@
           "billing": "按 token 计费,提供免费试用额度,有 Pay-as-you-go 套餐"
         },
         "r11": {
+          "name": "魔搭社区",
           "features": "阿里达摩院 + 中国信通院联合打造,国内最大开源模型社区,DashScope 兼容",
           "billing": "免费额度充足,部分模型完全免费,Pro 账户更高配额"
         },
@@ -10770,10 +10773,12 @@
           "billing": "按 GPU 时长计费(元/小时),送新用户代金券,支持包日 / 包周 / 包月"
         },
         "r24": {
+          "name": "矩池云",
           "features": "国内 GPU 算力租用平台,主打学生 / 学术优惠,支持模型训练 + 推理",
           "billing": "按 GPU 时长计费(元/小时),学生认证更优惠,送新用户额度"
         },
         "r25": {
+          "name": "GeekCloud",
           "features": "国内 GPU 算力租用平台,支持主流 GPU 型号,按需租用 + 长期租赁",
           "billing": "按 GPU 时长计费(元/小时),送新用户代金券,支持包日 / 包月套餐"
         },
@@ -22241,7 +22246,9 @@
     "userSubscription": "会员订阅",
     "capabilityNavAria": "能力导航",
     "appsNavAria": "应用导航",
-    "skillsNavAria": "技能导航"
+    "skillsNavAria": "技能导航",
+    "asksNav": "问答",
+    "circlesNav": "圈子"
   },
   "news": {
     "allCategories": "全部分类",
@@ -22814,7 +22821,10 @@
     "addedToChatModel": "已将 {name} 添加到对话（模型能力）",
     "addedToChatPrompt": "已将 {name} 添加到对话（提示词能力）",
     "resultCount": "共 {count} 个插件",
-    "official": "官方"
+    "official": "官方",
+    "marketMcpStore": "MCP 商店",
+    "marketSkillsMarket": "技能市场",
+    "marketConnectors": "连接器"
   },
   "points": {
     "rulesText": "智汇值规则：完成任务、每日签到可获得智汇值；智汇值可在智汇值商城兑换权益，兑换后不可退回。",
@@ -24798,7 +24808,9 @@
       "chime": "和弦铃",
       "knock": "轻敲"
     },
-    "allSettings": "全部设置"
+    "allSettings": "全部设置",
+    "icpRecordPublicSecurity": "公网安备号",
+    "icpRecordEntityTypeValue": "企业"
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",
@@ -38128,5 +38140,26 @@
     "sourceLabel": "来源：{name}",
     "viewOriginal": "查看原文",
     "dayCount": "{count} 条"
+  },
+  "newsTrend": {
+    "title": "近 {days} 日资讯趋势",
+    "compareNone": "前 {days} 日暂无对比数据",
+    "compareFlat": "较前 {days} 日持平",
+    "compareDelta": "较前 {days} 日 {delta}%",
+    "rangeAria": "时间范围",
+    "rangeDays": "{days} 天",
+    "summaryWithScore": "近 {days} 日入库 {total} 条 · {sources} 个信源 · 均分 {score}",
+    "summary": "近 {days} 日入库 {total} 条 · {sources} 个信源",
+    "tooltipSelected": "{date}：入库 {total} 条，精选 {selected} 条",
+    "tooltip": "{date}：入库 {total} 条",
+    "footer": "近 {days} 日入库趋势",
+    "peakSuffix": "，峰值 {date}（{total} 条）",
+    "risingTopics": "升温主题",
+    "hotTopics": "热门主题",
+    "noTopics": "近 {days} 日暂无主题数据",
+    "activeSources": "活跃信源",
+    "selectedCount": "精选 {count} 条",
+    "sourceCount": "{count} 条",
+    "noSources": "暂无活跃信源"
   }
 }

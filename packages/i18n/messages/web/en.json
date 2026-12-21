@@ -22236,7 +22236,9 @@
       "failedDesc": "Check your network connection and try again"
     },
     "healthGroup": "AI Health",
-    "marketNavAria": "Market Navigation"
+    "marketNavAria": "Market Navigation",
+    "asksNav": "Q&A",
+    "circlesNav": "Circles"
   },
   "news": {
     "allCategories": "All Categories",
@@ -22809,7 +22811,10 @@
     "addedToChatModel": "Added {name} to conversation (model capability)",
     "addedToChatPrompt": "Added {name} to conversation (prompt word ability)",
     "resultCount": "Total {count} plugins",
-    "official": "official"
+    "official": "official",
+    "marketMcpStore": "MCP Store",
+    "marketSkillsMarket": "Skill Market",
+    "marketConnectors": "Connectors"
   },
   "points": {
     "rulesText": "Points rules: earn points by completing tasks and daily sign-in; redeem them in the points mall. Redemptions are final.",
@@ -24793,7 +24798,9 @@
       "chime": "Chime",
       "knock": "Knock"
     },
-    "allSettings": "All settings"
+    "allSettings": "All settings",
+    "icpRecordPublicSecurity": "Public Security Filing Number",
+    "icpRecordEntityTypeValue": "Enterprise"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -38118,5 +38125,26 @@
     "sourceLabel": "Source: {name}",
     "viewOriginal": "View original",
     "dayCount": "{count} items"
+  },
+  "newsTrend": {
+    "title": "{days}-day news trend",
+    "compareNone": "No comparison data for the prior {days} days",
+    "compareFlat": "Flat vs the prior {days} days",
+    "compareDelta": "{delta}% vs the prior {days} days",
+    "rangeAria": "Time range",
+    "rangeDays": "{days} days",
+    "summaryWithScore": "{total} items in the last {days} days · {sources} sources · avg. score {score}",
+    "summary": "{total} items in the last {days} days · {sources} sources",
+    "tooltipSelected": "{date}: {total} added, {selected} selected",
+    "tooltip": "{date}: {total} added",
+    "footer": "Items added over the last {days} days",
+    "peakSuffix": ", peak {date} ({total} items)",
+    "risingTopics": "Rising topics",
+    "hotTopics": "Top topics",
+    "noTopics": "No topic data in the last {days} days",
+    "activeSources": "Active sources",
+    "selectedCount": "{count} selected",
+    "sourceCount": "{count} items",
+    "noSources": "No active sources"
   }
 }

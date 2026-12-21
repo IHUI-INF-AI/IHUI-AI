@@ -22060,7 +22060,9 @@
       "failedDesc": "네트워크를 확인한 후 다시 시도하세요"
     },
     "healthGroup": "AI 헬스",
-    "marketNavAria": "시장 탐색"
+    "marketNavAria": "시장 탐색",
+    "asksNav": "질문답변",
+    "circlesNav": "서클"
   },
   "news": {
     "allCategories": "All categories",
@@ -22633,7 +22635,10 @@
     "addedToChatModel": "대화에 {name}을(를) 추가했습니다(모델 기능)",
     "addedToChatPrompt": "대화에 {name}을(를) 추가했습니다(프롬프트 단어 기능).",
     "resultCount": "총 {count} 플러그인",
-    "official": "공식적인"
+    "official": "공식적인",
+    "marketMcpStore": "MCP 스토어",
+    "marketSkillsMarket": "스킬 마켓",
+    "marketConnectors": "커넥터"
   },
   "points": {
     "rulesText": "포인트 규칙: 작업 완료와 매일 출석으로 포인트를 받을 수 있습니다. 포인트는 상점에서 교환할 수 있으며 교환 후 환불되지 않습니다.",
@@ -24617,7 +24622,9 @@
       "chime": "차임",
       "knock": "노크"
     },
-    "allSettings": "전체 설정"
+    "allSettings": "전체 설정",
+    "icpRecordPublicSecurity": "공안 등록 번호",
+    "icpRecordEntityTypeValue": "기업"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 생성",
@@ -38122,5 +38129,26 @@
     "sourceLabel": "출처: {name}",
     "viewOriginal": "원문 보기",
     "dayCount": "{count}건"
+  },
+  "newsTrend": {
+    "title": "최근 {days}일 뉴스 추이",
+    "compareNone": "이전 {days}일 비교 데이터가 없습니다",
+    "compareFlat": "이전 {days}일과 동일",
+    "compareDelta": "이전 {days}일 대비 {delta}%",
+    "rangeAria": "기간",
+    "rangeDays": "{days}일",
+    "summaryWithScore": "최근 {days}일 {total}건 · {sources}개 소스 · 평균 {score}",
+    "summary": "최근 {days}일 {total}건 · {sources}개 소스",
+    "tooltipSelected": "{date}: {total}건 수집, {selected}건 선별",
+    "tooltip": "{date}: {total}건 수집",
+    "footer": "최근 {days}일 수집 추이",
+    "peakSuffix": ", 최고 {date}({total}건)",
+    "risingTopics": "상승 토픽",
+    "hotTopics": "인기 토픽",
+    "noTopics": "최근 {days}일 토픽 데이터가 없습니다",
+    "activeSources": "활성 소스",
+    "selectedCount": "선별 {count}건",
+    "sourceCount": "{count}건",
+    "noSources": "활성 소스가 없습니다"
   }
 }

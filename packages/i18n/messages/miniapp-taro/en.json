@@ -6386,6 +6386,24 @@
       "daily": "Daily",
       "weekly": "Weekly",
       "monthly": "Monthly"
-    }
+    },
+    "clearTopic": "Clear topic",
+    "desc": "Scored picks, multi-source hot events, and daily/weekly/monthly briefs in one place.",
+    "eyebrow": "LIVE · 7×24 INTELLIGENCE",
+    "hotBoardDesc": "Reports on the same event are merged and ranked by discussion momentum.",
+    "onlyUnread": "Unread only",
+    "publicSource": "Public source",
+    "reportCopied": "Copied",
+    "reportCopy": "Copy brief",
+    "reportPeriod": "Latest {period}",
+    "scopeAll": "All",
+    "scopeLabel": "Feed scope",
+    "scoreHint": "AI score 0–100 · higher means more worth reading",
+    "sortLabel": "Sort order",
+    "sourceHint": "Local snapshot first · resilient to upstream hiccups",
+    "unreadEmptyHint": "Go to another page, or turn off Unread only to see everything here.",
+    "unreadEmptyTitle": "No unread articles on this page",
+    "viewAllStories": "View full board",
+    "viewDailyReport": "Read full brief"
   }
 }
