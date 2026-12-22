@@ -53,10 +53,5 @@ export function dispatchStatusLabel(status: string, t: DispatchT): string {
 }
 
 export {
-  STATUS_FALLBACK,
   STATUS_LABEL_KEYS,
-  STATUS_STYLES,
-  dispatchStatusLabel,
-  dispatchTitle,
-  timeText,
 }
