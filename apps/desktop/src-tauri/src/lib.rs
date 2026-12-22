@@ -2,6 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+#![recursion_limit = "256"]
+
 // 2026-11-05 立(goal-b49 Z17):桌面端 Rust 侧出站网络出口门 —— 与 CLI 的
 // `apps/cli/src/sandbox/egress/policy.ts`+`env-inject.ts` **同源**(同一份 env 声明面 +
 // 同一判序 + 同一 ASCII 原因码 + 同样的「拒时具名出声」)。内置网段/域名族表刻意不复制,
@@ -8796,6 +8798,8 @@ pub fn run() {
             embedded_browser_dock::embedded_browser_dock_containers,
             embedded_browser_dock::embedded_browser_dock_container_create,
             embedded_browser_dock::embedded_browser_dock_container_rename,
+            embedded_browser_dock::embedded_browser_dock_container_update,
+            embedded_browser_dock::embedded_browser_dock_proxy_check,
             embedded_browser_dock::embedded_browser_dock_container_select,
             embedded_browser_dock::embedded_browser_dock_container_delete,
             embedded_browser_dock::embedded_browser_dock_switch_tab,

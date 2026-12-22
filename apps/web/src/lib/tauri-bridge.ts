@@ -1970,12 +1970,159 @@ export interface DockedBrowserTab {
   container?: string
 }
 
+/** 容器级上游代理节点摘要（不回传密码，只回传是否已保存密码） */
+export interface DockedBrowserContainerProxy {
+  protocol: string
+  host: string
+  port: number
+  username?: string | null
+  hasPassword?: boolean
+}
+
 /** 身份容器（多账号隔离身份）摘要 */
 export interface DockedBrowserContainer {
   id: string
   name: string
   createdAt: number
   default?: boolean
+  /** 容器级自定义桌面浏览器标识；空表示 WebView2 默认 */
+  userAgent?: string | null
+  /** 容器级时区（IANA，如 Asia/Shanghai） */
+  timezone?: string | null
+  /** 容器级页面语言（BCP 47，如 zh-CN） */
+  locale?: string | null
+  /** 容器级 CPU 核心数（navigator.hardwareConcurrency） */
+  cpuCores?: number | null
+  /** 容器级设备内存 GB（navigator.deviceMemory） */
+  deviceMemory?: number | null
+  /** 容器级 WebGL 厂商（UNMASKED_VENDOR_WEBGL） */
+  webglVendor?: string | null
+  /** 容器级 WebGL 渲染器（UNMASKED_RENDERER_WEBGL） */
+  webglRenderer?: string | null
+  /** 容器级屏幕宽度（screen.width / availWidth） */
+  screenWidth?: number | null
+  /** 容器级屏幕高度（screen.height / availHeight） */
+  screenHeight?: number | null
+  /** 容器级屏幕缩放（window.devicePixelRatio） */
+  devicePixelRatio?: number | null
+  /** 容器级屏幕色深（screen.colorDepth，16/24/30/32） */
+  screenColorDepth?: number | null
+  /** 是否启用容器级 Canvas 指纹噪声保护 */
+  canvasNoise?: boolean | null
+  /** 是否启用容器级 Canvas 文字测宽指纹保护 */
+  textMetricsNoise?: boolean | null
+  /** 是否启用容器级 AudioContext 指纹噪声保护 */
+  audioNoise?: boolean | null
+  /** 是否启用容器级 WebGL readPixels 噪声保护 */
+  webglNoise?: boolean | null
+  /** 是否启用容器级 Client Rects 测量噪声保护 */
+  clientRectsNoise?: boolean | null
+  /** 容器级系统平台（navigator.platform） */
+  platform?: string | null
+  /** 是否禁用容器级 WebRTC（隐藏 RTCPeerConnection） */
+  disableWebRtc?: boolean | null
+  /** 容器级最大触摸点数（navigator.maxTouchPoints，0-10） */
+  maxTouchPoints?: number | null
+  /** 容器级 Do Not Track 值（"1" / "0"） */
+  doNotTrack?: string | null
+  /** 容器级插件列表模式（"pdf" / "none"） */
+  pluginsMode?: string | null
+  /** 容器级摄像头数量（0-8） */
+  cameraCount?: number | null
+  /** 容器级麦克风数量（0-8） */
+  microphoneCount?: number | null
+  /** 容器级扬声器数量（0-8） */
+  speakerCount?: number | null
+  /** 容器级地理定位纬度（-90 至 90） */
+  geoLatitude?: number | null
+  /** 容器级地理定位经度（-180 至 180） */
+  geoLongitude?: number | null
+  /** 容器级地理定位精度（米，1-100000） */
+  geoAccuracy?: number | null
+  /** 容器级电池电量百分比（0-100） */
+  batteryLevel?: number | null
+  /** 容器级电池充电状态 */
+  batteryCharging?: boolean | null
+  /** 是否屏蔽运动/环境传感器与方向事件 */
+  disableSensors?: boolean | null
+  /** 容器级网络类型（navigator.connection.effectiveType：slow-2g/2g/3g/4g） */
+  connectionType?: string | null
+  /** 是否禁用该容器硬件加速（WebView2 启动参数关闭 GPU/2D 加速与合成） */
+  disableGpu?: boolean | null
+  /** 容器级 WebRTC 局域网 IP 伪装（私有 IPv4） */
+  lanIp?: string | null
+  /** 容器级 WebRTC 公网 IP 伪装（公网 IPv4） */
+  webrtcPublicIp?: string | null
+  /** 容器级系统字体列表档位（windows/macos/minimal） */
+  fontProfile?: string | null
+  /** 容器级语音合成列表档位（windows/macos/silent） */
+  speechVoices?: string | null
+  /** 容器级 WebGPU 适配器档位 */
+  webgpuProfile?: string | null
+  /** 容器级键盘布局档位（us/uk/de/fr） */
+  keyboardLayout?: string | null
+  /** 容器级通知权限状态（granted/denied/default） */
+  notificationPermission?: string | null
+  /** 容器级摄像头权限状态（granted/denied/default） */
+  cameraPermission?: string | null
+  /** 容器级麦克风权限状态（granted/denied/default） */
+  microphonePermission?: string | null
+  /** 容器级剪贴板权限状态（granted/denied/default） */
+  clipboardPermission?: string | null
+  /** 容器级上游代理节点；空表示沿用系统代理/直连 */
+  proxy?: DockedBrowserContainerProxy | null
+}
+
+export interface DockContainerEnvironment {
+  userAgent?: string
+  timezone?: string
+  locale?: string
+  cpuCores?: string
+  deviceMemory?: string
+  webglVendor?: string
+  webglRenderer?: string
+  screenWidth?: string
+  screenHeight?: string
+  devicePixelRatio?: string
+  screenColorDepth?: string
+  canvasNoise?: boolean
+  textMetricsNoise?: boolean
+  audioNoise?: boolean
+  webglNoise?: boolean
+  clientRectsNoise?: boolean
+  platform?: string
+  disableWebRtc?: boolean
+  maxTouchPoints?: string
+  doNotTrack?: string
+  pluginsMode?: string
+  cameraCount?: string
+  microphoneCount?: string
+  speakerCount?: string
+  geoLatitude?: string
+  geoLongitude?: string
+  geoAccuracy?: string
+  batteryLevel?: string
+  batteryCharging?: boolean
+  disableSensors?: boolean
+  connectionType?: string
+  disableGpu?: boolean
+  lanIp?: string
+  webrtcPublicIp?: string
+  fontProfile?: string
+  speechVoices?: string
+  webgpuProfile?: string
+  keyboardLayout?: string
+  notificationPermission?: string
+  cameraPermission?: string
+  microphonePermission?: string
+  clipboardPermission?: string
+  clear?: boolean
+  clearProxy?: boolean
+  proxyProtocol?: string
+  proxyHost?: string
+  proxyPort?: number
+  proxyUsername?: string
+  proxyPassword?: string
 }
 
 export interface DockedBrowserContainersState {
@@ -2036,12 +2183,130 @@ export function dockedBrowserContainerRename(id: string, name: string): Promise<
   return invokeDockAction('embedded_browser_dock_container_rename', { id, name })
 }
 
+/** 更新身份容器环境指纹（UA / 时区 / 语言 / 硬件指纹，已开标签自动刷新）与上游代理节点（需先关闭容器标签）。 */
+export function dockedBrowserContainerUpdate(
+  id: string,
+  env: DockContainerEnvironment,
+): Promise<string | null> {
+  const args: Record<string, unknown> = { id }
+  if (env.clear) {
+    args.clear = true
+  } else {
+    if (env.userAgent !== undefined) args.userAgent = env.userAgent
+    if (env.timezone !== undefined) args.timezone = env.timezone
+    if (env.locale !== undefined) args.locale = env.locale
+    if (env.cpuCores !== undefined) args.cpuCores = env.cpuCores
+    if (env.deviceMemory !== undefined) args.deviceMemory = env.deviceMemory
+    if (env.webglVendor !== undefined) args.webglVendor = env.webglVendor
+    if (env.webglRenderer !== undefined) args.webglRenderer = env.webglRenderer
+    if (env.screenWidth !== undefined) args.screenWidth = env.screenWidth
+    if (env.screenHeight !== undefined) args.screenHeight = env.screenHeight
+    if (env.devicePixelRatio !== undefined) args.devicePixelRatio = env.devicePixelRatio
+    if (env.screenColorDepth !== undefined) args.screenColorDepth = env.screenColorDepth
+    if (env.canvasNoise !== undefined) args.canvasNoise = env.canvasNoise
+    if (env.textMetricsNoise !== undefined) args.textMetricsNoise = env.textMetricsNoise
+    if (env.audioNoise !== undefined) args.audioNoise = env.audioNoise
+    if (env.webglNoise !== undefined) args.webglNoise = env.webglNoise
+    if (env.clientRectsNoise !== undefined) args.clientRectsNoise = env.clientRectsNoise
+    if (env.platform !== undefined) args.platform = env.platform
+    if (env.disableWebRtc !== undefined) args.disableWebRtc = env.disableWebRtc
+    if (env.maxTouchPoints !== undefined) args.maxTouchPoints = env.maxTouchPoints
+    if (env.doNotTrack !== undefined) args.doNotTrack = env.doNotTrack
+    if (env.pluginsMode !== undefined) args.pluginsMode = env.pluginsMode
+    if (env.cameraCount !== undefined) args.cameraCount = env.cameraCount
+    if (env.microphoneCount !== undefined) args.microphoneCount = env.microphoneCount
+    if (env.speakerCount !== undefined) args.speakerCount = env.speakerCount
+    if (env.geoLatitude !== undefined) args.geoLatitude = env.geoLatitude
+    if (env.geoLongitude !== undefined) args.geoLongitude = env.geoLongitude
+    if (env.geoAccuracy !== undefined) args.geoAccuracy = env.geoAccuracy
+    if (env.batteryLevel !== undefined) args.batteryLevel = env.batteryLevel
+    if (env.batteryCharging !== undefined) args.batteryCharging = env.batteryCharging
+    if (env.disableSensors !== undefined) args.disableSensors = env.disableSensors
+    if (env.connectionType !== undefined) args.connectionType = env.connectionType
+    if (env.disableGpu !== undefined) args.disableGpu = env.disableGpu
+    if (env.lanIp !== undefined) args.lanIp = env.lanIp
+    if (env.webrtcPublicIp !== undefined) args.webrtcPublicIp = env.webrtcPublicIp
+    if (env.fontProfile !== undefined) args.fontProfile = env.fontProfile
+    if (env.speechVoices !== undefined) args.speechVoices = env.speechVoices
+    if (env.webgpuProfile !== undefined) args.webgpuProfile = env.webgpuProfile
+    if (env.keyboardLayout !== undefined) args.keyboardLayout = env.keyboardLayout
+    if (env.notificationPermission !== undefined) {
+      args.notificationPermission = env.notificationPermission
+    }
+    if (env.cameraPermission !== undefined) args.cameraPermission = env.cameraPermission
+    if (env.microphonePermission !== undefined) {
+      args.microphonePermission = env.microphonePermission
+    }
+    if (env.clipboardPermission !== undefined) {
+      args.clipboardPermission = env.clipboardPermission
+    }
+  }
+  if (env.clearProxy) args.clearProxy = true
+  if (env.proxyProtocol !== undefined) args.proxyProtocol = env.proxyProtocol
+  if (env.proxyHost !== undefined) args.proxyHost = env.proxyHost
+  if (env.proxyPort !== undefined) args.proxyPort = env.proxyPort
+  if (env.proxyUsername !== undefined) args.proxyUsername = env.proxyUsername
+  if (env.proxyPassword !== undefined) args.proxyPassword = env.proxyPassword
+  return invokeDockAction('embedded_browser_dock_container_update', args)
+}
+
 export function dockedBrowserContainerSelect(id: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_container_select', { id })
 }
 
 export function dockedBrowserContainerDelete(id: string): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_container_delete', { id })
+}
+
+/** 容器代理检测结果（出口 IP、归属地、延迟；由真实走代理请求测得） */
+export interface DockedBrowserProxyCheckResult {
+  ok: boolean
+  ip: string
+  location: string
+  latencyMs: number
+  protocol: string
+  host: string
+  port: number
+}
+
+export interface DockedBrowserProxyCheckInput {
+  protocol?: string
+  host?: string
+  port?: number
+  username?: string
+  /** 不传时后端仅在主机/端口/账号与已保存配置一致时复用已存密码 */
+  password?: string
+}
+
+/** 检测容器代理节点并查询出口 IP；不修改已保存配置。 */
+export async function dockedBrowserContainerCheckProxy(
+  id: string,
+  proxy: DockedBrowserProxyCheckInput,
+  lang?: string,
+): Promise<{ result: DockedBrowserProxyCheckResult | null; error: string | null }> {
+  if (!isTauri()) return { result: null, error: '仅桌面端支持工作区内置浏览器' }
+  const args: Record<string, unknown> = { id }
+  if (proxy.protocol !== undefined) args.proxyProtocol = proxy.protocol
+  if (proxy.host !== undefined) args.proxyHost = proxy.host
+  if (proxy.port !== undefined) args.proxyPort = proxy.port
+  if (proxy.username !== undefined) args.proxyUsername = proxy.username
+  if (proxy.password !== undefined) args.proxyPassword = proxy.password
+  if (lang) args.lang = lang
+  try {
+    const result = await invokeDockIpc<DockedBrowserProxyCheckResult>(
+      'embedded_browser_dock_proxy_check',
+      args,
+    )
+    return { result, error: null }
+  } catch (e) {
+    const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
+    console.warn(
+      '[embedded-browser] embedded_browser_dock_proxy_check failed:',
+      err.code,
+      err.message,
+    )
+    return { result: null, error: err.message }
+  }
 }
 
 export function dockedBrowserReopenClosedTab(): Promise<string | null> {
