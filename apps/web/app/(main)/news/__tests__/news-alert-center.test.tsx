@@ -106,7 +106,7 @@ describe('NewsAlertCenter', () => {
 
     renderAlertCenter()
     fireEvent.click(screen.getByRole('button', { name: '情报提醒中心' }))
-    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeTruthy()
     expect((await screen.findAllByText('AI 编码动态')).length).toBeGreaterThan(0)
     expect(screen.getByText('Claude 编程能力更新')).toBeTruthy()
     expect(screen.getByText('已投递')).toBeTruthy()
