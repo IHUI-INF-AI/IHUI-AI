@@ -1093,3 +1093,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Cline JSON 存储、子代理文件与损坏文件跳过」用例，构造临时 `sessions/cline-sess-1/cline-sess-1.messages.json`、清单、子代理 `agent-2.messages.json` 与坏 JSON，覆盖清单标题/工作目录、字符串与数组内容、工具调用/工具结果、thinking 跳过、子代理独立会话、损坏文件不出现以及跨 Agent 搜索。
 - **验证读数**：隔离 Vitest 2 文件 **20/20 通过**（会话 MCP 9/9、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 7 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Cline 仅解析 `*.messages.json`（含同目录子代理文件），不读取 Cline 其他历史存储或用量账本；会话清单与消息文件按现有文件数/字节上限扫描，损坏或半写 JSON 跳过；仍沿用本机回环 + 完整权限网关 API Key 的边界，比 Magpie 仅本机校验更严格；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 267 批（2026-12-22）：会话 MCP 支持 Grok Build（updates.jsonl 分片流）
+
+- **缺口与目标**：Cline 接入后，Grok Build 仍是空白。Magpie `internal/sessions/grok.go` 与 `transcript_grok.go` 显示 Grok Build 会话位于 `$GROK_HOME/sessions/<编码后的 cwd>/<session id>/`（默认 `~/.grok/sessions`），`summary.json` 记录 `info.id`、`info.cwd`、`generated_title` / `session_summary`、父会话与 `session_kind`，`updates.jsonl` 逐行记录 `{params:{update}}`：`user_message_chunk`、`agent_message_chunk`、`agent_thought_chunk` 以分片到达，`tool_call` 带 `toolCallId` / `title` / `rawInput`，`tool_call_update` 在 completed/failed/error/cancelled/canceled 时带结果，`compaction_checkpoint` / `auto_compact_completed` 是上下文摘要，`_meta.hidden`、`synthetic`/`isSynthetic`/`isMeta`/`hostTurn` 需特殊处理。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：新增 `defaultGrokSessionDirs`（支持测试覆盖变量 `MAGPIE_GROK_SESSIONS_DIR` 与 Magpie 的 `GROK_HOME`/`~/.grok` 解析）；`SUPPORTED_SESSION_AGENTS` 增加 `grok` 并支持 `grok-build` 与 `grok` 归一；`matchesSessionFile` 识别 `updates.jsonl`；新增 `parseGrokTranscript`：按行读取 `params.update`，把连续同角色/同类型分片聚合成一条消息，跳过 `_meta.hidden`、synthetic/host/meta 用户上下文与 thinking 分片，工具调用与完成态工具输出分别落成工具轮次，`compaction_checkpoint`/`auto_compact_completed` 只冲刷缓冲不当作对话；读取同目录 `summary.json` 的标题、工作目录与会话 id，子代理目录按独立会话收录。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片文案加入 Grok Build。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Grok Build updates.jsonl 分片聚合、工具调用与子代理」用例，构造主会话 `updates.jsonl` 与 `summary.json`（分片拼接、synthetic/hidden/thinking/compaction 过滤、工具调用与结果）、子代理目录与损坏文件，覆盖读取、搜索、过滤与错误边界。
+- **验证读数**：隔离 Vitest 2 文件 **21/21 通过**（会话 MCP 10/10、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 7 条均为既有项）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Grok Build 只读 `updates.jsonl` 文本/工具/图片占位分片，compaction 摘要与 synthetic/hidden 内容不进入正文；沿用现有单 Agent 最多 200 个文件、单次扫描 64 MiB 的限额，损坏文件跳过；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。

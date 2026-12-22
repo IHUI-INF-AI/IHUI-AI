@@ -1,10 +1,10 @@
 /**
- * 本机 Coding Agent 会话正文读取与检索（2026-12-22 第 264-266 批）。
+ * 本机 Coding Agent 会话正文读取与检索（2026-12-22 第 264-267 批）。
  *
  * 供 `/mcp/magpie/sessions` 的 search_sessions / read_session 使用：
  * - 复用 relay-magpie-local-sessions 的存储目录解析（defaultLocalSessionRoots /
  *   defaultOpenCodeDbPaths / defaultOpenCodeLegacyDirs）与文件约束；
- * - 解析 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、Cline 的本地会话正文；
+ * - 解析 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、Cline、Grok Build 的本地会话正文；
  * - 解析 OpenCode 的 SQLite（session/message/part 与 session_v2/session_message）
  *   及旧版 JSON 存储（storage/session、storage/message、storage/part），有数据库时只读数据库；
  * - 搜索口径：同一轮消息或工具调用里包含全部关键词，引号内短语按完整子串匹配，不区分大小写；
@@ -29,6 +29,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'gemini-cli',
   'opencode',
   'cline',
+  'grok',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
@@ -165,6 +166,28 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   geminicli: 'gemini-cli',
   opencode: 'opencode',
   cline: 'cline',
+  grok: 'grok',
+  grokbuild: 'grok',
+}
+
+function expandTildePath(raw: string): string {
+  const trimmed = raw.trim()
+  if (trimmed === '~') return homedir()
+  if (trimmed.startsWith('~/') || trimmed.startsWith('~\\'))
+    return join(homedir(), trimmed.slice(2))
+  return trimmed
+}
+
+function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_GROK_SESSIONS_DIR)
+  if (override.length > 0) return override
+  const home = env.GROK_HOME ? expandTildePath(env.GROK_HOME) : join(homedir(), '.grok')
+  return [join(home, 'sessions')]
 }
 
 function defaultClineSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -212,7 +235,9 @@ function resolveRoots(
         ? override
         : agent === 'cline'
           ? defaultClineSessionDirs(env)
-          : (defaults[agent as LocalSessionAdapter] ?? [])
+          : agent === 'grok'
+            ? defaultGrokSessionDirs(env)
+            : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -227,6 +252,7 @@ function matchesSessionFile(agent: SupportedSessionAgent, filePath: string): boo
   const lower = basename(filePath).toLowerCase()
   if (agent === 'gemini-cli') return /^session-.*\.jsonl?$/.test(lower)
   if (agent === 'cline') return lower.endsWith('.messages.json')
+  if (agent === 'grok') return lower === 'updates.jsonl'
   return lower.endsWith('.jsonl')
 }
 
@@ -684,6 +710,204 @@ export function parseClineTranscript(
   return finalizeTranscript('cline', filePath, mtimeMs, { id, cwd, title, turns })
 }
 
+function collectGrokContent(value: unknown): Array<{ type: 'text' | 'image'; text: string }> {
+  if (typeof value === 'string') {
+    return value ? [{ type: 'text', text: value }] : []
+  }
+  if (Array.isArray(value)) {
+    return value.flatMap((item) => collectGrokContent(item))
+  }
+  const block = asRecord(value)
+  const type = asText(block.type).toLowerCase()
+  if (type === 'image' || type === 'image_url' || type === 'input_image') {
+    return [{ type: 'image', text: '[image]' }]
+  }
+  if (type === 'content') return collectGrokContent(block.content)
+  if (type === '' || type === 'text' || type === 'input_text' || type === 'output_text') {
+    const text = asText(block.text)
+    return text ? [{ type: 'text', text }] : []
+  }
+  return []
+}
+
+function grokToolContentText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => grokToolContentText(item))
+      .filter((text) => text.trim().length > 0)
+      .join('\n')
+  }
+  const block = asRecord(value)
+  const type = asText(block.type).toLowerCase()
+  if (type === 'text' || type === 'input_text' || type === 'output_text') {
+    return asText(block.text, 20_000)
+  }
+  if (type === 'content') return grokToolContentText(block.content)
+  if (type === 'image' || type === 'input_image') return '[image]'
+  return ''
+}
+
+function grokToolOutput(content: unknown, rawOutput: unknown): string {
+  const fromContent = grokToolContentText(content)
+  if (fromContent.trim()) return fromContent.slice(0, 20_000)
+  let raw = rawOutput
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (!trimmed) return ''
+    try {
+      raw = JSON.parse(trimmed) as unknown
+    } catch {
+      return trimmed.slice(0, 20_000)
+    }
+  }
+  if (typeof raw === 'string') return raw.trim().slice(0, 20_000)
+  const obj = asRecord(raw)
+  for (const key of ['output_for_prompt', 'output', 'text']) {
+    const candidate = obj[key]
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim().slice(0, 20_000)
+  }
+  const contentText = asText(asRecord(obj.content).text, 20_000)
+  if (contentText) return contentText
+  if (raw && typeof raw === 'object') return safeJson(raw, 20_000)
+  return ''
+}
+
+function grokFormatArguments(raw: unknown): string {
+  if (raw === undefined || raw === null) return ''
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim()
+    if (!trimmed || trimmed === 'null') return ''
+    try {
+      return JSON.stringify(JSON.parse(trimmed) as unknown)
+    } catch {
+      return trimmed.slice(0, 10_000)
+    }
+  }
+  return safeJson(raw, 10_000)
+}
+
+export function parseGrokTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const turns: SessionTurn[] = []
+  const names = new Map<string, string>()
+  let pending: {
+    role: 'user' | 'assistant'
+    kind: 'text' | 'thinking'
+    context: boolean
+    text: string
+  } | null = null
+  const flush = (): void => {
+    if (!pending) return
+    const current = pending
+    pending = null
+    if (current.kind !== 'text' || current.context) return
+    const text = current.text.trim()
+    if (text) turns.push(turnWithTime(current.role, text, undefined))
+  }
+  const addChunk = (
+    role: 'user' | 'assistant',
+    kind: 'text' | 'thinking',
+    context: boolean,
+    text: string,
+  ): void => {
+    if (!text) return
+    if (
+      pending &&
+      (pending.role !== role || pending.kind !== kind || pending.context !== context)
+    ) {
+      flush()
+    }
+    if (!pending) pending = { role, kind, context, text: '' }
+    pending.text += text
+  }
+  for (const row of parseJsonLines(content)) {
+    const update = asRecord(asRecord(row.params).update)
+    const meta = asRecord(update._meta)
+    if (meta.hidden === true) continue
+    const kind = asText(update.sessionUpdate)
+    if (kind === 'user_message_chunk') {
+      const context =
+        meta.hostTurn === true ||
+        meta.synthetic === true ||
+        meta.isSynthetic === true ||
+        meta.isMeta === true
+      for (const block of collectGrokContent(update.content)) {
+        if (block.type === 'image') {
+          flush()
+          if (!context) turns.push(turnWithTime('user', '[image]', undefined))
+        } else {
+          addChunk('user', 'text', context, block.text)
+        }
+      }
+      continue
+    }
+    if (kind === 'agent_message_chunk') {
+      for (const block of collectGrokContent(update.content)) {
+        if (block.type === 'image') {
+          flush()
+          turns.push(turnWithTime('assistant', '[image]', undefined))
+        } else {
+          addChunk('assistant', 'text', false, block.text)
+        }
+      }
+      continue
+    }
+    if (kind === 'agent_thought_chunk') {
+      for (const block of collectGrokContent(update.content)) {
+        if (block.type === 'text') addChunk('assistant', 'thinking', false, block.text)
+      }
+      continue
+    }
+    if (kind === 'tool_call') {
+      flush()
+      const toolMeta = asRecord(meta['x.ai/tool'])
+      const name =
+        asText(toolMeta.name, 120) ||
+        asText(update.title, 120) ||
+        asText(update.kind, 120) ||
+        'tool'
+      const toolCallId = asText(update.toolCallId, 200)
+      if (toolCallId) names.set(toolCallId, name)
+      const input = grokFormatArguments(update.rawInput) || name
+      turns.push({ role: 'tool', text: `[tool ${name}] ${input}` })
+      continue
+    }
+    if (kind === 'tool_call_update') {
+      const status = asText(update.status).toLowerCase()
+      if (!['completed', 'failed', 'error', 'cancelled', 'canceled'].includes(status)) continue
+      flush()
+      const toolMeta = asRecord(meta['x.ai/tool'])
+      const name =
+        names.get(asText(update.toolCallId, 200)) ||
+        asText(toolMeta.name, 120) ||
+        asText(update.title, 120) ||
+        asText(update.kind, 120) ||
+        'tool'
+      const output = grokToolOutput(update.content, update.rawOutput)
+      if (output) turns.push({ role: 'tool', text: `[tool result ${name}] ${output}` })
+      continue
+    }
+    if (
+      kind === 'turn_completed' ||
+      kind === 'compaction_checkpoint' ||
+      kind === 'auto_compact_completed'
+    ) {
+      flush()
+    }
+  }
+  flush()
+  const summary = parseJsonRecord(readFileSafe(join(dirname(filePath), 'summary.json'))) ?? {}
+  const info = asRecord(summary.info)
+  const id = asText(info.id, 200) || basename(dirname(filePath)) || basename(filePath)
+  const title = asText(summary.generated_title, 500) || asText(summary.session_summary, 500)
+  const cwd = asText(info.cwd, 500)
+  return finalizeTranscript('grok', filePath, mtimeMs, { id, cwd, title, turns })
+}
+
 export function parseTranscriptByAgent(
   agent: SupportedSessionAgent,
   content: string,
@@ -705,6 +929,8 @@ export function parseTranscriptByAgent(
       throw new Error('OpenCode sessions live in SQLite or storage JSON; use the OpenCode loader')
     case 'cline':
       return parseClineTranscript(content, filePath, mtimeMs)
+    case 'grok':
+      return parseGrokTranscript(content, filePath, mtimeMs)
   }
 }
 

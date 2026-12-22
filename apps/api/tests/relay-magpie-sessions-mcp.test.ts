@@ -110,6 +110,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_OPENCODE_DB_PATH',
     'MAGPIE_OPENCODE_LEGACY_DIR',
     'MAGPIE_CLINE_SESSIONS_DIR',
+    'MAGPIE_GROK_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -121,6 +122,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       omp: path.join(root, 'omp'),
       gemini: path.join(root, 'gemini'),
       cline: path.join(root, 'cline'),
+      grok: path.join(root, 'grok'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
 
@@ -542,6 +544,102 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       '{"messages":[',
     )
 
+    const grokCwdDir = path.join(roots.grok!, 'encoded-work-grok')
+    const grokSessionDir = path.join(grokCwdDir, 'grok-sess-1')
+    mkdirSync(grokSessionDir, { recursive: true })
+    writeFileSync(
+      path.join(grokSessionDir, 'summary.json'),
+      JSON.stringify({
+        info: { id: 'grok-sess-1', cwd: '/work/grok' },
+        created_at: '2026-12-22T08:00:00.000Z',
+        generated_title: 'Grok widget session',
+      }),
+    )
+    const grokLine = (update: Record<string, unknown>) => JSON.stringify({ params: { update } })
+    writeFileSync(
+      path.join(grokSessionDir, 'updates.jsonl'),
+      [
+        grokLine({
+          sessionUpdate: 'user_message_chunk',
+          content: 'Investigate ',
+        }),
+        grokLine({
+          sessionUpdate: 'user_message_chunk',
+          content: 'the grok widget',
+        }),
+        grokLine({
+          sessionUpdate: 'user_message_chunk',
+          content: 'synthetic hidden prompt',
+          _meta: { synthetic: true },
+        }),
+        grokLine({
+          sessionUpdate: 'agent_message_chunk',
+          content: 'Checking ',
+        }),
+        grokLine({
+          sessionUpdate: 'agent_message_chunk',
+          content: 'the widget',
+        }),
+        grokLine({
+          sessionUpdate: 'tool_call',
+          toolCallId: 'call-1',
+          title: 'read_file',
+          rawInput: { path: 'grok.ts' },
+        }),
+        grokLine({
+          sessionUpdate: 'tool_call_update',
+          toolCallId: 'call-1',
+          status: 'completed',
+          content: [{ type: 'text', text: 'grok.ts:1 widget = 1' }],
+        }),
+        grokLine({
+          sessionUpdate: 'agent_thought_chunk',
+          content: 'internal grok thought',
+        }),
+        grokLine({
+          sessionUpdate: 'agent_message_chunk',
+          content: 'All good',
+        }),
+        grokLine({
+          sessionUpdate: 'compaction_checkpoint',
+          summary_preview: 'compaction summary secret',
+        }),
+        grokLine({
+          sessionUpdate: 'agent_message_chunk',
+          content: 'should be hidden',
+          _meta: { hidden: true },
+        }),
+        grokLine({ sessionUpdate: 'turn_completed' }),
+      ].join('\n'),
+    )
+    const grokSubDir = path.join(grokCwdDir, 'grok-sub-1')
+    mkdirSync(grokSubDir, { recursive: true })
+    writeFileSync(
+      path.join(grokSubDir, 'summary.json'),
+      JSON.stringify({
+        info: { id: 'grok-sub-1', cwd: '/work/grok' },
+        session_summary: 'Grok subagent task',
+        parent_session_id: 'grok-sess-1',
+        session_kind: 'subagent',
+      }),
+    )
+    writeFileSync(
+      path.join(grokSubDir, 'updates.jsonl'),
+      [
+        grokLine({
+          sessionUpdate: 'user_message_chunk',
+          content: 'Grok subagent secret task',
+        }),
+        grokLine({
+          sessionUpdate: 'agent_message_chunk',
+          content: 'Grok subagent done',
+        }),
+      ].join('\n'),
+    )
+    const grokBrokenDir = path.join(grokCwdDir, 'grok-broken')
+    mkdirSync(grokBrokenDir, { recursive: true })
+    writeFileSync(path.join(grokBrokenDir, 'updates.jsonl'), '{"params":{broken')
+
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -551,6 +649,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_OPENCODE_DB_PATH = opencodeDb
     process.env.MAGPIE_OPENCODE_LEGACY_DIR = path.join(opencodeLegacyRoot, 'storage', 'message')
     process.env.MAGPIE_CLINE_SESSIONS_DIR = roots.cline
+    process.env.MAGPIE_GROK_SESSIONS_DIR = roots.grok
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -877,6 +976,53 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       now: Date.parse('2026-12-22T12:00:00.000Z'),
     })
     expect(crossAgent.hits.some((h) => h.session === 'cline:agent-2')).toBe(true)
+  })
+
+  it('支持 Grok Build updates.jsonl 分片聚合、工具调用与子代理', () => {
+    expect(normalizeSessionAgent('grok-build')).toBe('grok')
+    const mainSearch = searchLocalSessions({
+      query: 'grok widget',
+      agent: 'grok',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(mainSearch.hits.map((h) => h.session)).toEqual(['grok:grok-sess-1'])
+    expect(mainSearch.hits[0]!.role).toBe('user')
+
+    const mainRead = readLocalSession({ session: 'grok:grok-sess-1', env: process.env })
+    expect(mainRead.title).toBe('Grok widget session')
+    expect(mainRead.cwd).toBe('/work/grok')
+    expect(mainRead.turns.map((t) => t.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(mainRead.turns[0]!.text).toBe('Investigate the grok widget')
+    expect(mainRead.turns[1]!.text).toBe('Checking the widget')
+    expect(mainRead.text).toContain('[tool read_file]')
+    expect(mainRead.text).toContain('grok.ts:1 widget = 1')
+    expect(mainRead.text).toContain('All good')
+    expect(mainRead.text).not.toContain('synthetic hidden prompt')
+    expect(mainRead.text).not.toContain('compaction summary secret')
+    expect(mainRead.text).not.toContain('internal grok thought')
+    expect(mainRead.text).not.toContain('should be hidden')
+
+    const subagent = readLocalSession({ session: 'grok:grok-sub-1', env: process.env })
+    expect(subagent.title).toBe('Grok subagent task')
+    expect(subagent.turns.map((t) => t.role)).toEqual(['user', 'assistant'])
+    expect(subagent.text).toContain('Grok subagent secret task')
+    expect(() => readLocalSession({ session: 'grok:grok-broken', env: process.env })).toThrow(
+      /no session/,
+    )
+
+    const crossAgent = searchLocalSessions({
+      query: 'subagent secret',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(crossAgent.hits.some((h) => h.session === 'grok:grok-sub-1')).toBe(true)
   })
 
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
