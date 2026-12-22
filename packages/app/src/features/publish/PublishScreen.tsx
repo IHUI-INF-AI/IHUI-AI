@@ -183,7 +183,7 @@ export function PublishScreen({
     >
       {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
-        <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
+        <View style={[styles.statCard, cardSurface(tk)]}>
           <Text style={styles.statLabel}>{t('publish.statsTotal')}</Text>
           <Text style={styles.statValue}>{totalCount}</Text>
         </View>
@@ -197,7 +197,7 @@ export function PublishScreen({
           <Text style={[styles.statLabel, styles.statLabelDanger]}>{t('publish.statsFailed')}</Text>
           <Text style={[styles.statValue, styles.statValueDanger]}>{failedCount}</Text>
         </View>
-        <View style={[styles.statCard, { backgroundColor: tk.surface.card }]}>
+        <View style={[styles.statCard, cardSurface(tk)]}>
           <Text style={styles.statLabel}>{t('publish.statsRate')}</Text>
           <Text style={styles.statValue}>{successRate}</Text>
         </View>
@@ -359,10 +359,7 @@ function createStyles(tk: AppThemeTokens) {
     card: {
       ...cardSurface(tk),
       marginBottom: rnSpacingFor.cardGap, // mb-3
-      borderRadius: rnRadiusFor.card, // rounded-lg
-      borderColor: 'transparent', // border-line-container
       padding: rnSpacing.lg, // p-4
-      backgroundColor: tk.surface.card, // bg-white dark:bg-neutral-800
     },
     cardTopRow: {
       flexDirection: 'row',

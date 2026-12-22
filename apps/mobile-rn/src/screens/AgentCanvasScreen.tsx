@@ -21,7 +21,7 @@ import type { GestureResponderEvent, LayoutChangeEvent } from 'react-native'
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens } from '@ihui/rn-app'
-import { Button, Input } from '@ihui/ui-native'
+import { Button, cardSurface, cardSurfaceRaised, Input } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -676,7 +676,7 @@ export function AgentCanvasScreen({ onClose }: { onClose?: () => void } = {}) {
           showsHorizontalScrollIndicator={false}
           style={[
             styles.toolbar,
-            { backgroundColor: tk.surface.card, borderRadius: rnRadiusFor.card },
+            cardSurface(tk),
           ]}
           contentContainerStyle={styles.toolbarContent}
         >
@@ -1151,11 +1151,10 @@ function makeStyles(tk: AppTokens) {
       position: 'relative',
     },
     canvasSurface: {
+      ...cardSurface(tk),
       flex: 1,
       position: 'relative',
       overflow: 'hidden',
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.card,
     },
     hintOverlay: {
       position: 'absolute',
@@ -1170,16 +1169,13 @@ function makeStyles(tk: AppTokens) {
       textAlign: 'center',
     },
     selectionBar: {
+      ...cardSurfaceRaised(tk),
       position: 'absolute',
       left: rnSpacing.sm,
       right: rnSpacing.sm,
       bottom: rnSpacing.sm,
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
     },
     selectionTitle: {
       ...rnType.caption,
@@ -1225,12 +1221,9 @@ function makeStyles(tk: AppTokens) {
       lineHeight: rnType.caption.lineHeight,
     },
     runCard: {
+      ...cardSurfaceRaised(tk),
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
     },
     runTitle: {
       ...rnType.bodySm,

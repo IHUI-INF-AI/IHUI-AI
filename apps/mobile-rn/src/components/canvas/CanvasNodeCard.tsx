@@ -28,7 +28,7 @@ import {
   Video,
   Wrench,
 } from 'lucide-react-native'
-import { AppImage } from '@ihui/ui-native'
+import { AppImage, cardSurfaceRaised } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
@@ -307,11 +307,8 @@ export const CanvasNodeCard = memo(
 function makeStyles(tk: AppTokens) {
   return StyleSheet.create({
     nodeShell: {
+      ...cardSurfaceRaised(tk),
       flex: 1,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.card,
       overflow: 'hidden',
     },
     nodeHead: {

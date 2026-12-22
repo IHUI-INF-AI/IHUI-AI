@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View, Text, ScrollView } from 'react-native'
-import { ICON_SIZES, rnRadiusFor } from '@ihui/design-tokens'
+import { ICON_SIZES } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { Check, X } from 'lucide-react-native'
 import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/shared'
@@ -12,7 +12,7 @@ import { useAgentRuntime, toolDisplayKey, permissionDecisionWord } from '@ihui/s
 import { permissionTierWordKeys } from '@ihui/shared/chat'
 import { useI18n } from '../i18n'
 
-import { Button, Input, Loading } from '@ihui/ui-native'
+import { Button, cardSurface, Input, Loading } from '@ihui/ui-native'
 
 /** 端内 legacy 包装只取 sessionId;共享层组件要求的 labels/t 由本端 useI18n 自行解析,不向调用方摊派。 */
 interface LegacyAgentRuntimePanelProps {
@@ -53,7 +53,7 @@ export function AgentRuntimePanel({ sessionId: initialSessionId }: LegacyAgentRu
       className="flex-1"
       // 归卡定档见 packages/design-tokens RADIUS_ROLES 注记(2026-09-27 用户定档);
       // 形态自带角色的写法让 [150] 权威高于组件名后缀,与小程序端同档。
-      style={{ backgroundColor: tokens.surface.card, borderRadius: rnRadiusFor.card }}
+      style={cardSurface(tokens)}
     >
       <View className="flex-row items-center px-3 py-2">
         <Text className="text-sm font-semibold" style={{ color: tokens.text.secondary }}>

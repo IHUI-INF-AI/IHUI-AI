@@ -23,7 +23,7 @@ import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
 import { GroupedListSection, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
 
-import { Avatar, AppModal, Switch, Button, Radio, Tappable } from '@ihui/ui-native'
+import { Avatar, AppModal, Switch, Button, cardSurface, Radio, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
 
 /** 语言选项(小程序语言页多一个副行英文名;RN 不传 description 即不渲染) */
@@ -493,13 +493,12 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.lg,
     },
     userCard: {
+      ...cardSurface(tk),
       flexDirection: 'row',
       alignItems: 'center',
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
       // 2026-12-15 真机 v136-settings:整张资料卡铺 surface.muted,亮档比页底还暗、
-      // 看上去像「禁用态」,而它明明可点(右侧箭头)。卡片底面走 surface.card(按 L2 分层不加描边)。
-      backgroundColor: tk.surface.card,
+      // 看上去像「禁用态」,而它明明可点(右侧箭头)。卡片底面走 cardSurface(按 L2 分层不加描边)。
       gap: rnSpacing.md,
     },
     userMeta: { flex: 1, gap: rnSpacing['2xs'] },

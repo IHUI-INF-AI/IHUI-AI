@@ -13,7 +13,7 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Button, Sheet } from '@ihui/ui-native'
+import { Button, cardSurfaceRaised, Sheet } from '@ihui/ui-native'
 import { getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useTheme } from '../../context/ThemeContext'
@@ -115,10 +115,7 @@ function makePanelStyles(tk: AppTokens) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     listCard: {
-      backgroundColor: tk.surface.card,
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
+      ...cardSurfaceRaised(tk),
       gap: rnSpacing.xs,
       padding: rnSpacing.sm,
     },

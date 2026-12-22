@@ -13,7 +13,6 @@ import {
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
@@ -71,15 +70,16 @@ export function ArticleDetailScreen({
         <View style={styles.statRow}>
           <Text style={styles.stat}>{t('articleDetail.views', { count: item.views })}</Text>
           <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              backgroundColor: tk.surface.card,
-              paddingHorizontal: rnSpacing.sm,
-              paddingVertical: rnSpacing['2xs'],
-              borderRadius: rnRadiusFor.card,
-              gap: rnSpacing.xs,
-            }}
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingHorizontal: rnSpacing.sm,
+                paddingVertical: rnSpacing['2xs'],
+                gap: rnSpacing.xs,
+              },
+              cardSurface(tk),
+            ]}
           >
             <Heart size={ICON_SIZES.xs} color={tk.text.secondary} />
             <Text

@@ -17,7 +17,7 @@ import type { RouteProp } from '@react-navigation/native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { PageShell, getTokens, ErrorToast } from '@ihui/rn-app'
-import { Button, ShareButton } from '@ihui/ui-native'
+import { Button, cardSurface, ShareButton } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
@@ -172,8 +172,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingBottom: rnSpacingFor.pageBottom,
     },
     card: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadius.lg,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },

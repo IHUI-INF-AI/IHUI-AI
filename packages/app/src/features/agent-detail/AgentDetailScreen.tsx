@@ -230,12 +230,9 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacingFor.cardPad,
     },
     capabilitiesCard: {
+      ...cardSurface(tk),
       marginTop: rnSpacingFor.cardGap,
       padding: rnSpacingFor.cardPad,
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.sm,
     },
     capabilitiesTitle: {

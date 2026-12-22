@@ -17,7 +17,6 @@ import {
   rnSpacing,
   rnType,
   rnControlHeight,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -582,12 +581,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     dangerCard: {
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
       borderWidth: STROKE_WIDTH.base,
       borderColor: tk.line.danger,
-      backgroundColor: tk.surface.card,
     },
     dangerTitle: {
       fontSize: rnType.body.size,

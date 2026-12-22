@@ -917,9 +917,8 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   experienceBannerFace: {
+    ...cardSurface(tokens),
     width: '100%',
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.card,
     paddingHorizontal: rnSpacing['md-loose'],
     paddingVertical: rnSpacing['sm-loose'],
     borderWidth: STROKE_WIDTH.base,

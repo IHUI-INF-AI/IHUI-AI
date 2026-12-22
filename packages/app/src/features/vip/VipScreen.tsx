@@ -344,10 +344,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.vip.goldText,
     },
     featuresSection: {
+      ...cardSurface(tk),
       marginBottom: rnSpacing.lg,
       padding: rnSpacing.lg,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.card,
     },
     featureIconWrap: {
       width: 36,
