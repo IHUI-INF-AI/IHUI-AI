@@ -3130,6 +3130,10 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/vip/license', false],
   ['/vip/referral', false],
   ['/vip/refund', false],
+  // 动态公共详情模板最热代表页：启动及周期预热，边缘重启/蓝绿切流后首访不再冷等 SSR。
+  ['/tags/ai', false],
+  ['/help/how-to-register', false],
+  ['/download/windows', false],
 ]
 
 function parseCookieMap(cookieHeader) {
