@@ -4384,20 +4384,10 @@
       "course": "コース",
       "order": "注文",
       "social": "ソーシャル",
-      "system": "システム",
-      "project": "プロジェクト",
-      "comment": "コメント",
-      "follow": "フォロー",
-      "mention": "メンション"
+      "system": "システム"
     },
     "unreadOnly": "未読のみ",
-    "allRead": "すべて既読",
-    "all": "すべて",
-    "viewList": "リストビュー",
-    "viewTimeline": "タイムラインビュー",
-    "unreadTitle": "確認が必要です",
-    "markAllRead": "すべてにする",
-    "markAllReadFailed": "既読としてマークできません。再試行してください。"
+    "allRead": "すべて既読"
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",
@@ -4915,7 +4905,13 @@
     "invokeFailed": "スキルの呼び出しに失敗しました。再試行してください",
     "duration": "所要 {{ms}} ms",
     "share": "共有",
-    "empty": "生成/公開の記録がありません"
+    "empty": "生成/公開の記録がありません",
+    "tabWechat": "公式アカウント",
+    "tabKoubo": "ナレーション",
+    "wechatAssistantTitle": "公式アカウントアシスタント",
+    "kouboAssistantTitle": "ナレーションアシスタント",
+    "wechatAssistantDesc": "ここでは公式アカウントの原稿を生成・確認・公開でき、最近の原稿とステータスも下に表示されます。",
+    "kouboAssistantDesc": "ここではナレーション原稿を生成・確認でき、最近の項目と結果も下に表示されます。"
   },
   "context": {
     "title": "コンテキストエンジン",

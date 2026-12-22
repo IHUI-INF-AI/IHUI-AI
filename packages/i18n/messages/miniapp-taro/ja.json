@@ -4409,7 +4409,13 @@
     "share": "共有",
     "empty": "生成/公開の記録がありません",
     "tabSkills": "スキル",
-    "tabRecords": "履歴"
+    "tabRecords": "履歴",
+    "tabWechat": "公式アカウント",
+    "tabKoubo": "ナレーション",
+    "wechatAssistantTitle": "公式アカウントアシスタント",
+    "kouboAssistantTitle": "ナレーションアシスタント",
+    "wechatAssistantDesc": "ここでは公式アカウントの原稿を生成・確認・公開でき、最近の原稿とステータスも下に表示されます。",
+    "kouboAssistantDesc": "ここではナレーション原稿を生成・確認でき、最近の項目と結果も下に表示されます。"
   },
   "spec": {
     "empty": "テンプレートがありません",

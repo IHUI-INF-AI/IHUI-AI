@@ -4409,7 +4409,13 @@
     "share": "分享",
     "empty": "暫無生成/發布記錄",
     "tabSkills": "技能",
-    "tabRecords": "記錄"
+    "tabRecords": "記錄",
+    "tabWechat": "公眾號",
+    "tabKoubo": "口播",
+    "wechatAssistantTitle": "公眾號助手",
+    "kouboAssistantTitle": "口播助手",
+    "wechatAssistantDesc": "這裡可生成、校驗與發布公眾號稿件，下方同時保留最近處理的稿件與狀態。",
+    "kouboAssistantDesc": "這裡可生成口播稿並校驗，下方同時保留最近處理的項目與結果。"
   },
   "spec": {
     "empty": "暫無模板",

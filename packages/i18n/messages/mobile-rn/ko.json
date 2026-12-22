@@ -4384,20 +4384,10 @@
       "course": "강좌",
       "order": "주문",
       "social": "소셜",
-      "system": "시스템",
-      "project": "프로젝트",
-      "comment": "댓글",
-      "follow": "팔로우",
-      "mention": "멘션"
+      "system": "시스템"
     },
     "unreadOnly": "읽지 않은 항목만",
-    "allRead": "모두 읽음",
-    "all": "전체",
-    "viewList": "목록 보기",
-    "viewTimeline": "타임라인 보기",
-    "unreadTitle": "확인 필요",
-    "markAllRead": "모두 읽음으로 표시",
-    "markAllReadFailed": "읽음 표시 실패. 다시 시도해 주세요."
+    "allRead": "모두 읽음"
   },
   "orderDetail": {
     "actionFailed": "작업이 실패했습니다. 다시 시도해 주세요",
@@ -4915,7 +4905,13 @@
     "invokeFailed": "스킬 호출 실패, 다시 시도하세요",
     "duration": "소요 {{ms}} ms",
     "share": "공유",
-    "empty": "생성/게시 기록 없음"
+    "empty": "생성/게시 기록 없음",
+    "tabWechat": "공식 계정",
+    "tabKoubo": "보이스오버",
+    "wechatAssistantTitle": "공식 계정 도우미",
+    "kouboAssistantTitle": "보이스오버 도우미",
+    "wechatAssistantDesc": "여기에서 공식 계정 원고를 생성·검증·발행할 수 있으며, 최근 원고와 상태도 아래에 표시됩니다.",
+    "kouboAssistantDesc": "여기에서 보이스오버 원고를 생성·검증할 수 있으며, 최근 항목과 결과도 아래에 표시됩니다."
   },
   "context": {
     "title": "컨텍스트 엔진",

@@ -4384,20 +4384,10 @@
       "course": "课程",
       "order": "订单",
       "social": "互动",
-      "system": "系统",
-      "project": "项目",
-      "comment": "评论",
-      "follow": "关注",
-      "mention": "提及"
+      "system": "系统"
     },
     "unreadOnly": "只看未读",
-    "allRead": "全部已读",
-    "all": "全部",
-    "viewList": "列表视图",
-    "viewTimeline": "时间线视图",
-    "unreadTitle": "需要了解",
-    "markAllRead": "全部标记已读",
-    "markAllReadFailed": "未能把动态标为已读，请重试。"
+    "allRead": "全部已读"
   },
   "orderDetail": {
     "actionFailed": "操作失败，请重试",
@@ -4915,7 +4905,13 @@
     "invokeFailed": "技能调用失败，请重试",
     "duration": "耗时 {{ms}} ms",
     "share": "分享",
-    "empty": "暂无生成/发布记录"
+    "empty": "暂无生成/发布记录",
+    "tabWechat": "公众号",
+    "tabKoubo": "口播",
+    "wechatAssistantTitle": "公众号助手",
+    "kouboAssistantTitle": "口播助手",
+    "wechatAssistantDesc": "这里可生成、校验与发布公众号稿件，下方同时保留最近处理的稿件与状态。",
+    "kouboAssistantDesc": "这里可生成口播稿并校验，下方同时保留最近处理的项目与结果。"
   },
   "context": {
     "title": "上下文引擎",

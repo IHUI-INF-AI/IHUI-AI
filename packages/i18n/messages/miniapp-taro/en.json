@@ -4409,7 +4409,13 @@
     "share": "Share",
     "empty": "No generation/publish records",
     "tabSkills": "Skills",
-    "tabRecords": "Records"
+    "tabRecords": "Records",
+    "tabWechat": "Official Account",
+    "tabKoubo": "Voiceover",
+    "wechatAssistantTitle": "Official Account Assistant",
+    "kouboAssistantTitle": "Voiceover Assistant",
+    "wechatAssistantDesc": "Create, review and publish Official Account drafts here, with recent drafts and statuses listed below.",
+    "kouboAssistantDesc": "Generate and review voiceover scripts here, with recent items and results listed below."
   },
   "spec": {
     "empty": "No templates",

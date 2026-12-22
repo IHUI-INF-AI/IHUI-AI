@@ -44,14 +44,14 @@ export function TeamDetailScreen({
       member
         ? [
             {
-              label: t('teamDetail.transactionVolume') || '成交额',
+              label: t('teamDetail.transactionVolume'),
               value: '¥' + formatPrice(member.transactionVolume),
             },
             {
-              label: t('teamDetail.commission') || '获取佣金',
+              label: t('teamDetail.commission'),
               value: '¥' + formatPrice(member.commission),
             },
-            { label: t('teamDetail.orderNum') || '成交订单数', value: String(member.orderNum) },
+            { label: t('teamDetail.orderNum'), value: String(member.orderNum) },
           ]
         : [],
     [member, t],
@@ -62,7 +62,7 @@ export function TeamDetailScreen({
     return (
       <PageShell
         style={styles.root}
-        title={t('teamDetail.title') || '团队成员详情'}
+        title={t('teamDetail.title')}
         onBack={onBack}
         backLabel={t('common.back')}
         colorScheme={colorScheme}
@@ -78,7 +78,7 @@ export function TeamDetailScreen({
           />
         ) : (
           <EmptyState
-            title={t('teamDetail.empty') || '暂无成员信息'}
+            title={t('teamDetail.empty')}
             actionLabel={t('common.retry')}
             onAction={onRetry}
             colorScheme={colorScheme}
@@ -91,7 +91,7 @@ export function TeamDetailScreen({
   return (
     <PageShell
       style={styles.root}
-      title={t('teamDetail.title') || '团队成员详情'}
+      title={t('teamDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -130,18 +130,18 @@ export function TeamDetailScreen({
             size="lg"
             style={styles.actionSlot}
             onPress={onContact}
-            accessibilityLabel={t('teamDetail.contact') || '联系成员'}
+            accessibilityLabel={t('teamDetail.contact')}
           >
-            {t('teamDetail.contact') || '联系'}
+            {t('teamDetail.contact')}
           </Button>
           <Button
             variant="outline"
             size="lg"
             style={styles.actionSlot}
             onPress={onViewOrders}
-            accessibilityLabel={t('teamDetail.viewOrders') || '查看订单'}
+            accessibilityLabel={t('teamDetail.viewOrders')}
           >
-            {t('teamDetail.viewOrders') || '查看订单'}
+            {t('teamDetail.viewOrders')}
           </Button>
         </View>
       </ScrollView>

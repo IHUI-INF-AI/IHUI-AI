@@ -4409,7 +4409,13 @@
     "share": "공유",
     "empty": "생성/게시 기록 없음",
     "tabSkills": "스킬",
-    "tabRecords": "기록"
+    "tabRecords": "기록",
+    "tabWechat": "공식 계정",
+    "tabKoubo": "보이스오버",
+    "wechatAssistantTitle": "공식 계정 도우미",
+    "kouboAssistantTitle": "보이스오버 도우미",
+    "wechatAssistantDesc": "여기에서 공식 계정 원고를 생성·검증·발행할 수 있으며, 최근 원고와 상태도 아래에 표시됩니다.",
+    "kouboAssistantDesc": "여기에서 보이스오버 원고를 생성·검증할 수 있으며, 최근 항목과 결과도 아래에 표시됩니다."
   },
   "spec": {
     "empty": "템플릿 없음",
