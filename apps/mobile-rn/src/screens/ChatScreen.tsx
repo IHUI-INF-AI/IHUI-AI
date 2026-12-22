@@ -327,12 +327,14 @@ import {
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
 import type { ChatModelType, OnToast } from '@ihui/types'
 import {
+  Checkbox,
   OptionChip,
   AppImage,
   Input,
   KeyboardAware,
   Loading,
   log,
+  Radio,
   Tappable,
   openExternal,
   ShareGlyph,
@@ -597,11 +599,18 @@ function QuestionDock(props: {
                       }))
                     }
                     style={[styles.questionOption, checked && styles.questionOptionOn]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: checked, disabled }}
+                    accessibilityRole={sub.allowMultiple ? 'checkbox' : 'radio'}
+                    accessibilityState={{ checked, disabled }}
                   >
                     <View style={styles.questionOptionRow}>
-                      <Text style={styles.questionOptionText}>{opt.label}</Text>
+                      <View style={styles.questionOptionLabelRow}>
+                        {sub.allowMultiple ? (
+                          <Checkbox checked={checked} disabled={disabled} />
+                        ) : (
+                          <Radio checked={checked} />
+                        )}
+                        <Text style={styles.questionOptionText}>{opt.label}</Text>
+                      </View>
                       {recommendedId === opt.id ? (
                         <View style={styles.questionBadge}>
                           <Text style={styles.questionBadgeText}>
@@ -5064,6 +5073,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: rnSpacing.xs,
+  },
+  questionOptionLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    flex: 1,
   },
   questionOptionText: {
     fontSize: rnType.label.size,
