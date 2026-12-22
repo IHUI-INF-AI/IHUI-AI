@@ -223,9 +223,14 @@ function publicFontPreloadTag(face) {
 function publicRouteFontFacesFor(route, html, localeHint) {
   if (!publicFontManifest || !html) return null
   const routeLocales = publicFontManifest.routeFaces && publicFontManifest.routeFaces[route]
-  if (!routeLocales) return null
   const langMatch = /<html\b[^>]*\blang=["']([^"']+)["']/i.exec(html)
   const htmlLang = langMatch ? String(langMatch[1]).trim() : ''
+  if (!routeLocales) {
+    // 未单独生成子集的中文公开页，英文界面复用首页英文字体子集，避免首屏落到 212KB 全量字体。
+    const rootEn = publicFontManifest.routeFaces && publicFontManifest.routeFaces['/'] && publicFontManifest.routeFaces['/'].en
+    if (rootEn && (/^en(?:-|$)/i.test(htmlLang) || /^en(?:-|$)/i.test(String(localeHint || '')))) return rootEn
+    return null
+  }
   const candidates = [htmlLang, localeHint, 'zh-CN'].filter(Boolean)
   for (const candidate of candidates) {
     if (routeLocales[candidate]) return routeLocales[candidate]
@@ -605,11 +610,14 @@ function dynamicBundleRoutePath(req) {
 function earlyHintFontFacesFor(req, bundleKey) {
   if (!publicFontManifest) return null
   const routeLocales = publicFontManifest.routeFaces && publicFontManifest.routeFaces[bundleKey]
+  const localeRaw = req && req.headers ? parseCookieMap(req.headers.cookie).locale : ''
+  const locale = bundleKey === '/en' ? 'en' : (HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN')
   if (routeLocales) {
-    const localeRaw = req && req.headers ? parseCookieMap(req.headers.cookie).locale : ''
-    const locale = bundleKey === '/en' ? 'en' : (HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN')
     const faces = routeLocales[locale] || routeLocales['zh-CN']
     if (faces) return faces
+  } else if (locale === 'en') {
+    const rootEn = publicFontManifest.routeFaces && publicFontManifest.routeFaces['/'] && publicFontManifest.routeFaces['/'].en
+    if (rootEn) return rootEn
   }
   return publicFontManifest.faces
 }
