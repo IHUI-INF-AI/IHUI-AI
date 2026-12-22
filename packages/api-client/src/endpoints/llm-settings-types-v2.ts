@@ -141,7 +141,8 @@ export interface PlatformProviderSummary {
   baseUrl: string
   apiFormat: string
   enabled: boolean
-  hasApiKey: boolean
+  /** 是否已在平台侧保存密钥（布尔；字段名避开响应脱敏规则） */
+  keyConfigured: boolean
   lastTestStatus: 'success' | 'failed' | null
   lastTestedAt: string | null
   modelCount: number

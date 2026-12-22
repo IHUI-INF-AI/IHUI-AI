@@ -595,7 +595,7 @@ export default function UserLlmConfigsPage() {
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-0.5 text-size-caption text-muted-foreground">
                       <span>
-                        {item.hasApiKey ? tV2('platformKeySaved') : tV2('platformKeyNone')}
+                        {item.keyConfigured ? tV2('platformKeySaved') : tV2('platformKeyNone')}
                       </span>
                       <span>{tV2('platformModels', { count: item.modelCount })}</span>
                     </div>

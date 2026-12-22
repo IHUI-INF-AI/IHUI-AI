@@ -454,7 +454,7 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
             baseUrl: string
             apiFormat: string
             enabled: boolean
-            hasApiKey: boolean
+            keyConfigured: boolean
             lastTestStatus: string | null
             lastTestedAt: Date | string | null
             modelCount: number
@@ -501,7 +501,16 @@ export const userLlmConfigV2Routes: FastifyPluginAsync = async (server) => {
         enabledCount: platformRows.filter((p) => p.enabled).length,
         keyedCount: platformRows.filter((p) => p.hasApiKey).length,
         items: platformRows.map((p) => ({
-          ...p,
+          id: p.id,
+          name: p.name,
+          providerCode: p.providerCode,
+          baseUrl: p.baseUrl,
+          apiFormat: p.apiFormat,
+          enabled: p.enabled,
+          // 字段名避开 response-sanitizer 的 apiKey 子串规则，否则布尔值会被洗成 "***"
+          keyConfigured: p.hasApiKey,
+          lastTestStatus: p.lastTestStatus,
+          lastTestedAt: p.lastTestedAt,
           modelCount: modelCountByConfig.get(Number(p.id)) ?? 0,
         })),
       }
