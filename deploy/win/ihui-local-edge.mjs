@@ -1346,10 +1346,14 @@ function isIpv6Address(value) {
 function altSvcForRequest(req, internal) {
   let addr = ''
   if (internal) {
+    // Caddy 在 X-Forwarded-For 末尾追加真实客户端地址；多层代理或客户端自带 XFF 时以最后一段为准，
+    // 防止首段是 IPv4 就误给 IPv6 客户端发 h3=":8443"（IPv6 只监听 8444）。
     const xff = req.headers?.['x-forwarded-for']
-    if (xff) addr = Array.isArray(xff) ? xff[0] : xff
+    const raw = Array.isArray(xff) ? xff.join(',') : String(xff || '')
+    const parts = raw.split(',').map((part) => part.trim()).filter(Boolean)
+    addr = parts[parts.length - 1] || ''
   }
-  const first = String(addr || req.socket?.remoteAddress || '').split(',')[0].trim()
+  const first = String(addr || req.socket?.remoteAddress || '').trim()
   if (isIpv6Address(first)) return ALT_SVC_V6
   return ALT_SVC_V4_ENABLED ? ALT_SVC_V4 : ''
 }

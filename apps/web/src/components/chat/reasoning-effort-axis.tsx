@@ -9,7 +9,7 @@
 // 票第 2 栏点名的现状是"前端零通道",所以它需要一个自己的落点。
 //
 // 2026-11-20 用户指令(附图):档位控件改成一枚独立卡片 —— 头行"模型名 + 当前档位(品牌紫)
-// + 折叠箭头 + 恢复默认",下行一条贯通紫色滑轨、每个档位一枚小圆点、当前档位落在白色滑块上;
+// + 折叠箭头 + 恢复默认",下行一条蓝色电流滑轨、每个档位一枚小圆点、当前档位落在白色滑块上;
 // 同时整枚卡片从模型弹层**底栏**上移到弹层**顶部**(见 model-selector 的 header 段)。
 //
 // 三条不能省的实现约束:
@@ -93,7 +93,7 @@ const HEAD_ACTION_CLASS =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus disabled:cursor-not-allowed disabled:opacity-40'
 
 /** 滑块直径(px)。坐标层左右各让出半径 ⇒ 首末档手柄边缘与轨道两端齐平,真能拉到头。 */
-const KNOB_SIZE = 18
+const KNOB_SIZE = 28
 const KNOB_INSET = KNOB_SIZE / 2
 
 export function ReasoningEffortAxis({
@@ -212,7 +212,7 @@ export function ReasoningEffortAxis({
         <div className="mt-2">
           <div
             className={cn(
-              'relative h-5 rounded-md outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+              'relative h-8 rounded-lg outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
               railDisabled && 'opacity-60',
             )}
             role="radiogroup"
@@ -236,11 +236,36 @@ export function ReasoningEffortAxis({
               }
             }}
           >
-            {/* 贯通紫轨道(参考样式:整条常亮,不是进度条);内阴影让它像一条实体滑轨 */}
+            {/* 蓝色电流轨道(2026-12-22 用户定档):加粗到 24px,内部叠蓝色电流扫光、电弧与节点 */}
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-x-0 top-1/2 h-4 -translate-y-1/2 rounded-md bg-violet-500 shadow-elevation-none ring-1 ring-inset ring-line-container"
-            />
+              className="ihui-electric-rail pointer-events-none absolute inset-x-0 top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-lg"
+            >
+              <span className="ihui-electric-texture absolute inset-0" />
+              <span className="ihui-electric-sweep absolute inset-y-0 left-0 w-1/3" />
+              <span className="ihui-electric-sweep ihui-electric-sweep--slow absolute inset-y-0 left-0 w-1/5" />
+              <svg
+                className="absolute inset-0 h-full w-full"
+                viewBox="0 0 360 24"
+                preserveAspectRatio="none"
+                focusable="false"
+              >
+                <path
+                  className="ihui-electric-arc-base"
+                  d="M0 12 L28 12 L35 8.5 L41 15 L48 9.5 L55 12 L88 12 L95 9 L101 15.5 L108 8 L115 12 L148 12 L154 10 L160 15 L167 8.5 L174 12 L204 12 L210 9 L217 15.5 L224 8.5 L231 12 L264 12 L271 8 L278 15 L285 10 L291 12 L322 12 L329 8.5 L336 15 L343 9.5 L350 12 L360 12"
+                />
+                <path
+                  className="ihui-electric-arc"
+                  pathLength={100}
+                  d="M0 12 L28 12 L35 8.5 L41 15 L48 9.5 L55 12 L88 12 L95 9 L101 15.5 L108 8 L115 12 L148 12 L154 10 L160 15 L167 8.5 L174 12 L204 12 L210 9 L217 15.5 L224 8.5 L231 12 L264 12 L271 8 L278 15 L285 10 L291 12 L322 12 L329 8.5 L336 15 L343 9.5 L350 12 L360 12"
+                />
+                <path
+                  className="ihui-electric-arc ihui-electric-arc--b"
+                  pathLength={100}
+                  d="M0 11.5 L20 11.5 L27 13.5 L34 7.5 L42 15.5 L49 10 L56 12 L82 12 L90 9.5 L97 14.5 L104 9 L111 12 L138 12 L146 8.5 L153 15 L160 10 L167 12 L196 12 L203 13.5 L210 8 L218 15 L226 10.5 L233 12 L259 12 L266 9 L273 15.5 L280 8.5 L287 12 L316 12 L323 10 L330 14 L337 8.5 L344 12 L360 12"
+                />
+              </svg>
+            </span>
             {/* 档位坐标层:左右各让出一个滑块半径,首末档的手柄边缘正好与轨道两端齐平
                 (2026-11-21 用户定档:手柄必须真能拉到头,不能留一截空当) */}
             <div
@@ -254,7 +279,7 @@ export function ReasoningEffortAxis({
                   <span
                     key={`dot-${effort}`}
                     aria-hidden
-                    className="pointer-events-none absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/60"
+                    className="ihui-electric-node pointer-events-none absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
                     style={{ left: `${percentOf(index)}%` }}
                   />
                 ),
@@ -263,7 +288,7 @@ export function ReasoningEffortAxis({
               {activeIndex >= 0 && (
                 <span
                   aria-hidden
-                  className="pointer-events-none absolute top-1/2 h-[18px] w-[18px] -translate-x-1/2 -translate-y-1/2 rounded-md bg-white shadow-elevation-sm ring-1 ring-line-container transition-[left] duration-200 ease-out"
+                  className="ihui-electric-knob pointer-events-none absolute top-1/2 h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-lg transition-[left] duration-200 ease-out"
                   style={{ left: `${percentOf(activeIndex)}%` }}
                   data-testid="reasoning-effort-knob"
                 />
@@ -284,7 +309,7 @@ export function ReasoningEffortAxis({
                     data-disabled={railDisabled ? 'true' : 'false'}
                     onClick={() => onChange?.(active ? undefined : effort)}
                     className={cn(
-                      'absolute top-0 h-5 w-5 -translate-x-1/2 rounded-md transition-colors',
+                      'absolute top-0 h-8 w-8 -translate-x-1/2 rounded-lg transition-colors',
                       ' focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
                       blocked ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-white/10',
                     )}

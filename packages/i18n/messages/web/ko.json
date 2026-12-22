@@ -19814,8 +19814,8 @@
     "listCount": "총 {total}개 · {enabledCount}개 활성",
     "loading": "로딩 중...",
     "quickStartTitle": "인기 플랫폼(클릭하여 시작):",
-    "securityNotice": "API 키는 AES-256으로 암호화되어 본인 계정만 볼 수 있습니다. 각 플랫폼의 URL, 프로토콜, 헤더는 공식 사양에 따라 내장되어 있습니다.",
-    "subtitle": "플랫폼을 선택하고 모델 API 키를 입력하면 바로 사용할 수 있습니다. 15개 이상의 템플릿과 사용자 지정 주소를 지원합니다.",
+    "securityNotice": "API 키는 암호화되어 본인 계정만 볼 수 있으며, 플랫폼 수수료는 없습니다.",
+    "subtitle": "플랫폼을 고르고 키만 붙여넣으면 끝 — 무료 채널 지원, 수수료 0원.",
     "title": "내 LLM 설정",
     "v2": {
       "addFirstModel": "첫 모델 추가",
@@ -20039,7 +20039,7 @@
         "autoModelsAdded": "모델 {count}개를 추가했습니다",
         "autoUpstreamFallback": "업스트림 모델 목록을 가져오지 못해 플랫폼 기본 모델을 사용했습니다"
       },
-      "quickStartTitle": "플랫폼을 선택해 시작하세요. 키는 공식 사이트에서 한 번에 복사할 수 있습니다:",
+      "quickStartTitle": "무료 채널과 인기 플랫폼(실시간 동기화) — 클릭해 바로 시작:",
       "quickRecommend": "추천",
       "sidebar": {
         "add": "추가",
@@ -20115,7 +20115,12 @@
       "syncModelsAdded": "새 모델 {added}개 동기화 · 총 {total}개",
       "syncModelsNone": "최신 상태 · 총 {total}개 모델",
       "syncModelsFailed": "모델 동기화 실패",
-      "syncTestFailedDesc": "모델은 동기화되었지만 연결 테스트에 실패했습니다: {error}"
+      "syncTestFailedDesc": "모델은 동기화되었지만 연결 테스트에 실패했습니다: {error}",
+      "protocolOpenaiCompat": "OpenAI 호환",
+      "protocolAnthropic": "Anthropic 호환",
+      "protocolOpenaiResponses": "OpenAI Responses",
+      "quickShowAll": "플랫폼 {count}개 모두 보기",
+      "quickShowLess": "접기"
     }
   },
   "market": {

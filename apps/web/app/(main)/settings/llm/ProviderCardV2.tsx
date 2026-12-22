@@ -263,6 +263,12 @@ export function ProviderCardV2({
   }
 
   const tplName = template?.name ?? provider.providerCode
+  const protocolLabel =
+    provider.apiFormat === 'anthropic_messages'
+      ? t('protocolAnthropic')
+      : provider.apiFormat === 'openai_responses'
+        ? t('protocolOpenaiResponses')
+        : t('protocolOpenaiCompat')
   const testFailed = provider.lastTestStatus === 'failed'
   const testOk = provider.lastTestStatus === 'success'
   // G-716(2026-09-29):先按封闭值域收敛,再取配色与文案。
@@ -306,7 +312,7 @@ export function ProviderCardV2({
               </Badge>
             </div>
             <p className="mt-0.5 truncate text-label text-muted-foreground">
-              {tplName} · {provider.apiFormat}
+              {tplName} · {protocolLabel}
             </p>
           </div>
           <div className="flex items-center gap-1.5">

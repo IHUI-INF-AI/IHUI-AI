@@ -19780,8 +19780,8 @@
     "listCount": "{total} configs · {enabledCount} enabled",
     "loading": "Loading...",
     "quickStartTitle": "Popular platforms (click to start):",
-    "securityNotice": "API Keys are encrypted with AES-256 and visible only to your account. Each platform's URL, protocol, and headers are preconfigured per official docs, no manual setup required.",
-    "subtitle": "Choose a platform, paste your model API key, and you're ready to go. 15+ templates and custom endpoints supported.",
+    "securityNotice": "API keys are encrypted and visible only to your account. No platform fees.",
+    "subtitle": "Pick a platform, paste your key, and go — free channels included, zero platform fees.",
     "title": "My LLM Configs",
     "v2": {
       "addFirstModel": "Add your first model",
@@ -20005,7 +20005,7 @@
         "autoModelsAdded": "Added {count} models",
         "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model"
       },
-      "quickStartTitle": "Pick a platform to start — copy the key from its site in one click:",
+      "quickStartTitle": "Free channels & popular platforms (live-synced) — click to start:",
       "quickRecommend": "Recommended",
       "sidebar": {
         "add": "Add",
@@ -20081,7 +20081,12 @@
       "syncModelsAdded": "Synced {added} new models · {total} total",
       "syncModelsNone": "Up to date · {total} models",
       "syncModelsFailed": "Failed to sync models",
-      "syncTestFailedDesc": "Models synced, but connectivity test failed: {error}"
+      "syncTestFailedDesc": "Models synced, but connectivity test failed: {error}",
+      "protocolOpenaiCompat": "OpenAI compatible",
+      "protocolAnthropic": "Anthropic compatible",
+      "protocolOpenaiResponses": "OpenAI Responses",
+      "quickShowAll": "Show all {count} platforms",
+      "quickShowLess": "Show less"
     }
   },
   "market": {
