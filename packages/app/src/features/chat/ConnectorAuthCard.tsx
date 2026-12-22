@@ -25,8 +25,8 @@
 import { useMemo } from 'react'
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native'
 import type { TFunction } from '@ihui/types'
-import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Button, cardSurface } from '@ihui/ui-native'
 import { getTokens, type AppThemeTokens, type AppThemeMode } from '../../theme/tokens'
 
 /** 连接器授权卡五态(穷尽,组件内不得有 default 分支)—— 与 web 端 CONNECTOR_AUTH_STATES 逐字同 */
@@ -171,7 +171,7 @@ export function ConnectorAuthCard({
 
 /**
  * 与 web 端类名档的对应(p-3=12 / gap-1.5=6 / gap-2=8 / gap-1=4 / px-1.5 py-0.5=6×2 /
- * text-xs=12 / text-caption=11 / rounded-md=rnRadiusFor.popover / rounded-md=rnRadiusFor.popover)。
+ * text-xs=12 / text-caption=11;卡片表面统一走 cardSurface)。
  * 颜色一律取主题 token,不落新色值:`bg-muted/30`→surface.muted、
  * `bg-muted/50`→border.light(chip 底,深浅两态各自翻转)、`text-muted-foreground`→text.tertiary、
  * `text-emerald-600 / dark:text-emerald-500`→light 取 success.deep、dark 取 success.DEFAULT
@@ -180,8 +180,7 @@ export function ConnectorAuthCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: {
-      backgroundColor: tk.surface.card,
-      borderRadius: rnRadiusFor.popover,
+      ...cardSurface(tk),
       padding: rnSpacing.md,
       gap: rnSpacing['xs-loose'],
     },

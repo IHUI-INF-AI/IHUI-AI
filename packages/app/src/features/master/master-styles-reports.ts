@@ -16,6 +16,7 @@ import {
   rnSpacing,
   rnType,
 } from '@ihui/design-tokens'
+import { cardSurface } from '@ihui/ui-native'
 import { StyleSheet } from 'react-native'
 import type { AppThemeTokens } from '../../theme/tokens'
 
@@ -86,13 +87,12 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     reportBatchNotice: {
+      ...cardSurface(tk),
       marginHorizontal: rnSpacing['sm-loose'],
       marginBottom: rnSpacingFor.cardGap,
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
       gap: rnSpacing.xs,
-      borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.card,
     },
     reportBatchNoticeHead: {
       flexDirection: 'row',
@@ -130,8 +130,7 @@ export function createMasterReportStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     reportGroup: {
-      borderRadius: rnRadiusFor.popover,
-      backgroundColor: tk.surface.card,
+      ...cardSurface(tk),
     },
     reportGroupHead: {
       paddingHorizontal: rnSpacing.sm,

@@ -31,7 +31,7 @@ import { FlatList, StyleSheet, Text, View, type ListRenderItem } from 'react-nat
 import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { CloseButton, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { CloseButton, AppImage, Button, Tappable, cardSurface } from '@ihui/ui-native'
 
 /** 素材类型(文本/图片/视频/音频;doc 保留向后兼容,供 AigcList/Assistant 屏使用) */
 export type MaterialType = 'text' | 'image' | 'video' | 'audio' | 'doc'
@@ -334,10 +334,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing['sm-loose'],
     paddingBottom: rnSpacing.md,
   },
-  // 行改卡片(2026-10-18 美化):白卡 + md 圆角 + 间距,去 hairline 分割线(AGENTS 禁分割线)
+  // 行改卡片(2026-10-18 美化,2026-12-23 收口):统一走 cardSurface,去 hairline 分割线
   row: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.popover,
+    ...cardSurface(tokens),
     padding: rnSpacing.md,
     marginBottom: rnSpacing.sm,
   },

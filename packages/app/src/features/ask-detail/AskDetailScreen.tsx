@@ -10,14 +10,13 @@ import { EmptyState } from '../../components/ScreenStates'
 import type { AskDetailScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
+import { cardSurface } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -150,11 +149,8 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     answer: {
+      ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
       marginBottom: rnSpacing.md,
     },
     accepted: { backgroundColor: tk.success.light },

@@ -33,7 +33,7 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { PageShell } from '../../components/PageShell'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { Input, Loading, Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Input, Loading, Button, Tappable, Refreshable, cardSurface } from '@ihui/ui-native'
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
 interface PersonalHubScreenProps {
@@ -342,8 +342,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     group: {
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
+      ...cardSurface(tk),
       padding: rnSpacing.sm,
       gap: rnSpacing.xs,
     },

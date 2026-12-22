@@ -29,7 +29,7 @@ import {
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 
-import { badgeBox, Button, KeyboardAware, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, Button, KeyboardAware, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 /**
  * 直播详情共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API)。
  *
@@ -364,10 +364,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     chatListBody: { padding: rnSpacing.xs },
     chatItem: {
+      ...cardSurface(tk),
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
-      borderRadius: rnRadiusFor.panel,
-      backgroundColor: tk.surface.card,
     },
     chatItemHeader: {
       flexDirection: 'row',

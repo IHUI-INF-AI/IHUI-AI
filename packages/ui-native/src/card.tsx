@@ -4,14 +4,15 @@
 
 import type { ComponentProps } from 'react'
 import { Text, View } from './rn'
-import { cn } from '@ihui/design-tokens'
+import { cn, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
+import { useAppColorScheme } from './color-scheme'
+import { cardSurface } from './card-appearance'
 import { makeCardSection } from '@ihui/shared/ui/card-parts'
 import {
   CARD_CONTENT_PADDING_PX,
   CARD_FOOTER_GAP_PX,
   CARD_HEADER_GAP_PX,
   CARD_PADDING_PX,
-  CARD_RADIUS_TIER,
 } from '@ihui/shared/ui/card-spec'
 
 /**
@@ -19,10 +20,9 @@ import {
  *  - 类名字面量:必须留在本文件 —— nativewind 只扫本包源,spec 文件不在扫描面内,拼串产不出规则。
  *  ⇒ 取值档一律取自 card-spec,本文件只做"档 → 本端承载类"的映射。
  *
- * 2026-11-23 用户定档:卡片容器静息不画描边,只保留 `bg-card` 表面填充
- * (原卡片描边已移除;页面底 surface.bg 与卡片 surface.card 的色差负责分层)。
+ * 2026-11-23 用户定档:卡片容器静息不画描边,只保留卡片表面填充
+ * (2026-12-23 起与 cardSurface 同源;页面底 surface.bg 与卡片 surface.card 的色差负责分层)。
  */
-const RADIUS_CLASS: Record<typeof CARD_RADIUS_TIER, string> = { lg: 'rounded-lg' }
 const PADDING_CLASS: Record<number, string> = { 12: 'p-md' }
 const PADDING_X_CLASS: Record<number, string> = { 12: 'px-md' }
 const PADDING_T_CLASS: Record<number, string> = { 12: 'pt-md' }
@@ -34,8 +34,10 @@ export type CardProps = ComponentProps<typeof View>
 export type CardTitleProps = ComponentProps<typeof Text>
 export type CardDescriptionProps = ComponentProps<typeof Text>
 
-export function Card({ className, ...props }: CardProps) {
-  return <View className={cn('bg-card', RADIUS_CLASS[CARD_RADIUS_TIER], className)} {...props} />
+export function Card({ className, style, ...props }: CardProps) {
+  const scheme = useAppColorScheme()
+  const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
+  return <View className={className} style={[cardSurface(tk), style]} {...props} />
 }
 
 const CARD_HEADER_CLASSES = [
