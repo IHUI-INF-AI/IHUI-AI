@@ -116,13 +116,13 @@ export function AddMenuPopover(props: {
    *  由宿主传入而非本组件内部 import,避免 message-input ↔ add-menu-popover 循环依赖。 */
   extraMenuItems?: React.ReactNode
   /** 「更多工具」抽屉(2026-11-04 信息架构重构):宿主把底栏降级的次要控件
-   *  (任务进度 / 权限 / 模式 / Agent / 上下文环 / 语音 / 流式 Steer 等)以 ReactNode 传入,
+   *  (任务进度 / 权限 / 模式 / 上下文环 / 语音 / 流式 Steer 等)以 ReactNode 传入,
    *  在 + 菜单内成组展示。仍由宿主 import 与持有状态,本组件只负责"分组 + 返回"，
    *  不复制任何动作逻辑。 */
   toolsMenuItems?: React.ReactNode
-  /** 「快捷设置」第一层(2026-11-04 第二轮收敛):权限 / 模式 / Agent 三项高频切换
+  /** 「快捷设置」第一层(2026-11-04 第二轮收敛):权限 / 回答风格 / 任务中心等高频设置
    *  直接渲染在 + 菜单第一层,宿主点击 + 后再点一次即可展开各自面板(≤2 击)。
-   *  低频项仍留在 toolsMenuItems 的「更多工具」子层。 */
+   *  低频项与管理员调试用的内部专家角色留在 toolsMenuItems 的「更多工具」子层。 */
   primaryMenuItems?: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslations('chat')
@@ -186,6 +186,8 @@ export function AddMenuPopover(props: {
 
   React.useLayoutEffect(() => {
     if (!open) return
+    // 先同步量一次位置(避免首帧短暂停在 -9999 的不可见图层),再让 rAF 跟随下一帧校正。
+    updateCoords()
     const id = window.requestAnimationFrame(() => {
       updateCoords()
     })
@@ -345,8 +347,9 @@ export function AddMenuPopover(props: {
               </div>
             ) : (
               <div className="flex w-60 flex-col gap-0.5 p-1">
-                {/* 快捷设置第一层(2026-11-04 第二轮收敛):权限 / 模式 / Agent 三项
-                    高频切换不再藏在「更多工具」子层,点 + 后再点一次即可打开各自面板。 */}
+                {/* 快捷设置第一层(2026-11-04 第二轮收敛):权限 / 回答风格 / 任务中心等
+                    高频设置直接首层展示,点 + 后再点一次即可打开各自面板。内部专家角色
+                    (原「智能体」)不在面向用户的快速设置层,管理员调试入口在「更多工具」。 */}
                 {primaryMenuItems && (
                   <div
                     role="group"

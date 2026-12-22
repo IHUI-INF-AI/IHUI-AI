@@ -1046,12 +1046,12 @@
       "maxLengthNotice": "回答因達到長度上限被截斷,可發送「繼續」讓它接著說"
     },
     "agentPicker": {
-      "label": "智能體",
-      "triggerAria": "選擇智能體",
-      "defaultDesc": "預設",
-      "groupTitle": "智能體",
+      "label": "專家角色（偵錯）",
+      "triggerAria": "選擇專家角色（偵錯）",
+      "defaultDesc": "不手動指定",
+      "groupTitle": "內部角色",
       "toolsSummary": "工具：{tools}",
-      "default": "預設"
+      "default": "系統自動"
     },
     "contextUsage": {
       "annotator": {
@@ -1123,8 +1123,8 @@
     "composerSectionCapability": "能力",
     "moreTools": "更多工具",
     "agentNoticeBar": {
-      "title": "{agent} 提示",
-      "body": "{agent} 的專屬行為說明",
+      "title": "{agent} 內部角色偵錯中",
+      "body": "本輪按內部專家角色 {agent} 注入提示詞與工具白名單，僅用於開發者偵錯。",
       "reset": "重設"
     },
     "bindIssueHint": "綁定問題提示",

@@ -26,10 +26,18 @@ import {
   COMPOSER_MENU_ROW_VALUE_CLASS,
 } from '@/lib/composer-menu-row'
 import { fetchPersonaCatalog } from '@/lib/personas-api'
+import { isAdmin } from '@/lib/auth-utils'
+import { useAuthStore } from '@/stores/auth'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 
 /**
- * AgentPicker — 对话内 Agent(专家)选择器(票 D01 / G-228,2026-10-25 立)
+ * AgentPicker — 内部专家角色调试选择器(票 D01 / G-228,2026-10-25 立)
+ *
+ * 2026-12-23 产品口径收口:这里列的是 ai-service `PERSONAS_CONTRACTS` 的内部角色提示词,
+ * 不是面向用户的「智能体 / 总管团队 / 智能体部门」组织形态。普通用户不应手动切换,
+ * 页面入口只保留在「+ → 更多工具」的管理员调试区;组件自身再做一次管理员闸门,
+ * 避免任何调用方误挂后把内部角色裸露给普通用户,也避免普通用户触发 personas 请求。
+ * 真实智能体/部门协作应从各自入口选择,不走这里。
  *
  * 遵循统一工程规范
  * 列出 ai-service `PERSONAS_CONTRACTS` 的 persona(经 GET /api/llm/personas 拉取)
@@ -47,16 +55,22 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
 export function AgentPicker({ variant = 'pill' }: { variant?: 'pill' | 'row' }) {
   const t = useTranslations('chat')
   const chatStore = usePaneChatStore()
+  const isAdminUser = useAuthStore((s) => isAdmin(s.user))
   const selectedAgentId = chatStore((s) => s.selectedAgentId)
   const setSelectedAgentId = chatStore((s) => s.setSelectedAgentId)
 
-  // 目录拉取失败 → 空数组(降级为仅"默认专家"一项,输入区不因后端抖动而空掉)
+  // 目录拉取失败 → 空数组(降级为仅"系统自动"一项,输入区不因后端抖动而空掉);
+  // 普通用户连请求都不发,避免为一个不可见入口浪费权限面与网络。
   const { data: personas = [], isLoading } = useQuery({
     queryKey: ['chat-persona-catalog'],
     queryFn: fetchPersonaCatalog,
     staleTime: 5 * 60_000,
     retry: 1,
+    enabled: isAdminUser,
   })
+
+  // 权限闸门必须放在所有 hooks 之后、渲染之前:非管理员不渲染触发器,也不保留任何占位。
+  if (!isAdminUser) return null
 
   // 胶囊文案直接用 persona id(与后端注册表同名,不做前端别名映射 —— 避免第二份命名表)
   const selectedLabel = selectedAgentId ?? t('agentPicker.default')

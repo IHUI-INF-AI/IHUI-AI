@@ -4,18 +4,24 @@
 
 'use client'
 
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { FoldableSection } from '@/components/ai/progress-sections/foldable-section'
 import { fetchPersonaCatalog } from '@/lib/personas-api'
+import { isAdmin } from '@/lib/auth-utils'
+import { useAuthStore } from '@/stores/auth'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 
 /**
- * AgentNoticeBar — 输入区「已切换 XX 专家」交代条(票 D01 / G-228,2026-10-25 立)
+ * AgentNoticeBar — 输入区内部专家角色调试交代条(票 D01 / G-228,2026-10-25 立)
+ *
+ * 2026-12-23 口径收口:内部 persona 只给管理员/开发者调试,普通用户完全不显示,
+ * 并在这里顺手清掉普通用户残留的 selectedAgentId,防止旧本地缓存把 persona 继续随消息上行。
  *
  * 形态与 SteerNoticeBar / MemoryNoticeBar 同族(FoldableSection:折叠头 + 展开正文),
- * 让"这一轮不是默认助手在答"在会话流里始终可见,不必回想底栏胶囊选了什么。
+ * 让"这一轮按内部专家角色注入"在管理员调试时可见,不必回想更多工具里选了什么。
  *
  * 数据:chat store `selectedAgentId`(唯一真相)+ 与 AgentPicker 同一个
  * ['chat-persona-catalog'] 查询缓存(同 key ⇒ 不重复请求)。
@@ -24,19 +30,24 @@ import { usePaneChatStore } from '@/stores/chat-pane-context'
 export function AgentNoticeBar() {
   const t = useTranslations('chat')
   const chatStore = usePaneChatStore()
+  const isAdminUser = useAuthStore((s) => isAdmin(s.user))
   const selectedAgentId = chatStore((s) => s.selectedAgentId)
   const setSelectedAgentId = chatStore((s) => s.setSelectedAgentId)
 
-  // enabled 守门:未选专家时不发请求;queryKey 与 AgentPicker 同源,命中同一缓存
+  useEffect(() => {
+    if (!isAdminUser && selectedAgentId) setSelectedAgentId(null)
+  }, [isAdminUser, selectedAgentId, setSelectedAgentId])
+
+  // enabled 守门:非管理员或未选专家时不发请求;queryKey 与 AgentPicker 同源,命中同一缓存
   const { data: personas = [] } = useQuery({
     queryKey: ['chat-persona-catalog'],
     queryFn: fetchPersonaCatalog,
     staleTime: 5 * 60_000,
-    enabled: Boolean(selectedAgentId),
+    enabled: isAdminUser && Boolean(selectedAgentId),
   })
 
   // Hooks 已全部执行,此处才能安全早返回
-  if (!selectedAgentId) return null
+  if (!isAdminUser || !selectedAgentId) return null
 
   const current = personas.find((p) => p.name === selectedAgentId)
 

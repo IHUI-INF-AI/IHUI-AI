@@ -1046,12 +1046,12 @@
       "maxLengthNotice": "回答因达到长度上限被截断,可发送\"继续\"让它接着说"
     },
     "agentPicker": {
-      "label": "智能体",
-      "triggerAria": "选择智能体",
-      "defaultDesc": "默认",
-      "groupTitle": "智能体",
+      "label": "专家角色（调试）",
+      "triggerAria": "选择专家角色（调试）",
+      "defaultDesc": "不手动指定",
+      "groupTitle": "内部角色",
       "toolsSummary": "工具：{tools}",
-      "default": "默认"
+      "default": "系统自动"
     },
     "contextUsage": {
       "annotator": {
@@ -1123,8 +1123,8 @@
     "composerSectionCapability": "能力",
     "moreTools": "更多工具",
     "agentNoticeBar": {
-      "title": "{agent} 提示",
-      "body": "{agent} 的专属行为说明",
+      "title": "{agent} 内部角色调试中",
+      "body": "本轮按内部专家角色 {agent} 注入提示词与工具白名单，仅用于开发者调试。",
       "reset": "重置"
     },
     "bindIssueHint": "绑定问题提示",

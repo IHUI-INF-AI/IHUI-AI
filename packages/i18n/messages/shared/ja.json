@@ -932,12 +932,12 @@
       "maxLengthNotice": "長さ上限に達したため応答が打ち切られました。「続けて」で再開できます"
     },
     "agentPicker": {
-      "label": "エージェント",
-      "triggerAria": "エージェントを選択",
-      "defaultDesc": "デフォルト",
-      "groupTitle": "エージェント",
+      "label": "エキスパート役割（デバッグ）",
+      "triggerAria": "エキスパート役割を選択（デバッグ）",
+      "defaultDesc": "手動指定なし",
+      "groupTitle": "内部ロール",
       "toolsSummary": "ツール：{tools}",
-      "default": "デフォルト"
+      "default": "自動"
     },
     "contextUsage": {
       "annotator": {
@@ -1009,8 +1009,8 @@
     "composerSectionCapability": "機能",
     "moreTools": "その他のツール",
     "agentNoticeBar": {
-      "title": "{agent} 通知",
-      "body": "{agent} の動作に関する注意事項",
+      "title": "{agent} 内部ロールをデバッグ中",
+      "body": "このターンは内部エキスパート役割 {agent} のプロンプトとツール許可リストを適用します（開発者デバッグ専用）。",
       "reset": "リセット"
     },
     "bindIssueHint": "問題のバインドヒント",

@@ -932,12 +932,12 @@
       "maxLengthNotice": "길이 제한으로 응답이 잘렸습니다. \"계속\"을 보내면 이어집니다"
     },
     "agentPicker": {
-      "label": "에이전트",
-      "triggerAria": "에이전트 선택",
-      "defaultDesc": "기본",
-      "groupTitle": "에이전트",
+      "label": "전문가 역할(디버그)",
+      "triggerAria": "전문가 역할 선택(디버그)",
+      "defaultDesc": "수동 지정 안 함",
+      "groupTitle": "내부 역할",
       "toolsSummary": "도구: {tools}",
-      "default": "기본값"
+      "default": "자동"
     },
     "contextUsage": {
       "annotator": {
@@ -1009,8 +1009,8 @@
     "composerSectionCapability": "기능",
     "moreTools": "기타 도구",
     "agentNoticeBar": {
-      "title": "{agent} 알림",
-      "body": "{agent} 동작 관련 안내",
+      "title": "{agent} 내부 역할 디버그 중",
+      "body": "이번 턴은 내부 전문가 역할 {agent}의 프롬프트와 도구 허용 목록을 적용합니다(개발자 디버그 전용).",
       "reset": "초기화"
     },
     "bindIssueHint": "문제 바인딩 힌트",

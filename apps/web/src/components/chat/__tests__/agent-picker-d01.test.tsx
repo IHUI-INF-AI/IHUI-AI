@@ -21,6 +21,7 @@ vi.mock('@/lib/personas-api', () => ({
 }))
 
 import { fetchPersonaCatalog } from '@/lib/personas-api'
+import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { AgentPicker } from '../agent-picker'
 import { AgentNoticeBar } from '../agent-notice-bar'
@@ -51,14 +52,40 @@ async function openMenu() {
   return screen.findByTestId('agent-picker-item-coder')
 }
 
+function setUserRole(roleId: number): void {
+  useAuthStore.setState({
+    user: { id: 'u-test', nickname: roleId === 1 ? '管理员' : '普通用户', roleId },
+  })
+}
+
 beforeEach(() => {
   localStorage.clear()
   useChatStore.setState({ selectedAgentId: null })
+  setUserRole(1)
+  vi.mocked(fetchPersonaCatalog).mockClear()
   vi.mocked(fetchPersonaCatalog).mockResolvedValue(CATALOG)
 })
 
 afterEach(() => {
   cleanup()
+  useAuthStore.setState({ user: null })
+})
+
+describe('D01 AgentPicker — 权限闸门', () => {
+  it('管理员可见触发器并拉取目录', async () => {
+    renderWithQuery(<AgentPicker />)
+    await waitFor(() =>
+      expect(screen.getByTestId('agent-picker-trigger').hasAttribute('disabled')).toBe(false),
+    )
+    expect(fetchPersonaCatalog).toHaveBeenCalledTimes(1)
+  })
+
+  it('普通用户不渲染触发器,也不发 personas 请求', () => {
+    setUserRole(0)
+    renderWithQuery(<AgentPicker />)
+    expect(screen.queryByTestId('agent-picker-trigger')).toBeNull()
+    expect(fetchPersonaCatalog).not.toHaveBeenCalled()
+  })
 })
 
 describe('D01 AgentPicker — 胶囊渲染与目录', () => {
@@ -113,7 +140,15 @@ describe('D01 AgentNoticeBar — 顶部交代条', () => {
     expect(container.querySelector('[data-testid="agent-notice-bar"]')).toBeNull()
   })
 
-  it('选中专家后出现「已切换 XX 专家」交代条,并带工具白名单摘要', async () => {
+  it('普通用户即使有残留选中角色也不显示,并自动清空', async () => {
+    setUserRole(0)
+    useChatStore.setState({ selectedAgentId: 'coder' })
+    const { container } = renderWithQuery(<AgentNoticeBar />)
+    expect(container.querySelector('[data-testid="agent-notice-bar"]')).toBeNull()
+    await waitFor(() => expect(useChatStore.getState().selectedAgentId).toBeNull())
+  })
+
+  it('管理员选中专家后出现内部角色调试交代条,并带工具白名单摘要', async () => {
     useChatStore.setState({ selectedAgentId: 'coder' })
     renderWithQuery(<AgentNoticeBar />)
 

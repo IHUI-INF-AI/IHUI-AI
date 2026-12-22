@@ -220,21 +220,54 @@ function literalIdHits(face: string, ids: string[]): string[] {
 
 describe('D01① 装车证明:两个组件真的被宿主渲染', () => {
   const SRC = path.join(WEB_SRC_ROOT, 'components', 'chat', 'message-input.tsx')
+  const PICKER_SRC = path.join(WEB_SRC_ROOT, 'components', 'chat', 'agent-picker.tsx')
+  const NOTICE_SRC = path.join(WEB_SRC_ROOT, 'components', 'chat', 'agent-notice-bar.tsx')
 
-  it('<AgentPicker /> 在输入区恰好挂 1 处,且仍位于模型选择器之前(2026-11-04 起收进 + 菜单设置行)', () => {
+  it('<AgentPicker /> 只在「更多工具」抽屉挂 1 处,不再出现在快速设置第一层', () => {
     const face = codeFace(fs.readFileSync(SRC, 'utf8'))
-    // 2026-11-04:挂载形态由「底栏胶囊 <AgentPicker />」改为「+ 菜单设置行
-    // <AgentPicker variant="row" />」——单源挂载判据不变,匹配时放开属性位。
     const mounts = face.match(/<AgentPicker(?:\s+[^>]*)?\s*\/>/g) ?? []
-    expect(mounts, 'message-input 里没有 <AgentPicker /> ⇒ 组件在、无人调用').toHaveLength(1)
+    expect(mounts, 'message-input 里没有 <AgentPicker /> ⇒ 管理员调试入口丢失').toHaveLength(1)
     const mount = mounts[0] ?? ''
-    expect(mount, 'message-input 里没有 <AgentPicker /> ⇒ 组件在、无人调用').not.toBe('')
-    expect(face.indexOf(mount)).toBeLessThan(face.indexOf('<ModelSelector'))
+    expect(mount, 'message-input 里没有 <AgentPicker /> ⇒ 管理员调试入口丢失').not.toBe('')
+
+    const quickStart = face.indexOf('data-testid="composer-quick-controls"')
+    const toolsStart = face.indexOf('data-testid="composer-tools-drawer"')
+    const mountAt = face.indexOf(mount)
+    expect(quickStart, '找不到快速设置第一层').toBeGreaterThan(-1)
+    expect(toolsStart, '找不到更多工具抽屉').toBeGreaterThan(quickStart)
+    expect(mountAt, 'AgentPicker 仍在快速设置第一层').toBeGreaterThan(toolsStart)
+    expect(
+      face.slice(quickStart, toolsStart),
+      '快速设置第一层不得再出现 AgentPicker',
+    ).not.toContain('<AgentPicker')
   })
 
-  it('<AgentNoticeBar /> 恰好挂 1 处(未选专家时组件自渲染为 null,不留占位)', () => {
+  it('AgentPicker 与 AgentNoticeBar 都内置管理员闸门,普通用户不渲染也不取数', () => {
+    const pickerFace = codeFace(fs.readFileSync(PICKER_SRC, 'utf8'))
+    expect(pickerFace).toMatch(/const isAdminUser = useAuthStore\(\(s\) => isAdmin\(s\.user\)\)/)
+    expect(pickerFace).toContain('enabled: isAdminUser')
+    expect(pickerFace).toMatch(/if \(!isAdminUser\) return null/)
+
+    const noticeFace = codeFace(fs.readFileSync(NOTICE_SRC, 'utf8'))
+    expect(noticeFace).toMatch(/const isAdminUser = useAuthStore\(\(s\) => isAdmin\(s\.user\)\)/)
+    expect(noticeFace).toMatch(/if \(!isAdminUser \|\| !selectedAgentId\) return null/)
+  })
+
+  it('RN 输入区没有内部 persona 选择器(真实智能体列表走顶栏 AgentSelector)', () => {
+    const rnInput = codeFace(
+      fs.readFileSync(
+        path.join(REPO_ROOT, 'apps', 'mobile-rn', 'src', 'components', 'chat', 'ChatInputBar.tsx'),
+        'utf8',
+      ),
+    )
+    expect(rnInput).not.toContain('AgentPicker')
+    expect(rnInput).not.toContain('fetchPersonaCatalog')
+    expect(rnInput).not.toContain('selectedAgentId')
+  })
+
+  it('<AgentNoticeBar /> 恰好挂 1 处(未选专家或非管理员时组件自渲染为 null,不留占位)', () => {
     const face = codeFace(fs.readFileSync(SRC, 'utf8'))
-    expect(face.match(/<AgentNoticeBar\s*\/>/g) ?? []).toHaveLength(1)
+    expect(face.match(/<MemoAgentNoticeBar\s*\/>/g) ?? []).toHaveLength(1)
   })
 })
 

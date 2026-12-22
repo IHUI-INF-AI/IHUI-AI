@@ -910,19 +910,22 @@ function MessageInputImpl(props: MessageInputProps) {
                       />
                     </>
                   }
-                  /* 2026-11-04 第二轮收敛:权限 / 模式 / Agent 提到 + 菜单第一层
+                  /* 2026-11-04 第二轮收敛:权限 / 模式等高频设置有入口提到 + 菜单第一层
                      (composer-quick-settings),点 + 后再点一次即打开各自面板(2 击)。
+                     2026-12-23 产品口径收口:快速设置里不再放内部 persona「智能体」切换 ——
+                     普通用户不需要也不应该手动选内部专家角色;真实智能体/总管团队/部门
+                     协作走各自组织入口。管理员调试入口收进「更多工具」抽屉(3 击)。
                      第四轮修订:流式「中途引导 / 打断并发送」已回到底栏 send cluster
-                     (与 Stop 并列三枚,1 击可达),菜单第一层只留三枚设置行;
+                     (与 Stop 并列三枚,1 击可达),菜单第一层只留设置行;
                      低频项(任务进度 / 上下文环 / 语音转文字 / 语音笔记)仍在
-                     「更多工具」抽屉(3 击)。 */
+                     「更多工具」抽屉。 */
                   primaryMenuItems={
                     <div className="flex w-full min-w-0 flex-col gap-1">
                       {/* 第四轮(2026-11-04):流式动作已回到底栏 send cluster ——
                           原「+ 菜单第一层 2 击」的副本整体移除。同一 testid 若在菜单与
                           底栏各挂一处,Playwright strict mode 会因多元素解析直接报错;
                           产品上也不允许同一动作出现两个入口却分属两种击数。 */}
-                      {/* 第三轮(2026-11-04):三枚控件统一为纵向设置行,不再并排成
+                      {/* 第三轮(2026-11-04):控件统一为纵向设置行,不再并排成
                           「迷你工具栏」(图标块 / 灰胶囊 / 描边胶囊三种形态混排) */}
                       <div className="flex flex-col gap-0.5" data-testid="composer-quick-controls">
                         <PermissionModePopover
@@ -930,9 +933,8 @@ function MessageInputImpl(props: MessageInputProps) {
                           onExplainMode={(mode) => setInfoMode(mode)}
                           variant="row"
                         />
-                        <AgentPicker variant="row" />
                         {/* 2026-12-22 李总拍板:「回答风格」从模型弹层底部图标钮挪到 + 菜单,
-                            带图标 + 名称 + 当前风格,和权限 / Agent 设置行同形态。
+                            带图标 + 名称 + 当前风格,和权限设置行同形态。
                             原采样参数四个数值旋钮只对管理员/开发者展示,收进面板底部折叠区。 */}
                         <AnswerStyleRow
                           disabled={isStreaming}
@@ -963,9 +965,12 @@ function MessageInputImpl(props: MessageInputProps) {
                         variant="row"
                       />
                       <VoiceNote conversationId={conversationId} variant="row" />
+                      {/* 内部专家角色只留给管理员/开发者调试:AgentPicker 组件自身有管理员
+                          闸门,普通用户在这里也渲染为空,不会多占一行或发 personas 请求。 */}
+                      <AgentPicker variant="row" />
                       {/* 2026-11-04 第四轮:Steer / 打断并发送 已回到底栏 send cluster
                           (与 Stop 并列三枚 32px 方按钮,1 击可达)。抽屉只留低频项
-                          (任务进度 / 上下文环 / 语音转文字 / 语音笔记)。 */}
+                          (任务进度 / 上下文环 / 语音转文字 / 语音笔记 / 管理员调试角色)。 */}
                     </div>
                   }
                 />

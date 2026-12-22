@@ -1046,12 +1046,12 @@
       "maxLengthNotice": "Response truncated at the length limit — send \"continue\" to resume"
     },
     "agentPicker": {
-      "label": "Agent",
-      "triggerAria": "Select Agent",
-      "defaultDesc": "Default",
-      "groupTitle": "Agents",
+      "label": "Expert role (debug)",
+      "triggerAria": "Select expert role (debug)",
+      "defaultDesc": "No manual override",
+      "groupTitle": "Internal roles",
       "toolsSummary": "Tools: {tools}",
-      "default": "Default"
+      "default": "Auto"
     },
     "contextUsage": {
       "annotator": {
@@ -1123,8 +1123,8 @@
     "composerSectionCapability": "Capabilities",
     "moreTools": "More tools",
     "agentNoticeBar": {
-      "title": "{agent} notice",
-      "body": "Behavior notes for {agent}",
+      "title": "{agent} internal role debugging",
+      "body": "This turn applies the internal expert role {agent} prompt and tool allowlist for developer debugging only.",
       "reset": "Reset"
     },
     "bindIssueHint": "Bind Issue Hint",
