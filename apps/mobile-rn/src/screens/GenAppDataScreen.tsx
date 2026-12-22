@@ -15,10 +15,9 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { Button, Loading } from '@ihui/ui-native'
+import { Button, Loading, cardSurface } from '@ihui/ui-native'
 import { BackChevron, ErrorState, PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -182,14 +181,7 @@ export function GenAppDataScreen() {
           }}
           renderItem={({ item }) => (
             <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.recordId, { color: tk.text.secondary }]} numberOfLines={1}>

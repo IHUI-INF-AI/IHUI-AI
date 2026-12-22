@@ -21,7 +21,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, Input } from '@ihui/ui-native'
+import { Button, Loading, Input, cardSurface } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -203,14 +203,7 @@ export function KnowledgeGraphScreen() {
             graph.entities.map((item) => (
               <View
                 key={item.id}
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.divider,
-                  },
-                ]}
+                style={[styles.card, cardSurface(tk)]}
               >
                 <View style={styles.row}>
                   <Text style={[styles.name, { color: tk.text.primary }]}>{item.name}</Text>
@@ -236,14 +229,7 @@ export function KnowledgeGraphScreen() {
             graph.relations.map((item) => (
               <View
                 key={item.id}
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.divider,
-                  },
-                ]}
+                style={[styles.card, cardSurface(tk)]}
               >
                 <Text style={[styles.detail, { color: tk.text.primary }]}>
                   {nameById.get(item.source_entity_id) ?? item.source_entity_id} →{' '}

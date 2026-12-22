@@ -12,7 +12,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -20,7 +19,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading } from '@ihui/ui-native'
+import { Loading, cardSurface } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -126,14 +125,7 @@ export function WithdrawalRecordsScreen() {
             <>
               <View style={styles.summaryRow}>
                 <View
-                  style={[
-                    styles.summaryCard,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.summaryCard, cardSurface(tk)]}
                 >
                   <Text style={[styles.label, { color: tk.text.secondary }]}>累计提现</Text>
                   <Text style={[styles.value, { color: tk.text.primary }]}>
@@ -141,14 +133,7 @@ export function WithdrawalRecordsScreen() {
                   </Text>
                 </View>
                 <View
-                  style={[
-                    styles.summaryCard,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.summaryCard, cardSurface(tk)]}
                 >
                   <Text style={[styles.label, { color: tk.text.secondary }]}>
                     {t('wallet.processingAmount')}
@@ -158,14 +143,7 @@ export function WithdrawalRecordsScreen() {
                   </Text>
                 </View>
                 <View
-                  style={[
-                    styles.summaryCard,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.summaryCard, cardSurface(tk)]}
                 >
                   <Text style={[styles.label, { color: tk.text.secondary }]}>记录数</Text>
                   <Text style={[styles.value, { color: tk.text.primary }]}>{total}</Text>
@@ -178,14 +156,7 @@ export function WithdrawalRecordsScreen() {
           }
           renderItem={({ item }) => (
             <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <View style={styles.row}>
                 <Text style={[styles.amount, { color: tk.text.primary }]}>{yuan(item.amount)}</Text>

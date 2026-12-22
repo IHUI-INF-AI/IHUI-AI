@@ -21,7 +21,7 @@ import {
   type Capability,
 } from '@ihui/api-client/endpoints/mcp'
 import { IHUI_CAPABILITY_DOCS } from '@ihui/shared'
-import { Button, Loading } from '@ihui/ui-native'
+import { Button, Loading, cardSurface } from '@ihui/ui-native'
 import {
   BackChevron,
   CategoryMenu,
@@ -31,7 +31,6 @@ import {
   PageShell,
 } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -192,14 +191,7 @@ export function CapabilityMarketScreen() {
               {items.map((cap) => (
                 <View
                   key={cap.id}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.card, cardSurface(tk)]}
                 >
                   <View style={styles.cardHead}>
                     <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>

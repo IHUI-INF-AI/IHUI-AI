@@ -13,7 +13,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -21,7 +20,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading } from '@ihui/ui-native'
+import { Loading, cardSurface } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -225,14 +224,7 @@ export function EduHomeworkManagementScreen() {
                 ].map((card) => (
                   <View
                     key={card.label}
-                    style={[
-                      styles.summaryCard,
-                      {
-                        borderWidth: STROKE_WIDTH.base,
-                        backgroundColor: tk.surface.card,
-                        borderColor: tk.line.divider,
-                      },
-                    ]}
+                    style={[styles.summaryCard, cardSurface(tk)]}
                   >
                     <Text style={[styles.label, { color: tk.text.secondary }]}>{card.label}</Text>
                     <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>
@@ -248,14 +240,7 @@ export function EduHomeworkManagementScreen() {
           }
           renderItem={({ item }) => (
             <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <View style={styles.row}>
                 <Text style={[styles.name, { color: tk.text.primary }]}>{item.studentName}</Text>

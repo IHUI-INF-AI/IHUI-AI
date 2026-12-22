@@ -12,7 +12,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -20,7 +19,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, cardSurface } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -118,14 +117,7 @@ export function GenAppSettingsScreen() {
       ) : !app ? null : (
         <ScrollView contentContainerStyle={styles.body}>
           <View
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.divider,
-              },
-            ]}
+            style={[styles.card, cardSurface(tk)]}
           >
             {[
               ['标识', app.slug],
@@ -161,14 +153,7 @@ export function GenAppSettingsScreen() {
                     title: app.name,
                   } as never)
                 }
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.divider,
-                  },
-                ]}
+                style={[styles.card, cardSurface(tk)]}
               >
                 <Text style={[styles.rowValue, { color: tk.text.primary }]}>{item.name}</Text>
                 <Text style={[styles.rowKey, { color: tk.text.secondary }]}>
@@ -179,14 +164,7 @@ export function GenAppSettingsScreen() {
           )}
           <Tappable
             onPress={() => navigation.navigate('GenAppView', { appId, title: app.name } as never)}
-            style={[
-              styles.card,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                backgroundColor: tk.surface.card,
-                borderColor: tk.line.divider,
-              },
-            ]}
+            style={[styles.card, cardSurface(tk)]}
           >
             <Text style={[styles.rowValue, { color: tk.text.primary }]}>打开应用</Text>
             <Text style={[styles.rowKey, { color: tk.text.secondary }]}>回到原生应用浏览页</Text>

@@ -13,7 +13,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -21,7 +20,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Loading } from '@ihui/ui-native'
+import { Loading, cardSurface } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -136,14 +135,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
             ? available.map((row) => (
                 <View
                   key={row.providerCode}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.card, cardSurface(tk)]}
                 >
                   <Text style={[styles.name, { color: tk.text.primary }]}>{row.channelName}</Text>
                   <Text style={[styles.line, { color: tk.text.secondary }]}>
@@ -160,14 +152,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
             : status.map((row) => (
                 <View
                   key={row.providerCode}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.card, cardSurface(tk)]}
                 >
                   <View style={styles.rowHead}>
                     <Text style={[styles.name, { color: tk.text.primary }]}>{row.displayName}</Text>

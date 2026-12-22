@@ -16,10 +16,9 @@ import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi, listCapabilityApps } from '@ihui/api-client'
-import { Button, Loading, Tappable } from '@ihui/ui-native'
+import { Button, Loading, Tappable, cardSurface } from '@ihui/ui-native'
 import { BackChevron, ErrorState, HeaderIconButton, PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -170,14 +169,7 @@ export function MyAppsScreen() {
                             title: cap.title,
                           } as never)
                         }
-                        style={[
-                          styles.capCard,
-                          {
-                            borderWidth: STROKE_WIDTH.base,
-                            backgroundColor: tk.surface.card,
-                            borderColor: tk.line.divider,
-                          },
-                        ]}
+                        style={[styles.capCard, cardSurface(tk)]}
                       >
                         <Text
                           style={[styles.capTitle, { color: tk.text.primary }]}
@@ -206,14 +198,7 @@ export function MyAppsScreen() {
           }}
           renderItem={({ item }) => (
             <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.name, { color: tk.text.primary }]} numberOfLines={1}>

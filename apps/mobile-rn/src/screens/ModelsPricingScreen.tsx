@@ -16,10 +16,9 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { formatPrice } from '@ihui/shared/utils/format'
-import { Loading } from '@ihui/ui-native'
+import { Loading, cardSurface } from '@ihui/ui-native'
 import { BackChevron, ErrorState, PageShell, SearchInput } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -156,14 +155,7 @@ export function ModelsPricingScreen() {
           }}
           renderItem={({ item }) => (
             <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.model, { color: tk.text.primary }]} numberOfLines={1}>

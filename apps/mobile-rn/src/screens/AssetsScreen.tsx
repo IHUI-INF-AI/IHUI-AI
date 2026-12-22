@@ -21,10 +21,9 @@ import {
   listMemoryEntries,
 } from '@ihui/api-client'
 import { formatZhihui } from '@ihui/shared/utils/format'
-import { Loading, Tappable } from '@ihui/ui-native'
+import { Loading, Tappable, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -177,14 +176,7 @@ export function AssetsScreen() {
             <Tappable
               key={card.key}
               onPress={() => navigation.navigate(card.target as never)}
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               <Text style={[styles.cardTitle, { color: tk.text.secondary }]}>{card.title}</Text>
               <Text style={[styles.value, { color: tk.text.primary }]}>{card.value}</Text>

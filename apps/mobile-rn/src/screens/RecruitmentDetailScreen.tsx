@@ -15,7 +15,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { Loading } from '@ihui/ui-native'
+import { Loading, cardSurface } from '@ihui/ui-native'
 import { PageShell } from '@ihui/rn-app'
 import {
   STROKE_WIDTH,
@@ -145,14 +145,7 @@ export function RecruitmentDetailScreen() {
               {plan.requirements.map((item, index) => (
                 <View
                   key={`req-${index}`}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.card, cardSurface(tk)]}
                 >
                   <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{item.title}</Text>
                   <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{item.detail}</Text>
@@ -167,14 +160,7 @@ export function RecruitmentDetailScreen() {
               {plan.benefits.map((item, index) => (
                 <View
                   key={`ben-${index}`}
-                  style={[
-                    styles.card,
-                    {
-                      borderWidth: STROKE_WIDTH.base,
-                      backgroundColor: tk.surface.card,
-                      borderColor: tk.line.divider,
-                    },
-                  ]}
+                  style={[styles.card, cardSurface(tk)]}
                 >
                   <Text style={[styles.itemTitle, { color: tk.text.primary }]}>{item.title}</Text>
                   <Text style={[styles.bodyText, { color: tk.text.secondary }]}>{item.detail}</Text>

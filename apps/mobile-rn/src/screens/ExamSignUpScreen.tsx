@@ -12,7 +12,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -20,7 +19,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading } from '@ihui/ui-native'
+import { Button, Loading, cardSurface } from '@ihui/ui-native'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -153,14 +152,7 @@ export function ExamSignUpScreen() {
             const busy = busyId === item.id
             return (
               <View
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.divider,
-                  },
-                ]}
+                style={[styles.card, cardSurface(tk)]}
               >
                 <View style={styles.row}>
                   <Text style={[styles.examTitle, { color: tk.text.primary }]} numberOfLines={2}>

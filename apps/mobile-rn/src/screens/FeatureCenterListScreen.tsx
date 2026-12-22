@@ -13,7 +13,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -22,7 +21,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { openExternal, Loading, Button } from '@ihui/ui-native'
+import { openExternal, Loading, Button, cardSurface } from '@ihui/ui-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -121,14 +120,7 @@ export function FeatureCenterListScreen() {
                 : (item.version ?? item.category)
             return (
               <View
-                style={[
-                  styles.card,
-                  {
-                    borderWidth: STROKE_WIDTH.base,
-                    backgroundColor: tk.surface.card,
-                    borderColor: tk.line.divider,
-                  },
-                ]}
+                style={[styles.card, cardSurface(tk)]}
               >
                 <View style={styles.titleRow}>
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>

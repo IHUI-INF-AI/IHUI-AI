@@ -21,7 +21,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Loading, OptionChip, Input } from '@ihui/ui-native'
+import { Button, Loading, OptionChip, Input, cardSurface } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -233,14 +233,7 @@ export function PublishAiDraftScreen() {
 
           {result?.title || result?.content ? (
             <View
-              style={[
-                styles.card,
-                {
-                  borderWidth: STROKE_WIDTH.base,
-                  backgroundColor: tk.surface.card,
-                  borderColor: tk.line.divider,
-                },
-              ]}
+              style={[styles.card, cardSurface(tk)]}
             >
               {result.title ? (
                 <Text style={[styles.draftTitle, { color: tk.text.primary }]}>{result.title}</Text>
