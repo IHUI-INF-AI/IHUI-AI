@@ -303,10 +303,10 @@ const TIER_VALUES = specTierValues()
  * 换算系数变了而本测试还按 2 折算,断言就变成"两倍误差也能过"的空转尺子。
  */
 function taroRpxPerPx(): number {
-  const mini = LEG_SRC['miniapp-taro']
+  const rpxSrc = readFileSync(join(ROOT, 'apps/miniapp-taro/src/utils/rpx.ts'), 'utf8')
   if (
-    !/const\s+toUnit\s*=\s*\(logicalPx:\s*number\)\s*=>\s*rpx\(logicalPx\s*\*\s*TARO_RPX_PER_PX\)/.test(
-      mini,
+    !/export\s+function\s+toUnit\s*\(\s*px:\s*number\s*\):\s*string\s*\{\s*return\s+rpx\(px\s*\*\s*TARO_RPX_PER_PX\)\s*\}/.test(
+      rpxSrc,
     )
   ) {
     throw new Error('小程序端 toUnit 不再是 rpx(px * TARO_RPX_PER_PX)⇒ 本测试的换算前提已失效')

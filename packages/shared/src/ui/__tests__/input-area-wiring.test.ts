@@ -461,8 +461,8 @@ const TIER_VALUES = specTierValues()
  * `TARO_RPX_PER_PX` 两处:小程序端必须**同时**用上这两个,否则 rpx 与逻辑 px 的关系就不是 2:1。
  */
 function taroRpxPerPx(): number {
-  const mini = LEG_SRC['miniapp-taro']
-  if (!/const\s+toUnit\s*=\s*\(px:\s*number\)\s*=>\s*rpx\(px\s*\*\s*TARO_RPX_PER_PX\)/.test(mini)) {
+  const rpxSrc = readFileSync(join(ROOT, 'apps/miniapp-taro/src/utils/rpx.ts'), 'utf8')
+  if (!/export\s+function\s+toUnit\s*\(\s*px:\s*number\s*\):\s*string\s*\{\s*return\s+rpx\(px\s*\*\s*TARO_RPX_PER_PX\)\s*\}/.test(rpxSrc)) {
     throw new Error('小程序端 toUnit 不再是 rpx(px * TARO_RPX_PER_PX)⇒ 本测试的换算前提已失效')
   }
   const geo = readFileSync(join(ROOT, 'packages/design-tokens/src/geometry.js'), 'utf8')
