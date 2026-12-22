@@ -4,9 +4,8 @@
 
 /** WebSocket 自动恢复统一抽象 - 监控/清理僵尸连接/触发恢复(迁移自 agent_zhs_py/websocket_auto_recovery.py) */
 
-import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
+import type { FastifyInstance } from 'fastify'
 import type { WebSocket } from '@fastify/websocket'
-import fp from 'fastify-plugin'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -363,18 +362,4 @@ export function getWsAutoRecoveryManager(options?: WsAutoRecoveryOptions): WsAut
   return managerInstance
 }
 
-const wsAutoRecoveryPlugin: FastifyPluginAsync<WsAutoRecoveryOptions> = async (fastify, opts) => {
-  const manager = getWsAutoRecoveryManager(opts)
-  manager.setFastify(fastify)
-  // P0 修复(2026-08-02):注册 onClose 钩子清理 5 个 setInterval 定时器,
-  // 防止进程关闭后定时器仍触发导致资源泄漏 + 句柄残留阻止 exit。
-  fastify.addHook('onClose', async () => {
-    await manager.stopMonitoring()
-  })
-}
-
-export default fp(wsAutoRecoveryPlugin, {
-  name: 'ws-auto-recovery',
-  fastify: '5.x',
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
