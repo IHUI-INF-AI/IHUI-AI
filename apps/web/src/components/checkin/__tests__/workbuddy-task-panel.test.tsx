@@ -163,7 +163,7 @@ describe('WorkbuddyTaskPanel', () => {
     render(<WorkbuddyTaskPanel accounts={ACCOUNTS} />)
 
     fireEvent.click(screen.getByText('taskPanelTitle'))
-    fireEvent.click(screen.getByText('taskPanelRun'))
+    fireEvent.click(await screen.findByText('taskPanelRun', undefined, { timeout: 5000 }))
 
     await waitFor(() => expect(callsTo('/task-run')).toHaveLength(1))
     const [path, init] = callsTo('/task-run')[0] as [string, RequestInit]
@@ -191,7 +191,7 @@ describe('WorkbuddyTaskPanel', () => {
     render(<WorkbuddyTaskPanel accounts={ACCOUNTS} />)
 
     fireEvent.click(screen.getByText('taskPanelTitle'))
-    fireEvent.click(screen.getByText('taskPanelDryRun'))
+    fireEvent.click(await screen.findByText('taskPanelDryRun', undefined, { timeout: 5000 }))
 
     await waitFor(() => expect(callsTo('/task-run')).toHaveLength(1))
     const [path, init] = callsTo('/task-run')[0] as [string, RequestInit]
@@ -226,7 +226,7 @@ describe('WorkbuddyTaskPanel', () => {
     render(<WorkbuddyTaskPanel accounts={ACCOUNTS} />)
 
     fireEvent.click(screen.getByText('taskPanelTitle'))
-    fireEvent.click(screen.getByText('taskPanelList'))
+    fireEvent.click(await screen.findByText('taskPanelList'))
 
     await waitFor(() => expect(screen.getByText('首次对话')).toBeTruthy())
     expect(screen.getByText('first_chat')).toBeTruthy()
@@ -674,7 +674,7 @@ describe('巡检态判据只有一份实现', () => {
   })()
 
   const ENDS: Array<[string, string]> = [
-    ['web', join(HERE, '..', 'WorkbuddyTaskPanel.tsx')],
+    ['web', join(HERE, '..', 'WorkbuddyTaskExpanded.tsx')],
     ['mobile-rn', join(ROOT, 'apps/mobile-rn/src/components/WorkbuddyTaskSection.tsx')],
     [
       'miniapp-taro',
@@ -711,7 +711,7 @@ describe('巡检态判据只有一份实现', () => {
   })
 
   it('本端两张映射表七档穷举(少一档 = 那一档没文案或没配色)', () => {
-    const src = readFileSync(join(HERE, '..', 'WorkbuddyTaskPanel.tsx'), 'utf8')
+    const src = readFileSync(join(HERE, '..', 'WorkbuddyTaskExpanded.tsx'), 'utf8')
     for (const tone of [
       'loading',
       'on',
