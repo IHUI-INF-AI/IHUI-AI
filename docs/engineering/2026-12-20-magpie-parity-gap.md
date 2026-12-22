@@ -1535,3 +1535,13 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-runtime.test.ts`：原「acquire 被拒」断言改为完整租约测试（缺 holder 400、首次获得 `version:1`、他人被拒且不泄露 holder、同持有人续租合并 data 得 `version:2`、极短 TTL 夹到至少 1 秒）；新增 SSE 集成用例（错误令牌 403、未声明能力 403 `not_granted`、`text/event-stream`、`v=1` 时发布新版本收到 `{"version":2}`、页面写入收到 `"paths":["tasks/a"]`）；VM 运行时用例补 `acquire` 调用断言。
 - **验证读数**：隔离 Vitest 共 **26/26 通过**（本批运行 4 个测试文件：Artifacts MCP 8 条、运行时 5 条、自有清单 5 条、网关 Key MCP 8 条）；隔离 TypeScript 新服务/存储/运行时/路由/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端与页面运行时契约，无 Web/RN 管理页改动、无页面截图；SSE 仅本机回环 Host 可连，不跨公网；`docMeta` 对旧 `data.json` 缺省兼容，不重建历史数据；`acquire` 仅回答下一次 acquire 与更新文档版本，不阻止有写权限的 `set/update/delete`（与上游一致）；其他进程的数据 rev 变化以空事件触发页面全量重读，尚未细化到路径；sample/comments/downloads/tts/dictation/mcp/files/room、PWA、usemagpie.ai 分享仍未实现，台账继续如实登记；不写生产库、不外发网络。
+
+### 第 305 批（2026-12-23）：Artifacts 安装为应用（PWA 清单、图标与 Service Worker）
+
+- **缺口与目标**：第 302 批台账登记「未实现上架 PWA/Service Worker、安装清单与图标」。本批对标上游 `internal/artifact/app.go`，让 `/a/<id>/` 可作为独立应用安装：提供 web manifest、192/512 PNG 图标与 Service Worker，并只在最新版目录暴露 `_api` 应用资产。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-pwa.ts`：内置最小 PNG 编码器（RGBA + zlib + CRC32）与 5×7 ASCII 点阵字形，按制品 ID 哈希从 8 个安静色中取主题色，绘制圆角方形图标；ASCII 首字符用点阵字，中文等无字形时绘制白色文档图标；标题为空时名称回落制品 ID，`short_name` 按 Unicode 字符截到 24 个；`artifactAppManifest` 输出 `id/start_url/scope` 为 `/a/<id>/`、`display: standalone`、两枚 PNG 图标；`artifactAppWorkerJs` 仅处理 `navigate` 请求，离线时返回 503 中文提示页并每 3 秒重试；`injectArtifactPwaHead` 为最新版注入 manifest 链接、图标链接与 `navigator.serviceWorker.register`，固定版本只注入图标链接。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：新增 `GET /a/:ref/_api/app.webmanifest`、`app-icon-192.png`、`app-icon-512.png`、`app-sw.js`，只接受裸 26 位制品 ID（带 `@<n>` 固定版本、非法 ID、不存在制品一律 404）；manifest 使用 `application/manifest+json`，图标 `image/png`，worker 带 `Service-Worker-Allowed: /a/<id>/`；全部 `Cache-Control: no-cache`、`nosniff`、`ACAO *`；页面 CSP 补 `manifest-src 'self'` 与 `worker-src 'self'`；最新版与固定版本首页均注入图标链接。
+  - 新增 `apps/api/tests/relay-magpie-artifacts-pwa.test.ts` 2 条：清单字段/短名截断/空标题回落与 192/512 PNG 签名、IHDR 尺寸及确定性；HTTP 路由验证 manifest/两枚图标/worker 响应头与 Service-Worker-Allowed、固定版本与非法路径 404、最新版与固定版页面注入差异、CSP 指令。
+- **验证读数**：隔离 Vitest 共 **28/28 通过**（新增 PWA 2 条 + 原有 Artifacts/runtime/Key MCP/自有清单 26 条）；隔离 TypeScript PWA 服务/页面路由/测试 **0 新增诊断**；Prettier 通过。
+- **边界说明**：纯后端与公开页面资产，无 Web/RN 管理页改动、无页面截图；图标为内置点阵与文档图标，不依赖系统字体；Service Worker 只做导航网络优先与离线提示，不做静态缓存预取或上游 navigation preload 细节；未实现浏览器 `beforeinstallprompt` 自定义安装按钮与 `#install` 地址处理（上游 shell 能力，本仓无 Artifacts 管理前端）；不写生产库、不外发网络。
