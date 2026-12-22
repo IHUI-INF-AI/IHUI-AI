@@ -1767,7 +1767,10 @@
     "ctaPrimary": "無料登録",
     "ctaSecondary": "ドキュメントを見る",
     "complianceTitle": "法務・コンプライアンス",
-    "marketingTitle": "公式サイト"
+    "marketingTitle": "公式サイト",
+    "contact": {
+      "emptyList": "連絡先はまだありません"
+    }
   },
   "activityDetail": {
     "title": "イベント詳細",
@@ -2015,7 +2018,13 @@
     "hot": "人気コース",
     "beginner": "初心者おすすめ",
     "selected": "厳選コース",
-    "empty": "コースがありません"
+    "empty": "コースがありません",
+    "course": "コース",
+    "loadFailed": "読み込みに失敗しました",
+    "featured": "おすすめ厳選",
+    "teacher": "講師",
+    "studentsUnit": "人が学習",
+    "loadingMore": "読み込み中…"
   },
   "courseResource": {
     "title": "コース資料",
@@ -2106,7 +2115,11 @@
     "treeCollapseHint": "ノードをタップして詳細を表示",
     "teamTitle": "マイチーム",
     "colJoinedAt": "参加日時",
-    "colLevel": "レベル"
+    "colLevel": "レベル",
+    "withdraw": {
+      "title": "出金",
+      "submitting": "送信中…"
+    }
   },
   "earningsHub": {
     "title": "収益センター"
@@ -3822,7 +3835,10 @@
       "privateBenefit4": "ハイエンドリソースマッチング",
       "privateBenefit5": "カスタマイズソリューション"
     },
-    "viewAllBenefits": "すべての特典を見る"
+    "viewAllBenefits": "すべての特典を見る",
+    "success": {
+      "notPaid": "注文が未払いのため会員情報は記録されていません"
+    }
   },
   "vipBenefit": {
     "title": "会員権益"
@@ -4615,7 +4631,8 @@
     "votes": "票数",
     "rankLoadFailed": "ランキングの読み込みに失敗しました",
     "rankEmpty": "このランキングにはデータがありません",
-    "updateAt": "更新"
+    "updateAt": "更新",
+    "fullWorld": "完全なAIワールド"
   },
   "publish": {
     "title": "コンテンツ公開",
@@ -10024,5 +10041,19 @@
     "deal": "{amount} 成約",
     "loadFailed": "紹介データを取得できません。しばらくしてからもう一度お試しください。",
     "networkError": "ネットワークエラーです。しばらくしてからもう一度お試しください。"
+  },
+  "setting": {
+    "notification": {
+      "ringtoneDesc": "通知音を選択してください"
+    }
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "水墨山水",
+    "presetBuiltinInkDesc": "宣紙の白壁、灰色の瓦、墨の山——息づく中国山水画"
+  },
+  "aigc": {
+    "list": {
+      "loadFail": "読み込みに失敗しました"
+    }
   }
 }

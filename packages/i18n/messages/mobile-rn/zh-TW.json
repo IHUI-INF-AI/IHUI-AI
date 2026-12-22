@@ -1767,7 +1767,10 @@
     "ctaPrimary": "免費注冊",
     "ctaSecondary": "查看文檔",
     "complianceTitle": "法律與合規資訊",
-    "marketingTitle": "官網欄目"
+    "marketingTitle": "官網欄目",
+    "contact": {
+      "emptyList": "暫無聯絡方式"
+    }
   },
   "activityDetail": {
     "title": "活動詳情",
@@ -2015,7 +2018,13 @@
     "hot": "熱門課程",
     "beginner": "新手推薦",
     "selected": "精選課程",
-    "empty": "暫無課程"
+    "empty": "暫無課程",
+    "course": "課程",
+    "loadFailed": "載入失敗",
+    "featured": "精選推薦",
+    "teacher": "講師",
+    "studentsUnit": "人學習",
+    "loadingMore": "載入中…"
   },
   "courseResource": {
     "title": "課程資源",
@@ -2106,7 +2115,11 @@
     "treeCollapseHint": "點擊節點查看詳情",
     "teamTitle": "我的團隊",
     "colJoinedAt": "加入時間",
-    "colLevel": "等級"
+    "colLevel": "等級",
+    "withdraw": {
+      "title": "提現",
+      "submitting": "提交中…"
+    }
   },
   "earningsHub": {
     "title": "賺錢中心"
@@ -3822,7 +3835,10 @@
       "privateBenefit4": "高端資源對接",
       "privateBenefit5": "客製化解決方案"
     },
-    "viewAllBenefits": "查看全部權益"
+    "viewAllBenefits": "查看全部權益",
+    "success": {
+      "notPaid": "訂單未支付,未記錄會員"
+    }
   },
   "vipBenefit": {
     "title": "會員權益"
@@ -4615,7 +4631,8 @@
     "votes": "票數",
     "rankLoadFailed": "榜單載入失敗",
     "rankEmpty": "該榜單暫無資料",
-    "updateAt": "更新"
+    "updateAt": "更新",
+    "fullWorld": "完整 AI 世界"
   },
   "publish": {
     "title": "內容發布",
@@ -10024,5 +10041,19 @@
     "deal": "{amount} 成交",
     "loadFailed": "取不到推廣資料，請稍後再試",
     "networkError": "網路異常，請稍後再試"
+  },
+  "setting": {
+    "notification": {
+      "ringtoneDesc": "選擇一則通知提示音"
+    }
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣紙白牆、灰瓦墨山,一幅會呼吸的中國山水"
+  },
+  "aigc": {
+    "list": {
+      "loadFail": "載入失敗"
+    }
   }
 }

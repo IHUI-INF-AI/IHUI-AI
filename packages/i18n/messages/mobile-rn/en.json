@@ -1767,7 +1767,10 @@
     "ctaPrimary": "Free Sign Up",
     "ctaSecondary": "View Documentation",
     "complianceTitle": "Legal & Compliance",
-    "marketingTitle": "Official site"
+    "marketingTitle": "Official site",
+    "contact": {
+      "emptyList": "No contact info yet"
+    }
   },
   "activityDetail": {
     "title": "Activity Details",
@@ -2015,7 +2018,13 @@
     "hot": "Popular courses",
     "beginner": "Beginner picks",
     "selected": "Featured courses",
-    "empty": "No courses yet"
+    "empty": "No courses yet",
+    "course": "Course",
+    "loadFailed": "Failed to load",
+    "featured": "Featured picks",
+    "teacher": "Instructor",
+    "studentsUnit": "learners",
+    "loadingMore": "Loading…"
   },
   "courseResource": {
     "title": "Course Resources",
@@ -2106,7 +2115,11 @@
     "treeCollapseHint": "Tap a node for details",
     "teamTitle": "My team",
     "colJoinedAt": "Joined at",
-    "colLevel": "Level"
+    "colLevel": "Level",
+    "withdraw": {
+      "title": "Withdraw",
+      "submitting": "Submitting…"
+    }
   },
   "earningsHub": {
     "title": "Earnings"
@@ -3822,7 +3835,10 @@
       "privateBenefit4": "Premium resource matching",
       "privateBenefit5": "Customized solutions"
     },
-    "viewAllBenefits": "View all benefits"
+    "viewAllBenefits": "View all benefits",
+    "success": {
+      "notPaid": "Order unpaid; membership not recorded"
+    }
   },
   "vipBenefit": {
     "title": "Membership Benefits"
@@ -4615,7 +4631,8 @@
     "votes": "Votes",
     "rankLoadFailed": "Failed to load rankings",
     "rankEmpty": "No data for this leaderboard",
-    "updateAt": "Updated"
+    "updateAt": "Updated",
+    "fullWorld": "Full AI World"
   },
   "publish": {
     "title": "Content Publish",
@@ -10024,5 +10041,19 @@
     "deal": "{amount} deal",
     "loadFailed": "Unable to load referral data. Please try again later.",
     "networkError": "Network error. Please try again later."
+  },
+  "setting": {
+    "notification": {
+      "ringtoneDesc": "Choose a notification sound"
+    }
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "Ink Landscape",
+    "presetBuiltinInkDesc": "Rice-paper walls, grey tiles and ink-wash mountains — a living Chinese landscape"
+  },
+  "aigc": {
+    "list": {
+      "loadFail": "Failed to load"
+    }
   }
 }

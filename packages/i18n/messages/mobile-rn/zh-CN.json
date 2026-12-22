@@ -1767,7 +1767,10 @@
     "ctaPrimary": "免费注册",
     "ctaSecondary": "查看文档",
     "complianceTitle": "法律与合规信息",
-    "marketingTitle": "官网栏目"
+    "marketingTitle": "官网栏目",
+    "contact": {
+      "emptyList": "暂无联系方式"
+    }
   },
   "activityDetail": {
     "title": "活动详情",
@@ -2015,7 +2018,13 @@
     "hot": "热门课程",
     "beginner": "新手推荐",
     "selected": "精选课程",
-    "empty": "暂无课程"
+    "empty": "暂无课程",
+    "course": "课程",
+    "loadFailed": "加载失败",
+    "featured": "精选推荐",
+    "teacher": "讲师",
+    "studentsUnit": "人学习",
+    "loadingMore": "加载中…"
   },
   "courseResource": {
     "title": "课程资源",
@@ -2106,7 +2115,11 @@
     "treeCollapseHint": "点击节点查看详情",
     "teamTitle": "我的团队",
     "colJoinedAt": "加入时间",
-    "colLevel": "等级"
+    "colLevel": "等级",
+    "withdraw": {
+      "title": "提现",
+      "submitting": "提交中…"
+    }
   },
   "earningsHub": {
     "title": "挣钱中心"
@@ -3822,7 +3835,10 @@
       "privateBenefit4": "高端资源对接",
       "privateBenefit5": "定制化解决方案"
     },
-    "viewAllBenefits": "查看全部权益"
+    "viewAllBenefits": "查看全部权益",
+    "success": {
+      "notPaid": "订单未支付,未记录会员"
+    }
   },
   "vipBenefit": {
     "title": "会员权益"
@@ -4615,7 +4631,8 @@
     "votes": "票数",
     "rankLoadFailed": "榜单加载失败",
     "rankEmpty": "该榜单暂无数据",
-    "updateAt": "更新"
+    "updateAt": "更新",
+    "fullWorld": "完整 AI 世界"
   },
   "publish": {
     "title": "内容发布",
@@ -10024,5 +10041,19 @@
     "deal": "{amount} 成交",
     "loadFailed": "取不到推广数据，请稍后再试",
     "networkError": "网络异常，请稍后再试"
+  },
+  "setting": {
+    "notification": {
+      "ringtoneDesc": "选择一条通知提示音"
+    }
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣纸白墙、灰瓦墨山,一幅会呼吸的中国山水"
+  },
+  "aigc": {
+    "list": {
+      "loadFail": "加载失败"
+    }
   }
 }

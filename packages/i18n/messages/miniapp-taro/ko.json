@@ -480,7 +480,8 @@
         "marimba": "마림바",
         "chime": "차임",
         "knock": "가벼운 노크"
-      }
+      },
+      "ringtoneDesc": "알림음을 선택하세요"
     },
     "changePhone": "전화번호 변경",
     "realNameAuth": "실명 인증",
@@ -1147,7 +1148,8 @@
       "invalidVideo": "비디오 주소가 잘못되었습니다",
       "invalidAudio": "오디오 주소가 잘못되었습니다",
       "audioFail": "오디오 재생 실패",
-      "untitled": "텍스트 내용"
+      "untitled": "텍스트 내용",
+      "loadFail": "불러오지 못했습니다"
     }
   },
   "coursePlanet": {
@@ -1161,7 +1163,12 @@
     "beginner": "초보 추천",
     "selected": "엄선 코스",
     "empty": "아직 코스가 없습니다",
-    "course": "강좌"
+    "course": "강좌",
+    "loadFailed": "불러오지 못했습니다",
+    "featured": "추천 코스",
+    "teacher": "강사",
+    "studentsUnit": "명 학습",
+    "loadingMore": "불러오는 중…"
   },
   "following": {
     "cancel": "팔로우 취소",
@@ -1245,7 +1252,9 @@
       "amountPlaceholder": "출금 금액 입력",
       "all": "전액 출금",
       "method": "출금 방법",
-      "submit": "신청"
+      "submit": "신청",
+      "title": "출금",
+      "submitting": "제출 중…"
     },
     "team": {
       "member": "멤버",
@@ -1548,7 +1557,8 @@
       "empty": "내용이 비어 있습니다",
       "footer": "지혜 AI를 선택해 주셔서 감사합니다",
       "noPhone": "전화번호 없음",
-      "wechat": "WeChat"
+      "wechat": "WeChat",
+      "emptyList": "연락처 정보가 없습니다"
     },
     "businessLicense": {
       "title": "사업자등록증"
@@ -2467,7 +2477,8 @@
       "monthlyPlan": "월간 회원",
       "payMethod": "결제 수단",
       "yearlyPlan": "연간 회원",
-      "daysUnit": "{n}일"
+      "daysUnit": "{n}일",
+      "notPaid": "주문이 결제되지 않아 회원 정보가 기록되지 않았습니다"
     },
     "benefitsTitle": "멤버 혜택",
     "upgradeNow": "지금 업그레이드",
@@ -3767,7 +3778,8 @@
     "categoryAll": "전체",
     "votes": "투표수",
     "rankLoadFailed": "랭킹 로드 실패",
-    "rankEmpty": "이 랭킹에 데이터가 없습니다"
+    "rankEmpty": "이 랭킹에 데이터가 없습니다",
+    "fullWorld": "전체 AI 월드"
   },
   "aigcCover": {
     "aiGenBtn": "AI 표지 생성",
@@ -7986,5 +7998,9 @@
     "steps": "단계 도입",
     "cases": "고객 사례",
     "toolchain": "기술 스택"
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "수묵 산하",
+    "presetBuiltinInkDesc": "한지 흰 벽과 회색 기와, 먹빛 산—숨 쉬는 중국 산수화"
   }
 }

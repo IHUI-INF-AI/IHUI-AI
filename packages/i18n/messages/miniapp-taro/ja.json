@@ -480,7 +480,8 @@
         "marimba": "マリンバ",
         "chime": "チャイム",
         "knock": "軽いノック"
-      }
+      },
+      "ringtoneDesc": "通知音を選択してください"
     },
     "changePhone": "電話番号変更",
     "realNameAuth": "実名認証",
@@ -1147,7 +1148,8 @@
       "invalidVideo": "動画のアドレスが無効です",
       "invalidAudio": "音声のアドレスが無効です",
       "audioFail": "音声の再生に失敗しました",
-      "untitled": "テキスト内容"
+      "untitled": "テキスト内容",
+      "loadFail": "読み込みに失敗しました"
     }
   },
   "coursePlanet": {
@@ -1161,7 +1163,12 @@
     "beginner": "初心者おすすめ",
     "selected": "厳選コース",
     "empty": "コースがありません",
-    "course": "コース"
+    "course": "コース",
+    "loadFailed": "読み込みに失敗しました",
+    "featured": "おすすめ厳選",
+    "teacher": "講師",
+    "studentsUnit": "人が学習",
+    "loadingMore": "読み込み中…"
   },
   "following": {
     "cancel": "フォロー解除",
@@ -1245,7 +1252,9 @@
       "amountPlaceholder": "出金金額を入力",
       "all": "全額出金",
       "method": "出金方法",
-      "submit": "申請"
+      "submit": "申請",
+      "title": "出金",
+      "submitting": "送信中…"
     },
     "team": {
       "member": "メンバー",
@@ -1548,7 +1557,8 @@
       "empty": "コンテンツが空です",
       "footer": "智友 AI をお選びいただきありがとうございます",
       "noPhone": "電話番号なし",
-      "wechat": "WeChat"
+      "wechat": "WeChat",
+      "emptyList": "連絡先はまだありません"
     },
     "businessLicense": {
       "title": "営業許可証"
@@ -2467,7 +2477,8 @@
       "monthlyPlan": "月額会員",
       "payMethod": "支払い方法",
       "yearlyPlan": "年間会員",
-      "daysUnit": "{n}日間"
+      "daysUnit": "{n}日間",
+      "notPaid": "注文が未払いのため会員情報は記録されていません"
     },
     "benefitsTitle": "会員特典",
     "upgradeNow": "今すぐアップグレード",
@@ -3767,7 +3778,8 @@
     "categoryAll": "すべて",
     "votes": "票数",
     "rankLoadFailed": "ランキングの読み込みに失敗しました",
-    "rankEmpty": "このランキングにはデータがありません"
+    "rankEmpty": "このランキングにはデータがありません",
+    "fullWorld": "完全なAIワールド"
   },
   "aigcCover": {
     "aiGenBtn": "AI で表紙を生成",
@@ -7986,5 +7998,9 @@
     "steps": "ステップ導入",
     "cases": "導入事例",
     "toolchain": "技術スタック"
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "水墨山水",
+    "presetBuiltinInkDesc": "宣紙の白壁、灰色の瓦、墨の山——息づく中国山水画"
   }
 }

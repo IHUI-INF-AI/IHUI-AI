@@ -480,7 +480,8 @@
         "marimba": "木琴",
         "chime": "和絃鈴",
         "knock": "輕敲"
-      }
+      },
+      "ringtoneDesc": "選擇一則通知提示音"
     },
     "changePhone": "更換手機號",
     "realNameAuth": "實名認證",
@@ -1147,7 +1148,8 @@
       "invalidVideo": "影片位址無效",
       "invalidAudio": "音訊位址無效",
       "audioFail": "音訊播放失敗",
-      "untitled": "文本內容"
+      "untitled": "文本內容",
+      "loadFail": "載入失敗"
     }
   },
   "coursePlanet": {
@@ -1161,7 +1163,12 @@
     "beginner": "新手推薦",
     "selected": "精選課程",
     "empty": "暫無課程",
-    "course": "課程"
+    "course": "課程",
+    "loadFailed": "載入失敗",
+    "featured": "精選推薦",
+    "teacher": "講師",
+    "studentsUnit": "人學習",
+    "loadingMore": "載入中…"
   },
   "following": {
     "cancel": "取消關注",
@@ -1245,7 +1252,9 @@
       "amountPlaceholder": "請輸入提現金額",
       "all": "全部提現",
       "method": "提現方式",
-      "submit": "提交申請"
+      "submit": "提交申請",
+      "title": "提現",
+      "submitting": "提交中…"
     },
     "team": {
       "member": "成員",
@@ -1548,7 +1557,8 @@
       "empty": "內容為空",
       "footer": "感謝您選擇智匯 AI",
       "noPhone": "暫無電話",
-      "wechat": "微信"
+      "wechat": "微信",
+      "emptyList": "暫無聯絡方式"
     },
     "businessLicense": {
       "title": "營業執照"
@@ -2467,7 +2477,8 @@
       "monthlyPlan": "月度會員",
       "payMethod": "支付方式",
       "yearlyPlan": "年度會員",
-      "daysUnit": "{n} 天"
+      "daysUnit": "{n} 天",
+      "notPaid": "訂單未支付,未記錄會員"
     },
     "benefitsTitle": "會員權益",
     "upgradeNow": "立即升級",
@@ -3767,7 +3778,8 @@
     "categoryAll": "全部",
     "votes": "票數",
     "rankLoadFailed": "榜單載入失敗",
-    "rankEmpty": "該榜單暫無資料"
+    "rankEmpty": "該榜單暫無資料",
+    "fullWorld": "完整 AI 世界"
   },
   "aigcCover": {
     "aiGenBtn": "AI 生成封面",
@@ -7986,5 +7998,9 @@
     "steps": "步落地",
     "cases": "客戶案例",
     "toolchain": "技術棧"
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣紙白牆、灰瓦墨山,一幅會呼吸的中國山水"
   }
 }

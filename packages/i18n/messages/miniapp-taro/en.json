@@ -480,7 +480,8 @@
         "marimba": "Marimba",
         "chime": "Chime",
         "knock": "Light knock"
-      }
+      },
+      "ringtoneDesc": "Choose a notification sound"
     },
     "changePhone": "Change phone",
     "realNameAuth": "Real-name verification",
@@ -1147,7 +1148,8 @@
       "invalidVideo": "Invalid video URL",
       "invalidAudio": "Invalid audio URL",
       "audioFail": "Audio playback failed",
-      "untitled": "Text content"
+      "untitled": "Text content",
+      "loadFail": "Failed to load"
     }
   },
   "coursePlanet": {
@@ -1161,7 +1163,12 @@
     "beginner": "Beginner picks",
     "selected": "Featured courses",
     "empty": "No courses yet",
-    "course": "Courses"
+    "course": "Courses",
+    "loadFailed": "Failed to load",
+    "featured": "Featured picks",
+    "teacher": "Instructor",
+    "studentsUnit": "learners",
+    "loadingMore": "Loading…"
   },
   "following": {
     "cancel": "Unfollow",
@@ -1245,7 +1252,9 @@
       "amountPlaceholder": "Enter withdrawal amount",
       "all": "Withdraw all",
       "method": "Withdrawal method",
-      "submit": "Submit"
+      "submit": "Submit",
+      "title": "Withdraw",
+      "submitting": "Submitting…"
     },
     "team": {
       "member": "Member",
@@ -1548,7 +1557,8 @@
       "empty": "Content is empty",
       "footer": "Thank you for choosing ZHIHUI AI",
       "noPhone": "No phone number",
-      "wechat": "WeChat"
+      "wechat": "WeChat",
+      "emptyList": "No contact info yet"
     },
     "businessLicense": {
       "title": "Business License"
@@ -2467,7 +2477,8 @@
       "monthlyPlan": "Monthly Membership",
       "payMethod": "Payment Method",
       "yearlyPlan": "Yearly Membership",
-      "daysUnit": "{n} days"
+      "daysUnit": "{n} days",
+      "notPaid": "Order unpaid; membership not recorded"
     },
     "benefitsTitle": "VIP Benefits",
     "upgradeNow": "Upgrade Now",
@@ -3767,7 +3778,8 @@
     "categoryAll": "All",
     "votes": "Votes",
     "rankLoadFailed": "Failed to load rankings",
-    "rankEmpty": "No data for this leaderboard"
+    "rankEmpty": "No data for this leaderboard",
+    "fullWorld": "Full AI World"
   },
   "aigcCover": {
     "aiGenBtn": "AI-generate cover",
@@ -7986,5 +7998,9 @@
     "steps": "rollout steps",
     "cases": "Customer cases",
     "toolchain": "Tech stack"
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "Ink Landscape",
+    "presetBuiltinInkDesc": "Rice-paper walls, grey tiles and ink-wash mountains — a living Chinese landscape"
   }
 }

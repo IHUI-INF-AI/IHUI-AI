@@ -480,7 +480,8 @@
         "marimba": "木琴",
         "chime": "和弦铃",
         "knock": "轻敲"
-      }
+      },
+      "ringtoneDesc": "选择一条通知提示音"
     },
     "changePhone": "更换手机号",
     "realNameAuth": "实名认证",
@@ -1144,7 +1145,8 @@
       "invalidVideo": "视频地址无效",
       "invalidAudio": "音频地址无效",
       "audioFail": "音频播放失败",
-      "untitled": "文本内容"
+      "untitled": "文本内容",
+      "loadFail": "加载失败"
     }
   },
   "coursePlanet": {
@@ -1158,7 +1160,12 @@
     "beginner": "新手推荐",
     "selected": "精选课程",
     "empty": "暂无课程",
-    "course": "课程"
+    "course": "课程",
+    "loadFailed": "加载失败",
+    "featured": "精选推荐",
+    "teacher": "讲师",
+    "studentsUnit": "人学习",
+    "loadingMore": "加载中…"
   },
   "following": {
     "cancel": "取消关注",
@@ -1242,7 +1249,9 @@
       "amountPlaceholder": "请输入提现金额",
       "all": "全部提现",
       "method": "提现方式",
-      "submit": "提交申请"
+      "submit": "提交申请",
+      "title": "提现",
+      "submitting": "提交中…"
     },
     "team": {
       "member": "成员",
@@ -1545,7 +1554,8 @@
       "empty": "内容为空",
       "footer": "感谢您选择智汇 AI",
       "noPhone": "暂无电话",
-      "wechat": "微信"
+      "wechat": "微信",
+      "emptyList": "暂无联系方式"
     },
     "businessLicense": {
       "title": "营业执照"
@@ -2464,7 +2474,8 @@
       "monthlyPlan": "月度会员",
       "payMethod": "支付方式",
       "yearlyPlan": "年度会员",
-      "daysUnit": "{n} 天"
+      "daysUnit": "{n} 天",
+      "notPaid": "订单未支付,未记录会员"
     },
     "benefitsTitle": "会员权益",
     "upgradeNow": "立即升级",
@@ -3764,7 +3775,8 @@
     "categoryAll": "全部",
     "votes": "票数",
     "rankLoadFailed": "榜单加载失败",
-    "rankEmpty": "该榜单暂无数据"
+    "rankEmpty": "该榜单暂无数据",
+    "fullWorld": "完整 AI 世界"
   },
   "aigcCover": {
     "aiGenBtn": "AI 生成封面",
@@ -7986,5 +7998,9 @@
     "steps": "步落地",
     "cases": "客户案例",
     "toolchain": "技术栈"
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "水墨山河",
+    "presetBuiltinInkDesc": "宣纸白墙、灰瓦墨山,一幅会呼吸的中国山水"
   }
 }

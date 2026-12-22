@@ -1767,7 +1767,10 @@
     "ctaPrimary": "무료 가입",
     "ctaSecondary": "문서 보기",
     "complianceTitle": "법률 및 컴플라이언스",
-    "marketingTitle": "공식 사이트"
+    "marketingTitle": "공식 사이트",
+    "contact": {
+      "emptyList": "연락처 정보가 없습니다"
+    }
   },
   "activityDetail": {
     "title": "활동 상세",
@@ -2015,7 +2018,13 @@
     "hot": "인기 코스",
     "beginner": "초보 추천",
     "selected": "엄선 코스",
-    "empty": "아직 코스가 없습니다"
+    "empty": "아직 코스가 없습니다",
+    "course": "코스",
+    "loadFailed": "불러오지 못했습니다",
+    "featured": "추천 코스",
+    "teacher": "강사",
+    "studentsUnit": "명 학습",
+    "loadingMore": "불러오는 중…"
   },
   "courseResource": {
     "title": "강좌 자료",
@@ -2106,7 +2115,11 @@
     "treeCollapseHint": "노드를 눌러 상세 보기",
     "teamTitle": "내 팀",
     "colJoinedAt": "가입 시간",
-    "colLevel": "레벨"
+    "colLevel": "레벨",
+    "withdraw": {
+      "title": "출금",
+      "submitting": "제출 중…"
+    }
   },
   "earningsHub": {
     "title": "수익 센터"
@@ -3822,7 +3835,10 @@
       "privateBenefit4": "하이엔드 리소스 매칭",
       "privateBenefit5": "맞춤형 솔루션"
     },
-    "viewAllBenefits": "모든 혜택 보기"
+    "viewAllBenefits": "모든 혜택 보기",
+    "success": {
+      "notPaid": "주문이 결제되지 않아 회원 정보가 기록되지 않았습니다"
+    }
   },
   "vipBenefit": {
     "title": "멤버십 혜택"
@@ -4615,7 +4631,8 @@
     "votes": "투표수",
     "rankLoadFailed": "랭킹 로드 실패",
     "rankEmpty": "이 랭킹에 데이터가 없습니다",
-    "updateAt": "업데이트"
+    "updateAt": "업데이트",
+    "fullWorld": "전체 AI 월드"
   },
   "publish": {
     "title": "콘텐츠 게시",
@@ -10024,5 +10041,19 @@
     "deal": "{amount} 성사",
     "loadFailed": "추천 데이터를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
     "networkError": "네트워크 오류입니다. 잠시 후 다시 시도해 주세요."
+  },
+  "setting": {
+    "notification": {
+      "ringtoneDesc": "알림음을 선택하세요"
+    }
+  },
+  "appearanceSettings": {
+    "presetBuiltinInk": "수묵 산하",
+    "presetBuiltinInkDesc": "한지 흰 벽과 회색 기와, 먹빛 산—숨 쉬는 중국 산수화"
+  },
+  "aigc": {
+    "list": {
+      "loadFail": "불러오지 못했습니다"
+    }
   }
 }
