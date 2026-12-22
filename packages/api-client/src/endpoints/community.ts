@@ -2,13 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { buildQs, type PageData } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs, type PageData } from '../utils.js'
 
 export interface Circle {
   id: string
@@ -168,7 +165,9 @@ export async function getCircles(
  * GET /circles/:id 的回包是 **`{ circle }` 信封**,不是裸 circle,也不带 posts;
  * 帖子必须另走 GET /circles/:id/posts。
  */
-
+export async function getCircleById(id: string): Promise<ApiResult<{ circle: Circle }>> {
+  return fetchApi<{ circle: Circle }>(`/circles/${encodeURIComponent(id)}`)
+}
 
 /**
  * 发布社区帖子(2026-11-05 立,门 300 存量 A 类:RN / 小程序端内直拼
@@ -298,11 +297,19 @@ export async function getMyAsks(
   return fetchApi<PageData<Ask>>(`/asks/my${buildQs(query)}`)
 }
 
+export async function getMyAnswers(
+  query: { page?: number; pageSize?: number } = {},
+): Promise<ApiResult<PageData<AskAnswer>>> {
+  return fetchApi<PageData<AskAnswer>>(`/asks/my/answers${buildQs(query)}`)
+}
 
+export async function getAsksByIds(ids: string[]): Promise<ApiResult<Ask[]>> {
+  return fetchApi<Ask[]>(`/asks/by-ids${buildQs({ ids: ids.join(',') })}`)
+}
 
-
-
-
+export async function getAnswersByIds(ids: string[]): Promise<ApiResult<AskAnswer[]>> {
+  return fetchApi<AskAnswer[]>(`/asks/answers/by-ids${buildQs({ ids: ids.join(',') })}`)
+}
 
 export async function countMyQuestions(): Promise<ApiResult<number>> {
   return fetchApi<number>('/asks/my/count')
@@ -347,7 +354,9 @@ export async function getNewsIntelligence(): Promise<ApiResult<unknown>> {
 }
 
 /** 多源热点事件榜（实时兜底版，首屏聚合已含时可不必单独调用） */
-
+export async function getNewsHotTopics(): Promise<ApiResult<unknown>> {
+  return fetchApi<unknown>('/news/hot-topics')
+}
 
 /** N 日情报趋势（每日入库、升温主题、活跃信源；消费方用 normalizeNewsTrends 归一） */
 export async function getNewsTrends(days: 7 | 14 | 30 = 7): Promise<ApiResult<unknown>> {
@@ -470,7 +479,13 @@ interface BusinessCardRecord {
 }
 
 /** 名片列表(我的名片,分页) */
-
+export async function getBusinessCardList(
+  query: { page?: number; pageSize?: number } = {},
+): Promise<ApiResult<PageData<BusinessCardRecord>>> {
+  return fetchApi<PageData<BusinessCardRecord>>(
+    `/api/business-card/list${buildQs({ page: query.page ?? 1, pageSize: query.pageSize ?? 100 })}`,
+  )
+}
 
 /** 上传名片(对齐原 uploadBusinessCard → POST /remote/business-card/upload;imageUrl 为已上传图片 URL) */
 export async function uploadBusinessCard(input: {

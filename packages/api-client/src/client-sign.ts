@@ -32,7 +32,9 @@ export function setClientSignatureProvider(fn: ClientSignatureProvider | null): 
 }
 
 /** 当前是否已注册 provider(供诊断日志用,不暴露签名内容)。 */
-
+export function hasClientSignatureProvider(): boolean {
+  return provider !== null
+}
 
 /**
  * 取当前签名值。未注册 / 抛错 / 空串 ⇒ 返回 `''`(调用方据此不加该 header)。
@@ -58,7 +60,9 @@ export function setClientPlatform(platform: ClientPlatform): void {
 }
 
 /** 读当前注册值(渲染层判「这条会话是不是别的端录入的」用) */
-
+export function getClientPlatform(): ClientPlatform | null {
+  return clientPlatform
+}
 
 /**
  * 把签名合并进给定请求头(原地改后返回同一对象,便于链式复用)。

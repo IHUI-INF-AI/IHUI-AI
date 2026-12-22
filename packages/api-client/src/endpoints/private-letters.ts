@@ -7,13 +7,10 @@
  * 对应后端:apps/api/src/routes/private-letters.ts(prefix: /api/private-letters)
  * 数据表: t_private_letter;全部端点需登录,仅发送者/接收者可见自己的私信
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { buildQs } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs } from '../utils.js'
 
 // ===================== 类型定义 =====================
 
@@ -77,7 +74,9 @@ export async function deletePrivateLetter(
 }
 
 /** 获取私信详情(仅发送者或接收者可查) — GET /api/private-letters?id= */
-
+export async function getPrivateLetterDetail(id: number): Promise<ApiResult<PrivateLetter>> {
+  return fetchApi<PrivateLetter>(`/api/private-letters${buildQs({ id })}`)
+}
 
 /** 获取私信会员列表(与当前用户有过往来的会员,按最新时间倒序) — GET /api/private-letters/members */
 export async function getPrivateLetterMembers(
@@ -87,7 +86,11 @@ export async function getPrivateLetterMembers(
 }
 
 /** 获取与某会员的最新一条私信 — GET /api/private-letters/member?memberId= */
-
+export async function getPrivateLetterLatest(
+  memberId: string,
+): Promise<ApiResult<PrivateLetter | null>> {
+  return fetchApi<PrivateLetter | null>(`/api/private-letters/member${buildQs({ memberId })}`)
+}
 
 /** 获取与某会员的私信内容列表(支持 id 游标分页) — GET /api/private-letters/list */
 export async function getPrivateLetterList(query: {
@@ -100,7 +103,11 @@ export async function getPrivateLetterList(query: {
 }
 
 /** 获取最新私信列表(每个 senderId 一条,支持 senderId 过滤 + id 游标) — GET /api/private-letters/new */
-
+export async function getPrivateLetterNewList(
+  query: { page?: number; pageSize?: number; senderId?: string; id?: number } = {},
+): Promise<ApiResult<PrivateLetterListPage>> {
+  return fetchApi<PrivateLetterListPage>(`/api/private-letters/new${buildQs(query)}`)
+}
 
 /**
  * 私信行精确形状。既有 `PrivateLetter` 类型登记的是 createTime(social-supplement 旧表位),

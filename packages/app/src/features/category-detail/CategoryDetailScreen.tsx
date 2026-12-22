@@ -90,7 +90,7 @@ export function CategoryDetailScreen({
         value={activeTab}
         onChange={(id) => onTabChange(id)}
         style={styles.tabsSwitch}
-        items={TABS.map((tab, index) => ({ id: tab, label: tabLabels?.[index] ?? t(TAB_LABEL_KEYS[index] ?? '') }))}
+        items={TABS.map((tab, index) => ({ id: tab, label: tabLabels?.[index] ?? t(TAB_LABEL_KEYS[index]) }))}
       />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />

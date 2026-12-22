@@ -10,10 +10,8 @@
  * `/api/agent-registry/...`（见 client.ts::normalizeUrl）。
  */
 
-import type { AgentRole, ApprovalStatus, DefinitionStatus, RunStatus, Scope } from '@ihui/types';
-
-import { fetchApi } from './client.js';
-
+import type { AgentRole, ApprovalStatus, DefinitionStatus, RunStatus, Scope } from '@ihui/types'
+import { fetchApi } from './client.js'
 
 // 值集不在本包重写：@ihui/types 的 agent-registry 镜像是契约扫描器的合法镜像，
 // 这里只做面向调用方的命名别名，避免 api-client 成为第 5 份枚举源。
@@ -211,7 +209,11 @@ export interface AgentApprovalView {
   errorMessage: string | null
 }
 
-
+interface AgentApprovalListResponse {
+  items: AgentApprovalView[]
+  total: number
+  nextCursor: string | null
+}
 
 export interface AgentRunView {
   id: string
@@ -248,9 +250,16 @@ export interface AgentRunEventView {
   createdAt: string
 }
 
+interface AgentRunLogsResponse {
+  items: AgentRunEventView[]
+  nextSeq: number | null
+  truncated: boolean
+}
 
-
-
+interface AgentRunArtifactsResponse {
+  items: Array<Record<string, unknown>>
+  count: number
+}
 
 export interface ApproveResult {
   approval: AgentApprovalView
@@ -363,11 +372,40 @@ export async function rollbackAgentDefinition(
   )
 }
 
+export async function precheckDeleteAgentDefinition(id: string): Promise<PrecheckResult> {
+  return unwrap(
+    await fetchApi<PrecheckResult>(
+      `/agent-registry/definitions/${encodeURIComponent(id)}/precheck-delete`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+  )
+}
 
+export async function requestDeleteAgentDefinition(
+  id: string,
+  precheckToken: string,
+  reason?: string,
+): Promise<DeleteApprovalResult> {
+  return unwrap(
+    await fetchApi<DeleteApprovalResult>(`/agent-registry/definitions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ precheckToken, reason }),
+    }),
+  )
+}
 
-
-
-
+export async function requestPurgeAgentDefinition(
+  id: string,
+  confirmName: string,
+  reason?: string,
+): Promise<DeleteApprovalResult> {
+  return unwrap(
+    await fetchApi<DeleteApprovalResult>(
+      `/agent-registry/definitions/${encodeURIComponent(id)}/purge`,
+      { method: 'POST', body: JSON.stringify({ confirmName, reason }) },
+    ),
+  )
+}
 
 export async function restoreAgentDefinition(id: string): Promise<AgentDefinitionView> {
   return unwrap(
@@ -378,13 +416,39 @@ export async function restoreAgentDefinition(id: string): Promise<AgentDefinitio
   )
 }
 
+export async function listAgentApprovals(
+  params: { status?: AgentApprovalStatus; limit?: number; offset?: number } = {},
+): Promise<AgentApprovalListResponse> {
+  return unwrap(await fetchApi<AgentApprovalListResponse>('/agent-registry/approvals', { params }))
+}
 
+export async function getAgentApproval(id: string): Promise<AgentApprovalView> {
+  return unwrap(
+    await fetchApi<AgentApprovalView>(`/agent-registry/approvals/${encodeURIComponent(id)}`),
+  )
+}
 
+export async function approveAgentApproval(
+  id: string,
+  typedName: string,
+  reason?: string,
+): Promise<ApproveResult> {
+  return unwrap(
+    await fetchApi<ApproveResult>(`/agent-registry/approvals/${encodeURIComponent(id)}/approve`, {
+      method: 'POST',
+      body: JSON.stringify({ typedName, reason }),
+    }),
+  )
+}
 
-
-
-
-
+export async function rejectAgentApproval(id: string, reason?: string): Promise<AgentApprovalView> {
+  return unwrap(
+    await fetchApi<AgentApprovalView>(
+      `/agent-registry/approvals/${encodeURIComponent(id)}/reject`,
+      { method: 'POST', body: JSON.stringify({ reason }) },
+    ),
+  )
+}
 
 export async function listDefinitionRuns(
   definitionId: string,
@@ -402,9 +466,24 @@ export async function getAgentRun(runId: string): Promise<AgentRunView> {
   return unwrap(await fetchApi<AgentRunView>(`/agent-registry/runs/${encodeURIComponent(runId)}`))
 }
 
+export async function getAgentRunLogs(
+  runId: string,
+  params: { afterSeq?: number; limit?: number } = {},
+): Promise<AgentRunLogsResponse> {
+  return unwrap(
+    await fetchApi<AgentRunLogsResponse>(`/agent-registry/runs/${encodeURIComponent(runId)}/logs`, {
+      params,
+    }),
+  )
+}
 
-
-
+export async function getAgentRunArtifacts(runId: string): Promise<AgentRunArtifactsResponse> {
+  return unwrap(
+    await fetchApi<AgentRunArtifactsResponse>(
+      `/agent-registry/runs/${encodeURIComponent(runId)}/artifacts`,
+    ),
+  )
+}
 
 export async function getAgentRunStats(runId: string): Promise<Record<string, unknown>> {
   return unwrap(

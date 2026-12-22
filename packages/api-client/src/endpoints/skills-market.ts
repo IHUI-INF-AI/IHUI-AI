@@ -2,10 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '../client.js';
-
-
-
+import { fetchApi } from '../client.js'
+import { buildQs } from '../utils.js'
+import type { SkillEnabledList, SkillEnabledState } from '@ihui/types'
 
 /**
  * Skill 市场「启停」(用户级启用/停用)API(2026-09 立,第三梯队 #14)。
@@ -19,13 +18,23 @@ import { fetchApi } from '../client.js';
  */
 
 /** 当前用户已启用的 skill 名称列表(初始化页面 启停状态用) */
-
+export function fetchEnabledSkills() {
+  return fetchApi<SkillEnabledList>('/api/skills/enabled')
+}
 
 /** 启用一个 skill(写入用户启用集) */
-
+export function enableSkill(name: string) {
+  return fetchApi<SkillEnabledState>(`/api/skills/${encodeURIComponent(name)}/enable`, {
+    method: 'POST',
+  })
+}
 
 /** 停用一个 skill(移出用户启用集) */
-
+export function disableSkill(name: string) {
+  return fetchApi<SkillEnabledState>(`/api/skills/${encodeURIComponent(name)}/disable`, {
+    method: 'POST',
+  })
+}
 
 /**
  * listing 级上下架(P2-14 补齐,2026-09-25)。
@@ -43,7 +52,14 @@ export interface SkillListingState {
 }
 
 /** owner 判定响应(ownerId 为空表示平台内置/内部同步条目,无人是 owner) */
-
+interface SkillOwnership {
+  name: string
+  isOwner: boolean
+  /** 用户 ID 原文(uuid);见 @ihui/shared 的 SkillMarketEntry.ownerId —— 不得强转数字 */
+  ownerId: string | null
+  enabled: boolean
+  source: 'builtin' | 'user' | 'hub' | null
+}
 
 /** 切换某个市场条目的上下架(仅上架者本人可成功,否则后端 403) */
 export function setSkillListing(name: string, enabled: boolean) {
@@ -54,7 +70,9 @@ export function setSkillListing(name: string, enabled: boolean) {
 }
 
 /** 查询当前用户是否为该市场条目的上架者,以及条目当前在架状态 */
-
+export function fetchSkillOwnership(name: string) {
+  return fetchApi<SkillOwnership>(`/api/skills/${encodeURIComponent(name)}/ownership`)
+}
 
 /**
  * 市场条目「安装 / 下架」(2026-09-25 收口:admin 技能市场对话框由页面内 api() 直连改走本出口)。
@@ -72,7 +90,10 @@ interface SkillInstallResult {
   installCount: number
 }
 
-
+interface SkillUnlistResult {
+  name: string
+  unlisted: boolean
+}
 
 /** 安装一个市场条目到当前用户技能库 */
 export function installSkill(name: string) {
@@ -82,7 +103,11 @@ export function installSkill(name: string) {
 }
 
 /** 管理员:从市场目录硬删条目(不可逆,区别于 setSkillListing) */
-
+export function unlistSkill(name: string) {
+  return fetchApi<SkillUnlistResult>(`/api/skills/${encodeURIComponent(name)}/unlist`, {
+    method: 'POST',
+  })
+}
 
 /**
  * 市场目录**列表**(2026-09-25 收口:admin 技能页 helpers 的 `searchMarketSkills` 由页面内
@@ -100,9 +125,34 @@ export function installSkill(name: string) {
  * `SkillMarketListResponse`:`{ items, total, page, pageSize }`)声明。2026-09-25 前本出口
  * 曾按 `list` 声明(admin 市场列表因此恒空),现已与后端对齐;改字段名必须先改后端。
  */
+interface SkillMarketItem {
+  name: string
+  description: string
+  tags: string[]
+  author: string
+  version: string
+  license: string
+  /** lucide 图标名(可选,前端按名渲染;缺省回退通用图标) */
+  icon?: string
+  installCount: number
+  rating: number
+  ratingCount: number
+  createdAt: string
+  updatedAt: string
+  /** listing 级上下架开关;缺省即在架(与后端 P2-14 语义同) */
+  enabled?: boolean
+  /** 条目来源,由服务端按调用身份推导,不接受客户端自报 */
+  source?: 'builtin' | 'user' | 'hub'
+  /** 上架者用户 ID(uuid 原文,与后端 request.userId 同域);内置/内部同步条目留空 ⇒ 无人是 owner */
+  ownerId?: string
+}
 
-
-
+interface SkillMarketListResult {
+  items: SkillMarketItem[]
+  total: number
+  page: number
+  pageSize: number
+}
 
 export interface SkillMarketQuery {
   q?: string
@@ -112,5 +162,7 @@ export interface SkillMarketQuery {
 }
 
 /** 分页查询市场目录(q/tag 空串按"不过滤"处理,buildQs 自动剔除) */
-
+export function fetchMarketSkills(query: SkillMarketQuery = {}) {
+  return fetchApi<SkillMarketListResult>(`/api/skills/market${buildQs(query)}`)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

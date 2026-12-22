@@ -6,15 +6,12 @@
  * 学习相关 API
  * 合并迁移自旧架构：learn, study, schedule, member
  */
-import type { ApiResult, LessonDifficulty, LessonPriceAxis } from '@ihui/types';
-
+import type { ApiResult, LessonDifficulty, LessonPriceAxis } from '@ihui/types'
 
 export type { LessonDifficulty, LessonPriceAxis }
 
-import { fetchApi } from '../client.js';
-
-import { buildQs, type PageData } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs, type PageData } from '../utils.js'
 
 // ===================== 类型定义 =====================
 
@@ -227,7 +224,14 @@ export async function getMyLearnCourses(
 }
 
 /** 创建学习课程 */
-
+export async function createLearnCourse(
+  input: Partial<LearnCourse>,
+): Promise<ApiResult<LearnCourse>> {
+  return fetchApi<LearnCourse>('/api/admin/learn/lessons', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
 
 // 更新/删除学习课程:死调用清账(G-962 D 组 110/111,批 5 移交,2026-10-22):
 // PUT·DELETE /api/learn/lessons/:id 在 learnRoutes 段从未注册(该族后端已废弃,
@@ -245,9 +249,20 @@ export async function getHotLearnCourses(limit = 10): Promise<ApiResult<LearnCou
 }
 
 /** 获取分类父级路径(递归到根) */
+export async function getLearnCategoryParents(
+  id: string,
+): Promise<ApiResult<LearnCategoryParent[]>> {
+  return fetchApi<LearnCategoryParent[]>(`/api/learn/categories/${id}/parents`)
+}
 
-
-
+interface LearnCategoryParent {
+  id: string
+  name: string
+  pid: string | null
+  sort: number
+  status: number
+  createdAt: string
+}
 
 // ===================== study（学习记录/进度） =====================
 
@@ -259,16 +274,38 @@ export async function getStudyRecords(
 }
 
 /** 获取学习记录详情 */
-
+export async function getStudyRecordDetail(id: string): Promise<ApiResult<LearnRecord>> {
+  return fetchApi<LearnRecord>(`/api/study/records/${id}`)
+}
 
 /** 记录学习 */
-
+export async function recordStudy(input: {
+  courseId?: string
+  lessonId?: string
+  duration?: number
+  progress?: number
+}): Promise<ApiResult<LearnRecord>> {
+  return fetchApi<LearnRecord>('/api/study/records', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
 
 /** 更新学习进度 */
-
+export async function updateStudyProgress(
+  id: string,
+  input: { progress?: number; status?: LearnRecord['status'] },
+): Promise<ApiResult<LearnRecord>> {
+  return fetchApi<LearnRecord>(`/api/study/records/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
 
 /** 获取学习进度 */
-
+export async function getStudyProgress(courseId: string): Promise<ApiResult<StudyProgress>> {
+  return fetchApi<StudyProgress>(`/api/study/progress${buildQs({ courseId })}`)
+}
 
 /** 获取所有课程学习进度 */
 export async function getAllStudyProgress(
@@ -303,10 +340,16 @@ export async function getStudyStatistics(query: { start?: string; end?: string }
 // ===================== schedule（学习计划） =====================
 
 /** 获取学习计划列表 */
-
+export async function getSchedules(
+  query: PageQuery & { status?: Schedule['status']; startDate?: string; endDate?: string } = {},
+): Promise<ApiResult<PageData<Schedule>>> {
+  return fetchApi<PageData<Schedule>>(`/api/schedule${buildQs(query)}`)
+}
 
 /** 获取学习计划详情 */
-
+export async function getScheduleDetail(id: string): Promise<ApiResult<Schedule>> {
+  return fetchApi<Schedule>(`/api/schedule/${id}`)
+}
 
 /** 创建学习计划 */
 export async function createSchedule(input: Partial<Schedule>): Promise<ApiResult<Schedule>> {
@@ -333,12 +376,16 @@ export async function deleteSchedule(id: string): Promise<ApiResult<{ success: b
 }
 
 /** 标记学习计划完成 */
-
+export async function completeSchedule(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/schedule/${id}/complete`, { method: 'POST' })
+}
 
 // ===================== member（会员） =====================
 
 /** 获取当前用户会员信息 */
-
+export async function getMyMemberInfo(): Promise<ApiResult<Member>> {
+  return fetchApi<Member>('/api/members/me')
+}
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getMembers —— GET /api/members 两引擎零注册,
 // 全仓零消费方。
@@ -349,10 +396,14 @@ export async function deleteSchedule(id: string): Promise<ApiResult<{ success: b
 // 要恢复先在 apps/api 注册 /members/:id 并补路由测试。
 
 /** 获取会员等级列表 */
-
+export async function getMemberLevels(): Promise<ApiResult<MemberLevel[]>> {
+  return fetchApi<MemberLevel[]>('/api/admin/members/levels')
+}
 
 /** 获取会员等级详情 */
-
+export async function getMemberLevelDetail(id: string): Promise<ApiResult<MemberLevel>> {
+  return fetchApi<MemberLevel>(`/api/admin/members/levels/${id}`)
+}
 
 /** 创建会员等级 */
 export async function createMemberLevel(

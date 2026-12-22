@@ -9,14 +9,26 @@
  * 返回的命中已带 snippet,调用方只负责渲染与高亮。
  */
 
-import type { ChatMessageSearchResponse } from '@ihui/types';
+import type { ChatMessageSearchResponse } from '@ihui/types'
 
+import { fetchApi } from '../client.js'
 
+interface ChatMessageSearchOptions {
+  limit?: number
+  conversationId?: string
+}
 
-
-
-
-
+export async function searchChatMessages(
+  query: string,
+  options: ChatMessageSearchOptions = {},
+): Promise<ChatMessageSearchResponse> {
+  const params = new URLSearchParams({ q: query })
+  if (options.limit !== undefined) params.set('limit', String(options.limit))
+  if (options.conversationId !== undefined) params.set('conversationId', options.conversationId)
+  const res = await fetchApi<ChatMessageSearchResponse>(`/search/messages?${params.toString()}`)
+  if (!res.success) throw new Error(res.error)
+  return res.data
+}
 
 export type { ChatMessageSearchResponse }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

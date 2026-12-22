@@ -8,13 +8,10 @@
  * 后端真值:`apps/api/src/routes/security.ts`(index.ts:1314 以 `/api/security` 前缀注册)
  * 与 `apps/api/src/routes/other/audit-routes.ts` 的 `GET /security/audit`。
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { buildQs } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs } from '../utils.js'
 
 /** 异常事件推荐处置档位。 */
 type SecurityAnomalyRecommendation = 'block' | 'monitor' | 'allow'
@@ -102,7 +99,12 @@ export interface SecurityLogEntry {
   createdAt: string
 }
 
-
+interface SecurityAuditData {
+  list: SecurityLogEntry[]
+  total: number
+  page?: number
+  pageSize?: number
+}
 
 /** GET /api/security/anomalies —— 异常事件列表(仅 admin)。 */
 export async function listSecurityAnomalies(
@@ -137,3 +139,6 @@ export async function getThreatDashboard(): Promise<ApiResult<ThreatDashboardDat
 }
 
 /** GET /api/security/audit —— 当前用户的安全审计日志。 */
+export async function getSecurityAudit(): Promise<ApiResult<SecurityAuditData>> {
+  return fetchApi<SecurityAuditData>('/api/security/audit')
+}

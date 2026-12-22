@@ -13,14 +13,12 @@
  *      让服务端滑动续期并收集轮换后的 Cookie,再写回号池。
  * 全程只在已登录的官方页面内执行,不新开浏览器窗口,不读取/外传任何票据明文。
  */
-import {
-  MEDICAL_REFRESH_PATH,
-  buildMedicalRefreshExpression,
-} from './official-session-keepalive-scripts.js'
+import { MEDICAL_REFRESH_PATH } from './official-session-keepalive-scripts.js'
 import { open, stat, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { CdpSession, listAllCdpTargets, type CdpTarget } from './cdp-client.js'
+import { buildMedicalRefreshBody, unwrapMedicalRefreshResponse } from './medical-gateway-crypto.js'
 import { prepareHrssPageInfo, probeHrssInPage } from './official-page-guard.js'
 import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
 import { classifyOfficialLogin } from './profile-hints.js'
@@ -37,7 +35,15 @@ import {
 const KEEPALIVE_LOCK_TTL_MS = 3 * 60_000
 
 type OfficialKeepaliveAction =
-  'refreshed' | 'restored' | 'probed' | 'idle' | 'skipped' | 'refresh-failed' | 'expired' | 'error'
+  | 'refreshed'
+  | 'restored'
+  | 'probed'
+  | 'saved'
+  | 'idle'
+  | 'skipped'
+  | 'refresh-failed'
+  | 'expired'
+  | 'error'
 
 interface OfficialKeepaliveChannelResult {
   channel: OfficialChannel
@@ -186,6 +192,16 @@ async function refreshMedicalServerSide(
     .filter((cookie) => MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain))
     .map((cookie) => `${cookie.name}=${cookie.value}`)
     .join('; ')
+  let requestBody: string
+  try {
+    requestBody = buildMedicalRefreshBody(refreshToken).body
+  } catch (error) {
+    return {
+      ok: false,
+      code: 'crypto-error',
+      message: `医保刷新报文构造失败: ${(error as Error).message}`.slice(0, 300),
+    }
+  }
   try {
     const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${MEDICAL_REFRESH_PATH}`, {
       method: 'POST',
@@ -195,19 +211,26 @@ async function refreshMedicalServerSide(
         Accept: 'application/json',
         ...(accessToken ? { accessToken } : {}),
         ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+        encryptFlag: 'true',
         Origin: MEDICAL_REFRESH_ORIGIN,
         Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
         'User-Agent':
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
       },
-      body: JSON.stringify({ refreshToken }),
+      body: requestBody,
     })
     const raw = await response.text()
-    let body: unknown = null
+    let parsed: unknown = null
     try {
-      body = JSON.parse(raw)
+      parsed = JSON.parse(raw)
     } catch {
       return { ok: false, code: 'bad-response', message: '医保刷新接口返回非 JSON 响应' }
+    }
+    let body: unknown
+    try {
+      body = unwrapMedicalRefreshResponse(parsed)
+    } catch {
+      return { ok: false, code: 'decrypt-error', message: '医保刷新响应解密失败' }
     }
     const record = asRecord(body)
     if (!record) {
@@ -246,30 +269,33 @@ async function persistMedicalRefreshedPayload(
   payload: OfficialSessionPayload,
   tokens: { accessToken: string; refreshToken: string },
 ): Promise<{ saved: boolean; payload: OfficialSessionPayload | null }> {
+  const encodedAccess = tokens.accessToken ? encodeURIComponent(tokens.accessToken) : ''
+  const encodedRefresh = tokens.refreshToken ? encodeURIComponent(tokens.refreshToken) : ''
   let changed = false
   const updatedCookies = payload.cookies.map((cookie) => {
     if (
       cookie.name === 'service-mall-accesstoken' &&
-      tokens.accessToken &&
-      cookie.value !== tokens.accessToken
+      encodedAccess &&
+      cookie.value !== encodedAccess
     ) {
       changed = true
-      return { ...cookie, value: tokens.accessToken, expires: undefined, session: true }
+      return { ...cookie, value: encodedAccess, expires: undefined, session: true }
     }
     if (
       cookie.name === 'service-mall-refreshtoken' &&
-      tokens.refreshToken &&
-      cookie.value !== tokens.refreshToken
+      encodedRefresh &&
+      cookie.value !== encodedRefresh
     ) {
       changed = true
-      return { ...cookie, value: tokens.refreshToken, expires: undefined, session: true }
+      return { ...cookie, value: encodedRefresh, expires: undefined, session: true }
     }
     return cookie
   })
-  for (const name of ['service-mall-accesstoken', 'service-mall-refreshtoken']) {
-    if (updatedCookies.some((cookie) => cookie.name === name)) continue
-    const value = name.endsWith('accesstoken') ? tokens.accessToken : tokens.refreshToken
-    if (!value) continue
+  for (const [name, value] of [
+    ['service-mall-accesstoken', encodedAccess],
+    ['service-mall-refreshtoken', encodedRefresh],
+  ] as const) {
+    if (updatedCookies.some((cookie) => cookie.name === name) || !value) continue
     changed = true
     updatedCookies.push({
       name,
@@ -322,30 +348,6 @@ async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Pro
 
 function isLoggedIn(channel: OfficialChannel, info: PageInfo): boolean {
   return channel === 'tax' ? classifyOfficialLogin(info) === true : isLoggedInOfficialPage(info)
-}
-
-interface PageRefreshResult {
-  ok?: boolean
-  code?: string
-  message?: string
-  tokensApplied?: number
-  accessChanged?: boolean
-  refreshChanged?: boolean
-}
-
-async function refreshMedicalInPage(
-  session: CdpSession,
-): Promise<{ ok: boolean; code?: string; message?: string }> {
-  const result = await session.evaluate<PageRefreshResult>(
-    buildMedicalRefreshExpression(15000),
-    20000,
-  )
-  const record = asRecord(result)
-  return {
-    ok: record?.ok === true,
-    code: textOf(record?.code) || undefined,
-    message: textOf(record?.message).slice(0, 300) || undefined,
-  }
 }
 
 async function findChannelTargets(channel: OfficialChannel): Promise<CdpTarget[]> {
@@ -464,26 +466,26 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const { session, info, loggedIn } = chosen
   try {
     if (loggedIn) {
-      const refreshed = await refreshMedicalInPage(session)
-      if (!refreshed.ok) {
+      if (!payload) {
         const saved = await saveAfterKeepalive('medical', session, info, payload)
         return {
           channel: 'medical',
-          action: 'refresh-failed',
-          ok: false,
-          code: refreshed.code,
-          message: refreshed.message || '医保登录票据刷新失败',
+          action: 'saved',
+          ok: saved,
+          message: saved ? '已保存当前医保登录会话' : '医保登录会话保存失败',
           saved,
           durationMs: Date.now() - startedAt,
         }
       }
+      const server = await tryServerMedicalRefresh(payload, startedAt)
+      if (server.result) return server.result
       const saved = await saveAfterKeepalive('medical', session, info, payload)
       return {
         channel: 'medical',
-        action: 'refreshed',
-        ok: true,
-        code: refreshed.code,
-        message: refreshed.message || '医保登录票据已刷新',
+        action: 'refresh-failed',
+        ok: false,
+        code: server.failure?.code,
+        message: server.failure?.message || '医保登录票据刷新失败',
         saved,
         durationMs: Date.now() - startedAt,
       }

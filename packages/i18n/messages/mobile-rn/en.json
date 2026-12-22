@@ -4387,11 +4387,7 @@
       "system": "System"
     },
     "unreadOnly": "Unread only",
-    "allRead": "All caught up",
-    "markAllReadFailed": "Failed to mark all as read. Please try again.",
-    "all": "All",
-    "viewList": "List",
-    "viewTimeline": "Timeline"
+    "allRead": "All caught up"
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",

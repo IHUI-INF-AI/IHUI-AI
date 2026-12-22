@@ -2,15 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult, VipCompareRow } from '@ihui/types';
+import type { ApiResult, VipCompareRow } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { buildQs, type PageData } from '../utils.js';
-
-import type { VipOrderResult, VipPayInfo } from './member.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs, type PageData } from '../utils.js'
+import type { VipOrderResult, VipPayInfo } from './member.js'
 
 export interface VipLevel {
   id: string
@@ -125,7 +121,12 @@ export async function getVipCompare(): Promise<ApiResult<VipCompareRow[]>> {
   return fetchApi<VipCompareRow[]>('/api/vip-compare')
 }
 
-
+export async function getVipBenefits(
+  query: { level?: number } = {},
+): Promise<ApiResult<VipBenefit[]>> {
+  // 后端缺失
+  return fetchApi<VipBenefit[]>(`/vip/benefits${buildQs(query)}`)
+}
 
 /** 后端 user_vips 行(字段名与 MembershipInfo 不同,必须在此归一)。 */
 interface VipMineRow {
@@ -255,17 +256,32 @@ export interface RenewalReminderRow {
  * GET /api/vip/renewal-reminder —— 当前账号仍有效会员卡的到期提醒。
  * 三端共用同一份判定，禁止端内自行按 endTime 重算天数或折扣。
  */
-
+export async function getVipRenewalReminders(): Promise<ApiResult<{ reminders: RenewalReminderRow[] }>> {
+  return fetchApi<{ reminders: RenewalReminderRow[] }>('/api/vip/renewal-reminder')
+}
 
 /** 漏斗五层，顺序即漏斗顺序（与共享层 FUNNEL_STAGES 同一份口径）。 */
-
+interface FunnelTrackInput {
+  stage: string
+  productId?: string
+  channel?: string
+  orderNo?: string
+  amountCents?: number
+}
 
 /**
  * POST /api/vip/funnel/track —— 上报一条漏斗事件。
  * 曝光允许匿名（未登录也会记一条空用户事件），其余层不带登录态就只是缺 userId。
  * 端内不判断层名合法性，认不出的层名由后端拒绝并返回 400。
  */
-
+export async function trackFunnelEvent(
+  input: FunnelTrackInput,
+): Promise<ApiResult<{ accepted: boolean; stage: string }>> {
+  return fetchApi<{ accepted: boolean; stage: string }>('/api/vip/funnel/track', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
 
 export interface FunnelStageStat {
   stage: string

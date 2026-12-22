@@ -8,7 +8,7 @@
  * 发现问题主动建会话注入诊断 → 查看/暂停/恢复/立即巡检/删除/巡检历史。
  */
 
-
+import { fetchApi } from '../client.js'
 
 /** 巡检类型:ci=持续集成;dependency=依赖漏洞;log=错误日志;deadlink=死链;workspace=工作区健康;custom=自定义 */
 export type PatrolType = 'ci' | 'dependency' | 'log' | 'deadlink' | 'workspace' | 'custom'
@@ -58,31 +58,103 @@ export interface PatrolRun {
   createdAt: string
 }
 
+interface CreatePatrolInput {
+  name: string
+  patrolType?: PatrolType
+  target?: string
+  prompt?: string
+  /** 如 'FREQ=DAILY;BYHOUR=9;BYMINUTE=0' */
+  rrule: string
+  timezone?: string
+}
 
+interface UpdatePatrolInput {
+  name?: string
+  patrolType?: PatrolType
+  target?: string | null
+  prompt?: string | null
+  rrule?: string
+  timezone?: string
+  status?: PatrolStatus
+}
 
+interface ListPatrolResult {
+  items: PatrolTask[]
+  total: number
+}
 
+interface PatrolRunNowResult {
+  id: string
+  status: PatrolRunStatus
+  summary: string
+  conversationId: string | null
+}
 
-
-
-
-
-
+function assertOk<T>(res: { success: boolean; data?: T; error?: string }): T {
+  if (!res.success) throw new Error(res.error ?? '请求失败')
+  return res.data as T
+}
 
 /** 获取巡检任务列表(当前用户) */
-
+export async function listPatrolTasks(params?: {
+  limit?: number
+  offset?: number
+}): Promise<ListPatrolResult> {
+  const qs = new URLSearchParams()
+  if (params?.limit !== undefined) qs.set('limit', String(params.limit))
+  if (params?.offset !== undefined) qs.set('offset', String(params.offset))
+  const query = qs.toString()
+  const res = await fetchApi<ListPatrolResult>(`/patrol${query ? `?${query}` : ''}`)
+  return assertOk(res)
+}
 
 /** 创建巡检任务 */
-
+export async function createPatrolTask(input: CreatePatrolInput): Promise<PatrolTask> {
+  const res = await fetchApi<PatrolTask>('/patrol', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+  return assertOk(res)
+}
 
 /** 部分更新巡检任务 */
-
+export async function updatePatrolTask(id: string, input: UpdatePatrolInput): Promise<PatrolTask> {
+  const res = await fetchApi<PatrolTask>(`/patrol/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+  return assertOk(res)
+}
 
 /** 删除巡检任务(cascade 删除巡检历史) */
-
+export async function deletePatrolTask(id: string): Promise<{ id: string; deleted: boolean }> {
+  const res = await fetchApi<{ id: string; deleted: boolean }>(
+    `/patrol/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
+  return assertOk(res)
+}
 
 /** 立即巡检一次(阻塞直到 agent 巡检完成,返回判定结果) */
-
+export async function runPatrolTaskNow(id: string): Promise<PatrolRunNowResult> {
+  const res = await fetchApi<PatrolRunNowResult>(`/patrol/${encodeURIComponent(id)}/run-now`, {
+    method: 'POST',
+    timeoutMs: 300_000,
+  })
+  return assertOk(res)
+}
 
 /** 获取巡检执行历史(倒序) */
-
+export async function listPatrolRuns(
+  id: string,
+  params?: { limit?: number },
+): Promise<{ items: PatrolRun[] }> {
+  const qs = new URLSearchParams()
+  if (params?.limit !== undefined) qs.set('limit', String(params.limit))
+  const query = qs.toString()
+  const res = await fetchApi<{ items: PatrolRun[] }>(
+    `/patrol/${encodeURIComponent(id)}/runs${query ? `?${query}` : ''}`,
+  )
+  return assertOk(res)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

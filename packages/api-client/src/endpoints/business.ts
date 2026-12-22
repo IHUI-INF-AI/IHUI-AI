@@ -6,13 +6,10 @@
  * 业务相关 API
  * 合并迁移自旧架构：checkin, ranking, tools, plaza, fund, trader, stock, groups, miniprogram, product-identity
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { buildQs, type PageData } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs, type PageData } from '../utils.js'
 
 // ===================== 类型定义 =====================
 
@@ -182,10 +179,17 @@ export async function getTools(
 }
 
 /** 获取工具详情 */
-
+export async function getToolDetail(id: string): Promise<ApiResult<ToolItem>> {
+  return fetchApi<ToolItem>(`/api/tools/${id}`)
+}
 
 /** 创建工具 */
-
+export async function createTool(input: Partial<ToolItem>): Promise<ApiResult<ToolItem>> {
+  return fetchApi<ToolItem>('/api/tools', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
 
 /** 更新工具 */
 export async function updateTool(
@@ -247,42 +251,77 @@ export async function createPlaza(input: {
 }
 
 /** 更新广场任务 */
-
+export async function updatePlaza(
+  id: string,
+  input: Partial<PlazaItem>,
+): Promise<ApiResult<PlazaItem>> {
+  return fetchApi<PlazaItem>(`/api/plaza/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  })
+}
 
 /** 删除广场任务 */
-
+export async function deletePlaza(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/plaza/${id}`, { method: 'DELETE' })
+}
 
 // ===================== fund（基金） =====================
 
 /** 获取基金列表 */
-
+export async function getFunds(
+  query: PageQuery & { type?: string; keyword?: string } = {},
+): Promise<ApiResult<PageData<Fund>>> {
+  return fetchApi<PageData<Fund>>(`/api/fund${buildQs(query)}`)
+}
 
 /** 获取基金详情 */
-
+export async function getFundDetail(code: string): Promise<ApiResult<Fund>> {
+  return fetchApi<Fund>(`/api/fund/${code}`)
+}
 
 /** 获取基金净值历*/
-
+export async function getFundNetValueHistory(
+  code: string,
+  query: { start?: string; end?: string } = {},
+): Promise<ApiResult<Array<{ date: string; netValue: number }>>> {
+  return fetchApi<Array<{ date: string; netValue: number }>>(
+    `/api/fund/${code}/history${buildQs(query)}`,
+  )
+}
 
 // ===================== trader（交易者） =====================
 
 /** 获取交易者列*/
-
+export async function getTraders(
+  query: PageQuery & { level?: number } = {},
+): Promise<ApiResult<PageData<Trader>>> {
+  return fetchApi<PageData<Trader>>(`/api/trader${buildQs(query)}`)
+}
 
 /** 获取交易者详*/
-
+export async function getTraderDetail(id: string): Promise<ApiResult<Trader>> {
+  return fetchApi<Trader>(`/api/trader/${id}`)
+}
 
 /** 关注交易*/
-
+export async function followTrader(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/trader/${id}/follow`, { method: 'POST' })
+}
 
 /** 取消关注交易*/
-
+export async function unfollowTrader(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/trader/${id}/unfollow`, { method: 'POST' })
+}
 
 // ===================== stock（股票） =====================
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getStocks —— GET /api/stock 两引擎零注册,全仓零消费方。
 
 /** 获取股票详情 */
-
+export async function getStockDetail(code: string): Promise<ApiResult<Stock>> {
+  return fetchApi<Stock>(`/api/stock/${code}`)
+}
 
 // 2026-10-22 G-962 #81 摘除:GET /api/stock/:code/quote 从未注册(stock.ts 仅有
 // token-balance/analyse/history),全仓零消费方。
@@ -334,15 +373,28 @@ export async function joinGroup(
 }
 
 /** 退出群组（本人退出：userId 传当前用户） */
-
+export async function leaveGroup(
+  id: string,
+  userId: string,
+): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/groups/${id}/members/${userId}`, {
+    method: 'DELETE',
+  })
+}
 
 // ===================== miniprogram（小程序=====================
 
 /** 获取小程序列*/
-
+export async function getMiniprograms(
+  query: PageQuery & { category?: string } = {},
+): Promise<ApiResult<PageData<Miniprogram>>> {
+  return fetchApi<PageData<Miniprogram>>(`/api/miniprogram${buildQs(query)}`)
+}
 
 /** 获取小程序详*/
-
+export async function getMiniprogramDetail(id: string): Promise<ApiResult<Miniprogram>> {
+  return fetchApi<Miniprogram>(`/api/miniprogram/${id}`)
+}
 
 /** 创建小程*/
 export async function createMiniprogram(
@@ -373,19 +425,45 @@ export async function deleteMiniprogram(id: string): Promise<ApiResult<{ success
 // ===================== product-identity（产品身份标识） =====================
 
 /** 获取产品身份标识列表 */
-
+export async function getProductIdentityList(
+  query: PageQuery & { productId?: string; identityType?: string } = {},
+): Promise<ApiResult<PageData<ProductIdentity>>> {
+  return fetchApi<PageData<ProductIdentity>>(`/api/product-identity${buildQs(query)}`)
+}
 
 /** 获取产品身份标识详情 */
-
+export async function getProductIdentityDetail(id: string): Promise<ApiResult<ProductIdentity>> {
+  return fetchApi<ProductIdentity>(`/api/product-identity/${id}`)
+}
 
 /** 创建产品身份标识 */
-
+export async function createProductIdentity(
+  input: Partial<ProductIdentity>,
+): Promise<ApiResult<ProductIdentity>> {
+  return fetchApi<ProductIdentity>('/api/product-identity', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
 
 /** 更新产品身份标识 */
-
+export async function updateProductIdentity(
+  id: string,
+  input: Partial<ProductIdentity>,
+): Promise<ApiResult<ProductIdentity>> {
+  return fetchApi<ProductIdentity>(`/api/product-identity/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  })
+}
 
 /** 删除产品身份标识（后端仅 PATCH 在册，以 status=disabled 软删） */
-
+export async function deleteProductIdentity(id: string): Promise<ApiResult<{ success: boolean }>> {
+  return fetchApi<{ success: boolean }>(`/api/product-identity/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'disabled' }),
+  })
+}
 
 /** 验证产品身份标识 */
 export async function verifyProductIdentity(input: {

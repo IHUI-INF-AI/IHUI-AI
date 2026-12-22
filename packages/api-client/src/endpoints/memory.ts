@@ -15,10 +15,8 @@
  * UnifiedMemoryClient 在调用前用 assertSafeFetchUrl 守门(信任态是其实例态)。
  */
 
-import { fetchApi } from '../client.js';
-
-import type { ApiResult, MemoryEntry as UnifiedMemoryEntry, MemoryScope } from '@ihui/types';
-
+import { fetchApi } from '../client.js'
+import type { ApiResult, MemoryEntry as UnifiedMemoryEntry, MemoryScope } from '@ihui/types'
 
 /**
  * 早期记忆库单条记录的对外类型（2026-12-13 补导出）。
@@ -126,7 +124,12 @@ export async function createMemoryEntry<T = { entry: UnifiedMemoryEntry }>(
 }
 
 /** 单条记忆 — GET /api/memory/:id */
-
+export async function getMemoryEntry<T = unknown>(
+  id: string,
+  params: MemoryQuery = {},
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/memory/${encodeURIComponent(id)}`, { params })
+}
 
 /** 删除记忆 — DELETE /api/memory/:id */
 export async function deleteMemoryEntry<T = unknown>(

@@ -2,11 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
+import { fetchApi } from '../client.js'
 
 /**
  * G4 组合定价规则端点封装(2026-10-30 立,对应 api 侧 /api/pricing-rules 与
@@ -60,10 +58,21 @@ export interface PricingRuleUserView extends Omit<PricingRuleRow, 'enabled' | 'c
 }
 
 /** 新建规则入参(对齐服务端 createRuleSchema) */
-
+interface CreatePricingRuleInput {
+  ruleKey: string
+  displayName: string
+  currency?: string
+  mode: PricingRuleMode
+  basePrice: number
+  tierMultipliers?: Record<string, number>
+  timeOfDayFactor?: Record<string, TimeOfDayWindowSpec> | null
+  enabled?: boolean
+  effectiveFrom?: string
+  effectiveTo?: string | null
+}
 
 /** 更新规则入参(局部更新;ruleKey 不可改,改键请新建 + 下线旧规则) */
-
+type UpdatePricingRuleInput = Partial<CreatePricingRuleInput>
 
 // =============================================================================
 // 用户面
@@ -79,14 +88,38 @@ export async function listPricingRules(): Promise<ApiResult<PricingRuleUserView[
 // =============================================================================
 
 /** 全量定价规则列表(含停用,管理页数据源) */
-
+export async function adminListPricingRules(): Promise<ApiResult<PricingRuleRow[]>> {
+  return fetchApi<PricingRuleRow[]>('/api/admin/pricing-rules', { method: 'GET' })
+}
 
 /** 新建定价规则(version 从 1 起;rule_key 重复 409) */
-
+export async function adminCreatePricingRule(
+  payload: CreatePricingRuleInput,
+): Promise<ApiResult<PricingRuleRow>> {
+  return fetchApi<PricingRuleRow>('/api/admin/pricing-rules', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
 
 /** 更新定价规则(局部更新,服务端 version 自动 +1;不存在 404) */
-
+export async function adminUpdatePricingRule(
+  id: string,
+  payload: UpdatePricingRuleInput,
+): Promise<ApiResult<PricingRuleRow>> {
+  return fetchApi<PricingRuleRow>(
+    `/api/admin/pricing-rules/${encodeURIComponent(id)}`,
+    { method: 'PUT', body: JSON.stringify(payload) },
+  )
+}
 
 /** 下线定价规则(软下线,结算历史 ruleId 仍可回查) */
-
+export async function adminDeletePricingRule(
+  id: string,
+): Promise<ApiResult<{ id: string; disabled: boolean; version: number }>> {
+  return fetchApi<{ id: string; disabled: boolean; version: number }>(
+    `/api/admin/pricing-rules/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -6,11 +6,9 @@
  * AI 健康板块端点：健康档案、指标记录、设备批量同步与结构健康问答。
  * 路由与后端 `apps/api/src/routes/user/health-routes.ts` 对齐，统一经共享传输层处理鉴权与错误。
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
+import { fetchApi } from '../client.js'
 
 export type HealthMetricKey =
   | 'weight'
@@ -222,10 +220,18 @@ export async function deleteHealthRecord(id: string): Promise<ApiResult<{ delete
 }
 
 /** 获取最近 AI 健康报告 — GET /api/health/reports?limit=20 */
-
+export async function getHealthReports(limit = 20): Promise<ApiResult<{ list: HealthReport[] }>> {
+  return fetchApi<{ list: HealthReport[] }>(
+    `/api/health/reports?limit=${encodeURIComponent(String(limit))}`,
+  )
+}
 
 /** 删除一份 AI 健康报告 — DELETE /api/health/reports/:id */
-
+export async function deleteHealthReport(id: string): Promise<ApiResult<{ deleted: true }>> {
+  return fetchApi<{ deleted: true }>(`/api/health/reports/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  })
+}
 
 /** 健康智能体对话 — POST /api/health/chat */
 export async function healthChat(input: HealthChatInput): Promise<ApiResult<HealthChatResult>> {

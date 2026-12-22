@@ -14,10 +14,8 @@
  *    如实解释（原文额度照展示），不能只报一个总额就完事。
  * 3. claim 只是「我今天领了这份」的记账，不代用户点厂商按钮；文案写「标记为已领」。
  */
-import type { ApiResult } from '@ihui/types';
-
-import { fetchApi } from '../client.js';
-
+import type { ApiResult } from '@ihui/types'
+import { fetchApi } from '../client.js'
 
 /** 领取节奏。once = 一次性新用户福利。 */
 export type FreeTokenCadence = 'daily' | 'weekly' | 'monthly' | 'once'
@@ -326,5 +324,9 @@ export async function createFreeTokenReport(input: {
 }
 
 /** 我提报过的线索（含处理结果与驳回理由）。 */
-
+export async function listMyFreeTokenReports(): Promise<
+  ApiResult<{ reports: FreeTokenReport[] }>
+> {
+  return fetchApi<{ reports: FreeTokenReport[] }>('/api/free-tokens/reports/mine')
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

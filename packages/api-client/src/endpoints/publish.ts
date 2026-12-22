@@ -12,11 +12,9 @@
  * - 扫码登录(2026-07-30 新增,WorkPanel 内置浏览器扫码 → 自动保存 cookies)
  */
 
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi, fetchRaw } from '../client.js';
-
+import { fetchApi, fetchRaw } from '../client.js'
 
 // =============================================================================
 // 账号管理
@@ -33,15 +31,37 @@ export interface PublishAccount {
   updatedAt: string
 }
 
+export async function listPublishAccounts(
+  userId: string,
+): Promise<ApiResult<{ items: PublishAccount[] }>> {
+  return fetchApi(`/api/publish/accounts/${encodeURIComponent(userId)}`)
+}
 
+export async function createPublishAccount(body: {
+  platform: string
+  display_name: string
+  credentials: Record<string, string>
+}): Promise<ApiResult<PublishAccount>> {
+  return fetchApi('/api/publish/accounts', { method: 'POST', body: JSON.stringify(body) })
+}
 
+export async function updatePublishAccount(
+  accountId: number,
+  body: { display_name?: string; credentials?: Record<string, string> },
+): Promise<ApiResult<PublishAccount>> {
+  return fetchApi(`/api/publish/accounts/${accountId}`, {
+    method: 'PUT',
+    body: JSON.stringify(body),
+  })
+}
 
+export async function deletePublishAccount(accountId: number): Promise<ApiResult<unknown>> {
+  return fetchApi(`/api/publish/accounts/${accountId}`, { method: 'DELETE' })
+}
 
-
-
-
-
-
+export async function verifyPublishAccount(accountId: number): Promise<ApiResult<unknown>> {
+  return fetchApi(`/api/publish/accounts/${accountId}/verify`, { method: 'POST' })
+}
 
 // =============================================================================
 // 任务管理
@@ -87,7 +107,9 @@ export async function listPublishTasks(params?: {
 }
 
 /** 任务详情:task_id 为字符串 pub-xxx(2026-08-17 修复:number 类型导致调用方传数字 id → 404) */
-
+export async function getPublishTask(taskId: string): Promise<ApiResult<PublishTask>> {
+  return fetchApi(`/api/publish/tasks/${taskId}`)
+}
 
 /** 取消任务:task_id 为字符串 pub-xxx(2026-08-17 修复:number 类型导致调用方传数字 id → 404) */
 export async function cancelPublishTask(taskId: string): Promise<ApiResult<unknown>> {
@@ -177,7 +199,9 @@ export async function getScanLoginStatus(taskId: string): Promise<ApiResult<Scan
 }
 
 /** 获取扫码二维码截图 URL(直接给 <img src> 用,需带 auth cookie)。 */
-
+export function getScanLoginQrUrl(taskId: string): string {
+  return `/api/publish/scan-login/${encodeURIComponent(taskId)}/qr`
+}
 
 /** 用 fetchRaw 拉取 PNG 字节(备用,前端 img src 直接用 URL 即可)。 */
 export async function fetchScanLoginQr(taskId: string): Promise<Blob> {
@@ -257,7 +281,26 @@ export async function detectLoginFromProfile(
  * 注:批量扫码弹窗的"你自己的浏览器"模式已改用 detectLoginFromProfile(在用户真实浏览器里
  * 登录)。本接口保留为"用复制的 profile 起一个托管浏览器"的能力,供调试/单平台场景使用。
  */
-
+export async function startExternalScanLogin(platform: string): Promise<
+  ApiResult<{
+    session_id: string
+    platform: string
+    browser?: string
+    profile_used?: boolean
+    profile_name?: string
+  }>
+> {
+  return fetchApi<{
+    session_id: string
+    platform: string
+    browser?: string
+    profile_used?: boolean
+    profile_name?: string
+  }>('/api/publish/scan-login/external-start', {
+    method: 'POST',
+    body: JSON.stringify({ platform }),
+  })
+}
 
 /**
  * 手动导入 cookies 保存账号(2026-09-16 新增,系统默认浏览器登录模式)。
@@ -390,7 +433,38 @@ export async function listPublishGroupMembers(
   return fetchApi(`/api/publish/groups/${encodeURIComponent(groupId)}/members`)
 }
 
-
+export async function publishToGroup(
+  groupId: string,
+  body: {
+    title: string
+    format: string
+    text?: string
+    file_path?: string
+    cover_path?: string
+    html?: string
+    images?: string[]
+    extra?: Record<string, unknown>
+    platform_config?: Record<string, unknown>
+  },
+): Promise<
+  ApiResult<{
+    results: Array<{
+      account_id: number
+      platform: string
+      success: boolean
+      error?: string
+      published_url?: string
+    }>
+    success_count: number
+    failed_count: number
+    total: number
+  }>
+> {
+  return fetchApi(`/api/publish/groups/${encodeURIComponent(groupId)}/publish`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  })
+}
 
 // =============================================================================
 // 批量账号导入 / 导出 / 验证 / 模板(2026-08-01 新增)
@@ -421,9 +495,16 @@ export async function batchExportAccounts(): Promise<ApiResult<{ csv: string; co
   return fetchApi('/api/publish/accounts/batch-export', { method: 'POST' })
 }
 
+interface BatchVerifyResult {
+  verified_count: number
+  invalid_count: number
+  results: Array<{ account_id: number; platform: string; valid: boolean; message: string }>
+  total: number
+}
 
-
-
+export async function batchVerifyAccounts(): Promise<ApiResult<BatchVerifyResult>> {
+  return fetchApi('/api/publish/accounts/batch-verify', { method: 'POST' })
+}
 
 export async function getBatchImportTemplate(): Promise<ApiResult<{ csv: string }>> {
   return fetchApi('/api/publish/accounts/batch-template')
@@ -470,7 +551,9 @@ export async function getCookieRefreshStats(): Promise<ApiResult<CookieRefreshSt
   return fetchApi('/api/publish/cookie-refresh/stats')
 }
 
-
+export async function triggerCookieRefresh(): Promise<ApiResult<{ triggered: boolean }>> {
+  return fetchApi('/api/publish/cookie-refresh/trigger', { method: 'POST' })
+}
 
 // =============================================================================
 // 账号风险评分(2026-08-17 新增,风控引擎)
@@ -575,29 +658,84 @@ export interface AccountHealth {
   riskStatus: 'safe' | 'low' | 'medium' | 'high'
 }
 
+interface PlatformStat {
+  platform: string
+  total: number
+  successRate: number
+  avgDurationMs: number
+}
 
+export async function getPublishAnalyticsOverview(
+  period: AnalyticsPeriod = '30d',
+): Promise<ApiResult<AnalyticsOverview>> {
+  return fetchApi<AnalyticsOverview>('/api/publish/analytics/overview', { params: { period } })
+}
 
+export async function getPublishAnalyticsAccounts(
+  period: AnalyticsPeriod = '30d',
+): Promise<ApiResult<AccountHealth[]>> {
+  return fetchApi<AccountHealth[]>('/api/publish/analytics/accounts', { params: { period } })
+}
 
-
-
-
-
+export async function getPublishAnalyticsPlatforms(
+  period: AnalyticsPeriod = '30d',
+): Promise<ApiResult<PlatformStat[]>> {
+  return fetchApi<PlatformStat[]>('/api/publish/analytics/platforms', { params: { period } })
+}
 
 // =============================================================================
 // AI 辅助写作(2026-08-01 新增)
 // =============================================================================
 
+interface AiTitleResult {
+  titles: string[]
+}
 
+interface AiTagResult {
+  tags: string[]
+}
 
+export async function generatePublishTitles(
+  content: string,
+  platform: string,
+  count = 5,
+): Promise<ApiResult<AiTitleResult>> {
+  return fetchApi<AiTitleResult>('/api/publish/ai/titles', {
+    method: 'POST',
+    body: JSON.stringify({ content, platform, count }),
+  })
+}
 
+export async function polishPublishContent(
+  content: string,
+  style = 'professional',
+): Promise<ApiResult<{ content: string }>> {
+  return fetchApi<{ content: string }>('/api/publish/ai/polish', {
+    method: 'POST',
+    body: JSON.stringify({ content, style }),
+  })
+}
 
+export async function recommendPublishTags(
+  content: string,
+  platform: string,
+  count = 8,
+): Promise<ApiResult<AiTagResult>> {
+  return fetchApi<AiTagResult>('/api/publish/ai/tags', {
+    method: 'POST',
+    body: JSON.stringify({ content, platform, count }),
+  })
+}
 
-
-
-
-
-
-
+export async function generatePublishSummary(
+  content: string,
+  maxLength = 100,
+): Promise<ApiResult<{ summary: string }>> {
+  return fetchApi<{ summary: string }>('/api/publish/ai/summary', {
+    method: 'POST',
+    body: JSON.stringify({ content, max_length: maxLength }),
+  })
+}
 
 export interface SeoReport {
   score: number
@@ -691,7 +829,14 @@ export interface PublishPool {
   members?: PublishPoolMember[]
 }
 
-
+interface PublishPoolEvent {
+  accountId: number
+  displayName: string | null
+  ok: boolean
+  kind: string
+  message: string | null
+  createdAt: string | null
+}
 
 export async function listPublishPools(): Promise<ApiResult<{ items: PublishPool[] }>> {
   return fetchApi<{ items: PublishPool[] }>('/api/publish/pools')
@@ -701,19 +846,88 @@ export async function bootstrapPublishPools(): Promise<ApiResult<{ items: Publis
   return fetchApi<{ items: PublishPool[] }>('/api/publish/pools/bootstrap', { method: 'POST' })
 }
 
-
+export async function createPublishPool(input: {
+  platform: string
+  name?: string
+  strategy?: PublishPool['strategy']
+  minHealthy?: number
+  probeIntervalMinutes?: number
+  autoReauth?: boolean
+  accountIds?: number[]
+}): Promise<ApiResult<PublishPool>> {
+  return fetchApi<PublishPool>('/api/publish/pools', {
+    method: 'POST',
+    body: JSON.stringify({
+      platform: input.platform,
+      name: input.name ?? '默认账号池',
+      strategy: input.strategy ?? 'least_recent',
+      min_healthy: input.minHealthy ?? 1,
+      probe_interval_minutes: input.probeIntervalMinutes ?? 60,
+      auto_reauth: input.autoReauth ?? true,
+      account_ids: input.accountIds ?? [],
+    }),
+  })
+}
 
 export async function getPublishPool(poolId: string): Promise<ApiResult<PublishPool>> {
   return fetchApi<PublishPool>(`/api/publish/pools/${encodeURIComponent(poolId)}`)
 }
 
+export async function updatePublishPool(
+  poolId: string,
+  patch: {
+    name?: string
+    strategy?: PublishPool['strategy']
+    minHealthy?: number
+    probeIntervalMinutes?: number
+    autoReauth?: boolean
+    status?: 'active' | 'paused'
+  },
+): Promise<ApiResult<PublishPool>> {
+  return fetchApi<PublishPool>(`/api/publish/pools/${encodeURIComponent(poolId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({
+      ...(patch.name !== undefined ? { name: patch.name } : {}),
+      ...(patch.strategy !== undefined ? { strategy: patch.strategy } : {}),
+      ...(patch.minHealthy !== undefined ? { min_healthy: patch.minHealthy } : {}),
+      ...(patch.probeIntervalMinutes !== undefined
+        ? { probe_interval_minutes: patch.probeIntervalMinutes }
+        : {}),
+      ...(patch.autoReauth !== undefined ? { auto_reauth: patch.autoReauth } : {}),
+      ...(patch.status !== undefined ? { status: patch.status } : {}),
+    }),
+  })
+}
 
+export async function deletePublishPool(poolId: string): Promise<ApiResult<{ deleted: boolean }>> {
+  return fetchApi<{ deleted: boolean }>(`/api/publish/pools/${encodeURIComponent(poolId)}`, {
+    method: 'DELETE',
+  })
+}
 
+export async function addPublishPoolMembers(
+  poolId: string,
+  accountIds: number[],
+  priority = 100,
+): Promise<ApiResult<{ added: number }>> {
+  return fetchApi<{ added: number }>(
+    `/api/publish/pools/${encodeURIComponent(poolId)}/members`,
+    {
+      method: 'POST',
+      body: JSON.stringify({ account_ids: accountIds, priority }),
+    },
+  )
+}
 
-
-
-
-
+export async function removePublishPoolMember(
+  poolId: string,
+  accountId: number,
+): Promise<ApiResult<{ removed: boolean }>> {
+  return fetchApi<{ removed: boolean }>(
+    `/api/publish/pools/${encodeURIComponent(poolId)}/members/${accountId}`,
+    { method: 'DELETE' },
+  )
+}
 
 export async function probePublishPool(
   poolId: string,
@@ -737,7 +951,14 @@ export async function probePublishPool(
   )
 }
 
-
+export async function publishPoolEvents(
+  poolId: string,
+  limit = 50,
+): Promise<ApiResult<{ items: PublishPoolEvent[] }>> {
+  return fetchApi<{ items: PublishPoolEvent[] }>(
+    `/api/publish/pools/${encodeURIComponent(poolId)}/events?limit=${limit}`,
+  )
+}
 
 export async function probePublishAccount(
   accountId: number,
@@ -754,9 +975,29 @@ export async function probePublishAccount(
   return fetchApi(`/api/publish/pools/accounts/${accountId}/probe`, { method: 'POST' })
 }
 
+export async function reauthPublishAccount(
+  accountId: number,
+): Promise<ApiResult<{
+  taskId: string
+  platform: string
+  accountId: number
+  status: string
+  snapshot: ScanLoginTask
+}>> {
+  return fetchApi(`/api/publish/pools/accounts/${accountId}/reauth`, { method: 'POST' })
+}
 
-
-
+export async function getPublishAccountSession(
+  accountId: number,
+): Promise<ApiResult<{
+  accountId: number
+  platform: string
+  displayName: string | null
+  state: PublishPoolSession & { probeIntervalMinutes: number } | null
+  events: Array<{ ok: boolean; kind: string; message: string | null; createdAt: string | null }>
+}>> {
+  return fetchApi(`/api/publish/pools/accounts/${accountId}/session`)
+}
 
 export async function getPublishKeeperStatus(): Promise<ApiResult<{
   enabled: boolean

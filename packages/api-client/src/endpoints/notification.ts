@@ -9,15 +9,18 @@
  * 类型定义已下沉到 @ihui/types/notification.ts(跨端唯一类型源),
  * 此处仅 re-export 保持向后兼容,各端统一从 @ihui/types 或 @ihui/api-client 导入。
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
+import type {
+  MessageItem,
+  NotificationItem,
+  NotificationListFilters,
+  CustomerServiceSession,
+  CustomerServiceMessage,
+  UnreadCount,
+} from '@ihui/types'
 
-import type { MessageItem, NotificationItem, NotificationListFilters, CustomerServiceSession, CustomerServiceMessage, UnreadCount } from '@ihui/types';
-
-
-import { fetchApi } from '../client.js';
-
-import { buildQs, type PageData, type PageQuery } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { buildQs, type PageData, type PageQuery } from '../utils.js'
 
 // ===================== 类型 re-export(向后兼容) =====================
 
@@ -46,7 +49,9 @@ export async function getNotificationMessages(
 }
 
 /** 获取消息详情 */
-
+export async function getMessageDetail(id: string): Promise<ApiResult<MessageItem>> {
+  return fetchApi<MessageItem>(`/api/messages/${id}`)
+}
 
 // 2026-10-22 G-962 #104 摘除:POST /api/messages 从未注册(message.ts 的发消息真形态
 // 是 POST /api/messages/send,契约 { conversationId, content }),全仓零消费方。
@@ -79,7 +84,9 @@ export async function getNotifications(
 }
 
 /** 获取通知详情 */
-
+export async function getNotificationDetail(id: string): Promise<ApiResult<NotificationItem>> {
+  return fetchApi<NotificationItem>(`/api/notifications/${id}`)
+}
 
 /**
  * 重连权威状态快照:带本地已知 ids,回这些 id 此刻真已读/真归档的子集。
@@ -153,23 +160,60 @@ export async function createCustomerServiceSession(input: {
 }
 
 /** 获取客服会话列表 */
-
+export async function getCustomerServiceSessions(
+  query: PageQuery & { status?: CustomerServiceSession['status'] } = {},
+): Promise<ApiResult<PageData<CustomerServiceSession>>> {
+  return fetchApi<PageData<CustomerServiceSession>>(
+    `/api/customer-service/tickets${buildQs(query)}`,
+  )
+}
 
 /** 获取客服会话详情 */
-
+export async function getCustomerServiceSessionDetail(
+  id: string,
+): Promise<ApiResult<CustomerServiceSession>> {
+  return fetchApi<CustomerServiceSession>(`/api/customer-service/tickets/${id}`)
+}
 
 /** 关闭客服会话 —— 2026-09-28 门 8 死调用清账:删除。
  * POST /api/customer-service/tickets/:id/close 从未注册(后端关单面是 admin 侧
  * PUT /support/tickets/:id/status,admin-support-tickets.ts:106);本仓零消费方。 */
 
 /** 获取客服消息列表 */
-
+export async function getCustomerServiceMessages(
+  sessionId: string,
+  query: PageQuery = {},
+): Promise<ApiResult<PageData<CustomerServiceMessage>>> {
+  return fetchApi<PageData<CustomerServiceMessage>>(
+    `/api/customer-service/tickets/${sessionId}/comments${buildQs(query)}`,
+  )
+}
 
 /** 发送客服消息 */
-
+export async function sendCustomerServiceMessage(input: {
+  sessionId: string
+  content: string
+  type?: 'text' | 'image' | 'file'
+}): Promise<ApiResult<CustomerServiceMessage>> {
+  return fetchApi<CustomerServiceMessage>(
+    `/api/customer-service/tickets/${input.sessionId}/comments`,
+    {
+      method: 'POST',
+      body: JSON.stringify(input),
+    },
+  )
+}
 
 /** 获取客服常见问题 */
-
+export async function getCustomerServiceFaq(
+  query: PageQuery & { category?: string } = {},
+): Promise<
+  ApiResult<PageData<{ id: string; question: string; answer: string; category?: string }>>
+> {
+  return fetchApi<PageData<{ id: string; question: string; answer: string; category?: string }>>(
+    `/api/customer-service/faq${buildQs(query)}`,
+  )
+}
 
 // ===================== 未读统计 =====================
 

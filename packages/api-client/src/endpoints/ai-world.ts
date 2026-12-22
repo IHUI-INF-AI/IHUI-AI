@@ -15,13 +15,10 @@
  * - GET /api/ai-world/history    → data.list 历史版本(需登录)
  * 收藏检查/加藏/取消复用 social.ts checkFavorite/addFavorite/deleteFavorite(resourceType='aiworld')。
  */
-import type { ApiResult } from '@ihui/types';
+import type { ApiResult } from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { fetchArrayApi } from '../payload-shape.js';
-
+import { fetchApi } from '../client.js'
+import { fetchArrayApi } from '../payload-shape.js'
 
 /** 条目详情(对齐后端 ai_world_items 行 DTO;config 字段后端 zod 不存在,不声明)。 */
 export interface AiWorldDetailItem {
@@ -118,5 +115,7 @@ export async function getAiWorldFavorites(): Promise<ApiResult<AiWorldCollection
 }
 
 /** AI 世界历史版本 — GET /api/ai-world/history(需登录)。 */
-
+export async function getAiWorldHistory(): Promise<ApiResult<AiWorldCollectionPayload>> {
+  return fetchApi<AiWorldCollectionPayload>('/api/ai-world/history')
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

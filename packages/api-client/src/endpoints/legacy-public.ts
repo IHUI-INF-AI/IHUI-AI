@@ -17,15 +17,18 @@
  * - /api/points[/transactions]            (gamification.ts → getMyPoints/getPointTransactions)
  * - /api/search[/hot-words]              (search.ts → searchContent/getHotWords)
  */
-import type { ApiResult, Carousel, Agreement, SearchContentItem, PointRecord } from '@ihui/types';
+import type {
+  ApiResult,
+  Carousel,
+  Agreement,
+  HotWord,
+  SearchContentItem,
+  PointRecord,
+} from '@ihui/types'
 
-
-import { fetchApi } from '../client.js';
-
-import { fetchArrayApi } from '../payload-shape.js';
-
-import { buildQs, type PageData } from '../utils.js';
-
+import { fetchApi } from '../client.js'
+import { fetchArrayApi } from '../payload-shape.js'
+import { buildQs, type PageData } from '../utils.js'
 
 // ===================== 类型定义 =====================
 
@@ -102,7 +105,9 @@ export async function getAnnouncements(
 }
 
 /** 获取公告详情(公开端点,仅已发布) */
-
+export async function getAnnouncementById(id: string): Promise<ApiResult<Announcement>> {
+  return fetchApi<Announcement>(`/api/announcements/${encodeURIComponent(id)}`)
+}
 
 /** 标记公告已读(需登录) */
 export async function markAnnouncementRead(id: string): Promise<ApiResult<{ ok: boolean }>> {
@@ -112,7 +117,9 @@ export async function markAnnouncementRead(id: string): Promise<ApiResult<{ ok: 
 }
 
 /** 获取未读公告数(需登录) */
-
+export async function getUnreadAnnouncementCount(): Promise<ApiResult<number>> {
+  return fetchApi<number>('/api/announcements/unread/count')
+}
 
 // ===================== points（积分） =====================
 
@@ -142,10 +149,20 @@ export async function searchContent(input: {
 }
 
 /** 获取热词列表(需登录) */
-
+export async function getSearchHotWords(
+  query: { limit?: number } = {},
+): Promise<ApiResult<HotWord[]>> {
+  return fetchApi<HotWord[]>(`/api/search/hot-words${buildQs(query)}`)
+}
 
 /** 获取搜索历史(需登录) */
-
+export async function getSearchHistory(
+  query: { limit?: number } = {},
+): Promise<ApiResult<Array<{ keyword: string; searchTime: string }>>> {
+  return fetchApi<Array<{ keyword: string; searchTime: string }>>(
+    `/api/search/history${buildQs(query)}`,
+  )
+}
 
 /** 记录搜索历史 —— 2026-09-28 门 8 死调用清账:删除。
  * POST /api/search/history 从未注册:后端在 POST /search 内**服务端自己落库**

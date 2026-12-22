@@ -11,10 +11,8 @@
  *
  * 不解包、不 try/catch:401/续期/超时由共享 fetchApi 统一处理。
  */
-import type { ApiResult } from '@ihui/types';
-
-import { fetchApi, fetchRaw } from '../client.js';
-
+import type { ApiResult } from '@ihui/types'
+import { fetchApi, fetchRaw } from '../client.js'
 
 type QueryValue = string | number | undefined
 
@@ -950,7 +948,9 @@ export async function eduParentChildAttendance<T = unknown>(
 }
 
 /** 孩子课程 — GET /api/edu-ai-management/parent/children/:childId/courses */
-
+export async function eduParentChildCourses<T = unknown>(childId: string): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/edu-ai-management/parent/children/${segment(childId)}/courses`)
+}
 
 /** 孩子餐食 — GET /api/edu-ai-management/parent/children/:childId/meals */
 export async function eduParentChildMeals<T = unknown>(childId: string): Promise<ApiResult<T>> {
@@ -970,10 +970,18 @@ export async function eduParentChildStudyPlans<T = unknown>(
 }
 
 /** 孩子考勤(children 路径) — GET /api/edu-ai-management/parent/children/:childId/attendance */
-
+export async function eduParentChildrenAttendance<T = unknown>(
+  childId: string,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/edu-ai-management/parent/children/${segment(childId)}/attendance`)
+}
 
 /** 孩子成绩(children 路径) — GET /api/edu-ai-management/parent/children/:childId/grades */
-
+export async function eduParentChildrenGrades<T = unknown>(
+  childId: string,
+): Promise<ApiResult<T>> {
+  return fetchApi<T>(`/api/edu-ai-management/parent/children/${segment(childId)}/grades`)
+}
 
 /** 家长绑定清单 — GET /api/edu-ai-management/parent/binding */
 export async function eduParentBindingList<T = unknown>(): Promise<ApiResult<T>> {
