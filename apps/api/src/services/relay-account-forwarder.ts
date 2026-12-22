@@ -2249,8 +2249,11 @@ async function attemptWithAccount(
  * 豆包 chat/completion 对限流/登录失效也回 HTTP 200 text/event-stream,但第一帧就带
  * `STREAM_ERROR`。若直接把 Response 交回上层,客户端已收到 200 SSE 头,后续只能看到
  * 空回答或半截断流,转发层也无法在同一次请求内换号。这里先读上游 SSE 直到出现
- * `SSE_ACK`/`STREAM_CHUNK`(确认上游接单)或错误帧(抛给分类器罚号/换号):
+ * **首个可翻译正文帧**(sawTranslatedChunk;`SSE_ACK`/`FULL_MSG_NOTIFY`/`HEARTBEAT`
+ * 只是握手或回显,不能证明模型已开始作答)或错误帧(抛给分类器罚号/换号):
  * 读到的原始字节完整回放给 translateSseResponse,协议与输出不变。
+ * 2026-12-23 修复:此前把 `SSE_ACK` 当作已接单直接放行,号只回 ACK 不出正文时
+ * 仍把空流伪装成 200 成功,既不罚号也不换号;现仅在见到首个正文帧后放行。
  */
 const DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS = 20_000
 async function preflightDoubaoStream(
@@ -2278,7 +2281,10 @@ async function preflightDoubaoStream(
         return { ok: false, error: new Error(`豆包上游首帧超时(${DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS}ms)`) }
       }
       if (read.done) {
-        return { ok: false, error: new Error('豆包上游流未返回有效帧即结束(首帧前断流)') }
+        return {
+          ok: false,
+          error: new Error('豆包上游流未产出任何正文即结束(仅握手/空回包)'),
+        }
       }
       chunks.push(read.value)
       text += decoder.decode(read.value, { stream: true })
@@ -2294,11 +2300,8 @@ async function preflightDoubaoStream(
           if (translated) sawTranslatedChunk = true
         }
       }
-      // 出现接单/正文事件即认为上游已正常开始,回放已读字节并继续透传
-      if (
-        sawTranslatedChunk ||
-        /(^|\n)event:\s*(SSE_ACK|STREAM_CHUNK|STREAM_MSG_NOTIFY|SSE_REPLY_END)\b/.test(text)
-      ) {
+      // 只有真正产出可翻译正文才算上游已开始作答;ACK/通知/结束标记不算(空流要能换号)
+      if (sawTranslatedChunk) {
         const replay = new ReadableStream<Uint8Array>({
           start(controller) {
             for (const c of chunks) controller.enqueue(c)
@@ -2923,5 +2926,6 @@ export const __test__ = {
   withUpstreamTimeout,
   tapAccountUsage,
   readSseDataLines,
+  preflightDoubaoStream,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

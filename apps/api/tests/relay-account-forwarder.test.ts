@@ -1788,4 +1788,50 @@ describe('DeepSeek V4.1 Flash 优先豆包(2026-12-22)', () => {
     ])
   })
 })
+
+describe('豆包流式前置校验:空回包必须交回换号(2026-12-23)', () => {
+  const encoder = new TextEncoder()
+  const sseOf = (...parts: string[]) =>
+    new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const part of parts) controller.enqueue(encoder.encode(part))
+        controller.close()
+      },
+    })
+  const stubAdapter = {
+    providerCode: 'doubao',
+    translateStreamChunk: (_ctx: unknown, line: string) => {
+      if (line.includes('710022004')) throw new Error('豆包流错误 710022004: rate limited')
+      if (line.includes('"text"')) return { delta: '好' } as TranslatedChunk
+      return null
+    },
+  } as unknown as RelayUpstreamAdapter
+  const ctx = { row: {}, credentials: {} } as unknown as AdapterAccountContext
+
+  it('只回 SSE_ACK 握手+空结束 => 判失败,不再伪装成功', async () => {
+    const stream = sseOf(
+      'event: SSE_ACK\ndata: {"conversation_id":"c1"}\n\n',
+      'event: SSE_REPLY_END\ndata: {}\n\n',
+    )
+    const res = await F.preflightDoubaoStream(stream, stubAdapter, ctx)
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(String(res.error)).toContain('未产出任何正文')
+  })
+
+  it('ACK 之后出现可翻译正文 => 放行并完整回放字节', async () => {
+    const raw =
+      'event: SSE_ACK\ndata: {"conversation_id":"c1"}\n\n' +
+      'event: STREAM_CHUNK\ndata: {"text":"你好"}\n\n'
+    const res = await F.preflightDoubaoStream(sseOf(raw), stubAdapter, ctx)
+    expect(res.ok).toBe(true)
+    if (res.ok) expect(await new Response(res.body).text()).toBe(raw)
+  })
+
+  it('首帧即为错误帧 => 判失败并带出原始错误', async () => {
+    const stream = sseOf('event: STREAM_ERROR\ndata: {"error_code":710022004}\n\n')
+    const res = await F.preflightDoubaoStream(stream, stubAdapter, ctx)
+    expect(res.ok).toBe(false)
+    if (!res.ok) expect(String(res.error)).toContain('710022004')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
