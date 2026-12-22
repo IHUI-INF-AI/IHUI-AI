@@ -10,6 +10,7 @@
 export interface ArtifactEvent {
   paths?: string[]
   version?: number
+  deleted?: boolean
 }
 
 type Listener = (event: ArtifactEvent) => void
@@ -48,4 +49,9 @@ export function emitArtifactPaths(id: string, paths: string[]): void {
 
 export function emitArtifactVersion(id: string, version: number): void {
   if (Number.isInteger(version) && version > 0) emitArtifactEvent(id, { version })
+}
+
+/** 制品被删除：页面事件流与页面房间据此结束连接（WebSocket 4001）。 */
+export function emitArtifactDeleted(id: string): void {
+  emitArtifactEvent(id, { deleted: true })
 }

@@ -7,7 +7,7 @@ import Fastify from 'fastify'
 import websocket from '@fastify/websocket'
 import WebSocket from 'ws'
 import magpieArtifactsPageRoutes from '../src/routes/magpie-artifacts-page.js'
-import { publishArtifact } from '../src/services/relay-magpie-artifacts.js'
+import { deleteArtifact, publishArtifact } from '../src/services/relay-magpie-artifacts.js'
 import {
   ARTIFACT_RUNTIME_JS,
   artifactPageToken,
@@ -165,9 +165,7 @@ describe('Magpie Artifacts room runtime shim', () => {
     runInNewContext(ARTIFACT_RUNTIME_JS, ctx)
     const claude = win.claude as { use: (name: string) => Promise<unknown> }
     const roomP = claude.use('room') as Promise<{
-      join: (
-        name: string,
-      ) => Promise<{
+      join: (name: string) => Promise<{
         emit: (topic: string, data: unknown) => Promise<void>
         on: (topic: string, fn: (m: Frame) => void) => () => void
       }>
@@ -304,5 +302,51 @@ describe('Magpie Artifacts room WebSocket', () => {
     } finally {
       await app.close()
     }
+  })
+
+  it('closes room sockets with 4001 when the artifact is deleted', async () => {
+    const app = Fastify()
+    await app.register(websocket)
+    await app.register(magpieArtifactsPageRoutes)
+    await app.ready()
+    const pub = await publishArtifact({
+      html: '<!doctype html><html><body>live</body></html>',
+      capabilities: { room: {} },
+    })
+    const token = await artifactPageToken(pub.meta.id)
+    const address = await app.listen({ port: 0, host: '127.0.0.1' })
+    try {
+      const c = await connect(
+        `${address.replace('http', 'ws')}/a/${pub.meta.id}/_api/live?t=${token}`,
+      )
+      await c.next((f) => f.t === 'hi')
+      const closed = new Promise<{ code: number; reason: string }>((resolve) => {
+        c.ws.once('close', (code, reason) => resolve({ code, reason: reason.toString() }))
+      })
+      await deleteArtifact(pub.meta.id)
+      const closeEvent = await closed
+      expect(closeEvent.code).toBe(4001)
+      expect(closeEvent.reason).toContain('deleted')
+    } finally {
+      await app.close()
+    }
+  })
+
+  it('coalesces rapid presence patches into one broadcast', async () => {
+    const hub = new ArtifactRoomHub()
+    const outA: Frame[] = []
+    const outB: Frame[] = []
+    const a = hub.connect((m) => outA.push(m as Frame), null, 'a')
+    const b = hub.connect((m) => outB.push(m as Frame), null, 'b')
+    hub.handleRaw(a, JSON.stringify({ t: 'join', room: '' }))
+    hub.handleRaw(b, JSON.stringify({ t: 'join', room: '' }))
+    outA.length = 0
+    for (let i = 0; i < 5; i++) {
+      hub.handleRaw(b, JSON.stringify({ t: 'presence', room: '', patch: { seq: i } }))
+    }
+    await new Promise((r) => setTimeout(r, 90))
+    const peerFrames = outA.filter((f) => f.t === 'peer' && (f.peer as Frame).peer === 'b')
+    expect(peerFrames.length).toBe(1)
+    expect(((peerFrames[0]!.peer as Frame).presence as Frame).seq).toBe(4)
   })
 })

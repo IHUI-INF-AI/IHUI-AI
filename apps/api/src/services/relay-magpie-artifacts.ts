@@ -17,7 +17,11 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
-import { emitArtifactPaths, emitArtifactVersion } from './relay-magpie-artifacts-events.js'
+import {
+  emitArtifactDeleted,
+  emitArtifactPaths,
+  emitArtifactVersion,
+} from './relay-magpie-artifacts-events.js'
 import {
   acquireFileLock as acquireSharedFileLock,
   FileLockError,
@@ -949,6 +953,7 @@ export async function deleteArtifact(
     try {
       const meta = await readArtifactMeta(ref.id, env)
       await fs.rm(artifactFolder(ref.id, env), { recursive: true, force: true })
+      emitArtifactDeleted(ref.id)
       return meta
     } finally {
       await lock.release()
