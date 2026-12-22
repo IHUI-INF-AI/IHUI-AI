@@ -26,7 +26,6 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
-import { Alert } from '@/components/feedback'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -35,6 +34,7 @@ import {
   ChevronDown,
   KeyRound,
   Loader2,
+  MoreHorizontal,
   PackagePlus,
   ShieldCheck,
   Sparkles,
@@ -52,13 +52,38 @@ import {
   fetchProvidersV2,
   fetchTemplatesV2,
   fetchGroupsV2,
-  sortTemplatesForNovice,
 } from './helpers-v2'
 import { FALLBACK_FREE_CHANNELS, fetchFreeChannels } from './free-channels'
+import type { FreeChannelItem } from './free-channels'
 import type { PlatformTemplate } from './types'
 import type { ProviderGroup, UserLlmModel, UserLlmProvider } from './types-v2'
 import type { ProviderFormState } from './types-v2'
 const MagicIcon = semanticIconComponent('aiMagic')
+
+/** 免费渠道注册表 provider_code → 官方平台模板 code 的别名映射 */
+const QUICK_CHANNEL_TEMPLATE_ALIAS: Record<string, string> = {
+  qwen: 'alibaba',
+  doubao: 'bytedance',
+  wenxin: 'baidu',
+  gemini: 'google',
+}
+
+/** 这些渠道的接入地址带账号专属路径，不能直接一键填入通用地址，仍保留在「查看引导」清单中 */
+const NON_DIRECT_QUICK_CHANNELS = new Set(['cloudflare_workers_ai'])
+
+interface QuickChannelItem {
+  key: string
+  name: string
+  badge: 'free' | 'recommend'
+  quota?: string
+  template?: PlatformTemplate
+  channel?: FreeChannelItem
+}
+
+function normalizeApiFormat(value: string | undefined): ProviderFormState['apiFormat'] {
+  if (value === 'anthropic_messages' || value === 'openai_responses') return value
+  return 'openai_chat'
+}
 
 export default function UserLlmConfigsPage() {
   const t = useTranslations('llmSettings')
@@ -96,6 +121,12 @@ export default function UserLlmConfigsPage() {
   const [guideOpen, setGuideOpen] = React.useState(false)
   const guideAnchorRef = React.useRef<HTMLDivElement>(null)
   const closeGuide = React.useCallback(() => setGuideOpen(false), [])
+
+  // 次要操作收进「更多」菜单，避免窄工作区里页头按钮换行占两行
+  const [moreOpen, setMoreOpen] = React.useState(false)
+  const moreAnchorRef = React.useRef<HTMLDivElement>(null)
+  const closeMore = React.useCallback(() => setMoreOpen(false), [])
+  const [showAllQuick, setShowAllQuick] = React.useState(false)
 
   // 加载模板
   const { data: tplData } = useQuery({
@@ -189,6 +220,39 @@ export default function UserLlmConfigsPage() {
     return allProviders.filter((p) => p.providerGroup === activeGroup)
   }, [allProviders, activeGroup])
 
+  // 空态快捷平台：直接吃免费渠道注册表（接口实时同步），不再写死 5 个平台
+  const quickChannels = React.useMemo<QuickChannelItem[]>(() => {
+    const out: QuickChannelItem[] = []
+    const seen = new Set<string>()
+    const deepseekTpl = templateMap['deepseek']
+    if (deepseekTpl) {
+      out.push({
+        key: 'deepseek',
+        name: deepseekTpl.name,
+        badge: 'recommend',
+        template: deepseekTpl,
+      })
+      seen.add('deepseek')
+    }
+    for (const ch of freeChannels) {
+      if (ch.zeroCost) continue
+      if (NON_DIRECT_QUICK_CHANNELS.has(ch.code)) continue
+      if (seen.has(ch.code)) continue
+      const tpl = templateMap[ch.code] ?? templateMap[QUICK_CHANNEL_TEMPLATE_ALIAS[ch.code] ?? '']
+      if (!tpl && !ch.baseUrl) continue
+      seen.add(ch.code)
+      out.push({
+        key: ch.code,
+        name: tpl?.name ?? ch.name,
+        badge: 'free',
+        quota: ch.quota || undefined,
+        template: tpl,
+        channel: ch,
+      })
+    }
+    return out
+  }, [freeChannels, templateMap])
+
   const total = allProviders.length
   const enabledCount = allProviders.filter((p) => p.enabled).length
 
@@ -203,6 +267,22 @@ export default function UserLlmConfigsPage() {
       name: tpl.name,
       baseUrlOverride: tpl.baseUrl,
       apiFormat: tpl.apiFormat ?? 'openai_chat',
+    })
+    setEditingProvider(null)
+    setProvDialogOpen(true)
+  }
+  function openCreateProviderFromQuick(item: QuickChannelItem) {
+    setGuideOpen(false)
+    setMoreOpen(false)
+    if (item.template) {
+      openCreateProviderWithTemplate(item.template)
+      return
+    }
+    setPrefill({
+      providerCode: 'custom',
+      name: item.name,
+      baseUrlOverride: item.channel?.baseUrl ?? '',
+      apiFormat: normalizeApiFormat(item.channel?.protocol),
     })
     setEditingProvider(null)
     setProvDialogOpen(true)
@@ -246,48 +326,51 @@ export default function UserLlmConfigsPage() {
           </h1>
           <p className="text-label text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <div
-          ref={guideAnchorRef}
-          className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2"
-        >
-          <Button
-            type="button"
-            onClick={() => setGuideOpen((open) => !open)}
-            size="sm"
-            variant="outline"
-            aria-expanded={guideOpen}
-            aria-haspopup="dialog"
-            className="shrink-0 whitespace-nowrap"
-          >
-            <BookOpen className="mr-1.5 h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">{tV2('byok.viewGuide')}</span>
-            <ChevronDown
-              className={
-                'ml-1 h-3.5 w-3.5 shrink-0 transition-transform' + (guideOpen ? ' rotate-180' : '')
-              }
-            />
-          </Button>
+        <div className="ml-auto flex min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">
+          <div ref={guideAnchorRef}>
+            <Button
+              type="button"
+              onClick={() => {
+                setMoreOpen(false)
+                setGuideOpen((open) => !open)
+              }}
+              size="sm"
+              variant="outline"
+              aria-expanded={guideOpen}
+              aria-haspopup="dialog"
+              className="shrink-0 whitespace-nowrap"
+            >
+              <BookOpen className="mr-1.5 h-4 w-4 shrink-0" />
+              <span className="whitespace-nowrap">{tV2('byok.viewGuide')}</span>
+              <ChevronDown
+                className={
+                  'ml-1 h-3.5 w-3.5 shrink-0 transition-transform' +
+                  (guideOpen ? ' rotate-180' : '')
+                }
+              />
+            </Button>
+          </div>
+          <div ref={moreAnchorRef}>
+            <Button
+              type="button"
+              onClick={() => {
+                setGuideOpen(false)
+                setMoreOpen((open) => !open)
+              }}
+              size="sm"
+              variant="outline"
+              aria-expanded={moreOpen}
+              aria-haspopup="menu"
+              className="shrink-0 whitespace-nowrap"
+            >
+              <MoreHorizontal className="mr-1 h-4 w-4 shrink-0" />
+              <span className="whitespace-nowrap">{tc('more')}</span>
+            </Button>
+          </div>
           <Button
             onClick={() => {
               setGuideOpen(false)
-              setBulkOpen(true)
-            }}
-            size="sm"
-            variant="outline"
-            className="shrink-0 whitespace-nowrap"
-          >
-            <PackagePlus className="mr-1.5 h-4 w-4 shrink-0" />
-            {tV2('bulk.title')}
-          </Button>
-          <Button asChild size="sm" variant="outline" className="shrink-0 whitespace-nowrap">
-            <a href="/settings/import" onClick={() => setGuideOpen(false)}>
-              <Upload className="mr-1.5 h-4 w-4 shrink-0" />
-              <span className="whitespace-nowrap">{t('importCliConfig')}</span>
-            </a>
-          </Button>
-          <Button
-            onClick={() => {
-              setGuideOpen(false)
+              setMoreOpen(false)
               openCreateProvider()
             }}
             size="sm"
@@ -296,6 +379,39 @@ export default function UserLlmConfigsPage() {
             <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
             {tV2('newProvider')}
           </Button>
+          <PortalPanel
+            open={moreOpen}
+            anchorRef={moreAnchorRef}
+            side="bottom"
+            align="end"
+            gap={6}
+            onClose={closeMore}
+            role="menu"
+            testId="llm-more-panel"
+            className="w-52 overflow-hidden rounded-xl border border-line-container bg-card p-1 text-left shadow-xl"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false)
+                setBulkOpen(true)
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-label text-foreground transition-colors hover:bg-muted"
+            >
+              <PackagePlus className="h-4 w-4 shrink-0" />
+              {tV2('bulk.title')}
+            </button>
+            <a
+              role="menuitem"
+              href="/settings/import"
+              onClick={() => setMoreOpen(false)}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-label text-foreground transition-colors hover:bg-muted"
+            >
+              <Upload className="h-4 w-4 shrink-0" />
+              {t('importCliConfig')}
+            </a>
+          </PortalPanel>
           <PortalPanel
             open={guideOpen}
             anchorRef={guideAnchorRef}
@@ -424,32 +540,15 @@ export default function UserLlmConfigsPage() {
         </div>
       </header>
 
-      {/* Info Banner */}
-      <Alert variant="info" title={t('infoTitle')} description={t('infoDesc')} />
-
       {/* Two-column layout */}
       <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-[200px_1fr]">
         <div className="rounded-lg border bg-card p-3">
           <GroupSidebar groups={groups} activeGroup={activeGroup} onChange={setActiveGroup} />
         </div>
-        <div className="space-y-3">
-          {/* Toolbar */}
-          <div className="flex items-center justify-between">
-            <p className="min-w-0 flex-1 truncate text-body tabular-nums text-muted-foreground">
-              {tV2('listCount', { total, enabledCount })}
-            </p>
-            {visibleProviders.length > 0 && (
-              <Button
-                onClick={openCreateProvider}
-                size="sm"
-                variant="outline"
-                className="shrink-0 whitespace-nowrap"
-              >
-                <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
-                {tV2('newProvider')}
-              </Button>
-            )}
-          </div>
+        <div className="space-y-3 @container">
+          <p className="min-w-0 truncate text-body tabular-nums text-muted-foreground">
+            {tV2('listCount', { total, enabledCount })}
+          </p>
 
           {isLoading ? (
             <div className="flex items-center justify-center py-8 text-muted-foreground">
@@ -496,42 +595,57 @@ export default function UserLlmConfigsPage() {
                     </Button>
                   </div>
                 </div>
-                {templates.length > 0 && (
+                {quickChannels.length > 0 && (
                   <div className="border-t border-line-divider pt-3">
                     <p className="mb-2 text-label text-muted-foreground">
                       {tV2('quickStartTitle')}
                     </p>
                     <div className="flex flex-wrap gap-2">
-                      {sortTemplatesForNovice(templates)
-                        .filter(
-                          (tpl) =>
-                            tpl.isOfficial &&
-                            ['openai', 'deepseek', 'zhipu', 'alibaba', 'moonshot'].includes(
-                              tpl.code,
-                            ),
-                        )
-                        .map((tpl) => (
+                      {quickChannels
+                        .slice(0, showAllQuick ? quickChannels.length : 8)
+                        .map((item) => (
                           <button
-                            key={tpl.code}
+                            key={item.key}
                             type="button"
-                            onClick={() => openCreateProviderWithTemplate(tpl)}
-                            className="inline-flex items-center rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
+                            title={item.quota}
+                            onClick={() => openCreateProviderFromQuick(item)}
+                            className="inline-flex max-w-full items-center rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
                           >
-                            {tpl.name}
-                            {tpl.code === 'deepseek' ? (
-                              <span className="ml-1.5 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                            <span className="truncate">{item.name}</span>
+                            {item.badge === 'recommend' ? (
+                              <span className="ml-1.5 shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
                                 {tV2('quickRecommend')}
                               </span>
-                            ) : null}
+                            ) : (
+                              <span className="ml-1.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
+                                {tV2('byok.freeQuotaBadge')}
+                              </span>
+                            )}
                           </button>
                         ))}
                     </div>
+                    {quickChannels.length > 8 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllQuick((v) => !v)}
+                        className="mt-2 inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+                      >
+                        {showAllQuick
+                          ? tV2('quickShowLess')
+                          : tV2('quickShowAll', { count: quickChannels.length })}
+                        <ChevronDown
+                          className={
+                            'h-3.5 w-3.5 transition-transform' + (showAllQuick ? ' rotate-180' : '')
+                          }
+                        />
+                      </button>
+                    )}
                   </div>
                 )}
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-3 min-[1280px]:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 @[660px]:grid-cols-2">
               {visibleProviders.map((p) => (
                 <ProviderCardV2
                   key={p.id}
@@ -551,7 +665,8 @@ export default function UserLlmConfigsPage() {
       </div>
 
       {/* Security notice */}
-      <div className="flex items-start gap-2 rounded-md border border-dashed p-3 text-label text-muted-foreground">
+      <div className="flex items-start gap-1.5 text-size-caption text-muted-foreground">
+        <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
         <p>{t('securityNotice')}</p>
       </div>
 

@@ -19814,8 +19814,8 @@
     "listCount": "全 {total} 件 · {enabledCount} 件有効",
     "loading": "読み込み中...",
     "quickStartTitle": "人気プラットフォーム(クリックで開始):",
-    "securityNotice": "APIキーはAES-256で暗号化され、ご自身のアカウントのみ閲覧可能です。各プラットフォームのURL、プロトコル、ヘッダーは公式仕様に従って内蔵されています。",
-    "subtitle": "プラットフォームを選んで API キーを入力するだけ。15 以上のテンプレートとカスタム接続先に対応しています。",
+    "securityNotice": "APIキーは暗号化して保存され、ご自身のアカウントのみ閲覧可能です。プラットフォーム手数料は無料です。",
+    "subtitle": "プラットフォームを選んでキーを貼るだけ。無料チャネル対応、手数料ゼロ。",
     "title": "マイLLM設定",
     "v2": {
       "addFirstModel": "最初のモデルを追加",
@@ -20039,7 +20039,7 @@
         "autoModelsAdded": "{count} 個のモデルを追加しました",
         "autoUpstreamFallback": "上流のモデル一覧を取得できなかったため、プラットフォームの既定モデルを使用しました"
       },
-      "quickStartTitle": "プラットフォームを選んで開始。キーは公式サイトでワンクリックでコピーできます：",
+      "quickStartTitle": "無料チャネルと人気プラットフォーム（リアルタイム同期）— クリックして開始：",
       "quickRecommend": "おすすめ",
       "sidebar": {
         "add": "追加",
@@ -20115,7 +20115,12 @@
       "syncModelsAdded": "{added} 個の新しいモデルを同期しました（合計 {total} 個）",
       "syncModelsNone": "最新です（合計 {total} 個のモデル）",
       "syncModelsFailed": "モデルの同期に失敗しました",
-      "syncTestFailedDesc": "モデルは同期されましたが、接続テストに失敗しました：{error}"
+      "syncTestFailedDesc": "モデルは同期されましたが、接続テストに失敗しました：{error}",
+      "protocolOpenaiCompat": "OpenAI 互換",
+      "protocolAnthropic": "Anthropic 互換",
+      "protocolOpenaiResponses": "OpenAI Responses",
+      "quickShowAll": "全 {count} 件のプラットフォームを表示",
+      "quickShowLess": "閉じる"
     }
   },
   "market": {

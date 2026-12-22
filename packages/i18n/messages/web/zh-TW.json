@@ -19780,8 +19780,8 @@
     "listCount": "共 {total} 個配置 · {enabledCount} 個已啟用",
     "loading": "加載中...",
     "quickStartTitle": "常用平臺(點擊快速開始):",
-    "securityNotice": "模型金鑰使用加密儲存，僅本帳號可見。每個平臺的位址、協議、請求頭已按官方規範預置，無需您手動設定。",
-    "subtitle": "選擇平臺、填入模型金鑰即可使用；支援 15+ 常用平臺模板與自訂介面。",
+    "securityNotice": "模型金鑰加密儲存，僅本帳號可見；平臺不收取任何手續費。",
+    "subtitle": "選平臺、填金鑰即可用；支援免費渠道與常用平臺，零手續費。",
     "title": "我的 LLM 配置",
     "v2": {
       "addFirstModel": "添加第一個模型",
@@ -20011,7 +20011,7 @@
         "autoModelsAdded": "已加入 {count} 個模型",
         "autoUpstreamFallback": "未取得上游模型清單，已改用平台預設模型"
       },
-      "quickStartTitle": "選個平臺開始，金鑰在官網一鍵複製：",
+      "quickStartTitle": "免費渠道與常用平臺（即時同步），點選即開始設定：",
       "quickRecommend": "推薦",
       "sidebar": {
         "add": "添加",
@@ -20081,7 +20081,12 @@
       "syncModelsAdded": "已同步 {added} 個新模型，共 {total} 個模型",
       "syncModelsNone": "已是最新，共 {total} 個模型",
       "syncModelsFailed": "同步模型失敗",
-      "syncTestFailedDesc": "模型已同步，但連線測試未通過：{error}"
+      "syncTestFailedDesc": "模型已同步，但連線測試未通過：{error}",
+      "protocolOpenaiCompat": "OpenAI 相容",
+      "protocolAnthropic": "Anthropic 相容",
+      "protocolOpenaiResponses": "OpenAI Responses",
+      "quickShowAll": "展開全部 {count} 個平臺",
+      "quickShowLess": "收起"
     }
   },
   "market": {

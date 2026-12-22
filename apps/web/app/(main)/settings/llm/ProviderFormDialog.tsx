@@ -83,6 +83,7 @@ export function ProviderFormDialog({
   onSaved,
 }: Props) {
   const t = useTranslations('llmSettings.v2.providerDialog')
+  const tV2 = useTranslations('llmSettings.v2')
   const [form, setForm] = React.useState<ProviderFormState>(EMPTY_PROVIDER_FORM)
   const sortedTemplates = React.useMemo(() => sortTemplatesForNovice(templates), [templates])
 
@@ -472,9 +473,9 @@ export function ProviderFormDialog({
                   <SelectValue placeholder={t('protocolPlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="openai_chat">OpenAI Chat</SelectItem>
-                  <SelectItem value="openai_responses">OpenAI Responses</SelectItem>
-                  <SelectItem value="anthropic_messages">Anthropic Messages</SelectItem>
+                  <SelectItem value="openai_chat">{tV2('protocolOpenaiCompat')}</SelectItem>
+                  <SelectItem value="openai_responses">{tV2('protocolOpenaiResponses')}</SelectItem>
+                  <SelectItem value="anthropic_messages">{tV2('protocolAnthropic')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

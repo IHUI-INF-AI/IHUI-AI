@@ -19790,8 +19790,8 @@
     "listCount": "共 {total} 个配置 · {enabledCount} 个已启用",
     "loading": "加载中...",
     "quickStartTitle": "常用平台(点击快速开始):",
-    "securityNotice": "模型密钥使用加密存储，仅本账号可见。每个平台的地址、协议、请求头已按官方规范预置，无需您手动配置。",
-    "subtitle": "选择平台、填入模型密钥即可使用；支持 15+ 常用平台模板与自定义接口。",
+    "securityNotice": "模型密钥加密保存，仅本账号可见；平台不收取任何手续费。",
+    "subtitle": "选平台、填密钥即可用；支持免费渠道与常用平台，零手续费。",
     "title": "我的 LLM 配置",
     "v2": {
       "addFirstModel": "添加第一个模型",
@@ -20021,7 +20021,7 @@
         "autoModelsAdded": "已添加 {count} 个模型",
         "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型"
       },
-      "quickStartTitle": "选个平台开始，密钥在官网一键复制：",
+      "quickStartTitle": "免费渠道与常用平台（实时同步），点选即开始配置：",
       "quickRecommend": "推荐",
       "sidebar": {
         "add": "添加",
@@ -20091,7 +20091,12 @@
       "syncModelsAdded": "已同步 {added} 个新模型，共 {total} 个模型",
       "syncModelsNone": "已是最新，共 {total} 个模型",
       "syncModelsFailed": "同步模型失败",
-      "syncTestFailedDesc": "模型已同步，但连通测试未通过：{error}"
+      "syncTestFailedDesc": "模型已同步，但连通测试未通过：{error}",
+      "protocolOpenaiCompat": "OpenAI 兼容",
+      "protocolAnthropic": "Anthropic 兼容",
+      "protocolOpenaiResponses": "OpenAI Responses",
+      "quickShowAll": "展开全部 {count} 个平台",
+      "quickShowLess": "收起"
     }
   },
   "market": {
