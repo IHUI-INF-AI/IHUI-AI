@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl'
 import { Gift } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { PageShell } from '@/components/common'
+import { FreeTokenCards } from '../../free-ai/FreeTokenCards'
 import { FreeTokenRadar } from '../../free-ai/FreeTokenRadar'
 import { NewsDeskTop } from './NewsDeskTop'
 
@@ -33,6 +34,7 @@ export function NewsFreeTokensDesk() {
       />
 
       <FreeTokenRadar embedded />
+      <FreeTokenCards />
 
       <div className="flex justify-center">
         <Link
