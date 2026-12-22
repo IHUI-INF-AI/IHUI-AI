@@ -11,6 +11,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Send, Loader2, Eraser } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -18,7 +19,11 @@ import { callPlayground } from '@/lib/playground-api'
 import { usePlaygroundHistory } from '@/hooks/use-playground-history'
 import { MessageEditor } from './MessageEditor'
 import { ParameterPanel } from './ParameterPanel'
-import { ResponseViewer } from './ResponseViewer'
+
+/** 响应查看器内含完整 Markdown 渲染栈,改为独立分包,首屏先出编辑区与参数区。 */
+const ResponseViewer = dynamic(() => import('./ResponseViewer').then((m) => m.ResponseViewer), {
+  loading: () => null,
+})
 import {
   DEFAULT_PLAYGROUND_PARAMS,
   type PlaygroundHistoryItem,
