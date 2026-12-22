@@ -21,24 +21,24 @@ import { DEFAULT_CIRCLE_COVER_PATH, resolveCircleCover } from '@ihui/shared/cons
 
 describe('社区广场圈子卡片封面', () => {
   it('空封面回落站内默认封面,自定义封面原样保留', () => {
-    expect(DEFAULT_CIRCLE_COVER_PATH).toBe('/images/circle-covers/default.jpg')
+    expect(DEFAULT_CIRCLE_COVER_PATH).toBe('/images/circle-covers/default.webp')
     expect(resolveCircleCover(null)).toBe(DEFAULT_CIRCLE_COVER_PATH)
     expect(resolveCircleCover('')).toBe(DEFAULT_CIRCLE_COVER_PATH)
     expect(resolveCircleCover('   ')).toBe(DEFAULT_CIRCLE_COVER_PATH)
-    expect(resolveCircleCover('/images/circle-covers/ai-learning.jpg')).toBe(
-      '/images/circle-covers/ai-learning.jpg',
+    expect(resolveCircleCover('/images/circle-covers/ai-learning.webp')).toBe(
+      '/images/circle-covers/ai-learning.webp',
     )
   })
 
   it('6 张封面图真实落盘在 apps/web/public/images/circle-covers/', () => {
     const dir = resolve(__dirname, '..', 'public', 'images', 'circle-covers')
     const names = [
-      'ai-learning.jpg',
-      'prompt-engineering.jpg',
-      'indie-developer.jpg',
-      'parenting-education.jpg',
-      'productivity-tools.jpg',
-      'default.jpg',
+      'ai-learning.webp',
+      'prompt-engineering.webp',
+      'indie-developer.webp',
+      'parenting-education.webp',
+      'productivity-tools.webp',
+      'default.webp',
     ]
     for (const name of names) {
       expect(existsSync(join(dir, name)), `缺少封面图 ${name}`).toBe(true)
