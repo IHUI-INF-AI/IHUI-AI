@@ -16,7 +16,11 @@
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import cron, { type ScheduledTask } from 'node-cron'
 import { logger } from '../utils/logger.js'
-import { getUnpricedAlerts, syncConfigPricesFromPricing } from '../services/model-pricing-admin.js'
+import {
+  getUnpricedAlerts,
+  syncConfigPricesFromPricing,
+  backfillCostPrices,
+} from '../services/model-pricing-admin.js'
 import { repricePlaceholderModels } from '../services/model-price-resolver.js'
 import { upsertPricing } from '../services/pricing-service.js'
 import { cleanupPointHolds } from '../services/points-service.js'
@@ -56,6 +60,11 @@ export function startPricingGuardScheduler(): void {
           updated: synced.updated,
           skipped: synced.skipped,
         })
+        // 2.1) 补齐配置成本列(仅填仍为空的行):有 priceSource 利润系数按售价反推,
+        //      无留痕但 ai_pricing 有同模型 token 公示价的按公示价/3 反推,幂等。
+        //      避免模型同步/新上架后成本列长期为空,利润大屏覆盖率随时间衰减。
+        const costBackfilled = await backfillCostPrices()
+        logger.info('[pricing-guard] 成本列回填', costBackfilled)
         // 3) 回收过期冻结并清理 90 天前历史行,防止 reserved_points 被不活跃用户长期占住。
         const holds = await cleanupPointHolds({ retentionDays: 90 })
         logger.info('[pricing-guard] 冻结回收', holds)

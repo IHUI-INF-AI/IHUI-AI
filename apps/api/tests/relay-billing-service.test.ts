@@ -144,8 +144,125 @@ import {
   recordCall,
   resolveTraceId,
   checkQuota,
+  selectModelConfigRow,
 } from '../src/services/relay-billing-service.js'
 import { runWithRequestScope } from '../src/plugins/principal.js'
+
+describe('relay-billing-service — 同模型多配置定价行选择', () => {
+  it('优先启用公开行，忽略停用行与同模型缺成本重复行', () => {
+    const selected = selectModelConfigRow([
+      {
+        id: 10,
+        enabled: false,
+        isRelayPublic: true,
+        inputPricePer1k: 1,
+        outputPricePer1k: 2,
+        costInputPricePer1k: 9,
+        costOutputPricePer1k: 9,
+        relayPriceMultiplier: '2.0',
+      },
+      {
+        id: 20,
+        enabled: true,
+        isRelayPublic: false,
+        inputPricePer1k: 1,
+        outputPricePer1k: 2,
+        costInputPricePer1k: 0.5,
+        costOutputPricePer1k: 1,
+        relayPriceMultiplier: '1.0',
+      },
+      {
+        id: 30,
+        enabled: true,
+        isRelayPublic: true,
+        inputPricePer1k: 1,
+        outputPricePer1k: 2,
+        costInputPricePer1k: null,
+        costOutputPricePer1k: null,
+        relayPriceMultiplier: '1.2',
+      },
+    ])
+    expect(selected?.id).toBe(30)
+    expect(selected?.relayPriceMultiplier).toBe('1.2')
+    // 成本必须保守取所有启用行的最高值，不能把公开行缺失成本记成未知/0
+    expect(selected?.costInputPricePer1k).toBe(0.5)
+    expect(selected?.costOutputPricePer1k).toBe(1)
+  })
+
+  it('多个启用行都有成本时优先显式成本且取最高成本，售价行保持公开行', () => {
+    const selected = selectModelConfigRow([
+      {
+        id: 1,
+        enabled: true,
+        isRelayPublic: true,
+        inputPricePer1k: 2,
+        outputPricePer1k: 4,
+        costInputPricePer1k: 0.5,
+        costOutputPricePer1k: 1,
+        relayPriceMultiplier: '1.2',
+      },
+      {
+        id: 2,
+        enabled: true,
+        isRelayPublic: true,
+        inputPricePer1k: 2,
+        outputPricePer1k: 4,
+        costInputPricePer1k: 0.8,
+        costOutputPricePer1k: 1.6,
+        relayPriceMultiplier: '1.2',
+      },
+    ])
+    expect(selected?.id).toBe(2)
+    expect(selected?.inputPricePer1k).toBe(2)
+    expect(selected?.costInputPricePer1k).toBe(0.8)
+    expect(selected?.costOutputPricePer1k).toBe(1.6)
+  })
+
+  it('显式零成本保留为 0，不被缺失成本行覆盖成未知', () => {
+    const selected = selectModelConfigRow([
+      {
+        id: 1,
+        enabled: true,
+        isRelayPublic: true,
+        inputPricePer1k: 0,
+        outputPricePer1k: 0,
+        costInputPricePer1k: null,
+        costOutputPricePer1k: null,
+        relayPriceMultiplier: '1.0',
+      },
+      {
+        id: 2,
+        enabled: true,
+        isRelayPublic: true,
+        inputPricePer1k: 0,
+        outputPricePer1k: 0,
+        costInputPricePer1k: 0,
+        costOutputPricePer1k: 0,
+        relayPriceMultiplier: '1.0',
+      },
+    ])
+    expect(selected?.id).toBe(2)
+    expect(selected?.costInputPricePer1k).toBe(0)
+    expect(selected?.costOutputPricePer1k).toBe(0)
+  })
+
+  it('全部启用行都缺成本时保持未知，不伪造 0', () => {
+    const selected = selectModelConfigRow([
+      {
+        id: 1,
+        enabled: true,
+        isRelayPublic: true,
+        inputPricePer1k: 1,
+        outputPricePer1k: 2,
+        costInputPricePer1k: null,
+        costOutputPricePer1k: null,
+        relayPriceMultiplier: '1.0',
+      },
+    ])
+    expect(selected?.costInputPricePer1k).toBeNull()
+    expect(selected?.costOutputPricePer1k).toBeNull()
+  })
+})
 
 describe('relay-billing-service — BYOK 计费链路', () => {
   beforeEach(() => {

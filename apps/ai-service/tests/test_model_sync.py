@@ -2198,3 +2198,37 @@ class TestModelSyncPin:
         assert "mid not in existing_pinned" in src
         assert "existing_pinned" in src and "model_sync_pin" in src
 
+    def test_merge_preserves_pricing_and_lock_metadata(self) -> None:
+        merged = ModelSyncService._merge_preserved_metadata(
+            {"name": "new-upstream-name"},
+            {
+                "priceSource": {"profitFactor": 3, "tier": "exact"},
+                "pointsMultiplierLocked": True,
+                "model_sync_pin": True,
+                "staleUpstreamKey": "drop-me",
+            },
+        )
+        assert merged["name"] == "new-upstream-name"
+        assert merged["priceSource"] == {"profitFactor": 3, "tier": "exact"}
+        assert merged["pointsMultiplierLocked"] is True
+        assert merged["model_sync_pin"] is True
+        assert "staleUpstreamKey" not in merged
+
+    def test_merge_accepts_json_string_and_ignores_bad_metadata(self) -> None:
+        merged = ModelSyncService._merge_preserved_metadata(
+            {"name": "fresh"},
+            '{"priceSource": {"profitFactor": 2}, "pointsMultiplierLocked": true}',
+        )
+        assert merged["priceSource"] == {"profitFactor": 2}
+        assert merged["pointsMultiplierLocked"] is True
+        assert ModelSyncService._merge_preserved_metadata({"name": "fresh"}, "not-json") == {
+            "name": "fresh"
+        }
+
+    def test_upsert_update_merges_preserved_metadata(self) -> None:
+        import inspect
+
+        src = inspect.getsource(ModelSyncService._upsert_models_to_db)
+        assert "_merge_preserved_metadata" in src
+        assert "existing_metadata" in src
+
