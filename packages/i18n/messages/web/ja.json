@@ -26027,7 +26027,10 @@
       "refresh": "更新",
       "backToTop": "一番上へ",
       "resetFilters": "フィルターをリセット"
-    },
+    ,
+      "searchNoResults": "一致する通知はありません",
+      "readTitle": "既読",
+      "searchPlaceholder": "通知のタイトルや内容を検索"},
     "profile": {
       "accountInfo": "アカウント",
       "aiUsage": "ai せる",

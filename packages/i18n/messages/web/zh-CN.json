@@ -903,8 +903,16 @@
       "site_mode": "切换移动/桌面版",
       "network": "模拟网络条件",
       "workflow": "运行自动化工作流"
-    }
-  },
+    ,
+      "session": "导出/导入登录态"}
+  ,
+    "pageToolsExportSession": "导出登录态",
+    "pageToolsImportSession": "导入登录态",
+    "sessionExportFailed": "导出登录态失败：{error}",
+    "sessionExportSaved": "已导出登录态（{cookies} 个 Cookie、{local} 项本地存储、{session} 项会话存储）到 {path}",
+    "sessionImportFailed": "导入登录态失败：{error}",
+    "sessionImportPickCancelled": "已取消导入登录态",
+    "sessionImportSaved": "已导入登录态（{cookies} 个 Cookie、{local} 项本地存储、{session} 项会话存储），页面即将刷新"},
   "a11y": {
     "previewLoadFailed": "预览加载失败。",
     "previewRetryAction": "重试",
@@ -26220,7 +26228,10 @@
       "refresh": "刷新",
       "backToTop": "回到顶部",
       "resetFilters": "重置筛选"
-    },
+    ,
+      "searchNoResults": "没有找到匹配的通知",
+      "readTitle": "已读动态",
+      "searchPlaceholder": "搜索通知标题或内容"},
     "profile": {
       "accountInfo": "账号信息",
       "aiUsage": "AI 用量统计",

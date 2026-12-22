@@ -26027,7 +26027,10 @@
       "refresh": "새로고침",
       "backToTop": "맨 위로",
       "resetFilters": "필터 초기화"
-    },
+    ,
+      "searchNoResults": "일치하는 알림이 없습니다",
+      "readTitle": "읽음",
+      "searchPlaceholder": "알림 제목이나 내용 검색"},
     "profile": {
       "accountInfo": "계정 정보",
       "aiUsage": "AI 사용량 통계",

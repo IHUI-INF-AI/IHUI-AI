@@ -26203,7 +26203,10 @@
       "refresh": "Refresh",
       "backToTop": "Back to top",
       "resetFilters": "Reset filters"
-    },
+    ,
+      "searchNoResults": "No matching notifications",
+      "readTitle": "Read",
+      "searchPlaceholder": "Search notification titles or content"},
     "profile": {
       "accountInfo": "Account Info",
       "aiUsage": "AI Usage Stats",

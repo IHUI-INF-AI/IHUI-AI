@@ -903,8 +903,16 @@
       "site_mode": "切換行動/桌面版",
       "network": "模擬網路條件",
       "workflow": "執行自動化工作流程"
-    }
-  },
+    ,
+      "session": "匯出/匯入登入狀態"}
+  ,
+    "pageToolsExportSession": "匯出登入狀態",
+    "pageToolsImportSession": "匯入登入狀態",
+    "sessionExportFailed": "匯出登入狀態失敗：{error}",
+    "sessionExportSaved": "已匯出登入狀態（{cookies} 個 Cookie、{local} 項本機儲存、{session} 項工作階段儲存）到 {path}",
+    "sessionImportFailed": "匯入登入狀態失敗：{error}",
+    "sessionImportPickCancelled": "已取消匯入登入狀態",
+    "sessionImportSaved": "已匯入登入狀態（{cookies} 個 Cookie、{local} 項本機儲存、{session} 項工作階段儲存），頁面即將重新整理"},
   "a11y": {
     "previewLoadFailed": "預覽載入失敗。",
     "previewRetryAction": "重試",
@@ -26210,7 +26218,10 @@
       "refresh": "重新整理",
       "backToTop": "回到頂部",
       "resetFilters": "重設篩選"
-    },
+    ,
+      "searchNoResults": "找不到符合的通知",
+      "readTitle": "已讀動態",
+      "searchPlaceholder": "搜尋通知標題或內容"},
     "profile": {
       "accountInfo": "賬號信息",
       "aiUsage": "AI 用量統計",
