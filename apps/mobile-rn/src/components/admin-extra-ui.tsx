@@ -9,7 +9,7 @@
 import type { ReactNode } from 'react'
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { CategoryMenu, LabeledField, getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Input } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 export { ActionButton } from './ActionButton'
@@ -31,22 +31,6 @@ export function useAdminUi(colorScheme: AdminColorScheme) {
   const tk = getTokens(colorScheme)
   const card = cardSurface(tk)
   return { tk, card }
-}
-
-function inputStyleOf(tk: AdminTk, multiline = false) {
-  return {
-    backgroundColor: tk.surface.inputBg,
-    borderColor: tk.line.container,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    color: tk.text.primary,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    minHeight: multiline ? 76 : undefined,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    textAlignVertical: multiline ? ('top' as const) : undefined,
-  }
 }
 
 export function PageTitle({
@@ -159,7 +143,6 @@ export function LabeledInput({
 }
 
 export function InputInline({
-  tk,
   value,
   onChangeText,
   placeholder,
@@ -173,14 +156,12 @@ export function InputInline({
 }) {
   return (
     <Input
-      plain
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
-      placeholderTextColor={tk.text.tertiary}
       returnKeyType="done"
       onSubmitEditing={onSubmitEditing}
-      style={[inputStyleOf(tk), styles.flex1]}
+      style={styles.flex1}
     />
   )
 }
