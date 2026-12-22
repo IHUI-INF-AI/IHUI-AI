@@ -18173,7 +18173,13 @@
       "agent": "智慧體",
       "other": "其他"
     },
-    "title": "收藏夾"
+    "title": "收藏夾",
+    "loginRequired": "請先登入後查看收藏",
+    "loadFailed": "收藏內容載入失敗",
+    "deleteConfirmTitle": "取消收藏",
+    "deleteConfirmDesc": "確定取消收藏「{title}」嗎？",
+    "deleteSuccess": "已取消收藏",
+    "deleteFailed": "取消收藏失敗，請稍後重試"
   },
   "featureCenter": {
     "agents": {
@@ -18509,7 +18515,14 @@
       "followers": "暫無關注者",
       "following": "暫未關注任何人",
       "unknown": "暫無數據"
-    }
+    },
+    "loginRequired": "請先登入後查看追蹤與粉絲",
+    "loadFailed": "追蹤列表載入失敗",
+    "followSuccess": "已追蹤",
+    "unfollowSuccess": "已取消追蹤",
+    "followFailed": "追蹤失敗，請稍後重試",
+    "unfollowFailed": "取消追蹤失敗，請稍後重試",
+    "unknownUser": "使用者"
   },
   "footer": {
     "aboutUs": "關於我們",
@@ -24589,7 +24602,15 @@
     "loading": "載入中...",
     "empty": "暫無搜尋紀錄",
     "resultCount": "共 {count} 筆",
-    "delete": "刪除"
+    "delete": "刪除",
+    "loginRequired": "請先登入後查看搜尋紀錄",
+    "loadFailed": "搜尋紀錄載入失敗",
+    "clearConfirmTitle": "清空搜尋紀錄",
+    "clearConfirmDesc": "確定清空全部搜尋紀錄嗎？此操作無法復原。",
+    "deleteSuccess": "已刪除該筆搜尋紀錄",
+    "deleteFailed": "刪除失敗，請稍後重試",
+    "clearSuccess": "搜尋紀錄已清空",
+    "clearFailed": "清空失敗，請稍後重試"
   },
   "selfMedia": {
     "automationPage": {
@@ -26285,7 +26306,8 @@
       "resetFilters": "重設篩選",
       "searchNoResults": "找不到符合的通知",
       "readTitle": "已讀動態",
-      "searchPlaceholder": "搜尋通知標題或內容"
+      "searchPlaceholder": "搜尋通知標題或內容",
+      "loginRequired": "請先登入後查看訊息通知"
     },
     "profile": {
       "accountInfo": "賬號信息",
@@ -26339,7 +26361,10 @@
       "sendOldCode": "獲取舊驗證碼",
       "userId": "用戶 ID",
       "voiceRecord": "語音錄制",
-      "title": "使用者個人資料"
+      "title": "使用者個人資料",
+      "loginRequired": "請先登入後查看個人資料",
+      "profileLoadFailed": "個人資料載入失敗",
+      "usageLoadFailed": "AI 用量載入失敗"
     },
     "public": {
       "follow": "關注",

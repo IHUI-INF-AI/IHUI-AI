@@ -17,8 +17,8 @@ import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { TokenUsagePanel } from '@/components/ai/token-usage-panel'
-import { RoutinesPanel } from '@/components/ai/routines-panel'
 import { VoiceRecord } from '@/components/chat/voice-record'
 
 import { ProfileAvatar } from './ProfileAvatar'
@@ -34,6 +34,7 @@ import {
 
 export default function ProfilePage() {
   const t = useTranslations('user.profile')
+  const tc = useTranslations('common')
   const tNav = useTranslations('nav')
   const user = useAuthStore((s) => s.user)
   const setUser = useAuthStore((s) => s.setUser)
@@ -57,7 +58,7 @@ export default function ProfilePage() {
   })
   const { reset } = form
 
-  const { data, isError } = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: ['user', 'profile', user?.id],
     queryFn: async () => {
       const res = await fetchApi<ProfileResponse>(`/api/users/${user!.id}`)
@@ -66,7 +67,11 @@ export default function ProfilePage() {
     enabled: allow && !!user?.id,
   })
 
-  const { data: usageData } = useQuery({
+  const {
+    data: usageData,
+    isError: usageError,
+    refetch: refetchUsage,
+  } = useQuery({
     queryKey: ['user', 'ai-usage', user?.id],
     queryFn: async () => {
       const res = await fetchApi<ChatHistoryData>('/api/ai/history?pageSize=100')
@@ -144,7 +149,7 @@ export default function ProfilePage() {
   if (!allow) {
     return (
       <PageShell className="space-y-4">
-        <AuthGatePrompt message="请先登录后查看个人资料" className="py-16" />
+        <AuthGatePrompt message={t('loginRequired')} className="py-16" />
       </PageShell>
     )
   }
@@ -167,6 +172,14 @@ export default function ProfilePage() {
       />
 
       <ProfileStatsCards stats={data?.stats} isError={isError} />
+      {isError && (
+        <ErrorState
+          dense
+          message={t('profileLoadFailed')}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
+      )}
 
       {/* 2026-12-04 修(报告 P1-29):钱包/订单/通知/设置此前要绕「交易域/个人中心」,
           这里在「我的」首屏给四个直达块。 */}
@@ -193,17 +206,21 @@ export default function ProfilePage() {
 
       <div className="space-y-2">
         <h2 className="section-title-sm">{t('aiUsage')}</h2>
-        <TokenUsagePanel
-          promptTokens={aiStats.promptTokens}
-          completionTokens={aiStats.completionTokens}
-          totalTokens={aiStats.totalTokens}
-          model={aiStats.latestModel}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <h2 className="section-title-sm">{t('routines')}</h2>
-        <RoutinesPanel routines={[]} />
+        {usageError ? (
+          <ErrorState
+            dense
+            message={t('usageLoadFailed')}
+            onRetry={() => void refetchUsage()}
+            retryLabel={tc('retry')}
+          />
+        ) : (
+          <TokenUsagePanel
+            promptTokens={aiStats.promptTokens}
+            completionTokens={aiStats.completionTokens}
+            totalTokens={aiStats.totalTokens}
+            model={aiStats.latestModel}
+          />
+        )}
       </div>
 
       <div className="space-y-2">

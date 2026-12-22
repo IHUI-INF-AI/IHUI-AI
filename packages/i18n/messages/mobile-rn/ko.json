@@ -7622,7 +7622,8 @@
     "resultCount": "결과 {count} 건",
     "back": "뒤로",
     "loginRequired": "먼저 로그인하세요",
-    "error": "로드 실패"
+    "error": "로드 실패",
+    "retry": "다시 시도"
   },
   "signUpPage": {
     "title": "내 신청",

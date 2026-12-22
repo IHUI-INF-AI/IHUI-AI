@@ -150,7 +150,7 @@ export default function NotificationsPage() {
   }, [])
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   // 红点只数"未归档且未读"(与后端 countUnread 同口径):隐藏一条动态后角标必须随之退掉,
   // 否则"隐藏"只挪走了列表里的一行,该消失的红点还亮着。
@@ -347,8 +347,12 @@ export default function NotificationsPage() {
         </div>
       )}
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看消息通知" />
+      {!ready ? (
+        <div className="py-10 text-center text-muted-foreground">
+          <Loader2 className="inline h-4 w-4 animate-spin" />
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : (
         <NotificationFeed
           tab={tab}

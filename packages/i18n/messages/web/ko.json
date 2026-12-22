@@ -18192,7 +18192,13 @@
       "agent": "에이전트",
       "other": "기타"
     },
-    "title": "즐겨찾기"
+    "title": "즐겨찾기",
+    "loginRequired": "즐겨찾기를 보려면 로그인하세요",
+    "loadFailed": "즐겨찾기를 불러오지 못했습니다",
+    "deleteConfirmTitle": "즐겨찾기 해제",
+    "deleteConfirmDesc": "「{title}」을(를) 즐겨찾기에서 해제할까요?",
+    "deleteSuccess": "즐겨찾기에서 해제했습니다",
+    "deleteFailed": "즐겨찾기 해제에 실패했습니다. 잠시 후 다시 시도하세요."
   },
   "featureCenter": {
     "agents": {
@@ -18528,7 +18534,14 @@
       "followers": "팔로워",
       "following": "완료팔로우",
       "unknown": "데이터 없음"
-    }
+    },
+    "loginRequired": "팔로잉과 팔로워를 보려면 로그인하세요",
+    "loadFailed": "팔로잉 목록을 불러오지 못했습니다",
+    "followSuccess": "팔로우했습니다",
+    "unfollowSuccess": "팔로우를 취소했습니다",
+    "followFailed": "팔로우하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "unfollowFailed": "팔로우를 취소하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "unknownUser": "사용자"
   },
   "footer": {
     "aboutUs": "회사 소개",
@@ -24398,7 +24411,15 @@
     "loading": "불러오는 중...",
     "empty": "검색 기록 없음",
     "resultCount": "결과 {count} 건",
-    "delete": "삭제"
+    "delete": "삭제",
+    "loginRequired": "검색 기록을 보려면 로그인하세요",
+    "loadFailed": "검색 기록을 불러오지 못했습니다",
+    "clearConfirmTitle": "검색 기록 지우기",
+    "clearConfirmDesc": "모든 검색 기록을 지울까요? 이 작업은 되돌릴 수 없습니다.",
+    "deleteSuccess": "검색 기록을 삭제했습니다",
+    "deleteFailed": "삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
+    "clearSuccess": "검색 기록을 모두 지웠습니다",
+    "clearFailed": "지우지 못했습니다. 잠시 후 다시 시도하세요."
   },
   "selfMedia": {
     "automationPage": {
@@ -26094,7 +26115,8 @@
       "resetFilters": "필터 초기화",
       "searchNoResults": "일치하는 알림이 없습니다",
       "readTitle": "읽음",
-      "searchPlaceholder": "알림 제목이나 내용 검색"
+      "searchPlaceholder": "알림 제목이나 내용 검색",
+      "loginRequired": "알림을 보려면 로그인하세요"
     },
     "profile": {
       "accountInfo": "계정 정보",
@@ -26148,7 +26170,10 @@
       "sendOldCode": "기존 코드 받기",
       "userId": "사용자 ID",
       "voiceRecord": "음성 녹음",
-      "title": "프로필"
+      "title": "프로필",
+      "loginRequired": "프로필을 보려면 로그인하세요",
+      "profileLoadFailed": "프로필을 불러오지 못했습니다",
+      "usageLoadFailed": "AI 사용량을 불러오지 못했습니다"
     },
     "public": {
       "follow": "팔로우",

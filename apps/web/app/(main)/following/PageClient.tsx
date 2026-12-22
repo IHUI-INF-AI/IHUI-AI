@@ -13,6 +13,7 @@ import { apiOrThrow } from '@/lib/api'
 import { UserCard } from '@/components/business'
 import { AuthGatePrompt, LogPager, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TapTarget } from '@ihui/ui-react'
 
@@ -52,7 +53,7 @@ function FollowingContent() {
   const [page, setPage] = React.useState(1)
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['follows', tab, page],
@@ -80,13 +81,27 @@ function FollowingContent() {
 
   const followMut = useMutation({
     mutationFn: (userId: string) => apiOrThrow(`/api/follows/${userId}`, { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['follows'] }),
+    onSuccess: () => {
+      toast.success(t('followSuccess'))
+      void qc.invalidateQueries({ queryKey: ['follows'] })
+    },
+    onError: () => toast.error(t('followFailed')),
   })
 
   const unfollowMut = useMutation({
     mutationFn: (userId: string) => apiOrThrow(`/api/follows/${userId}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['follows'] }),
+    onSuccess: () => {
+      toast.success(t('unfollowSuccess'))
+      void qc.invalidateQueries({ queryKey: ['follows'] })
+    },
+    onError: () => toast.error(t('unfollowFailed')),
   })
+
+  const pendingUserId = followMut.isPending
+    ? followMut.variables
+    : unfollowMut.isPending
+      ? unfollowMut.variables
+      : null
 
   const items = data?.list ?? []
   const total = data?.total ?? items.length
@@ -122,8 +137,12 @@ function FollowingContent() {
       </div>
 
       <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
-        {!allow ? (
-          <AuthGatePrompt message="请先登录后查看关注与粉丝" />
+        {!ready ? (
+          <div className="py-10 text-center text-muted-foreground">
+            <Loader2 className="inline h-4 w-4 animate-spin" />
+          </div>
+        ) : !allow ? (
+          <AuthGatePrompt message={t('loginRequired')} />
         ) : isLoading ? (
           <div className="py-10 text-center text-muted-foreground">
             <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
@@ -131,9 +150,10 @@ function FollowingContent() {
           </div>
         ) : error ? (
           <ErrorState
-            message="加载失败"
+            message={t('loadFailed')}
             hint={(error as Error).message}
             onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
           />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
@@ -153,8 +173,9 @@ function FollowingContent() {
                   <UserCard
                     key={u.id}
                     avatar={u.avatar ?? undefined}
-                    name={u.nickname || 'User'}
+                    name={u.nickname || t('unknownUser')}
                     followed={isFollowing}
+                    followPending={pendingUserId === u.userId}
                     onFollow={() => (isFollowing ? unfollowMut : followMut).mutate(u.userId)}
                     onClick={() => router.push(`/user/${u.userId}`)}
                   />

@@ -32,7 +32,7 @@ export interface SearchHistoryRowView {
   metaText: string
 }
 
-interface SearchHistoryScreenProps {
+export interface SearchHistoryScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
   onBack: () => void
@@ -45,6 +45,8 @@ interface SearchHistoryScreenProps {
   deletingId: string | null
   onClearAll: () => void
   onDelete: (id: string) => void
+  /** 加载失败后重试(缺省不显示重试按钮) */
+  onRetry?: () => void
   /** 点行带词重搜(与 web /search/history 行点击同口径);缺省则行只读 */
   onSelect?: (query: string) => void
 }
@@ -61,6 +63,7 @@ export function SearchHistoryScreen({
   deletingId,
   onClearAll,
   onDelete,
+  onRetry,
   onSelect,
 }: SearchHistoryScreenProps) {
   const tk = getTokens(colorScheme)
@@ -92,7 +95,13 @@ export function SearchHistoryScreen({
         ) : loading ? (
           <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
         ) : error ? (
-          <ErrorState dense message={error} colorScheme={colorScheme} />
+          <ErrorState
+            dense
+            message={error}
+            onRetry={onRetry}
+            retryLabel={t('searchHistoryPage.retry')}
+            colorScheme={colorScheme}
+          />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={Search}

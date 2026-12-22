@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { UserPlus, UserCheck } from 'lucide-react'
+import { UserPlus, UserCheck, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data'
@@ -16,6 +16,8 @@ interface UserCardProps {
   name: string
   bio?: string
   followed?: boolean
+  /** 请求进行中：按钮显示加载态并禁止重复点击，最终状态以服务端返回为准。 */
+  followPending?: boolean
   onFollow?: () => void
   stats?: { label: string; value: number | string }[]
   onClick?: () => void
@@ -27,17 +29,17 @@ function UserCardImpl({
   name,
   bio,
   followed = false,
+  followPending = false,
   onFollow,
   stats,
   onClick,
   className,
 }: UserCardProps) {
-  const [isFollowed, setIsFollowed] = React.useState(followed)
   const t = useTranslations('common')
 
   const handleFollow = (e: React.MouseEvent) => {
     e.stopPropagation()
-    setIsFollowed(!isFollowed)
+    if (followPending) return
     onFollow?.()
   }
 
@@ -74,9 +76,21 @@ function UserCardImpl({
         )}
       </div>
       {onFollow && (
-        <Button variant={isFollowed ? 'outline' : 'default'} size="sm" onClick={handleFollow}>
-          {isFollowed ? <UserCheck className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
-          {isFollowed ? t('followed') : t('follow')}
+        <Button
+          variant={followed ? 'outline' : 'default'}
+          size="sm"
+          onClick={handleFollow}
+          disabled={followPending}
+          aria-busy={followPending}
+        >
+          {followPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : followed ? (
+            <UserCheck className="h-4 w-4" />
+          ) : (
+            <UserPlus className="h-4 w-4" />
+          )}
+          {followed ? t('followed') : t('follow')}
         </Button>
       )}
     </div>

@@ -5191,7 +5191,8 @@
     "subtitle": "Your recent searches",
     "clearAll": "Clear All",
     "empty": "No search history",
-    "back": "Back"
+    "back": "Back",
+    "retry": "Retry"
   },
   "signUpPage": {
     "title": "My Sign-ups",
