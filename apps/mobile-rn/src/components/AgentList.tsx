@@ -265,6 +265,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing['2xs'],
   },
   row: {
+    // card-border-exempt: 可选代理行需 2px 强边界与选中高亮（borderColor 切 line.selected），底色/圆角复用 cardSurface
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

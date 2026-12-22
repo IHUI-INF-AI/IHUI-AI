@@ -12,7 +12,7 @@ import {
 } from '@ihui/shared/utils/context-window-tiers'
 import { formatContextWindow } from '@ihui/shared/utils/format'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
@@ -70,13 +70,14 @@ export function ContextLimitAxis({
               : `${t('chat.contextLimitAuto')} ${formatContextWindow(capacity)}`}
           </Text>
         </View>
-        <Tappable
+        <Button
+          variant="icon-muted"
+          size="icon-3xs"
           accessibilityRole="button"
           accessibilityLabel={t('chat.contextLimitLabel')}
           accessibilityState={{ expanded, disabled }}
           disabled={disabled}
           onPress={() => setExpanded((v) => !v)}
-          style={styles.iconButton}
           testID="context-limit-toggle"
         >
           <ChevronDown
@@ -84,7 +85,7 @@ export function ContextLimitAxis({
             color={tokens.text.secondary}
             style={{ transform: [{ rotate: expanded ? '180deg' : '0deg' }] }}
           />
-        </Tappable>
+        </Button>
       </View>
 
       {showRail ? (
@@ -114,8 +115,10 @@ export function ContextLimitAxis({
                 const active = selectedTier === tier
                 const blocked = railDisabled
                 return (
-                  <Tappable
+                  <Button
                     key={tier}
+                    variant="ghost"
+                    size="mini"
                     accessibilityRole="radio"
                     accessibilityLabel={formatContextWindow(tier)}
                     accessibilityState={{ checked: active, disabled: blocked }}
@@ -142,8 +145,7 @@ export function ContextLimitAxis({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
+    ...cardSurface(tokens),
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     marginHorizontal: rnSpacing.sm,
@@ -182,13 +184,6 @@ const styles = StyleSheet.create({
   },
   badgeTextMuted: {
     color: tokens.text.secondary,
-  },
-  iconButton: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: rnRadiusFor.chip,
   },
   railWrap: {
     marginTop: rnSpacing.xs,
