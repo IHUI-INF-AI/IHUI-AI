@@ -877,11 +877,18 @@ function normalizeUrl(url: string, useStreamBase = false, baseOverride?: string 
 export function deriveFailureFromBody(
   text: string,
   status: number,
-): { message: string; errorCode?: string; providerCode?: string; modelId?: string } {
+): {
+  message: string
+  errorCode?: string
+  providerCode?: string
+  modelId?: string
+  requiredModels?: Array<{ providerCode: string; modelId: string }>
+} {
   let message = text.trim() || `请求失败（${status}）`
   let errorCode: string | undefined
   let providerCode: string | undefined
   let modelId: string | undefined
+  let requiredModels: Array<{ providerCode: string; modelId: string }> | undefined
   let parsed: Record<string, unknown> | undefined
   try {
     const raw: unknown = JSON.parse(text)
@@ -941,6 +948,30 @@ export function deriveFailureFromBody(
       ? pickString(detailObject.modelId, detailObject.model_id, detailObject.model)
       : undefined
     modelId = topModelId ?? detailModelId
+    const parseRequiredModels = (
+      ...values: unknown[]
+    ): Array<{ providerCode: string; modelId: string }> | undefined => {
+      for (const value of values) {
+        if (!Array.isArray(value)) continue
+        const list: Array<{ providerCode: string; modelId: string }> = []
+        for (const item of value) {
+          if (!item || typeof item !== 'object') continue
+          const record = item as Record<string, unknown>
+          const entryProvider = pickString(record.providerCode, record.provider_code)
+          const entryModel = pickString(record.modelId, record.model_id, record.model)
+          if (entryProvider && entryModel) {
+            list.push({ providerCode: entryProvider, modelId: entryModel })
+          }
+        }
+        if (list.length > 0) return list
+      }
+      return undefined
+    }
+    const topRequiredModels = parseRequiredModels(parsed.requiredModels, parsed.required_models)
+    const detailRequiredModels = detailObject
+      ? parseRequiredModels(detailObject.requiredModels, detailObject.required_models)
+      : undefined
+    requiredModels = topRequiredModels ?? detailRequiredModels
   }
   // 2026-12-18:非 JSON 原文是 HTML/XML 网关错误页(Cloudflare 530/1033、nginx 50x 默认页)
   // 时,绝不能把整页源码当 message 上屏(www /news 事故整屏显示 Cloudflare 报错 HTML);
@@ -959,7 +990,7 @@ export function deriveFailureFromBody(
   if (status === 429 && isChallengeSignal(errorCode, message)) {
     return { message: '请求过于频繁,请稍后再试', errorCode: 'challenge_required' }
   }
-  return { message, errorCode, providerCode, modelId }
+  return { message, errorCode, providerCode, modelId, requiredModels }
 }
 
 /**
@@ -1018,8 +1049,7 @@ interface InboundEnvelope {
   errorCode?: string
 }
 
-type EnvelopeInboundResult =
-  { matched: true; envelope: InboundEnvelope } | { matched: false }
+type EnvelopeInboundResult = { matched: true; envelope: InboundEnvelope } | { matched: false }
 
 /**
  * 响应体入站校验的唯一入口(fetchOnce 2xx 分支调用)。
@@ -1106,6 +1136,7 @@ async function fetchOnce<T>(
     const errorCode = derived.errorCode
     const providerCode = derived.providerCode
     const modelId = derived.modelId
+    const requiredModels = derived.requiredModels
     const retryAfterHeader = response.headers.get('retry-after')
     const retryAfter = retryAfterHeader ? Number(retryAfterHeader) : undefined
     const retryAfterValue = retryAfter && Number.isFinite(retryAfter) ? retryAfter : undefined
@@ -1145,6 +1176,7 @@ async function fetchOnce<T>(
       errorCode,
       ...(providerCode ? { providerCode } : {}),
       ...(modelId ? { modelId } : {}),
+      ...(requiredModels ? { requiredModels } : {}),
       retryAfter: retryAfterValue,
     }
   }
@@ -1375,6 +1407,7 @@ function waitForRetryDelay(ms: number): Promise<void> {
 export interface PaidChannelConsentContext {
   providerCode?: string
   modelId?: string
+  requiredModels?: Array<{ providerCode: string; modelId: string }>
   message?: string
 }
 export type PaidChannelConsentResolver = (
@@ -1384,9 +1417,7 @@ export type PaidChannelConsentResolver = (
 let paidChannelConsentResolver: PaidChannelConsentResolver | null = null
 
 /** 注册端上付费同意弹窗解析器（Web/RN 启动时挂载；未注册时保持原 403 返回）。 */
-export function setPaidChannelConsentResolver(
-  resolver: PaidChannelConsentResolver | null,
-): void {
+export function setPaidChannelConsentResolver(resolver: PaidChannelConsentResolver | null): void {
   paidChannelConsentResolver = resolver
 }
 
@@ -1523,6 +1554,7 @@ export async function fetchApi<T>(
               consentToken = await paidChannelConsentResolver({
                 providerCode: result.providerCode,
                 modelId: result.modelId,
+                ...(result.requiredModels ? { requiredModels: result.requiredModels } : {}),
                 message: result.error,
               })
             } catch {
@@ -1862,6 +1894,7 @@ async function fetchAiServiceJsonOnce<T>(
         errorCode: derived.errorCode,
         ...(derived.providerCode ? { providerCode: derived.providerCode } : {}),
         ...(derived.modelId ? { modelId: derived.modelId } : {}),
+        ...(derived.requiredModels ? { requiredModels: derived.requiredModels } : {}),
       }
     }
 
@@ -2375,6 +2408,11 @@ export async function runResumableSSEStream(opts: ResumableSSEStreamOptions): Pr
         }
         if (derived.modelId) {
           ;(err as Error & { modelId: string }).modelId = derived.modelId
+        }
+        if (derived.requiredModels) {
+          ;(
+            err as Error & { requiredModels: Array<{ providerCode: string; modelId: string }> }
+          ).requiredModels = derived.requiredModels
         }
         // getSSEErrorInfo 会从文本里回捞 `[（(]\d{3}[)）]`,文本自带状态码时不再追加。
         if (!/[（(]\d{3}[)）]/.test(err.message)) {

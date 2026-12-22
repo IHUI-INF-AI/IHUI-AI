@@ -45,23 +45,32 @@ export class PaidChannelNotAuthorizedError extends Error {
 }
 
 /** 统一 403 响应体：调用端据此弹出授权确认并预选模型。 */
+export interface PaidChannelDeniedModel {
+  providerCode: string
+  modelId: string
+}
+
 export function paidChannelDeniedResponse(
   providerCode: string,
   modelId: string,
   message?: string,
+  requiredModels?: PaidChannelDeniedModel[],
 ): {
   code: number
   message: string
   errorCode: string
   providerCode: string
   modelId: string
+  requiredModels?: PaidChannelDeniedModel[]
 } {
+  const models = requiredModels?.filter((entry) => entry.providerCode && entry.modelId)
   return {
     code: 403,
     message: message ?? `平台付费模型「${modelId}」尚未获得管理员授权，已拦截`,
     errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
     providerCode,
     modelId,
+    ...(models && models.length > 0 ? { requiredModels: models } : {}),
   }
 }
 
@@ -486,9 +495,8 @@ export function resolveVendorRoutePaidTarget(
   const rawModel =
     body.model ?? body.model_name ?? body.modelId ?? body.model_id ?? body.engine ?? ''
   const explicitModel = typeof rawModel === 'string' ? rawModel.trim() : ''
-  const action = actionSegments
-    .filter((part) => part && !part.startsWith(':'))
-    .join('/') || 'default'
+  const action =
+    actionSegments.filter((part) => part && !part.startsWith(':')).join('/') || 'default'
   if (explicitModel) return { providerCode: provider, modelId: explicitModel }
 
   if (provider === 'tencent' && action.includes('hunyuan3d')) {

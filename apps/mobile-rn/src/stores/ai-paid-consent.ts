@@ -108,7 +108,7 @@ export function clearPaidConsentToken(): void {
  */
 export function waitForPaidConsentToken(
   errorCode: string | undefined,
-  info?: { providerCode?: string; modelId?: string },
+  info?: { providerCode?: string; modelId?: string; requiredModels?: PaidConsentModel[] },
   message?: string,
 ): Promise<string | undefined> {
   const opened = openPaidConsentFromError(errorCode, info, message)
