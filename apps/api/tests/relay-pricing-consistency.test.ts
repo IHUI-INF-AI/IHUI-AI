@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   pickModelConfigRow,
+  pickPricingRowForCallType,
+  pricingLookupKey,
   resolvePublicDisplayBasePrices,
   resolveRelayPriceMultiplier,
   selectModelConfigRow,
@@ -77,6 +79,27 @@ describe('relay-pricing-consistency — 公开展示与计费同源', () => {
         },
       }),
     ).toEqual({ inputBase: 2, outputBase: 3 })
+  })
+
+  it('查表键大小写不敏感:官方大小写配置与全小写定价命中同一键', () => {
+    expect(pricingLookupKey('Kuka-T')).toBe('kuka-t')
+    expect(pricingLookupKey('kuka-t')).toBe('kuka-t')
+    expect(pricingLookupKey('DeepSeek-V4-Pro-Official')).toBe('deepseek-v4-pro-official')
+    expect(pricingLookupKey('inclusionAI/ling-3.0-flash')).toBe(
+      pricingLookupKey('inclusionai/ling-3.0-flash'),
+    )
+  })
+
+  it('多计费模式并存:聊天展示/计费优先 token 行,不被更新的按次/视频行顶掉', () => {
+    const rows = [
+      { billingMode: 'per_video', inputTokenPrice: 0, outputTokenPrice: 0, effectiveAt: 2 },
+      { billingMode: 'token', inputTokenPrice: 1.944, outputTokenPrice: 7.776, effectiveAt: 1 },
+    ]
+    expect(pickPricingRowForCallType(rows, 'chat')?.billingMode).toBe('token')
+    expect(pickPricingRowForCallType(rows, 'video')?.billingMode).toBe('per_video')
+    expect(
+      pickPricingRowForCallType([{ billingMode: 'per_call', effectiveAt: 1 }], 'chat')?.billingMode,
+    ).toBe('per_call')
   })
 
   it('倍率归一:0/负数/非法值按 1 倍,正数保留', () => {
