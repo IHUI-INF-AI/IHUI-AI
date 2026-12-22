@@ -340,7 +340,7 @@ function createStyles(tk: AppThemeTokens) {
       position: 'absolute',
       top: 8,
       left: 8,
-      backgroundColor: rnCssLight.scrim,
+      backgroundColor: rnCssLight.black60,
     },
     videoBadgeText: {
       ...badgeTextStyle,
