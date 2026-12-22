@@ -9,6 +9,7 @@
 //   迁入会丢字重继承与浮层定位。复核期限 @2027-06-30。
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import {
   Activity,
@@ -24,21 +25,35 @@ import {
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/auth'
 import { useTerminalSession } from '@/hooks/use-terminal-session'
-import { TerminalViewport } from '@/components/ide/terminal-panel/TerminalViewport'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { useRemoteHosts, type RemoteHost } from './remote-hosts'
 import { useRemoteCommands, type QuickCommand } from './remote-commands'
-import { RemoteHostForm } from './RemoteHostForm'
-import { RemoteCommandsPanel } from './RemoteCommandsPanel'
 import { RemoteEmptyState } from './RemoteEmptyState'
-import { RemoteTuneupPanel, type TuneupState } from './RemoteTuneupPanel'
 import type { ChannelState, ProbeState, SuggestState } from './remote-types'
 import { RemoteChannelBar, StatusDot, describeAgo } from './RemoteChannelBar'
 import { useRemoteAccess } from './use-remote-access'
 import { Tooltip } from '@/components/feedback'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 import { toast } from '@/components/common/Toaster'
+import type { TuneupState } from './RemoteTuneupPanel'
+
+/** 终端画布、主机表单、命令管理与体检浮层均按需加载，首屏不再携带这些重模块代码。 */
+const TerminalViewport = dynamic(
+  () => import('@/components/ide/terminal-panel/TerminalViewport').then((m) => m.TerminalViewport),
+  { ssr: false },
+)
+const RemoteHostForm = dynamic(() => import('./RemoteHostForm').then((m) => m.RemoteHostForm), {
+  ssr: false,
+})
+const RemoteCommandsPanel = dynamic(
+  () => import('./RemoteCommandsPanel').then((m) => m.RemoteCommandsPanel),
+  { ssr: false },
+)
+const RemoteTuneupPanel = dynamic(
+  () => import('./RemoteTuneupPanel').then((m) => m.RemoteTuneupPanel),
+  { ssr: false },
+)
 
 /**
  * 远程终端控制台(2026-12-08 立,2026-12-09 升级为「配一次、任何设备一键连」)。
@@ -753,13 +768,15 @@ export function RemoteConsole() {
                     </button>
                   </div>
 
-                  <RemoteCommandsPanel
-                    open={cmdPanelOpen}
-                    commands={customCommands}
-                    onClose={() => setCmdPanelOpen(false)}
-                    onRemove={(id) => void removeCommand(id)}
-                    onSave={saveCommand}
-                  />
+                  {cmdPanelOpen ? (
+                    <RemoteCommandsPanel
+                      open={cmdPanelOpen}
+                      commands={customCommands}
+                      onClose={() => setCmdPanelOpen(false)}
+                      onRemove={(id) => void removeCommand(id)}
+                      onSave={saveCommand}
+                    />
+                  ) : null}
                 </div>
 
                 {(localError ?? error) && (
@@ -814,20 +831,22 @@ export function RemoteConsole() {
         </div>
       )}
 
-      <RemoteTuneupPanel
-        open={tuneupOpen}
-        hostname={tuneup?.hostname}
-        state={tuneup}
-        loading={tuneupLoading}
-        applying={tuneupApplying}
-        error={tuneupError}
-        onClose={() => setTuneupOpen(false)}
-        onRefresh={() => {
-          const target = tuneupHost ?? activeHost
-          if (target) void runTuneup(target)
-        }}
-        onApply={() => void applyTuneup()}
-      />
+      {tuneupOpen ? (
+        <RemoteTuneupPanel
+          open={tuneupOpen}
+          hostname={tuneup?.hostname}
+          state={tuneup}
+          loading={tuneupLoading}
+          applying={tuneupApplying}
+          error={tuneupError}
+          onClose={() => setTuneupOpen(false)}
+          onRefresh={() => {
+            const target = tuneupHost ?? activeHost
+            if (target) void runTuneup(target)
+          }}
+          onApply={() => void applyTuneup()}
+        />
+      ) : null}
     </div>
   )
 }
