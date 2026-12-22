@@ -4,6 +4,7 @@
 
 'use client'
 
+import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -51,17 +52,13 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
-import { downloadText, slugifyForFilename, buildTimestamp } from '@/lib/download'
+import { formatMonthDayTime } from '@/lib/format'
 import {
   archiveConversation,
   unarchiveConversation,
-  exportConversation,
-  compressConversation,
   setConversationPinned,
   // V3 #62:侧栏批量动作走 api-client 唯一出口(§3 禁止端内裸 fetch 调后端)
   batchOperateConversations,
-  /* 重命名走 api-client 唯一出口(此前本文件自拼 PATCH fetchApi,与 updateConversation 重复两份实现) */
-  updateConversation,
   type BatchConversationAction,
 } from '@ihui/api-client'
 import {
@@ -117,6 +114,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
 import { useToast } from '@/hooks/use-toast'
+import { useConversationListActions } from '@/hooks/use-conversation-list-actions'
 import { ConfirmDialog } from '@/components/feedback/ConfirmDialog'
 // D187:标记未读圆点悬停提示(§4 禁原生提示窗,与 conversation-list 未读徽章同款)
 import { Tooltip } from '@/components/feedback'
@@ -187,8 +185,7 @@ interface ConversationsResponse {
 
 async function fetchConversations(page = 1): Promise<ConversationsResponse> {
   const res = await fetchApi<ConversationsResponse>(`/api/chat/conversations?page=${page}`)
-  if (!res.success) throw new Error(res.error)
-  return res.data
+  return unwrapApiResult(res)
 }
 
 type GroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
@@ -275,14 +272,19 @@ export function filterConversationsByKeyword<T extends SearchableConversation>(
  * - 空状态:图标 + 文案 + "新建任务"引导按钮
  * - 折叠态完全不渲染(避免无文字宽度)
  */
-export function SidebarChatHistory({
-  collapsed,
-  attentionById,
-}: {
+export type SidebarChatHistoryProps = {
   collapsed: boolean
   /** D53 注意力覆盖表(可选,派生输入,不碰 store) */
   attentionById?: ConversationAttentionById
-}) {
+}
+
+/** 折叠态零 Hook 早退:侧栏折叠时不订阅查询/Store,按需分包也不会被拉取 */
+export function SidebarChatHistory(props: SidebarChatHistoryProps) {
+  if (props.collapsed) return null
+  return <SidebarChatHistoryContent {...props} collapsed={false} />
+}
+
+function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHistoryProps) {
   const t = useTranslations('chatHistory')
   const tc = useTranslations('aiChat')
   // D188:运行中徽标文案复用 shared taskStatus.activityRunning(既有词汇,不新建键)
@@ -305,12 +307,20 @@ export function SidebarChatHistory({
   // D188:运行中徽标(单流架构,仅当前会话可能处于流式运行态)
   const isStreaming = useChatStore((s) => s.isStreaming)
   const openPanel = useAiPanelStore((s) => s.openPanel)
-  const closeCanvas = useAiPanelStore((s) => s.closeCanvas)
 
   const [pendingDeleteId, setPendingDeleteId] = React.useState<string | null>(null)
-  const [pendingRenameId, setPendingRenameId] = React.useState<string | null>(null)
-  const [renameValue, setRenameValue] = React.useState<string>('')
   const [busyId, setBusyId] = React.useState<string | null>(null)
+  const {
+    pendingRenameId,
+    setPendingRenameId,
+    renameValue,
+    setRenameValue,
+    renamePending,
+    handleRename,
+    confirmRename,
+    handleExport,
+    handleCompress,
+  } = useConversationListActions(setBusyId)
   const renameInputRef = React.useRef<HTMLInputElement>(null)
   const isNavigatingRef = React.useRef(false)
 
@@ -381,8 +391,7 @@ export function SidebarChatHistory({
     queryFn: ({ pageParam = 1 }) => fetchConversations(pageParam),
     initialPageParam: 1,
     getNextPageParam: (last) => {
-      if (!last?.pageSize || last.pageSize <= 0) return undefined
-      const totalPages = Math.ceil((last.total ?? 0) / last.pageSize)
+      const totalPages = Math.ceil(last.total / last.pageSize)
       return last.page < totalPages ? last.page + 1 : undefined
     },
     // 2026-10-15:本行原本只看 isAuthenticated —— 冷启动时它可能是 localStorage 残留的
@@ -413,8 +422,7 @@ export function SidebarChatHistory({
   const archiveMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await archiveConversation(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
@@ -424,8 +432,7 @@ export function SidebarChatHistory({
   const unarchiveMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await unarchiveConversation(id)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
@@ -441,41 +448,6 @@ export function SidebarChatHistory({
     },
     onError: () => error(tc('toast.pinFailed')),
   })
-
-  const exportMutation = useMutation({
-    mutationFn: ({ id, format }: { id: string; format: 'txt' | 'md' }) =>
-      exportConversation(id, format),
-  })
-
-  const compressMutation = useMutation({
-    mutationFn: async ({ id, targetChars }: { id: string; targetChars: 200000 | 1000000 }) => {
-      const res = await compressConversation(id, targetChars)
-      if (!res.success) throw new Error(res.error)
-      return res.data
-    },
-  })
-
-  const renameMutation = useMutation({
-    mutationFn: async ({ id, title }: { id: string; title: string }) => {
-      const res = await updateConversation(id, { title })
-      if (!res.success) throw new Error(res.error)
-      return res.data
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
-    },
-  })
-
-  const dateFmt = React.useMemo(
-    () =>
-      new Intl.DateTimeFormat(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
-    [locale],
-  )
 
   // V3 #62:搜索/筛选管道必须提到条件早退之前算完 —— useConversationSelection 是
   // hook,摆在 `if (collapsed) return null` / 未登录 return 之后就违反 Rules of Hooks
@@ -512,8 +484,7 @@ export function SidebarChatHistory({
   const batchMutation = useMutation({
     mutationFn: async ({ action, ids }: { action: BatchConversationAction; ids: string[] }) => {
       const res = await batchOperateConversations(action, ids)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      return unwrapApiResult(res)
     },
     onSuccess: (_data, { action }) => {
       queryClient.invalidateQueries({ queryKey: ['chat', 'conversations'] })
@@ -548,12 +519,7 @@ export function SidebarChatHistory({
   // 只给"校验中"加载态,绝不渲染「请先登录」,否则冷启动静默续期中的已登录用户被画成被踢出。
   if (!ready) {
     return (
-      <div
-        role="region"
-        aria-label={t('title')}
-        data-sidebar-expanded-only
-        className="mb-1 w-full rounded-lg bg-card p-1.5"
-      >
+      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
@@ -567,12 +533,7 @@ export function SidebarChatHistory({
 
   if (!isAuthenticated) {
     return (
-      <div
-        role="region"
-        aria-label={t('title')}
-        data-sidebar-expanded-only
-        className="mb-1 w-full rounded-lg bg-card p-1.5"
-      >
+      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
         <div className="flex items-center justify-between px-1.5 pb-1 text-label font-semibold uppercase tracking-wider text-muted-foreground/70">
           <span>{tc('history')}</span>
         </div>
@@ -596,7 +557,6 @@ export function SidebarChatHistory({
     // D187:打开会话 = 已读,清掉「标记为未读」标记
     if (userId) clearUnreadMark(userId, item.id)
     if (currentConversationId === item.id) {
-      closeCanvas()
       openPanel()
       return
     }
@@ -604,7 +564,6 @@ export function SidebarChatHistory({
 
     isNavigatingRef.current = true
     useChatStore.getState().setConversationId(item.id)
-    closeCanvas()
     openPanel()
 
     setTimeout(() => {
@@ -624,32 +583,6 @@ export function SidebarChatHistory({
         onSettled: () => setBusyId(null),
       })
     }
-  }
-
-  const handleRename = (item: ConversationItem) => {
-    setPendingRenameId(item.id)
-    setRenameValue(item.title)
-  }
-
-  const confirmRename = () => {
-    if (!pendingRenameId) return
-    const title = renameValue.trim()
-    if (!title) {
-      error(tc('toast.renameEmpty'))
-      return
-    }
-    setBusyId(pendingRenameId)
-    renameMutation.mutate(
-      { id: pendingRenameId, title },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: () => {
-          setPendingRenameId(null)
-          success(tc('toast.renamed'))
-        },
-        onError: () => error(tc('toast.renameFailed')),
-      },
-    )
   }
 
   // D186:归档/取消归档的执行体(从确认弹层与行内菜单两条路径收敛到这里)
@@ -776,44 +709,6 @@ export function SidebarChatHistory({
     toggleGroupPin(userId, folder)
   }
 
-  const handleExport = (item: ConversationItem, format: 'txt' | 'md') => {
-    setBusyId(item.id)
-    exportMutation.mutate(
-      { id: item.id, format },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: (content) => {
-          downloadText(
-            content,
-            `${slugifyForFilename(item.title)}-${buildTimestamp()}.${format}`,
-            format === 'md' ? 'text/markdown' : 'text/plain',
-          )
-          success(tc('toast.exported'))
-        },
-        onError: () => error(tc('toast.exportFailed')),
-      },
-    )
-  }
-
-  const handleCompress = (item: ConversationItem, targetChars: 200000 | 1000000) => {
-    setBusyId(item.id)
-    compressMutation.mutate(
-      { id: item.id, targetChars },
-      {
-        onSettled: () => setBusyId(null),
-        onSuccess: (data) => {
-          downloadText(
-            data.content,
-            `${slugifyForFilename(item.title)}-compressed-${targetChars}-${buildTimestamp()}.md`,
-            'text/markdown',
-          )
-          success(tc('toast.compressed'))
-        },
-        onError: () => error(tc('toast.compressFailed')),
-      },
-    )
-  }
-
   const exportRoleLabel: ExportRoleLabel = {
     user: te('roleUser'),
     assistant: te('roleAssistant'),
@@ -863,15 +758,12 @@ export function SidebarChatHistory({
   }
 
   const handleShareLink = (item: ConversationItem) => {
-    setBusyId(item.id)
-    void shareConversationLink(item.id, item.title, {
-      copiedMessage: te('shareLinkCopied'),
-      failedMessage: te('shareFailed'),
-    })
-      .catch((err: unknown) => {
-        error(err instanceof Error && err.message ? err.message : te('shareFailed'))
-      })
-      .finally(() => setBusyId(null))
+    runExportAction(item.id, te('shareLinkCopied'), () =>
+      shareConversationLink(item.id, item.title, {
+        copiedMessage: te('shareLinkCopied'),
+        failedMessage: te('shareFailed'),
+      }).then(() => false),
+    )
   }
 
   // D20(G-11):导出 PDF —— 打印通道(隐藏 iframe 调起系统打印,用户选"另存为 PDF")
@@ -1028,7 +920,7 @@ export function SidebarChatHistory({
             <span className="min-w-0 truncate">{item.model}</span>
             {item.lastMessageAt && (
               <span className="shrink-0 whitespace-nowrap tabular-nums">
-                {dateFmt.format(new Date(item.lastMessageAt))}
+                {formatMonthDayTime(item.lastMessageAt, { locale })}
               </span>
             )}
             {/* D187:手动标记未读 —— 圆点标记,悬停出项目 Tooltip(§4 禁原生提示窗) */}
@@ -1339,12 +1231,7 @@ export function SidebarChatHistory({
 
   return (
     <>
-      <div
-        role="region"
-        aria-label={t('title')}
-        data-sidebar-expanded-only
-        className="mb-1 w-full rounded-lg bg-card p-1.5"
-      >
+      <div role="region" aria-label={t('title')} className="mb-1 w-full rounded-lg bg-card p-1.5">
         {/* 2026-12-22 实测补：侧栏被总管工作区挤到 144px 时，右侧「计数 + 3 枚图标」共 101px
             会把标题压成「任…」。改 flex-wrap：宽屏仍单行左右分布；窄到放不下时图标簇
             折到第二行右对齐，标题至少完整可读。 */}
@@ -1671,7 +1558,7 @@ export function SidebarChatHistory({
             <Button variant="ghost" className="bg-muted" onClick={() => setPendingRenameId(null)}>
               {tc('renameDialog.cancel')}
             </Button>
-            <Button onClick={confirmRename} disabled={renameMutation.isPending}>
+            <Button onClick={confirmRename} disabled={renamePending}>
               {tc('renameDialog.save')}
             </Button>
           </DialogFooter>
