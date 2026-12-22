@@ -19,6 +19,7 @@ import { PageShell } from '../../components/PageShell'
 import { PageHeader } from '../../components/PageHeader'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import type { TFunction } from '../../types'
 
 import {
   ICON_SIZES,
@@ -75,6 +76,7 @@ export interface ChatRoomItem {
  * 输入态与发送/附件回调由平台输入栏自行接线),本组件仅负责渲染位置。
  */
 export interface ChatRoomScreenProps {
+  t: TFunction
   /** 'list' 房间列表 | 'chat' 聊天室(路由参数直达聊天时 wrapper 置 'chat') */
   mode: 'list' | 'chat'
   rooms: ChatRoomItem[]
@@ -129,6 +131,7 @@ export function detectChatRoomMediaType(
  * - 文案沿用原实现硬编码中文(mock 屏待接后端后随 i18n 一起补)
  */
 export function ChatRoomScreen({
+  t,
   mode,
   rooms,
   activeRoom,
@@ -174,7 +177,7 @@ export function ChatRoomScreen({
         <View style={[styles.messageRow, isUser ? styles.rowUser : styles.rowSeller]}>
           {!isUser && (
             <Avatar
-              name={activeRoom?.name ?? '友'}
+              name={activeRoom?.name ?? t('chatRoom.defaultFriend')}
               source={item.avatar ? { uri: item.avatar } : undefined}
               size="md"
             />
@@ -190,7 +193,7 @@ export function ChatRoomScreen({
               <Tappable
                 onPress={() => setPreviewUrl(mediaUrl)}
                 accessibilityRole="imagebutton"
-                accessibilityLabel="图片消息，点击预览"
+                accessibilityLabel={t('chatRoom.imagePreview')}
               >
                 <AppImage source={{ uri: mediaUrl }} style={styles.messageImage} />
               </Tappable>
@@ -201,7 +204,7 @@ export function ChatRoomScreen({
                 onPress={() => onOpenUrl(mediaUrl)}
               >
                 <Video size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.mediaLink}>视频消息,点击播放</Text>
+                <Text style={styles.mediaLink}>{t('chatRoom.videoMessage')}</Text>
               </Tappable>
             ) : media === 'audio' && mediaUrl ? (
               <Tappable
@@ -210,7 +213,7 @@ export function ChatRoomScreen({
                 onPress={() => onOpenUrl(mediaUrl)}
               >
                 <Music size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.mediaLink}>音频消息,点击播放</Text>
+                <Text style={styles.mediaLink}>{t('chatRoom.audioMessage')}</Text>
               </Tappable>
             ) : media === 'file' && mediaUrl ? (
               <Tappable
@@ -219,14 +222,14 @@ export function ChatRoomScreen({
                 onPress={() => onOpenUrl(mediaUrl)}
               >
                 <FileText size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.mediaLink}>文件消息,点击查看</Text>
+                <Text style={styles.mediaLink}>{t('chatRoom.fileMessage')}</Text>
               </Tappable>
             ) : (
               <Text style={styles.bubbleText}>{item.content}</Text>
             )}
             {/* AI 生成内容显式标识(《人工智能生成合成内容标识办法》要求;对齐 OPPO 深度合成资质审核) */}
-            {!isUser && <Text style={styles.aiLabel}>内容由 AI 生成</Text>}
-            {isUser && item.read && !media ? <Text style={styles.readStatus}>已读</Text> : null}
+            {!isUser && <Text style={styles.aiLabel}>{t('chatRoom.aiGenerated')}</Text>}
+            {isUser && item.read && !media ? <Text style={styles.readStatus}>{t('chatRoom.read')}</Text> : null}
           </View>
           {isUser && (
             <Avatar
@@ -238,7 +241,7 @@ export function ChatRoomScreen({
         </View>
       )
     },
-    [activeRoom, onOpenUrl, userAvatar, userNickname, tk, styles],
+    [activeRoom, onOpenUrl, t, userAvatar, userNickname, tk, styles],
   )
 
   if (mode === 'chat' && activeRoom) {
@@ -247,7 +250,7 @@ export function ChatRoomScreen({
         <Header
           title={activeRoom.name}
           onBack={onCloseChat}
-          backLabel="返回"
+          backLabel={t('chatRoom.back')}
           colorScheme={colorScheme}
           styles={styles}
         />
@@ -275,7 +278,7 @@ export function ChatRoomScreen({
               tone="onDark"
               size="xl"
               style={styles.previewClose}
-              accessibilityLabel="关闭图片预览"
+              accessibilityLabel={t('chatRoom.closePreview')}
               onPress={() => setPreviewUrl(null)}
             />
             {previewUrl ? (
@@ -297,15 +300,15 @@ export function ChatRoomScreen({
     <PageShell
       style={styles.shell}
       onBack={onExit}
-      backLabel="返回"
-      title="消息"
+      backLabel={t('chatRoom.back')}
+      title={t('chatRoom.messagesTitle')}
       colorScheme={colorScheme}
     >
       <View style={styles.searchBar}>
         <SearchInput
           value={searchKeyword}
           onChangeText={setSearchKeyword}
-          placeholder="搜索聊天记录/联系人/服务号"
+          placeholder={t('chatRoom.searchPlaceholder')}
           colorScheme={colorScheme}
         />
       </View>
@@ -339,12 +342,12 @@ export function ChatRoomScreen({
                 <Text style={styles.roomTime}>{item.time}</Text>
               </View>
               <Text style={styles.roomPreview} numberOfLines={1}>
-                {item.lastMessage || '暂无消息'}
+                {item.lastMessage || t('chatRoom.noMessages')}
               </Text>
             </View>
           </Tappable>
         )}
-        ListEmptyComponent={<EmptyState title="未找到相关结果" colorScheme={colorScheme} />}
+        ListEmptyComponent={<EmptyState title={t('chatRoom.noResults')} colorScheme={colorScheme} />}
       />
     </PageShell>
   )

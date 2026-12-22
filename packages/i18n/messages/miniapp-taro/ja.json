@@ -8026,5 +8026,20 @@
     "marketGrab": "今すぐ市場を掴もう！",
     "publish": "依頼を投稿",
     "loadingMore": "さらに読み込む..."
+  },
+  "chatRoom": {
+    "defaultFriend": "友",
+    "imagePreview": "画像メッセージ、タップしてプレビュー",
+    "videoMessage": "動画メッセージ、タップして再生",
+    "audioMessage": "音声メッセージ、タップして再生",
+    "fileMessage": "ファイルメッセージ、タップして表示",
+    "aiGenerated": "AI 生成コンテンツ",
+    "read": "既読",
+    "back": "戻る",
+    "closePreview": "画像プレビューを閉じる",
+    "messagesTitle": "メッセージ",
+    "searchPlaceholder": "チャット履歴/連絡先/サービスアカウントを検索",
+    "noMessages": "メッセージはありません",
+    "noResults": "一致する結果がありません"
   }
 }

@@ -8026,5 +8026,20 @@
     "marketGrab": "快來搶佔市場!",
     "publish": "發布需求",
     "loadingMore": "載入更多..."
+  },
+  "chatRoom": {
+    "defaultFriend": "友",
+    "imagePreview": "圖片訊息，點擊預覽",
+    "videoMessage": "影片訊息，點擊播放",
+    "audioMessage": "音訊訊息，點擊播放",
+    "fileMessage": "檔案訊息，點擊查看",
+    "aiGenerated": "內容由 AI 生成",
+    "read": "已讀",
+    "back": "返回",
+    "closePreview": "關閉圖片預覽",
+    "messagesTitle": "訊息",
+    "searchPlaceholder": "搜尋聊天記錄/聯絡人/服務號",
+    "noMessages": "暫無訊息",
+    "noResults": "未找到相關結果"
   }
 }

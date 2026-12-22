@@ -8026,5 +8026,20 @@
     "marketGrab": "快来抢占市场!",
     "publish": "发布需求",
     "loadingMore": "加载更多..."
+  },
+  "chatRoom": {
+    "defaultFriend": "友",
+    "imagePreview": "图片消息，点击预览",
+    "videoMessage": "视频消息,点击播放",
+    "audioMessage": "音频消息,点击播放",
+    "fileMessage": "文件消息,点击查看",
+    "aiGenerated": "内容由 AI 生成",
+    "read": "已读",
+    "back": "返回",
+    "closePreview": "关闭图片预览",
+    "messagesTitle": "消息",
+    "searchPlaceholder": "搜索聊天记录/联系人/服务号",
+    "noMessages": "暂无消息",
+    "noResults": "未找到相关结果"
   }
 }
