@@ -23,6 +23,7 @@ import {
 const MEDICAL_ORIGIN = 'https://wt.hs.ybj.jl.gov.cn:18443'
 const MEDICAL_QR_API = `${MEDICAL_ORIGIN}/zuul/pgs/gw/hsa-iep-auc/api`
 const MEDICAL_PROFILE_URL = `${MEDICAL_ORIGIN}/hsa-pss-pw/web/pw/forward/userPerson/queryPsnInfo`
+const MEDICAL_ACCOUNT_LOGIN_URL = `${MEDICAL_ORIGIN}/hsa-pss-pw/web/pw/forward/acct/login`
 const MEDICAL_COOKIE_DOMAIN = 'wt.hs.ybj.jl.gov.cn'
 const MEDICAL_QR_TTL_MS = 5 * 60_000
 const MEDICAL_QR_POLL_INTERVAL_MS = 1_500
@@ -123,6 +124,27 @@ export function classifyMedicalQrPoll(response: unknown): {
   return { status: 'authorized', tokens: { accessToken, refreshToken } }
 }
 
+/** 纯解析：提取医保官方账号密码登录响应里的登录票据或官方错误文案 */
+export function extractMedicalAccountLogin(response: unknown): {
+  tokens?: MedicalTokens
+  message?: string
+} {
+  const record = asRecord(response)
+  if (!record) return { message: '医保官方账号登录响应异常' }
+  const code = textOf(record.code).trim()
+  const message = textOf(record.message || record.msg).trim()
+  if (code && code !== '0') {
+    return { message: message || '医保官方账号登录失败，请核对账号和密码' }
+  }
+  const data = asRecord(record.data)
+  const accessToken = textOf(data?.accessToken).trim()
+  const refreshToken = textOf(data?.refreshToken).trim()
+  if (!accessToken || !refreshToken) {
+    return { message: message || '医保官方账号登录响应缺少登录票据' }
+  }
+  return { tokens: { accessToken, refreshToken } }
+}
+
 interface MedicalProfileInfo {
   name: string
   psnNo: string
@@ -195,8 +217,9 @@ async function queryMedicalProfile(tokens: MedicalTokens): Promise<MedicalProfil
 export function buildMedicalQrSessionPayload(
   tokens: MedicalTokens,
   profile?: MedicalProfileInfo | null,
+  fallbackLabel?: string,
 ): OfficialSessionPayload {
-  const label = (profile?.name || '医保个人账号').trim() || '医保个人账号'
+  const label = (profile?.name || fallbackLabel || '医保个人账号').trim() || '医保个人账号'
   const userInfo = {
     type: 'person',
     ...(profile?.name ? { userName: profile.name } : {}),
@@ -279,14 +302,17 @@ async function syncMedicalPayloadToDock(payload: OfficialSessionPayload): Promis
   }
 }
 
-async function completeMedicalQrLogin(tokens: MedicalTokens): Promise<MedicalQrPollView> {
+async function completeMedicalLogin(
+  tokens: MedicalTokens,
+  fallbackLabel?: string,
+): Promise<MedicalQrPollView> {
   const profile = await queryMedicalProfile(tokens)
-  const payload = buildMedicalQrSessionPayload(tokens, profile)
+  const payload = buildMedicalQrSessionPayload(tokens, profile, fallbackLabel)
   const meta = await saveOfficialSessionPayload(payload)
   if (!meta) {
     return {
       status: 'failed',
-      message: '官方扫码已成功，但写入医保会话号池失败，请稍后重试',
+      message: '医保官方登录已成功，但写入医保会话号池失败，请稍后重试',
     }
   }
   const syncedBrowser = await syncMedicalPayloadToDock(payload).catch(() => false)
@@ -414,7 +440,7 @@ export async function pollMedicalQrLogin(loginId: string): Promise<MedicalQrPoll
     }
     return { status: 'pending', message: classified.message }
   }
-  entry.completing = completeMedicalQrLogin(classified.tokens)
+  entry.completing = completeMedicalLogin(classified.tokens)
     .then((result) => {
       entry.result = result
       return result
@@ -434,5 +460,61 @@ export async function pollMedicalQrLogin(loginId: string): Promise<MedicalQrPoll
       entry.completing = null
     })
   return entry.completing
+}
+
+/**
+ * 吉林省医保国家医保账号密码登录（扫码不可用时使用）。
+ *
+ * 密码只在 CLI 本地取 SHA-256，后端只接收摘要并按官方前端协议转发，不落日志、不入库。
+ * 登录成功后走与二维码登录相同的入池、资料补全和内置浏览器同步流程。
+ */
+export async function loginMedicalByAccount(
+  acct: string,
+  pwdHash: string,
+): Promise<MedicalQrPollView> {
+  const normalizedAcct = acct.trim()
+  if (!normalizedAcct || normalizedAcct.length < 4 || normalizedAcct.length > 80) {
+    throw new Error('请输入国家医保账号（手机号、证件号码或邮箱）')
+  }
+  if (!/^[a-f0-9]{64}$/.test(pwdHash)) {
+    throw new Error('密码摘要格式不正确，请在 CLI 中重新输入密码')
+  }
+  const response = await fetch(MEDICAL_ACCOUNT_LOGIN_URL, {
+    method: 'POST',
+    signal: AbortSignal.timeout(15_000),
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/plain, */*',
+      channel: 'web',
+      Origin: MEDICAL_ORIGIN,
+      Referer: `${MEDICAL_ORIGIN}/hallEnter/`,
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+    },
+    body: JSON.stringify({ acct: normalizedAcct, pwd: pwdHash }),
+  })
+  const text = await response.text()
+  let parsed: unknown
+  try {
+    parsed = text ? JSON.parse(text) : {}
+  } catch {
+    throw new Error(`医保官方账号登录接口返回非 JSON 响应（HTTP ${response.status}）`)
+  }
+  const result = extractMedicalAccountLogin(parsed)
+  if (!result.tokens) {
+    throw new Error(result.message || '医保官方账号登录失败，请核对账号和密码')
+  }
+  try {
+    const fallbackLabel = `医保账号 ${normalizedAcct.slice(0, 3)}***${normalizedAcct.slice(-2)}`
+    return await completeMedicalLogin(result.tokens, fallbackLabel)
+  } catch (error) {
+    return {
+      status: 'failed',
+      message: `医保账号登录成功但保存会话失败：${(error as Error).message || '未知错误'}`.slice(
+        0,
+        300,
+      ),
+    }
+  }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

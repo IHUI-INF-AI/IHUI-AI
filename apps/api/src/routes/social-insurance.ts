@@ -63,6 +63,7 @@ import {
 } from '../services/official-channel/official-session-keepalive.js'
 import {
   cancelMedicalQrLogin,
+  loginMedicalByAccount,
   pollMedicalQrLogin,
   startMedicalQrLogin,
 } from '../services/official-channel/medical-qr-login.js'
@@ -613,6 +614,37 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
         return reply.send(success({ cancelled: loginId ? cancelMedicalQrLogin(loginId) : false }))
       } catch (err) {
         return sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/login/medical/account',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '医保国家账号密码登录（扫码不可用时使用），成功后自动写入号池并同步内置浏览器',
+      }),
+    },
+    async (request, reply) => {
+      const body = (request.body ?? {}) as { acct?: unknown; pwdHash?: unknown }
+      const acct = typeof body.acct === 'string' ? body.acct.trim() : ''
+      const pwdHash = typeof body.pwdHash === 'string' ? body.pwdHash.trim().toLowerCase() : ''
+      if (!acct || !/^[a-f0-9]{64}$/.test(pwdHash)) {
+        reply.status(400).send(error(400, '请提供国家医保账号和密码摘要', 'INVALID_PARAMS'))
+        return
+      }
+      try {
+        const result = await loginMedicalByAccount(acct, pwdHash)
+        if (result.status !== 'authorized') {
+          reply.status(400).send(error(400, result.message || '医保账号登录失败', 'LOGIN_FAILED'))
+          return
+        }
+        return reply.send(success(result))
+      } catch (err) {
+        const message = (err as Error).message || '医保账号登录失败，请核对账号和密码'
+        return reply.status(400).send(error(400, message, 'LOGIN_FAILED'))
       }
     },
   )

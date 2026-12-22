@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 import {
   buildMedicalQrSessionPayload,
   classifyMedicalQrPoll,
+  extractMedicalAccountLogin,
   extractMedicalQrStart,
 } from '../src/services/official-channel/medical-qr-login.js'
 
@@ -45,6 +46,22 @@ describe('medical official qr login', () => {
       status: 'expired',
       message: '二维码已失效，请刷新',
     })
+  })
+
+  it('解析国家医保账号密码登录的票据与失败原因', () => {
+    expect(
+      extractMedicalAccountLogin({
+        code: 0,
+        data: { accessToken: 'acc-2', refreshToken: 'ref-2' },
+      }),
+    ).toEqual({ tokens: { accessToken: 'acc-2', refreshToken: 'ref-2' } })
+    expect(
+      extractMedicalAccountLogin({ code: 600020, message: '该账号未注册，请先注册', data: null }),
+    ).toEqual({ message: '该账号未注册，请先注册' })
+    expect(extractMedicalAccountLogin({ code: 0, data: {} })).toEqual({
+      message: '医保官方账号登录响应缺少登录票据',
+    })
+    expect(extractMedicalAccountLogin(null)).toEqual({ message: '医保官方账号登录响应异常' })
   })
 
   it('构造可直接入池的医保会话载荷并按官方前端编码 Cookie', () => {
