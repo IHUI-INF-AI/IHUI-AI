@@ -121,8 +121,7 @@ vi.mock('@ihui/rn-app/pilot', () => ({
     props.renderBanner ? props.renderBanner() : null,
 }))
 
-const { default: MemoryListPage } = await import('../app/(main)/memory/page')
-const { resolveAutoMemoryEnabled } = await import('../src/lib/auto-memory')
+const { default: MemoryListPage, resolveAutoMemoryEnabled } = await import('../app/(main)/memory/page')
 
 /** 让 /settings/privacy 的 GET 返回给定 settings(成功形态) */
 function privacyOk(settings: Record<string, string>) {

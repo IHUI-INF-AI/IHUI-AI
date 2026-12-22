@@ -22,7 +22,6 @@ import {
 } from '@ihui/shared/chat/input-notices'
 import type { FollowUpMode } from '@ihui/shared/chat/queue-interactions'
 
-import { InputNoticeBanner } from '../input-notice-banner'
 import { QueueInteractionBar, type QueuedItemView } from '../queue-interaction-bar'
 
 // mock 的 useTranslations 必须返回稳定引用(factory 只求值一次,t 无状态,
@@ -212,73 +211,6 @@ describe('D162 QueueInteractionBar / 队列并发变更走 queueChanged 分支�
       <QueueInteractionBar {...baseProps({ blockCtx: queueChangedCtx })} />,
     )
     expect(container.querySelector('[data-queued-text="第一条排队消息"]')).not.toBeNull()
-  })
-})
-
-describe('D162 InputNoticeBanner / 六格具体拒因面 + 终态面', () => {
-  const SIX_CASES: ReadonlyArray<{
-    readonly action: QueueBlockableAction
-    readonly ctx: QueueActionBlockContext
-    readonly expected: (typeof QUEUE_ACTION_BLOCK_REASONS)[number]
-  }> = [
-    {
-      action: 'interject',
-      ctx: { ...allClearCtx, runtimeSupportsInterjection: false },
-      expected: 'runtimeNoInterject',
-    },
-    {
-      action: 'interject',
-      ctx: { ...allClearCtx, hasRunningTurn: false },
-      expected: 'noRunningTurn',
-    },
-    {
-      action: 'interject',
-      ctx: { ...allClearCtx, isControlCommand: true },
-      expected: 'controlCommandNoInterject',
-    },
-    {
-      action: 'steer',
-      ctx: { ...allClearCtx, hasWaitingRequests: true },
-      expected: 'waitingRequestFirst',
-    },
-    { action: 'reorder', ctx: { ...allClearCtx, queueChanged: true }, expected: 'queueChanged' },
-    { action: 'steer', ctx: { ...allClearCtx, sourceMatches: false }, expected: 'sourceMismatch' },
-  ]
-
-  it('六种不可用态逐格渲染,拒因值互不相同(非一句"当前不可用"覆盖全部)', () => {
-    const rendered = new Set<string>()
-    for (const tc of SIX_CASES) {
-      const { container, unmount } = render(
-        <InputNoticeBanner actionBlockAction={tc.action} actionBlockCtx={tc.ctx} />,
-      )
-      const node = container.querySelector('[data-queue-action-block]')
-      expect(node, tc.expected).not.toBeNull()
-      expect(node?.getAttribute('data-queue-action-block'), tc.expected).toBe(tc.expected)
-      expect(
-        container.querySelector('[data-queue-action-block-reason]')?.textContent,
-        tc.expected,
-      ).toBe(`queue.blocked.${tc.expected}`)
-      rendered.add(tc.expected)
-      unmount()
-    }
-    expect(rendered.size).toBe(6)
-  })
-
-  it('deferred(未发送)与 failed(发送失败)两条终态键互不相同;未给终态不渲染', () => {
-    const deferred = render(<InputNoticeBanner sendOutcome="deferred" />)
-    expect(
-      deferred.container.querySelector('[data-queue-send-outcome="deferred"]')?.textContent,
-    ).toBe('queue.outcome.deferred')
-    deferred.unmount()
-    const failed = render(<InputNoticeBanner sendOutcome="failed" />)
-    expect(failed.container.querySelector('[data-queue-send-outcome="failed"]')?.textContent).toBe(
-      'queue.outcome.failed',
-    )
-    failed.unmount()
-    const none = render(<InputNoticeBanner />)
-    expect(none.container.querySelector('[data-queue-send-outcome]')).toBeNull()
-    expect(none.container.querySelector('[data-queue-action-block]')).toBeNull()
-    none.unmount()
   })
 })
 

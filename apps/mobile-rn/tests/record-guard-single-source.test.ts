@@ -42,7 +42,6 @@ describe('isRecord 单一源', () => {
     const cases = [
       [RN_SRC, 'screens/AigcListScreen.tsx'],
       [RN_SRC, 'api/chat-ledger.ts'],
-      [RN_SRC, 'utils/interjection-capability.ts'],
     ] as const
     for (const [root, rel] of cases) {
       const src = readFileSync(join(root, rel), 'utf8')

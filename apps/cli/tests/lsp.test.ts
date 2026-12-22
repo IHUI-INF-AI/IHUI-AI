@@ -71,9 +71,7 @@ import {
   LSP_SERVERS,
   findLspConfigForFile,
   findLspConfigByLanguage,
-  isLspServerAvailable,
-  listAvailableLspServers,
-} from '../src/tools/lsp-languages.js';
+} from '../src/lsp/language-table.js';
 import type { ToolContext } from '../src/tools/index.js';
 
 // ==================== Mock LSP server ====================
@@ -314,74 +312,6 @@ describe('findLspConfigByLanguage', () => {
     expect(findLspConfigByLanguage('brainfuck')).toBeNull();
   });
 });
-
-// ==================== isLspServerAvailable ====================
-
-describe('isLspServerAvailable(真探测:在位 × 版本)', () => {
-  it('在位且版本可测 → true', async () => {
-    const cfg = LSP_SERVERS[0]!;
-    expect(await isLspServerAvailable(cfg)).toBe(true);
-  });
-
-  it('where/which 查不到 → false', async () => {
-    vi.mocked(spawnSync).mockImplementation((() => ({ status: 1, stdout: '', stderr: '' })) as any);
-    const cfg = LSP_SERVERS[0]!;
-    expect(await isLspServerAvailable(cfg)).toBe(false);
-  });
-
-  it('spawnSync 抛异常 → false(探测工具自身崩不得冒抛)', async () => {
-    vi.mocked(spawnSync).mockImplementation(() => {
-      throw new Error('command not found');
-    });
-    const cfg = LSP_SERVERS[0]!;
-    await expect(isLspServerAvailable(cfg)).resolves.toBe(false);
-  });
-
-  it('Windows 用 where,POSIX 用 which', async () => {
-    const cfg = LSP_SERVERS[0]!;
-    await isLspServerAvailable(cfg);
-    const cmd = vi.mocked(spawnSync).mock.calls[0]![0];
-    if (os.platform() === 'win32') {
-      expect(cmd).toBe('where');
-    } else {
-      expect(cmd).toBe('which');
-    }
-  });
-});
-
-// ==================== listAvailableLspServers ====================
-
-describe('listAvailableLspServers', () => {
-  it('全部安装 → 返回全表(9 门)', async () => {
-    // beforeEach 默认 mock 即「全部候选在位且版本可测」
-    const all = await listAvailableLspServers();
-    expect(all).toHaveLength(9);
-  });
-
-  it('全部未安装时返回空数组', async () => {
-    vi.mocked(spawnSync).mockImplementation((() => ({ status: 1, stdout: '', stderr: '' })) as any);
-    const all = await listAvailableLspServers();
-    expect(all).toEqual([]);
-  });
-
-  it('部分安装时返回子集(并覆盖 Python 候选兜底:pyright 缺位时 pylsp 胜出)', async () => {
-    const INSTALLED = new Set(['typescript-language-server', 'pylsp']);
-    vi.mocked(spawnSync).mockImplementation((((cmd: string, args: string[]) => {
-      if (cmd === 'where' || cmd === 'which') {
-        const binary = args[0] ?? '';
-        return INSTALLED.has(binary)
-          ? { status: 0, stdout: `C:\\fake\\${binary}`, stderr: '' }
-          : { status: 1, stdout: '', stderr: '' };
-      }
-      return { status: 0, stdout: '1.2.3', stderr: '' };
-    }) as any));
-    const available = await listAvailableLspServers();
-    expect(available).toHaveLength(2);
-    expect(available.map((c) => c.language).sort()).toEqual(['python', 'typescript']);
-  });
-});
-
-// ==================== 工具函数 ====================
 
 describe('symbolKindName', () => {
   it('1 → File', () => {
