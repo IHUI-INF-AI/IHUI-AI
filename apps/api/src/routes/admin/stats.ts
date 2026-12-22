@@ -39,11 +39,31 @@ import {
   visitLogs,
   userRoles,
 } from '@ihui/database'
-import { eq, ilike, desc, sql, and, gte, lte, lt, notInArray, exists, notExists } from 'drizzle-orm'
+import {
+  eq,
+  ilike,
+  desc,
+  sql,
+  and,
+  gte,
+  lte,
+  lt,
+  notInArray,
+  exists,
+  notExists,
+  inArray,
+  isNull,
+} from 'drizzle-orm'
 import { paginationSchema, idParamSchema, registerCrud, fields } from './_shared.js'
 
 import { requireAdmin } from '../../plugins/require-permission.js'
 import { testLlmConnectivity } from '../../services/llm-connectivity-test.js'
+import {
+  isNonPaidProviderCode,
+  isPaidChannelCandidateAllowed,
+  loadPaidChannelPolicy,
+  savePaidChannelPolicy,
+} from '../../services/ai-paid-channel-policy.js'
 import { isUuidString } from '../../utils/uuid.js'
 import { bizDayKey, BIZ_TIMEZONE as BIZ_TZ } from '../../utils/biz-day.js'
 // DB-35:phone/email 列存密文;角色用户列表的 phone 筛选降级为 lookup 精确匹配,列表读出后解密
@@ -339,24 +359,34 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
     const [firstModel] = await db
       .select({ modelId: aiModelConfigModels.modelId })
       .from(aiModelConfigModels)
-      .where(
-        and(eq(aiModelConfigModels.configId, id), eq(aiModelConfigModels.enabled, true)),
-      )
+      .where(and(eq(aiModelConfigModels.configId, id), eq(aiModelConfigModels.enabled, true)))
       .orderBy(desc(aiModelConfigModels.isDefault), aiModelConfigModels.sortOrder)
       .limit(1)
 
     const startTime = Date.now()
+    const targetModel = row.modelIdForTest || row.defaultModelId || firstModel?.modelId || null
+    // 平台付费通道连通性测试同样受授权门约束，避免管理员手动测试成为绕过通道。
+    if (row.ownerUuid === null && targetModel) {
+      const policy = await loadPaidChannelPolicy()
+      if (!isPaidChannelCandidateAllowed(policy, row.providerCode, targetModel)) {
+        return reply
+          .status(403)
+          .send(
+            error(403, '该模型未在付费通道授权名单内，请先在「付费通道授权」中开启并勾选该模型'),
+          )
+      }
+    }
     const result = await testLlmConnectivity({
       baseUrl: row.baseUrl ?? '',
       apiKeyEnc: row.apiKeyEnc ?? null,
       providerCode: row.providerCode,
       apiFormat: row.apiFormat ?? null,
-      modelId: row.modelIdForTest || row.defaultModelId || null,
+      modelId: targetModel,
       fallbackModelId: firstModel?.modelId ?? null,
     })
     const elapsed = result.responseMs ?? Date.now() - startTime
     const status = result.ok ? 'success' : 'failed'
-    const testError = result.ok ? null : result.error ?? '连通测试失败'
+    const testError = result.ok ? null : (result.error ?? '连通测试失败')
 
     await db
       .update(aiModelConfig)
@@ -461,7 +491,9 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
     if (isSpecEventConfigKey(b.data.key)) {
       return reply
         .status(403)
-        .send(error(403, '审计事件 key 为保留 key，只能由 gen-ui 审计路由追加，不能通过 configs 写入'))
+        .send(
+          error(403, '审计事件 key 为保留 key，只能由 gen-ui 审计路由追加，不能通过 configs 写入'),
+        )
     }
     try {
       const [existing] = await db
@@ -497,6 +529,97 @@ const statsRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error(e)
       return reply.status(500).send(error(500, '更新系统配置失败'))
+    }
+  })
+
+  // ===========================================================================
+  // 平台付费模型通道授权门（2026-12-22 立）
+  // 默认拒绝所有平台付费通道；只有管理员显式开启并选中「渠道 + 模型」才允许。
+  // ===========================================================================
+  const aiPaidPolicySchema = z.object({
+    allowPaidChannels: z.boolean(),
+    allowedModels: z
+      .array(
+        z.object({
+          providerCode: z.string().trim().min(1).max(64),
+          modelId: z.string().trim().min(1).max(128),
+        }),
+      )
+      .max(500),
+    note: z.string().max(500).optional(),
+  })
+
+  server.get('/ai-paid-channel-policy', async (request, reply) => {
+    try {
+      const policy = await loadPaidChannelPolicy()
+      const configs = await db
+        .select({
+          id: aiModelConfig.id,
+          name: aiModelConfig.name,
+          providerCode: aiModelConfig.providerCode,
+          apiKeyEnc: aiModelConfig.apiKeyEnc,
+          defaultModelId: aiModelConfig.defaultModelId,
+        })
+        .from(aiModelConfig)
+        .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.enabled, true)))
+        .orderBy(aiModelConfig.sortOrder, aiModelConfig.id)
+      const paidConfigs = configs.filter(
+        (cfg) => Boolean(cfg.apiKeyEnc) && !isNonPaidProviderCode(cfg.providerCode),
+      )
+      const ids = paidConfigs.map((cfg) => cfg.id)
+      const modelRows = ids.length
+        ? await db
+            .select({
+              configId: aiModelConfigModels.configId,
+              modelId: aiModelConfigModels.modelId,
+              displayName: aiModelConfigModels.displayName,
+            })
+            .from(aiModelConfigModels)
+            .where(inArray(aiModelConfigModels.configId, ids))
+            .orderBy(aiModelConfigModels.modelId)
+        : []
+      const modelsByConfig = new Map<
+        number,
+        Array<{ modelId: string; displayName: string | null }>
+      >()
+      for (const row of modelRows) {
+        const list = modelsByConfig.get(row.configId) ?? []
+        list.push({ modelId: row.modelId, displayName: row.displayName })
+        modelsByConfig.set(row.configId, list)
+      }
+      const channels = paidConfigs.map((cfg) => {
+        const models = modelsByConfig.get(cfg.id) ?? []
+        if (models.length === 0 && cfg.defaultModelId) {
+          models.push({ modelId: cfg.defaultModelId, displayName: null })
+        }
+        return {
+          id: cfg.id,
+          name: cfg.name,
+          providerCode: cfg.providerCode,
+          models,
+        }
+      })
+      return reply.send(success({ policy, channels }))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '加载付费通道授权失败'))
+    }
+  })
+
+  server.put('/ai-paid-channel-policy', async (request, reply) => {
+    const parsed = aiPaidPolicySchema.safeParse(request.body)
+    if (!parsed.success) return reply.status(400).send(error(400, '参数错误'))
+    try {
+      const policy = await savePaidChannelPolicy({
+        allowPaidChannels: parsed.data.allowPaidChannels,
+        allowedModels: parsed.data.allowedModels,
+        note: parsed.data.note,
+        updatedBy: 'admin',
+      })
+      return reply.send(success(policy))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '保存付费通道授权失败'))
     }
   })
 

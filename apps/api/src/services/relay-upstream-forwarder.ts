@@ -80,6 +80,7 @@ import {
   type RelayMiddlewareCaller,
 } from './relay-plugin-middleware.js'
 import { forwardToPiProvider } from './relay-pi-provider-forward.js'
+import { isPaidChannelCandidateAllowed, loadPaidChannelPolicy } from './ai-paid-channel-policy.js'
 
 // =============================================================================
 // 类型
@@ -769,6 +770,28 @@ async function forwardToChannelInner(
     )
     return null // 渠道查询异常 → 回退 ai-service
   }
+  // 付费通道授权门（2026-12-22）：平台 key 池里的付费渠道必须命中管理员白名单；
+  // 未命中的候选直接剔除，后续仍可走免费账号池；若免费路径也不可用则显式 403。
+  let policyBlockedCount = 0
+  if (!retrievalEndpoint && candidates.length > 0) {
+    const policy = await loadPaidChannelPolicy()
+    const filtered = candidates.filter((candidate) => {
+      const targetModel = candidate.upstreamModel || rawModel
+      return (
+        isPaidChannelCandidateAllowed(policy, candidate.providerCode, targetModel) ||
+        isPaidChannelCandidateAllowed(policy, candidate.providerCode, rawModel)
+      )
+    })
+    policyBlockedCount = candidates.length - filtered.length
+    if (policyBlockedCount > 0) {
+      logger.warn('[relay-upstream-forwarder] 付费通道未授权，已剔除候选', {
+        model: rawModel,
+        blocked: policyBlockedCount,
+        total: candidates.length,
+      })
+    }
+    candidates = filtered
+  }
   // 账号池回落:key 池候选为 0 时照旧走;2026-12-21 起,key 池候选全部失败(如 402 欠费、
   // 429 限流、5xx、超时)且不是请求侧 4xx 时也改试账号池——此前这里有渠道就绝不看号池,
   // 一个欠费的 key 渠道路由就能把同模型下健康的 Trae/WorkBuddy 账号全部挡住(实测 deepseek-v4-pro
@@ -897,6 +920,13 @@ async function forwardToChannelInner(
     if (poolResult) {
       if (poolResult.ok) rememberPromptText(poolResult.response, req)
       return poolResult
+    }
+    if (policyBlockedCount > 0) {
+      return {
+        ok: false,
+        reason: `平台付费通道未授权：模型 ${rawModel} 未在管理员指定名单内，已拦截`,
+        lastHttpStatus: 403,
+      }
     }
     return null
   }

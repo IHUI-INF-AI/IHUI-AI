@@ -165,7 +165,11 @@ def _post(url: str, payload: dict, api_key: str, timeout: int, wait_s: int = 0, 
             req = urllib.request.Request(
                 url,
                 data=body,
-                headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                    "X-Ihui-Eval": "1",
+                },
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=timeout) as resp:
@@ -1941,6 +1945,7 @@ def _post_agent(
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {token}",
+            "X-Ihui-Eval": "1",
         },
         method="POST",
     )

@@ -558,10 +558,19 @@ def _isolate_llm_env(monkeypatch, request):
     monkeypatch.setattr(_settings, "redis_url", "redis://127.0.0.1:1/0")
     monkeypatch.setattr(_settings, "schedule_redis_url", "redis://127.0.0.1:1/0")
 
-    async def _noop_resolve_from_db(model, owner_uuid=None):
+    async def _noop_resolve_from_db(model, owner_uuid=None, *, owner_only=False):
         return None
 
     monkeypatch.setattr("app.core.llm_gateway._resolve_from_db", _noop_resolve_from_db)
+
+    # 单元测试默认放行付费通道(否则所有用 fake key 的用例都会被新的授权门拦截);
+    # 付费授权门专项测试在用例体内自行覆盖该适配点。
+    async def _allow_paid_for_tests(provider_code, model):
+        return True
+
+    monkeypatch.setattr(
+        "app.core.llm_gateway._paid_model_allowed_for_resolve", _allow_paid_for_tests
+    )
 
     # 2026-08-22 修复:_resolve() 三层优先级的第 2 层 KeyPoolSelector.select_key
     # 查真实 DB(ai_relay_key_pool)。测试环境共享 app.main 启动的 asyncpg pool,

@@ -18,6 +18,7 @@ import type { PublicFilter, StatusFilter } from './AiModelsFilter'
 import { AiModelsTable } from './AiModelsTable'
 import { AiModelsTelemetry } from './AiModelsTelemetry'
 import { AiModelHealth } from './AiModelHealth'
+import { AiPaidPolicyCard } from './AiPaidPolicyCard'
 import { AiModelDrawer } from './AiModelDrawer'
 import { PAGE_SIZE, EMPTY_FORM, api, rowToForm, formToBody } from './helpers'
 import type {
@@ -190,6 +191,8 @@ export default function AiModelsPage() {
 
   return (
     <AdminPageContainer>
+      <AiPaidPolicyCard />
+
       <AiModelsFilter
         search={search}
         onSearchChange={setSearch}

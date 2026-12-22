@@ -90,6 +90,7 @@ import {
   type PipedStreamStats,
   type RelayForwardAttempt,
 } from '../services/relay-upstream-forwarder.js'
+import { isAutomationFreeModel } from '../services/ai-paid-channel-policy.js'
 import {
   mapForwardFailureToHttp,
   type ForwardFailureHttp,
@@ -1590,16 +1591,16 @@ async function streamChatCompletion(
               ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
-              ...(typeof stats.httpStatus === 'number' ? { upstream_status: stats.httpStatus } : {}),
+              ...(typeof stats.httpStatus === 'number'
+                ? { upstream_status: stats.httpStatus }
+                : {}),
               ...(stats.firstTextMs !== null ? { first_text_ms: stats.firstTextMs } : {}),
               ...(stats.firstReasoningMs !== null
                 ? { first_reasoning_ms: stats.firstReasoningMs }
                 : {}),
               ...(stats.flowMs !== null ? { flow_ms: stats.flowMs } : {}),
               ...(stats.reasoningTokens > 0 ? { reasoning_tokens: stats.reasoningTokens } : {}),
-              ...(!stats.streamError &&
-              stats.reasoningTokens > 0 &&
-              stats.firstReasoningMs === null
+              ...(!stats.streamError && stats.reasoningTokens > 0 && stats.firstReasoningMs === null
                 ? { reasoning_hidden: true }
                 : {}),
               ...(!stats.streamError &&
@@ -1898,10 +1899,10 @@ async function streamChatCompletion(
           stream: true,
           ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
           ...(opts.magpieUsageMeta ?? {}),
-          ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
-          ...(status !== 'error' &&
-          streamPromptTokens === 0 &&
-          streamCompletionTokens === 0
+          ...(typeof upstreamHttpStatus === 'number'
+            ? { upstream_status: upstreamHttpStatus }
+            : {}),
+          ...(status !== 'error' && streamPromptTokens === 0 && streamCompletionTokens === 0
             ? { usage_unknown: true }
             : {}),
           ...(opts.modelMappingMeta ?? {}),
@@ -2650,6 +2651,21 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     // 此前预扣与缓存键用 resolvedModel、成功结算却传原始 model ⇒ 同一次调用三种价。
     const billingModel = resolveBillingModel(model, resolvedModel)
 
+    // 评测/自动化请求硬闸（2026-12-22）：带 X-Ihui-Eval: 1 的请求只许走免费模型
+    // 或本地账号池句柄，禁止使用平台付费通道，避免再次出现自动评测烧掉付费余额。
+    if (request.headers['x-ihui-eval'] === '1') {
+      if (!isAutomationFreeModel(billingModel) && !isAutomationFreeModel(resolvedModel)) {
+        return reply
+          .status(403)
+          .send(
+            error(
+              403,
+              `评测/自动化任务禁止使用平台付费模型「${billingModel}」，请改用免费模型或账号池`,
+            ),
+          )
+      }
+    }
+
     // WorkBuddy 账号池不支持 n>1 / logprobs(上游静默忽略);入口明确拒绝,
     // 避免经 ai-service → relay 回打时落到 ai-service 兜底形成回环。
     if (resolvedModel.startsWith('workbuddy/') && ((n ?? 1) > 1 || logprobs === true)) {
@@ -3009,6 +3025,21 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       }
 
       if (!resp.ok) {
+        // 付费通道授权门拦截（2026-12-22）：ai-service 返回 403 + 明确错误码时原样透传，
+        // 不再折成 "AI service unavailable" 的 503。
+        if (resp.status === 403) {
+          try {
+            const denied = (await resp.clone().json()) as {
+              errorCode?: string
+              message?: string
+            }
+            if (denied?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+              return reply.status(403).send(error(403, denied.message || '平台付费通道未授权'))
+            }
+          } catch {
+            // 非 JSON 错误体走既有失败路径
+          }
+        }
         // F-678:4xx 拒绝按上游状态码回(429 带上游给的 Retry-After);其余保持既有 503
         // 2026-12-11:回环族(workbuddy/raccoon/swiftapi/ihui_relay)失败时文案要能指到凿,
         // 不能一律甩 "AI service unavailable" —— 那个 502 其实是自己兜底回环的产物。
@@ -3317,9 +3348,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           // 同样落映射元信息,否则同一请求在 stream/缓存/非流式三处无法按模型对账。
           metadata: {
             ...magpieUsageMeta,
-            ...(nonStreamReasoningTokens > 0
-              ? { reasoning_tokens: nonStreamReasoningTokens }
-              : {}),
+            ...(nonStreamReasoningTokens > 0 ? { reasoning_tokens: nonStreamReasoningTokens } : {}),
             ...(nonStreamReasoningTokens > 0 && !nonStreamVisibleReasoning
               ? { reasoning_hidden: true }
               : {}),
@@ -3327,7 +3356,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               ? {
                   upstream_status: resp.status,
                   ...(rawUsage ? {} : { usage_unknown: true }),
-                  ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
+                  ...(routeForwardAttempts.length > 0
+                    ? { otel_attempts: routeForwardAttempts }
+                    : {}),
                 }
               : {}),
             ...(modelMappingMeta ?? {}),
@@ -3405,9 +3436,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           // 本行原本不写 metadata ⇒ 只新增 latencyTrusted 一键,不得顺手带进 modelMappingMeta
           metadata: {
             ...magpieUsageMeta,
-            ...(routeForwardAttempts.length > 0
-              ? { otel_attempts: routeForwardAttempts }
-              : {}),
+            ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
             latencyTrusted: latency.latencyTrusted,
           },
           mode,

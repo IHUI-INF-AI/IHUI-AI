@@ -190,6 +190,9 @@ async def stream_reply(
     否则空回复会被当成正常结果。
     """
     provider, real_model = _split_model(model)
+    from .paid_channel_policy import assert_paid_model_allowed
+
+    await assert_paid_model_allowed(provider, f"{provider}/{real_model}")
     creds = _credentials(provider)
     if creds is None:
         raise RuntimeError(f"provider {provider} 未配置 api_base/api_key")

@@ -62,6 +62,18 @@ vi.mock('../src/services/relay-pool-stats-service.js', () => ({
   getRelayPoolLiveSnapshot: async () => null,
 }))
 
+// 本文件只锁转发/超时/熔断行为，付费授权门另行在 ai-paid-channel-policy.test.ts 覆盖。
+vi.mock('../src/services/ai-paid-channel-policy.js', () => ({
+  loadPaidChannelPolicy: async () => ({
+    allowPaidChannels: true,
+    allowedModels: [],
+    note: '',
+    updatedAt: '',
+    updatedBy: '',
+  }),
+  isPaidChannelCandidateAllowed: () => true,
+}))
+
 import { forwardToChannel } from '../src/services/relay-upstream-forwarder.js'
 
 const CHANNELS = [

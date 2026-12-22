@@ -1,0 +1,268 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { ShieldCheck, ShieldAlert, ChevronDown, ChevronUp } from 'lucide-react'
+import { toast } from 'sonner'
+import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
+import { api } from './helpers'
+
+interface AllowEntry {
+  providerCode: string
+  modelId: string
+}
+interface PaidPolicy {
+  allowPaidChannels: boolean
+  allowedModels: AllowEntry[]
+  note: string
+  updatedAt: string
+  updatedBy: string
+}
+interface PolicyChannel {
+  id: number
+  name: string
+  providerCode: string
+  models: Array<{ modelId: string; displayName: string | null }>
+}
+interface PolicyData {
+  policy: PaidPolicy
+  channels: PolicyChannel[]
+}
+
+const KEY_SEP = '\u0000'
+const entryKey = (providerCode: string, modelId: string) =>
+  `${providerCode.toLowerCase()}${KEY_SEP}${modelId.toLowerCase()}`
+
+export function AiPaidPolicyCard() {
+  const qc = useQueryClient()
+  const [expanded, setExpanded] = React.useState(false)
+  const [search, setSearch] = React.useState('')
+  const [draftAllow, setDraftAllow] = React.useState(false)
+  const [draftSelected, setDraftSelected] = React.useState<Set<string>>(new Set())
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['admin', 'ai-paid-channel-policy'],
+    queryFn: () => api<PolicyData>('/api/admin/ai-paid-channel-policy'),
+    staleTime: 10_000,
+  })
+
+  const saveMut = useMutation({
+    mutationFn: () => {
+      const allowedModels: AllowEntry[] = []
+      for (const ch of data?.channels ?? []) {
+        for (const m of ch.models) {
+          if (draftSelected.has(entryKey(ch.providerCode, m.modelId))) {
+            allowedModels.push({ providerCode: ch.providerCode, modelId: m.modelId })
+          }
+        }
+      }
+      return api('/api/admin/ai-paid-channel-policy', {
+        method: 'PUT',
+        body: JSON.stringify({
+          allowPaidChannels: draftAllow,
+          allowedModels,
+        }),
+      })
+    },
+    onSuccess: () => {
+      toast.success(draftAllow ? '付费通道授权已保存' : '付费通道已全部拦截')
+      setExpanded(false)
+      qc.invalidateQueries({ queryKey: ['admin', 'ai-paid-channel-policy'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  function openEditor() {
+    const policy = data?.policy
+    setDraftAllow(policy?.allowPaidChannels ?? false)
+    setDraftSelected(
+      new Set(
+        (policy?.allowedModels ?? []).map((entry) => entryKey(entry.providerCode, entry.modelId)),
+      ),
+    )
+    setSearch('')
+    setExpanded(true)
+  }
+
+  function toggleModel(providerCode: string, modelId: string) {
+    const key = entryKey(providerCode, modelId)
+    setDraftSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
+  const policy = data?.policy
+  const selectedCount = policy?.allowedModels.length ?? 0
+  const isEnabled = Boolean(policy?.allowPaidChannels && selectedCount > 0)
+  const keyword = search.trim().toLowerCase()
+  const channels = (data?.channels ?? [])
+    .map((ch) => {
+      const models = keyword
+        ? ch.models.filter(
+            (m) =>
+              m.modelId.toLowerCase().includes(keyword) ||
+              (m.displayName ?? '').toLowerCase().includes(keyword) ||
+              ch.name.toLowerCase().includes(keyword) ||
+              ch.providerCode.toLowerCase().includes(keyword),
+          )
+        : ch.models
+      return { ...ch, models }
+    })
+    .filter((ch) => ch.models.length > 0)
+  const draftSelectedCount = draftSelected.size
+
+  return (
+    <Card className="border-line-container">
+      <CardHeader className="px-4 pb-2 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 text-title">
+            {isEnabled ? (
+              <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            ) : (
+              <ShieldAlert className="h-4 w-4 text-amber-600" />
+            )}
+            付费通道授权
+            <span
+              className={cn(
+                'inline-flex items-center rounded-md px-2 py-0.5 text-size-caption font-normal',
+                isEnabled
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
+                  : 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+              )}
+            >
+              {isEnabled ? `已授权 ${selectedCount} 个模型` : '未授权 · 全部付费模型已拦截'}
+            </span>
+          </CardTitle>
+          <button
+            type="button"
+            onClick={() => (expanded ? setExpanded(false) : openEditor())}
+            className="inline-flex items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label text-foreground hover:bg-muted"
+          >
+            {expanded ? '收起' : '设置授权'}
+            {expanded ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
+      </CardHeader>
+      <CardContent className="px-4 pb-3 pt-1">
+        <p className="text-label text-muted-foreground">
+          平台付费通道默认关闭，必须由你同意并勾选指定模型后才能使用；评测、自动化任务永远不能走付费通道。免费模型与账号池不受影响。
+        </p>
+        {policy?.updatedAt && (
+          <p className="mt-1 text-size-caption text-muted-foreground">
+            最近更新：{new Date(policy.updatedAt).toLocaleString('zh-CN')}
+          </p>
+        )}
+
+        {expanded && (
+          <div className="mt-3 space-y-3 rounded-lg bg-muted/40 p-3">
+            {isLoading ? (
+              <div className="text-label text-muted-foreground">正在加载渠道清单…</div>
+            ) : isError ? (
+              <div className="text-label text-destructive">加载失败，请稍后重试</div>
+            ) : (
+              <>
+                <div className="flex items-start gap-2 rounded-md bg-background p-2.5 text-label">
+                  <input
+                    id="paid-policy-allow"
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4"
+                    checked={draftAllow}
+                    onChange={(e) => setDraftAllow(e.target.checked)}
+                  />
+                  <label htmlFor="paid-policy-allow" className="cursor-pointer">
+                    <span className="font-medium text-foreground">允许使用平台付费通道</span>
+                    <span className="block text-size-caption text-muted-foreground">
+                      开启后也只会放行下面勾选的模型；不勾选任何模型仍然全部拦截。
+                    </span>
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="搜索渠道或模型名…"
+                    className="h-8 min-w-[200px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus:border-line-focus"
+                  />
+                  <span className="text-size-caption text-muted-foreground">
+                    已选 {draftSelectedCount} 个
+                  </span>
+                </div>
+
+                <div className="max-h-80 space-y-2 overflow-y-auto pr-1">
+                  {channels.length === 0 ? (
+                    <div className="rounded-md bg-background p-3 text-label text-muted-foreground">
+                      没有匹配的付费渠道或模型
+                    </div>
+                  ) : (
+                    channels.map((ch) => (
+                      <div key={ch.id} className="rounded-md bg-background p-2.5">
+                        <div className="mb-1.5 flex flex-wrap items-center gap-2 text-label">
+                          <span className="font-medium text-foreground">{ch.name}</span>
+                          <span className="text-size-caption text-muted-foreground">
+                            {ch.providerCode}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                          {ch.models.map((m) => {
+                            const key = entryKey(ch.providerCode, m.modelId)
+                            return (
+                              <label
+                                key={`${ch.id}-${m.modelId}`}
+                                className="flex cursor-pointer items-center gap-1.5 text-label text-foreground"
+                                title={ch.name}
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="h-3.5 w-3.5"
+                                  checked={draftSelected.has(key)}
+                                  onChange={() => toggleModel(ch.providerCode, m.modelId)}
+                                />
+                                <span>{m.modelId}</span>
+                              </label>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setExpanded(false)}
+                    className="rounded-md border border-line-container px-3 py-1 text-label text-foreground hover:bg-background"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saveMut.isPending}
+                    onClick={() => saveMut.mutate()}
+                    className="rounded-md bg-primary px-3 py-1 text-label text-primary-foreground disabled:opacity-50"
+                  >
+                    {saveMut.isPending ? '保存中…' : '保存授权'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

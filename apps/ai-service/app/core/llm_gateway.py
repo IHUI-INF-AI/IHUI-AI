@@ -1856,13 +1856,23 @@ def placeholder_key_reason(api_key: str | None) -> str | None:
         return f"detect_error:{type(e).__name__}"
 
 
+async def _paid_model_allowed_for_resolve(provider_code: str, model: str) -> bool:
+    """付费通道授权门适配点(独立函数便于单元测试整体替换)。"""
+    from .paid_channel_policy import is_paid_model_allowed
+
+    return await is_paid_model_allowed(provider_code, model)
+
+
 async def _resolve_from_db(
     model: str,
     owner_uuid: str | None = None,
+    *,
+    owner_only: bool = False,
 ) -> tuple[str | None, str | None, str | None, int | None] | None:
     """从 ai_model_config 表查询配置,返回 (api_key, api_base, litellm_model, config_id) 或 None。
 
     优先 owner_uuid 匹配的用户私有配置,兜底 owner_uuid IS NULL 的全局配置。
+    owner_only=True 时只查用户私有配置,不回落平台全局配置(付费通道授权门用)。
     config_id = 命中的那一行 ai_model_config.id(bigint),供 llm_call_logs.config_id
     落库使用(2026-10-23 立,"这次调用用的是哪条 provider 配置"可回溯);
     读的是同一行同一次查询,不另开一条 SQL,取不到就是 None。
@@ -1871,7 +1881,18 @@ async def _resolve_from_db(
     try:
         pool = await _get_pool()
         async with pool.acquire() as conn:
-            if owner_uuid:
+            if owner_uuid and owner_only:
+                row = await conn.fetchrow(
+                    """SELECT id, api_key_enc, base_url, api_format
+                       FROM ai_model_config
+                       WHERE enabled = true AND provider_code = $1
+                         AND owner_uuid = $2
+                       ORDER BY sort_order ASC, id ASC
+                       LIMIT 1""",
+                    provider_code,
+                    owner_uuid,
+                )
+            elif owner_uuid:
                 row = await conn.fetchrow(
                     """SELECT id, api_key_enc, base_url, api_format
                        FROM ai_model_config
@@ -3608,11 +3629,32 @@ class LLMGateway:
                 f"account-pool 强制账号池模型未命中反代路由: {forced_target}"
             )
 
-        # 1. BYOK 用户私有配置
-        db_result = await _resolve_from_db(model, owner_uuid)
-        if db_result:
-            api_key, api_base, litellm_model, config_id = db_result
+        # 1. BYOK 用户私有配置(付费通道授权门:仅用户自己的 key 直接放行)
+        private_result = (
+            await _resolve_from_db(model, owner_uuid, owner_only=True)
+            if owner_uuid
+            else None
+        )
+        if private_result:
+            api_key, api_base, litellm_model, config_id = private_result
             return (api_key, api_base, litellm_model, None, config_id)
+
+        # 1b. 平台全局配置:必须过「付费通道授权门」——未授权/非指定模型直接跳过,
+        # 继续尝试免费的账号池路径;全部免费路径都不可用时再抛明确未授权错误。
+        paid_blocked_provider: str | None = None
+        db_result = await _resolve_from_db(model, None)
+        if db_result:
+            provider_code_db = await _resolve_provider_code(model) or "openai"
+            if await _paid_model_allowed_for_resolve(provider_code_db, model):
+                api_key, api_base, litellm_model, config_id = db_result
+                return (api_key, api_base, litellm_model, None, config_id)
+            paid_blocked_provider = provider_code_db
+            logger.warning(
+                "[paid-policy] 跳过未授权的平台付费配置 provider=%s model=%s config_id=%s",
+                provider_code_db,
+                model,
+                db_result[3] if len(db_result) > 3 else None,
+            )
 
         # 2. admin 账号池反代:官方厂商形态先走本机 /v1 选号
         # 这里的三元组是 (api_key, api_base, litellm_model)，不能占用下面平台 key 池的 pool_key。
@@ -3632,16 +3674,45 @@ class LLMGateway:
 
         # 3. 平台 key 池(不是 admin 账号池):查 ai_relay_key_pool
         provider_code = KeyPoolSelector.model_to_provider_code(model)
-        pool_key = await KeyPoolSelector.select_key(provider_code)
-        if pool_key is not None:
-            # base_url 仍从 .env provider config 读(号池只管 key 轮换)
-            # litellm_model 走 _resolve_provider 的前缀处理(去前缀 + 加 openai/ 等)
-            cfg = settings.get_provider_config(provider_code)
-            _, _, litellm_model = self._resolve_provider(model)
-            return pool_key["api_key"], cfg.api_base or None, litellm_model, pool_key["key_pool_id"], None
+        from .paid_channel_policy import PaidChannelNotAuthorizedError
 
-        # 3. .env 单 key 兜底
-        return (*self._resolve_provider(model), None, None)
+        if await _paid_model_allowed_for_resolve(provider_code, model):
+            pool_key = await KeyPoolSelector.select_key(provider_code)
+            if pool_key is not None:
+                # base_url 仍从 .env provider config 读(号池只管 key 轮换)
+                # litellm_model 走 _resolve_provider 的前缀处理(去前缀 + 加 openai/ 等)
+                cfg = settings.get_provider_config(provider_code)
+                _, _, litellm_model = self._resolve_provider(model)
+                return pool_key["api_key"], cfg.api_base or None, litellm_model, pool_key["key_pool_id"], None
+        else:
+            paid_blocked_provider = paid_blocked_provider or provider_code
+            logger.warning(
+                "[paid-policy] 跳过未授权的平台付费 key 池 provider=%s model=%s",
+                provider_code,
+                model,
+            )
+
+        # 4. .env 单 key 兜底(同样受付费通道授权门约束)
+        env_resolved = self._resolve_provider(model)
+        api_key_env, _api_base_env, _litellm_model_env = env_resolved
+        if api_key_env:
+            env_provider = (
+                await _resolve_provider_code(model)
+                or _model_to_provider_code(model)
+                or provider_code
+                or "openai"
+            )
+            if not await _paid_model_allowed_for_resolve(env_provider, model):
+                paid_blocked_provider = paid_blocked_provider or env_provider
+                logger.warning(
+                    "[paid-policy] 跳过未授权的平台付费环境变量通道 provider=%s model=%s",
+                    env_provider,
+                    model,
+                )
+                raise PaidChannelNotAuthorizedError(model, paid_blocked_provider)
+        if paid_blocked_provider:
+            raise PaidChannelNotAuthorizedError(model, paid_blocked_provider)
+        return (*env_resolved, None, None)
 
     async def _apply_token_compaction(
         self,

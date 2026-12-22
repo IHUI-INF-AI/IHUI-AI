@@ -4135,6 +4135,22 @@ async def llm_complete(
             messages, model=req.model, owner_uuid=owner_uuid, **_billing_kwargs, **kwargs
         )
     except Exception as exc:
+        from ..core.paid_channel_policy import PaidChannelNotAuthorizedError
+
+        if isinstance(exc, PaidChannelNotAuthorizedError):
+            logger.warning(
+                "llm_complete paid policy blocked: model=%s provider=%s",
+                req.model,
+                exc.provider_code,
+            )
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={
+                    "errorCode": exc.code,
+                    "message": str(exc),
+                    "model": req.model,
+                },
+            )
         # 网关直接抛异常时同样要把测试失败写进健康状态,否则该模型不会从列表消失
         if isinstance(req.metadata, dict) and req.metadata.get("testOnly"):
             from ..services.model_health import model_health
@@ -5187,6 +5203,22 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
         try:
             _api_key, _, _, _, _ = await llm_gateway._resolve(req.model or settings.litellm_model, owner_uuid)
         except Exception as e:
+            from ..core.paid_channel_policy import PaidChannelNotAuthorizedError
+
+            if isinstance(e, PaidChannelNotAuthorizedError):
+                logger.warning(
+                    "stream pre-flight paid policy blocked: model=%s provider=%s",
+                    req.model,
+                    e.provider_code,
+                )
+                return JSONResponse(
+                    status_code=e.status_code,
+                    content={
+                        "errorCode": e.code,
+                        "message": str(e),
+                        "model": req.model,
+                    },
+                )
             logger.warning("stream pre-flight _resolve failed: %s", e)
             _api_key = None
         if not _api_key:

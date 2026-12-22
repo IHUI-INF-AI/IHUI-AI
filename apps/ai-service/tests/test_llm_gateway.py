@@ -3076,7 +3076,7 @@ async def test_resolve_yields_config_id_only_on_the_byok_leg(monkeypatch):
 
     gw = LLMGateway()
 
-    async def _db_hit(model, owner_uuid=None):
+    async def _db_hit(model, owner_uuid=None, *, owner_only=False):
         return ("sk-byok", "https://byok.example/v1", "openai/step-3", 41)
 
     monkeypatch.setattr(gw_mod, "_resolve_from_db", _db_hit)
@@ -3084,7 +3084,7 @@ async def test_resolve_yields_config_id_only_on_the_byok_leg(monkeypatch):
     assert resolved[3] is None  # 号池腿没命中 ⇒ key_pool_id 为空
     assert resolved[4] == 41
 
-    async def _db_miss(model, owner_uuid=None):
+    async def _db_miss(model, owner_uuid=None, *, owner_only=False):
         return None
 
     monkeypatch.setattr(gw_mod, "_resolve_from_db", _db_miss)
@@ -3137,7 +3137,7 @@ async def test_complete_call_log_row_carries_resolved_config_id(monkeypatch):
 
     gw = LLMGateway()
 
-    async def _db_hit(model, owner_uuid=None):
+    async def _db_hit(model, owner_uuid=None, *, owner_only=False):
         return ("sk-byok", "https://byok.example/v1", "openai/step-3", 88)
 
     monkeypatch.setattr(gw_mod, "_resolve_from_db", _db_hit)
@@ -3151,7 +3151,7 @@ async def test_complete_call_log_row_carries_resolved_config_id(monkeypatch):
 
     seen.clear()
 
-    async def _db_miss(model, owner_uuid=None):
+    async def _db_miss(model, owner_uuid=None, *, owner_only=False):
         return None
 
     monkeypatch.setattr(gw_mod, "_resolve_from_db", _db_miss)

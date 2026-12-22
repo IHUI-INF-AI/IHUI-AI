@@ -14,6 +14,11 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { aiModelConfig } from '@ihui/database'
 import { db } from '../db/index.js'
 import { decryptCredential } from '../utils/crypto.js'
+import {
+  isPaidChannelCandidateAllowed,
+  loadPaidChannelPolicy,
+  PaidChannelNotAuthorizedError,
+} from './ai-paid-channel-policy.js'
 
 export function isSwiftApiImageModel(bareModel: string): boolean {
   return bareModel.trim().toLowerCase().startsWith('gpt-image-')
@@ -56,6 +61,12 @@ export async function generateSwiftApiImage(input: SwiftApiImageInput): Promise<
     .limit(1)
   if (!cfg?.enabled || !cfg.baseUrl || !cfg.apiKeyEnc) {
     throw new Error('智汇AI 生图通道未配置(swiftapi_image)')
+  }
+  const policy = await loadPaidChannelPolicy()
+  if (!isPaidChannelCandidateAllowed(policy, 'swiftapi_image', input.model)) {
+    throw new PaidChannelNotAuthorizedError(
+      `平台付费生图模型「${input.model}」尚未获得管理员授权，已拦截`,
+    )
   }
   const apiKey = decryptCredential(cfg.apiKeyEnc)
   const body = {

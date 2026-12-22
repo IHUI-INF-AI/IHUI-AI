@@ -1,0 +1,203 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""平台付费模型授权门测试（2026-12-22）。"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from app.core import paid_channel_policy as policy_mod
+
+
+def test_parse_policy_defaults_to_deny_on_missing_or_bad_value():
+    for raw in (None, "", "not-json", "[]", json.dumps({})):
+        p = policy_mod.parse_paid_channel_policy(raw)
+        assert p["allow_paid_channels"] is False
+        assert p["allowed_models"] == []
+
+
+def test_parse_policy_reads_allowlist_and_dedupes():
+    raw = json.dumps(
+        {
+            "allowPaidChannels": True,
+            "allowedModels": [
+                {"providerCode": "swiftapi", "modelId": "glm-5.4"},
+                {"providerCode": "SWIFTAPI", "modelId": "GLM-5.4"},
+                {"providerCode": "", "modelId": "x"},
+            ],
+            "note": "仅测一个模型",
+            "updatedAt": "2026-12-22T00:00:00Z",
+        }
+    )
+    p = policy_mod.parse_paid_channel_policy(raw)
+    assert p["allow_paid_channels"] is True
+    assert p["allowed_models"] == [{"provider_code": "swiftapi", "model_id": "glm-5.4"}]
+    assert p["note"] == "仅测一个模型"
+
+
+def test_allowlist_matches_provider_and_full_or_bare_model_name():
+    p = policy_mod.parse_paid_channel_policy(
+        json.dumps(
+            {
+                "allowPaidChannels": True,
+                "allowedModels": [{"providerCode": "swiftapi", "modelId": "glm-5.4"}],
+            }
+        )
+    )
+    assert policy_mod.is_model_in_allowlist(p, "swiftapi", "glm-5.4")
+    assert policy_mod.is_model_in_allowlist(p, "swiftapi", "swiftapi/glm-5.4")
+    # 另一个付费渠道的同名模型不因名字相同被顺带放行
+    assert not policy_mod.is_model_in_allowlist(p, "zhipu", "glm-5.4")
+    assert not policy_mod.is_model_in_allowlist(p, "swiftapi", "glm-5.3")
+
+
+async def test_policy_loader_fails_closed_when_db_unavailable(monkeypatch):
+    policy_mod.clear_paid_channel_policy_cache()
+
+    async def _boom():
+        raise RuntimeError("db down")
+
+    monkeypatch.setattr("app.core.db_pool.get_shared_pool", _boom)
+    p = await policy_mod.load_paid_channel_policy(force_refresh=True)
+    assert p["allow_paid_channels"] is False
+    assert p["allowed_models"] == []
+    policy_mod.clear_paid_channel_policy_cache()
+
+
+async def test_eval_instance_cannot_use_paid_even_if_allowlisted(monkeypatch):
+    policy_mod.clear_paid_channel_policy_cache()
+    allow = policy_mod.parse_paid_channel_policy(
+        json.dumps(
+            {
+                "allowPaidChannels": True,
+                "allowedModels": [{"providerCode": "swiftapi", "modelId": "glm-5.4"}],
+            }
+        )
+    )
+
+    async def _load(*, force_refresh=False):
+        return allow
+
+    monkeypatch.setattr(policy_mod, "load_paid_channel_policy", _load)
+    monkeypatch.setattr(policy_mod, "_is_eval_instance", lambda: True)
+    assert await policy_mod.is_paid_model_allowed("swiftapi", "glm-5.4") is False
+    with pytest.raises(policy_mod.PaidChannelNotAuthorizedError):
+        await policy_mod.assert_paid_model_allowed("swiftapi", "glm-5.4")
+
+
+async def test_free_and_local_providers_bypass_paid_gate(monkeypatch):
+    monkeypatch.setattr(policy_mod, "_is_eval_instance", lambda: True)
+    assert await policy_mod.is_paid_model_allowed("pollinations", "pollinations/openai") is True
+    assert await policy_mod.is_paid_model_allowed("ollama", "ollama/qwen3") is True
+    assert await policy_mod.is_paid_model_allowed("anything", "llm7/model") is True
+    assert await policy_mod.is_paid_model_allowed("ihui_relay", "ihui_relay/DeepSeek-V4.1-Flash") is True
+    assert await policy_mod.is_paid_model_allowed("workbuddy", "workbuddy/deepseek-v4-flash") is True
+    assert await policy_mod.is_paid_model_allowed("swiftapi", "glm-5.4") is False
+
+
+async def test_llm_direct_blocks_unauthorized_paid_provider(monkeypatch):
+    from app.core import llm_direct
+
+    async def _deny(provider_code, model):
+        raise policy_mod.PaidChannelNotAuthorizedError(model, provider_code)
+
+    monkeypatch.setattr(policy_mod, "assert_paid_model_allowed", _deny)
+    with pytest.raises(policy_mod.PaidChannelNotAuthorizedError):
+        async for _ in llm_direct.stream_reply(
+            [{"role": "user", "content": "hi"}],
+            model="swiftapi/glm-5.4",
+        ):
+            pass
+
+
+async def test_resolve_blocks_platform_paid_config_and_continues_to_free_paths(monkeypatch):
+    from app.core import llm_gateway as gw_mod
+
+    gw = gw_mod.LLMGateway()
+
+    async def _db(model, owner_uuid=None, *, owner_only=False):
+        if owner_only:
+            return None
+        return ("sk-swift", "https://api.x6m6x.com/v1", "openai/glm-5.4", 2)
+
+    async def _deny(provider_code, model):
+        return False
+
+    monkeypatch.setattr(gw_mod, "_resolve_from_db", _db)
+    monkeypatch.setattr(gw_mod, "_paid_model_allowed_for_resolve", _deny)
+    monkeypatch.setattr(
+        gw_mod,
+        "_resolve_provider_code",
+        lambda model: _async_value("swiftapi"),
+    )
+    monkeypatch.setattr(gw_mod, "account_pool_resolution", lambda *a, **k: None)
+    monkeypatch.setattr(gw_mod, "gateway_model_of", lambda model: None)
+    monkeypatch.setattr(
+        gw_mod.KeyPoolSelector,
+        "model_to_provider_code",
+        staticmethod(lambda model: "swiftapi"),
+    )
+
+    async def _no_select(provider_code):
+        return None
+
+    monkeypatch.setattr(gw_mod.KeyPoolSelector, "select_key", staticmethod(_no_select))
+    monkeypatch.setattr(gw, "_resolve_provider", lambda model: (None, None, None))
+
+    with pytest.raises(policy_mod.PaidChannelNotAuthorizedError) as ei:
+        await gw._resolve("glm-5.4", owner_uuid=None)
+    assert ei.value.provider_code == "swiftapi"
+
+
+async def test_resolve_allows_allowlisted_platform_model(monkeypatch):
+    from app.core import llm_gateway as gw_mod
+
+    gw = gw_mod.LLMGateway()
+
+    async def _db(model, owner_uuid=None, *, owner_only=False):
+        if owner_only:
+            return None
+        return ("sk-swift", "https://api.x6m6x.com/v1", "openai/glm-5.4", 2)
+
+    async def _allow(provider_code, model):
+        return provider_code == "swiftapi" and model.endswith("glm-5.4")
+
+    monkeypatch.setattr(gw_mod, "_resolve_from_db", _db)
+    monkeypatch.setattr(gw_mod, "_paid_model_allowed_for_resolve", _allow)
+    monkeypatch.setattr(
+        gw_mod,
+        "_resolve_provider_code",
+        lambda model: _async_value("swiftapi"),
+    )
+    resolved = await gw._resolve("glm-5.4", owner_uuid=None)
+    assert resolved[0] == "sk-swift"
+    assert resolved[4] == 2
+
+
+async def test_resolve_keeps_user_private_byok_outside_platform_gate(monkeypatch):
+    from app.core import llm_gateway as gw_mod
+
+    gw = gw_mod.LLMGateway()
+
+    async def _db(model, owner_uuid=None, *, owner_only=False):
+        if owner_only:
+            return ("sk-user-own", "https://user.example/v1", "openai/glm-5.4", 99)
+        return None
+
+    async def _deny(provider_code, model):
+        return False
+
+    monkeypatch.setattr(gw_mod, "_resolve_from_db", _db)
+    monkeypatch.setattr(gw_mod, "_paid_model_allowed_for_resolve", _deny)
+    resolved = await gw._resolve("glm-5.4", owner_uuid="user-1")
+    assert resolved[0] == "sk-user-own"
+    assert resolved[4] == 99
+
+
+async def _async_value(value):
+    return value
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
