@@ -173,7 +173,7 @@ export function MemberCard() {
                 role="alert"
                 className="rounded-lg bg-destructive/5 px-3 py-4 text-center text-label text-destructive"
               >
-                {t('usageLoadFailed', { message: usageAggregate.message })}
+                {t('usageLoadFailed', { message: toUserFriendlyMessage(usageAggregate.message) })}
               </div>
             ) : (
               usageCells && (

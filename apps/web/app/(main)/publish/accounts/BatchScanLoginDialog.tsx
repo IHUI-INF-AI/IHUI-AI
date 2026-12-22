@@ -439,7 +439,7 @@ export function BatchScanLoginDialog({
         }
         if (d && TERMINAL_STATUSES.has(d.status)) {
           taskIdRef.current = ''
-          return { outcome: 'error', msg: d.message || t('accounts.batchScanDetectError') }
+          return { outcome: 'error', msg: toUserFriendlyMessage(d.message || t('accounts.batchScanDetectError')) }
         }
         if (d?.has_qr && d.qr_updated_at !== qrStampRef.current) {
           try {

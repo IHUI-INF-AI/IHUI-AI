@@ -24,6 +24,7 @@
  * 另外提供一个**不依赖麦克风**的入口 `feedAudioBlob`(上传一段音频按 100ms 实时喂):
  * 本机没有可用的录音环境时,用它验证整条链路与首响指标,不假装"已经测过真麦克风"。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from '@ihui/api-client'
@@ -296,7 +297,7 @@ export function useRealtimeVoice(
           setState((prev) => (prev === 'listening' ? prev : 'listening'))
           break
         case 'error':
-          setErrorText(ev.message)
+          setErrorText(toUserFriendlyMessage(ev.message))
           setState('error')
           break
         case 'closed':

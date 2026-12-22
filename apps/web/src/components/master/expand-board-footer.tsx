@@ -9,6 +9,7 @@
  * 三件事：给刚建好的岗位派第一单、一键 7×24 常驻开工、让总管按目标定制班子。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ChevronRight, CircleCheck, RefreshCw, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -90,7 +91,7 @@ export function ExpandBoardFooter({
                 alwaysOnState.status === 'error' ? 'text-master-gold' : 'text-master-ink-subtle',
               )}
             >
-              {alwaysOnState.message}
+              {alwaysOnState.status === 'error' ? toUserFriendlyMessage(alwaysOnState.message) : alwaysOnState.message}
             </p>
           ) : null}
         </div>

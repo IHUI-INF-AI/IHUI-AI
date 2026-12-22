@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import {
   Bot,
@@ -91,7 +92,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
             if (data.summary) setOutput(data.summary)
           },
           onError: (data) => {
-            setError(data.message)
+            setError(toUserFriendlyMessage(data.message))
             setStatus('failed')
           },
         },
