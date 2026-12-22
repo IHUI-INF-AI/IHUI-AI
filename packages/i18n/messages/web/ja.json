@@ -11581,7 +11581,8 @@
       "readTime": "約 {count} 分で読了",
       "firstPartyCount": "{count} 件の一次情報",
       "firstPartyBadge": "一次情報",
-      "sectionItems": "{count} 件"
+      "sectionItems": "{count} 件",
+      "tocTitle": "今号の構成"
     },
     "newsEngine": {
       "title": "自社ソースレーダー",
@@ -36043,7 +36044,8 @@
     "readMinutes": "約 {count} 分で読了",
     "firstPartyCount": "{count} 件の一次情報",
     "firstPartyBadge": "一次情報",
-    "sectionItems": "{count} 件"
+    "sectionItems": "{count} 件",
+    "tocTitle": "今号の構成"
   },
   "supportNewTicketForm": {
     "errTitleMin": "タイトルは 2 文字以上で入力してください",

@@ -11581,7 +11581,8 @@
       "readTime": "약 {count}분 소요",
       "firstPartyCount": "{count}건 1차 발표",
       "firstPartyBadge": "1차",
-      "sectionItems": "{count}건"
+      "sectionItems": "{count}건",
+      "tocTitle": "이번 호 구성"
     },
     "newsEngine": {
       "title": "자체 소스 레이더",
@@ -36043,7 +36044,8 @@
     "readMinutes": "약 {count}분 소요",
     "firstPartyCount": "{count}건 1차 발표",
     "firstPartyBadge": "1차",
-    "sectionItems": "{count}건"
+    "sectionItems": "{count}건",
+    "tocTitle": "이번 호 구성"
   },
   "supportNewTicketForm": {
     "errTitleMin": "제목은 최소 2자 이상이어야 합니다",

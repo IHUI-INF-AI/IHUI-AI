@@ -11551,7 +11551,8 @@
       "readTime": "约 {count} 分钟读完",
       "firstPartyCount": "{count} 件一手发布",
       "firstPartyBadge": "一手",
-      "sectionItems": "{count} 件"
+      "sectionItems": "{count} 件",
+      "tocTitle": "本期版面"
     },
     "newsEngine": {
       "title": "自有信源雷达",
@@ -37808,7 +37809,8 @@
     "readMinutes": "约 {count} 分钟读完",
     "firstPartyCount": "{count} 件一手发布",
     "firstPartyBadge": "一手",
-    "sectionItems": "{count} 件"
+    "sectionItems": "{count} 件",
+    "tocTitle": "本期版面"
   },
   "supportNewTicketForm": {
     "errTitleMin": "标题至少 2 个字符",
