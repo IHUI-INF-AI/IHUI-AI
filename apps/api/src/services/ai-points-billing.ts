@@ -449,6 +449,8 @@ export async function settleLlmPointsUsage(input: {
         totalTokens: quote.totalTokens,
         requestType: input.source,
         callType: 'chat',
+        // 与流式/回调路径同一计费引用共用幂等键,同一次调用只许留一条成本。
+        idempotencyKey: input.referenceId ? `llm_cost:${input.referenceId}` : undefined,
         cost: Math.max(0, Math.round(costCents * 100) / 100),
         currency: 'CNY',
         costStatus: costBasis === 'config' ? 'priced' : 'unknown',
