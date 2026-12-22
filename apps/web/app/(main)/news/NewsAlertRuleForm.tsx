@@ -22,7 +22,7 @@ import { cn } from '@/lib/utils'
 import { alertKeywordsToText, parseAlertKeywordsText } from './NewsAlertCenterModel'
 
 const FIELD_CLASS =
-  'h-9 w-full rounded-lg bg-background px-3 text-body-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus'
+  'h-9 w-full rounded-lg bg-background px-3 text-body-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus'
 
 interface NewsAlertRuleFormProps {
   initial: NewsAlertRuleInput
@@ -209,7 +209,7 @@ export function NewsAlertRuleForm({
           <select
             value={minScore}
             onChange={(event) => setMinScore(event.target.value)}
-            className="h-8 rounded-lg bg-background px-2 text-body-sm text-foreground outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-line-focus"
+            className="h-8 rounded-lg bg-background px-2 text-body-sm text-foreground outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-line-focus"
           >
             <option value="0">{t('scoreAny')}</option>
             <option value="60">{t('scoreAbove', { score: 60 })}</option>

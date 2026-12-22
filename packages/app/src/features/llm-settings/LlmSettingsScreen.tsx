@@ -63,6 +63,7 @@ import {
   Loading,
   Switch,
   Button,
+  CloseButton,
   OptionChip,
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
@@ -722,15 +723,11 @@ export function LlmSettingsScreen({
         >
           <View style={styles.header}>
             <Text style={styles.title}>{t('byok.title')}</Text>
-            <Button
-              variant="tertiary"
+            <CloseButton
               size="sm"
               onPress={onWizardClose}
-              style={styles.minorBtn}
-              pressedStyle={styles.btnPressed}
-            >
-              <X size={ICON_SIZES.md} color={tk.text.primary} />
-            </Button>
+              accessibilityLabel={t('common.close')}
+            />
           </View>
           <View style={styles.stepRow}>
             {[0, 1, 2, 3].map((i) => (
