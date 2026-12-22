@@ -41,7 +41,6 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -50,7 +49,7 @@ import {
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
-import { Avatar, Button, Refreshable } from '@ihui/ui-native'
+import { Avatar, Button, cardSurface, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 import { resolveWebAssetUrl } from '../lib/web-asset-url'
 
@@ -390,11 +389,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   } as ViewStyle,
   card: {
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.line.containerStrong,
-    borderRadius: rnRadiusFor.card,
+    ...cardSurface(tokens),
     marginTop: rnSpacingFor.cardGap,
-    backgroundColor: tokens.surface.card,
     padding: rnSpacing['sm-loose'],
   } as ViewStyle,
   cardTop: {

@@ -12,7 +12,6 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { Sparkles } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -28,7 +27,7 @@ import {
 } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { badgeBox, Button, buttonForeground, Loading } from '@ihui/ui-native'
+import { badgeBox, Button, buttonForeground, cardSurface, Loading } from '@ihui/ui-native'
 interface AiPlanCardLabels {
   run: string
   running: string
@@ -197,10 +196,7 @@ export function AiPlanCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      backgroundColor: tk.surface.card,
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
       marginTop: rnSpacingFor.cardGap,

@@ -12,7 +12,6 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Check, Sparkles, ArrowRight } from 'lucide-react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -23,7 +22,7 @@ import {
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
-import { Button, Loading } from '@ihui/ui-native'
+import { Button, cardSurface, Loading } from '@ihui/ui-native'
 
 type AiAssistButtonState = 'idle' | 'pending' | 'sent' | 'drafted'
 
@@ -133,10 +132,7 @@ interface AiDiagnosisCardProps {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderRadius: rnRadiusFor.card,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      backgroundColor: tk.surface.card,
+      ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       gap: rnSpacing.sm,
     },

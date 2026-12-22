@@ -58,7 +58,7 @@ import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { Avatar, badgeBox, AppImage, Button, Tappable } from '@ihui/ui-native'
+import { Avatar, badgeBox, AppImage, Button, cardSurface, Tappable } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 type CommunityHomeLabelKey =
   | 'title'
@@ -254,14 +254,13 @@ function createStyles(tk: AppThemeTokens) {
     // 头像框禁止圆形(李总定档,门 344 R37):32px 取 panel(12) < 短边一半。
     recentRow: { gap: rnSpacing.sm },
     recentCard: {
+      ...cardSurface(tk),
       width: 224,
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
-      borderRadius: rnRadiusFor.card,
       padding: rnSpacing.sm,
-
-backgroundColor: tk.surface.card,},
+    },
     recentName: {
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
@@ -282,14 +281,13 @@ backgroundColor: tk.surface.card,},
       rowGap: rnSpacing.lg,
     },
     card: {
+      ...cardSurface(tk),
       flexGrow: 0,
       flexShrink: 1,
       minWidth: 0,
       minHeight: 264,
-      borderRadius: rnRadiusFor.card,
       overflow: 'hidden',
-
-backgroundColor: tk.surface.card,},
+    },
     cardCover: { height: 128, width: '100%' },
     cardCoverImg: { width: '100%', height: '100%' },
     cardCoverFallback: { alignItems: 'center', justifyContent: 'center' },
@@ -553,10 +551,7 @@ export function CommunityHomeScreen({
             {recent.slice(0, 8).map((a) => (
               <Tappable
                 key={a.id}
-                style={[
-                  styles.recentCard,
-                  { borderColor: tk.line.container, backgroundColor: surface.card },
-                ]}
+                style={styles.recentCard}
                 onPress={() => onPressRecent?.(a)}
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
@@ -610,10 +605,7 @@ export function CommunityHomeScreen({
             {myAgents.slice(0, 8).map((a) => (
               <Tappable
                 key={a.id}
-                style={[
-                  styles.recentCard,
-                  { borderColor: tk.line.container, backgroundColor: surface.card },
-                ]}
+                style={styles.recentCard}
                 onPress={() => onPressMyAgent?.(a)}
                 accessibilityRole="button"
                 accessibilityLabel={a.name}
@@ -660,12 +652,7 @@ export function CommunityHomeScreen({
                 key={a.id}
                 style={[
                   styles.card,
-                  {
-                    borderColor: tk.line.container,
-                    backgroundColor: surface.card,
-                    width: cardWidth,
-                    maxWidth: cardMaxWidth,
-                  },
+                  { width: cardWidth, maxWidth: cardMaxWidth },
                 ]}
                 onPress={() => onPressRecommended?.(a)}
                 accessibilityRole="button"
