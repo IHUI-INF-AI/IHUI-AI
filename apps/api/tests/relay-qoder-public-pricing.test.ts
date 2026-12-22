@@ -136,5 +136,38 @@ describe('RP-38 qoder 公开档位计费', () => {
     expect(r.source).toBe('ai_pricing')
     expect(r.totalCostCents).toBe(0.9)
   })
+
+  it('在线采购成本:模型配置成本价高于售价时算出负毛利,不把未知成本当 0', async () => {
+    mockDbReadSelect
+      .mockReturnValueOnce(
+        chain([
+          {
+            inputPricePer1k: 0.375,
+            outputPricePer1k: 0.375,
+            costInputPricePer1k: 0.5,
+            costOutputPricePer1k: 0.6,
+            relayPriceMultiplier: '1.2000',
+          },
+        ]),
+      )
+      .mockReturnValueOnce(chain([{ inputTokenPrice: 0.375, outputTokenPrice: 0.375 }]))
+    const r = await calculateCost('qoder/qmodel_38max', 1000, 1000)
+    expect(r.totalCostCents).toBe(0.9)
+    expect(r.providerCostCents).toBe(1.1)
+    expect(r.providerCostBasis).toBe('actual')
+    expect(r.totalCostCents - (r.providerCostCents ?? 0)).toBeCloseTo(-0.2, 6)
+  })
+
+  it('在线采购成本:模型配置无成本列时保持未知(不生成 providerCostCents)', async () => {
+    mockDbReadSelect
+      .mockReturnValueOnce(
+        chain([
+          { inputPricePer1k: 0.375, outputPricePer1k: 0.375, relayPriceMultiplier: '1.2000' },
+        ]),
+      )
+      .mockReturnValueOnce(chain([{ inputTokenPrice: 0.375, outputTokenPrice: 0.375 }]))
+    const r = await calculateCost('qoder/qmodel_38max', 1000, 1000)
+    expect(r.providerCostCents).toBeUndefined()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
