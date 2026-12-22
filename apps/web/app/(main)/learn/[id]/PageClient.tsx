@@ -153,6 +153,7 @@ export default function CourseDetailPage() {
                   alt={lesson.title}
                   fill
                   unoptimized
+                  loading="eager"
                   className="object-cover"
                 />
               </div>

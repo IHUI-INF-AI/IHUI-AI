@@ -167,6 +167,7 @@ function EntryCard({
         alt=""
         fill
         unoptimized
+        loading="eager"
         className="object-cover"
         onError={() => setCoverError(true)}
       />

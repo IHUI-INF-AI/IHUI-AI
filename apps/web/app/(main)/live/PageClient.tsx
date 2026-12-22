@@ -205,6 +205,7 @@ export default function LivePage() {
                 {channel.coverImage ? (
                   <Image
                     fill
+                    loading="eager"
                     sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     src={channel.coverImage}
                     alt={channel.title}

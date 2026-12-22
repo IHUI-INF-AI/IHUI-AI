@@ -139,6 +139,7 @@ export default function ResourcesPage() {
                   {item.coverImage ? (
                     <Image
                       fill
+                      loading="eager"
                       src={item.coverImage}
                       alt={item.title}
                       className="h-full w-full object-cover"

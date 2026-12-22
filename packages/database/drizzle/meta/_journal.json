@@ -3903,6 +3903,13 @@
       "when": 1797951600000,
       "tag": "20261222220000_media_proxy_billing_pricing",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 560,
+      "when": 1797954300000,
+      "tag": "20261222234500_backfill_ai_world_cover_images",
+      "breakpoints": true
     }
   ]
 }

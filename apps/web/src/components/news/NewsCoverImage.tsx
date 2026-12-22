@@ -67,7 +67,7 @@ export function NewsCoverImage({
       width={fill ? undefined : width}
       height={fill ? undefined : height}
       sizes={sizes}
-      loading={priority ? 'eager' : (loading ?? 'lazy')}
+      loading={priority ? 'eager' : (loading ?? 'eager')}
       fetchPriority={priority ? 'high' : undefined}
       decoding="async"
       referrerPolicy="no-referrer"
