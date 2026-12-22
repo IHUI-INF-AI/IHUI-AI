@@ -86,7 +86,7 @@ export function AiWorldFavoritesScreen() {
       items={items.map((item) => ({
         id: item.id,
         title: item.title,
-        coverImage: resolveWebAssetUrl(resolveAiWorldCover(item.coverImage, undefined, item.id)) ?? null,
+        coverImage: resolveWebAssetUrl(resolveAiWorldCover(item.coverImage, item.kind, item.id)) ?? null,
         viewCount: item.viewCount,
         date: item.createdAt ?? '',
       }))}

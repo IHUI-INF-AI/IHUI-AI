@@ -74,6 +74,7 @@ export interface AiWorldCollectionItem {
   id: string
   title: string
   coverImage: string | null
+  kind?: string | null
   viewCount: number
   status?: number
   createdAt?: string
