@@ -3680,10 +3680,18 @@ export function ChatScreen() {
   useEffect(() => {
     const promptText = route.params?.autoSendPrompt
     if (!promptText || autoSendDoneRef.current) return
-    if (!conversationId || isStreaming) return
+    // 从首页新会话进入时没有 conversationId，等它永远等不到；只有明确带旧会话 id
+    // 跳进来（如导入页场景分析）才等历史回填完成再发，保证上下文完整。
+    if (route.params?.conversationId && !conversationId) return
+    if (isStreaming) return
     autoSendDoneRef.current = true
     void sendRef.current(promptText)
-  }, [route.params?.autoSendPrompt, conversationId, isStreaming])
+  }, [
+    route.params?.autoSendPrompt,
+    route.params?.conversationId,
+    conversationId,
+    isStreaming,
+  ])
 
   /**
    * 2026-10-16 录音消息(HomeScreen 入口):在首页大输入框长按录音 → 上传 →
