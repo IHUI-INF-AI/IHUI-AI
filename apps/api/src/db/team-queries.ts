@@ -1,20 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, or, inArray, desc, sql, gt } from 'drizzle-orm';
+import { db } from './index.js';
+import { teams, teamMembers, teamInvitations, teamKnowledgeSpaceMembers, teamKnowledgeSpaces, users, type Team, type TeamMember, type TeamInvitation } from '@ihui/database';
 
-import { eq, and, or, inArray, desc, sql, gt } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  teams,
-  teamMembers,
-  teamInvitations,
-  teamKnowledgeSpaceMembers,
-  teamKnowledgeSpaces,
-  users,
-  type Team,
-  type TeamMember,
-  type TeamInvitation,
-} from '@ihui/database'
 
 // =============================================================================
 // Teams
@@ -263,17 +250,6 @@ export async function updateTeamMemberRole(
     .where(and(eq(teamMembers.teamId, teamId), eq(teamMembers.userId, userId)))
     .returning()
   return rows[0]
-}
-
-/**
- * 统计团队成员数量。
- */
-export async function countTeamMembers(teamId: string): Promise<number> {
-  const rows = await db
-    .select({ count: sql<number>`COUNT(*)` })
-    .from(teamMembers)
-    .where(eq(teamMembers.teamId, teamId))
-  return Number(rows[0]?.count ?? 0)
 }
 
 // =============================================================================

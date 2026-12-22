@@ -1058,7 +1058,11 @@
     "q18": "技能提升",
     "q19": "沟通",
     "q20": "沟通",
-    "q21": "加载生涯指导"
+    "q21": "加载生涯指导",
+    "defaultTitle": "AI生涯指导",
+    "defaultSubtitle": "填写孩子学业情况问卷，提交后获取 AI 学业建议",
+    "defaultSubmit": "提交问卷",
+    "defaultResultTitle": "AI 学业建议"
   },
   "aiChatDetail": {
     "title": "对话记录",
@@ -1635,7 +1639,13 @@
     "allCategories": "全部分类",
     "hot": "热门",
     "new": "最新",
-    "recommended": "推荐"
+    "recommended": "推荐",
+    "title": "分类详情",
+    "empty": "暂无数据",
+    "loadingMore": "加载更多...",
+    "tabRecommended": "推荐",
+    "tabHot": "热门",
+    "tabLatest": "最新"
   },
   "circle": {
     "empty": "暂无内容",
@@ -3017,7 +3027,8 @@
     "points": "智汇值",
     "rank": "排名",
     "studyHours": "学习时长",
-    "levelDesc": "等级"
+    "levelDesc": "等级",
+    "rankLabel": "第{rank}名"
   },
   "SystemNotice": {
     "d1": "升级"
@@ -3638,7 +3649,8 @@
     "statsAttendanceRate": "出勤率",
     "emptyTrend": "暂无趋势数据",
     "trendChartTitle": "出勤趋势",
-    "trendChartHint": "出勤率 = 正常出勤人次 ÷ 该时段有考勤记录人次（未打卡的学生不在分母内）"
+    "trendChartHint": "出勤率 = 正常出勤人次 ÷ 该时段有考勤记录人次（未打卡的学生不在分母内）",
+    "leaveAskPrompt": "还没有请假记录,帮我看看怎么发起请假申请、需要哪些材料"
   },
   "eduMgmt": {
     "attendanceTitle": "考勤管理",

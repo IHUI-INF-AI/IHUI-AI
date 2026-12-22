@@ -1,24 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { and, desc, eq, gte, sql } from 'drizzle-orm';
+import { db, dbRead } from '../db/index.js';
+import { zhsUserAgentContext } from '@ihui/database';
+import { logger } from '../utils/logger.js';
 
-/**
- * 对话上下文管理服务。
- *
- * 迁移自旧架构 app/utils/context_manager.py。
- * 统一管理对话上下文：保存、查询、token 估算、上下文截断。
- *
- * 核心能力：
- * - 保存对话记录到 zhs_user_agent_context 表
- * - 查询用户历史对话并格式化为模型可接受的 messages 数组
- * - token 估算（基于字符数的启发式估算，近似 1 token ≈ 2 chars 中文 / 4 chars 英文）
- * - 上下文截断：超限时保留最近 N 条消息
- */
-
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
-import { db, dbRead } from '../db/index.js'
-import { zhsUserAgentContext } from '@ihui/database'
-import { logger } from '../utils/logger.js'
 
 // =============================================================================
 // 类型定义
@@ -188,17 +172,6 @@ function truncateByTokens(messages: ChatMessage[], maxTokens: number): ChatMessa
   }
 
   return result
-}
-
-/**
- * 按消息条数截断，保留最近 N 条。
- *
- * @param messages 原始消息列表
- * @param keepLast 保留的最近消息条数
- */
-export function truncateByCount(messages: ChatMessage[], keepLast: number): ChatMessage[] {
-  if (messages.length <= keepLast) return [...messages]
-  return messages.slice(-keepLast)
 }
 
 // =============================================================================

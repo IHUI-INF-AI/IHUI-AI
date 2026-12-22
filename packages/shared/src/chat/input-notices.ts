@@ -215,24 +215,6 @@ export function queueReasonView(ctx: QueueInteractionContext): QueueReasonView |
   return { reason, reasonKey: queueReasonKey(reason) }
 }
 
-/**
- * 排队原因 → 视图(供渲染层直取,与 queueReasonView 同判据的穷尽版本)。
- * switch 穷尽三类、零 default。
- */
-export function queueReasonDetailedView(reason: QueueReason): QueueReasonView {
-  switch (reason) {
-    case 'turnRunning':
-    case 'queueAhead':
-    case 'runtimeNoInterject':
-      return { reason, reasonKey: queueReasonKey(reason) }
-  }
-  return assertNeverQueueReason(reason)
-}
-
-function assertNeverQueueReason(reason: never): never {
-  throw new Error(`unhandled queue reason: ${String(reason)}`)
-}
-
 // ---------------------------------------------------------------------------
 
 export interface QueueInteractionPerms {
@@ -544,12 +526,6 @@ function assertNeverBlockableAction(action: never): never {
  */
 export const QUEUE_SEND_OUTCOMES = ['deferred', 'failed', 'sent'] as const
 export type QueueSendOutcome = (typeof QUEUE_SEND_OUTCOMES)[number]
-
-const QUEUE_SEND_OUTCOME_SET: ReadonlySet<string> = new Set<string>(QUEUE_SEND_OUTCOMES)
-
-export function isQueueSendOutcome(value: string): value is QueueSendOutcome {
-  return QUEUE_SEND_OUTCOME_SET.has(value)
-}
 
 interface QueueSendOutcomeView {
   readonly outcome: QueueSendOutcome

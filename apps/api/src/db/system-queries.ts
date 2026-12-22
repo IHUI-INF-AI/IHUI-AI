@@ -1,25 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, desc, sql, ilike, lt, gt } from 'drizzle-orm';
+import { db } from './index.js';
+import { systemConfigs, integrationConfigs, apiLogs, systemEvents, type SystemConfig, type IntegrationConfig, type ApiLog, type SystemEvent } from '@ihui/database';
+import { encryptJSON, decryptJSON, isEncryptedPayload, type EncryptedPayload } from '../utils/crypto.js';
 
-import { eq, and, desc, sql, ilike, lt, gt } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  systemConfigs,
-  integrationConfigs,
-  apiLogs,
-  systemEvents,
-  type SystemConfig,
-  type IntegrationConfig,
-  type ApiLog,
-  type SystemEvent,
-} from '@ihui/database'
-import {
-  encryptJSON,
-  decryptJSON,
-  isEncryptedPayload,
-  type EncryptedPayload,
-} from '../utils/crypto.js'
 
 // =============================================================================
 // 系统配置
@@ -291,33 +274,6 @@ export async function updateIntegration(
 export async function deleteIntegration(id: string): Promise<IntegrationConfig | undefined> {
   const rows = await db.delete(integrationConfigs).where(eq(integrationConfigs.id, id)).returning()
   return rows[0]
-}
-
-// =============================================================================
-// API 日志
-// =============================================================================
-
-/** 异步写入一条 API 日志（由 api-logger 插件调用，失败忽略）。 */
-export async function addApiLog(input: {
-  userId?: string
-  method: string
-  path: string
-  statusCode: number
-  duration: number
-  ip?: string
-  userAgent?: string
-  error?: string
-}): Promise<void> {
-  await db.insert(apiLogs).values({
-    userId: input.userId,
-    method: input.method,
-    path: input.path,
-    statusCode: input.statusCode,
-    duration: input.duration,
-    ip: input.ip,
-    userAgent: input.userAgent,
-    error: input.error,
-  })
 }
 
 /** 批量写入 API 日志(由 api-logger 缓冲 flush 调用,失败忽略)。

@@ -1,22 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 
-/**
- * 生成式 UI 审计的本地追加账本（第三十二轮）。
- *
- * 为什么还要文件账本：
- * - configs 里的 events/anchor 都在同一 PostgreSQL，超级用户可以把两边一起删掉，
- *   GET 只能退化成 missing/no_production，无法证明“这里曾经有过事件”；
- * - 每条事件在数据库落库后，再往独立目录追加一行 JSONL，行内带版本、eventHash、
- *   上一行哈希和本行哈希。删数据库记录但没删账本，就能判成 ledger_ahead / orphan；
- * - 账本只是同机独立文件，不是外部 WORM：能删数据库的人如果也能删文件系统，
- *   仍可一起删。它把“单删数据库”提成“必须同时拿到数据库与文件系统”，不冒充不可篡改。
- */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash } from 'node:crypto'
-import { appendFile, mkdir, readFile, readdir, rm } from 'node:fs/promises'
-import { basename, join } from 'node:path'
 
 type AuditLedgerStatus = 'ok' | 'missing' | 'corrupt' | 'ahead' | 'behind' | 'mismatch'
 
@@ -151,31 +137,6 @@ async function readEntries(specId: string): Promise<{
     entries,
     corrupt: !validateLedgerEntries(entries, specId),
   }
-}
-
-export async function appendAuditLedgerEntry(
-  specId: string,
-  event: AuditLedgerEventRef,
-): Promise<void> {
-  const current = await readEntries(specId)
-  if (current.corrupt) {
-    throw new Error(`audit ledger corrupt for ${specId}`)
-  }
-  const last = current.entries.at(-1)
-  const body: Omit<StoredLedgerEntry, 'ledgerHash'> = {
-    seq: (last?.seq ?? 0) + 1,
-    at: new Date().toISOString(),
-    specId,
-    version: event.version,
-    eventHash: event.eventHash,
-    prevLedgerHash: last?.ledgerHash ?? null,
-  }
-  const entry: StoredLedgerEntry = { ...body, ledgerHash: hashEntry(body) }
-  await mkdir(ledgerRoot(), { recursive: true })
-  await appendFile(ledgerFile(specId), `${JSON.stringify(entry)}\n`, {
-    encoding: 'utf8',
-    mode: 0o600,
-  })
 }
 
 export async function checkAuditLedger(
@@ -316,13 +277,5 @@ export async function listAuditLedgerOverview(): Promise<AuditLedgerOverviewItem
   return items.sort(
     (a, b) => (a.specId ?? '').localeCompare(b.specId ?? '') || a.file.localeCompare(b.file),
   )
-}
-
-export function auditLedgerRoot(): string {
-  return ledgerRoot()
-}
-
-export async function clearAuditLedger(): Promise<void> {
-  await rm(ledgerRoot(), { recursive: true, force: true })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

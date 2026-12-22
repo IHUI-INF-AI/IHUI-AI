@@ -1,10 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, sql } from 'drizzle-orm';
+import { db } from './index.js';
+import { resourceLikes } from '@ihui/database';
 
-import { eq, and, desc, sql } from 'drizzle-orm'
-import { db } from './index.js'
-import { resourceLikes, type ResourceLike } from '@ihui/database'
 
 /**
  * 幂等点赞(F-598)：已点赞时不重复写入，也绝不删除既有记录。
@@ -48,22 +45,6 @@ export async function unlikeResource(
     )
 
   return { liked: false }
-}
-
-/**
- * 查询用户的点赞/收藏列表，可选按 resourceType 过滤，按创建时间倒序。
- */
-export async function findLikesByUser(
-  userId: string,
-  resourceType?: string,
-): Promise<ResourceLike[]> {
-  const conds = [eq(resourceLikes.userId, userId)]
-  if (resourceType) conds.push(eq(resourceLikes.resourceType, resourceType))
-  return db
-    .select()
-    .from(resourceLikes)
-    .where(and(...conds))
-    .orderBy(desc(resourceLikes.createdAt))
 }
 
 /**

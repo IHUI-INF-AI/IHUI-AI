@@ -1,31 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { AppError } from '../../errors/AppError.js';
+import { fromCents, toCents } from './money.js';
 
-/**
- * 个税扣缴端明细导出(2026-12-08 立,补"个税只有汇总数、没法进扣缴端"的最后一公里)。
- *
- * 定位:
- *   · 发工资时算薪引擎已按累计预扣法逐人算出应纳税额(hr_payroll_item),本服务只做
- *     "把逐人结果摊成扣缴端能吃的明细表",不复算税率表、不改数;
- *   · 导出两态:JSON(前端预览/对账)与 CSV(UTF-8 BOM + CRLF,Excel/扣缴端导入可直接打开);
- *   · 证件号码缺失直接 fail-closed:扣缴端对空证件号必退,与其导出一份送不进去的表,
- *     不如当场点名缺谁 —— 不猜、不补、不造。
- *
- * 口径纪律:
- *   · 收入额 = 应发(gross_pay);减除费用 = 5000/月(法定基本减除费用);
- *   · 专项扣除 = 个人社保 + 个人公积金(算薪里只有这两项有逐人明细);
- *   · 专项附加扣除/税率/速算扣除数 **留空**:算薪链路没有登记逐人专附数据,
- *     扣缴端会按员工自己填报的专附重算;留空 + 备注,比填 0 冒充"已核对"诚实;
- *   · 应纳税额 = 算薪逐人 income_tax,已缴税额 = 0(本期预扣),应补退 = 应纳税额。
- */
-
-import { eq } from 'drizzle-orm'
-
-import { db } from '../../db/index.js'
-import { hrEmployee, hrPayrollItem, hrPayrollPeriod } from '@ihui/database'
-import { AppError } from '../../errors/AppError.js'
-import { fromCents, toCents } from './money.js'
 
 const IIT_TEMPLATE_VERSION = '扣缴端明细(通用列) v1'
 
@@ -223,45 +198,4 @@ export function buildIitCsv(payload: IitExportPayload): string {
       .join(','),
   )
   return `\uFEFF${[header, ...lines].join('\r\n')}\r\n`
-}
-
-/** 取数:只认 approved/paid 的当期批次;没有批次/没有明细一律 fail-closed。 */
-export async function loadIitExport(period: string): Promise<IitExportPayload> {
-  iitPeriodBounds(period)
-  const [periodRow] = await db
-    .select()
-    .from(hrPayrollPeriod)
-    .where(eq(hrPayrollPeriod.periodMonth, period))
-  if (!periodRow || (periodRow.status !== 'approved' && periodRow.status !== 'paid')) {
-    throw new AppError(
-      `个税导出需要 ${period} 工资批次处于已批准/已发放(当前:${periodRow ? periodRow.status : '无批次'})`,
-      409,
-      'FIN_IIT_EXPORT_NO_PAYROLL',
-    )
-  }
-  const items = await db
-    .select({
-      employeeNo: hrEmployee.employeeNo,
-      name: hrEmployee.name,
-      idNumber: hrEmployee.idNumber,
-      grossPay: hrPayrollItem.grossPay,
-      insurancePersonal: hrPayrollItem.insurancePersonal,
-      housingFundPersonal: hrPayrollItem.housingFundPersonal,
-      otherDeduction: hrPayrollItem.otherDeduction,
-      taxableIncome: hrPayrollItem.taxableIncome,
-      incomeTax: hrPayrollItem.incomeTax,
-    })
-    .from(hrPayrollItem)
-    .innerJoin(hrEmployee, eq(hrEmployee.id, hrPayrollItem.employeeId))
-    .where(eq(hrPayrollItem.periodId, periodRow.id))
-    .orderBy(hrEmployee.employeeNo)
-  if (items.length === 0) {
-    throw new AppError(`${period} 工资批次已批准但没有明细行,无法导出`, 409, 'FIN_IIT_EXPORT_EMPTY')
-  }
-  return summarizeIitRows(mapIitRows(items, period), period)
-}
-
-/** 文件名:扣缴端_YYYY-MM.csv(中文名走 RFC 5987,ASCII 兜底 iit-YYYY-MM.csv)。 */
-export function iitExportFilename(period: string): { ascii: string; utf8: string } {
-  return { ascii: `iit-${period}.csv`, utf8: `扣缴端明细_${period}.csv` }
 }

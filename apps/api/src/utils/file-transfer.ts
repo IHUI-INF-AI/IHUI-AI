@@ -1,24 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { fileExtOf, mimeOfFile } from '@ihui/shared/utils';
+import { logger } from './logger.js';
+import { ensureSafeFetchUrl } from './ssrf-guard.js';
 
-/**
- * 文件传输工具 —— HTTP 文件下载/上传。
- *
- * 迁移自旧架构 app/utils/file_transfer.py（基于 httpx）。
- * 新架构使用 Node.js 原生 fetch API（Node 18+）+ 流式传输。
- *
- * 核心能力：
- * - downloadFileFromUrl：从 URL 下载文件（流式，100MB 限制）
- * - uploadFileToServer：上传文件到服务器（支持文件内容或网络 URL 转存）
- * - 流式传输，避免大文件占满内存
- */
-
-import { Readable } from 'node:stream'
-import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
-import type { ReadableStream as WebReadableStream } from 'node:stream/web'
-import { logger } from './logger.js'
-import { ensureSafeFetchUrl } from './ssrf-guard.js'
 
 // =============================================================================
 // 常量
@@ -212,47 +195,6 @@ export async function downloadFileFromUrl(url: string): Promise<DownloadResult |
       logger.error(`[file-transfer] download timeout - ${url}`)
     } else {
       logger.error(`[file-transfer] download failed: ${String(err)} - ${url}`)
-    }
-    return null
-  }
-}
-
-/**
- * 从 URL 下载文件并以流的方式返回（适用于大文件代理传输）。
- *
- * 注意：流式下载不做 100MB 大小限制，调用方需自行控制。
- *
- * @param url 文件 URL
- * @returns 可读流与 Content-Type，失败返回 null
- */
-export async function downloadFileAsStream(
-  url: string,
-): Promise<{ stream: Readable; contentType: string } | null> {
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
-
-    const resp = await fetch(url, {
-      headers: { 'User-Agent': DEFAULT_USER_AGENT, Accept: '*/*' },
-      signal: controller.signal,
-      redirect: 'follow',
-    })
-
-    clearTimeout(timeout)
-
-    if (!resp.ok || !resp.body) {
-      logger.error(`[file-transfer] stream download failed: ${resp.status} - ${url}`)
-      return null
-    }
-
-    const contentType = resp.headers.get('content-type') ?? 'application/octet-stream'
-    const stream = Readable.fromWeb(resp.body as WebReadableStream)
-    return { stream, contentType }
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      logger.error(`[file-transfer] stream download timeout - ${url}`)
-    } else {
-      logger.error(`[file-transfer] stream download failed: ${String(err)} - ${url}`)
     }
     return null
   }

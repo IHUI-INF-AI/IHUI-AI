@@ -1,30 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { createHash } from 'node:crypto';
+import { SignJWT, jwtVerify } from 'jose';
+import type IORedis from 'ioredis';
+import { getJwtSecret, AUDIENCE, type JWTPayload, ACCESS_TOKEN_TTL_SECONDS } from './jwt';
 
-/**
- * JWT 签名密钥周期轮换。
- *
- * 等价自旧架构 server/app/utils/secret_rotation.py。
- *
- * 设计要点：
- * 1. 多版本共存：轮换时旧密钥进入宽限期 (grace period)，仍可验证旧 token。
- * 2. 灰度切换：advanceRollout 推进比例，complete 完成切换并回收旧密钥。
- * 3. rotateKey(newKey) / getActiveKey() / verifyWithGracePeriod(token)。
- * 4. 回滚：rollback 回到上一版本。
- * 5. 复用 jwt.ts 的签发/验证逻辑与 JWTPayload 结构。
- *
- * 2026-07-22 P1 鲁棒性加固:
- * - 状态持久化到 Redis,防进程重启丢失轮换状态(current/previous/phase/advanceRatio)
- * - 重启后从 Redis 恢复,避免 V2 签发的 token 全部失效
- * - 多实例共享同一 Redis 即可同步轮换状态(发布订阅模式留作后续扩展)
- * - Redis 故障降级到内存模式(不阻塞签发/验证)
- */
-
-import { createHash } from 'node:crypto'
-import { SignJWT, jwtVerify } from 'jose'
-import type IORedis from 'ioredis'
-import { getJwtSecret, AUDIENCE, type JWTPayload, ACCESS_TOKEN_TTL_SECONDS } from './jwt'
 
 /** 密钥版本 */
 interface KeyVersion {
@@ -415,32 +393,5 @@ export class JwtKeyRotator {
 /** 计算密钥指纹 (sha256 前 16 位)。 */
 function fingerprint(key: Uint8Array): string {
   return createHash('sha256').update(key).digest('hex').slice(0, 16)
-}
-
-// ---------------------------------------------------------------------------
-// 默认单例 + 便捷函数
-// ---------------------------------------------------------------------------
-
-let defaultRotator: JwtKeyRotator | null = null
-
-/** 获取默认轮换器单例。 */
-function getJwtKeyRotator(): JwtKeyRotator {
-  if (!defaultRotator) defaultRotator = new JwtKeyRotator()
-  return defaultRotator
-}
-
-/** 便捷：轮换密钥。 */
-export async function rotateJwtKey(newKey: Uint8Array): Promise<KeyVersion> {
-  return getJwtKeyRotator().rotateKey(newKey)
-}
-
-/** 便捷：获取当前活跃密钥(见 DBG-22:async,等待 Redis 状态恢复)。 */
-export async function getActiveJwtKey(): Promise<Uint8Array> {
-  return getJwtKeyRotator().getActiveKey()
-}
-
-/** 便捷：带宽限期验证 access token。 */
-export async function verifyTokenWithGracePeriod(token: string): Promise<JWTPayload> {
-  return getJwtKeyRotator().verifyWithGracePeriod(token)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

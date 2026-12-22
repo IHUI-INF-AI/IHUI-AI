@@ -1,29 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, desc, asc, sql, ne, ilike } from 'drizzle-orm';
+import { db } from './index.js';
+import { aiIndexBanners, aiTeamMembers, aiConversations, aiAigcTasks, aiExtReports, aiCareers, aiChatTypes, aiCommunityPosts, type AiConversation, type AiAigcTask, type AiExtReport, type AiTeamMember, type AiIndexBanner, type AiCareer, type AiChatType, type AiCommunityPost } from '@ihui/database';
 
-import { eq, and, desc, asc, sql, ne, ilike } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  aiIndexBanners,
-  aiTeamMembers,
-  aiConversations,
-  aiAigcTasks,
-  aiExtCapabilities,
-  aiExtReports,
-  aiCareers,
-  aiChatTypes,
-  aiCommunityPosts,
-  type AiConversation,
-  type AiAigcTask,
-  type AiExtCapability,
-  type AiExtReport,
-  type AiTeamMember,
-  type AiIndexBanner,
-  type AiCareer,
-  type AiChatType,
-  type AiCommunityPost,
-} from '@ihui/database'
 
 export async function findAiIndexBanners(): Promise<AiIndexBanner[]> {
   return db
@@ -127,22 +105,6 @@ export async function updateAiAigcTaskStatus(
     )
     .returning()
   return rows[0]
-}
-
-export async function toggleAiExtCapability(id: string): Promise<AiExtCapability | undefined> {
-  const rows = await db
-    .select({ enabled: aiExtCapabilities.enabled })
-    .from(aiExtCapabilities)
-    .where(eq(aiExtCapabilities.id, id))
-    .limit(1)
-  const current = rows[0]
-  if (!current) return undefined
-  const updated = await db
-    .update(aiExtCapabilities)
-    .set({ enabled: !current.enabled })
-    .where(eq(aiExtCapabilities.id, id))
-    .returning()
-  return updated[0]
 }
 
 export async function findAiExtReports(opts: {

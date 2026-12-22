@@ -1,24 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { SNAPSHOT_ROW_DROP_ORDER, SNAPSHOT_ROW_FIELD_ORDER, type PageElementRow, type PageSnapshotBudget, type PageSnapshotRaw, type PageSnapshotResult } from './contract.js';
+import { truncateByGrapheme, graphemeLength } from '@ihui/shared/utils/truncate';
 
-/**
- * 宿主侧序列化：把页内交回的原始快照按预算装配成给模型看的形态。
- *
- * 为什么这一层必须在**页外**：页内只知道 DOM，不知道这次调用还剩多少上下文预算；
- * 而宿主（CLI / 扩展 background / Node 侧）才是决定"这一轮给模型看多少"的那一方。
- * 两层分工的另一个好处是截断规则可被纯函数测试覆盖，不依赖任何浏览器。
- */
-import {
-  SNAPSHOT_ROW_DROP_ORDER,
-  SNAPSHOT_ROW_FIELD_ORDER,
-  SNAPSHOT_ROW_PROTECTED_FIELDS,
-  type PageElementRow,
-  type PageSnapshotBudget,
-  type PageSnapshotRaw,
-  type PageSnapshotResult,
-} from './contract.js'
-import { truncateByGrapheme, graphemeLength } from '@ihui/shared/utils/truncate'
 
 /** 行渲染时已丢弃的字段集合。 */
 type Dropped = Set<string>
@@ -157,18 +139,8 @@ export function renderSnapshot(result: PageSnapshotResult): string {
   return lines.join('\n')
 }
 
-/** 一步到位的便捷入口（页内宿主与 CLI 共用）。 */
-export function snapshotToText(raw: PageSnapshotRaw, budget: PageSnapshotBudget): string {
-  return renderSnapshot(serializeSnapshotResult(raw, budget))
-}
-
 /** 空表 / 结构缺失时的降级文本：显式说明"没抓到"，不交付空串。 */
 export function renderEmptySnapshot(reason: string): string {
   return `（快照不可用：${reason}）`
-}
-
-/** 丢弃阶梯的自检出口：受保护字段必须永不出现在丢弃集里。 */
-export function protectedRowFields(): readonly (keyof PageElementRow)[] {
-  return SNAPSHOT_ROW_PROTECTED_FIELDS
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

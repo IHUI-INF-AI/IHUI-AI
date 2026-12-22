@@ -24,6 +24,7 @@ import { cardSurface } from '@ihui/ui-native'
 export type { CategoryDetailScreenProps }
 
 const TABS = ['推荐', '热门', '最新'] as const
+const TAB_LABEL_KEYS = ['categoryDetail.tabRecommended', 'categoryDetail.tabHot', 'categoryDetail.tabLatest'] as const
 
 export function CategoryDetailScreen({
   t,
@@ -72,7 +73,7 @@ export function CategoryDetailScreen({
   return (
     <PageShell
       style={styles.container}
-      title={title ?? '分类详情'}
+      title={title ?? t('categoryDetail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -89,7 +90,7 @@ export function CategoryDetailScreen({
         value={activeTab}
         onChange={(id) => onTabChange(id)}
         style={styles.tabsSwitch}
-        items={TABS.map((tab, index) => ({ id: tab, label: tabLabels?.[index] ?? tab }))}
+        items={TABS.map((tab, index) => ({ id: tab, label: tabLabels?.[index] ?? t(TAB_LABEL_KEYS[index]) }))}
       />
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -108,11 +109,11 @@ export function CategoryDetailScreen({
           contentContainerStyle={styles.listContent}
           onEndReached={onLoadMore}
           onEndReachedThreshold={0.3}
-          ListEmptyComponent={<EmptyState title="暂无数据" colorScheme={colorScheme} />}
+          ListEmptyComponent={<EmptyState title={t('categoryDetail.empty')} colorScheme={colorScheme} />}
           ListFooterComponent={
             hasMore ? (
               <View style={styles.footerLoading}>
-                <Text style={styles.footerText}>加载更多...</Text>
+                <Text style={styles.footerText}>{t('categoryDetail.loadingMore')}</Text>
               </View>
             ) : null
           }

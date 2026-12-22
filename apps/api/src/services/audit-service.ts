@@ -1,19 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { eq, and, desc, sql, gte, lte, lt } from 'drizzle-orm';
+import { db } from '../db/index.js';
+import { auditLogs, type AuditLog } from '@ihui/database';
+import { logger } from '../utils/logger.js';
 
-/**
- * 审计逻辑服务（业务级）。
- * 与 plugins/audit.ts（HTTP 中间件自动记录）区分：
- *   本服务提供业务级审计规则、多维度查询、统计聚合、过期清理。
- *   plugins/audit.ts 仅在 onResponse 钩子中自动落库写操作。
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { eq, and, desc, sql, gte, lte, lt } from 'drizzle-orm'
-import { db } from '../db/index.js'
-import { auditLogs, type AuditLog } from '@ihui/database'
-import { logger } from '../utils/logger.js'
 
 interface AuditLogInput {
   userId?: string
@@ -34,12 +24,6 @@ interface AuditLogQuery {
   endDate?: Date
   page?: number
   pageSize?: number
-}
-
-interface AuditLogStats {
-  total: number
-  byAction: Record<string, number>
-  byResourceType: Record<string, number>
 }
 
 /**
@@ -93,42 +77,6 @@ export async function getLogs(
       .where(where),
   ])
   return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
-}
-
-/**
- * 审计日志统计：总数、按操作类型分组、按资源类型分组。
- */
-export async function getLogStats(startDate?: Date, endDate?: Date): Promise<AuditLogStats> {
-  const conds = []
-  if (startDate) conds.push(gte(auditLogs.createdAt, startDate))
-  if (endDate) conds.push(lte(auditLogs.createdAt, endDate))
-  const where = conds.length ? and(...conds) : undefined
-
-  const totalRows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(auditLogs)
-    .where(where)
-  const total = totalRows[0]?.count ?? 0
-
-  const byActionRows = await db
-    .select({ action: auditLogs.action, count: sql<number>`count(*)::int` })
-    .from(auditLogs)
-    .where(where)
-    .groupBy(auditLogs.action)
-  const byAction: Record<string, number> = {}
-  for (const r of byActionRows) byAction[r.action] = r.count
-
-  const byTypeRows = await db
-    .select({ type: auditLogs.resourceType, count: sql<number>`count(*)::int` })
-    .from(auditLogs)
-    .where(where)
-    .groupBy(auditLogs.resourceType)
-  const byResourceType: Record<string, number> = {}
-  for (const r of byTypeRows) {
-    if (r.type) byResourceType[r.type] = r.count
-  }
-
-  return { total, byAction, byResourceType }
 }
 
 /** 单批删除上限:积压时避免一条 DELETE 全量删除(长事务/长锁/WAL 膨胀)。 */

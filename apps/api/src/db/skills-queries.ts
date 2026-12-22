@@ -1,51 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, sql, isNull, inArray } from 'drizzle-orm';
+import { db } from './index.js';
+import { skills, type Skill } from '@ihui/database';
 
-import { eq, and, desc, sql, ilike, isNull, isNotNull, inArray, gte } from 'drizzle-orm'
-import { db } from './index.js'
-import { skills, type Skill } from '@ihui/database'
-
-/**
- * 软删除(tombstone)说明:
- * - deleteSkill / deleteSkillsByAuthorAndSlugs 改为 UPDATE SET deletedAt = NOW()
- * - 查询活跃 skills 时统一加 isNull(deletedAt) 过滤
- * - findSkillsByUserId 用于同步,返回所有(含已软删除),CLI 据此删本地文件
- * - upsertSkillBySlug 处理"复活":若 existing 已软删除且新 contentHash 不同,清空 deletedAt
- */
-
-export async function findPublishedSkills(opts: {
-  page: number
-  pageSize: number
-  search?: string
-}): Promise<{ list: Skill[]; total: number; page: number; pageSize: number }> {
-  const conds = [eq(skills.isPublished, true), eq(skills.status, 1), isNull(skills.deletedAt)]
-  if (opts.search) conds.push(ilike(skills.name, `%${opts.search}%`))
-  const where = and(...conds)
-  const [list, totalRows] = await Promise.all([
-    db
-      .select()
-      .from(skills)
-      .where(where)
-      .orderBy(desc(skills.createdAt))
-      .limit(opts.pageSize)
-      .offset((opts.page - 1) * opts.pageSize),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(skills)
-      .where(where),
-  ])
-  return { list, total: totalRows[0]?.count ?? 0, page: opts.page, pageSize: opts.pageSize }
-}
-
-export async function findSkillById(id: string): Promise<Skill | undefined> {
-  const rows = await db
-    .select()
-    .from(skills)
-    .where(and(eq(skills.id, id), isNull(skills.deletedAt)))
-    .limit(1)
-  return rows[0]
-}
 
 interface CreateSkillInput {
   name: string
@@ -288,20 +244,5 @@ export async function deleteSkillsByAuthorAndSlugs(
     )
     .returning({ id: skills.id })
   return result.length
-}
-
-/**
- * 查询某用户已软删除的 skills(用于同步时返回 tombstone 列表)
- * 可选 since 参数:只返回 deletedAt >= since 的(增量同步)
- */
-export async function findDeletedSkillsByUserId(userId: string, since?: Date): Promise<Skill[]> {
-  const conds = [eq(skills.authorId, userId), isNotNull(skills.deletedAt)]
-  // 2026-08-29 立:raw sql 模板不能直接传 Date(本环境 postgres-js 序列化会抛
-  // ERR_INVALID_ARG_TYPE),改用类型化操作符 gte()
-  if (since) conds.push(gte(skills.deletedAt, since))
-  return db
-    .select()
-    .from(skills)
-    .where(and(...conds))
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

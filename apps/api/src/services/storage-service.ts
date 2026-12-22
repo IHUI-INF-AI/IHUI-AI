@@ -1,37 +1,14 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { createHash, createHmac, createPublicKey, createVerify, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, readdirSync, statSync } from 'node:fs';
+import { readFile as readFilePromised } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { env } from 'node:process';
+import IORedis, { type Redis } from 'ioredis';
+import { recordOssDownloadBytes } from '../plugins/business-metrics.js';
+import { safeFetch } from '../utils/ssrf-guard.js';
+import { config } from '../config/index.js';
+import { logger } from '../utils/logger.js';
 
-/**
- * 存储服务（文件上传/下载/签名 URL）。
- * 迁移自旧架构 storage_service.py（FileStorageService，本地文件系统）。
- *
- * 设计：
- * - 本地存储为默认实现（零依赖）
- * - OSS 驱动配置通过 oss-queries 读取，预留扩展点
- * - 上传文件以 file_id 为名存储，支持元数据(sidecar .meta)与缩略图
- */
-
-import { createHash, createHmac, createPublicKey, createVerify, randomUUID } from 'node:crypto'
-import { secretsEqual } from '../plugins/internal-service-token.js'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  writeFileSync,
-  unlinkSync,
-  readdirSync,
-  statSync,
-} from 'node:fs'
-import { readFile as readFilePromised } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
-import { env } from 'node:process'
-import IORedis, { type Redis } from 'ioredis'
-// ihui_oss_download_bytes_total:storage-service 不持有 fastify 实例,走模块级桥接
-import { recordOssDownloadBytes } from '../plugins/business-metrics.js'
-import { safeFetch } from '../utils/ssrf-guard.js'
-import { config } from '../config/index.js'
-import { logger } from '../utils/logger.js'
 
 const BASE_DIR = env.STORAGE_DIR ?? 'storage'
 const UPLOADS_DIR = join(BASE_DIR, 'uploads')
@@ -195,21 +172,6 @@ export function listFiles(
   return entries
 }
 
-/** 保存缩略图，返回存储路径。 */
-export function saveThumbnail(fileId: string, thumbnail: Buffer): string {
-  ensureDirs()
-  const path = thumbnailPath(fileId)
-  writeFileSync(path, thumbnail)
-  return path
-}
-
-/** 读取缩略图。不存在返回 null。 */
-export function getThumbnail(fileId: string): Buffer | null {
-  const path = thumbnailPath(fileId)
-  if (!existsSync(path)) return null
-  return readFileSync(path)
-}
-
 /** 存储统计：文件数、总大小。 */
 export function getStorageStats(): StorageStats {
   ensureDirs()
@@ -264,45 +226,6 @@ export function getSignedUrl(key: string, expiresIn = 3600): string {
   const signature = createHmac('sha256', secret).update(payload).digest('hex').slice(0, 32)
   const params = new URLSearchParams({ key, expires: String(expires), sig: signature })
   return `/api/files/signed?${params.toString()}`
-}
-
-/**
- * 校验签名 URL（路由层调用）。
- *
- * 2026-08-02 安全审计加固:
- * - 用 timingSafeEqual 替代 ===(防 timing attack 逐字节猜测签名)
- * - 用 HMAC-SHA256 重算期望签名(与 getSignedUrl 对齐)
- */
-export function verifySignedUrl(key: string, expires: number, sig: string): boolean {
-  if (expires * 1000 < Date.now()) return false
-  const secret = getSigningSecret()
-  const payload = `${key}:${expires}`
-  const expected = createHmac('sha256', secret).update(payload).digest('hex').slice(0, 32)
-  // 经全仓唯一比较出口 secretsEqual(定长散列 + timingSafeEqual):长度不等不抛、无长度泄漏
-  return secretsEqual(expected, sig)
-}
-
-// =============================================================================
-// 缓存（文件级，带 TTL sidecar）
-// =============================================================================
-
-export function getCache(key: string): Buffer | null {
-  const path = join(CACHE_DIR, key)
-  if (!existsSync(path)) return null
-  const ttlPath = `${path}.ttl`
-  if (existsSync(ttlPath)) {
-    const expiresAt = parseFloat(readFileSync(ttlPath, 'utf-8'))
-    if (Date.now() / 1000 > expiresAt) return null
-  }
-  return readFileSync(path)
-}
-
-export function setCache(key: string, value: Buffer, ttlSeconds = 3600): void {
-  ensureDirs()
-  const path = join(CACHE_DIR, key)
-  writeFileSync(path, value)
-  const expiresAt = Math.floor(Date.now() / 1000) + ttlSeconds
-  writeFileSync(`${path}.ttl`, String(expiresAt))
 }
 
 /** 清理过期缓存，返回清理数量。 */
@@ -790,11 +713,6 @@ export async function getOssObject(key: string): Promise<Buffer> {
     throw new Error(`OSS 对象不存在: ${key}`)
   }
   return result.bodyBuffer
-}
-
-/** 删除 OSS 对象；调用方按需使用。 */
-export async function deleteOssObject(key: string): Promise<void> {
-  await callOss('DELETE', key, { timeoutMs: 15_000 })
 }
 
 // =============================================================================

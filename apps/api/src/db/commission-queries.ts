@@ -1,27 +1,12 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { randomUUID } from 'node:crypto';
+import { eq, and, gte, desc, sql, inArray } from 'drizzle-orm';
+import { db } from './index.js';
+import { zhihuiValueAccounts, zhihuiValueTransactions, commissionFlows, withdrawalFlows, withdrawalPaymentConflicts, identityProportions, users, orders, type ZhihuiValueAccount, type CommissionFlow, type WithdrawalFlow } from '@ihui/database';
+import { withAudit, withAuditBoth } from '../utils/audit.js';
+import { toSafeCount } from '../utils/safe-count.js';
+import type { DbTx } from './payment-queries.js';
+import { creditFiatProfit } from '../services/fiat-account-service.js';
 
-import { randomUUID } from 'node:crypto'
-import { eq, and, gte, desc, sql, inArray } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  zhihuiValueAccounts,
-  zhihuiValueTransactions,
-  commissionFlows,
-  withdrawalFlows,
-  withdrawalPaymentConflicts,
-  identityProportions,
-  users,
-  orders,
-  type ZhihuiValueAccount,
-  type CommissionFlow,
-  type WithdrawalFlow,
-} from '@ihui/database'
-import { withAudit, withAuditBoth } from '../utils/audit.js'
-import { toSafeCount } from '../utils/safe-count.js'
-import type { DbTx } from './payment-queries.js'
-import { creditFiatProfit } from '../services/fiat-account-service.js'
 
 /**
  * F-458:金额/数量聚合一律在 SQL 侧强转 `bigint`。
@@ -175,16 +160,6 @@ export async function deductToken(
     if (!flowRow) throw new Error('扣减流水写入失败')
     return { balanceAfter: updated.balanceCents, flowId: flowRow.id }
   })
-}
-
-export async function refundToken(
-  userId: string,
-  quantity: number,
-  orderNo: string,
-  remark?: string,
-): Promise<number> {
-  if (!orderNo) throw new Error('ORDER_NO_REQUIRED_FOR_REFUND')
-  return rechargeToken(userId, quantity, orderNo, remark ?? `退款:${orderNo}`)
 }
 
 export async function refundTokenDeduct(

@@ -66,7 +66,7 @@ export function EduLeaveScreen({
   return (
     <PageShell
       style={styles.container}
-      title={t('eduAttendance.leaveTitle') || '请假审批'}
+      title={t('eduAttendance.leaveTitle')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -75,9 +75,9 @@ export function EduLeaveScreen({
           items={[
             {
               id: 'pending',
-              label: t('eduAttendance.leavePending') || '待审批',
+              label: t('eduAttendance.leavePending'),
             },
-            { id: 'all', label: t('eduAttendance.leaveAll') || '全部' },
+            { id: 'all', label: t('eduAttendance.leaveAll') },
           ]}
           selectedId={filter}
           onSelect={(v) => onFilterChange(v as 'pending' | 'all')}
@@ -94,12 +94,12 @@ export function EduLeaveScreen({
         <>
           <EmptyState
             dense
-            title={t('eduAttendance.leaveEmpty') || '暂无请假记录'}
+            title={t('eduAttendance.leaveEmpty')}
             colorScheme={colorScheme}
             askAiLabel={false}
           />
           <InlineAiAsk
-            prompt="还没有请假记录,帮我看看怎么发起请假申请、需要哪些材料"
+            prompt={t('eduAttendance.leaveAskPrompt')}
             label={askAiLabel}
             onPress={onAskAi}
             colorScheme={colorScheme}
@@ -117,12 +117,12 @@ export function EduLeaveScreen({
               </View>
               {item.className ? <Text style={styles.meta}>{item.className}</Text> : null}
               <Text style={styles.meta}>
-                {t('eduAttendance.leavePeriod') || '时间'}: {item.startDate || '-'} ~{' '}
+                {t('eduAttendance.leavePeriod')}: {item.startDate || '-'} ~{' '}
                 {item.endDate || '-'}
               </Text>
               {item.reason ? (
                 <Text style={styles.reason} numberOfLines={3}>
-                  {t('eduAttendance.leaveReason') || '事由'}: {item.reason}
+                  {t('eduAttendance.leaveReason')}: {item.reason}
                 </Text>
               ) : null}
               <View style={styles.actions}>
@@ -130,7 +130,7 @@ export function EduLeaveScreen({
                   <>
                     <Button variant="default" onPress={() => onApprove(item.id, 'approved')}>
                       <Text style={styles.approveText}>
-                        {t('eduAttendance.leaveApprove') || '通过'}
+                        {t('eduAttendance.leaveApprove')}
                       </Text>
                     </Button>
                     <Button
@@ -139,13 +139,13 @@ export function EduLeaveScreen({
                       onPress={() => onApprove(item.id, 'rejected')}
                     >
                       <Text style={styles.rejectText}>
-                        {t('eduAttendance.leaveReject') || '驳回'}
+                        {t('eduAttendance.leaveReject')}
                       </Text>
                     </Button>
                   </>
                 ) : null}
                 <Button variant="ghost" style={styles.deleteBtn} onPress={() => onDelete(item.id)}>
-                  <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete') || '删除'}</Text>
+                  <Text style={styles.deleteText}>{t('eduAttendance.leaveDelete')}</Text>
                 </Button>
               </View>
             </View>

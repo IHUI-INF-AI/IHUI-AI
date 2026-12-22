@@ -1,27 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { fetchWithTimeout } from '../utils/fetch-with-timeout.js';
+import type { FastifyReply } from 'fastify';
+import { resolveVendor, getVendorCredentials } from './ai-vendor-config-service.js';
+import { authStrategyFactory } from './vendor-auth-strategies.js';
+import { VendorErrorHandler } from './vendor-error-handler.js';
+import { VENDORS } from '../routes/ai-vendors/_shared.js';
 
-/**
- * AI 厂商统一调用服务（R4 重构产物）。
- *
- * 背景：原 ai-vendors.ts 中 callVendor 函数耦合了 fetch 逻辑、错误处理、鉴权头构造。
- * 重构后本服务作为唯一调用入口，封装以下流程：
- * 1. 解析厂商配置（DB → FALLBACK 回退）
- * 2. 校验启用状态与凭据完整性
- * 3. 选择鉴权策略并构建签名
- * 4. fetch + 统一错误处理
- *
- * 签名要求：业务路由文件（ai-vendors.ts）调用此服务后无需关心签名细节，
- * 也无需感知数据库是否可用（由 FALLBACK_VENDORS 兜底）。
- */
-import { fetchWithTimeout } from '../utils/fetch-with-timeout.js'
-import type { FastifyReply } from 'fastify'
-import { resolveVendor, getVendorCredentials } from './ai-vendor-config-service.js'
-import { authStrategyFactory } from './vendor-auth-strategies.js'
-import { VendorErrorHandler } from './vendor-error-handler.js'
-import { VENDORS } from '../routes/ai-vendors/_shared.js'
-import { generateCompactId } from '../utils/crypto-random.js'
 
 /** 调用上下文 */
 interface CallVendorContext {
@@ -159,26 +142,6 @@ export async function callVendor(
       err instanceof Error ? err : new Error(String(err)),
     )
     return null
-  }
-}
-
-/**
- * 异步调用厂商 API（用于立即返回 taskId、由前端轮询状态的场景）。
- * 与 callVendor 的区别：忽略 body，统一返回 { taskId, status, raw } 包装。
- */
-export async function callVendorAsync(
-  vendorCode: string,
-  ctx: Omit<CallVendorContext, 'method'>,
-  reply: FastifyReply,
-): Promise<{ taskId: string; status: string; raw: unknown } | null> {
-  const data = await callVendor(vendorCode, { ...ctx, method: 'POST' }, reply)
-  if (data === null) return null
-  return {
-    // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成 taskId
-    // 风险:可预测 taskId → 攻击者枚举其他用户的 AI 生成任务 → 越权查询结果
-    taskId: generateCompactId('task'),
-    status: 'pending',
-    raw: data,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,34 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { escapeRegExp } from '@ihui/shared/utils/escape-regexp';
+import { effectiveDataClass, isM2MAllowed, requireCapabilityOrThrow, type ApiKeyPermission, type CapabilityDataClass, type CapabilityEntry } from '@ihui/types';
+import type { CapabilityRule } from '../utils/capability-guard.js';
 
-/**
- * O6 能力开放登记表 —— 「哪条 `/api/*` 路由(方法 + 路径)可对第三方机器凭据开放、
- * 开放到哪个已登记能力」的**唯一事实源**。
- *
- * 与 `packages/types/src/capability-catalog.ts` 的分工:
- * - 能力目录回答「这个 scope 是什么、能不能对机器开放」(全局契约,跨端消费);
- * - 本表回答「`/api` 面上具体哪个 URL 允许机器凭据进来」(逐条开放开关)。
- * 目录说"能开放" ≠ 已开放;**只有写进本表的路由才接受 API Key**,其余 `/api` 路由
- * 即使携带合法 key 也照旧被端点自身的 `authenticate()` 判 401(默认拒绝)。
- *
- * 三道判定,任一不过即启动期抛错(把漂移挡在进程起来之前,而不是运行到该端点才发现):
- * 1. 编译期 —— `OpenableCapabilityScope` 是字面量联合,填 `publish:operate` 之类直接 tsc 报错;
- * 2. 目录存在性 —— `requireCapabilityOrThrow` 拦未登记 scope;
- * 3. 语义 —— `dataClass=platform` / `thirdPartyEligible=false` / `isM2MAllowed=false` 一律拒登记。
- */
-import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
-import {
-  effectiveDataClass,
-  getCapability,
-  isM2MAllowed,
-  requireCapabilityOrThrow,
-  type ApiKeyPermission,
-  type CapabilityDataClass,
-  type CapabilityEntry,
-} from '@ihui/types'
-// 仅取类型(编译期擦除),不构成 config → utils 的运行时依赖。
-import type { CapabilityRule } from '../utils/capability-guard.js'
 
 /**
  * 可对第三方机器凭据开放的能力闭包。
@@ -351,9 +324,4 @@ export function openCapabilityRules(...keys: OpenCapabilityKey[]): CapabilityRul
   // 更长(更具体)的路径模式先匹配,保证判定确定性。
   // 与 findOpenCapability 的优先级保持一致 —— 两处判定必须给出同一个 scope。
   return rules.sort((a, b) => b.pattern.source.length - a.pattern.source.length)
-}
-
-/** 供文档 / 自检核对:scope 与目录是否仍一致(漂移时 getCapability 返回 undefined)。 */
-export function isRegistryEntryInCatalog(entry: OpenCapabilityEntry): boolean {
-  return getCapability(entry.scope) === entry.capability
 }

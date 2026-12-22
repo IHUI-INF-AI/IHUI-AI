@@ -1,22 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, desc, asc, sql, ilike } from 'drizzle-orm';
+import { db } from './index.js';
+import { memberGroups, memberPosts, memberTags, memberTypes, companyTypes, type MemberGroup, type MemberPost, type MemberTag, type MemberType, type CompanyType } from '@ihui/database';
+import { asContainsTerm } from '../utils/like-escape.js';
 
-import { eq, and, desc, asc, sql, ilike } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  memberGroups,
-  memberPosts,
-  memberTags,
-  memberTypes,
-  companyTypes,
-  type MemberGroup,
-  type MemberPost,
-  type MemberTag,
-  type MemberType,
-  type CompanyType,
-} from '@ihui/database'
-import { asContainsTerm } from '../utils/like-escape.js'
 
 // =============================================================================
 // 会员分组 Groups
@@ -301,31 +287,6 @@ export async function findTypeList(
   return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
 }
 
-export async function findTypeById(id: string): Promise<MemberType | undefined> {
-  const rows = await db.select().from(memberTypes).where(eq(memberTypes.id, id)).limit(1)
-  return rows[0]
-}
-
-interface CreateTypeInput {
-  name: string
-  code?: string | null
-  sort?: number
-  status?: string
-}
-
-export async function createType(data: CreateTypeInput): Promise<MemberType | undefined> {
-  const rows = await db
-    .insert(memberTypes)
-    .values({
-      name: data.name,
-      code: data.code,
-      sort: data.sort,
-      status: data.status,
-    })
-    .returning()
-  return rows[0]
-}
-
 interface UpdateTypeInput {
   name?: string
   code?: string | null
@@ -342,11 +303,6 @@ export async function updateType(
     .set({ ...patch, updatedAt: new Date() })
     .where(eq(memberTypes.id, id))
     .returning()
-  return rows[0]
-}
-
-export async function deleteType(id: string): Promise<MemberType | undefined> {
-  const rows = await db.delete(memberTypes).where(eq(memberTypes.id, id)).returning()
   return rows[0]
 }
 

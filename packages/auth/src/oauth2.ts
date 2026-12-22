@@ -1,26 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { SignJWT, exportJWK, importPKCS8, importSPKI, jwtVerify, type JWK } from 'jose';
+import type IORedis from 'ioredis';
+import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri';
+import { ACCESS_TOKEN_TTL_SECONDS, AUDIENCE, getJwtSecret } from './jwt';
 
-/**
- * OAuth2 Server 底层逻辑 + PKCE。
- *
- * 设计对齐 legacy `app/api/v1/auth/oauth.py` 的 Agent 多模式 OAuth2 + PKCE。
- * 本文件只实现可复用的底层逻辑（生成 code / 验证 redirect_uri / PKCE 计算 / 换 token），
- * HTTP 端点（/oauth/authorize、/oauth/token）属于 apps/api 的工作。
- *
- * 关键安全点:
- *  - PKCE verifier: 43-128 字符的 [A-Z0-9-._~] 串（RFC 7636）
- *  - S256 challenge: base64url(sha256(verifier))，去 padding
- *  - authorization code: 32 字节随机串，base64url 编码，默认 10 分钟过期
- *  - code 只能兑换一次（exchangeCodeForToken 消费后从 store 删除）
- *  - clientSecret 比对使用时间恒定比较（防时序攻击）
- */
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { SignJWT, exportJWK, importPKCS8, importSPKI, jwtVerify, type JWK } from 'jose'
-import type IORedis from 'ioredis'
-import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri' // arch-exempt: safeDecodeURIComponent 已收敛为 packages/shared 唯一真相源（auth 原私有实现已删），单向收敛不可回退；正解=把该纯函数下沉 contract 层后消除 until 2027-01-31
-import { ACCESS_TOKEN_TTL_SECONDS, AUDIENCE, getJwtSecret } from './jwt'
 
 // ---------------------------------------------------------------------------
 // OAuth2Client
@@ -908,21 +891,6 @@ const JWT_ISSUER = 'ihui-ai'
 /** M2M token 的 type claim:verifyAccessToken 只拒绝 refresh/challenge,故可正常走 authenticate()。 */
 const M2M_TOKEN_TYPE = 'm2m_access'
 
-interface M2MAccessTokenClaims {
-  /** 绑定的资源所有者 = oauth_apps.owner_uuid(sub,使既有 authenticate() 直接可用) */
-  sub: string
-  clientId: string
-  scopes: string[]
-  /** O4/O6 判定 principal.kind 的依据:client_credentials 链路的主体是"应用",不是登录用户 */
-  principalKind: 'client'
-  grantType: 'client_credentials'
-  /** 权限最小化:M2M token 永远 roleId=0,不得继承 owner 的管理员角色 */
-  roleId: 0
-  expiresAtSec: number
-  issuedAtSec: number
-  jti: string
-}
-
 /**
  * 签发 M2M access token(HS256,与用户 access token 同一密钥/同一 iss+aud,
  * 因此能通过 plugins/auth.authenticate 的验签,但 claims 里带 principal_kind=client 可区分)。
@@ -950,28 +918,6 @@ export function signM2MAccessToken(
     .setIssuedAt(now)
     .setExpirationTime(`${Math.max(60, ttlSeconds)}s`)
     .sign(getJwtSecret())
-}
-
-/** 验签并解析 M2M token;非 M2M / 验签失败抛 OAuth2RequestError(invalid_token 语义由调用方处理)。 */
-export async function verifyM2MAccessToken(token: string): Promise<M2MAccessTokenClaims> {
-  const payload = await verifySignedJwt(token)
-  if (payload.type !== M2M_TOKEN_TYPE) {
-    throw new OAuth2RequestError(
-      'invalid_request',
-      'token 不是 client_credentials 签发的 M2M token',
-    )
-  }
-  return {
-    sub: String(payload.sub ?? ''),
-    clientId: String(payload.client_id ?? ''),
-    scopes: normalizeScopes(typeof payload.scope === 'string' ? payload.scope : []),
-    principalKind: 'client',
-    grantType: 'client_credentials',
-    roleId: 0,
-    expiresAtSec: Number(payload.exp ?? 0),
-    issuedAtSec: Number(payload.iat ?? 0),
-    jti: String(payload.jti ?? ''),
-  }
 }
 
 /** 验签(不抛错的通用解码):供 introspection 读取 access token 的全量 claims。 */
@@ -1266,12 +1212,6 @@ export function buildAuthorizationServerMetadata(
     claims_supported: input.claimsSupported ?? ['sub'],
     claim_types_supported: ['normal'],
   }
-}
-
-/** issuer 归一:去尾斜杠;优先级 env(OAUTH_ISSUER) > 请求 origin。 */
-export function resolveOAuthIssuer(envValue: string | undefined, requestOrigin: string): string {
-  const raw = (envValue ?? '').trim() || requestOrigin
-  return raw.replace(/\/+$/, '')
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

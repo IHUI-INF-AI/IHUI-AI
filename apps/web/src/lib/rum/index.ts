@@ -9,7 +9,7 @@
  * transport 唯一走既有 telemetry ingest 端点（见 transport.ts 头注）。
  */
 
-import { RumCollector, type RumEventName } from './collector'
+import { RumCollector } from './collector'
 import { isRumConsentGranted } from './consent'
 import { rumTelemetryTransport } from './transport'
 

@@ -1,26 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { errorCodeOrUnknown as cacheReadCode } from '@ihui/shared/utils/error-code';
 
-/**
- * Update notifier — 启动时异步检查 npm registry,版本落后提示用户升级。
- *
- * 灵感来源:参考行业 Agent 框架的 update + minimum_version 强制检查设计。
- * 简化策略(做减法,符合 project_memory "免费"硬约束):
- *   - 异步检查(setImmediate),不阻塞启动
- *   - 24h 缓存(~/.ihui/.update-check.json),避免每次启动都打 registry
- *   - 超时 3s,失败静默(离线/无网/无包均不报错)
- *   - semver 简单比较(不引入 semver 库,只比 X.Y.Z 三段数字)
- *   - minimum_version:从本地 package.json 的 `engines.minimumVersion` 字段读取
- *     (npm 协议不强制该字段,但可用作"建议最低版本"阈值;与 registry 无关,由本项目维护)
- *
- * 配置:
- *   - IHUI_REGISTRY_URL:覆盖默认 registry(默认 https://registry.npmjs.org)
- *   - IHUI_NO_UPDATE_CHECK=1 / --no-update-check:禁用检查
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { errorCodeOrUnknown as cacheReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
@@ -842,8 +822,6 @@ export function createUpdateCheckMachine(deps: UpdateCheckMachineDeps): UpdateCh
   };
 }
 
-const HANDOFF_SHA256 = /^[0-9a-f]{64}$/;
-
 export type UpdateHandoffPlan = {
   disposition: 'apply' | 'refused' | 'unjudged';
   action: 'apply' | 'stay';
@@ -863,142 +841,4 @@ export type UpdateHandoffPlan = {
     | 'install-verified'
     | 'install-failed';
 };
-
-/**
- * 更新交接。校验没做完、超时、摘要对不上,都留在当前版本。
- * 只有超时已量到且没超时、两边摘要一致、校验错误明确为空,才允许替换。
- */
-export function decideUpdateHandoff(input: {
-  manifestSha256: unknown;
-  measuredSha256: unknown;
-  timedOut: unknown;
-  verifyError: unknown;
-  windowReady: unknown;
-}): UpdateHandoffPlan {
-  const stay = (
-    disposition: 'refused' | 'unjudged',
-    reason: Exclude<UpdateHandoffPlan['reason'], 'hash-match'>,
-  ): UpdateHandoffPlan => ({ disposition, action: 'stay', reason });
-  if (typeof input.timedOut !== 'boolean') return stay('unjudged', 'timeout-unmeasured');
-  if (input.timedOut) return stay('refused', 'timed-out');
-  if (typeof input.manifestSha256 !== 'string' || !HANDOFF_SHA256.test(input.manifestSha256)) {
-    return stay('unjudged', 'hash-shape');
-  }
-  if (typeof input.measuredSha256 !== 'string' || !HANDOFF_SHA256.test(input.measuredSha256)) {
-    return stay('unjudged', 'hash-unmeasured');
-  }
-  if (input.measuredSha256 !== input.manifestSha256) return stay('refused', 'hash-mismatch');
-  if (typeof input.verifyError !== 'string') return stay('unjudged', 'verify-unmeasured');
-  if (input.verifyError.length > 0) return stay('refused', 'verify-failed');
-  if (typeof input.windowReady !== 'boolean') return stay('unjudged', 'window-unmeasured');
-  if (!input.windowReady) return stay('refused', 'window-not-ready');
-  return { disposition: 'apply', action: 'apply', reason: 'hash-match' };
-}
-
-type RuntimeArtifactPlan = {
-  disposition: 'select' | 'unjudged' | 'refused';
-  reason:
-    | 'select'
-    | 'etag-unmeasured'
-    | 'app-unmeasured'
-    | 'platform-unmeasured'
-    | 'candidates-unmeasured'
-    | 'candidate-incomplete'
-    | 'none'
-    | 'app-too-old'
-    | 'version-ambiguous';
-  version: string | null;
-  sha256: string | null;
-};
-
-type RuntimeCurrentPlan = {
-  disposition: 'use' | 'unjudged' | 'refused';
-  reason: 'use' | 'current-unmeasured' | 'installed-unmeasured' | 'path-pointer' | 'not-installed';
-  version: string | null;
-};
-
-const RUNTIME_SHA256 = /^[0-9a-f]{64}$/;
-const RUNTIME_PLATFORM = /^[a-z0-9]+-[a-z0-9]+$/;
-
-type RuntimeCandidateOk = { version: string; sha256: string; publishedAt: number };
-
-function readRuntimeCandidate(
-  value: unknown,
-  appVersion: string,
-): RuntimeCandidateOk | 'bad' | 'too-old' {
-  if (value === null || typeof value !== 'object') return 'bad';
-  const row = value as Record<string, unknown>;
-  if (typeof row.version !== 'string' || parseVersionTriple(row.version) === null) return 'bad';
-  if (typeof row.minAppVersion !== 'string' || parseVersionTriple(row.minAppVersion) === null) return 'bad';
-  if (typeof row.url !== 'string' || !row.url.startsWith('https://') || /\s/.test(row.url)) return 'bad';
-  if (typeof row.sha256 !== 'string' || !RUNTIME_SHA256.test(row.sha256)) return 'bad';
-  if (typeof row.size !== 'number' || !Number.isInteger(row.size) || row.size < 1) return 'bad';
-  if (typeof row.publishedAt !== 'string' || Number.isNaN(Date.parse(row.publishedAt))) return 'bad';
-  const order = compareVersionsOrUnknown(appVersion, row.minAppVersion);
-  if (order === null) return 'bad';
-  if (order < 0) return 'too-old';
-  return { version: row.version, sha256: row.sha256, publishedAt: Date.parse(row.publishedAt) };
-}
-
-/**
- * 附属运行时只从已量到的平台清单里选。
- * 任一候选缺摘要、体积、地址或最低应用版本，整份清单都不选。
- * 本函数不下载。
- */
-export function selectRuntimeArtifact(input: {
-  etag: unknown;
-  appVersion: unknown;
-  platform: unknown;
-  candidates: unknown;
-}): RuntimeArtifactPlan {
-  const none = (reason: RuntimeArtifactPlan['reason'], disposition: RuntimeArtifactPlan['disposition'] = 'unjudged'): RuntimeArtifactPlan => ({
-    disposition,
-    reason,
-    version: null,
-    sha256: null,
-  });
-  if (typeof input.etag !== 'string' || input.etag.trim() === '' || /\s/.test(input.etag)) return none('etag-unmeasured');
-  if (typeof input.appVersion !== 'string' || parseVersionTriple(input.appVersion) === null) return none('app-unmeasured');
-  if (typeof input.platform !== 'string' || !RUNTIME_PLATFORM.test(input.platform)) return none('platform-unmeasured');
-  if (!Array.isArray(input.candidates)) return none('candidates-unmeasured');
-  if (input.candidates.length === 0) return none('none', 'refused');
-  const eligible: RuntimeCandidateOk[] = [];
-  for (const row of input.candidates) {
-    const read = readRuntimeCandidate(row, input.appVersion);
-    if (read === 'bad') return none('candidate-incomplete');
-    if (read !== 'too-old') eligible.push(read);
-  }
-  if (eligible.length === 0) return none('app-too-old', 'refused');
-  eligible.sort((a, b) => {
-    const order = compareVersionsOrUnknown(a.version, b.version);
-    if (order === null || order === 0) return b.publishedAt - a.publishedAt;
-    return -order;
-  });
-  const best = eligible[0];
-  if (!best) return none('none', 'refused');
-  if (eligible.some((row) => row !== best && compareVersionsOrUnknown(row.version, best.version) === 0)) {
-    return none('version-ambiguous');
-  }
-  return { disposition: 'select', reason: 'select', version: best.version, sha256: best.sha256 };
-}
-
-/**
- * `current` 只能是已安装版本名。路径或符号链接目标不算指针。
- */
-export function admitRuntimeCurrent(input: {
-  current: unknown;
-  installed: readonly string[] | null;
-}): RuntimeCurrentPlan {
-  const none = (reason: RuntimeCurrentPlan['reason'], disposition: RuntimeCurrentPlan['disposition'] = 'unjudged'): RuntimeCurrentPlan => ({
-    disposition,
-    reason,
-    version: null,
-  });
-  if (typeof input.current !== 'string' || input.current.trim() === '') return none('current-unmeasured');
-  if (/[\\/]|\.\./.test(input.current)) return none('path-pointer', 'refused');
-  if (parseVersionTriple(input.current) === null) return none('current-unmeasured');
-  if (input.installed === null) return none('installed-unmeasured');
-  if (!input.installed.includes(input.current)) return none('not-installed', 'refused');
-  return { disposition: 'use', reason: 'use', version: input.current };
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

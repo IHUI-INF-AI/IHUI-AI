@@ -1,37 +1,12 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { createHash } from 'node:crypto';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { db } from '../db/index.js';
+import { createNotificationIdempotent } from '../db/notification-queries.js';
+import { deliverNotificationPush } from './business-notify.js';
+import { AppError } from '../errors/AppError.js';
+import { hrEmployee, hrPayrollItem, hrPayrollPeriod, hrPayrollPayout, hrPayslip } from '@ihui/database';
+import { fromCents, toCents } from './fin-accounting/money.js';
 
-/**
- * 发薪闭环 —— 收款账户 / 代发批次 / 工资条 / 签收。
- *
- * 补齐的三步(2026-11-23 前全断在 hr_payroll_item):
- *   ① 员工没有收款账户 ⇒ 出纳手工誊账号,错一个数字就是退汇;
- *   ② 没有代发文件 ⇒ 银行批量代发只能靠网银手工录入;
- *   ③ 没有工资条与签收 ⇒ 员工不知道自己被扣了什么,"已告知"无法证明。
- *
- * 纪律:
- *   · 卡号落库剥空格,列表接口只回脱敏形态(后四位);
- *   · 代发文件**不写服务器磁盘**,导出接口直接回文本(含卡号,权限由路由档位控制);
- *   · 导出记 sha256 指纹,事后可回答"银行收到的是不是我们发的那一份";
- *   · 工资条快照生成时冻结,后续改薪资配置不影响已发月份。
- */
-
-import { createHash } from 'node:crypto'
-import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
-
-import { db } from '../db/index.js'
-import { createNotificationIdempotent } from '../db/notification-queries.js'
-import { deliverNotificationPush } from './business-notify.js'
-import { AppError } from '../errors/AppError.js'
-import {
-  hrEmployee,
-  hrPayrollItem,
-  hrPayrollPeriod,
-  hrPayrollPayout,
-  hrPayslip,
-} from '@ihui/database'
-import { fromCents, toCents } from './fin-accounting/money.js'
 
 const ACCOUNT_RE = /^\d{8,32}$/
 
@@ -542,14 +517,5 @@ export async function bankCoverage(periodMonth?: string) {
       .filter((r) => !r.bankAccountNo)
       .map((r) => ({ employeeNo: r.employeeNo, name: r.name })),
   }
-}
-
-/** 保留:供 sql 聚合的计数工具(避免各调用方各写一份) */
-export async function countPayslips(periodMonth: string, status: string) {
-  const [r] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(hrPayslip)
-    .where(and(eq(hrPayslip.periodMonth, periodMonth), eq(hrPayslip.status, status)))
-  return r?.n ?? 0
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

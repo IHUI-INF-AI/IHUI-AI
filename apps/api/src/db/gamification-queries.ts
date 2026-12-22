@@ -1,23 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, desc, asc, gte, lte, lt, or, isNull, ne, sql } from 'drizzle-orm';
+import { db } from './index.js';
+import { shiftDate } from '../utils/checkin-helpers.js';
+import { bizDayKey } from '../utils/biz-day.js';
+import { DAILY_GRANT_POINTS, DAILY_GRANT_POINTS_MAX } from '../constants/daily-credits.js';
+import { zhihuiValueAccounts, zhihuiValueTransactions, signInRecords, levels, users, userVips, vipLevels, type SignInRecord, type Level } from '@ihui/database';
 
-import { eq, and, desc, asc, gte, lte, lt, or, isNull, ne, sql } from 'drizzle-orm'
-import { db } from './index.js'
-import { shiftDate } from '../utils/checkin-helpers.js'
-import { bizDayKey } from '../utils/biz-day.js'
-import { DAILY_GRANT_POINTS, DAILY_GRANT_POINTS_MAX } from '../constants/daily-credits.js'
-import {
-  zhihuiValueAccounts,
-  zhihuiValueTransactions,
-  signInRecords,
-  levels,
-  users,
-  userVips,
-  vipLevels,
-  type SignInRecord,
-  type Level,
-} from '@ihui/database'
 
 /** 对外兼容的账户视图：列已迁到 zhihui_value_accounts，字段别名保持旧调用方口径。 */
 export interface UserPointsRow {
@@ -267,40 +254,6 @@ export async function ensureDailyCreditRow(
   const fallback = await findUserPoints(userId)
   if (!fallback) throw new Error('初始化每日赠送额度失败')
   return fallback
-}
-
-// =============================================================================
-// Point Transactions
-// =============================================================================
-
-interface CreateTransactionInput {
-  userId: string
-  type: 'earn' | 'spend'
-  source: string
-  amount: number
-  balanceAfter: number
-  description?: string
-  referenceId?: string
-}
-
-export async function createPointTransaction(
-  data: CreateTransactionInput,
-): Promise<ZhihuiValueTransactionRow> {
-  const rows = await db
-    .insert(zhihuiValueTransactions)
-    .values({
-      userId: data.userId,
-      type: data.type,
-      source: data.source,
-      amountCents: data.amount,
-      balanceAfterCents: data.balanceAfter,
-      description: data.description,
-      referenceId: data.referenceId,
-    })
-    .returning(transactionFields)
-  const row = rows[0]
-  if (!row) throw new Error('创建智汇值流水失败')
-  return row
 }
 
 interface AdjustPointsInput {

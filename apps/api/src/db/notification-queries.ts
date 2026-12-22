@@ -1,25 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, or, desc, asc, gt, sql, inArray, isNull, isNotNull, lt } from 'drizzle-orm';
+import type { NotificationPartition } from '@ihui/types';
+import { db } from './index.js';
+import { notifications, messages, users, comments, eduOrders, eduPointRecords, lessons, liveChannels, resources, examPapers, type Notification, type Message } from '@ihui/database';
+import { logger } from '../utils/logger.js';
 
-import { eq, and, or, desc, asc, gt, sql, inArray, isNull, isNotNull, lt } from 'drizzle-orm'
-import type { NotificationPartition } from '@ihui/types'
-import { db } from './index.js'
-import {
-  notifications,
-  messages,
-  users,
-  comments,
-  eduOrders,
-  eduPointRecords,
-  lessons,
-  liveChannels,
-  resources,
-  examPapers,
-  type Notification,
-  type Message,
-} from '@ihui/database'
-import { logger } from '../utils/logger.js'
 
 // =============================================================================
 // Notifications
@@ -331,15 +315,6 @@ export async function claimNotificationPush(
     if (pgErrorCode(err) !== '42703') throw err
     warnMissingIdemSchemaOnce('缺列 push_claimed_at/push_sent_at')
     return true
-  }
-}
-
-/** 释放移动推送抢占（上游失败/无通道）：保留失败原因与退避时间，让重投/巡检能再抢。 */
-export async function releaseNotificationPushClaim(id: string): Promise<void> {
-  try {
-    await db.update(notifications).set({ pushClaimedAt: null }).where(eq(notifications.id, id))
-  } catch (err) {
-    if (pgErrorCode(err) !== '42703') throw err
   }
 }
 

@@ -110,77 +110,7 @@ export function renderBannerGradient(lines: string[]): string[] {
   return out;
 }
 
-/** 渐变分隔条(若支持 truecolor) */
-export function gradientSeparator(width = 50): string {
-  if (!supportsTruecolor()) return chalk.cyan.dim('─'.repeat(width));
-  let out = '';
-  for (let i = 0; i < width; i++) {
-    const hue = 180 + (i / width) * 140;
-    const [r, g, b] = hslToRgb(hue, 80, 65);
-    out += chalk.rgb(r, g, b)('─');
-  }
-  return out;
-}
-
 // === 主题色系 ===
 
 export type Theme = 'mint' | 'dark' | 'cyber';
-
-interface ThemePalette {
-  primary: (s: string) => string;
-  secondary: (s: string) => string;
-  accent: (s: string) => string;
-  success: (s: string) => string;
-  warning: (s: string) => string;
-  error: (s: string) => string;
-  dim: (s: string) => string;
-  banner: (s: string) => string;
-}
-
-const MINT: ThemePalette = {
-  primary: chalk.cyan,
-  secondary: chalk.magenta,
-  accent: chalk.yellow,
-  success: chalk.green,
-  warning: chalk.yellow,
-  error: chalk.red,
-  dim: chalk.dim,
-  banner: (s) => supportsTruecolor() && s.includes('██')
-    ? renderBannerGradient(s.split('\n'))[0] ?? chalk.cyan(s)
-    : chalk.cyan(s),
-};
-
-const DARK: ThemePalette = {
-  primary: chalk.blue,
-  secondary: chalk.magenta,
-  accent: chalk.cyan,
-  success: chalk.green,
-  warning: chalk.yellow,
-  error: chalk.red,
-  dim: chalk.gray,
-  banner: chalk.blue,
-};
-
-const CYBER: ThemePalette = {
-  primary: chalk.magenta,
-  secondary: chalk.cyan,
-  accent: chalk.yellow,
-  success: chalk.green,
-  warning: chalk.yellow,
-  error: chalk.red,
-  dim: chalk.gray,
-  banner: chalk.magenta,
-};
-
-const THEMES: Record<Theme, ThemePalette> = { mint: MINT, dark: DARK, cyber: CYBER };
-
-/** 取当前主题(从 IHUI_THEME 环境变量读取,默认 mint) */
-export function getTheme(): ThemePalette {
-  try {
-    const t = (process.env.IHUI_THEME ?? 'mint').toLowerCase() as Theme;
-    return THEMES[t] ?? MINT;
-  } catch {
-    return MINT;
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

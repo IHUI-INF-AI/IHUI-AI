@@ -1061,7 +1061,11 @@
     "q18": "스킬 향상",
     "q19": "커뮤니케이션",
     "q20": "커뮤니케이션",
-    "q21": "커리어 가이드 로드"
+    "q21": "커리어 가이드 로드",
+    "defaultTitle": "AI 진로 지도",
+    "defaultSubtitle": "자녀의 학업 상황 설문을 작성하고 제출하면 AI 학업 조언을 받을 수 있습니다",
+    "defaultSubmit": "설문 제출",
+    "defaultResultTitle": "AI 학업 조언"
   },
   "aiChatDetail": {
     "title": "채팅 기록",
@@ -1638,7 +1642,13 @@
     "allCategories": "전체 카테고리",
     "hot": "인기",
     "new": "신규",
-    "recommended": "추천"
+    "recommended": "추천",
+    "title": "카테고리 상세",
+    "empty": "데이터가 없습니다",
+    "loadingMore": "더 불러오는 중...",
+    "tabRecommended": "추천",
+    "tabHot": "인기",
+    "tabLatest": "최신"
   },
   "circle": {
     "empty": "콘텐츠 없음",
@@ -3020,7 +3030,8 @@
     "points": "포인트",
     "rank": "순위",
     "studyHours": "학습 시간",
-    "levelDesc": "레벨"
+    "levelDesc": "레벨",
+    "rankLabel": "{rank}위"
   },
   "SystemNotice": {
     "d1": "업그레이드"
@@ -3641,7 +3652,8 @@
     "statsAttendanceRate": "출석률",
     "emptyTrend": "추이 데이터가 없습니다",
     "trendChartTitle": "출석 추이",
-    "trendChartHint": "출석률 = 정상 출석 ÷ 해당 시간대의 출석 기록 수(체크인하지 않은 학생은 분모에 포함되지 않음)"
+    "trendChartHint": "출석률 = 정상 출석 ÷ 해당 시간대의 출석 기록 수(체크인하지 않은 학생은 분모에 포함되지 않음)",
+    "leaveAskPrompt": "아직 휴가 기록이 없습니다. 휴가 신청 방법과 필요한 서류를 알려 주세요."
   },
   "eduMgmt": {
     "attendanceTitle": "출석 관리",

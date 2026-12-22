@@ -1,41 +1,12 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp';
+import { errorCodeOrUnknown as fsErrorCode } from '@ihui/shared/utils/error-code';
 
-/**
- * Codebase Intelligence — 符号依赖图 + 定义跳转 + 引用查找。
- *
- * 灵感来源:参考行业 Agent 框架的 LSP crate + Codebase Intelligence 系统设计。
- * 做减法(零外部 LSP 依赖,纯正则解析,覆盖 90% 场景):
- *   - codegraph:扫描 .ts/.tsx/.js/.jsx 文件,解析 import 语句,构建文件依赖图
- *   - goto_definition:基于符号名搜索 function/const/let/var/class/interface/type/enum 定义
- *   - find_references:反向查找符号所有引用(import 语句 + 同文件使用)
- *
- * 不实现(需要完整 AST + 类型系统,简化版无价值):
- *   - 跨文件类型推断
- *   - 符号重命名(只会做查找,不做实际改名)
- *   - 重载/泛型的精确解析
- */
-
-import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
-import { errorCodeOrUnknown as fsErrorCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Tool, ToolResult } from './index.js';
-import { runPreToolCall, runPostToolCall } from '../hooks/index.js';
-import {
-  CodeGraphIndex,
-  IndexManager,
-  loadCache,
-  saveCache,
-  getDefaultCachePath,
-  type FileEvent,
-} from '../codegraph/index.js';
-import {
-  assertWorkspaceIndexBudget,
-  clearWorkspaceIndex,
-  resolveWorkspaceIndexMode,
-} from '../codegraph/workspace-index.js';
+import { runPreToolCall, runPostToolCall } from '../hooks/index.js';import { CodeGraphIndex, IndexManager, loadCache, saveCache, getDefaultCachePath } from '../codegraph/index.js';
+import { assertWorkspaceIndexBudget, resolveWorkspaceIndexMode } from '../codegraph/workspace-index.js';
+
 
 const CODE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
 const IGNORED_DIRS = new Set([
@@ -237,24 +208,11 @@ export async function enableCodegraphIncremental(workspaceRoot: string): Promise
   }
 }
 
-/** 一键清除当前工作区的本地索引产物(外部缓存),并清空内存态。 */
-export function clearCodegraphWorkspaceIndex(workspaceRoot: string): { removed: boolean; dir: string } {
-  disableCodegraphIncremental();
-  return clearWorkspaceIndex(workspaceRoot);
-}
-
 /** 禁用增量索引(清空模块级状态) */
 function disableCodegraphIncremental(): void {
   incrementalEnabled = false;
   incrementalIndex = undefined;
   incrementalManager = undefined;
-}
-
-/** 通知文件变更(供 hooks 调用,增量更新索引) */
-export function notifyCodegraphFileEvent(event: FileEvent): void {
-  if (incrementalEnabled && incrementalManager) {
-    incrementalManager.handleEvent(event);
-  }
 }
 
 /** 持久化缓存(CLI 退出时调用) */
@@ -263,11 +221,6 @@ export async function persistCodegraphCache(workspaceRoot: string): Promise<void
     const cachePath = getDefaultCachePath(workspaceRoot);
     await saveCache(incrementalIndex, cachePath);
   }
-}
-
-/** 查询是否启用增量索引 */
-export function isCodegraphIncrementalEnabled(): boolean {
-  return incrementalEnabled;
 }
 
 /**

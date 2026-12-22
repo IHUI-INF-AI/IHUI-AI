@@ -1,18 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { eq, and, desc, sql, isNull, gt } from 'drizzle-orm';
+import { db } from './index.js';
+import { oauthApps, oauthSessions, oauthAuditLogs, oauthScopeMeta, userThirdPartyAccounts, userSk } from '@ihui/database';
 
-import { eq, and, desc, sql, isNull, gt } from 'drizzle-orm'
-import { db } from './index.js'
-import {
-  oauthApps,
-  oauthSessions,
-  oauthUsers,
-  oauthAuditLogs,
-  oauthScopeMeta,
-  userThirdPartyAccounts,
-  userSk,
-} from '@ihui/database'
 
 // ============================================================================
 // OAuth Apps
@@ -190,23 +179,6 @@ export async function deleteSession(id: string, userId: string): Promise<string[
     .where(and(eq(oauthSessions.id, id), eq(oauthSessions.userId, userId)))
     .returning({ id: oauthSessions.id })
   return rows.map((r) => r.id)
-}
-
-// ============================================================================
-// OAuth Users (provider 映射)
-// ============================================================================
-
-export async function findOAuthUser(provider: string, providerUserId: string) {
-  const rows = await db
-    .select()
-    .from(oauthUsers)
-    .where(and(eq(oauthUsers.provider, provider), eq(oauthUsers.providerUserId, providerUserId)))
-    .limit(1)
-  return rows[0]
-}
-
-export async function listOAuthUsers(userId: string) {
-  return db.select().from(oauthUsers).where(eq(oauthUsers.userId, userId))
 }
 
 // ============================================================================

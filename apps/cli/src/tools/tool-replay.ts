@@ -1,44 +1,12 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+import { createHash, randomUUID } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import type { ToolResult } from './index.js';
+import { getTool } from './index.js';
+import type { ParsedToolCall, ToolContext } from './index.js';
+import type { ToolExecutor } from './tool-executor.js';
 
-/**
- * 工具调用的幂等与断点续跑（第三十九轮）。
- *
- * 要解决的问题：agent 回合是"至少一次"的。流断了客户端重连、上游超时重试、
- * 模型自己把同一条调用发两遍 —— 三种都会让同一次 `write_file` / `edit_file` /
- * `git push` 真的执行第二遍。对标产品到这里基本都是整轮重来，副作用跟着重放。
- *
- * 判据分两层，正是 `ParsedToolCall.id` 注释里说的"幂等双键"：
- *
- *   ① **调用 id**：`tool_call id` 是上游给的、跨重试不变的那把钥匙。同 id 同回合
- *      再来一次，必须是同一次调用 —— 有结果就复用，还在跑就等同一个 promise。
- *   ② **参数指纹**：正则解析出的旧式调用没有 id，跨回合重连时上游也会给新 id。
- *      此时用"回合 + 工具名 + 归一化参数 SHA"兜底。归一化只压键序/空白，
- *      不动任何值 —— 值不同就是不同调用，绝不按相似度猜。
- *
- * 三条硬边界（缺一条就会变成"静默吞掉一次真实操作"）：
- *
- *   - **只对写类工具做参数指纹复用**。读工具重跑一次比读一份过期缓存便宜，也不会
- *     掩盖世界已经变了这件事。
- *   - **危险工具只认 id，且只复用"已完成"的结果**。带 id 的记录卡在 running
- *     （进程死在执行中途）时，副作用状态不可知 —— 返回 `SIDE_EFFECT_UNCERTAIN`
- *     交给宿主决定，不替它猜。
- *   - **失败不复用**。失败是"这次没成"，重试是用户/模型的合法意图。
- *
- * 落盘是 best-effort：账本读写失败一律不改执行结果（把幂等层变成新的故障源，
- * 比没有幂等更坏）。
- */
-
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash, randomUUID } from 'node:crypto'
-import * as fs from 'node:fs'
-import * as path from 'node:path'
-
-import type { ToolResult } from './index.js'
-import { getTool } from './index.js'
-import type { ParsedToolCall, ToolContext } from './index.js'
-import type { ToolExecutor } from './tool-executor.js'
 
 export type ToolDanger = 'read' | 'write' | 'dangerous'
 
@@ -416,36 +384,6 @@ export function createReplayToolExecutor(inner: ToolExecutor, options: ReplayOpt
       }
     },
     ...(inner.dispose === undefined ? {} : { dispose: () => inner.dispose!() }),
-  }
-}
-
-interface ReplayReceipt {
-  key: string
-  tool: string
-  status: 'running' | 'done'
-  at: number
-  success?: boolean
-}
-
-/** 读账本（宿主展示"这一轮哪些调用是复用的"用）。 */
-export function readReplayReceipts(stateDir: string, limit = 20): ReplayReceipt[] {
-  try {
-    const raw = fs.readFileSync(path.join(stateDir, 'tool-replay.json'), 'utf8')
-    const parsed = JSON.parse(raw) as { entries?: ReplayLedgerEntry[] }
-    const list = Array.isArray(parsed.entries) ? parsed.entries : []
-    return list
-      .slice()
-      .sort((a, b) => b.startAt - a.startAt)
-      .slice(0, limit)
-      .map((e) => ({
-        key: e.key,
-        tool: e.tool,
-        status: e.status,
-        at: e.finishAt ?? e.startAt,
-        ...(e.result === undefined ? {} : { success: e.result.success }),
-      }))
-  } catch {
-    return []
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
