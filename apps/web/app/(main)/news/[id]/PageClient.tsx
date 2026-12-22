@@ -5,6 +5,7 @@
 'use client'
 
 import { useEffect, useState, type CSSProperties } from 'react'
+import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -31,7 +32,6 @@ import {
 } from '@ihui/shared/news'
 import { SITE_ORIGIN } from '@ihui/shared/share'
 import { ArticleInsightPanel } from './ArticleInsightPanel'
-import { NewsReaderBar } from './NewsReaderBar'
 import {
   NEWS_READER_BODY_ID,
   NEWS_READER_COMMENTS_ID,
@@ -48,7 +48,7 @@ import { useAuthStore } from '@/stores/auth'
 import { StoryTracePanel } from './StoryTracePanel'
 import { Card, CardContent } from '@ihui/ui-react'
 import { Badge } from '@/components/data'
-import { SafeHtml, PageShell, Empty } from '@/components/common'
+import { PageShell, Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Breadcrumb } from '@/components/layout'
 import { HotNews } from '@/components/operation/HotNews'
@@ -61,6 +61,14 @@ import { generateArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { unwrapNewsResult } from '../helpers'
 import { decodeNewsHtmlEntities } from '@ihui/shared/news/reading'
+
+/** 阅读工具条(批注/海报/大纲/设置)与 DOMPurify 正文渲染按需加载,新闻详情入口不再预打包整套阅读器。 */
+const NewsReaderBar = dynamic(() => import('./NewsReaderBar').then((m) => m.NewsReaderBar), {
+  loading: () => null,
+})
+const SafeHtml = dynamic(() => import('@/components/common/SafeHtml').then((m) => m.SafeHtml), {
+  loading: () => null,
+})
 
 /** 纯文本归一：用于判断正文是否只是摘要的 HTML 包装，避免详情页同一段话重复展示。 */
 function plainTextOf(html: string): string {
@@ -112,7 +120,6 @@ export default function NewsDetailPage() {
     }
   }, [article?.title])
 
-  
   if (isLoading)
     return (
       <div className="empty-state-center">
@@ -149,9 +156,9 @@ export default function NewsDetailPage() {
   const commentCount = article.commentCount
   const summaryText = (article.summary || '').trim()
   const contentHtml = sanitizeNewsArticleContent(article.content ?? '')
-  const readerArticle = contentHtml === article.content ? article : { ...article, content: contentHtml }
-  const contentRepeatsSummary =
-    summaryText.length > 0 && plainTextOf(contentHtml) === summaryText
+  const readerArticle =
+    contentHtml === article.content ? article : { ...article, content: contentHtml }
+  const contentRepeatsSummary = summaryText.length > 0 && plainTextOf(contentHtml) === summaryText
   const hasFullBody = Boolean(contentHtml.trim()) && !contentRepeatsSummary
   const readingHtml = hasFullBody ? contentHtml : article.summary || contentHtml
   const readerStyle = readerFontStyle(readerPrefs, focusMode)

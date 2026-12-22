@@ -5,18 +5,28 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Loader2, Network } from 'lucide-react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 
-import { ProvidersHealthTab } from './ProvidersHealthTab'
-import { CombosTab } from './CombosTab'
-import { CompactionTab } from './CompactionTab'
 import { isGatewayTab, type GatewayTab } from './types'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+
+/** 网关设置三个标签页只在当前选中时加载,首屏默认只拉供应商健康页。 */
+const ProvidersHealthTab = dynamic(
+  () => import('./ProvidersHealthTab').then((m) => m.ProvidersHealthTab),
+  { loading: () => null },
+)
+const CombosTab = dynamic(() => import('./CombosTab').then((m) => m.CombosTab), {
+  loading: () => null,
+})
+const CompactionTab = dynamic(() => import('./CompactionTab').then((m) => m.CompactionTab), {
+  loading: () => null,
+})
 
 export default function GatewayDashboardPage() {
   const t = useTranslations('settings.gateway')
@@ -80,13 +90,11 @@ export default function GatewayDashboardPage() {
             <TabsTrigger value="compaction">{t('tabs.compaction')}</TabsTrigger>
           </TabsList>
           <TabsContent value="providers">
-            <ProvidersHealthTab />
+            {tab === 'providers' ? <ProvidersHealthTab /> : null}
           </TabsContent>
-          <TabsContent value="combos">
-            <CombosTab />
-          </TabsContent>
+          <TabsContent value="combos">{tab === 'combos' ? <CombosTab /> : null}</TabsContent>
           <TabsContent value="compaction">
-            <CompactionTab />
+            {tab === 'compaction' ? <CompactionTab /> : null}
           </TabsContent>
         </Tabs>
       )}
