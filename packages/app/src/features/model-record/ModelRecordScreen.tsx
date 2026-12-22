@@ -15,7 +15,6 @@ import type { ModelRecordItem, ModelRecordScreenProps } from '@ihui/types'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -41,7 +40,7 @@ import { ErrorState } from '../../components/ScreenStates'
 import { SearchInput } from '../../components/SearchInput'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
+import { AppImage, cardSurface, Button, Loading, Dialog, openExternal, Tappable } from '@ihui/ui-native'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 
@@ -419,7 +418,7 @@ export function ModelRecordScreen({
                     index === images.length - 1 ? styles.imageWrapLast : null,
                   ]}
                 >
-                  <Image
+                  <AppImage
                     source={src}
                     style={[
                       styles.imageBase,

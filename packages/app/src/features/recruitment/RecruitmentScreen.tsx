@@ -33,7 +33,7 @@
  * 是这个语义的真相 ⇒ 以完整实现提升为真相源(AGENTS §0.6)。
  */
 import { useMemo } from 'react'
-import { Image, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
+import { StyleSheet, Text, View, type ImageSourcePropType } from 'react-native'
 import {
   TRADER_PLAN_PROMO_KEYS,
   TRADER_PLAN_SEGMENTS,
@@ -44,7 +44,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 
-import { Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { AppImage, Avatar, cardSurface, Button, Tappable } from '@ihui/ui-native'
 
 interface TraderPlanPromoProps {
   readonly t: (key: string) => string
@@ -91,7 +91,7 @@ export function RecruitmentScreen({
   return (
     <View style={styles.container}>
       {hero?.imageSlot ? (
-        <Image source={sources[hero.imageSlot]} style={styles.background} resizeMode="cover" />
+        <AppImage source={sources[hero.imageSlot]} style={styles.background} resizeMode="cover" />
       ) : null}
 
       {hero ? (
@@ -125,7 +125,7 @@ export function RecruitmentScreen({
                     accessibilityRole="image"
                     accessibilityLabel={t(TRADER_PLAN_PROMO_KEYS.qrcodeHint)}
                   >
-                    <Image
+                    <AppImage
                       source={sources[seg.imageSlot]}
                       style={styles.qrcode}
                       resizeMode="contain"

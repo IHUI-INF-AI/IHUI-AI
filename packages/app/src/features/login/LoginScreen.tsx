@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Image, PixelRatio, StyleSheet, Text, View } from 'react-native'
+import { PixelRatio, StyleSheet, Text, View } from 'react-native'
 import { AlertTriangle, ChevronDown, QrCode, X } from 'lucide-react-native'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { PasswordField } from '../../components/PasswordField'
@@ -42,6 +42,7 @@ import type {
   ThirdPartyPlatform,
 } from '@ihui/types'
 import {
+  AppImage,
   buttonForeground,
   Checkbox,
   Loading,
@@ -397,7 +398,7 @@ function ThirdPartyLoginArea({
     }
     if (opt.iconSource) {
       return (
-        <Image source={opt.iconSource} style={imageStyles.thirdPartyIconLg} resizeMode="contain" />
+        <AppImage source={opt.iconSource} style={imageStyles.thirdPartyIconLg} resizeMode="contain" />
       )
     }
     return (
@@ -503,7 +504,7 @@ function WeChatLoginButton({
           {opt.iconNode ? (
             <View style={imageStyles.thirdPartyIcon}>{opt.iconNode}</View>
           ) : opt.iconSource ? (
-            <Image
+            <AppImage
               source={opt.iconSource}
               style={imageStyles.thirdPartyIcon}
               resizeMode="contain"
@@ -1091,7 +1092,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
                 accessibilityLabel={p.label}
               >
                 {p.iconSource ? (
-                  <Image
+                  <AppImage
                     source={p.iconSource}
                     style={imageStyles.qrPlatformIcon}
                     resizeMode="contain"
@@ -1142,7 +1143,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
           ) : isLoading ? (
             <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
           ) : qrSource ? (
-            <Image
+            <AppImage
               source={qrSource}
               style={[imageStyles.qrImage, { backgroundColor: tk.surface.card }]}
               resizeMode="contain"
@@ -1197,7 +1198,7 @@ function QrTabContent({ t, styles, tk, qrConfig, qrPlatforms, renderQrPanel }: Q
         {isLoading ? (
           <Loading size={ICON_SIZES['4xl']} color={tk.brand.DEFAULT} />
         ) : qrSource ? (
-          <Image
+          <AppImage
             source={qrSource}
             style={[imageStyles.qrImage, { backgroundColor: tk.surface.card }]}
             resizeMode="contain"
@@ -1374,7 +1375,7 @@ export function LoginScreen(props: LoginScreenProps) {
         <View style={styles.header}>
           {logoNode ??
             (logoSource ? (
-              <Image source={logoSource} style={imageStyles.logoImage} resizeMode="contain" />
+              <AppImage source={logoSource} style={imageStyles.logoImage} resizeMode="contain" />
             ) : (
               <View style={styles.logoBox}>
                 <Text style={styles.logoText}>IHUI</Text>

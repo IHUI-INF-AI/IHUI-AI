@@ -14,7 +14,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Image,
   ScrollView,
   StyleSheet,
   View,
@@ -31,6 +30,7 @@ import {
   carouselIndicatorWrapStyle,
 } from '@ihui/shared/ui/carousel-spec'
 import { rnCssLight, rnRadiusFor } from '@ihui/design-tokens'
+import { AppImage } from '@ihui/ui-native'
 
 import type { TFunction } from '../../types'
 
@@ -89,7 +89,7 @@ export function BannerCarousel({
         style={StyleSheet.absoluteFill}
       >
         {images.map((img, index) => (
-          <Image
+          <AppImage
             key={index}
             source={img}
             resizeMode="cover"

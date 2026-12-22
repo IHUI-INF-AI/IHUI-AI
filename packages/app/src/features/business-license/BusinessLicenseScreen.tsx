@@ -7,7 +7,6 @@ import { COMPANY_LICENSE } from '@ihui/shared/constants/company-license'
 
 import { useState, useMemo } from 'react'
 import {
-  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,7 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessLicenseScreenProps } from '../../types'
 import { PageShell } from '../../components/PageShell'
 
-import { cardSurface, Tappable } from '@ihui/ui-native'
+import { AppImage, cardSurface, Tappable } from '@ihui/ui-native'
 /** 营业执照/Props 类型 re-export(单一来源 @ihui/types) */
 
 /**
@@ -81,7 +80,7 @@ export function BusinessLicenseScreen({
             accessibilityRole="imagebutton"
             accessibilityLabel={t('chat.imagePreviewA11y')}
           >
-            <Image
+            <AppImage
               source={imageSource}
               style={[styles.imageBase, aspect ? { aspectRatio: aspect } : styles.imageFallback]}
               resizeMode="contain"
