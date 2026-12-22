@@ -22,9 +22,9 @@ function log(msg) {
 }
 
 const NODE = process.execPath
-const color = argOf('--color')
-const sha = argOf('--sha').toLowerCase()
-const port = Number(argOf('--port'))
+const color = argOf(process.argv, '--color')
+const sha = argOf(process.argv, '--sha').toLowerCase()
+const port = Number(argOf(process.argv, '--port'))
 
 function fail(reason) {
   log(`WARN ${reason}（不阻断部署，切流后守望会按既有路径重建）`)
@@ -123,6 +123,7 @@ function main() {
   const css = runBuilder('css', join(HERE, 'build-edge-css-bundles.mjs'), {
     ...env,
     IHUI_EDGE_CSS_MANIFEST_NAME: `manifest.prebuild-${color}.json`,
+    IHUI_EDGE_CSS_ROUTE_MANIFEST: `manifest.prebuild-${color}.json`,
   }, 90000)
   if (!css.ok) {
     log(`WARN css 预构建失败: ${css.detail}`)

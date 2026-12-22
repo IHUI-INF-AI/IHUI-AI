@@ -2531,6 +2531,15 @@ function reloadEdgeManifestsForBuild() {
 // 再立刻重新预热首页/登录页；watcher 侧检测到 EDGE_HOT_BUNDLE_RELOAD_V1 标记后只重建不重启，首访全程不断流。
 const EDGE_HOT_BUNDLE_RELOAD_V1 = true
 let edgeManifestFileStamp = ''
+let edgeManifestReloadPendingSince = 0
+const EDGE_MANIFEST_RELOAD_FALLBACK_MS = 45000
+function edgeBundledManifestsReady() {
+  return Boolean(
+    jsBundleManifest && cssBundleManifest &&
+    edgeManifestIsFresh(jsBundleManifest, 'builtAt') &&
+    edgeManifestIsFresh(cssBundleManifest, 'builtAt'),
+  )
+}
 function flushHtmlCachesForManifestReload(reason) {
   try { loginCacheEpoch += 1 } catch {}
   try { loginCache.clear() } catch {}
@@ -2557,14 +2566,28 @@ function syncEdgeManifestFiles() {
   try {
     stamp = `${statSync(join(JS_BUNDLE_DIR, 'manifest.json')).mtimeMs}|${statSync(join(CSS_BUNDLE_DIR, 'manifest.json')).mtimeMs}`
   } catch {}
-  if (!stamp || stamp === edgeManifestFileStamp) return false
-  if (!edgeManifestFileStamp) {
+  if (!stamp) return false
+  const changed = stamp !== edgeManifestFileStamp
+  if (changed) {
+    if (!edgeManifestFileStamp) {
+      edgeManifestFileStamp = stamp
+      return false
+    }
     edgeManifestFileStamp = stamp
+    reloadEdgeManifestsForBuild()
+    if (!edgeManifestReloadPendingSince) edgeManifestReloadPendingSince = Date.now()
+  }
+  if (!edgeManifestReloadPendingSince) return false
+  const ready = edgeBundledManifestsReady()
+  const waited = Date.now() - edgeManifestReloadPendingSince
+  if (!ready && waited < EDGE_MANIFEST_RELOAD_FALLBACK_MS) {
+    if (changed) {
+      console.log(`${new Date().toISOString()} edge hot reload: manifest partial (${stamp}), waiting for JS+CSS bundles both fresh`)
+    }
     return false
   }
-  edgeManifestFileStamp = stamp
-  reloadEdgeManifestsForBuild()
-  flushHtmlCachesForManifestReload(stamp)
+  edgeManifestReloadPendingSince = 0
+  flushHtmlCachesForManifestReload(ready ? stamp : `${stamp}|fallback-${waited}ms`)
   return true
 }
 
@@ -2601,6 +2624,8 @@ function syncActiveWebBuild(force = false) {
   staticCache.clear()
   staticInflight.clear()
   staticCacheBytes = 0
+  edgeManifestFileStamp = ''
+  edgeManifestReloadPendingSince = 0
   reloadEdgeManifestsForBuild()
   // 切流后立即在后台预热新活跃色的 404 渲染路径，赶在首个真实未知路径请求之前把它从 2~3 秒冷态拉热。
   try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 10).unref?.() } catch {}

@@ -19,8 +19,8 @@ function log(msg) {
   } catch {}
 }
 
-const color = argOf('--color')
-const sha = argOf('--sha').toLowerCase()
+const color = argOf(process.argv, '--color')
+const sha = argOf(process.argv, '--sha').toLowerCase()
 const expectedBuild = `${color}:${sha}`
 
 function assetsOk(dir, manifest, kind) {

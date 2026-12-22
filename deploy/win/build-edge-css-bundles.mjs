@@ -86,7 +86,8 @@ const BASE_ROUTES = [
 // 边缘通过 JS 清单的 patternResolvers 把实际路径归一成模板键），登录后工作页与内容详情页同样只加载 1 个阻塞样式。
 function jsManifestRoutes() {
   try {
-    const file = join(HERE, 'public-edge', 'js-bundles', 'manifest.json')
+    const manifestName = process.env.IHUI_EDGE_CSS_ROUTE_MANIFEST || 'manifest.json'
+    const file = join(HERE, 'public-edge', 'js-bundles', manifestName)
     const manifest = JSON.parse(readFileSync(file, 'utf8'))
     return Object.keys(manifest.routes || {}).filter((route) => route.startsWith('/'))
   } catch {
