@@ -31751,7 +31751,12 @@
     "slipAckedOk": "수령 확인 완료",
     "slipStatusAcked": "수령됨",
     "slipStatusPushed": "발송됨",
-    "slipStatusGenerated": "생성됨"
+    "slipStatusGenerated": "생성됨",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 급여명세서를 확인할 수 있습니다",
+    "loadFailed": "급여명세서를 불러오지 못했습니다",
+    "slipLoadFailed": "급여명세서 발송 기록을 불러오지 못했습니다",
+    "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요."
   },
   "connectivity": {
     "hostLocalAvailable": "로컬 서비스 사용 가능",
@@ -32697,7 +32702,15 @@
     "colCount": "항목 수",
     "colOtAmount": "초과근무 수당",
     "noPayrollHint": "아직 급여명세서가 없습니다. 먼저 급여를 계산해주세요.",
-    "payrollPeriods": "지급기간"
+    "payrollPeriods": "지급기간",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequiredAttendance": "로그인 후 근태를 확인할 수 있습니다",
+    "loginRequiredLeave": "로그인 후 휴가 신청을 확인할 수 있습니다",
+    "attendanceLoadFailed": "근태 정보를 불러오지 못했습니다",
+    "monthlyLoadFailed": "월별 근태를 불러오지 못했습니다",
+    "leaveProfileLoadFailed": "직원 정보를 불러오지 못했습니다",
+    "leaveLoadFailed": "휴가 신청을 불러오지 못했습니다",
+    "approvalLoadFailed": "승인 진행 상황을 불러오지 못했습니다"
   },
   "financeAi": {
     "automationTitle": "자동화",
@@ -33796,7 +33809,16 @@
     "expStatusRejected": "반려됨",
     "expStatusPaid": "지급 완료",
     "expStatusVoided": "무효 처리됨",
-    "uploading": "업로드 중…"
+    "uploading": "업로드 중…",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequiredTraining": "로그인 후 교육을 확인할 수 있습니다",
+    "loginRequiredExpense": "로그인 후 경비 청구를 확인할 수 있습니다",
+    "loginRequiredPerf": "로그인 후 성과 평가를 확인할 수 있습니다",
+    "trainingLoadFailed": "교육 기록을 불러오지 못했습니다",
+    "expenseLoadFailed": "경비 청구를 불러오지 못했습니다",
+    "rosterLoadFailed": "승인자를 불러오지 못했습니다",
+    "perfLoadFailed": "성과 평가를 불러오지 못했습니다",
+    "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요."
   },
   "ringtoneNames": {
     "dingdong": "딩동",

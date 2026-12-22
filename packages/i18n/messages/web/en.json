@@ -31927,7 +31927,12 @@
     "slipAckedOk": "Acknowledged",
     "slipStatusAcked": "Acknowledged",
     "slipStatusPushed": "Pushed",
-    "slipStatusGenerated": "Generated"
+    "slipStatusGenerated": "Generated",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view your payslips",
+    "loadFailed": "Failed to load payslips",
+    "slipLoadFailed": "Failed to load payslip delivery records",
+    "actionFailed": "Action failed. Please try again later."
   },
   "connectivity": {
     "hostLocalAvailable": "Local service available",
@@ -32873,7 +32878,15 @@
     "colCount": "Number of items",
     "colOtAmount": "overtime pay",
     "noPayrollHint": "There is no salary slip yet, please calculate the salary first",
-    "payrollPeriods": "Pay period"
+    "payrollPeriods": "Pay period",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequiredAttendance": "Sign in to view your attendance",
+    "loginRequiredLeave": "Sign in to view your leave requests",
+    "attendanceLoadFailed": "Failed to load attendance",
+    "monthlyLoadFailed": "Failed to load monthly attendance",
+    "leaveProfileLoadFailed": "Failed to load employee profile",
+    "leaveLoadFailed": "Failed to load leave requests",
+    "approvalLoadFailed": "Failed to load approval progress"
   },
   "financeAi": {
     "automationTitle": "Automation",
@@ -33792,7 +33805,16 @@
     "expStatusRejected": "Rejected",
     "expStatusPaid": "Paid",
     "expStatusVoided": "Voided",
-    "uploading": "Uploading…"
+    "uploading": "Uploading…",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequiredTraining": "Sign in to view your training",
+    "loginRequiredExpense": "Sign in to view your expense claims",
+    "loginRequiredPerf": "Sign in to view your performance reviews",
+    "trainingLoadFailed": "Failed to load training records",
+    "expenseLoadFailed": "Failed to load expense claims",
+    "rosterLoadFailed": "Failed to load approvers",
+    "perfLoadFailed": "Failed to load performance reviews",
+    "actionFailed": "Action failed. Please try again later."
   },
   "ringtoneNames": {
     "dingdong": "Ding-dong",

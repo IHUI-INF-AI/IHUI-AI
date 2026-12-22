@@ -31952,7 +31952,12 @@
     "slipAckedOk": "已确认收到",
     "slipStatusAcked": "已签收",
     "slipStatusPushed": "已推送",
-    "slipStatusGenerated": "已生成"
+    "slipStatusGenerated": "已生成",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看我的工资单",
+    "loadFailed": "工资单加载失败",
+    "slipLoadFailed": "工资条发放记录加载失败",
+    "actionFailed": "操作失败，请稍后重试"
   },
   "connectivity": {
     "hostLocalAvailable": "本地服务可用",
@@ -32898,7 +32903,15 @@
     "colCount": "条数",
     "colOtAmount": "加班费",
     "noPayrollHint": "暂无工资单，请先计算工资",
-    "payrollPeriods": "工资期间"
+    "payrollPeriods": "工资期间",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequiredAttendance": "请先登录后查看我的考勤",
+    "loginRequiredLeave": "请先登录后查看我的请假",
+    "attendanceLoadFailed": "考勤信息加载失败",
+    "monthlyLoadFailed": "月度考勤加载失败",
+    "leaveProfileLoadFailed": "员工档案加载失败",
+    "leaveLoadFailed": "请假记录加载失败",
+    "approvalLoadFailed": "审批进度加载失败"
   },
   "financeAi": {
     "automationTitle": "自动化处理",
@@ -33807,7 +33820,16 @@
     "expStatusRejected": "已驳回",
     "expStatusPaid": "已付款",
     "expStatusVoided": "已作废",
-    "uploading": "上传中…"
+    "uploading": "上传中…",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequiredTraining": "请先登录后查看我的培训",
+    "loginRequiredExpense": "请先登录后查看我的报销单",
+    "loginRequiredPerf": "请先登录后查看我的绩效",
+    "trainingLoadFailed": "培训记录加载失败",
+    "expenseLoadFailed": "报销单加载失败",
+    "rosterLoadFailed": "审批人加载失败",
+    "perfLoadFailed": "绩效评估加载失败",
+    "actionFailed": "操作失败，请稍后重试"
   },
   "ringtoneNames": {
     "dingdong": "叮咚",

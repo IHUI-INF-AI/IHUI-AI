@@ -12,6 +12,7 @@
 
 import { PageSuspense } from '@/components/common/PageSuspense'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { apiOrThrow } from '@/lib/api'
@@ -23,13 +24,22 @@ import { ContentEditorCard, type UploadResult, type Format } from './ContentEdit
 import { PlatformSelectorCard } from './PlatformSelectorCard'
 import { ScheduleCard, type ScheduleMode } from './ScheduleCard'
 import { SubmitBar } from './SubmitBar'
-import { AiWritingAssistant } from '@/components/publish/AiWritingAssistant'
-import { PlatformPreview } from '@/components/publish/PlatformPreview'
-import {
-  ContentTemplateLibrary,
-  type ContentTemplate,
-} from '@/components/publish/ContentTemplateLibrary'
+import type { ContentTemplate } from '@/components/publish/ContentTemplateLibrary'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
+
+/** AI 写作、平台预览(DOMPurify)与内容模板库按需加载,发布页入口先渲染编辑器与账号选择。 */
+const AiWritingAssistant = dynamic(
+  () => import('@/components/publish/AiWritingAssistant').then((m) => m.AiWritingAssistant),
+  { loading: () => null },
+)
+const PlatformPreview = dynamic(
+  () => import('@/components/publish/PlatformPreview').then((m) => m.PlatformPreview),
+  { loading: () => null },
+)
+const ContentTemplateLibrary = dynamic(
+  () => import('@/components/publish/ContentTemplateLibrary').then((m) => m.ContentTemplateLibrary),
+  { loading: () => null },
+)
 
 interface Account {
   id: number

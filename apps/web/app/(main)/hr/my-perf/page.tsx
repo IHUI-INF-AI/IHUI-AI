@@ -12,14 +12,14 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 
 import { Button, Input } from '@ihui/ui-react'
-import { getMyPerfReviews } from '@ihui/api-client'
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 
 const PERF = '/api/hr-perf'
 
@@ -33,28 +33,18 @@ type Review = {
   cycleId: string
 }
 
-function useSelfAuth() {
-  // 登录态判定复用 useAuthGate 先例:未登录出 AuthGatePrompt
-  const [ready, setReady] = React.useState<boolean | null>(null)
-  React.useEffect(() => {
-    getMyPerfReviews()
-      .then((r) => setReady(r.status !== 401))
-      .catch(() => setReady(false))
-  }, [])
-  return ready
-}
-
 export default function MyPerfPage() {
   const t = useTranslations('hrGap')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [score, setScore] = React.useState('')
   const [comment, setComment] = React.useState('')
-  const ready = useSelfAuth()
+  const { ready, allow } = useAuthGate()
 
   const listQ = useQuery({
     queryKey: ['hrp', 'my'],
     queryFn: () => api<{ list: Review[] }>(`${PERF}/my/reviews`),
-    enabled: ready === true,
+    enabled: allow,
   })
   const rows = listQ.data?.list ?? []
 
@@ -70,7 +60,7 @@ export default function MyPerfPage() {
       setComment('')
       qc.invalidateQueries({ queryKey: ['hrp', 'my'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
   })
   const decide = useMutation({
     mutationFn: (input: { id: string; action: 'confirm' | 'refuse' }) =>
@@ -82,22 +72,31 @@ export default function MyPerfPage() {
       toast.success(t('done'))
       qc.invalidateQueries({ queryKey: ['hrp', 'my'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
   })
-
-  if (ready === null) {
-    return (
-      <div className="font-[weight:inherit] flex items-center gap-2 p-6 text-body text-muted-foreground">
-        <Loader2 className="h-4 w-4 animate-spin" />
-        {t('loading')}
-      </div>
-    )
-  }
-  if (ready === false) return <AuthGatePrompt message="请先登录后查看我的绩效" />
 
   return (
     <FeaturePageShell title={t('myPerfTitle')}>
-      {rows.length === 0 ? (
+      {!ready ? (
+        <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequiredPerf')} />
+      ) : listQ.isLoading ? (
+        <div className="flex items-center justify-center gap-2 py-6 text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : listQ.error ? (
+        <ErrorState
+          message={t('perfLoadFailed')}
+          hint={(listQ.error as Error).message}
+          onRetry={() => void listQ.refetch()}
+          retryLabel={tc('retry')}
+        />
+      ) : rows.length === 0 ? (
         <p className="font-[weight:inherit] text-body text-muted-foreground">{t('noData')}</p>
       ) : (
         <div className="space-y-2">

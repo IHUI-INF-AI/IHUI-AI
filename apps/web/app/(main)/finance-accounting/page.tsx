@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
@@ -21,21 +22,57 @@ import {
 import { FeaturePageShell } from '@/components/layout'
 import { ErrorState } from '@/components/common/ErrorState'
 import { api, rowsOf, FIN_RESOURCE, type FinClient, type FinLedger } from './types'
-import { ClientsTab, VouchersTab, ReportsTab, TaxTab } from './tabs'
-import { LedgerTab } from './ledger-tab'
-import { DocsTab } from './docs-tab'
-import { TaxProfileTab } from './tax-profile-tab'
-import { FilingBoard } from './filing-board'
-import { FilingPrepBoard } from './filing-prep-board'
-import { FilingHistory } from './filing-history'
-import { FilingReturnReview } from './filing-review'
-import { VoucherOpsTab } from './voucher-ops'
-import { ClientOps } from './client-ops'
-import { PeriodStatusCard } from './period-status'
-import { StatementBulkCard } from './statement-bulk'
-import { LedgerOpsCard } from './ledger-ops'
-import { GapTab } from './gap-tab'
 import { SelectableChip } from '@ihui/ui-react'
+
+/** 财务账套各标签页仅在选中时加载:首屏默认只拉客户标签,其余账套/凭证/报表/税务分包按需加载。 */
+const ClientsTab = dynamic(() => import('./tabs').then((m) => m.ClientsTab), {
+  loading: () => null,
+})
+const VouchersTab = dynamic(() => import('./tabs').then((m) => m.VouchersTab), {
+  loading: () => null,
+})
+const ReportsTab = dynamic(() => import('./tabs').then((m) => m.ReportsTab), {
+  loading: () => null,
+})
+const TaxTab = dynamic(() => import('./tabs').then((m) => m.TaxTab), { loading: () => null })
+const LedgerTab = dynamic(() => import('./ledger-tab').then((m) => m.LedgerTab), {
+  loading: () => null,
+})
+const DocsTab = dynamic(() => import('./docs-tab').then((m) => m.DocsTab), { loading: () => null })
+const TaxProfileTab = dynamic(() => import('./tax-profile-tab').then((m) => m.TaxProfileTab), {
+  loading: () => null,
+})
+const FilingBoard = dynamic(() => import('./filing-board').then((m) => m.FilingBoard), {
+  loading: () => null,
+})
+const FilingPrepBoard = dynamic(
+  () => import('./filing-prep-board').then((m) => m.FilingPrepBoard),
+  { loading: () => null },
+)
+const FilingHistory = dynamic(() => import('./filing-history').then((m) => m.FilingHistory), {
+  loading: () => null,
+})
+const FilingReturnReview = dynamic(
+  () => import('./filing-review').then((m) => m.FilingReturnReview),
+  { loading: () => null },
+)
+const VoucherOpsTab = dynamic(() => import('./voucher-ops').then((m) => m.VoucherOpsTab), {
+  loading: () => null,
+})
+const ClientOps = dynamic(() => import('./client-ops').then((m) => m.ClientOps), {
+  loading: () => null,
+})
+const PeriodStatusCard = dynamic(() => import('./period-status').then((m) => m.PeriodStatusCard), {
+  loading: () => null,
+})
+const StatementBulkCard = dynamic(
+  () => import('./statement-bulk').then((m) => m.StatementBulkCard),
+  { loading: () => null },
+)
+const LedgerOpsCard = dynamic(() => import('./ledger-ops').then((m) => m.LedgerOpsCard), {
+  loading: () => null,
+})
+const GapTab = dynamic(() => import('./gap-tab').then((m) => m.GapTab), { loading: () => null })
 
 /**
  * 财务账套(2026-11-23 立):客户 → 账套 → 凭证/复核 → 报表/结账 → 税务申报。

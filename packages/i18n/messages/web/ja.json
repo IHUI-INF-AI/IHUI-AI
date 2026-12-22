@@ -31751,7 +31751,12 @@
     "slipAckedOk": "受領を確認しました",
     "slipStatusAcked": "受領済み",
     "slipStatusPushed": "配信済み",
-    "slipStatusGenerated": "生成済み"
+    "slipStatusGenerated": "生成済み",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると給与明細を確認できます",
+    "loadFailed": "給与明細の読み込みに失敗しました",
+    "slipLoadFailed": "給与明細の配信記録の読み込みに失敗しました",
+    "actionFailed": "操作に失敗しました。しばらくしてから再度お試しください。"
   },
   "connectivity": {
     "hostLocalAvailable": "ローカルサービスが利用可能",
@@ -32697,7 +32702,15 @@
     "colCount": "アイテム数",
     "colOtAmount": "残業代",
     "noPayrollHint": "まだ給与明細がありませんので、まずは給与を計算してください",
-    "payrollPeriods": "支給期間"
+    "payrollPeriods": "支給期間",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequiredAttendance": "ログインすると勤怠を確認できます",
+    "loginRequiredLeave": "ログインすると休暇申請を確認できます",
+    "attendanceLoadFailed": "勤怠情報の読み込みに失敗しました",
+    "monthlyLoadFailed": "月次勤怠の読み込みに失敗しました",
+    "leaveProfileLoadFailed": "従業員情報の読み込みに失敗しました",
+    "leaveLoadFailed": "休暇申請の読み込みに失敗しました",
+    "approvalLoadFailed": "承認進捗の読み込みに失敗しました"
   },
   "financeAi": {
     "automationTitle": "自動化",
@@ -33796,7 +33809,16 @@
     "expStatusRejected": "差し戻し",
     "expStatusPaid": "支払済み",
     "expStatusVoided": "無効化",
-    "uploading": "アップロード中…"
+    "uploading": "アップロード中…",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequiredTraining": "ログインすると研修を確認できます",
+    "loginRequiredExpense": "ログインすると経費精算を確認できます",
+    "loginRequiredPerf": "ログインすると人事評価を確認できます",
+    "trainingLoadFailed": "研修記録の読み込みに失敗しました",
+    "expenseLoadFailed": "経費精算の読み込みに失敗しました",
+    "rosterLoadFailed": "承認者の読み込みに失敗しました",
+    "perfLoadFailed": "人事評価の読み込みに失敗しました",
+    "actionFailed": "操作に失敗しました。しばらくしてから再度お試しください。"
   },
   "ringtoneNames": {
     "dingdong": "ディンドン",

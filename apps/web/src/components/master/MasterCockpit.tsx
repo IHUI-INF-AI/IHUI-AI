@@ -21,14 +21,11 @@ import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 
-import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
-import { MasterPulseRail } from './MasterPulseRail'
 import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMasterTasksPanel'
 import type { ConsoleView } from './MasterRegistryConsole'
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
-import { MasterQuickAsk } from './MasterQuickAsk'
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -71,6 +68,16 @@ const MasterOperationLogDialog = dynamic(
   () => import('./MasterOperationLogDialog').then((m) => m.MasterOperationLogDialog),
   { loading: () => null },
 )
+const MasterCreatedAgentsPanel = dynamic(
+  () => import('./MasterCreatedAgentsPanel').then((m) => m.MasterCreatedAgentsPanel),
+  { loading: () => null },
+)
+const MasterPulseRail = dynamic(() => import('./MasterPulseRail').then((m) => m.MasterPulseRail), {
+  loading: () => null,
+})
+const MasterQuickAsk = dynamic(() => import('./MasterQuickAsk').then((m) => m.MasterQuickAsk), {
+  loading: () => null,
+})
 
 /** 进 /master 自动铺开对话面板的最小视口：停靠档起点 1280（2026-12-15 起）。 */
 const AUTO_OPEN_PANEL_MIN_WIDTH = 1280

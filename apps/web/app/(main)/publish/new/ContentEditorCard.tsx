@@ -14,6 +14,7 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Upload } from 'lucide-react'
 import {
@@ -30,7 +31,12 @@ import {
 } from '@ihui/ui-react'
 import { CONTENT_FORMAT_KEY } from '../helpers'
 import { UploadProgress } from '@/components/publish/UploadProgress'
-import { RichTextEditor } from '@/components/publish/RichTextEditor'
+
+/** 富文本编辑器仅在 Markdown 格式时按需加载,发布页其它格式不再预打包编辑器代码。 */
+const RichTextEditor = dynamic(
+  () => import('@/components/publish/RichTextEditor').then((m) => m.RichTextEditor),
+  { loading: () => null },
+)
 
 const FORMATS = ['md', 'docx', 'html', 'pdf', 'image', 'video'] as const
 type Format = (typeof FORMATS)[number]
@@ -202,5 +208,5 @@ export function ContentEditorCard({
 }
 
 export type { Format }
-
+export { FORMATS }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

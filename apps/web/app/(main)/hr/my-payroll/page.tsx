@@ -12,13 +12,13 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { useLocale, useTranslations } from 'next-intl'
 import { Wallet, Loader2, Calculator, TriangleAlert, MailCheck } from 'lucide-react'
 
 import { Card, CardContent, Button, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -86,13 +86,15 @@ const BREAKDOWN_STEPS: Array<
 export default function MyPayrollPage() {
   const t = useTranslations('myPayroll')
   const th = useTranslations('hrAttendance')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const [month, setMonth] = React.useState('')
   const [expandedMonth, setExpandedMonth] = React.useState<string | null>(null)
 
   // 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['hr', 'my-payroll', month],
     queryFn: () => {
       const qs = month ? `?periodMonth=${month}` : ''
@@ -114,6 +116,8 @@ export default function MyPayrollPage() {
     enabled: allow,
   })
   const slips = slipsQuery.data?.list ?? []
+  const slipsError = slipsQuery.error
+  const refetchSlips = slipsQuery.refetch
   const ackMut = useMutation({
     mutationFn: (id: string) =>
       api(`/api/hr-payout/my-payslips/${id}/acknowledge`, { method: 'POST' }),
@@ -121,189 +125,211 @@ export default function MyPayrollPage() {
       toast.success(t('slipAckedOk'))
       void qc.invalidateQueries({ queryKey: ['hr', 'payout', 'my-payslips'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
   })
 
   return (
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「人事部」返回 chip(取 hrHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={Wallet} domain="hr">
-      {/* 工资条发放记录:HR 推到哪一步、我签没签 */}
-      {allow && slips.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-label font-semibold text-muted-foreground">{t('slipTitle')}</h2>
-          <div className="table-shell">
-            <table className="w-full text-body">
-              <thead className="bg-muted/50 text-label text-muted-foreground">
-                <tr>
-                  <th className="px-3 py-2 text-left font-medium">{th('colMonth')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('slipStatus')}</th>
-                  <th className="px-3 py-2 text-left font-medium">{t('slipPushedAt')}</th>
-                  <th className="px-3 py-2 text-right font-medium">{t('slipAction')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {slips.map((s) => (
-                  <tr key={s.id} className="even:bg-muted/30">
-                    <td className="px-3 py-2">{s.periodMonth}</td>
-                    <td className="px-3 py-2">
-                      {s.status === 'acknowledged'
-                        ? t('slipStatusAcked')
-                        : s.status === 'pushed'
-                          ? t('slipStatusPushed')
-                          : t('slipStatusGenerated')}
-                    </td>
-                    <td className="px-3 py-2">
-                      {s.pushedAt
-                        ? new Date(s.pushedAt).toLocaleDateString('zh-CN', {
-                            timeZone: 'Asia/Shanghai',
-                          })
-                        : '-'}
-                    </td>
-                    <td className="px-3 py-2 text-right">
-                      {s.status === 'acknowledged' ? (
-                        <span className="inline-flex items-center gap-1 text-success">
-                          <MailCheck className="h-3.5 w-3.5" />
-                          {s.acknowledgedAt
-                            ? new Date(s.acknowledgedAt).toLocaleDateString('zh-CN', {
-                                timeZone: 'Asia/Shanghai',
-                              })
-                            : ''}
-                        </span>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={ackMut.isPending}
-                          onClick={() => ackMut.mutate(s.id)}
-                        >
-                          {t('slipAck')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {/* 月份筛选(留空 = 全部月份) */}
-      <div className="flex flex-wrap items-end gap-2">
-        <label className="font-[weight:inherit] text-body">
-          {th('colMonth')}
-          <Input
-            className="font-[weight:inherit] rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto w-auto"
-            type="month"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-          />
-        </label>
-        {month && (
-          <Button size="sm" variant="outline" onClick={() => setMonth('')}>
-            {th('none')}
-          </Button>
-        )}
-      </div>
-
-      {!allow ? (
-        <AuthGatePrompt message={t('subtitle')} />
-      ) : isLoading ? (
+      {!ready ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {th('loading')}
+          {t('checkingAuth')}
         </div>
-      ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
-      ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-          <Wallet className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : (
-        <div className="space-y-3">
-          {rows.map((r) => {
-            const expanded = expandedMonth === r.periodMonth
-            return (
-              <Card key={r.periodMonth} className="transition-colors hover:bg-accent">
-                <CardContent className="space-y-2 p-3 min-[640px]:p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="font-medium">{r.periodMonth}</h3>
-                      <p className="text-label text-muted-foreground">
-                        {r.employeeNo ?? '-'} · {r.employeeName ?? '-'}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <div className="text-label text-muted-foreground">{th('colNetPay')}</div>
-                      <div className="font-semibold text-primary">¥{r.netPay}</div>
-                    </div>
-                  </div>
+        <>
+          {/* 工资条发放记录:HR 推到哪一步、我签没签 */}
+          {slipsError ? (
+            <ErrorState
+              dense
+              message={t('slipLoadFailed')}
+              hint={(slipsError as Error).message}
+              onRetry={() => void refetchSlips()}
+              retryLabel={tc('retry')}
+            />
+          ) : slips.length > 0 ? (
+            <section className="space-y-2">
+              <h2 className="text-label font-semibold text-muted-foreground">{t('slipTitle')}</h2>
+              <div className="table-shell">
+                <table className="w-full text-body">
+                  <thead className="bg-muted/50 text-label text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2 text-left font-medium">{th('colMonth')}</th>
+                      <th className="px-3 py-2 text-left font-medium">{t('slipStatus')}</th>
+                      <th className="px-3 py-2 text-left font-medium">{t('slipPushedAt')}</th>
+                      <th className="px-3 py-2 text-right font-medium">{t('slipAction')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {slips.map((s) => (
+                      <tr key={s.id} className="even:bg-muted/30">
+                        <td className="px-3 py-2">{s.periodMonth}</td>
+                        <td className="px-3 py-2">
+                          {s.status === 'acknowledged'
+                            ? t('slipStatusAcked')
+                            : s.status === 'pushed'
+                              ? t('slipStatusPushed')
+                              : t('slipStatusGenerated')}
+                        </td>
+                        <td className="px-3 py-2">
+                          {s.pushedAt
+                            ? new Date(s.pushedAt).toLocaleDateString(locale, {
+                                timeZone: 'Asia/Shanghai',
+                              })
+                            : '-'}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          {s.status === 'acknowledged' ? (
+                            <span className="inline-flex items-center gap-1 text-success">
+                              <MailCheck className="h-3.5 w-3.5" />
+                              {s.acknowledgedAt
+                                ? new Date(s.acknowledgedAt).toLocaleDateString(locale, {
+                                    timeZone: 'Asia/Shanghai',
+                                  })
+                                : ''}
+                            </span>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={ackMut.isPending}
+                              onClick={() => ackMut.mutate(s.id)}
+                            >
+                              {t('slipAck')}
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : null}
 
-                  {/* 摘要:实发 + 应发 + 个税 */}
-                  <div className="font-[weight:inherit] flex flex-wrap gap-4 rounded-md bg-muted/50 px-3 py-2 text-body">
-                    <span>
-                      {th('colGrossPay')}: <strong>{r.grossPay}</strong>
-                    </span>
-                    <span>
-                      {th('colInsurance')}: {r.insurancePersonal}
-                    </span>
-                    <span>
-                      {th('colFund')}: {r.housingFundPersonal}
-                    </span>
-                    <span>
-                      {th('colIncomeTax')}: {r.incomeTax}
-                    </span>
-                  </div>
+          {/* 月份筛选(留空 = 全部月份) */}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="font-[weight:inherit] text-body">
+              {th('colMonth')}
+              <Input
+                className="font-[weight:inherit] rounded-md border border-line-container bg-background px-2 py-1 text-body focus:outline focus:outline-2 focus:outline-offset-0 focus:outline-line-focus h-auto w-auto"
+                type="month"
+                value={month}
+                onChange={(e) => setMonth(e.target.value)}
+              />
+            </label>
+            {month && (
+              <Button size="sm" variant="outline" onClick={() => setMonth('')}>
+                {th('none')}
+              </Button>
+            )}
+          </div>
 
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setExpandedMonth(expanded ? null : r.periodMonth)}
-                  >
-                    <Calculator className="mr-1 h-3 w-3" />
-                    {expanded ? th('hideDetail') : th('showDetail')}
-                  </Button>
-
-                  {expanded && r.breakdown?.steps && (
-                    <div className="space-y-1 rounded-md bg-muted/30 px-3 py-2">
-                      <div className="text-label font-medium text-muted-foreground">
-                        {th('breakdownTitle')}
+          {isLoading ? (
+            <div className="empty-state-center">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              {th('loading')}
+            </div>
+          ) : error ? (
+            <ErrorState
+              message={t('loadFailed')}
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+              retryLabel={tc('retry')}
+            />
+          ) : rows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+              <Wallet className="h-8 w-8 text-muted-foreground" />
+              <p className="text-body text-muted-foreground">{t('empty')}</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {rows.map((r) => {
+                const expanded = expandedMonth === r.periodMonth
+                return (
+                  <Card key={r.periodMonth} className="transition-colors hover:bg-accent">
+                    <CardContent className="space-y-2 p-3 min-[640px]:p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <h3 className="font-medium">{r.periodMonth}</h3>
+                          <p className="text-label text-muted-foreground">
+                            {r.employeeNo ?? '-'} · {r.employeeName ?? '-'}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="text-label text-muted-foreground">{th('colNetPay')}</div>
+                          <div className="font-semibold text-primary">¥{r.netPay}</div>
+                        </div>
                       </div>
-                      <div className="font-[weight:inherit] grid grid-cols-2 gap-x-6 gap-y-0.5 text-label md:grid-cols-4">
-                        {BREAKDOWN_STEPS.map(([stepKey, labelKey]) => {
-                          const v = r.breakdown?.steps?.[stepKey]
-                          return (
-                            <div key={stepKey} className="flex justify-between">
-                              <span className="text-muted-foreground">{th(labelKey)}:</span>
-                              <span className="font-mono">
-                                {typeof v === 'number' ? v.toFixed(2) : '-'}
-                              </span>
-                            </div>
-                          )
-                        })}
+
+                      {/* 摘要:实发 + 应发 + 个税 */}
+                      <div className="font-[weight:inherit] flex flex-wrap gap-4 rounded-md bg-muted/50 px-3 py-2 text-body">
+                        <span>
+                          {th('colGrossPay')}: <strong>{r.grossPay}</strong>
+                        </span>
+                        <span>
+                          {th('colInsurance')}: {r.insurancePersonal}
+                        </span>
+                        <span>
+                          {th('colFund')}: {r.housingFundPersonal}
+                        </span>
+                        <span>
+                          {th('colIncomeTax')}: {r.incomeTax}
+                        </span>
                       </div>
-                      {r.breakdown?.warnings && r.breakdown.warnings.length > 0 && (
-                        <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label text-destructive">
-                          {r.breakdown.warnings.map((w, i) => (
-                            <div key={i} className="flex items-start gap-1">
-                              <TriangleAlert
-                                className="mt-0.5 h-4 w-4 shrink-0"
-                                aria-hidden="true"
-                              />
-                              <span>{w}</span>
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setExpandedMonth(expanded ? null : r.periodMonth)}
+                      >
+                        <Calculator className="mr-1 h-3 w-3" />
+                        {expanded ? th('hideDetail') : th('showDetail')}
+                      </Button>
+
+                      {expanded && r.breakdown?.steps && (
+                        <div className="space-y-1 rounded-md bg-muted/30 px-3 py-2">
+                          <div className="text-label font-medium text-muted-foreground">
+                            {th('breakdownTitle')}
+                          </div>
+                          <div className="font-[weight:inherit] grid grid-cols-2 gap-x-6 gap-y-0.5 text-label md:grid-cols-4">
+                            {BREAKDOWN_STEPS.map(([stepKey, labelKey]) => {
+                              const v = r.breakdown?.steps?.[stepKey]
+                              return (
+                                <div key={stepKey} className="flex justify-between">
+                                  <span className="text-muted-foreground">{th(labelKey)}:</span>
+                                  <span className="font-mono">
+                                    {typeof v === 'number' ? v.toFixed(2) : '-'}
+                                  </span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                          {r.breakdown?.warnings && r.breakdown.warnings.length > 0 && (
+                            <div className="font-[weight:inherit] mt-1 space-y-0.5 text-label text-destructive">
+                              {r.breakdown.warnings.map((w, i) => (
+                                <div key={i} className="flex items-start gap-1">
+                                  <TriangleAlert
+                                    className="mt-0.5 h-4 w-4 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                  <span>{w}</span>
+                                </div>
+                              ))}
                             </div>
-                          ))}
+                          )}
                         </div>
                       )}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
+                    </CardContent>
+                  </Card>
+                )
+              })}
+            </div>
+          )}
+        </>
       )}
     </FeaturePageShell>
   )
