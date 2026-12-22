@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -80,7 +81,7 @@ export default function AiFeedHealthPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'ai-feed', 'stats'] })
       toastSummary(`采集完成：${d?.totalItems ?? 0} 条 / ${d?.fetchedSources ?? 0} 源`)
     },
-    onError: (e: Error) => toastSummary(`采集失败：${e.message}`),
+    onError: (e: Error) => toastSummary(`采集失败：${toUserFriendlyMessage(e)}`),
   })
 
   const toggleMut = useMutation({
@@ -93,7 +94,7 @@ export default function AiFeedHealthPage() {
       if (!res.success) throw new Error(res.error)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'ai-feed', 'stats'] }),
-    onError: (e: Error) => toastSummary(`更新源失败：${e.message}`),
+    onError: (e: Error) => toastSummary(`更新源失败：${toUserFriendlyMessage(e)}`),
   })
 
   const list = data ?? []

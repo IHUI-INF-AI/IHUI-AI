@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useRouter } from 'next/navigation'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { formatLocalDateTime } from '@/lib/date-utils'
@@ -189,7 +190,7 @@ export function FeedbackTable({
       loading={isLoading}
       emptyState={
         error ? (
-          <span className="text-destructive">{error.message}</span>
+          <span className="text-destructive">{toUserFriendlyMessage(error)}</span>
         ) : (
           <div>
             <MessageSquare className="empty-state-icon" />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -75,7 +76,7 @@ export default function SmsTemplatesPage() {
       setEditing(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -85,7 +86,7 @@ export default function SmsTemplatesPage() {
       setDeleteTarget(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setOpen })
@@ -222,7 +223,7 @@ export default function SmsTemplatesPage() {
 
       {error && (
         <div className="font-[weight:inherit] rounded-md bg-destructive/5 px-3 py-2 text-body text-destructive">
-          {error.message}
+          {toUserFriendlyMessage(error)}
         </div>
       )}
 

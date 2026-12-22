@@ -305,7 +305,7 @@ export function DockSettingsModal({
                   id="dock-set-dock-tabs"
                   type="number"
                   min={1}
-                  max={12}
+                  max={20}
                   value={maxDockTabs}
                   onChange={(e) => setMaxDockTabs(e.target.value)}
                   className="h-full px-3 py-0 text-label"

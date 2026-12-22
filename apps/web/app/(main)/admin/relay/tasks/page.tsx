@@ -12,6 +12,7 @@
  * 边界定案)。每行:任务名/载体徽章/频率/上次执行(成败色)/下次执行/触发按钮;
  * 状态源读不到 ⇒ 黄条如实显示未判定原因(§0.3 不冒绿)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -95,7 +96,7 @@ export default function RelayTasksPage() {
       )
     },
     onSuccess: (r) => toast.success(`已触发:${r.detail}`),
-    onError: (e: Error) => toast.error(`触发失败:${e.message}`),
+    onError: (e: Error) => toast.error(`触发失败:${toUserFriendlyMessage(e)}`),
     onSettled: () => void qc.invalidateQueries({ queryKey: ['relay-task-center'] }),
   })
 
@@ -281,7 +282,7 @@ function WorkbuddyAutomation() {
       else if (!r.unjudged) toast.error(`${t('wbRunFailed')}:${r.reason ?? ''}`)
       void qc.invalidateQueries({ queryKey: ['relay-workbuddy-tasks', accountId] })
     },
-    onError: (e: Error) => toast.error(`${t('wbRunFailed')}:${e.message}`),
+    onError: (e: Error) => toast.error(`${t('wbRunFailed')}:${toUserFriendlyMessage(e)}`),
   })
 
   const view = tasks.data
@@ -390,7 +391,7 @@ function WorkbuddyAutomation() {
           </p>
         ) : tasks.isError ? (
           <p className="text-body text-red-600">
-            {t('wbReadFailed')}:{tasks.error.message}
+            {t('wbReadFailed')}:{toUserFriendlyMessage(tasks.error)}
           </p>
         ) : view?.unjudged ? (
           <div className="flex items-center gap-2">

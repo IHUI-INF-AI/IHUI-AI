@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useTheme } from 'next-themes'
@@ -283,7 +284,7 @@ function MermaidDiagramInner({ code, className }: MermaidDiagramProps) {
   if (error) {
     return (
       <div className="rounded-md bg-destructive/5 p-3 text-label">
-        <p className="text-destructive">{error.message}</p>
+        <p className="text-destructive">{toUserFriendlyMessage(error)}</p>
         <pre className="mt-2 text-label text-muted-foreground">{code}</pre>
       </div>
     )

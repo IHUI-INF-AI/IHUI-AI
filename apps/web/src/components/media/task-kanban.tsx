@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { ExternalLink, Loader2, Music, Video, X } from 'lucide-react'
@@ -121,7 +122,7 @@ export function TaskKanban({
   if (error) {
     return (
       <div className="rounded-md bg-destructive/10 p-3 text-body text-destructive">
-        {error.message}
+        {toUserFriendlyMessage(error)}
       </div>
     )
   }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Edit, Tag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -114,7 +115,7 @@ export function ResourceTagTable({
       data={list}
       rowKey={(tag, index) => String(tag.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{error.message}</> : undefined}
+      errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
       emptyState={
         <>
           <Tag className="empty-state-icon" />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { NativeSelect } from '@ihui/ui-react'
@@ -116,7 +117,7 @@ export default function AiModelsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] })
       closeDialog()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -126,7 +127,7 @@ export default function AiModelsPage() {
         body: JSON.stringify({ enabled: !item.enabled }),
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const testMut = useMutation({
@@ -136,7 +137,7 @@ export default function AiModelsPage() {
       toast.success(`连通测试成功 (${res.responseMs ?? 0}ms)`)
       qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] })
     },
-    onError: (e: Error) => toast.error(`测试失败: ${e.message}`),
+    onError: (e: Error) => toast.error(`测试失败: ${toUserFriendlyMessage(e)}`),
   })
 
   const deleteMut = useMutation({
@@ -145,7 +146,7 @@ export default function AiModelsPage() {
       toast.success('删除成功')
       qc.invalidateQueries({ queryKey: ['admin', 'ai-model-config'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function handleTest(id: number) {

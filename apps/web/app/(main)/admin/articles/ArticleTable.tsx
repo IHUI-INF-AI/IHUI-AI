@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useLocale } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { Button, Edit, FileText, Plus, TapTarget } from '@ihui/ui-react'
@@ -171,7 +172,7 @@ export function ArticleTable(props: ArticleTableProps) {
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">{error.message}</div>
+            <div className="text-destructive">{toUserFriendlyMessage(error)}</div>
           ) : (
             <div className="py-3">
               <FileText className="empty-state-icon" />

@@ -1463,24 +1463,13 @@ fn discard_idle_tabs(app: &AppHandle) {
     if candidates.is_empty() {
         return;
     }
-    let mut discarded_any = false;
     for id in candidates {
-        close_host(app, id);
-        let mut s = state(app);
-        if let Some(tab) = s.tabs.iter_mut().find(|t| t.id == id) {
-            if !tab.discarded {
-                tab.discarded = true;
-                discarded_any = true;
-                log::info!(
-                    "[embedded-browser-dock] 后台标签休眠 id={id} url={} idleSecs={idle_secs}",
-                    tab.url
-                );
-            }
+        // 真正回收空闲标签(释放标签位与 WebView 内存),而不是只把条目留在标签栏占位。
+        if let Err(e) = close_tab(app, id) {
+            log::warn!("[embedded-browser-dock] 自动回收空闲标签失败 id={id}: {e}");
+            continue;
         }
-        s.last_used_ms.remove(&id);
-    }
-    if discarded_any {
-        emit_tabs(app);
+        log::info!("[embedded-browser-dock] 后台标签自动回收 id={id} idleSecs={idle_secs}");
     }
 }
 
@@ -7818,6 +7807,12 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let (state_value, id) = new_tab_with_id(&app, Some(parsed.to_string()))?;
+    // 外链是用户当下要看的页面：通知前端收起本地文档工作区视图，避免挡住刚打开的授权/登录页。
+    let _ = app.emit_to(
+        "main",
+        "desktop-external-url-opened",
+        json!({ "url": parsed.to_string(), "tabId": id }),
+    );
     // 外部链接抵达:必须先把主窗显示并带到前台,用户才能第一时间看到打开的页面。
     crate::reveal_main_window(
         &app,
@@ -7892,18 +7887,38 @@ fn new_tab_with_id_container(
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let was_open = is_open(app);
-    let _guard = opening(app);
-    // 停靠面板标签上限：每次新建前现读设置（4~12），与“独立窗口”分开计数；
+    // 停靠面板标签上限：每次新建前现读设置（默认 10，4~20），与“独立窗口”分开计数；
     // about:blank 是前端首帧占位/弹窗临时空页，不计入真实标签数。
     if target != "about:blank" {
         let max_tabs = crate::browser_settings::current().max_dock_tabs as usize;
-        let count = { real_tab_count(&state(app)) };
-        if count >= max_tabs {
-            return Err(format!(
-                "停靠面板标签已达上限（{max_tabs} 个），可在浏览器设置里调大上限或关闭不用的标签"
-            ));
+        loop {
+            let count = { real_tab_count(&state(app)) };
+            if count < max_tabs {
+                break;
+            }
+            // 标签位满时自动回收最久未用的非固定、非当前标签腾位；
+            // 只有所有标签都被固定/都在用时才拒绝，不让外部登录回跳只留一条后台日志。
+            let evict = {
+                let s = state(app);
+                let active = s.active;
+                s.tabs
+                    .iter()
+                    .filter(|t| t.url != "about:blank" && !t.pinned && Some(t.id) != active)
+                    .min_by_key(|t| s.last_used_ms.get(&t.id).copied().unwrap_or(0))
+                    .map(|t| t.id)
+            };
+            let Some(evict_id) = evict else {
+                return Err(format!(
+                    "停靠面板标签已达上限（{max_tabs} 个），可在浏览器设置里调大上限或关闭不用的标签"
+                ));
+            };
+            log::info!(
+                "[embedded-browser-dock] 标签位已满，自动回收最久未用的非固定标签 {evict_id} 腾位"
+            );
+            close_tab(app, evict_id)?;
         }
     }
+    let _guard = opening(app);
     let rect = clamp_rect(rect_of(app), app);
     // 弹窗式子窗口：认领"谁开的我"（先按完整地址，再按同站点兜底），建好后装代理 opener。
     let opener_id = {

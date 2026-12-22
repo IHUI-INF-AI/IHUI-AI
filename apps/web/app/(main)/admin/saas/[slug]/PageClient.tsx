@@ -9,6 +9,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -110,7 +111,7 @@ export default function TenantDetailPage() {
       <div className="space-y-sm">
         <SaasBackBar href="/admin/saas" label={t('detail.back')} />
         <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-          {error.message}
+          {toUserFriendlyMessage(error)}
         </div>
       </div>
     )
