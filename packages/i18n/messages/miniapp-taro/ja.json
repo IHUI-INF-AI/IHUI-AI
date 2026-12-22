@@ -206,14 +206,9 @@
   },
   "course": {
     "teacher": "講師",
-    "followed": "フォロー中",
-    "objectives": "学習目標",
-    "highlights": "コースハイライト",
-    "rated": "{n} 星評価済み",
     "list": {
       "search": "検索"
     },
-    "ratingTitle": "コースを評価",
     "ratingLabels": [
       "",
       "非常に悪い",
@@ -222,21 +217,9 @@
       "良い",
       "非常に良い"
     ],
-    "ratingPlaceholder": "評価してください",
-    "ratingDescLabel": "レビューを書く",
-    "ratingInputPlaceholder": "コースはどうでしたか?感想を共有してください...",
-    "ratingSubmit": "レビューを送信",
     "intro": "コース紹介",
-    "audience": "対象者",
     "free": "無料",
     "paid": "有料",
-    "lessonUnit": "レッスン",
-    "rating1": "とても悪い",
-    "rating2": "悪い",
-    "rating3": "普通",
-    "rating4": "良い",
-    "rating5": "とても良い",
-    "studentUnit": "名受講",
     "studentCount": "{count} 人が学習",
     "empty": "コースはまだありません",
     "player": "動画の読み込み後に再生できます",
@@ -1014,9 +997,6 @@
     "searchPlaceholder": "AIアシスタントを検索",
     "q1": "AIチームを読み込み"
   },
-  "aiCircle": {
-    "anonymous": "匿名"
-  },
   "aiCareer": {
     "title": "AIキャリア",
     "guide": "ガイド",
@@ -1175,8 +1155,7 @@
     "founder": "AI ZHIHUI コミュニティ | 経営助言会創設者 | 李",
     "recommend": "あなたへのおすすめ",
     "inviteHint": "下のQRコードをスキャンすると無料でZHIHUIコミュニティに参加できます。AI情報を定期的に共有し、専任担当がサポートします",
-    "scanHint": "スキャンして参加し、1000人以上の仲間とAIを語り合いましょう",
-    "introLabel": "紹介"
+    "scanHint": "スキャンして参加し、1000人以上の仲間とAIを語り合いましょう"
   },
   "exam": {
     "detail": {
@@ -1628,7 +1607,6 @@
   "circle": {
     "empty": "コンテンツなし",
     "detail": {
-      "commentsTitle": "コメント",
       "copied": "リンクをコピーしました"
     },
     "index": {
@@ -1641,7 +1619,6 @@
   "devEnter": {
     "modelEdit": {
       "model": "モデル",
-      "saleTypeLimited": "期間限定無料",
       "chargePeriodMonthly": "月額",
       "chargePeriodQuarterly": "四半期",
       "chargePeriodYearly": "年額",
@@ -2127,15 +2104,6 @@
       "progress": "進捗",
       "lastTime": "前回学習"
     },
-    "noteTitle": "学習ノート",
-    "noteClose": "閉じる",
-    "notePlaceholder": "学習内容を記録してください...",
-    "noteCountUnit": "文字",
-    "statsTitle": "学習データ",
-    "weeklyStudy": "今週の学習",
-    "completedLessons": "完了レッスン",
-    "totalDuration": "累計時間",
-    "streakDays": "連続日数",
     "record": "学習記録"
   },
   "subscriptions": {
@@ -2573,17 +2541,6 @@
     "duration": "再生時間",
     "chapterCount": "全{n}章"
   },
-  "lesson": {
-    "complete": "学習完了!",
-    "studyDuration": "学習時間",
-    "points": "ポイント",
-    "next": "次のレッスン: {title}",
-    "share": "共有",
-    "articleType": "記事",
-    "continue": "学習を続ける",
-    "done": "完了",
-    "preview": "試聴"
-  },
   "streak": {
     "title": "連続学習",
     "totalDays": "累計 {n}日",
@@ -2597,7 +2554,6 @@
   },
   "invite": {
     "title": "友達招待",
-    "saveImage": "画像保存",
     "inviteCode": "招待コード",
     "totalInvited": "累計招待",
     "totalReward": "累計報酬",
@@ -2761,9 +2717,6 @@
     "mine1": "マイエージェント",
     "mine2": "マイAI社員"
   },
-  "CourseHeader": {
-    "text1": "有料項目"
-  },
   "communityRecentAgents": {
     "text1": "最近使用"
   },
@@ -2871,11 +2824,6 @@
     "d2": "明るいライトインターフェース、日中向き",
     "d3": "ダークインターフェース、目に優しく省電力、夜間向き"
   },
-  "AgentListPanel": {
-    "d1": "無料で使う",
-    "d2": "月額",
-    "d3": "購入済み"
-  },
   "TitleSwitchScrollTitle": {
     "d1": "トラック1",
     "d2": "サブトラック 1-1",
@@ -2911,15 +2859,6 @@
     "namePlaceholder": "サークル名を入力",
     "submit": "作成",
     "title": "サークルを作成"
-  },
-  "LessonListItem": {
-    "text1": "VIP限定",
-    "text2": "VIP限定",
-    "y1": "人が学習済み",
-    "z1": "人が学習済み",
-    "z2": "人が学習済み",
-    "p1": "VIP限定",
-    "p2": "有料項目"
   },
   "UserInfoCard": {
     "login1": "ワンタップログイン",
@@ -2982,14 +2921,10 @@
     "q5": "営業部",
     "q6": "エージェントを読み込み"
   },
-  "StudyStats": {
-    "y1": "h、完了"
-  },
   "tail": {
     "6": "データなし",
     "8": "読み込み中...",
     "15": "デフォルトモデル",
-    "17": "有料 ¥{m}",
     "21": "AIアシスタント無料利用回数が増加",
     "22": "一部コースを無料学習",
     "23": "専用ナレッジベースを構築"
@@ -3014,15 +2949,6 @@
   },
   "ErrorView": {
     "p1": "後でもう一度お試しください"
-  },
-  "ModelTypeButtonGroup": {
-    "m1": "スキル",
-    "m2": "音声",
-    "m3": "素材"
-  },
-  "QrCodeShare": {
-    "p1": "ポスターを共有",
-    "p2": "スキャンして閲覧"
   },
   "platformAuth": {
     "q1": "WeChatログインコードが空です",
@@ -3052,9 +2978,6 @@
     "q2": "WeChatミニプログラムでWeChatログインを使用してください",
     "q3": "WeChatログインコードが空です",
     "q4": "WeChatユーザー"
-  },
-  "VideoInfo": {
-    "p1": "動画詳細"
   },
   "VideoPlayer": {
     "p1": "再生エラー"
@@ -4184,11 +4107,6 @@
     "title": "マイQRコード",
     "scanTip": "上のQRコードをスキャンして、一緒に学び成長しましょう",
     "share": "共有",
-    "loading": "QRコード読込中",
-    "from": "送信元:{name}",
-    "generating": "QRコード生成中",
-    "savedAlbum": "アルバムに保存済み",
-    "saveFailed": "保存失敗",
     "inviteCode": "招待コード",
     "copyCode": "招待コードをコピー"
   },

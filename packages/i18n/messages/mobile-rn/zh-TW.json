@@ -6114,14 +6114,6 @@
     "feed": "資訊",
     "me": "我的"
   },
-  "agentShop": {
-    "use": "使用 {n}",
-    "collect": "收藏 {n}",
-    "like": "點讚 {n}",
-    "likeA11y": "{name} 點讚",
-    "collectA11y": "{name} 收藏",
-    "catEmpty": "該分類下暫無智能體"
-  },
   "career": {
     "fillField": "請填寫：{name}",
     "submitFail": "提交失敗，請稍後重試",
