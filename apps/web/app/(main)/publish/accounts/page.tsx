@@ -48,7 +48,6 @@ import { cn } from '@/lib/utils'
 import { getAccountsHealthSummary, type CookieHealthInfo } from '@ihui/api-client'
 import { PLATFORM_KEY } from '../helpers'
 import { usePublishAccounts, type PublishAccount } from '@/hooks/use-publish-accounts'
-import { CredentialGuide } from '@/components/publish/CredentialGuide'
 import { PlatformIcon } from '@/components/publish/platform-icon'
 import {
   PLATFORM_SCHEMAS,
@@ -81,6 +80,11 @@ const BatchScanLoginDialog = dynamic(
 )
 const BatchImportDialog = dynamic(
   () => import('@/components/publish/BatchImportDialog').then((m) => m.BatchImportDialog),
+  { loading: () => null },
+)
+/** 凭据填写向导跟随新增/编辑弹窗按需加载,不在账号列表首屏打包平台表单。 */
+const CredentialGuide = dynamic(
+  () => import('@/components/publish/CredentialGuide').then((m) => m.CredentialGuide),
   { loading: () => null },
 )
 
@@ -638,12 +642,14 @@ export default function AccountsPage() {
             </div>
             <div className="space-y-1">
               <Label className="text-label">{t('accounts.credentials')}</Label>
-              <CredentialGuide
-                platformId={form.platform}
-                value={credentials}
-                onChange={setCredentials}
-                disabled={saving}
-              />
+              {dialogOpen ? (
+                <CredentialGuide
+                  platformId={form.platform}
+                  value={credentials}
+                  onChange={setCredentials}
+                  disabled={saving}
+                />
+              ) : null}
             </div>
             <DialogFooter>
               <Button
