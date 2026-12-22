@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 const spies = vi.hoisted(() => ({
   candidates: vi.fn(),
+  recordCall: vi.fn(),
   recordChannel: vi.fn(),
   decisionGroups: vi.fn(),
   systemOneUrl: vi.fn(),
@@ -34,6 +35,9 @@ vi.mock('../src/plugins/api-key-auth.js', () => ({
 vi.mock('../src/services/relay-channel-router.js', () => ({
   selectChannelCandidates: spies.candidates,
   recordChannelResult: spies.recordChannel,
+}))
+vi.mock('../src/services/relay-billing-service.js', () => ({
+  recordCall: spies.recordCall,
 }))
 vi.mock('../src/services/relay-routing-group.js', () => ({
   parseRoutingGroupModel: (model: string) =>
@@ -65,6 +69,8 @@ describe('System One 路由（真实 Fastify 注入）', () => {
   beforeEach(() => {
     spies.candidates.mockReset()
     spies.candidates.mockResolvedValue([])
+    spies.recordCall.mockReset()
+    spies.recordCall.mockResolvedValue({ logId: 'log-1' })
     spies.recordChannel.mockReset()
     spies.recordChannel.mockResolvedValue(undefined)
     spies.decisionGroups.mockReset()
@@ -472,7 +478,10 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       .mockResolvedValueOnce('https://b.example/v1/systemone')
     spies.call
       .mockRejectedValueOnce(new SystemOneError('上游 429', 502, 'systemone_upstream_failed'))
-      .mockResolvedValueOnce({ answers: { intent: '退款' } })
+      .mockResolvedValueOnce({
+        answers: { intent: '退款' },
+        usage: { input_tokens: 4, output_tokens: 2, total_tokens: 6 },
+      })
 
     const res = await server.inject({
       method: 'POST',
@@ -481,7 +490,10 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       payload: { model: 'group/triage', state: { text: '我要退款' }, questions: { intent: '?' } },
     })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ answers: { intent: '退款' } })
+    expect(res.json()).toEqual({
+      answers: { intent: '退款' },
+      usage: { input_tokens: 4, output_tokens: 2, total_tokens: 6 },
+    })
     expect(spies.decisionGroups).toHaveBeenCalledWith('group/triage')
     expect(spies.candidates.mock.calls).toEqual([
       ['office/decision-model', 'user-1', 'key-1', Number.MAX_SAFE_INTEGER],
@@ -503,6 +515,46 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       ['k1', false, expect.any(Number)],
       ['k2', true, expect.any(Number)],
     ])
+    // 每次尝试都进调用账本：失败零计费、成功按 usage 计 token。
+    expect(spies.recordCall.mock.calls[0][0]).toMatchObject({
+      apiKeyId: 'key-1',
+      userId: 'user-1',
+      model: 'papercup/decision-model',
+      prompt: '',
+      response: null,
+      promptTokens: 0,
+      completionTokens: 0,
+      totalTokens: 0,
+      status: 'error',
+      providerCode: 'provider-a',
+      keyPoolId: 'k1',
+      httpStatus: 502,
+      metadata: {
+        systemone: true,
+        systemone_endpoint: 'systemone',
+        requested_model: 'group/triage',
+        group_member: 'office/decision-model-preview',
+        error_code: 'systemone_upstream_failed',
+      },
+    })
+    expect(spies.recordCall.mock.calls[1][0]).toMatchObject({
+      model: 'decision-model',
+      promptTokens: 4,
+      completionTokens: 2,
+      totalTokens: 6,
+      status: 'success',
+      errorMessage: null,
+      providerCode: 'provider-b',
+      keyPoolId: 'k2',
+      httpStatus: 200,
+      metadata: {
+        systemone: true,
+        systemone_endpoint: 'systemone',
+        requested_model: 'group/triage',
+        upstream_model: 'decision-model',
+        group_member: 'office/decision-model-preview',
+      },
+    })
 
     // 组展示名/id 作为 model 时：先试普通渠道，无候选再按组解析；/v1/decisions 同样支持。
     spies.decisionGroups.mockResolvedValueOnce(group)
@@ -538,6 +590,21 @@ describe('System One 路由（真实 Fastify 注入）', () => {
       decisions: [{ type: 'predicate', name: 'damaged', probability: 0.9 }],
     })
     expect(spies.decisionGroups).toHaveBeenLastCalledWith('智能分诊组')
+    expect(spies.recordCall.mock.calls[2][0]).toMatchObject({
+      model: 'office/decision-model',
+      promptTokens: 3,
+      completionTokens: 1,
+      totalTokens: 4,
+      status: 'success',
+      httpStatus: 200,
+      metadata: {
+        systemone: true,
+        systemone_endpoint: 'decisions',
+        requested_model: '智能分诊组',
+        upstream_model: 'office/decision-model',
+        group_member: 'office/decision-model',
+      },
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

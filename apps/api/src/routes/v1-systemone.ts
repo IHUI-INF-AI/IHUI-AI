@@ -11,6 +11,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
+import { recordCall } from '../services/relay-billing-service.js'
 import {
   recordChannelResult,
   selectChannelCandidates,
@@ -38,6 +39,7 @@ import {
   convertDecisionsToSystemOne,
   convertSystemOneToDecisions,
   isOpenAIDecisionsShapeRequest,
+  normalizeSystemOneUsage,
   resolveOpenAIDecisionsUrl,
   resolveSystemOneUrl,
 } from '../services/relay-systemone.js'
@@ -123,6 +125,66 @@ async function resolveSystemOneAttempts(
 }
 
 /**
+ * System One / Decisions 调用也进入既有调用账本（对标 Magpie「System One calls use the same attribution」）：
+ * 成功按上游返回 usage 计 token，失败记 error 且零计费；模型取实际上游模型，metadata 保留请求模型/组成员。
+ * 请求与响应正文不写入账本，避免把决策输入内容扩散到调用日志。
+ */
+function logSystemOneCall(input: {
+  apiKey: ApiKeyLike
+  endpoint: 'systemone' | 'decisions'
+  requestedModel: string
+  sourceModel: string
+  upstreamModel: string
+  candidate: SelectedChannelKey
+  startedAt: number
+  result?: unknown
+  error?: unknown
+}): void {
+  const { apiKey, endpoint, requestedModel, sourceModel, upstreamModel, candidate, startedAt } =
+    input
+  const failed = input.error !== undefined
+  const usage = failed ? undefined : normalizeSystemOneUsage(input.result)
+  const promptTokens = Math.max(0, Math.trunc(usage?.input_tokens ?? 0))
+  const completionTokens = Math.max(0, Math.trunc(usage?.output_tokens ?? 0))
+  const totalTokens = Math.max(
+    0,
+    Math.trunc(usage?.total_tokens ?? promptTokens + completionTokens),
+  )
+  const error = input.error
+  const errorMessage =
+    error instanceof Error ? error.message : error === undefined ? null : String(error)
+  void recordCall({
+    apiKeyId: apiKey.id,
+    userId: apiKey.userId,
+    model: upstreamModel,
+    prompt: '',
+    response: null,
+    promptTokens,
+    completionTokens,
+    totalTokens,
+    latencyMs: Math.max(0, Date.now() - startedAt),
+    status: failed ? 'error' : 'success',
+    errorMessage,
+    metadata: {
+      systemone: true,
+      systemone_endpoint: endpoint,
+      requested_model: requestedModel,
+      upstream_model: upstreamModel,
+      ...(sourceModel !== requestedModel ? { group_member: sourceModel } : {}),
+      ...(error instanceof SystemOneError ? { error_code: error.code } : {}),
+    },
+    providerCode: candidate.providerCode,
+    configId: candidate.configId,
+    keyPoolId: candidate.keyPoolId,
+    httpStatus: failed
+      ? error instanceof SystemOneError
+        ? error.statusCode
+        : 502
+      : 200,
+  })
+}
+
+/**
  * 决策上游调用同样记入渠道熔断：失败 Key 休息后，后续请求与同组下一成员自动跳过它。
  * 4xx 请求参数类错误不冤枉 Key，只有 5xx/网络异常等上游故障才记失败。
  */
@@ -166,8 +228,9 @@ async function handleDecisions(
   }
   let lastError: unknown = null
   for (const { candidate, sourceModel } of attempts) {
+    const startedAt = Date.now()
+    const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || sourceModel)
     try {
-      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || sourceModel)
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
       if (detectDecisionModel(upstreamModel)) {
         const conversion = buildDecisionsPayload(raw, upstreamModel)
@@ -179,6 +242,16 @@ async function handleDecisions(
             body: conversion.payload,
           }),
         )
+        logSystemOneCall({
+          apiKey,
+          endpoint: 'decisions',
+          requestedModel: model,
+          sourceModel,
+          upstreamModel,
+          candidate,
+          startedAt,
+          result,
+        })
         return reply.send(convertSystemOneToDecisions(result, conversion.questions, upstreamModel))
       }
       const url = resolveOpenAIDecisionsUrl(candidate.baseUrl, systemOneUrl)
@@ -186,9 +259,29 @@ async function handleDecisions(
       const result = await callWithChannelHealth(candidate, () =>
         callOpenAIDecisions({ url, apiKey: candidate.apiKey, body }),
       )
+      logSystemOneCall({
+        apiKey,
+        endpoint: 'decisions',
+        requestedModel: model,
+        sourceModel,
+        upstreamModel,
+        candidate,
+        startedAt,
+        result,
+      })
       return reply.send(result)
     } catch (err) {
       lastError = err
+      logSystemOneCall({
+        apiKey,
+        endpoint: 'decisions',
+        requestedModel: model,
+        sourceModel,
+        upstreamModel,
+        candidate,
+        startedAt,
+        error: err,
+      })
     }
   }
   if (lastError instanceof SystemOneError) {
@@ -235,9 +328,10 @@ async function handleSystemOne(
   let lastError: unknown = null
   for (const { candidate, sourceModel } of attempts) {
     let url = ''
+    const startedAt = Date.now()
+    const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || sourceModel)
     try {
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
-      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || sourceModel)
       // 仅 Decisions API 提供的模型（如 OpenAI/Azure 的 gpt-6-luna）走 Decisions 直通并转回 System One 回答。
       if (!systemOneUrl.trim() && !detectDecisionModel(upstreamModel)) {
         let decisionsUrl = ''
@@ -255,6 +349,16 @@ async function handleSystemOne(
               body: conversion.payload,
             }),
           )
+          logSystemOneCall({
+            apiKey,
+            endpoint,
+            requestedModel: model,
+            sourceModel,
+            upstreamModel,
+            candidate,
+            startedAt,
+            result,
+          })
           return reply.send(convertDecisionsToSystemOne(result, conversion.questions))
         }
       }
@@ -263,9 +367,29 @@ async function handleSystemOne(
       const result = await callWithChannelHealth(candidate, () =>
         callSystemOne({ url, apiKey: candidate.apiKey, body: payload }),
       )
+      logSystemOneCall({
+        apiKey,
+        endpoint,
+        requestedModel: model,
+        sourceModel,
+        upstreamModel,
+        candidate,
+        startedAt,
+        result,
+      })
       return reply.send(result)
     } catch (err) {
       lastError = err
+      logSystemOneCall({
+        apiKey,
+        endpoint,
+        requestedModel: model,
+        sourceModel,
+        upstreamModel,
+        candidate,
+        startedAt,
+        error: err,
+      })
     }
   }
   if (lastError instanceof SystemOneError) {

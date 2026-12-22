@@ -757,3 +757,13 @@
   - 新增 `callWithChannelHealth`：System One / Decisions 上游调用成功记成功、5xx 与网络异常记失败进入既有渠道熔断，4xx 参数类错误不冤枉 Key，使失败 Key 休息后同组下一候选/后续请求自动跳过。
 - **验证读数**：`tests/v1-systemone-routes.test.ts` 新增决策组两条路由断言（含逐成员逐 Key 尝试、组展示名别名、失败 Key 熔断回报）；`tests/relay-systemone.test.ts` + `tests/v1-systemone-routes.test.ts` 两文件 **22/22** 通过；三文件 ESLint 0 错。
 - **边界说明**：成员类型混合校验（禁止对话模型与决策模型混组）与洞察页 Requests 面板逐次尝试记录尚未落地；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 234 批（2026-12-22）：System One / Decisions 调用接入统一调用账本（同源计费归属）
+
+- **参考范围**：Magpie 文档「Caller attribution includes chat, images, video creation and System One」「System One calls use the same attribution」——决策调用必须与对话调用共用同一账本/归属口径，而不是游离在计费与请求记录之外。
+- **实现**：
+  - `v1-systemone.ts` 新增 `logSystemOneCall`：`/v1/systemone` 与 `/v1/decisions` 每次候选尝试都写入既有 `recordCall` 账本；成功按 `normalizeSystemOneUsage(result)` 提取 `input_tokens/output_tokens/total_tokens` 计 token，失败记 `status:'error'`、0 token、不扣费。
+  - 账本模型取实际上游模型（组调用下为成员真实上游模型），仍带 `providerCode`、`configId`、`keyPoolId` 供既有计价与渠道归因使用；`metadata` 标记 `systemone:true`、`systemone_endpoint`、`requested_model`、`upstream_model`、组成员 `group_member` 与失败 `error_code`。
+  - 请求正文与决策响应正文不写入调用账本（`prompt:''`、`response:null`），避免把决策输入内容扩散到日志。
+- **验证读数**：`tests/v1-systemone-routes.test.ts` 决策组用例新增失败零计费/成功 token 提取/`/v1/decisions` 归属断言；`tests/relay-systemone.test.ts` + `tests/v1-systemone-routes.test.ts` 两文件 **22/22** 通过；两文件 ESLint 0 错。
+- **边界说明**：洞察页 Requests 面板按每次尝试展示尚需独立 UI/接口接线；成员类型混合校验、会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
