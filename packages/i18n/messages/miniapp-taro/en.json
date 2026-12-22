@@ -8114,7 +8114,20 @@
     },
     "model3d": "3D model",
     "structureList": "Structure list",
-    "fasciaSummary": "Fascia chains: {lines} · Fascia/tendon/ligament/aponeurosis/retinaculum: {structures}"
+    "fasciaSummary": "Fascia chains: {lines} · Fascia/tendon/ligament/aponeurosis/retinaculum: {structures}",
+    "layer": {
+      "skeletal": "Skeleton",
+      "muscular": "Muscles",
+      "vascular": "Vessels",
+      "nervous": "Nerves",
+      "lymphatic": "Lymphatics",
+      "organs": "Organs",
+      "rotateHint": "Drag to rotate · Tap to select",
+      "autoRotate": "Auto rotate",
+      "stopRotate": "Stop rotating",
+      "reset": "Reset",
+      "selected": "Selected: {name}"
+    }
   },
   "topupSuccess": {
     "title": "Top-up result",

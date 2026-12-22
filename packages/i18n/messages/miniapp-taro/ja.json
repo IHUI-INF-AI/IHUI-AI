@@ -8114,7 +8114,20 @@
     },
     "model3d": "3D モデル",
     "structureList": "構造リスト",
-    "fasciaSummary": "筋膜チェーン {lines} 本 · 筋膜/腱/靭帯/腱膜/支帯 {structures} 個"
+    "fasciaSummary": "筋膜チェーン {lines} 本 · 筋膜/腱/靭帯/腱膜/支帯 {structures} 個",
+    "layer": {
+      "skeletal": "骨格",
+      "muscular": "筋肉",
+      "vascular": "血管",
+      "nervous": "神経",
+      "lymphatic": "リンパ",
+      "organs": "内臓",
+      "rotateHint": "ドラッグで回転 · タップで選択",
+      "autoRotate": "自動回転",
+      "stopRotate": "回転停止",
+      "reset": "リセット",
+      "selected": "選択中：{name}"
+    }
   },
   "topupSuccess": {
     "title": "チャージ結果",

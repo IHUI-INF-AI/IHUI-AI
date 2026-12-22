@@ -3874,6 +3874,20 @@
     "viewAllBenefits": "查看全部权益",
     "success": {
       "notPaid": "订单未支付,未记录会员"
+    },
+    "feature": {
+      "aiCopywriting": "AI营销文案",
+      "aiCopywritingDesc": "智能生成各类营销文案",
+      "aiDesign": "AI智能设计",
+      "aiDesignDesc": "智能生成图片和设计",
+      "aiVideo": "AI视频制作",
+      "aiVideoDesc": "智能生成视频内容",
+      "aiLive": "AI直播助手",
+      "aiLiveDesc": "智能直播辅助工具",
+      "aiAnalysis": "AI数据分析",
+      "aiAnalysisDesc": "智能分析各类数据报表",
+      "aiChat": "AI智能对话",
+      "aiChatDesc": "智能助手解答各类问题"
     }
   },
   "vipBenefit": {
@@ -10217,7 +10231,20 @@
     },
     "model3d": "3D 模型",
     "structureList": "结构列表",
-    "fasciaSummary": "筋膜链 {lines} 条 · 筋膜/肌腱/韧带/腱膜/支持带 {structures} 个"
+    "fasciaSummary": "筋膜链 {lines} 条 · 筋膜/肌腱/韧带/腱膜/支持带 {structures} 个",
+    "layer": {
+      "skeletal": "骨骼",
+      "muscular": "肌肉",
+      "vascular": "血管",
+      "nervous": "神经",
+      "lymphatic": "淋巴",
+      "organs": "内脏",
+      "rotateHint": "拖动旋转 · 点选",
+      "autoRotate": "自动旋转",
+      "stopRotate": "停止旋转",
+      "reset": "重置",
+      "selected": "已选：{name}"
+    }
   },
   "topupSuccess": {
     "title": "充值结果",

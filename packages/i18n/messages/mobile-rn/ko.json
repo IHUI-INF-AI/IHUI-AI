@@ -3874,6 +3874,20 @@
     "viewAllBenefits": "모든 혜택 보기",
     "success": {
       "notPaid": "주문이 결제되지 않아 회원 정보가 기록되지 않았습니다"
+    },
+    "feature": {
+      "aiCopywriting": "AI 카피라이팅",
+      "aiCopywritingDesc": "스마트 마케팅 문구 생성",
+      "aiDesign": "AI 디자인",
+      "aiDesignDesc": "스마트 이미지 및 디자인 생성",
+      "aiVideo": "AI 비디오",
+      "aiVideoDesc": "스마트 비디오 콘텐츠 생성",
+      "aiLive": "AI 라이브 어시스턴트",
+      "aiLiveDesc": "스마트 라이브 방송 도구",
+      "aiAnalysis": "AI 데이터 분석",
+      "aiAnalysisDesc": "다양한 데이터 리포트를 지능적으로 분석",
+      "aiChat": "AI 스마트 대화",
+      "aiChatDesc": "스마트 어시스턴트가 다양한 질문에 답변"
     }
   },
   "vipBenefit": {
@@ -10217,7 +10231,20 @@
     },
     "model3d": "3D 모델",
     "structureList": "구조 목록",
-    "fasciaSummary": "근막 사슬 {lines}개 · 근막/힘줄/인대/건막/지지대 {structures}개"
+    "fasciaSummary": "근막 사슬 {lines}개 · 근막/힘줄/인대/건막/지지대 {structures}개",
+    "layer": {
+      "skeletal": "골격",
+      "muscular": "근육",
+      "vascular": "혈관",
+      "nervous": "신경",
+      "lymphatic": "림프",
+      "organs": "내장",
+      "rotateHint": "드래그하여 회전 · 탭하여 선택",
+      "autoRotate": "자동 회전",
+      "stopRotate": "회전 중지",
+      "reset": "초기화",
+      "selected": "선택됨: {name}"
+    }
   },
   "topupSuccess": {
     "title": "충전 결과",

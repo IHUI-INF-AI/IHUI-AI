@@ -3874,6 +3874,20 @@
     "viewAllBenefits": "View all benefits",
     "success": {
       "notPaid": "Order unpaid; membership not recorded"
+    },
+    "feature": {
+      "aiCopywriting": "AI Copywriting",
+      "aiCopywritingDesc": "Smart marketing copy generation",
+      "aiDesign": "AI Design",
+      "aiDesignDesc": "Smart image and design generation",
+      "aiVideo": "AI Video",
+      "aiVideoDesc": "Smart video content generation",
+      "aiLive": "AI Live Assistant",
+      "aiLiveDesc": "Smart live streaming tool",
+      "aiAnalysis": "AI Data Analysis",
+      "aiAnalysisDesc": "Intelligently analyze various data reports",
+      "aiChat": "AI Smart Chat",
+      "aiChatDesc": "Smart assistant answers all kinds of questions"
     }
   },
   "vipBenefit": {
@@ -10217,7 +10231,20 @@
     },
     "model3d": "3D model",
     "structureList": "Structure list",
-    "fasciaSummary": "Fascia chains: {lines} · Fascia/tendon/ligament/aponeurosis/retinaculum: {structures}"
+    "fasciaSummary": "Fascia chains: {lines} · Fascia/tendon/ligament/aponeurosis/retinaculum: {structures}",
+    "layer": {
+      "skeletal": "Skeleton",
+      "muscular": "Muscles",
+      "vascular": "Vessels",
+      "nervous": "Nerves",
+      "lymphatic": "Lymphatics",
+      "organs": "Organs",
+      "rotateHint": "Drag to rotate · Tap to select",
+      "autoRotate": "Auto rotate",
+      "stopRotate": "Stop rotating",
+      "reset": "Reset",
+      "selected": "Selected: {name}"
+    }
   },
   "topupSuccess": {
     "title": "Top-up result",

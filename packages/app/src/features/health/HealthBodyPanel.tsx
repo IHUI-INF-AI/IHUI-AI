@@ -207,6 +207,7 @@ export function HealthBodyPanel({
 
           {viewMode === '3d' ? (
             <HealthBody3D
+              t={t}
               styles={styles}
               selection={selection}
               briefName={brief?.zhName ?? ''}
