@@ -8179,6 +8179,16 @@
       "loadNetwork": "網路不通，偏好沒取回來。",
       "saveFailed": "儲存沒成功，稍後再試。",
       "saveNetwork": "網路不通，儲存沒成功。"
+    },
+    "agentsTypes": {
+      "sourceAgent": "智慧體",
+      "unnamedAgent": "未命名智慧體"
+    },
+    "operationLog": {
+      "readFailed": "操作記錄讀取失敗"
+    },
+    "chatTypes": {
+      "failText": "總管暫時沒接上,稍後再試。"
     }
   }
 }

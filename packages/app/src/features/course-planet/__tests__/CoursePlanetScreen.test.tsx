@@ -8,7 +8,15 @@ import type { CoursePlanetScreenProps } from '@ihui/types'
 import type { TFunction } from '@ihui/types'
 import { CoursePlanetScreen, type CoursePlanetMenuEntry } from '../CoursePlanetScreen'
 
-const t = ((key: string) => key) as unknown as TFunction
+const bannerMessages: Record<string, string> = {
+  'banner.carouselLabel': '轮播图',
+  'banner.carouselItemLabel': '轮播图 {index}',
+}
+const t = ((key: string, params?: Record<string, string | number>) => {
+  const raw = bannerMessages[key] ?? key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}) as unknown as TFunction
 
 // 守门 theme-prop-wiring：主题驱动组件的每个渲染点都必须显式接线（字面量与漏传同红）。
 // 测试固定 light 档取语义一致，用变量传，不写 JSX 字面量。

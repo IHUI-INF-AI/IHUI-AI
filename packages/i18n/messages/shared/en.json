@@ -8179,6 +8179,16 @@
       "loadNetwork": "Network error; preferences could not be loaded.",
       "saveFailed": "Save failed. Please try again later.",
       "saveNetwork": "Network error; save failed."
+    },
+    "agentsTypes": {
+      "sourceAgent": "Agent",
+      "unnamedAgent": "Unnamed agent"
+    },
+    "operationLog": {
+      "readFailed": "Failed to load operation log"
+    },
+    "chatTypes": {
+      "failText": "The Master is not connected right now. Please try again later."
     }
   }
 }

@@ -6,6 +6,7 @@
  * 「AI 总管」会话数据层的类型与常量（2026-12-10 O76 第二十八刀），从 hook 内原样抽出。
  */
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
+import { resolveMasterT } from './master-i18n'
 
 /**
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
@@ -122,5 +123,7 @@ export interface UseMasterChatResult {
   undoMemoryNotice: () => Promise<{ ok: boolean; undone: number; error?: string }>
 }
 
-export const FAIL_TEXT = '总管暂时没接上,稍后再试。'
+export function failText(t?: import('../../types').TFunction): string {
+  return (t ?? resolveMasterT())('master.chatTypes.failText')
+}
 

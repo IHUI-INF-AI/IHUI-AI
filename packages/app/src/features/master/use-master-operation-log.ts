@@ -18,6 +18,7 @@ import type {
   MasterServerAuditPayload,
 } from '@ihui/shared/master'
 import type { MasterRequest } from './master-chat-types'
+import { useMasterT } from './master-i18n'
 
 const PAGE_SIZE = 20
 
@@ -44,6 +45,7 @@ export function useMasterOperationLog({
   open: boolean
   category: MasterAuditFilterKey
 }): MasterOperationLogState {
+  const t = useMasterT()
   const fetchPage = useCallback(
     async ({ page, pageSize }: { page: number; pageSize: number }) => {
       if (!open || !request) {
@@ -54,7 +56,7 @@ export function useMasterOperationLog({
           method: 'GET',
         })
         if (!res.success || !res.data) {
-          return { success: false as const, error: res.message || '操作记录读取失败' }
+          return { success: false as const, error: res.message || t('master.operationLog.readFailed') }
         }
         const list = Array.isArray(res.data.list) ? res.data.list : []
         const total = typeof res.data.total === 'number' ? res.data.total : list.length
@@ -62,11 +64,11 @@ export function useMasterOperationLog({
       } catch (error) {
         return {
           success: false as const,
-          error: errorMessageWithFallback(error, '操作记录读取失败'),
+          error: errorMessageWithFallback(error, t('master.operationLog.readFailed')),
         }
       }
     },
-    [open, request, category],
+    [open, request, category, t],
   )
 
   const paged = usePaginatedList<MasterServerAuditEntry>(fetchPage, PAGE_SIZE, {

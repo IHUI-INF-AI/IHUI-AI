@@ -8179,6 +8179,16 @@
       "loadNetwork": "ネットワークエラーのため好みを取得できませんでした。",
       "saveFailed": "保存に失敗しました。しばらくして再試行してください。",
       "saveNetwork": "ネットワークエラーのため保存に失敗しました。"
+    },
+    "agentsTypes": {
+      "sourceAgent": "エージェント",
+      "unnamedAgent": "無名エージェント"
+    },
+    "operationLog": {
+      "readFailed": "操作記録の読み込みに失敗しました"
+    },
+    "chatTypes": {
+      "failText": "マスターに一時的に接続できません。しばらくして再試行してください。"
     }
   }
 }

@@ -10,6 +10,8 @@
  */
 import type { MasterAgentSummary } from './MasterScreen'
 import type { MasterRequest } from './use-master-chat'
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 export interface UnifiedResponse {
   items?: Array<{
@@ -162,7 +164,10 @@ export interface UseMasterAgentsResult {
 }
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
-export function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAgentSummary {
+export function normalize(
+  raw: NonNullable<UnifiedResponse['items']>[number],
+  t: TFunction = resolveMasterT(),
+): MasterAgentSummary {
   const stats =
     raw.stats && typeof raw.stats === 'object'
       ? {
@@ -175,8 +180,8 @@ export function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): M
   return {
     id: String(raw.id ?? ''),
     source: String(raw.source ?? 'workspace'),
-    sourceLabel: String(raw.sourceLabel ?? '智能体'),
-    name: String(raw.displayName ?? raw.name ?? '未命名智能体'),
+    sourceLabel: String(raw.sourceLabel ?? t('master.agentsTypes.sourceAgent')),
+    name: String(raw.displayName ?? raw.name ?? t('master.agentsTypes.unnamedAgent')),
     description: String(raw.description ?? ''),
     status: String(raw.status ?? 'active'),
     role: String(raw.role ?? ''),

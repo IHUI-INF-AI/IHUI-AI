@@ -49,7 +49,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
 function orderStatusLabel(status: string, t: TFunction): string {
   const key = STATUS_LABEL_KEYS[status]
   if (key) return t(key)
-  return status ? statusText(status) : t('distributionOrders.statusUnknown')
+  return status ? statusText(status, t) : t('distributionOrders.statusUnknown')
 }
 
 function statusColor(status: string, tk: AppThemeTokens): string {
