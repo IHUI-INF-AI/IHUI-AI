@@ -58,7 +58,7 @@ function SearchContent() {
   const tKb = useTranslations('knowledgeBase')
   const tCommon = useTranslations('common')
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const q = searchParams.get('q') ?? ''
   const category = searchParams.get('category') ?? 'all'
   const [input, setInput] = React.useState(q)
@@ -86,7 +86,10 @@ function SearchContent() {
   function handleSearch(e: React.FormEvent) {
     e.preventDefault()
     const kw = input.trim()
-    if (kw) router.push(`/knowledge-base/search?q=${encodeURIComponent(kw)}`)
+    if (!kw) return
+    const params = new URLSearchParams({ q: kw })
+    if (category !== 'all') params.set('category', category)
+    router.push(`/knowledge-base/search?${params.toString()}`)
   }
 
   return (
@@ -121,7 +124,12 @@ function SearchContent() {
         />
       </form>
 
-      {!allow ? (
+      {!ready ? (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tCommon('loading')}
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : !q ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
