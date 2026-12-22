@@ -20005,7 +20005,7 @@
         "autoModelsAdded": "Added {count} models",
         "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model"
       },
-      "quickStartTitle": "Free channels & popular platforms (live-synced) — click to start:",
+      "quickStartTitle": "Free channels & popular platforms — click to start:",
       "quickRecommend": "Recommended",
       "sidebar": {
         "add": "Add",

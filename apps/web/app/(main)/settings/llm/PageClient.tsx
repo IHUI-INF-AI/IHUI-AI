@@ -48,11 +48,7 @@ import { ModelFormDialog } from './ModelFormDialog'
 import { BulkImportExportDialog } from './BulkImportExportDialog'
 import { CompareModelsDialog } from './CompareModelsDialog'
 import { CopyModelDialog } from './CopyModelDialog'
-import {
-  fetchProvidersV2,
-  fetchTemplatesV2,
-  fetchGroupsV2,
-} from './helpers-v2'
+import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'
 import { FALLBACK_FREE_CHANNELS, fetchFreeChannels } from './free-channels'
 import type { FreeChannelItem } from './free-channels'
 import type { PlatformTemplate } from './types'
@@ -540,127 +536,126 @@ export default function UserLlmConfigsPage() {
         </div>
       </header>
 
-      {/* Two-column layout */}
-      <div className="grid grid-cols-1 gap-4 min-[768px]:grid-cols-[200px_1fr]">
-        <div className="rounded-lg border bg-card p-3">
-          <GroupSidebar groups={groups} activeGroup={activeGroup} onChange={setActiveGroup} />
-        </div>
-        <div className="space-y-3 @container">
-          <p className="min-w-0 truncate text-body tabular-nums text-muted-foreground">
-            {tV2('listCount', { total, enabledCount })}
-          </p>
+      {/* Two-column layout（容器查询：窄工作区自动上下堆叠，避免服务商卡片被挤到横向溢出） */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-4 @[860px]:grid-cols-[200px_1fr]">
+          <div className="rounded-lg border bg-card p-3">
+            <GroupSidebar groups={groups} activeGroup={activeGroup} onChange={setActiveGroup} />
+          </div>
+          <div className="min-w-0 space-y-3 @container">
+            <p className="min-w-0 truncate text-body tabular-nums text-muted-foreground">
+              {tV2('listCount', { total, enabledCount })}
+            </p>
 
-          {isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
-              <span className="whitespace-nowrap">{t('loading')}</span>
-            </div>
-          ) : isError ? (
-            // 拉取失败不得复用"还没有配置任何模型服务商"的空态:那会让用户以为已配置的密钥被清空,
-            // 进而重复添加。
-            <Card>
-              <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
-                <p className="text-body font-medium">{tV2('fetchFailed')}</p>
-                <Button size="sm" variant="outline" onClick={() => void refetch()}>
-                  {tc('retry')}
-                </Button>
-              </CardContent>
-            </Card>
-          ) : visibleProviders.length === 0 ? (
-            <Card>
-              <CardContent className="space-y-3 py-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="shrink-0 rounded-md bg-primary/10 p-2.5">
-                      <MagicIcon className="h-5 w-5 text-primary" />
+            {isLoading ? (
+              <div className="flex items-center justify-center py-8 text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+                <span className="whitespace-nowrap">{t('loading')}</span>
+              </div>
+            ) : isError ? (
+              // 拉取失败不得复用"还没有配置任何模型服务商"的空态:那会让用户以为已配置的密钥被清空,
+              // 进而重复添加。
+              <Card>
+                <CardContent className="flex flex-col items-center gap-3 py-8 text-center">
+                  <p className="text-body font-medium">{tV2('fetchFailed')}</p>
+                  <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                    {tc('retry')}
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : visibleProviders.length === 0 ? (
+              <Card>
+                <CardContent className="space-y-3 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="shrink-0 rounded-md bg-primary/10 p-2.5">
+                        <MagicIcon className="h-5 w-5 text-primary" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-body font-medium">{tV2('emptyTitle')}</p>
+                        <p className="mt-0.5 text-label text-muted-foreground">
+                          {tV2('emptyDesc')}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-body font-medium">{tV2('emptyTitle')}</p>
-                      <p className="mt-0.5 text-label text-muted-foreground">
-                        {tV2('emptyDesc')}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    <AiAssistButton
-                      ctx={{ channel: 'list', errorCode: 'settings.llm_no_provider' }}
-                    />
-                    <Button
-                      onClick={openCreateProvider}
-                      size="sm"
-                      className="shrink-0 whitespace-nowrap"
-                    >
-                      <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
-                      {tV2('firstProvider')}
-                    </Button>
-                  </div>
-                </div>
-                {quickChannels.length > 0 && (
-                  <div className="border-t border-line-divider pt-3">
-                    <p className="mb-2 text-label text-muted-foreground">
-                      {tV2('quickStartTitle')}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {quickChannels
-                        .slice(0, showAllQuick ? quickChannels.length : 8)
-                        .map((item) => (
-                          <button
-                            key={item.key}
-                            type="button"
-                            title={item.quota}
-                            onClick={() => openCreateProviderFromQuick(item)}
-                            className="inline-flex max-w-full items-center rounded-md border border-line-container bg-card px-3 py-1.5 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
-                          >
-                            <span className="truncate">{item.name}</span>
-                            {item.badge === 'recommend' ? (
-                              <span className="ml-1.5 shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
-                                {tV2('quickRecommend')}
-                              </span>
-                            ) : (
-                              <span className="ml-1.5 shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge font-normal text-muted-foreground">
-                                {tV2('byok.freeQuotaBadge')}
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                    </div>
-                    {quickChannels.length > 8 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllQuick((v) => !v)}
-                        className="mt-2 inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <AiAssistButton
+                        ctx={{ channel: 'list', errorCode: 'settings.llm_no_provider' }}
+                      />
+                      <Button
+                        onClick={openCreateProvider}
+                        size="sm"
+                        className="shrink-0 whitespace-nowrap"
                       >
-                        {showAllQuick
-                          ? tV2('quickShowLess')
-                          : tV2('quickShowAll', { count: quickChannels.length })}
-                        <ChevronDown
-                          className={
-                            'h-3.5 w-3.5 transition-transform' + (showAllQuick ? ' rotate-180' : '')
-                          }
-                        />
-                      </button>
-                    )}
+                        <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
+                        {tV2('firstProvider')}
+                      </Button>
+                    </div>
                   </div>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 @[660px]:grid-cols-2">
-              {visibleProviders.map((p) => (
-                <ProviderCardV2
-                  key={p.id}
-                  provider={p}
-                  template={templateMap[p.providerCode]}
-                  onEditProvider={openEditProvider}
-                  onAddModel={openAddModel}
-                  onEditModel={openEditModel}
-                  onCompareModel={handleCompareModel}
-                  onCopyModelToProvider={handleCopyModel}
-                  onDeleted={refreshAll}
-                />
-              ))}
-            </div>
-          )}
+                  {quickChannels.length > 0 && (
+                    <div className="border-t border-line-divider pt-3">
+                      <p className="mb-2 text-label text-muted-foreground">
+                        {tV2('quickStartTitle')}
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {quickChannels
+                          .slice(0, showAllQuick ? quickChannels.length : 8)
+                          .map((item) => (
+                            <button
+                              key={item.key}
+                              type="button"
+                              title={item.quota}
+                              onClick={() => openCreateProviderFromQuick(item)}
+                              className="inline-flex max-w-full items-center rounded-md border border-line-container bg-card px-2.5 py-1 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
+                            >
+                              <span className="truncate">{item.name}</span>
+                              {item.badge === 'recommend' ? (
+                                <span className="ml-1.5 shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                                  {tV2('quickRecommend')}
+                                </span>
+                              ) : null}
+                            </button>
+                          ))}
+                      </div>
+                      {quickChannels.length > 8 && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllQuick((v) => !v)}
+                          className="mt-2 inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+                        >
+                          {showAllQuick
+                            ? tV2('quickShowLess')
+                            : tV2('quickShowAll', { count: quickChannels.length })}
+                          <ChevronDown
+                            className={
+                              'h-3.5 w-3.5 transition-transform' +
+                              (showAllQuick ? ' rotate-180' : '')
+                            }
+                          />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 gap-3 @[720px]:grid-cols-2">
+                {visibleProviders.map((p) => (
+                  <ProviderCardV2
+                    key={p.id}
+                    provider={p}
+                    template={templateMap[p.providerCode]}
+                    onEditProvider={openEditProvider}
+                    onAddModel={openAddModel}
+                    onEditModel={openEditModel}
+                    onCompareModel={handleCompareModel}
+                    onCopyModelToProvider={handleCopyModel}
+                    onDeleted={refreshAll}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

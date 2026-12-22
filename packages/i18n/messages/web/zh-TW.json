@@ -20011,7 +20011,7 @@
         "autoModelsAdded": "已加入 {count} 個模型",
         "autoUpstreamFallback": "未取得上游模型清單，已改用平台預設模型"
       },
-      "quickStartTitle": "免費渠道與常用平臺（即時同步），點選即開始設定：",
+      "quickStartTitle": "免費渠道與常用平臺，點選即開始設定：",
       "quickRecommend": "推薦",
       "sidebar": {
         "add": "添加",
