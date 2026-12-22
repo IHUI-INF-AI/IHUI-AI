@@ -120,8 +120,6 @@ export function MasterInputSlot({
             voiceAccessibilityLabel={holdToTalk ? holdLabel : undefined}
             voiceIconOnly
             modelSlot={modelSlot}
-            onFocus={() => state.setInputFocused(true)}
-            onBlur={() => state.setInputFocused(false)}
           />
         </View>
       </InputDock>
