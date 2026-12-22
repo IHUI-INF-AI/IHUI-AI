@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ImagePlus, Sparkles } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../../types'
@@ -180,7 +180,7 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       flexWrap: 'wrap',
       gap: rnSpacing.xs,
       padding: rnSpacing['2xs'],
-      borderRadius: 8,
+      borderRadius: rnRadiusFor.control,
       backgroundColor: tk.surface.inputBg,
     },
     tabItem: {
@@ -188,7 +188,7 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       alignItems: 'center',
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: 6,
+      borderRadius: rnRadiusFor.chip,
     },
     tabItemActive: { backgroundColor: tk.brand.cta },
     tabLabel: {

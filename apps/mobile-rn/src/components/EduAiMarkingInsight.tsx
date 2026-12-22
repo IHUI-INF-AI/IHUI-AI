@@ -12,7 +12,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
-import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import { rnRadiusFor, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import Loading from './common/Loading'
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
@@ -413,19 +413,19 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 12, padding: rnSpacing.md, gap: rnSpacing.xs },
+  card: { borderRadius: rnRadiusFor.card, padding: rnSpacing.md, gap: rnSpacing.xs },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },
   statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
   statCard: {
     flexGrow: 1,
     minWidth: '45%',
-    borderRadius: 12,
+    borderRadius: rnRadiusFor.card,
     padding: rnSpacing.md,
     gap: rnSpacing['2xs'],
   },
   barRow: { gap: rnSpacing['2xs'] },
-  barTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: tokens.brand.cta },
+  barTrack: { height: 6, borderRadius: rnRadiusFor.chip, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: rnRadiusFor.chip, backgroundColor: tokens.brand.cta },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
