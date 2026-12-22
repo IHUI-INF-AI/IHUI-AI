@@ -126,6 +126,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_ZCODE_DB_PATH',
     'MAGPIE_KIROCREW_SESSIONS_DIR',
     'MAGPIE_STEPCODE_SESSIONS_DIR',
+    'MAGPIE_ALMA_DB_PATH',
+    'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
     'STEP_CODING_AGENT_SESSION_DIR',
@@ -156,6 +158,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       stepcodeEnvAgent: path.join(root, 'stepcode-env-agent'),
       stepcodeEnvSessions: path.join(root, 'stepcode-env-agent', 'sessions', '--work-env--'),
       stepcodeFlat: path.join(root, 'stepcode-flat'),
+      almaDataDir: path.join(root, 'alma-datadir'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -862,6 +865,281 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         { type: 'message', message: { role: 'assistant', content: 'step flat answer' } },
       ),
     )
+    const almaSqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    const almaSchema = `
+      CREATE TABLE workspaces (id TEXT PRIMARY KEY, path TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+      CREATE TABLE chat_threads (id TEXT PRIMARY KEY, title TEXT NOT NULL, model TEXT, metadata TEXT DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, is_incognito INTEGER DEFAULT 0, workspace_id TEXT, parent_thread_id TEXT);
+      CREATE TABLE chat_messages (id TEXT, thread_id TEXT NOT NULL, parent_id TEXT, slot_id TEXT, depth TEXT NOT NULL, message TEXT NOT NULL, timestamp TEXT NOT NULL, metadata TEXT DEFAULT '{}', created_at TEXT NOT NULL, updated_at TEXT NOT NULL, parent_tool_call_id TEXT);
+      CREATE TABLE usage_records (id TEXT PRIMARY KEY, message_id TEXT NOT NULL, thread_id TEXT NOT NULL, model TEXT, provider_id TEXT, date TEXT NOT NULL, input_tokens INTEGER DEFAULT 0, output_tokens INTEGER DEFAULT 0, cached_input_tokens INTEGER DEFAULT 0, cache_write_input_tokens INTEGER DEFAULT 0, reasoning_tokens INTEGER DEFAULT 0, total_tokens INTEGER DEFAULT 0, timestamp TEXT NOT NULL, created_at TEXT NOT NULL);
+    `
+    const almaDb = path.join(root, 'alma-data', 'chat_threads.db')
+    for (const dbFile of [almaDb, path.join(roots.almaDataDir!, 'chat_threads.db')]) {
+      mkdirSync(path.dirname(dbFile), { recursive: true })
+      const db = new almaSqlite.DatabaseSync(dbFile)
+      db.exec(almaSchema)
+      db.prepare(
+        'INSERT INTO workspaces (id, path, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ).run('ws1', '/work/alma', 'alma', '2026-12-22T10:00:00.000Z', '2026-12-22T10:00:00.000Z')
+      db.prepare(
+        'INSERT INTO chat_threads (id, title, metadata, created_at, updated_at, is_incognito, workspace_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      ).run(
+        'thA',
+        'Fix build by alma',
+        '{}',
+        '2026-12-22T10:00:00.000Z',
+        '2026-12-22T10:00:30.000Z',
+        0,
+        'ws1',
+      )
+      db.prepare(
+        'INSERT INTO chat_threads (id, title, metadata, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      ).run('thB', 'New Chat', '{}', '2026-12-22T11:00:00.000Z', '2026-12-22T11:00:00.000Z')
+      const insertThread = db.prepare(
+        'INSERT INTO chat_threads (id, title, metadata, created_at, updated_at, is_incognito) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      insertThread.run(
+        'thC',
+        'New Chat',
+        '{}',
+        '2026-12-22T12:00:00.000Z',
+        '2026-12-22T12:00:00.000Z',
+        0,
+      )
+      insertThread.run(
+        'thD',
+        'Secret',
+        '{}',
+        '2026-12-22T13:00:00.000Z',
+        '2026-12-22T13:00:00.000Z',
+        1,
+      )
+      const insertCron = db.prepare(
+        'INSERT INTO chat_threads (id, title, metadata, created_at, updated_at) VALUES (?, ?, ?, ?, ?)',
+      )
+      insertCron.run(
+        'thE',
+        'Daily digest',
+        '{"isCron":true}',
+        '2026-12-22T14:00:00.000Z',
+        '2026-12-22T14:00:00.000Z',
+      )
+      insertCron.run(
+        'thF',
+        '⏰ Cron: daily digest (Retry 1)',
+        '{}',
+        '2026-12-22T15:00:00.000Z',
+        '2026-12-22T15:00:00.000Z',
+      )
+      insertCron.run(
+        'thG',
+        'New Chat',
+        '{}',
+        '2026-12-22T09:00:00.000Z',
+        '2026-12-22T09:00:00.000Z',
+      )
+      const insertMsg = db.prepare(
+        'INSERT INTO chat_messages (id, thread_id, slot_id, depth, message, timestamp, metadata, created_at, updated_at, parent_tool_call_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      const addAlmaMsg = (
+        id: string,
+        thread: string,
+        at: string,
+        message: string,
+        meta = '{}',
+        parent = '',
+      ): void => {
+        insertMsg.run(id, thread, id, '0.0', message, at, meta, at, at, parent || null)
+      }
+      if (dbFile === almaDb) {
+        addAlmaMsg(
+          'thA--user-1',
+          'thA',
+          '2026-12-22T10:00:00.000Z',
+          JSON.stringify({
+            id: 'u1',
+            role: 'user',
+            parts: [
+              { type: 'text', text: 'Please fix the alma build' },
+              { type: 'file', url: 'x', mediaType: 'image/png' },
+            ],
+          }),
+          '{"source":"app"}',
+        )
+        addAlmaMsg(
+          'thA--a1',
+          'thA',
+          '2026-12-22T10:00:05.000Z',
+          JSON.stringify({
+            id: 'a1',
+            role: 'assistant',
+            parts: [
+              { type: 'step-start' },
+              { type: 'reasoning', text: 'hidden reasoning' },
+              {
+                type: 'tool-Bash',
+                toolCallId: 'c1',
+                state: 'output-available',
+                input: { command: 'make' },
+                output: 'make ok',
+              },
+              {
+                type: 'tool-Skill',
+                toolCallId: 'c2',
+                state: 'output-available',
+                input: { skill: 'image-gen' },
+                output: 'loaded',
+              },
+              {
+                type: 'tool-Task',
+                toolCallId: 'c3',
+                state: 'output-available',
+                input: 'not an object',
+                output: 'done',
+              },
+              {
+                type: 'dynamic-tool',
+                toolName: 'mcp_search',
+                toolCallId: 'c4',
+                state: 'output-available',
+                input: {},
+                output: { hits: 1 },
+              },
+              { type: 'text', text: 'Alma fixed.' },
+            ],
+          }),
+          '{"usage":{"inputTokens":1000}}',
+        )
+        addAlmaMsg(
+          'thA--sub1',
+          'thA',
+          '2026-12-22T10:00:03.000Z',
+          JSON.stringify({
+            id: 's1',
+            role: 'assistant',
+            parts: [
+              {
+                type: 'tool-Read',
+                toolCallId: 'r1',
+                state: 'output-available',
+                input: { path: 'Makefile' },
+              },
+            ],
+          }),
+          '{"subagentTaskId":"t1"}',
+          'c3',
+        )
+        addAlmaMsg(
+          'thA--compact',
+          'thA',
+          '2026-12-22T10:00:20.000Z',
+          JSON.stringify({
+            id: 'k1',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'Summary of the chat so far' }],
+          }),
+          '{"isCompactionIndicator":true}',
+        )
+        addAlmaMsg('thA--bad', 'thA', '2026-12-22T10:00:21.000Z', '{not json')
+        addAlmaMsg(
+          'thB--user-1',
+          'thB',
+          '2026-12-22T11:00:01.000Z',
+          JSON.stringify({
+            id: 'u2',
+            role: 'user',
+            parts: [{ type: 'text', text: 'What   is\nWAL?' }],
+          }),
+        )
+        addAlmaMsg(
+          'thB--a1',
+          'thB',
+          '2026-12-22T11:00:02.000Z',
+          JSON.stringify({
+            id: 'b2',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'WAL is a log.' }],
+          }),
+        )
+        addAlmaMsg(
+          'thD--user-1',
+          'thD',
+          '2026-12-22T13:00:01.000Z',
+          JSON.stringify({
+            id: 'u3',
+            role: 'user',
+            parts: [{ type: 'text', text: 'alma hidden' }],
+          }),
+        )
+        addAlmaMsg(
+          'thE--user-1',
+          'thE',
+          '2026-12-22T16:00:01.000Z',
+          JSON.stringify({
+            id: 'eu',
+            role: 'user',
+            parts: [{ type: 'text', text: 'alma cron metadata' }],
+          }),
+        )
+        addAlmaMsg(
+          'thF--user-1',
+          'thF',
+          '2026-12-22T16:00:01.000Z',
+          JSON.stringify({
+            id: 'fu',
+            role: 'user',
+            parts: [{ type: 'text', text: 'alma cron title' }],
+          }),
+        )
+        addAlmaMsg(
+          'thG--user-1',
+          'thG',
+          '2026-12-22T09:00:01.000Z',
+          JSON.stringify({
+            id: 'gu',
+            role: 'user',
+            parts: [{ type: 'text', text: 'Alma unnamed\nprompt' }],
+          }),
+        )
+        addAlmaMsg(
+          'thG--a1',
+          'thG',
+          '2026-12-22T09:00:02.000Z',
+          JSON.stringify({
+            id: 'ga',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'Alma unnamed answer' }],
+          }),
+        )
+      } else {
+        addAlmaMsg(
+          'env--user-1',
+          'thA',
+          '2026-12-22T08:00:00.000Z',
+          JSON.stringify({
+            id: 'env-u',
+            role: 'user',
+            parts: [{ type: 'text', text: 'alma data dir prompt' }],
+          }),
+        )
+        addAlmaMsg(
+          'env--a1',
+          'thA',
+          '2026-12-22T08:00:01.000Z',
+          JSON.stringify({
+            id: 'env-a',
+            role: 'assistant',
+            parts: [{ type: 'text', text: 'alma data dir answer' }],
+          }),
+        )
+      }
+      db.close()
+    }
     writeFileSync(
       path.join(roots.kirocrew!, 'crew-alpha.jsonl'),
       jsonl(
@@ -2221,6 +2499,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_ZCODE_DB_PATH = zcodeDbPath
     process.env.MAGPIE_KIROCREW_SESSIONS_DIR = roots.kirocrew
     process.env.MAGPIE_STEPCODE_SESSIONS_DIR = roots.stepcode
+    process.env.MAGPIE_ALMA_DB_PATH = almaDb
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -3253,6 +3532,83 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       } as NodeJS.ProcessEnv,
     })
     expect(relativeFlat.hits).toEqual([])
+  })
+  it('支持 Alma chat_threads.db 的 thread/message 解析、子代理与压缩注记过滤、工作目录与数据目录发现', () => {
+    expect(normalizeSessionAgent('alma')).toBe('alma')
+    expect(normalizeSessionAgent('alma-chat')).toBe('alma')
+    const found = searchLocalSessions({
+      query: 'Alma fixed.',
+      agent: 'alma',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['alma:thA'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    for (const toolQuery of ['Bash make ok', 'image-gen', 'mcp_search']) {
+      const toolSearch = searchLocalSessions({
+        query: toolQuery,
+        agent: 'alma',
+        env: process.env,
+      })
+      expect(toolSearch.hits.map((hit) => hit.session)).toEqual(['alma:thA'])
+      expect(toolSearch.hits[0]!.role).toBe('tool')
+    }
+    for (const skipped of [
+      'Makefile',
+      'Summary of the chat',
+      'hidden reasoning',
+      'alma hidden',
+      'alma cron metadata',
+      'alma cron title',
+    ]) {
+      expect(searchLocalSessions({ query: skipped, agent: 'alma', env: process.env }).hits).toEqual(
+        [],
+      )
+    }
+    const read = readLocalSession({ session: 'alma:thA', env: process.env })
+    expect(read.title).toBe('Fix build by alma')
+    expect(read.cwd).toBe('/work/alma')
+    expect(read.updatedAt).toBe('2026-12-22T10:00:30.000Z')
+    expect(read.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'tool',
+      'tool',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(read.turns.map((turn) => turn.text)).toEqual([
+      'Please fix the alma build',
+      '[tool Bash] {"command":"make"}\n[tool result] make ok',
+      '[tool Skill] {"skill":"image-gen"}\n[tool result] loaded',
+      '[tool Task] not an object\n[tool result] done',
+      '[tool mcp_search] {}\n[tool result] {"hits":1}',
+      'Alma fixed.',
+    ])
+    const unnamed = readLocalSession({ session: 'alma:thB', env: process.env })
+    expect(unnamed.title).toBe('What is WAL?')
+    expect(unnamed.cwd).toBeUndefined()
+    expect(unnamed.turns.map((turn) => turn.text)).toEqual(['What   is\nWAL?', 'WAL is a log.'])
+    const fallback = readLocalSession({ session: 'alma:thG', env: process.env })
+    expect(fallback.title).toBe('Alma unnamed prompt')
+    expect(fallback.turns.map((turn) => turn.text)).toEqual([
+      'Alma unnamed\nprompt',
+      'Alma unnamed answer',
+    ])
+    for (const hiddenId of ['thC', 'thD', 'thE', 'thF']) {
+      expect(() => readLocalSession({ session: `alma:${hiddenId}`, env: process.env })).toThrow()
+    }
+    const dataDirSearch = searchLocalSessions({
+      query: 'alma data dir answer',
+      agent: 'alma',
+      env: { MAGPIE_ALMA_DATA_DIR: roots.almaDataDir } as NodeJS.ProcessEnv,
+    })
+    expect(dataDirSearch.hits.map((hit) => hit.session)).toEqual(['alma:thA'])
+    expect(
+      readLocalSession({
+        session: 'alma:thA',
+        env: { MAGPIE_ALMA_DATA_DIR: roots.almaDataDir } as NodeJS.ProcessEnv,
+      }).turns.map((turn) => turn.text),
+    ).toEqual(['alma data dir prompt', 'alma data dir answer'])
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

@@ -49,6 +49,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'zcode',
   'kirocrew',
   'stepcode',
+  'alma',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -225,6 +226,8 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   step: 'stepcode',
   stepcodecli: 'stepcode',
   stepcodingagent: 'stepcode',
+  alma: 'alma',
+  almachat: 'alma',
 }
 
 function expandTildePath(raw: string): string {
@@ -371,6 +374,31 @@ function defaultKiroCrewSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const override = split(env.MAGPIE_KIROCREW_SESSIONS_DIR)
   if (override.length > 0) return override.map((item) => expandTildePath(item))
   return [join(defaultKiroCrewHome(env), 'sessions')]
+}
+
+function defaultAlmaDataDir(env: NodeJS.ProcessEnv): string {
+  const explicit = String(env.MAGPIE_ALMA_DATA_DIR ?? '').trim()
+  if (explicit) return resolve(expandTildePath(explicit))
+  if (process.platform === 'win32') {
+    const appData =
+      expandTildePath(String(env.APPDATA ?? '').trim()) || join(homedir(), 'AppData', 'Roaming')
+    return join(appData, 'alma')
+  }
+  if (process.platform === 'darwin') {
+    return join(homedir(), 'Library', 'Application Support', 'alma')
+  }
+  const xdg = expandTildePath(String(env.XDG_CONFIG_HOME ?? '').trim())
+  return join(xdg || join(homedir(), '.config'), 'alma')
+}
+
+function defaultAlmaDbPath(env: NodeJS.ProcessEnv): string {
+  const override = String(env.MAGPIE_ALMA_DB_PATH ?? '').trim()
+  if (override) return resolve(expandTildePath(override))
+  return join(defaultAlmaDataDir(env), 'chat_threads.db')
+}
+
+function defaultAlmaSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return [defaultAlmaDbPath(env)]
 }
 
 function defaultStepCodeAgentDir(env: NodeJS.ProcessEnv): string {
@@ -547,7 +575,9 @@ function resolveRoots(
                               ? defaultKiroCrewSessionDirs(env)
                               : agent === 'stepcode'
                                 ? defaultStepCodeSessionDirs(env)
-                                : (defaults[agent as LocalSessionAdapter] ?? [])
+                                : agent === 'alma'
+                                  ? defaultAlmaSessionDirs(env)
+                                  : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1721,6 +1751,200 @@ function loadStepCodeTranscripts(
   return { transcripts, truncated: all.length > selected.length }
 }
 
+function almaMessageTurns(doc: Record<string, unknown>, time: string | undefined): SessionTurn[] {
+  const role = asText(doc.role, 40).toLowerCase()
+  if (role !== 'user' && role !== 'assistant') return []
+  const parts = Array.isArray(doc.parts) ? doc.parts : []
+  if (role === 'user') {
+    const texts: string[] = []
+    for (const rawPart of parts) {
+      const part = asRecord(rawPart)
+      if (asText(part.type, 80).toLowerCase() !== 'text') continue
+      const text = asText(part.text)
+      if (text) texts.push(text)
+    }
+    const text = texts.join('\n')
+    return text ? [turnWithTime('user', text, time)] : []
+  }
+  const turns: SessionTurn[] = []
+  let textBuffer: string[] = []
+  const flushText = (): void => {
+    if (textBuffer.length === 0) return
+    turns.push(turnWithTime('assistant', textBuffer.join('\n'), time))
+    textBuffer = []
+  }
+  for (const rawPart of parts) {
+    const part = asRecord(rawPart)
+    const type = asText(part.type, 80)
+    if (type.toLowerCase() === 'text') {
+      const text = asText(part.text)
+      if (text) textBuffer.push(text)
+      continue
+    }
+    let name = ''
+    if (type.startsWith('tool-')) name = type.slice(5)
+    else if (type === 'dynamic-tool') name = asText(part.toolName ?? part.name, 120)
+    if (!name) continue
+    flushText()
+    const input = part.input ?? part.arguments ?? part.args
+    const inputText =
+      typeof input === 'string' ? input.trim() : input === undefined ? '' : safeJson(input, 20_000)
+    let toolText = `[tool ${name}]${inputText ? ` ${inputText}` : ''}`
+    const output = part.output ?? part.result
+    if (output !== undefined && output !== null) {
+      const outputText = typeof output === 'string' ? output.trim() : safeJson(output, 20_000)
+      if (outputText) toolText += `\n[tool result] ${outputText}`
+    }
+    turns.push(turnWithTime('tool', toolText, time))
+  }
+  flushText()
+  return turns
+}
+
+function loadAlmaTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const override = (rootsOverride ?? [])
+    .filter((p) => p.toLowerCase().endsWith('.db') || p.toLowerCase().endsWith('.sqlite'))
+    .map((p) => resolve(expandTildePath(p)))
+  const dbPaths = override.length > 0 ? override : [resolve(defaultAlmaDbPath(env))]
+  const limit = Math.max(1, Math.floor(maxSessions))
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const dbPath of [...new Set(dbPaths)]) {
+    if (!existsSync(dbPath)) continue
+    const opened = openCursorSqliteCopy(dbPath, 'ihui-alma-', 'chat_threads.db', true)
+    if (!opened) continue
+    try {
+      const db = opened.db
+      const threadCols = tableColumns(db, 'chat_threads')
+      const msgCols = tableColumns(db, 'chat_messages')
+      if (!threadCols.has('id') || !msgCols.has('thread_id') || !msgCols.has('message')) {
+        continue
+      }
+      const wsCols = tableColumns(db, 'workspaces')
+      let cwdExpr = "'' AS cwd"
+      let wsJoin = ''
+      if (threadCols.has('workspace_id') && wsCols.has('id') && wsCols.has('path')) {
+        cwdExpr = "COALESCE(w.path, '') AS cwd"
+        wsJoin = ' LEFT JOIN workspaces w ON w.id = t.workspace_id'
+      }
+      const titleExpr = threadCols.has('title') ? "COALESCE(t.title, '') AS title" : "'' AS title"
+      const createdExpr = threadCols.has('created_at')
+        ? "COALESCE(t.created_at, '') AS created"
+        : "'' AS created"
+      const updatedExpr = threadCols.has('updated_at')
+        ? "COALESCE(t.updated_at, '') AS updated"
+        : "'' AS updated"
+      const conds: string[] = []
+      if (threadCols.has('is_incognito')) conds.push('COALESCE(t.is_incognito, 0) = 0')
+      if (threadCols.has('metadata')) {
+        conds.push(
+          "COALESCE(json_extract(CASE WHEN json_valid(t.metadata) THEN t.metadata END, '$.isCron'), 0) = 0",
+        )
+      }
+      if (threadCols.has('title')) conds.push("instr(COALESCE(t.title, ''), '⏰ Cron:') <> 1")
+      const whereSql = conds.length > 0 ? ` WHERE ${conds.join(' AND ')}` : ''
+      const orderCol = threadCols.has('updated_at')
+        ? 't.updated_at'
+        : threadCols.has('created_at')
+          ? 't.created_at'
+          : 't.rowid'
+      let dbMtimeMs = Date.now()
+      try {
+        dbMtimeMs = statSync(dbPath).mtimeMs
+      } catch {
+        // 使用当前时间兜底
+      }
+      const total = querySqliteRows(
+        db,
+        `SELECT COUNT(*) AS n FROM chat_threads t${wsJoin}${whereSql}`,
+      )[0]
+      if (Number(total?.n ?? 0) > limit) truncated = true
+      const threads = querySqliteRows(
+        db,
+        `SELECT t.id AS id, ${titleExpr}, ${createdExpr}, ${updatedExpr}, ${cwdExpr} FROM chat_threads t${wsJoin}${whereSql} ORDER BY ${orderCol} DESC LIMIT ${limit * 2}`,
+      )
+      const atExpr = msgCols.has('timestamp')
+        ? "COALESCE(timestamp, '')"
+        : msgCols.has('created_at')
+          ? "COALESCE(created_at, '')"
+          : "''"
+      const metaExpr = msgCols.has('metadata') ? "COALESCE(metadata, '{}')" : "'{}'"
+      const parentExpr = msgCols.has('parent_tool_call_id')
+        ? "COALESCE(parent_tool_call_id, '')"
+        : "''"
+      const orderColMsg = msgCols.has('timestamp')
+        ? 'timestamp'
+        : msgCols.has('created_at')
+          ? 'created_at'
+          : 'rowid'
+      const orderClauseMsg = orderColMsg === 'rowid' ? 'rowid' : `${orderColMsg}, rowid`
+      let added = 0
+      for (const row of threads) {
+        if (added >= limit) {
+          truncated = true
+          break
+        }
+        const sid = asText(row.id, 300)
+        if (!sid) continue
+        const turns: SessionTurn[] = []
+        const stamps: number[] = []
+        for (const value of [row.created, row.updated]) {
+          const parsed = typeof value === 'string' ? Date.parse(value) : NaN
+          if (Number.isFinite(parsed)) stamps.push(parsed)
+        }
+        const rawMessages = querySqliteRows(
+          db,
+          `SELECT message, ${atExpr} AS at, ${metaExpr} AS meta, ${parentExpr} AS parent FROM chat_messages WHERE thread_id = ? ORDER BY ${orderClauseMsg}`,
+          sid,
+        )
+        for (const msgRow of rawMessages) {
+          const rawDoc = sqliteUtf8(msgRow.message)
+          const doc = rawDoc ? parseJsonRecord(rawDoc) : null
+          if (!doc) continue
+          const timeMs = typeof msgRow.at === 'string' ? Date.parse(msgRow.at) : NaN
+          if (Number.isFinite(timeMs)) stamps.push(timeMs)
+          const meta = parseJsonRecord(sqliteUtf8(msgRow.meta)) ?? {}
+          if (meta.isCompactionIndicator === true) continue
+          if (asText(msgRow.parent, 300)) continue
+          const time = Number.isFinite(timeMs) ? new Date(timeMs).toISOString() : undefined
+          turns.push(...almaMessageTurns(doc, time))
+        }
+        if (turns.length === 0) continue
+        const normalizedTitle = collapseWhitespace(asText(row.title, 500))
+        const title = normalizedTitle && normalizedTitle !== 'New Chat' ? normalizedTitle : ''
+        const transcript = finalizeTranscript('alma', dbPath, dbMtimeMs, {
+          id: sid,
+          cwd: asText(row.cwd, 500),
+          title,
+          turns,
+        })
+        if (stamps.length > 0) {
+          transcript.updatedAt = new Date(Math.max(...stamps)).toISOString()
+        }
+        transcripts.push(transcript)
+        added += 1
+      }
+    } catch {
+      // 损坏或版本不兼容的数据库跳过
+    } finally {
+      opened.cleanup()
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts
+    .filter((t) => {
+      if (seen.has(t.id)) return false
+      seen.add(t.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
+}
+
 export function parseCodexTranscript(
   content: string,
   filePath: string,
@@ -2554,6 +2778,8 @@ export function parseTranscriptByAgent(
       throw new Error('Kiro Crew sessions live in JSONL transcripts; use the Kiro Crew loader')
     case 'stepcode':
       throw new Error('Step Code sessions live in Pi-format JSONL; use the Step Code loader')
+    case 'alma':
+      throw new Error('Alma chats live in chat_threads.db; use the Alma loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -4226,6 +4452,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'alma') {
+      const loaded = loadAlmaTranscripts(env, options.roots?.alma, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'stepcode') {
       const loaded = loadStepCodeTranscripts(env, options.roots?.stepcode, maxFiles)
       if (loaded.truncated) truncated = true
@@ -4394,6 +4638,14 @@ export function findLocalTranscript(
     const loaded = loadMiniMaxTranscripts(
       env,
       options.roots?.['minimax-code'],
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'alma') {
+    const loaded = loadAlmaTranscripts(
+      env,
+      options.roots?.alma,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
