@@ -25,7 +25,7 @@ const CLIENT_SRC = fileURLToPath(new URL('../src/client.ts', import.meta.url))
 
 const TRACE_ID = '0af7651916cd43dd8448eb211c80319c'
 /** 上报体允许携带的字段全集(= SSEErrorInfo;白名单,多一键即红)。 */
-const REPORT_BODY_ALLOWED = ['code', 'errorCode', 'recoverable', 'retryAfter', 'traceId']
+const REPORT_BODY_ALLOWED = ['code', 'errorCode', 'modelId', 'providerCode', 'recoverable', 'retryAfter', 'traceId']
 
 let responses: Array<{ status: number; body?: string }> = []
 let errorInfos: Array<Record<string, unknown> | undefined> = []
