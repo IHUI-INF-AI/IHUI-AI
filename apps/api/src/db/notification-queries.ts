@@ -64,9 +64,8 @@ export async function findNotificationsByUser(
   if (opts.unreadOnly) conds.push(eq(notifications.isRead, false))
   const keyword = opts.q?.trim()
   if (keyword) {
-    // 用户输入的 % / _ / \\ 必须按字面量查,不能让关键词变成通配符扫全表。
-    const escaped = keyword.replace(/[\\%_]/g, '\\  if (opts.unreadOnly) conds.push(eq(notifications.isRead, false))
-  // 缺省 active:')
+    // 用户输入的 % / _ / \ 必须按字面量查,不能让关键词变成通配符扫全表。
+    const escaped = keyword.replace(/[\\%_]/g, '\\$&')
     const pattern = `%${escaped}%`
     conds.push(
       sql`(${notifications.title} ILIKE ${pattern} ESCAPE '\\' OR COALESCE(${notifications.content}, '') ILIKE ${pattern} ESCAPE '\\')`,
