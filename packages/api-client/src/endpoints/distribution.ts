@@ -99,6 +99,27 @@ export async function getCommissionList(
   return fetchApi<PageData<CommissionRecord>>(`/distribution/list${buildQs(query)}`)
 }
 
+/** 我的分销订单:我作为受益人产生佣金流水的订单(金额单位:分) */
+export interface DistributionOrderRecord {
+  id: string
+  orderId: string
+  orderNo: string
+  product: string | null
+  buyerNickname?: string | null
+  amount: number
+  commission: number
+  status: string
+  orderType: string | null
+  createdAt: string
+  paidAt: string | null
+}
+
+export async function getDistributionOrders(
+  query: { page?: number; pageSize?: number; status?: string } = {},
+): Promise<ApiResult<PageData<DistributionOrderRecord>>> {
+  return fetchApi<PageData<DistributionOrderRecord>>(`/distribution/orders${buildQs(query)}`)
+}
+
 export async function getWithdrawList(
   query: { page?: number; pageSize?: number; status?: string } = {},
 ): Promise<ApiResult<PageData<CommissionWithdrawRecord>>> {
@@ -116,6 +137,12 @@ export async function requestWithdraw(input: {
     method: 'POST',
     body: JSON.stringify(input),
   })
+}
+
+export async function getRanking(
+  query: { limit?: number; period?: string } = {},
+): Promise<ApiResult<CommissionRanking[]>> {
+  return fetchApi<CommissionRanking[]>(`/distribution/ranking${buildQs(query)}`)
 }
 
 interface DayMonthSummaryItem {

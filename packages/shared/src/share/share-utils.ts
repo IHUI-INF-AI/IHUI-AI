@@ -28,6 +28,22 @@ export function buildInviteRegisterUrl(code: string, origin: string): string {
   return `${origin.replace(/\/+$/, '')}${buildInviteRegisterPath(code)}`
 }
 
+/**
+ * 拼积分邀请码注册页路径:注册页读取 invitationCode 并随注册请求提交，双方获得智汇值奖励。
+ * 与 buildInviteRegisterPath(inviteCode=推荐人绑定)是两套不同奖励，查询参数必须区分。
+ */
+export function buildInvitationCodeRegisterPath(code: string): string {
+  const trimmed = code.trim()
+  return trimmed
+    ? `${INVITE_REGISTER_PATH}?invitationCode=${encodeURIComponent(trimmed)}`
+    : INVITE_REGISTER_PATH
+}
+
+/** 拼完整积分邀请链接(域名 + 邀请注册页路径)。 */
+export function buildInvitationCodeRegisterUrl(code: string, origin: string): string {
+  return `${origin.replace(/\/+$/, '')}${buildInvitationCodeRegisterPath(code)}`
+}
+
 /** 端独占的分享默认值配置(各端通过此对象注入 title/imageUrl/fallbackPath) */
 export interface ShareDefaults {
   defaultTitle: string

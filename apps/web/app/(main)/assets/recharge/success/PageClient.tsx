@@ -61,7 +61,7 @@ function SuccessContent() {
   )
 
   // 2026-10-15 登录态门:/api/orders/:orderNo = 当前用户的订单,未就绪/未登录不发起轮询
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   // 支付成功必须让钱包缓存失效:全局 staleTime=5min 且不随窗口焦点重取,
   // 否则回到钱包页看到的仍是充值前的余额与流水(用户以为钱没到账)。
   const qc = useQueryClient()
@@ -83,7 +83,7 @@ function SuccessContent() {
   }, [status, orderNo])
 
   React.useEffect(() => {
-    if (!allow) return
+    if (!ready || !allow) return
     if (!orderNo) return
     let stop = false
     let count = 0
@@ -122,11 +122,20 @@ function SuccessContent() {
     return () => {
       stop = true
     }
-  }, [orderNo, allow, qc])
+  }, [orderNo, ready, allow, qc])
 
   const amountText = formatOrderAmount(order?.amount)
   const method = normalizePaymentMethod(order?.paymentMethod)
   const qrValue = method === 'alipay' ? qr?.payUrl : method === 'wechat' ? qr?.codeUrl : undefined
+
+  if (!ready) {
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {t('loading')}
+      </div>
+    )
+  }
 
   if (status === 'paid') {
     return (
@@ -135,11 +144,11 @@ function SuccessContent() {
           <CardContent className="flex flex-col items-center gap-6 px-4 py-6 text-center">
             <CheckCircle2 className="h-16 w-16 text-emerald-500" />
             <div className="space-y-1">
-              <h1 className="page-title">{isFiat ? '真钱账户充值成功' : t('rechargeSuccess')}</h1>
+              <h1 className="page-title">
+                {isFiat ? t('fiatRechargeSuccessTitle') : t('rechargeSuccess')}
+              </h1>
               <p className="text-body text-muted-foreground">
-                {isFiat
-                  ? '充值金额已进入真钱账户本金，可前往「真钱账户」查看，或手动按 1 元 = 100 智汇值兑换。'
-                  : t('rechargeSuccessDesc')}
+                {isFiat ? t('fiatRechargeSuccessDesc') : t('rechargeSuccessDesc')}
               </p>
             </div>
             {(orderNo || amountText) && (
@@ -164,7 +173,7 @@ function SuccessContent() {
               href={isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'}
               className="w-full"
             >
-              <Button className="w-full">{isFiat ? '查看真钱账户' : t('viewRecords')}</Button>
+              <Button className="w-full">{isFiat ? t('fiatViewAccount') : t('viewRecords')}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -192,7 +201,10 @@ function SuccessContent() {
               </p>
               {orderNo && <p className="font-mono text-label text-muted-foreground">{orderNo}</p>}
             </div>
-            <Link href="/assets?tab=zhihui-value" className="w-full">
+            <Link
+              href={isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'}
+              className="w-full"
+            >
               <Button variant="outline" className="w-full">
                 {t('backToWallet')}
               </Button>
@@ -239,7 +251,7 @@ function SuccessContent() {
               {t('rechargeSuccessOrderNo', { orderNo })}
             </p>
           )}
-          <Link href="/assets?tab=zhihui-value" className="w-full">
+          <Link href={isFiat ? '/assets?tab=fiat' : '/assets?tab=zhihui-value'} className="w-full">
             <Button variant="outline" className="w-full">
               {t('backToWallet')}
             </Button>

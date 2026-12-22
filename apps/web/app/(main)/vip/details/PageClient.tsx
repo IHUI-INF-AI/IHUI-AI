@@ -101,6 +101,11 @@ function DetailsContent() {
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
   const [referralCode, setReferralCode] = React.useState('')
+  // 从推广中心复制的链接(/vip/details?referralCode=xxxx)自动填入推广码，朋友不用再手抄。
+  React.useEffect(() => {
+    const fromUrl = new URLSearchParams(window.location.search).get('referralCode')
+    if (fromUrl?.trim()) setReferralCode((prev) => prev || fromUrl.trim().toUpperCase())
+  }, [])
   const [balanceErr, setBalanceErr] = React.useState('')
   const [balancePending, setBalancePending] = React.useState(false)
   const paidNotified = React.useRef(false)

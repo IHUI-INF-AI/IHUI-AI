@@ -1077,7 +1077,7 @@ describe('页面冗余、失效引导与旧开始页残留清理守卫', () => {
     expect(page).toContain("t('loading')")
     expect(page).not.toContain('Loading...')
     expect(page).not.toContain('订单已创建,正在等待支付结果')
-    expect(page.match(/href="\/assets\?tab=zhihui-value"/g)?.length ?? 0).toBe(3)
+    expect(page.match(/\/assets\?tab=zhihui-value/g)?.length ?? 0).toBe(3)
   })
 })
 

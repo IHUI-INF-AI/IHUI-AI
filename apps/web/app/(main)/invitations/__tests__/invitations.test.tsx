@@ -3,38 +3,25 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 邀请奖励页 × 共享屏装配钉桩(2026-12-06)。
+ * 邀请奖励页（Web 原生）装配钉桩。
  *
- * 钉三件事:
- *  ① 未登录:登录门文案进屏,两段请求都不发;
- *  ② 登录后把后端行映射成屏要的预格式化视图(rewardText / expiresText / registeredText);
- *  ③ 复制回填 copiedId(屏据此把按钮文案切成「已复制」)。
+ * 钉四件事：
+ *  ① 未登录：登录门出现，两段请求都不发；
+ *  ② 登录后渲染邀请码与已邀请用户；
+ *  ③ 复制邀请码写入剪贴板并给出「已复制」反馈；
+ *  ④ 复制邀请链接带 invitationCode 参数（好友注册时兑换智汇值奖励）。
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, cleanup, waitFor, act } from '@testing-library/react'
+import { render, cleanup, waitFor, act, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import InvitationsPage from '../page'
 
-interface CapturedProps {
-  loginRequiredText: string
-  codes: { id: string; code: string; status: string; rewardText: string; expiresText: string }[]
-  codesLoading: boolean
-  codesError: string | null
-  copiedId: string | null
-  onCopy: (id: string, code: string) => void
-  invitees: { id: string; name: string; registeredText: string; rewardText: string }[]
-  inviteesLoading: boolean
-  generating: boolean
-  onGenerate: () => void
-  onBack: () => void
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
+  ready: true,
   allow: true,
-  calls: 0,
+  calls: [] as string[],
   clipboard: [] as string[],
 }))
 
@@ -43,13 +30,34 @@ vi.mock('next-intl', () => ({
     vars ? `${key}:${JSON.stringify(vars)}` : key,
   useLocale: () => 'zh-CN',
 }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn() }) }))
-vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: mocks.allow }) }))
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
-
+vi.mock('next/link', () => ({
+  default: ({ href, children }: { href: string; children: React.ReactNode }) =>
+    React.createElement('a', { href }, children),
+}))
+vi.mock('@/hooks/use-auth-gate', () => ({
+  useAuthGate: () => ({ ready: mocks.ready, allow: mocks.allow }),
+}))
+vi.mock('@/lib/clipboard', () => ({
+  copyTextToClipboard: (text: string) => {
+    mocks.clipboard.push(text)
+    return Promise.resolve(true)
+  },
+}))
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
+}))
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'error-state' }, message),
+}))
+vi.mock('@/components/data/Avatar', () => ({
+  Avatar: ({ name }: { name?: string }) => React.createElement('span', null, name),
+}))
 vi.mock('@/lib/api', () => ({
   apiOrThrow: (url: string) => {
-    mocks.calls += 1
+    mocks.calls.push(url)
     if (url === '/api/invitations') {
       return Promise.resolve({
         list: [
@@ -84,13 +92,6 @@ vi.mock('@/lib/api', () => ({
   },
 }))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  InvitationsScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'invitations-screen' })
-  },
-}))
-
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -98,51 +99,44 @@ function renderPage() {
   )
 }
 
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 InvitationsScreen —— 共享屏被绕开了')
-  return mocks.captured
-}
-
 afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
+  mocks.ready = true
   mocks.allow = true
-  mocks.calls = 0
-  mocks.clipboard = []
-  Object.defineProperty(navigator, 'clipboard', {
-    value: { writeText: (t: string) => (mocks.clipboard.push(t), Promise.resolve()) },
-    configurable: true,
-  })
+  mocks.calls.length = 0
+  mocks.clipboard.length = 0
 })
 
-describe('邀请奖励页 × InvitationsScreen 装配', () => {
-  it('未登录:登录门文案进屏,不发请求', async () => {
+describe('邀请奖励页（Web 原生）', () => {
+  it('未登录：显示登录门且不发请求', async () => {
     mocks.allow = false
     renderPage()
-    await waitFor(() => expect(lastProps().loginRequiredText).toContain('请先登录'))
-    expect(mocks.calls).toBe(0)
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-gate').textContent).toContain('loginRequired'),
+    )
+    expect(mocks.calls.length).toBe(0)
   })
 
-  it('登录后后端行按屏要的视图映射', async () => {
+  it('登录后展示邀请码与邀请链接，复制按钮写入剪贴板', async () => {
     renderPage()
-    await waitFor(() => expect(lastProps().codes.length).toBe(1))
-    expect(lastProps().codes[0]?.code).toBe('ABC123')
-    expect(lastProps().codes[0]?.rewardText).toContain('rewardValue')
-    expect(lastProps().codes[0]?.expiresText).toContain('expiresAt')
-    await waitFor(() => expect(lastProps().invitees.length).toBe(1))
-    expect(lastProps().invitees[0]?.name).toBe('小明')
-    expect(lastProps().invitees[0]?.rewardText).toBe('5')
-    expect(lastProps().invitees[0]?.registeredText).not.toBe('-')
-  })
+    await waitFor(() => expect(screen.getByText('ABC123')).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText('小明').length).toBeGreaterThan(0))
+    const expectedLink = 'https://www.aizhs.top/sso/register?invitationCode=ABC123'
+    await waitFor(() => expect(screen.getByTitle(expectedLink)).toBeTruthy())
 
-  it('复制把 code 写进剪贴板并回填 copiedId', async () => {
-    renderPage()
-    await waitFor(() => expect(lastProps().codes.length).toBe(1))
+    const buttons = screen.getAllByRole('button')
+    const copyCodeBtn = buttons.find((b) => b.textContent === 'copy')
+    const copyLinkBtn = buttons.find((b) => b.textContent === 'copyLink')
+    expect(copyCodeBtn).toBeTruthy()
+    expect(copyLinkBtn).toBeTruthy()
+
     await act(async () => {
-      await lastProps().onCopy('I1', 'ABC123')
+      copyCodeBtn!.click()
     })
-    expect(mocks.clipboard).toEqual(['ABC123'])
-    await waitFor(() => expect(lastProps().copiedId).toBe('I1'))
+    await waitFor(() => expect(mocks.clipboard).toContain('ABC123'))
+    await act(async () => {
+      copyLinkBtn!.click()
+    })
+    await waitFor(() => expect(mocks.clipboard).toContain(expectedLink))
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

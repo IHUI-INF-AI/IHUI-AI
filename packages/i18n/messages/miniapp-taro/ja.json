@@ -5172,7 +5172,8 @@
     "reward": "報酬",
     "copy": "コピー",
     "copied": "コピーしました",
-    "back": "戻る"
+    "back": "戻る",
+    "copyLink": "招待リンクをコピー"
   },
   "lettersPage": {
     "empty": "会話なし",
@@ -7017,7 +7018,12 @@
     "commission": "この注文の報酬",
     "orderedAt": "注文日時: {time}",
     "empty": "注文データがありません",
-    "statusUnknown": "不明"
+    "statusUnknown": "不明",
+    "statusPaid": "支払済み",
+    "statusCompleted": "完了",
+    "statusShipped": "発送済み",
+    "statusCancelled": "キャンセル済み",
+    "statusRefunding": "返金処理中"
   },
   "plazaCover": {
     "title": "AI 依頼広場",

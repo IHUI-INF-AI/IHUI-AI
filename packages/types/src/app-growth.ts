@@ -1140,6 +1140,8 @@ export interface DistributionOrderListScreenProps {
   orders: {
     id: string
     orderId: string
+    /** 对外展示的订单号;缺省时回落到 orderId */
+    orderNo?: string
     userNickname: string
     orderAmount: number
     commissionAmount: number

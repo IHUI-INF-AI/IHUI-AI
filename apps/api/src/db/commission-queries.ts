@@ -246,6 +246,7 @@ export async function listDistributionOrders(
       orderId: orders.id,
       orderNo: orders.orderNo,
       product: orders.targetTitle,
+      buyerNickname: users.nickname,
       amount: orders.amount,
       commission: commissionFlows.amount,
       status: orders.status,
@@ -255,6 +256,7 @@ export async function listDistributionOrders(
     })
     .from(commissionFlows)
     .innerJoin(orders, eq(commissionFlows.orderId, orders.id))
+    .leftJoin(users, eq(orders.userId, users.id))
     .where(where)
     .orderBy(desc(commissionFlows.createdAt))
     .limit(limit)

@@ -24,6 +24,17 @@ export function statusText(status: string, t: TFunction): string {
     case 'settled':
     case 'finished':
       return t('distributionOrders.tabCompleted')
+    case 'paid':
+      return t('distributionOrders.statusPaid')
+    case 'completed':
+      return t('distributionOrders.statusCompleted')
+    case 'shipped':
+      return t('distributionOrders.statusShipped')
+    case 'cancelled':
+    case 'failed':
+      return t('distributionOrders.statusCancelled')
+    case 'refunding':
+      return t('distributionOrders.statusRefunding')
     default:
       return status || t('distributionOrders.statusUnknown')
   }
@@ -41,7 +52,7 @@ export function statusParam(status: string): string | undefined {
     case '2':
     case 'settled':
     case 'finished':
-      return 'finished'
+      return 'completed'
     default:
       return status === 'all' ? undefined : status || undefined
   }

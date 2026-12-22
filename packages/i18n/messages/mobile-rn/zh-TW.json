@@ -7577,7 +7577,8 @@
     "statusExpired": "已過期",
     "back": "返回",
     "loginRequired": "請先登錄",
-    "error": "加載失敗"
+    "error": "加載失敗",
+    "copyLink": "複製邀請連結"
   },
   "lettersPage": {
     "title": "私信",
@@ -9707,7 +9708,12 @@
     "commission": "本單佣金",
     "orderedAt": "下單時間:{time}",
     "empty": "暫無訂單資料",
-    "statusUnknown": "未知"
+    "statusUnknown": "未知",
+    "statusPaid": "已支付",
+    "statusCompleted": "已完成",
+    "statusShipped": "已發貨",
+    "statusCancelled": "已取消",
+    "statusRefunding": "退款中"
   },
   "plazaCover": {
     "title": "AI 需求廣場",

@@ -3,119 +3,96 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 推荐人 × 共享屏装配钉桩(2026-12-06)。
+ * 推荐人页（Web 原生）装配钉桩。
  *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 ReferrerScreen(改回自绘卡片即 captured 为 null);
- *  ② 「我的邀请码」走 ownCode + ownCodeLabel 槽位,不再由端内拼文案;
- *  ③ 绑定提交打到 POST /user/referrer,成功后回填 success 文案。
+ * 钉三件事：
+ *  ① 已绑定推荐人时展示推荐人姓名/码与我的邀请码；
+ *  ② 未绑定推荐人时展示绑定表单与错误态；
+ *  ③ 绑定提交打到 POST /user/referrer，成功后清空输入并提示成功。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, act } from '@testing-library/react'
+import { render, cleanup, waitFor, act, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import ReferrerPage from '../page'
 
-interface CapturedProps {
-  info: { referrerName: string | null; referrerCode: string | null; ownCode?: string | null } | null
-  code: string
-  loading: boolean
-  submitting: boolean
-  error: string
-  success: string
-  ownCodeLabel?: string
-  onCodeChange: (v: string) => void
-  onSubmit: () => void
-  onBack: () => void
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  push: vi.fn(),
+  data: { referrerName: '张三', referrerCode: 'REF-1', code: 'MY-INVITE' } as {
+    referrerName: string | null
+    referrerCode: string | null
+    code: string
+  },
   posts: [] as string[],
-  data: { referrerName: '张三', referrerCode: 'REF-1', code: 'MY-INVITE' },
+  toastSuccess: vi.fn(),
 }))
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mocks.push, back: vi.fn() }),
+vi.mock('@/hooks/use-auth-gate', () => ({
+  useAuthGate: () => ({ ready: true, allow: true }),
 }))
-
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
-vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
-vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
-vi.mock('@/components/common/Toaster', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
+}))
+vi.mock('@/components/common/Toaster', () => ({
+  toast: {
+    success: (...args: unknown[]) => mocks.toastSuccess(...args),
+    error: vi.fn(),
+  },
+}))
 vi.mock('@/lib/api', () => ({
-  apiOrThrow: (_url: string, init?: { method?: string; body?: string }) => {
-    if (init?.method === 'POST') {
-      mocks.posts.push(`${init.body ?? ''}`)
+  apiOrThrow: (url: string, init?: { method?: string; body?: string }) => {
+    if (url === '/user/referrer' && init?.method === 'POST') {
+      mocks.posts.push(init.body ?? '')
       return Promise.resolve({})
     }
     return Promise.resolve(mocks.data)
   },
 }))
 
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: mocks.data, isLoading: false, isError: false, refetch: vi.fn() }),
-  useMutation: (opts: {
-    mutationFn: (arg: string) => Promise<unknown>
-    onSuccess?: () => void
-  }) => ({
-    mutate: (arg: string) => {
-      void opts.mutationFn(arg).then(() => opts.onSuccess?.())
-    },
-    isPending: false,
-  }),
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  ReferrerScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'referrer-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 ReferrerScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(ReferrerPage)),
+  )
 }
 
+afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
-  mocks.push.mockClear()
+  mocks.data = { referrerName: '张三', referrerCode: 'REF-1', code: 'MY-INVITE' }
   mocks.posts.length = 0
+  mocks.toastSuccess.mockClear()
 })
 
-describe('推荐人 × ReferrerScreen 装配', () => {
-  it('渲染体交给共享屏', () => {
-    const { getByTestId } = render(React.createElement(ReferrerPage))
-    expect(getByTestId('referrer-screen')).toBeTruthy()
+describe('推荐人页（Web 原生）', () => {
+  it('已绑定推荐人时展示推荐人信息与我的邀请码', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText(/张三/)).toBeTruthy())
+    expect(screen.getByText(/REF-1/)).toBeTruthy()
+    expect(screen.getByText(/MY-INVITE/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'bindBtn' })).toBeNull()
   })
 
-  it('我的邀请码走 ownCode 槽位,标签由承载器注入', () => {
-    render(React.createElement(ReferrerPage))
-    const props = lastProps()
-    expect(props.info?.ownCode).toBe('MY-INVITE')
-    expect(props.ownCodeLabel).toBe('myInviteCode')
-    expect(props.info?.referrerName).toBe('张三')
-  })
-
-  it('绑定提交打到 POST 并回填成功态', async () => {
-    render(React.createElement(ReferrerPage))
-    const props = lastProps()
+  it('未绑定推荐人时可输入邀请码提交并提示成功', async () => {
+    mocks.data = { referrerName: null, referrerCode: null, code: 'MY-INVITE' }
+    renderPage()
+    await waitFor(() => expect(screen.getByLabelText('codeLabel')).toBeTruthy())
+    const input = screen.getByLabelText('codeLabel') as HTMLInputElement
     await act(async () => {
-      props.onCodeChange('INV-9')
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(input, 'INV-9')
+      input.dispatchEvent(new Event('input', { bubbles: true }))
     })
+    const submit = screen.getByRole('button', { name: 'bindBtn' }) as HTMLButtonElement
+    await waitFor(() => expect(submit.disabled).toBe(false))
     await act(async () => {
-      lastProps().onSubmit()
+      submit.click()
     })
-    expect(mocks.posts).toEqual([JSON.stringify({ code: 'INV-9' })])
-    expect(lastProps().success).toBe('bindSuccess')
+    await waitFor(() => expect(mocks.posts).toEqual([JSON.stringify({ code: 'INV-9' })]))
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('bindSuccess'))
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

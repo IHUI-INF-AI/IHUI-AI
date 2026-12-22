@@ -23,11 +23,12 @@ interface ReferrerInfo {
 
 export default function ReferrerPage() {
   const t = useTranslations('referrer')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [code, setCode] = React.useState('')
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const q = useQuery({
     queryKey: ['user', 'referrer'],
     queryFn: () => apiOrThrow<ReferrerInfo>('/user/referrer'),
@@ -61,8 +62,13 @@ export default function ReferrerPage() {
       </div>
 
       {/* 2026-09-30 登录态门 */}
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看推荐人信息" />
+      {!ready ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
+          <span>{tc('loading')}</span>
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />

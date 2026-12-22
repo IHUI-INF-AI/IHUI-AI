@@ -27,7 +27,6 @@ import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 
 import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 /** DistributionOrderListScreen props re-export(单一来源 @ihui/types) */
-
 const TABS = [
   { key: 'all', labelKey: 'distributionOrders.tabAll' },
   { key: '0', labelKey: 'distributionOrders.tabPending' },
@@ -52,8 +51,10 @@ function orderStatusLabel(status: string, t: TFunction): string {
 }
 
 function statusColor(status: string, tk: AppThemeTokens): string {
-  if (status === '1' || status === 'refunded') return tk.danger.DEFAULT
-  if (status === '2' || status === 'settled' || status === 'finished') return tk.success.DEFAULT
+  if (['1', 'refunded', 'cancelled', 'failed'].includes(status)) return tk.danger.DEFAULT
+  if (['2', 'settled', 'finished', 'completed', 'paid', 'shipped'].includes(status)) {
+    return tk.success.DEFAULT
+  }
   return tk.text.secondary
 }
 
@@ -80,7 +81,7 @@ export function DistributionOrderListScreen({
   const filtered = keyword.trim()
     ? orders.filter(
         (o) =>
-          o.orderId.toLowerCase().includes(keyword.toLowerCase()) ||
+          (o.orderNo ?? o.orderId).toLowerCase().includes(keyword.toLowerCase()) ||
           o.userNickname.toLowerCase().includes(keyword.toLowerCase()),
       )
     : orders
@@ -89,7 +90,7 @@ export function DistributionOrderListScreen({
     <View style={styles.orderCard}>
       <View style={styles.orderHeader}>
         <Text style={styles.orderLabel} numberOfLines={1}>
-          {t('distributionOrders.orderNo', { orderId: item.orderId })}
+          {t('distributionOrders.orderNo', { orderId: item.orderNo ?? item.orderId })}
         </Text>
         <View style={[styles.statusTag, { backgroundColor: statusColor(item.status, tk) }]}>
           <Text style={styles.statusText}>{orderStatusLabel(item.status, t)}</Text>
@@ -102,9 +103,7 @@ export function DistributionOrderListScreen({
         <View style={styles.footerLeft}>
           <Text style={styles.amountText}>{'¥' + formatPrice(item.orderAmount)}</Text>
           <View style={styles.rateTag}>
-            <Text style={styles.rateText}>
-              {t('distributionOrders.rate', { rate: item.rate })}
-            </Text>
+            <Text style={styles.rateText}>{t('distributionOrders.rate', { rate: item.rate })}</Text>
           </View>
         </View>
         <View style={styles.footerRight}>

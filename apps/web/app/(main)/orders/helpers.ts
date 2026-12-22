@@ -46,7 +46,7 @@ const STATUS_FALLBACK: OrderStatusView = {
   key: 'status.unknown',
 }
 
-const ORDER_STATUS_KEYS: Record<OrderStatus, string> = {
+export const ORDER_STATUS_KEYS: Record<OrderStatus, string> = {
   pending: 'status.pending',
   paid: 'status.paid',
   shipped: 'status.shipped',

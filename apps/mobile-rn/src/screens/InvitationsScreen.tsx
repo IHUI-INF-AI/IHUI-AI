@@ -17,6 +17,8 @@ import { useTheme } from '../context/ThemeContext'
 import { useClipboard } from '../hooks/use-clipboard'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { createDateFormatter, formatWithDateFormatter } from '@ihui/shared/utils/date-format'
+import { buildInvitationCodeRegisterUrl } from '@ihui/shared'
+import { SITE_ORIGIN } from '@ihui/shared/share/share-core'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -43,7 +45,9 @@ export function InvitationsScreen() {
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState<string | null>(null)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [linkCopiedId, setLinkCopiedId] = useState<string | null>(null)
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const linkCopyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { copy: copyToClipboard } = useClipboard()
 
   const fmt = useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
@@ -67,6 +71,7 @@ export function InvitationsScreen() {
             invitee: c.rewardInvitee,
           }),
           expiresText: `${t('invitationsPage.expiresAt')}: ${formatWithDateFormatter(c.expiresAt, fmt)}`,
+          inviteUrl: buildInvitationCodeRegisterUrl(c.code, SITE_ORIGIN),
         })),
       )
     } catch {
@@ -109,6 +114,7 @@ export function InvitationsScreen() {
   useEffect(
     () => () => {
       if (copyTimer.current) clearTimeout(copyTimer.current)
+      if (linkCopyTimer.current) clearTimeout(linkCopyTimer.current)
     },
     [],
   )
@@ -149,6 +155,25 @@ export function InvitationsScreen() {
     [copyToClipboard],
   )
 
+  const copyLink = useCallback(
+    (id: string, url: string) => {
+      void (async () => {
+        const ok = await copyToClipboard(url)
+        if (!ok) {
+          setLinkCopiedId(null)
+          return
+        }
+        setLinkCopiedId(id)
+        if (linkCopyTimer.current) clearTimeout(linkCopyTimer.current)
+        linkCopyTimer.current = setTimeout(
+          () => setLinkCopiedId((c) => (c === id ? null : c)),
+          1500,
+        )
+      })()
+    },
+    [copyToClipboard],
+  )
+
   return (
     <SharedInvitationsScreen
       t={t}
@@ -163,6 +188,8 @@ export function InvitationsScreen() {
       codes={codes}
       copiedId={copiedId}
       onCopy={copyCode}
+      linkCopiedId={linkCopiedId}
+      onCopyLink={copyLink}
       inviteesLoading={inviteesLoading}
       inviteesError={inviteesError}
       invitees={invitees}

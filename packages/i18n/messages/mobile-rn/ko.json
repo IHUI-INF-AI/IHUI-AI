@@ -7577,7 +7577,8 @@
     "statusExpired": "만료됨",
     "back": "뒤로",
     "loginRequired": "먼저 로그인하세요",
-    "error": "로드 실패"
+    "error": "로드 실패",
+    "copyLink": "초대 링크 복사"
   },
   "lettersPage": {
     "title": "쪽지",
@@ -9707,7 +9708,12 @@
     "commission": "이 주문 커미션",
     "orderedAt": "주문 시간: {time}",
     "empty": "주문 데이터가 없습니다",
-    "statusUnknown": "알 수 없음"
+    "statusUnknown": "알 수 없음",
+    "statusPaid": "결제 완료",
+    "statusCompleted": "완료",
+    "statusShipped": "배송 준비 완료",
+    "statusCancelled": "취소됨",
+    "statusRefunding": "환불 처리 중"
   },
   "plazaCover": {
     "title": "AI 요청 광장",

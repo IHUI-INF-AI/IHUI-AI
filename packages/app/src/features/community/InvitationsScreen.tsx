@@ -35,6 +35,8 @@ export interface InvitationRowView {
   status: InvitationStatus
   rewardText: string
   expiresText: string
+  /** 好友注册链接（带 invitationCode 参数，注册时双方得智汇值奖励） */
+  inviteUrl?: string
 }
 
 export interface InviteeRowView {
@@ -58,6 +60,8 @@ interface InvitationsScreenProps {
   codes: InvitationRowView[]
   copiedId: string | null
   onCopy: (id: string, code: string) => void
+  linkCopiedId?: string | null
+  onCopyLink?: (id: string, url: string) => void
   inviteesLoading: boolean
   inviteesError: string | null
   invitees: InviteeRowView[]
@@ -82,6 +86,8 @@ export function InvitationsScreen({
   codes,
   copiedId,
   onCopy,
+  linkCopiedId,
+  onCopyLink,
   inviteesLoading,
   inviteesError,
   invitees,
@@ -153,20 +159,42 @@ export function InvitationsScreen({
                     <Clock size={ICON_SIZES.sm} color={tk.text.secondary} />
                     <Text style={styles.metaRow}>{c.expiresText}</Text>
                   </View>
-                  <Button
-                    variant="outline"
-                    style={styles.copyBtn}
-                    onPress={() => onCopy(c.id, c.code)}
-                    disabled={c.status !== 'unused'}
-                  >
-                    <Text
-                      style={
-                        c.status === 'unused' ? styles.copyBtnText : styles.copyBtnTextDisabled
-                      }
+                  <View style={styles.copyRow}>
+                    <Button
+                      variant="outline"
+                      style={styles.copyBtn}
+                      onPress={() => onCopy(c.id, c.code)}
+                      disabled={c.status !== 'unused'}
                     >
-                      {copiedId === c.id ? t('invitationsPage.copied') : t('invitationsPage.copy')}
-                    </Text>
-                  </Button>
+                      <Text
+                        style={
+                          c.status === 'unused' ? styles.copyBtnText : styles.copyBtnTextDisabled
+                        }
+                      >
+                        {copiedId === c.id
+                          ? t('invitationsPage.copied')
+                          : t('invitationsPage.copy')}
+                      </Text>
+                    </Button>
+                    {c.inviteUrl && onCopyLink ? (
+                      <Button
+                        variant="outline"
+                        style={styles.copyBtn}
+                        onPress={() => onCopyLink(c.id, c.inviteUrl!)}
+                        disabled={c.status !== 'unused'}
+                      >
+                        <Text
+                          style={
+                            c.status === 'unused' ? styles.copyBtnText : styles.copyBtnTextDisabled
+                          }
+                        >
+                          {linkCopiedId === c.id
+                            ? t('invitationsPage.copied')
+                            : t('invitationsPage.copyLink')}
+                        </Text>
+                      </Button>
+                    ) : null}
+                  </View>
                 </View>
               ))}
             </View>
@@ -330,7 +358,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    copyBtn: { marginTop: rnSpacing.sm },
+    copyRow: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
+    copyBtn: { flex: 1 },
     copyBtnText: {
       fontSize: rnType.label.size,
       color: tk.text.primary,

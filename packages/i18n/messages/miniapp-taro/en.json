@@ -5172,7 +5172,8 @@
     "reward": "Reward",
     "copy": "Copy",
     "copied": "Copied",
-    "back": "Back"
+    "back": "Back",
+    "copyLink": "Copy invite link"
   },
   "lettersPage": {
     "empty": "No conversations",
@@ -7017,7 +7018,12 @@
     "commission": "Order commission",
     "orderedAt": "Ordered at: {time}",
     "empty": "No orders yet",
-    "statusUnknown": "Unknown"
+    "statusUnknown": "Unknown",
+    "statusPaid": "Paid",
+    "statusCompleted": "Completed",
+    "statusShipped": "Shipped",
+    "statusCancelled": "Cancelled",
+    "statusRefunding": "Refunding"
   },
   "plazaCover": {
     "title": "AI Request Plaza",

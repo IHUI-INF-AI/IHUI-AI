@@ -16382,7 +16382,13 @@
     "withdrawTitle": "Withdraw",
     "withdrawnAmount": "Withdrawn amount",
     "withdrawnCommission": "Withdrawn commission",
-    "monthNew": "New this month"
+    "monthNew": "New this month",
+    "loginRequired": "Please log in to view the distribution center",
+    "loadError": "Failed to load distribution data",
+    "ordersLoginRequired": "Please log in to view commission orders",
+    "ordersLoadFailed": "Failed to load commission orders, please try again",
+    "colProduct": "Product",
+    "colCommission": "Commission"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -19395,7 +19401,7 @@
     "expiresAt": "Expires",
     "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points",
     "title": "Invitations",
-    "subtitle": "Invite friends and both of you earn rewards",
+    "subtitle": "Share your invite link. When a friend registers with your code, you both earn credit rewards.",
     "generate": "Generate Code",
     "myCodes": "My Codes",
     "loading": "Loading...",
@@ -19406,7 +19412,18 @@
     "user": "User",
     "registeredAt": "Registered",
     "reward": "Reward",
-    "emptyInvitees": "No invitees yet"
+    "emptyInvitees": "No invitees yet",
+    "copyLink": "Copy invite link",
+    "loginRequired": "Please log in to view invitation rewards",
+    "loadError": "Failed to load invitation info",
+    "otherWays": "Looking for cash referral commissions?",
+    "vipReferral": "Referral center",
+    "distributionCenter": "Distribution center",
+    "status": {
+      "unused": "Available",
+      "used": "Used",
+      "expired": "Expired"
+    }
   },
   "kbArticleForm": {
     "removeTagAria": "Remove tag {tag}",
@@ -22272,7 +22289,7 @@
     "memberRefunds": "Refunds",
     "memberSettings": "Settings",
     "memberSubscription": "My Subscription",
-    "members": "Members",
+    "members": "Member Management",
     "memory": "Memory",
     "messages": "Messages",
     "messagesComment": "Comments",
@@ -25609,7 +25626,9 @@
     "miniappHandoffTitle": "Mini-app Handoff",
     "miniappHandoffHint": "Continue in mini-app",
     "desktopHandoffHint": "Login complete on desktop. You can close this page.",
-    "desktopHandoffTitle": "Authorization successful"
+    "desktopHandoffTitle": "Authorization successful",
+    "invitationCodeLabel": "Invitation code",
+    "invitationCodeAutoFilled": "Auto-filled from your invite link; both sides earn credit rewards after sign-up"
   },
   "statistics": {
     "actions": "Actions",
@@ -25740,7 +25759,11 @@
       "project": "Project",
       "tag": "Tag",
       "user": "User"
-    }
+    },
+    "loginRequired": "Please log in to view your subscriptions",
+    "loadFailed": "Failed to load subscriptions",
+    "cancelSuccess": "Unsubscribed",
+    "cancelFailed": "Failed to unsubscribe, please try again"
   },
   "swarmTopology": {
     "dispatchStatus": {
@@ -26555,7 +26578,11 @@
     "tier2": "Professional",
     "tier3": "Enterprise",
     "cycleMonthly": "Monthly",
-    "cycleYearly": "Yearly"
+    "cycleYearly": "Yearly",
+    "copyLink": "Copy referral link",
+    "referralLinkHint": "Share this link — the referral code is filled in automatically on the subscription page.",
+    "referralLoadError": "Failed to load referral info",
+    "commissionUnknown": "Unknown"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",
@@ -26710,7 +26737,10 @@
     "rechargeSuccessAlipayScan": "Please use Alipay to scan the QR code to complete the payment.",
     "rechargeSuccessWechatScan": "Please use WeChat to scan the QR code to complete the payment. This page will be automatically updated after the payment is completed.",
     "rechargeSuccessWaiting": "Waiting for payment confirmation...",
-    "rechargeSuccessOrderNo": "Order number: {orderNo}"
+    "rechargeSuccessOrderNo": "Order number: {orderNo}",
+    "fiatRechargeSuccessTitle": "Fiat account top-up successful",
+    "fiatRechargeSuccessDesc": "The top-up has been added to your fiat account balance. View it in Fiat Account, or manually exchange at ¥1 = 100 credits.",
+    "fiatViewAccount": "View Fiat Account"
   },
   "withdrawals": {
     "allStatus": "All Status",
@@ -28056,7 +28086,8 @@
     "bindTitle": "Bind referrer",
     "bindBtn": "Bind",
     "bindSuccess": "Bound successfully",
-    "bindFailed": "Bind failed"
+    "bindFailed": "Bind failed",
+    "loginRequired": "Please log in to view your referrer"
   },
   "studyPlan": {
     "status": {

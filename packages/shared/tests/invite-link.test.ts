@@ -3,7 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, it, expect } from 'vitest'
-import { buildInviteRegisterPath, buildInviteRegisterUrl } from '../src/share/share-utils'
+import {
+  buildInvitationCodeRegisterPath,
+  buildInvitationCodeRegisterUrl,
+  buildInviteRegisterPath,
+  buildInviteRegisterUrl,
+} from '../src/share/share-utils'
 
 describe('邀请注册链接单一拼法', () => {
   it('统一落到 /sso/register 并携带 encode 后的 inviteCode', () => {
@@ -18,6 +23,17 @@ describe('邀请注册链接单一拼法', () => {
     )
     expect(buildInviteRegisterUrl('AB12CD', 'https://www.aizhs.top')).not.toMatch(
       /\.top\/register\?/,
+    )
+  })
+
+  it('积分邀请码链接与推荐人绑定链接使用不同查询参数', () => {
+    expect(buildInvitationCodeRegisterPath(' INV-01 ')).toBe('/sso/register?invitationCode=INV-01')
+    expect(buildInvitationCodeRegisterPath('')).toBe('/sso/register')
+    expect(buildInvitationCodeRegisterUrl('INV-01', 'https://www.aizhs.top/')).toBe(
+      'https://www.aizhs.top/sso/register?invitationCode=INV-01',
+    )
+    expect(buildInvitationCodeRegisterUrl('INV-01', 'https://www.aizhs.top')).not.toContain(
+      'inviteCode=',
     )
   })
 })

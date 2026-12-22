@@ -6,7 +6,7 @@
 
 import { useCallback, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Check, Copy, Loader2, TrendingUp, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -17,6 +17,8 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCnyCents } from '@/lib/display-currency'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
+import { SITE_ORIGIN } from '@/lib/site-origin'
 
 interface CommissionRow {
   id: string
@@ -49,13 +51,15 @@ interface ReferralMe {
 export default function ReferralPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
+  const locale = useLocale()
+  const dateFmt = createDateFormatter(locale, 'yearMonthDay')
   const STATUS_LABEL: Record<string, string> = {
     pending: t('commissionPending'),
     settled: t('commissionSettled'),
     reversed: t('commissionReversed'),
   }
   const { ready, allow } = useAuthGate()
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'code' | 'link' | null>(null)
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['vip-referral-me'],
     queryFn: () => apiOrThrow<ReferralMe>('/api/vip/referral/me'),
@@ -64,18 +68,27 @@ export default function ReferralPage() {
 
   const code = data?.code ?? ''
   const summary = data?.summary
+  const referralUrl = code
+    ? `${SITE_ORIGIN}/vip/details?referralCode=${encodeURIComponent(code)}`
+    : ''
 
-  const copyCode = useCallback(async () => {
-    if (!code) return
-    if (await copyTextToClipboard(code)) {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1600)
+  const copyText = useCallback(async (text: string, kind: 'code' | 'link') => {
+    if (!text) return
+    if (await copyTextToClipboard(text)) {
+      setCopied(kind)
+      setTimeout(() => setCopied((c) => (c === kind ? null : c)), 1600)
     } else {
-      setCopied(false)
+      setCopied(null)
     }
-  }, [code])
+  }, [])
 
-  if (!ready) return null
+  if (!ready) {
+    return (
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-center px-4 py-12 text-body text-[var(--color-text-secondary)]">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> {tc('loading')}
+      </div>
+    )
+  }
   if (!allow)
     return <AuthGatePrompt message={t('referralLoginRequired')} actionLabel={tc('login')} />
 
@@ -91,9 +104,10 @@ export default function ReferralPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message="推荐信息加载失败"
+          message={t('referralLoadError')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       ) : (
         <>
@@ -104,13 +118,31 @@ export default function ReferralPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <span className="font-mono text-display font-semibold tracking-widest">{code}</span>
-                <Button size="sm" variant="outline" onClick={copyCode}>
-                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                  <span>{copied ? t('copiedCode') : t('copyCode')}</span>
+                <Button size="sm" variant="outline" onClick={() => void copyText(code, 'code')}>
+                  {copied === 'code' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  <span>{copied === 'code' ? t('copiedCode') : t('copyCode')}</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void copyText(referralUrl, 'link')}
+                  disabled={!referralUrl}
+                >
+                  {copied === 'link' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  <span>{copied === 'link' ? t('copiedCode') : t('copyLink')}</span>
                 </Button>
               </div>
+              <p
+                className="truncate rounded bg-muted/40 px-2 py-1 text-label text-muted-foreground"
+                title={referralUrl}
+              >
+                {referralUrl}
+              </p>
+              <p className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
+                {t('referralLinkHint')}
+              </p>
               <p className="font-[weight:inherit] text-body text-[var(--color-text-secondary)]">
                 {t('referralRule')}
               </p>
@@ -182,10 +214,8 @@ export default function ReferralPage() {
                         {t('dealSuffix', { amount: formatCnyCents(row.paidCents) })}
                       </div>
                       <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
-                        {new Date(row.createdAt).toLocaleDateString()} ·{' '}
-                        {row.status === 'pending'
-                          ? t('commissionPending')
-                          : (STATUS_LABEL[row.status] ?? row.status)}
+                        {formatWithDateFormatter(row.createdAt, dateFmt)} ·{' '}
+                        {STATUS_LABEL[row.status] ?? t('commissionUnknown')}
                       </div>
                     </div>
                     <div className="section-title-sm">+{formatCnyCents(row.commissionCents)}</div>
@@ -199,4 +229,3 @@ export default function ReferralPage() {
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

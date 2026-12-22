@@ -16416,7 +16416,13 @@
     "withdrawTitle": "出金",
     "withdrawnAmount": "み",
     "withdrawnCommission": "Withdrawnコミッション",
-    "monthNew": "今月の新規"
+    "monthNew": "今月の新規",
+    "loginRequired": "ディストリビューションセンターを見るにはログインしてください",
+    "loadError": "ディストリビューションデータの読み込みに失敗しました",
+    "ordersLoginRequired": "報酬注文を見るにはログインしてください",
+    "ordersLoadFailed": "報酬注文の読み込みに失敗しました。もう一度お試しください",
+    "colProduct": "商品",
+    "colCommission": "報酬"
   },
   "distributionCompany": {
     "activeMembers": "アクティブメンバー",
@@ -19429,7 +19435,7 @@
     "expiresAt": "有効期限",
     "rewardValue": "+{inviter} / られる +{invitee} ポイント",
     "title": "招待キャンペーン",
-    "subtitle": "友達を招待すると、双方に特典がもらえます",
+    "subtitle": "招待リンクを友達に送り、友達が招待コードを入力して登録すると、双方にポイントが付与されます",
     "generate": "招待コード生成",
     "myCodes": "マイコード",
     "loading": "読み込み中...",
@@ -19440,7 +19446,18 @@
     "user": "ユーザー",
     "registeredAt": "登録時間",
     "reward": "報酬",
-    "emptyInvitees": "招待したユーザーがいません"
+    "emptyInvitees": "招待したユーザーがいません",
+    "copyLink": "招待リンクをコピー",
+    "loginRequired": "招待特典を見るにはログインしてください",
+    "loadError": "招待情報の読み込みに失敗しました",
+    "otherWays": "現金の紹介報酬をお探しですか？",
+    "vipReferral": "紹介センター",
+    "distributionCenter": "ディストリビューションセンター",
+    "status": {
+      "unused": "利用可能",
+      "used": "使用済み",
+      "expired": "期限切れ"
+    }
   },
   "kbArticleForm": {
     "removeTagAria": "タグ {tag} を削除",
@@ -22091,7 +22108,7 @@
     "memberRefunds": "返金",
     "memberSettings": "設定",
     "memberSubscription": "購読履歴",
-    "members": "会員",
+    "members": "会員管理",
     "memory": "メモリ",
     "messages": "メッセージ",
     "messagesComment": "コメント",
@@ -25433,7 +25450,9 @@
     "miniappHandoffTitle": "ミニアプリ引き継ぎ",
     "miniappHandoffHint": "ミニアプリで続行",
     "desktopHandoffHint": "デスクトップ版へのログイン引き継ぎが完了しました。このページは閉じていただけます。",
-    "desktopHandoffTitle": "認証が成功しました"
+    "desktopHandoffTitle": "認証が成功しました",
+    "invitationCodeLabel": "招待コード",
+    "invitationCodeAutoFilled": "招待リンクから自動入力されました。登録すると双方にポイントが付与されます"
   },
   "statistics": {
     "actions": "操作",
@@ -25564,7 +25583,11 @@
       "project": "プロジェクト",
       "tag": "タグ",
       "user": "ユーザー"
-    }
+    },
+    "loginRequired": "フォロー一覧を見るにはログインしてください",
+    "loadFailed": "サブスクリプションの読み込みに失敗しました",
+    "cancelSuccess": "購読を解除しました",
+    "cancelFailed": "購読の解除に失敗しました。もう一度お試しください"
   },
   "swarmTopology": {
     "dispatchStatus": {
@@ -26359,7 +26382,7 @@
     "referralMyCode": "私の紹介コード",
     "referralRule": "紹介コードを友人に送り、購入時に入力してもらうと紹介関係が成立します。報酬はサブスクリプション 15%、クレジットパック 10%、サービス 20% で、相手の初回有料注文のみが対象です。",
     "copyCode": "コピー",
-    "copiedCode": "コピー済み",
+    "copiedCode": "コピーしました",
     "commissionPending": "未確定",
     "commissionSettled": "確定済み",
     "commissionReversed": "取消済み",
@@ -26379,7 +26402,11 @@
     "tier2": "プロプラン",
     "tier3": "エンタープライズ",
     "cycleMonthly": "月払い",
-    "cycleYearly": "年払い"
+    "cycleYearly": "年払い",
+    "copyLink": "紹介リンクをコピー",
+    "referralLinkHint": "紹介リンクを送ると、相手がサブスクリプションページを開いたときに紹介コードが自動入力されます。",
+    "referralLoadError": "紹介情報の読み込みに失敗しました",
+    "commissionUnknown": "不明"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
@@ -26534,7 +26561,10 @@
     "rechargeSuccessAlipayScan": "Alipay を使用して QR コードをスキャンして支払いを完了してください。",
     "rechargeSuccessWechatScan": "WeChat を使用して QR コードをスキャンして支払いを完了してください。このページは支払い完了後に自動的に更新されます。",
     "rechargeSuccessWaiting": "支払い確認を待っています...",
-    "rechargeSuccessOrderNo": "注文番号: {orderNo}"
+    "rechargeSuccessOrderNo": "注文番号: {orderNo}",
+    "fiatRechargeSuccessTitle": "現金口座へのチャージが完了しました",
+    "fiatRechargeSuccessDesc": "チャージ金額は現金口座の元本に反映されました。「現金口座」で確認するか、1 元 = 100 ポイントで手動両替できます。",
+    "fiatViewAccount": "現金口座を見る"
   },
   "withdrawals": {
     "allStatus": "すべてのステータス",
@@ -27880,7 +27910,8 @@
     "bindTitle": "紹介者を登録",
     "bindBtn": "登録",
     "bindSuccess": "登録しました",
-    "bindFailed": "登録に失敗しました"
+    "bindFailed": "登録に失敗しました",
+    "loginRequired": "紹介者情報を見るにはログインしてください"
   },
   "studyPlan": {
     "status": {

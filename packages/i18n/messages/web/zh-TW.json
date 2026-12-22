@@ -16397,7 +16397,13 @@
     "withdrawTitle": "提現",
     "withdrawnAmount": "已提現金額",
     "withdrawnCommission": "已提現傭金",
-    "monthNew": "本月新增"
+    "monthNew": "本月新增",
+    "loginRequired": "請先登入後查看分銷中心",
+    "loadError": "分銷資料載入失敗",
+    "ordersLoginRequired": "請先登入後查看佣金訂單",
+    "ordersLoadFailed": "佣金訂單載入失敗，請重試",
+    "colProduct": "商品",
+    "colCommission": "佣金"
   },
   "distributionCompany": {
     "activeMembers": "活躍成員",
@@ -19410,7 +19416,7 @@
     "expiresAt": "過期時間",
     "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 智匯值",
     "title": "邀請有獎",
-    "subtitle": "邀請好友，雙方均可獲得獎勵",
+    "subtitle": "把邀請連結發給好友，好友註冊並填寫邀請碼後，雙方獲得智匯值獎勵",
     "generate": "生成邀請碼",
     "myCodes": "我的邀請碼",
     "loading": "加載中...",
@@ -19421,7 +19427,18 @@
     "user": "用戶",
     "registeredAt": "注冊時間",
     "reward": "獎勵",
-    "emptyInvitees": "暫無已邀請用戶"
+    "emptyInvitees": "暫無已邀請用戶",
+    "copyLink": "複製邀請連結",
+    "loginRequired": "請先登入後查看邀請獎勵",
+    "loadError": "邀請資訊載入失敗",
+    "otherWays": "想要現金推廣佣金？",
+    "vipReferral": "推廣中心",
+    "distributionCenter": "分銷中心",
+    "status": {
+      "unused": "可使用",
+      "used": "已使用",
+      "expired": "已過期"
+    }
   },
   "kbArticleForm": {
     "removeTagAria": "移除標籤 {tag}",
@@ -22285,7 +22302,7 @@
     "memberRefunds": "退款",
     "memberSettings": "會員設置",
     "memberSubscription": "我的訂閱",
-    "members": "會員列表",
+    "members": "會員管理",
     "memory": "記憶系統",
     "messages": "站內消息",
     "myPendingDecisions": "待我決策",
@@ -25624,7 +25641,9 @@
     "redirectBlockedByGuard": "重定向被安全機制阻止",
     "miniappHandoffFailed": "小程式切換失敗",
     "miniappHandoffTitle": "小程式切換",
-    "miniappHandoffHint": "在小程式中繼續"
+    "miniappHandoffHint": "在小程式中繼續",
+    "invitationCodeLabel": "邀請碼",
+    "invitationCodeAutoFilled": "已從邀請連結自動填入，註冊後雙方獲得智匯值獎勵"
   },
   "statistics": {
     "actions": "操作",
@@ -25755,7 +25774,11 @@
       "project": "項目",
       "tag": "標籤",
       "user": "使用者"
-    }
+    },
+    "loginRequired": "請先登入後查看我的關注",
+    "loadFailed": "訂閱列表載入失敗",
+    "cancelSuccess": "已取消訂閱",
+    "cancelFailed": "取消訂閱失敗，請重試"
   },
   "swarmTopology": {
     "dispatchStatus": {
@@ -26570,7 +26593,11 @@
     "tier2": "專業版",
     "tier3": "企業版",
     "cycleMonthly": "月付",
-    "cycleYearly": "年付"
+    "cycleYearly": "年付",
+    "copyLink": "複製推廣連結",
+    "referralLinkHint": "複製推廣連結發給朋友，對方開啟訂閱頁會自動填入推廣碼。",
+    "referralLoadError": "推廣資訊載入失敗",
+    "commissionUnknown": "未知狀態"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",
@@ -26725,7 +26752,10 @@
     "rechargeSuccessAlipayScan": "請用支付寶掃描二維碼完成支付",
     "rechargeSuccessWechatScan": "請用微信掃描二維碼完成支付，支付完成後本頁自動更新",
     "rechargeSuccessWaiting": "等待支付確認中…",
-    "rechargeSuccessOrderNo": "訂單號：{orderNo}"
+    "rechargeSuccessOrderNo": "訂單號：{orderNo}",
+    "fiatRechargeSuccessTitle": "真錢帳戶儲值成功",
+    "fiatRechargeSuccessDesc": "儲值金額已進入真錢帳戶本金，可前往「真錢帳戶」查看，或手動按 1 元 = 100 智匯值兌換。",
+    "fiatViewAccount": "查看真錢帳戶"
   },
   "withdrawals": {
     "allStatus": "全部狀態",
@@ -28071,7 +28101,8 @@
     "bindTitle": "綁定推薦人",
     "bindBtn": "綁定",
     "bindSuccess": "綁定成功",
-    "bindFailed": "綁定失敗"
+    "bindFailed": "綁定失敗",
+    "loginRequired": "請先登入後查看推薦人資訊"
   },
   "studyPlan": {
     "status": {

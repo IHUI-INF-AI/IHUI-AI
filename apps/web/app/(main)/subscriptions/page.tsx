@@ -12,6 +12,8 @@ import { Bell, BellOff, User, Folder, Tag, FolderTree, Loader2 } from 'lucide-re
 import { cancelSubscription, getSubscriptions } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
@@ -59,18 +61,20 @@ const TABS: { value: 'all' | TargetType }[] = [
   { value: 'user' },
   { value: 'project' },
   { value: 'tag' },
+  { value: 'category' },
 ]
 
 export default function SubscriptionsPage() {
   const t = useTranslations('subscriptions')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
   const [tab, setTab] = React.useState<'all' | TargetType>('all')
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['subscriptions', tab],
     queryFn: async (): Promise<Subscription[]> => {
       const r = await getSubscriptions({
@@ -89,7 +93,13 @@ export default function SubscriptionsPage() {
       if (!r.success) throw new Error(r.error)
       return r.data
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['subscriptions'] }),
+    onSuccess: () => {
+      toast.success(t('cancelSuccess'))
+      void qc.invalidateQueries({ queryKey: ['subscriptions'] })
+    },
+    onError: (e) => {
+      toast.error(e instanceof Error ? e.message : t('cancelFailed'))
+    },
   })
 
   const dateFmt = createDateFormatter(locale, 'monthDay')
@@ -123,15 +133,25 @@ export default function SubscriptionsPage() {
         ))}
       </div>
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的订阅" />
+      {!ready ? (
+        <div className="py-10 text-center text-muted-foreground">
+          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <BellOff className="h-8 w-8 opacity-40" />
@@ -140,28 +160,34 @@ export default function SubscriptionsPage() {
       ) : (
         <ul className="space-y-2 rounded-lg border p-2">
           {items.map((s) => {
-            const Icon = TYPE_ICON[s.targetType]
+            const Icon = TYPE_ICON[s.targetType] ?? Bell
+            const typeKey = TYPE_KEY[s.targetType]
+            const createdDate = new Date(s.createdAt)
+            const createdText = Number.isNaN(createdDate.getTime())
+              ? s.createdAt
+              : dateFmt.format(createdDate)
             return (
               <li
                 key={s.id}
-                className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
+                className="flex items-center gap-3 rounded-md px-4 py-2.5 transition-colors hover:bg-muted/30"
               >
                 <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <div className="min-w-0 flex-1">
-                  <p className="break-words text-body font-medium">{t(TYPE_KEY[s.targetType])}</p>
+                  <p className="break-words text-body font-medium">
+                    {typeKey ? t(typeKey) : t('tabs.unknown')}
+                  </p>
                   <p className="break-words font-mono text-label text-muted-foreground">
                     {s.targetId}
                   </p>
                 </div>
-                <span className="shrink-0 text-label text-muted-foreground">
-                  {dateFmt.format(new Date(s.createdAt))}
-                </span>
+                <span className="shrink-0 text-label text-muted-foreground">{createdText}</span>
                 <Tooltip content={t('cancel')}>
                   <span className="inline-flex">
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                      aria-label={t('cancel')}
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
                       onClick={() =>
                         cancelMut.mutate({ targetType: s.targetType, targetId: s.targetId })
                       }
@@ -179,4 +205,3 @@ export default function SubscriptionsPage() {
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5172,7 +5172,8 @@
     "reward": "奖励",
     "copy": "复制",
     "copied": "已复制",
-    "back": "返回"
+    "back": "返回",
+    "copyLink": "复制邀请链接"
   },
   "lettersPage": {
     "empty": "暂无会话",
@@ -7017,7 +7018,12 @@
     "commission": "本单佣金",
     "orderedAt": "下单时间:{time}",
     "empty": "暂无订单数据",
-    "statusUnknown": "未知"
+    "statusUnknown": "未知",
+    "statusPaid": "已支付",
+    "statusCompleted": "已完成",
+    "statusShipped": "已发货",
+    "statusCancelled": "已取消",
+    "statusRefunding": "退款中"
   },
   "plazaCover": {
     "title": "AI 需求广场",

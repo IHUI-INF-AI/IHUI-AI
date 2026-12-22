@@ -7,7 +7,7 @@ import { statusParam } from '@ihui/rn-app/features/distribution-order-list/distr
 import { useCallback, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getCommissionList, type CommissionRecord } from '@ihui/api-client'
+import { getDistributionOrders, type DistributionOrderRecord } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { useI18n } from '../i18n'
@@ -29,23 +29,19 @@ export default function DistributionOrderListScreen() {
   const [activeTab, setActiveTab] = useState<TabValue>('all')
 
   /**
-   * 后端 `/api/distribution/commissions` 不回 total,所以 fetcher 必须回**数组形态**
-   * (而不是 `{ list, total: 0 }`):回 total=0 会让 hook 认定"总数为 0 ⇒ 没有更多",
-   * 第二页永远取不到。走数组分支后 hasMore 按"本页是否取满"自守,与改造前
-   * `list.length >= PAGE_SIZE` 同一判据。
-   *
-   * 切 tab 时 `activeTab` 进依赖 ⇒ fetcher 换身份 ⇒ hook 重新取第 1 页,
-   * 与改造前 `useEffect(..., [loadPage])` 同效。
+   * 与 web /distribution/orders 同源:GET /api/distribution/orders 返回「我作为受益人
+   * 产生佣金流水的订单」分页 {list,total,page,pageSize};金额单位分,由共享屏 formatPrice 转元。
+   * 切 tab 时 activeTab 进依赖 ⇒ fetcher 换身份 ⇒ hook 重新取第 1 页。
    */
   const fetchOrders = useCallback(
     async ({ page, pageSize }: { page: number; pageSize: number }) => {
       const status = statusParam(activeTab)
       try {
-        const res = await getCommissionList({ page, pageSize, status })
-        if (!res.success) {
+        const res = await getDistributionOrders({ page, pageSize, status })
+        if (!res.success || !res.data) {
           return { success: false as const, error: apiFailureToText(res, t('common.loadFailed')) }
         }
-        return { success: true as const, data: res.data?.list ?? [] }
+        return { success: true as const, data: res.data }
       } catch {
         // 网络异常不能静默留空/留旧数据,否则用户以为订单被删了
         return { success: false as const, error: t('common.loadFailed') }
@@ -54,7 +50,7 @@ export default function DistributionOrderListScreen() {
     [activeTab, t],
   )
 
-  const list = usePaginatedList<CommissionRecord>(fetchOrders, PAGE_SIZE, {
+  const list = usePaginatedList<DistributionOrderRecord>(fetchOrders, PAGE_SIZE, {
     dedupeBy: (item) => item.id,
   })
 
@@ -64,10 +60,11 @@ export default function DistributionOrderListScreen() {
       orders={list.items.map((o) => ({
         id: o.id,
         orderId: o.orderId,
-        userNickname: o.userNickname,
-        orderAmount: o.orderAmount,
-        commissionAmount: o.commissionAmount,
-        rate: o.rate,
+        orderNo: o.orderNo,
+        userNickname: o.buyerNickname || o.product || '-',
+        orderAmount: o.amount,
+        commissionAmount: o.commission,
+        rate: o.amount > 0 ? Math.round((o.commission / o.amount) * 1000) / 10 : 0,
         createdAt: o.createdAt,
         status: o.status,
       }))}

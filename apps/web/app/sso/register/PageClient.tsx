@@ -43,6 +43,7 @@ export default function SsoRegisterPage() {
   const redirectUrl = searchParams.get('redirect') || '/'
   const clientId = searchParams.get('client_id') || 'web'
   const inviteCode = (searchParams.get('inviteCode') || '').trim()
+  const invitationCode = (searchParams.get('invitationCode') || '').trim()
 
   const { token, user } = useAuthStore()
   const [phone, setPhone] = React.useState('')
@@ -156,7 +157,12 @@ export default function SsoRegisterPage() {
         user: { id: string; nickname: string; avatar?: string; roleId?: number }
       }>('/api/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ phone, password, code }),
+        body: JSON.stringify({
+          phone,
+          password,
+          code,
+          ...(invitationCode ? { invitationCode } : {}),
+        }),
       })
       if (r.success && r.data) {
         useAuthStore.getState().setToken(r.data.accessToken, r.data.refreshToken ?? null)
@@ -252,6 +258,18 @@ export default function SsoRegisterPage() {
         footer={t('footerHint')}
       >
         <form onSubmit={handleRegister} className="space-y-4">
+          {invitationCode ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="sso-invitation-code">{t('invitationCodeLabel')}</Label>
+              <Input
+                id="sso-invitation-code"
+                value={invitationCode}
+                readOnly
+                className="h-10 bg-muted/50"
+              />
+              <p className="text-label text-muted-foreground">{t('invitationCodeAutoFilled')}</p>
+            </div>
+          ) : null}
           {inviteCode ? (
             <div className="space-y-1.5">
               <Label htmlFor="sso-invite-code">{t('inviteCodeLabel')}</Label>

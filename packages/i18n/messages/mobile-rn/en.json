@@ -7577,7 +7577,8 @@
     "statusExpired": "Expired",
     "back": "Back",
     "loginRequired": "Please log in first",
-    "error": "Failed to load"
+    "error": "Failed to load",
+    "copyLink": "Copy invite link"
   },
   "lettersPage": {
     "title": "Private Messages",
@@ -9707,7 +9708,12 @@
     "commission": "Order commission",
     "orderedAt": "Ordered at: {time}",
     "empty": "No orders yet",
-    "statusUnknown": "Unknown"
+    "statusUnknown": "Unknown",
+    "statusPaid": "Paid",
+    "statusCompleted": "Completed",
+    "statusShipped": "Shipped",
+    "statusCancelled": "Cancelled",
+    "statusRefunding": "Refunding"
   },
   "plazaCover": {
     "title": "AI Request Plaza",

@@ -7577,7 +7577,8 @@
     "statusExpired": "期限切れ",
     "back": "戻る",
     "loginRequired": "先にログインしてください",
-    "error": "読み込み失敗"
+    "error": "読み込み失敗",
+    "copyLink": "招待リンクをコピー"
   },
   "lettersPage": {
     "title": "プライベートメッセージ",
@@ -9707,7 +9708,12 @@
     "commission": "この注文の報酬",
     "orderedAt": "注文日時: {time}",
     "empty": "注文データがありません",
-    "statusUnknown": "不明"
+    "statusUnknown": "不明",
+    "statusPaid": "支払済み",
+    "statusCompleted": "完了",
+    "statusShipped": "発送済み",
+    "statusCancelled": "キャンセル済み",
+    "statusRefunding": "返金処理中"
   },
   "plazaCover": {
     "title": "AI 依頼広場",

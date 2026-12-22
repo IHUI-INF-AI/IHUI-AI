@@ -52,9 +52,10 @@ interface InviteeStatsData {
 
 export default function DistributionHomePage() {
   const t = useTranslations('distribution')
+  const tc = useTranslations('common')
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const teamQ = useQuery({
     queryKey: ['distribution', 'team-center'],
     queryFn: () => apiOrThrow<TeamCenterData>('/api/finance/distribution/team/center'),
@@ -93,10 +94,11 @@ export default function DistributionHomePage() {
     },
     {
       label: t('totalCommission'),
-      value:
-        summaryQ.error && teamQ.error
-          ? '—'
-          : fmtYuan(summaryQ.data?.totalAmount ?? teamQ.data?.commissionTotal ?? 0),
+      value: summaryQ.error
+        ? teamQ.data?.commissionTotal !== undefined && teamQ.data?.commissionTotal !== null
+          ? fmtYuan(teamQ.data.commissionTotal)
+          : '—'
+        : fmtYuan(summaryQ.data?.totalAmount ?? teamQ.data?.commissionTotal ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-400',
     },
@@ -148,15 +150,21 @@ export default function DistributionHomePage() {
       </Card>
 
       {/* 2026-09-30 登录态门 */}
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看分销中心" />
+      {!ready ? (
+        <div className="flex items-center justify-center py-12 text-muted-foreground">
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : (
         <>
           {loadError ? (
             <ErrorState
-              message="分销数据加载失败"
+              message={t('loadError')}
               hint={(loadError as Error).message}
               onRetry={retryAll}
+              retryLabel={tc('retry')}
             />
           ) : null}
           <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">

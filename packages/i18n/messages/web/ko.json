@@ -16416,7 +16416,13 @@
     "withdrawTitle": "출금",
     "withdrawnAmount": "출금된 금액",
     "withdrawnCommission": "Withdrawn커미션",
-    "monthNew": "이번 달 신규"
+    "monthNew": "이번 달 신규",
+    "loginRequired": "분배 센터를 보려면 로그인해 주세요",
+    "loadError": "분배 데이터를 불러오지 못했습니다",
+    "ordersLoginRequired": "수수료 주문을 보려면 로그인해 주세요",
+    "ordersLoadFailed": "수수료 주문을 불러오지 못했습니다. 다시 시도해 주세요",
+    "colProduct": "상품",
+    "colCommission": "수수료"
   },
   "distributionCompany": {
     "activeMembers": "활성 멤버",
@@ -19429,7 +19435,7 @@
     "expiresAt": "만료일",
     "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트",
     "title": "초대 이벤트",
-    "subtitle": "친구를 초대하면 양쪽 모두 보상을 받습니다",
+    "subtitle": "초대 링크를 친구에게 보내고 친구가 초대 코드를 입력해 가입하면 양쪽 모두 포인트 보상을 받습니다",
     "generate": "초대 코드 생성",
     "myCodes": "내 초대 코드",
     "loading": "로딩 중...",
@@ -19440,7 +19446,18 @@
     "user": "사용자",
     "registeredAt": "가입시간",
     "reward": "보상",
-    "emptyInvitees": "초대한 사용자가 없습니다"
+    "emptyInvitees": "초대한 사용자가 없습니다",
+    "copyLink": "초대 링크 복사",
+    "loginRequired": "초대 보상을 보려면 로그인해 주세요",
+    "loadError": "초대 정보를 불러오지 못했습니다",
+    "otherWays": "현금 추천 수수료를 원하시나요?",
+    "vipReferral": "추천 센터",
+    "distributionCenter": "분배 센터",
+    "status": {
+      "unused": "사용 가능",
+      "used": "사용됨",
+      "expired": "만료됨"
+    }
   },
   "kbArticleForm": {
     "removeTagAria": "태그 {tag} 제거",
@@ -22091,7 +22108,7 @@
     "memberRefunds": "환불",
     "memberSettings": "설정",
     "memberSubscription": "구독 내역",
-    "members": "회원",
+    "members": "회원 관리",
     "memory": "메모리",
     "messages": "메시지",
     "messagesComment": "댓글",
@@ -25433,7 +25450,9 @@
     "miniappHandoffTitle": "미니앱 인계",
     "miniappHandoffHint": "미니앱에서 계속",
     "desktopHandoffHint": "데스크톱 클라이언트로 로그인 완료. 이 페이지를 닫을 수 있습니다.",
-    "desktopHandoffTitle": "승인 완료"
+    "desktopHandoffTitle": "승인 완료",
+    "invitationCodeLabel": "초대 코드",
+    "invitationCodeAutoFilled": "초대 링크에서 자동 입력되었습니다. 가입 후 양쪽 모두 포인트 보상을 받습니다"
   },
   "statistics": {
     "actions": "작업",
@@ -25564,7 +25583,11 @@
       "project": "프로젝트",
       "tag": "태그",
       "user": "사용자"
-    }
+    },
+    "loginRequired": "내 구독을 보려면 로그인해 주세요",
+    "loadFailed": "구독 목록을 불러오지 못했습니다",
+    "cancelSuccess": "구독을 취소했습니다",
+    "cancelFailed": "구독 취소에 실패했습니다. 다시 시도해 주세요"
   },
   "swarmTopology": {
     "dispatchStatus": {
@@ -26379,7 +26402,11 @@
     "tier2": "프로페셔널",
     "tier3": "엔터프라이즈",
     "cycleMonthly": "월간",
-    "cycleYearly": "연간"
+    "cycleYearly": "연간",
+    "copyLink": "추천 링크 복사",
+    "referralLinkHint": "추천 링크를 보내면 상대방이 구독 페이지를 열 때 추천 코드가 자동으로 입력됩니다.",
+    "referralLoadError": "추천 정보를 불러오지 못했습니다",
+    "commissionUnknown": "알 수 없음"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",
@@ -26534,7 +26561,10 @@
     "rechargeSuccessAlipayScan": "결제를 완료하려면 Alipay를 사용하여 QR 코드를 스캔하세요.",
     "rechargeSuccessWechatScan": "결제를 완료하려면 WeChat을 사용하여 QR 코드를 스캔하세요. 이 페이지는 결제가 완료된 후 자동으로 업데이트됩니다.",
     "rechargeSuccessWaiting": "결제 확인을 기다리는 중...",
-    "rechargeSuccessOrderNo": "주문 번호: {orderNo}"
+    "rechargeSuccessOrderNo": "주문 번호: {orderNo}",
+    "fiatRechargeSuccessTitle": "현금 계좌 충전이 완료되었습니다",
+    "fiatRechargeSuccessDesc": "충전 금액이 현금 계좌 원금에 반영되었습니다. 현금 계좌에서 확인하거나 1위안 = 100포인트로 수동 환전할 수 있습니다.",
+    "fiatViewAccount": "현금 계좌 보기"
   },
   "withdrawals": {
     "allStatus": "모든 상태",
@@ -27880,7 +27910,8 @@
     "bindTitle": "추천인 등록",
     "bindBtn": "등록",
     "bindSuccess": "등록 완료",
-    "bindFailed": "등록 실패"
+    "bindFailed": "등록 실패",
+    "loginRequired": "추천인 정보를 보려면 로그인해 주세요"
   },
   "studyPlan": {
     "status": {

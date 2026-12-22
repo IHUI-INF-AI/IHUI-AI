@@ -445,6 +445,8 @@ export {
   getInviteInfo,
   getInvitedUsers,
   getCommissionList,
+  type DistributionOrderRecord,
+  getDistributionOrders,
   getWithdrawList,
   requestWithdraw,
   getDayMonthSummary,
