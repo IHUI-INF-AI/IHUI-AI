@@ -1585,6 +1585,10 @@ async function streamChatCompletion(
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
               ...(typeof stats.httpStatus === 'number' ? { upstream_status: stats.httpStatus } : {}),
+              ...(stats.firstTextMs !== null ? { first_text_ms: stats.firstTextMs } : {}),
+              ...(stats.firstReasoningMs !== null
+                ? { first_reasoning_ms: stats.firstReasoningMs }
+                : {}),
               ...(!stats.streamError &&
               streamPromptTokens === 0 &&
               streamCompletionTokens === 0 &&

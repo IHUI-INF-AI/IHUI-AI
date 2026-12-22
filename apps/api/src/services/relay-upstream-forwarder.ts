@@ -1394,6 +1394,9 @@ export interface PipedStreamStats {
   cacheReadTokens: number
   cacheCreationTokens: number
   ttftMs: number | null
+  /** 从请求开始到首个可见文本 / 首个推理增量（reasoning_content/reasoning/thinking）的毫秒耗时 */
+  firstTextMs: number | null
+  firstReasoningMs: number | null
   httpStatus: number
   /**
    * 上游是否已经自己发过带 `finish_reason` 的帧（2026-10-23 加）。
@@ -1532,6 +1535,8 @@ export async function pipeChannelStream(
     cacheReadTokens: 0,
     cacheCreationTokens: 0,
     ttftMs: null,
+    firstTextMs: null,
+    firstReasoningMs: null,
     httpStatus: upstream.status,
     sawFinish: false,
     lastFrameId: null,
@@ -1640,8 +1645,17 @@ export async function pipeChannelStream(
       stats.sawFinish = true
     }
     const delta = choices?.[0]?.['delta'] as Record<string, unknown> | undefined
+    const reasoningDelta = delta?.['reasoning_content'] ?? delta?.['reasoning'] ?? delta?.['thinking']
+    if (
+      stats.firstReasoningMs === null &&
+      typeof reasoningDelta === 'string' &&
+      reasoningDelta.length > 0
+    ) {
+      stats.firstReasoningMs = Date.now() - startedAt
+    }
     const content = delta?.['content']
     if (typeof content === 'string' && content.length > 0) {
+      if (stats.firstTextMs === null) stats.firstTextMs = Date.now() - startedAt
       stats.responseText += content
       if (textMode) {
         opts.emitText!(content)

@@ -621,3 +621,10 @@
 - **实现**：新增 `relay-magpie-usage-feed.ts`：默认落 `usage-feed.jsonl`（可由 `RELAY_MAGPIE_USAGE_FEED_FILE` 覆盖），元信息文件保存稳定 feed id；读取时过滤 30 天外记录、按 id 去重保留最大 seq 与最早删除时间、跳过损坏行；同步只追加新 id 或 seq 增大的更新，可幂等重复调用；`compactUsageFeed` 原子重写只保留窗口内记录。`relay-magpie-usage.ts` 游标新增可选 `k/dt/di` 字段：`start/now` 游标绑定 feed 令牌；`after` 游标校验 feed 令牌不一致返回 `cursor_reset`；按 `(deletedAt,id)` 位置增量下发删除指令并推进游标，不再重复下发；普通账本返回保留窗口内全部删除指令。
 - **验证读数**：新增 `relay-magpie-usage-feed.test.ts` 5 条，加用量与扩展测试共 3 文件 23 条通过；3 文件 ESLint 0 错 0 告警。
 - **边界说明**：游标过期仍以 30 天最大年龄为主，尚未按 feed 内最早删除时间做二次判定；feed 压缩未做定时清理任务；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 216 批（2026-12-22）：流式首文本 / 首推理耗时生产侧采集
+
+- **参考范围**：Magpie 用量与 OTLP 指标中的 `first_text_ms` / `first_reasoning_ms`：从请求开始分别到首个可见文本、首个推理增量的毫秒耗时。
+- **实现**：`relay-upstream-forwarder.ts` 的 `PipedStreamStats` 新增 `firstTextMs` 与 `firstReasoningMs`（初始 null）；解析 SSE 增量时，首个非空 `reasoning_content` / `reasoning` / `thinking` 记录首推理耗时，首个非空 `content` 记录首文本耗时，各只记录一次。`v1-public` 流式渠道成功调用把两者写入计费 metadata 的 `first_text_ms` / `first_reasoning_ms`，由既有计费链路透传进 OTLP span 属性 `magpie.first_text_ms` / `magpie.first_reasoning_ms`。
+- **验证读数**：新增 `relay-stream-first-token-timing.test.ts` 2 条，加心跳测试共 6 条通过；ESLint 0 错（转发器仅 3 条既有 console 告警）。
+- **边界说明**：仅在 OpenAI 兼容 SSE 的渠道路径采集，非流式与账号池/Anthropic 原生事件尚未产出；`reasoning_hidden` 仍未自动判定；会话 trace/span 导出、feed 定时压缩、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
