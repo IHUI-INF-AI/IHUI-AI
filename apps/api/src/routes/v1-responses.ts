@@ -45,7 +45,13 @@ import {
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
 import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
-import { callerFromHeaders } from '../utils/relay-caller-context.js'
+import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
+import {
+  completeMagpieSessionRoute,
+  setMagpieSessionRouteTryTierServed,
+  touchMagpieSessionRoute,
+} from '../services/relay-magpie-route-state.js'
+import { normalizeServedServiceTier } from '../services/relay-fast-mode.js'
 // 2026-12-07(Codex 0.174 接入修复):Codex 只认 wire_api=responses,而此前本路由此路
 // 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
 // 渠道路由与 /v1/chat/completions 同源,拿非流式 JSON 再按 Responses SSE 分帧回放。
@@ -351,6 +357,7 @@ function extractContent(
 async function aggregateRelayStream(upstream: Response): Promise<{
   content: string
   reasoning?: string
+  serviceTier?: string
   tool_calls?: Array<{
     id?: string
     type?: string
@@ -365,6 +372,7 @@ async function aggregateRelayStream(upstream: Response): Promise<{
   let buffer = ''
   let content = ''
   let reasoning = ''
+  let serviceTier = ''
   let usage:
     { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
   const toolCalls: Array<{
@@ -417,6 +425,8 @@ async function aggregateRelayStream(upstream: Response): Promise<{
     let j: {
       choices?: Array<{ delta?: Record<string, unknown>; message?: Record<string, unknown> }>
       usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+      service_tier?: unknown
+      serviceTier?: unknown
     }
     try {
       j = JSON.parse(payload) as typeof j
@@ -426,6 +436,8 @@ async function aggregateRelayStream(upstream: Response): Promise<{
     const choice = j.choices?.[0]
     foldDelta(choice?.delta ?? choice?.message)
     if (j.usage) usage = j.usage
+    const normalizedTier = normalizeServedServiceTier(j.service_tier ?? j.serviceTier)
+    if (normalizedTier) serviceTier = normalizedTier
   }
 
   try {
@@ -450,6 +462,7 @@ async function aggregateRelayStream(upstream: Response): Promise<{
   return {
     content,
     reasoning: reasoning || undefined,
+    serviceTier: serviceTier || undefined,
     tool_calls:
       toolCalls.length > 0
         ? toolCalls.map((t) => ({
@@ -502,6 +515,9 @@ async function streamResponses(
     privacySession?: PrivacyMaskSession
     /** Magpie 用量行附加字段(请求侧 asked_effort / request_type),写入调用日志 metadata */
     magpieUsageMeta?: Record<string, unknown>
+    /** Magpie 会话路由状态:session 标识与受限调用者 key */
+    routeSession?: string
+    routeCallerId?: string
   },
 ): Promise<void> {
   reply.hijack()
@@ -648,6 +664,9 @@ async function streamResponses(
   /** 格②(2026-09-26):首 token 处再取一次样本(原为墙钟 epoch firstTokenTime) */
   const ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
+  /** 会话路由 served 模型(仅渠道转发成功时记录)与上游声明的服务档位 */
+  let relayServedModel: string | null = null
+  let relayTierServed: string | null = null
 
   /** 发送 SSE 事件(OpenAI Responses API 流式格式:event + data 双行) */
   const writeEvent = (eventType: string, data: Record<string, unknown>): void => {
@@ -713,22 +732,35 @@ async function streamResponses(
           bodyOverride: { ...relayBody, model: opts.model, stream: false },
           userId: opts.userId,
           affinityKey: opts.apiKeyId,
-          ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+          ...(callerFromHeaders(request.headers)
+            ? { caller: callerFromHeaders(request.headers) }
+            : {}),
+          ...(opts.routeSession
+            ? { routeSession: opts.routeSession, routeCallerId: opts.routeCallerId }
+            : {}),
           signal: controller.signal,
         })
         if (fwd && fwd.ok) {
           upstreamHttpStatus = fwd.response.status
-          const j = await applyResponsePlugins((await fwd.response.json()) as {
-            choices?: Array<{
-              message?: {
-                content?: string
-                reasoning_content?: string
-                tool_calls?: ChatLikePayload['tool_calls']
-              }
-              finish_reason?: string
-            }>
-            usage?: ChatLikePayload['usage']
-          }, opts.model, opts.userId)
+          relayServedModel = `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || opts.model}`
+          const j = await applyResponsePlugins(
+            (await fwd.response.json()) as {
+              choices?: Array<{
+                message?: {
+                  content?: string
+                  reasoning_content?: string
+                  tool_calls?: ChatLikePayload['tool_calls']
+                }
+                finish_reason?: string
+              }>
+              usage?: ChatLikePayload['usage']
+              service_tier?: unknown
+              serviceTier?: unknown
+            },
+            opts.model,
+            opts.userId,
+          )
+          relayTierServed = normalizeServedServiceTier(j.service_tier ?? j.serviceTier) || null
           const msg = j.choices?.[0]?.message
           if (msg) {
             data = {
@@ -786,7 +818,11 @@ async function streamResponses(
       }
       // 2026-12-05(Codex 接入改判):ai-service 的 /api/llm/complete/stream 帧与
       // /api/llm/complete 取全文,再按 Responses SSE 协议分帧回放给客户端。
-      data = await applyResponsePlugins((await resp.json()) as ChatLikePayload, opts.model, opts.userId)
+      data = await applyResponsePlugins(
+        (await resp.json()) as ChatLikePayload,
+        opts.model,
+        opts.userId,
+      )
     }
     if (data.error) {
       streamError = data.error_message || 'upstream error'
@@ -805,7 +841,8 @@ async function streamResponses(
     }
     // 隐私脱敏还原(2026-12-20):上游回包里的占位符还原成原文后再分帧给客户端
     if (opts.privacySession) {
-      if (typeof data.content === 'string') data.content = opts.privacySession.unmaskText(data.content)
+      if (typeof data.content === 'string')
+        data.content = opts.privacySession.unmaskText(data.content)
       if (typeof data.reasoning_content === 'string') {
         data.reasoning_content = opts.privacySession.unmaskText(data.reasoning_content)
       }
@@ -1079,6 +1116,17 @@ async function streamResponses(
     request.raw.off('close', onClose)
     raw.end()
 
+    if (opts.routeSession) {
+      completeMagpieSessionRoute(opts.routeSession, {
+        done: true,
+        status: streamError ? (billableCompletionChars > 0 ? 'partial' : 'error') : 'success',
+        served: streamError ? null : relayServedModel,
+      })
+      if (relayTierServed) {
+        setMagpieSessionRouteTryTierServed(opts.routeSession, relayTierServed)
+      }
+    }
+
     // 计费:流式结束后聚合 token 用量写入计费
     if (opts.apiKeyId && opts.userId) {
       // F-726(2026-11-15):优先用上游真 usage,缺失字段才回退"字符 ÷ 4"估算(与 v1-messages 同口径)。
@@ -1129,7 +1177,9 @@ async function streamResponses(
           stream: true,
           protocol: 'responses',
           ...(opts.magpieUsageMeta ?? {}),
-          ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
+          ...(typeof upstreamHttpStatus === 'number'
+            ? { upstream_status: upstreamHttpStatus }
+            : {}),
           ...(status === 'success' &&
           typeof upstreamUsage.prompt_tokens !== 'number' &&
           typeof upstreamUsage.completion_tokens !== 'number'
@@ -1258,6 +1308,22 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       // 计费:调用前检查 API Key 余额
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
       if (apiKey?.name) magpieUsageMeta.gateway_key_name = apiKey.name
+      const routeSession = routeSessionOf(request.headers)
+      const routeCallerId = apiKey?.id
+      if (routeSession) {
+        touchMagpieSessionRoute(routeSession, {
+          ...(routeCallerId ? { callerId: routeCallerId } : {}),
+          asked: model,
+          group: null,
+          rule: null,
+          model: null,
+          effort: null,
+          tries: [],
+          done: false,
+          status: 'routing',
+          served: null,
+        })
+      }
       // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
       const sw = startStopwatch()
       const messages = responsesInputToMessages(input, instructions)
@@ -1272,7 +1338,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           if (session.blocked) {
             return reply
               .status(503)
-              .send(error(503, `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`))
+              .send(
+                error(
+                  503,
+                  `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`,
+                ),
+              )
           }
           if (session.active) {
             privacySession = session
@@ -1375,10 +1446,14 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           mode: billingMode,
           privacySession: privacySession ?? undefined,
           magpieUsageMeta,
+          routeSession,
+          routeCallerId,
         })
       }
 
       // 非流式:2026-12-07 起先走渠道路由(与 /v1/chat/completions 同源),失败回落 ai-service
+      let relayTierServed: string | null = null
+      let relayServedModel: string | null = null
       try {
         type ChatLikePayload = {
           content?: string
@@ -1413,16 +1488,21 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               bodyOverride: { ...relayBody, model, stream: false },
               userId: apiKey?.userId,
               affinityKey: apiKey?.id,
-              ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+              ...(callerFromHeaders(request.headers)
+                ? { caller: callerFromHeaders(request.headers) }
+                : {}),
+              ...(routeSession ? { routeSession, routeCallerId } : {}),
             })
             if (fwd && fwd.ok) {
               finalUpstreamStatus = fwd.response.status
+              relayServedModel = `${fwd.channel.providerCode}/${fwd.channel.upstreamModel || model}`
               const contentType = fwd.response.headers.get('content-type') ?? ''
               if (contentType.includes('text/event-stream')) {
                 // 2026-12-08:个别渠道对 stream:false 仍回 SSE(忽略 body 里的开关),
                 // 直接 json() 会抛错并把整条请求误判成「渠道异常」;改走聚合。
                 const agg = await aggregateRelayStream(fwd.response)
                 if (agg) {
+                  if (agg.serviceTier) relayTierServed = agg.serviceTier
                   data = {
                     content: agg.content,
                     model,
@@ -1431,16 +1511,24 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   }
                 }
               } else {
-                const j = await applyResponsePlugins((await fwd.response.json()) as {
-                  model?: string
-                  choices?: Array<{
-                    message?: {
-                      content?: string
-                      tool_calls?: ChatLikePayload['tool_calls']
-                    }
-                  }>
-                  usage?: ChatLikePayload['usage']
-                }, model, apiKey?.userId)
+                const j = await applyResponsePlugins(
+                  (await fwd.response.json()) as {
+                    model?: string
+                    choices?: Array<{
+                      message?: {
+                        content?: string
+                        tool_calls?: ChatLikePayload['tool_calls']
+                      }
+                    }>
+                    usage?: ChatLikePayload['usage']
+                    service_tier?: unknown
+                    serviceTier?: unknown
+                  },
+                  model,
+                  apiKey?.userId,
+                )
+                relayTierServed =
+                  normalizeServedServiceTier(j.service_tier ?? j.serviceTier) || null
                 const msg = j.choices?.[0]?.message
                 if (msg) {
                   data = {
@@ -1466,12 +1554,17 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   bodyOverride: { ...relayBody, model, stream: true },
                   userId: apiKey?.userId,
                   affinityKey: apiKey?.id,
-                  ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
+                  ...(callerFromHeaders(request.headers)
+                    ? { caller: callerFromHeaders(request.headers) }
+                    : {}),
+                  ...(routeSession ? { routeSession, routeCallerId } : {}),
                 })
                 if (fwdStream && fwdStream.ok) {
                   finalUpstreamStatus = fwdStream.response.status
+                  relayServedModel = `${fwdStream.channel.providerCode}/${fwdStream.channel.upstreamModel || model}`
                   const agg = await aggregateRelayStream(fwdStream.response)
                   if (agg) {
+                    if (agg.serviceTier) relayTierServed = agg.serviceTier
                     data = {
                       content: agg.content,
                       model,
@@ -1496,6 +1589,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           })
 
           if (!resp.ok) {
+            completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
             if (apiKey) {
               const latency = persistableLatency(sw.stop())
               void recordCall({
@@ -1524,11 +1618,16 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             // 任务约束 8:上游错误返回 502
             return reply.status(502).send(error(502, `AI service unavailable (${resp.status})`))
           }
-          data = await applyResponsePlugins((await resp.json()) as ChatLikePayload, model, apiKey?.userId)
+          data = await applyResponsePlugins(
+            (await resp.json()) as ChatLikePayload,
+            model,
+            apiKey?.userId,
+          )
           finalUpstreamStatus = resp.status
         }
 
         if (data.error) {
+          completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           if (apiKey) {
             const latency = persistableLatency(sw.stop())
             void recordCall({
@@ -1559,7 +1658,8 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
 
         // 隐私脱敏还原(2026-12-20):占位符还原成原文后再构造对客响应
         if (privacySession) {
-          if (typeof data.content === 'string') data.content = privacySession.unmaskText(data.content)
+          if (typeof data.content === 'string')
+            data.content = privacySession.unmaskText(data.content)
           if (Array.isArray(data.tool_calls)) {
             for (const tc of data.tool_calls) {
               if (tc?.function && typeof tc.function.arguments === 'string') {
@@ -1638,6 +1738,15 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
           },
         }
 
+        completeMagpieSessionRoute(routeSession, {
+          done: true,
+          status: 'success',
+          served: relayServedModel,
+        })
+        if (relayTierServed) {
+          setMagpieSessionRouteTryTierServed(routeSession, relayTierServed)
+        }
+
         // 计费:调用成功,记录流水 + 扣减余额
         if (apiKey) {
           const latency = persistableLatency(sw.stop())
@@ -1675,6 +1784,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
 
         return reply.send(result)
       } catch (e) {
+        completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
         if (apiKey) {
           const latency = persistableLatency(sw.stop())
           void recordCall({

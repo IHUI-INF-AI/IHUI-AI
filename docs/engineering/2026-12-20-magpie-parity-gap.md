@@ -927,3 +927,13 @@
 - **实现（`apps/api/src/routes/v1-public.ts`）**：流式结算（成功/中途失败均按统计结果）在 `completeMagpieSessionRoute` 后回填 `stats.tierServed`；非流式成功回填 `nonStreamTierServed`，与第 247 批用量 metadata 同源。
 - **验证读数**：`relay-magpie-route-state.test.ts` **6/6** 通过（新增 tries 保留发送档位、末跳 tier_served 回填、seq 递增、default 忽略、缺失会话返回 null）；隔离 TypeScript 检查改动生产文件，5 条诊断与 `origin/main` 基线完全一致（均为 model kind / multipart 既有存量，新增改动 **0 错**）；4 个改动文件 Prettier 通过。
 - **边界说明**：本批补齐 `/v1/magpie/route` tries 的档位字段；`handed_on`（被厂商退回的 try 单独留行）与 Responses/Messages 专用入口的会话路由状态接入仍待后续批次，历史条目以最新批次为准。
+
+### 第 249 批（2026-12-22）：Responses 入口接入会话路由状态与档位回填
+
+- **缺口与目标**：第 239/246/248 批把 `/v1/magpie/route?session=<id>` 的规则命中、routing 中间态、tries 档位接到 `/v1/chat/completions`，但 `POST /v1/responses`（Codex/Cursor 接入端点）从未读写会话路由状态，长轮询按同一会话看不到 Responses 请求的尝试、served 与档位。本批把 Responses 流式与非流式两分支全部接入既有单一真相源。
+- **实现（`apps/api/src/routes/v1-responses.ts`）**：
+  - 入口读取 `routeSessionOf(request.headers)`，有会话标识即写入 `status:'routing'` 初始态（asked/routeCallerId），并透传给流式分支；`forwardToChannel` 三条调用（流式内渠道转发、非流式 relay 与流式聚合回退）全部附带 `routeSession` / `routeCallerId`，复用转发层的 tries、规则与 tier 记录。
+  - 流式结束在 `finally` 统一 `completeMagpieSessionRoute`（success/partial/error，served 取渠道转发成功时的 `provider/model`）；非流式成功、ai-service 不可用、上游 `data.error` 与异常分支均写完成态，不把会话永久留在 routing。
+  - `aggregateRelayStream` 增读 SSE 帧里的 `service_tier`/`serviceTier`，非流式 JSON 与流式分支同样读取，经 `normalizeServedServiceTier` 归一后调用 `setMagpieSessionRouteTryTierServed` 回填末跳 `tier_served`（`auto`/`default` 忽略），与用量行同源。
+- **验证读数**：隔离 TypeScript 检查 `v1-responses.ts`，3 条诊断与 `origin/main` 基线完全一致（`coerceUsageTokenCount` / `privacyMaskMeta` / Fastify `compress` 均为存量依赖版本问题，改动新增 **0 错**）；改动文件 Prettier 通过；会话路由状态单测沿用第 248 批 6/6 通过。
+- **边界说明**：本批把 Responses 路由接入会话路由状态与 tier_served；`/v1/messages`（Anthropic）仍走 ai-service/pi 通道、尚未读写会话路由状态，`handed_on` 独立行仍待后续批次，历史条目以最新批次为准。
