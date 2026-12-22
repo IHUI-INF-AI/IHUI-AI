@@ -7649,7 +7649,9 @@
         "intervalRange": "Enter an interval from 5 to 1440 minutes",
         "needAt": "Fill in the specific time, e.g. 2026-12-16 09:00",
         "atInvalid": "This time cannot be parsed. Use YYYY-MM-DD HH:mm."
-      }
+      },
+      "loadFailed": "Could not load scheduled tasks. Please try again later.",
+      "networkLoadFailed": "Network error; scheduled tasks could not be loaded."
     },
     "monetize": {
       "title": "Monetization Path",
