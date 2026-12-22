@@ -39,7 +39,8 @@ import { usePaneSplitStore } from '@/stores/pane-split'
 import { useChatPaneSync } from '@/hooks/use-chat-pane-sync'
 import { cn } from '@/lib/utils'
 import { Button } from '@ihui/ui-react'
-import { plainTitleText, sortPinnedFirst } from '@ihui/shared'
+import { plainTitleText } from '@ihui/shared/utils/conversation-title-text'
+import { sortPinnedFirst } from '@ihui/shared/utils/conversation-org'
 import {
   collectPaneLeaves,
   ROOT_PANE_ID,

@@ -20,7 +20,7 @@ import {
   parseAgentQuestionEvent,
   parseAgentQuestionResolvedEvent,
   parseHookRunEvent,
-} from '@ihui/shared'
+} from '@ihui/shared/sse/agent-events'
 import type {
   SelfHealEvent,
   AgentPlanStepEvent,
@@ -30,7 +30,7 @@ import type {
   AgentTransientStatusEvent,
   AgentMessageSendEvent,
   AgentHookRunEvent,
-} from '@ihui/shared'
+} from '@ihui/shared/sse/agent-events'
 // D27(2026-09-20 立):session_end wire payload 新增可选 deliverables 字段的二次提取。
 // shared 白名单解析会丢弃新字段,故在 handler 层从 raw e.data 提取(不碰 shared)。
 import { extractSessionDeliverables } from '@/types/agent-delivery'
@@ -76,7 +76,15 @@ export interface ToolCallEvent {
 // 逐事件解析器),此处 re-export 维持既有导入面(agent-task-progress-pane 等)不变。
 // wire 解析(JSON.parse + 守卫 + snake→camel)由共享 parse* 函数承载,
 // 本 hook 仅保留状态组织(FIFO/单值覆盖)职责。
-export type { SelfHealEvent, AgentPlanStepEvent }
+export type {
+  SelfHealEvent,
+  AgentPlanStepEvent,
+  AgentSessionEndEvent,
+  AgentPermissionModeEvent,
+  AgentTerminalDeltaEvent,
+  AgentTransientStatusEvent,
+  AgentMessageSendEvent,
+}
 
 /** 工作台挂起提问:问题体 + 答复端点所需的 sessionId(2026-11-17 立)。 */
 interface AgentPendingQuestion {

@@ -7,7 +7,10 @@
 import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { refreshAccessTokenOnce } from '@ihui/api-client'
-import { parseTaskStatusChangedEvent, parseWorkspaceLockReleasedEvent } from '@ihui/shared'
+import {
+  parseTaskStatusChangedEvent,
+  parseWorkspaceLockReleasedEvent,
+} from '@ihui/shared/sse/agent-events'
 import type { AgentSSEEvent } from '@ihui/types'
 
 interface UseAgentSSEReturn {
