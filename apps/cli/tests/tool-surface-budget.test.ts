@@ -18,7 +18,6 @@ import '../src/tools/index.js';
 import { describe, expect, it } from 'vitest';
 import {
   executeToolCall,
-  getToolRegistrationConflicts,
   registerTools,
   type Tool,
 } from '../src/tools/index.js';
@@ -29,7 +28,6 @@ import {
   recordToolSurfaceUsage,
   renderToolSchema,
 } from '../src/tools/tool-surface.js';
-import { resolveToolName } from '../src/tools/tool-name-resolve.js';
 
 function makeTool(overrides: Partial<Tool> & Pick<Tool, 'name' | 'description'>): Tool {
   return {

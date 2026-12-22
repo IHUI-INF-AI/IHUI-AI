@@ -18,7 +18,6 @@ import {
   QUEUE_SEND_OUTCOMES,
   queueInteractionPerms,
   type QueueActionBlockContext,
-  type QueueBlockableAction,
 } from '@ihui/shared/chat/input-notices'
 import type { FollowUpMode } from '@ihui/shared/chat/queue-interactions'
 
