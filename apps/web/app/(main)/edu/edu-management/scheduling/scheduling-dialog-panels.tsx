@@ -24,7 +24,6 @@ import {
   DialogFooter,
   Label,
 } from '@ihui/ui-react'
-import { makeDialogDeleteHandler } from '@/lib/form-dialog'
 
 export interface EduClass {
   id: string
@@ -198,12 +197,25 @@ export function RuleDialog({
     try {
       await onSave(form)
       onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDelete = makeDialogDeleteHandler({ onDelete, onOpenChange, setDeleting })
+  const handleDelete = async () => {
+    if (!onDelete) return
+    setDeleting(true)
+    try {
+      await onDelete()
+      onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
+    } finally {
+      setDeleting(false)
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -393,6 +405,8 @@ export function TeacherScheduleDialog({
     try {
       await onSave(form)
       onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
     } finally {
       setSaving(false)
     }
@@ -404,6 +418,8 @@ export function TeacherScheduleDialog({
     try {
       await onDelete()
       onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
     } finally {
       setDeleting(false)
     }

@@ -6,6 +6,7 @@
 
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -51,7 +52,7 @@ import { PlanItemEditDialog } from './PlanItemEditDialog'
 import { TermDialog } from './TermDialog'
 import { ClassDialog } from './ClassDialog'
 import { ErrorState } from '@/components/common/ErrorState'
-import { PageShell } from '@/components/common'
+import { PageShell, toast } from '@/components/common'
 
 export default function StudyPlanPage() {
   const t = useTranslations('eduStudyPlan')
@@ -368,6 +369,15 @@ export default function StudyPlanPage() {
   })
 
   /* ── Handlers ── */
+  const handleSaveClass = async (data: { name: string; grade: string }) => {
+    try {
+      await saveClass.mutateAsync(data)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('saveClassFailed')))
+      throw err
+    }
+  }
+
   const handleAddPlan = () => {
     setEditingPlan(null)
     setPlanEditOpen(true)
@@ -694,9 +704,7 @@ export default function StudyPlanPage() {
         open={classDialogOpen}
         onOpenChange={setClassDialogOpen}
         classes={classes}
-        onSave={async (data) => {
-          await saveClass.mutateAsync(data)
-        }}
+        onSave={handleSaveClass}
       />
     </FeaturePageShell>
   )

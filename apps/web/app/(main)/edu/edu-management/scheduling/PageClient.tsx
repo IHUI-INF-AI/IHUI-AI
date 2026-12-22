@@ -4,10 +4,7 @@
 
 'use client'
 
-import {
-  eduTermListQueryOptions,
-  eduClassListQueryOptions,
-} from '../edu-queries'
+import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
@@ -42,7 +39,9 @@ import {
   eduTeacherScheduleList,
   eduTeacherScheduleUpdate,
 } from '@ihui/api-client'
-import { TruncatedText } from '@/components/common'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { AuthGatePrompt, TruncatedText, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -106,10 +105,15 @@ export default function SchedulingPage() {
   const [conflictDialogOpen, setConflictDialogOpen] = React.useState(false)
   const [conflicts, setConflicts] = React.useState<string[]>([])
   // 登录态门:未就绪/未登录不发注定 401 的查询(edu-ai-management 全端点需权限)
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   /* ── Queries ── */
-  const { data: termsData } = useQuery({
+  const {
+    data: termsData,
+    isLoading: termsLoading,
+    error: termsError,
+    refetch: refetchTerms,
+  } = useQuery({
     ...eduTermListQueryOptions<{ list: Term[] }>(),
     enabled: allow,
   })
@@ -129,7 +133,12 @@ export default function SchedulingPage() {
   })
   const classes = React.useMemo(() => classesData?.list ?? [], [classesData])
 
-  const { data: rulesData, isLoading: rulesLoading } = useQuery({
+  const {
+    data: rulesData,
+    isLoading: rulesLoading,
+    error: rulesError,
+    refetch: refetchRules,
+  } = useQuery({
     queryKey: ['edu-ai-management', 'scheduling', 'rule', selectedTermId],
     queryFn: async () => {
       const r = await eduSchedulingRuleList<{ list: SchedulingRule[] }>({
@@ -151,7 +160,12 @@ export default function SchedulingPage() {
   })
   const teachers = React.useMemo(() => teachersData?.list ?? [], [teachersData])
 
-  const { data: teacherSchedulesData, isLoading: teacherSchedulesLoading } = useQuery({
+  const {
+    data: teacherSchedulesData,
+    isLoading: teacherSchedulesLoading,
+    error: teacherSchedulesError,
+    refetch: refetchTeacherSchedules,
+  } = useQuery({
     queryKey: ['edu-ai-management', 'scheduling', 'teacher-schedule', selectedTermId],
     queryFn: async () => {
       const r = await eduTeacherScheduleList<{ list: TeacherSchedule[] }>({
@@ -163,7 +177,12 @@ export default function SchedulingPage() {
   })
   const teacherSchedules = teacherSchedulesData?.list ?? []
 
-  const { data: changesData, isLoading: changesLoading } = useQuery({
+  const {
+    data: changesData,
+    isLoading: changesLoading,
+    error: changesError,
+    refetch: refetchChanges,
+  } = useQuery({
     queryKey: ['edu-ai-management', 'scheduling', 'change', selectedTermId],
     queryFn: async () => {
       const r = await eduScheduleChangeList<{ list: ScheduleChange[] }>({
@@ -260,31 +279,91 @@ export default function SchedulingPage() {
   })
 
   /* ── Handlers ── */
+  // 弹窗保存/删除失败时由这里弹提示并继续抛出，弹窗捕获后保持打开供用户重试
   const handleSaveRule = async (data: RuleFormData) => {
-    if (editingRule) {
-      await updateRule.mutateAsync({ id: editingRule.id, data })
-    } else {
-      await createRule.mutateAsync(data)
+    try {
+      if (editingRule) {
+        await updateRule.mutateAsync({ id: editingRule.id, data })
+      } else {
+        await createRule.mutateAsync(data)
+      }
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('saveFailed')))
+      throw err
     }
   }
 
   const handleDeleteRule = async () => {
-    if (editingRule) {
+    if (!editingRule) return
+    try {
       await deleteRule.mutateAsync(editingRule.id)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('deleteFailed')))
+      throw err
+    }
+  }
+
+  const handleDeleteRuleRow = async (id: string) => {
+    try {
+      await deleteRule.mutateAsync(id)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('deleteFailed')))
     }
   }
 
   const handleSaveTeacherSchedule = async (data: TeacherScheduleFormData) => {
-    if (editingTeacherSchedule) {
-      await updateTeacherSchedule.mutateAsync({ id: editingTeacherSchedule.id, data })
-    } else {
-      await createTeacherSchedule.mutateAsync(data)
+    try {
+      if (editingTeacherSchedule) {
+        await updateTeacherSchedule.mutateAsync({ id: editingTeacherSchedule.id, data })
+      } else {
+        await createTeacherSchedule.mutateAsync(data)
+      }
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('saveFailed')))
+      throw err
     }
   }
 
   const handleDeleteTeacherSchedule = async () => {
-    if (editingTeacherSchedule) {
+    if (!editingTeacherSchedule) return
+    try {
       await deleteTeacherSchedule.mutateAsync(editingTeacherSchedule.id)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('deleteFailed')))
+      throw err
+    }
+  }
+
+  const handleDeleteTeacherScheduleRow = async (id: string) => {
+    try {
+      await deleteTeacherSchedule.mutateAsync(id)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('deleteFailed')))
+    }
+  }
+
+  const handleAutoGenerate = async () => {
+    try {
+      const result = await autoGenerate.mutateAsync()
+      if (result?.message) toast.success(result.message)
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('autoScheduleFailed')))
+    }
+  }
+
+  const handleCheckConflicts = async () => {
+    try {
+      await checkConflicts.mutateAsync()
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('checkConflictsFailed')))
+    }
+  }
+
+  const handleApproveChange = async (id: string, action: 'approve' | 'reject') => {
+    try {
+      await approveChange.mutateAsync({ id, action })
+    } catch (err) {
+      toast.error(errorMessageOr(err, t('approveFailed')))
     }
   }
 
@@ -311,6 +390,69 @@ export default function SchedulingPage() {
   const fmtTime = (weekday: number | null, start: string | null, end: string | null) => {
     if (weekday === null || weekday === undefined || !start || !end) return '—'
     return `${weekdayLabel(weekday)} ${start}-${end}`
+  }
+
+  if (!ready) {
+    return (
+      <FeaturePageShell
+        title={t('title')}
+        description={t('description')}
+        icon={Calendar}
+        domain="edu"
+      >
+        <div className="flex items-center justify-center py-16 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading.text')}
+        </div>
+      </FeaturePageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <FeaturePageShell
+        title={t('title')}
+        description={t('description')}
+        icon={Calendar}
+        domain="edu"
+      >
+        <AuthGatePrompt message={t('needLogin')} />
+      </FeaturePageShell>
+    )
+  }
+
+  if (termsLoading) {
+    return (
+      <FeaturePageShell
+        title={t('title')}
+        description={t('description')}
+        icon={Calendar}
+        domain="edu"
+      >
+        <div className="flex items-center justify-center py-16 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading.text')}
+        </div>
+      </FeaturePageShell>
+    )
+  }
+
+  if (termsError) {
+    return (
+      <FeaturePageShell
+        title={t('title')}
+        description={t('description')}
+        icon={Calendar}
+        domain="edu"
+      >
+        <ErrorState
+          message={t('loadTermsFailed')}
+          hint={(termsError as Error).message}
+          onRetry={() => void refetchTerms()}
+          retryLabel={t('retry')}
+        />
+      </FeaturePageShell>
+    )
   }
 
   return (
@@ -376,7 +518,7 @@ export default function SchedulingPage() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => autoGenerate.mutateAsync()}
+                onClick={() => void handleAutoGenerate()}
                 disabled={autoGenerate.isPending || !selectedTermId}
               >
                 {autoGenerate.isPending ? (
@@ -389,7 +531,7 @@ export default function SchedulingPage() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => checkConflicts.mutateAsync()}
+                onClick={() => void handleCheckConflicts()}
                 disabled={checkConflicts.isPending || !selectedTermId}
               >
                 {checkConflicts.isPending ? (
@@ -413,6 +555,18 @@ export default function SchedulingPage() {
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('loading.rules')}
+              </CardContent>
+            </Card>
+          ) : rulesError ? (
+            <Card>
+              <CardContent>
+                <ErrorState
+                  dense
+                  message={t('loadRulesFailed')}
+                  hint={(rulesError as Error).message}
+                  onRetry={() => void refetchRules()}
+                  retryLabel={t('retry')}
+                />
               </CardContent>
             </Card>
           ) : rules.length === 0 ? (
@@ -486,7 +640,7 @@ export default function SchedulingPage() {
                               variant="ghost"
                               size="xs"
                               className="text-label text-red-500"
-                              onClick={() => deleteRule.mutate(r.id)}
+                              onClick={() => void handleDeleteRuleRow(r.id)}
                             >
                               {t('actions.delete')}
                             </Button>
@@ -530,6 +684,18 @@ export default function SchedulingPage() {
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('loading.teachers')}
+              </CardContent>
+            </Card>
+          ) : teacherSchedulesError ? (
+            <Card>
+              <CardContent>
+                <ErrorState
+                  dense
+                  message={t('loadTeachersFailed')}
+                  hint={(teacherSchedulesError as Error).message}
+                  onRetry={() => void refetchTeacherSchedules()}
+                  retryLabel={t('retry')}
+                />
               </CardContent>
             </Card>
           ) : teacherSchedules.length === 0 ? (
@@ -601,7 +767,7 @@ export default function SchedulingPage() {
                               variant="ghost"
                               size="xs"
                               className="text-label text-red-500"
-                              onClick={() => deleteTeacherSchedule.mutate(s.id)}
+                              onClick={() => void handleDeleteTeacherScheduleRow(s.id)}
                             >
                               {t('actions.delete')}
                             </Button>
@@ -623,6 +789,18 @@ export default function SchedulingPage() {
               <CardContent className="flex items-center justify-center py-12 text-muted-foreground">
                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                 {t('loading.changes')}
+              </CardContent>
+            </Card>
+          ) : changesError ? (
+            <Card>
+              <CardContent>
+                <ErrorState
+                  dense
+                  message={t('loadChangesFailed')}
+                  hint={(changesError as Error).message}
+                  onRetry={() => void refetchChanges()}
+                  retryLabel={t('retry')}
+                />
               </CardContent>
             </Card>
           ) : changes.length === 0 ? (
@@ -695,9 +873,7 @@ export default function SchedulingPage() {
                                   variant="outline"
                                   size="xs"
                                   className="text-label"
-                                  onClick={() =>
-                                    approveChange.mutateAsync({ id: c.id, action: 'approve' })
-                                  }
+                                  onClick={() => void handleApproveChange(c.id, 'approve')}
                                 >
                                   <CheckCircle2 className="mr-1 h-3 w-3 text-green-500" />
                                   {t('actions.approve')}
@@ -706,9 +882,7 @@ export default function SchedulingPage() {
                                   variant="outline"
                                   size="xs"
                                   className="text-label"
-                                  onClick={() =>
-                                    approveChange.mutateAsync({ id: c.id, action: 'reject' })
-                                  }
+                                  onClick={() => void handleApproveChange(c.id, 'reject')}
                                 >
                                   <XCircle className="mr-1 h-3 w-3 text-red-500" />
                                   {t('actions.reject')}

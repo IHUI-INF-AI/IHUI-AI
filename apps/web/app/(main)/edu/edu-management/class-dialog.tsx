@@ -61,6 +61,8 @@ export function ClassDialogView({
     try {
       await onSave({ name: name.trim(), grade: grade.trim() })
       onOpenChange(false)
+    } catch {
+      // 失败提示由调用方 toast 统一给出，弹窗保持打开供用户重试
     } finally {
       setSaving(false)
     }

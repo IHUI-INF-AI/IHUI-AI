@@ -30546,7 +30546,18 @@
     "conflictDialog": {
       "title": "충돌 검사 결과",
       "noConflicts": "충돌이 감지되지 않았습니다"
-    }
+    },
+    "needLogin": "스마트 시간표를 사용하려면 로그인하세요",
+    "retry": "다시 시도",
+    "loadTermsFailed": "학기 데이터를 불러오지 못했습니다",
+    "loadRulesFailed": "시간표 규칙을 불러오지 못했습니다",
+    "loadTeachersFailed": "교사 시간표를 불러오지 못했습니다",
+    "loadChangesFailed": "수업 변경 신청을 불러오지 못했습니다",
+    "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "deleteFailed": "삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "autoScheduleFailed": "자동 시간표 생성에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "checkConflictsFailed": "충돌 검사에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+    "approveFailed": "수업 변경 승인 처리에 실패했습니다. 잠시 후 다시 시도해 주세요."
   },
   "eduGrades": {
     "pageTitle": "성적 관리",
@@ -30785,7 +30796,14 @@
     "copiedCourses": "수업 {count}개를 복사했습니다",
     "copyFailed": "복사 실패",
     "exportFailed": "내보내기 실패",
-    "exportFilePrefix": "시간표"
+    "exportFilePrefix": "시간표",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loadClassesFailed": "반 데이터를 불러오지 못했습니다",
+    "loadScheduleFailed": "시간표를 불러오지 못했습니다",
+    "saveFailed": "강좌를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "deleteFailed": "강좌를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "saveTermFailed": "학기를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    "saveClassFailed": "반을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "eduHomework": {
     "aiGradingPrompt": "담당 교사의 관점에서 이 학생의 숙제를 평가하여 완성도, 정확성, 표현의 질을 판단하세요.",
@@ -31415,7 +31433,8 @@
     "weekdayWed": "수",
     "pageTitle": "학습 계획 관리",
     "pageSubtitle": "반의 학습 계획을 관리하며 월간 계획의 주간 계획 자동 분해를 지원합니다",
-    "loadTermsFailed": "학기 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요"
+    "loadTermsFailed": "학기 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
+    "saveClassFailed": "반을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "apiKeyPerms": {
     "agentsRead": "에이전트 읽기",

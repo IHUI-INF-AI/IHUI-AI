@@ -30546,7 +30546,18 @@
     "conflictDialog": {
       "title": "競合チェック結果",
       "noConflicts": "競合は検出されませんでした"
-    }
+    },
+    "needLogin": "スマート時間割を使用するにはログインしてください",
+    "retry": "再試行",
+    "loadTermsFailed": "学期データの読み込みに失敗しました",
+    "loadRulesFailed": "時間割ルールの読み込みに失敗しました",
+    "loadTeachersFailed": "教師スケジュールの読み込みに失敗しました",
+    "loadChangesFailed": "授業変更申請の読み込みに失敗しました",
+    "saveFailed": "保存に失敗しました。しばらくしてから再度お試しください。",
+    "deleteFailed": "削除に失敗しました。しばらくしてから再度お試しください。",
+    "autoScheduleFailed": "自動時間割作成に失敗しました。しばらくしてから再度お試しください。",
+    "checkConflictsFailed": "競合チェックに失敗しました。しばらくしてから再度お試しください。",
+    "approveFailed": "授業変更の承認処理に失敗しました。しばらくしてから再度お試しください。"
   },
   "eduGrades": {
     "pageTitle": "成績管理",
@@ -30785,7 +30796,14 @@
     "copiedCourses": "{count}件の授業をコピーしました",
     "copyFailed": "コピーに失敗しました",
     "exportFailed": "エクスポートに失敗しました",
-    "exportFilePrefix": "時間割"
+    "exportFilePrefix": "時間割",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loadClassesFailed": "クラスデータの読み込みに失敗しました",
+    "loadScheduleFailed": "時間割の読み込みに失敗しました",
+    "saveFailed": "コースの保存に失敗しました。しばらくしてから再度お試しください。",
+    "deleteFailed": "コースの削除に失敗しました。しばらくしてから再度お試しください。",
+    "saveTermFailed": "学期の保存に失敗しました。しばらくしてから再度お試しください。",
+    "saveClassFailed": "クラスの保存に失敗しました。しばらくしてから再度お試しください。"
   },
   "eduHomework": {
     "aiGradingPrompt": "担当教師の視点でこの生徒の宿題を評価し、完成度・正確さ・表現の質を判断してください。",
@@ -31415,7 +31433,8 @@
     "weekdayWed": "水",
     "pageTitle": "学習計画管理",
     "pageSubtitle": "クラスの学習計画を管理し、月次計画の週次計画への自動分解に対応します",
-    "loadTermsFailed": "学期データの読み込みに失敗しました。しばらくしてからもう一度お試しください"
+    "loadTermsFailed": "学期データの読み込みに失敗しました。しばらくしてからもう一度お試しください",
+    "saveClassFailed": "クラスの保存に失敗しました。しばらくしてから再度お試しください。"
   },
   "apiKeyPerms": {
     "agentsRead": "エージェントの読み取り",

@@ -30722,7 +30722,18 @@
     "conflictDialog": {
       "title": "Conflict Check Results",
       "noConflicts": "No conflicts detected"
-    }
+    },
+    "needLogin": "Sign in to use smart scheduling",
+    "retry": "Retry",
+    "loadTermsFailed": "Failed to load terms",
+    "loadRulesFailed": "Failed to load scheduling rules",
+    "loadTeachersFailed": "Failed to load teacher schedules",
+    "loadChangesFailed": "Failed to load schedule change requests",
+    "saveFailed": "Failed to save. Please try again later.",
+    "deleteFailed": "Failed to delete. Please try again later.",
+    "autoScheduleFailed": "Auto-scheduling failed. Please try again later.",
+    "checkConflictsFailed": "Conflict check failed. Please try again later.",
+    "approveFailed": "Failed to update the change request. Please try again later."
   },
   "eduGrades": {
     "pageTitle": "Grade Management",
@@ -30961,7 +30972,14 @@
     "copiedCourses": "Copied {count} course(s)",
     "copyFailed": "Copy failed",
     "exportFailed": "Export failed",
-    "exportFilePrefix": "Schedule"
+    "exportFilePrefix": "Schedule",
+    "checkingAuth": "Checking sign-in status...",
+    "loadClassesFailed": "Failed to load classes",
+    "loadScheduleFailed": "Failed to load schedules",
+    "saveFailed": "Failed to save the course. Please try again later.",
+    "deleteFailed": "Failed to delete the course. Please try again later.",
+    "saveTermFailed": "Failed to save the term. Please try again later.",
+    "saveClassFailed": "Failed to save the class. Please try again later."
   },
   "eduHomework": {
     "aiGradingPrompt": "Please review this student's homework from the subject teacher's perspective, assessing completeness, accuracy, and expression quality.",
@@ -31591,7 +31609,8 @@
     "weekdayWed": "Wed",
     "pageTitle": "Study Plan Management",
     "pageSubtitle": "Manage class study plans, with monthly plans auto-split into weekly plans",
-    "loadTermsFailed": "Failed to load term data, please try again later"
+    "loadTermsFailed": "Failed to load term data, please try again later",
+    "saveClassFailed": "Failed to save the class. Please try again later."
   },
   "apiKeyPerms": {
     "agentsRead": "Read agents",
