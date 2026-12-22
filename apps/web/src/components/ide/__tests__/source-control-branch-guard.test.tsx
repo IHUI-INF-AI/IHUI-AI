@@ -99,9 +99,6 @@ vi.mock('@/stores/ide-workspace', () => ({
   }),
 }))
 
-vi.mock('@/components/ide/host-git-section', () => ({
-  HostGitSection: () => null,
-}))
 
 vi.mock('@/components/feedback/portal-panel', () => ({
   PortalPanel: (props: { open: boolean; children?: ReactNode }) =>

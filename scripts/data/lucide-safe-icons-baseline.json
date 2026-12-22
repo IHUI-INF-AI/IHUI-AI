@@ -310,7 +310,6 @@
     "apps/web/src/components/ide/status-bar.tsx::ChevronUp",
     "apps/web/src/components/ide/terminal-panel/TerminalSearchBar.tsx::ChevronDown",
     "apps/web/src/components/ide/terminal-tab-bar/NewSessionMenu.tsx::ChevronDown",
-    "apps/web/src/components/layout/AdminNav.tsx::ChevronDown",
     "apps/web/src/components/layout/TagsView.tsx::ChevronDown",
     "apps/web/src/components/marketing/PreviewBanner.tsx::Eye",
     "apps/web/src/components/marketing/SiteFooter.tsx::ExternalLink",

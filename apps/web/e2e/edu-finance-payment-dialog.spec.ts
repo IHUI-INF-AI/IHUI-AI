@@ -27,7 +27,7 @@ const src = {
       'utf8',
     ),
   nav: () =>
-    readFileSync(new URL('../src/components/layout/AdminNav.tsx', import.meta.url), 'utf8'),
+    readFileSync(new URL('../src/components/layout/admin-nav-groups.ts', import.meta.url), 'utf8'),
 }
 
 async function requireLoggedIn(page: Page) {

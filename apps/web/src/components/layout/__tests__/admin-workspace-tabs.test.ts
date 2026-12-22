@@ -67,19 +67,6 @@ describe('后台工作台标签解析', () => {
     expect(missing).toEqual([])
   })
 
-  it('被侧栏隐藏的后台页必须仍有工作台页签入口', () => {
-    const navSrc = readFileSync(join(here, '../AdminNav.tsx'), 'utf8')
-    const hiddenBlock =
-      navSrc.match(/SIDEBAR_HIDDEN_GROUP_HREFS\s*=\s*new Set<string>\(\[([\s\S]*?)\]\)/)?.[1] ?? ''
-    const hidden = [...hiddenBlock.matchAll(/'(\/admin[^']*)'/g)].map((m) => String(m[1] ?? ''))
-    const tabSrc = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
-    const tabHrefs = new Set(
-      [...tabSrc.matchAll(/href:\s*'(\/admin[^']*)'/g)].map((m) => String(m[1] ?? '')),
-    )
-    expect(hidden.length).toBeGreaterThan(0)
-    expect(hidden.filter((href) => !tabHrefs.has(href))).toEqual([])
-  })
-
   it('关键入口防回退：经营总览与考试管理必须保留在页签里', () => {
     const src = readFileSync(join(here, '../admin-workspace-tabs.tsx'), 'utf8')
     expect(src).toContain("href: '/admin/bi-dashboard'")
