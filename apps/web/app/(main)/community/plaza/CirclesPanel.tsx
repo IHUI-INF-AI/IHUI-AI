@@ -9,10 +9,12 @@ import { useTranslations } from 'next-intl'
 import { Users, MessageSquare, Circle, Loader2, ArrowRight } from 'lucide-react'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { resolveCircleCover } from '@ihui/shared/constants'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 import type { CircleItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { CommunityCover } from '../_shared/ui'
 
 interface Props {
   isLoading: boolean
@@ -49,15 +51,18 @@ export function CirclesPanel({ isLoading, error, circles, onRetry, emptyTitle }:
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
             {circles.map((c) => (
-              <Link key={c.id} href={`/community/circles/${c.id}`}>
-                <Card className="h-full transition-colors hover:bg-accent">
+              <Link key={c.id} href={`/community/circles/${c.id}`} className="group block">
+                <Card className="h-full overflow-hidden transition-colors hover:bg-accent/40">
+                  <CommunityCover
+                    src={resolveCircleCover(c.coverImage)}
+                    alt={c.name}
+                    className="h-28 w-full"
+                    fallbackClassName="h-28 w-full"
+                  />
                   <CardHeader className="p-3 pb-2">
-                    <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <Circle className="h-5 w-5" />
-                    </div>
-                    <CardTitle className="text-base">{c.name}</CardTitle>
+                    <CardTitle className="text-base group-hover:text-primary">{c.name}</CardTitle>
                     {c.description && (
-                      <CardDescription className="text-label">{c.description}</CardDescription>
+                      <CardDescription className="line-clamp-2 text-label">{c.description}</CardDescription>
                     )}
                   </CardHeader>
                   <CardContent className="min-[640px]:p-3 p-3 pt-0">

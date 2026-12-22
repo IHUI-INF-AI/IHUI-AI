@@ -15,9 +15,10 @@ import {
   Users,
 } from 'lucide-react'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { resolveCircleCover } from '@ihui/shared/constants'
 import { cn } from '@/lib/utils'
 import { excerptOf, formatCommunityDate } from './_shared/format'
-import { LoginRequiredCard } from './_shared/ui'
+import { CommunityCover, LoginRequiredCard } from './_shared/ui'
 import type { CommunityAsk, CommunityCircle } from './_shared/types'
 
 export interface HomeCategory {
@@ -118,16 +119,24 @@ export function HomeDynamicsSection({
                 <Link
                   key={c.id}
                   href={`/community/circles/${c.id}`}
-                  className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-secondary/40"
+                  className="overflow-hidden rounded-lg border border-line-container bg-card transition-colors hover:bg-secondary/40"
                 >
-                  <p className="line-clamp-1 text-body font-medium text-foreground">{c.name}</p>
-                  <p className="mt-0.5 flex items-center gap-2 text-label text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3 w-3" aria-hidden="true" />
-                      {tci('memberCount', { count: c.memberCount })}
-                    </span>
-                    <span>{tci('postCount', { count: c.postCount })}</span>
-                  </p>
+                  <CommunityCover
+                    src={resolveCircleCover(c.coverImage)}
+                    alt={c.name}
+                    className="h-20 w-full"
+                    fallbackClassName="h-20 w-full"
+                  />
+                  <div className="p-3">
+                    <p className="line-clamp-1 text-body font-medium text-foreground">{c.name}</p>
+                    <p className="mt-0.5 flex items-center gap-2 text-label text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3 w-3" aria-hidden="true" />
+                        {tci('memberCount', { count: c.memberCount })}
+                      </span>
+                      <span>{tci('postCount', { count: c.postCount })}</span>
+                    </p>
+                  </div>
                 </Link>
               ))}
             </div>

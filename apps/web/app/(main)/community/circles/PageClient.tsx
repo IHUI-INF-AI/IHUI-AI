@@ -15,6 +15,7 @@ import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { resolveCircleCover } from '@ihui/shared/constants'
 import { CIRCLE_GRID_PAGE_SIZE, fetchCircles } from '../_shared/api'
 import { totalPagesOf } from '../_shared/format'
 import { CommunityCover, CommunityPager } from '../_shared/ui'
@@ -102,7 +103,7 @@ export default function CirclesPageClient() {
               <Link key={c.id} href={`/community/circles/${c.id}`} className="group block">
                 <Card className="h-full overflow-hidden transition-colors hover:bg-accent/40">
                   <CommunityCover
-                    src={c.coverImage}
+                    src={resolveCircleCover(c.coverImage)}
                     alt={c.name}
                     className="h-28 w-full"
                     fallbackClassName="h-28 w-full"

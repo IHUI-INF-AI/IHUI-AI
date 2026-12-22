@@ -3875,6 +3875,13 @@
       "when": 1797940800000,
       "tag": "20261222200000_system_admin_password_write_lock",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 556,
+      "when": 1797944400000,
+      "tag": "20261222210000_circle_cover_images",
+      "breakpoints": true
     }
   ]
 }

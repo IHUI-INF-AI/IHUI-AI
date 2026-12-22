@@ -7,6 +7,7 @@
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Loader2, MessageSquare, PenSquare, UserMinus, UserPlus, Users } from 'lucide-react'
+import { resolveCircleCover } from '@ihui/shared/constants'
 import { Button, Card, CardDescription, CardHeader, CardTitle } from '@ihui/ui-react'
 import { CommunityCover } from '../../_shared/ui'
 import type { CommunityCircle } from '../../_shared/types'
@@ -67,7 +68,7 @@ export function CircleInfoCard({ circle }: { circle: CommunityCircle }) {
   return (
     <Card className="overflow-hidden">
       <CommunityCover
-        src={circle.coverImage}
+        src={resolveCircleCover(circle.coverImage)}
         alt={circle.name}
         className="h-36 w-full"
         fallbackClassName="h-36 w-full"

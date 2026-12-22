@@ -6,6 +6,7 @@ export interface CircleItem {
   id: string
   name: string
   description?: string
+  coverImage?: string | null
   memberCount: number
   postCount: number
 }
