@@ -8,7 +8,7 @@
  */
 
 export const NEWS_AGENT_SKILL_ID = 'ihui-ai-news'
-export const NEWS_AGENT_SKILL_VERSION = '1.2'
+export const NEWS_AGENT_SKILL_VERSION = '1.3'
 export const NEWS_AGENT_SKILL_DEFAULT_ORIGIN = 'https://www.aizhs.top'
 
 export interface NewsAgentSkillOptions {
@@ -74,6 +74,7 @@ version: ${NEWS_AGENT_SKILL_VERSION}
 | 指定期号成刊全文 | GET ${api}/engine/issues/{daily\|weekly\|monthly}/{period}（可加 format=markdown） |
 | 五家额度重置总览 | GET ${api}/agent/resets（可加 format=json） |
 | 单服务额度重置详情 | GET ${api}/agent/resets/{provider} 或 /agent/{provider}-resets（provider: codex / antigravity / claude / grok-bot / minimax） |
+| 近 7 天重置轮询窗口 | GET ${api}/agent/resets/{provider}/recent 或 /agent/{provider}-resets/recent（JSON，可带 If-None-Match 命中 304） |
 | AI 精选集合快照（AIHOT 兼容） | GET ${api}/selected/snapshot（默认 500、最大 1000，可加 fields=minimal） |
 | AI 精选集合增量变更（AIHOT 兼容） | GET ${api}/selected/changes?cursor={cursor} |
 | 全量快照 | GET ${api}/agent/snapshot?limit=100 |
@@ -91,7 +92,7 @@ version: ${NEWS_AGENT_SKILL_VERSION}
 4. **做自动同步**:首次拉 \`/agent/snapshot\`（只同步 AI 精选可用 \`/selected/snapshot\`，单页最多 1000 条，可加 \`fields=minimal\` 省体积），之后带上次返回的游标轮询 \`/agent/ledger?cursor={cursor}\`（精选专用 \`/selected/changes?cursor={cursor}\`），只处理后增量。
 5. **读成刊版本**:先调 \`/engine/issues\` 查最近日报/周报/月报,再用 \`/engine/issues/{kind}/{period}?format=markdown\` 读含快讯的全文;也可通过 MCP 的 \`news_issues\` 与 \`news_issue\` 工具读取。
 6. **做订阅**:优先订阅 \`/feed.xml\` 或 \`/feeds\` 目录里的精炼流;条件请求可带 \`If-None-Match\`,命中返回 304。
-7. **查额度重置**:调 \`/agent/resets\` 看五家总览,再按 provider 调 \`/agent/resets/{provider}\` 或 \`/agent/{provider}-resets\` 查事件时间线与推算窗口;MCP 对应 \`news_resets\` 与 \`news_reset\` 工具。
+7. **查额度重置**:调 \`/agent/resets\` 看五家总览,再按 provider 调 \`/agent/resets/{provider}\` 或 \`/agent/{provider}-resets\` 查事件时间线与推算窗口;高频轮询用 \`/agent/{provider}-resets/recent\` 只取待生效与近 7 天窗口并带 \`If-None-Match\`;MCP 对应 \`news_resets\` 与 \`news_reset\` 工具。
 
 ## 请求与解析约定
 

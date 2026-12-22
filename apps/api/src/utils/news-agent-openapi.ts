@@ -434,17 +434,51 @@ export function buildNewsAgentOpenApi(): Record<string, unknown> {
           formatParameter,
         ],
       }),
+      '/api/news/agent/resets/{provider}/recent': agentAnswerPath({
+        operationId: 'getNewsResetProviderRecent',
+        summary: '单个服务近 7 天重置轮询窗口（通用路径）',
+        description:
+          'AIHOT /recent 对应能力：只返回待生效预告、近 7 天事件与动态，体量远小于全量快照，适合每 10 分钟带 If-None-Match 轮询。返回 { code, message, data } JSON。',
+        parameters: [
+          {
+            name: 'provider',
+            in: 'path',
+            required: true,
+            description: '服务标识',
+            schema: {
+              type: 'string',
+              enum: ['codex', 'antigravity', 'claude', 'grok-bot', 'minimax'],
+            },
+          },
+          formatParameter,
+        ],
+      }),
       ...Object.fromEntries(
-        (['codex', 'antigravity', 'claude', 'grok-bot', 'minimax'] as const).map((provider) => [
-          `/api/news/agent/${provider}-resets`,
-          agentAnswerPath({
-            operationId: `getNews${provider.replace(/(^|-)([a-z])/g, (_m, _d, ch: string) => ch.toUpperCase())}Resets`,
-            summary: `${provider} 额度重置监控详情`,
-            description:
-              '与 /api/news/agent/resets/{provider} 同源同数据的兼容别名路径。默认返回 Markdown；加 format=json 返回 { code, message, data } 结构化数据。',
-            parameters: [formatParameter],
-          }),
-        ]),
+        (['codex', 'antigravity', 'claude', 'grok-bot', 'minimax'] as const).flatMap((provider) => {
+          const cap = provider.replace(/(^|-)([a-z])/g, (_m, _d, ch: string) => ch.toUpperCase())
+          return [
+            [
+              `/api/news/agent/${provider}-resets`,
+              agentAnswerPath({
+                operationId: `getNews${cap}Resets`,
+                summary: `${provider} 额度重置监控详情`,
+                description:
+                  '与 /api/news/agent/resets/{provider} 同源同数据的兼容别名路径。默认返回 Markdown；加 format=json 返回 { code, message, data } 结构化数据。',
+                parameters: [formatParameter],
+              }),
+            ],
+            [
+              `/api/news/agent/${provider}-resets/recent`,
+              agentAnswerPath({
+                operationId: `getNews${cap}ResetsRecent`,
+                summary: `${provider} 近 7 天重置轮询窗口`,
+                description:
+                  '与 /api/news/agent/resets/{provider}/recent 同源同数据的 AIHOT /recent 兼容别名，返回待生效预告与近 7 天事件/动态 JSON，支持 ETag 304。',
+                parameters: [formatParameter],
+              }),
+            ],
+          ] as const
+        }),
       ),
       '/api/news/agent/snapshot': {
         get: {
