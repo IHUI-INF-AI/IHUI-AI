@@ -228,11 +228,6 @@ const STATE_TABLE_SLOTS = [
     keys: ['running', 'done', 'failed'],
   },
   {
-    file: 'apps/web/src/components/ai/progress-sections/subagent-section.tsx',
-    table: 'SUBAGENT_STATUS_ICON',
-    keys: ['running', 'done', 'failed'],
-  },
-  {
     file: 'apps/web/src/components/ai/task-status-bar.tsx',
     table: 'STEP_ICON',
     keys: ['pending', 'in_progress', 'completed', 'failed'],

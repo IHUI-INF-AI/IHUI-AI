@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 531fa70981d8497cee88f9a2ac923f3c89fce033
-// inputsSha256: 9eb616ae9577d8f621356ca5c7717bff912a613ae4dee3d095fc586d6389c7b2
+// sourceCommit: 31725a8bcaf0c238bd32312fe5062937c38c86cf
+// inputsSha256: 494487c9c301bf6b1a8737c1cd49f68515167255d888a67efba1672d1862541b
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts 23efa9eac06d79a3aa4fed3161999f806b90d7c2b970f8267d075107d764a9e6
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -739,7 +739,6 @@
 // input: apps/miniapp-taro/src/utils/direct-route.ts af9957110d7cd35f1714247da4de482cc2a215b1917d59a0ae1442a35cff4a6f
 // input: apps/miniapp-taro/src/utils/drawer-actions.ts a4f04cc628a3aa803f1aa77f51956ae52aa0a6d5c85e9b2097ccfcd66d4cd33f
 // input: apps/miniapp-taro/src/utils/drawer-routes.ts 4c7b3d80ef673d9b3de66046ecdf7bf756ad11e08a4c07d3e3f3009f3ee54215
-// input: apps/miniapp-taro/src/utils/index.ts 78af8c7d28c6630aa3cb17c46437fa2141f82a2ced3dda37c5c31790ea918cc1
 // input: apps/miniapp-taro/src/utils/logger.ts ee4b78f68eaf3586085b973f68e3a1c4e0fd44167226ec7d1392ea95e66430a2
 // input: apps/miniapp-taro/src/utils/login-session.ts 1125ec373c1bd262245928faf2724f859552119438b09833bb3ec2ab41b48aaf
 // input: apps/miniapp-taro/src/utils/miniapp-login.ts fe363b9a8f1bc00e676df1ae9b8d534978988c50e527a772c905ad973665569d
@@ -769,9 +768,9 @@
 // input: apps/miniapp-taro/src/utils/webview-nav.ts c7d9560bffc59497f06b9b2ede0280a1444b50b800112b359186ae34069d320e
 // input: apps/miniapp-taro/src/utils/webview-trust.ts 6cfd058e107011b5e3c1037c3fc0b92d4600e178d96d4882e8d4dca690ab1fdc
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
-// scanned: 629 source files(navigateTo url 参数探测,requiresParams 的依据)
+// scanned: 628 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=204(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-22T07:55:35.716Z
+// generatedAt: 2026-12-22T07:57:12.391Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */

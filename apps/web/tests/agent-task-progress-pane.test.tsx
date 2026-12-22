@@ -455,7 +455,6 @@ import {
 } from '../src/components/ai/progress-sections/foldable-section'
 import { ThinkingSection } from '../src/components/ai/progress-sections/thinking-section'
 import { ToolCallsSection } from '../src/components/ai/progress-sections/tool-calls-section'
-import { SubagentSection } from '../src/components/ai/progress-sections/subagent-section'
 import { ChangesSection } from '../src/components/ai/progress-sections/changes-section'
 import { TerminalSection } from '../src/components/ai/progress-sections/terminal-section'
 import { OverviewSection } from '../src/components/ai/progress-sections/overview-section'
@@ -959,139 +958,6 @@ describe('Progress Sections — 折叠子区组件(对齐 AI 工作台)', () => 
     expect(toolItem.getAttribute('aria-expanded')).toBeNull()
   })
 
-  it('SubagentSection — 无子代理时不渲染', () => {
-    const { container } = render(<SubagentSection subagents={[]} />)
-    expect(container.firstChild).toBeNull()
-  })
-
-  it('SubagentSection — 有子代理时渲染并显示 @handle + toolCalls + tokenUsage', () => {
-    const subagents: Subagent[] = [
-      {
-        id: 's1',
-        threadId: 'thread-1',
-        nickname: 'validator',
-        handle: '@validator',
-        color: 'cyan',
-        status: 'running',
-        spawnedAt: '2026-01-01T00:00:00Z',
-        currentTask: '验证类型',
-        toolCalls: 5,
-        tokenUsage: 12000,
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    expect(container.firstChild).not.toBeNull()
-    // 展开后检查内容
-    const btn = container.querySelector('button')
-    fireEvent.click(btn!)
-    expect(container.textContent).toContain('@validator')
-    expect(container.textContent).toContain('验证类型')
-    // v8:toolCalls + tokenUsage
-    expect(container.textContent).toContain('5次')
-    expect(container.textContent).toContain('12k')
-  })
-
-  it('SubagentSection — failed 状态显示 failureReason 替代 currentTask', () => {
-    const subagents: Subagent[] = [
-      {
-        id: 's2',
-        threadId: 'thread-2',
-        nickname: 'reviewer',
-        handle: '@reviewer',
-        color: 'red',
-        status: 'failed',
-        spawnedAt: '2026-01-01T00:00:00Z',
-        endedAt: '2026-01-01T00:01:00Z',
-        durationMs: 60000,
-        currentTask: '审查代码',
-        failureReason: '连接超时',
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    const btn = container.querySelector('button')
-    fireEvent.click(btn!)
-    // v8:failed 时显示 failureReason,不显示 currentTask
-    expect(container.textContent).toContain('连接超时')
-    expect(container.textContent).not.toContain('审查代码')
-  })
-
-  it('SubagentSection — v10 点击 subagent 展开详情(role/time/threadId)', () => {
-    const subagents: Subagent[] = [
-      {
-        id: 's-expand-1',
-        threadId: 'thread-expand-1',
-        nickname: 'explorer',
-        handle: '@explorer',
-        color: 'cyan',
-        status: 'running',
-        role: 'researcher',
-        spawnedAt: '2026-01-01T10:00:00Z',
-        currentTask: '搜索文件',
-        tokenUsage: 5000,
-        toolCalls: 3,
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    const foldBtn = container.querySelector('button')!
-    fireEvent.click(foldBtn)
-    const item = container.querySelector('[data-testid="subagent-item-s-expand-1"]')!
-    expect(item.getAttribute('aria-expanded')).toBe('false')
-    fireEvent.click(item)
-    expect(item.getAttribute('aria-expanded')).toBe('true')
-    // 展开后显示详情
-    expect(container.textContent).toContain('运行中')
-    expect(container.textContent).toContain('researcher')
-    expect(container.textContent).toContain('thread-expand-1')
-  })
-
-  it('SubagentSection — v10 嵌套工具调用列表(subagent.tools)', () => {
-    const subagents: Subagent[] = [
-      {
-        id: 's-nested-1',
-        threadId: 'thread-nested-1',
-        nickname: 'implementer',
-        handle: '@implementer',
-        color: 'green',
-        status: 'done',
-        spawnedAt: '2026-01-01T10:00:00Z',
-        endedAt: '2026-01-01T10:05:00Z',
-        durationMs: 300000,
-        currentTask: '实现功能',
-        tokenUsage: 15000,
-        toolCalls: 2,
-        tools: [
-          {
-            id: 'nested-tool-1',
-            toolName: 'read_file',
-            args: { file_path: 'src/app.ts' },
-            status: 'success',
-            startedAt: '2026-01-01T10:01:00Z',
-            durationMs: 100,
-          },
-          {
-            id: 'nested-tool-2',
-            toolName: 'edit_file',
-            args: { file_path: 'src/app.ts' },
-            status: 'success',
-            startedAt: '2026-01-01T10:02:00Z',
-            durationMs: 200,
-          },
-        ],
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    const foldBtn = container.querySelector('button')!
-    fireEvent.click(foldBtn)
-    const item = container.querySelector('[data-testid="subagent-item-s-nested-1"]')!
-    fireEvent.click(item)
-    // 展开后显示嵌套工具调用
-    expect(container.textContent).toContain('工具调用(2)')
-    // 界面文案已禁止直显英文码名:码名只保留在 data-tool-name 上,显示走 taskStatus 功能名映射
-    expect(container.querySelector('[data-tool-name="read_file"]')).toBeTruthy()
-    expect(container.querySelector('[data-tool-name="edit_file"]')).toBeTruthy()
-    expect(container.textContent).toContain('app.ts')
-  })
-
   // ─── ChangesSection 测试 ───
 
   it('ChangesSection — 无文件变更时不渲染', () => {
@@ -1519,54 +1385,6 @@ describe('AgentTaskProgressPane — v11 复制计划 + 相对时间', () => {
     expect(formatRelativeTime('invalid', mockT)).toBe('')
   })
 
-  it('SubagentItem threadId 含复制按钮', () => {
-    const subagents: Subagent[] = [
-      {
-        id: 's-thr-1',
-        threadId: 'thread-copy-test-123',
-        nickname: 'coder',
-        handle: '@coder',
-        color: 'cyan',
-        status: 'done',
-        spawnedAt: '2026-01-01T10:00:00Z',
-        endedAt: '2026-01-01T10:05:00Z',
-        durationMs: 300000,
-        role: 'coder',
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    const foldBtn = container.querySelector('button')!
-    fireEvent.click(foldBtn)
-    const item = container.querySelector('[data-testid="subagent-item-s-thr-1"]')!
-    fireEvent.click(item)
-    // 展开后应显示 threadId 复制按钮
-    const copyBtn = container.querySelector('[data-testid="subagent-copy-thread-s-thr-1"]')
-    expect(copyBtn).toBeTruthy()
-  })
-
-  it('SubagentItem 展开后显示相对时间', () => {
-    const recentIso = new Date(Date.now() - 120000).toISOString()
-    const subagents: Subagent[] = [
-      {
-        id: 's-rt-1',
-        threadId: 'thread-rt-1',
-        nickname: 'scout',
-        handle: '@scout',
-        color: 'green',
-        status: 'done',
-        spawnedAt: recentIso,
-        endedAt: new Date(Date.now() - 60000).toISOString(),
-        durationMs: 60000,
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    const foldBtn = container.querySelector('button')!
-    fireEvent.click(foldBtn)
-    const item = container.querySelector('[data-testid="subagent-item-s-rt-1"]')!
-    fireEvent.click(item)
-    // 应显示相对时间 "2m前"
-    expect(container.textContent).toContain('2m前')
-  })
 })
 
 // ─── Phase 16: ProgressRing 进度环测试 ───
@@ -2582,26 +2400,6 @@ describe('AgentTaskProgressPane — v15 UX 增强(5 大优化)', () => {
   })
 
   // ─── 7. data-status 属性 ───
-
-  it('v15.7 subagent item 含 data-status 属性', () => {
-    const subagents: Subagent[] = [
-      {
-        id: 's-status-1',
-        threadId: 'thread-status-1',
-        nickname: 'a',
-        handle: '@a',
-        color: 'cyan',
-        status: 'failed',
-        spawnedAt: '2026-01-01T00:00:00Z',
-      },
-    ]
-    const { container } = render(<SubagentSection subagents={subagents} />)
-    const foldBtn = container.querySelector('button')!
-    fireEvent.click(foldBtn)
-    const item = container.querySelector('[data-testid="subagent-item-s-status-1"]')
-    expect(item).toBeTruthy()
-    expect(item?.getAttribute('data-status')).toBe('failed')
-  })
 
   it('v15.7 tool item 含 data-status 属性', () => {
     const tools: AgentToolCall[] = [

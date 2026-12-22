@@ -883,7 +883,6 @@
         //   · tests/stubs/lucide-react-native.ts 由 vitest.config.ts:60 的 alias 直接装载
         //     (`react-native` 系图标统一指到这个零依赖桩),结构上不是 import 图成员。
         // 到期复核 2027-01-31:utils barrel 要么被真实接线、要么按 §7 三问删;stub 随 alias 保留。
-        "src/utils/index.ts",
         "tests/stubs/lucide-react-native.ts",
       ],
     },
