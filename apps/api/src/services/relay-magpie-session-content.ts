@@ -3730,10 +3730,15 @@ function readFileTextSafe(path: string): string {
   }
 }
 
+const MAX_ZSTD_FRAMES = 4096
+
 function decompressZstdFrames(input: Buffer): Buffer {
   const chunks: Buffer[] = []
+  let totalBytes = 0
+  let frameCount = 0
   let pos = 0
   while (pos + 4 <= input.length) {
+    if (++frameCount > MAX_ZSTD_FRAMES) return Buffer.alloc(0)
     const magic = input.readUInt32LE(pos)
     if (magic >= 0x184d2a50 && magic <= 0x184d2a5f) {
       if (pos + 8 > input.length) break
@@ -3786,15 +3791,25 @@ function decompressZstdFrames(input: Buffer): Buffer {
       if (cursor > input.length) break
     }
     try {
-      chunks.push(zstdDecompressSync(input.subarray(pos, cursor)))
-    } catch {
+      const remaining = MAX_SESSION_FILE_BYTES - totalBytes
+      if (remaining <= 0) return Buffer.alloc(0)
+      const chunk = zstdDecompressSync(input.subarray(pos, cursor), {
+        maxOutputLength: remaining,
+      })
+      totalBytes += chunk.length
+      if (totalBytes > MAX_SESSION_FILE_BYTES) return Buffer.alloc(0)
+      chunks.push(chunk)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | undefined)?.code === 'ERR_BUFFER_TOO_LARGE') {
+        return Buffer.alloc(0)
+      }
       break
     }
     pos = cursor
   }
   if (chunks.length > 0) return Buffer.concat(chunks)
   try {
-    return zstdDecompressSync(input)
+    return zstdDecompressSync(input, { maxOutputLength: MAX_SESSION_FILE_BYTES })
   } catch {
     return Buffer.alloc(0)
   }
@@ -7888,4 +7903,5 @@ export function readLocalSession(options: ReadLocalSessionOptions): SessionReadR
 export const __test__ = {
   listTranscriptFiles,
   flattenBlocks,
+  decompressZstdFrames,
 }

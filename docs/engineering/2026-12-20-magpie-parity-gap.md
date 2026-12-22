@@ -1372,3 +1372,12 @@
   - `apps/api/tests/relay-magpie-ollama.test.ts`：新增 5 条 HTTP 用例覆盖版本号、tags 字段与白名单过滤、show 窗口/能力/:latest/name/404、非法 JSON 的 Ollama 形状 400、chat 别名复用共享核。
 - **验证读数**：隔离 Vitest 单文件 **5/5 通过**；隔离 TypeScript 新增路由 **0 诊断**（`v1-public.ts` 存量依赖诊断 15 条均为既有基线）；Prettier 通过。
 - **边界说明**：本批为纯后端端点发现能力，无 Web/RN 页面改动、无页面截图；端点挂在 `/ollama` 是为了不破坏现有社区 `/api/tags` 业务，客户端把 Ollama 地址填成 `http://宿主:端口/ollama` 即可；`/ollama/api/*` 仍需 API Key，不走无密钥局域网放行；模型窗口未知时省略 `context_length`，不编造 32768；Ollama 自有 `/api/chat`、`/api/generate` 与 `ollama run` 不提供，对话仍走 OpenAI `/v1/chat/completions`；模型目录复用 `/v1/models` 同一份 DB/缓存/回退/Pi 追加逻辑，未新增第二套目录。
+
+### 第 293 批（2026-12-23）：dsh `.zstd` 解压炸弹边界硬化
+
+- **缺口与目标**：dsh 会话文件支持多帧 `.zstd`，此前 `decompressZstdFrames` 只限制压缩文件本身不超过 32MB，解压时逐帧无限展开并拼接；恶意或损坏的小文件可展开成数 GB 内存，或塞入海量空帧消耗 CPU，属于边界处理缺陷。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`decompressZstdFrames` 增加解压输出总上限 `MAX_SESSION_FILE_BYTES`（32MB 与文件大小上限一致），单帧调用 `zstdDecompressSync` 时传入 `maxOutputLength: 剩余额度`，命中 `ERR_BUFFER_TOO_LARGE` 或累计超限时整份丢弃返回空 `Buffer`（不把半截内容交给解析器）；单帧回退路径同样带 `maxOutputLength`；新增 `MAX_ZSTD_FRAMES = 4096` 帧数上限，空帧过多直接丢弃；保留原有损坏帧「到此为止并返回已完整解出的合法帧」语义，只有超限错误改为整份丢弃。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：导出 `__test__.decompressZstdFrames` 供单测，新增两条用例覆盖多帧正常拼接、单帧超 32MB 丢弃、两帧合计超 32MB 丢弃、4097 帧丢弃；原有 dsh 会话解析用例继续通过。
+- **验证读数**：隔离 Vitest 单文件 **34/34 通过**（含新增 2 条）；隔离 TypeScript 改动服务 **0 诊断**（测试文件诊断 26 条均为既有基线行，非本批新增）；Prettier 通过。
+- **边界说明**：本批为纯后端会话读取安全边界，无 Web/RN 页面改动、无页面截图；超限的会话文件按不可读跳过，不截断解析残片；不变更 dsh 正常会话的解析语义与输出格式；仍沿用本机回环 + 完整权限网关 API Key 的 MCP 边界。
