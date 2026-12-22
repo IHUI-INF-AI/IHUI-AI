@@ -72,7 +72,8 @@ const LOCAL_API_TIMEOUT_MS = 4000
  */
 const FAST_DOWNLOAD_FALLBACK_URL = 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk'
 function fastDownloadPageUrl(): string {
-  return getApkUrl() ?? FAST_DOWNLOAD_FALLBACK_URL
+  const configured = getApkUrl()
+  return configured && /^https:\/\//i.test(configured) ? configured : FAST_DOWNLOAD_FALLBACK_URL
 }
 const NPM_TIMEOUT_MS = 8000
 /**

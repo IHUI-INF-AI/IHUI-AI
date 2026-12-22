@@ -122,6 +122,15 @@ try {
   try { $buildNumber = (([string]((& node (Join-Path $Root 'scripts/app-version-code.mjs') 2>$null) | Select-Object -Last 1)).Trim()) } catch { }
   if ($buildNumber -notmatch '^\d+$' -or [int64]$buildNumber -le 0) { throw '取不到 Web 构建号(scripts/app-version-code.mjs 无输出),拒绝发布。' }
 
+  # 安卓官网下载入口从唯一真源注入（与 build-web-safely.ps1 同源；避免 .env.production 旧相对路径盖住 fast 直连地址）。
+  $legFile = Join-Path $Root 'scripts\data\mobile-download-leg.json'
+  if (Test-Path -LiteralPath $legFile) {
+    try {
+      $leg = Get-Content -LiteralPath $legFile -Raw | ConvertFrom-Json
+      if ($leg.downloadUrl) { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = [string]$leg.downloadUrl }
+    } catch { }
+  }
+
   if (-not $SkipBuild) {
     $distMain = Join-Path $Web '.next-main'
     if (Test-Path -LiteralPath $distMain) { Remove-Item -LiteralPath $distMain -Recurse -Force }
