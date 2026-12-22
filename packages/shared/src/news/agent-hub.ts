@@ -48,7 +48,7 @@ export const NEWS_AGENT_API_ROWS: readonly { path: string; key: string; label: s
   { path: '/api/news/agent/topics', key: 'topics', label: '主题目录' },
   { path: '/api/news/agent/reports', key: 'archive', label: '报告归档目录' },
   { path: '/api/news/agent/resets · /resets/{provider}', key: 'resets', label: '五家额度重置监控（含 format=json）' },
-  { path: '/api/news/agent/snapshot · /ledger', key: 'sync', label: '镜像同步与变更账本' },
+  { path: '/api/news/agent/snapshot · /ledger · /selected/snapshot · /changes', key: 'sync', label: '镜像同步、精选兼容入口与变更账本' },
   { path: '/api/news/engine/issues', key: 'issues', label: '自有引擎自动成刊' },
 ]
 

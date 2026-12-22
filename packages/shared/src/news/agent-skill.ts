@@ -8,7 +8,7 @@
  */
 
 export const NEWS_AGENT_SKILL_ID = 'ihui-ai-news'
-export const NEWS_AGENT_SKILL_VERSION = '1.1'
+export const NEWS_AGENT_SKILL_VERSION = '1.2'
 export const NEWS_AGENT_SKILL_DEFAULT_ORIGIN = 'https://www.aizhs.top'
 
 export interface NewsAgentSkillOptions {
@@ -74,8 +74,10 @@ version: ${NEWS_AGENT_SKILL_VERSION}
 | 指定期号成刊全文 | GET ${api}/engine/issues/{daily\|weekly\|monthly}/{period}（可加 format=markdown） |
 | 五家额度重置总览 | GET ${api}/agent/resets（可加 format=json） |
 | 单服务额度重置详情 | GET ${api}/agent/resets/{provider} 或 /agent/{provider}-resets（provider: codex / antigravity / claude / grok-bot / minimax） |
+| AI 精选集合快照（AIHOT 兼容） | GET ${api}/selected/snapshot（默认 500、最大 1000，可加 fields=minimal） |
+| AI 精选集合增量变更（AIHOT 兼容） | GET ${api}/selected/changes?cursor={cursor} |
 | 全量快照 | GET ${api}/agent/snapshot?limit=100 |
-| 变更账本与增量游标 | GET ${api}/agent/ledger?since={cursor} |
+| 变更账本与增量游标 | GET ${api}/agent/ledger?cursor={cursor} |
 | 原子订阅流 | GET ${api}/feed.xml |
 | MCP 工具调用 | POST ${api}/mcp |
 
@@ -86,16 +88,16 @@ version: ${NEWS_AGENT_SKILL_VERSION}
 1. **问行业动态**:先调 \`/agent/latest\` 获取最新精选;需要覆盖面时再调 \`/agent/hot\` 与 \`/agent/daily\`。
 2. **问某个主题**:先调 \`/agent/topics\` 确认主题 slug,再调 \`/topics/{slug}/chronicle?days=30\` 拿大事记;需要原文时打开 \`${origin}/news/{articleId}\`。
 3. **问某个事件**:从热点榜拿 \`storyId\`,调 \`/agent/stories/{storyId}\` 获取综述、报道时间线与相关文章。
-4. **做自动同步**:首次拉 \`/agent/snapshot\`,之后带上次游标轮询 \`/agent/ledger?since={cursor}\`,只处理后增量。
+4. **做自动同步**:首次拉 \`/agent/snapshot\`（只同步 AI 精选可用 \`/selected/snapshot\`，单页最多 1000 条，可加 \`fields=minimal\` 省体积），之后带上次返回的游标轮询 \`/agent/ledger?cursor={cursor}\`（精选专用 \`/selected/changes?cursor={cursor}\`），只处理后增量。
 5. **读成刊版本**:先调 \`/engine/issues\` 查最近日报/周报/月报,再用 \`/engine/issues/{kind}/{period}?format=markdown\` 读含快讯的全文;也可通过 MCP 的 \`news_issues\` 与 \`news_issue\` 工具读取。
 6. **做订阅**:优先订阅 \`/feed.xml\` 或 \`/feeds\` 目录里的精炼流;条件请求可带 \`If-None-Match\`,命中返回 304。
 7. **查额度重置**:调 \`/agent/resets\` 看五家总览,再按 provider 调 \`/agent/resets/{provider}\` 或 \`/agent/{provider}-resets\` 查事件时间线与推算窗口;MCP 对应 \`news_resets\` 与 \`news_reset\` 工具。
 
 ## 请求与解析约定
 
-- 响应格式为 JSON;成功时读取 \`data\`,失败时读取 \`error\` 与 HTTP 状态码。
+- 响应格式为 JSON;成功时读 \`data\`,失败时读 \`code\`、\`message\` 与 HTTP 状态码。
 - 所有时间均为 ISO 8601;按北京时间自然日统计时,主题大事记已由服务端算好,不要自行改时区。
-- 列表接口支持 \`limit\` 参数时,单次不要超过 100;需要更多数据请翻页或使用快照。
+- 列表接口支持 \`limit\` 参数时,单次一般不要超过 100;需要更多数据请翻页或使用快照（精选兼容快照 \`/selected/snapshot\` 最大 1000）。
 - 公开接口有短时缓存(\`Cache-Control\` 30–300 秒),不要高频轮询;自动化任务建议间隔 5 分钟以上。
 
 ## 安全与边界
