@@ -4295,9 +4295,10 @@ function prewarmHome() {
 const PREWARM_TOP_ROUTES = new Set(['/en', '/pricing', '/plugins', '/vip', '/about', '/models/pricing'])
 let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
-// 头条/热门标签等动态详情页无法写死在名单里：预热时从本机公开 API 取最新热门内容，
+// 头条/热门故事/热门标签等动态详情页无法写死在名单里：预热时从本机公开 API 取最新热门内容，
 // 让这些最可能被点击的详情页在边缘重启/缓存到期前就已有可命中壳，首访不再冷等 SSR。
 const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS = 4
+const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES = 2
 const PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS = 2
 function fetchLocalJsonForPrewarm(pathname) {
   return new Promise((resolve) => {
@@ -4331,16 +4332,19 @@ function fetchLocalJsonForPrewarm(pathname) {
   })
 }
 async function discoverHotDynamicPrewarmRoutes() {
-  const [feed, tags] = await Promise.all([
+  const [feed, stories, tags] = await Promise.all([
     fetchLocalJsonForPrewarm('/api/news/feed'),
+    fetchLocalJsonForPrewarm('/api/news/stories?limit=4'),
     fetchLocalJsonForPrewarm('/api/tags?limit=8'),
   ])
   const routes = []
   const seen = new Set(PUBLIC_PREWARM_ROUTES.map(([route]) => route))
+  const maxRoutes = PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS
   const pushRoute = (route) => {
-    if (!route || seen.has(route) || routes.length >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS + PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS) return
+    if (!route || seen.has(route) || routes.length >= maxRoutes) return false
     seen.add(route)
     routes.push(route)
+    return true
   }
   const items = feed && feed.data && Array.isArray(feed.data.items) ? feed.data.items : []
   let newsCount = 0
@@ -4348,8 +4352,15 @@ async function discoverHotDynamicPrewarmRoutes() {
     if (newsCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_NEWS) break
     const id = item && typeof item.id === 'string' ? item.id.trim() : ''
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(id)) continue
-    pushRoute(`/news/${encodeURIComponent(id)}`)
-    newsCount++
+    if (pushRoute(`/news/${encodeURIComponent(id)}`)) newsCount++
+  }
+  const entries = stories && stories.data && Array.isArray(stories.data.entries) ? stories.data.entries : []
+  let storyCount = 0
+  for (const entry of entries) {
+    if (storyCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_STORIES) break
+    const publicId = entry && typeof entry.publicId === 'string' ? entry.publicId.trim() : ''
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(publicId)) continue
+    if (pushRoute(`/news/story/${encodeURIComponent(publicId)}`)) storyCount++
   }
   const tagList = tags && tags.data && Array.isArray(tags.data.tags) ? tags.data.tags : []
   let tagCount = 0
@@ -4357,10 +4368,7 @@ async function discoverHotDynamicPrewarmRoutes() {
     if (tagCount >= PUBLIC_HOT_DYNAMIC_PREWARM_MAX_TAGS) break
     const slug = tag && typeof tag.slug === 'string' ? tag.slug.trim() : ''
     if (!slug || slug.length > 64 || /[\/?#|]/.test(slug)) continue
-    const route = `/tags/${encodeURIComponent(slug)}`
-    if (seen.has(route)) continue
-    pushRoute(route)
-    tagCount++
+    if (pushRoute(`/tags/${encodeURIComponent(slug)}`)) tagCount++
   }
   return routes
 }
@@ -5789,30 +5797,40 @@ function listenWithRetry(server, listenOpts, label, successLog) {
   // 避免每次重启都产生一次崩溃日志与额外数秒不可用。
   let attempt = 0
   let logged = false
-  const tryListen = () => {
-    attempt += 1
-    const onError = (err) => {
-      const code = err && err.code
-      if ((code === 'EADDRNOTAVAIL' || code === 'EADDRINUSE') && attempt < 120) {
-        if (attempt === 1 || attempt % 20 === 0) {
-          console.error(`IHUI edge listen retry ${label}: ${code} attempt=${attempt}`)
-        }
-        setTimeout(tryListen, 250)
-        return
-      }
+  let listening = false
+  const onListening = () => {
+    listening = true
+    if (!logged) {
+      logged = true
+      console.log(successLog)
+    }
+  }
+  const onError = (err) => {
+    if (listening) {
       console.error(err)
       process.exit(1)
     }
-    server.once('error', onError)
-    server.listen(listenOpts, () => {
-      server.removeListener('error', onError)
-      if (!logged) {
-        logged = true
-        console.log(successLog)
+    const code = err && err.code
+    if ((code === 'EADDRNOTAVAIL' || code === 'EADDRINUSE') && attempt < 120) {
+      if (attempt === 1 || attempt % 20 === 0) {
+        console.error(`IHUI edge listen retry ${label}: ${code} attempt=${attempt}`)
       }
-    })
+      setTimeout(() => {
+        attempt += 1
+        try { server.listen(listenOpts) } catch (retryErr) { onError(retryErr) }
+      }, 250)
+      return
+    }
+    console.error(err)
+    process.exit(1)
   }
-  tryListen()
+  // 只挂一次监听器：以前每次重试都把回调传给 server.listen()，
+  // 失败的 listen 会把 listening 回调留在服务端实例上，重试 11 次就触发
+  // MaxListenersExceededWarning，成功后还会重复执行 20 份回调。
+  server.once('listening', onListening)
+  server.on('error', onError)
+  attempt += 1
+  try { server.listen(listenOpts) } catch (err) { onError(err) }
 }
 
 function createServer(host) {
