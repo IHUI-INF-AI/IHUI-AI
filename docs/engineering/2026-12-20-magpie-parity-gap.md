@@ -799,3 +799,12 @@
   - 新增 `channelProviderKeyMeta(channel)` 生成 `provider_key_id`/`provider_key_name` 元数据；`relay-channel-router.ts` 选路查询补 `ai_relay_key_pool.name` 并在 `SelectedChannelKey` 附带 `keyName`；`v1-public.ts` 的流式中断结算、渠道成功结算与非流式成功三处写入该归因元数据。
 - **验证读数**：`relay-magpie-usage.test.ts` 与 `relay-channel-router-multi-upstream.test.ts` 两文件 **18/18** 通过（新增 4 条归因/档位/Key 身份断言）；四个改动源/测试文件 ESLint 0 错。
 - **边界说明**：`tier_sent`/`tier_served`、`upstream_stop`、`handed_on` 目前按 metadata 显式值映射，网关转发层尚未逐处写入；洞察页 Requests 面板逐次尝试 UI、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 238 批（2026-12-22）：网关转发层写入上游结束原因与发送模型
+
+- **参考范围**：Magpie Usage 载荷字段 `upstream_stop`（上游回复结束原因原词，如 `stop`/`tool_calls`/`end_turn`）与 `sent_model`（实际发往厂商的模型 id，与请求 model 不同时）；第 237 批已打通用量行映射，本批把网关转发层证据补齐。
+- **实现**：
+  - `relay-upstream-forwarder.ts` 的 `PipedStreamStats` 新增 `upstreamStop: string | null`，`pipeChannelStream` 每帧从 `choices[].finish_reason` 取非空字符串原词记录最后一帧结果，没给保持 null。
+  - `v1-public.ts` 流式成功结算写入 `upstream_stop`（取自 stats）与 `sent_model`（渠道 `upstreamModel`）；流式中断结算同样从部分统计与渠道带出；非流式渠道成功结算从响应 `choices[0].finish_reason` 与渠道 `upstreamModel` 写入。
+- **验证读数**：`relay-pipe-channel-stream.test.ts` 7/7 通过（含新增 2 条 upstreamStop 采集）；改动三文件 ESLint 0 错（既有 3 条 no-console 警告）；`tests/relay-upstream-forwarder-f616-617-670.test.ts` 8 条失败为并行会话引入的平台付费通道策略默认拦截基线问题（返回 403 平台付费通道未授权），与本批 finish_reason 统计无关。
+- **边界说明**：`tier_sent`/`tier_served` 与 `handed_on` 仍未由转发层逐处写入；洞察页 Requests 面板逐次尝试 UI、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

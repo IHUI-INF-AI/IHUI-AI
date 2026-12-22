@@ -1331,6 +1331,8 @@ async function streamChatCompletion(
         ...(params.clientDisconnected ? { clientDisconnected: true } : {}),
         ...(params.channel ? { channel: params.channel.groupName } : {}),
         ...channelProviderKeyMeta(params.channel),
+        ...(params.channel?.upstreamModel ? { sent_model: params.channel.upstreamModel } : {}),
+        ...(partial?.upstreamStop ? { upstream_stop: partial.upstreamStop } : {}),
         ...(typeof partial?.httpStatus === 'number' ? { upstream_status: partial.httpStatus } : {}),
         ...(opts.magpieUsageMeta ?? {}),
         ...(opts.modelMappingMeta ?? {}),
@@ -1590,6 +1592,8 @@ async function streamChatCompletion(
               stream: true,
               channel: fwd.channel.groupName,
               ...channelProviderKeyMeta(fwd.channel),
+              ...(fwd.channel.upstreamModel ? { sent_model: fwd.channel.upstreamModel } : {}),
+              ...(stats.upstreamStop ? { upstream_stop: stats.upstreamStop } : {}),
               ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
@@ -3357,6 +3361,10 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
             ...(usedChannel
               ? {
                   ...channelProviderKeyMeta(usedChannel),
+                  ...(usedChannel.upstreamModel ? { sent_model: usedChannel.upstreamModel } : {}),
+                  ...(typeof firstChoice?.finish_reason === 'string' && firstChoice.finish_reason.trim()
+                    ? { upstream_stop: firstChoice.finish_reason.trim() }
+                    : {}),
                   upstream_status: resp.status,
                   ...(rawUsage ? {} : { usage_unknown: true }),
                   ...(routeForwardAttempts.length > 0

@@ -1437,6 +1437,8 @@ export interface PipedStreamStats {
    * 之间，偏离 OpenAI 的 finish → usage → [DONE] 顺序。
    */
   sawFinish: boolean
+  /** 上游最后一帧给出的 finish_reason（原词，如 stop/tool_calls/end_turn）；没给为 null。 */
+  upstreamStop: string | null
   /**
    * 最近一帧的 `id`（2026-10-23 加）。
    * verbatim 转发的帧带的是上游 id，而收尾的 usage/stop 帧由本服务生成——
@@ -1572,6 +1574,7 @@ export async function pipeChannelStream(
     flowMs: null,
     httpStatus: upstream.status,
     sawFinish: false,
+    upstreamStop: null,
     lastFrameId: null,
     upstreamCredits: null,
     upstreamCostUsd: null,
@@ -1672,6 +1675,12 @@ export async function pipeChannelStream(
     const choices = json['choices'] as Array<Record<string, unknown>> | undefined
     // 上游已给结束帧**且该帧确实被转发**⇒ 记下来，调用方收尾不再补（否则出现两个 finish）。
     // textMode 不转发原始行（由调用方按 text chunk 重发），故那里不算——收尾仍须补结束帧。
+    if (Array.isArray(choices)) {
+      for (const c of choices) {
+        const fr = c?.['finish_reason']
+        if (typeof fr === 'string' && fr.trim()) stats.upstreamStop = fr.trim()
+      }
+    }
     if (
       !textMode &&
       Array.isArray(choices) &&

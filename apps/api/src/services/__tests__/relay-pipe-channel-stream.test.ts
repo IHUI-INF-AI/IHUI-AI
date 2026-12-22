@@ -119,3 +119,24 @@ describe('pipeChannelStream transformEvent (onEvent)', () => {
     expect(stats.responseText).toBe('abc-x')
   })
 })
+
+describe('pipeChannelStream upstreamStop 采集（第 238 批）', () => {
+  it('读取上游 finish_reason 原词并保留最后一帧', async () => {
+    const finishFrame = `data: ${JSON.stringify({
+      id: 'c2',
+      choices: [{ index: 0, delta: {}, finish_reason: 'tool_calls' }],
+    })}`
+    const stats = await pipeChannelStream(sseResponse([deltaFrame('hi', 'c1'), finishFrame]), {
+      writeLine: () => {},
+    })
+    expect(stats.sawFinish).toBe(true)
+    expect(stats.upstreamStop).toBe('tool_calls')
+  })
+
+  it('上游未给 finish_reason 时为 null', async () => {
+    const stats = await pipeChannelStream(sseResponse([deltaFrame('only')]), {
+      writeLine: () => {},
+    })
+    expect(stats.upstreamStop).toBeNull()
+  })
+})
