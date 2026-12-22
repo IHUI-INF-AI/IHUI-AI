@@ -8799,7 +8799,9 @@
     "firstPartyCount": "{count} official",
     "sectionItems": "{count} items",
     "readMinutes": "About {count} min read",
-    "tocTitle": "Contents"
+    "tocTitle": "Contents",
+    "copyLink": "Copy issue link",
+    "copiedLink": "Link copied"
   },
   "newsChannels": {
     "aria": "News channels",

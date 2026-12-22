@@ -11556,7 +11556,9 @@
       "firstPartyCount": "{count} 件一手发布",
       "firstPartyBadge": "一手",
       "sectionItems": "{count} 件",
-      "tocTitle": "本期版面"
+      "tocTitle": "本期版面",
+      "copyLink": "复制本期链接",
+      "copiedLink": "链接已复制"
     },
     "newsEngine": {
       "title": "自有信源雷达",

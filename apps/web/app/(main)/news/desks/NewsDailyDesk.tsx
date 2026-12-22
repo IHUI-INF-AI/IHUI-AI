@@ -7,12 +7,13 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
-import { Check, ChevronDown, ClipboardCopy, Clock, FileText, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, ClipboardCopy, Clock, FileText, Link2, Sparkles } from 'lucide-react'
 import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   groupNewsReportArchive,
   isNewsFirstPartySource,
+  newsReportSharePath,
   newsReportToMarkdown,
   pickExternalNewsUrl,
   type NewsReportKind,
@@ -69,6 +70,7 @@ export function NewsDailyDesk({
     initialPeriod?.trim() || undefined,
   )
   const [copied, setCopied] = React.useState(false)
+  const [linkCopied, setLinkCopied] = React.useState(false)
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
   const archive = data.archive ?? []
@@ -77,15 +79,8 @@ export function NewsDailyDesk({
     () => groupNewsReportArchive(data.kind, archive),
     [archive, data.kind],
   )
-  const reportPath = (nextKind: NewsReportKind, nextPeriod?: string) => {
-    const basePath =
-      nextKind === 'weekly'
-        ? '/news/weekly'
-        : nextKind === 'monthly'
-          ? '/news/monthly'
-          : '/news/daily'
-    return nextPeriod ? `${basePath}/${encodeURIComponent(nextPeriod)}` : basePath
-  }
+  const reportPath = (nextKind: NewsReportKind, nextPeriod?: string) =>
+    newsReportSharePath(nextKind, nextPeriod)
 
   const selectReport = (nextKind: NewsReportKind, nextPeriod?: string) => {
     setKind(nextKind)
@@ -145,6 +140,18 @@ export function NewsDailyDesk({
     }
   }
 
+  const handleCopyLink = async () => {
+    if (!report) return
+    try {
+      const url = new URL(reportPath(kind, report.period), window.location.origin).toString()
+      await navigator.clipboard.writeText(url)
+      setLinkCopied(true)
+      window.setTimeout(() => setLinkCopied(false), 1600)
+    } catch {
+      setLinkCopied(false)
+    }
+  }
+
   return (
     <PageShell
       back={false}
@@ -192,6 +199,20 @@ export function NewsDailyDesk({
                     <ClipboardCopy className="h-3.5 w-3.5" aria-hidden />
                   )}
                   {copied ? t('newsDaily.copied') : t('newsDaily.copyAll')}
+                </button>
+              )}
+              {report && (
+                <button
+                  type="button"
+                  onClick={() => void handleCopyLink()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5 text-caption font-medium text-foreground shadow-elevation-sm transition-colors hover:bg-accent"
+                >
+                  {linkCopied ? (
+                    <Check className="h-3.5 w-3.5" aria-hidden />
+                  ) : (
+                    <Link2 className="h-3.5 w-3.5" aria-hidden />
+                  )}
+                  {linkCopied ? t('newsDaily.copiedLink') : t('newsDaily.copyLink')}
                 </button>
               )}
               {period && (

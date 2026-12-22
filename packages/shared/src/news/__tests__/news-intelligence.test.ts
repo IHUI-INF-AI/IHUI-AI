@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   groupNewsReportArchive,
+  newsReportSharePath,
   newsReportToMarkdown,
   normalizeNewsReportPayload,
   type NewsReportArchiveEntry,
@@ -244,6 +245,13 @@ describe('资讯报告 Markdown 导出(Web / RN 单一实现)', () => {
       readMinutes: 1,
       firstPartyCount: 2,
     })
+  })
+  it('newsReportSharePath builds canonical share paths for all report kinds', () => {
+    expect(newsReportSharePath('daily')).toBe('/news/daily')
+    expect(newsReportSharePath('weekly', '2026-W51')).toBe('/news/weekly/2026-W51')
+    expect(newsReportSharePath('monthly', ' 2026-12 ')).toBe('/news/monthly/2026-12')
+    expect(newsReportSharePath('daily', 'a/b')).toBe('/news/daily/a%2Fb')
+    expect(newsReportSharePath('monthly', '')).toBe('/news/monthly')
   })
 })
 

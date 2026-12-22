@@ -11586,7 +11586,9 @@
       "firstPartyCount": "{count}건 1차 발표",
       "firstPartyBadge": "1차",
       "sectionItems": "{count}건",
-      "tocTitle": "이번 호 구성"
+      "tocTitle": "이번 호 구성",
+      "copyLink": "이번 호 링크 복사",
+      "copiedLink": "링크 복사됨"
     },
     "newsEngine": {
       "title": "자체 소스 레이더",

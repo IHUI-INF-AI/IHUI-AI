@@ -331,5 +331,19 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
       ).toBeTruthy()
     }
   })
+  it('RN daily board supports weekly/monthly deep links and copy-link action', () => {
+    const board = read('packages/app/src/features/news/NewsDailyBoard.tsx')
+    expect(board).toContain('initialKind?: NewsReportKind')
+    expect(board).toContain('useState<NewsReportKind>(initialKind ?? \'daily\')')
+    expect(board).toContain('if (initialKind) setKind(initialKind)')
+    expect(board).toContain('buildSiteShareUrl(newsReportSharePath(kind, report.period))')
+    expect(board).toContain('onCopyLink?: (url: string)')
+    expect(board).toContain("t('newsDesk.copiedLink')")
+    const screen = read('apps/mobile-rn/src/screens/NewsScreen.tsx')
+    expect(screen).toContain('initialKind={route.params?.kind}')
+    expect(screen).toContain('onCopyLink={(url) => {')
+    const tabUtils = read('apps/mobile-rn/src/navigation/tab-utils.ts')
+    expect(tabUtils).toContain('kind?: NewsReportKind; period?: string')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

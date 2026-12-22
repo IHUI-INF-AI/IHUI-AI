@@ -8823,7 +8823,9 @@
     "firstPartyCount": "公式 {count} 件",
     "sectionItems": "{count} 件",
     "readMinutes": "約 {count} 分で読了",
-    "tocTitle": "目次"
+    "tocTitle": "目次",
+    "copyLink": "この号のリンクをコピー",
+    "copiedLink": "リンクをコピーしました"
   },
   "aiNews": {
     "newsStories": {

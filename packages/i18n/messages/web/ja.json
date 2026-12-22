@@ -11586,7 +11586,9 @@
       "firstPartyCount": "{count} 件の一次情報",
       "firstPartyBadge": "一次情報",
       "sectionItems": "{count} 件",
-      "tocTitle": "今号の構成"
+      "tocTitle": "今号の構成",
+      "copyLink": "この号のリンクをコピー",
+      "copiedLink": "リンクをコピーしました"
     },
     "newsEngine": {
       "title": "自社ソースレーダー",

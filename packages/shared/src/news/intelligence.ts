@@ -25,6 +25,13 @@ export const NEWS_REPORT_KIND_LABELS: Record<NewsReportKind, string> = {
   monthly: 'AI 月报',
 }
 
+/** 日报/周报/月报可分享站内路径（Web 与 RN 同一口径；不传期号返回最新页）。 */
+export function newsReportSharePath(kind: NewsReportKind, period?: string | null): string {
+  const base = kind === 'weekly' ? '/news/weekly' : kind === 'monthly' ? '/news/monthly' : '/news/daily'
+  const value = typeof period === 'string' ? period.trim() : ''
+  return value ? `${base}/${encodeURIComponent(value)}` : base
+}
+
 type NewsHotTrend = 'up' | 'down' | 'flat' | 'new'
 
 export interface NewsHotParticipant {

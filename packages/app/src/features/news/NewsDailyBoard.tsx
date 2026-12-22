@@ -20,11 +20,13 @@ import {
   NEWS_REPORT_KINDS,
   NEWS_REPORT_KIND_LABELS,
   isNewsFirstPartySource,
+  newsReportSharePath,
   newsReportToMarkdown,
   pickExternalNewsUrl,
   type NewsReportItem,
   type NewsReportKind,
 } from '@ihui/shared/news'
+import { buildSiteShareUrl } from '@ihui/shared/share'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import { makeDateTimePartTextReader } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -104,6 +106,8 @@ export function NewsDailyBoard({
   colorScheme = 'light',
   header,
   onCopyReport,
+  onCopyLink,
+  initialKind,
   initialPeriod,
 }: {
   t: TFunction
@@ -111,16 +115,21 @@ export function NewsDailyBoard({
   header?: ReactNode
   /** 复制全文(由宿主注入剪贴板能力;不传则不显示复制按钮) */
   onCopyReport?: (markdown: string) => boolean | void | Promise<boolean | void>
+  /** 复制本期可分享链接(由宿主注入剪贴板能力;入参为完整公网地址) */
+  onCopyLink?: (url: string) => boolean | void | Promise<boolean | void>
+  /** 深链/通知直达指定刊物类型（日报/周报/月报） */
+  initialKind?: NewsReportKind
   /** 深链/通知直达指定往期期号（如日报 2026-12-21） */
   initialPeriod?: string
 }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  const [kind, setKind] = useState<NewsReportKind>('daily')
+  const [kind, setKind] = useState<NewsReportKind>(initialKind ?? 'daily')
   const [period, setPeriod] = useState<string | undefined>(() =>
     initialPeriod?.trim() || undefined,
   )
   const [copied, setCopied] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>({})
   const scrollRef = useRef<ScrollView>(null)
   const sectionOffsets = useRef<Record<number, number>>({})
@@ -130,6 +139,10 @@ export function NewsDailyBoard({
   const reportIndex = report ? archive.findIndex((entry) => entry.period === report.period) : -1
   const olderEntry = reportIndex >= 0 ? (archive[reportIndex + 1] ?? null) : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
+
+  useEffect(() => {
+    if (initialKind) setKind(initialKind)
+  }, [initialKind])
 
   useEffect(() => {
     const next = initialPeriod?.trim() || undefined
@@ -189,6 +202,15 @@ export function NewsDailyBoard({
     setTimeout(() => setCopied(false), 1600)
   }
 
+  const handleCopyLink = async () => {
+    if (!report || !onCopyLink) return
+    const url = buildSiteShareUrl(newsReportSharePath(kind, report.period))
+    const ok = await onCopyLink(url)
+    if (ok === false) return
+    setLinkCopied(true)
+    setTimeout(() => setLinkCopied(false), 1600)
+  }
+
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.content}>
       {header}
@@ -219,12 +241,23 @@ export function NewsDailyBoard({
 
       <View style={styles.toolbar}>
         <Text style={styles.toolbarTitle}>{t('newsDesk.archive')}</Text>
-        {report && onCopyReport ? (
-          <Button variant="tertiary" size="mini" onPress={() => void handleCopy()}>
-            <Text style={styles.actionText}>
-              {copied ? t('newsDesk.copiedReport') : t('newsDesk.copyReport')}
-            </Text>
-          </Button>
+        {report && (onCopyReport || onCopyLink) ? (
+          <View style={styles.toolbarActions}>
+            {onCopyReport ? (
+              <Button variant="tertiary" size="mini" onPress={() => void handleCopy()}>
+                <Text style={styles.actionText}>
+                  {copied ? t('newsDesk.copiedReport') : t('newsDesk.copyReport')}
+                </Text>
+              </Button>
+            ) : null}
+            {onCopyLink ? (
+              <Button variant="tertiary" size="mini" onPress={() => void handleCopyLink()}>
+                <Text style={styles.actionText}>
+                  {linkCopied ? t('newsDesk.copiedLink') : t('newsDesk.copyLink')}
+                </Text>
+              </Button>
+            ) : null}
+          </View>
         ) : null}
       </View>
       {archive.length > 0 ? (
@@ -474,6 +507,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
+    },
+    toolbarActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
     },
     toolbarTitle: {
       fontSize: rnType.label.size,

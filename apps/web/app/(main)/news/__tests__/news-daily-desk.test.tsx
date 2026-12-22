@@ -192,6 +192,7 @@ describe('NewsDailyDesk 往期归档与原文外链', () => {
     expect(screen.getByText('1 件一手发布')).toBeTruthy()
     expect(screen.getByText('一手')).toBeTruthy()
     expect(screen.getByText('本期版面')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '复制本期链接' })).toBeTruthy()
     const industryToc = screen.getByRole('link', { name: /行业动态/ })
     expect(industryToc.getAttribute('href')).toBe('#daily-section-1')
     const opinionToc = screen.getByRole('link', { name: /观点/ })

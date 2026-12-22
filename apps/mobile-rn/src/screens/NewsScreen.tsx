@@ -789,7 +789,16 @@ export default function NewsScreenWrapper() {
                 t={t}
                 colorScheme={resolvedTheme}
                 header={deskHeader}
+                initialKind={route.params?.kind}
                 initialPeriod={route.params?.period}
+                onCopyLink={(url) => {
+                  const ok = copyText(url)
+                  showFloat(
+                    ok ? t('newsDesk.copiedLink') : t('profile.copyFailRetry'),
+                    ok ? 'success' : 'warning',
+                  )
+                  return ok
+                }}
                 onCopyReport={(markdown) => {
                   const ok = copyText(markdown)
                   showFloat(

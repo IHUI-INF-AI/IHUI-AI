@@ -18,7 +18,7 @@ export type MainStackParamList = {
   /** 公司 —— 第三 tab（TabBar `company`）；真实 Web /company 承载 */
   CompanyMain: undefined
   /** 资讯 —— 第四 tab（TabBar `news`）；desk 让深链/通知直达情报台指定视图（如 daily），q 直达搜索/情报直答态，channel 直达频道（与 Web /news?channel= 同口径） */
-  NewsMain: { desk?: NewsDeskView; q?: string; channel?: string; period?: string } | undefined
+  NewsMain: { desk?: NewsDeskView; q?: string; channel?: string; kind?: NewsReportKind; period?: string } | undefined
   /** 我的 —— 第五 tab（TabBar `mine`） */
   ProfileMain: undefined
 }
@@ -38,6 +38,7 @@ export type MainTabKey = keyof MainStackParamList
 import type { DrawerTab } from '../components/Drawer'
 import type { TabBarKey } from '../components/TabBar'
 import type { NewsDeskView } from '@ihui/rn-app'
+import type { NewsReportKind } from '@ihui/shared/news'
 
 export const DRAWER_TAB_TO_RN_TAB: Record<DrawerTab, MainTabKey> = {
   home: 'HomeMain',

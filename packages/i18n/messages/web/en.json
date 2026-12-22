@@ -11556,7 +11556,9 @@
       "firstPartyCount": "{count} first-party releases",
       "firstPartyBadge": "First-party",
       "sectionItems": "{count} items",
-      "tocTitle": "In this issue"
+      "tocTitle": "In this issue",
+      "copyLink": "Copy issue link",
+      "copiedLink": "Link copied"
     },
     "newsEngine": {
       "title": "Source Radar",

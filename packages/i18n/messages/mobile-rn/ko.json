@@ -8823,7 +8823,9 @@
     "firstPartyCount": "공식 {count}건",
     "sectionItems": "{count}개",
     "readMinutes": "약 {count}분 소요",
-    "tocTitle": "목차"
+    "tocTitle": "목차",
+    "copyLink": "이번 호 링크 복사",
+    "copiedLink": "링크 복사됨"
   },
   "aiNews": {
     "newsStories": {
