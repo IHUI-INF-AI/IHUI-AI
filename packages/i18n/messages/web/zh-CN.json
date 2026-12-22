@@ -1025,6 +1025,8 @@
     "dockContainerContrastLess": "更低对比度",
     "dockContainerContrastNoPreference": "标准对比度",
     "dockContainerContrastInvalid": "对比度偏好无效",
+    "dockContainerAudioSampleRate": "音频采样率",
+    "dockContainerAudioSampleRateInvalid": "音频采样率仅支持 44100 或 48000 Hz",
     "dockContainerNotificationPermission": "通知权限",
     "dockContainerNotificationPermissionInvalid": "通知权限仅支持 granted / denied / default",
     "dockContainerNotificationGranted": "允许",

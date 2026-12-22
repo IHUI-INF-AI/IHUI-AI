@@ -1025,6 +1025,8 @@
     "dockContainerContrastLess": "Less contrast",
     "dockContainerContrastNoPreference": "Standard contrast",
     "dockContainerContrastInvalid": "Invalid contrast preference",
+    "dockContainerAudioSampleRate": "Audio sample rate",
+    "dockContainerAudioSampleRateInvalid": "Audio sample rate supports only 44100 or 48000 Hz",
     "dockContainerNotificationPermission": "Notification permission",
     "dockContainerNotificationPermissionInvalid": "Notification permission supports granted / denied / default only",
     "dockContainerNotificationGranted": "Granted",

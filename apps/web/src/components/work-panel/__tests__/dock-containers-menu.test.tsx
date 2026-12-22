@@ -1005,6 +1005,52 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     })
   })
 
+  it('展示并提交音频采样率，非法值拦截保存', async () => {
+    const audioContainer: DockedBrowserContainer = {
+      ...container,
+      id: 'audio',
+      name: '音频号',
+      audioSampleRate: 48000,
+    }
+    vi.mocked(getDockedBrowserContainers).mockResolvedValue({
+      active: 'default',
+      containers: [audioContainer],
+    })
+    render(
+      <DockContainersMenu
+        t={t}
+        x={0}
+        y={0}
+        containers={[audioContainer]}
+        active="default"
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+        onOpenTabIn={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 音频号' }))
+    const rate = screen.getByLabelText('dockContainerAudioSampleRate') as HTMLSelectElement
+    expect(rate.value).toBe('48000')
+    expect(Array.from(rate.options).map((o) => o.value)).toEqual(['', '44100', '48000'])
+    const extra = document.createElement('option')
+    extra.value = '96000'
+    extra.textContent = '96000'
+    rate.appendChild(extra)
+    fireEvent.change(rate, { target: { value: '96000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    expect(toast.error).toHaveBeenCalledWith('dockContainerAudioSampleRateInvalid')
+    expect(dockedBrowserContainerUpdate).not.toHaveBeenCalled()
+
+    fireEvent.change(rate, { target: { value: '44100' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    await waitFor(() => {
+      expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
+        'audio',
+        expect.objectContaining({ audioSampleRate: '44100' }),
+      )
+    })
+  })
+
   it('触摸点数或媒体设备数量非法时拦截提交', async () => {
     renderMenu()
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 默认身份' }))

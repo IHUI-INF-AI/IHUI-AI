@@ -87,6 +87,7 @@ export function DockContainersMenu({
   const [envCanvasNoise, setEnvCanvasNoise] = React.useState(false)
   const [envTextMetricsNoise, setEnvTextMetricsNoise] = React.useState(false)
   const [envAudioNoise, setEnvAudioNoise] = React.useState(false)
+  const [envAudioSampleRate, setEnvAudioSampleRate] = React.useState('')
   const [envWebglNoise, setEnvWebglNoise] = React.useState(false)
   const [envClientRectsNoise, setEnvClientRectsNoise] = React.useState(false)
   const [envPlatform, setEnvPlatform] = React.useState('')
@@ -219,6 +220,7 @@ export function DockContainersMenu({
     setEnvCanvasNoise(c.canvasNoise === true)
     setEnvTextMetricsNoise(c.textMetricsNoise === true)
     setEnvAudioNoise(c.audioNoise === true)
+    setEnvAudioSampleRate(c.audioSampleRate != null ? String(c.audioSampleRate) : '')
     setEnvWebglNoise(c.webglNoise === true)
     setEnvClientRectsNoise(c.clientRectsNoise === true)
     setEnvPlatform(c.platform ?? '')
@@ -314,6 +316,7 @@ export function DockContainersMenu({
       setEnvCanvasNoise(false)
       setEnvTextMetricsNoise(false)
       setEnvAudioNoise(false)
+      setEnvAudioSampleRate('')
       setEnvPlatform('')
       setEnvDisableWebRtc(false)
       setEnvTouchPoints('')
@@ -461,6 +464,10 @@ export function DockContainersMenu({
       toast.error(t('dockContainerKeyboardLayoutInvalid'))
       return
     }
+    if (envAudioSampleRate && !['44100', '48000'].includes(envAudioSampleRate)) {
+      toast.error(t('dockContainerAudioSampleRateInvalid'))
+      return
+    }
     if (envColorScheme && !['light', 'dark'].includes(envColorScheme)) {
       toast.error(t('dockContainerColorSchemeInvalid'))
       return
@@ -571,6 +578,9 @@ export function DockContainersMenu({
       patch.textMetricsNoise = envTextMetricsNoise
     }
     if (envAudioNoise || c.audioNoise != null) patch.audioNoise = envAudioNoise
+    if (envAudioSampleRate || c.audioSampleRate != null) {
+      patch.audioSampleRate = envAudioSampleRate
+    }
     if (envWebglNoise || c.webglNoise != null) patch.webglNoise = envWebglNoise
     if (envClientRectsNoise || c.clientRectsNoise != null) {
       patch.clientRectsNoise = envClientRectsNoise
@@ -1505,6 +1515,21 @@ export function DockContainersMenu({
                         onCheckedChange={setEnvAudioNoise}
                       />
                     </div>
+                    <label className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        {t('dockContainerAudioSampleRate')}
+                      </span>
+                      <NativeSelect
+                        value={envAudioSampleRate}
+                        aria-label={t('dockContainerAudioSampleRate')}
+                        onChange={(e) => setEnvAudioSampleRate(e.target.value)}
+                        className="h-7 w-[132px] shrink-0 px-2 text-label"
+                      >
+                        <option value="">{t('dockContainerPlatformDefault')}</option>
+                        <option value="44100">44100 Hz</option>
+                        <option value="48000">48000 Hz</option>
+                      </NativeSelect>
+                    </label>
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[11px] text-muted-foreground">
                         {t('dockContainerWebglNoise')}

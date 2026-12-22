@@ -144,6 +144,9 @@ struct DockContainer {
     /// 是否对该容器启用 AudioContext 指纹噪声保护（按容器 id 生成稳定确定性扰动）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     audio_noise: Option<bool>,
+    /// 容器级音频采样率（44100 / 48000 Hz），同步 AudioContext / OfflineAudioContext。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    audio_sample_rate: Option<u32>,
     /// 是否对该容器启用 WebGL readPixels 指纹噪声保护（按容器 id 稳定扰动像素）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     webgl_noise: Option<bool>,
@@ -271,6 +274,7 @@ fn default_container() -> DockContainer {
         canvas_noise: None,
         text_metrics_noise: None,
         audio_noise: None,
+        audio_sample_rate: None,
         webgl_noise: None,
         client_rects_noise: None,
         platform: None,
@@ -497,6 +501,20 @@ fn tab_container_spec(app: &AppHandle, tab_id: u64) -> Option<DockContainer> {
             .map(|t| t.container.clone())?
     };
     container_spec_by_id(app, &container_id)
+}
+
+/// 规范化容器音频采样率：空串清除；仅支持 44100 / 48000 Hz。
+fn clean_container_audio_sample_rate(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| matches!(*v, 44100 | 48000))
+        .map(Some)
+        .ok_or_else(|| "音频采样率仅支持 44100 或 48000 Hz".to_string())
 }
 
 /// 规范化容器 CPU 核心数：空串清除；合法范围 1-128。
@@ -1159,6 +1177,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let canvas_noise = spec.canvas_noise == Some(true);
     let text_metrics_noise = spec.text_metrics_noise == Some(true);
     let audio_noise = spec.audio_noise == Some(true);
+    let audio_sample_rate = spec.audio_sample_rate.filter(|v| matches!(*v, 44100 | 48000));
     let webgl_noise = spec.webgl_noise == Some(true);
     let client_rects_noise = spec.client_rects_noise == Some(true);
     let platform = spec
@@ -1284,6 +1303,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && !canvas_noise
         && !text_metrics_noise
         && !audio_noise
+        && audio_sample_rate.is_none()
         && !webgl_noise
         && !client_rects_noise
         && !has_system_fp
@@ -1896,6 +1916,77 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 "#
         .replace("__SEED__", &seed.to_string());
         js.push_str(&audio);
+    }
+    if let Some(rate) = audio_sample_rate {
+        let audio_hardware = r#"(function () {
+  if (window.__ihuiAudioHardwarePatched) return;
+  try { Object.defineProperty(window, '__ihuiAudioHardwarePatched', { value: true, configurable: true }); } catch (e) {}
+  const RATE = __RATE__;
+  const Base = window.BaseAudioContext && window.BaseAudioContext.prototype;
+  try {
+    if (Base) {
+      Object.defineProperty(Base, 'sampleRate', {
+        configurable: true,
+        get: function () { return RATE; },
+      });
+    }
+  } catch (e) {}
+  try {
+    const AB = window.AudioBuffer && window.AudioBuffer.prototype;
+    if (AB) {
+      Object.defineProperty(AB, 'sampleRate', {
+        configurable: true,
+        get: function () { return RATE; },
+      });
+    }
+  } catch (e) {}
+  const patchCtor = function (name) {
+    try {
+      const Orig = window[name];
+      if (typeof Orig !== 'function') return;
+      const Wrapped = new Proxy(Orig, {
+        construct: function (target, args, newTarget) {
+          try {
+            if (name === 'AudioContext' || name === 'webkitAudioContext') {
+              const src = args[0] && typeof args[0] === 'object' ? args[0] : {};
+              const opts = Object.assign({}, src);
+              opts.sampleRate = RATE;
+              return Reflect.construct(target, [opts], newTarget);
+            }
+            if (name === 'OfflineAudioContext' || name === 'webkitOfflineAudioContext') {
+              if (args.length >= 3 && typeof args[0] !== 'object') {
+                return Reflect.construct(target, [args[0], args[1], RATE], newTarget);
+              }
+              const src = args[0] && typeof args[0] === 'object' ? args[0] : {};
+              const opts = Object.assign({}, src);
+              opts.sampleRate = RATE;
+              return Reflect.construct(target, [opts], newTarget);
+            }
+          } catch (e) {}
+          return Reflect.construct(target, args, newTarget);
+        },
+      });
+      Object.defineProperty(window, name, { configurable: true, writable: true, value: Wrapped });
+      try {
+        Object.defineProperty(Wrapped, 'toString', {
+          configurable: true,
+          value: Function.prototype.toString.bind(Orig),
+        });
+      } catch (e) {}
+      try {
+        Object.defineProperty(Orig.prototype, 'constructor', {
+          configurable: true,
+          writable: true,
+          value: Wrapped,
+        });
+      } catch (e) {}
+    } catch (e) {}
+  };
+  ['AudioContext', 'webkitAudioContext', 'OfflineAudioContext', 'webkitOfflineAudioContext'].forEach(patchCtor);
+})();
+"#
+            .replace("__RATE__", &rate.to_string());
+        js.push_str(&audio_hardware);
     }
     if webgl_noise {
         let webgl_noise_js = r#"(function () {
@@ -3550,6 +3641,7 @@ fn containers_json(app: &AppHandle) -> Value {
                 "canvasNoise": c.canvas_noise,
                 "textMetricsNoise": c.text_metrics_noise,
                 "audioNoise": c.audio_noise,
+                "audioSampleRate": c.audio_sample_rate,
                 "webglNoise": c.webgl_noise,
                 "clientRectsNoise": c.client_rects_noise,
                 "platform": c.platform,
@@ -12686,6 +12778,7 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         canvas_noise: None,
         text_metrics_noise: None,
         audio_noise: None,
+        audio_sample_rate: None,
         webgl_noise: None,
         client_rects_noise: None,
         platform: None,
@@ -12824,6 +12917,7 @@ pub fn embedded_browser_dock_container_update(
     canvas_noise: Option<bool>,
     text_metrics_noise: Option<bool>,
     audio_noise: Option<bool>,
+    audio_sample_rate: Option<String>,
     webgl_noise: Option<bool>,
     client_rects_noise: Option<bool>,
     platform: Option<String>,
@@ -12955,6 +13049,13 @@ pub fn embedded_browser_dock_container_update(
         Some(None)
     } else {
         audio_noise.map(Some)
+    };
+    let audio_sample_rate_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        audio_sample_rate
+            .map(|raw| clean_container_audio_sample_rate(&raw))
+            .transpose()?
     };
     let webgl_noise_patch: Option<Option<bool>> = if clear_all {
         Some(None)
@@ -13321,6 +13422,9 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = audio_noise_patch {
             target.audio_noise = next;
+        }
+        if let Some(next) = audio_sample_rate_patch {
+            target.audio_sample_rate = next;
         }
         if let Some(next) = webgl_noise_patch {
             target.webgl_noise = next;
@@ -14276,6 +14380,16 @@ mod tests {
         assert_eq!(clean_container_keyboard_layout("").unwrap(), None);
         assert!(clean_container_keyboard_layout("jp").is_err());
         assert_eq!(
+            clean_container_audio_sample_rate(" 44100 ").unwrap(),
+            Some(44100)
+        );
+        assert_eq!(
+            clean_container_audio_sample_rate("48000").unwrap(),
+            Some(48000)
+        );
+        assert_eq!(clean_container_audio_sample_rate("").unwrap(), None);
+        assert!(clean_container_audio_sample_rate("96000").is_err());
+        assert_eq!(
             clean_container_color_scheme(" dark ").unwrap().as_deref(),
             Some("dark")
         );
@@ -14381,6 +14495,16 @@ mod tests {
         assert!(keyboard_js.contains("\"KeyY\":\"z\""));
         assert!(keyboard_js.contains("getLayoutMap"));
         assert!(keyboard_js.contains("Keyboard.prototype"));
+
+        let mut audio_rate_only = default_container();
+        audio_rate_only.audio_sample_rate = Some(44100);
+        let audio_rate_js = container_fingerprint_script(&audio_rate_only).unwrap();
+        assert!(audio_rate_js.contains("const RATE = 44100"));
+        assert!(audio_rate_js.contains("__ihuiAudioHardwarePatched"));
+        assert!(audio_rate_js.contains("BaseAudioContext"));
+        assert!(audio_rate_js.contains("AudioBuffer"));
+        assert!(audio_rate_js.contains("OfflineAudioContext"));
+        assert!(!audio_rate_js.contains("__RATE__"));
 
         let mut prefs_only = default_container();
         prefs_only.color_scheme = Some("dark".to_string());

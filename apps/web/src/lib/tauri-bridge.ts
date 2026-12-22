@@ -2012,6 +2012,8 @@ export interface DockedBrowserContainer {
   textMetricsNoise?: boolean | null
   /** 是否启用容器级 AudioContext 指纹噪声保护 */
   audioNoise?: boolean | null
+  /** 容器级音频采样率（44100 / 48000 Hz） */
+  audioSampleRate?: number | null
   /** 是否启用容器级 WebGL readPixels 噪声保护 */
   webglNoise?: boolean | null
   /** 是否启用容器级 Client Rects 测量噪声保护 */
@@ -2093,6 +2095,7 @@ export interface DockContainerEnvironment {
   canvasNoise?: boolean
   textMetricsNoise?: boolean
   audioNoise?: boolean
+  audioSampleRate?: string
   webglNoise?: boolean
   clientRectsNoise?: boolean
   platform?: string
@@ -2214,6 +2217,7 @@ export function dockedBrowserContainerUpdate(
     if (env.canvasNoise !== undefined) args.canvasNoise = env.canvasNoise
     if (env.textMetricsNoise !== undefined) args.textMetricsNoise = env.textMetricsNoise
     if (env.audioNoise !== undefined) args.audioNoise = env.audioNoise
+    if (env.audioSampleRate !== undefined) args.audioSampleRate = env.audioSampleRate
     if (env.webglNoise !== undefined) args.webglNoise = env.webglNoise
     if (env.clientRectsNoise !== undefined) args.clientRectsNoise = env.clientRectsNoise
     if (env.platform !== undefined) args.platform = env.platform

@@ -1025,6 +1025,8 @@
     "dockContainerContrastLess": "低いコントラスト",
     "dockContainerContrastNoPreference": "標準コントラスト",
     "dockContainerContrastInvalid": "コントラスト設定が無効です",
+    "dockContainerAudioSampleRate": "オーディオサンプルレート",
+    "dockContainerAudioSampleRateInvalid": "オーディオサンプルレートは 44100 または 48000 Hz のみ対応しています",
     "dockContainerNotificationPermission": "通知権限",
     "dockContainerNotificationPermissionInvalid": "通知権限は granted / denied / default のみ対応",
     "dockContainerNotificationGranted": "許可",
