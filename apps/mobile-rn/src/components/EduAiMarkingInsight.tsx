@@ -9,12 +9,12 @@
  * 计算规则只在 apps/api/src/services/ai-marking-insight.ts 一份;Web 端同字段渲染。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Tappable } from '@ihui/ui-native'
 import { fetchApi } from '@ihui/api-client'
 import { rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
+import Loading from './common/Loading'
 import { useI18n } from '../i18n'
-import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 
 export type EduAiMarkingInsightTab = 'history' | 'analysis' | 'report'
@@ -81,11 +81,9 @@ function fmtDate(value: string): string {
 
 export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
   const { t } = useI18n()
-  const { resolvedTheme } = useTheme()
-  const dark = resolvedTheme === 'dark'
   const fg = tokens.text.primary
   const sub = tokens.text.secondary
-  const cardBg = dark ? '#1c1c1e' : '#ffffff'
+  const cardBg = tokens.surface.card
 
   const [history, setHistory] = useState<RecordSummary[] | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -141,12 +139,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
   )
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={tokens.text.secondary} />
-        <Text style={{ color: sub, fontSize: rnType.bodySm.size }}>{t('eduMarking.loading')}</Text>
-      </View>
-    )
+    return <Loading text={t('eduMarking.loading')} />
   }
 
   if (tab === 'history') {
@@ -194,7 +187,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
                     const wrong = item.verdict.includes('错') || item.verdict.includes('部分')
                     return (
                       <View key={`${i}-${item.question}`} style={{ gap: rnSpacing['2xs'] }}>
-                        <Text style={{ color: wrong ? '#e11d48' : '#059669', fontSize: rnType.caption.size }}>
+                        <Text style={{ color: wrong ? tokens.danger.deepText : tokens.success.deepText, fontSize: rnType.caption.size }}>
                           {`#${i + 1} ${item.verdict} · ${item.score}`}
                         </Text>
                         {item.question ? (
@@ -211,7 +204,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
                           </Text>
                         ) : null}
                         {item.errorType ? (
-                          <Text style={{ color: '#e11d48', fontSize: rnType.caption.size }}>
+                          <Text style={{ color: tokens.danger.deepText, fontSize: rnType.caption.size }}>
                             {`${t('eduMarking.errorType')}${item.errorType}`}
                           </Text>
                         ) : null}
@@ -276,7 +269,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
                 <Text style={{ color: fg, fontSize: rnType.caption.size }}>
                   {`${s.subject} ${s.avgRate}%`}
                 </Text>
-                <View style={[styles.barTrack, { backgroundColor: dark ? '#2c2c2e' : '#f3f4f6' }]}>
+                <View style={[styles.barTrack, { backgroundColor: tokens.surface.muted }]}>
                   <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, s.avgRate))}%` }]} />
                 </View>
               </View>
@@ -331,7 +324,7 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
               <Text style={{ color: fg, fontSize: rnType.caption.size }}>
                 {`${s.subject} · ${t('eduMarking.analysisCount', { count: s.count })} · ${s.avgRate}%`}
               </Text>
-              <View style={[styles.barTrack, { backgroundColor: dark ? '#2c2c2e' : '#f3f4f6' }]}>
+              <View style={[styles.barTrack, { backgroundColor: tokens.surface.muted }]}>
                 <View style={[styles.barFill, { width: `${Math.max(0, Math.min(100, s.avgRate))}%` }]} />
               </View>
             </View>
@@ -368,12 +361,12 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
             <View key={`${w.recordId}-${i}`} style={{ gap: rnSpacing['2xs'] }}>
               <Text style={{ color: fg, fontSize: rnType.bodySm.size }}>{w.question || '—'}</Text>
               {w.studentAnswer ? (
-                <Text style={{ color: '#e11d48', fontSize: rnType.caption.size }}>
+                <Text style={{ color: tokens.danger.deepText, fontSize: rnType.caption.size }}>
                   {`${t('eduMarking.studentAnswer')}: ${w.studentAnswer}`}
                 </Text>
               ) : null}
               {w.correctAnswer ? (
-                <Text style={{ color: '#059669', fontSize: rnType.caption.size }}>
+                <Text style={{ color: tokens.success.deepText, fontSize: rnType.caption.size }}>
                   {`${t('eduMarking.correctAnswer')}${w.correctAnswer}`}
                 </Text>
               ) : null}
@@ -386,7 +379,6 @@ export function EduAiMarkingInsight({ tab }: { tab: EduAiMarkingInsightTab }) {
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', justifyContent: 'center', gap: rnSpacing.xs, paddingVertical: rnSpacing['2xl'] },
   card: { borderRadius: 12, padding: rnSpacing.md, gap: rnSpacing.xs },
   rowBetween: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
   title: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold },

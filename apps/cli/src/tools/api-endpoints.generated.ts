@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 57ce2fb85f90aba8ff5a25f46e3f5e4dbd72c8b8
-// inputsSha256: 1b091907e194efead8926746b89d83d68565a1c2ebeac9f44577d24dd55e436d
+// sourceCommit: 09032b499ca3fddeddac7ab6b167a5e81b7185a0
+// inputsSha256: 1e6cd95672f95c62c9b46a897d345096697d448be0e4c2f861ea084b406ed79f
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -196,7 +196,7 @@
 // input: apps/api/src/routes/ai-generation.ts fabeac4922500cd968c3417d5fddbd256ccd1da48bbc42efe25292b1578c4377
 // input: apps/api/src/routes/ai-grading.ts db0a959ce3c6479d5ffa82c18724c3c6fe1b556e91ffb3d2d7d09da5238d7f04
 // input: apps/api/src/routes/ai-image-edit.ts 7d5f66150c8b303cbbf368bf236699677b893d3e6b2cf411b72f42f91ec1541a
-// input: apps/api/src/routes/ai-marking-proxy.ts 4401dab65294fd3d0b81e527c85541b3f8bb2bf38af8c8aa11ce183b37de9ea5
+// input: apps/api/src/routes/ai-marking-proxy.ts 511b9bd6f76e4369a6ef27b6cab14a9bd7fc12903eceeda75b6b97bd18b153f2
 // input: apps/api/src/routes/ai-pricing.ts 4c0106551b1a21bed940e53067310fc46efe08e8a3615fa9af8911f272070303
 // input: apps/api/src/routes/ai-skills-proxy.ts b8b03e8979827ccf5e6b2678a48699a343480ce1c2344c70f5d6a0cc47aefcff
 // input: apps/api/src/routes/ai-task-templates.ts 6216d887b5f2f308f842409989cedf3e3069d5586ed262741d6c2483351c92bc
@@ -367,8 +367,9 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 4c6b1a7aad8fc3807f4e6b32ff93128c970e6f1eccdd8d3838dd956d3d848222
-// input: apps/api/src/routes/index.ts 30d5f43be574efe59d7232e1b74ce190636e2fde6c4e6af909e1837b6a8d50de
+// input: apps/api/src/routes/index.ts 7d17737245c0f2ad69e036d6233026db6f57cb405708ebfd0eaf9bcf517e13bc
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
+// input: apps/api/src/routes/internal-ai-marking-pool.ts abe581a3e88bfce1a2360603597cc93dd1a4269dfdc7e0eae0b0a9036be80d77
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts c8126db9c19599e153b3ba532f902cdad5f920d09057946702da692cfe4dac8a
 // input: apps/api/src/routes/internal-relay-user-pool.ts c499672cebd7af6028ddd1db3f54536bbc12c8de162f2c095e3d9b2636420a7f
 // input: apps/api/src/routes/internal-tool-invocation-ledger.ts d139265c42d01a562b1d0101055c4c462be7f1f4c791f042c55f4533fc73f8c1
@@ -639,9 +640,9 @@
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
-// files: 629
-// endpoints: 6509
-// generatedAt: 2026-12-22T12:15:04.351Z
+// files: 630
+// endpoints: 6516
+// generatedAt: 2026-12-22T12:25:36.874Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -3325,8 +3326,13 @@ POST	/api/ai-image/user-agent	ai-image	apps/api/src/routes/ai-image-edit.ts	exac
 DELETE	/api/ai-image/user-agent/:id	ai-image	apps/api/src/routes/ai-image-edit.ts	exact
 GET	/api/ai-image/user-agent/:id	ai-image	apps/api/src/routes/ai-image-edit.ts	exact
 GET	/api/ai-image/user-agent/list	ai-image	apps/api/src/routes/ai-image-edit.ts	exact
+GET	/api/ai-marking/analysis	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
 POST	/api/ai-marking/grade	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
 GET	/api/ai-marking/models	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
+GET	/api/ai-marking/records	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
+DELETE	/api/ai-marking/records/:id	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
+GET	/api/ai-marking/records/:id	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
+GET	/api/ai-marking/report	ai-marking	apps/api/src/routes/ai-marking-proxy.ts	exact
 GET	/api/ai-model-info	ai-model-info	apps/api/src/routes/index.ts	exact
 GET	/api/ai-pricing	ai-pricing	apps/api/src/routes/ai-pricing.ts	exact
 GET	/api/ai-pricing/:modelId	ai-pricing	apps/api/src/routes/ai-pricing.ts	exact
@@ -5180,6 +5186,8 @@ POST	/api/interactions/comment	interactions	apps/api/src/routes/interactions.ts	
 POST	/api/interactions/follow	interactions	apps/api/src/routes/interactions.ts	exact
 POST	/api/interactions/like	interactions	apps/api/src/routes/interactions.ts	exact
 POST	/api/internal/agent-teams/ops	internal	apps/api/src/routes/agent-teams-internal.ts	exact
+POST	/api/internal/ai-marking/pool-complete	internal	apps/api/src/routes/internal-ai-marking-pool.ts	exact
+GET	/api/internal/ai-marking/pool-vision-models	internal	apps/api/src/routes/internal-ai-marking-pool.ts	exact
 POST	/api/internal/relay/account-pool/credential	internal	apps/api/src/routes/internal-relay-account-pool-credential.ts	exact
 POST	/api/internal/relay/account-pool/raccoon-token	internal	apps/api/src/routes/internal-relay-account-pool-credential.ts	exact
 POST	/api/internal/relay/user-pool/delete	internal	apps/api/src/routes/internal-relay-user-pool.ts	exact
@@ -7153,5 +7161,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T12:15:04.351Z'
-export const API_ENDPOINT_LINE_COUNT = 6509
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T12:25:36.874Z'
+export const API_ENDPOINT_LINE_COUNT = 6516
