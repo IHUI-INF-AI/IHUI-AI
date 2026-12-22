@@ -18,6 +18,7 @@ import {
 } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import {
+  PAID_CONSENT_MAX_MODELS,
   storePaidConsentToken,
   useAiPaidConsentDialogStore,
   type AiPaidConsentRequest,
@@ -318,6 +319,12 @@ export function PaidConsentDialog() {
                 </div>
               )}
 
+              {selectedCount >= PAID_CONSENT_MAX_MODELS && (
+                <div className="text-size-caption text-muted-foreground">
+                  已达到单次最多选择 {PAID_CONSENT_MAX_MODELS} 个模型的上限；取消勾选后可改选其他模型。
+                </div>
+              )}
+
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {channels.length === 0 ? (
                   <div className="rounded-md bg-muted/40 p-3 text-label text-muted-foreground">
@@ -332,15 +339,18 @@ export function PaidConsentDialog() {
                       <div className="flex flex-wrap gap-x-4 gap-y-1.5">
                         {channel.models.map((model) => {
                           const key = entryKey(channel.providerCode, model.modelId)
+                          const checked = selected.has(key)
+                          const reachedLimit = selectedCount >= PAID_CONSENT_MAX_MODELS && !checked
                           return (
                             <label
                               key={`${channel.id}-${model.modelId}`}
-                              className="flex cursor-pointer items-center gap-1.5 text-label text-foreground"
+                              className={`flex items-center gap-1.5 text-label text-foreground ${reachedLimit ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
                             >
                               <input
                                 type="checkbox"
                                 className="h-3.5 w-3.5"
-                                checked={selected.has(key)}
+                                checked={checked}
+                                disabled={reachedLimit}
                                 onChange={() => toggleModel(channel.providerCode, model.modelId)}
                               />
                               <span>{model.displayName || model.modelId}</span>
