@@ -1298,4 +1298,39 @@ def test_read_only_followup_deadline_caps_step_and_whole_chain() -> None:
     assert 0.0 < capped - time.monotonic() <= 20.0
 
 
+def test_tool_pack_schema_followup_targets_only_when_user_names_tool() -> None:
+    """用户点名要某工具的参数说明、且 tool_pack:list 已成功时，才自动补查该工具 schema。"""
+    from app.services.conversation import ToolCallRecord, _tool_pack_schema_followup_targets
+
+    list_record = ToolCallRecord(
+        tool="tool_pack",
+        arguments={"action": "list"},
+        result={
+            "ok": True,
+            "packs": {
+                "agents": {"count": 2, "tools": ["agent_registry", "agent_ops"]},
+                "all": {"count": 2, "tools": [], "note": "全量目录"},
+            },
+        },
+        ok=True,
+    )
+    prompt = "请查询 agent_registry 这个工具的完整参数说明，并说明 create/update/delete 的关键字段"
+    assert _tool_pack_schema_followup_targets(prompt, [list_record]) == ["agent_registry"]
+    # 没点名具体工具名（只是泛问工具包有哪些工具）不触发
+    assert _tool_pack_schema_followup_targets("工具包有哪些工具", [list_record]) == []
+    # 已经查过该工具 schema 就不再重复
+    schema_done = ToolCallRecord(
+        tool="tool_pack",
+        arguments={"action": "schema", "tool": "agent_registry"},
+        result={"ok": True, "tool": {}},
+        ok=True,
+    )
+    assert _tool_pack_schema_followup_targets(prompt, [list_record, schema_done]) == []
+    # list 没成功不触发
+    list_failed = ToolCallRecord(
+        tool="tool_pack", arguments={"action": "list"}, result={"ok": False}, ok=False
+    )
+    assert _tool_pack_schema_followup_targets(prompt, [list_failed]) == []
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

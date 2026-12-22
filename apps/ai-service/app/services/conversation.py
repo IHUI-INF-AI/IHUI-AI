@@ -1393,6 +1393,51 @@ def _read_only_followup_deadline(start: float) -> float:
     return min(now + _READ_ONLY_STEP_BUDGET_SECONDS, start + _READ_ONLY_CHAIN_CAP_SECONDS)
 
 
+_TOOL_SCHEMA_ASK_RE = re.compile(
+    r"(参数|字段|入参|schema|完整说明|接口说明|怎么用|如何使用)", re.IGNORECASE
+)
+
+
+def _tool_pack_schema_followup_targets(user_input: str, tool_calls: list[Any]) -> list[str]:
+    """用户点名要某工具的完整参数说明、且 tool_pack:list 已成功时，返回要自动补查 schema 的工具名。
+
+    模型下一轮自己去调 tool_pack:schema 时，号池慢时段可能整轮卡住（实测 90 秒无回包，
+    只能拿清单回执交差）。这一步是确定性的只读查询，直接由服务端补上，模型只负责总结。
+    """
+    if not _TOOL_SCHEMA_ASK_RE.search(user_input or ""):
+        return []
+    list_ok = False
+    done: set[str] = set()
+    known: set[str] = set()
+    for tc in tool_calls:
+        if getattr(tc, "tool", "") != "tool_pack" or not getattr(tc, "ok", False):
+            continue
+        args = getattr(tc, "arguments", None) or {}
+        action = str(args.get("action") or "").strip() if isinstance(args, dict) else ""
+        if action == "list":
+            list_ok = True
+            result = getattr(tc, "result", None) or {}
+            packs = result.get("packs") if isinstance(result, dict) else None
+            if isinstance(packs, dict):
+                for info in packs.values():
+                    if isinstance(info, dict):
+                        known.update(
+                            t for t in (info.get("tools") or []) if isinstance(t, str)
+                        )
+        elif action == "schema":
+            done.add(str(args.get("tool") or "").strip())
+    if not list_ok:
+        return []
+    lowered = (user_input or "").lower()
+    return [
+        name
+        for name in sorted(known)
+        if name
+        and name not in done
+        and re.search(rf"(?<![a-z0-9_]){re.escape(name.lower())}(?![a-z0-9_])", lowered)
+    ]
+
+
 _PRECHECK_DOMAIN_LABELS = {
     "runs": "运行",
     "dispatch": "派单",
@@ -3216,6 +3261,66 @@ class ConversationService:
                             })
                             forced_tool_choice = "required"
                             precheck_delete_steered = True
+
+                if strict_tool_use and not artifact_delivery and it < max_iterations - 1:
+                    # 用户点名要某工具的参数说明：tool_pack:list 已拿到工具名，schema 是纯只读、
+                    # 结果确定的查询，直接服务端补查，不把这一步押在下一轮模型调用上（慢时段易卡死）。
+                    for schema_target in _tool_pack_schema_followup_targets(user_input, tool_calls):
+                        auto_schema_id = f"auto_schema_{it}_{len(tool_calls)}"
+                        auto_schema_args = {"action": "schema", "tool": schema_target}
+                        messages.append({
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": auto_schema_id,
+                                "type": "function",
+                                "function": {
+                                    "name": "tool_pack",
+                                    "arguments": json.dumps(auto_schema_args, ensure_ascii=False),
+                                },
+                            }],
+                        })
+                        auto_schema_result, auto_schema_ms = await _execute_tool_call(
+                            "tool_pack",
+                            auto_schema_args,
+                            user_id=user_id,
+                            session_id=sid,
+                            user_role=user_role,
+                        )
+                        auto_schema_record = ToolCallRecord(
+                            tool="tool_pack",
+                            arguments=auto_schema_args,
+                            result=auto_schema_result,
+                            ok=bool(auto_schema_result.get("ok")),
+                            duration_ms=auto_schema_ms,
+                        )
+                        tool_calls.append(auto_schema_record)
+                        _stage_ms(
+                            "tool_execute",
+                            "ok" if auto_schema_record.ok else "failed",
+                            auto_schema_record.duration_ms,
+                            1,
+                            "tool=tool_pack",
+                        )
+                        trace.append({
+                            "node": "tool_execute",
+                            "tool": "tool_pack",
+                            "ok": auto_schema_record.ok,
+                            "duration_ms": auto_schema_record.duration_ms,
+                            "auto_schema": True,
+                        })
+                        raw_auto_schema = scan_and_frame_tool_result(
+                            json.dumps(auto_schema_result, ensure_ascii=False)[
+                                :_TOOL_RESULT_SCHEMA_CHARS
+                            ],
+                            tool_name="tool_pack",
+                        )
+                        messages.append({
+                            "role": "tool",
+                            "tool_call_id": auto_schema_id,
+                            "name": "tool_pack",
+                            "content": raw_auto_schema,
+                        })
 
                 if strict_tool_use and artifact_delivery and it < max_iterations - 1:
                     round_signatures = [
