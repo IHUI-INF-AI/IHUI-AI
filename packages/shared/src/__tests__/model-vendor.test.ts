@@ -72,7 +72,9 @@ describe('模型展示名的单一口径', () => {
   it('腾讯混元内部代号按确定映射展示,不能把 hy4flash 当成无名模型', () => {
     expect(publicModelLabel('hy4flash')).toBe('Hunyuan 4 Flash')
     expect(publicModelLabel('Hy4-Flash')).toBe('Hunyuan 4 Flash')
-    expect(publicModelLabel('hy4flash-free')).toBe('Hunyuan 4 Flash Free')
+    // 2026-12-22 李总定规:限免只算我方成本,对外不露出 Free;旧展示名一并归一。
+    expect(publicModelLabel('hy4flash-free')).toBe('Hunyuan 4 Flash')
+    expect(publicModelLabel('Hunyuan 4 Flash Free')).toBe('Hunyuan 4 Flash')
     expect(publicModelLabel('hy4std')).toBe('Hunyuan 4')
     expect(publicModelLabel('hy4-preview')).toBe('Hunyuan 4 Preview')
     expect(publicModelLabel('hy3')).toBe('Hunyuan 3')

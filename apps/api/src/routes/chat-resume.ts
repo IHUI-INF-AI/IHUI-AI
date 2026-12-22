@@ -15,6 +15,7 @@ import { aiServiceFetchStream } from '../utils/ai-service-fetch.js'
 import { startSseHeartbeat } from '../utils/sse-stream-registry.js'
 import { loadRepoWikiContext } from '../services/repo-wiki-context.js'
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
+import { canonicalPoolPublicModelId } from '../services/pool-model-identity.js'
 import { streamPoolChat } from '../services/pool-chat-stream.js'
 import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
 import { attachUsageCostSnapshot } from '../services/usage-cost-snapshot.js'
@@ -163,7 +164,7 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         conversationId,
         messageId,
         messages,
-        model,
+        model: modelInput,
         channel,
         poolScope,
         mode,
@@ -175,6 +176,9 @@ export const chatResumeRoutes: FastifyPluginAsync = async (server) => {
         contextLimit,
         repoName,
       } = parsed.data
+
+      // 2026-12-22 李总定规:限免上游变体不再作为独立对外模型,历史续接请求统一归一到正常模型。
+      const model = modelInput ? canonicalPoolPublicModelId(modelInput) : modelInput
 
       if (!(await assertOwnedConversation(request, conversationId))) {
         return reply.status(404).send(error(404, '对话不存在或无权限'))

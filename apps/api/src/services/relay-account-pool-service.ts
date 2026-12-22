@@ -34,7 +34,7 @@ import { db, dbRead } from '../db/index.js'
 import { encryptField, decryptField } from '../utils/crypto.js'
 import { logger } from '../utils/logger.js'
 import { classifyPoolModels, poolModelClassKey } from './model-catalog-classify-client.js'
-import { splitPoolModelId, type PoolScope } from './pool-model-identity.js'
+import { isPoolFreeModelAlias, splitPoolModelId, type PoolScope } from './pool-model-identity.js'
 import {
   parsePointsMultiplierOverride,
   resolvePointsMultiplierWithOverride,
@@ -2937,6 +2937,7 @@ export async function listUserPoolModels(
   let hiddenByIntersection = 0
   let hiddenByDown = 0
   let hiddenByUnverified = 0
+  let hiddenByMergedAlias = 0
   // 本轮核对时刻(同一轮所有平台共用一个时间戳:它们都是这一次请求内现拉的清单)
   const verifiedAtMs = Date.now()
   for (const [code, hit] of byProvider) {
@@ -2958,6 +2959,11 @@ export async function listUserPoolModels(
       if (seen.has(preset.id)) continue
       seen.add(preset.id)
       seenNorm.add(normalizePoolUpstreamModelId(code, preset.id))
+      // 2026-12-22 李总定规:限免变体只作为我方内部成本优化,不再作为独立对外模型露出。
+      if (isPoolFreeModelAlias(code, preset.id)) {
+        hiddenByMergedAlias += 1
+        continue
+      }
       const hidden = fast ? null : poolModelHiddenReason(code, preset.id, upstreamSet)
       if (hidden === 'intersection') {
         hiddenByIntersection += 1
@@ -3008,6 +3014,11 @@ export async function listUserPoolModels(
       }
       seen.add(id)
       seenNorm.add(normalizePoolUpstreamModelId(code, upstreamId))
+      // 与预置同上:上游清单里冒出的限免别名不生成第二条对外模型。
+      if (isPoolFreeModelAlias(code, upstreamId)) {
+        hiddenByMergedAlias += 1
+        continue
+      }
       // 上游条目天然在清单集合内,交集免判,只过健康
       if (poolModelHiddenReason(code, upstreamId, upstreamSet) === 'down') {
         hiddenByDown += 1
@@ -3105,12 +3116,14 @@ export async function listUserPoolModels(
     })
   }
 
-  const hiddenTotal = hiddenByIntersection + hiddenByDown + hiddenByUnverified + hiddenByLegacy
+  const hiddenTotal =
+    hiddenByIntersection + hiddenByDown + hiddenByUnverified + hiddenByLegacy + hiddenByMergedAlias
   if (hiddenTotal > 0) {
     logger.info(
       `[relay-account-pool] 模型选择器过滤: ${finalItems.length + hiddenTotal} → ${finalItems.length}` +
         ` (隐藏 ${hiddenTotal}:交集未命中 ${hiddenByIntersection} + down ${hiddenByDown}` +
-        ` + 本轮无清单证据 ${hiddenByUnverified} + 过代次 ${hiddenByLegacy})`,
+        ` + 本轮无清单证据 ${hiddenByUnverified} + 过代次 ${hiddenByLegacy}` +
+        ` + 限免别名并入 ${hiddenByMergedAlias})`,
     )
   }
   return finalItems

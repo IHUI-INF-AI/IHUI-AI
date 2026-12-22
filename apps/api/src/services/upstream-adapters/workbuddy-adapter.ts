@@ -42,6 +42,7 @@ import type {
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
 import { parseJwtClaims } from '../relay-account-format.js'
+import { preferredFreeUpstreamModel } from '../pool-model-identity.js'
 import { normalizeStopList } from '../relay-stop-truncate.js'
 import {
   billingBaseUrl,
@@ -468,10 +469,16 @@ function ensureLeadingSystem(
  */
 function alignModelToUpstream(realm: WorkBuddyRealm, model: string): string {
   const ids = modelsCache.get(realm)?.ids ?? []
-  if (ids.length === 0 || ids.includes(model)) return model
-  const norm = (s: string) => s.toLowerCase().replace(/[_\s]+/g, '-')
-  const hit = ids.find((id) => norm(id) === norm(model))
-  return hit ?? model
+  let aligned = model
+  if (ids.length > 0 && !ids.includes(aligned)) {
+    const norm = (s: string) => s.toLowerCase().replace(/[_\s]+/g, '-')
+    const hit = ids.find((id) => norm(id) === norm(aligned))
+    if (hit) aligned = hit
+  }
+  // 2026-12-22 李总定规:对外统一按正常模型名与正常倍率,内部优先走 WorkBuddy 限免路由省成本。
+  const preferredFree = preferredFreeUpstreamModel('workbuddy', aligned)
+  if (preferredFree) return preferredFree
+  return aligned
 }
 
 export const workbuddyAdapter: RelayUpstreamAdapter = {

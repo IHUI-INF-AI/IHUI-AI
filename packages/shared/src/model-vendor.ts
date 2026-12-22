@@ -533,8 +533,9 @@ const KNOWN_MODEL_ALIAS_LABELS: Readonly<Record<string, string>> = {
   hy4std: 'Hunyuan 4',
   hy4flash: 'Hunyuan 4 Flash',
   'hy4-flash': 'Hunyuan 4 Flash',
-  'hy4-flash-free': 'Hunyuan 4 Flash Free',
-  'hy4flash-free': 'Hunyuan 4 Flash Free',
+  'hy4-flash-free': 'Hunyuan 4 Flash',
+  'hy4flash-free': 'Hunyuan 4 Flash',
+  'hunyuan-4-flash-free': 'Hunyuan 4 Flash',
   'hy4-preview': 'Hunyuan 4 Preview',
   'hy4-preview-x': 'Hunyuan 4 Preview',
   'qmodel-38max': 'Qoder · Qwen3.8 Max',
@@ -684,7 +685,7 @@ const PROVIDER_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   sambanova: 'SambaNova',
 }
 
-function providerDisplayLabelOf(provider: string | undefined | null): string {
+export function providerDisplayLabelOf(provider: string | undefined | null): string {
   const raw = (provider ?? '').trim()
   if (!raw) return ''
   return PROVIDER_DISPLAY_LABELS[raw.toLowerCase()] ?? raw

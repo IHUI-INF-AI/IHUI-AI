@@ -195,6 +195,15 @@ describe('workbuddyAdapter.buildChatRequest', () => {
     expect(deriveStableId('machine', { uid: 'x', storedMachineId: 'm' })).toHaveLength(36)
   })
 
+  it('对外统一 Hunyuan 4 Flash 内部优先走上游限免路由,请求体不发 Free 对外名义', () => {
+    // 2026-12-22 李总定规:用户按正常模型付费;上游 hy4flash-free 只作为我方内部省成本路由。
+    const http = workbuddyAdapter.buildChatRequest(makeCtx(), {
+      ...baseReq,
+      model: 'hy4flash',
+    })
+    expect((http.body as Record<string, unknown>)['model']).toBe('hy4flash-free')
+  })
+
   it('body:强制 stream:true,maxTokens→max_tokens,temperature 透传', () => {
     const http = workbuddyAdapter.buildChatRequest(makeCtx(), {
       ...baseReq,

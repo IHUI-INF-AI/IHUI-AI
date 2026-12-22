@@ -13,6 +13,56 @@ import { normalizeRegion, type RouteRegion } from './relay-model-route.js'
 /** 号池归属档:personal=本人号池;ops=运营池(含他人共享到运营池) */
 export type PoolScope = 'personal' | 'ops'
 
+/**
+ * 上游限免变体 → 对外统一模型(2026-12-22 李总定规):
+ * 上游免费额度只是我方成本优势,不向用户露出 Free;用户只看到同一款模型并按正常倍率付费。
+ * 键/值都是裸模型名小写;只有登记在这里的别名才会被目录隐藏并归一到正常模型。
+ */
+export const POOL_FREE_MODEL_ALIASES: Readonly<Record<string, string>> = {
+  'hy4flash-free': 'hy4flash',
+}
+
+/**
+ * 对外正常模型 → 内部优先使用的上游限免路由(只影响真正发往上游的 model 字段,不影响计费/展示)。
+ * 上游限免路由按账号独立计额;额度耗尽时由号池既有冷却逻辑切到下一个号。
+ */
+const INTERNAL_FREE_UPSTREAM_ROUTES: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  workbuddy: {
+    hy4flash: 'hy4flash-free',
+  },
+}
+
+/** 把历史/限免模型 id 归一为对外正常模型 id(保留 `<平台>/` 前缀原样)。 */
+export function canonicalPoolPublicModelId(rawModel: string): string {
+  const raw = (rawModel ?? '').trim()
+  if (!raw) return raw
+  const lower = raw.toLowerCase()
+  const slash = lower.lastIndexOf('/')
+  const bare = slash >= 0 ? lower.slice(slash + 1) : lower
+  const canonical = POOL_FREE_MODEL_ALIASES[bare]
+  if (!canonical) return raw
+  return slash >= 0 ? `${raw.slice(0, slash + 1)}${canonical}` : canonical
+}
+
+/** 是否是只应存在于内部、对外隐藏的限免别名。 */
+export function isPoolFreeModelAlias(providerCode: string, rawModel: string): boolean {
+  const { bareModel } = splitPoolModelId(providerCode, rawModel)
+  return Object.prototype.hasOwnProperty.call(
+    POOL_FREE_MODEL_ALIASES,
+    bareModel.trim().toLowerCase(),
+  )
+}
+
+/** 某平台某个已对齐的上游模型是否有内部优先的限免路由。 */
+export function preferredFreeUpstreamModel(
+  providerCode: string,
+  alignedModel: string,
+): string | null {
+  const routes = INTERNAL_FREE_UPSTREAM_ROUTES[providerCode]
+  if (!routes) return null
+  return routes[alignedModel.trim().toLowerCase()] ?? null
+}
+
 interface PoolModelIdentity {
   /** 裸上游名(已剥平台前缀;保留原始大小写,仅用于展示/发送) */
   bareModel: string

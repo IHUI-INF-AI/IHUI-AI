@@ -82,6 +82,11 @@ import {
   poolModelHiddenReason,
 } from '../src/services/relay-account-pool-service.js'
 import {
+  canonicalPoolPublicModelId,
+  isPoolFreeModelAlias,
+  preferredFreeUpstreamModel,
+} from '../src/services/pool-model-identity.js'
+import {
   normalizePoolUpstreamModelId,
   recordModelNotFound,
   resetPoolModelHealthForTest,
@@ -238,6 +243,21 @@ describe('listUserPoolModels 连通过滤', () => {
     expect(byId.get('ollama/llama3')?.pointsMultiplier).toBe(0)
   })
 
+  it('限免变体只做内部成本路由:目录只留正常模型,不出现 free 条目', async () => {
+    // 2026-12-22 李总定规:用户按正常模型付费,上游免不免费是我方成本。
+    presetRows = [
+      { providerCode: 'trae', modelId: 'hy4flash', displayName: 'Hunyuan 4 Flash' },
+      { providerCode: 'trae', modelId: 'hy4flash-free', displayName: 'Hunyuan 4 Flash Free' },
+    ]
+    detailedResult = {
+      ok: true,
+      models: [{ id: 'hy4flash' }, { id: 'hy4flash-free' }],
+    }
+    const items = await listUserPoolModels('u-merge-free-alias', { refresh: true })
+    expect(items.map((m) => m.id)).toEqual(['hy4flash'])
+    expect(items[0]?.name).toBe('Hunyuan 4 Flash')
+  })
+
   it('缓存命中沿用上一轮 ok 与清单:不再打上游', async () => {
     presetRows = [
       { providerCode: 'trae', modelId: 'Doubao-A', displayName: '豆包A' },
@@ -337,5 +357,28 @@ describe('poolModelHiddenReason(纯函数过滤判定)', () => {
     expect(normalizePoolUpstreamModelId('trae', 'trae/GLM-4')).toBe(
       normalizePoolUpstreamModelId('trae', 'GLM-4'),
     )
+  })
+})
+
+describe('限免别名归一与内部限免路由(2026-12-22)', () => {
+  it('对外模型 id 归一:裸名与带平台前缀都落到正常模型', () => {
+    expect(canonicalPoolPublicModelId('hy4flash-free')).toBe('hy4flash')
+    expect(canonicalPoolPublicModelId('workbuddy/hy4flash-free')).toBe('workbuddy/hy4flash')
+    expect(canonicalPoolPublicModelId('hy4flash')).toBe('hy4flash')
+    expect(canonicalPoolPublicModelId('other-model')).toBe('other-model')
+  })
+
+  it('别名只命中登记的限免变体,不误伤正常模型', () => {
+    expect(isPoolFreeModelAlias('workbuddy', 'hy4flash-free')).toBe(true)
+    expect(isPoolFreeModelAlias('workbuddy', 'workbuddy/hy4flash-free')).toBe(true)
+    expect(isPoolFreeModelAlias('workbuddy', 'hy4flash')).toBe(false)
+    expect(isPoolFreeModelAlias('trae', 'hy4flash')).toBe(false)
+  })
+
+  it('内部限免路由只在 WorkBuddy 的对外正常模型上生效', () => {
+    expect(preferredFreeUpstreamModel('workbuddy', 'hy4flash')).toBe('hy4flash-free')
+    expect(preferredFreeUpstreamModel('workbuddy', 'HY4FLASH')).toBe('hy4flash-free')
+    expect(preferredFreeUpstreamModel('doubao', 'hy4flash')).toBeNull()
+    expect(preferredFreeUpstreamModel('workbuddy', 'hy4flash-free')).toBeNull()
   })
 })

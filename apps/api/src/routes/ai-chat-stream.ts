@@ -84,6 +84,7 @@ import {
 import { guardModelAdmission } from '../services/org-policy-service.js'
 // 2026-12-02 统一入口:号池通道由服务端判定,执行腿走 relay 转发器(SSE 直吐)
 import { isPoolChatModel } from '../services/pool-model-routing-server.js'
+import { canonicalPoolPublicModelId } from '../services/pool-model-identity.js'
 import { resolveAutoChatRouteLive } from '../services/chat-auto-resolve.js'
 import {
   readPromptOverhead,
@@ -2091,8 +2092,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         // 差距①(2026-10-30 立):inputId —— 不在这里解构就会被静默留在 parsed.data 里
         // ⇒ 上游收不到而界面看着正常(同 D130/sandboxMode 那一型)。
         inputId,
-        model,
-        modelId,
+        model: modelInput,
+        modelId: modelIdInput,
         agentId,
         materialContent,
         workspacePath,
@@ -2122,6 +2123,9 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         knowledgeContext,
         metadata,
       } = parsed.data
+      // 2026-12-22 李总定规:限免上游变体不再作为独立对外模型,历史请求统一归一到正常模型。
+      const model = modelInput ? canonicalPoolPublicModelId(modelInput) : modelInput
+      const modelId = modelIdInput ? canonicalPoolPublicModelId(modelIdInput) : modelIdInput
       // 2026-12-04 立:确定性动作短路(入口层) —— 命中"清空本账号全部对话"时不进模型、
       // 不进计费占位,直接落库并回一帧回答。实测该请求走"自动"模型时进的是号池转发,
       // 且 prepare/计费链会把首包拖过 15s 触发前端重发、撞 REQUEST_IN_PROGRESS 409;
@@ -2861,8 +2865,8 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       const {
         messages: rawMessages,
         sessionId,
-        model,
-        modelId,
+        model: modelInput,
+        modelId: modelIdInput,
         agentId,
         materialContent,
         workspacePath,
@@ -2898,6 +2902,9 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         questionId,
         answer,
       } = parsed.data
+      // 2026-12-22 李总定规:限免上游变体不再作为独立对外模型,历史请求统一归一到正常模型。
+      const model = modelInput ? canonicalPoolPublicModelId(modelInput) : modelInput
+      const modelId = modelIdInput ? canonicalPoolPublicModelId(modelIdInput) : modelIdInput
       const resolvedModel = model ?? modelId
       const userId = request.userId
       const conversationId = metadata?.conversationId

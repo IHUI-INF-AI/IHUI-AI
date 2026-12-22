@@ -82,6 +82,7 @@ import {
   readAccountForRefresh,
 } from './relay-account-pool-scheduler.js'
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
+import { canonicalPoolPublicModelId } from './pool-model-identity.js'
 import {
   clearAccountCooldown,
   getAccountsCooldownUntil,
@@ -438,7 +439,7 @@ const PREFERRED_POOL_PROVIDER_RULES: ReadonlyArray<{
 
 /** 归一化用于匹配跨平台偏好的模型身份:去平台前缀/区段/平台私有前缀。 */
 function normalizePoolPreferenceModelId(rawModel: string): string {
-  const trimmed = rawModel.trim()
+  const trimmed = canonicalPoolPublicModelId(rawModel)
   const provider = providerFromModelPrefix(trimmed)
   const bare = provider ? stripPoolProviderPrefix(provider, trimmed) : trimmed
   return bare
@@ -495,7 +496,7 @@ function poolModelMatchRank(modelId: string, rawModel: string): number {
   return 0
 }
 
-async function resolvePoolProviders(
+async function resolvePoolProvidersRaw(
   rawModel: string,
   opts: { userId?: string; poolScope?: 'personal' | 'ops' } = {},
 ): Promise<ResolvedPoolProvider[]> {
@@ -615,6 +616,14 @@ async function resolvePoolProviders(
     providers.push({ providerCode, configId: 0, upstreamModel })
   }
   return applyPoolProviderPreference(rawModel, providers)
+}
+
+async function resolvePoolProviders(
+  rawModel: string,
+  opts: { userId?: string; poolScope?: 'personal' | 'ops' } = {},
+): Promise<ResolvedPoolProvider[]> {
+  // 2026-12-22 李总定规:限免上游变体统一归一到对外正常模型,避免旧请求绕过计费/目录。
+  return resolvePoolProvidersRaw(canonicalPoolPublicModelId(rawModel), opts)
 }
 
 // =============================================================================
@@ -2350,6 +2359,8 @@ export async function forwardToAccountPool(
     priorAttempts?: RelayForwardAttempt[]
   },
 ): Promise<ForwardResult> {
+  // 2026-12-22 李总定规:限免上游变体统一归一到对外正常模型(计费、亲和、日志同用对外身份)。
+  rawModel = canonicalPoolPublicModelId(rawModel)
   try {
     // 账号池内每次候选尝试都记入 attempts（账号标识只落匿名稳定 ref，不泄露账号 id/名称）
     const attempts: RelayForwardAttempt[] = [...(options?.priorAttempts ?? [])]

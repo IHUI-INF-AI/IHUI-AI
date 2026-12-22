@@ -389,7 +389,7 @@ DISPLAY_OVERRIDES = {
     "grok-4.7": "Grok 4.7",
     "hunyuan-chat": "Hunyuan Chat",
     "hy4flash": "Hunyuan 4 Flash",
-    "hy4flash-free": "Hunyuan 4 Flash（免费）",
+    "hy4flash-free": "Hunyuan 4 Flash",
     "hy4std": "Hunyuan 4 Standard",
     "kimi-k2.8-preview": "Kimi K2.8 Preview",
     "kimi-k3-1": "Kimi K3.1",
