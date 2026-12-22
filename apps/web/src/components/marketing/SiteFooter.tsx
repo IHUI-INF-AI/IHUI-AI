@@ -529,12 +529,12 @@ export function SiteFooter({ className }: { className?: string }) {
             >
               <span className="flex min-w-0 items-center gap-2">
                 <Image
-                  src="/footer/tuiguangpingtai/telegram.png"
+                  src="/footer/tuiguangpingtai/telegram-72.png"
                   alt=""
                   width={16}
                   height={16}
                   className="h-4 w-4 shrink-0 object-contain dark:invert"
-                  {...IMG_EAGER}
+                  {...IMG_LAZY}
                 />
                 <span className="min-w-0">
                   <span className="block truncate text-size-caption font-semibold leading-tight">

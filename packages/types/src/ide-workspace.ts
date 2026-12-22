@@ -104,7 +104,7 @@ export interface SearchResult {
 }
 
 /** 源代码控制变更项 */
-interface GitChange {
+export interface GitChange {
   id: string
   filename: string
   status: DiffFileStatus
@@ -193,7 +193,7 @@ export interface DebugVariable {
 }
 
 /** 应用启动配置 */
-interface LaunchConfig {
+export interface LaunchConfig {
   id: string
   name: string
   type: 'node' | 'python' | 'web' | 'terminal'
