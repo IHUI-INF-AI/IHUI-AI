@@ -73,23 +73,6 @@ const GEN_APP_FIELD_TYPES = [
 const GEN_APP_RECORD_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const
 export type GenAppRecordStatus = (typeof GEN_APP_RECORD_STATUSES)[number]
 
-const GEN_APP_JOB_STATUSES = [
-  'queued',
-  'running',
-  'succeeded',
-  'failed',
-  'cancelled',
-] as const
-
-const GEN_APP_JOB_TYPES = [
-  'generate',
-  'update',
-  'schema_migration',
-  'import',
-  'compile',
-  'publish',
-] as const
-
 const GEN_APP_AI_DATA_ACCESS = ['none', 'aggregate', 'masked', 'full'] as const
 
 // ------------------------------------------------------------------ theme ----
@@ -312,22 +295,6 @@ export const genAppSpecSchema = z.object({
 export type GenAppSpec = z.infer<typeof genAppSpecSchema>
 
 // --------------------------------------------------------------- summary ----
-
-const genAppSummarySchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  slug: z.string(),
-  shortCode: z.string(),
-  status: z.enum(GEN_APP_STATUSES),
-  ownerId: z.uuid(),
-  tenantId: z.uuid(),
-  version: z.number().int().nonnegative(),
-  pageCount: z.number().int().nonnegative(),
-  collectionCount: z.number().int().nonnegative(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  publishedAt: z.string().nullable().optional(),
-})
 
 export const genAppListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
