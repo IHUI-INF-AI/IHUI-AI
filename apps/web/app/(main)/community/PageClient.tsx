@@ -296,7 +296,7 @@ export default function CommunityPageClient() {
       >
         <span className="flex min-w-0 items-center gap-3">
           <Image
-            src="/footer/tuiguangpingtai/telegram.png"
+            src="/footer/tuiguangpingtai/telegram-72.png"
             alt=""
             width={20}
             height={20}

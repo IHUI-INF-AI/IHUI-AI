@@ -318,7 +318,7 @@ export const PROMOTIONS: readonly Icon[] = [
   },
   {
     nameKey: 'promos.telegram',
-    src: '/footer/tuiguangpingtai/telegram.png',
+    src: '/footer/tuiguangpingtai/telegram-72.png',
     mono: true,
     href: TELEGRAM_COMMUNITY_URL,
   },
