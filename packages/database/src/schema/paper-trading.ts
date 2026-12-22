@@ -1,14 +1,6 @@
-import {
-  pgTable,
-  uuid,
-  varchar,
-  integer,
-  boolean,
-  timestamp,
-  jsonb,
-  index,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
+import { pgTable, uuid, varchar, integer, boolean, timestamp, jsonb, index } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
+
 
 /**
  * AI 模拟盘账户（2026-12-19 立）。
@@ -102,8 +94,5 @@ export const paperTradingRuns = pgTable(
 )
 
 export type PaperTradingAccount = typeof paperTradingAccounts.$inferSelect
-export type NewPaperTradingAccount = typeof paperTradingAccounts.$inferInsert
 export type PaperTradingOrder = typeof paperTradingOrders.$inferSelect
-export type NewPaperTradingOrder = typeof paperTradingOrders.$inferInsert
 export type PaperTradingRun = typeof paperTradingRuns.$inferSelect
-export type NewPaperTradingRun = typeof paperTradingRuns.$inferInsert

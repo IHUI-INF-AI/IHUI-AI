@@ -1,19 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { bigint, boolean, integer, pgTable, primaryKey, timestamp, varchar } from 'drizzle-orm/pg-core';
 
-import {
-  bigint,
-  bigserial,
-  boolean,
-  integer,
-  jsonb,
-  pgTable,
-  primaryKey,
-  text,
-  timestamp,
-  varchar,
-} from 'drizzle-orm/pg-core'
+
 
 /**
  * 发布账号池 + 会话守护(2026-11-25 新增)。
@@ -63,44 +50,6 @@ const publishPoolMembers = pgTable(
   (t) => [primaryKey({ columns: [t.poolId, t.accountId] })],
 )
 
-const publishSessionState = pgTable('publish_session_state', {
-  accountId: bigint('account_id', { mode: 'bigint' }).primaryKey(),
-  userId: varchar('user_id', { length: 64 }).notNull(),
-  platform: varchar('platform', { length: 32 }).notNull(),
-  status: varchar('status', { length: 24 }).notNull().default('unknown'),
-  lastProbeAt: timestamp('last_probe_at', { withTimezone: true }),
-  lastOkAt: timestamp('last_ok_at', { withTimezone: true }),
-  nextProbeAt: timestamp('next_probe_at', { withTimezone: true }),
-  consecutiveFailures: integer('consecutive_failures').notNull().default(0),
-  lastError: text('last_error'),
-  lastErrorKind: varchar('last_error_kind', { length: 24 }),
-  expiresAt: timestamp('expires_at', { withTimezone: true }),
-  reauthTaskId: varchar('reauth_task_id', { length: 64 }),
-  reauthStartedAt: timestamp('reauth_started_at', { withTimezone: true }),
-  probeIntervalMinutes: integer('probe_interval_minutes').notNull().default(60),
-  lastDurationMs: integer('last_duration_ms'),
-  lastAlertAt: timestamp('last_alert_at', { withTimezone: true }),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-})
-
-const publishSessionEvents = pgTable('publish_session_events', {
-  id: bigserial('id', { mode: 'bigint' }).primaryKey(),
-  accountId: bigint('account_id', { mode: 'bigint' }).notNull(),
-  userId: varchar('user_id', { length: 64 }).notNull(),
-  platform: varchar('platform', { length: 32 }).notNull(),
-  ok: boolean('ok').notNull(),
-  kind: varchar('kind', { length: 24 }).notNull(),
-  message: text('message'),
-  detail: jsonb('detail'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
-
 export type PublishPool = typeof publishPools.$inferSelect
-export type NewPublishPool = typeof publishPools.$inferInsert
 export type PublishPoolMember = typeof publishPoolMembers.$inferSelect
-export type NewPublishPoolMember = typeof publishPoolMembers.$inferInsert
-export type PublishSessionState = typeof publishSessionState.$inferSelect
-export type NewPublishSessionState = typeof publishSessionState.$inferInsert
-export type PublishSessionEvent = typeof publishSessionEvents.$inferSelect
-export type NewPublishSessionEvent = typeof publishSessionEvents.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

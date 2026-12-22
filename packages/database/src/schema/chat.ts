@@ -1,22 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, timestamp, jsonb, boolean, unique, uniqueIndex, index } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { users } from './users.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  timestamp,
-  jsonb,
-  boolean,
-  unique,
-  uniqueIndex,
-  index,
-} from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
-import { users } from './users.js'
 
 /**
  * 会话分组表(D165,2026-10-01 立)。
@@ -231,13 +216,8 @@ export const chatFavorites = pgTable(
 )
 
 export type ChatConversation = typeof chatConversations.$inferSelect
-export type NewChatConversation = typeof chatConversations.$inferInsert
 export type ChatMessage = typeof chatMessages.$inferSelect
-export type NewChatMessage = typeof chatMessages.$inferInsert
 export type ChatFavorite = typeof chatFavorites.$inferSelect
-export type NewChatFavorite = typeof chatFavorites.$inferInsert
-export type ConversationMessageArchive = typeof conversationMessageArchives.$inferSelect
-export type NewConversationMessageArchive = typeof conversationMessageArchives.$inferInsert
 
 /**
  * D49①(2026-09-23 立):消息点赞/点踩落库 —— 此前右键「反馈」仅 toast,评价不持久。
@@ -266,9 +246,6 @@ export const chatMessageFeedbacks = pgTable(
     convIdx: index('ix_chat_message_feedbacks_conversation').on(t.conversationId),
   }),
 )
-
-export type ChatMessageFeedback = typeof chatMessageFeedbacks.$inferSelect
-export type NewChatMessageFeedback = typeof chatMessageFeedbacks.$inferInsert
 
 /**
  * D64⑤(2026-10-14 立):元素包历史落库暂存表 —— 子代理帧族(subagent_spawn/progress/end)
@@ -301,7 +278,4 @@ export const chatElementPacks = pgTable(
     uniq: unique('uq_chat_element_packs_conv_client_msg').on(t.conversationId, t.clientMessageId),
   }),
 )
-
-export type ChatElementPack = typeof chatElementPacks.$inferSelect
-export type NewChatElementPack = typeof chatElementPacks.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,36 +1,9 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { sql } from 'drizzle-orm';
+import { index, integer, jsonb, pgTable, timestamp, uuid, varchar, numeric, text } from 'drizzle-orm/pg-core';
+import { finLedger, finVoucher } from './fin-accounting.js';
+import { hrEmployee } from './hr-ai-management.js';
+import { users } from './users.js';
 
-/**
- * 费用报销闭环(2026-11-24 四波立)。
- *
- * 原缺口:"报销没有审批流、没有发票验真、不入账"——本表把三段接起来:
- *   submitted(带审批链快照) → approved/rejected(逐级留痕) → paid(付款留痕)
- *   → link-voucher(生成正式账凭证,幂等 sourceRef=expense:<id>)。
- * 审批链**提交时刻固化**在单上(与 hr_approval_instance 同纪律:规则后改不影响在飞单);
- * 验真走 invoice-verify 现成分层(本地勾稽必做,外部查验注册才可用)。
- */
-import { sql } from 'drizzle-orm'
-import {
-  index,
-  integer,
-  jsonb,
-  pgTable,
-  timestamp,
-  uuid,
-  varchar,
-  numeric,
-  text,
-} from 'drizzle-orm/pg-core'
-
-import { finLedger, finVoucher } from './fin-accounting.js'
-import { hrEmployee } from './hr-ai-management.js'
-import { users } from './users.js'
-
-/** 单据状态封闭集(与路由 zod enum、服务状态机同源) */
-const EXPENSE_STATUSES = ['submitted', 'approved', 'rejected', 'paid', 'voided'] as const
-export type ExpenseStatus = (typeof EXPENSE_STATUSES)[number]
 
 /** 六类费用(与 ai-service 报销合规判定的分类族一致) */
 export const EXPENSE_CATEGORIES = [
@@ -41,7 +14,6 @@ export const EXPENSE_CATEGORIES = [
   'office',
   'other',
 ] as const
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]
 
 interface ExpenseStep {
   approver: string
@@ -95,5 +67,4 @@ export const hrExpenseClaim = pgTable(
   }),
 )
 export type HrExpenseClaim = typeof hrExpenseClaim.$inferSelect
-export type NewHrExpenseClaim = typeof hrExpenseClaim.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

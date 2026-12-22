@@ -1,8 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, timestamp } from 'drizzle-orm/pg-core';
 
-import { pgTable, uuid, varchar, text, integer, timestamp } from 'drizzle-orm/pg-core'
 
 /**
  * 会员分组表。
@@ -74,15 +71,10 @@ export const companyTypes = pgTable('company_types', {
 })
 
 export type MemberGroup = typeof memberGroups.$inferSelect
-export type NewMemberGroup = typeof memberGroups.$inferInsert
 export type MemberPost = typeof memberPosts.$inferSelect
-export type NewMemberPost = typeof memberPosts.$inferInsert
 export type MemberTag = typeof memberTags.$inferSelect
-export type NewMemberTag = typeof memberTags.$inferInsert
 export type MemberType = typeof memberTypes.$inferSelect
-export type NewMemberType = typeof memberTypes.$inferInsert
 export type CompanyType = typeof companyTypes.$inferSelect
-export type NewCompanyType = typeof companyTypes.$inferInsert
 
 /**
  * 企业会员关联表 - 会员与企业的关联关系。

@@ -1,22 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, integer, bigint, numeric, timestamp, text, boolean, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  integer,
-  bigint,
-  numeric,
-  timestamp,
-  text,
-  boolean,
-  jsonb,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
 
 /**
  * 订阅方案表。
@@ -136,11 +120,8 @@ export const payments = pgTable('payments', {
 })
 
 export type Plan = typeof plans.$inferSelect
-export type NewPlan = typeof plans.$inferInsert
 export type Order = typeof orders.$inferSelect
-export type NewOrder = typeof orders.$inferInsert
 export type Payment = typeof payments.$inferSelect
-export type NewPayment = typeof payments.$inferInsert
 
 /**
  * AI 模型定价表（ai_pricing）。
@@ -220,7 +201,6 @@ export const aiPricing = pgTable(
 )
 
 export type AiPricing = typeof aiPricing.$inferSelect
-export type NewAiPricing = typeof aiPricing.$inferInsert
 
 /**
  * API 订阅实例表(api_subscriptions,2026-09-16 立)。
@@ -341,7 +321,6 @@ export const referralCommissions = pgTable(
 )
 
 export type ReferralCommission = typeof referralCommissions.$inferSelect
-export type NewReferralCommission = typeof referralCommissions.$inferInsert
 
 /**
  * 推广绑定关系：一个买家只能被绑一次（buyer_user_id 唯一），先到先得。
@@ -363,7 +342,6 @@ export const referralBindings = pgTable(
 )
 
 export type ReferralBinding = typeof referralBindings.$inferSelect
-export type NewReferralBinding = typeof referralBindings.$inferInsert
 
 /**
  * 推广码登记表：码 → 推广人。码由账号标识确定性生成，因此同一人重复登记是幂等的；
@@ -380,9 +358,6 @@ export const referralCodes = pgTable(
     referrerUniq: uniqueIndex('referral_codes_referrer_uniq').on(t.referrerUserId),
   }),
 )
-
-export type ReferralCode = typeof referralCodes.$inferSelect
-export type NewReferralCode = typeof referralCodes.$inferInsert
 
 /**
  * 转化漏斗事件。stage 取五层标准值（曝光/详情/下单/支付/激活），
@@ -434,10 +409,6 @@ export const enterpriseLeads = pgTable(
 
 export type EnterpriseLead = typeof enterpriseLeads.$inferSelect
 export type NewEnterpriseLead = typeof enterpriseLeads.$inferInsert
-export type NewFunnelEvent = typeof funnelEvents.$inferInsert
 
 export type ApiSubscription = typeof apiSubscriptions.$inferSelect
-export type NewApiSubscription = typeof apiSubscriptions.$inferInsert
-export type ApiSubscriptionWindowUsage = typeof apiSubscriptionWindowUsage.$inferSelect
-export type NewApiSubscriptionWindowUsage = typeof apiSubscriptionWindowUsage.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

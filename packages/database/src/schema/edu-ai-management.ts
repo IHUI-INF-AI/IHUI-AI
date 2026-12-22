@@ -1,24 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, numeric, boolean, jsonb, date, time, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { users } from './users.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  numeric,
-  boolean,
-  jsonb,
-  date,
-  time,
-  timestamp,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
-import { users } from './users.js'
 
 /**
  * 学期管理表 (edu_term)。
@@ -325,25 +308,7 @@ export const eduLeaveRequest = pgTable(
     dateRangeIdx: index('ix_edu_leave_dates').on(t.startDate, t.endDate),
   }),
 )
-
-export type EduTerm = typeof eduTerm.$inferSelect
-export type NewEduTerm = typeof eduTerm.$inferInsert
 export type EduClass = typeof eduClass.$inferSelect
-export type NewEduClass = typeof eduClass.$inferInsert
-export type EduCourseSchedule = typeof eduCourseSchedule.$inferSelect
-export type NewEduCourseSchedule = typeof eduCourseSchedule.$inferInsert
-export type EduMealRecipe = typeof eduMealRecipe.$inferSelect
-export type NewEduMealRecipe = typeof eduMealRecipe.$inferInsert
-export type EduMealWeekTemplate = typeof eduMealWeekTemplate.$inferSelect
-export type NewEduMealWeekTemplate = typeof eduMealWeekTemplate.$inferInsert
-export type EduStudyPlan = typeof eduStudyPlan.$inferSelect
-export type NewEduStudyPlan = typeof eduStudyPlan.$inferInsert
-export type EduPlanItem = typeof eduPlanItem.$inferSelect
-export type NewEduPlanItem = typeof eduPlanItem.$inferInsert
-export type EduAttendanceRecord = typeof eduAttendanceRecord.$inferSelect
-export type NewEduAttendanceRecord = typeof eduAttendanceRecord.$inferInsert
-export type EduAttendanceRule = typeof eduAttendanceRule.$inferSelect
-export type NewEduAttendanceRule = typeof eduAttendanceRule.$inferInsert
 /**
  * 家长-学生绑定表 (edu_parent_student_binding)。
  * 绑定了家长和学生用户的关联关系，支持多孩子绑定。
@@ -373,11 +338,6 @@ export const eduParentStudentBinding = pgTable(
     statusIdx: index('ix_edu_parent_binding_status').on(t.status),
   }),
 )
-
-export type EduLeaveRequest = typeof eduLeaveRequest.$inferSelect
-export type NewEduLeaveRequest = typeof eduLeaveRequest.$inferInsert
-export type EduParentStudentBinding = typeof eduParentStudentBinding.$inferSelect
-export type NewEduParentStudentBinding = typeof eduParentStudentBinding.$inferInsert
 
 /**
  * 考试成绩表 (edu_exam_score)。
@@ -442,9 +402,6 @@ export const eduRankingSnapshot = pgTable(
 )
 
 export type EduExamScore = typeof eduExamScore.$inferSelect
-export type NewEduExamScore = typeof eduExamScore.$inferInsert
-export type EduRankingSnapshot = typeof eduRankingSnapshot.$inferSelect
-export type NewEduRankingSnapshot = typeof eduRankingSnapshot.$inferInsert
 
 /**
  * 教师时间表 (edu_teacher_schedule)。
@@ -953,29 +910,5 @@ export const eduFeeSchedule = pgTable(
     studentIdx: index('ix_edu_sched_student').on(t.studentId),
   }),
 )
-
-export type NewEduTeacherSchedule = typeof eduTeacherSchedule.$inferInsert
-export type EduTeacherSchedule = typeof eduTeacherSchedule.$inferSelect
-export type NewEduSchedulingRule = typeof eduSchedulingRule.$inferInsert
-export type EduSchedulingRule = typeof eduSchedulingRule.$inferSelect
-export type NewEduScheduleChange = typeof eduScheduleChange.$inferInsert
-export type EduScheduleChange = typeof eduScheduleChange.$inferSelect
-export type NewEduHomeworkSubmission = typeof eduHomeworkSubmission.$inferInsert
-export type EduHomeworkSubmission = typeof eduHomeworkSubmission.$inferSelect
-export type NewEduLead = typeof eduLead.$inferInsert
-export type EduLead = typeof eduLead.$inferSelect
-export type NewEduTrialBooking = typeof eduTrialBooking.$inferInsert
-export type EduTrialBooking = typeof eduTrialBooking.$inferSelect
-export type NewEduEnrollment = typeof eduEnrollment.$inferInsert
 export type EduEnrollment = typeof eduEnrollment.$inferSelect
-export type NewEduTuitionFee = typeof eduTuitionFee.$inferInsert
-export type EduTuitionFee = typeof eduTuitionFee.$inferSelect
-export type NewEduPaymentRecord = typeof eduPaymentRecord.$inferInsert
-export type EduPaymentRecord = typeof eduPaymentRecord.$inferSelect
-export type NewEduRefundRecord = typeof eduRefundRecord.$inferInsert
-export type EduRefundRecord = typeof eduRefundRecord.$inferSelect
-export type NewEduFeeReminder = typeof eduFeeReminder.$inferInsert
-export type EduFeeReminder = typeof eduFeeReminder.$inferSelect
-export type NewEduFeeSchedule = typeof eduFeeSchedule.$inferInsert
-export type EduFeeSchedule = typeof eduFeeSchedule.$inferSelect
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

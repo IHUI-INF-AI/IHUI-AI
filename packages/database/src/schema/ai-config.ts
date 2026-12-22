@@ -1,25 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, bigserial, serial, varchar, integer, text, boolean, timestamp, bigint, jsonb, numeric, index, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 
-import {
-  pgTable,
-  bigserial,
-  serial,
-  varchar,
-  integer,
-  text,
-  boolean,
-  timestamp,
-  bigint,
-  jsonb,
-  numeric,
-  uuid,
-  index,
-  unique,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
+import { sql } from 'drizzle-orm';
+
 
 /**
  * AI 模型配置表（ai_model_config）。
@@ -221,33 +203,6 @@ export const aiModelConfigModels = pgTable(
 )
 
 /**
- * 积分消耗倍数档位常量(2026-07-31 立,用户规则:平台内置模型积分消耗倍数)
- *
- * 计费公式:扣分 = (输入token + 输出token) / 1000 × points_multiplier × 1 积分基准
- * - 免费模型(zero_cost/local):0x(不扣分)
- * - 经济模型(mini/flash/ocr/小模型):1x(1千token=1积分)
- * - 标准模型(standard/thinking):3x(1千token=3积分)
- * - 高级模型(gpt-5 普通档/pro/max):10x(1千token=10积分)
- * - 旗舰模型(opus/gpt-5.5/gpt-5.6-sol/terra):30x(1千token=30积分)
- *
- * 2026-11-23 修正:档位不再按名字里的 "thinking"/"gpt-5" 一刀切;
- * 轻量后缀(mini/flash/ocr/small/luna)优先,DB `points_multiplier` 是唯一生效源。
- *
- * 字段:ai_model_config_models.points_multiplier numeric(5,2) default 1.00
- * 兜底:积分不足时降级到 zero_cost 模型(类似 Cursor slow request)
- */
-const POINTS_MULTIPLIER_TIERS = {
-  FREE: 0, // 免费模型(本地/zero_cost)
-  ECONOMY: 1, // 经济模型(mini/flash/ocr/小模型)
-  STANDARD: 3, // 标准模型(含低成本 thinking)
-  PREMIUM: 10, // 高级模型(gpt-5 普通档/pro/max)
-  FLAGSHIP: 30, // 旗舰模型(opus/gpt-5.5/gpt-5.6-sol/terra)
-} as const
-
-export type PointsMultiplierTier =
-  (typeof POINTS_MULTIPLIER_TIERS)[keyof typeof POINTS_MULTIPLIER_TIERS]
-
-/**
  * AI 模型配置 - 用户自定义分组表(Phase 1,2026-07-22)
  */
 export const aiModelConfigGroups = pgTable(
@@ -299,84 +254,6 @@ export const videoGenerationTasks = pgTable(
     userUuidIdx: index('video_generation_tasks_user_uuid_idx').on(t.userUuid),
   }),
 )
-
-export type AiModelConfig = typeof aiModelConfig.$inferSelect
-export type NewAiModelConfig = typeof aiModelConfig.$inferInsert
-export type AiModelConfigModel = typeof aiModelConfigModels.$inferSelect
-export type NewAiModelConfigModel = typeof aiModelConfigModels.$inferInsert
-
-/**
- * 工具调用能力实证审计(2026-11-08 立)
- *
- * 每次探针/线上判据落一行,回答"这个模型什么时候、按哪版判据、因为什么痕迹
- * 被判定不支持工具调用"。判据升级只递增 criterion_version,历史行不改写。
- */
-const aiModelToolCallVerifications = pgTable(
-  'ai_model_tool_call_verifications',
-  {
-    id: bigserial('id', { mode: 'number' }).primaryKey(),
-    modelId: varchar('model_id', { length: 128 }).notNull(),
-    providerCode: varchar('provider_code', { length: 64 }).notNull(),
-    /** supported | failed | no_tool_calls */
-    verdict: varchar('verdict', { length: 24 }).notNull(),
-    criterionVersion: varchar('criterion_version', { length: 64 }).notNull(),
-    /** 命中的痕迹类型;supported/no_tool_calls 为 null */
-    traceKind: varchar('trace_kind', { length: 64 }),
-    /** probe(主动探针)/ runtime(线上请求判据) */
-    source: varchar('source', { length: 16 }).notNull(),
-    observedAt: timestamp('observed_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    modelObservedIdx: index('ai_model_tool_call_verifications_model_observed_idx').on(
-      t.modelId,
-      t.observedAt,
-    ),
-  }),
-)
-
-/**
- * 模型调价审计(2026-11-13 立,迁移 20261113190000_model_price_audit)
- *
- * 为什么单独立表:定价从"一次性脚本快照"变成"持续过程"以后,任何价格变动
- * (自动补价 / 人工调价 / 审批上架 / 上游同步)都必须留痕,否则出问题回溯不到
- * "谁、何时、按什么依据改的价"。审计表铁律:只追加,不更新,不删除。
- *
- * 2026-11-20 补定义(从零重放门实测):这张表由手写迁移建出、schema 里一直没有,
- * 于是 `check-migration-from-zero` 的"迁移后库 ↔ schema"双向 diff 判红
- * (`多表(库里有、schema 没有)[1]: ai_model_price_audit`)。补在这里让它有单一真相源。
- */
-const aiModelPriceAudit = pgTable(
-  'ai_model_price_audit',
-  {
-    id: bigserial('id', { mode: 'number' }).primaryKey(),
-    modelId: varchar('model_id', { length: 255 }).notNull(),
-    /** 命中的模型配置行;上游同步/兜底场景可能为空 */
-    configId: integer('config_id'),
-    oldInputPer1k: numeric('old_input_per_1k', { precision: 18, scale: 6 }),
-    oldOutputPer1k: numeric('old_output_per_1k', { precision: 18, scale: 6 }),
-    newInputPer1k: numeric('new_input_per_1k', { precision: 18, scale: 6 }).notNull(),
-    newOutputPer1k: numeric('new_output_per_1k', { precision: 18, scale: 6 }).notNull(),
-    /** 变动来源:auto-sweep(定时巡检) / manual(人工调价) / approve(审批上架) / public-sync */
-    changeSource: varchar('change_source', { length: 64 }).notNull(),
-    /** 定价档位:exact / alias / family / provider-fallback / global-fallback / manual */
-    changeTier: varchar('change_tier', { length: 32 }),
-    /** 兜底时参照的模型(审计复核用) */
-    refModel: varchar('ref_model', { length: 255 }),
-    operatorId: uuid('operator_id'),
-    note: text('note'),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    modelCreatedIdx: index('idx_amp_audit_model').on(t.modelId, t.createdAt),
-    createdIdx: index('idx_amp_audit_created').on(t.createdAt),
-  }),
-)
-
-export type AiModelPriceAudit = typeof aiModelPriceAudit.$inferSelect
-export type NewAiModelPriceAudit = typeof aiModelPriceAudit.$inferInsert
-export type AiModelToolCallVerification = typeof aiModelToolCallVerifications.$inferSelect
-export type AiModelConfigGroup = typeof aiModelConfigGroups.$inferSelect
-export type NewAiModelConfigGroup = typeof aiModelConfigGroups.$inferInsert
 export type VideoGenerationTask = typeof videoGenerationTasks.$inferSelect
 export type NewVideoGenerationTask = typeof videoGenerationTasks.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

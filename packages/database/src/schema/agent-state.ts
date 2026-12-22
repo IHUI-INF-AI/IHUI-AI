@@ -1,77 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-/**
- * Agent 持久化状态表(2026-07-25 立,L2-L9 记忆/元学习/多模态/A-B 测试等)。
- *
- * 全部由 apps/ai-service(Python,FastAPI)以 raw SQL 读写,作为各内存管理器
- * (MemoryDecayManager / UserProfileBuilder / MetaLearner / FederatedLearner /
- *  MultimodalMemory / SessionSummarizer / Metacognition / ABTestTracker)的持久化镜像。
- * 此处补 TS schema 定义以消除 check-db-schema-drift 的 dead migration 告警,
- * 并保持 packages/database 单一数据源的表名 ↔ migration 一致性。
- *
- * ⚠ 2026-10-18 双轨对齐(根治 31 条 schema_check「字段类型不匹配」WARNING):
- *   drizzle/20260725120000~20260725190000 这 8 份手写 migration 声明了本组 9 表,
- *   但**从未进入 _journal.json、从未在 __drizzle_migrations 记账**;库里这 9 张表的
- *   真实结构由别的途径长成(agent_meta_lessons 由 apps/ai-service meta_learner
- *   自愈建表定形),本文件是后来照 migration 文案补的镜像,从未与库对账。
- *   本轮以「库里实际结构」为唯一事实源重写(收敛迁移见
- *   drizzle/20261018160000_agent_state_tables_runtime_reality.sql):
- *     · 列名/类型/nullability/default 逐列对齐 information_schema 现状
- *     · bigint 自增主键用 bigserial(mode:'number'),double precision 用 doublePrecision
- *     · varchar(n) 的长度按库实测(32/64),不是照 migration 文案
- *     · DB 有而旧镜像没声明的列(user_id / anonymized_content /
- *       source_user_ids_hash / dp_noise_added / content_bytes)已补声明,
- *       并在收敛迁移里补 ADD COLUMN 给出处(守门 4「migration 缺失列」)
- *   schema_check(apps/ai-service/app/core/schema_check.py)只比对列名与类型,
- *   nullability/default 不参与判红;此处仍如实写,供 $inferSelect 消费方取到正确可选性。
- *
- * 索引说明:下列索引声明与 pg_indexes 现状逐一对应(含 DESC 与 expires_at 部分索引)。
- *   这些表由 Python 侧 raw SQL 管理,drizzle-kit 不对此库生成/应用迁移,
- *   索引声明是文档性质的对照基准,不参与任何生成动作。
- */
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  bigserial,
-  boolean,
-  real,
-  doublePrecision,
-  jsonb,
-  timestamp,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
-// bytea:drizzle-orm 0.45 的 pg-core 未原生导出,复用 users.ts 的 customType 适配
-// (schema_check 的 _COLUMN_RE 认 `bytea('col')` 形态,与导入来源无关)
-import { bytea } from './users.js'
+import { pgTable, uuid, varchar, text, integer, bigserial, boolean, real, doublePrecision, jsonb, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { bytea } from './users.js';
 
-// ============================================================================
-// L2-3 记忆衰减状态持久化(agent_memory_decay_state)
-//   PK: entry_id(text);库里 user_id 为 uuid(代码发 UUID 对象,_parse_uuid 失败写 NULL)
-// ============================================================================
-const agentMemoryDecayState = pgTable(
-  'agent_memory_decay_state',
-  {
-    entryId: text('entry_id').primaryKey().notNull(),
-    userId: uuid('user_id'),
-    accessCount: integer('access_count').default(0),
-    lastAccessedAt: timestamp('last_accessed_at', { withTimezone: true }),
-    retentionScore: doublePrecision('retention_score').default(1.0),
-    isDecayed: boolean('is_decayed').default(false),
-    config: jsonb('config'),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    userIdx: index('agent_memory_decay_state_user_idx').on(t.userId),
-    decayedIdx: index('agent_memory_decay_state_decayed_idx').on(t.isDecayed),
-  }),
-)
 
 // ============================================================================
 // L4 元学习元知识持久化(agent_meta_lessons)
@@ -117,36 +47,6 @@ export const agentMetaLessons = pgTable(
     expiresIdx: index('ix_agent_meta_lessons_expires_at')
       .on(t.expiresAt)
       .where(sql`${t.expiresAt} IS NOT NULL`),
-  }),
-)
-
-// ============================================================================
-// L5 A/B 测试主表(agent_ab_tests)
-//   PK: id(uuid,代码显式传 UUID 对象);status varchar(32)
-// ============================================================================
-const agentAbTests = pgTable(
-  'agent_ab_tests',
-  {
-    id: uuid('id').primaryKey().notNull(),
-    skillName: text('skill_name'),
-    controlVersion: text('control_version'),
-    treatmentVersion: text('treatment_version'),
-    status: varchar('status', { length: 32 }).default('running'),
-    shadowRatio: doublePrecision('shadow_ratio').default(0.1),
-    minSampleSize: integer('min_sample_size').default(100),
-    significanceLevel: doublePrecision('significance_level').default(0.05),
-    controlStats: jsonb('control_stats').default({}),
-    treatmentStats: jsonb('treatment_stats').default({}),
-    decision: text('decision'),
-    decisionReason: text('decision_reason'),
-    startedAt: timestamp('started_at', { withTimezone: true }).defaultNow(),
-    decidedAt: timestamp('decided_at', { withTimezone: true }),
-    endedAt: timestamp('ended_at', { withTimezone: true }),
-  },
-  (t) => ({
-    skillStatusIdx: index('agent_ab_tests_skill_status_idx').on(t.skillName, t.status),
-    statusIdx: index('agent_ab_tests_status_idx').on(t.status),
-    startedAtIdx: index('agent_ab_tests_started_at_idx').on(t.startedAt.desc()),
   }),
 )
 
@@ -307,33 +207,6 @@ export const agentWorkingMemoryCompression = pgTable(
 )
 
 // ============================================================================
-// L9 元认知反思日志(agent_metacognition_log)
-//   PK: id(uuid,建表 migration 即 gen_random_uuid 默认,代码不传 id);findings/actions_taken 为 jsonb(读路径须 coerce,
-//   共享池不注册 jsonb codec ⇒ asyncpg 返回 str,见 metacognition._coerce_jsonb_list)
-// ============================================================================
-const agentMetacognitionLog = pgTable(
-  'agent_metacognition_log',
-  {
-    id: uuid('id').defaultRandom().primaryKey().notNull(),
-    userId: text('user_id'),
-    targetLayer: varchar('target_layer', { length: 64 }),
-    targetId: text('target_id'),
-    reflectionType: varchar('reflection_type', { length: 64 }),
-    findings: jsonb('findings'),
-    actionsTaken: jsonb('actions_taken').default([]),
-    confidence: doublePrecision('confidence').default(0),
-    llmUsed: boolean('llm_used'),
-    tokenCost: integer('token_cost').default(0),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
-  },
-  (t) => ({
-    userIdx: index('agent_metacognition_log_user_idx').on(t.userId),
-    typeIdx: index('agent_metacognition_log_type_idx').on(t.reflectionType),
-    createdIdx: index('agent_metacognition_log_created_idx').on(t.createdAt.desc()),
-  }),
-)
-
-// ============================================================================
 // L2-4 用户画像聚合持久化(agent_user_profile)
 //   PK: user_id(uuid,代码发 UUID 对象);profile jsonb
 // ============================================================================
@@ -368,23 +241,4 @@ export const agentUserProfile = pgTable(
       .where(sql`${t.expiresAt} IS NOT NULL`),
   }),
 )
-
-export type AgentMemoryDecayState = typeof agentMemoryDecayState.$inferSelect
-export type NewAgentMemoryDecayState = typeof agentMemoryDecayState.$inferInsert
-export type AgentMetaLesson = typeof agentMetaLessons.$inferSelect
-export type NewAgentMetaLesson = typeof agentMetaLessons.$inferInsert
-export type AgentAbTest = typeof agentAbTests.$inferSelect
-export type NewAgentAbTest = typeof agentAbTests.$inferInsert
-export type AgentMultimodalMemory = typeof agentMultimodalMemory.$inferSelect
-export type NewAgentMultimodalMemory = typeof agentMultimodalMemory.$inferInsert
-export type AgentFederatedLesson = typeof agentFederatedLessons.$inferSelect
-export type NewAgentFederatedLesson = typeof agentFederatedLessons.$inferInsert
-export type AgentSessionSummary = typeof agentSessionSummary.$inferSelect
-export type NewAgentSessionSummary = typeof agentSessionSummary.$inferInsert
-export type AgentWorkingMemoryCompression = typeof agentWorkingMemoryCompression.$inferSelect
-export type NewAgentWorkingMemoryCompression = typeof agentWorkingMemoryCompression.$inferInsert
-export type AgentMetacognitionLog = typeof agentMetacognitionLog.$inferSelect
-export type NewAgentMetacognitionLog = typeof agentMetacognitionLog.$inferInsert
-export type AgentUserProfile = typeof agentUserProfile.$inferSelect
-export type NewAgentUserProfile = typeof agentUserProfile.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

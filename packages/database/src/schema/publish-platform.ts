@@ -1,18 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, primaryKey, bigserial, varchar, text, timestamp, jsonb } from 'drizzle-orm/pg-core';
 
-import {
-  pgTable,
-  primaryKey,
-  bigserial,
-  varchar,
-  text,
-  timestamp,
-  jsonb,
-  integer,
-  boolean,
-} from 'drizzle-orm/pg-core'
+
 
 /**
  * 多平台一键发布系统(2026-07-20 新增,2026-07-31 扩展至 25 平台)。
@@ -82,33 +70,6 @@ const publishTasks = pgTable('publish_tasks', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
-/** 发布历史表:每个平台一条记录(关联 task) */
-const publishHistory = pgTable('publish_history', {
-  id: bigserial('id', { mode: 'bigint' }).primaryKey(),
-  taskId: varchar('task_id', { length: 64 }).notNull(),
-  userId: varchar('user_id', { length: 64 }),
-  platform: varchar('platform', { length: 32 }).notNull(),
-  /** 该平台发布是否成功(ai-service 用 boolean,而非 status 字符串) */
-  success: boolean('success').notNull(),
-  publishedUrl: text('published_url'),
-  platformContentId: varchar('platform_content_id', { length: 255 }),
-  errorMessage: text('error_message'),
-  durationMs: integer('duration_ms').default(0),
-  payload: jsonb('payload'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
-
-/** 发布通知表:发布完成通知(DB 持久化 + Socket.IO 推送双通道) */
-const publishNotifications = pgTable('publish_notifications', {
-  id: bigserial('id', { mode: 'bigint' }).primaryKey(),
-  taskId: varchar('task_id', { length: 64 }).notNull(),
-  userId: varchar('user_id', { length: 64 }),
-  status: varchar('status', { length: 32 }).notNull(),
-  summary: text('summary'),
-  payload: jsonb('payload'),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
-
 /** 账号分组表:用户可将 publish_accounts 按分组管理(2026-08-04 补建,与 ai-service account_groups.py 对齐) */
 const publishAccountGroups = pgTable('publish_account_groups', {
   /** 分组 ID(ai-service 用 VARCHAR(40) 字符串主键,非 UUID/bigserial) */
@@ -120,32 +81,7 @@ const publishAccountGroups = pgTable('publish_account_groups', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
 
-/** 分组成员关联表:分组 ↔ publish_accounts 多对多 */
-const publishAccountGroupMembers = pgTable(
-  'publish_account_group_members',
-  {
-    groupId: varchar('group_id', { length: 40 }).notNull(),
-    /** 关联 publish_accounts.id (BIGSERIAL → bigint) */
-    accountId: bigserial('account_id', { mode: 'bigint' }).notNull(),
-    userId: varchar('user_id', { length: 64 }).notNull(),
-    addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => [
-    // 复合主键 (group_id, account_id)
-    primaryKey({ columns: [t.groupId, t.accountId] }),
-  ],
-)
-
 export type PublishAccount = typeof publishAccounts.$inferSelect
-export type NewPublishAccount = typeof publishAccounts.$inferInsert
 export type PublishTask = typeof publishTasks.$inferSelect
-export type NewPublishTask = typeof publishTasks.$inferInsert
-export type PublishHistoryRecord = typeof publishHistory.$inferSelect
-export type NewPublishHistoryRecord = typeof publishHistory.$inferInsert
-export type PublishNotification = typeof publishNotifications.$inferSelect
-export type NewPublishNotification = typeof publishNotifications.$inferInsert
 export type PublishAccountGroup = typeof publishAccountGroups.$inferSelect
-export type NewPublishAccountGroup = typeof publishAccountGroups.$inferInsert
-export type PublishAccountGroupMember = typeof publishAccountGroupMembers.$inferSelect
-export type NewPublishAccountGroupMember = typeof publishAccountGroupMembers.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

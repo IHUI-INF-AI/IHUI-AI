@@ -1,22 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, boolean, numeric, timestamp, bigint, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
-// 注意：该文件包含 learn_topic 等历史表，已由 /api/admin/learn/premium-topics 路由引用
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  boolean,
-  numeric,
-  timestamp,
-  bigint,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
 
 /**
  * 学习记录表 (历史 learn_record)。
@@ -159,15 +143,8 @@ export const learnHomeworkRecord = pgTable(
 )
 
 export type LearnRecord = typeof learnRecord.$inferSelect
-export type NewLearnRecord = typeof learnRecord.$inferInsert
 export type LearnTopic = typeof learnTopic.$inferSelect
-export type NewLearnTopic = typeof learnTopic.$inferInsert
-export type LearnTopicLesson = typeof learnTopicLesson.$inferSelect
-export type NewLearnTopicLesson = typeof learnTopicLesson.$inferInsert
-export type LearnLearnMapTopic = typeof learnLearnMapTopic.$inferSelect
-export type NewLearnLearnMapTopic = typeof learnLearnMapTopic.$inferInsert
 export type LearnHomeworkRecord = typeof learnHomeworkRecord.$inferSelect
-export type NewLearnHomeworkRecord = typeof learnHomeworkRecord.$inferInsert
 
 /**
  * 课程讨论帖表 (社区/学习圈讨论)。
@@ -198,7 +175,6 @@ export const learnCommunityPost = pgTable(
 )
 
 export type LearnCommunityPost = typeof learnCommunityPost.$inferSelect
-export type NewLearnCommunityPost = typeof learnCommunityPost.$inferInsert
 
 export const lessonTask = pgTable(
   'lesson_task',
@@ -258,9 +234,6 @@ export const lessonAccess = pgTable(
 )
 
 export type LessonTask = typeof lessonTask.$inferSelect
-export type NewLessonTask = typeof lessonTask.$inferInsert
 export type LessonRate = typeof lessonRate.$inferSelect
-export type NewLessonRate = typeof lessonRate.$inferInsert
 export type LessonAccess = typeof lessonAccess.$inferSelect
-export type NewLessonAccess = typeof lessonAccess.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

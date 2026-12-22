@@ -1,33 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, timestamp, numeric, integer, jsonb, index, uniqueIndex, customType } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
 
-/**
- * 四层记忆系统数据库表(2026-07-22 立,遵循统一工程规范)。
- *
- * 3 张持久化表(working 层在内存,不持久化):
- * - agent_memory_episodic   情景记忆(历史会话片段 + 遗忘曲线衰减)
- * - agent_memory_semantic   语义记忆(pgvector 1536 维向量检索)
- * - agent_memory_procedural 程序记忆(技能/工具用法 success/failure 计数)
- *
- * Dream 梦境机制:consolidate() 把 episodic 提炼为 semantic,forget() 按遗忘曲线衰减。
- *
- * pgvector 类型复用 knowledge-rag.ts 同款 customType 适配(drizzle-orm 0.38 原生 vector 未稳定)。
- */
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  timestamp,
-  numeric,
-  integer,
-  jsonb,
-  index,
-  uniqueIndex,
-  customType,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
 
 /**
  * pgvector 1536 维类型(与 knowledge-rag.ts 同款)。
@@ -168,53 +141,4 @@ export const agentMemoryProcedural = pgTable(
     ),
   }),
 )
-
-export type AgentMemoryEpisodic = typeof agentMemoryEpisodic.$inferSelect
-export type NewAgentMemoryEpisodic = typeof agentMemoryEpisodic.$inferInsert
-export type AgentMemorySemantic = typeof agentMemorySemantic.$inferSelect
-export type NewAgentMemorySemantic = typeof agentMemorySemantic.$inferInsert
-export type AgentMemoryProcedural = typeof agentMemoryProcedural.$inferSelect
-export type NewAgentMemoryProcedural = typeof agentMemoryProcedural.$inferInsert
-
-/**
- * 记忆关系边表(P3 #41 记忆图谱阶段1a,2026-09-16 立)。
- *
- * 把 agent_memory_semantic 条目升级为知识图谱节点 + 有向关系边:
- * - 关系来源:ai-service memory_graph.py 的 LLM 关系抽取(每轮记忆写入后异步触发)
- * - 幂等:唯一约束 (user_id, source_id, target_id,relation) → ON CONFLICT DO NOTHING
- * - 级联:semantic 条目删除时边自动清理,不留悬挂边
- * 迁移:drizzle/20260916220000_memory_edges.sql
- */
-const agentMemoryEdges = pgTable(
-  'agent_memory_edges',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    userId: uuid('user_id')
-      .references(() => users.id, { onDelete: 'cascade' })
-      .notNull(),
-    sourceId: uuid('source_id')
-      .references(() => agentMemorySemantic.id, { onDelete: 'cascade' })
-      .notNull(),
-    targetId: uuid('target_id')
-      .references(() => agentMemorySemantic.id, { onDelete: 'cascade' })
-      .notNull(),
-    relation: varchar('relation', { length: 64 }).default('relates_to').notNull(),
-    weight: numeric('weight').default('1').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    userIdIdx: index('ix_agent_memory_edges_user').on(t.userId),
-    sourceIdx: index('ix_agent_memory_edges_source').on(t.sourceId),
-    targetIdx: index('ix_agent_memory_edges_target').on(t.targetId),
-    uniqueEdge: uniqueIndex('ux_agent_memory_edges').on(
-      t.userId,
-      t.sourceId,
-      t.targetId,
-      t.relation,
-    ),
-  }),
-)
-
-export type AgentMemoryEdge = typeof agentMemoryEdges.$inferSelect
-export type NewAgentMemoryEdge = typeof agentMemoryEdges.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

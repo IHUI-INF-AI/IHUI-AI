@@ -1,22 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, boolean, bigint, integer, timestamp, decimal, jsonb, index, unique, uniqueIndex } from 'drizzle-orm/pg-core';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  boolean,
-  bigint,
-  integer,
-  timestamp,
-  decimal,
-  jsonb,
-  index,
-  unique,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
 
 /**
  * 智能体（Agent）主表。
@@ -175,9 +158,6 @@ export const agentBotSnapshots = pgTable(
     agentFetchedIdx: index('agent_bot_snapshots_agent_fetched_idx').on(t.agentId, t.fetchedAt),
   }),
 )
-
-export type AgentBotSnapshot = typeof agentBotSnapshots.$inferSelect
-export type NewAgentBotSnapshot = typeof agentBotSnapshots.$inferInsert
 
 /**
  * 智能体分类表。
@@ -358,19 +338,10 @@ export const agentConfigs = pgTable(
 )
 
 export type Agent = typeof agents.$inferSelect
-export type NewAgent = typeof agents.$inferInsert
 export type AgentCategory = typeof agentCategories.$inferSelect
-export type NewAgentCategory = typeof agentCategories.$inferInsert
 export type AgentSettlement = typeof agentSettlements.$inferSelect
-export type NewAgentSettlement = typeof agentSettlements.$inferInsert
 export type AgentExamine = typeof agentExamines.$inferSelect
-export type NewAgentExamine = typeof agentExamines.$inferInsert
-export type AgentHeatStats = typeof agentHeatStats.$inferSelect
-export type NewAgentHeatStats = typeof agentHeatStats.$inferInsert
-export type AgentCallback = typeof agentCallbacks.$inferSelect
-export type NewAgentCallback = typeof agentCallbacks.$inferInsert
 export type AgentConfig = typeof agentConfigs.$inferSelect
-export type NewAgentConfig = typeof agentConfigs.$inferInsert
 
 /**
  * 智能体分类关联表 (agent_category_links)。
@@ -416,11 +387,4 @@ export const agentUseDetails = pgTable(
     uuidBotIdx: index('zhs_agent_useDetail_uuid_bot_idx').on(t.uuid, t.botId),
   }),
 )
-
-export type AgentThumb = typeof agentThumbs.$inferSelect
-export type NewAgentThumb = typeof agentThumbs.$inferInsert
-export type AgentCollect = typeof agentCollects.$inferSelect
-export type NewAgentCollect = typeof agentCollects.$inferInsert
-export type AgentUseDetail = typeof agentUseDetails.$inferSelect
-export type NewAgentUseDetail = typeof agentUseDetails.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,25 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { bigint, boolean, date, index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { users } from './users.js';
 
-import {
-  bigint,
-  boolean,
-  date,
-  index,
-  integer,
-  jsonb,
-  numeric,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
-
-import { users } from './users.js'
 
 /**
  * 财务代账核心账套模型(RP-48,2026-11-23 立)。
@@ -311,21 +293,9 @@ export const finPeriodClose = pgTable(
 )
 
 export type FinClient = typeof finClient.$inferSelect
-export type NewFinClient = typeof finClient.$inferInsert
 export type FinLedger = typeof finLedger.$inferSelect
-export type NewFinLedger = typeof finLedger.$inferInsert
 export type FinAccount = typeof finAccount.$inferSelect
-export type NewFinAccount = typeof finAccount.$inferInsert
-export type FinOpeningBalance = typeof finOpeningBalance.$inferSelect
-export type NewFinOpeningBalance = typeof finOpeningBalance.$inferInsert
 export type FinVoucher = typeof finVoucher.$inferSelect
-export type NewFinVoucher = typeof finVoucher.$inferInsert
-export type FinVoucherLine = typeof finVoucherLine.$inferSelect
-export type NewFinVoucherLine = typeof finVoucherLine.$inferInsert
-export type FinAccountBalance = typeof finAccountBalance.$inferSelect
-export type NewFinAccountBalance = typeof finAccountBalance.$inferInsert
-export type FinPeriodClose = typeof finPeriodClose.$inferSelect
-export type NewFinPeriodClose = typeof finPeriodClose.$inferInsert
 
 /**
  * 发票台账(进项/销项)。
@@ -462,11 +432,7 @@ export const finBankStatement = pgTable(
 )
 
 export type FinInvoice = typeof finInvoice.$inferSelect
-export type NewFinInvoice = typeof finInvoice.$inferInsert
 export type FinBankAccount = typeof finBankAccount.$inferSelect
-export type NewFinBankAccount = typeof finBankAccount.$inferInsert
-export type FinBankStatement = typeof finBankStatement.$inferSelect
-export type NewFinBankStatement = typeof finBankStatement.$inferInsert
 
 /**
  * 税种核定(客户级)。
@@ -568,9 +534,7 @@ export const finFilingTask = pgTable(
 )
 
 export type FinTaxProfile = typeof finTaxProfile.$inferSelect
-export type NewFinTaxProfile = typeof finTaxProfile.$inferInsert
 export type FinFilingTask = typeof finFilingTask.$inferSelect
-export type NewFinFilingTask = typeof finFilingTask.$inferInsert
 
 /**
  * 申报表(表级)复核 —— 2026-11-23 立。
@@ -619,7 +583,6 @@ export const finFilingReturn = pgTable(
 )
 
 export type FinFilingReturn = typeof finFilingReturn.$inferSelect
-export type NewFinFilingReturn = typeof finFilingReturn.$inferInsert
 
 /**
  * 税局申报历史(2026-12-17 立,自动取数落库)。
@@ -662,7 +625,6 @@ export const finTaxFilingHistory = pgTable(
 )
 
 export type FinTaxFilingHistory = typeof finTaxFilingHistory.$inferSelect
-export type NewFinTaxFilingHistory = typeof finTaxFilingHistory.$inferInsert
 
 /**
  * 凭证附件(票据影像)。
@@ -743,11 +705,7 @@ export const finYearEnd = pgTable(
     yearUq: uniqueIndex('uq_fin_year_end_ledger_year').on(t.ledgerId, t.year),
   }),
 )
-
-export type FinVoucherAttachment = typeof finVoucherAttachment.$inferSelect
 export type NewFinVoucherAttachment = typeof finVoucherAttachment.$inferInsert
-export type FinYearEnd = typeof finYearEnd.$inferSelect
-export type NewFinYearEnd = typeof finYearEnd.$inferInsert
 
 /**
  * 固定资产卡片(2026-11-24 补口)。
@@ -799,6 +757,5 @@ export const finFixedAsset = pgTable(
 )
 
 export type FinFixedAsset = typeof finFixedAsset.$inferSelect
-export type NewFinFixedAsset = typeof finFixedAsset.$inferInsert
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

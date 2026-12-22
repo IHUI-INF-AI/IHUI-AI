@@ -1,39 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, real, timestamp, jsonb, index, primaryKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
-/**
- * P3 深度层 schema — AI 教育引擎 + LangGraph 升级(2026-07-23 新增)。
- *
- * 本文件覆盖 P3 深度层的 5 张新表:
- * 1. ai_grading_record       AI 批改记录(主观题 AI 评分 + 教师审核)
- * 2. ai_generated_question    AI 出题记录(AI 生成题目 + 人工审核)
- * 3. knowledge_points         知识点(学科/章节树形结构,供随机抽题与 SRS 关联)
- * 4. langgraph_checkpoints    LangGraph 节点级 checkpoint(线程状态快照)
- * 5. langgraph_writes         LangGraph checkpoint 写入记录(channel 增量)
- *
- * 设计说明:
- * - 字段命名 camelCase(JS 侧) -> snake_case(DB 列名),由 Drizzle 自动转换
- * - 时间戳统一 `timestamp({ withTimezone: true }).defaultNow().notNull()`
- * - 状态字段用 varchar(N) + default,便于扩展枚举值
- * - examId 外键指向 examPapers.id(本仓库 exam_papers 即"考试/试卷"主表,无独立 exams 表)
- */
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  real,
-  integer,
-  timestamp,
-  jsonb,
-  index,
-  primaryKey,
-  foreignKey,
-  type AnyPgColumn,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
-import { examQuestions, examPapers } from './exam.js'
+import { users } from './users.js';
+import { examQuestions, examPapers } from './exam.js';
+
 
 /**
  * AI 批改记录表(ai_grading_record)。
@@ -93,118 +62,6 @@ export const knowledgePoints = pgTable(
   }),
 )
 
-/**
- * LangGraph checkpoints 表(langgraph_checkpoints)。
- *
- * LangGraph 节点级 checkpoint — 持久化每个 thread 的执行状态快照。
- * 复合主键 (thread_id, checkpoint_id),parent_id 指向上一个 checkpoint 形成链。
- * - node_id:  产生该 checkpoint 的节点 ID
- * - state:    LangGraph 状态快照(ChannelState JSON)
- */
-const langgraphCheckpoints = pgTable(
-  'langgraph_checkpoints',
-  {
-    threadId: varchar('thread_id', { length: 100 }).notNull(),
-    checkpointId: varchar('checkpoint_id', { length: 100 }).notNull(),
-    parentId: varchar('parent_id', { length: 100 }),
-    nodeId: varchar('node_id', { length: 200 }).notNull(),
-    state: jsonb('state').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    pk: primaryKey({ columns: [t.threadId, t.checkpointId] }),
-    threadIdx: index('langgraph_checkpoints_thread_idx').on(t.threadId),
-    parentIdx: index('langgraph_checkpoints_parent_idx').on(t.parentId),
-  }),
-)
-
-/**
- * LangGraph writes 表(langgraph_writes)。
- *
- * checkpoint 写入记录 — 每个 task 对各 channel 的增量写入。
- * 复合主键 (thread_id, checkpoint_id, task_id, channel)。
- * 复合外键 (thread_id, checkpoint_id) -> langgraph_checkpoints(thread_id, checkpoint_id)。
- * - value: 写入值(序列化后的 LangGraph ChannelValue)
- */
-const langgraphWrites = pgTable(
-  'langgraph_writes',
-  {
-    threadId: varchar('thread_id', { length: 100 }).notNull(),
-    checkpointId: varchar('checkpoint_id', { length: 100 }).notNull(),
-    taskId: varchar('task_id', { length: 100 }).notNull(),
-    channel: varchar('channel', { length: 200 }).notNull(),
-    value: jsonb('value'),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-  },
-  (t) => ({
-    pk: primaryKey({ columns: [t.threadId, t.checkpointId, t.taskId, t.channel] }),
-    checkpointFk: foreignKey({
-      columns: [t.threadId, t.checkpointId],
-      foreignColumns: [langgraphCheckpoints.threadId, langgraphCheckpoints.checkpointId],
-      name: 'langgraph_writes_checkpoint_fk',
-    }),
-    threadIdx: index('langgraph_writes_thread_idx').on(t.threadId),
-  }),
-)
-
-/**
- * LangGraph 线程归属表(langgraph_thread_owners)— 2026-10-31 安全强化第 26 批。
- *
- * 线程图状态(values 含整段对话与工具结果)住在 LangGraph saver 自己的表里,而归属
- * 此前只存在进程内存(canvas_graph 的 owner 账):进程重启即失忆,重启后任何人拿到
- * threadId 都能经 /api/langgraph/{id}/state 读走 graphState。本表是归属的**持久**
- * 真相源 —— 执行类入口首次接触时登记,读取类入口只比对、不登记。
- * - thread_id: 与 langgraph_checkpoints.thread_id 同宽(varchar 100)
- * - user_id:   uuid(主体形态)。系统身份(system-worker)与开发占位(dev-anonymous)
- *   不是 uuid ⇒ 由应用层拒绝登记,DB 列类型是第二道防线。
- */
-const langgraphThreadOwners = pgTable('langgraph_thread_owners', {
-  threadId: varchar('thread_id', { length: 100 }).primaryKey(),
-  userId: uuid('user_id').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-})
-
-/**
- * Agent loop checkpoints 表(agent_checkpoints)。
- *
- * agent_loop_v2 主链路 checkpoint 持久层(D26 双轨收敛:主链路 checkpoint 从
- * 「内存+Redis」升级为「内存 LRU + Redis 缓存 + PG 持久」三层,复用 langgraph
- * 双表的「Drizzle 定义 + Python 裸 SQL CRUD」协作模式)。
- * - checkpoint_id: uuid4 hex(主键,UPSERT 幂等保险)
- * - session_id:    agent loop 会话 id(索引反查 latest)
- * - status:        running / paused / completed / failed / cancelled / budget_exceeded
- * - iteration:     保存时的迭代轮次
- * - payload:       完整 AgentLoopCheckpoint dict(messages/tool_state/metadata 全量)
- * - expires_at:    TTL 过期时间(cleanup_expired 直接 DELETE)
- */
-const agentCheckpoints = pgTable(
-  'agent_checkpoints',
-  {
-    checkpointId: varchar('checkpoint_id', { length: 64 }).primaryKey(),
-    sessionId: varchar('session_id', { length: 100 }).notNull(),
-    status: varchar('status', { length: 20 }).notNull(),
-    iteration: integer('iteration').notNull(),
-    payload: jsonb('payload').notNull(),
-    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
-  },
-  (t) => ({
-    sessionIdx: index('agent_checkpoints_session_idx').on(t.sessionId),
-    expiresIdx: index('agent_checkpoints_expires_idx').on(t.expiresAt),
-  }),
-)
-
-export type KnowledgePoint = typeof knowledgePoints.$inferSelect
-export type NewKnowledgePoint = typeof knowledgePoints.$inferInsert
-export type LanggraphCheckpoint = typeof langgraphCheckpoints.$inferSelect
-export type NewLanggraphCheckpoint = typeof langgraphCheckpoints.$inferInsert
-export type LanggraphWrite = typeof langgraphWrites.$inferSelect
-export type NewLanggraphWrite = typeof langgraphWrites.$inferInsert
-export type LanggraphThreadOwner = typeof langgraphThreadOwners.$inferSelect
-export type NewLanggraphThreadOwner = typeof langgraphThreadOwners.$inferInsert
-export type AgentCheckpoint = typeof agentCheckpoints.$inferSelect
-export type NewAgentCheckpoint = typeof agentCheckpoints.$inferInsert
-
 export const aiGeneratedQuestion = pgTable(
   'ai_generated_question',
   {
@@ -233,8 +90,6 @@ export const aiGeneratedQuestion = pgTable(
     qualityIdx: index('ai_generated_question_quality_idx').on(t.quality),
   }),
 )
-
-export type AiGeneratedQuestion = typeof aiGeneratedQuestion.$inferSelect
 export type NewAiGeneratedQuestion = typeof aiGeneratedQuestion.$inferInsert
 
 export const aiGradingRecord = pgTable(
@@ -265,7 +120,4 @@ export const aiGradingRecord = pgTable(
     statusIdx: index('ai_grading_record_status_idx').on(t.status),
   }),
 )
-
-export type AiGradingRecord = typeof aiGradingRecord.$inferSelect
-export type NewAiGradingRecord = typeof aiGradingRecord.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,28 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
 
-/**
- * 短信发送审计 / 退订黑名单 / 上行回复台账(2026-10-26 新增)。
- *
- * 三张表各管一件事,不合并:
- *  - sms_delivery_logs:每一次发送的流水,以及回执对账后的最终状态。
- *    腾讯云状态回调只带 request_id / serial_no / 手机号,没有本地流水就无从对账。
- *  - sms_unsubscribes:退订黑名单。营销短信「拒收请回复R」必须真的生效,
- *    否则下一条群发仍会发给他 —— 一次投诉就可能封掉整个短信通道。
- *  - sms_inbound_messages:所有上行回复原文。退订动作从它派生,但原文要留证据。
- */
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  timestamp,
-  jsonb,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
 
 const smsDeliveryLogs = pgTable(
   'sms_delivery_logs',
@@ -74,26 +52,6 @@ const smsUnsubscribes = pgTable(
   }),
 )
 
-const smsInboundMessages = pgTable(
-  'sms_inbound_messages',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    phone: varchar('phone', { length: 32 }).notNull(),
-    content: text('content').notNull(),
-    provider: varchar('provider', { length: 16 }).notNull().default('tencent'),
-    receivedAt: timestamp('received_at', { withTimezone: true }).defaultNow().notNull(),
-    raw: jsonb('raw'),
-  },
-  (t) => ({
-    phoneReceivedIdx: index('sms_inbound_messages_phone_received_idx').on(t.phone, t.receivedAt),
-    receivedIdx: index('sms_inbound_messages_received_idx').on(t.receivedAt),
-  }),
-)
-
 export type SmsDeliveryLog = typeof smsDeliveryLogs.$inferSelect
-export type NewSmsDeliveryLog = typeof smsDeliveryLogs.$inferInsert
 export type SmsUnsubscribe = typeof smsUnsubscribes.$inferSelect
-export type NewSmsUnsubscribe = typeof smsUnsubscribes.$inferInsert
-export type SmsInboundMessage = typeof smsInboundMessages.$inferSelect
-export type NewSmsInboundMessage = typeof smsInboundMessages.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

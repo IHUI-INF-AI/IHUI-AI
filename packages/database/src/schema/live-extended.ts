@@ -1,24 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, serial, varchar, text, integer, boolean, timestamp, uuid, index, unique, numeric } from 'drizzle-orm/pg-core';
 
-/**
- * 直播互动扩展 schema（等价自旧架构 live_models / live_ext_models）。
- * 涵盖：分类关系 / 频道分类 / 频道讲师 / 评论弹幕 / 礼物 / 订阅 / 腾讯云直播流。
- */
-import {
-  pgTable,
-  serial,
-  varchar,
-  text,
-  integer,
-  boolean,
-  timestamp,
-  uuid,
-  index,
-  unique,
-  numeric,
-} from 'drizzle-orm/pg-core'
 
 // ---------------------------------------------------------------------------
 // 直播分类关系
@@ -99,9 +80,7 @@ export const liveSubscribe = pgTable(
 // ---------------------------------------------------------------------------
 
 export type LiveComment = typeof liveComment.$inferSelect
-export type NewLiveComment = typeof liveComment.$inferInsert
 export type LiveSubscribe = typeof liveSubscribe.$inferSelect
-export type NewLiveSubscribe = typeof liveSubscribe.$inferInsert
 
 export const liveGift = pgTable(
   'live_gift',
@@ -124,7 +103,6 @@ export const liveGift = pgTable(
 )
 
 export type LiveGift = typeof liveGift.$inferSelect
-export type NewLiveGift = typeof liveGift.$inferInsert
 
 /** 直播礼物目录（2026-08-31 立，原内联于 live-gifts.ts，纳入共享 schema 单一来源）。 */
 export const liveGiftCatalog = pgTable('live_gift_catalog', {

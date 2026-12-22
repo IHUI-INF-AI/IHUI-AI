@@ -1,21 +1,5 @@
-// 健康板块（AI 健康）数据表：health_profiles（健康档案，1 用户 1 行）+ health_records（指标流水）。
-// 设计取舍：
-// - 指标用「一行一条记录」的窄表而不是每指标一列：手动录入与设备同步（Health Connect / HealthKit）走同一张表，
-//   趋势图只需按 metric + measured_at 范围查询；指标词典与参考范围在 @ihui/shared/health 单一真相源。
-// - external_id 用于设备/导入去重：同一用户 + 同一来源 + 同一外部 ID 只留一行（Postgres 唯一索引里 NULL 互不相等，
-//   手动记录 external_id 为 NULL 不受约束）。
+import { doublePrecision, index, integer, pgTable, text, timestamp, uniqueIndex, uuid, varchar } from 'drizzle-orm/pg-core';
 
-import {
-  doublePrecision,
-  index,
-  integer,
-  pgTable,
-  text,
-  timestamp,
-  uniqueIndex,
-  uuid,
-  varchar,
-} from 'drizzle-orm/pg-core'
 
 export const healthProfiles = pgTable(
   'health_profiles',
@@ -69,6 +53,3 @@ export const healthRecords = pgTable(
     ),
   }),
 )
-
-export type HealthProfileRow = typeof healthProfiles.$inferSelect
-export type HealthRecordRow = typeof healthRecords.$inferSelect

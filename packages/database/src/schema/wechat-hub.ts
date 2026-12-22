@@ -1,20 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, boolean, text, timestamp, jsonb, index, uniqueIndex, integer } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  boolean,
-  text,
-  timestamp,
-  jsonb,
-  index,
-  uniqueIndex,
-  integer,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
 
 /**
  * 微信智联账号表（2026-11-23 立）。
@@ -370,25 +356,4 @@ export const wechatHubMoments = pgTable(
     accountLastIdx: index('wechat_hub_moments_account_last_idx').on(t.accountId, t.lastSeenAt),
   }),
 )
-
-export type WechatHubAccount = typeof wechatHubAccounts.$inferSelect
-export type NewWechatHubAccount = typeof wechatHubAccounts.$inferInsert
-export type WechatHubConversation = typeof wechatHubConversations.$inferSelect
-export type NewWechatHubConversation = typeof wechatHubConversations.$inferInsert
-export type WechatHubMessage = typeof wechatHubMessages.$inferSelect
-export type NewWechatHubMessage = typeof wechatHubMessages.$inferInsert
-export type WechatHubAnalysisRun = typeof wechatHubAnalysisRuns.$inferSelect
-export type NewWechatHubAnalysisRun = typeof wechatHubAnalysisRuns.$inferInsert
-export type WechatHubActionLog = typeof wechatHubActionLogs.$inferSelect
-export type NewWechatHubActionLog = typeof wechatHubActionLogs.$inferInsert
-export type WechatHubContact = typeof wechatHubContacts.$inferSelect
-export type NewWechatHubContact = typeof wechatHubContacts.$inferInsert
-export type WechatHubGroupMember = typeof wechatHubGroupMembers.$inferSelect
-export type NewWechatHubGroupMember = typeof wechatHubGroupMembers.$inferInsert
-export type WechatHubAutoReplyRule = typeof wechatHubAutoReplyRules.$inferSelect
-export type NewWechatHubAutoReplyRule = typeof wechatHubAutoReplyRules.$inferInsert
-export type WechatHubDigestSchedule = typeof wechatHubDigestSchedules.$inferSelect
-export type NewWechatHubDigestSchedule = typeof wechatHubDigestSchedules.$inferInsert
-export type WechatHubMoment = typeof wechatHubMoments.$inferSelect
-export type NewWechatHubMoment = typeof wechatHubMoments.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
