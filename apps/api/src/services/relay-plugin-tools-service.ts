@@ -53,7 +53,7 @@ interface PluginToolRuntime {
   options: Record<string, unknown>
 }
 
-interface PluginToolListResult {
+export interface PluginToolListResult {
   tools: StreamableMcpToolDefinition[]
   runtimes: Map<string, PluginToolRuntime>
   plugins: Array<{ plugin: string; shortName: string; tools: string[] }>
