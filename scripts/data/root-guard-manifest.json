@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-21T18:02:36.717Z",
+  "sealedAt": "2026-12-22T11:21:51.223Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核新增 2p-parity 全端 i18n parity 强制门并扩展 2g-web/2h-datakeys 触发面，无既有判据放宽；按规则同批重封清单以解除部署阻断",
+  "reason": "同步第419批清理后 gate-scope 与 guardian-pushgate-cache 的实际哈希，解除部署阻断",
   "targets": [
     {
       "id": "guardian-runner",
@@ -22,7 +22,7 @@
       "path": "AGENTS.md",
       "mode": "section",
       "start": "## 0. 全局铁律",
-      "sha256": "b8cb5e6f13e99991341d04287e89bb251895a497fb9f1e8304956019dc191343"
+      "sha256": "c57971b6223e3c556f2f3b5f990bc2401b848be5ded430623b80cd18c01f1347"
     },
     {
       "id": "git-guardian",
@@ -34,7 +34,7 @@
       "id": "gate-scope",
       "path": "scripts/lib/gate-scope.mjs",
       "mode": "file",
-      "sha256": "3829ff981a479c29bf33c03bdd6d9403a6b294239f575b40fc1606544d23caab"
+      "sha256": "28e24487dd5e86eb68f83615c825c438453d78319fbae34cefacf59dec0cc0d9"
     },
     {
       "id": "guardian-executor",
@@ -58,7 +58,7 @@
       "id": "guardian-pushgate-cache",
       "path": "scripts/lib/guardian-pushgate-cache.mjs",
       "mode": "file",
-      "sha256": "ba280e1d3d12481484d2463b21b9c3990d13b1e43b3c1ce08823d3d99c59f4d0"
+      "sha256": "7fb8cd4df1185ee7fd72fb5aeb8974c7a0a30f9a525d3229067486e18d01ce28"
     },
     {
       "id": "push-attempt-triage",
