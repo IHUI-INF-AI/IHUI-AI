@@ -100,6 +100,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
   let root: string
   let roots: Record<string, string>
   const cpT = Date.parse('2026-12-22T15:00:00.000Z')
+  const ombT = Date.parse('2026-12-22T17:00:00.000Z')
   let opencodeDb: string
   let opencodeLegacyRoot: string
   const envBackup: Record<string, string | undefined> = {}
@@ -134,6 +135,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_LIVEAGENT_SESSIONS_DIR',
     'LIVEAGENT_HOME',
     'K_BRAIN_HOME',
+    'OMB_DATA_DIR',
+    'MAGPIE_OPENMAUSBOT_DB_PATH',
     'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
@@ -174,6 +177,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       catpawEnvDir: path.join(root, 'catpaw-env-data'),
       liveagent: path.join(root, 'liveagent-data', 'sessions'),
       liveagentHome: path.join(root, 'liveagent-home'),
+      openmausbotData: path.join(root, 'openmausbot-data'),
+      openmausbotEnvData: path.join(root, 'openmausbot-env-data'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -1743,6 +1748,127 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         },
       ),
     )
+    const ombSchema = `
+      CREATE TABLE messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        thread_id TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        role TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        text TEXT,
+        json TEXT
+      );
+    `
+    const createOmbDb = (dataDir: string) => {
+      mkdirSync(dataDir, { recursive: true })
+      const db = new almaSqlite.DatabaseSync(path.join(dataDir, 'messages.db'))
+      db.exec(ombSchema)
+      return db
+    }
+    const ombDb = createOmbDb(roots.openmausbotData!)
+    const addOmbMsg = ombDb.prepare(
+      'INSERT INTO messages (thread_id, at, role, kind, text, json) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    addOmbMsg.run('omb-main', ombT, 'user', 'text', 'omb alpha prompt', '{}')
+    addOmbMsg.run('omb-main', ombT + 1_000, 'bot', 'text', 'omb alpha answer', '{"turnId":"t1"}')
+    addOmbMsg.run(
+      'omb-main',
+      ombT + 1_500,
+      'bot',
+      'activity',
+      '',
+      JSON.stringify({
+        tool: {
+          name: 'read',
+          summary: 'read omb file',
+          input: { path: 'omb.ts' },
+          output: [{ type: 'text', text: 'omb tool ok' }, { type: 'image' }],
+          itemId: 'i1',
+        },
+      }),
+    )
+    addOmbMsg.run(
+      'omb-main',
+      ombT + 1_600,
+      'bot',
+      'activity',
+      '',
+      JSON.stringify({ tool: { name: 'notice', summary: 'omb notice secret', itemId: '' } }),
+    )
+    addOmbMsg.run(
+      'omb-main',
+      ombT + 1_700,
+      'bot',
+      'activity',
+      '',
+      JSON.stringify({
+        tool: {
+          name: 'bash',
+          summary: 'run ls',
+          input: null,
+          output: 'omb shell ok',
+          itemId: 'i2',
+        },
+      }),
+    )
+    addOmbMsg.run('omb-main', ombT + 1_800, 'bot', 'digest', 'omb digest secret', '{}')
+    addOmbMsg.run('omb-main', ombT + 1_900, 'bot', 'options', 'omb options answer', '{}')
+    addOmbMsg.run('omb-default', ombT + 60_000, 'user', 'text', 'omb default prompt', '{}')
+    addOmbMsg.run('omb-default', ombT + 61_000, 'bot', 'text', 'omb default answer', '{}')
+    addOmbMsg.run('omb-greeting', ombT + 70_000, 'bot', 'text', 'omb greeting secret', '{}')
+    ombDb.close()
+    writeFileSync(
+      path.join(roots.openmausbotData!, 'bots.json'),
+      JSON.stringify([
+        {
+          id: 'b1',
+          cwd: '/work/omb-bot-default',
+          tasks: [
+            { threadId: 'omb-main', title: 'OpenMausBot named thread', cwd: '/work/omb' },
+            { threadId: 'omb-default', title: 'New thread' },
+            { threadId: 'omb-greeting', title: 'Greeting' },
+          ],
+        },
+      ]),
+    )
+    mkdirSync(path.join(roots.openmausbotData!, 'usage'), { recursive: true })
+    writeFileSync(
+      path.join(roots.openmausbotData!, 'usage', '2026-12.jsonl'),
+      `${jsonl({
+        threadId: 'omb-main',
+        driverKind: 'openai-compat',
+        model: 'gpt-5',
+        input: 100,
+        cachedInput: 10,
+        cacheWrite: 0,
+        output: 20,
+        at: '2026-12-22T17:05:00.000Z',
+      })}\n{bad-json\n`,
+    )
+    const ombEnvDb = createOmbDb(roots.openmausbotEnvData!)
+    ombEnvDb
+      .prepare(
+        'INSERT INTO messages (thread_id, at, role, kind, text, json) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run('omb-env', ombT + 100_000, 'user', 'text', 'omb env prompt', '{}')
+    ombEnvDb
+      .prepare(
+        'INSERT INTO messages (thread_id, at, role, kind, text, json) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run('omb-env', ombT + 101_000, 'bot', 'text', 'omb env answer', '{}')
+    ombEnvDb.close()
+    writeFileSync(
+      path.join(roots.openmausbotEnvData!, 'bots.json'),
+      JSON.stringify([
+        {
+          tasks: [{ threadId: 'omb-env', title: 'OpenMausBot env title', cwd: '/work/omb-env' }],
+        },
+      ]),
+    )
+    const ombBadDbPath = path.join(root, 'omb-bad.sqlite')
+    const ombBadDb = new almaSqlite.DatabaseSync(ombBadDbPath)
+    ombBadDb.exec('CREATE TABLE unrelated_omb (x TEXT);')
+    ombBadDb.close()
     writeFileSync(
       path.join(roots.kirocrew!, 'crew-alpha.jsonl'),
       jsonl(
@@ -3109,6 +3235,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     ].join(';')
     process.env.MAGPIE_CATPAW_DB_PATH = path.join(roots.catpawData!, 'globalCache.sqlite')
     process.env.MAGPIE_LIVEAGENT_SESSIONS_DIR = roots.liveagent
+    process.env.OMB_DATA_DIR = roots.openmausbotData
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -4195,6 +4322,70 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       })
       expect(appDataSearch.hits.map((hit) => hit.session)).toEqual(['cindy:cindy-app'])
     }
+  })
+  it('支持 OpenMausBot messages.db 的主对话解析、工具活动、bots.json 标题与工作目录、usage 时间与数据目录发现', () => {
+    expect(normalizeSessionAgent('openmausbot')).toBe('openmausbot')
+    expect(normalizeSessionAgent('mausbot')).toBe('openmausbot')
+    expect(normalizeSessionAgent('omb')).toBe('openmausbot')
+    const found = searchLocalSessions({
+      query: 'omb alpha answer',
+      agent: 'openmausbot',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['openmausbot:omb-main'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    for (const skipped of ['omb notice secret', 'omb digest secret', 'omb greeting secret']) {
+      expect(
+        searchLocalSessions({ query: skipped, agent: 'openmausbot', env: process.env }).hits,
+      ).toEqual([])
+    }
+    const main = readLocalSession({ session: 'openmausbot:omb-main', env: process.env })
+    expect(main.title).toBe('OpenMausBot named thread')
+    expect(main.cwd).toBe('/work/omb')
+    expect(main.updatedAt).toBe('2026-12-22T17:05:00.000Z')
+    expect(main.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(main.turns.map((turn) => turn.text)).toEqual([
+      'omb alpha prompt',
+      'omb alpha answer',
+      '[tool read] {"path":"omb.ts"}',
+      '[tool result read] omb tool ok\n[image]',
+      '[tool bash] run ls',
+      '[tool result bash] omb shell ok',
+      'omb options answer',
+    ])
+    const def = readLocalSession({ session: 'openmausbot:omb-default', env: process.env })
+    expect(def.title).toBe('omb default prompt')
+    expect(def.cwd).toBeUndefined()
+    expect(def.turns.map((turn) => turn.text)).toEqual(['omb default prompt', 'omb default answer'])
+    expect(() =>
+      readLocalSession({ session: 'openmausbot:omb-greeting', env: process.env }),
+    ).toThrow()
+    const envSearch = searchLocalSessions({
+      query: 'omb env answer',
+      agent: 'openmausbot',
+      env: { OMB_DATA_DIR: roots.openmausbotEnvData } as NodeJS.ProcessEnv,
+    })
+    expect(envSearch.hits.map((hit) => hit.session)).toEqual(['openmausbot:omb-env'])
+    const envRead = readLocalSession({
+      session: 'openmausbot:omb-env',
+      env: { OMB_DATA_DIR: roots.openmausbotEnvData } as NodeJS.ProcessEnv,
+    })
+    expect(envRead.title).toBe('OpenMausBot env title')
+    expect(envRead.cwd).toBe('/work/omb-env')
+    const badSearch = searchLocalSessions({
+      query: 'omb alpha answer',
+      agent: 'openmausbot',
+      env: { MAGPIE_OPENMAUSBOT_DB_PATH: path.join(root, 'omb-bad.sqlite') } as NodeJS.ProcessEnv,
+    })
+    expect(badSearch.hits).toEqual([])
   })
   it('支持 LiveAgent / K-brain 的 session.jsonl 会话、两层目录、fork 正文、子代理排除与主目录发现', () => {
     expect(normalizeSessionAgent('liveagent')).toBe('liveagent')

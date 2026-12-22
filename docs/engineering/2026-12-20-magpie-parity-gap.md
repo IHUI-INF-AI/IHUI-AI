@@ -1266,3 +1266,14 @@
   - `api/tests/relay-magpie-sessions-mcp.test.ts`：新增 LiveAgent 用例，覆盖两层与单层会话目录、命名标题/无标题回退首条提问、助手正文与工具调用及结果、`authored=false`/`origin=background` 与 reasoning 不进入正文、fork 复制前缀保留、`task-*` 子代理不列出、点目录/非法 id/坏首行/空会话跳过，以及 `LIVEAGENT_HOME` 默认目录发现。
 - **验证读数**：隔离 Vitest 2 文件 **37/37 通过**（会话 MCP 26/26、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；只读扫描，不写原会话文件；不解析 `usage_*`/`model_usage`/`sub_usage` 生成用量记录，不把 `reasoning` 作为独立轮次；`task-*` 子代理不单独列出，其内容不合并进父会话正文（与上游 transcript 只读主会话文件一致）；未实现 `~/.liveagent/data-dir.json` 的自定义目录自动化测试，但实现按上游优先级读取绝对路径并排除默认目录。
+
+### 第 284 批（2026-12-22）：会话 MCP 支持 OpenMausBot（MausBot）的 messages.db 会话
+
+- **缺口与目标**：上游 Magpie 已读取 OpenMausBot 数据目录（`$OMB_DATA_DIR`，缺省 `~/.openmausbot`）：`messages.db`（WAL）中 `messages(thread_id, at, role, kind, text, json)`；`bots.json` 的 `bots[].tasks[]` 提供 `threadId`、`title`（`New thread` 视为未命名，回退首条用户提问）与 `cwd`；`usage/*.jsonl` 提供每个线程的用量记录时间，用于会话更新时间与“无提示词但有 usage”的列表判断。消息按 `at, rowid` 排序：`user`+`text` 为用户轮；`bot`+`text`/`options` 为助手正文；`bot`+`activity` 且 `json.tool` 同时有 `name` 和 `itemId` 才是工具调用/结果（输入空/`null` 回退 `summary` 或名称，输出支持字符串或文本/图片内容块数组），没有 `itemId` 的提示/通知活动、`digest` 摘要与其他类型不进入正文。会话 MCP 尚未接入 OpenMausBot。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：新增规范 Agent `openmausbot` 与 `mausbot`、`omb` 别名；`defaultOpenMausBotDir` 支持 `OMB_DATA_DIR`（展开 `~`），默认 `~/.openmausbot`；`defaultOpenMausBotDbPath` 额外支持 `MAGPIE_OPENMAUSBOT_DB_PATH`，默认 `<dir>/messages.db`。
+  - `loadOpenMausBotTranscripts` 只读打开数据库（优先 WAL 直读，失败回退临时副本），校验 `messages` 必需列 `thread_id`/`at`/`role`/`kind`/`json`，`text` 列可选；读取同目录 `bots.json` 的标题与任务工作目录（文件缺失或损坏安全回退首条提问），读取 `usage/*.jsonl` 的线程时间（坏行跳过）；按 `thread_id` 聚合只保留有用户提示词或有 usage 的线程，按最新消息时间倒序并按上限截断；解析主对话的消息轮次、工具活动输入输出与标题/工作目录，更新时间取消息 `at` 与 usage `at` 最大值；多 DB 去重并按更新时间倒序。
+  - 接入 `parseTranscriptByAgent`、`resolveRoots`、`searchLocalSessions` 与 `findLocalTranscript` 的 `openmausbot` 分支；`relay-magpie-sessions-mcp.ts` 的工具说明、agent 参数说明和服务卡片加入 OpenMausBot（`openmausbot / mausbot`）。
+  - `api/tests/relay-magpie-sessions-mcp.test.ts`：新增 OpenMausBot 用例，真实 `node:sqlite` 构造 `messages` 表并写入 `bots.json` 与 `usage/2026-12.jsonl`，覆盖命名标题与任务 `cwd`、`New thread` 回退首条提问、`user`/`bot text`/`bot options` 与 `activity` 工具入参与输出（含图片内容块）、无 `itemId` 活动与 `digest` 跳过、无提示且无 usage 的问候会话说跳过、usage 时间更新 `updatedAt`、`OMB_DATA_DIR` 数据目录发现与缺表数据库安全跳过。
+- **验证读数**：隔离 Vitest 2 文件 **38/38 通过**（会话 MCP 27/27、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；数据库只读不写；不解析 `usage/*.jsonl` 的令牌/费用字段生成用量记录，仅用其时间参与会话排序与更新时间；`bots[].cwd` 不回落为会话工作目录（与上游一致，只读任务的 `cwd`）；`messages.db` 中只有 usage 而无任何正文轮次的线程不会进入会话结果。

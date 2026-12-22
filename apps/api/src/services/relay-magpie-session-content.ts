@@ -53,6 +53,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'cindy',
   'catpaw',
   'liveagent',
+  'openmausbot',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -239,6 +240,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   liveagent: 'liveagent',
   kbrain: 'liveagent',
   liveagentcli: 'liveagent',
+  openmausbot: 'openmausbot',
+  mausbot: 'openmausbot',
+  omb: 'openmausbot',
 }
 
 function expandTildePath(raw: string): string {
@@ -410,6 +414,22 @@ function defaultAlmaDbPath(env: NodeJS.ProcessEnv): string {
 
 function defaultAlmaSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultAlmaDbPath(env)]
+}
+
+function defaultOpenMausBotDir(env: NodeJS.ProcessEnv): string {
+  const override = String(env.OMB_DATA_DIR ?? '').trim()
+  if (override) return resolve(expandTildePath(override))
+  return join(homedir(), '.openmausbot')
+}
+
+function defaultOpenMausBotDbPath(env: NodeJS.ProcessEnv): string {
+  const dbOverride = String(env.MAGPIE_OPENMAUSBOT_DB_PATH ?? '').trim()
+  if (dbOverride) return resolve(expandTildePath(dbOverride))
+  return join(defaultOpenMausBotDir(env), 'messages.db')
+}
+
+function defaultOpenMausBotSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return [defaultOpenMausBotDbPath(env)]
 }
 
 function defaultLiveAgentDir(env: NodeJS.ProcessEnv): string {
@@ -657,7 +677,9 @@ function resolveRoots(
                                       ? defaultCatPawSessionDirs(env)
                                       : agent === 'liveagent'
                                         ? defaultLiveAgentSessionDirs(env)
-                                        : (defaults[agent as LocalSessionAdapter] ?? [])
+                                        : agent === 'openmausbot'
+                                          ? defaultOpenMausBotSessionDirs(env)
+                                          : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1902,6 +1924,219 @@ function loadCindyTranscripts(
     }
   }
   return { transcripts, truncated: all.length > selected.length }
+}
+
+function openmausbotResultText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    const parts: string[] = []
+    for (const item of value) {
+      if (typeof item === 'string') {
+        parts.push(item)
+        continue
+      }
+      const block = asRecord(item)
+      const type = asText(block.type).toLowerCase()
+      if (type === 'text') {
+        const text = asText(block.text)
+        if (text) parts.push(text)
+      } else if (type === 'image') {
+        parts.push('[image]')
+      }
+    }
+    return parts.join('\n')
+  }
+  if (value === null || value === undefined) return ''
+  return safeJson(value, 40_000)
+}
+
+interface OpenMausBotTask {
+  title: string
+  cwd: string
+}
+
+function readOpenMausBotTasks(dir: string): Record<string, OpenMausBotTask> {
+  const out: Record<string, OpenMausBotTask> = {}
+  try {
+    const raw = readFileSync(join(dir, 'bots.json'), 'utf8')
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return out
+    for (const rawBot of parsed) {
+      const bot = asRecord(rawBot)
+      const tasks = Array.isArray(bot.tasks) ? bot.tasks : []
+      for (const rawTask of tasks) {
+        const task = asRecord(rawTask)
+        const threadId = asText(task.threadId, 300)
+        if (!threadId) continue
+        out[threadId] = {
+          title: asText(task.title, 500),
+          cwd: asText(task.cwd, 500),
+        }
+      }
+    }
+  } catch {
+    // 缺少或损坏的 bots.json 让标题回退首条提问
+  }
+  return out
+}
+
+function readOpenMausBotUsage(dir: string): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  const usageDir = join(dir, 'usage')
+  let files: string[] = []
+  try {
+    files = readdirSync(usageDir)
+      .filter((name) => name.endsWith('.jsonl'))
+      .sort()
+  } catch {
+    return out
+  }
+  for (const name of files) {
+    let raw = ''
+    try {
+      raw = readFileSync(join(usageDir, name), 'utf8')
+    } catch {
+      continue
+    }
+    for (const line of raw.split(/\r?\n/)) {
+      if (!line.trim()) continue
+      const row = parseJsonRecord(line)
+      if (!row) continue
+      const threadId = asText(row.threadId, 300)
+      const at = asText(row.at)
+      if (!threadId || !at) continue
+      ;(out[threadId] ??= []).push(at)
+    }
+  }
+  return out
+}
+
+function loadOpenMausBotTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const override = (rootsOverride ?? [])
+    .filter((p) => p.toLowerCase().endsWith('.db') || p.toLowerCase().endsWith('.sqlite'))
+    .map((p) => resolve(expandTildePath(p)))
+  const dbPaths = override.length > 0 ? override : [resolve(defaultOpenMausBotDbPath(env))]
+  const limit = Math.max(1, Math.floor(maxSessions))
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const dbPath of [...new Set(dbPaths)]) {
+    if (!existsSync(dbPath)) continue
+    const opened = openCursorSqliteCopy(dbPath, 'ihui-openmausbot-', 'messages.db', true)
+    if (!opened) continue
+    try {
+      const db = opened.db
+      const cols = tableColumns(db, 'messages')
+      if (
+        !cols.has('thread_id') ||
+        !cols.has('at') ||
+        !cols.has('role') ||
+        !cols.has('kind') ||
+        !cols.has('json')
+      ) {
+        continue
+      }
+      const dir = dirname(dbPath)
+      const tasks = readOpenMausBotTasks(dir)
+      const usage = readOpenMausBotUsage(dir)
+      const textExpr = cols.has('text') ? "COALESCE(text, '')" : "''"
+      const groups = querySqliteRows(
+        db,
+        `SELECT thread_id, COUNT(*) AS n, MAX(at) AS last,
+          SUM(length(CAST(COALESCE(json, '') AS BLOB))) AS size,
+          SUM(CASE WHEN role = 'user' AND kind = 'text' THEN 1 ELSE 0 END) AS prompts
+        FROM messages GROUP BY thread_id ORDER BY last DESC`,
+      )
+      if (groups.length > limit) truncated = true
+      let dbMtimeMs = Date.now()
+      try {
+        dbMtimeMs = statSync(dbPath).mtimeMs
+      } catch {
+        // 使用当前时间兜底
+      }
+      for (const group of groups.slice(0, limit)) {
+        const sid = asText(group.thread_id, 300)
+        if (!sid) continue
+        const useRows = usage[sid] ?? []
+        const prompts = Number(group.prompts ?? 0)
+        if (prompts === 0 && useRows.length === 0) continue
+        const messages = querySqliteRows(
+          db,
+          `SELECT at, role, kind, ${textExpr} AS text, COALESCE(json, '') AS raw FROM messages WHERE thread_id = ? ORDER BY at, rowid`,
+          sid,
+        )
+        const turns: SessionTurn[] = []
+        const stamps: number[] = []
+        for (const msgRow of messages) {
+          const atMs = Number(msgRow.at ?? 0)
+          if (Number.isFinite(atMs) && atMs > 0) stamps.push(atMs)
+          const time = catpawMsIso(atMs)
+          const role = asText(msgRow.role).toLowerCase()
+          const kind = asText(msgRow.kind).toLowerCase()
+          const text = asText(msgRow.text)
+          if (role === 'user' && kind === 'text') {
+            if (text.trim()) turns.push(turnWithTime('user', text, time))
+          } else if (role === 'bot' && (kind === 'text' || kind === 'options')) {
+            if (text.trim()) turns.push(turnWithTime('assistant', text, time))
+          } else if (role === 'bot' && kind === 'activity') {
+            const doc = parseJsonRecord(sqliteUtf8(msgRow.raw))
+            const tool = asRecord(doc?.tool)
+            const name = asText(tool.name, 120)
+            const itemId = asText(tool.itemId, 300)
+            if (!doc || !name || !itemId) continue
+            const summary = asText(tool.summary, 500)
+            let input = ''
+            if (tool.input !== undefined && tool.input !== null) {
+              input = typeof tool.input === 'string' ? tool.input : safeJson(tool.input, 40_000)
+            }
+            if (!input.trim() || input === 'null') input = summary || name
+            turns.push(turnWithTime('tool', `[tool ${name}] ${input}`, time))
+            if (tool.output !== undefined && tool.output !== null) {
+              const output = openmausbotResultText(tool.output)
+              if (output.trim()) {
+                turns.push(turnWithTime('tool', `[tool result ${name}] ${output}`, time))
+              }
+            }
+          }
+        }
+        for (const at of useRows) {
+          const parsed = Date.parse(at)
+          if (Number.isFinite(parsed)) stamps.push(parsed)
+        }
+        if (turns.length === 0) continue
+        const task = tasks[sid]
+        const rawTitle = collapseWhitespace(task?.title ?? '')
+        const title = rawTitle && rawTitle !== 'New thread' ? rawTitle : ''
+        const transcript = finalizeTranscript('openmausbot', dbPath, dbMtimeMs, {
+          id: sid,
+          cwd: task?.cwd ?? '',
+          title,
+          turns,
+        })
+        if (stamps.length > 0) {
+          const maxMs = Math.max(...stamps.filter((n) => Number.isFinite(n)))
+          if (Number.isFinite(maxMs)) transcript.updatedAt = new Date(maxMs).toISOString()
+        }
+        transcripts.push(transcript)
+      }
+    } catch {
+      // 损坏或版本不兼容的数据库跳过
+    } finally {
+      opened.cleanup()
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts
+    .filter((t) => {
+      if (seen.has(t.id)) return false
+      seen.add(t.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
 }
 
 function liveagentText(value: unknown): string {
@@ -3308,6 +3543,8 @@ export function parseTranscriptByAgent(
       throw new Error('CatPaw sessions live in globalCache.sqlite; use the CatPaw loader')
     case 'liveagent':
       throw new Error('LiveAgent sessions live in session.jsonl; use the LiveAgent loader')
+    case 'openmausbot':
+      throw new Error('OpenMausBot sessions live in messages.db; use the OpenMausBot loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -4998,6 +5235,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'openmausbot') {
+      const loaded = loadOpenMausBotTranscripts(env, options.roots?.openmausbot, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'liveagent') {
       const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
       if (loaded.truncated) truncated = true
@@ -5228,6 +5483,14 @@ export function findLocalTranscript(
     const loaded = loadAlmaTranscripts(
       env,
       options.roots?.alma,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'openmausbot') {
+    const loaded = loadOpenMausBotTranscripts(
+      env,
+      options.roots?.openmausbot,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
