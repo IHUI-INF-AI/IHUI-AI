@@ -42,7 +42,14 @@ const FILE_MOCK = vi.hoisted(() => {
     closed = false
 
     constructor(readonly uri: string) {
-      registry.set(uri, this)
+      // 与真实 File 一致:同一路径再次 new/File.open 拿到的是同一份磁盘文件,不是新空文件
+      const existing = registry.get(uri)
+      if (existing) {
+        this.buf = existing.buf
+        registry.set(uri, this)
+      } else {
+        registry.set(uri, this)
+      }
     }
 
     ensure(size: number): void {
@@ -63,7 +70,13 @@ const FILE_MOCK = vi.hoisted(() => {
 
 vi.mock('expo-file-system', () => ({
   File: FILE_MOCK.FakeFile,
-  FileMode: { ReadWrite: 'rw', ReadOnly: 'r', WriteOnly: 'w', Append: 'wa', Truncate: 'wt' },
+  FileMode: {
+    ReadWrite: 'rw',
+    ReadOnly: 'r',
+    WriteOnly: 'w',
+    Append: 'wa',
+    Truncate: 'wt',
+  },
 }))
 
 import {
@@ -176,7 +189,11 @@ describe('parsePartsManifest:残缺/冒名清单一律判不可用', () => {
   })
 
   it('schema 不是本协议 ⇒ 抛错,不猜旧格式', () => {
-    const raw = JSON.stringify({ version: VERSION, totalBytes: TOTAL, parts: [] })
+    const raw = JSON.stringify({
+      version: VERSION,
+      totalBytes: TOTAL,
+      parts: [],
+    })
     expect(() => parsePartsManifest(raw, VERSION, 1)).toThrow(PartsUnavailableError)
   })
 
@@ -200,7 +217,11 @@ describe('parsePartsManifest:残缺/冒名清单一律判不可用', () => {
       size: MAX_PART_BYTES,
     }))
     expect(() =>
-      parsePartsManifest(manifestText({ totalBytes: MAX_TOTAL_BYTES + MAX_PART_BYTES, parts }), VERSION, 1),
+      parsePartsManifest(
+        manifestText({ totalBytes: MAX_TOTAL_BYTES + MAX_PART_BYTES, parts }),
+        VERSION,
+        1,
+      ),
     ).toThrow(/超过内存上限/)
   })
 
@@ -300,6 +321,214 @@ describe('downloadApkParts', () => {
         transport: makePartTransport(),
       }),
     ).rejects.toBeInstanceOf(PartsUnavailableError)
+  })
+})
+
+describe('混合加速:快腿原生前缀 + Gitee 后缀分片并发', () => {
+  const H_SIZES = [1024, 1024, 1024, 13]
+  const H_NAMES = H_SIZES.map((_, i) => `ihui-ai-${VERSION}-part-0${i}.bin`)
+  const H_TOTAL = H_SIZES.reduce((a, b) => a + b, 0)
+  const H_FULL = payload(H_TOTAL)
+  const hManifestUrl = `${BASE}/ihui-ai-parts.json`
+  const hManifestTransport: ManifestTransport = {
+    async get(url) {
+      expect(url).toBe(hManifestUrl)
+      return JSON.stringify({
+        schema: PARTS_MANIFEST_SCHEMA,
+        version: VERSION,
+        totalBytes: H_TOTAL,
+        parts: H_NAMES.map((name, i) => ({ name, size: H_SIZES[i] })),
+      })
+    },
+  }
+
+  function hybridTransport(calls: string[]): PartTransport {
+    return {
+      async get(url, _timeout, _cancellation, onBytes) {
+        calls.push(url)
+        const index = H_NAMES.findIndex((name) => url === `${BASE}/${name}`)
+        if (index < 0) throw new Error(`未知分片地址:${url}`)
+        const start = H_SIZES.slice(0, index).reduce((a, b) => a + b, 0)
+        const slice = H_FULL.slice(start, start + H_SIZES[index]!)
+        const body = slice.buffer.slice(
+          slice.byteOffset,
+          slice.byteOffset + slice.byteLength,
+        ) as ArrayBuffer
+        onBytes(body.byteLength)
+        return { status: 200, body }
+      },
+    }
+  }
+
+  it('快腿前缀与 Gitee 后缀同时拉、按偏移拼成整包,字节逐字节一致', async () => {
+    const urls: string[] = []
+    const fastCalls: number[] = []
+    const progress: Array<{
+      downloadedBytes: number
+      totalBytes: number
+      connections: number
+    }> = []
+    const result = await downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      manifestTransport: hManifestTransport,
+      transport: hybridTransport(urls),
+      progressIntervalMs: 50,
+      onProgress: (p) =>
+        progress.push({
+          downloadedBytes: p.downloadedBytes,
+          totalBytes: p.totalBytes,
+          connections: p.connections,
+        }),
+      hybrid: {
+        giteeParts: 2,
+        downloadFastPrefix: async (uri, bytes, onProgress) => {
+          fastCalls.push(bytes)
+          const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
+          file.buf = H_FULL.slice(0, bytes)
+          onProgress(bytes)
+        },
+      },
+    })
+
+    expect(fastCalls).toEqual([2048])
+    // 只有后缀两片走 Gitee,前缀两片绝不再重复拉
+    expect(urls.slice().sort()).toEqual([`${BASE}/${H_NAMES[2]}`, `${BASE}/${H_NAMES[3]}`].sort())
+    const file = FILE_MOCK.registry.get(URI)
+    expect(Array.from(file!.buf)).toEqual(Array.from(H_FULL))
+    expect(result.bytes).toBe(H_TOTAL)
+    expect(result.connections).toBe(3)
+    expect(progress[progress.length - 1]).toEqual({
+      downloadedBytes: H_TOTAL,
+      totalBytes: H_TOTAL,
+      connections: 3,
+    })
+  })
+
+  it('Gitee 返回 405 反爬挑战页 ⇒ 不重试立即判失败,并撤掉仍在跑的快腿', async () => {
+    let requests = 0
+    let fastCancelled = false
+    let fastStarted: (() => void) | null = null
+    const started = new Promise<void>((resolve) => {
+      fastStarted = resolve
+    })
+    const transport: PartTransport = {
+      async get() {
+        requests += 1
+        return { status: 405, body: new ArrayBuffer(0) }
+      },
+    }
+    const pending = downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 1,
+      manifestTransport: hManifestTransport,
+      transport,
+      stallTimeoutMs: 1000,
+      progressIntervalMs: 50,
+      hybrid: {
+        giteeParts: 2,
+        downloadFastPrefix: async (_uri, _bytes, _onProgress, cancellation) => {
+          fastStarted?.()
+          await new Promise<void>((_resolve, reject) => {
+            cancellation.onCancel(() => {
+              fastCancelled = true
+              reject(new DownloadCancelledError())
+            })
+          })
+        },
+      },
+    })
+
+    await started
+    await expect(pending).rejects.toThrow(/返回 405/)
+    expect(requests).toBe(1)
+    expect(fastCancelled).toBe(true)
+  })
+
+  it('快腿前缀长度不符 ⇒ 判失败,绝不把残包留给安装器', async () => {
+    const transport = hybridTransport([])
+    await expect(
+      downloadApkParts({
+        manifestUrl: hManifestUrl,
+        expectedVersion: VERSION,
+        uri: URI,
+        minTotalBytes: 1,
+        concurrency: 2,
+        manifestTransport: hManifestTransport,
+        transport,
+        progressIntervalMs: 50,
+        hybrid: {
+          giteeParts: 2,
+          downloadFastPrefix: async (uri, bytes, onProgress) => {
+            const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
+            // 模拟快腿被截断:只写了 2048-10 字节
+            file.buf = H_FULL.slice(0, bytes - 10)
+            onProgress(bytes)
+          },
+        },
+      }),
+    ).rejects.toThrow(/快腿前缀长度不符/)
+  })
+
+  it('快腿服务端不认 Range 返回 200 整包 ⇒ 跳过 Gitee 写盘,整包仍逐字节正确', async () => {
+    const result = await downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      manifestTransport: hManifestTransport,
+      transport: hybridTransport([]),
+      progressIntervalMs: 50,
+      hybrid: {
+        giteeParts: 2,
+        downloadFastPrefix: async (uri, bytes, onProgress) => {
+          const file = FILE_MOCK.registry.get(uri) ?? new FILE_MOCK.FakeFile(uri)
+          // 200 整包:文件实际已有全量字节,远超约定前缀
+          file.buf = H_FULL.slice()
+          onProgress(bytes)
+        },
+      },
+    })
+    const file = FILE_MOCK.registry.get(URI)
+    expect(Array.from(file!.buf)).toEqual(Array.from(H_FULL))
+    expect(result.bytes).toBe(H_TOTAL)
+  })
+
+  it('混合模式取消 ⇒ DownloadCancelledError,不伪装成普通失败', async () => {
+    const cancellation = new DownloadCancellation()
+    const transport: PartTransport = {
+      get: (_u, _t, c) =>
+        new Promise((_resolve, reject) => {
+          c.onCancel(() => reject(new DownloadCancelledError()))
+        }),
+    }
+    const pending = downloadApkParts({
+      manifestUrl: hManifestUrl,
+      expectedVersion: VERSION,
+      uri: URI,
+      minTotalBytes: 1,
+      concurrency: 2,
+      cancellation,
+      manifestTransport: hManifestTransport,
+      transport,
+      progressIntervalMs: 50,
+      hybrid: {
+        giteeParts: 2,
+        downloadFastPrefix: async (_uri, _bytes, _onProgress, c) =>
+          new Promise<void>((_resolve, reject) => {
+            c.onCancel(() => reject(new DownloadCancelledError()))
+          }),
+      },
+    })
+    cancellation.cancel()
+    await expect(pending).rejects.toBeInstanceOf(DownloadCancelledError)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
