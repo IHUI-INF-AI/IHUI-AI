@@ -6,10 +6,7 @@ import { useChatStore } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 // 工具结果里的 URL 与粘贴预览共用同一份边界判据(中文紧跟/全角标点必须截断在主机处)
 import { detectPastedUrl } from '@/hooks/use-link-preview'
-import {
-  API_CONTROL_TOOLS as SHARED_API_CONTROL_TOOLS,
-  createAppControlToolSelector,
-} from '@ihui/shared/utils/app-control-intent'
+import { createAppControlToolSelector } from '@ihui/shared/utils/app-control-intent'
 
 /** Agent 工具名列表(2026-07-22 立,AI 浏览器/电脑控制):
  *  传入 streamChat → api /ai/chat/stream → ai-service /api/llm/complete/stream
@@ -30,7 +27,7 @@ import {
  * `control_autonomy.filter_unauthorized_page_tools`,查不到即摘,fail-closed)。
  * 双条件里第 ① 条就是这张清单;第 ② 条在服务端兜,客户端不复制判定。
  */
-const BROWSER_PAGE_CONTROL_TOOLS = [
+export const BROWSER_PAGE_CONTROL_TOOLS = [
   'browser_page_snapshot',
   'browser_page_click',
   'browser_page_type',
@@ -129,7 +126,7 @@ export const AGENT_TOOLS = [
  * 仅 realIntegrated=true 的插件有真实 MCP 工具映射;'model' 接入类和
  * 仅 prompt 意图类无映射,不参与 mergeAgentTools(避免污染 AGENT_TOOLS)。
  */
-const PLUGIN_ID_TO_TOOLS: Record<string, readonly string[]> = {
+export const PLUGIN_ID_TO_TOOLS: Record<string, readonly string[]> = {
   // /start 八卡直接把能力工具名写进 selectedTools：这里做名字自映射，
   // 否则 mergeAgentTools 只认插件 id，会让卡片点了却把工具静默丢掉。
   prepare_publish_draft: ['prepare_publish_draft'],
@@ -486,7 +483,7 @@ export const WEB_UI_CONTROL_TOOLS = [
   'web_ui_invoke',
 ] as const
 
-export const API_CONTROL_TOOLS = SHARED_API_CONTROL_TOOLS
+export const API_CONTROL_TOOLS = ['api_endpoints_search', 'api_endpoint_call'] as const
 
 /**
  * 操控本站意图 → 本端工具名(2026-09-21)。
@@ -535,7 +532,7 @@ const DOC_REVISE_NOUN_RE =
 const DOC_REVISE_VERB_RE =
   /修订|修改|改写|润色|校对|纠错|重写|改一版|帮我改|调整.*(措辞|表述|条款|语气)|优化.*(措辞|表述|语气)|revis|polish|rewrite|proofread|edit this document/i
 
-const DOC_REVISE_TOOLS = ['web_ui_describe', 'web_ui_invoke'] as const
+export const DOC_REVISE_TOOLS = ['web_ui_describe', 'web_ui_invoke'] as const
 
 export function docReviseToolsFor(content: string): string[] {
   if (!content) return []
@@ -589,6 +586,32 @@ export function eduToolsFor(content: string): string[] {
   // ---- 缴费登记 ----
   if (has('登记缴费', '缴费登记', '登记收款', '录入缴费', '记一笔缴费'))
     out.add('edu_create_payment_record')
+  // ---- 作业/试卷拍照批改(复用 ai_tutor.grade → /api/ai-marking/grade) ----
+  // 仅在「有图片 + 明确批改意图」时携带，普通问答/普通助教仍走已有链路；
+  // 图片链接在消息正文里以 ![name](url) 形式存在，由模型原样传给 ai_tutor.images。
+  const hasImage =
+    /!\[[^\]]*\]\([^)]+\)/.test(content) || /\/uploads\/[A-Za-z0-9._-]+/.test(content)
+  if (
+    hasImage &&
+    has(
+      '批改',
+      '改作业',
+      '判作业',
+      '批作业',
+      '检查作业',
+      '作业检查',
+      '判分',
+      '评分',
+      '打分',
+      '对错',
+      '错了没',
+      '错在哪',
+      '错哪了',
+      '得多少分',
+      '多少分',
+    )
+  )
+    out.add('ai_tutor')
   return [...out]
 }
 
@@ -600,7 +623,8 @@ export function eduToolsFor(content: string): string[] {
  * —— ai_* 的 phase=automation 只产计划,执行腿就是这组 browser_* 工具(经 tool-delegate
  * 落到用户已连接的浏览器/WorkPanel 端;缺这组 = 计划无人执行 = 造好没装车同型)。
  */
-
+export const FINANCE_BOOKKEEPING_TOOLS = ['ai_bookkeeping'] as const
+export const FINANCE_TAX_TOOLS = ['ai_tax_filing'] as const
 export const FINANCE_DATA_TOOLS = ['parse_document', 'document_tables'] as const
 export const FINANCE_BROWSER_SURFACE_TOOLS = [
   'browser_screenshot',

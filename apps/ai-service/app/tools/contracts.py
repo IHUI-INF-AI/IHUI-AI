@@ -182,11 +182,11 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
     },
     "ai_tutor": {
         "permissionKey": "learning.tutor.read",
-        "riskLevel": "read",
-        "effectScope": "network",
+        "riskLevel": "write",
+        "effectScope": "system",
         "requiresApproval": False,
         "alwaysAsk": None,
-        "evidence": "讲解/出题/查进度，均只读",
+        "evidence": "讲解/出题/查进度只读；grade 上传作业图走个人号池批改并落本人批改记录，不扣智汇值、不对外发布",
     },
     # ── 自动化 ────────────────────────────────────────────────────
     "create_automation": {

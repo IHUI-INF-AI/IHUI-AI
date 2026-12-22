@@ -18,11 +18,12 @@ import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { aiMarkingRecord } from '@ihui/database'
 
-import { authenticate } from '../plugins/auth.js'
-import { db, dbRead } from '../db/index.js'
+import { checkAuthOrInternalServiceWithScope } from '../plugins/auth.js'
+import { dbRead } from '../db/index.js'
 import { buildMarkingInsight, type MarkingRecordInput } from '../services/ai-marking-insight.js'
+import { AiMarkingUpstreamError, runAiMarkingGrade } from '../services/ai-marking-grade.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
-import { inlineLocalUploadImages, MarkingImageInputError } from '../utils/ai-marking-image-input.js'
+import { MarkingImageInputError } from '../utils/ai-marking-image-input.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
 
@@ -67,140 +68,14 @@ const insightQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(3650).default(90),
 })
 
-/** 逐题明细(与 ai-service /api/ai-marking/grade 对齐,字段缺失按安全缺省) */
-interface AiMarkingItem {
-  question: string
-  studentAnswer: string
-  correctAnswer: string
-  verdict: string
-  score: number
-  comment: string
-  errorType: string
-}
-
-interface AiMarkingResult {
-  score: number
-  comment: string
-  strengths: string[]
-  weaknesses: string[]
-  suggestions: string[]
-  maxScore: number
-  items: AiMarkingItem[]
-  model: string
-  modelFallback?: boolean
-  error?: string
-}
-
-function asNumber(value: unknown, fallback: number): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
-}
-
-function asStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  const out: string[] = []
-  for (const item of value) {
-    if (typeof item === 'string') out.push(item)
-  }
-  return out
-}
-
-function toMarkingItems(value: unknown, maxScore: number): AiMarkingItem[] {
-  if (!Array.isArray(value)) return []
-  const out: AiMarkingItem[] = []
-  for (const raw of value.slice(0, 50)) {
-    if (raw === null || typeof raw !== 'object') continue
-    const r = raw as Record<string, unknown>
-    const score = asNumber(r['score'], 0)
-    out.push({
-      question: asString(r['question']),
-      studentAnswer: asString(r['studentAnswer']),
-      correctAnswer: asString(r['correctAnswer']),
-      verdict: asString(r['verdict']),
-      score: Math.max(0, Math.min(maxScore, score)),
-      comment: asString(r['comment']),
-      errorType: asString(r['errorType']),
-    })
-  }
-  return out
-}
-
-function toMarkingResult(payload: unknown, fallbackMaxScore: number): AiMarkingResult {
-  const record: Record<string, unknown> =
-    payload !== null && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
-  const maxScore = asNumber(record['maxScore'], fallbackMaxScore)
-  const result: AiMarkingResult = {
-    score: asNumber(record['score'], 0),
-    comment: asString(record['comment']),
-    strengths: asStringArray(record['strengths']),
-    weaknesses: asStringArray(record['weaknesses']),
-    suggestions: asStringArray(record['suggestions']),
-    maxScore,
-    items: toMarkingItems(record['items'], maxScore),
-    model: asString(record['model']),
-  }
-  if (record['modelFallback'] === true) result.modelFallback = true
-  const err = record['error']
-  if (typeof err === 'string' && err.length > 0) {
-    result.error = err
-  }
-  return result
-}
-
-/** 只把站内图片地址入库;data URI(base64)体积大且会过期,不落库。 */
-function persistableImageUrls(images: string[] | undefined): string[] {
-  if (!images) return []
-  return images.filter((url) => /^(https?:\/\/|\/uploads\/)/i.test(url)).slice(0, 6)
-}
-
-/**
- * 批改成功后落一条 ai_marking_record(2026-12-22 闭环:记录 → 学情分析 → 学业报告)。
- * 落库失败不影响本次批改结果(记日志、不伪造 recordId)。
- */
-async function saveMarkingRecord(
-  userId: string,
-  body: GradeBody,
-  result: AiMarkingResult,
-  log: FastifyRequest['log'],
-): Promise<string | null> {
-  try {
-    const subject = body.subject?.trim() || null
-    const question = body.question?.trim() || null
-    const title = (
-      subject ? `${subject}作业批改` : question ? question.slice(0, 40) : 'AI 批改'
-    ).slice(0, 200)
-    const [row] = await db
-      .insert(aiMarkingRecord)
-      .values({
-        userId,
-        kind: (body.images?.length ?? 0) > 0 ? 'photo' : 'text',
-        subject,
-        gradeLevel: body.gradeLevel?.trim() || null,
-        title,
-        question,
-        studentAnswer: body.studentAnswer?.trim() || null,
-        referenceAnswer: body.referenceAnswer?.trim() || null,
-        images: persistableImageUrls(body.images),
-        maxScore: result.maxScore,
-        score: result.score,
-        comment: result.comment,
-        strengths: result.strengths,
-        weaknesses: result.weaknesses,
-        suggestions: result.suggestions,
-        items: result.items,
-        model: result.model || null,
-      })
-      .returning({ id: aiMarkingRecord.id })
-    return row?.id ?? null
-  } catch (e) {
-    log.error({ err: e }, 'ai-marking record persist failed')
-    return null
-  }
-}
-
 export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
+    // 用户 JWT 正常访问；ai-service 的 ai_tutor.grade 工具用 api-tools 短期内部票
+    // 调本路由，身份仍由票面 + x-user-id 注入(不接受请求体自报 userId)，
+    // 与 ai-tutor-routes.ts 同一鉴权形态；不豁免内部票会被 preHandler 挡成 401。
     try {
-      await authenticate(request)
+      const ok = await checkAuthOrInternalServiceWithScope(request, reply, 'api-tools')
+      if (!ok) return
     } catch (e) {
       const statusCode =
         e !== null && typeof e === 'object' && 'statusCode' in e
@@ -251,55 +126,15 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/ai-marking/grade', async (request, reply) => {
     const body: GradeBody = parseOrThrow(gradeBodySchema, request.body)
-    const fallbackMaxScore = body.maxScore ?? 100
     try {
-      const upstreamImages = await inlineLocalUploadImages(body.images)
-      // 同上:系统令牌调用;拍照批改在 ai-service 侧有 150s 多档轮转预算,
-      // 这里 deadline 抬到 170s,不能被默认 60s 拦腰截断(视觉模型单档就要 20-40s)。
-      const upstream = await aiServiceSystemFetch(
-        '/api/ai-marking/grade',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(
-            request.userId
-              ? { ...body, images: upstreamImages, poolUserId: request.userId }
-              : { ...body, images: upstreamImages },
-          ),
-        },
-        170_000,
-      )
-      const text = await upstream.text()
-      let payload: unknown = text
-      const ct = upstream.headers.get('content-type') ?? ''
-      if (ct.includes('application/json')) {
-        try {
-          payload = JSON.parse(text) as unknown
-        } catch {
-          // 保留原始 text
-        }
-      }
-      if (upstream.ok) {
-        const result = toMarkingResult(payload, fallbackMaxScore)
-        const recordId =
-          !result.error && request.userId
-            ? await saveMarkingRecord(request.userId, body, result, request.log)
-            : null
-        return reply
-          .status(upstream.status)
-          .send(success(recordId ? { ...result, recordId } : result))
-      }
-      const record: Record<string, unknown> =
-        payload !== null && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
-      const detail = record['detail']
-      reply
-        .status(upstream.status)
-        .send(
-          error(upstream.status, typeof detail === 'string' && detail ? detail : 'AI 批改请求失败'),
-        )
+      const { result, recordId } = await runAiMarkingGrade(request.userId, body, request.log)
+      return reply.status(200).send(success(recordId ? { ...result, recordId } : result))
     } catch (e) {
       if (e instanceof MarkingImageInputError) {
         return reply.status(400).send(error(400, e.message))
+      }
+      if (e instanceof AiMarkingUpstreamError) {
+        return reply.status(e.status).send(error(e.status, e.message))
       }
       request.log.error({ err: e }, 'ai-marking proxy failed')
       reply.status(502).send(error(502, 'ai-service unavailable'))

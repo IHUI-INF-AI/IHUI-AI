@@ -19281,9 +19281,13 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         # 2026-12-01(超级 App 入口执行链):AI 助教。复用 api/ai-tutor 与 api/learn,
         # 只读取平台已发布课程/进度;不虚构内容。
+        # 2026-12-23:新增 grade 作业/试卷拍照批改,复用既有 /api/ai-marking/grade
+        # (与教育板块「AI 一键批改作业」同一接口、同一批改记录与学情数据,不扣智汇值)。
         name="ai_tutor",
         description=(
             "AI 助教：explain 讲清学科概念、hint 给提示、quiz 按知识点出题；"
+            "grade 批改用户上传的作业/试卷拍照图片（传 images=用户消息里图片链接原文，"
+            "可多张；必须调用本 action，不要自己目测判分；会自动走个人号池并落批改记录）；"
             "courses/course_detail 查平台已发布课程，progress 看某门课学习进度。"
             "课程内容以学习平台数据为准，不虚构课程或进度。"
         ),
@@ -19292,13 +19296,23 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "action": {
                     "type": "string",
-                    "enum": ["explain", "hint", "quiz", "courses", "course_detail", "progress"],
-                    "description": "默认 explain",
+                    "enum": ["explain", "hint", "quiz", "grade", "courses", "course_detail", "progress"],
+                    "description": "默认 explain；用户上传作业图并要求批改/判分/看对错时传 grade",
                 },
                 "subject": {"type": "string", "description": "学科，如数学/语文"},
                 "question": {"type": "string", "description": "要讲解或出题的问题/知识点"},
                 "context": {"type": "object", "description": "可选的上下文对象"},
                 "count": {"type": "integer", "minimum": 1, "maximum": 20, "description": "quiz 题量"},
+                "images": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "description": "grade 必填：用户消息中作业/试卷图片的 URL 或 /uploads/ 路径，原样复制，最多 6 张",
+                },
+                "gradeLevel": {"type": "string", "description": "grade 可选：年级，如小学三年级"},
+                "maxScore": {"type": "number", "description": "grade 可选：满分，不传导出默认 100"},
+                "model": {"type": "string", "description": "grade 可选：指定个人号池模型名；不传则由后端自动优先 hy4flash-free"},
                 "search": {"type": "string", "description": "courses 检索关键词"},
                 "categoryId": {"type": "integer", "description": "courses 分类 id"},
                 "difficulty": {"type": "string", "description": "courses 难度"},

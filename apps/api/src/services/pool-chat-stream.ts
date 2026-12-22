@@ -24,6 +24,8 @@ import { buildSseCorsHeaders } from '../plugins/cors-origin.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { estimateMessagesTokens } from '@ihui/context-compaction'
 import { forwardToChannel, pipeChannelStream } from './relay-upstream-forwarder.js'
+import { formatAiMarkingChatReply, type AiMarkingChatCommand } from './ai-marking-chat-command.js'
+import { runAiMarkingGrade } from './ai-marking-grade.js'
 
 interface PoolChatInput {
   model: string
@@ -60,6 +62,12 @@ interface PoolChatInput {
    * true ⇒ 本函数不再重复 hijack/writeHead,只沿用已开响应;默认 false。
    */
   responseHijacked?: boolean
+  /**
+   * 主对话输入框「拍照批改」确定性直执行(2026-12-23):
+   * 命中后不进入对话模型/工具回路，直接调 ai-marking-grade 服务端单一入口，
+   * 复用个人号池批改算力、不扣智汇值、不消耗聊天 token。
+   */
+  directAiMarking?: AiMarkingChatCommand
   /**
    * 流正常收尾前回调(在写 `[DONE]` 之前)。路由用它把助手消息落库并广播;
    * 抛错由本函数吞掉并记日志,不得反向抹掉已经写出的回答。
@@ -394,6 +402,73 @@ export async function streamPoolChat(
   const controller = new AbortController()
   const onClose = () => controller.abort()
   reply.raw.on('close', onClose)
+
+  // 确定性批改直执行：命中「图片 + 批改意图」时，不依赖任何对话模型/工具调用。
+  // 输出仍走 OpenAI 兼容 chunk，客户端与号池模型流式解析完全同形；
+  // 结算按 0 token / 0 计费，避免把批改能力绑在平台/第三方模型额度上。
+  if (input.directAiMarking && request.userId) {
+    const startedAt = Date.now()
+    const id = `chatcmpl-ai-marking-${startedAt}`
+    const writeChunk = (
+      delta: Record<string, unknown>,
+      finishReason: string | null,
+      usage?: Record<string, number>,
+    ) => {
+      const payload = {
+        id,
+        object: 'chat.completion.chunk',
+        created: Math.floor(startedAt / 1000),
+        model: input.model,
+        choices: [{ index: 0, delta, finish_reason: finishReason }],
+        ...(usage ? { usage } : {}),
+      }
+      reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`)
+    }
+    let content = ''
+    try {
+      const { result, recordId } = await runAiMarkingGrade(
+        request.userId,
+        input.directAiMarking,
+        request.log,
+      )
+      if (result.error) throw new Error(result.error)
+      content = formatAiMarkingChatReply(result, recordId)
+      writeChunk({ role: 'assistant', content }, null)
+      writeChunk({}, 'stop', { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 })
+    } catch (e) {
+      request.log.error({ err: e }, '[pool-chat] 主对话直执行批改失败')
+      const reason = e instanceof Error ? e.message : String(e)
+      content = `❌ 这次作业没有批改成功：${reason}\n\n请稍后重试，或到「AI 一键批改作业」页面查看。`
+      writeChunk({ role: 'assistant', content }, null)
+      writeChunk({}, 'stop', { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 })
+    }
+    try {
+      await input.onComplete?.({
+        content,
+        reasoning: '',
+        toolCalls: [],
+        promptTokens: 0,
+        completionTokens: 0,
+        totalTokens: 0,
+        reasoningTokens: null,
+        firstTokenMs: Date.now() - startedAt,
+        durationMs: Date.now() - startedAt,
+        providerCode: 'ai-marking-personal-pool',
+        billablePromptTokens: 0,
+        billableCompletionTokens: 0,
+      })
+    } catch (e) {
+      request.log.error(e, '[pool-chat] 直执行批改结果落库失败(不阻塞已生成的流)')
+    }
+    writeSse(reply, '[DONE]')
+    reply.raw.off('close', onClose)
+    try {
+      reply.raw.end()
+    } catch {
+      /* 已断开 */
+    }
+    return
+  }
 
   const messages: PoolChatInput['messages'] = []
   if (input.systemPrompt?.trim()) {

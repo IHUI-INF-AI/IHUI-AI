@@ -48,6 +48,7 @@ async def api_request(
     user_id: Any,
     params: dict[str, Any] | None = None,
     body: Any = None,
+    timeout: float = 30.0,
 ) -> dict[str, Any]:
     """发请求并剥 `{code,message,data}` 壳。同 hr_tools._hr_request 的契约。"""
     import httpx
@@ -57,7 +58,7 @@ async def api_request(
         return fail(tool, "INTERNAL_AUTH_UNAVAILABLE", "内部服务凭证不可用或用户身份缺失")
     url = f"{api_base_url()}{path}"
     try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
+        async with httpx.AsyncClient(timeout=timeout) as client:
             resp = await client.request(method, url, headers=headers, params=params, json=body)
     except Exception as e:  # noqa: BLE001
         logger.warning("[%s] 接口请求失败:%s", tool, e)
@@ -88,6 +89,7 @@ async def dispatch(
     routes: dict[str, tuple[str, str]],
     *,
     hint: str = "",
+    timeouts: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """按 action 路由表分发一次调用。
 
@@ -128,10 +130,13 @@ async def dispatch(
         return fail(tool, "MISSING_PATH_PARAM", f"payload 缺少路径参数:{', '.join(missing)}")
 
     rest = {k: v for k, v in payload.items() if k not in used and v is not None}
+    timeout = (timeouts or {}).get(action, 30.0)
     if method == "GET":
-        result = await api_request(method, path, tool=tool, user_id=uid, params=rest or None)
+        result = await api_request(
+            method, path, tool=tool, user_id=uid, params=rest or None, timeout=timeout
+        )
     else:
-        result = await api_request(method, path, tool=tool, user_id=uid, body=rest)
+        result = await api_request(method, path, tool=tool, user_id=uid, body=rest, timeout=timeout)
     if result.get("ok") is False and hint:
         result = {**result, "hint": hint}
     return result

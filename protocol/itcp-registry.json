@@ -831,14 +831,14 @@
     {
       "name": "ai_tutor",
       "file": "apps/ai-service/app/tools/learning_tools.py",
-      "line": 28,
+      "line": 34,
       "declared": true,
       "contractForm": "python-declared",
-      "dangerLevel": "read",
+      "dangerLevel": "write",
       "permission": {
         "permissionKey": "learning.tutor.read",
-        "riskLevel": "read",
-        "effectScope": "network",
+        "riskLevel": "write",
+        "effectScope": "system",
         "requiresApproval": false,
         "alwaysAsk": null
       },

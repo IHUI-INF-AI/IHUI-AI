@@ -19,10 +19,16 @@ _ROUTES: dict[str, tuple[str, str]] = {
     "explain": ("POST", "/api/ai-tutor/explain"),
     "hint": ("POST", "/api/ai-tutor/hint"),
     "quiz": ("POST", "/api/ai-tutor/quiz"),
+    # 2026-12-23:作业/试卷拍照批改复用既有 /api/ai-marking/grade(个人号池算力、不扣智汇值),
+    # 与教育板块「AI 一键批改作业」同一接口、同一落库记录,不在工具层另起一套。
+    "grade": ("POST", "/api/ai-marking/grade"),
     "courses": ("GET", "/api/learn/lessons"),
     "course_detail": ("GET", "/api/learn/lessons/:lessonId"),
     "progress": ("GET", "/api/learn/lessons/:lessonId/progress"),
 }
+# 视觉批改单档常见 20-40s、多档轮转预算 150s,API 代理 deadline 170s;
+# 这里给 185s,避免 30s 默认值把正常批改拦腰截断(与 learning_tools 其它 action 不同)。
+_TIMEOUTS: dict[str, float] = {"grade": 185.0}
 
 
 async def ai_tutor(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -47,10 +53,24 @@ async def ai_tutor(arguments: dict[str, Any]) -> dict[str, Any]:
             for key, value in arguments.items()
             if key not in ("action", "payload", "__user_id") and value is not None
         }
+    if action == "grade":
+        images = payload.get("images")
+        if images is None:
+            images = payload.pop("image_urls", None)
+        if isinstance(images, str):
+            images = [images]
+        if not isinstance(images, list) or not [x for x in images if isinstance(x, str) and x.strip()]:
+            return fail(
+                _TOOL,
+                "MISSING_IMAGES",
+                "批改需要作业/试卷图片：请把用户消息里的图片链接(或 /uploads/ 路径)原样放进 images 数组，最多 6 张。",
+            )
+        payload["images"] = images[:6]
     return await dispatch(
         _TOOL,
         {"action": action, "__user_id": arguments.get("__user_id"), "payload": payload},
         _ROUTES,
         hint="课程类 action 只读取平台已发布内容；没有匹配课程时如实说明，不虚构课程或进度。",
+        timeouts=_TIMEOUTS,
     )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

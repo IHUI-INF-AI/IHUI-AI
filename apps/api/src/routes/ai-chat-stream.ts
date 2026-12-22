@@ -95,6 +95,7 @@ import {
   streamPoolChat,
 } from '../services/pool-chat-stream.js'
 import { buildPoolUsageDetail, persistPoolAssistantMessage } from '../services/pool-chat-persist.js'
+import { extractAiMarkingCommand } from '../services/ai-marking-chat-command.js'
 import { attachUsageCostSnapshot } from '../services/usage-cost-snapshot.js'
 import { probeAccountPoolCapacity } from '../services/relay-account-forwarder.js'
 import { poolAnswerBillingReference, poolChatBillingReference } from './pool-billing-reference.js'
@@ -2508,6 +2509,72 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
             void persistMessageArchive(metadata.conversationId, messages)
           }
         }
+      }
+
+      // 2026-12-23:主对话输入框「上传作业图 + 让我批改」确定性直执行。
+      // 放在模型准入/号池清单校验之前：批改本身不需要对话模型，复用
+      // /api/ai-marking/grade 的个人号池算力与同一批改记录，不扣智汇值、
+      // 不消耗聊天 token，也不受聊天模型限流/不可用影响；Web/RN 共用一个入口。
+      const directAiMarking = extractAiMarkingCommand(finalMessages)
+      if (directAiMarking && request.userId) {
+        const directConversationId = metadata?.conversationId
+        if (
+          directConversationId &&
+          !(await isConversationOwnedBy(directConversationId, request.userId))
+        ) {
+          return reply.status(404).send(error(404, '对话不存在'))
+        }
+        const directBarrier = await ensureUserMessageBarrier({
+          request,
+          userId: request.userId,
+          metadata: metadata as Record<string, unknown> | undefined,
+          messages: finalMessages,
+        })
+        if (!directBarrier.ok) {
+          return reply
+            .code(directBarrier.statusCode)
+            .send(error(directBarrier.statusCode, directBarrier.message))
+        }
+        const directModel = resolvedModel || parsed.data.model || 'auto'
+        await streamPoolChat(request, reply, {
+          model: directModel,
+          messages: finalMessages,
+          directAiMarking,
+          conversationId: directConversationId,
+          onComplete: async (result) => {
+            if (directConversationId && request.userId && metadata?.messageId) {
+              try {
+                const saved = await persistPoolAssistantMessage({
+                  conversationId: directConversationId,
+                  userId: request.userId,
+                  messageId: metadata.messageId,
+                  userMessageId: metadata.userMessageId,
+                  parentMessageId: metadata.parentMessageId,
+                  siblingIndex: metadata.siblingIndex,
+                  content: result.content,
+                  reasoning: result.reasoning || undefined,
+                  tokens: result.totalTokens || undefined,
+                  modelId: directModel,
+                  providerCode: result.providerCode,
+                  toolCalls: result.toolCalls,
+                })
+                try {
+                  server.pushNotification(request.userId, {
+                    type: 'ai_response',
+                    conversationId: directConversationId,
+                    clientMessageId: metadata.messageId,
+                    message: saved,
+                  })
+                } catch {
+                  /* 推送失败不阻塞已生成的回答 */
+                }
+              } catch (e) {
+                request.log.error(e, '[ai-marking-direct] 助手消息落库失败(不阻塞已生成的流)')
+              }
+            }
+          },
+        })
+        return
       }
 
       // G6 企业治理面(2026-10-30 立):模型准入检查点(/chat/stream)。
