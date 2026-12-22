@@ -17059,7 +17059,11 @@
       "sendSuccess": "전송 완료",
       "subtitle": "플랫폼 사용자와 1:1 비공개 대화",
       "title": "쪽지",
-      "you": "나"
+      "you": "나",
+      "loginRequired": "쪽지를 보려면 로그인하세요",
+      "sendFailed": "쪽지 전송에 실패했습니다",
+      "deleteSuccess": "쪽지를 삭제했습니다",
+      "deleteFailed": "쪽지 삭제에 실패했습니다. 다시 시도하세요."
     },
     "live": {
       "allCategories": "모든 카테고리",
@@ -19427,7 +19431,17 @@
     "gallery": "갤러리",
     "history": "기록",
     "templates": "템플릿",
-    "favorites": "즐겨찾기"
+    "favorites": "즐겨찾기",
+    "back": "뒤로",
+    "historyTitle": "생성 기록",
+    "favoritesTitle": "즐겨찾기 이미지",
+    "historySubtitle": "이전에 생성한 이미지 보기",
+    "favoritesSubtitle": "즐겨찾기한 생성 이미지",
+    "historyEmpty": "생성 기록이 없습니다",
+    "favoritesEmpty": "즐겨찾기가 없습니다",
+    "loginRequiredHistory": "생성 기록을 보려면 로그인하세요",
+    "loginRequiredFavorites": "즐겨찾기한 이미지를 보려면 로그인하세요",
+    "loadFailed": "기록을 불러오지 못했습니다"
   },
   "inlineEdit": {
     "closeAriaLabel": "편집기 닫기",
@@ -38815,6 +38829,27 @@
       "activity": "실행 활동",
       "results": "결과 및 출처",
       "auxiliary": "보조 항목"
+    }
+  },
+  "browseHistory": {
+    "title": "열람 기록",
+    "subtitle": "최근에 본 콘텐츠",
+    "checkingAuth": "로그인 상태를 확인하는 중...",
+    "loginRequired": "열람 기록을 보려면 로그인하세요",
+    "loading": "로딩 중...",
+    "loadFailed": "열람 기록을 불러오지 못했습니다",
+    "empty": "열람 기록이 없습니다",
+    "clearAll": "비우기",
+    "clearConfirmTitle": "열람 기록 비우기",
+    "clearConfirmDesc": "열람 기록을 모두 비우시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+    "clearSuccess": "열람 기록을 비웠습니다",
+    "clearFailed": "비우기에 실패했습니다. 다시 시도하세요.",
+    "types": {
+      "project": "프로젝트",
+      "file": "파일",
+      "doc": "문서",
+      "post": "게시글",
+      "other": "콘텐츠"
     }
   }
 }

@@ -4,18 +4,18 @@
 
 'use client'
 
-import { formatDateYmd } from '@/lib/format'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
-import { Loader2, ArrowLeft, Heart } from 'lucide-react'
-import Image from 'next/image'
+import { useLocale, useTranslations } from 'next-intl'
+import { ArrowLeft, Heart, Loader2 } from 'lucide-react'
 
 import { getFavoriteImages } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt, Empty } from '@/components/common'
+import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
+import { ImageRecordGrid } from '../_components/ImageRecordGrid'
 
 interface FavItem {
   id: string
@@ -30,21 +30,23 @@ interface ListData {
 
 export default function ImageGenFavoritesPage() {
   const locale = useLocale()
+  const t = useTranslations('imageGenPage')
+  const tc = useTranslations('common')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['image-gen', 'favorites'],
     queryFn: async (): Promise<ListData> => {
       const res = await getFavoriteImages()
-      if (!res.success) throw new Error(res.error || '加载失败')
+      if (!res.success) throw new Error(res.error || t('loadFailed'))
       return res.data
     },
     enabled: allow,
   })
 
-
+  const dateFmt = createDateFormatter(locale, 'yearMonthDay')
   const items = data?.list ?? []
 
   return (
@@ -54,51 +56,48 @@ export default function ImageGenFavoritesPage() {
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        返回
+        {t('back')}
       </Link>
 
       <div>
         <h1 className="flex items-center gap-2 page-title">
           <Heart className="h-6 w-6 text-primary" />
-          收藏的图片
+          {t('favoritesTitle')}
         </h1>
-        <p className="page-subtitle">你收藏的生成图片</p>
+        <p className="page-subtitle">{t('favoritesSubtitle')}</p>
       </div>
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看收藏的图片" />
-      ) : isLoading ? (
-        <div className="empty-state-center">
+      {!ready ? (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {tc('loading')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequiredFavorites')} />
+      ) : isLoading ? (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
-      ) : items.length === 0 ? (
-        <Empty
-          icon={Heart}
-          title="暂无收藏"
-          action={
-            <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.favorites_empty' }} />
-          }
-          className="rounded-lg border border-line-container border-dashed"
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+          dense
         />
       ) : (
-        <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4">
-          {items.map((item) => (
-            <Card key={item.id} className="overflow-hidden transition-colors hover:bg-accent/40">
-              <div className="relative aspect-square w-full bg-muted">
-                <Image src={item.imageUrl} alt={item.prompt} fill className="object-cover" />
-              </div>
-              <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-                <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
-                <p className="text-label text-muted-foreground">{formatDateYmd(item.createdAt, locale)}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <ImageRecordGrid
+          items={items}
+          formatDate={(item) => formatWithDateFormatterOrRaw(item.createdAt, dateFmt)}
+          emptyTitle={t('favoritesEmpty')}
+          emptyIcon={Heart}
+          emptyAction={
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.favorites_empty' }} />
+          }
+        />
       )}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -3,134 +3,181 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 浏览历史 × 共享屏装配钉桩(2026-12-06)。
+ * 浏览历史页（Web 原生）装配钉桩。
  *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 HistoryScreen(改回自绘即 captured 为 null);
- *  ② ISO 时间在承载器里先格式化再注入 —— 共享屏只排版,ISO 原样传会显示成原始串;
- *  ③ 清空按钮接的是 clearBrowseHistory mutation(共享屏 onClear 槽位)。
+ * 钉五件事：
+ *  ① 登录态未就绪时只显示校验中，不误显登录引导、不发请求；
+ *  ② 确认未登录显示登录引导且不发请求；
+ *  ③ 列表类型走文案、异常日期保留原文、项目类可直达工作区；
+ *  ④ 清空需确认，成功后提示并清空列表；
+ *  ⑤ 加载失败可重试。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, act } from '@testing-library/react'
+import { render, cleanup, waitFor, act, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import MemberHistoryPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  items: Array<{ id: string; targetType: string; title: string | null; visitedAt: string }>
-  loading: boolean
-  refreshing: boolean
-  error: string
-  onRefresh: () => void
-  onPressItem: (item: unknown) => void
-  onBack: () => void
-  onClear?: () => void
-  clearing?: boolean
-  colorScheme?: string
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  back: vi.fn(),
-  refetch: vi.fn(),
-  clear: vi.fn(),
   ready: true,
-  authed: true,
+  allow: true,
+  confirmResult: true,
+  listCalls: 0,
+  clearCalls: 0,
+  failList: false,
+  confirmCalls: [] as Array<Record<string, unknown>>,
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
   items: [
-    { id: 'h1', targetType: 'course', title: '第一课', visitedAt: '2026-12-01T08:30:00.000Z' },
-    { id: 'h2', targetType: 'post', title: null, visitedAt: 'not-a-date' },
-  ] as Array<{ id: string; targetType: string; title: string | null; visitedAt: string }>,
+    {
+      id: 'h1',
+      targetType: 'project',
+      targetId: 'p1',
+      title: '项目甲',
+      visitedAt: '2026-12-01T08:30:00.000Z',
+    },
+    {
+      id: 'h2',
+      targetType: 'post',
+      targetId: 'post1',
+      title: null,
+      visitedAt: 'not-a-date',
+    },
+  ],
 }))
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (ns?: string) => (key: string) => (ns ? `${ns}.${key}` : key),
   useLocale: () => 'zh-CN',
 }))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ back: mocks.back, push: vi.fn() }),
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
+    React.createElement('a', { href, ...rest }, children),
 }))
-
-vi.mock('@/hooks/use-theme', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
+vi.mock('@/hooks/use-auth-gate', () => ({
+  useAuthGate: () => ({ ready: mocks.ready, allow: mocks.allow }),
 }))
-
-vi.mock('@/hooks/use-auth-bootstrap', () => ({
-  useAuthBootstrap: () => ({ ready: mocks.ready }),
+vi.mock('@/hooks/use-confirm', () => ({
+  useConfirm: () => ({
+    confirm: (config: Record<string, unknown>) => {
+      mocks.confirmCalls.push(config)
+      return Promise.resolve(mocks.confirmResult)
+    },
+    ConfirmDialogRenderer: () => null,
+  }),
 }))
-
-vi.mock('@/stores/auth', () => ({
-  useAuthStore: (sel: (s: { isAuthenticated: boolean }) => unknown) =>
-    sel({ isAuthenticated: mocks.authed }),
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  BackButton: () => null,
+  PageShell: ({ children }: { children: React.ReactNode }) =>
+    React.createElement('div', null, children),
 }))
-
-vi.mock('@/components/ai/ai-assist', () => ({
-  AiAlert: () => React.createElement('div', { 'data-testid': 'ai-alert' }),
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: ({ message, onRetry }: { message: string; onRetry?: () => void }) =>
+    React.createElement('button', { type: 'button', onClick: onRetry }, message),
 }))
-
+vi.mock('@/components/common/row-delete-button', () => ({
+  RowDeleteButton: ({
+    children,
+    onClick,
+    disabled,
+  }: {
+    children: React.ReactNode
+    onClick?: () => void
+    disabled?: boolean
+  }) =>
+    React.createElement('button', { type: 'button', onClick, disabled }, children),
+}))
+vi.mock('@/components/common/Toaster', () => ({
+  toast: {
+    success: (...args: unknown[]) => mocks.toastSuccess(...args),
+    error: (...args: unknown[]) => mocks.toastError(...args),
+  },
+}))
 vi.mock('@ihui/api-client', () => ({
-  listBrowseHistory: () => Promise.resolve({ success: true, data: { list: mocks.items } }),
+  listBrowseHistory: () => {
+    mocks.listCalls += 1
+    if (mocks.failList) return Promise.resolve({ success: false, error: 'boom' })
+    return Promise.resolve({ success: true, data: { list: mocks.items } })
+  },
   clearBrowseHistory: () => {
-    mocks.clear()
+    mocks.clearCalls += 1
     return Promise.resolve({ success: true, data: {} })
   },
 }))
 
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: mocks.items, isLoading: false, error: null, refetch: mocks.refetch }),
-  useMutation: (opts: { mutationFn: () => Promise<unknown> }) => ({
-    mutate: () => {
-      void opts.mutationFn()
-    },
-    isPending: false,
-  }),
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  HistoryScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'history-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 HistoryScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(MemberHistoryPage)),
+  )
 }
 
+afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
-  mocks.back.mockClear()
-  mocks.refetch.mockClear()
-  mocks.clear.mockClear()
   mocks.ready = true
-  mocks.authed = true
+  mocks.allow = true
+  mocks.confirmResult = true
+  mocks.listCalls = 0
+  mocks.clearCalls = 0
+  mocks.failList = false
+  mocks.confirmCalls.length = 0
+  mocks.toastSuccess.mockClear()
+  mocks.toastError.mockClear()
 })
 
-describe('浏览历史 × HistoryScreen 装配', () => {
-  it('渲染体交给共享屏,不是自绘', () => {
-    const { getByTestId } = render(React.createElement(MemberHistoryPage))
-    expect(getByTestId('history-screen')).toBeTruthy()
-    lastProps()
+describe('浏览历史页（Web 原生）', () => {
+  it('登录态未就绪时只显示校验中，不误显登录引导、不发请求', async () => {
+    mocks.ready = false
+    mocks.allow = false
+    renderPage()
+    await waitFor(() => expect(screen.getByText('browseHistory.checkingAuth')).toBeTruthy())
+    expect(screen.queryByTestId('auth-gate')).toBeNull()
+    expect(mocks.listCalls).toBe(0)
   })
 
-  it('ISO 时间先格式化再注入;非法时间原样保留', () => {
-    render(React.createElement(MemberHistoryPage))
-    const items = lastProps().items
-    expect(items[0]!.visitedAt).not.toContain('T08:30')
-    expect(items[1]!.visitedAt).toBe('not-a-date')
+  it('未登录显示登录引导且不发请求', async () => {
+    mocks.allow = false
+    renderPage()
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-gate').textContent).toContain('browseHistory.loginRequired'),
+    )
+    expect(mocks.listCalls).toBe(0)
   })
 
-  it('清空按钮接 clearBrowseHistory', async () => {
-    render(React.createElement(MemberHistoryPage))
-    const props = lastProps()
-    expect(props.onClear).toBeTypeOf('function')
+  it('列表类型走文案、异常日期保留原文、项目可直达工作区', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('项目甲')).toBeTruthy())
+    expect(screen.getByText('browseHistory.types.project')).toBeTruthy()
+    expect(screen.getByText('browseHistory.types.post')).toBeTruthy()
+    expect(screen.queryByText('project')).toBeNull()
+    expect(screen.getByText(/not-a-date/)).toBeTruthy()
+    expect(screen.getByText('项目甲').closest('a')?.getAttribute('href')).toBe('/workspace/p1')
+    expect(screen.getByText('post1').closest('a')).toBeNull()
+  })
+
+  it('清空需确认，成功后提示', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('browseHistory.clearAll')).toBeTruthy())
     await act(async () => {
-      props.onClear!()
+      screen.getByText('browseHistory.clearAll').closest('button')!.click()
     })
-    expect(mocks.clear).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(mocks.confirmCalls.length).toBe(1))
+    expect(mocks.confirmCalls[0]?.title).toBe('browseHistory.clearConfirmTitle')
+    await waitFor(() => expect(mocks.clearCalls).toBe(1))
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('browseHistory.clearSuccess'))
+  })
+
+  it('加载失败可重试', async () => {
+    mocks.failList = true
+    renderPage()
+    await waitFor(() => expect(screen.getByText('browseHistory.loadFailed')).toBeTruthy())
+    mocks.failList = false
+    await act(async () => {
+      screen.getByText('browseHistory.loadFailed').click()
+    })
+    await waitFor(() => expect(screen.getByText('项目甲')).toBeTruthy())
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -3797,7 +3797,12 @@
       "live": "直播",
       "note": "筆記",
       "post": "貼文"
-    }
+    },
+    "clear": "清空",
+    "delete": "刪除",
+    "clearConfirmTitle": "清空瀏覽紀錄",
+    "clearConfirmMessage": "確定清空全部瀏覽紀錄嗎？此操作無法復原。",
+    "clearFailed": "清空失敗，請稍後重試"
   },
   "imageGenGallery": {
     "title": "公開畫廊",

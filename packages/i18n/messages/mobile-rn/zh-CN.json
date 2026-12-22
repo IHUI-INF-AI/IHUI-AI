@@ -4313,7 +4313,12 @@
       "live": "直播",
       "note": "笔记",
       "post": "帖子"
-    }
+    },
+    "clear": "清空",
+    "delete": "删除",
+    "clearConfirmTitle": "清空浏览历史",
+    "clearConfirmMessage": "确定清空全部浏览历史吗？此操作无法撤销。",
+    "clearFailed": "清空失败，请稍后重试"
   },
   "legalDoc": {
     "updatedAt": "更新时间"
