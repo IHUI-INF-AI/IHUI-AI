@@ -113,13 +113,13 @@ export function MasterScheduleScreen() {
     try {
       const res = await fetchApi<ScheduleListData>(`${WEB_BASE_URL}/api/master/schedule`)
       if (!res.success || !Array.isArray(res.data?.items)) {
-        setError(errorTextOf(res, '定时任务没读出来，稍后再试', t))
+        setError(errorTextOf(res, t('master.schedule.loadFailed'), t))
         return
       }
       setItems((res.data?.items ?? []).map(toItem).filter((item) => item.taskId))
       setError(null)
     } catch {
-      setError('网络不通，定时任务没读出来')
+      setError(t('master.schedule.networkLoadFailed'))
     } finally {
       setLoading(false)
     }
@@ -149,7 +149,7 @@ export function MasterScheduleScreen() {
         await load()
         return { ok: true }
       } catch {
-        return { ok: false, error: '网络通了再试一次' }
+        return { ok: false, error: t('master.schedule.networkRetry') }
       }
     },
     [load, t],
@@ -165,27 +165,27 @@ export function MasterScheduleScreen() {
       onBack={() => navigation.goBack()}
       onRefresh={() => void load()}
       onCreate={(payload: MasterSchedulePayload) =>
-        mutate('', { method: 'POST', body: JSON.stringify(payload) }, '没建成，稍后再试')
+        mutate('', { method: 'POST', body: JSON.stringify(payload) }, t('master.schedule.saveFailed'))
       }
       onUpdate={(taskId, payload) =>
         mutate(
           `/${encodeURIComponent(taskId)}`,
           { method: 'PATCH', body: JSON.stringify(payload) },
-          '没改成，稍后再试',
+          t('master.schedule.saveFailed'),
         )
       }
       onDelete={(taskId) =>
-        mutate(`/${encodeURIComponent(taskId)}`, { method: 'DELETE' }, '没撤成，稍后再试')
+        mutate(`/${encodeURIComponent(taskId)}`, { method: 'DELETE' }, t('master.schedule.deleteFailed'))
       }
       onToggle={(taskId, enabled) =>
         mutate(
           `/${encodeURIComponent(taskId)}`,
           { method: 'PATCH', body: JSON.stringify({ enabled }) },
-          enabled ? '恢复没成，稍后再试' : '暂停没成，稍后再试',
+          enabled ? t('master.schedule.resumeFailed') : t('master.schedule.pauseFailed'),
         )
       }
       onRun={(taskId) =>
-        mutate(`/${encodeURIComponent(taskId)}/run`, { method: 'POST' }, '试跑没成，稍后再试')
+        mutate(`/${encodeURIComponent(taskId)}/run`, { method: 'POST' }, t('master.schedule.runFailed'))
       }
       testID="master-schedule-screen"
     />
