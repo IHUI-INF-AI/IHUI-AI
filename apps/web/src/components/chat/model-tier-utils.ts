@@ -40,6 +40,10 @@ export interface ModelRouteOption {
   points_multiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  perUnitPrice?: number
+  basePerUnitPrice?: number
+  videoUnit?: 'call' | 'second' | null
   health_status?: string
   health_reason?: string
   health_error?: string
@@ -64,6 +68,10 @@ export interface ModelOption {
   pointsMultiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
+  billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'
+  perUnitPrice?: number
+  basePerUnitPrice?: number
+  videoUnit?: 'call' | 'second' | null
   contextLength?: number
   isOfficial?: boolean
   subsidy?: boolean
