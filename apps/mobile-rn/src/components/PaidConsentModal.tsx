@@ -5,12 +5,13 @@
 // i18n-content-exempt-file: 付费模型运行时授权确认弹窗中文文案(产品定为中文单语) until 2027-06-30
 
 import * as React from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from './common/AppModal'
-import { Button, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, Checkbox, Tappable, cardSurfaceRaised } from '@ihui/ui-native'
 import { apiOrThrow } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
-import { tokens } from '../theme/active-tokens'
+import { FieldError } from '@ihui/rn-app'
+import { currentRnTheme, tokens } from '../theme/active-tokens'
 import {
   storePaidConsentToken,
   useAiPaidConsentStore,
@@ -268,7 +269,8 @@ export function PaidConsentModal(): React.JSX.Element | null {
         <View style={styles.modalCard}>
           <Text style={styles.modalTitle}>需要你同意使用付费模型</Text>
           <Text style={styles.modalDesc}>
-            AI 这次请求用到了平台付费模型。平台默认全部拦截，只有你在这里同意并勾选的模型才能用于本次请求。
+            AI
+            这次请求用到了平台付费模型。平台默认全部拦截，只有你在这里同意并勾选的模型才能用于本次请求。
           </Text>
 
           <View style={styles.requestBox}>
@@ -280,9 +282,10 @@ export function PaidConsentModal(): React.JSX.Element | null {
           </View>
 
           {loading ? <Text style={styles.caption}>正在加载付费模型清单…</Text> : null}
-          {loadError ? (
-            <Text style={styles.errorText}>模型清单加载失败：{loadError}</Text>
-          ) : null}
+          <FieldError
+            message={loadError ? `模型清单加载失败：${loadError}` : null}
+            colorScheme={currentRnTheme()}
+          />
 
           <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
             {shownChannels.map((channel) => (
@@ -293,16 +296,14 @@ export function PaidConsentModal(): React.JSX.Element | null {
                   const checked = selected.has(key)
                   const required = requiredKeySet.has(key)
                   return (
-                    <Pressable
+                    <Tappable
                       key={key}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked }}
                       onPress={() => toggle(key)}
                       style={styles.modelRow}
                     >
-                      <View style={[styles.checkbox, checked && styles.checkboxChecked]}>
-                        {checked ? <Text style={styles.checkMark}>✓</Text> : null}
-                      </View>
+                      <Checkbox checked={checked} />
                       <View style={styles.modelTextWrap}>
                         <Text style={styles.modelLabel}>
                           {model.displayName || model.modelId}
@@ -310,7 +311,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
                         </Text>
                         <Text style={styles.caption}>{model.modelId}</Text>
                       </View>
-                    </Pressable>
+                    </Tappable>
                   )
                 })}
               </View>
@@ -318,11 +319,15 @@ export function PaidConsentModal(): React.JSX.Element | null {
           </ScrollView>
 
           {allChannels.length > requiredKeys.length ? (
-            <Pressable onPress={() => setShowAll((prev) => !prev)} style={styles.expandBtn}>
+            <Tappable
+              accessibilityRole="button"
+              onPress={() => setShowAll((prev) => !prev)}
+              style={styles.expandBtn}
+            >
               <Text style={styles.linkText}>
                 {showAll ? '只看本次需要的模型' : '展开全部付费模型'}
               </Text>
-            </Pressable>
+            </Tappable>
           ) : null}
 
           {missingRequired.length > 0 ? (
@@ -330,7 +335,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
               要同意本次请求，请保留本次需要模型的勾选；不想使用可以点「暂不允许」。
             </Text>
           ) : null}
-          {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
+          <FieldError message={saveError} colorScheme={currentRnTheme()} />
 
           <View style={styles.modalActions}>
             <Button
@@ -365,7 +370,7 @@ export function PaidConsentModal(): React.JSX.Element | null {
 const styles = StyleSheet.create({
   modalRoot: {
     flex: 1,
-    backgroundColor: rnCssLight.black45,
+    backgroundColor: tokens.overlay.modal,
     justifyContent: 'center',
     padding: rnSpacing.lg,
   },
@@ -427,24 +432,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.sm,
     paddingVertical: 4,
   },
-  checkbox: {
-    width: 20,
-    height: 20,
-    borderRadius: 5,
-    borderWidth: 1.5,
-    borderColor: tokens.line.containerStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkboxChecked: {
-    borderColor: tokens.text.primary,
-    backgroundColor: tokens.text.primary,
-  },
-  checkMark: {
-    color: tokens.surface.card,
-    fontSize: 13,
-    fontWeight: FONT_WEIGHTS.bold,
-  },
   modelTextWrap: {
     flex: 1,
     minWidth: 0,
@@ -455,10 +442,6 @@ const styles = StyleSheet.create({
   },
   warningText: {
     color: tokens.warning.amberText,
-    fontSize: rnType.caption.size,
-  },
-  errorText: {
-    color: tokens.danger.deepText,
     fontSize: rnType.caption.size,
   },
   expandBtn: {
