@@ -12,6 +12,7 @@ import { Text, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
 import type { MasterAgentDraft } from './use-master-agents'
+import { useMasterT } from './master-i18n'
 
 import { Checkbox, OptionChip, Tappable } from '@ihui/ui-native'
 import {
@@ -23,11 +24,11 @@ import {
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
 
-const PERMISSION_MODES: Array<{ value: string; label: string }> = [
-  { value: '', label: '跟随默认' },
-  { value: 'default', label: '默认（写需审批）' },
-  { value: 'acceptEdits', label: '自动批准编辑' },
-  { value: 'plan', label: '只读' },
+const PERMISSION_MODES: Array<{ value: string; labelKey: string }> = [
+  { value: '', labelKey: 'master.agentForm.permission.follow' },
+  { value: 'default', labelKey: 'master.agentForm.permission.default' },
+  { value: 'acceptEdits', labelKey: 'master.agentForm.permission.acceptEdits' },
+  { value: 'plan', labelKey: 'master.agentForm.permission.plan' },
 ]
 
 export function MasterAgentEditorFields({
@@ -45,82 +46,83 @@ export function MasterAgentEditorFields({
   styles: MasterStyles
   tk: MasterTokens
 }) {
+  const t = useMasterT()
   const chipPalette = masterAgentChipPalette(tk)
   return (
     <MasterAgentFormScroll styles={styles}>
       <MasterAgentInputField
         field="displayName"
-        label="显示名"
+        label={t('master.agentForm.displayName')}
         value={form.displayName}
         onChangeText={(text) => patch('displayName', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="这个名字会出现在总管和清单里"
-        accessibilityLabel="显示名"
+        placeholder={t('master.agentForm.displayNamePlaceholder')}
+        accessibilityLabel={t('master.agentForm.displayName')}
       />
 
       <MasterAgentInputField
         field="description"
-        label="一句话描述"
+        label={t('master.agentForm.descLabel')}
         value={form.description}
         onChangeText={(text) => patch('description', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="它是干什么的（可留空）"
-        accessibilityLabel="描述"
+        placeholder={t('master.agentForm.descPlaceholderEditor')}
+        accessibilityLabel={t('master.agentForm.descA11y')}
       />
 
       <MasterAgentRoleChips
         role={form.role}
         onSelect={(value) => patch('role', value)}
-        label="角色"
+        label={t('master.agentForm.roleLabel')}
         styles={styles}
         tk={tk}
       />
 
       <MasterAgentInputField
         field="concurrency"
-        label="并发上限（1 到 8）"
+        label={t('master.agentForm.concurrencyLabel')}
         value={form.concurrency}
         onChangeText={(text) => patch('concurrency', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="默认 2"
-        accessibilityLabel="并发上限"
+        placeholder={t('master.agentForm.concurrencyPlaceholder')}
+        accessibilityLabel={t('master.agentForm.concurrencyA11y')}
         keyboardType="number-pad"
       />
 
       <MasterAgentInputField
         field="maxTurns"
-        label="轮次上限（1 到 100，留空按默认轮次）"
+        label={t('master.agentForm.maxTurnsLabel')}
         value={form.maxTurns}
         onChangeText={(text) => patch('maxTurns', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="单个任务最多跑多少轮"
-        accessibilityLabel="轮次上限"
+        placeholder={t('master.agentForm.maxTurnsPlaceholder')}
+        accessibilityLabel={t('master.agentForm.maxTurnsA11y')}
         keyboardType="number-pad"
       />
 
       <MasterAgentInputField
         field="tools"
-        label="工具（逗号或换行分隔，可留空）"
+        label={t('master.agentForm.toolsLabelEditor')}
         value={form.tools}
         onChangeText={(text) => patch('tools', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="例如 web_search，read_file"
-        accessibilityLabel="工具"
+        placeholder={t('master.agentForm.toolsPlaceholderEditor')}
+        accessibilityLabel={t('master.agentForm.toolsA11y')}
         variant="list"
         multiline
         autoCapitalize="none"
@@ -128,15 +130,15 @@ export function MasterAgentEditorFields({
 
       <MasterAgentInputField
         field="skills"
-        label="技能（逗号或换行分隔，可留空）"
+        label={t('master.agentForm.skillsLabelEditor')}
         value={form.skills}
         onChangeText={(text) => patch('skills', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="例如 pdf，sheet"
-        accessibilityLabel="技能"
+        placeholder={t('master.agentForm.skillsPlaceholderEditor')}
+        accessibilityLabel={t('master.agentForm.skillsA11y')}
         variant="list"
         multiline
         autoCapitalize="none"
@@ -144,48 +146,48 @@ export function MasterAgentEditorFields({
 
       <MasterAgentInputField
         field="systemPrompt"
-        label="系统提示词"
+        label={t('master.agentForm.systemPromptLabel')}
         value={form.systemPrompt}
         onChangeText={(text) => patch('systemPrompt', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="告诉它：你是谁、擅长什么、按什么格式交付"
-        accessibilityLabel="系统提示词"
+        placeholder={t('master.agentForm.systemPromptPlaceholderEditor')}
+        accessibilityLabel={t('master.agentForm.systemPromptA11y')}
         variant="prompt"
         multiline
       />
 
       <MasterAgentInputField
         field="model"
-        label="模型"
+        label={t('master.agentForm.modelLabel')}
         value={form.model}
         onChangeText={(text) => patch('model', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="留空用默认模型"
-        accessibilityLabel="模型"
+        placeholder={t('master.agentForm.modelPlaceholder')}
+        accessibilityLabel={t('master.agentForm.modelA11y')}
         autoCapitalize="none"
       />
 
       <MasterAgentInputField
         field="temperature"
-        label="温度（0 到 2，越大越发散）"
+        label={t('master.agentForm.temperatureLabel')}
         value={form.temperature}
         onChangeText={(text) => patch('temperature', text)}
         focusedField={focusedField}
         setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
-        placeholder="留空用默认值"
-        accessibilityLabel="温度"
+        placeholder={t('master.agentForm.temperaturePlaceholder')}
+        accessibilityLabel={t('master.agentForm.temperatureA11y')}
         keyboardType="decimal-pad"
       />
 
-      <Text style={styles.editorLabel}>权限档</Text>
+      <Text style={styles.editorLabel}>{t('master.agentForm.permissionLabel')}</Text>
       <View style={styles.editorChipRow}>
         {PERMISSION_MODES.map((option) => {
           const selected = form.permissionMode === option.value
@@ -195,8 +197,10 @@ export function MasterAgentEditorFields({
               selected={selected}
               role="radio"
               onPress={() => patch('permissionMode', option.value)}
-              accessibilityLabel={`权限档 ${option.label}`}
-              label={option.label}
+              accessibilityLabel={t('master.agentForm.permissionOptionA11y', {
+                label: t(option.labelKey),
+              })}
+              label={t(option.labelKey)}
               variant="outline"
               palette={chipPalette}
               style={styles.editorChip}
@@ -210,12 +214,16 @@ export function MasterAgentEditorFields({
         style={styles.editorSwitchRow}
         onPress={() => patch('memoryEnabled', !form.memoryEnabled)}
         accessibilityRole="button"
-        accessibilityLabel={form.memoryEnabled ? '关闭记忆闭环' : '打开记忆闭环'}
+        accessibilityLabel={
+          form.memoryEnabled
+            ? t('master.agentForm.memoryOffA11y')
+            : t('master.agentForm.memoryOnA11y')
+        }
       >
         <Checkbox checked={form.memoryEnabled} />
         <View style={styles.sessionBody}>
-          <Text style={styles.editorSwitchTitle}>启用记忆闭环</Text>
-          <Text style={styles.agentMeta}>关掉＝无状态，不记会话历史。</Text>
+          <Text style={styles.editorSwitchTitle}>{t('master.agentForm.memoryTitle')}</Text>
+          <Text style={styles.agentMeta}>{t('master.agentForm.memoryDesc')}</Text>
         </View>
       </Tappable>
 
@@ -223,14 +231,16 @@ export function MasterAgentEditorFields({
         style={styles.editorSwitchRow}
         onPress={() => patch('isDispatchable', !form.isDispatchable)}
         accessibilityRole="button"
-        accessibilityLabel={form.isDispatchable ? '关闭接调度' : '打开接调度'}
+        accessibilityLabel={
+          form.isDispatchable
+            ? t('master.agentForm.dispatchOffA11y')
+            : t('master.agentForm.dispatchOnA11y')
+        }
       >
         <Checkbox checked={form.isDispatchable} />
         <View style={styles.sessionBody}>
-          <Text style={styles.editorSwitchTitle}>接进总管调度</Text>
-          <Text style={styles.agentMeta}>
-            打开后总管能直接派活给它；关掉只是停用派发，提示词都保留。
-          </Text>
+          <Text style={styles.editorSwitchTitle}>{t('master.agentForm.dispatchTitle')}</Text>
+          <Text style={styles.agentMeta}>{t('master.agentForm.dispatchDesc')}</Text>
         </View>
       </Tappable>
     </MasterAgentFormScroll>

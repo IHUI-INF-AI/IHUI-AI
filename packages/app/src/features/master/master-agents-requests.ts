@@ -10,6 +10,7 @@
  * 每个函数都以 `message` 回传可直接展示的中文回执 —— 屏上不弹原生提示。
  */
 import { masterAgentSlug } from '@ihui/shared'
+import { resolveMasterT } from './master-i18n'
 import type { MasterAgentSummary } from './MasterScreen'
 import type { MasterRequest } from './use-master-chat'
 import {
@@ -27,7 +28,9 @@ import {
 
 type Outcome<T = void> = { ok: true; value: T } | { ok: false; message: string }
 
-const APPROVAL_REQUIRED_TEXT = '这次回滚需要审批：回到对话里跟总管说一声，或在「待你确认」里处理。'
+function approvalRequiredText(): string {
+  return resolveMasterT()('master.agentsRequests.approvalRequired')
+}
 
 /** 工具/技能输入框：逗号、顿号或换行分隔，去空去重并保持输入顺序。 */
 function parseNameList(value: string): string[] {
@@ -55,12 +58,12 @@ export async function fetchAgentList(
   try {
     const res = await request<UnifiedResponse>('/api/agent-registry/unified', { method: 'GET' })
     if (!res.success || !res.data) {
-      return { ok: false, message: res.message || '智能体清单没取回来,稍后再试。' }
+      return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.listFailed') }
     }
     const list = Array.isArray(res.data.items) ? res.data.items : []
     return { ok: true, value: list.map((row) => normalize(row)) }
   } catch {
-    return { ok: false, message: '网络不通,智能体清单没取回来。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.listNetwork') }
   }
 }
 
@@ -71,10 +74,10 @@ export async function deleteWorkspaceAgent(
 ): Promise<Outcome> {
   try {
     const res = await request(`/api/agents/${encodeURIComponent(agentId)}`, { method: 'DELETE' })
-    if (!res.success) return { ok: false, message: res.message || '删除没成功,稍后再试。' }
+    if (!res.success) return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.deleteFailed') }
     return { ok: true, value: undefined }
   } catch {
-    return { ok: false, message: '网络不通,删除没成功。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.deleteNetwork') }
   }
 }
 
@@ -89,7 +92,7 @@ export async function readDefinitionDraft(
       { method: 'GET' },
     )
     if (!res.success || !res.data) {
-      return { ok: false, message: res.message || '这条定义的提示词没取回来，稍后再试。' }
+      return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.definitionFailed') }
     }
     const row = res.data
     const budget = asRecord(row.budget)
@@ -120,13 +123,13 @@ export async function readDefinitionDraft(
               : '',
           permissionMode: typeof rawPermissionMode === 'string' ? rawPermissionMode : '',
           memoryEnabled: memoryPolicy?.enabled !== false,
-          tools: Array.isArray(row.tools) ? row.tools.join('，') : '',
-          skills: Array.isArray(row.skills) ? row.skills.join('，') : '',
+          tools: Array.isArray(row.tools) ? row.tools.join(resolveMasterT()('master.agentsRequests.listSep')) : '',
+          skills: Array.isArray(row.skills) ? row.skills.join(resolveMasterT()('master.agentsRequests.listSep')) : '',
         },
       },
     }
   } catch {
-    return { ok: false, message: '网络不通，提示词没取回来。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.definitionNetwork') }
   }
 }
 
@@ -175,8 +178,8 @@ export async function patchDefinitionDraft(
           systemPrompt: draft.systemPrompt,
           tools: parseNameList(draft.tools),
           skills: parseNameList(draft.skills),
-          changeSummary: '在总管里编辑智能体',
-          reason: '本人编辑',
+          changeSummary: resolveMasterT()('master.agentsRequests.editSummary'),
+          reason: resolveMasterT()('master.agentsRequests.editReason'),
         }),
       },
     )
@@ -184,14 +187,14 @@ export async function patchDefinitionDraft(
       if (res.status === 428) {
         return {
           ok: false,
-          message: '这次保存需要审批：回到对话里跟总管说一声，或在「待你确认」里处理。',
+          message: resolveMasterT()('master.agentsRequests.saveApprovalRequired'),
         }
       }
-      return { ok: false, message: res.message || '保存没成功，稍后再试。' }
+      return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.saveFailed') }
     }
     return { ok: true, value: undefined }
   } catch {
-    return { ok: false, message: '网络不通，保存没成功。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.saveNetwork') }
   }
 }
 
@@ -209,13 +212,13 @@ export async function fetchDefinitionVersions(
       return {
         ok: false,
         items: [],
-        message: res.message || '版本历史读取失败，稍后再试。',
+        message: res.message || resolveMasterT()('master.agentsRequests.versionsFailed'),
       }
     }
     const items = Array.isArray(res.data?.items) ? res.data.items : []
     return { ok: true, items }
   } catch {
-    return { ok: false, items: [], message: '网络不通，版本历史没取回来。' }
+    return { ok: false, items: [], message: resolveMasterT()('master.agentsRequests.versionsNetwork') }
   }
 }
 
@@ -234,22 +237,22 @@ export async function rollbackDefinitionVersion(
         body: JSON.stringify({
           targetVersion,
           ifVersion: version,
-          reason: '在总管里回滚',
+          reason: resolveMasterT()('master.agentsRequests.rollbackReason'),
         }),
       },
     )
     if (res.status === 428) {
-      return { ok: false, requiresApproval: true, message: APPROVAL_REQUIRED_TEXT }
+      return { ok: false, requiresApproval: true, message: approvalRequiredText() }
     }
     if (!res.success) {
-      return { ok: false, message: res.message || '回滚没成功，稍后再试。' }
+      return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.rollbackFailed') }
     }
     if (res.data?.requiresApproval) {
-      return { ok: false, requiresApproval: true, message: APPROVAL_REQUIRED_TEXT }
+      return { ok: false, requiresApproval: true, message: approvalRequiredText() }
     }
     return { ok: true }
   } catch {
-    return { ok: false, message: '网络不通，回滚没成功。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.rollbackNetwork') }
   }
 }
 
@@ -275,10 +278,10 @@ export async function createAgentDefinition(
         systemPrompt: input.systemPrompt?.trim() || undefined,
       }),
     })
-    if (!res.success) return { ok: false, message: res.message || '新建没成功，稍后再试。' }
+    if (!res.success) return { ok: false, message: res.message || resolveMasterT()('master.agentsRequests.createFailed') }
     return { ok: true, value: undefined }
   } catch {
-    return { ok: false, message: '网络不通，新建没成功。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.createNetwork') }
   }
 }
 
@@ -299,36 +302,36 @@ export async function deleteDefinitionChain(
     )
     const machineName = detail.success && detail.data ? String(detail.data.name ?? '').trim() : ''
     if (!machineName) {
-      return { ok: false, message: detail.message || '没读到这条定义的机器名，删除没发起。' }
+      return { ok: false, message: detail.message || resolveMasterT()('master.agentsRequests.noMachineName') }
     }
     const precheck = await request<{ precheckToken?: string }>(
       `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/precheck-delete`,
       { method: 'POST', body: JSON.stringify({}) },
     )
     const token = precheck.success && precheck.data ? precheck.data.precheckToken : ''
-    if (!token) return { ok: false, message: precheck.message || '预检没通过，删除没发起。' }
+    if (!token) return { ok: false, message: precheck.message || resolveMasterT()('master.agentsRequests.precheckFailed') }
     const created = await request<{ approvalId?: string }>(
       `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
-      { method: 'DELETE', body: JSON.stringify({ precheckToken: token, reason: '在总管里删除' }) },
+      { method: 'DELETE', body: JSON.stringify({ precheckToken: token, reason: resolveMasterT()('master.agentsRequests.deleteReason') }) },
     )
     const approvalId = created.success && created.data ? created.data.approvalId : ''
     if (!approvalId) {
-      return { ok: false, message: created.message || '审批单没建起来，删除没发起。' }
+      return { ok: false, message: created.message || resolveMasterT()('master.agentsRequests.approvalCreateFailed') }
     }
     // 用户已在屏中确认过；后端仍会重跑预检、消费审批，不存在绕过确认的路径。
     const approved = await request(
       `/api/agent-registry/approvals/${encodeURIComponent(approvalId)}/approve`,
       {
         method: 'POST',
-        body: JSON.stringify({ typedName: machineName, reason: '本人确认删除' }),
+        body: JSON.stringify({ typedName: machineName, reason: resolveMasterT()('master.agentsRequests.deleteConfirmReason') }),
       },
     )
     if (!approved.success) {
-      return { ok: false, message: approved.message || '批准没成功，删除没执行。' }
+      return { ok: false, message: approved.message || resolveMasterT()('master.agentsRequests.approveFailed') }
     }
     return { ok: true, value: undefined }
   } catch {
-    return { ok: false, message: '网络不通，删除没成功。' }
+    return { ok: false, message: resolveMasterT()('master.agentsRequests.deleteNetwork') }
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

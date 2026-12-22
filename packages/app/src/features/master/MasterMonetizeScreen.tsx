@@ -51,6 +51,7 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
+import { useMasterT } from './master-i18n'
 
 export interface MasterMonetizeScreenProps {
   colorScheme: 'light' | 'dark'
@@ -103,6 +104,7 @@ export function MasterMonetizeScreen({
   onOpenDistribution,
   testID,
 }: MasterMonetizeScreenProps) {
+  const t = useMasterT()
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createMasterOpsStyles(tk), [tk])
   const [draftState, setDraftState] = useState<DraftState>({ status: 'idle' })
@@ -170,9 +172,9 @@ export function MasterMonetizeScreen({
   const copyDraft = async (draft: ListingDraft) => {
     try {
       const ok = await onCopyDraft(draftToText(draft))
-      setCopyHint(ok ? '已复制，去上架页直接粘贴就行' : '没复制上，请长按草案文字手动复制')
+      setCopyHint(ok ? t('master.monetize.copiedHint') : t('master.monetize.copyFailedHint'))
     } catch {
-      setCopyHint('没复制上，请长按草案文字手动复制')
+      setCopyHint(t('master.monetize.copyFailedHint'))
     }
   }
 
@@ -181,8 +183,8 @@ export function MasterMonetizeScreen({
     if (metrics.status !== 'ok') {
       setMetricMsg(
         metrics.status === 'loading'
-          ? '还在读取之前记的上架数据，稍等片刻再点保存。'
-          : '上架数据暂时读不到：先刷新再记，免得覆盖之前记的。',
+          ? t('master.monetize.metricsLoading')
+          : t('master.monetize.metricsUnavailable'),
       )
       return
     }
@@ -202,17 +204,17 @@ export function MasterMonetizeScreen({
     try {
       const saved = await onSaveMetric(applied.store)
       if (!saved) {
-        setMetricMsg('没保存上：网络或服务暂时连不上，稍后再点一次。')
+        setMetricMsg(t('master.monetize.saveMetricFailed'))
         return
       }
       setMetrics({ status: 'ok', data: normalizeListingMetrics(saved) })
-      setMetricMsg(`已记下《${applied.entry.name}》这一笔真实数据`)
+      setMetricMsg(t('master.monetize.metricSaved', { name: applied.entry.name }))
       setMetricExposure('')
       setMetricInquiries('')
       setMetricOrders('')
       setMetricRevenue('')
     } catch {
-      setMetricMsg('没保存上：网络或服务暂时连不上，稍后再点一次。')
+      setMetricMsg(t('master.monetize.saveMetricFailed'))
     } finally {
       setMetricSaving(false)
     }
@@ -229,11 +231,11 @@ export function MasterMonetizeScreen({
         setMetrics({ status: 'ok', data: normalizeListingMetrics(saved) })
       } else {
         setMetrics({ status: 'ok', data: previous })
-        setMetricMsg('没删掉：网络或服务暂时连不上，稍后再试。')
+        setMetricMsg(t('master.monetize.deleteMetricFailed'))
       }
     } catch {
       setMetrics({ status: 'ok', data: previous })
-      setMetricMsg('没删掉：网络或服务暂时连不上，稍后再试。')
+      setMetricMsg(t('master.monetize.deleteMetricFailed'))
     }
   }
 
@@ -246,29 +248,29 @@ export function MasterMonetizeScreen({
   }> = [
     {
       key: 'agents',
-      title: '智能体市场 · 我的上架',
+      title: t('master.monetize.link.agents.title'),
       caption: marketCaption(market),
       icon: Store,
       onPress: onOpenAgents,
     },
     {
       key: 'publish',
-      title: '内容发布',
-      caption: '把写好的稿子与脚本发出去',
+      title: t('master.monetize.link.publish.title'),
+      caption: t('master.monetize.link.publish.caption'),
       icon: FileText,
       onPress: onOpenPublish,
     },
     {
       key: 'earnings',
-      title: '挣钱中心',
-      caption: '看分成、引流与转化',
+      title: t('master.monetize.link.earnings.title'),
+      caption: t('master.monetize.link.earnings.caption'),
       icon: Coins,
       onPress: onOpenEarnings,
     },
     {
       key: 'distribution',
-      title: '分销推广',
-      caption: '分享推广，拿佣金',
+      title: t('master.monetize.link.distribution.title'),
+      caption: t('master.monetize.link.distribution.caption'),
       icon: Sparkles,
       onPress: onOpenDistribution,
     },
@@ -277,14 +279,14 @@ export function MasterMonetizeScreen({
   return (
     <PageShell
       colorScheme={colorScheme}
-      title="变现路径"
+      title={t('master.monetize.title')}
       onBack={onBack}
       actions={
         onRefresh ? (
           <HeaderIconButton
             icon={RefreshCw}
             onPress={handleRefresh}
-            accessibilityLabel="重新读产物与上架记录"
+            accessibilityLabel={t('master.monetize.refreshA11y')}
             colorScheme={colorScheme}
           />
         ) : undefined
@@ -302,7 +304,7 @@ export function MasterMonetizeScreen({
           <View style={styles.tileRow}>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>{staffTotal !== null ? String(staffTotal) : '—'}</Text>
-              <Text style={styles.tileLabel}>在编数字员工</Text>
+              <Text style={styles.tileLabel}>{t('master.monetize.tileStaff')}</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
@@ -312,7 +314,7 @@ export function MasterMonetizeScreen({
                     ? '…'
                     : '—'}
               </Text>
-              <Text style={styles.tileLabel}>已产出交付物</Text>
+              <Text style={styles.tileLabel}>{t('master.monetize.tileArtifacts')}</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
@@ -322,37 +324,33 @@ export function MasterMonetizeScreen({
                     ? '…'
                     : '—'}
               </Text>
-              <Text style={styles.tileLabel}>已上架智能体</Text>
+              <Text style={styles.tileLabel}>{t('master.monetize.tilePublished')}</Text>
             </View>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>① 先看手里有什么</Text>
-            <Text style={styles.sectionText}>
-              卖的是你已经做出来的东西：最近交付物和你的在编班组越多，越有东西可卖。
-            </Text>
+            <Text style={styles.sectionTitle}>{t('master.monetize.s1.title')}</Text>
+            <Text style={styles.sectionText}>{t('master.monetize.s1.text')}</Text>
             <View style={styles.actions}>
               {onOpenArtifacts ? (
                 <Button variant="secondary" size="sm" onPress={onOpenArtifacts}>
-                  打开产物库
+                  {t('master.monetize.openArtifacts')}
                 </Button>
               ) : null}
               <Text style={styles.subNote}>
                 {artifacts.status === 'ok'
-                  ? `交付物共 ${artifacts.data.total} 份`
+                  ? t('master.monetize.artifactsTotal', { total: artifacts.data.total })
                   : artifacts.status === 'loading'
-                    ? '正在读产物库…'
-                    : '产物库暂时读不到，进去看看'}
+                    ? t('master.monetize.artifactsLoading')
+                    : t('master.monetize.artifactsUnavailable')}
               </Text>
             </View>
             {artifacts.status === 'ok' && artifacts.data.total === 0 ? (
-              <Text style={styles.sectionText}>
-                产物库暂时是空的：先让总管或一只智能体产出一份真东西，再回来变现。
-              </Text>
+              <Text style={styles.sectionText}>{t('master.monetize.s1.empty')}</Text>
             ) : null}
             {artifactItems.length > 0 ? (
               <View style={styles.mutedBox}>
-                <Text style={styles.sectionText}>最近交付物</Text>
+                <Text style={styles.sectionText}>{t('master.monetize.recentArtifacts')}</Text>
                 {artifactItems.map((item, index) => {
                   const focused = focusIndex === index
                   return (
@@ -362,38 +360,36 @@ export function MasterMonetizeScreen({
                       style={[styles.row, index > 0 && styles.rowDivider]}
                       accessibilityRole="button"
                       accessibilityState={{ selected: focused }}
-                      accessibilityLabel={`设为主推产物：${item.name}`}
+                      accessibilityLabel={t('master.monetize.pinA11y', { name: item.name })}
                     >
                       <View style={styles.rowMain}>
                         <Text style={styles.rowTitle}>{item.name}</Text>
                         <Text style={styles.rowText}>
                           {[item.kind, item.createdAt ? item.createdAt.slice(0, 10) : '']
                             .filter(Boolean)
-                            .join(' · ') || '交付物'}
+                            .join(' · ') || t('master.monetize.artifactFallback')}
                         </Text>
                       </View>
                       {focused ? (
                         <View style={styles.badgeGold}>
-                          <Text style={styles.badgeGoldText}>主推</Text>
+                          <Text style={styles.badgeGoldText}>{t('master.monetize.pinned')}</Text>
                         </View>
                       ) : null}
                     </Tappable>
                   )
                 })}
                 {artifactItems.length > 1 ? (
-                  <Text style={styles.subNote}>点一份设为「主推」，草案和递话都带上它。</Text>
+                  <Text style={styles.subNote}>{t('master.monetize.pinHint')}</Text>
                 ) : null}
               </View>
             ) : null}
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>② 让总管写变现方案</Text>
-            <Text style={styles.sectionText}>
-              写清卖点、定价依据、交付清单、发布文案与收款步骤；只出方案，不会替你发送、上架或收款。
-            </Text>
+            <Text style={styles.sectionTitle}>{t('master.monetize.s2.title')}</Text>
+            <Text style={styles.sectionText}>{t('master.monetize.s2.text')}</Text>
             {focusName ? (
-              <Text style={styles.subNote}>当前主推：《{focusName}》—— 草案和递话都带上。</Text>
+              <Text style={styles.subNote}>{t('master.monetize.focusNote', { name: focusName })}</Text>
             ) : null}
             <View style={styles.actions}>
               {onAskMaster ? (
@@ -404,50 +400,58 @@ export function MasterMonetizeScreen({
                     onAskMaster(buildMonetizePrompt({ artifacts, staffTotal, market, focusName }))
                   }
                 >
-                  让总管写变现方案
+                  {t('master.monetize.askMaster')}
                 </Button>
               ) : null}
             </View>
             <View style={styles.mutedBox}>
               <View style={styles.sectionHead}>
-                <Text style={styles.sectionTitle}>一键生成上架草案</Text>
+                <Text style={styles.sectionTitle}>{t('master.monetize.draftBoxTitle')}</Text>
                 <Button
                   variant="secondary"
                   size="sm"
                   disabled={draftState.status === 'loading'}
                   onPress={() => void generateDraft()}
                 >
-                  {draftState.status === 'loading' ? '生成中…' : '生成上架草案'}
+                  {draftState.status === 'loading'
+                    ? t('master.monetize.generating')
+                    : t('master.monetize.generate')}
                 </Button>
               </View>
               {draftState.status === 'idle' ? (
-                <Text style={styles.subNote}>
-                  按你的产物、在编班组与市场上架情况，写出一份可直接搬进上架页的草案。
-                </Text>
+                <Text style={styles.subNote}>{t('master.monetize.draftIdle')}</Text>
               ) : null}
               {draftState.status === 'loading' ? (
-                <Text style={styles.subNote}>总管正在写上架草案，一般十几秒…</Text>
+                <Text style={styles.subNote}>{t('master.monetize.draftLoading')}</Text>
               ) : null}
               {draftState.status === 'empty' ? (
-                <Text style={styles.subNote}>这次没生成出草案，稍后再试一次。</Text>
+                <Text style={styles.subNote}>{t('master.monetize.draftEmpty')}</Text>
               ) : null}
               {draftState.status === 'error' ? (
-                <ErrorToast message="生成上架草案没成功，稍后再试一次。" />
+                <ErrorToast message={t('master.monetize.draftError')} />
               ) : null}
               {draftState.status === 'ok' ? (
                 <View style={styles.section}>
-                  <Text style={styles.sectionTitle}>{draftState.data.title || '上架草案'}</Text>
+                  <Text style={styles.sectionTitle}>
+                    {draftState.data.title || t('master.monetize.draftFallback')}
+                  </Text>
                   {draftState.data.summary ? (
                     <Text style={styles.sectionText}>{draftState.data.summary}</Text>
                   ) : null}
                   {draftPriceRangeText(draftState.data) || draftState.data.priceBasis ? (
                     <Text style={styles.sectionText}>
-                      建议定价 {draftPriceRangeText(draftState.data) || '未给出'}
-                      {draftState.data.priceBasis ? ` · 依据：${draftState.data.priceBasis}` : ''}
+                      {t('master.monetize.pricing', {
+                        price: draftPriceRangeText(draftState.data) || t('master.monetize.notProvided'),
+                      })}
+                      {draftState.data.priceBasis
+                        ? t('master.monetize.priceBasis', { basis: draftState.data.priceBasis })
+                        : ''}
                     </Text>
                   ) : null}
                   {draftState.data.tags.length > 0 ? (
-                    <Text style={styles.subNote}>标签：{draftState.data.tags.join(' / ')}</Text>
+                    <Text style={styles.subNote}>
+                      {t('master.monetize.tags', { tags: draftState.data.tags.join(' / ') })}
+                    </Text>
                   ) : null}
                   {draftState.data.copy ? (
                     <Text style={styles.draftCopy}>{draftState.data.copy}</Text>
@@ -462,7 +466,7 @@ export function MasterMonetizeScreen({
                     </View>
                   ) : null}
 
-                  <Text style={styles.sectionTitle}>上架前检查清单</Text>
+                  <Text style={styles.sectionTitle}>{t('master.monetize.checklistTitle')}</Text>
                   {checkListingDraft(draftState.data).map((item) => (
                     <View key={item.key} style={styles.checkRow}>
                       {item.ok ? (
@@ -472,7 +476,11 @@ export function MasterMonetizeScreen({
                       )}
                       <View style={styles.rowMain}>
                         <Text style={styles.checkText}>{item.label}</Text>
-                        {item.hint ? <Text style={styles.hintText}>建议：{item.hint}</Text> : null}
+                        {item.hint ? (
+                          <Text style={styles.hintText}>
+                            {t('master.monetize.hintPrefix', { hint: item.hint })}
+                          </Text>
+                        ) : null}
                       </View>
                     </View>
                   ))}
@@ -483,14 +491,14 @@ export function MasterMonetizeScreen({
                       size="sm"
                       onPress={() => void copyDraft(draftState.data)}
                     >
-                      复制上架草案
+                      {t('master.monetize.copyDraft')}
                     </Button>
                     <Button
                       variant="default"
                       size="sm"
                       onPress={() => onGoCreateWithDraft(draftState.data)}
                     >
-                      带上草案去上架页
+                      {t('master.monetize.goPublish')}
                     </Button>
                   </View>
                   {copyHint ? <Text style={styles.subNote}>{copyHint}</Text> : null}
@@ -500,10 +508,8 @@ export function MasterMonetizeScreen({
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>③ 落地入口</Text>
-            <Text style={styles.sectionText}>
-              方案写好后，去这些页面把它变成上架、发布与收款；每一步都由你确认。
-            </Text>
+            <Text style={styles.sectionTitle}>{t('master.monetize.s3.title')}</Text>
+            <Text style={styles.sectionText}>{t('master.monetize.s3.text')}</Text>
             {marketLinks.map((link, index) => {
               const Icon = link.icon
               return (
@@ -525,12 +531,9 @@ export function MasterMonetizeScreen({
             <View style={styles.mutedBox}>
               <View style={styles.sectionHead}>
                 <Clock size={ICON_SIZES.md} color={tk.text.secondary} />
-                <Text style={styles.sectionTitle}>上架之后：每天跟进，别挂上去就不管</Text>
+                <Text style={styles.sectionTitle}>{t('master.monetize.followupTitle')}</Text>
               </View>
-              <Text style={styles.sectionText}>
-                让总管建一个每天 20:00 的「上架跟进」提醒：复盘曝光、咨询与成交，并给当天 1
-                个改进动作。
-              </Text>
+              <Text style={styles.sectionText}>{t('master.monetize.followupText')}</Text>
               {onAskMaster ? (
                 <Button
                   variant="secondary"
@@ -543,17 +546,15 @@ export function MasterMonetizeScreen({
                     )
                   }
                 >
-                  让总管排上架后每天跟进提醒
+                  {t('master.monetize.followupButton')}
                 </Button>
               ) : null}
             </View>
           </View>
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>④ 上架后记一笔真实数据</Text>
-            <Text style={styles.sectionText}>
-              曝光、咨询、成交、收入由你自己填，不连平台后台；记录跟着账号跨端保存，总管分析时只读这些真数。
-            </Text>
+            <Text style={styles.sectionTitle}>{t('master.monetize.s4.title')}</Text>
+            <Text style={styles.sectionText}>{t('master.monetize.s4.text')}</Text>
             <TextField
               colorScheme={colorScheme}
               value={metricName}
@@ -561,10 +562,10 @@ export function MasterMonetizeScreen({
                 setMetricName(value)
                 setMetricNameTouched(true)
               }}
-              placeholder="在售名称，例如：口播稿代写助手"
+              placeholder={t('master.monetize.namePlaceholder')}
               placeholderTextColor={tk.text.secondary}
               style={styles.input}
-              accessibilityLabel="在售名称"
+              accessibilityLabel={t('master.monetize.nameA11y')}
               maxLength={120}
             />
             <View style={styles.tileRow}>
@@ -572,20 +573,20 @@ export function MasterMonetizeScreen({
                 colorScheme={colorScheme}
                 value={metricExposure}
                 onChangeText={setMetricExposure}
-                placeholder="曝光量"
+                placeholder={t('master.monetize.exposure')}
                 placeholderTextColor={tk.text.secondary}
                 style={[styles.input, { flex: 1 }]}
-                accessibilityLabel="曝光量"
+                accessibilityLabel={t('master.monetize.exposure')}
                 keyboardType="number-pad"
               />
               <TextField
                 colorScheme={colorScheme}
                 value={metricInquiries}
                 onChangeText={setMetricInquiries}
-                placeholder="咨询数"
+                placeholder={t('master.monetize.inquiries')}
                 placeholderTextColor={tk.text.secondary}
                 style={[styles.input, { flex: 1 }]}
-                accessibilityLabel="咨询数"
+                accessibilityLabel={t('master.monetize.inquiries')}
                 keyboardType="number-pad"
               />
             </View>
@@ -594,20 +595,20 @@ export function MasterMonetizeScreen({
                 colorScheme={colorScheme}
                 value={metricOrders}
                 onChangeText={setMetricOrders}
-                placeholder="成交数"
+                placeholder={t('master.monetize.orders')}
                 placeholderTextColor={tk.text.secondary}
                 style={[styles.input, { flex: 1 }]}
-                accessibilityLabel="成交数"
+                accessibilityLabel={t('master.monetize.orders')}
                 keyboardType="number-pad"
               />
               <TextField
                 colorScheme={colorScheme}
                 value={metricRevenue}
                 onChangeText={setMetricRevenue}
-                placeholder="收入（元）"
+                placeholder={t('master.monetize.revenue')}
                 placeholderTextColor={tk.text.secondary}
                 style={[styles.input, { flex: 1 }]}
-                accessibilityLabel="收入（元）"
+                accessibilityLabel={t('master.monetize.revenue')}
                 keyboardType="decimal-pad"
               />
             </View>
@@ -619,14 +620,14 @@ export function MasterMonetizeScreen({
                   disabled={metricSaving || metrics.status === 'loading'}
                   onPress={() => void saveMetric()}
                 >
-                  {metricSaving ? '保存中…' : '记下这笔真实数据'}
+                  {metricSaving ? t('master.monetize.saving') : t('master.monetize.saveMetric')}
                 </Button>
               ) : null}
-              <Text style={styles.subNote}>同一名称再记一次会覆盖成最新一笔</Text>
+              <Text style={styles.subNote}>{t('master.monetize.overwriteHint')}</Text>
             </View>
             {metricMsg ? <Text style={styles.subNote}>{metricMsg}</Text> : null}
             {metrics.status === 'error' ? (
-              <ErrorToast message="上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。" />
+              <ErrorToast message={t('master.monetize.metricsError')} />
             ) : null}
             {metrics.status === 'ok' ? (
               <View style={styles.mutedBox}>
@@ -634,18 +635,26 @@ export function MasterMonetizeScreen({
                 {metrics.data.items.map((item) => (
                   <View key={item.name} style={styles.row}>
                     <View style={styles.rowMain}>
-                      <Text style={styles.rowTitle}>《{item.name}》</Text>
+                      <Text style={styles.rowTitle}>
+                        {t('master.monetize.bracketName', { name: item.name })}
+                      </Text>
                       <Text style={styles.rowText}>
-                        {`曝光 ${item.exposure} · 咨询 ${item.inquiries} · 成交 ${item.orders} · 收入 ¥${item.revenueYuan}${item.recordedAt ? ` · ${item.recordedAt.slice(0, 10)}` : ''}`}
+                        {t('master.monetize.metricRow', {
+                          exposure: item.exposure,
+                          inquiries: item.inquiries,
+                          orders: item.orders,
+                          revenue: item.revenueYuan,
+                          date: item.recordedAt ? ` · ${item.recordedAt.slice(0, 10)}` : '',
+                        })}
                       </Text>
                     </View>
                     {onSaveMetric ? (
                       <Tappable
                         onPress={() => void deleteMetric(item.name)}
                         accessibilityRole="button"
-                        accessibilityLabel={`删掉《${item.name}》这条真实数据`}
+                        accessibilityLabel={t('master.monetize.deleteMetricA11y', { name: item.name })}
                       >
-                        <Text style={styles.subNote}>删掉</Text>
+                        <Text style={styles.subNote}>{t('master.monetize.deleteMetric')}</Text>
                       </Tappable>
                     ) : null}
                   </View>
@@ -657,7 +666,7 @@ export function MasterMonetizeScreen({
                     disabled={metrics.data.items.length === 0}
                     onPress={() => onAskMaster(buildMetricsPrompt(metrics.data, focusName))}
                   >
-                    让总管按真实数据给下一步
+                    {t('master.monetize.metricsNext')}
                   </Button>
                 ) : null}
               </View>
