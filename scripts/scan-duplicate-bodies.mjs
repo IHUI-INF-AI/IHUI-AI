@@ -343,7 +343,7 @@ function selfTest() {
   const typed = extractFunctions(`
     const subscribe = (onStoreChange: () => void): (() => void) =>
       ledger.subscribe(onStoreChange)
-    const fmt = (n: number): string => String(n).padStart(2, '0')
+    const fmt = (n: number): string => String(n).padStart(3, '0')
   `)
   const typedSubscribe = typed.find((fn) => fn.name === 'subscribe')
   assert(

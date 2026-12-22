@@ -24,6 +24,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
+import { formatDateTimeLocalInput } from '@/lib/format'
 
 interface DiscountSchedule {
   id: string
@@ -44,11 +45,6 @@ interface DiscountForm {
   endsAt: string
 }
 
-function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
-}
-
 function defaultForm(): DiscountForm {
   const now = new Date()
   const end = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
@@ -58,8 +54,8 @@ function defaultForm(): DiscountForm {
     scope: 'all',
     modelId: '',
     fold: '6',
-    startsAt: toLocalInput(now),
-    endsAt: toLocalInput(end),
+    startsAt: formatDateTimeLocalInput(now),
+    endsAt: formatDateTimeLocalInput(end),
   }
 }
 
@@ -171,8 +167,8 @@ export function PromotionPanel() {
       scope: item.modelId ? 'model' : 'all',
       modelId: item.modelId ?? '',
       fold: foldOf(item),
-      startsAt: toLocalInput(new Date(item.startsAt)),
-      endsAt: toLocalInput(new Date(item.endsAt)),
+      startsAt: formatDateTimeLocalInput(new Date(item.startsAt)),
+      endsAt: formatDateTimeLocalInput(new Date(item.endsAt)),
     })
     setOpen(true)
   }
@@ -211,7 +207,8 @@ export function PromotionPanel() {
         <div>
           <h2 className="text-title font-semibold">限时活动价</h2>
           <p className="mt-0.5 text-label text-muted-foreground">
-            日常倍率固定为成本×3；活动可下调至最低 6 折（成本×1.8）。活动价即实际扣费价，到期自动恢复日常价，同一模型全渠道统一。
+            日常倍率固定为成本×3；活动可下调至最低 6
+            折（成本×1.8）。活动价即实际扣费价，到期自动恢复日常价，同一模型全渠道统一。
           </p>
         </div>
         <Button type="button" size="sm" onClick={openCreate}>
