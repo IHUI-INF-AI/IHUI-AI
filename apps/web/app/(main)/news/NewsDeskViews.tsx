@@ -10,8 +10,6 @@ function DeskLoading() {
   return <div className="min-h-[60vh]" aria-hidden="true" />
 }
 
-const loading = { loading: DeskLoading }
-
 /**
  * 情报台客户端视图动态入口(单一集中点)。
  *
@@ -23,53 +21,52 @@ const loading = { loading: DeskLoading }
  */
 export const LazyNewsHomeDesk = dynamic(
   () => import('./NewsHomeDesk').then((m) => m.NewsHomeDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsHotDesk = dynamic(
   () => import('./desks/NewsHotDesk').then((m) => m.NewsHotDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsTopicsDesk = dynamic(
   () => import('./desks/NewsTopicsDesk').then((m) => m.NewsTopicsDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsDailyDesk = dynamic(
   () => import('./desks/NewsDailyDesk').then((m) => m.NewsDailyDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsSubscriptionsDesk = dynamic(
   () => import('./desks/NewsSubscriptionsDesk').then((m) => m.NewsSubscriptionsDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsStoriesDesk = dynamic(
   () => import('./desks/NewsStoriesDesk').then((m) => m.NewsStoriesDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsEngineDesk = dynamic(
   () => import('./desks/NewsEngineDesk').then((m) => m.NewsEngineDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsResetDesk = dynamic(
   () => import('./desks/NewsResetDesk').then((m) => m.NewsResetDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsAgentDesk = dynamic(
   () => import('./desks/NewsAgentDesk').then((m) => m.NewsAgentDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsFreeTokensDesk = dynamic(
   () => import('./desks/NewsFreeTokensDesk').then((m) => m.NewsFreeTokensDesk),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsModelCenter = dynamic(
   () => import('./desks/NewsModelCenter').then((m) => m.NewsModelCenter),
-  loading,
+  { loading: DeskLoading },
 )
 export const LazyNewsModelDeskView = dynamic(
   () => import('./desks/NewsModelDeskView').then((m) => m.NewsModelDeskView),
-  loading,
+  { loading: DeskLoading },
 )
-export const LazyStoryClient = dynamic(
-  () => import('./StoryClient').then((m) => m.StoryClient),
-  loading,
-)
+export const LazyStoryClient = dynamic(() => import('./StoryClient').then((m) => m.StoryClient), {
+  loading: DeskLoading,
+})
