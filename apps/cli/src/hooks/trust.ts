@@ -5,7 +5,6 @@ import { homedir } from 'node:os';
 import { canonicalizeArgs } from '../stream-tool-ledger.js';
 import { captureWriteBaseline, commitAtomicWrite, WriteConflictError } from '../util/atomic-write.js';
 
-
 /**
  * 旧格式信任记录(升级前落盘的裸目录行)的摘要占位值。
  * 它既不是"已信任"也不是"未信任" —— 见 checkFolderContentTrust 的 legacy 分支与注释。
@@ -572,9 +571,6 @@ export function saveTrustedFolderRecord(
 const HOOK_OVERRIDES_PATH = join(homedir(), '.ihui', 'hook-overrides.jsonl')
 
 /** 供展示/测试引用台账路径(不得在别处再拼一遍 `~/.ihui/hook-overrides.jsonl`)。 */
-export function hookOverridesPath(): string {
-  return HOOK_OVERRIDES_PATH
-}
 
 interface HumanHookOverrideRecord {
   /** 放行发生的时刻(ISO 8601) —— 留痕的时间位 */

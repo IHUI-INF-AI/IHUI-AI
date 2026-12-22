@@ -114,16 +114,6 @@ export function traceIdFromRequest(
  * 如果入站 request 无 traceparent,生成新的(开启新 trace)。
  * 如果有,透传原 traceparent(延续同一 trace)。
  */
-export function propagateToHeaders(request?: FastifyRequest | null): Record<string, string> {
-  const ctx = request ? getTraceparentFromRequest(request) : null
-  const traceparent = ctx
-    ? `${ctx.version}-${ctx.traceId}-${ctx.parentId}-${ctx.flags}`
-    : generateTraceparent()
-  return {
-    traceparent: traceparent,
-    'X-Trace-Id': ctx?.traceId ?? traceparent.split('-')[1] ?? '',
-  }
-}
 
 /**
  * 生成子 span 的 traceparent(用于内部调用链)。

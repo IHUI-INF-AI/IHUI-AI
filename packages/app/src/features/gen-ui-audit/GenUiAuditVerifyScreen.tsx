@@ -62,7 +62,7 @@ export const GEN_UI_OFFLINE_CMD = [
   '  --public-key <ed25519-public.pem>',
 ].join('\n')
 
-export const GEN_UI_VERIFY_REASON_KEYS: Record<string, string> = {
+const GEN_UI_VERIFY_REASON_KEYS: Record<string, string> = {
   ok: 'reasonOk',
   package_invalid: 'reasonPackageInvalid',
   exported_at_invalid: 'reasonExportedAtInvalid',

@@ -33,6 +33,7 @@ import type { createMasterStyles } from './master-styles'
 
 import { Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { useMasterT } from './master-i18n'
 export function MasterMoreSheet({
   open,
   onClose,
@@ -42,42 +43,42 @@ export function MasterMoreSheet({
   tasksLabel,
   approvalsLabel,
   approvalsCount,
-  memoryLabel = '记忆',
-  personaLabel = '沟通偏好',
+  memoryLabel,
+  personaLabel,
   historyLabel,
-  reportsLabel = '值班汇报',
+  reportsLabel,
   reportsUnreadCount = 0,
   reportsPendingCount = 0,
   onOpenAgents,
   onOpenTasks,
   onOpenReports,
-  scheduleLabel = '定时任务',
+  scheduleLabel,
   scheduleTodayCount = 0,
-  scheduleTodayLabel = '今日',
+  scheduleTodayLabel,
   onOpenSchedule,
   onOpenApprovals,
-  healthLabel = '体检',
+  healthLabel,
   healthCriticalCount = null,
   onOpenHealth,
-  orgLabel = '组织',
+  orgLabel,
   onOpenOrg,
-  ledgerLabel = '经营账本',
+  ledgerLabel,
   onOpenLedger,
-  expandLabel = '扩编',
+  expandLabel,
   onOpenExpand,
-  monetizeLabel = '变现',
+  monetizeLabel,
   onOpenMonetize,
-  teamsLabel = '协作团队',
+  teamsLabel,
   onOpenTeams,
   onOpenMemory,
   onOpenPersona,
-  operationLogLabel = '操作记录',
+  operationLogLabel,
   onOpenOperationLog,
   onOpenHistory,
-  groupExecLabel = '执行',
-  opsGroupLabel = '一人公司',
-  groupReviewLabel = '审批与体检',
-  groupObserveLabel = '观察与设置',
+  groupExecLabel,
+  opsGroupLabel,
+  groupReviewLabel,
+  groupObserveLabel,
 }: {
   open: boolean
   onClose: () => void
@@ -124,7 +125,26 @@ export function MasterMoreSheet({
   groupReviewLabel?: string
   groupObserveLabel?: string
 }) {
+  const t = useMasterT()
   if (!open) return null
+  const r = {
+    memoryLabel: memoryLabel ?? t('master.more.memory'),
+    personaLabel: personaLabel ?? t('master.more.persona'),
+    reportsLabel: reportsLabel ?? t('master.more.reports'),
+    scheduleLabel: scheduleLabel ?? t('master.more.schedule'),
+    scheduleTodayLabel: scheduleTodayLabel ?? t('master.more.scheduleToday'),
+    healthLabel: healthLabel ?? t('master.more.health'),
+    orgLabel: orgLabel ?? t('master.more.org'),
+    ledgerLabel: ledgerLabel ?? t('master.more.ledger'),
+    expandLabel: expandLabel ?? t('master.more.expand'),
+    monetizeLabel: monetizeLabel ?? t('master.more.monetize'),
+    teamsLabel: teamsLabel ?? t('master.more.teams'),
+    operationLogLabel: operationLogLabel ?? t('master.more.operationLog'),
+    groupExecLabel: groupExecLabel ?? t('master.more.groupExec'),
+    opsGroupLabel: opsGroupLabel ?? t('master.more.groupOps'),
+    groupReviewLabel: groupReviewLabel ?? t('master.more.groupReview'),
+    groupObserveLabel: groupObserveLabel ?? t('master.more.groupObserve'),
+  }
 
   type MoreRow = {
     key: string
@@ -132,7 +152,7 @@ export function MasterMoreSheet({
     icon: ReactNode
     onPress: () => void
     badge?: number
-    badgeSuffix?: '未读' | '待处理'
+    badgeSuffix?: 'unread' | 'pending'
   }
   const press = (action: () => void) => () => {
     onClose()
@@ -144,7 +164,7 @@ export function MasterMoreSheet({
     icon: ReactNode,
     action: () => void,
     badge = 0,
-    badgeSuffix: '未读' | '待处理' = '未读',
+    badgeSuffix: 'unread' | 'pending' = 'unread',
   ): MoreRow => ({
     key,
     label,
@@ -161,11 +181,11 @@ export function MasterMoreSheet({
     execRows.push(
       row(
         'reports',
-        reportsLabel,
+        r.reportsLabel,
         <Inbox size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenReports,
         reportUnread > 0 ? reportUnread : reportPending,
-        reportUnread > 0 ? '未读' : '待处理',
+        reportUnread > 0 ? 'unread' : 'pending',
       ),
     )
   }
@@ -192,8 +212,8 @@ export function MasterMoreSheet({
   if (onOpenSchedule) {
     const scheduleText =
       scheduleTodayCount > 0
-        ? `${scheduleLabel} · ${scheduleTodayLabel} ${scheduleTodayCount}`
-        : scheduleLabel
+        ? `${r.scheduleLabel} · ${r.scheduleTodayLabel} ${scheduleTodayCount}`
+        : r.scheduleLabel
     execRows.push(
       row(
         'schedule',
@@ -209,7 +229,7 @@ export function MasterMoreSheet({
     opsRows.push(
       row(
         'ledger',
-        ledgerLabel,
+        r.ledgerLabel,
         <BookOpen size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenLedger,
       ),
@@ -219,7 +239,7 @@ export function MasterMoreSheet({
     opsRows.push(
       row(
         'expand',
-        expandLabel,
+        r.expandLabel,
         <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenExpand,
       ),
@@ -229,7 +249,7 @@ export function MasterMoreSheet({
     opsRows.push(
       row(
         'monetize',
-        monetizeLabel,
+        r.monetizeLabel,
         <Coins size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenMonetize,
       ),
@@ -239,7 +259,7 @@ export function MasterMoreSheet({
     opsRows.push(
       row(
         'teams',
-        teamsLabel,
+        r.teamsLabel,
         <Users size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenTeams,
       ),
@@ -264,7 +284,7 @@ export function MasterMoreSheet({
   }
   if (onOpenHealth) {
     const healthAttention = typeof healthCriticalCount === 'number' && healthCriticalCount > 0
-    const healthText = healthAttention ? `${healthLabel} ${healthCriticalCount}` : healthLabel
+    const healthText = healthAttention ? `${r.healthLabel} ${healthCriticalCount}` : r.healthLabel
     reviewRows.push(
       row(
         'health',
@@ -281,14 +301,14 @@ export function MasterMoreSheet({
   const observeRows: MoreRow[] = []
   if (onOpenOrg) {
     observeRows.push(
-      row('org', orgLabel, <Network size={ICON_SIZES.lg} color={tk.text.secondary} />, onOpenOrg),
+      row('org', r.orgLabel, <Network size={ICON_SIZES.lg} color={tk.text.secondary} />, onOpenOrg),
     )
   }
   if (onOpenMemory) {
     observeRows.push(
       row(
         'memory',
-        memoryLabel,
+        r.memoryLabel,
         <Brain size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenMemory,
       ),
@@ -298,7 +318,7 @@ export function MasterMoreSheet({
     observeRows.push(
       row(
         'persona',
-        personaLabel,
+        r.personaLabel,
         <SlidersHorizontal size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenPersona,
       ),
@@ -318,7 +338,7 @@ export function MasterMoreSheet({
     observeRows.push(
       row(
         'operationLog',
-        operationLogLabel,
+        r.operationLogLabel,
         <ScrollText size={ICON_SIZES.lg} color={tk.text.secondary} />,
         onOpenOperationLog,
       ),
@@ -326,10 +346,10 @@ export function MasterMoreSheet({
   }
 
   const sections = [
-    { key: 'exec', title: groupExecLabel, rows: execRows },
-    { key: 'ops', title: opsGroupLabel, rows: opsRows },
-    { key: 'review', title: groupReviewLabel, rows: reviewRows },
-    { key: 'observe', title: groupObserveLabel, rows: observeRows },
+    { key: 'exec', title: r.groupExecLabel, rows: execRows },
+    { key: 'ops', title: r.opsGroupLabel, rows: opsRows },
+    { key: 'review', title: r.groupReviewLabel, rows: reviewRows },
+    { key: 'observe', title: r.groupObserveLabel, rows: observeRows },
   ].filter((section) => section.rows.length > 0)
 
   return (
@@ -338,14 +358,14 @@ export function MasterMoreSheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭更多菜单"
+        accessibilityLabel={t('master.more.closeA11y')}
       />
       <View style={styles.moreSheet}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.moreSheetScrollContent}
         >
-          <Text style={styles.moreSheetTitle}>更多</Text>
+          <Text style={styles.moreSheetTitle}>{t('master.more.title')}</Text>
           {sections.map((section) => (
             <View key={section.key}>
               <Text style={styles.moreSectionTitle}>{section.title}</Text>
@@ -357,7 +377,12 @@ export function MasterMoreSheet({
                   accessibilityRole="button"
                   accessibilityLabel={
                     item.badge && item.badge > 0
-                      ? `${item.label}，${item.badge} 条${item.badgeSuffix ?? '未读'}`
+                      ? t(
+                          item.badgeSuffix === 'pending'
+                            ? 'master.more.rowA11yPending'
+                            : 'master.more.rowA11yUnread',
+                          { label: item.label, count: item.badge },
+                        )
                       : item.label
                   }
                 >

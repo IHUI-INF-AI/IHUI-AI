@@ -1228,11 +1228,6 @@ async function syncOneSourceWithRetry(
 let activeSyncAbort: AbortController | null = null
 
 /** 外部取消当前进行中的一轮 ai-world-sync(没有进行中的轮次返回 false)。 */
-export function cancelAiWorldSync(reason = 'ai-world-sync 被外部取消'): boolean {
-  if (!activeSyncAbort) return false
-  activeSyncAbort.abort(new Error(reason))
-  return true
-}
 
 /** 同步所有源(分阶段并行 + 串行混合,GitHub 串行避免 rate limit) */
 export async function syncAllSources(): Promise<SyncSourceResult[]> {

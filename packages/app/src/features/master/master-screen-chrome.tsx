@@ -8,6 +8,8 @@
 import { judgeMasterPulse, type MasterPulseCounts } from '@ihui/shared'
 import type { MasterPulseMeta } from './use-master-pulse'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 // color-literal-exempt: 删除类操作的专用红(比 danger 档更深更沉,三端历史一致);换 token 会与危险提示红糊在一起
 export const AGENT_DELETE_COLOR = '#d9534f'
@@ -17,14 +19,15 @@ export const AGENT_DELETE_COLOR = '#d9534f'
  *
  * 2026-12-17：状态文字不再放进页头右侧动作槽（会把居中标题挤偏），改由品牌主卡副标题承载。
  */
-export function masterPulseSummary(pulse: MasterPulseCounts): string {
+export function masterPulseSummary(pulse: MasterPulseCounts, t?: TFunction): string {
+  const tr = resolveMasterT(t)
   const state = judgeMasterPulse(pulse)
-  if (state === 'unknown') return '未同步'
-  if (state === 'quiet') return '空闲'
+  if (state === 'unknown') return tr('master.chrome.unsynced')
+  if (state === 'quiet') return tr('master.chrome.idle')
   const parts: string[] = []
-  if (pulse.active) parts.push(`${pulse.active} 在跑`)
-  if (pulse.pending) parts.push(`${pulse.pending} 待确认`)
-  if (pulse.failed) parts.push(`${pulse.failed} 失败`)
+  if (pulse.active) parts.push(tr('master.chrome.active', { count: pulse.active }))
+  if (pulse.pending) parts.push(tr('master.chrome.pending', { count: pulse.pending }))
+  if (pulse.failed) parts.push(tr('master.chrome.failed', { count: pulse.failed }))
   return parts.join(' · ')
 }
 
@@ -46,28 +49,34 @@ function shortStatusReason(raw?: string | null): string {
  */
 export function describeMasterPulseStatus(
   pulse: MasterPulseCounts & Partial<MasterPulseMeta>,
+  t?: TFunction,
 ): MasterPulseStatusView {
+  const tr = resolveMasterT(t)
   const phase = pulse.phase ?? 'ready'
-  if (phase === 'loading') return { text: '总管状态读取中…', tone: 'info' }
-  if (pulse.refreshing) return { text: '正在刷新总管状态…', tone: 'info' }
+  if (phase === 'loading') return { text: tr('master.chrome.loading'), tone: 'info' }
+  if (pulse.refreshing) return { text: tr('master.chrome.refreshing'), tone: 'info' }
   if (phase === 'error') {
     const reason = shortStatusReason(pulse.errorText)
     return {
-      text: reason ? `未同步：${reason} · 点按重试` : '未同步：服务暂不可用 · 点按重试',
+      text: reason
+        ? tr('master.chrome.errorWithReason', { reason })
+        : tr('master.chrome.errorUnavailable'),
       tone: 'danger',
     }
   }
   if (phase === 'partial') {
     const missingText =
       pulse.missing === 'runs'
-        ? '运行数据未取到'
+        ? tr('master.chrome.missingRuns')
         : pulse.missing === 'pending'
-          ? '待确认未取到'
-          : '部分数据未取到'
-    return { text: `部分未同步：${missingText} · 点按重试`, tone: 'warning' }
+          ? tr('master.chrome.missingPending')
+          : tr('master.chrome.missingPartial')
+    return { text: tr('master.chrome.partial', { missing: missingText }), tone: 'warning' }
   }
-  const summary = masterPulseSummary(pulse)
-  if (summary === '未同步') return { text: '未同步 · 点按重试', tone: 'danger' }
+  const summary = masterPulseSummary(pulse, tr)
+  if (summary === tr('master.chrome.unsynced')) {
+    return { text: tr('master.chrome.unsyncedRetry'), tone: 'danger' }
+  }
   const tone: MasterPulseStatusTone =
     (pulse.failed ?? 0) > 0
       ? 'danger'
@@ -76,14 +85,19 @@ export function describeMasterPulseStatus(
         : (pulse.active ?? 0) > 0
           ? 'success'
           : 'muted'
-  return { text: `总管状态：${summary}`, tone }
+  return { text: tr('master.chrome.statusPrefix', { summary }), tone }
 }
 
-export const DEFAULT_WELCOME = [
-  '你专心做你的，有进展或需要你拿主意的事，我会回来找你。',
-  '可以这样开口：跑一遍一人公司样板，从拆岗位、派活到上架草案走通一遍。',
-  '也可以说：看看我现在有哪些智能体，或建一个专写小红书文案的智能体。',
-]
+const WELCOME_KEYS = [
+  'master.chrome.welcome1',
+  'master.chrome.welcome2',
+  'master.chrome.welcome3',
+] as const
+
+export function defaultWelcomeLines(t?: TFunction): string[] {
+  const tr = resolveMasterT(t)
+  return WELCOME_KEYS.map((key) => tr(key))
+}
 
 /**
  * 会话时间:当天只给时:分,跨天给月/日。Intl 在小程序 iOS 上可能被裁,

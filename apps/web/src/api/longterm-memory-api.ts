@@ -2,10 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { LONGTERM_MEMORY_TYPES, LONGTERM_MEMORY_TYPE_LABELS, listLongTermMemories, createLongTermMemory, deleteLongTermMemory, markLongTermMemoryImportant, extractLongTermMemories } from '@ihui/api-client';
+import { LONGTERM_MEMORY_TYPES, LONGTERM_MEMORY_TYPE_LABELS, createLongTermMemory, deleteLongTermMemory, markLongTermMemoryImportant, extractLongTermMemories } from '@ihui/api-client'
 
 import type { LongTermMemoryEntry, LongTermMemoryListResult } from '@ihui/api-client';
-
 
 /**
  * 长期记忆管理(Web 端薄适配层,2026-12-02 改)。
@@ -24,13 +23,10 @@ import type { LongTermMemoryEntry, LongTermMemoryListResult } from '@ihui/api-cl
 export type { LongTermMemoryEntry, LongTermMemoryListResult }
 export type MemoryType = (typeof LONGTERM_MEMORY_TYPES)[number]
 
-
-
 export const MEMORY_TYPES = LONGTERM_MEMORY_TYPES
 export const MEMORY_TYPE_LABELS = LONGTERM_MEMORY_TYPE_LABELS
 
 /** 拉取当前用户记忆列表(支持 type / importance_min 过滤)。失败抛错。 */
-export const fetchMemoryEntries = listLongTermMemories
 
 /** 新增一条记忆。失败抛错。 */
 export const createMemoryEntry = createLongTermMemory

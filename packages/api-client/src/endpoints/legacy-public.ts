@@ -17,15 +17,13 @@
  * - /api/points[/transactions]            (gamification.ts → getMyPoints/getPointTransactions)
  * - /api/search[/hot-words]              (search.ts → searchContent/getHotWords)
  */
-import type { ApiResult, Carousel, Agreement, SearchContentItem, PointRecord } from '@ihui/types';
-
+import type { ApiResult, Carousel, Agreement, SearchContentItem } from '@ihui/types'
 
 import { fetchApi } from '../client.js';
 
 import { fetchArrayApi } from '../payload-shape.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -47,16 +45,6 @@ export interface Announcement {
 }
 
 /** 积分账户信息(对齐后端 /api/points 响应) */
-interface PointAccountInfo {
-  userId: string
-  totalPoints: number
-  availablePoints: number
-  frozenPoints: number
-  level?: number
-  levelName?: string
-  nextLevelPoints?: number
-  [key: string]: unknown
-}
 
 /** 搜索类型(对齐后端 searchTypes) */
 export interface SearchType {
@@ -103,7 +91,6 @@ export async function getAnnouncements(
 
 /** 获取公告详情(公开端点,仅已发布) */
 
-
 /** 标记公告已读(需登录) */
 export async function markAnnouncementRead(id: string): Promise<ApiResult<{ ok: boolean }>> {
   return fetchApi<{ ok: boolean }>(`/api/announcements/${encodeURIComponent(id)}/read`, {
@@ -113,20 +100,11 @@ export async function markAnnouncementRead(id: string): Promise<ApiResult<{ ok: 
 
 /** 获取未读公告数(需登录) */
 
-
 // ===================== points（积分） =====================
 
 /** 获取当前用户积分信息(需登录) */
-export async function getMyPoints(): Promise<ApiResult<PointAccountInfo>> {
-  return fetchApi<PointAccountInfo>('/api/zhihui-value/account')
-}
 
 /** 获取积分流水(需登录) */
-export async function getPointTransactions(
-  query: { page?: number; pageSize?: number; type?: 'earn' | 'spend'; source?: string } = {},
-): Promise<ApiResult<PageData<PointRecord>>> {
-  return fetchApi<PageData<PointRecord>>(`/api/zhihui-value/transactions${buildQs(query)}`)
-}
 
 // ===================== search（搜索） =====================
 
@@ -143,9 +121,7 @@ export async function searchContent(input: {
 
 /** 获取热词列表(需登录) */
 
-
 /** 获取搜索历史(需登录) */
-
 
 /** 记录搜索历史 —— 2026-09-28 门 8 死调用清账:删除。
  * POST /api/search/history 从未注册:后端在 POST /search 内**服务端自己落库**

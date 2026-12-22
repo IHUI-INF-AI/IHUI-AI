@@ -30,14 +30,6 @@ export const DEFAULT_RYW_CONFIG: RywConfig = {
 }
 
 /** 待决写入记录。 */
-export interface PendingWrite {
-  key: string
-  userId: string
-  /** 区域标识（跨地域一致性窗口用） */
-  region?: string
-  /** 截止时间戳（epoch ms） */
-  deadline: number
-}
 
 /** RYW 统计。 */
 interface RywStats {

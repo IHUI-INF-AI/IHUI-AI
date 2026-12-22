@@ -62,11 +62,6 @@ export const MCP_BUSINESS_ROUTES: readonly BusinessRoute[] = [
   { pattern: '/mcp/store/:name/toggle', methods: ['POST'] },
 ] as const
 
-export const MCP_BUSINESS_ROUTE_COUNT = MCP_BUSINESS_ROUTES.reduce(
-  (total, route) => total + route.methods.length,
-  0,
-)
-
 const MAX_BODY_BYTES = 1024 * 1024
 
 class McpBodyTooLargeError extends Error {

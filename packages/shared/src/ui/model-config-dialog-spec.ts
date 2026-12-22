@@ -115,7 +115,6 @@ const MODEL_CONFIG_AUDIO_MENU_ICON_PX = 40
  * BLOCK_GLYPH 字形,不再内套 25 盒;本档保留是因为 RN UploadButton 仍用它,
  * 且"另一端将来若给字形补内盒必须复用本档"。
  */
-export const MODEL_CONFIG_UPLOAD_MARK_PX = 25
 
 /**
  * 上传图块外盒 37(小程序 74rpx)。**与下面 RN 的 80 不是同值** —— 见文件头"未决结构分叉"。
@@ -127,7 +126,6 @@ export const MODEL_CONFIG_UPLOAD_TILE_PX = 37
  * RN 上传虚线卡宽 80。**未决**(与小程序 37 同槽位不同形,理由见文件头)。
  * 80 不是设计取值而是布局上限:4 枚横排在 375pt 屏、`px-4` 后可用宽 ≈343,4×80 + 3×6 = 338 才放得下。
  */
-const MODEL_CONFIG_UPLOAD_CARD_WIDTH_PX = 80
 
 /**
  * 参数输入行高 40:RN 现档 `h-10`(=40)vs 小程序端**完全没有高度档**(由 `py-2` + `text-sm`
@@ -228,10 +226,8 @@ export const MODEL_CONFIG_BLOCK_GLYPH_PX = ICON_SIZES.lg
  * 录音按钮方块 64(RN `h-16 w-16`)。**机制差异,非取值分叉** —— 小程序端无录音界面
  * (克隆音色走 `Taro.chooseMessageFile`),见文件头。
  */
-export const MODEL_CONFIG_RECORD_BUTTON_PX = 64
 
 /** 录音按钮内字形 24(RN `Square` / `Mic`)。同上,RN 独有元素。 */
-export const MODEL_CONFIG_RECORD_GLYPH_PX = ICON_SIZES['2xl']
 
 /** 角标盒子结构:正方块 + 居中内容(定位/圆角通道各端保留,这里只统一几何)。 */
 export function modelConfigDeleteBadgeStyle<U extends string | number>(
@@ -360,11 +356,6 @@ export function modelConfigMenuRowStyle<U extends string | number>(
 }
 
 /** 上传虚线卡(RN 独有形态):只有宽度是档,高度由"标记盒 + 单行标签"撑出。 */
-export function modelConfigUploadCardStyle<U extends string | number>(
-  toUnit: GeometryUnit<U>,
-): { width: U } {
-  return { width: toUnit(MODEL_CONFIG_UPLOAD_CARD_WIDTH_PX) }
-}
 
 /**
  * 自绘开关轨道:宽 / 高 / 左右内衬三档同时给,因为拇指行程是它们的派生式

@@ -538,10 +538,5 @@ export function resetPermissionLeaseForTests(): void {
 }
 
 /** 人类可读的一行状态(供 `ihui status` / 交付前核对,不泄露能力细节之外的信息)。 */
-export function describePermissionLease(lease: PermissionLease, nowMs: number = Date.now()): string {
-  const live = isPermissionLeaseLive(lease, nowMs);
-  const turns = lease.expiresAfterTurns === undefined ? '—' : `${lease.turnsUsed}/${lease.expiresAfterTurns}`;
-  const calls = lease.maxCalls === undefined ? '—' : `${lease.callsUsed}/${lease.maxCalls}`;
-  return `租约${live ? '生效中' : '已失效'} scope=${lease.scope} 能力=${lease.capabilities.join(',')} 到期=${lease.expiresAt} 轮次=${turns} 次数=${calls}`;
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -20,7 +20,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ReactNode } from 'react';
 
-
 import { MINI_TAB_PAGE_LIST } from '../constants/tab-bar-pages';
 
 import { CompatPassthrough } from './passthrough';
@@ -28,7 +27,6 @@ import { CompatPassthrough } from './passthrough';
 import { RN_ROUTE_MAP } from './route-map.generated';
 
 import { onToast } from '@/host/on-toast';
-
 
 type RouteParams = Record<string, unknown>
 
@@ -670,19 +668,10 @@ export function useFocusEffect(effect: () => () => void | undefined) {
   useEffect(() => () => controller.stop(), [controller])
 }
 
-
-
 export const CommonActions = {
   navigate: (name: string, params?: RouteParams) => ({ type: 'navigate', name, params }),
   goBack: () => ({ type: 'goBack' }),
   setParams: (params: RouteParams) => ({ type: 'setParams', params }),
-}
-
-export const StackActions = {
-  push: (name: string, params?: RouteParams) => ({ type: 'push', name, params }),
-  replace: (name: string, params?: RouteParams) => ({ type: 'replace', name, params }),
-  pop: () => ({ type: 'pop' }),
-  popToTop: () => ({ type: 'popToTop' }),
 }
 
 export const NavigationContainer = CompatPassthrough
@@ -701,13 +690,9 @@ export function createNativeStackNavigator() {
   }
 }
 
-
-
 export function useTheme() {
   return { dark: false, colors: {} as Record<string, string> }
 }
-
-
 
 export const paramsOf = () => lastParams
 

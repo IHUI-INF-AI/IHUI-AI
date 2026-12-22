@@ -14,9 +14,6 @@ import { useOptionalPaneId } from '@/stores/chat-pane-context';
 
 import { noopStorage } from './noop-storage';
 
-import { paneIdForChatStore, type ChatStore } from '@/stores/chat-panes';
-
-
 /**
  * 对话模式 store(2026-07-22 立,对标 自研 IDE Plan/Spec 双模式)。
  *
@@ -95,13 +92,8 @@ export function getModeStoreForPane(paneId: string): ModeStore {
  * 发送链等非 React 面的寻址:按 chatStore 反查 paneId 取窗格实例;
  * 根单例 chatStore(或未登记实例)⇒ null ⇒ 回落根单例(与 useOptionalPaneId 同判据)。
  */
-export function getModeStoreForChatStore(chatStore: ChatStore): ModeStore {
-  const paneId = paneIdForChatStore(chatStore)
-  return paneId === null ? useModeStore : getModeStoreForPane(paneId)
-}
 
 /** 关闭窗格时回收实例(persist 快照留在 localStorage,重开同 paneId 会恢复) */
-
 
 /** 测试/宿主重置:清空全部窗格实例(默认单例不受影响) */
 export function resetModePaneStores(): void {

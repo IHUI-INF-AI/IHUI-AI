@@ -15,7 +15,7 @@ import { systemConfigs } from '@ihui/database'
 import { db } from '../db/index.js'
 import { isFreeProviderModel } from './free-provider-prefixes.js'
 
-export const AI_PAID_CHANNEL_POLICY_KEY = 'ai_paid_channel_policy'
+const AI_PAID_CHANNEL_POLICY_KEY = 'ai_paid_channel_policy'
 
 interface PaidChannelAllowEntry {
   providerCode: string

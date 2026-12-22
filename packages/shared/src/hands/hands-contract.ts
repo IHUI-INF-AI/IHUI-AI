@@ -75,19 +75,9 @@ export interface UiTreeSchema {
 }
 
 /** 执行结果状态。 */
-type HandsStatus = 'success' | 'failure' | 'unsupported'
 
 /**
  * 一条命令的执行结果。
  * `uiTree` 在 snapshot 成功时附带;`screenshotAvailable` 为截屏占位(端侧暂不真正截屏,
  * 仅记录「是否具备采集意图/能力」,真机验证阶段再补 MediaProjection 实现)。
  */
-export interface HandsResult {
-  id: string
-  status: HandsStatus
-  error?: string
-  uiTree?: UiTreeSchema
-  screenshotAvailable?: boolean
-  /** 执行回执(如实际点击坐标、动作类型),便于调试与对账。 */
-  detail?: string
-}

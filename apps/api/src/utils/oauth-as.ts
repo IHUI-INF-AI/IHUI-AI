@@ -77,11 +77,6 @@ export function resolveIssuer(request?: FastifyRequest): string {
 }
 
 /** 发现文档响应头:公共缓存 1h + 禁止 MIME 嗅探。 */
-export function applyDiscoveryHeaders(reply: FastifyReply): FastifyReply {
-  reply.header('cache-control', 'public, max-age=3600')
-  reply.header('x-content-type-options', 'nosniff')
-  return reply
-}
 
 /** error_uri 允许的主机名集合(小写、无端口);配置留空时只允许 issuer 自身。 */
 function allowedErrorUriHosts(issuer: string): string[] {

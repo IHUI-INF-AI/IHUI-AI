@@ -5,7 +5,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { TFunction } from '../../types'
 
 /** 未挂 Provider 且宿主未注册翻译器时的最后兜底:回显词条键,绝不回显中文。 */
-export const masterKeyFallback: TFunction = (key, params) => {
+const masterKeyFallback: TFunction = (key, params) => {
   if (!params) return key
   return key.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ''))
 }

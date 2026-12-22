@@ -28,10 +28,7 @@ export const recordIdParam = z.object({ recordId: z.string() })
 
 export const pageSizeQuery = z.object({ page_size: z.string().optional() })
 export const tasksQuery = z.object({ vendor: z.string().optional(), status: z.string().optional() })
-export const aigcRecordsQuery = z.object({
-  type: z.string().optional(),
-  vendor: z.string().optional(),
-})
+
 export const tokenQuery = z.object({ token: z.string().optional() })
 
 /**

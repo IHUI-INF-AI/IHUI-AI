@@ -4,9 +4,6 @@
 
 import { fetchApi } from '../client.js';
 
-
-
-
 /**
  * Skill 市场「启停」(用户级启用/停用)API(2026-09 立,第三梯队 #14)。
  *
@@ -20,12 +17,9 @@ import { fetchApi } from '../client.js';
 
 /** 当前用户已启用的 skill 名称列表(初始化页面 启停状态用) */
 
-
 /** 启用一个 skill(写入用户启用集) */
 
-
 /** 停用一个 skill(移出用户启用集) */
-
 
 /**
  * listing 级上下架(P2-14 补齐,2026-09-25)。
@@ -44,17 +38,9 @@ export interface SkillListingState {
 
 /** owner 判定响应(ownerId 为空表示平台内置/内部同步条目,无人是 owner) */
 
-
 /** 切换某个市场条目的上下架(仅上架者本人可成功,否则后端 403) */
-export function setSkillListing(name: string, enabled: boolean) {
-  return fetchApi<SkillListingState>(`/api/skills/${encodeURIComponent(name)}/listing`, {
-    method: 'POST',
-    body: JSON.stringify({ enabled } satisfies { enabled: boolean }),
-  })
-}
 
 /** 查询当前用户是否为该市场条目的上架者,以及条目当前在架状态 */
-
 
 /**
  * 市场条目「安装 / 下架」(2026-09-25 收口:admin 技能市场对话框由页面内 api() 直连改走本出口)。
@@ -72,8 +58,6 @@ interface SkillInstallResult {
   installCount: number
 }
 
-
-
 /** 安装一个市场条目到当前用户技能库 */
 export function installSkill(name: string) {
   return fetchApi<SkillInstallResult>(`/api/skills/${encodeURIComponent(name)}/install`, {
@@ -82,7 +66,6 @@ export function installSkill(name: string) {
 }
 
 /** 管理员:从市场目录硬删条目(不可逆,区别于 setSkillListing) */
-
 
 /**
  * 市场目录**列表**(2026-09-25 收口:admin 技能页 helpers 的 `searchMarketSkills` 由页面内
@@ -100,9 +83,6 @@ export function installSkill(name: string) {
  * `SkillMarketListResponse`:`{ items, total, page, pageSize }`)声明。2026-09-25 前本出口
  * 曾按 `list` 声明(admin 市场列表因此恒空),现已与后端对齐;改字段名必须先改后端。
  */
-
-
-
 
 export interface SkillMarketQuery {
   q?: string

@@ -3,7 +3,6 @@ import { Writable, type WritableOptions } from 'node:stream';
 import { logger } from '../utils/logger.js';
 import { DOC_BG, DOC_BORDER, DOC_BRAND, DOC_BRAND_SOFT, DOC_TEXT_BODY, DOC_TEXT_STRONG } from '@ihui/design-tokens';
 
-
 // 中文字体探测(2026-08-01 立:修复 PDF 中文乱码,Helvetica 不含中文字符集)
 // Windows 优先 .ttf 格式(pdfkit 0.19 对 .ttc 集合格式解析失败,doc.font() 时抛错)
 // 仿宋(simfang)做正文 + 黑体(simhei)做标题,中文文档标准搭配
@@ -106,22 +105,6 @@ interface PDFKitModule {
   default: new (opts: { size: string; margin: number }) => PDFDocumentLike
 }
 
-interface CertificatePDFInput {
-  certificateNo: string
-  title: string
-  recipientName: string
-  courseName?: string
-  issuedAt: Date
-}
-
-interface InvoicePDFInput {
-  invoiceNo: string
-  title: string
-  amount: string
-  email?: string
-  items?: Array<{ name: string; quantity: number; price: string }>
-}
-
 interface ReportPDFInput {
   title: string
   subtitle?: string
@@ -148,75 +131,8 @@ async function loadPdfKit(): Promise<PDFKitModule | null> {
 }
 
 /** 生成证书 PDF。 */
-export async function generateCertificatePDF(input: CertificatePDFInput): Promise<PDFResult> {
-  const mod = await loadPdfKit()
-  if (!mod) {
-    logger.warn('[pdf-service] certificate skipped: pdfkit not installed', {
-      certificateNo: input.certificateNo,
-    })
-    return failure('PDF 生成组件未安装')
-  }
-  return new Promise<PDFResult>((resolve) => {
-    try {
-      const doc = new mod.default({ size: 'A4', margin: 50 })
-      const buf = new WritableBuffer()
-      buf.on('finish', () => resolve({ ok: true, buffer: buf.getBuffer(), stub: false }))
-      doc.pipe(buf as unknown as NodeJS.WritableStream)
-
-      doc
-        .fontSize(28)
-        .font('Helvetica-Bold')
-        .text(input.title, { align: 'center' } as never)
-      doc.fontSize(14).font('Helvetica').text(`证书编号: ${input.certificateNo}`, 50, 120)
-      doc.text(`受证人: ${input.recipientName}`, 50, 150)
-      if (input.courseName) doc.text(`课程: ${input.courseName}`, 50, 180)
-      doc.text(`签发日期: ${input.issuedAt.toISOString().slice(0, 10)}`, 50, 210)
-      doc.end()
-    } catch (err) {
-      logger.error('[pdf-service] generateCertificatePDF error:', { err: err as Error })
-      resolve(failure('证书 PDF 渲染失败'))
-    }
-  })
-}
 
 /** 生成发票 PDF。 */
-export async function generateInvoicePDF(input: InvoicePDFInput): Promise<PDFResult> {
-  const mod = await loadPdfKit()
-  if (!mod) {
-    logger.warn('[pdf-service] invoice skipped: pdfkit not installed', {
-      invoiceNo: input.invoiceNo,
-    })
-    return failure('PDF 生成组件未安装')
-  }
-  return new Promise<PDFResult>((resolve) => {
-    try {
-      const doc = new mod.default({ size: 'A4', margin: 50 })
-      const buf = new WritableBuffer()
-      buf.on('finish', () => resolve({ ok: true, buffer: buf.getBuffer(), stub: false }))
-      doc.pipe(buf as unknown as NodeJS.WritableStream)
-
-      doc
-        .fontSize(20)
-        .font('Helvetica-Bold')
-        .text('Invoice / 发票', { align: 'center' } as never)
-      doc.fontSize(12).font('Helvetica').text(`编号: ${input.invoiceNo}`, 50, 100)
-      doc.text(`抬头: ${input.title}`, 50, 120)
-      doc.text(`金额: ${input.amount}`, 50, 140)
-      if (input.email) doc.text(`邮箱: ${input.email}`, 50, 160)
-      if (input.items) {
-        let y = 200
-        for (const item of input.items) {
-          doc.text(`${item.name} x${item.quantity} = ${item.price}`, 50, y)
-          y += 20
-        }
-      }
-      doc.end()
-    } catch (err) {
-      logger.error('[pdf-service] generateInvoicePDF error:', { err: err as Error })
-      resolve(failure('发票 PDF 渲染失败'))
-    }
-  })
-}
 
 /** 生成报表 PDF(2026-08-01 重写:中文字体支持 + 精美排版)。 */
 export async function generateReportPDF(input: ReportPDFInput): Promise<PDFResult> {

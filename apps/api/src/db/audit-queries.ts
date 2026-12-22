@@ -319,13 +319,6 @@ export async function countAuditLogs(filters: AuditLogFilters): Promise<number> 
  *
  * 表不存在时由调用方 catch 降级为创世哈希(见 audit-log-service.insertAuditLog),本常量不吞异常。
  */
-export const SELECT_CHAIN_TAIL_SQL: SQL = sql`
-  SELECT c.current_hash
-  FROM ${sql.raw(TABLE)} c
-  WHERE NOT EXISTS (SELECT 1 FROM ${sql.raw(TABLE)} k WHERE k.prev_hash = c.current_hash)
-  ORDER BY c.seq DESC
-  LIMIT 1
-`
 
 /**
  * 取最近一条日志的 current_hash(链尾);表空或不存在返回 "0"*64 创世哈希。

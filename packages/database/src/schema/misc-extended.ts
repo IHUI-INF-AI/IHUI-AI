@@ -1,11 +1,10 @@
 import { pgTable, uuid, varchar, text, integer, boolean, jsonb, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
-
 /**
  * 需求广场智能体条目表。
  * 展示在需求广场的智能体卡片,按 sort 排序,status 控制上下架。
  */
-export const plazaItems = pgTable('plaza_items', {
+const plazaItems = pgTable('plaza_items', {
   id: uuid('id').defaultRandom().primaryKey(),
   agentId: uuid('agent_id').notNull(),
   title: varchar('title', { length: 200 }).notNull(),

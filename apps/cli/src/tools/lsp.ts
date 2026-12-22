@@ -707,9 +707,6 @@ function clientFor(workspacePath: string, config: LspServerConfig): LspClient {
 /**
  * 向后兼容:获取默认语言的 LSP client(原 getLspClient)。
  */
-export function getLspClient(workspacePath: string): LspClient {
-  return getLspClientByLanguage(workspacePath, DEFAULT_LSP_LANGUAGE)!;
-}
 
 export function disposeLspClient(): void {
   for (const client of clientMap.values()) {

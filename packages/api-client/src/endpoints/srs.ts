@@ -4,11 +4,9 @@
 
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs } from '../utils.js';
-
 
 /**
  * SRS 媒体服务器相关 API(对接后端 apps/api/src/routes/srs.ts)。
@@ -48,12 +46,6 @@ interface SrsStreamList {
   pageSize: number
 }
 
-interface SrsStreamStatus {
-  streamKey: string
-  /** SRS 原始流状态对象(结构由 SRS 服务端返回,此处保留 unknown 以兼容不同版本) */
-  srsStatus: unknown
-}
-
 export interface SrsServer {
   id: string
   name: string
@@ -70,8 +62,6 @@ export interface SrsServer {
   createdAt?: string
   updatedAt?: string
 }
-
-
 
 type SrsStreamListQuery = {
   status?: string
@@ -90,10 +80,6 @@ type SrsUpdateStreamInput = Partial<{
   channelId: string
 }>
 
-
-
-
-
 // ===== 流管理 =====
 
 /** 流列表 — GET /srs/streams */
@@ -104,9 +90,6 @@ export async function getSrsStreams(
 }
 
 /** 流详情(按 streamKey 查询)— GET /srs/streams/:key */
-export async function getSrsStreamByKey(key: string): Promise<ApiResult<SrsStream>> {
-  return fetchApi<SrsStream>(`/srs/streams/${encodeURIComponent(key)}`)
-}
 
 /** 创建直播流(生成推流密钥+URL)— POST /srs/streams */
 export async function createSrsStream(data: SrsCreateStreamInput): Promise<ApiResult<SrsStream>> {
@@ -129,31 +112,21 @@ export async function updateSrsStream(
 
 /** 删除直播流 — DELETE /srs/streams/:id */
 
-
 /** 踢出推流 — POST /srs/streams/:key/kick */
 
-
 /** 查询 SRS 实时流状态 — GET /srs/streams/:key/status */
-export async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
-  return fetchApi<SrsStreamStatus>(`/srs/streams/${encodeURIComponent(key)}/status`)
-}
 
 // ===== SRS 服务器管理 =====
 
 /** SRS 服务器列表 — GET /srs/servers */
 
-
 /** 添加 SRS 服务器 — POST /srs/servers */
-
 
 /** 更新 SRS 服务器 — PUT /srs/servers/:id */
 
-
 /** 删除 SRS 服务器 — DELETE /srs/servers/:id */
 
-
 /** SRS 服务器健康检查 — GET /srs/servers/:id/health */
-
 
 // ===== 间隔复习(SRS-review 业务域,apps/api `routes/srs-review.ts`)=====
 //
