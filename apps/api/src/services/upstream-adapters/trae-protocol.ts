@@ -502,6 +502,8 @@ export async function* iterateSseEvents(
     idleTimeoutMsOf?: () => number
     /** 终态已拿到时，空闲超时按正常结束处理（不再抛错）。 */
     finishOnIdle?: () => boolean
+    /** 整条 SSE 回合的总墙钟上限（持续心跳时也会按时中断）。 */
+    totalTimeoutMs?: number
     /** 调用方提前 break / 出错关闭流之前调用(如在取消 SSE 前先发 stop)。 */
     beforeCancel?: () => Promise<void>
   } = {},
@@ -517,11 +519,16 @@ export async function* iterateSseEvents(
       : SSE_IDLE_TIMEOUT_MS
   }
   let buffer = ''
+  const totalDeadline = opts.totalTimeoutMs && opts.totalTimeoutMs > 0
+    ? Date.now() + opts.totalTimeoutMs
+    : null
   try {
     for (;;) {
       let readResult: ReadableStreamReadResult<Uint8Array>
       try {
-        readResult = await readWithIdleDeadline(reader, resolveIdleMs())
+        const remaining = totalDeadline === null ? Infinity : totalDeadline - Date.now()
+        if (remaining <= 0) throw new TraeSseIdleTimeoutError(opts.totalTimeoutMs || 0)
+        readResult = await readWithIdleDeadline(reader, Math.min(resolveIdleMs(), remaining))
       } catch (err) {
         if (opts.finishOnIdle?.() && err instanceof TraeSseIdleTimeoutError) break
         throw err

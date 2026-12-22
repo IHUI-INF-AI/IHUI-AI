@@ -620,6 +620,14 @@ async function* translateUpstreamEvents(
   onBeforeCancel?: () => Promise<void>,
 ): AsyncGenerator<Record<string, unknown>> {
   const traeDebug = process.env.IHUI_TRAE_DEBUG === '1'
+  const sseIdleOverride = Number(process.env.IHUI_TRAE_SSE_IDLE_TIMEOUT_MS || '')
+  const sseIdleTimeoutMs = Number.isFinite(sseIdleOverride) && sseIdleOverride >= 5_000
+    ? sseIdleOverride
+    : SSE_IDLE_TIMEOUT_MS
+  const sseTotalOverride = Number(process.env.IHUI_TRAE_SSE_TOTAL_TIMEOUT_MS || '')
+  const sseTotalTimeoutMs = Number.isFinite(sseTotalOverride) && sseTotalOverride >= 5_000
+    ? sseTotalOverride
+    : undefined
   // 流在 done / 早收 / 异常处 break 时同样要 stop;只有读端自然 EOF(未 break)
   // 才不会触发 beforeCancel,此时上游已经结束,无需额外 stop。
   const stopFilter = createStopSequenceFilter(stops)
@@ -642,7 +650,8 @@ async function* translateUpstreamEvents(
     return parseTraeToolCalls(buffered, toolNames!)
   }
   const terminalDrain = {
-    idleTimeoutMsOf: () => (hasTerminal() ? 400 : SSE_IDLE_TIMEOUT_MS),
+    idleTimeoutMsOf: () => (hasTerminal() ? 400 : sseIdleTimeoutMs),
+    totalTimeoutMs: sseTotalTimeoutMs,
     finishOnIdle: hasTerminal,
     beforeCancel: async () => {
       await onBeforeCancel?.()
@@ -998,7 +1007,13 @@ export const traeAdapter: RelayUpstreamAdapter = {
       // 2026-12-20:实测连续跑评测时该锁可能持续数秒到数十秒，仅重试 1 次(1.2s)会漏给
       // 转发层，被记成失败并触发号池熔断/冷却，导致唯一可用号被冻结、整池报 503。
       // 现在同号内做 5 次退避重试(约 29s 总等待)，仍失败才上抛交给转发层换号。
-      const CREATE_IN_PROGRESS_DELAYS_MS = [1_200, 2_500, 5_000, 8_000, 12_000] as const
+      const CREATE_IN_PROGRESS_DELAYS_DEFAULT = [1_200, 2_500, 5_000, 8_000, 12_000] as const
+      const createInProgressDelaysRaw = (process.env.IHUI_TRAE_CREATE_INPROGRESS_DELAYS_MS ?? '').trim()
+      const createInProgressDelaysCustom = createInProgressDelaysRaw
+        ? createInProgressDelaysRaw.split(',').map((v) => Number(v)).filter((v) => Number.isFinite(v) && v >= 0 && v <= 60_000)
+        : []
+      const CREATE_IN_PROGRESS_DELAYS_MS: readonly number[] =
+        createInProgressDelaysCustom.length > 0 ? createInProgressDelaysCustom : CREATE_IN_PROGRESS_DELAYS_DEFAULT
       let createBody: unknown = null
       const createPayload = buildCreatePayload(ctx.row.uid, req, modelConfig)
       for (let attempt = 1; attempt <= CREATE_IN_PROGRESS_DELAYS_MS.length + 1; attempt += 1) {
