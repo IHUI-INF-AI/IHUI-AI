@@ -128,6 +128,7 @@ import {
   type MessageRating,
   type MyCreationType,
 } from '@ihui/api-client'
+import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 // D136(2026-10-01 立, 承 V4 #94/D84):高危工具审批 —— 面板 + 常驻待审批胶囊, // 三档 once/session/always 逐档对齐 web(tool-approval-dialog.tsx), 默认 once 最小特权。
 import { useToolApprovalQueue } from '../components/ai/ToolApprovalSheet'
 import {
@@ -1055,6 +1056,7 @@ export function ChatScreen() {
   // P1.5 文件上传 Modal(expo-document-picker 已装,DocumentPicker + uploadFileMultipart 真实上传)
   const [fileUploadVisible, setFileUploadVisible] = useState(false)
   const [fileUploading, setFileUploading] = useState(false)
+  const [quickMarkingBusy, setQuickMarkingBusy] = useState(false)
   // Drawer 历史对话列表(对齐 Uniapp loadHistoryChat → getModelChat API + groupDataByDate)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
   const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
@@ -2672,6 +2674,45 @@ export function ChatScreen() {
     },
     [showToast, t],
   )
+
+  /**
+   * 2026-12-23:作业拍照批改快捷按钮。
+   * 已有图片附件 ⇒ 直接上传并带「帮我批改这份作业」发送；没有图 ⇒ 先弹相册，选中后自动上传并发送。
+   * 复用 uploadFileMultipart + sendRef.current，不新造发送链。
+   */
+  const handleQuickMarkingPrompt = useCallback(async (): Promise<void> => {
+    if (quickMarkingBusy || isStreaming) return
+    setQuickMarkingBusy(true)
+    try {
+      let targets = inputFiles.filter((file) => file.type === 'image')
+      if (targets.length === 0) {
+        const picked = await onInputAddImage()
+        if (!picked) return
+        targets = [picked]
+      }
+      const imageLines: string[] = []
+      for (let index = 0; index < targets.length; index += 1) {
+        const file = targets[index]!
+        const up = await uploadFileMultipart({
+          uri: file.url,
+          type: 'image/jpeg',
+          name: file.filename ?? `homework-${Date.now()}-${index}.jpg`,
+        })
+        if (!up.success || !up.data?.path) {
+          showToast('warning', t('eduMarking.uploadFailed'))
+          return
+        }
+        imageLines.push(`![作业图](${up.data.path})`)
+      }
+      for (const file of targets) onInputRemoveFile(file.id)
+      const content = `${imageLines.join('\n')}\n${AI_MARKING_QUICK_PROMPT}`
+      void sendRef.current(content)
+    } catch {
+      showToast('warning', t('eduMarking.uploadFailed'))
+    } finally {
+      setQuickMarkingBusy(false)
+    }
+  }, [inputFiles, isStreaming, onInputAddImage, onInputRemoveFile, quickMarkingBusy, showToast, t])
 
   // ── D126 实时语音(回合式):建会话 → live → 按住说话(原始录音)→ 松手 turn → 播响应 ──
   const handleRealtimeTurn = useCallback(
@@ -4305,6 +4346,8 @@ export function ChatScreen() {
           // 附件按钮 → 真实 DocumentPicker + uploadFileMultipart(原占位 Alert 已移除)
           onAddFile={() => void handleFileUpload()}
           onIconClick={handleIconClick}
+          onQuickMarkingPrompt={() => void handleQuickMarkingPrompt()}
+          quickMarkingBusy={quickMarkingBusy}
           onShowMyCreation={showMyCreation}
           onSlashCommand={(cmd) => {
             // D117 斜杠命令宿主分发:/new 清空对话(复用二次确认流)、/clear 清空输入、/model 开模型列表、

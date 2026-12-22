@@ -25,6 +25,15 @@ describe('extractAiMarkingCommand', () => {
     expect(cmd).toEqual({ images: ['/uploads/a.png'] })
   })
 
+  it('只并入最近一条批改指令之后的附件，不把更早孤立 user 消息里的旧图带进来', () => {
+    const cmd = extractAiMarkingCommand([
+      { role: 'assistant', content: '上一轮已批改' },
+      { role: 'user', content: '帮我批改这份作业\n\n![旧作业](/uploads/old.png)' },
+      { role: 'user', content: '帮我批改这份作业\n\n![新作业](/uploads/new.png)' },
+    ])
+    expect(cmd).toEqual({ images: ['/uploads/new.png'] })
+  })
+
   it('只有图片或只有文字不误触发', () => {
     expect(extractAiMarkingCommand([{ role: 'user', content: '![图](/uploads/a.png)' }])).toBeNull()
     expect(extractAiMarkingCommand([{ role: 'user', content: '帮我批改一下' }])).toBeNull()

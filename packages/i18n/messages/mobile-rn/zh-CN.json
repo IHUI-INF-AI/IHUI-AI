@@ -8298,7 +8298,9 @@
     "trendDelta": "较前期 {delta} 个百分点",
     "tabHistory": "批改记录",
     "tabAnalysis": "学情分析",
-    "tabReport": "学业报告"
+    "tabReport": "学业报告",
+    "chatQuickPrompt": "帮我批改这份作业",
+    "chatQuickPromptHint": "上传作业图后点一下直接发送，不用打字"
   },
   "hrSelf": {
     "title": "人事自助",

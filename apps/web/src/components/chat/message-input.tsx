@@ -4,13 +4,16 @@
 
 'use client'
 
-import { memo, useCallback } from 'react'
+import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowUp, Square, Zap, ListFilter, ListTodo, Monitor } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { ArrowUp, Square, Zap, ListFilter, ListTodo, Monitor, PenLine, Loader2 } from 'lucide-react'
 import {
   ICON_BUTTON_ACTION_BASE_CLASS,
   ICON_BUTTON_ACTION_DISABLED_CLASS,
+  SHARED_QUICK_ACTION_BORDER_CLASS,
 } from '@ihui/design-tokens'
+import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { InputShellProvider } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
@@ -293,6 +296,7 @@ function MessageInputImpl(props: MessageInputProps) {
     polish,
     promptTemplates,
     quotedMessage,
+    refsReady,
     workspaceContext,
     setWorkspaceContext,
     removeSelectedTool,
@@ -344,6 +348,68 @@ function MessageInputImpl(props: MessageInputProps) {
     value,
     voiceCompanionId,
   } = useMessageInputController(props)
+
+  // 2026-12-23:主输入框「作业拍照批改」快捷提示词按钮。
+  // 有已上传作业图 ⇒ 一键直接发送「帮我批改这份作业」；没图 ⇒ 一键打开选图，上传完成后自动发送。
+  const tMarking = useTranslations('eduAi.marking')
+  const markingPickPendingRef = useRef(false)
+  const [markingAwaitingUpload, setMarkingAwaitingUpload] = useState(false)
+  const markingImages = allReferences.filter((r) => r.type === 'image')
+  const hasReadyMarkingImage = markingImages.some((r) => r.uploadState === 'ready')
+  const hasUploadingMarkingImage = markingImages.some((r) => r.uploadState === 'uploading')
+  const markingUploadFailed = markingImages.some(
+    (r) => r.uploadState === 'error' || r.uploadState === 'terminal',
+  )
+
+  const buildMarkingQuickPrompt = useCallback(() => {
+    const typed = value.trim()
+    return typed ? `${typed}\n${AI_MARKING_QUICK_PROMPT}` : AI_MARKING_QUICK_PROMPT
+  }, [value])
+
+  useEffect(() => {
+    // 用户取消系统选图时清掉待发意图，避免下一次手动上传图片被误自动发送。
+    const onWindowFocus = () => {
+      window.setTimeout(() => {
+        markingPickPendingRef.current = false
+      }, 600)
+    }
+    window.addEventListener('focus', onWindowFocus)
+    return () => window.removeEventListener('focus', onWindowFocus)
+  }, [])
+
+  useEffect(() => {
+    if (!markingAwaitingUpload) return
+    if (isStreaming) return
+    if (markingUploadFailed) {
+      setMarkingAwaitingUpload(false)
+      return
+    }
+    if (hasReadyMarkingImage && refsReady) {
+      setMarkingAwaitingUpload(false)
+      void submitAndDismissLinkPreview(buildMarkingQuickPrompt())
+    }
+  }, [
+    markingAwaitingUpload,
+    isStreaming,
+    markingUploadFailed,
+    hasReadyMarkingImage,
+    refsReady,
+    submitAndDismissLinkPreview,
+    buildMarkingQuickPrompt,
+  ])
+
+  const quickMarkingBusy =
+    markingAwaitingUpload || hasUploadingMarkingImage || (hasReadyMarkingImage && !refsReady)
+  const quickMarkingDisabled = isStreaming || quickMarkingBusy
+  const handleMarkingQuickAction = () => {
+    if (quickMarkingDisabled) return
+    if (hasReadyMarkingImage && refsReady) {
+      void submitAndDismissLinkPreview(buildMarkingQuickPrompt())
+      return
+    }
+    markingPickPendingRef.current = true
+    fileInputRef.current?.click()
+  }
 
   // 稳定 ModelSelector 的头部/底部扩展节点引用:否则每次敲键都生成新函数/新元素,
   // 上面 MemoModelSelector 的浅比较必被击穿,48KB 的模型菜单组件会跟着每个字符重跑。
@@ -533,6 +599,41 @@ function MessageInputImpl(props: MessageInputProps) {
           onChange={setReviewSelection}
           data-testid="review-target-selector"
         />{' '}
+        {/* 2026-12-23:快捷提示词发送按钮 —— 作业图已上传时一键直发，不再让用户手输；
+            未上传时点按钮先选作业图，上传完成自动带提示词发送（Web/RN 共用同一句提示词）。 */}
+        {!isStreaming ? (
+          <div
+            className="mb-1.5 flex flex-wrap items-center gap-2"
+            data-testid="chat-quick-prompts"
+          >
+            <button
+              type="button"
+              data-testid="ai-marking-quick-prompt"
+              disabled={quickMarkingDisabled}
+              onClick={handleMarkingQuickAction}
+              title={tMarking('chatQuickPromptHint')}
+              aria-label={`${tMarking('chatQuickPrompt')} · ${tMarking('chatQuickPromptHint')}`}
+              className={cn(
+                'inline-flex h-auto items-center gap-1.5 rounded-md bg-background px-3 py-1.5 text-label font-medium text-foreground/80 transition-all',
+                SHARED_QUICK_ACTION_BORDER_CLASS,
+                quickMarkingDisabled
+                  ? 'cursor-not-allowed opacity-50'
+                  : 'hover:-translate-y-px hover:bg-accent hover:text-foreground',
+                'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+              )}
+            >
+              {quickMarkingBusy ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" aria-hidden />
+              ) : (
+                <PenLine className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+              )}
+              <span>{tMarking('chatQuickPrompt')}</span>
+            </button>
+            <span className="hidden text-size-caption text-muted-foreground sm:inline">
+              {tMarking('chatQuickPromptHint')}
+            </span>
+          </div>
+        ) : null}
         <div ref={inputAreaRef} className="relative">
           {mentionOpen ? (
             <FileMentionPopover
@@ -907,7 +1008,14 @@ function MessageInputImpl(props: MessageInputProps) {
                 // 同口径校验(浏览器 accept 可被拖拽绕过)已由 screenAttachmentFiles 三档判据兜住
                 accept={CHAT_ATTACHMENT_ACCEPT}
                 multiple
-                onChange={handleFileInputChange}
+                onChange={(e) => {
+                  const hadFiles = (e.target.files?.length ?? 0) > 0
+                  handleFileInputChange(e)
+                  if (hadFiles && markingPickPendingRef.current) {
+                    markingPickPendingRef.current = false
+                    setMarkingAwaitingUpload(true)
+                  }
+                }}
                 className="hidden"
                 aria-hidden="true"
                 tabIndex={-1}

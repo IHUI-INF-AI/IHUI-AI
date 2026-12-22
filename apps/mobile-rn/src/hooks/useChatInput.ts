@@ -90,7 +90,8 @@ interface UseChatInputResult {
   /** 录音时长(秒,长按期间每秒 +1;松开清零) */
   recordingDuration: number
 
-  onInputAddImage: () => Promise<void>
+  /** 选相册图片；返回新加入的本地文件（用户取消返回 null），供批改快捷按钮选中后自动上传发送 */
+  onInputAddImage: () => Promise<MessageInputFile | null>
   onInputRemoveFile: (id: string) => void
   onInputVoiceToggle: () => void
   onInputVoiceStart: () => Promise<void>
@@ -154,21 +155,23 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
     [recorder],
   )
 
-  const onInputAddImage = useCallback(async (): Promise<void> => {
+  const onInputAddImage = useCallback(async (): Promise<MessageInputFile | null> => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsMultipleSelection: false,
         quality: 0.8,
       })
-      if (result.canceled) return
+      if (result.canceled) return null
       const asset = result.assets?.[0] as AssetLike | undefined
-      if (!asset?.uri) return
+      if (!asset?.uri) return null
       const file = buildFileFromAsset(asset, 'image')
       setInputFiles((prev) => [...prev, file])
+      return file
     } catch (err: unknown) {
       const msg = errorMessageOr(err, 'unknown')
       appAlert('image picker error', msg)
+      return null
     }
   }, [])
 

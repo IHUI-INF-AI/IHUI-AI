@@ -17290,7 +17290,9 @@
       "trendDelta": "較前期 {delta} 個百分點",
       "tabHistory": "批改紀錄",
       "tabAnalysis": "學情分析",
-      "tabReport": "學業報告"
+      "tabReport": "學業報告",
+      "chatQuickPrompt": "幫我批改這份作業",
+      "chatQuickPromptHint": "上傳作業圖後點一下直接傳送，不用打字"
     },
     "metaLearner": {
       "agentErrors": "Agent 錯誤",

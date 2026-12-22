@@ -68,7 +68,9 @@ export function extractAiMarkingCommand(
   messages: ReadonlyArray<{ role: string; content?: unknown }>,
 ): AiMarkingChatCommand | null {
   // 主输入框上传附件时，文本与图片 markdown 可能作为同轮相邻两条 user 消息入库
-  // (界面显示为「输入」+「输入·续2」)，所以要把末尾连续 user 消息并起来看。
+  // (界面显示为「输入」+「输入·续2」)，所以从末尾往回并到**最近一条带批改意图**
+  // 的用户消息为止。不能把更早的孤立 user 消息(例如上一轮失败/中止、没留下助手
+  // 回复的消息)也并进来，否则旧图片会被误当作本轮第二个附件再次送去批改。
   const texts: string[] = []
   const extraImages: string[] = []
   for (let i = messages.length - 1; i >= 0; i -= 1) {
@@ -77,7 +79,7 @@ export function extractAiMarkingCommand(
     const parsedPart = messageTextAndImages(msg.content)
     if (parsedPart.text) texts.unshift(parsedPart.text)
     if (parsedPart.images.length > 0) extraImages.unshift(...parsedPart.images)
-    if (texts.length >= 3) break
+    if (MARKING_INTENT_RE.test(parsedPart.text) || texts.length >= 3) break
   }
   const text = texts.join('\n')
   if (!text || NEGATED_RE.test(text) || !MARKING_INTENT_RE.test(text)) return null

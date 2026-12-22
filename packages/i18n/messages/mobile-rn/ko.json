@@ -8298,7 +8298,9 @@
     "trendDelta": "이전 대비 {delta}점",
     "tabHistory": "채점 기록",
     "tabAnalysis": "학습 분석",
-    "tabReport": "학업 보고서"
+    "tabReport": "학업 보고서",
+    "chatQuickPrompt": "이 숙제를 채점해줘",
+    "chatQuickPromptHint": "숙제 사진을 올린 뒤 한 번 누르면 바로 전송, 입력 필요 없음"
   },
   "hrSelf": {
     "title": "인사 셀프 서비스",

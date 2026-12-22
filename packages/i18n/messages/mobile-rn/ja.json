@@ -8298,7 +8298,9 @@
     "trendDelta": "前期比 {delta} ポイント",
     "tabHistory": "採点記録",
     "tabAnalysis": "学習分析",
-    "tabReport": "学習レポート"
+    "tabReport": "学習レポート",
+    "chatQuickPrompt": "この宿題を採点して",
+    "chatQuickPromptHint": "宿題の写真をアップロードしてタップするだけで送信、入力不要"
   },
   "hrSelf": {
     "title": "人事セルフサービス",

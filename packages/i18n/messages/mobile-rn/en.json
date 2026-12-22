@@ -8298,7 +8298,9 @@
     "trendDelta": "{delta} pts vs earlier",
     "tabHistory": "Records",
     "tabAnalysis": "Learning Analysis",
-    "tabReport": "Academic Report"
+    "tabReport": "Academic Report",
+    "chatQuickPrompt": "Grade this homework",
+    "chatQuickPromptHint": "Upload homework photos and tap to send directly, no typing needed"
   },
   "hrSelf": {
     "title": "HR Self-Service",

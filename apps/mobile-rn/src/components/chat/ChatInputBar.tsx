@@ -21,6 +21,7 @@ import {
   Library,
   MessageCircle,
   Palette,
+  PenLine,
   Scissors,
   Slash,
   SquareFunction,
@@ -60,6 +61,10 @@ interface ChatInputBarProps extends BottomActionBarProps {
   autoFocus?: boolean
   /** 键盘高度透出(px,0=收起) */
   onKeyboardHeightChange?: (height: number) => void
+  /** 2026-12-23:作业拍照批改快捷提示词 —— 有图直发，无图先选图再自动上传发送(与 Web 同源) */
+  onQuickMarkingPrompt?: () => void
+  /** 快捷批改正在选图/上传时禁用按钮 */
+  quickMarkingBusy?: boolean
 }
 
 /** 图标按钮组清单(相机/相册/本地文件/微信文件):输入栏「+」面板唯一一份,不另抄。 */
@@ -207,6 +212,23 @@ export function ChatInputBar(props: ChatInputBarProps) {
           ))}
         </View>
       ) : null}
+      {props.onQuickMarkingPrompt !== undefined && props.isLoading !== true ? (
+        <View style={styles.quickPromptRow}>
+          <OptionChip
+            role="button"
+            variant="outline"
+            selected={false}
+            onPress={props.onQuickMarkingPrompt}
+            disabled={props.quickMarkingBusy === true}
+            leading={<PenLine size={ICON_SIZES.md} color={tokens.text.secondary} />}
+            label={t('eduMarking.chatQuickPrompt')}
+            accessibilityLabel={`${t('eduMarking.chatQuickPrompt')} · ${t('eduMarking.chatQuickPromptHint')}`}
+            testID="ai-marking-quick-prompt"
+            style={styles.quickPromptChip}
+            textStyle={styles.quickPromptChipText}
+          />
+        </View>
+      ) : null}
       <InputDock>
         <InputArea
           value={value}
@@ -289,6 +311,19 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.xs,
   },
   toggleChipText: {
+    fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
+  },
+  quickPromptRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacing.sm,
+  },
+  quickPromptChip: {
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  },
+  quickPromptChipText: {
     fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
   },
 })
