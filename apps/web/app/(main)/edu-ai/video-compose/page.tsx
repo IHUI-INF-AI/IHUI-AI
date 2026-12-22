@@ -250,7 +250,7 @@ export default function EduAiVideoComposePage() {
     } catch (e) {
       const failure = e as ApiFailure
       if (failure.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
-        const modelId = failure.message.match(/「([^」]+)」/)?.[1] ?? requiredModels[0].modelId
+        const modelId = failure.message.match(/「([^」]+)」/)?.[1] ?? 'qwen-plus'
         openPaidConsentFromError(
           failure.errorCode,
           { providerCode: 'dashscope', modelId, requiredModels },
@@ -283,7 +283,7 @@ export default function EduAiVideoComposePage() {
     } catch (e) {
       const failure = e as ApiFailure
       if (failure.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
-        const modelId = failure.message.match(/「([^」]+)」/)?.[1] ?? requiredModels[0].modelId
+        const modelId = failure.message.match(/「([^」]+)」/)?.[1] ?? 'qwen-plus'
         openPaidConsentFromError(
           failure.errorCode,
           { providerCode: 'dashscope', modelId, requiredModels },
