@@ -24,7 +24,6 @@
  * 在两条流上各自生产)。
  */
 
-import { z } from 'zod'
 import {
   projectToolApprovalDecisionInfo,
   projectToolApprovalEnvFacts,
@@ -302,6 +301,231 @@ interface FieldResultLike {
   readonly error?: { readonly issues: readonly FieldIssueLike[] }
 }
 type FieldSchemaLike = { safeParse(input: unknown): FieldResultLike }
+
+// ---- 轻量字段校验内核(替代 zod 全包进首屏;本模块只需这 11 个构造子) ----------
+// 约束:形状 / 类型 / 枚举 / 数组最小长度 / union / 可选可空;issue 形状与旧 zod
+// 路由闸保持一致(path/code/expected),故障计数与严格投影的判据原样复用。
+
+type ParseResult<T> =
+  { success: true; data: T } | { success: false; error: { issues: FieldIssueLike[] } }
+interface Schema<T> {
+  safeParse(input: unknown): ParseResult<T>
+  optional(): Schema<T | undefined>
+  nullable(): Schema<T | null>
+}
+type Shape = Record<string, Schema<unknown>>
+type InferShape<S extends Shape> = { [K in keyof S]: S[K] extends Schema<infer T> ? T : never }
+interface ObjectSchema<S extends Shape> extends Schema<InferShape<S>> {
+  readonly shape: S
+  pick<K extends keyof S>(mask: Partial<Record<K, true>>): ObjectSchema<Pick<S, K>>
+}
+interface StringSchema extends Schema<string> {
+  min(n: number): StringSchema
+}
+interface ArraySchema<T> extends Schema<T[]> {
+  min(n: number): ArraySchema<T>
+}
+type InferUnion<T extends readonly Schema<unknown>[]> =
+  T[number] extends Schema<infer U> ? U : never
+
+function makeSchema<T>(
+  parse: (
+    input: unknown,
+    path: PropertyKey[],
+  ) => { ok: true; data: T } | { ok: false; issues: FieldIssueLike[] },
+): Schema<T> {
+  return {
+    safeParse(input) {
+      const result = parse(input, [])
+      return result.ok
+        ? { success: true, data: result.data }
+        : { success: false, error: { issues: result.issues } }
+    },
+    optional() {
+      return makeSchema<T | undefined>((input, path) =>
+        input === undefined ? { ok: true, data: undefined } : parse(input, path),
+      )
+    },
+    nullable() {
+      return makeSchema<T | null>((input, path) =>
+        input === null ? { ok: true, data: null } : parse(input, path),
+      )
+    },
+  }
+}
+
+function stringSchema(minLength = 0): StringSchema {
+  const schema = makeSchema<string>((input, path) => {
+    if (typeof input !== 'string') {
+      return { ok: false, issues: [{ path, code: 'invalid_type', expected: 'string' }] }
+    }
+    if (input.length < minLength) {
+      return {
+        ok: false,
+        issues: [{ path, code: 'too_small', expected: `string>=${minLength}` }],
+      }
+    }
+    return { ok: true, data: input }
+  }) as StringSchema
+  schema.min = (n: number) => stringSchema(n)
+  return schema
+}
+
+function numberSchema(): Schema<number> {
+  return makeSchema<number>((input, path) => {
+    if (typeof input !== 'number' || Number.isNaN(input)) {
+      return { ok: false, issues: [{ path, code: 'invalid_type', expected: 'number' }] }
+    }
+    return { ok: true, data: input }
+  })
+}
+
+function booleanSchema(): Schema<boolean> {
+  return makeSchema<boolean>((input, path) => {
+    if (typeof input !== 'boolean') {
+      return { ok: false, issues: [{ path, code: 'invalid_type', expected: 'boolean' }] }
+    }
+    return { ok: true, data: input }
+  })
+}
+
+function enumSchema<const V extends readonly string[]>(values: V): Schema<V[number]> {
+  const allowed = new Set<string>(values)
+  return makeSchema<V[number]>((input, path) => {
+    if (typeof input !== 'string' || !allowed.has(input)) {
+      return { ok: false, issues: [{ path, code: 'invalid_value', expected: values.join('|') }] }
+    }
+    return { ok: true, data: input as V[number] }
+  })
+}
+
+function nullSchema(): Schema<null> {
+  return makeSchema<null>((input, path) =>
+    input === null
+      ? { ok: true, data: null }
+      : { ok: false, issues: [{ path, code: 'invalid_type', expected: 'null' }] },
+  )
+}
+
+function unknownSchema(): Schema<unknown> {
+  return makeSchema<unknown>((input) => ({ ok: true, data: input }))
+}
+
+function unionSchema<T extends readonly Schema<unknown>[]>(schemas: T): Schema<InferUnion<T>> {
+  return makeSchema<InferUnion<T>>((input, path) => {
+    let firstIssues: FieldIssueLike[] = []
+    for (const item of schemas) {
+      const result = item.safeParse(input)
+      if (result.success) return { ok: true, data: result.data as InferUnion<T> }
+      if (firstIssues.length === 0) {
+        firstIssues = result.error.issues.map((issue) => ({ ...issue, path }))
+      }
+    }
+    return { ok: false, issues: firstIssues }
+  })
+}
+
+function arraySchema<T>(item: Schema<T>, minLength = 0): ArraySchema<T> {
+  const schema = makeSchema<T[]>((input, path) => {
+    if (!Array.isArray(input)) {
+      return { ok: false, issues: [{ path, code: 'invalid_type', expected: 'array' }] }
+    }
+    if (input.length < minLength) {
+      return { ok: false, issues: [{ path, code: 'too_small', expected: `array>=${minLength}` }] }
+    }
+    const issues: FieldIssueLike[] = []
+    for (let i = 0; i < input.length; i += 1) {
+      const result = item.safeParse(input[i])
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          issues.push({ ...issue, path: [...(issue.path ?? []), i] })
+        }
+      }
+    }
+    if (issues.length > 0)
+      return {
+        ok: false,
+        issues: issues.map((i) => ({ ...i, path: [...path, ...(i.path ?? [])] })),
+      }
+    return { ok: true, data: input as T[] }
+  }) as ArraySchema<T>
+  schema.min = (n: number) => arraySchema(item, n)
+  return schema
+}
+
+function recordSchema(
+  _key: Schema<string>,
+  value: Schema<unknown>,
+): Schema<Record<string, unknown>> {
+  return makeSchema<Record<string, unknown>>((input, path) => {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+      return { ok: false, issues: [{ path, code: 'invalid_type', expected: 'record' }] }
+    }
+    const rec = input as Record<string, unknown>
+    const issues: FieldIssueLike[] = []
+    for (const key of Object.keys(rec)) {
+      const result = value.safeParse(rec[key])
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          issues.push({ ...issue, path: [key, ...(issue.path ?? [])] })
+        }
+      }
+    }
+    if (issues.length > 0)
+      return {
+        ok: false,
+        issues: issues.map((i) => ({ ...i, path: [...path, ...(i.path ?? [])] })),
+      }
+    return { ok: true, data: rec }
+  })
+}
+
+function objectSchema<S extends Shape>(shape: S): ObjectSchema<S> {
+  const schema = makeSchema<InferShape<S>>((input, path) => {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+      return { ok: false, issues: [{ path, code: 'invalid_type', expected: 'object' }] }
+    }
+    const rec = input as Record<string, unknown>
+    const issues: FieldIssueLike[] = []
+    for (const key of Object.keys(shape)) {
+      const result = shape[key]!.safeParse(rec[key])
+      if (!result.success) {
+        for (const issue of result.error.issues) {
+          issues.push({ ...issue, path: [key, ...(issue.path ?? [])] })
+        }
+      }
+    }
+    if (issues.length > 0)
+      return {
+        ok: false,
+        issues: issues.map((i) => ({ ...i, path: [...path, ...(i.path ?? [])] })),
+      }
+    return { ok: true, data: input as InferShape<S> }
+  }) as ObjectSchema<S>
+  Object.defineProperty(schema, 'shape', { value: shape, enumerable: true })
+  schema.pick = <K extends keyof S>(mask: Partial<Record<K, true>>) => {
+    const picked: Partial<Shape> = {}
+    for (const key of Object.keys(mask) as K[]) {
+      if (mask[key] && key in shape) picked[String(key)] = shape[String(key)]!
+    }
+    return objectSchema(picked as Pick<S, K>)
+  }
+  return schema
+}
+
+const z = {
+  string: () => stringSchema(),
+  number: () => numberSchema(),
+  boolean: () => booleanSchema(),
+  enum: enumSchema,
+  null: nullSchema,
+  unknown: unknownSchema,
+  union: unionSchema,
+  array: arraySchema,
+  record: recordSchema,
+  object: objectSchema,
+  looseObject: <S extends Shape>(shape: S) => objectSchema(shape),
+}
 
 /** 非法值的可读描述(不装原值,与 unknown_field 的 describeType 口径一致)。 */
 function describeGot(value: unknown): string {

@@ -20360,14 +20360,10 @@
         "balanceInline": "余额",
         "autoModelsAdded": "已添加 {count} 个模型",
         "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型",
-<<<<<<< 3a7f45938a75f17a91703581c7efac98e6cfdc8e
-        "contextLength": "上下文长度"
-=======
         "autoFilledTitle": "已自动填入 {name} 模板配置",
         "defaultModel": "默认模型",
         "contextLength": "上下文长度",
         "autoFilledHint": "以下为由模板自动填入的配置，可继续调整。"
->>>>>>> 7d07a61a257633e99761b21a11f69b83b1072b08
       },
       "quickStartTitle": "免费渠道与常用平台，点选即开始配置：",
       "quickRecommend": "推荐",

@@ -7817,7 +7817,7 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         .trim()
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
-    let state = new_tab(&app, Some(parsed.to_string()))?;
+    let (state_value, id) = new_tab_with_id(&app, Some(parsed.to_string()))?;
     // 外部链接抵达:必须先把主窗显示并带到前台,用户才能第一时间看到打开的页面。
     crate::reveal_main_window(
         &app,
@@ -7825,7 +7825,25 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         "默认浏览器/外部程序打开链接",
     );
     reveal_browser_tag(&app);
-    Ok(state)
+    // 启动恢复/后台任务可能在同一时刻把其他标签(如税局会话)设为活动页;
+    // 在短窗口内把本次外链标签重新置前,确保用户第一眼看到的就是跳转目标。
+    let keep_app = app.clone();
+    std::thread::spawn(move || {
+        for ms in [350_u64, 1200, 2800] {
+            std::thread::sleep(std::time::Duration::from_millis(ms));
+            let (alive, active) = {
+                let s = state(&keep_app);
+                (s.tabs.iter().any(|t| t.id == id), s.active == Some(id))
+            };
+            if !alive {
+                break;
+            }
+            if !active {
+                let _ = switch_tab(&keep_app, id);
+            }
+        }
+    });
+    Ok(state_value)
 }
 
 /// 页面 `window.open` 出来的弹窗标签：建标签，并把 opener / 窗口 key 绑上。
