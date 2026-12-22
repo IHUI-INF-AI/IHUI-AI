@@ -30689,7 +30689,11 @@
     "totalFeeLabel": "納付予定合計",
     "paidLabel": "納付済み合計",
     "overdueLabel": "期限超過",
-    "needLogin": "保護者画面を見るにはログインしてください"
+    "needLogin": "保護者画面を見るにはログインしてください",
+    "checkingAuth": "ログイン状態を確認中...",
+    "bindingRecordsLoadFailed": "バインド記録の読み込みに失敗しました",
+    "submitFailed": "バインド申請の送信に失敗しました。しばらくしてから再度お試しください。",
+    "actionFailed": "操作に失敗しました。しばらくしてから再度お試しください。"
   },
   "eduSchedule": {
     "title": "時間割管理",

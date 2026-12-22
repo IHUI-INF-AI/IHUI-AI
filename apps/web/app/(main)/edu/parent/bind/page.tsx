@@ -27,6 +27,7 @@ import {
 } from '@ihui/ui-react'
 import { Alert, ConfirmDialog, Tooltip } from '@/components/feedback'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Input } from '@/components/form'
 import { Badge } from '@/components/data'
@@ -77,9 +78,9 @@ export default function ParentBindPage() {
   const [showDeleteId, setShowDeleteId] = React.useState<string | null>(null)
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['parent', 'bindings'],
     queryFn: async () => {
       const r = await eduParentBindingRecords<BindingListResponse>()
@@ -125,6 +126,39 @@ export default function ParentBindPage() {
       setShowDeleteId(null)
     },
   })
+
+  const actionError = (confirmMutation.error ??
+    rejectMutation.error ??
+    deleteMutation.error) as Error | null
+  const actionPending =
+    confirmMutation.isPending || rejectMutation.isPending || deleteMutation.isPending
+
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <header className="space-y-1">
+          <h1 className="page-title">{t('bind.title')}</h1>
+          <p className="text-label text-muted-foreground">{t('bind.subtitle')}</p>
+        </header>
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tParent('checkingAuth')}
+        </div>
+      </PageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <PageShell className="space-y-4">
+        <header className="space-y-1">
+          <h1 className="page-title">{t('bind.title')}</h1>
+          <p className="text-label text-muted-foreground">{t('bind.subtitle')}</p>
+        </header>
+        <AuthGatePrompt message={tParent('needLogin')} />
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell className="space-y-4">
@@ -179,7 +213,7 @@ export default function ParentBindPage() {
               <AiAlert
                 ctx={{ channel: 'list', errorCode: 'page.parent.bind.error' }}
                 variant="danger"
-                description={(createMutation.error as Error).message}
+                description={(createMutation.error as Error).message || t('bindApplySubmitFailed')}
               />
             )}
             {createMutation.isSuccess && (
@@ -198,8 +232,15 @@ export default function ParentBindPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {!allow ? (
-            <AuthGatePrompt message={tc('loginRequired')} />
+          {actionError && (
+            <ErrorState dense message={tParent('actionFailed')} hint={actionError.message} />
+          )}
+          {error ? (
+            <ErrorState
+              message={tParent('bindingRecordsLoadFailed')}
+              onRetry={() => refetch()}
+              retryLabel={tc('retry')}
+            />
           ) : isLoading ? (
             <div className="flex items-center justify-center py-4 text-muted-foreground">
               <Loader2 className="h-5 w-5 animate-spin" />
@@ -233,16 +274,22 @@ export default function ParentBindPage() {
                       <>
                         <Tooltip content={t('bind.confirm')}>
                           <TapTarget
+                            type="button"
+                            aria-label={t('bind.confirm')}
+                            disabled={actionPending}
                             onClick={() => confirmMutation.mutate(b.id)}
-                            className="rounded-md p-2 text-emerald-600 transition-colors hover:bg-emerald-50"
+                            className="rounded-md p-2 text-emerald-600 transition-colors hover:bg-emerald-50 disabled:opacity-50"
                           >
                             <CheckCircle2 className="h-4 w-4" />
                           </TapTarget>
                         </Tooltip>
                         <Tooltip content={t('bind.reject')}>
                           <TapTarget
+                            type="button"
+                            aria-label={t('bind.reject')}
+                            disabled={actionPending}
                             onClick={() => rejectMutation.mutate(b.id)}
-                            className="rounded-md p-2 text-red-600 transition-colors hover:bg-red-50"
+                            className="rounded-md p-2 text-red-600 transition-colors hover:bg-red-50 disabled:opacity-50"
                           >
                             <XCircle className="h-4 w-4" />
                           </TapTarget>
@@ -252,8 +299,11 @@ export default function ParentBindPage() {
                     <Tooltip content={tc('delete')}>
                       <IconDeleteButton
                         as="tap"
+                        aria-label={tc('delete')}
+                        disabled={actionPending}
+                        loading={deleteMutation.isPending && showDeleteId === b.id}
                         onClick={() => setShowDeleteId(b.id)}
-                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent"
+                        className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-accent disabled:opacity-50"
                         iconClassName={'h-4 w-4'}
                       />
                     </Tooltip>

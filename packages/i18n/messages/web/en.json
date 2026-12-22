@@ -30865,7 +30865,11 @@
     "totalFeeLabel": "Total due",
     "paidLabel": "Total paid",
     "overdueLabel": "Overdue by",
-    "needLogin": "Please sign in to view the parent portal"
+    "needLogin": "Please sign in to view the parent portal",
+    "checkingAuth": "Checking sign-in status...",
+    "bindingRecordsLoadFailed": "Failed to load binding records",
+    "submitFailed": "Failed to submit the binding request. Please try again later.",
+    "actionFailed": "Action failed. Please try again later."
   },
   "eduSchedule": {
     "title": "Class Schedule",

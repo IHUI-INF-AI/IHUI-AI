@@ -8,7 +8,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Users, Link2, CalendarDays } from 'lucide-react'
+import { Users, Link2, CalendarDays, Loader2 } from 'lucide-react'
 
 import { eduParentChildren } from '@ihui/api-client'
 
@@ -30,7 +30,7 @@ export default function ParentPortalPage() {
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   // (主查询加 enabled;子视图查询随 Tabs 不渲染而不会挂载,同样被门住)
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   /* ── Children Query ── */
   const childrenQuery = useQuery({
@@ -60,7 +60,12 @@ export default function ParentPortalPage() {
       icon={CalendarDays}
       domain="edu"
     >
-      {!allow ? (
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={t('needLogin')} />
       ) : (
         <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -89,6 +94,7 @@ export default function ParentPortalPage() {
                 items={confirmedChildren}
                 isLoading={childrenQuery.isLoading}
                 error={childrenQuery.error}
+                onRetry={() => childrenQuery.refetch()}
                 onSelectChild={(id) => setSelectedChildId(id)}
               />
             )}
