@@ -368,7 +368,7 @@ export function ProviderFormDialog({
                   {t('stepGetKey', { platform: tpl.name })}
                 </p>
                 {tpl.signupUrl ? (
-                  <Button asChild variant="outline" size="sm" className="h-7 shrink-0 px-2">
+                  <Button asChild variant="outline" size="sm" className="shrink-0">
                     <a href={tpl.signupUrl} target="_blank" rel="noopener noreferrer">
                       {t('getKeyButton')} ↗
                     </a>
