@@ -105,7 +105,7 @@ describe('RN Agent 接入中心与 AI 模型榜', () => {
     const { container } = render(createElement(NewsAgentBoard, { onCopy }))
     const text = container.textContent || ''
     expect(text).toContain('Agent 接入中心')
-    expect(text).toContain('API v3.5.0')
+    expect(text).toContain('API v3.6.0')
     expect(text).toContain('MCP 20 工具')
 
     const copyBtn = Array.from(container.querySelectorAll('button')).find(

@@ -10,7 +10,7 @@
  */
 import { NEWS_AGENT_SKILL_DEFAULT_ORIGIN, newsAgentSkillFileUrl } from './agent-skill'
 
-export const NEWS_AGENT_API_VERSION = '3.5.0'
+export const NEWS_AGENT_API_VERSION = '3.6.0'
 export const NEWS_AGENT_DEFAULT_ORIGIN = NEWS_AGENT_SKILL_DEFAULT_ORIGIN
 
 export const NEWS_AGENT_MCP_TOOLS = [

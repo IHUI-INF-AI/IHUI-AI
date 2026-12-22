@@ -418,6 +418,17 @@ const ledgerQuerySchema = z.object({
   fields: mirrorFieldsSchema,
   scope: mirrorScopeSchema,
 })
+// 与 AIHOT /selected/snapshot、/selected/changes 对齐的兼容入口：固定 selected 集合、放大引导页上限
+const selectedSnapshotQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(1000).default(500),
+  page: z.string().trim().max(600).optional(),
+  fields: mirrorFieldsSchema,
+})
+const selectedChangesQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(100),
+  cursor: z.string().trim().max(600).optional(),
+  fields: mirrorFieldsSchema,
+})
 
 function hasQueryParam(query: unknown, key: string): boolean {
   if (!query || typeof query !== 'object') return false
@@ -425,7 +436,7 @@ function hasQueryParam(query: unknown, key: string): boolean {
   return typeof value === 'string' && value !== ''
 }
 
-const AGENT_API_VERSION = '3.5.0'
+const AGENT_API_VERSION = '3.6.0'
 const AGENT_OPENAPI_BODY = JSON.stringify(buildNewsAgentOpenApi())
 const AGENT_OPENAPI_ETAG = `"${createHash('sha1').update(AGENT_OPENAPI_BODY).digest('hex')}"`
 
@@ -1950,14 +1961,19 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // GET /news/agent/snapshot - Agent 镜像快照（3.2）：一次引导 + 分页拉全当前集合
-  server.get('/news/agent/snapshot', async (request, reply) => {
-    const parsed = snapshotQuerySchema.safeParse(request.query)
+  // GET /news/selected/snapshot - AIHOT 兼容入口：固定只拉 AI 精选集合（一次最多 1000 条）
+  const newsMirrorSnapshotHandler = async (request: FastifyRequest, reply: FastifyReply) => {
+    const selectedAlias = (request.routeOptions.url ?? '').endsWith('/news/selected/snapshot')
+    const parsed = (selectedAlias ? selectedSnapshotQuerySchema : snapshotQuerySchema).safeParse(
+      request.query,
+    )
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const d = parsed.data
     let fields: NewsMirrorFields = d.fields
-    let scope: NewsMirrorScope = d.scope
+    const rawScope = (request.query as { scope?: string } | undefined)?.scope
+    let scope: NewsMirrorScope = selectedAlias ? 'selected' : rawScope === 'all' ? 'all' : 'selected'
     let asOfSeq: number | null = null
     let after: { time: Date; id: string } | undefined
     if (d.page) {
@@ -1968,16 +1984,25 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       if (hasQueryParam(request.query, 'fields') && d.fields !== cursor.fields) {
         return reply.status(400).send(error(400, 'page 游标已锁定 fields，请与首页保持一致'))
       }
-      if (hasQueryParam(request.query, 'scope') && d.scope !== cursor.scope) {
+      if (selectedAlias) {
+        if (cursor.scope !== 'selected') {
+          return reply.status(400).send(error(400, 'page 游标已锁定 scope，请与首页保持一致'))
+        }
+      } else if (hasQueryParam(request.query, 'scope') && scope !== cursor.scope) {
         return reply.status(400).send(error(400, 'page 游标已锁定 scope，请与首页保持一致'))
       }
       fields = cursor.fields
-      scope = cursor.scope
+      scope = selectedAlias ? 'selected' : cursor.scope
       asOfSeq = cursor.asOfSeq
       after = { time: cursor.time, id: cursor.id }
     }
     const effectiveAsOfSeq = asOfSeq ?? (await findNewsMirrorHead()).seq
-    const result = await findNewsMirrorSnapshot({ scope, limit: d.limit, after })
+    const result = await findNewsMirrorSnapshot({
+      scope,
+      limit: d.limit,
+      after,
+      maxLimit: selectedAlias ? 1000 : 100,
+    })
     const items = result.list.map((a) => toMirrorArticleItem(a, fields))
     const last = result.list[result.list.length - 1]
     const nextPage =
@@ -2011,17 +2036,24 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       mirrorPayload,
       'public, max-age=30, stale-while-revalidate=60',
     )
-  })
+  }
+  server.get('/news/agent/snapshot', newsMirrorSnapshotHandler)
+  server.get('/news/selected/snapshot', newsMirrorSnapshotHandler)
 
   // GET /news/agent/ledger - Agent 镜像变更账本（3.2）：按水位返回 upsert/remove 原子变更
-  server.get('/news/agent/ledger', async (request, reply) => {
-    const parsed = ledgerQuerySchema.safeParse(request.query)
+  // GET /news/selected/changes - AIHOT 兼容入口：固定只看精选集合的原子增删改
+  const newsMirrorLedgerHandler = async (request: FastifyRequest, reply: FastifyReply) => {
+    const selectedAlias = (request.routeOptions.url ?? '').endsWith('/news/selected/changes')
+    const parsed = (selectedAlias ? selectedChangesQuerySchema : ledgerQuerySchema).safeParse(
+      request.query,
+    )
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const d = parsed.data
     let fields: NewsMirrorFields = d.fields
-    let scope: NewsMirrorScope = d.scope
+    const rawScope = (request.query as { scope?: string } | undefined)?.scope
+    let scope: NewsMirrorScope = selectedAlias ? 'selected' : rawScope === 'all' ? 'all' : 'selected'
     let afterSeq = 0
     if (d.cursor) {
       const cursor = decodeNewsMirrorSyncCursor(d.cursor)
@@ -2031,11 +2063,15 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       if (hasQueryParam(request.query, 'fields') && d.fields !== cursor.fields) {
         return reply.status(400).send(error(400, 'cursor 已锁定 fields，请与首页保持一致'))
       }
-      if (hasQueryParam(request.query, 'scope') && d.scope !== cursor.scope) {
+      if (selectedAlias) {
+        if (cursor.scope !== 'selected') {
+          return reply.status(400).send(error(400, 'cursor 已锁定 scope，请与首页保持一致'))
+        }
+      } else if (hasQueryParam(request.query, 'scope') && scope !== cursor.scope) {
         return reply.status(400).send(error(400, 'cursor 已锁定 scope，请与首页保持一致'))
       }
       fields = cursor.fields
-      scope = cursor.scope
+      scope = selectedAlias ? 'selected' : cursor.scope
       afterSeq = cursor.seq
     }
     const { events, hasMore } = await findNewsLedgerEvents(afterSeq, d.limit)
@@ -2074,7 +2110,9 @@ export const newsRoutes: FastifyPluginAsync = async (server) => {
       changes,
     }
     return replyWithDynamicAgentJson(request, reply, mirrorPayload, 'private, max-age=30')
-  })
+  }
+  server.get('/news/agent/ledger', newsMirrorLedgerHandler)
+  server.get('/news/selected/changes', newsMirrorLedgerHandler)
 
   // GET /news/feed.xml - 资讯 Atom 1.0 订阅源（公开，支持 topic / selected / limit）
   server.get('/news/feed.xml', async (request, reply) => {

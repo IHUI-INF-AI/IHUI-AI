@@ -47,7 +47,7 @@ const monthRows = [
 describe('news-agent-catalog 归档与主题目录', () => {
   it('kind=all 同时输出日报/周报/月报归档、答案地址与 Markdown 清单', () => {
     const answer = buildAgentReportArchiveAnswer({
-      apiVersion: '3.5.0',
+      apiVersion: '3.6.0',
       generatedAt: '2026-12-20T10:00:00.000Z',
       kind: 'all',
       limit: 30,
@@ -91,7 +91,7 @@ describe('news-agent-catalog 归档与主题目录', () => {
 
   it('按 kind 过滤且按 limit 截断，未选类型保持空数组', () => {
     const answer = buildAgentReportArchiveAnswer({
-      apiVersion: '3.5.0',
+      apiVersion: '3.6.0',
       generatedAt: '2026-12-20T10:00:00.000Z',
       kind: 'daily',
       limit: 1,
@@ -113,7 +113,7 @@ describe('news-agent-catalog 归档与主题目录', () => {
 
   it('无已发布报告时输出明确空态文案', () => {
     const answer = buildAgentReportArchiveAnswer({
-      apiVersion: '3.5.0',
+      apiVersion: '3.6.0',
       generatedAt: '2026-12-20T10:00:00.000Z',
       kind: 'monthly',
       limit: 30,
@@ -126,7 +126,7 @@ describe('news-agent-catalog 归档与主题目录', () => {
 
   it('主题目录与共享 NEWS_TOPIC_GROUPS 同源，输出 slug/关键词与过滤提示', () => {
     const answer = buildAgentTopicsAnswer({
-      apiVersion: '3.5.0',
+      apiVersion: '3.6.0',
       generatedAt: '2026-12-20T10:00:00.000Z',
     })
     const data = answer.data as {
@@ -140,7 +140,7 @@ describe('news-agent-catalog 归档与主题目录', () => {
     }
     const expectedCount = NEWS_TOPIC_GROUPS.reduce((sum, g) => sum + g.topics.length, 0)
     expect(data.type).toBe('topics')
-    expect(data.apiVersion).toBe('3.5.0')
+    expect(data.apiVersion).toBe('3.6.0')
     expect(data.count).toBe(expectedCount)
     expect(data.groups).toHaveLength(NEWS_TOPIC_GROUPS.length)
     expect(data.groups[0]?.id).toBe(NEWS_TOPIC_GROUPS[0]?.id)

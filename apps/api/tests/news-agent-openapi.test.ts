@@ -24,12 +24,12 @@ describe('news-agent-openapi', () => {
     >
   }
 
-  it('输出 OpenAPI 3.1 与 3.5.0 版本号', () => {
+  it('输出 OpenAPI 3.1 与 3.6.0 版本号', () => {
     expect(spec.openapi).toBe('3.1.0')
-    expect(spec.info.version).toBe('3.5.0')
+    expect(spec.info.version).toBe('3.6.0')
   })
 
-  it('覆盖统一入口、13 条专用短地址、镜像同步、OpenAPI、多流订阅矩阵（含 OPML）、公开 MCP、自动成刊与旧订阅源共 25 条路径', () => {
+  it('覆盖统一入口、专用短地址、重置监控、镜像同步（含 selected 兼容入口）、OpenAPI、多流订阅矩阵、公开 MCP 与自动成刊共 29 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -45,8 +45,17 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/monthly/{month}',
       '/api/news/agent/reports',
       '/api/news/agent/topics',
+      '/api/news/agent/resets',
+      '/api/news/agent/resets/{provider}',
+      '/api/news/agent/codex-resets',
+      '/api/news/agent/antigravity-resets',
+      '/api/news/agent/claude-resets',
+      '/api/news/agent/grok-bot-resets',
+      '/api/news/agent/minimax-resets',
       '/api/news/agent/snapshot',
       '/api/news/agent/ledger',
+      '/api/news/selected/snapshot',
+      '/api/news/selected/changes',
       '/api/news/agent/openapi',
       '/api/news/feeds',
       '/api/news/feeds.opml',
@@ -94,6 +103,8 @@ describe('news-agent-openapi', () => {
     expect(paramsOf('/api/news/agent/ledger')).toEqual(
       expect.arrayContaining(['limit', 'cursor', 'fields', 'scope']),
     )
+    expect(paramsOf('/api/news/selected/snapshot')).toEqual(['limit', 'page', 'fields'])
+    expect(paramsOf('/api/news/selected/changes')).toEqual(['limit', 'cursor', 'fields'])
     expect(paramsOf('/api/news/feeds')).toEqual(['format'])
     expect(paramsOf('/api/news/feeds.opml')).toEqual(['format'])
     expect(paramsOf('/api/news/feeds/{file}')).toEqual(expect.arrayContaining(['file', 'limit']))

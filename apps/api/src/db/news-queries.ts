@@ -205,6 +205,7 @@ export async function findNewsMirrorSnapshot(opts: {
   scope: 'selected' | 'all'
   limit: number
   after?: { time: Date; id: string }
+  maxLimit?: number
 }): Promise<{ list: ArticleWithCategory[]; hasMore: boolean }> {
   const articleTime = sql`date_trunc('milliseconds', coalesce(${newsArticles.originalPublishedAt}, ${newsArticles.publishedAt}, ${newsArticles.createdAt}))`
   const conds = [eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)]
@@ -214,7 +215,7 @@ export async function findNewsMirrorSnapshot(opts: {
       sql`(${articleTime}, ${newsArticles.id}) > (${opts.after.time.toISOString()}::timestamptz, ${opts.after.id}::uuid)`,
     )
   }
-  const safeLimit = Math.max(1, Math.min(opts.limit, 100))
+  const safeLimit = Math.max(1, Math.min(opts.limit, opts.maxLimit ?? 100))
   const rows = await db
     .select({ article: newsArticles, categoryName: newsCategories.name })
     .from(newsArticles)

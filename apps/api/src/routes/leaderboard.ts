@@ -40,7 +40,7 @@ function sendConditional(input: {
   reply
     .header('ETag', etag)
     .header('Cache-Control', LEADERBOARD_CACHE_CONTROL)
-    .header('X-News-Api-Version', '3.5.0')
+    .header('X-News-Api-Version', '3.6.0')
   if (etagMatches(request.headers['if-none-match'], etag)) {
     return reply.status(304).send()
   }
