@@ -34,9 +34,7 @@ import { upsertPricing } from '../services/pricing-service.js'
 import {
   getPricingOverview,
   getProfitReport,
-  getLiveProfitReport,
   type ProfitGroupBy,
-  type LiveProfitWindow,
   backfillCostPrices,
   backfillCallCosts,
   getChannelCostReport,
@@ -256,37 +254,8 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // GET /ai-pricing/live - 模型经营实时大屏(2026-12-22 立)
-  // 聚合中转计费收入/成本、ai-service 网关上游成本、媒体收入/成本;供大屏 5s 轮询。
-  server.get(
-    '/ai-pricing/live',
-    {
-      schema: {
-        summary: '模型经营实时利润大屏',
-        description:
-          '按窗口 today/24h/7d 实时聚合:LLM 中转实收与已留痕成本、平台网关上游成本、媒体实收与成本;' +
-          '成本未知部分只计收入不计毛利,明示成本覆盖率与缺口。',
-        tags: ['admin'],
-      },
-    },
-    async (request, reply) => {
-      const q = request.query as Record<string, string | undefined>
-      const raw = q['window']
-      if (raw !== undefined && raw !== 'today' && raw !== '24h' && raw !== '7d') {
-        return reply
-          .status(400)
-          .send(error(400, 'window 仅支持 today/24h/7d', 'VALIDATION_FAILED'))
-      }
-      const window: LiveProfitWindow =
-        raw === '24h' || raw === '7d' ? raw : 'today'
-      const rawLimit = q['limit'] ? Number(q['limit']) : undefined
-      const data = await getLiveProfitReport({
-        window,
-        limit: Number.isFinite(rawLimit) ? rawLimit : undefined,
-      })
-      return reply.send(success(data))
-    },
-  )
+  // GET /ai-pricing/live - 模型经营实时大屏已迁至 routes/admin/relay-pricing.ts
+  // (平台定价/运营面按 2026-12-22 机主决定走 requireAdminWithoutTotp,不强制 TOTP)。
 
   // POST /ai-pricing/backfill-cost - 回填模型采购成本列(幂等,2026-11-14 立)
   // 两段:先按 metadata.priceSource.profitFactor 反推;再用 ai_pricing 同模型 token
