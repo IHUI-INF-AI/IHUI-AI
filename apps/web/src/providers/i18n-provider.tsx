@@ -215,6 +215,12 @@ export function I18nProvider({
         if (slice && Object.keys(slice).length > 0) {
           // 顶层浅合并:切片只带本页命名空间,与已持有的壳级词库不重叠,不破坏既有引用
           setMessages((prev) => ({ ...prev, ...slice }))
+          // 切片已覆盖的命名空间当场销账并同步更新 ref:避免渲染尚未提交时 60ms 定时器
+          // 仍按旧词库判定缺失,又发一轮 ?ns= 补丁并触发第二次全树重渲染。
+          messagesRef.current = { ...messagesRef.current, ...slice }
+          if (nsPatchPendingRef.current) {
+            for (const k of Object.keys(slice)) nsPatchPendingRef.current.delete(k)
+          }
           settle()
           return
         }
