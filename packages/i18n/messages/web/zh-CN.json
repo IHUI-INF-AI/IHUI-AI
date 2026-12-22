@@ -7898,7 +7898,9 @@
       "knowledge": "知识库",
       "shortcuts": "快捷指令",
       "multiAgent": "多 Agent"
-    }
+    },
+    "loadFailed": "智能体详情加载失败",
+    "linkToMasterFailedWithDetail": "接入总管调度失败：{detail}"
   },
   "agentRuntimePanel": {
     "resumeUnavailable": "无法继续这次运行",
@@ -26882,7 +26884,11 @@
     "copyLink": "复制推广链接",
     "referralLinkHint": "复制推广链接发给朋友，对方打开订阅页会自动填入推广码。",
     "referralLoadError": "推广信息加载失败",
-    "commissionUnknown": "未知状态"
+    "commissionUnknown": "未知状态",
+    "needLogin": "请先登录后查看会员权益",
+    "myLoadFailed": "会员状态加载失败",
+    "loadFailed": "会员套餐加载失败",
+    "currencyNotice": "金额按参考汇率折算为 {currency}，实际扣费以人民币结算"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
@@ -36740,7 +36746,10 @@
     "hintKnowledge": "条目总数 · 喂给 AI 的资料底稿",
     "hintMemory": "AI 记住的偏好与事实 · 可逐条删",
     "valueZhihui": "{value} 智汇值",
-    "hintEarningsFrozen": "冻结 {frozen} · 可提现口径"
+    "hintEarningsFrozen": "冻结 {frozen} · 可提现口径",
+    "checkingAuth": "正在确认登录状态...",
+    "tabFiat": "真钱账户",
+    "tabPaperTrading": "AI 模拟盘"
   },
   "remoteUi": {
     "controlCenter": "控制中心",

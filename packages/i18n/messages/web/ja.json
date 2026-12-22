@@ -7928,7 +7928,9 @@
       "knowledge": "ナレッジ",
       "shortcuts": "ショートカット",
       "multiAgent": "マルチ Agent"
-    }
+    },
+    "loadFailed": "エージェント詳細の読み込みに失敗しました",
+    "linkToMasterFailedWithDetail": "マスターへの割り当てに失敗しました：{detail}"
   },
   "agentRuntimePanel": {
     "resumeUnavailable": "この実行を再開できません",
@@ -26681,7 +26683,11 @@
     "copyLink": "紹介リンクをコピー",
     "referralLinkHint": "紹介リンクを送ると、相手がサブスクリプションページを開いたときに紹介コードが自動入力されます。",
     "referralLoadError": "紹介情報の読み込みに失敗しました",
-    "commissionUnknown": "不明"
+    "commissionUnknown": "不明",
+    "needLogin": "会員特典を確認するにはログインしてください",
+    "myLoadFailed": "会員ステータスの読み込みに失敗しました",
+    "loadFailed": "会員プランの読み込みに失敗しました",
+    "currencyNotice": "金額は参考レートで {currency} に換算されます。実際の決済は人民元で行われます"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
@@ -36978,7 +36984,10 @@
     "hintKnowledge": "エントリの総数 · AI に入力されたデータのトランスクリプト",
     "hintMemory": "AIが記憶する好みや事実・1つずつ削除可能",
     "valueZhihui": "{value} 知恵交換価値",
-    "hintEarningsFrozen": "{frozen} の凍結 · 出金オプション"
+    "hintEarningsFrozen": "{frozen} の凍結 · 出金オプション",
+    "checkingAuth": "ログイン状態を確認中...",
+    "tabFiat": "現金口座",
+    "tabPaperTrading": "AI 模擬取引"
   },
   "remoteUi": {
     "title": "リモコン",

@@ -17,6 +17,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { isPermanentVipDuration, MONETIZATION_PRODUCTS, isRetiredCatalogOffer } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { getActiveCurrency, formatYuan as formatCNY } from '@/lib/display-currency'
@@ -77,7 +78,7 @@ export default function VipPage() {
   const { track } = useAnalytics()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   // 转化漏斗第一层：进入会员页即记一次曝光（匿名也记，失败静默）
   React.useEffect(() => {
@@ -111,7 +112,12 @@ export default function VipPage() {
     const timer = setTimeout(() => setLevelsSlow(true), 15000)
     return () => clearTimeout(timer)
   }, [levelsLoading])
-  const { data: myData } = useQuery({
+  const {
+    data: myData,
+    isLoading: myLoading,
+    error: myError,
+    refetch: refetchMy,
+  } = useQuery({
     queryKey: ['vip-my'],
     queryFn: () => apiOrThrow<{ vip: MyVip | null }>('/api/vip/my'),
     enabled: allow, // 2026-09-30 登录态门
@@ -128,6 +134,8 @@ export default function VipPage() {
   })
 
   const myVip = myData?.vip ?? null
+  // 已登录但会员状态尚未确认或读取失败时，不把用户当成新客去展示首单引流
+  const myVipSettled = ready && (!allow || (!myLoading && !myError))
   const billingPlans = plansData?.plans ?? []
   const hasRecurring = billingPlans.some((p) => p.isRecurring === true)
   const maxTrialDays = billingPlans
@@ -219,7 +227,7 @@ export default function VipPage() {
           <CurrencySwitcher />
           {getActiveCurrency() !== 'CNY' && (
             <p className="text-label text-muted-foreground">
-              金额按参考汇率折算为 {getActiveCurrency()}，实际扣费以人民币结算
+              {t('currencyNotice', { currency: getActiveCurrency() })}
             </p>
           )}
         </div>
@@ -252,7 +260,7 @@ export default function VipPage() {
       )}
 
       {/* 首单引流：新客首月 ¥19.9（每人限一次）；无体验档时回落原立即开通入口 */}
-      {!myVip && (
+      {myVipSettled && !myVip && (
         <div className="flex flex-col items-center justify-between gap-3 rounded-lg bg-amber-50/40 p-3 min-[640px]:flex-row">
           <div className="flex items-center gap-2 text-body">
             <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
@@ -293,7 +301,7 @@ export default function VipPage() {
       )}
 
       {/* 免费 vs 会员额度对比:把"付费到底多得到什么"直接摆在用户眼前 */}
-      {!myVip && paidDailyPoints > 0 && (
+      {myVipSettled && !myVip && paidDailyPoints > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg bg-muted/30 p-3 text-body">
           <span className="text-muted-foreground">
             {t('quotaFreeLabel')}{' '}
@@ -317,9 +325,28 @@ export default function VipPage() {
         </div>
       )}
 
-      {!allow ? (
+      {!ready ? (
+        // 登录态确认前先显示加载，避免登录用户首屏误见登录引导
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : !allow ? (
         // 2026-09-30 登录态门
-        <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
+        <AuthGatePrompt message={t('needLogin')} actionLabel={tc('login')} />
+      ) : myLoading ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : myError ? (
+        <ErrorState
+          dense
+          message={t('myLoadFailed')}
+          hint={(myError as Error).message}
+          onRetry={() => void refetchMy()}
+          retryLabel={t('retry')}
+        />
       ) : myVip ? (
         <Card className="bg-amber-50/40">
           <CardContent className="min-[640px]:p-3 flex flex-col gap-2 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
@@ -370,12 +397,12 @@ export default function VipPage() {
           {t('loading')}
         </div>
       ) : levelsError && !showingFallback ? (
-        <div className="form-error-box">
-          <p>{levelsError}</p>
-          <Button variant="outline" size="sm" className="mt-2" onClick={() => void loadLevels()}>
-            {t('retry')}
-          </Button>
-        </div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={levelsError}
+          onRetry={() => void loadLevels()}
+          retryLabel={t('retry')}
+        />
       ) : cardLevels.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <Crown className="h-8 w-8 text-muted-foreground" />

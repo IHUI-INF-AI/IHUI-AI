@@ -7898,7 +7898,9 @@
       "knowledge": "知識庫",
       "shortcuts": "快捷指令",
       "multiAgent": "多 Agent"
-    }
+    },
+    "loadFailed": "智慧體詳情載入失敗",
+    "linkToMasterFailedWithDetail": "接入總管調度失敗：{detail}"
   },
   "agentRuntimePanel": {
     "resumeUnavailable": "無法繼續這次執行",
@@ -26872,7 +26874,11 @@
     "copyLink": "複製推廣連結",
     "referralLinkHint": "複製推廣連結發給朋友，對方開啟訂閱頁會自動填入推廣碼。",
     "referralLoadError": "推廣資訊載入失敗",
-    "commissionUnknown": "未知狀態"
+    "commissionUnknown": "未知狀態",
+    "needLogin": "請先登入後查看會員權益",
+    "myLoadFailed": "會員狀態載入失敗",
+    "loadFailed": "會員方案載入失敗",
+    "currencyNotice": "金額按參考匯率折算為 {currency}，實際扣費以人民幣結算"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",
@@ -36740,7 +36746,10 @@
     "hintKnowledge": "條目總數 · 餵給 AI 的資料底稿",
     "hintMemory": "AI 記住的偏好與事實 · 可逐條刪",
     "valueZhihui": "{value} 智匯值",
-    "hintEarningsFrozen": "凍結 {frozen} · 可提現口徑"
+    "hintEarningsFrozen": "凍結 {frozen} · 可提現口徑",
+    "checkingAuth": "正在確認登入狀態...",
+    "tabFiat": "真錢帳戶",
+    "tabPaperTrading": "AI 模擬盤"
   },
   "remoteUi": {
     "controlCenter": "控制中心",

@@ -15,10 +15,11 @@ import { Loader2, ArrowLeft, Pencil, Sparkles, Tag } from 'lucide-react'
 import Image from 'next/image'
 
 import { apiOrThrow } from '@/lib/api'
-import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { Button, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Avatar, VipBadge } from '@/components/data'
+import { toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { DescriptionList } from '@/components/data/DescriptionList'
 import { AgentPublicPanel } from '@/components/agents/agent-public-panel'
 import { AgentProgressPanel } from '@/components/ai/agent-progress-panel'
@@ -179,6 +180,7 @@ export default function AgentDetailPage() {
     data: agent,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['agents', 'detail', id],
     queryFn: () => apiOrThrow<Agent>(`/api/agents/${id}`),
@@ -239,7 +241,7 @@ export default function AgentDetailPage() {
       )
     } catch (err) {
       const detail = errorMessageOr(err, '')
-      toast.error(detail ? `${t('linkToMasterFailed')}：${detail}` : t('linkToMasterFailed'))
+      toast.error(detail ? t('linkToMasterFailedWithDetail', { detail }) : t('linkToMasterFailed'))
     } finally {
       setLinking(false)
     }
@@ -294,7 +296,12 @@ export default function AgentDetailPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : !agent ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-12 text-center">
           <Sparkles className="h-10 w-10 text-muted-foreground/40" />

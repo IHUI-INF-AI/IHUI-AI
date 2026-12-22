@@ -7898,7 +7898,9 @@
       "knowledge": "Knowledge",
       "shortcuts": "Shortcut commands",
       "multiAgent": "Multi-agent"
-    }
+    },
+    "loadFailed": "Could not load agent details",
+    "linkToMasterFailedWithDetail": "Could not hand off to the Master: {detail}"
   },
   "agentRuntimePanel": {
     "resumeUnavailable": "Unable to resume this run",
@@ -26857,7 +26859,11 @@
     "copyLink": "Copy referral link",
     "referralLinkHint": "Share this link — the referral code is filled in automatically on the subscription page.",
     "referralLoadError": "Failed to load referral info",
-    "commissionUnknown": "Unknown"
+    "commissionUnknown": "Unknown",
+    "needLogin": "Sign in to view membership benefits",
+    "myLoadFailed": "Could not load your membership status",
+    "loadFailed": "Could not load membership plans",
+    "currencyNotice": "Amounts are converted at the reference rate to {currency}; actual charges are settled in CNY"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",
@@ -36974,7 +36980,10 @@
     "hintKnowledge": "Total number of entries · Transcript of data fed to AI",
     "hintMemory": "Preferences and facts remembered by AI · Can be deleted one by one",
     "valueZhihui": "{value} Wisdom exchange value",
-    "hintEarningsFrozen": "Freeze {frozen} · Withdrawal options"
+    "hintEarningsFrozen": "Freeze {frozen} · Withdrawal options",
+    "checkingAuth": "Checking sign-in status...",
+    "tabFiat": "Cash account",
+    "tabPaperTrading": "AI paper trading"
   },
   "remoteUi": {
     "title": "remote control",

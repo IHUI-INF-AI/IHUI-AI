@@ -14,6 +14,7 @@ import {
   Image as ImageIcon,
   KeyRound,
   ListChecks,
+  Loader2,
   Wallet,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -74,7 +75,7 @@ const ASSET_TABS: readonly AssetTab[] = ['overview', 'zhihui-value', 'fiat', 'pa
 export default function AssetsPage() {
   const tn = useTranslations('nav')
   const t = useTranslations('assetsPage')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const [tab, setTab] = React.useState<AssetTab>('overview')
   const [snapshot, setSnapshot] = React.useState<AssetSnapshot>({})
   const [loading, setLoading] = React.useState(false)
@@ -84,8 +85,8 @@ export default function AssetsPage() {
       [
         { key: 'overview', label: tn('assets') },
         { key: 'zhihui-value', label: t('tabZhihuiValue') },
-        { key: 'fiat', label: '真钱账户' },
-        { key: 'paper-trading', label: 'AI 模拟盘' },
+        { key: 'fiat', label: t('tabFiat') },
+        { key: 'paper-trading', label: t('tabPaperTrading') },
       ] as const satisfies ReadonlyArray<{
         key: AssetTab
         label: string
@@ -188,6 +189,15 @@ export default function AssetsPage() {
     a.click()
     window.URL.revokeObjectURL(url)
   }, [cards])
+
+  if (!ready) {
+    return (
+      <div className="text-muted-foreground mx-auto flex w-full max-w-3xl items-center justify-center gap-2 px-4 py-16 text-body">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        {t('checkingAuth')}
+      </div>
+    )
+  }
 
   if (!allow) {
     return (
