@@ -14,6 +14,7 @@ import { formatLocalYm } from '@ihui/shared/utils/date-utils'
 // (D09 财务专家包与会话预路由都会自动并入白名单,模型分阶段调用);
 // 进度回显 = 复用 plan_updated / tool-call-start SSE 帧写进消息级 planSteps 的既有链路。
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -39,13 +40,18 @@ import {
   Textarea,
   NativeSelect,
 } from '@ihui/ui-react'
-import { PlanStepsCard } from '@/components/ai/progress-sections/plan-steps-card'
 import { useChat } from '@/hooks/use-chat'
 import { useChatStore } from '@/stores/chat'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import type { PlanStep } from '@/hooks/use-agent-progress'
 import { AutomationCard, type AutomationLaunchOptions } from './automation-card'
 import { PageShell } from '@/components/common'
+
+/** 计划步骤卡片只在已有 AI 进度时出现，按需加载避免进入发起台首屏入口。 */
+const PlanStepsCard = dynamic(
+  () => import('@/components/ai/progress-sections/plan-steps-card').then((m) => m.PlanStepsCard),
+  { loading: () => null },
+)
 
 const currentMonth = () => formatLocalYm(new Date())
 
