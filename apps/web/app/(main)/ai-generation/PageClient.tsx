@@ -5,21 +5,24 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import type { GenerationType, ImageProvider, VideoProvider } from '@/components/ai/types'
 import { ResourceLibrary } from '@/components/ai-generation/resource-library'
 
 import { AiGenerationHeader } from './AiGenerationHeader'
 import { AiGenerationContent } from './AiGenerationContent'
-import { AiGenerationPreview } from './AiGenerationPreview'
 import { callApi } from './helpers'
+
+/** 生成结果预览(图片查看器/视频播放器)只在拿到产物后按需加载。 */
+const AiGenerationPreview = dynamic(
+  () => import('./AiGenerationPreview').then((m) => m.AiGenerationPreview),
+  { loading: () => null },
+)
 import type { ResourceType } from './types'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { PageShell } from '@/components/common'
-import {
-  openPaidConsentFromError,
-  takePaidConsentToken,
-} from '@/stores/ai-paid-consent-dialog'
+import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 
 export default function AiGenerationPageClient() {
   const [type, setType] = React.useState<GenerationType>('auto')
@@ -124,20 +127,16 @@ export default function AiGenerationPageClient() {
   }
 
   const onGenerateAudio = (prompt: string, voice: string) =>
-    callApi(
-      '/api/ai/audio/speech',
-      { text: prompt, voice },
-      'media',
-      { providerCode: 'dashscope', modelId: 'cosyvoice-v2' },
-    )
+    callApi('/api/ai/audio/speech', { text: prompt, voice }, 'media', {
+      providerCode: 'dashscope',
+      modelId: 'cosyvoice-v2',
+    })
 
   const onGenerateMusic = (prompt: string, genre: string, duration: number) =>
-    callApi(
-      '/api/ai/suno/generate',
-      { prompt: `${genre} ${prompt}`, duration },
-      'media',
-      { providerCode: 'suno', modelId: 'suno' },
-    )
+    callApi('/api/ai/suno/generate', { prompt: `${genre} ${prompt}`, duration }, 'media', {
+      providerCode: 'suno',
+      modelId: 'suno',
+    })
 
   const onGenerateCode = (prompt: string, language: string) =>
     callApi(
@@ -148,12 +147,10 @@ export default function AiGenerationPageClient() {
     )
 
   const onGenerate3D = (prompt: string, format: string) =>
-    callApi(
-      '/api/ai/tencent/hunyuan3d/submit',
-      { Prompt: prompt, ResultFormat: format },
-      'media',
-      { providerCode: 'tencent', modelId: 'hunyuan3d' },
-    )
+    callApi('/api/ai/tencent/hunyuan3d/submit', { Prompt: prompt, ResultFormat: format }, 'media', {
+      providerCode: 'tencent',
+      modelId: 'hunyuan3d',
+    })
 
   const setters: Partial<Record<GenerationType, (v: string) => void>> = {
     auto: setAutoMode,
@@ -203,14 +200,16 @@ export default function AiGenerationPageClient() {
         </div>
       </div>
 
-      <AiGenerationPreview
-        lastImage={lastImage}
-        lastVideo={lastVideo}
-        onClear={() => {
-          setLastImage(null)
-          setLastVideo(null)
-        }}
-      />
+      {lastImage || lastVideo ? (
+        <AiGenerationPreview
+          lastImage={lastImage}
+          lastVideo={lastVideo}
+          onClear={() => {
+            setLastImage(null)
+            setLastVideo(null)
+          }}
+        />
+      ) : null}
     </PageShell>
   )
 }
