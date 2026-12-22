@@ -6,16 +6,24 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@ihui/ui-react'
 import { ModelsHeader } from './ModelsHeader'
 import { ModelsNav } from './ModelsNav'
-import { ModelsMarketplace } from './ModelsMarketplace'
-import { AiNewsStrip } from './AiNewsStrip'
 import { PROVIDERS, fetchModels, fetchRelayPeakWindows, isFreeModel } from './helpers'
 import type { Provider } from './types'
 import { PageShell } from '@/components/common'
+
+/** 模型广场主体卡片网格与 AI 资讯条带按需分包，首屏先出统计头与厂商导航。 */
+const ModelsMarketplace = dynamic(
+  () => import('./ModelsMarketplace').then((m) => m.ModelsMarketplace),
+  { loading: () => null },
+)
+const AiNewsStrip = dynamic(() => import('./AiNewsStrip').then((m) => m.AiNewsStrip), {
+  loading: () => null,
+})
 
 /**
  * A 套壳:output:export 不支持 searchParams: Promise + await fetchModels() SSR
