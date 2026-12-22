@@ -1,0 +1,460 @@
+/**
+ * Artifacts 页面运行时 HTTP 接口（2026-12-23 第 302 批）。
+ *
+ * - POST /a/<ref>/_api/db      页面数据面（get/query/set/update/delete，令牌 + db 能力）
+ * - POST /a/<ref>/_api/publish 页面自发布（html 或 files，base 版本冲突检测）
+ * - POST /a/<ref>/_api/meta    批量查制品标题
+ * - POST /a/<ref>/_api/upload  上传资产（raw body + type）
+ * - POST /a/<ref>/_api/assets  列出/删除资产
+ * - GET  /_blob/<id>           公开只读资产回放
+ * 仅回环 Host 可调用；令牌只出现在导航打开的 HTML 中；所有写操作复用 301 批存储与数据面。
+ */
+import { createReadStream, promises as fs } from 'node:fs'
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import {
+  ArtifactError,
+  ARTIFACT_ID_LEN,
+  artifactData,
+  parseArtifactRef,
+  publishArtifact,
+  readArtifactMeta,
+} from './relay-magpie-artifacts.js'
+import {
+  ARTIFACT_MAX_API_BODY,
+  ArtifactRuntimeError,
+  deleteArtifactAsset,
+  listArtifactAssets,
+  openArtifactAsset,
+  uploadArtifactAsset,
+  verifyArtifactPageToken,
+} from './relay-magpie-artifacts-runtime.js'
+
+interface ParsedRef {
+  id: string
+  version: number
+}
+
+function parseRefSegment(seg: string): ParsedRef | null {
+  const m = /^([a-z2-7]{26})(?:@(\d+))?$/.exec(seg)
+  if (!m) return null
+  let version = 0
+  if (m[2]) {
+    const n = Number(m[2])
+    if (!Number.isInteger(n) || n < 1) return null
+    version = n
+  }
+  return { id: m[1]!, version }
+}
+
+export function artifactRuntimeFor(request: FastifyRequest): boolean {
+  const mode = String(request.headers['sec-fetch-mode'] ?? '').toLowerCase()
+  return mode === '' || mode === 'navigate'
+}
+
+function loopbackRequest(request: FastifyRequest): boolean {
+  const h = (request.hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1'
+}
+
+function apiError(reply: FastifyReply, e: unknown) {
+  let status = 500
+  let code = 'unavailable'
+  let message = 'artifact runtime failed'
+  let extra: Record<string, unknown> = {}
+  if (e instanceof ArtifactRuntimeError) {
+    status = e.status
+    code = e.code
+    message = e.message
+    extra = e.extra
+  } else if (e instanceof ArtifactError) {
+    code = e.code
+    message = e.message
+    if (e.code === 'not_found') status = 404
+    else if (e.code === 'conflict') status = 409
+    else if (e.code === 'too_large') status = 413
+    else if (e.code === 'no_db' || e.code === 'forbidden') status = 403
+    else status = 400
+  }
+  return reply
+    .status(status)
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify({ error: { code, message, ...extra } }))
+}
+
+async function openRuntime(
+  request: FastifyRequest,
+  refSeg: string,
+  token: string,
+  caps: string[],
+): Promise<{ id: string; n: number; capabilities: Record<string, Record<string, unknown>> }> {
+  if (!loopbackRequest(request)) {
+    throw new ArtifactRuntimeError(
+      'revoked',
+      "an artifact's data is reached from this computer only",
+      403,
+    )
+  }
+  const ref = parseRefSegment(refSeg)
+  if (!ref) throw new ArtifactRuntimeError('not_granted', 'no such artifact here', 404)
+  if (!(await verifyArtifactPageToken(ref.id, token))) {
+    throw new ArtifactRuntimeError('not_granted', "this isn't the artifact's own page", 403)
+  }
+  let meta
+  try {
+    meta = await readArtifactMeta(ref.id)
+  } catch {
+    throw new ArtifactRuntimeError('revoked', 'the artifact is gone', 404)
+  }
+  const n = ref.version || meta.versions[meta.versions.length - 1]!.n
+  const version = meta.versions.find((v) => v.n === n)
+  if (!version) throw new ArtifactRuntimeError('revoked', 'no such version', 404)
+  const declared = version.capabilities ?? {}
+  if (!caps.some((c) => Object.prototype.hasOwnProperty.call(declared, c))) {
+    throw new ArtifactRuntimeError(
+      'not_granted',
+      `this version of the page doesn't declare ${caps.join(' or ')}`,
+      403,
+    )
+  }
+  return { id: ref.id, n, capabilities: declared }
+}
+
+function bodyBuffer(request: FastifyRequest): Buffer {
+  const b = request.body
+  if (Buffer.isBuffer(b)) return b
+  if (typeof b === 'string') return Buffer.from(b, 'utf8')
+  if (b && typeof b === 'object') return Buffer.from(JSON.stringify(b), 'utf8')
+  return Buffer.alloc(0)
+}
+
+function parseBody(request: FastifyRequest): Record<string, unknown> {
+  const raw = bodyBuffer(request)
+  if (raw.length > ARTIFACT_MAX_API_BODY) {
+    throw new ArtifactRuntimeError('invalid_argument', 'a call is at most 1 MiB', 413)
+  }
+  try {
+    const parsed = JSON.parse(raw.toString('utf8')) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new ArtifactRuntimeError('transform_error', 'the call must be a JSON object', 400)
+    }
+    return parsed as Record<string, unknown>
+  } catch (e) {
+    if (e instanceof ArtifactRuntimeError) throw e
+    throw new ArtifactRuntimeError(
+      'transform_error',
+      `the call isn't JSON: ${(e as Error).message}`,
+      400,
+    )
+  }
+}
+
+function strField(v: unknown): string {
+  return typeof v === 'string' ? v : ''
+}
+
+async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['db'])
+  const op = strField(body.op)
+  const id = open.id
+  let out: unknown = {}
+  if (op === 'get') {
+    const path = strField(body.path)
+    try {
+      const res = (await artifactData(id, 'get', { path })) as { id: string } & Record<
+        string,
+        unknown
+      >
+      const data: Record<string, unknown> = { ...(res as Record<string, unknown>) }
+      delete data.id
+      out = { doc: { id: res.id, path, data, version: 1, updated: Date.now() } }
+    } catch (e) {
+      if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
+      else throw e
+    }
+  } else if (op === 'query') {
+    const collection = strField(body.collection)
+    const where = Array.isArray(body.where) ? body.where : []
+    const orderBy = strField(body.orderBy)
+    const desc = body.desc === true
+    const limitRaw = Number(body.limit ?? 0)
+    const limit = Number.isInteger(limitRaw) && limitRaw > 0 ? Math.min(limitRaw, 1000) : 100
+    const rows = (await artifactData(id, 'query', {
+      path: collection,
+      where,
+      order_by: orderBy,
+      desc,
+      limit,
+    })) as Array<{ id: string } & Record<string, unknown>>
+    out = {
+      docs: rows.map((row) => {
+        const data: Record<string, unknown> = { ...(row as Record<string, unknown>) }
+        delete data.id
+        return {
+          id: row.id,
+          path: `${collection}/${row.id}`,
+          data,
+          version: 1,
+          updated: Date.now(),
+        }
+      }),
+    }
+  } else if (op === 'set' || op === 'update' || op === 'delete') {
+    out = await artifactData(id, op, {
+      path: strField(body.path),
+      data: body.data as Record<string, unknown>,
+    })
+    out = {}
+  } else {
+    throw new ArtifactRuntimeError(
+      'capability_removed',
+      `${JSON.stringify(op)} isn't a store call`,
+      400,
+    )
+  }
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(out))
+}
+
+function publishAllowed(caps: Record<string, Record<string, unknown>>): boolean {
+  for (const key of ['artifact', 'self']) {
+    const c = caps[key]
+    if (c && typeof c === 'object' && c.publish === false) return false
+  }
+  return true
+}
+
+async function handlePublish(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
+  if (!publishAllowed(open.capabilities)) {
+    throw new ArtifactRuntimeError('not_granted', 'the artifact declares publish: false', 403)
+  }
+  const meta = await readArtifactMeta(open.id)
+  const latest = meta.versions[meta.versions.length - 1]!.n
+  const base = Number(body.base)
+  if (!Number.isInteger(base) || base < 1) {
+    throw new ArtifactRuntimeError(
+      'invalid_content',
+      'publish needs the version it is based on',
+      400,
+    )
+  }
+  if (base !== latest) {
+    throw new ArtifactRuntimeError(
+      'conflict',
+      `artifact ${open.id} is already at version ${latest}`,
+      409,
+      { live: latest },
+    )
+  }
+  let html: string | undefined
+  const files: Record<string, { text?: string; base64?: string; remove?: boolean } | null> = {}
+  if (body.html !== undefined) {
+    if (typeof body.html !== 'string' || !/^\s*<!doctype\s+html/i.test(body.html)) {
+      throw new ArtifactRuntimeError(
+        'invalid_content',
+        'publish(html) needs a whole document starting with <!doctype',
+        400,
+      )
+    }
+    html = body.html
+  } else if (body.files && typeof body.files === 'object' && !Array.isArray(body.files)) {
+    for (const [path, rawEntry] of Object.entries(body.files as Record<string, unknown>)) {
+      const entry =
+        rawEntry && typeof rawEntry === 'object' && !Array.isArray(rawEntry)
+          ? (rawEntry as Record<string, unknown>)
+          : null
+      if (rawEntry === null || (entry && entry.delete === true)) {
+        if (path === 'index.html' || path === './index.html') {
+          throw new ArtifactRuntimeError(
+            'invalid_content',
+            'index.html is the page and cannot be deleted',
+            400,
+          )
+        }
+        files[path] = null
+        continue
+      }
+      if (!entry)
+        throw new ArtifactRuntimeError('invalid_content', `${path}: unsupported file entry`, 400)
+      if (typeof entry.text === 'string') {
+        if (path === 'index.html' || path === './index.html') {
+          if (!/^\s*<!doctype\s+html/i.test(entry.text)) {
+            throw new ArtifactRuntimeError(
+              'invalid_content',
+              'index.html must be a whole document starting with <!doctype',
+              400,
+            )
+          }
+          html = entry.text
+        } else {
+          files[path] = { text: entry.text }
+        }
+        continue
+      }
+      if (typeof entry.base64 === 'string') {
+        if (path === 'index.html' || path === './index.html') {
+          throw new ArtifactRuntimeError(
+            'invalid_content',
+            'index.html must be published as text',
+            400,
+          )
+        }
+        files[path] = { base64: entry.base64 }
+        continue
+      }
+      throw new ArtifactRuntimeError(
+        'invalid_content',
+        `${path}: a file is text, base64, delete or null`,
+        400,
+      )
+    }
+  } else {
+    throw new ArtifactRuntimeError('invalid_content', 'publish takes html or files by path', 400)
+  }
+  const res = await publishArtifact(
+    { id: open.id, version: base, html, files: Object.keys(files).length ? files : undefined },
+    { agent: 'page' },
+  )
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify({ version: res.version.n }))
+}
+
+function metaRefId(ref: string): string | null {
+  const direct = parseArtifactRef(ref)
+  if (direct) return direct.id
+  const m = new RegExp(`(?:^|[^a-z2-7])([a-z2-7]{${ARTIFACT_ID_LEN}})(?:$|[^a-z2-7])`).exec(ref)
+  return m ? m[1]! : null
+}
+
+async function handleMeta(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  await openRuntime(request, refSeg, strField(body.t), ['artifact', 'self'])
+  const refs = Array.isArray(body.refs) ? body.refs.slice(0, 200).map(String) : []
+  const artifacts: Record<string, { id: string; title: string; type: string | null }> = {}
+  for (const r of refs) {
+    const id = metaRefId(r)
+    if (!id) {
+      artifacts[r] = { id: '', title: '', type: null }
+      continue
+    }
+    try {
+      const meta = await readArtifactMeta(id)
+      artifacts[r] = { id, title: meta.title, type: 'text/html' }
+    } catch {
+      artifacts[r] = { id: '', title: '', type: null }
+    }
+  }
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify({ artifacts }))
+}
+
+async function handleUpload(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const q = request.query as { t?: string; type?: string }
+  const open = await openRuntime(request, refSeg, strField(q.t), ['assets'])
+  const raw = bodyBuffer(request)
+  const res = await uploadArtifactAsset(open.id, raw, strField(q.type))
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(
+      JSON.stringify({
+        id: res.asset.id,
+        url: `/_blob/${res.asset.id}`,
+        sizeBytes: res.asset.size,
+        contentType: res.asset.contentType,
+      }),
+    )
+}
+
+async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg: string) {
+  const body = parseBody(request)
+  const open = await openRuntime(request, refSeg, strField(body.t), ['assets'])
+  const op = strField(body.op)
+  let out: unknown
+  if (op === 'list') out = await listArtifactAssets(open.id)
+  else if (op === 'delete') out = await deleteArtifactAsset(open.id, strField(body.ref))
+  else
+    throw new ArtifactRuntimeError(
+      'invalid_request',
+      `${JSON.stringify(op)} isn't list or delete`,
+      400,
+    )
+  return reply
+    .header('Content-Type', 'application/json; charset=utf-8')
+    .header('Access-Control-Allow-Origin', '*')
+    .header('Cache-Control', 'no-store')
+    .header('X-Content-Type-Options', 'nosniff')
+    .send(JSON.stringify(out))
+}
+
+export async function handleArtifactRuntimePost(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const params = request.params as { ref?: string; call?: string }
+    const refSeg = params.ref ?? ''
+    const call = params.call ?? ''
+    if (call === 'db') return await handleDb(request, reply, refSeg)
+    if (call === 'publish') return await handlePublish(request, reply, refSeg)
+    if (call === 'meta') return await handleMeta(request, reply, refSeg)
+    if (call === 'upload') return await handleUpload(request, reply, refSeg)
+    if (call === 'assets') return await handleAssets(request, reply, refSeg)
+    return apiError(reply, new ArtifactRuntimeError('not_found', 'no such runtime call', 404))
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}
+
+export async function serveArtifactBlob(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const id = String((request.params as { id?: string }).id ?? '')
+    const found = await openArtifactAsset(id)
+    if (!found) {
+      return reply
+        .status(404)
+        .header('Content-Type', 'text/plain; charset=utf-8')
+        .header('X-Content-Type-Options', 'nosniff')
+        .send('no such asset')
+    }
+    const contentType = found.asset.contentType.startsWith('text/')
+      ? `${found.asset.contentType}; charset=utf-8`
+      : found.asset.contentType
+    reply
+      .header('Content-Type', contentType)
+      .header('Content-Length', String(found.asset.size))
+      .header(
+        'Content-Security-Policy',
+        "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
+      )
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Referrer-Policy', 'no-referrer')
+      .header('Access-Control-Allow-Origin', '*')
+      .header('Cache-Control', 'public, max-age=31536000, immutable')
+      .header('ETag', `"blob-${found.asset.id}"`)
+    if (request.headers['if-none-match'] === `"blob-${found.asset.id}"`) {
+      return reply.status(304).send()
+    }
+    const st = await fs.stat(found.absolutePath)
+    if (!st.isFile()) return reply.status(404).send('no such asset')
+    return reply.status(200).send(createReadStream(found.absolutePath))
+  } catch (e) {
+    return apiError(reply, e)
+  }
+}

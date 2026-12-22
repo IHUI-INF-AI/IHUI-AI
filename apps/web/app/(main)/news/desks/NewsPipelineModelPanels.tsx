@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Cpu, GitCompareArrows, RefreshCw, ShieldCheck } from 'lucide-react'
 import {
@@ -88,7 +89,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
       setStats(res.data.stats)
       setUseModel(res.data.useModel)
     } catch (err) {
-      setStatsError(err instanceof Error ? err.message : '读取模型调用统计失败')
+      setStatsError(toFriendlyOr(err, '读取模型调用统计失败'))
     } finally {
       setStatsLoading(false)
     }
@@ -119,7 +120,7 @@ export function NewsPipelineModelPanels({ refreshKey = 0 }: { refreshKey?: numbe
       setComparison(res.data.comparison)
       void loadStats()
     } catch (err) {
-      setCompareError(err instanceof Error ? err.message : '多模型对比失败')
+      setCompareError(toFriendlyOr(err, '多模型对比失败'))
     } finally {
       setComparing(false)
     }

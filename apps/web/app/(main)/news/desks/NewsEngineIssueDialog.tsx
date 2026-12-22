@@ -5,6 +5,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { CalendarRange, CheckCircle2, Copy, ExternalLink, RefreshCw, TriangleAlert, Wand2 } from 'lucide-react'
@@ -61,7 +62,7 @@ export function NewsEngineIssueDialog({
       setTone('ok')
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errLoad'))
+      setMessage(toFriendlyOr(err, t('errLoad')))
     } finally {
       setLoading(false)
     }
@@ -92,7 +93,7 @@ export function NewsEngineIssueDialog({
       await loadList(res.data.issue)
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errGenerate'))
+      setMessage(toFriendlyOr(err, t('errGenerate')))
     } finally {
       setBusy('')
     }
@@ -116,7 +117,7 @@ export function NewsEngineIssueDialog({
       await loadList()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errScheduled'))
+      setMessage(toFriendlyOr(err, t('errScheduled')))
     } finally {
       setBusy('')
     }

@@ -5,6 +5,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { CheckCircle2, Database, FlaskConical, Plus, Power, RefreshCw, Trash2, TriangleAlert } from 'lucide-react'
@@ -83,7 +84,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
       setTone('ok')
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errLoad'))
+      setMessage(toFriendlyOr(err, t('errLoad')))
     } finally {
       setLoading(false)
     }
@@ -103,7 +104,7 @@ export function NewsSourceOpsDialog({ open, onOpenChange }: { open: boolean; onO
       await loadAll()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errAction'))
+      setMessage(toFriendlyOr(err, t('errAction')))
     } finally {
       setBusy('')
     }

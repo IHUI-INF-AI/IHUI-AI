@@ -1,11 +1,11 @@
 /**
- * /a/<id>/ 与 /a/<id>@<n>/ — 本机产物页公开读取（2026-12-23 第 301 批）。
+ * /a/<id>/、/a/<id>@<n>/、运行时 _api 与 /_blob/<id> — 本机产物页（2026-12-23 第 301/302 批）。
  *
  * 对齐上游 artifactPage：产物页是别人的代码，在独立不透明源沙箱里跑：
  * - CSP sandbox 无 allow-same-origin，读不到网关 Cookie/存储/响应；
  * - nosniff + Referrer-Policy: no-referrer；辅助文件带 ACAO * 供模块脚本与 fetch 读取；
  * - 编号版本不可变强缓存一年，最新版本 no-cache + ETag；支持 Range 读取大文件；
- * - 仅只读静态页（本部署未内置页面能力运行时，_api 与 app 安装清单不在本批）。
+ * - 导航打开的页面按版本能力注入独立实现的 window.claude 运行时；_api 复用 301 存储与数据面。
  */
 import { createReadStream } from 'node:fs'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
@@ -18,6 +18,17 @@ import {
   openArtifactFile,
   pageTitle,
 } from '../services/relay-magpie-artifacts.js'
+import {
+  ARTIFACT_MAX_API_BODY,
+  artifactPageToken,
+  injectArtifactRuntime,
+  type ArtifactRuntimeConfig,
+} from '../services/relay-magpie-artifacts-runtime.js'
+import {
+  artifactRuntimeFor,
+  handleArtifactRuntimePost,
+  serveArtifactBlob,
+} from '../services/relay-magpie-artifacts-runtime-api.js'
 
 export const ARTIFACT_PAGE_CSP = [
   'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
@@ -27,7 +38,7 @@ export const ARTIFACT_PAGE_CSP = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
-  "connect-src 'self' https:",
+  "connect-src 'self' http: https:",
 ].join('; ')
 
 function decodeSeg(raw: string): string {
@@ -161,6 +172,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         .header('Access-Control-Allow-Origin', '*')
         .header('Cache-Control', pinned ? 'public, max-age=31536000, immutable' : 'no-cache')
         .header('ETag', etag)
+      if (isHtml && rel === undefined) reply.header('Vary', 'Sec-Fetch-Mode')
       if (request.headers['if-none-match'] === etag) {
         file.stream.destroy()
         return reply.status(304).send()
@@ -170,7 +182,20 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
         const chunks: Buffer[] = []
         for await (const c of file.stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c))
         const rawHtml = Buffer.concat(chunks).toString('utf8')
-        const html = htmlFragment(rawHtml, file.meta.title || pageTitle(rawHtml) || ref.id)
+        let html = htmlFragment(rawHtml, file.meta.title || pageTitle(rawHtml) || ref.id)
+        if (artifactRuntimeFor(request)) {
+          const token = await artifactPageToken(ref.id)
+          const config: ArtifactRuntimeConfig = {
+            api: `/a/${ref.id}${pinned ? `@${ref.version}` : ''}`,
+            token,
+            caps: file.version.capabilities ?? {},
+            version: file.version.n,
+            pinned,
+            home: `/a/${ref.id}/`,
+            viewer: { id: 'owner', name: '', owner: true, guest: false },
+          }
+          html = injectArtifactRuntime(html, config)
+        }
         const buf = Buffer.from(html, 'utf8')
         reply
           .header('Content-Type', 'text/html; charset=utf-8')
@@ -219,6 +244,16 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
 }
 
 const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
+  // 页面运行时以 text/plain POST JSON 或原始二进制上传，避免不透明源预检；按 Buffer 收包。
+  server.addContentTypeParser('text/plain', { parseAs: 'buffer' }, (_request, body, done) => {
+    done(null, body)
+  })
+  server.get('/_blob/:id', serveArtifactBlob)
+  server.post(
+    '/a/:ref/_api/:call',
+    { bodyLimit: Math.max(ARTIFACT_MAX_API_BODY * 2, 24 << 20) },
+    handleArtifactRuntimePost,
+  )
   server.get(`${ARTIFACT_PAGE_PATH}*`, serveArtifact)
 }
 

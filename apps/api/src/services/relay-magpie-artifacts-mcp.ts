@@ -3,8 +3,9 @@
  *
  * 八工具：publish_artifact / artifact_guide / read_artifact / list_artifacts / open_artifact /
  * artifact_data / share_artifact / delete_artifact。存储与数据面复用 relay-magpie-artifacts。
- * 本批支持静态页面版本、辅助文件、项目数据 db；usemagpie.ai 分享与浏览器运行时能力不在本部署内，如实拒绝/说明。
+ * 本批支持静态页面版本、辅助文件、项目数据 db、内嵌页面运行时（db/user/permissions/artifact/assets）与资产；usemagpie.ai 分享与其他页面能力不在本部署内，如实拒绝/说明。
  */
+import { statSync } from 'node:fs'
 import { extname, isAbsolute } from 'node:path'
 import {
   isMcpRecord,
@@ -257,7 +258,7 @@ export const ARTIFACT_GUIDE_TEXT = [
   '# Magpie Artifacts capabilities guide',
   '',
   'Publish declares capabilities as an object, e.g. {"db": {}}. Omitting capabilities on an update keeps the previous version; {} clears them.',
-  'This deployment serves static pages in a sandboxed iframe-like origin and stores pages/files/versions on this computer. The in-page runtime script for capabilities (db API calls from the page, user, assets, sample, comments, downloads, tts, dictation, mcp, files, room, permissions) is NOT bundled yet: `db` data is read and written by the agent/owner through the artifact_data tool, not from page JavaScript.',
+  'This deployment serves pages in a sandboxed opaque origin and stores pages/files/versions/assets/data on this computer. Pages opened by navigation get window.claude.use() with db, user, permissions, artifact (alias self) and assets; the agent/owner can also read and write `db` data through artifact_data.',
   '',
   '## db',
   '- Declare: {"db": {}} on publish_artifact (or keep it from the previous version).',
@@ -271,12 +272,15 @@ export const ARTIFACT_GUIDE_TEXT = [
   '  - update: {path, data:{...}} merges nested objects, replaces arrays.',
   '  - str_replace: {path, old_str, new_str}; old_str must occur exactly once in the pretty-printed JSON and leave a JSON object.',
   '  - delete: {path}; batch: {ops:[{op:"set"|"update"|"delete", path, data}]} up to 500, all or nothing.',
-  '- Errors: bad_path, not_found, conflict, bad_data, bad_filter, no_db (artifact did not declare db).',
+  '- From page JavaScript via window.claude.use("db"): doc(path) → {id,path,get,set,update,delete,onSnapshot}; collection(path) → {doc,add,where,orderBy,limit,get,onSnapshot}. Snapshots expose id/exists/data()/metadata; db calls go to POST /a/<id>/_api/db with the page token.',
+  '- Errors: bad_path, not_found, conflict, bad_data, bad_filter, no_db (artifact did not declare db), not_granted, revoked.',
   '',
   '## Other declared capabilities',
-  '- user: identifies the viewer; not available from page runtime in this deployment.',
-  '- artifact: page saves itself as a new version; not available from page runtime in this deployment.',
-  '- assets, sample, comments, downloads, tts, dictation, mcp, files, room, permissions: declarations are recorded per version, runtime calls are not available in this deployment.',
+  '- user: window.claude.use("user") returns the owner viewer (isOwner/canEdit true, id/me/profiles/search); name/avatar are local placeholders.',
+  '- artifact (alias self): page publishes itself via publish(html) or publish({path: content|Blob|{content,contentType}|{delete:true}}); base version conflicts are refused; edit() is refused; metadata(refs) resolves titles; publish:false disables saving.',
+  '- assets: upload(Blob,{type}), list(), delete(idOrUrl) store files under the artifact, served publicly at /_blob/<id>; 18 media/text types, 20 MiB general / 16 MiB script+css / 2 MiB svg, 1000 assets and 1 GiB per artifact; SVG is sanitized.',
+  '- permissions: built-in stub state()/request() return empty maps; there is no viewer prompt for the remaining capabilities.',
+  '- sample, comments, downloads, tts, dictation, mcp, files, room: declarations are recorded per version, but this deployment does not implement them; use(name) resolves null for them.',
   '',
   'Publishing supporting files: pass files as {"app.js": "path/or/{text}/{base64}", "old.png": null} to remove on update. Paths are relative, forward slashes, no .., not index.html, not _api/.',
 ].join('\n')
@@ -480,7 +484,7 @@ function runGuide(args: Record<string, unknown>) {
               ARTIFACT_GUIDE_TEXT.indexOf('## db'),
               ARTIFACT_GUIDE_TEXT.indexOf('## Other'),
             )
-          : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; runtime calls are not available in this deployment (declaration is recorded per version).`,
+          : `## ${n}\n- Declared on publish_artifact as {"${n}": {}}; this deployment records the declaration, but window.claude.use(${JSON.stringify(n)}) resolves null because the capability is not implemented.`,
       ),
     ].join('\n')
   }
@@ -489,7 +493,6 @@ function runGuide(args: Record<string, unknown>) {
 
 async function runRead(args: Record<string, unknown>) {
   const idArg = str(args, 'id')
-  const ref = refOf(idArg)
   const path = args.path !== undefined ? str(args, 'path') : undefined
   const version = optInt(args, 'version')
   const r = await readArtifact(idArg, {
