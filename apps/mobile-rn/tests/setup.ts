@@ -19,9 +19,29 @@
  *   2026-10-31 恢复:9fdbc207ba「清理回退残留」把 43ce93f1a8 的这一行回退掉,
  *   publish-accounts-qr-credential 2 例 waitFor(默认 1000ms)等不到 2500ms 轮询首跳即红。
  */
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
+import { registerMasterT } from '../../../packages/app/src/features/master/master-i18n'
 import { cleanup, configure } from '@testing-library/react'
 import { resetAsyncStorageMock } from './__mocks__/async-storage'
+
+const masterZh = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+registerMasterT((key, params) => {
+  let value: unknown = masterZh
+  for (const seg of key.split('.')) {
+    if (value === null || typeof value !== 'object') {
+      value = undefined
+      break
+    }
+    value = (value as Record<string, unknown>)[seg]
+  }
+  const text = typeof value === 'string' ? value : key
+  if (!params) return text
+  return text.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ''))
+})
 
 // 原生推送模块在 jsdom 下没有 Expo runtime;全局替身只提供 hooks 实际用到的 API 面。
 vi.mock('expo-notifications', () => ({

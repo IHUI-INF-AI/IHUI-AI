@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react'
 import Taro from '@tarojs/taro'
+import { MasterTProvider } from '@ihui/rn-app/features/master/master-i18n'
 import { translate, resolveList } from '@ihui/i18n/loader'
 import type { Locale, Messages } from '@ihui/i18n/types'
 import { SUPPORTED_LOCALES } from '@ihui/types'
@@ -471,7 +472,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale, t, tList, setLocale],
   )
 
-  return <I18nContext.Provider value={contextValue}>{children}</I18nContext.Provider>
+  return (
+    <MasterTProvider value={t}>
+      <I18nContext.Provider value={contextValue}>{children}</I18nContext.Provider>
+    </MasterTProvider>
+  )
 }
 
 export function useI18n() {

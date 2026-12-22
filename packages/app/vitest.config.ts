@@ -41,6 +41,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    setupFiles: ['./tests/setup-master-i18n.ts'],
     // 2026-11-22:全仓 `turbo run test` 冷跑(27 包并发、无缓存)实测本包 tests/text-field.test.tsx
     // 整体跑到 260900ms 且其中一条普查锁用例报 "Test timed out in 90000ms"(同包单跑数秒)。
     // 12C 机器上默认 maxWorkers(=核数)× 11 包并行 = 130+ 进程抢同一 CPU/磁盘 ⇒ 纯 import 与
