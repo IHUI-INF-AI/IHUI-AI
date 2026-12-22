@@ -49,10 +49,14 @@ MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 # 裸模型名不会进入账号池通道（account_pool_route 只改写官方厂商形态/带平台前缀的句柄），
 # 默认档必须使用带 doubao/ 前缀的号池模型 id，才能命中 8802 账号池网关。
 DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-glm-5-4"
-# 主模型调用异常/空回包时的降级顺序：先排同一批已验证可用的豆包号池模型
-# （同一组 9 个运营号，不额外引入外部厂商），再保留原候选兜底。
+# 主模型调用异常/空回包时的降级顺序：豆包号池整池限流(710022004)时先用
+# OpenRouter 零价 `:free` 模型兜底（实测 2–4s 原生返回正文/tool_calls，不产生
+# 任何付费；由免费后缀放行、不走账号池），豆包限流解除后自动回到默认豆包档。
 # 统一在这里维护，不在端点里另抄。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
+    "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter/liquid/lfm-3-1.7b:free",
     "doubao/person-kimi-k3-1-pro-261111",
     "doubao/person-qwen3-8-flash",
     "doubao/person-qwen4-max",

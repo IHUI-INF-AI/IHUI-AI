@@ -150,9 +150,12 @@ def test_legacy_weak_env_model_is_migrated_but_explicit_still_wins(
 
 def test_master_fallback_chain_is_ordered_and_deduped() -> None:
     chain = tier_mod.master_fallback_models("doubao/person-glm-5-4")
-    assert chain[0] == "doubao/person-kimi-k3-1-pro-261111"
-    assert chain[1] == "doubao/person-qwen3-8-flash"
-    assert chain[2] == "doubao/person-qwen4-max"
+    assert chain[0] == "openrouter/nvidia/nemotron-3.5-lightning:free"
+    assert chain[1] == "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+    assert chain[2] == "openrouter/liquid/lfm-3-1.7b:free"
+    assert chain[3] == "doubao/person-kimi-k3-1-pro-261111"
+    assert chain[4] == "doubao/person-qwen3-8-flash"
+    assert chain[5] == "doubao/person-qwen4-max"
     assert "doubao/person-glm-5-4" not in chain
     assert len(chain) == len(set(chain))
     # 主模型落到其它候选时，降级链仍优先回到最稳的默认档。
@@ -182,9 +185,9 @@ def test_master_model_plan_demotes_cooling_primary_and_recovers() -> None:
     try:
         tier_mod.mark_master_model_unhealthy("doubao/person-glm-5-4", cooldown_s=60)
         primary, rest = tier_mod.master_model_plan("doubao/person-glm-5-4")
-        assert primary == "doubao/person-kimi-k3-1-pro-261111"
+        assert primary == "openrouter/nvidia/nemotron-3.5-lightning:free"
         assert rest[-1] == "doubao/person-glm-5-4"
-        assert "doubao/person-kimi-k3-1-pro-261111" not in rest
+        assert "openrouter/nvidia/nemotron-3.5-lightning:free" not in rest
         tier_mod.mark_master_model_healthy("doubao/person-glm-5-4")
         assert not tier_mod.is_master_model_cooling("doubao/person-glm-5-4")
         primary_again, _ = tier_mod.master_model_plan("doubao/person-glm-5-4")
