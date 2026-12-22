@@ -9,7 +9,7 @@
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
 // sourceCommit: 44043e351b34c0d185bfbb217ab69f744a6fc55e
-// inputsSha256: 2cf0859107de3e7b8eac45cc583b4dcdd09892841acadf19a83966eeb97026c9
+// inputsSha256: 00d007e8d0b061094ded7ca22a1528cd01b52792b1be9182aeb909eb89ce90b0
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -605,7 +605,7 @@
 // input: apps/api/src/routes/v1-knowledge-tools.ts d507bc0f730bb979d50b839407f9b844c799ec3c6fbdc5b22ceaa9f27cde89cf
 // input: apps/api/src/routes/v1-magpie-admin.ts fa840152689cefcc8d30607b618f5ccbc160ab275953d2a422138ec403b08a73
 // input: apps/api/src/routes/v1-magpie-library.ts 8aad8abd793faef65916ad6b8fabab530d0ba7f0e1205fe11d76b1d79de1b199
-// input: apps/api/src/routes/v1-magpie-remote.ts 47d7d2e520933df37199b3b3143deac77822ade3ca85f7c80263cb95fdcd7234
+// input: apps/api/src/routes/v1-magpie-remote.ts 6943cc98dd152c29b86e7d8183acd91deef221e33a7e93bdc71145889dc3af18
 // input: apps/api/src/routes/v1-mcp-gateway.ts 50064d6f334c35c0fb881c867e197dfdeafb01ef973f8e506a58c7ea78934885
 // input: apps/api/src/routes/v1-messages.ts ad6e6a94918ba1ed04a956703952053bd006d230d50f183b1f265c55a01bd7cd
 // input: apps/api/src/routes/v1-midjourney.ts 296fac299e0afa9f4f70369eff8270a62ffbd056e93d9403efc77e78f585d4ef
@@ -640,8 +640,8 @@
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
 // files: 629
-// endpoints: 6508
-// generatedAt: 2026-12-22T11:53:14.164Z
+// endpoints: 6509
+// generatedAt: 2026-12-22T11:58:41.667Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -5461,6 +5461,7 @@ GET	/v1/magpie/limit	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
 GET	/v1/magpie/quotas	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
 GET	/v1/magpie/quotas/cards	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
 POST	/v1/magpie/quotas/codex-reset	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
+GET	/v1/magpie/quotas/history	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
 POST	/v1/magpie/quotas/refresh	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
 GET	/v1/magpie/route	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
 GET	/v1/magpie/route-events	magpie	apps/api/src/routes/v1-magpie-remote.ts	exact
@@ -7152,5 +7153,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T11:53:14.164Z'
-export const API_ENDPOINT_LINE_COUNT = 6508
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T11:58:41.667Z'
+export const API_ENDPOINT_LINE_COUNT = 6509
