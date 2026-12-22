@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMemo } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -55,7 +56,7 @@ export default function AnnouncementsPage() {
           {tA('loading')}
         </div>
       ) : error ? (
-        <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+        <ErrorState message={toUserFriendlyMessage(error)} onRetry={() => void refetch()} />
       ) : list.length === 0 ? (
         <Empty icon={Megaphone} title={tA('empty')} />
       ) : (

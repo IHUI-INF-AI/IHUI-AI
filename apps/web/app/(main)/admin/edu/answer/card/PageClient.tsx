@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -178,7 +179,7 @@ function CardContent2() {
         data={records}
         rowKey={(r, index) => String(r.id ?? index)}
         loading={isLoading}
-        errorState={error ? <>{(error as Error).message}</> : undefined}
+        errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
         emptyState={
           <>
             <ClipboardList className="empty-state-icon" />

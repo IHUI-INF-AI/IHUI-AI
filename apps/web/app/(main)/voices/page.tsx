@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -247,7 +248,7 @@ export default function VoicesPage() {
           </div>
         ) : listQuery.error ? (
           <div className="m-4 rounded-md bg-destructive/10 p-3 text-body text-destructive">
-            {String((listQuery.error as Error).message ?? '') || t('loadFailed')}
+            {String(toUserFriendlyMessage(listQuery.error) ?? '') || t('loadFailed')}
           </div>
         ) : voices.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-muted-foreground">
@@ -391,7 +392,7 @@ function VoiceDetailPanel({ voiceId: vid }: { voiceId: string }) {
   if (detailQuery.error || !detailQuery.data) {
     return (
       <div className="ui-card rounded-lg bg-destructive/5 p-2 text-label text-destructive">
-        {String((detailQuery.error as Error)?.message ?? '') || t('notFound')}
+        {String(toUserFriendlyMessage(detailQuery.error) ?? '') || t('notFound')}
       </div>
     )
   }

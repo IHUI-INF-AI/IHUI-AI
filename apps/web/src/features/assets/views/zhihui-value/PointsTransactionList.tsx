@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { Star, Coins } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -26,7 +27,7 @@ export function PointsTransactionList({ isLoading, error, data }: Props) {
   const fmt = createDateFmt(locale)
 
   if (isLoading) return <PointsState kind="loading" text={t('loading')} />
-  if (error) return <PointsState kind="error" text={(error as Error).message} />
+  if (error) return <PointsState kind="error" text={toUserFriendlyMessage(error)} />
   if (!data || data.length === 0) return <PointsState kind="empty" icon={Coins} text={t('empty')} />
 
   return (

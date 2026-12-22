@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useEffect, useState, type CSSProperties } from 'react'
 import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
@@ -140,7 +141,7 @@ export default function NewsDetailPage() {
         </Link>
         {error ? (
           <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(error, tc('loadFailed'))}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

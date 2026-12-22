@@ -29,7 +29,7 @@ import {
 import { fetchApi } from '@/lib/api'
 import { unwrapApiResult } from '@/lib/api-result'
 import { Button, SelectableChip } from '@ihui/ui-react'
-import { formatPrice } from '@ihui/shared/utils'
+import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 
 const fmtYuan = (cents: number) => `¥${formatPrice(cents)}`
@@ -352,7 +352,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           <div className="flex items-center gap-2 rounded-md bg-destructive/[0.08] px-3 py-2 text-size-caption text-danger-text">
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
             <span>
-              实时利润数据加载失败：{(query.error as Error)?.message || '请稍后重试'}
+              实时利润数据加载失败：{toFriendlyOr(query.error, '请稍后重试')}
             </span>
             <Button
               variant="bare"

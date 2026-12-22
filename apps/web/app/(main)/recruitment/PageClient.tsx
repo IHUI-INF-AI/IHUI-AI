@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -57,7 +58,7 @@ export default function RecruitmentPage() {
       <div className="mx-auto w-full max-w-2xl px-4 py-4">
         <h1 className="sr-only">{t('defaultSubtitle')}</h1>
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

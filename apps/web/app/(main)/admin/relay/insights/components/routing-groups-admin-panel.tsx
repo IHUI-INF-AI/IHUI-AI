@@ -102,7 +102,7 @@ export function RoutingGroupsAdminPanel() {
           加载中...
         </div>
       ) : q.error ? (
-        <p className="text-label text-destructive">{(q.error as Error).message}</p>
+        <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
       ) : groups.length === 0 ? (
         <Card>
           <CardContent className="min-[640px]:p-3 p-3 py-8 text-center text-label text-muted-foreground">

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { BarChart3, Loader2 } from 'lucide-react'
@@ -73,7 +74,7 @@ function RuleGlobalStatsDialog({ onClose }: RuleGlobalStatsDialogProps) {
       })
       .catch((e) => {
         if (!cancelled) {
-          setError((e as Error).message)
+          setError(toUserFriendlyMessage(e))
           setLoading(false)
         }
       })

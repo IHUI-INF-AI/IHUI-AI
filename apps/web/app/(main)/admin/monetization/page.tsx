@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 
@@ -90,7 +91,7 @@ export default function AdminMonetizationMarginPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || '加载失败'}
+          message={toFriendlyOr(error, '加载失败')}
           onRetry={() => void refetch()}
           retryLabel="重试"
         />

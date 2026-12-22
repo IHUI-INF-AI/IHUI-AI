@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { Loader2, Upload, FileText, X } from 'lucide-react'
@@ -235,13 +236,13 @@ export function ResourceForm({
             </label>
           )}
           {uploadIsError && (
-            <p className="text-label text-destructive">{(uploadError as Error)?.message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(uploadError)}</p>
           )}
         </div>
 
         {formError && <p className="text-body text-destructive">{formError}</p>}
         {saveIsError && !formError && (
-          <p className="text-body text-destructive">{(saveError as Error)?.message}</p>
+          <p className="text-body text-destructive">{toUserFriendlyMessage(saveError)}</p>
         )}
 
         <div className="flex items-center gap-3 pt-2">

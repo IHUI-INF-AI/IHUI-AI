@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useQuery } from '@tanstack/react-query'
 import { TrendingUp, ShoppingCart, Users, Activity, Eye } from 'lucide-react'
@@ -285,7 +286,7 @@ export default function BiDashboardPage() {
 
       {error && (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          BI 数据加载失败:{(error as Error).message}
+          BI 数据加载失败:{toUserFriendlyMessage(error)}
         </div>
       )}
 

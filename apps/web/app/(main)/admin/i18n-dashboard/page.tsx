@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -40,7 +41,7 @@ export default function I18nDashboardPage() {
     <PageShell adminSurface className="space-y-sm">
       {error && (
         <div className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          i18n 数据加载失败:{(error as Error).message}
+          i18n 数据加载失败:{toUserFriendlyMessage(error)}
         </div>
       )}
       <header className="space-y-1">

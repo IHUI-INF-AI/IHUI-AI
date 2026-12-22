@@ -9,6 +9,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -71,7 +72,7 @@ export default function DispatchHistoryPanel() {
       setStats(statsRes)
       setStatsError(statsRes === null)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

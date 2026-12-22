@@ -177,7 +177,7 @@ export default function AdminMemberCompanyTypesPage() {
             <ErrorState
               dense
               message="单位类型加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

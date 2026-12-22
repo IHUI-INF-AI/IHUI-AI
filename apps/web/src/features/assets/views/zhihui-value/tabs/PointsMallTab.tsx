@@ -103,7 +103,7 @@ export function PointsMallTab({ active }: { active: boolean }) {
         </div>
       ) : mallQ.error ? (
         <div className="rounded-lg bg-card p-3 text-center">
-          <p className="mb-3 text-body text-muted-foreground">{(mallQ.error as Error).message}</p>
+          <p className="mb-3 text-body text-muted-foreground">{toUserFriendlyMessage(mallQ.error)}</p>
           <Button variant="outline" size="sm" onClick={() => void mallQ.refetch()}>
             {tm('retry')}
           </Button>

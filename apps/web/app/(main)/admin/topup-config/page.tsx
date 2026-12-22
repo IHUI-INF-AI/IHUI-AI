@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -192,7 +192,7 @@ export default function AdminTopupConfigPage() {
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" />
             <div className="text-body text-muted-foreground">
-              {(error as Error).message || '加载充值配置失败'}
+              {toFriendlyOr(error, '加载充值配置失败')}
             </div>
           </CardContent>
         </Card>

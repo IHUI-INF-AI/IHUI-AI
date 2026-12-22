@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useParams, useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -99,7 +100,7 @@ export default function AnnouncementDetailPage() {
           {tAnn('backToList')}
         </Link>
         {error ? (
-          <ErrorState message={(error as Error).message} onRetry={() => void refetch()} />
+          <ErrorState message={toUserFriendlyMessage(error)} onRetry={() => void refetch()} />
         ) : (
           <div className="rounded-xl bg-muted/40 p-6 text-center text-body text-muted-foreground">
             {tAnn('notFound')}
@@ -138,7 +139,7 @@ export default function AnnouncementDetailPage() {
             {isRead ? tAnn('markedRead') : tAnn('markRead')}
           </Button>
           {readMut.isError ? (
-            <span className="text-label text-destructive">{(readMut.error as Error)?.message}</span>
+            <span className="text-label text-destructive">{toUserFriendlyMessage(readMut.error)}</span>
           ) : null}
         </div>
       </div>

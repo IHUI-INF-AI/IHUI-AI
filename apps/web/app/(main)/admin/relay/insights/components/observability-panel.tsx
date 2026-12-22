@@ -119,7 +119,7 @@ export function ObservabilityPanel() {
         </p>
 
         {q.error ? (
-          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+          <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : null}
 
         <ObservabilityLangfusePreset

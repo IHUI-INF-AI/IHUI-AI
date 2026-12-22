@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -153,7 +154,7 @@ export default function RelayOverviewPage() {
       {keysError && (
         <ErrorState
           message={t('keysLoadFailed')}
-          hint={(keysError as Error).message}
+          hint={toUserFriendlyMessage(keysError)}
           onRetry={() => void refetchKeys()}
           retryLabel={t('retry')}
         />
@@ -162,7 +163,7 @@ export default function RelayOverviewPage() {
       {usageError && (
         <ErrorState
           message={t('usageLoadFailed')}
-          hint={(usageError as Error).message}
+          hint={toUserFriendlyMessage(usageError)}
           onRetry={() => void refetchUsage()}
           retryLabel={t('retry')}
           dense

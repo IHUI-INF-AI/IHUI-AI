@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Building2, Loader2, RefreshCw } from 'lucide-react'
@@ -42,7 +43,7 @@ function describeFailure(err: unknown, fallback: string, t: TenantTranslate): st
   if (status === 401) return t('noAuth')
   if (status === 403) return t('needAdmin')
   if (status === 404) return t('notFound')
-  return (err as Error).message || fallback
+  return toUserFriendlyMessage(err) || fallback
 }
 
 function readSubdomain(): string {

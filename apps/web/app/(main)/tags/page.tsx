@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
@@ -68,7 +69,7 @@ export default function TagsPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <div className="py-10 text-center text-destructive">{toUserFriendlyMessage(error)}</div>
       ) : tags.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Tag className="h-8 w-8 opacity-40" />

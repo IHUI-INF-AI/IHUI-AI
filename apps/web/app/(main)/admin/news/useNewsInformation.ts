@@ -105,7 +105,7 @@ export function useNewsInformation(enabled: boolean) {
       qc.invalidateQueries({ queryKey: ['admin', 'news', 'information'] })
       closeInfoDialog()
     },
-    onError: (e: Error) => setInfoErr(e.message),
+    onError: (e: Error) => setInfoErr(toUserFriendlyMessage(e)),
   })
 
   const deleteInfoMut = useMutation({

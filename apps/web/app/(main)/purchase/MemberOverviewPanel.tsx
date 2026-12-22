@@ -9,6 +9,7 @@
  * 原 /member/dashboard「会员中心首页」并入 /purchase?tab=subscribe，保留等级、积分、
  * 优惠券、订单数与最近订单，权益入口指向 /vip 等级权益卡。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -140,7 +141,7 @@ export function MemberOverviewPanel() {
           <ErrorState
             dense
             message={t('memberLoadFailed')}
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={retryAll}
             retryLabel={t('retry')}
           />

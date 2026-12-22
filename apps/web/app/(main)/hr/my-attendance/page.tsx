@@ -169,7 +169,7 @@ export default function MyAttendancePage() {
       ) : meQuery.error ? (
         <ErrorState
           message={t('attendanceLoadFailed')}
-          hint={(meQuery.error as Error).message}
+          hint={toUserFriendlyMessage(meQuery.error)}
           onRetry={() => void meQuery.refetch()}
           retryLabel={tc('retry')}
         />
@@ -240,7 +240,7 @@ export default function MyAttendancePage() {
               <ErrorState
                 dense
                 message={t('attendanceLoadFailed')}
-                hint={(recordsQuery.error as Error).message}
+                hint={toUserFriendlyMessage(recordsQuery.error)}
                 onRetry={() => void recordsQuery.refetch()}
                 retryLabel={tc('retry')}
               />
@@ -287,7 +287,7 @@ export default function MyAttendancePage() {
               <ErrorState
                 dense
                 message={t('monthlyLoadFailed')}
-                hint={(monthlyQuery.error as Error).message}
+                hint={toUserFriendlyMessage(monthlyQuery.error)}
                 onRetry={() => void monthlyQuery.refetch()}
                 retryLabel={tc('retry')}
               />

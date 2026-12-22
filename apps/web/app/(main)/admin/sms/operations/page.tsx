@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -48,7 +49,7 @@ export default function SmsOperationsPage() {
         </div>
       ) : error ? (
         <div className="rounded-lg bg-destructive/5 p-4 text-body text-destructive">
-          {(error as Error).message || tc('loadFailed')}
+          {toFriendlyOr(error, tc('loadFailed'))}
         </div>
       ) : data ? (
         <Tabs defaultValue="overview">

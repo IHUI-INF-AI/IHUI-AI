@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { formatMonthDayHm } from '@/lib/format'
 import * as React from 'react'
@@ -456,7 +457,7 @@ export default function MediaTasksPage() {
                 </div>
               ) : listQuery.error ? (
                 <div className="m-4 rounded-md bg-destructive/10 p-3 text-body text-destructive">
-                  {(listQuery.error as Error).message}
+                  {toUserFriendlyMessage(listQuery.error)}
                 </div>
               ) : tasks.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-2 py-10 text-center text-muted-foreground">

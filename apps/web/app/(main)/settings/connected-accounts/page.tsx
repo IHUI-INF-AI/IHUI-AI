@@ -154,7 +154,7 @@ export default function ConnectedAccountsPage() {
             <ErrorState
               dense
               message={t('connectedAccountsLoadFailed')}
-              hint={(error as Error).message || undefined}
+              hint={toUserFriendlyMessage(error) || undefined}
               onRetry={() => {
                 void refetch()
               }}

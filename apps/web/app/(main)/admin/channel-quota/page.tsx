@@ -166,7 +166,7 @@ export default function AdminChannelQuotaPage() {
         </div>
         <ErrorState
           message="渠道配额加载失败"
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
         />
       </AdminPageContainer>

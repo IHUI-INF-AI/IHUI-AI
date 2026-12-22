@@ -10,6 +10,7 @@
 
 'use client'
 
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { Button, Textarea, Input } from '@ihui/ui-react'
@@ -61,7 +62,7 @@ export default function DeepResearchPage() {
         setState(data)
         if (data.finished || data.status === 'error') stopPolling()
       } catch (e) {
-        setState({ status: 'error', error: (e as Error).message })
+        setState({ status: 'error', error: toUserFriendlyMessage(e) })
         stopPolling()
       }
     },
@@ -89,7 +90,7 @@ export default function DeepResearchPage() {
       setLoading(false)
       startPolling(res.research_id)
     } catch (e) {
-      setState({ status: 'error', error: (e as Error).message || t('startFailed') })
+      setState({ status: 'error', error: toFriendlyOr(e, t('startFailed')) })
       setLoading(false)
     }
   }

@@ -180,7 +180,7 @@ export function ParentBindingsPanel({
               <AiAlert
                 ctx={{ channel: 'list', errorCode: aiErrorCode }}
                 variant="danger"
-                description={(createMutation.error as Error).message || labels.submitFailed}
+                description={toUserFriendlyMessage(createMutation.error) || labels.submitFailed}
               />
             )}
             {createMutation.isSuccess && (

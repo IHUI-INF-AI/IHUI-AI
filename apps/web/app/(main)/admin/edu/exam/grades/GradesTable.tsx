@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { ClipboardList, CheckCircle2 } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
@@ -64,7 +65,7 @@ export function GradesTable({ records, isLoading, error, onGrade }: Props) {
       data={records}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? (error as Error).message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <ClipboardList className="empty-state-icon" />

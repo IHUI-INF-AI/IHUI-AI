@@ -163,7 +163,7 @@ export function ProviderFormDialog({
           testedModelId: null,
           testOk: false,
           testError: null,
-          modelError: (e as Error).message,
+          modelError: toUserFriendlyMessage(e),
           upstreamError: null,
           balance: null,
         }

@@ -19,7 +19,7 @@ import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { cn } from '@/lib/utils'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 interface Plugin {
   id: string
@@ -81,7 +81,7 @@ export default function RelayPluginsPage() {
       setMsg('操作成功')
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'plugins'] })
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }
@@ -96,7 +96,7 @@ export default function RelayPluginsPage() {
       setMsg('操作成功')
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'plugins'] })
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }

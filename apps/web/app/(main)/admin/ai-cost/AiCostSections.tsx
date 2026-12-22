@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations, useLocale } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Users, AlertTriangle, Crown, Loader2 } from 'lucide-react'
@@ -154,7 +155,7 @@ export function TopUsersSection({ startDate, endDate }: { startDate: string; end
         {error ? (
           <ErrorState
             message="用户成本排行加载失败"
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
             retryLabel="重试"
             dense
@@ -205,7 +206,7 @@ export function BudgetAlertsSection() {
         ) : error ? (
           <ErrorState
             message="预算告警加载失败"
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
             retryLabel="重试"
             dense
@@ -341,7 +342,7 @@ export function VipQuotasSection() {
         {error ? (
           <ErrorState
             message="VIP 配额加载失败"
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
             retryLabel="重试"
             dense

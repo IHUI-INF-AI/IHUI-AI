@@ -507,7 +507,7 @@ export default function GroupsPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.groups.error' }}
           variant="danger"
-          description={(error as Error).message}
+          description={toUserFriendlyMessage(error)}
         />
       ) : groups.length === 0 ? (
         <Empty icon={UsersRound} title={tc('empty')} />

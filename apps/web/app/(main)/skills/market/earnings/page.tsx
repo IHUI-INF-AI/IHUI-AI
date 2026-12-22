@@ -26,7 +26,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { fetchMySkillSettlement, fetchSkillEarnings } from '@/lib/skills-market-api'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatPrice } from '@ihui/shared/utils'
+import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
 function shanghaiMonth(): string {
@@ -144,7 +144,7 @@ export default function SkillEarningsPage() {
         </div>
       ) : settlementQuery.error ? (
         <ErrorState
-          message={(settlementQuery.error as Error).message || t('loadFailed')}
+          message={toFriendlyOr(settlementQuery.error, t('loadFailed'))}
           onRetry={() => void settlementQuery.refetch()}
           retryLabel="重试"
         />
@@ -235,7 +235,7 @@ export default function SkillEarningsPage() {
         </div>
       ) : query.error ? (
         <ErrorState
-          message={(query.error as Error).message || t('loadFailed')}
+          message={toFriendlyOr(query.error, t('loadFailed'))}
           onRetry={() => void query.refetch()}
           retryLabel="重试"
         />

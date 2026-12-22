@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Calendar, Check, Flame, Gift, Loader2 } from 'lucide-react'
@@ -79,7 +80,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
           <span className="whitespace-nowrap">{t('loading')}</span>
         </div>
       ) : todayQ.error ? (
-        <div className="form-error-box">{(todayQ.error as Error).message}</div>
+        <div className="form-error-box">{toUserFriendlyMessage(todayQ.error)}</div>
       ) : (
         <Card>
           <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 min-[640px]:flex-row min-[640px]:justify-between">
@@ -135,7 +136,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
         </Card>
       )}
 
-      {signMut.isError && <div className="form-error-box">{(signMut.error as Error).message}</div>}
+      {signMut.isError && <div className="form-error-box">{toUserFriendlyMessage(signMut.error)}</div>}
       {signMut.isSuccess && (
         <div className="rounded-lg bg-emerald-500/10 p-3 text-body text-emerald-600 dark:text-emerald-400">
           {t('signInSuccess', { points: formatZhihui(signMut.data.record.rewardPoints) })}
@@ -195,7 +196,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
             <span className="whitespace-nowrap">{t('loading')}</span>
           </div>
         ) : historyQ.error ? (
-          <div className="form-error-box">{(historyQ.error as Error).message}</div>
+          <div className="form-error-box">{toUserFriendlyMessage(historyQ.error)}</div>
         ) : historyQ.data && historyQ.data.length > 0 ? (
           <div className="overflow-hidden rounded-lg">
             <div className="overflow-x-auto">

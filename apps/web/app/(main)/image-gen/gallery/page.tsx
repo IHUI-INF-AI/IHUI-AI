@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDateYmd } from '@/lib/format'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -87,7 +88,7 @@ export default function ImageGenGalleryPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

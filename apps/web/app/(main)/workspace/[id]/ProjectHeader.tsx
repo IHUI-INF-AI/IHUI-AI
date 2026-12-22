@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { ArrowLeft } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
@@ -36,7 +37,7 @@ export function ProjectHeader({
       <div className="min-w-0">
         <h1 className="break-words page-heading">
           {projectError ? (
-            <span className="text-destructive">{(projectErr as Error)?.message}</span>
+            <span className="text-destructive">{toUserFriendlyMessage(projectErr)}</span>
           ) : projectLoading ? (
             t('loading')
           ) : (

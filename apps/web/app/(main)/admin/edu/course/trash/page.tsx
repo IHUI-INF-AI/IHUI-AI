@@ -179,7 +179,7 @@ export default function EduCourseTrashPage() {
             <ErrorState
               dense
               message="回收站课程加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

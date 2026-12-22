@@ -93,7 +93,7 @@ export default function MyPerfPage() {
       ) : listQ.error ? (
         <ErrorState
           message={t('perfLoadFailed')}
-          hint={(listQ.error as Error).message}
+          hint={toUserFriendlyMessage(listQ.error)}
           onRetry={() => void listQ.refetch()}
           retryLabel={tc('retry')}
         />

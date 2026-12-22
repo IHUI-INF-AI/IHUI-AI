@@ -14,6 +14,7 @@
  * AGENTS.md §3:禁 any,精确类型
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -184,7 +185,7 @@ export function AiWritingAssistant({
       } catch (e) {
         setStates((prev) => ({
           ...prev,
-          [fn]: { loading: false, result: '', error: (e as Error).message },
+          [fn]: { loading: false, result: '', error: toUserFriendlyMessage(e) },
         }))
       }
     },
@@ -220,7 +221,7 @@ export function AiWritingAssistant({
       } catch (e) {
         setStates((prev) => ({
           ...prev,
-          [fn]: { loading: false, result: '', error: (e as Error).message },
+          [fn]: { loading: false, result: '', error: toUserFriendlyMessage(e) },
         }))
       }
     },

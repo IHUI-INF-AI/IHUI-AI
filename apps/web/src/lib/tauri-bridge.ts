@@ -4,7 +4,7 @@
 
 // tauri 桥接依赖:运行时由 Tauri WebView 注入,构建时 next.config.ts transpilePackages 解析。
 // pnpm workspace 已将 @tauri-apps/api 与 @tauri-apps/plugin-dialog 链接到 web node_modules。
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages';
 
 import { invoke } from '@tauri-apps/api/core';
@@ -1045,7 +1045,7 @@ export async function openStoreAccountBrowser(
     return null
   } catch (e) {
     const err = e instanceof DesktopIpcError ? e : toDesktopIpcError(e)
-    return err.message || '打开账号登录窗失败'
+    return toFriendlyOr(err, '打开账号登录窗失败')
   }
 }
 

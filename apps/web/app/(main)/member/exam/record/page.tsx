@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
@@ -93,7 +94,7 @@ export default function MemberExamRecordPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />
@@ -194,7 +195,7 @@ export default function MemberExamRecordPage() {
           ) : detailError ? (
             <ErrorState
               message={t('detail.loadFailed')}
-              hint={(detailError as Error).message}
+              hint={toUserFriendlyMessage(detailError)}
               onRetry={() => void refetchDetail()}
               retryLabel={tc('retry')}
               dense

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { formatIntlDate } from '@/lib/format'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -101,7 +102,7 @@ export default function InstanceDetailPage() {
       <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
         {instQ.error ? (
           <ErrorState
-            message={(instQ.error as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(instQ.error, tc('loadFailed'))}
             onRetry={() => void instQ.refetch()}
             retryLabel={tc('retry')}
           />

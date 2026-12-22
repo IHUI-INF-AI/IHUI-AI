@@ -19,6 +19,7 @@
  * 兼容性:uid/theme/timeRange/refresh 形参保留但不再生效(历史上指向的
  * saas-tenant-overview/comparison 两张盘在仓内从未存在,iframe 本就是死链)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle } from 'lucide-react'
@@ -127,7 +128,7 @@ export function GrafanaFrame({
       }
       setResults(next)
     } catch (e) {
-      setError(`网络异常:${String((e as Error).message).slice(0, 120)}`)
+      setError(`网络异常:${String(toUserFriendlyMessage(e)).slice(0, 120)}`)
     } finally {
       inFlight.current = false
       setLoading(false)

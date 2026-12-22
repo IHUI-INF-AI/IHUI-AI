@@ -138,7 +138,7 @@ export function ChannelsTable({
       data={channels}
       rowKey={(ch, index) => String(ch.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{(error as Error).message}</> : undefined}
+      errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
       emptyState={
         <>
           <Radio className="empty-state-icon" />

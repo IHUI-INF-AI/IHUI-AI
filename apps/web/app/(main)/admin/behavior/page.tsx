@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -127,7 +128,7 @@ export default function BehaviorPage() {
           <ErrorState
             dense
             message="行为统计加载失败"
-            hint={(statsError as Error).message}
+            hint={toUserFriendlyMessage(statsError)}
             onRetry={() => void refetchStats()}
           />
         ) : (
@@ -162,7 +163,7 @@ export default function BehaviorPage() {
               <ErrorState
                 dense
                 message="浏览记录加载失败"
-                hint={(listError as Error).message}
+                hint={toUserFriendlyMessage(listError)}
                 onRetry={() => void refetchList()}
               />
             ) : undefined

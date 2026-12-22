@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useParams } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -94,7 +95,7 @@ export default function KBDetailPage() {
           <span>{tKb('backToList')}</span>
         </Link>
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error)?.message ?? t('notFound')}
+          {toUserFriendlyMessage(error) ?? t('notFound')}
         </div>
       </div>
     )

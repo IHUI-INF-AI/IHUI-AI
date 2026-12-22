@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
 import * as React from 'react'
@@ -166,7 +167,7 @@ export default function OrchestrationPage() {
       const data = await apiFetch<Dashboard>('/api/orchestration/dashboard')
       setDashboard(data)
     } catch (e) {
-      setDashboardError((e as Error).message)
+      setDashboardError(toUserFriendlyMessage(e))
     } finally {
       setDashboardLoading(false)
     }
@@ -179,7 +180,7 @@ export default function OrchestrationPage() {
       const data = await apiFetch<HubEvent[]>('/api/orchestration/events?limit=50')
       setEvents(Array.isArray(data) ? data : [])
     } catch (e) {
-      setEventsError((e as Error).message)
+      setEventsError(toUserFriendlyMessage(e))
     } finally {
       setEventsLoading(false)
     }

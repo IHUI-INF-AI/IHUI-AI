@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useParams } from 'next/navigation'
@@ -204,7 +205,7 @@ export default function DistributionTeamDetailPage() {
         <ErrorState
           dense
           message={t('treeLoadFailed')}
-          hint={(treeError as Error).message}
+          hint={toUserFriendlyMessage(treeError)}
           onRetry={() => void refetchTree()}
           retryLabel={tc('retry')}
         />

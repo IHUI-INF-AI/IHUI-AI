@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
@@ -130,7 +131,7 @@ export default function DistributionTeamPage() {
             <ErrorState
               dense
               message={t('teamLoadFailed')}
-              hint={(teamQ.error as Error).message}
+              hint={toUserFriendlyMessage(teamQ.error)}
               onRetry={() => void teamQ.refetch()}
               retryLabel={tc('retry')}
             />
@@ -181,7 +182,7 @@ export default function DistributionTeamPage() {
                         <ErrorState
                           dense
                           message={t('listLoadFailed')}
-                          hint={(listQ.error as Error).message}
+                          hint={toUserFriendlyMessage(listQ.error)}
                           onRetry={() => void listQ.refetch()}
                           retryLabel={tc('retry')}
                         />

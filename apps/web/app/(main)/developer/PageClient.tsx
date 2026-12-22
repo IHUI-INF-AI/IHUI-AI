@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { bizTodayKey } from '@/lib/biz-day'
 import { windowPercent } from '@/lib/window-percent'
 import Link from 'next/link'
@@ -203,7 +204,7 @@ export default function DeveloperHomePageClient() {
       {summaryQ.error && (
         <ErrorState
           message="开发者数据加载失败"
-          hint={(summaryQ.error as Error).message}
+          hint={toUserFriendlyMessage(summaryQ.error)}
           onRetry={() => void summaryQ.refetch()}
           retryLabel="重试"
         />

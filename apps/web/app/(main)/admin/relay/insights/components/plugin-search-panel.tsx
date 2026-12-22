@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Puzzle } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   PluginSearchRow,
   type PluginSearchApiView,
@@ -113,7 +113,7 @@ export function PluginSearchPanel() {
         </div>
 
         {q.error ? (
-          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+          <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : null}
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {!q.isLoading && list.length === 0 ? (

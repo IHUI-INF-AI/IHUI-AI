@@ -167,7 +167,7 @@ export function ResourcesTable({
       loading={isLoading}
       emptyState={
         error ? (
-          <div className="text-destructive">{(error as Error).message}</div>
+          <div className="text-destructive">{toUserFriendlyMessage(error)}</div>
         ) : (
           <div className="py-3">
             <FileText className="empty-state-icon" />

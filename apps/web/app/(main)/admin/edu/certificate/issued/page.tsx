@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
@@ -194,7 +195,7 @@ export default function EduCertificateIssuedPage() {
             <ErrorState
               dense
               message="发放记录加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

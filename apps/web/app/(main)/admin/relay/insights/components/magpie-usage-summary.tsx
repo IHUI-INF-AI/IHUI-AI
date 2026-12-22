@@ -5,6 +5,7 @@
 /**
  * 用量账本 › 汇总卡片（请求数 / Token / 网关经过 / 直读+上报）。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loader2 } from 'lucide-react'
 import type { UsageSummary } from './magpie-usage-types'
 import { fmtUsageTokens } from './magpie-usage-format'
@@ -18,7 +19,7 @@ interface Props {
 export function MagpieUsageSummaryCards({ summary, loading, error }: Props) {
   if (error) {
     return (
-      <p className="text-label text-destructive">读取用量汇总失败：{(error as Error).message}</p>
+      <p className="text-label text-destructive">读取用量汇总失败：{toUserFriendlyMessage(error)}</p>
     )
   }
   if (!summary) {

@@ -18,6 +18,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -97,7 +98,7 @@ async function submitFormResponse(
     await postFormResponse(entry.sessionId, event)
     return { ok: true }
   } catch (e) {
-    return { ok: false, message: (e as Error).message }
+    return { ok: false, message: toUserFriendlyMessage(e) }
   }
 }
 

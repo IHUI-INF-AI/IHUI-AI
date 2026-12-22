@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -197,7 +198,7 @@ export default function TboxPage() {
             {registerMutation.error && (
               <ErrorState
                 message={t('error')}
-                hint={(registerMutation.error as Error).message}
+                hint={toUserFriendlyMessage(registerMutation.error)}
                 dense
               />
             )}
@@ -222,7 +223,7 @@ export default function TboxPage() {
         ) : isError ? (
           <ErrorState
             message={t('error')}
-            hint={(error as Error).message}
+            hint={toUserFriendlyMessage(error)}
             onRetry={() => void refetch()}
             retryLabel="重试"
             dense
@@ -292,7 +293,7 @@ export default function TboxPage() {
           ) : detailQuery.isError ? (
             <ErrorState
               message={t('error')}
-              hint={(detailQuery.error as Error).message}
+              hint={toUserFriendlyMessage(detailQuery.error)}
               onRetry={() => void detailQuery.refetch()}
               retryLabel="重试"
               dense
@@ -356,7 +357,7 @@ export default function TboxPage() {
                 {commandMutation.isError && (
                   <ErrorState
                     message={t('error')}
-                    hint={(commandMutation.error as Error).message}
+                    hint={toUserFriendlyMessage(commandMutation.error)}
                     dense
                   />
                 )}

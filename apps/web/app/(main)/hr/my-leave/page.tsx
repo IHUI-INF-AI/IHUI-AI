@@ -90,7 +90,7 @@ function LeaveApproval({ leaveId }: { leaveId: string }) {
         <ErrorState
           dense
           message={t('approvalLoadFailed')}
-          hint={(q.error as Error).message}
+          hint={toUserFriendlyMessage(q.error)}
           onRetry={() => void q.refetch()}
           retryLabel={tc('retry')}
         />
@@ -204,7 +204,7 @@ export default function MyLeavePage() {
       ) : meQuery.error ? (
         <ErrorState
           message={t('leaveProfileLoadFailed')}
-          hint={(meQuery.error as Error).message}
+          hint={toUserFriendlyMessage(meQuery.error)}
           onRetry={() => void meQuery.refetch()}
           retryLabel={tc('retry')}
         />
@@ -293,7 +293,7 @@ export default function MyLeavePage() {
               <ErrorState
                 dense
                 message={t('leaveLoadFailed')}
-                hint={(leavesQuery.error as Error).message}
+                hint={toUserFriendlyMessage(leavesQuery.error)}
                 onRetry={() => void leavesQuery.refetch()}
                 retryLabel={tc('retry')}
               />

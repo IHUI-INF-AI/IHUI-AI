@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, ShieldCheck, ShieldOff } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 interface PrivacyStatus {
   enabled: boolean
@@ -114,7 +114,7 @@ export function PrivacyMaskPanel() {
         </div>
 
         {q.error ? (
-          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+          <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : s ? (
           <div className="grid gap-2 text-label md:grid-cols-2">
             <div className="rounded-xs bg-muted/40 p-2">

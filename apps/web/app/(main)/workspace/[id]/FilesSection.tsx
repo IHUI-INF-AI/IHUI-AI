@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loader2, FolderOpen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { ErrorBoundary } from '@/components/common'
@@ -114,13 +115,13 @@ export function FilesSection({
       {filesError ? (
         <div className="space-y-2">
           <div className="py-8 text-center text-body text-destructive">
-            {(filesErr as Error)?.message}
+            {toUserFriendlyMessage(filesErr)}
           </div>
           <AiDiagnosisCard
             ctx={{
               channel: 'list',
               errorCode: 'files_load_failed',
-              errorText: (filesErr as Error)?.message,
+              errorText: toUserFriendlyMessage(filesErr),
             }}
           />
         </div>

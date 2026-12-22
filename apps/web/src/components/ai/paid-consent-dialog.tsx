@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ShieldAlert } from 'lucide-react'
@@ -298,7 +299,7 @@ export function PaidConsentDialog() {
         toast.success('已记录本次同意，仅对所选模型生效')
       }
     },
-    onError: (e: Error) => setSaveError(e.message || '保存失败，请稍后重试'),
+    onError: (e: Error) => setSaveError(toFriendlyOr(e, '保存失败，请稍后重试')),
   })
 
   if (!request) return null

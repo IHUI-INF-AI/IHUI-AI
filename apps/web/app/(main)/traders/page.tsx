@@ -289,7 +289,7 @@ export default function TradersPage() {
           <AiAlert
             ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
             variant="danger"
-            description={(error as Error).message}
+            description={toUserFriendlyMessage(error)}
           />
         ) : traders.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
@@ -371,7 +371,7 @@ export default function TradersPage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
               variant="danger"
-              description={(detailQuery.error as Error).message}
+              description={toUserFriendlyMessage(detailQuery.error)}
             />
           ) : detail ? (
             <div className="space-y-4 text-body">

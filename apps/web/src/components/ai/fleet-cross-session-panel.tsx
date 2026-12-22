@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { RefreshCw, UsersRound } from 'lucide-react'
@@ -119,7 +120,7 @@ export function FleetCrossSessionPanel({ onCancel }: FleetCrossSessionPanelProps
       setStats(statsRes)
       setStatsError(statsRes === null)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

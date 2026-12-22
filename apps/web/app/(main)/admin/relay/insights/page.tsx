@@ -13,6 +13,7 @@
  * 基于库内实测数据自动产出诊断与建议:错误突增/成本异常/容量预警/慢调用/免费敞口。
  * 规则驱动(数字全部来自 SQL 实测聚合),不做 LLM 臆断。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery } from '@tanstack/react-query'
 import { BrainCircuit, Loader2, RefreshCw } from 'lucide-react'
 
@@ -132,7 +133,7 @@ export default function InsightsPage() {
 
       {error && (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {(error as Error).message}
+          {toUserFriendlyMessage(error)}
         </p>
       )}
 

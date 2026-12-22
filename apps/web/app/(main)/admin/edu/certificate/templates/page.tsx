@@ -125,7 +125,7 @@ export default function EduCertificateTemplatesPage() {
       <CertTemplateTable
         rows={rows}
         isLoading={isLoading}
-        error={error ? (error as Error).message : null}
+        error={error ? toUserFriendlyMessage(error) : null}
         onRetry={() => void refetch()}
         deletePending={deleteMut.isPending}
         onEdit={openEdit}

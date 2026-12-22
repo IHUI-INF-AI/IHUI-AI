@@ -203,7 +203,7 @@ export default function EduFinanceInvoicesPage() {
             <ErrorState
               dense
               message="发票申请加载失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           ) : (

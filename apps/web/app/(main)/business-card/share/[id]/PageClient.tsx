@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
@@ -128,7 +129,7 @@ export default function CardSharePage() {
         </Link>
         {error ? (
           <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(error, tc('loadFailed'))}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

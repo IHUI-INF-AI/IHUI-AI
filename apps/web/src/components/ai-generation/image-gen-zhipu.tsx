@@ -84,7 +84,7 @@ export function ImageGenZhipu() {
       <AiGenerateButton pending={mutation.isPending} onClick={onSubmit} />
 
       {mutation.isError ? (
-        <p className="text-body text-destructive">{(mutation.error as Error).message}</p>
+        <p className="text-body text-destructive">{toUserFriendlyMessage(mutation.error)}</p>
       ) : null}
       <ImageGenGallery images={images} prompt={prompt} shortKey />
     </AiGenerationCard>

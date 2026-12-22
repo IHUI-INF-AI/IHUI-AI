@@ -9,6 +9,7 @@
  * status page 形态:整体概览 + 渠道卡片(状态徽章/延迟/模型数/最近检查),
  * 数据源 GET /api/relay/monitor/status(公开脱敏,不含上游 Key/账号/URL),60s 自动刷新。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -81,7 +82,7 @@ export default function ChannelStatusClient() {
       ) : error && !data ? (
         <ErrorState
           message="渠道状态加载失败"
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={t('refresh')}
         />

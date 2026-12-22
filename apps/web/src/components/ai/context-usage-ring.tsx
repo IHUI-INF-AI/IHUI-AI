@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import {
   ChevronDown,
@@ -194,7 +195,7 @@ export function ContextUsageRing({
           toast.error(t('compressFailed'), { description: res.error })
         }
       } catch (e) {
-        const msg = (e as Error).message || t('compressFailed')
+        const msg = toFriendlyOr(e, t('compressFailed'))
         setCompressError(msg)
         toast.error(t('compressFailed'), { description: msg })
       } finally {

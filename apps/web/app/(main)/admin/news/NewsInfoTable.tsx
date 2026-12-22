@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Download, Plus, Edit, Info } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
@@ -249,7 +250,7 @@ export function NewsInfoTable(props: Props) {
           data={infoList}
           rowKey={(info, index) => String(info.id ?? index)}
           loading={infoLoading}
-          errorState={infoError ? <>{(infoError as Error).message}</> : undefined}
+          errorState={infoError ? <>{toUserFriendlyMessage(infoError)}</> : undefined}
           emptyState={
             <>
               <Info className="empty-state-icon" />

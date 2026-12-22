@@ -146,7 +146,7 @@ export default function StockAnalysePage() {
       void queryClient.invalidateQueries({ queryKey: ['stock', 'balance'] })
       void queryClient.invalidateQueries({ queryKey: ['stock', 'history'] })
     } catch (e) {
-      setAnalyseError({ kind: 'general', message: (e as Error).message })
+      setAnalyseError({ kind: 'general', message: toUserFriendlyMessage(e) })
     } finally {
       setAnalysing(false)
     }
@@ -180,7 +180,7 @@ export default function StockAnalysePage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.stock.error' }}
               variant="danger"
-              description={(balanceQuery.error as Error).message}
+              description={toUserFriendlyMessage(balanceQuery.error)}
             />
           ) : (
             <>
@@ -326,7 +326,7 @@ export default function StockAnalysePage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.stock.error' }}
               variant="danger"
-              description={(historyQuery.error as Error).message}
+              description={toUserFriendlyMessage(historyQuery.error)}
             />
           ) : historyList.length === 0 ? (
             <Empty

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { useAuthStore } from '@/stores/auth'
@@ -172,7 +173,7 @@ export function useTerminalSession() {
         addSession(result.data.session)
         return result.data.session
       } catch (e) {
-        setError((e as Error).message)
+        setError(toUserFriendlyMessage(e))
         return null
       } finally {
         setLoading(false)
@@ -397,7 +398,7 @@ export function useTerminalSession() {
           // 同步更新 handle.ws,保证调用方拿到的始终是当前活跃连接
           handle.ws = ws
         } catch (e) {
-          handlers.onError?.((e as Error).message)
+          handlers.onError?.(toUserFriendlyMessage(e))
           // 构造失败(无效 URL 等)也纳入重连调度,不再彻底放弃
           scheduleReconnect()
           return
@@ -530,7 +531,7 @@ export function useTerminalSession() {
         setAiError(result.error)
         return null
       } catch (e) {
-        setAiError((e as Error).message)
+        setAiError(toUserFriendlyMessage(e))
         return null
       } finally {
         setAiSuggestLoading(false)
@@ -562,7 +563,7 @@ export function useTerminalSession() {
         setAiError(result.error)
         return null
       } catch (e) {
-        setAiError((e as Error).message)
+        setAiError(toUserFriendlyMessage(e))
         return null
       } finally {
         setAiDiagnoseLoading(false)
@@ -589,7 +590,7 @@ export function useTerminalSession() {
         setAiError(result.error)
         return null
       } catch (e) {
-        setAiError((e as Error).message)
+        setAiError(toUserFriendlyMessage(e))
         return null
       }
     },

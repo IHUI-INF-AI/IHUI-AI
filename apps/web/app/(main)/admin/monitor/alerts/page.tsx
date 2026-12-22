@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
@@ -85,7 +86,7 @@ export default function AdminMonitorAlertsPage() {
       {alertsError ? (
         <ErrorState
           message="告警列表加载失败"
-          hint={(alertsError as Error).message}
+          hint={toUserFriendlyMessage(alertsError)}
           onRetry={() => void refetchAlerts()}
         />
       ) : (
@@ -143,7 +144,7 @@ export default function AdminMonitorAlertsPage() {
         <ErrorState
           dense
           message="告警规则加载失败"
-          hint={(rulesError as Error).message}
+          hint={toUserFriendlyMessage(rulesError)}
           onRetry={() => void refetchRules()}
         />
       ) : (

@@ -36,7 +36,7 @@ import type {
   NotificationItem as NotificationRow,
   NotificationPartition,
 } from '@ihui/types'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { buildNoticeDetail, readNoticeSessionId } from '@ihui/shared/notifications'
 import { Button } from '@ihui/ui-react'
 import { NoticeDetailDialog } from '@/components/feature-center/NoticeDetailDialog'
@@ -381,7 +381,7 @@ export function NotificationFeed({
     return (
       <div className="space-y-2 py-10 text-center">
         <p className="text-body font-medium text-destructive">{t('unavailable')}</p>
-        <p className="text-label text-muted-foreground">{(error as Error).message}</p>
+        <p className="text-label text-muted-foreground">{toUserFriendlyMessage(error)}</p>
         <div className="flex justify-center pt-1">
           <Button variant="outline" size="sm" onClick={() => void refetch()}>
             <RefreshCw />

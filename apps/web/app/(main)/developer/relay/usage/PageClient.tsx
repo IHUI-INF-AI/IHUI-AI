@@ -424,7 +424,7 @@ export default function RelayUsagePage() {
                   <td colSpan={11} className="px-3 py-4">
                     <ErrorState
                       message={tu('dataLoadFailed')}
-                      hint={(error as Error).message}
+                      hint={toUserFriendlyMessage(error)}
                       onRetry={() => void refetch()}
                       retryLabel={tc('retry')}
                       dense
@@ -537,7 +537,7 @@ export default function RelayUsagePage() {
         {anaError ? (
           <ErrorState
             message={tu('analysisLoadFailed')}
-            hint={(anaError as Error).message}
+            hint={toUserFriendlyMessage(anaError)}
             onRetry={() => void refetchAna()}
             retryLabel={tc('retry')}
             dense

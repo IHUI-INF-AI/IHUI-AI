@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
 import * as React from 'react'
 import Link from 'next/link'
@@ -108,10 +109,10 @@ export function SearchResultGroups({ q, tab, isLoading, error, users, projects, 
   if (error)
     return (
       <div className="space-y-4">
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <div className="py-10 text-center text-destructive">{toUserFriendlyMessage(error)}</div>
         <AiDiagnosisCard
           className="mx-auto max-w-md"
-          ctx={{ channel: 'search', errorText: (error as Error).message }}
+          ctx={{ channel: 'search', errorText: toUserFriendlyMessage(error) }}
         />
       </div>
     )

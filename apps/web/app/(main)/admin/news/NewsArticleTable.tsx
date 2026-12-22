@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Download, Edit, Newspaper, Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
@@ -236,7 +237,7 @@ export function NewsArticleTable(props: Props) {
         loading={isLoading}
         emptyState={
           error ? (
-            <div className="text-destructive">{(error as Error).message}</div>
+            <div className="text-destructive">{toUserFriendlyMessage(error)}</div>
           ) : (
             <div className="py-3">
               <Newspaper className="empty-state-icon" />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -170,7 +171,7 @@ export default function FavoritesPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

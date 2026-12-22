@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -128,7 +129,7 @@ export default function VideoTasksPage() {
               <ErrorState
                 dense
                 message={t('loadFailed')}
-                hint={(listQuery.error as Error).message}
+                hint={toUserFriendlyMessage(listQuery.error)}
                 onRetry={() => void listQuery.refetch()}
                 retryLabel={tc('retry')}
               />
@@ -185,7 +186,7 @@ export default function VideoTasksPage() {
                               <ErrorState
                                 dense
                                 message={t('detailLoadFailed')}
-                                hint={(detailQuery.error as Error).message}
+                                hint={toUserFriendlyMessage(detailQuery.error)}
                                 onRetry={() => void detailQuery.refetch()}
                                 retryLabel={tc('retry')}
                               />

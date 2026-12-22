@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { fetchApi } from '@/lib/api'
@@ -136,7 +137,7 @@ export function useRemoteCommands(userId: string | null): UseRemoteCommandsResul
       }
       setCustom(sanitize(result.data.commands))
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

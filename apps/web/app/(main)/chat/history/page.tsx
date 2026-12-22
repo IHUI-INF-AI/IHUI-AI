@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -132,7 +133,7 @@ export default function ChatHistoryPage() {
       ) : error ? (
         <ErrorState
           message="聊天历史加载失败"
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
         />
       ) : items.length === 0 ? (

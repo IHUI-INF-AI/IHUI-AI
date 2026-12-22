@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassNarrow } from '@/lib/form-styles'
 
 import * as React from 'react'
@@ -203,7 +204,7 @@ export default function EduAiPolicyPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.edu-ai.policy.error' }}
           variant="danger"
-          description={(error as Error).message}
+          description={toUserFriendlyMessage(error)}
         />
       ) : list.length === 0 ? (
         <Empty
@@ -290,7 +291,7 @@ export default function EduAiPolicyPage() {
             <AiAlert
               ctx={{ channel: 'list', errorCode: 'page.edu-ai.policy.error' }}
               variant="danger"
-              description={(detailErrorObj as Error).message}
+              description={toUserFriendlyMessage(detailErrorObj)}
             />
           ) : detail ? (
             <div className="space-y-4">

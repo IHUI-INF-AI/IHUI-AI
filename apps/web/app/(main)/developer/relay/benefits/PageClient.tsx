@@ -154,7 +154,7 @@ export default function RelayBenefitsPage() {
           {tierQ.error && (
             <ErrorState
               message="阶梯计价进度加载失败"
-              hint={(tierQ.error as Error).message}
+              hint={toUserFriendlyMessage(tierQ.error)}
               onRetry={() => void tierQ.refetch()}
               retryLabel="重试"
               dense
@@ -233,7 +233,7 @@ export default function RelayBenefitsPage() {
             </Button>
           </div>
           {claimM.isError && (
-            <ErrorState message="优惠券领取失败" hint={(claimM.error as Error).message} dense />
+            <ErrorState message="优惠券领取失败" hint={toUserFriendlyMessage(claimM.error)} dense />
           )}
           <p className="text-label font-medium text-muted-foreground">{t('couponList')}</p>
           {couponsQ.isLoading ? (
@@ -244,7 +244,7 @@ export default function RelayBenefitsPage() {
           ) : couponsQ.error ? (
             <ErrorState
               message="优惠券列表加载失败"
-              hint={(couponsQ.error as Error).message}
+              hint={toUserFriendlyMessage(couponsQ.error)}
               onRetry={() => void couponsQ.refetch()}
               retryLabel="重试"
               dense

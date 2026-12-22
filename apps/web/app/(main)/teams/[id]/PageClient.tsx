@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useParams, useRouter } from 'next/navigation'
@@ -77,7 +78,7 @@ export default function TeamDetailPage() {
       setInvitee('')
       setInviteErr(null)
     },
-    onError: (e: Error) => setInviteErr(e.message),
+    onError: (e: Error) => setInviteErr(toUserFriendlyMessage(e)),
   })
   const removeMut = useMutation({
     mutationFn: (mId: string) => api(`/api/teams/${id}/members/${mId}`, { method: 'DELETE' }),
@@ -106,7 +107,7 @@ export default function TeamDetailPage() {
       qc.invalidateQueries({ queryKey: ['teams'] })
       setEditErr(null)
     },
-    onError: (e: Error) => setEditErr(e.message),
+    onError: (e: Error) => setEditErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: () => api(`/api/teams/${id}`, { method: 'DELETE' }),
@@ -166,7 +167,7 @@ export default function TeamDetailPage() {
   if (teamQ.error || !team)
     return (
       <div className="ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-        {(teamQ.error as Error)?.message ?? t('notFound')}
+        {toUserFriendlyMessage(teamQ.error) ?? t('notFound')}
       </div>
     )
 

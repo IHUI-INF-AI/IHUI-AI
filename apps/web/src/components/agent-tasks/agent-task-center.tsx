@@ -15,6 +15,7 @@
  * 视图零件拆到 agent-task-center-view.tsx；本文件只保留状态、请求编排与布局。
  */
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -315,7 +316,7 @@ export function AgentTaskCenter({
       toast.success(t('started'))
       await load({ mode: 'current', silent: true })
     } catch (e) {
-      setCreateError((e as Error).message || t('createFailed'))
+      setCreateError(toFriendlyOr(e, t('createFailed')))
     } finally {
       setCreating(false)
     }

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
@@ -113,7 +114,7 @@ export default function SubagentTopologyPage() {
             <ErrorState
               dense
               message={t('pageLoadFailed')}
-              hint={(topoQ.error as Error).message}
+              hint={toUserFriendlyMessage(topoQ.error)}
               onRetry={() => void topoQ.refetch()}
             />
           ) : (

@@ -140,7 +140,7 @@ export default function CrewSessionDetailPage() {
         </Button>
         <ErrorState
           message="加载失败"
-          hint={(sessionQ.error as Error).message}
+          hint={toUserFriendlyMessage(sessionQ.error)}
           onRetry={() => void sessionQ.refetch()}
           retryLabel="重试"
           dense

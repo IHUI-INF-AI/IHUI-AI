@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
@@ -48,7 +48,7 @@ export default function SettingsPage() {
         if (d.info) setInfo(d.info)
         if (d.preferences) setPrefs({ ...DEFAULT_PREFS, ...d.preferences })
       })
-      .catch((e: Error) => setLoadError(e.message || tc('loadFailed')))
+      .catch((e: Error) => setLoadError(toFriendlyOr(e, tc('loadFailed'))))
       .finally(() => setLoaded(true))
   }, [allow, reloadKey, tc])
 

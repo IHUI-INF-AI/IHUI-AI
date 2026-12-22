@@ -116,7 +116,7 @@ export default function KBEditByIdPage() {
         </Link>
         {error ? (
           <ErrorState
-            message={(error as Error).message || tCommon('loadFailed')}
+            message={toUserFriendlyMessage(error) || tCommon('loadFailed')}
             onRetry={() => void refetch()}
             retryLabel={tCommon('retry')}
           />

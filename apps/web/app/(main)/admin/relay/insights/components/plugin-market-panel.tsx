@@ -9,7 +9,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { PluginInstalledRow, type InstalledPluginItem } from './plugin-installed-row'
 
 interface MarketItem {
@@ -161,7 +161,7 @@ export function PluginMarketPanel() {
         {err ? <p className="text-label text-destructive">{err}</p> : null}
         {notice ? <p className="text-label text-muted-foreground">{notice}</p> : null}
         {market.error ? (
-          <p className="text-label text-destructive">{(market.error as Error).message}</p>
+          <p className="text-label text-destructive">{toUserFriendlyMessage(market.error)}</p>
         ) : null}
         {sources && (!sources.github.ok || !sources.npm.ok) ? (
           <p className="text-label text-muted-foreground">
@@ -257,7 +257,7 @@ export function PluginMarketPanel() {
             已安装插件（{installed.isLoading ? '加载中' : installedList.length}）
           </div>
           {installed.error ? (
-            <p className="text-label text-destructive">{(installed.error as Error).message}</p>
+            <p className="text-label text-destructive">{toUserFriendlyMessage(installed.error)}</p>
           ) : null}
           {installedList.map((item) => (
             <PluginInstalledRow

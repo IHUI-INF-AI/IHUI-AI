@@ -10,6 +10,7 @@
  * 权限判定在服务端,这里的致灰只是观感,不是安全边界。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, UserPlus } from 'lucide-react'
@@ -44,7 +45,7 @@ export function SpaceMembersPanel({ space }: { space: KnowledgeSpaceDTO }) {
     try {
       setMembers(await listKnowledgeSpaceMembers(space.id))
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -66,7 +67,7 @@ export function SpaceMembersPanel({ space }: { space: KnowledgeSpaceDTO }) {
       setUserId('')
       await load()
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }
@@ -81,7 +82,7 @@ export function SpaceMembersPanel({ space }: { space: KnowledgeSpaceDTO }) {
       await setKnowledgeSpaceMember(space.id, { userId: member.userId, role: null })
       await load()
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }

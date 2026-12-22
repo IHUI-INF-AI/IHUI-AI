@@ -151,11 +151,11 @@ export function PluginAuthPanel() {
         </div>
 
         {q.error ? (
-          <p className="text-label text-destructive">{(q.error as Error).message}</p>
+          <p className="text-label text-destructive">{toUserFriendlyMessage(q.error)}</p>
         ) : null}
         {hasSignedIn && uq.error ? (
           <p className="text-label text-destructive">
-            插件用量查询失败：{(uq.error as Error).message}
+            插件用量查询失败：{toUserFriendlyMessage(uq.error)}
           </p>
         ) : null}
         {err ? <p className="text-label text-destructive">{err}</p> : null}
@@ -195,7 +195,7 @@ export function PluginAuthPanel() {
                 usage={row.serves ? usageByProvider.get(row.provider) : undefined}
                 usageLoading={uq.isFetching}
                 usageBusy={busy.startsWith('usage-action:') && busy.endsWith(`:${row.provider}`)}
-                usageError={uq.error ? (uq.error as Error).message : undefined}
+                usageError={uq.error ? toUserFriendlyMessage(uq.error) : undefined}
                 onRefreshUsage={() => void uq.refetch()}
                 onUsageAction={(id) => void runUsageAction(row.provider, id)}
                 onCheckin={() => void runCheckin(row.provider)}

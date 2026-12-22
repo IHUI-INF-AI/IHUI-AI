@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { TEAM_MEMORY_KINDS } from '@ihui/types'
 /**
  * 团队共享记忆页 (2026-09-08 新增,对齐竞品团队知识引擎)
@@ -67,7 +68,7 @@ export default function TeamMemoryPage() {
       })
       setRows(data)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -134,7 +135,7 @@ export default function TeamMemoryPage() {
       setEditing(null)
       await load(scopeId, kindFilter, keyword)
     } catch (e) {
-      setError(`${t('saveFailed')}:${(e as Error).message}`)
+      setError(`${t('saveFailed')}:${toUserFriendlyMessage(e)}`)
     } finally {
       setSaving(false)
     }
@@ -147,7 +148,7 @@ export default function TeamMemoryPage() {
       await deleteTeamMemory(row.id)
       await load(scopeId, kindFilter, keyword)
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
     }
   }
 

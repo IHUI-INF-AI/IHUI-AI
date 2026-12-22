@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -336,7 +337,7 @@ export function LocalFolderPicker({
       navigateTo(res.root)
       setNativeHint(`已在**本机**授权工作区:${res.root}`)
     } catch (err) {
-      setLocalError((err as Error).message)
+      setLocalError(toUserFriendlyMessage(err))
     }
   }, [navigateTo])
 
@@ -461,7 +462,7 @@ export function LocalFolderPicker({
         setNativeHint(t('nativePickHint', { name: path }))
       }
     } catch (err) {
-      setNativeHint((err as Error).message)
+      setNativeHint(toUserFriendlyMessage(err))
     }
   }
 
@@ -480,9 +481,9 @@ export function LocalFolderPicker({
     (isTauri() && !localRoot
       ? null
       : browseError
-        ? (browseError as Error).message
+        ? toUserFriendlyMessage(browseError)
         : openMutation.isError
-          ? (openMutation.error as Error).message
+          ? toUserFriendlyMessage(openMutation.error)
           : null)
   const showLocalHint = isTauri() && !localRoot && !localError
 

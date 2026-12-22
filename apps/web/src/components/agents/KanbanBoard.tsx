@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -171,7 +172,7 @@ export function KanbanBoard() {
       setCreateWorkspace('')
       setCreateError(null)
     },
-    onError: (e: Error) => setCreateError(e.message),
+    onError: (e: Error) => setCreateError(toUserFriendlyMessage(e)),
   })
 
   const handleSelectTask = (task: KanbanTask) => {

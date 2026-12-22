@@ -14,6 +14,7 @@
  *
  * 窗口额度口径见 apps/api 的 subscription-window-service(UTC+8 日/周/月)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
@@ -230,7 +231,7 @@ export function SubscribeTab() {
       {error ? (
         <ErrorState
           message={t('loadPlansFailed')}
-          hint={(error as Error).message}
+          hint={toUserFriendlyMessage(error)}
           onRetry={() => void refetch()}
           retryLabel={t('retry')}
           dense

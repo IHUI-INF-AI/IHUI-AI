@@ -465,7 +465,7 @@ export function ScanLoginDialog({
       if (!id) throw new Error(t('accounts.scanLoginFailed'))
       adoptTask(id)
     } catch (e) {
-      const msg = (e as Error).message
+      const msg = toUserFriendlyMessage(e)
       stopPolling()
       setPhase('failed')
       setErrorMsg(msg)

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatMonthDayHm } from '@/lib/format'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
@@ -159,7 +160,7 @@ export default function EduCourseLearnPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.[id].learn.error' }}
           variant="danger"
-          description={(error as Error)?.message ?? t('loadFailed')}
+          description={toUserFriendlyMessage(error) ?? t('loadFailed')}
         />
       </div>
     )
@@ -239,7 +240,7 @@ export default function EduCourseLearnPage() {
                 {t('saveNote')}
               </Button>
               {noteMut.isError && (
-                <p className="text-label text-destructive">{(noteMut.error as Error)?.message}</p>
+                <p className="text-label text-destructive">{toUserFriendlyMessage(noteMut.error)}</p>
               )}
             </CardContent>
           </Card>

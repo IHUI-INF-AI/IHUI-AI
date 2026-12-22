@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -113,7 +114,7 @@ export default function LettersPage() {
                   <div className="p-3">
                     <ErrorState
                       message={t('error')}
-                      hint={(error as Error).message}
+                      hint={toUserFriendlyMessage(error)}
                       onRetry={() => void refetch()}
                       retryLabel={tc('retry')}
                       dense

@@ -149,7 +149,7 @@ export default function IpReputationPage() {
             <ErrorState
               dense
               message="IP 信誉查询失败"
-              hint={(error as Error).message}
+              hint={toUserFriendlyMessage(error)}
               onRetry={() => void refetch()}
             />
           </CardContent>

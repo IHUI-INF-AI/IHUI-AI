@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
 import Link from 'next/link'
@@ -165,7 +166,7 @@ function PaymentConfirmContent() {
           {tCommon('back')}
         </Link>
         <ErrorState
-          message={(orderError as Error).message || tCommon('loadFailed')}
+          message={toUserFriendlyMessage(orderError) || tCommon('loadFailed')}
           onRetry={() => void refetchOrder()}
           retryLabel={tCommon('retry')}
         />

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
@@ -251,7 +251,7 @@ export default function AdminRelayParamOpsPage() {
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <AlertCircle className="h-8 w-8 text-destructive" />
             <div className="text-body text-muted-foreground">
-              {(error as Error).message || t('loadFailed')}
+              {toFriendlyOr(error, t('loadFailed'))}
             </div>
           </CardContent>
         </Card>

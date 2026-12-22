@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Loader2, Sparkles } from 'lucide-react'
@@ -66,7 +67,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
       })
       .catch((e) => {
         if (!cancelled) {
-          setError((e as Error).message)
+          setError(toUserFriendlyMessage(e))
           setLoading(false)
         }
       })
@@ -95,7 +96,7 @@ function RuleConflictDialog({ rules, onClose }: RuleConflictDialogProps) {
         ...prev,
         [idx]: {
           winningRule: null,
-          reason: t('negotiationFailed', { msg: (e as Error).message }),
+          reason: t('negotiationFailed', { msg: toUserFriendlyMessage(e) }),
           alternative: null,
           degraded: true,
         },

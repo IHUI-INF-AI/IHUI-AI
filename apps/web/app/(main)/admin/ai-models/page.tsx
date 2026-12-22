@@ -235,7 +235,7 @@ export default function AiModelsPage() {
           ctx={{
             channel: 'list',
             errorCode: 'admin.ai_models.load_failed',
-            errorText: (listErr as Error)?.message,
+            errorText: toUserFriendlyMessage(listErr),
           }}
           plan={{
             id: 'ai-models-reload',
@@ -263,7 +263,7 @@ export default function AiModelsPage() {
           ctx={{
             channel: 'generic',
             errorCode: 'admin.ai_models.test_failed',
-            errorText: (testMut.error as Error)?.message,
+            errorText: toUserFriendlyMessage(testMut.error),
           }}
           plan={{
             id: 'ai-model-retest',

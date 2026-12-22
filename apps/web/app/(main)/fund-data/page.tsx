@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -122,7 +123,7 @@ export default function FundDataPage() {
               ctx={{ channel: 'list', errorCode: 'page.fund-data.error' }}
               variant="danger"
               title={t('error')}
-              description={(error as Error).message}
+              description={toUserFriendlyMessage(error)}
             />
           ) : funds.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-10">
@@ -203,7 +204,7 @@ export default function FundDataPage() {
               ctx={{ channel: 'list', errorCode: 'page.fund-data.error' }}
               variant="danger"
               title={t('error')}
-              description={(historyQuery.error as Error).message}
+              description={toUserFriendlyMessage(historyQuery.error)}
             />
           ) : history.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 py-8">

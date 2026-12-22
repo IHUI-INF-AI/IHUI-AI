@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import Link from 'next/link'
@@ -92,7 +93,7 @@ export default function MyCirclesPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message={(error as Error).message || tCommon('loadFailed')}
+          message={toUserFriendlyMessage(error) || tCommon('loadFailed')}
           onRetry={() => void refetch()}
           retryLabel={tCommon('retry')}
         />

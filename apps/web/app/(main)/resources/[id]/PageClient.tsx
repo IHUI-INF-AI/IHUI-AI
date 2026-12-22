@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -121,7 +122,7 @@ export default function ResourceDetailPage() {
         </Link>
         {error ? (
           <ErrorState
-            message={(error as Error).message || tc('loadFailed')}
+            message={toFriendlyOr(error, tc('loadFailed'))}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

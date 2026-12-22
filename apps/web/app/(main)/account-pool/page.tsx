@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
@@ -242,7 +242,7 @@ export default function AccountPoolPage() {
             <Card>
               <CardContent className="p-4 min-[640px]:p-4">
                 <p className="text-body text-destructive">
-                  {(listQ.error as Error).message || t('actionFailed')}
+                  {toFriendlyOr(listQ.error, t('actionFailed'))}
                 </p>
               </CardContent>
             </Card>

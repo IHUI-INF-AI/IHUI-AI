@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { importChromeFromCdp, importCookiesManually, launchChromeForImport } from '@ihui/api-client'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import type { useToast } from '@/hooks/use-toast'
 
 const TIMEOUT_MS = 5 * 60 * 1000
@@ -59,7 +59,7 @@ export function useScanLoginImports({
       toast.success(`${t('accounts.importCookiesSuccess')} (${r.data.cookies_count} cookies)`)
       onSuccess?.()
     } catch (e) {
-      setImportError((e as Error).message)
+      setImportError(toUserFriendlyMessage(e))
     } finally {
       setImporting(false)
     }
@@ -110,7 +110,7 @@ export function useScanLoginImports({
       chromeActiveRef.current = true
       startChromePolling()
     } catch (e) {
-      const msg = (e as Error).message
+      const msg = toUserFriendlyMessage(e)
       setErrorMsg(msg)
       toast.error(msg)
     } finally {

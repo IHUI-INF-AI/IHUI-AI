@@ -19,7 +19,7 @@ import { fetchApi } from '@/lib/api'
 import { AdminPageContainer } from '@/components/common'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { cn } from '@/lib/utils'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 interface Profile {
@@ -148,7 +148,7 @@ export default function EnterprisePage() {
       setInvoiceNo('')
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'enterprise'] })
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(toUserFriendlyMessage(e))
     } finally {
       setBusy(false)
     }

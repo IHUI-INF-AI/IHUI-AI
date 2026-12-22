@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -73,7 +74,7 @@ export default function LecturersPage() {
         </div>
       ) : error ? (
         <div className="rounded-lg bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
+          {toUserFriendlyMessage(error)}
         </div>
       ) : filtered.length === 0 ? (
         <Empty icon={GraduationCap} title={t('empty')} />

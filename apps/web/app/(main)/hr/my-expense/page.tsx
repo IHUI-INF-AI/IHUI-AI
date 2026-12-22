@@ -12,6 +12,7 @@
  * 本页补上入口:表单见 claim-form.tsx(审批人自动预选、票据逐件上传),列表见 claim-list.tsx。
  * 归属与权限全在服务端(requireSelf + 本人档案解析),前端不传 employeeId。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, RefreshCw } from 'lucide-react'
@@ -74,7 +75,7 @@ export default function MyExpensePage() {
           dense
           className="mb-3"
           message={t('rosterLoadFailed')}
-          hint={(rosterQ.error as Error).message}
+          hint={toUserFriendlyMessage(rosterQ.error)}
           onRetry={() => void rosterQ.refetch()}
           retryLabel={tc('retry')}
         />
@@ -96,7 +97,7 @@ export default function MyExpensePage() {
         <ErrorState
           dense
           message={t('expenseLoadFailed')}
-          hint={(listQ.error as Error).message}
+          hint={toUserFriendlyMessage(listQ.error)}
           onRetry={() => void listQ.refetch()}
           retryLabel={tc('retry')}
         />

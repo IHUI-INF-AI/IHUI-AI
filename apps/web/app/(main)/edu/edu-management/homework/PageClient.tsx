@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -170,7 +171,7 @@ function GradeDialog({
         suggestions: asStringList(raw['suggestions']),
       })
     } catch (e) {
-      setError((e as Error).message)
+      setError(toUserFriendlyMessage(e))
       setResult(null)
     } finally {
       setLoading(false)

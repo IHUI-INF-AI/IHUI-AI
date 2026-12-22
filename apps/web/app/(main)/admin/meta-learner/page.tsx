@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -301,7 +302,7 @@ export default function MetaLearnerPage() {
       {triggerMutation.isError && (
         <ErrorState
           message={t('triggerError')}
-          hint={(triggerMutation.error as Error).message}
+          hint={toUserFriendlyMessage(triggerMutation.error)}
           dense
         />
       )}
@@ -371,7 +372,7 @@ export default function MetaLearnerPage() {
       {refreshMutation.isError && (
         <ErrorState
           message={t('refreshFailed')}
-          hint={(refreshMutation.error as Error).message}
+          hint={toUserFriendlyMessage(refreshMutation.error)}
           dense
         />
       )}
@@ -386,7 +387,7 @@ export default function MetaLearnerPage() {
         ) : statusQuery.isError ? (
           <ErrorState
             message="状态加载失败"
-            hint={(statusQuery.error as Error).message}
+            hint={toUserFriendlyMessage(statusQuery.error)}
             onRetry={() => void statusQuery.refetch()}
             retryLabel="重试"
             dense
@@ -457,7 +458,7 @@ export default function MetaLearnerPage() {
         ) : failuresQuery.isError ? (
           <ErrorState
             message="失败样本加载失败"
-            hint={(failuresQuery.error as Error).message}
+            hint={toUserFriendlyMessage(failuresQuery.error)}
             onRetry={() => void failuresQuery.refetch()}
             retryLabel="重试"
             dense
@@ -555,7 +556,7 @@ export default function MetaLearnerPage() {
           <div className="space-y-2">
             <ErrorState
               message="经验教训加载失败"
-              hint={(lessonsQuery.error as Error).message}
+              hint={toUserFriendlyMessage(lessonsQuery.error)}
               onRetry={() => void lessonsQuery.refetch()}
               retryLabel="重试"
               dense
@@ -564,7 +565,7 @@ export default function MetaLearnerPage() {
               ctx={{
                 channel: 'list',
                 errorCode: 'metaLearner.lessons_failed',
-                errorText: (lessonsQuery.error as Error).message,
+                errorText: toUserFriendlyMessage(lessonsQuery.error),
               }}
               actions={[
                 {
@@ -635,7 +636,7 @@ export default function MetaLearnerPage() {
           <div className="space-y-2">
             <ErrorState
               message="历史记录加载失败"
-              hint={(historyQuery.error as Error).message}
+              hint={toUserFriendlyMessage(historyQuery.error)}
               onRetry={() => void historyQuery.refetch()}
               retryLabel="重试"
               dense
@@ -644,7 +645,7 @@ export default function MetaLearnerPage() {
               ctx={{
                 channel: 'list',
                 errorCode: 'metaLearner.history_failed',
-                errorText: (historyQuery.error as Error).message,
+                errorText: toUserFriendlyMessage(historyQuery.error),
               }}
               actions={[
                 {

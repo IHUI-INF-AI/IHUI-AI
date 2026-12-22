@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Package } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
@@ -110,7 +111,7 @@ export function ProductTable({ list, isLoading, error, deletePending, onEdit, on
       data={list}
       rowKey={(p, index) => String(p.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{(error as Error).message}</> : undefined}
+      errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
       emptyState={
         <>
           <Package className="empty-state-icon" />

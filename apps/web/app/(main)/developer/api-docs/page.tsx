@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -171,7 +172,7 @@ export default function ApiDocsPage() {
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.developer.api-docs.error' }}
           variant="danger"
-          description={(error as Error).message}
+          description={toUserFriendlyMessage(error)}
         />
       )}
 

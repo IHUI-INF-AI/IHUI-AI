@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -214,7 +214,7 @@ export default function ParentBindPage() {
               <AiAlert
                 ctx={{ channel: 'list', errorCode: 'page.parent.bind.error' }}
                 variant="danger"
-                description={(createMutation.error as Error).message || t('bindApplySubmitFailed')}
+                description={toFriendlyOr(createMutation.error, t('bindApplySubmitFailed'))}
               />
             )}
             {createMutation.isSuccess && (

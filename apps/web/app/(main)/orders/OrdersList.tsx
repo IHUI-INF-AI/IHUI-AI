@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr, toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
@@ -115,7 +116,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
     return (
       <div className="space-y-2">
         <ErrorState
-          message={(error as Error).message || tc('loadFailed')}
+          message={toFriendlyOr(error, tc('loadFailed'))}
           onRetry={onRetry}
           retryLabel={tc('retry')}
         />
@@ -123,7 +124,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
           ctx={{
             channel: 'list',
             errorCode: 'orders_load_failed',
-            errorText: (error as Error).message,
+            errorText: toUserFriendlyMessage(error),
           }}
         />
       </div>
