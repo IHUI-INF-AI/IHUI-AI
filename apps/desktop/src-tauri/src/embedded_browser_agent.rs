@@ -48,6 +48,7 @@ use crate::embedded_browser::{
     set_suspend, SentinelAction, BROWSER_WINDOW_LABEL,
 };
 use crate::embedded_browser_agent_tools as agent_tools;
+use crate::embedded_browser_workflows as workflows;
 use crate::embedded_browser_dock as dock;
 
 /// 动作白名单。新增动作必须同步:
@@ -126,6 +127,8 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "emulate",
     "wait_for_download",
     "audit",
+    // 2026-12-22 自动化工作流: 把一段 AI 浏览器操作录成步骤并回放。
+    "workflow",
 ];
 
 fn action_enabled() -> bool {
@@ -579,7 +582,26 @@ fn is_confirmable_action(action: &str) -> bool {
 /// 是否应写入 AI 操作时间线:读取时间线本身属于自省查询,
 /// 既不是对页面的操作,又会被前端轮询反复触发,写入会把真实动作挤出历史。
 fn should_record_action(action: &str) -> bool {
-    action != "history"
+    // 空字符串也代表"本次不记录"(跳过时间线的轮询查询会被置空)，不能落进时间线。
+    !action.is_empty() && action != "history"
+}
+
+/// 本次请求是否写入时间线: 工作流的只读查询(status/list/get)被时间线弹层每 2 秒轮询,
+/// 写入会把 60 条上限全部刷成 operation=status, 把真正的操作挤出历史; 录制/停止/回放/删除仍记录。
+fn should_log_timeline_action(action: &str, params: &Value) -> bool {
+    if !should_record_action(action) {
+        return false;
+    }
+    if action == "workflow" {
+        let op = params
+            .get("operation")
+            .and_then(Value::as_str)
+            .unwrap_or("status")
+            .trim()
+            .to_ascii_lowercase();
+        return !matches!(op.as_str(), "status" | "list" | "get");
+    }
+    true
 }
 
 /// 推给页面确认条的公开快照(不吐凭据/指纹)。
@@ -4455,8 +4477,14 @@ pub async fn embedded_browser_agent(
 ) -> Result<Value, String> {
     let reset_app = app.clone();
     let started = Instant::now();
-    let log_action = action.clone();
     let log_params = params.clone().unwrap_or_else(|| json!({}));
+    // 工作流的只读查询(状态/列表/查看)不进时间线: 时间线弹层每 2 秒轮询一次 status,
+    // 若照单全收会把 60 条上限全部刷成 operation=status, 把真正的操作挤掉。
+    let log_action = if should_log_timeline_action(&action, &log_params) {
+        action.clone()
+    } else {
+        String::new()
+    };
     let result = embedded_browser_agent_inner(app, action, params).await;
     let duration_ms = started.elapsed().as_millis() as u64;
     if should_record_action(&log_action) {
@@ -4466,6 +4494,8 @@ pub async fn embedded_browser_agent(
                 let code = value.get("code").and_then(Value::as_str);
                 let error = value.get("error").and_then(Value::as_str);
                 agent_tools::record_action(&log_action, &log_params, ok, duration_ms, code, error);
+                // 工作流录制: 只收成功的页面操作, 失败/只读/控制类动作不进草稿。
+                workflows::capture_if_recording(&log_action, &log_params, ok);
             }
             Err(err) => {
                 agent_tools::record_action(
@@ -4488,6 +4518,187 @@ pub async fn embedded_browser_agent(
         push_badge(&reset_app);
     }
     result
+}
+
+struct WorkflowRunGuard;
+impl Drop for WorkflowRunGuard {
+    fn drop(&mut self) {
+        workflows::end_run();
+    }
+}
+
+fn clip_run_error(err: &str) -> String {
+    err.chars().take(240).collect()
+}
+
+/// 回放保存的工作流: 逐步递归调用统一动作分发, 支持 `{{变量}}` 替换与步间延迟。
+async fn do_workflow_run(app: &AppHandle, params: &Value) -> Result<Value, String> {
+    let id = p_str(params, "id").unwrap_or_default();
+    let name = p_str(params, "name");
+    let workflow = match workflows::workflow_plan(&id, name.as_deref()) {
+        Ok(wf) => wf,
+        Err((code, msg)) => {
+            return Ok(json!({
+                "ok": false, "action": "workflow", "operation": "run",
+                "code": code, "error": msg,
+            }));
+        }
+    };
+    if !workflows::begin_run() {
+        return Ok(json!({
+            "ok": false, "action": "workflow", "operation": "run",
+            "code": "WORKFLOW_BUSY", "error": "已有工作流正在回放，请等它结束或稍后重试。",
+        }));
+    }
+    let _guard = WorkflowRunGuard;
+    let steps = workflow
+        .get("steps")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    if steps.is_empty() {
+        return Ok(json!({
+            "ok": false, "action": "workflow", "operation": "run",
+            "code": "WORKFLOW_EMPTY", "error": "这个工作流没有任何步骤，无法回放。",
+            "workflowId": workflow.get("id").cloned().unwrap_or(Value::Null),
+            "name": workflow.get("name").cloned().unwrap_or(Value::Null),
+        }));
+    }
+    let vars = params.get("vars").cloned().unwrap_or_else(|| json!({}));
+    let override_delay = params
+        .get("stepDelayMs")
+        .and_then(Value::as_u64)
+        .map(|v| v.min(5000));
+    let default_delay = params
+        .get("stepDelayMs")
+        .and_then(Value::as_u64)
+        .map(|v| v.min(5000))
+        .unwrap_or(120);
+    let stop_on_error = p_bool(params, "stopOnError", true);
+    let started_all = Instant::now();
+    let total = steps.len();
+    let mut results: Vec<Value> = Vec::with_capacity(total);
+    let mut succeeded = 0usize;
+    let mut failed = 0usize;
+
+    for (idx, step) in steps.iter().enumerate() {
+        let step_action = step
+            .get("action")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .trim()
+            .to_string();
+        let raw_step_params = step.get("params").cloned().unwrap_or_else(|| json!({}));
+        let step_params = workflows::substitute_vars(&raw_step_params, &vars);
+        let step_params = if step_params.is_object() {
+            step_params
+        } else {
+            json!({})
+        };
+        if idx > 0 {
+            let delay = override_delay.unwrap_or_else(|| {
+                step.get("delayMs")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(default_delay)
+                    .min(5000)
+            });
+            if delay > 0 {
+                tokio::time::sleep(Duration::from_millis(delay)).await;
+            }
+        }
+        if step_action.is_empty()
+            || !AGENT_ACTIONS.contains(&step_action.as_str())
+            || !workflows::is_recordable_action(&step_action)
+        {
+            failed += 1;
+            results.push(json!({
+                "index": idx + 1, "action": step_action, "ok": false, "durationMs": 0,
+                "code": "PARAM_INVALID",
+                "error": "工作流步骤包含不可回放的动作，已停止。",
+            }));
+            if stop_on_error {
+                break;
+            }
+            continue;
+        }
+        let started = Instant::now();
+        let outcome = Box::pin(embedded_browser_agent_inner(
+            app.clone(),
+            step_action.clone(),
+            Some(step_params.clone()),
+        ))
+        .await;
+        let duration_ms = started.elapsed().as_millis() as u64;
+        let (ok, code, error) = match &outcome {
+            Ok(value) => {
+                let ok = value.get("ok").and_then(Value::as_bool).unwrap_or(true);
+                let code = value.get("code").and_then(Value::as_str).map(|s| s.to_string());
+                let error = value.get("error").and_then(Value::as_str).map(|s| s.to_string());
+                (ok, code, error)
+            }
+            Err(err) => (false, None, Some(err.clone())),
+        };
+        agent_tools::record_action(
+            &step_action,
+            &step_params,
+            ok,
+            duration_ms,
+            code.as_deref(),
+            error.as_deref(),
+        );
+        let mut item = json!({
+            "index": idx + 1,
+            "action": step_action,
+            "ok": ok,
+            "durationMs": duration_ms,
+        });
+        if let Some(c) = &code {
+            if !c.is_empty() {
+                item["code"] = json!(c);
+            }
+        }
+        if let Some(e) = &error {
+            if !e.is_empty() {
+                item["error"] = json!(clip_run_error(e));
+            }
+        }
+        results.push(item);
+        if ok {
+            succeeded += 1;
+        } else {
+            failed += 1;
+            if stop_on_error {
+                break;
+            }
+        }
+    }
+
+    let executed = results.len();
+    let passed = failed == 0 && executed == total;
+    let mut out = json!({
+        "ok": passed,
+        "action": "workflow",
+        "operation": "run",
+        "workflowId": workflow.get("id").cloned().unwrap_or(Value::Null),
+        "name": workflow.get("name").cloned().unwrap_or(Value::Null),
+        "total": total,
+        "executed": executed,
+        "succeeded": succeeded,
+        "failed": failed,
+        "durationMs": started_all.elapsed().as_millis() as u64,
+        "steps": results,
+    });
+    if !passed {
+        out["code"] = json!("WORKFLOW_STEP_FAILED");
+        out["failedStep"] = json!(executed);
+        out["error"] = json!(format!(
+            "工作流「{}」回放到第 {} 步失败，共 {} 步",
+            workflow.get("name").and_then(Value::as_str).unwrap_or("未命名"),
+            executed,
+            total
+        ));
+    }
+    Ok(out)
 }
 
 /// 真正的动作分发。错误一律上抛给包装层,由它把「AI 操作中」收回。
@@ -4671,6 +4882,34 @@ async fn embedded_browser_agent_inner(
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
     }
+    // 工作流元操作(录制开关/状态/列表/查看/删除)不碰页面,也不需要控制权;
+    // 只有 operation=run 才走下面的控制权校验与页面执行链路。
+    if action == "workflow" {
+        let op = p_str(&params, "operation")
+            .unwrap_or_else(|| "status".to_string())
+            .trim()
+            .to_ascii_lowercase();
+        if op != "run" {
+            return Ok(match op.as_str() {
+                "status" | "list" => {
+                    let mut out = workflows::workflow_status();
+                    out["ok"] = json!(true);
+                    out["action"] = json!("workflow");
+                    out["operation"] = json!(op);
+                    out
+                }
+                "get" => workflows::workflow_get(&p_str(&params, "id").or_else(|| p_str(&params, "name")).unwrap_or_default()),
+                "delete" => workflows::workflow_delete(&p_str(&params, "id").unwrap_or_default()),
+                "record_start" => workflows::workflow_start(&params),
+                "record_stop" => workflows::workflow_stop(&params),
+                other => json!({
+                    "ok": false, "action": "workflow", "operation": other,
+                    "code": "PARAM_INVALID",
+                    "error": format!("workflow 不支持的操作: {other}(可用 status/list/get/record_start/record_stop/run/delete)"),
+                }),
+            });
+        }
+    }
     // 只读动作放行(2026-12-03):`state`/`control` 不改页面、不抢控制权,是 AI 判断
     // "现在到哪一步了"的唯一手段 —— 用户接管期间连这个都拦,AI 就彻底瞎了,
     // 也无法在用户交还后判断该不该继续。文档早已承诺"除 state/control 外一律拦",
@@ -4730,6 +4969,7 @@ async fn embedded_browser_agent_inner(
             | "clipboard"
             | "emulate"
             | "wait_for_download"
+            | "workflow"
     );
     if !dock_tabs && !window_open && is_page_action {
         return Err("内置浏览器窗口未打开".to_string());
@@ -4800,6 +5040,7 @@ async fn embedded_browser_agent_inner(
             dock::embedded_browser_dock_emulate(app.clone(), params.clone()).await
         }
         "wait_for_download" => do_wait_for_download(&app, dock_tabs, &params).await,
+        "workflow" => do_workflow_run(&app, &params).await,
         "press_key" => do_press_key(&app, dock_tabs, &params).await,
         "get_attribute" => do_get_attribute(&app, dock_tabs, &params).await,
         "snapshot" => do_snapshot(&app, dock_tabs, &params).await,
@@ -5424,7 +5665,7 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 61);
+        assert_eq!(AGENT_ACTIONS.len(), 62);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
@@ -5435,7 +5676,7 @@ mod tests {
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
             "extract_data", "fill_form", "storage", "library", "request_rules",
             "selection", "highlight", "clipboard",
-            "inspect", "audit", "emulate", "wait_for_download",
+            "inspect", "audit", "emulate", "wait_for_download", "workflow",
         ] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
@@ -5526,6 +5767,14 @@ mod tests {
                 "{a} 的时间线记录判定不符"
             );
         }
+        assert!(!should_record_action(""), "被跳过的时间线动作不能写成空记录");
+        for params in [json!({}), json!({"operation": "status"}), json!({"operation": "list"}), json!({"operation": "get"})] {
+            assert!(!should_log_timeline_action("workflow", &params), "工作流只读查询不应写成时间线: {params}");
+        }
+        for params in [json!({"operation": "run"}), json!({"operation": "record_start"}), json!({"operation": "record_stop"}), json!({"operation": "delete"})] {
+            assert!(should_log_timeline_action("workflow", &params), "工作流写入/回放应记录时间线: {params}");
+        }
+        assert!(should_log_timeline_action("click", &json!({"selector": "#go"})));
     }
 
     #[test]

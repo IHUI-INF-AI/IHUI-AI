@@ -25,16 +25,19 @@
  * WS 直连本地 API server(http://127.0.0.1:8802),不能用 useWebSocket(window.location.origin
  * 在 Tauri 下是 tauri://localhost,会连到错误端口)。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
-import { extractAgentEnvelope } from '@/lib/agent-envelope'
-import { createNotificationClient } from '@ihui/api-client'
+import {
+  createNotificationClient,
+  reportAgentControlCapability,
+  reportAgentControlResult,
+} from '@ihui/api-client'
 import {
   createAssignmentTokenLedger,
   createReplayWatermark,
   isAgentActionAssignedToInstance,
   unassignedAgentActionLogMessage,
+  withRespondedIdentity,
   type AgentActionSelfIdentity,
 } from '@ihui/shared/utils/agent-action-addressing'
 import type {
@@ -63,12 +66,6 @@ import {
 } from '@/lib/tauri-bridge'
 import { useAuthStore } from '@/stores/auth'
 import { resolveWsApiBaseUrl } from '@/lib/api-base-url'
-import {
-  makeAgentCapabilityReporter,
-  reportCapabilitySafely,
-  reportResultSafely,
-} from '@/lib/agent-control-reporting'
-import { createPrefixedClientId } from '@/lib/client-id'
 
 // ===== Constants =====
 
@@ -170,8 +167,9 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'inspect',
   'emulate',
   'wait_for_download',
-  // 2026-12-22 整页质量体检（无障碍 / SEO / 性能）
   'audit',
+  // 2026-12-22 自动化工作流：录制回放 AI 操作序列
+  'workflow',
 ]
 
 /**
@@ -210,6 +208,14 @@ const DESKTOP_BROWSER_ERROR_CODES: readonly AgentActionErrorCode[] = [
   'CONFIRM_BUSY',
   'CONFIRM_REJECTED',
   'CONFIRM_TIMEOUT',
+  'WORKFLOW_BUSY',
+  'WORKFLOW_NOT_FOUND',
+  'WORKFLOW_EMPTY',
+  'WORKFLOW_ALREADY_RECORDING',
+  'WORKFLOW_NOT_RECORDING',
+  'WORKFLOW_LIMIT',
+  'WORKFLOW_SAVE_FAILED',
+  'WORKFLOW_STEP_FAILED',
   'SCRIPT_ERROR',
 ]
 
@@ -234,7 +240,7 @@ let arrivalOrdinal = 0
 let cachedInstanceId: string | null = null
 function getInstanceId(): string {
   if (!cachedInstanceId) {
-    cachedInstanceId = createPrefixedClientId('desktop')
+    cachedInstanceId = `desktop-${crypto.randomUUID()}`
   }
   return cachedInstanceId
 }
@@ -282,13 +288,28 @@ function buildCapability(): AgentControlCapability {
 }
 
 async function reportCapability(): Promise<void> {
-  await reportCapabilitySafely(buildCapability(), 'desktop')
+  try {
+    const res = await reportAgentControlCapability(buildCapability())
+    if (!res.success) {
+      console.warn('[desktop] agent-control capability report failed')
+    }
+  } catch (err) {
+    console.warn('[desktop] agent-control capability report error:', err)
+  }
 }
 
 // ===== Result reporting =====
 
 async function reportResult(response: AgentActionResponse): Promise<void> {
-  await reportResultSafely(response, assignmentTokens, selfIdentity(), 'desktop')
+  const payload = withRespondedIdentity(response, assignmentTokens, selfIdentity())
+  try {
+    const res = await reportAgentControlResult(payload)
+    if (!res.success) {
+      console.warn('[desktop] agent-control result report failed')
+    }
+  } catch (err) {
+    console.warn('[desktop] agent-control result report error:', err)
+  }
 }
 
 // ===== Action execution =====
@@ -426,7 +447,7 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
     return {
       requestId: req.requestId,
       success: false,
-      error: errorMessage(err),
+      error: err instanceof Error ? err.message : String(err),
       errorCode: 'EXECUTION_FAILED',
       durationMs: done(),
       executedBy: 'desktop',
@@ -435,6 +456,34 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
 }
 
 // ===== WS notification listener =====
+
+/**
+ * 从 WS 消息中提取 AgentActionRequest 与服务端派发的定址信封 assignment
+ * (兼容直接 / { notification } 包装两种格式)。与 extension agent-control-bridge.ts 一致。
+ */
+function extractAgentEnvelope(payload: unknown): {
+  request: AgentActionRequest
+  assignment?: AgentActionAssignment
+} | null {
+  if (!payload || typeof payload !== 'object') return null
+  const p = payload as Record<string, unknown>
+
+  let wsData: Record<string, unknown> | undefined
+  if (p.type === 'notification' && p.data && typeof p.data === 'object') {
+    wsData = p.data as Record<string, unknown>
+  } else if (p.notification && typeof p.notification === 'object') {
+    const inner = p.notification as Record<string, unknown>
+    if (inner.type === 'notification' && inner.data && typeof inner.data === 'object') {
+      wsData = inner.data as Record<string, unknown>
+    }
+  }
+
+  if (!wsData || wsData.type !== 'agent.action') return null
+  const req = wsData.request as AgentActionRequest | undefined
+  if (!req || typeof req !== 'object') return null
+  const assignment = wsData.assignment as AgentActionAssignment | undefined
+  return { request: req, ...(assignment ? { assignment } : {}) }
+}
 
 function handleWsMessage(msg: WSNotification): void {
   const envelope = extractAgentEnvelope(msg)
@@ -507,7 +556,10 @@ export function useAgentControl(): void {
     let capabilityTimer: number | null = null
     let wsClient: ReturnType<typeof createNotificationClient> | null = null
 
-    const report = makeAgentCapabilityReporter(() => disposed, reportCapability)
+    const report = () => {
+      if (disposed) return
+      void reportCapability()
+    }
     report()
     capabilityTimer = window.setInterval(report, CAPABILITY_INTERVAL_MS)
 

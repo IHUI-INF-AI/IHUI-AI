@@ -38,6 +38,7 @@ mod embedded_browser;
 // 走 WebView2 ExecuteScript 取回结构化结果;与 Browser Hub 的服务端 CDP 分属两条线。
 mod embedded_browser_agent;
 mod embedded_browser_agent_tools;
+mod embedded_browser_workflows;
 mod embedded_browser_dock;
 mod embedded_browser_dock_saved_data;
 mod borderless_main;
@@ -7696,6 +7697,7 @@ pub fn run() {
             embedded_browser_dock::spawn_dock_layout_watchdog(app.handle().clone());
             if let Ok(dir) = app.path().app_data_dir() {
                 embedded_browser_agent_tools::init_timeline_store(dir.join("ai-browser-timeline.json"));
+                embedded_browser_workflows::init_workflow_store(dir.join("ai-browser-workflows.json"));
                 browser_adblock::init_rules_store(
                     dir.join(browser_adblock::REQUEST_RULES_FILE_NAME),
                 );

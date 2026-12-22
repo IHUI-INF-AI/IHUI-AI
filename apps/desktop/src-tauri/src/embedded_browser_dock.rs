@@ -260,6 +260,10 @@ static DOCK_EDGE_GAP: Mutex<(f64, f64)> = Mutex::new((8.0, 8.0));
 /// 工作区当前是否可见。前端量不到可见宿位（工作区被折叠/收起）时置 true，
 /// 原生页随即隐藏并且不再被窗口 reflow 重新摆出来；量到有效宿位后恢复。
 static DOCK_HIDDEN: AtomicBool = AtomicBool::new(false);
+/// 主界面弹层（设置/时间线/菜单等）打开期间，前端要求隐藏原生停靠页。
+/// 与 DOCK_HIDDEN 分开：周期性容器实测会清掉 DOCK_HIDDEN，但弹层期间不能再把
+/// 子 WebView 顶回前台盖住弹层。
+static DOCK_PAGE_HIDDEN: AtomicBool = AtomicBool::new(false);
 /// 原生停靠页是否已经拿到过一份可信几何（主 WebView2 实测或前端有效上报）。
 /// 建窗瞬间先隐藏宿位，等第一份可信几何回来再揭幕：否则宿位会按默认矩形
 /// 先闪一下，再被真实容器矩形拉回去，用户看到的就是"刚打开就漂一下"。
@@ -845,7 +849,15 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
         let s = state(app);
         s.active == Some(id)
     };
-    let show = active && !DOCK_HIDDEN.load(Ordering::SeqCst) && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    let show = active
+        && !DOCK_HIDDEN.load(Ordering::SeqCst)
+        && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst)
+        && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    // 弹层只隐藏宿主窗，子 WebView 自身保持“可见”，否则 Chromium 会把页面
+    // 当后台页节流，AI 在弹层打开期间回放会每一步卡 5 秒。
+    let wv_show = active
+        && !DOCK_HIDDEN.load(Ordering::SeqCst)
+        && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
     // 2026-12-17 对标 Chrome（运行时流畅度）：同一份 (矩形, 显隐, 宿主) 已经在位就什么都不做。
     // 此前每一次上报都要 SetWindowPos(FRAMECHANGED) + 重建圆角 Region + set_size + eval 一遍。
     #[cfg(target_os = "windows")]
@@ -877,7 +889,7 @@ fn set_bounds_impl(app: &AppHandle, id: u64, rect: DockRect, _extend_to_window: 
     if let Some(wv) = app.get_webview(&tab_label(id)) {
         // 活动标签在可信几何到达后要显式 show：create/show_only 阶段为了防闪
         // 先把 webview 藏过，若这里只摆宿位不显页面，宿主可见但内容仍是空白。
-        if show {
+        if wv_show {
             let _ = wv.show();
         } else {
             let _ = wv.hide();
@@ -7142,8 +7154,11 @@ fn show_only(app: &AppHandle, id: u64) {
     };
     let can_show = !DOCK_HIDDEN.load(Ordering::SeqCst)
         && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst);
+    // 弹层隐藏只针对宿主窗显隐；wv 自身仍按“有这个活动标签”保持可见，避免后台节流。
+    let can_show_host = can_show && !DOCK_PAGE_HIDDEN.load(Ordering::SeqCst);
     for tab_id in ids {
-        let active = tab_id == id && can_show;
+        let active = tab_id == id && can_show_host;
+        let wv_active = tab_id == id && can_show;
         // 这里直接改宿位显隐（绕过 set_bounds_impl），落位去重记录随之作废。
         forget_applied_bounds(tab_id);
         if let Some(host) = app.get_window(&host_label(tab_id)) {
@@ -7168,7 +7183,7 @@ fn show_only(app: &AppHandle, id: u64) {
             }
         }
         if let Some(wv) = app.get_webview(&tab_label(tab_id)) {
-            if active {
+            if wv_active {
                 let _ = wv.show();
             } else {
                 let _ = wv.hide();
@@ -8834,10 +8849,19 @@ pub fn embedded_browser_dock_reorder_tabs(app: AppHandle, ids: Vec<u64>) -> Resu
 /// 上报页面可见性，用于后台标签页的渲染节流。
 #[tauri::command]
 pub fn embedded_browser_dock_page_visible(app: AppHandle, visible: bool) -> Result<(), String> {
+    DOCK_PAGE_HIDDEN.store(!visible, Ordering::SeqCst);
     let active = { state(&app).active };
     if let Some(id) = active {
         if let Some(host) = app.get_window(&host_label(id)) {
-            let _ = if visible { host.show() } else { host.hide() };
+            if visible {
+                if !DOCK_HIDDEN.load(Ordering::SeqCst)
+                    && DOCK_GEOMETRY_TRUSTED.load(Ordering::SeqCst)
+                {
+                    let _ = host.show();
+                }
+            } else {
+                let _ = host.hide();
+            }
             forget_applied_bounds(id);
         }
     }

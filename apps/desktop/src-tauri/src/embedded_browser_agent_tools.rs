@@ -1301,6 +1301,25 @@ fn timeline_lock() -> std::sync::MutexGuard<'static, Timeline> {
 /// 给时间线生成“可追责但不泄密”的目标摘要：只留定位条件/URL 去查询串，绝不记录输入文本/密码。
 pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
     let obj = params.as_object()?;
+    if action == "workflow" {
+        let inferred = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "status".to_string());
+        let mut parts = vec![format!("operation={}", clip(&inferred, 30))];
+        if let Some(s) = obj.get("name").and_then(Value::as_str) {
+            if !s.trim().is_empty() {
+                parts.push(format!("name={}", clip(s.trim(), 40)));
+            }
+        } else if let Some(s) = obj.get("id").and_then(Value::as_str) {
+            if !s.trim().is_empty() {
+                parts.push(format!("id={}", clip(s.trim(), 40)));
+            }
+        }
+        return Some(clip(&parts.join(" "), 140));
+    }
     if action == "drag" {
         let num = |v: Option<&Value>| -> Option<f64> {
             v.and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok())))

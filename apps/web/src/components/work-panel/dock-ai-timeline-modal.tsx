@@ -10,8 +10,12 @@ import {
   Clock3,
   Download,
   History,
+  Play,
   RefreshCw,
   Search,
+  Square,
+  Trash2,
+  Workflow,
   X,
   XCircle,
 } from 'lucide-react'
@@ -55,11 +59,89 @@ export interface DockAiHistorySnapshot {
 
 export type DockAiHistoryLoader = () => Promise<DockAiHistorySnapshot>
 
+export interface DockAiWorkflowSummary {
+  id: string
+  name: string
+  description?: string
+  createdAt?: number
+  updatedAt?: number
+  stepCount?: number
+}
+
+export interface DockAiWorkflowsSnapshot {
+  recording: boolean
+  draftSteps: number
+  draftName?: string | null
+  draftTruncated?: boolean
+  running: boolean
+  workflows: DockAiWorkflowSummary[]
+}
+
+export type DockAiWorkflowRequester = (
+  operation: string,
+  params?: Record<string, unknown>,
+) => Promise<Record<string, unknown>>
+
+const EMPTY_WORKFLOWS: DockAiWorkflowsSnapshot = {
+  recording: false,
+  draftSteps: 0,
+  draftName: null,
+  draftTruncated: false,
+  running: false,
+  workflows: [],
+}
+
+function parseWorkflowSummary(value: unknown): DockAiWorkflowSummary | null {
+  if (!isRecord(value)) return null
+  if (typeof value.id !== 'string' || !value.id) return null
+  const summary: DockAiWorkflowSummary = {
+    id: value.id,
+    name: typeof value.name === 'string' && value.name ? value.name : value.id,
+  }
+  if (typeof value.description === 'string') summary.description = value.description
+  if (typeof value.createdAt === 'number') summary.createdAt = value.createdAt
+  if (typeof value.updatedAt === 'number') summary.updatedAt = value.updatedAt
+  if (typeof value.stepCount === 'number') summary.stepCount = value.stepCount
+  return summary
+}
+
+async function defaultWorkflowAction(
+  operation: string,
+  params: Record<string, unknown> = {},
+): Promise<Record<string, unknown>> {
+  return await embeddedBrowserAgent('workflow', { ...params, operation })
+}
+
+async function defaultLoadWorkflows(): Promise<DockAiWorkflowsSnapshot> {
+  if (!isTauri()) return EMPTY_WORKFLOWS
+  const res = await embeddedBrowserAgent('workflow', { operation: 'status' })
+  if (res.ok === false) {
+    throw new Error(typeof res.error === 'string' ? res.error : 'workflow status failed')
+  }
+  const workflows = Array.isArray(res.workflows)
+    ? res.workflows
+        .map(parseWorkflowSummary)
+        .filter((item): item is DockAiWorkflowSummary => item !== null)
+    : []
+  return {
+    recording: res.recording === true,
+    draftSteps: typeof res.draftSteps === 'number' ? res.draftSteps : 0,
+    draftName: typeof res.draftName === 'string' ? res.draftName : null,
+    draftTruncated: res.draftTruncated === true,
+    running: res.running === true,
+    workflows,
+  }
+}
+
 export interface DockAiTimelineModalProps {
   t: Translate
   onClose: () => void
   /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('history')。 */
   loadHistory?: DockAiHistoryLoader
+  /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('workflow', operation=status)。 */
+  loadWorkflows?: () => Promise<DockAiWorkflowsSnapshot>
+  /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('workflow', ...)。 */
+  workflowAction?: DockAiWorkflowRequester
   /** 测试/宿主注入；默认弹保存对话框写入 JSON 文件（网页端回退为浏览器下载）。 */
   saveExport?: (fileName: string, json: string) => Promise<string | null>
   /** 打开期间自动刷新间隔（毫秒）；<=0 关闭轮询。 */
@@ -207,6 +289,8 @@ export function DockAiTimelineModal({
   t,
   onClose,
   loadHistory,
+  loadWorkflows,
+  workflowAction,
   saveExport,
   pollMs = 2000,
 }: DockAiTimelineModalProps) {
@@ -227,6 +311,18 @@ export function DockAiTimelineModal({
   const [query, setQuery] = React.useState('')
   const [range, setRange] = React.useState<TimelineRange>('all')
   const [exporting, setExporting] = React.useState(false)
+  const [workflows, setWorkflows] = React.useState<DockAiWorkflowSummary[]>([])
+  const [wfRecording, setWfRecording] = React.useState(false)
+  const [wfDraftSteps, setWfDraftSteps] = React.useState(0)
+  const [wfDraftTruncated, setWfDraftTruncated] = React.useState(false)
+  const [wfRunning, setWfRunning] = React.useState(false)
+  const [wfBusy, setWfBusy] = React.useState<string | null>(null)
+
+  const wfLoader = React.useMemo(() => loadWorkflows ?? defaultLoadWorkflows, [loadWorkflows])
+  const wfRequest = React.useMemo<DockAiWorkflowRequester>(
+    () => workflowAction ?? defaultWorkflowAction,
+    [workflowAction],
+  )
 
   useDockDialogFocus(panelRef)
 
@@ -258,19 +354,136 @@ export function DockAiTimelineModal({
     [loader],
   )
 
+  const refreshWorkflows = React.useCallback(async () => {
+    try {
+      const snapshot = await wfLoader()
+      if (!mountedRef.current) return
+      setWorkflows(snapshot.workflows)
+      setWfRecording(snapshot.recording)
+      setWfDraftSteps(snapshot.draftSteps)
+      setWfDraftTruncated(snapshot.draftTruncated === true)
+      setWfRunning(snapshot.running)
+    } catch {
+      // 工作流面板是时间线的附加能力：读取失败不打断时间线本身。
+    }
+  }, [wfLoader])
+
   React.useEffect(() => {
     mountedRef.current = true
     void refresh()
+    void refreshWorkflows()
     return () => {
       mountedRef.current = false
     }
-  }, [refresh])
+  }, [refresh, refreshWorkflows])
 
   React.useEffect(() => {
     if (pollMs <= 0) return
-    const timer = window.setInterval(() => void refresh(), pollMs)
+    const timer = window.setInterval(() => {
+      void refresh()
+      void refreshWorkflows()
+    }, pollMs)
     return () => window.clearInterval(timer)
-  }, [pollMs, refresh])
+  }, [pollMs, refresh, refreshWorkflows])
+
+  const refreshAll = React.useCallback(
+    async (manual = false) => {
+      await refresh(manual)
+      await refreshWorkflows()
+    },
+    [refresh, refreshWorkflows],
+  )
+
+  const workflowErrorMessage = (res: Record<string, unknown>): string => {
+    const error = typeof res.error === 'string' ? res.error : ''
+    const code = typeof res.code === 'string' ? res.code : ''
+    return error || code || t('aiWorkflowUnknownError')
+  }
+
+  const handleRecordToggle = async () => {
+    if (wfBusy) return
+    setWfBusy('record')
+    try {
+      if (wfRecording) {
+        const res = await wfRequest('record_stop', {})
+        if (res.ok === false) {
+          toast.error(t('aiWorkflowRecordFailed', { error: workflowErrorMessage(res) }))
+        } else if (res.saved === false) {
+          toast.error(t('aiWorkflowRecordEmpty'))
+        } else {
+          const saved = parseWorkflowSummary(res.summary ?? res.workflow)
+          const count = typeof res.steps === 'number' ? res.steps : (saved?.stepCount ?? 0)
+          toast.success(
+            t('aiWorkflowRecordSaved', { name: saved?.name ?? '', count }),
+          )
+        }
+      } else {
+        const res = await wfRequest('record_start', {})
+        if (res.ok === false) {
+          toast.error(t('aiWorkflowRecordFailed', { error: workflowErrorMessage(res) }))
+        } else {
+          toast.success(t('aiWorkflowRecordStarted'))
+        }
+      }
+      await Promise.all([refreshWorkflows(), refresh()])
+    } catch (err) {
+      toast.error(
+        t('aiWorkflowRecordFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      )
+    } finally {
+      setWfBusy(null)
+    }
+  }
+
+  const handleRunWorkflow = async (workflow: DockAiWorkflowSummary) => {
+    if (wfBusy) return
+    setWfBusy(`run:${workflow.id}`)
+    try {
+      const res = await wfRequest('run', { id: workflow.id })
+      if (res.ok === false) {
+        const step = typeof res.failedStep === 'number' ? res.failedStep : 0
+        toast.error(t('aiWorkflowRunFailed', { step, error: workflowErrorMessage(res) }))
+      } else {
+        const total = typeof res.total === 'number' ? res.total : (workflow.stepCount ?? 0)
+        const succeeded = typeof res.succeeded === 'number' ? res.succeeded : total
+        toast.success(t('aiWorkflowRunDone', { succeeded, total }))
+      }
+      await Promise.all([refreshWorkflows(), refresh()])
+    } catch (err) {
+      toast.error(
+        t('aiWorkflowRunFailed', {
+          step: 0,
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      )
+    } finally {
+      setWfBusy(null)
+    }
+  }
+
+  const handleDeleteWorkflow = async (workflow: DockAiWorkflowSummary) => {
+    if (wfBusy) return
+    setWfBusy(`delete:${workflow.id}`)
+    try {
+      const res = await wfRequest('delete', { id: workflow.id })
+      if (res.ok === false) {
+        toast.error(t('aiWorkflowDeleteFailed', { error: workflowErrorMessage(res) }))
+      } else {
+        toast.success(t('aiWorkflowDeleted'))
+      }
+      await refreshWorkflows()
+    } catch (err) {
+      toast.error(
+        t('aiWorkflowDeleteFailed', {
+          error: err instanceof Error ? err.message : String(err),
+        }),
+      )
+    } finally {
+      setWfBusy(null)
+    }
+  }
 
   // 新到最新动作且用户没有翻看历史时，无需额外处理；列表按最新在前展示。
   const newestFirst = React.useMemo(() => [...entries].reverse(), [entries])
@@ -358,7 +571,7 @@ export function DockAiTimelineModal({
               variant="icon-muted"
               aria-label={t('aiTimelineRefresh')}
               disabled={refreshing}
-              onClick={() => void refresh(true)}
+              onClick={() => void refreshAll(true)}
             >
               <RefreshCw aria-hidden="true" className={cn(refreshing && 'animate-spin')} />
             </Button>
@@ -475,6 +688,112 @@ export function DockAiTimelineModal({
               </div>
             </div>
           </div>
+        </div>
+
+        <div
+          className="border-b border-line-container px-4 py-2.5"
+          data-testid="dock-ai-workflows"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-1.5 text-label font-medium text-foreground">
+              <Workflow aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{t('aiWorkflowTitle')}</span>
+              <span className="shrink-0 text-[10px] font-normal text-muted-foreground">
+                {t('aiWorkflowCount', { count: workflows.length })}
+              </span>
+            </div>
+            <Button
+              type="button"
+              size="2xs"
+              variant={wfRecording ? 'secondary' : 'tertiary'}
+              disabled={wfBusy === 'record' || wfRunning}
+              aria-label={wfRecording ? t('aiWorkflowRecordStop') : t('aiWorkflowRecordStart')}
+              data-testid="dock-ai-workflow-record"
+              onClick={() => void handleRecordToggle()}
+            >
+              {wfRecording ? (
+                <Square aria-hidden="true" className="h-3 w-3" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 shrink-0 rounded-full bg-danger"
+                />
+              )}
+              {wfRecording ? t('aiWorkflowRecordStop') : t('aiWorkflowRecordStart')}
+            </Button>
+          </div>
+          {wfRecording ? (
+            <div
+              role="status"
+              className="mt-1.5 text-[10px] text-amber-600"
+              data-testid="dock-ai-workflow-recording"
+            >
+              {t('aiWorkflowRecording', { count: wfDraftSteps })}
+              {wfDraftTruncated ? ` · ${t('aiWorkflowTruncated')}` : ''}
+            </div>
+          ) : null}
+          {wfRunning ? (
+            <div role="status" className="mt-1.5 text-[10px] text-muted-foreground">
+              {t('aiWorkflowRunningStatus')}
+            </div>
+          ) : null}
+          {workflows.length === 0 ? (
+            <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiWorkflowEmpty')}</div>
+          ) : (
+            <div className="mt-1.5 space-y-1" data-testid="dock-ai-workflow-list">
+              {workflows.map((workflow) => {
+                const runningThis = wfBusy === `run:${workflow.id}`
+                const deletingThis = wfBusy === `delete:${workflow.id}`
+                return (
+                  <div
+                    key={workflow.id}
+                    className="flex items-center gap-2 rounded-md bg-background/60 px-2 py-1"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className="truncate text-[11px] font-medium text-foreground"
+                        title={workflow.name}
+                      >
+                        {workflow.name}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">
+                        {t('aiWorkflowStepCount', { count: workflow.stepCount ?? 0 })}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="icon-2xs"
+                      variant="icon-muted"
+                      aria-label={t('aiWorkflowRunAria', { name: workflow.name })}
+                      disabled={!!wfBusy || wfRecording || wfRunning}
+                      onClick={() => void handleRunWorkflow(workflow)}
+                    >
+                      {runningThis ? (
+                        <RefreshCw aria-hidden="true" className="animate-spin" />
+                      ) : (
+                        <Play aria-hidden="true" />
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="icon-2xs"
+                      variant="icon-muted"
+                      aria-label={t('aiWorkflowDeleteAria', { name: workflow.name })}
+                      disabled={!!wfBusy || wfRunning}
+                      onClick={() => void handleDeleteWorkflow(workflow)}
+                    >
+                      {deletingThis ? (
+                        <RefreshCw aria-hidden="true" className="animate-spin" />
+                      ) : (
+                        <Trash2 aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiWorkflowHint')}</div>
         </div>
 
         <div className="hover-scroll min-h-0 flex-1 overflow-y-auto p-3">

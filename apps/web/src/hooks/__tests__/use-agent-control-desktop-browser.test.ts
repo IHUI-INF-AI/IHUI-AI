@@ -106,9 +106,10 @@ describe('桌面端内置浏览器桥', () => {
         'upload_file',
         'drag',
         'history',
+        'workflow',
       ]),
     )
-    expect(cap.desktopBrowserActions?.length).toBe(31)
+    expect(cap.desktopBrowserActions?.length).toBe(62)
   })
 
   it('category=desktop_browser → 调 embeddedBrowserAgent 并回执成功', async () => {

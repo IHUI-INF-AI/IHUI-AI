@@ -95,6 +95,8 @@ export type DesktopBrowserActionType =
   | 'wait_for_download'
   // 2026-12-22 整页质量体检（无障碍 / SEO / 性能）
   | 'audit'
+  // 2026-12-22 自动化工作流：录制 AI 操作序列并回放
+  | 'workflow'
 
 // ================== Browser Control(由 extension 执行)==================
 
@@ -625,6 +627,15 @@ export type AgentActionErrorCode =
   | 'CONFIRM_BUSY'
   | 'CONFIRM_REJECTED'
   | 'CONFIRM_TIMEOUT'
+  // 2026-12-22 自动化工作流错误码（与 Rust embedded_browser_workflows 逐字一致）
+  | 'WORKFLOW_BUSY'
+  | 'WORKFLOW_NOT_FOUND'
+  | 'WORKFLOW_EMPTY'
+  | 'WORKFLOW_ALREADY_RECORDING'
+  | 'WORKFLOW_NOT_RECORDING'
+  | 'WORKFLOW_LIMIT'
+  | 'WORKFLOW_SAVE_FAILED'
+  | 'WORKFLOW_STEP_FAILED'
 
 // ================== 投递定址信封(2026-09-26 立)==================
 

@@ -66,6 +66,27 @@ const t = (key: string, values?: Record<string, string | number>): string => {
     'aiAction.emulate': '模拟设备与环境',
     'aiAction.wait_for_download': '等待下载完成',
     'aiAction.audit': '对页面做质量体检',
+    'aiAction.workflow': '运行自动化工作流',
+    aiWorkflowTitle: '自动化工作流',
+    aiWorkflowCount: '共 {count} 个',
+    aiWorkflowEmpty: '还没有工作流：点「开始录制」把接下来的页面操作录成可回放流程',
+    aiWorkflowRecordStart: '开始录制',
+    aiWorkflowRecordStop: '停止并保存',
+    aiWorkflowRecordStarted: '已开始录制，去操作页面吧',
+    aiWorkflowRecordSaved: '已保存工作流「{name}」（{count} 步）',
+    aiWorkflowRecordEmpty: '没有录到可保存的页面操作',
+    aiWorkflowRecordFailed: '录制操作失败：{error}',
+    aiWorkflowRecording: '录制中：已记录 {count} 步',
+    aiWorkflowRunningStatus: '正在回放工作流，请稍候…',
+    aiWorkflowRunAria: '回放工作流「{name}」',
+    aiWorkflowDeleteAria: '删除工作流「{name}」',
+    aiWorkflowDeleted: '已删除工作流',
+    aiWorkflowDeleteFailed: '删除工作流失败：{error}',
+    aiWorkflowRunDone: '回放完成：{succeeded}/{total} 步成功',
+    aiWorkflowRunFailed: '回放到第 {step} 步失败：{error}',
+    aiWorkflowStepCount: '{count} 步',
+    aiWorkflowHint: '工作流只保存在本机',
+    aiWorkflowUnknownError: '未知错误',
   }
   const raw = map[key] ?? key
   return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
@@ -313,5 +334,78 @@ describe('DockAiTimelineModal', () => {
     const parsed = JSON.parse(json) as { count: number; actions: Array<{ seq: number }> }
     expect(parsed.count).toBe(2)
     expect(parsed.actions.map((a) => a.seq)).toEqual([2, 1])
+  })
+
+  it('工作流区可开始录制、停止保存、回放与删除', async () => {
+    const { toast } = await import('sonner')
+    vi.mocked(toast.success).mockClear()
+    vi.mocked(toast.error).mockClear()
+    const loadHistory = vi.fn(async () => ({
+      control: { owner: 'agent', phase: 'idle' },
+      actions: [],
+    }))
+    let recording = false
+    let workflows = [{ id: 'wf-1', name: '每日签到', stepCount: 2 }]
+    const loadWorkflows = vi.fn(async () => ({
+      recording,
+      draftSteps: recording ? 1 : 0,
+      running: false,
+      workflows,
+    }))
+    const workflowAction = vi.fn(async (operation: string) => {
+      if (operation === 'record_start') {
+        recording = true
+        return { ok: true, recording: true }
+      }
+      if (operation === 'record_stop') {
+        recording = false
+        return {
+          ok: true,
+          saved: true,
+          steps: 2,
+          summary: { id: 'wf-2', name: '每日签到', stepCount: 2 },
+        }
+      }
+      if (operation === 'run') {
+        return { ok: true, total: 2, succeeded: 2 }
+      }
+      if (operation === 'delete') {
+        workflows = []
+        return { ok: true }
+      }
+      return { ok: true }
+    })
+    render(
+      <DockAiTimelineModal
+        t={t}
+        onClose={() => {}}
+        loadHistory={loadHistory}
+        loadWorkflows={loadWorkflows}
+        workflowAction={workflowAction}
+        pollMs={0}
+      />,
+    )
+    expect(await screen.findByText('每日签到')).toBeTruthy()
+    expect(screen.getByText('2 步')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '开始录制' }))
+    await waitFor(() => expect(workflowAction).toHaveBeenCalledWith('record_start', {}))
+    expect(await screen.findByText('录制中：已记录 1 步')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '停止并保存' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '停止并保存' }))
+    await waitFor(() => expect(workflowAction).toHaveBeenCalledWith('record_stop', {}))
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('已保存工作流「每日签到」（2 步）'),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '回放工作流「每日签到」' }))
+    await waitFor(() => expect(workflowAction).toHaveBeenCalledWith('run', { id: 'wf-1' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('回放完成：2/2 步成功'))
+
+    fireEvent.click(screen.getByRole('button', { name: '删除工作流「每日签到」' }))
+    await waitFor(() => expect(workflowAction).toHaveBeenCalledWith('delete', { id: 'wf-1' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('已删除工作流'))
+    expect(await screen.findByText('还没有工作流：点「开始录制」把接下来的页面操作录成可回放流程')).toBeTruthy()
   })
 })

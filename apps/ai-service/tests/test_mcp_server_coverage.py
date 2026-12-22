@@ -1293,9 +1293,10 @@ class TestDesktopBrowserTool:
             "emulate",
             "wait_for_download",
             "audit",
+            "workflow",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 61
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 62
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1477,9 +1478,20 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
-        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit"):
+        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow"):
             assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
             assert extra in _DESKTOP_BROWSER_ACTIONS
+        assert "vars" in props and "stepDelayMs" in props
+        assert "workflow" in props["operation"]["description"]
+        assert "workflow" in props["action"]["description"]
+        assert "record_start" in props["action"]["description"]
+        assert "{{" in props["vars"]["description"]
+        assert props["stepDelayMs"]["maximum"] == 5000
+        assert "workflow" in str(browser_tool.description)
+        assert "WORKFLOW_STEP_FAILED" in str(browser_tool.description)
+        assert "workflow" in props["id"]["description"]
+        assert "workflow" in props["name"]["description"]
+        assert "workflow" in props["stopOnError"]["description"]
         assert "pattern" in props and "ruleAction" in props and "note" in props
         for key in (
             "method",
@@ -1869,5 +1881,64 @@ class TestDesktopBrowserTool:
         assert calls[-1]["includePassed"] is True
         assert calls[-1]["maxExamples"] == 3
         assert calls[-1]["frameId"] == "f1"
+
+    async def test_workflow_forwarding_and_run_timeout(self):
+        """第十三轮:workflow 各操作原样透传;run 抬整单超时,非法 timeout 拒收。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append({"_action": action, **dict(arguments)})
+            return {"ok": True, "result": {"success": True, "data": {}}}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            started = await _tool_desktop_browser(
+                {"action": "workflow", "operation": "record_start", "name": "每日签到"}
+            )
+            stopped = await _tool_desktop_browser(
+                {"action": "workflow", "operation": "record_stop", "description": "每天运行"}
+            )
+            listed = await _tool_desktop_browser({"action": "workflow", "operation": "list"})
+            got = await _tool_desktop_browser({"action": "workflow", "operation": "get", "id": "wf-1"})
+            deleted = await _tool_desktop_browser({"action": "workflow", "operation": "delete", "id": "wf-1"})
+        for out in (started, stopped, listed, got, deleted):
+            assert out["ok"] is True
+            assert calls[-1]["_action"] == "workflow"
+        assert calls[-5]["operation"] == "record_start"
+        assert calls[-5]["name"] == "每日签到"
+        assert calls[-4]["operation"] == "record_stop"
+        assert calls[-4]["description"] == "每天运行"
+        assert calls[-1]["id"] == "wf-1"
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ran = await _tool_desktop_browser(
+                {
+                    "action": "workflow",
+                    "operation": "run",
+                    "name": "每日签到",
+                    "vars": {"账号": "alice"},
+                    "stepDelayMs": 50,
+                    "stopOnError": False,
+                }
+            )
+        assert ran["ok"] is True
+        assert calls[-1]["_action"] == "workflow"
+        assert calls[-1]["operation"] == "run"
+        assert calls[-1]["vars"] == {"账号": "alice"}
+        assert calls[-1]["stepDelayMs"] == 50
+        assert calls[-1]["stopOnError"] is False
+        assert calls[-1]["timeout"] == 120000
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            ran_long = await _tool_desktop_browser(
+                {"action": "workflow", "operation": "run", "id": "wf-1", "timeout": 250000}
+            )
+        assert ran_long["ok"] is True
+        assert calls[-1]["timeout"] == 250000
+
+        bad = await _tool_desktop_browser(
+            {"action": "workflow", "operation": "run", "id": "wf-1", "timeout": "abc"}
+        )
+        assert bad["ok"] is False
+        assert bad["errorCode"] == "INVALID_ARGUMENT"
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
