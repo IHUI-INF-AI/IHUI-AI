@@ -9,10 +9,8 @@
  *
  * 1:1 复刻历史 Uniapp ai_index.vue 核心结构:
  * - 顶部 NavBar:菜单入口(打开 Drawer)+ 标题"智汇AI"+ 加入按钮(二维码弹窗)
- * - 模型类型切换区:7 种模型类型按钮(skills/talk/image/video/audio/videoa/other)
- *   注:Uniapp 第 8 个按钮是 'sck'(素材库/我的创作);2026-10-18 用户令「我的创作」
- *   移入输入行「+」面板主入口行(ChatInputBar onShowMyCreation → AddPanel heroItem),
- *   模型类型行不再承载该入口;ChatModelType 值域(8 值)仍含 'sck',仅不再渲染按钮。
+ * - 输入区:2026-12-23 移除输入框上方 7 种模型类型横滑旧按钮行(对齐 Web 主输入框);
+ *   模型统一从输入框模型钮进入全量模型列表;输入框上方展示「帮我批改这份作业」快捷提示词按钮。
  * - Material 卡片区:当前对话引入的素材(materialCards),横向卡片 + 关闭按钮(对齐 Uniapp materialCards)
  *   素材库浏览弹窗(「我的创作」,来源:「+」面板主入口行 / source-handle 面板「素材库」项)
  *   用现有 MaterialList 组件(分类 tab + 网格),不支持删除;
@@ -70,17 +68,12 @@ import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
   BookOpen,
   Bot,
-  Clapperboard,
-  Cpu,
   Download,
-  Image as ImageIcon,
   Link,
   type LucideIcon,
-  MessageCircle,
   MessageSquare,
   Mic,
   MonitorSmartphone,
-  Music,
   Paperclip,
   PenLine,
   QrCode,
@@ -88,12 +81,10 @@ import {
   Search,
   Star,
   Trash2,
-  Video,
   Volume2,
   Workflow,
   X,
 } from 'lucide-react-native'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
   batchOperateConversations,
   claimShareFirstReward,
@@ -325,7 +316,7 @@ import {
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { ELEVATION_STEPS } from '@ihui/design-tokens'
-import type { ChatModelType, OnToast } from '@ihui/types'
+import type { OnToast } from '@ihui/types'
 import {
   Checkbox,
   OptionChip,
@@ -347,14 +338,6 @@ import { copyText } from '../lib/clipboard-copy'
 import { ensureAlbumPermission } from '../lib/album-permission'
 // ── 类型定义(强类型,禁用 any) ──
 
-/**
- * 模型类型(8 值)。值域单源 = `@ihui/types` 的 `ChatModelType`:这一副值在仓里原有三份逐字
- * 相同副本(小程序 ModelTypeButton、RN ChatScreen 与 HomeScreen),小程序侧已接,本枚接 RN 两处。
- * Uniapp 实际第 8 个按钮是 'sck'(素材库);2026-10-18 起 RN 模型类型行只渲染 7 项,
- * 'sck' 入口移入「+」面板「我的创作」主入口行,值域本身不变。
- */
-type ModelType = ChatModelType
-
 /** 素材卡片(对齐 Uniapp materialCards,引入到输入区的素材,支持删除) */
 interface MaterialCard {
   id: string
@@ -370,15 +353,7 @@ interface MaterialCard {
 
 // 确认弹层:已统一走共享 appAlert(见 components/BottomPops 的 AppConfirmHost),本屏不再自维护状态。
 
-/** 模型类型按钮配置 */
-interface ModelTypeConfig {
-  key: ModelType
-  label: string
-  Icon: LucideIcon
-}
-
-/**
- * 底部上滑面板列表项配置(对齐 Uniapp function-handle / source-handle 子组件)。
+/** 底部上滑面板列表项配置(对齐 Uniapp function-handle / source-handle 子组件)。
  * function-handle 提供 6 项 AI 功能(切换模型/清空/导出/分享/转语音/收藏);
  * source-handle 提供 4 项知识来源(素材库/网页链接/文件上传/历史对话)。
  */
@@ -727,18 +702,6 @@ const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
   input_price: 0,
 }))
 
-/** 7 种模型类型按钮(对齐 Uniapp ai_index.vue 的 model-type-btn;
- *  2026-10-18:原第 8 项「素材」(sck/我的创作)移入输入行「+」面板主入口行) */
-const MODEL_TYPES: readonly ModelTypeConfig[] = [
-  { key: 'skills', label: 'chat.assetCatSkills', Icon: semanticIconComponent('skill') },
-  { key: 'talk', label: 'chat.assetCatTalk', Icon: MessageCircle },
-  { key: 'image', label: 'chat.assetCatImage', Icon: ImageIcon },
-  { key: 'video', label: 'chat.assetCatVideo', Icon: Video },
-  { key: 'audio', label: 'chat.assetCatAudio', Icon: Music },
-  { key: 'videoa', label: 'chat.assetCatVideoAudio', Icon: Clapperboard },
-  { key: 'other', label: 'chat.assetCatOther', Icon: Cpu },
-] as const
-
 /** 素材库分类(对齐 Uniapp MaterialList 的 4 tab:文本/图片/视频/音频) */
 const MATERIAL_CATEGORY_KEYS: readonly MaterialCategory[] = [
   { key: 'text', label: 'chat.assetCatText' },
@@ -895,7 +858,6 @@ export function ChatScreen() {
   const dialogHeightStyle = useMemo(() => dialogContentHeightStyle(windowHeight), [windowHeight])
 
   // ── 模型/对话状态 ──
-  const [currentModelType, setCurrentModelType] = useState<ModelType | ''>('')
   // 对话页顶部「查看卡片」折叠(对齐 Uniapp ai_index2.vue tishi_show:初始展开,点击 tishiHandle 切换)
   const [tishiShow, setTishiShow] = useState(true)
   // 智汇值卡(对齐 Uniapp ai_index2 tokenQuantity;数据源 getTokenBalance 真实余额,
@@ -2484,7 +2446,7 @@ export function ChatScreen() {
     void sendRef.current(text, base)
   }, [messages])
 
-  // ── 模型类型按钮点击(对齐 Uniapp handleModelTypeClick) ──
+  // ── 素材库(「我的创作」) ──
   /** 按分类加载素材库(对齐 Uniapp loadMaterialContent;数据源 getMyCreation,按分类映射 API type;
    *  audio 无对应类型 → 空态) */
   const loadMaterials = useCallback(
@@ -2521,9 +2483,8 @@ export function ChatScreen() {
   )
 
   /**
-   * 我的创作(2026-10-18:自输入框上方模型类型行第 8 项「素材」移入输入行「+」面板主入口行;
-   *  打开素材库默认切回文本 tab 并加载,对齐 Uniapp materialTab=1 + loadMaterialContent(1);
-   *  不再借道 currentModelType——模型类型行已无 sck 按钮,选中态与弹窗解耦)
+   * 我的创作:入口在输入行「+」面板主入口行;
+   *  打开素材库默认切回文本 tab 并加载,对齐 Uniapp materialTab=1 + loadMaterialContent(1)
    */
   const showMyCreation = useCallback((): void => {
     setShowMaterialList(true)
@@ -2531,26 +2492,9 @@ export function ChatScreen() {
     void loadMaterials('text')
   }, [loadMaterials])
 
-  /** 关闭素材库弹窗(仅收弹窗;不动 currentModelType——它可能持有其他模型类型的选中态) */
+  /** 关闭素材库弹窗(仅收弹窗) */
   const closeMaterialList = useCallback((): void => {
     setShowMaterialList(false)
-  }, [])
-
-  const handleModelTypeClick = useCallback((type: ModelType): void => {
-    // 其他类型:切换选中态 + 打开 ModelList 弹窗
-    // (对齐 Uniapp handleModelTypeClick 行 698-777:点击类型 → showModelList=true 显示
-    // 对应类型模型列表;二次点击同一类型收起。RN 端 ModelList 弹窗按 vendor 分组展示全部
-    // 模型,不区分类型,为内联等价实现)
-    setCurrentModelType((prev) => {
-      if (prev === type) {
-        setModelListVisible(false)
-        return ''
-      }
-      setModelListVisible(true)
-      setShowMaterialList(false)
-      setAgentListVisible(false)
-      return type
-    })
   }, [])
 
   // ── BottomActionBar 核心事件回调(10 个核心) ──
@@ -2575,15 +2519,18 @@ export function ChatScreen() {
     setAgentListVisible(true)
   }
 
-  /** ChatScreen ModelType → ModelConfigType(ModelConfigDialog 内部用) */
+  /** 当前选中模型 category → ModelConfigDialog 期望的 ModelConfigType。
+   *  旧的输入框上方横滑模型类型按钮已移除（2026-12-23，对齐 Web 主输入框）：
+   *  模型统一从输入框模型钮进入全量列表，配置弹窗形态由实际选中的模型分类决定。 */
   const getModelConfigType = (): ModelConfigType => {
-    switch (currentModelType) {
+    const category = models.find((m) => m.id === model)?.category
+    switch (category) {
       case 'image':
         return 'image'
       case 'video':
-      case 'videoa':
         return 'video'
-      case 'audio':
+      case 'tts':
+      case 'asr':
         return 'audio'
       default:
         return 'text'
@@ -3477,40 +3424,6 @@ export function ChatScreen() {
     onNavigate,
   ])
 
-  const renderListFooter = useCallback((): React.ReactNode => {
-    return (
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={styles.modelTypeScroll}
-        contentContainerStyle={styles.modelTypeContent}
-      >
-        {MODEL_TYPES.map(({ key, label, Icon }) => {
-          const active = currentModelType === key
-          const labelTxt = t(label)
-          return (
-            <Button
-              key={key}
-              variant={active ? 'brand-outline' : 'secondary'}
-              size="sm"
-              style={styles.modelTypeBtn}
-              onPress={() => handleModelTypeClick(key)}
-              accessibilityLabel={labelTxt}
-            >
-              <Icon
-                size={ICON_SIZES.md}
-                color={active ? tokens.brand.DEFAULT : tokens.text.secondary}
-              />
-              <Text style={[styles.modelTypeLabel, active ? styles.modelTypeLabelActive : null]}>
-                {labelTxt}
-              </Text>
-            </Button>
-          )
-        })}
-      </ScrollView>
-    )
-  }, [currentModelType, handleModelTypeClick, t])
-
   // ── 二维码弹窗(对齐 Uniapp showQrCode / hideQrCode) ──
   const hideQrCode = (): void => setQrCodeVisible(false)
   const handleLongPressQrCode = async (): Promise<void> => {
@@ -4239,7 +4152,6 @@ export function ChatScreen() {
                 </>
               ) as React.ReactNode
             }
-            renderListFooter={renderListFooter() as React.ReactNode}
             // 批次 3:硬停止提示条挂在消息列表尾部(最后一条消息之后、脚注之前),
             // 不是请求失败卡 —— 它在流成功收口后仍常驻,直到下一轮开始或换会话。
             messageListSlots={{
@@ -5213,28 +5125,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -4,
     right: -4,
-  },
-  // ── 模型类型切换区 ──
-  modelTypeScroll: {
-    maxHeight: 44,
-  },
-  modelTypeContent: {
-    paddingHorizontal: rnSpacing.md,
-    gap: rnSpacing.sm,
-    alignItems: 'center',
-  },
-  modelTypeBtn: {
-    gap: rnSpacing.xs,
-    minWidth: 100,
-  },
-  modelTypeLabel: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    color: tokens.text.secondary,
-  },
-  modelTypeLabelActive: {
-    color: tokens.brand.DEFAULT,
-    fontWeight: FONT_WEIGHTS.medium,
   },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   // ── 二维码弹窗 ──
