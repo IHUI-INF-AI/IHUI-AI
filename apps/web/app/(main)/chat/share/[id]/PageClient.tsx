@@ -6,6 +6,7 @@
 
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -19,14 +20,27 @@ import { Button, Card, CardContent, ShareGlyph } from '@ihui/ui-react'
 import { plainTitleText } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { SITE_ORIGIN } from '@/lib/site-origin'
-import { MarkdownStream } from '@/components/ai/markdown-stream'
-import { ThinkingSection } from '@/components/ai/progress-sections/thinking-section'
-import { ToolCallCard } from '@/components/ai/tool-call-card'
-// P3 #39 阶段2(2026-09-16 立):执行轨迹回放
-import { TraceReplay } from '@/components/ai/trace-replay'
 import type { ToolCall } from '@/stores/chat'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+
+/** Markdown/推理/工具回放仅在读取到消息后按需加载:分享页初始加载态不下载整套对话渲染栈。 */
+const MarkdownStream = dynamic(
+  () => import('@/components/ai/markdown-stream').then((m) => m.MarkdownStream),
+  { loading: () => null },
+)
+const ThinkingSection = dynamic(
+  () => import('@/components/ai/progress-sections/thinking-section').then((m) => m.ThinkingSection),
+  { loading: () => null },
+)
+const ToolCallCard = dynamic(
+  () => import('@/components/ai/tool-call-card').then((m) => m.ToolCallCard),
+  { loading: () => null },
+)
+const TraceReplay = dynamic(
+  () => import('@/components/ai/trace-replay').then((m) => m.TraceReplay),
+  { loading: () => null },
+)
 
 interface Message {
   id: string

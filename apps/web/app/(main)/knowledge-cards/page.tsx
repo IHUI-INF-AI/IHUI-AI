@@ -14,6 +14,7 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Bookmark, Check, Eye, Loader2, Pencil, Plus, RefreshCw, Search } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -21,8 +22,13 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { confirmDialog } from '@/components/feedback'
 import { Input, Select, Textarea } from '@/components/form'
-import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { AiAlert } from '@/components/ai/ai-assist'
+
+/** 详情正文的 Markdown 渲染栈(含 KaTeX/表格等)只在打开卡片详情时按需加载。 */
+const MarkdownStream = dynamic(
+  () => import('@/components/ai/markdown-stream').then((m) => m.MarkdownStream),
+  { loading: () => null },
+)
 import { formatZhDateTimeOrRaw as formatDate } from '@/lib/format'
 import {
   createKnowledgeCard,

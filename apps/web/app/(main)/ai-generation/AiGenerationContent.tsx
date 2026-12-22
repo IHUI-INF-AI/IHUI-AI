@@ -4,44 +4,159 @@
 
 'use client'
 
+import dynamic from 'next/dynamic'
 import type { GenerationType, ImageProvider, VideoProvider } from '@/components/ai/types'
-import { TextGenerator } from '@/components/ai-generation/text-generator'
-import { ImageGenerator } from '@/components/ai-generation/image-generator'
-import { VideoGenerator } from '@/components/ai-generation/video-generator'
-import { AudioGenerator } from '@/components/ai-generation/audio-generator'
-import { MusicGenerator } from '@/components/ai-generation/music-generator'
-import { CodeGenerator } from '@/components/ai-generation/code-generator'
-import { VisionAnalysis } from '@/components/ai-generation/vision-analysis'
-import { Model3DGenerator } from '@/components/ai-generation/model-3d-generator'
-import { ImageGenQwen } from '@/components/ai-generation/image-gen-qwen'
-import { ImageGenDoubao } from '@/components/ai-generation/image-gen-doubao'
-import { ImageGenJimeng } from '@/components/ai-generation/image-gen-jimeng'
-import { ImageGenAgnes } from '@/components/ai-generation/image-gen-agnes'
-import { ImageGenGemini } from '@/components/ai-generation/image-gen-gemini'
-import { ImageGenZhipu } from '@/components/ai-generation/image-gen-zhipu'
-import { ImageGenIdeogram } from '@/components/ai-generation/image-gen-ideogram'
-import { ImageGenRecraft } from '@/components/ai-generation/image-gen-recraft'
-import { ImageGenFal } from '@/components/ai-generation/image-gen-fal'
-import { ImageGenFreepik } from '@/components/ai-generation/image-gen-freepik'
-import { ImageEditQwen } from '@/components/ai-generation/image-edit-qwen'
-import { VideoGenKling } from '@/components/ai-generation/video-gen-kling'
-import { VideoGenQwen } from '@/components/ai-generation/video-gen-qwen'
-import { VideoGenJimeng } from '@/components/ai-generation/video-gen-jimeng'
-import { VideoGenVidu } from '@/components/ai-generation/video-gen-vidu'
-import { VideoGenRunway } from '@/components/ai-generation/video-gen-runway'
-import { VideoGenLuma } from '@/components/ai-generation/video-gen-luma'
-import { VideoGenPixverse } from '@/components/ai-generation/video-gen-pixverse'
-import { VideoGenZhipu } from '@/components/ai-generation/video-gen-zhipu'
-import { VideoGenVeo } from '@/components/ai-generation/video-gen-veo'
-import { VideoGenOneClick } from '@/components/ai-generation/video-gen-one-click'
-import { VideoGenSora2 } from '@/components/ai-generation/video-gen-sora2'
-import { VideoGenAgnes } from '@/components/ai-generation/video-gen-agnes'
-import { ChatGenAgnes } from '@/components/ai-generation/chat-gen-agnes'
-import { ChatGenOpenAICompat } from '@/components/ai-generation/chat-gen-openai-compat'
-import { MusicGenSuno } from '@/components/ai-generation/music-gen-suno'
-import { MusicGenMureka } from '@/components/ai-generation/music-gen-mureka'
-import { MusicGenElevenlabs } from '@/components/ai-generation/music-gen-elevenlabs'
-import { Model3dGenHunyuan } from '@/components/ai-generation/model-3d-gen-hunyuan'
+
+/** 每种生成模式只在切到对应 tab/供应商时才会渲染:按需分包,首屏不再下载全部生成器。 */
+const TextGenerator = dynamic(
+  () => import('@/components/ai-generation/text-generator').then((m) => m.TextGenerator),
+  { loading: () => null },
+)
+const ImageGenerator = dynamic(
+  () => import('@/components/ai-generation/image-generator').then((m) => m.ImageGenerator),
+  { loading: () => null },
+)
+const VideoGenerator = dynamic(
+  () => import('@/components/ai-generation/video-generator').then((m) => m.VideoGenerator),
+  { loading: () => null },
+)
+const AudioGenerator = dynamic(
+  () => import('@/components/ai-generation/audio-generator').then((m) => m.AudioGenerator),
+  { loading: () => null },
+)
+const MusicGenerator = dynamic(
+  () => import('@/components/ai-generation/music-generator').then((m) => m.MusicGenerator),
+  { loading: () => null },
+)
+const CodeGenerator = dynamic(
+  () => import('@/components/ai-generation/code-generator').then((m) => m.CodeGenerator),
+  { loading: () => null },
+)
+const VisionAnalysis = dynamic(
+  () => import('@/components/ai-generation/vision-analysis').then((m) => m.VisionAnalysis),
+  { loading: () => null },
+)
+const Model3DGenerator = dynamic(
+  () => import('@/components/ai-generation/model-3d-generator').then((m) => m.Model3DGenerator),
+  { loading: () => null },
+)
+const ImageGenQwen = dynamic(
+  () => import('@/components/ai-generation/image-gen-qwen').then((m) => m.ImageGenQwen),
+  { loading: () => null },
+)
+const ImageGenDoubao = dynamic(
+  () => import('@/components/ai-generation/image-gen-doubao').then((m) => m.ImageGenDoubao),
+  { loading: () => null },
+)
+const ImageGenJimeng = dynamic(
+  () => import('@/components/ai-generation/image-gen-jimeng').then((m) => m.ImageGenJimeng),
+  { loading: () => null },
+)
+const ImageGenAgnes = dynamic(
+  () => import('@/components/ai-generation/image-gen-agnes').then((m) => m.ImageGenAgnes),
+  { loading: () => null },
+)
+const ImageGenGemini = dynamic(
+  () => import('@/components/ai-generation/image-gen-gemini').then((m) => m.ImageGenGemini),
+  { loading: () => null },
+)
+const ImageGenZhipu = dynamic(
+  () => import('@/components/ai-generation/image-gen-zhipu').then((m) => m.ImageGenZhipu),
+  { loading: () => null },
+)
+const ImageGenIdeogram = dynamic(
+  () => import('@/components/ai-generation/image-gen-ideogram').then((m) => m.ImageGenIdeogram),
+  { loading: () => null },
+)
+const ImageGenRecraft = dynamic(
+  () => import('@/components/ai-generation/image-gen-recraft').then((m) => m.ImageGenRecraft),
+  { loading: () => null },
+)
+const ImageGenFal = dynamic(
+  () => import('@/components/ai-generation/image-gen-fal').then((m) => m.ImageGenFal),
+  { loading: () => null },
+)
+const ImageGenFreepik = dynamic(
+  () => import('@/components/ai-generation/image-gen-freepik').then((m) => m.ImageGenFreepik),
+  { loading: () => null },
+)
+const ImageEditQwen = dynamic(
+  () => import('@/components/ai-generation/image-edit-qwen').then((m) => m.ImageEditQwen),
+  { loading: () => null },
+)
+const VideoGenKling = dynamic(
+  () => import('@/components/ai-generation/video-gen-kling').then((m) => m.VideoGenKling),
+  { loading: () => null },
+)
+const VideoGenQwen = dynamic(
+  () => import('@/components/ai-generation/video-gen-qwen').then((m) => m.VideoGenQwen),
+  { loading: () => null },
+)
+const VideoGenJimeng = dynamic(
+  () => import('@/components/ai-generation/video-gen-jimeng').then((m) => m.VideoGenJimeng),
+  { loading: () => null },
+)
+const VideoGenVidu = dynamic(
+  () => import('@/components/ai-generation/video-gen-vidu').then((m) => m.VideoGenVidu),
+  { loading: () => null },
+)
+const VideoGenRunway = dynamic(
+  () => import('@/components/ai-generation/video-gen-runway').then((m) => m.VideoGenRunway),
+  { loading: () => null },
+)
+const VideoGenLuma = dynamic(
+  () => import('@/components/ai-generation/video-gen-luma').then((m) => m.VideoGenLuma),
+  { loading: () => null },
+)
+const VideoGenPixverse = dynamic(
+  () => import('@/components/ai-generation/video-gen-pixverse').then((m) => m.VideoGenPixverse),
+  { loading: () => null },
+)
+const VideoGenZhipu = dynamic(
+  () => import('@/components/ai-generation/video-gen-zhipu').then((m) => m.VideoGenZhipu),
+  { loading: () => null },
+)
+const VideoGenVeo = dynamic(
+  () => import('@/components/ai-generation/video-gen-veo').then((m) => m.VideoGenVeo),
+  { loading: () => null },
+)
+const VideoGenOneClick = dynamic(
+  () => import('@/components/ai-generation/video-gen-one-click').then((m) => m.VideoGenOneClick),
+  { loading: () => null },
+)
+const VideoGenSora2 = dynamic(
+  () => import('@/components/ai-generation/video-gen-sora2').then((m) => m.VideoGenSora2),
+  { loading: () => null },
+)
+const VideoGenAgnes = dynamic(
+  () => import('@/components/ai-generation/video-gen-agnes').then((m) => m.VideoGenAgnes),
+  { loading: () => null },
+)
+const ChatGenAgnes = dynamic(
+  () => import('@/components/ai-generation/chat-gen-agnes').then((m) => m.ChatGenAgnes),
+  { loading: () => null },
+)
+const ChatGenOpenAICompat = dynamic(
+  () =>
+    import('@/components/ai-generation/chat-gen-openai-compat').then((m) => m.ChatGenOpenAICompat),
+  { loading: () => null },
+)
+const MusicGenSuno = dynamic(
+  () => import('@/components/ai-generation/music-gen-suno').then((m) => m.MusicGenSuno),
+  { loading: () => null },
+)
+const MusicGenMureka = dynamic(
+  () => import('@/components/ai-generation/music-gen-mureka').then((m) => m.MusicGenMureka),
+  { loading: () => null },
+)
+const MusicGenElevenlabs = dynamic(
+  () => import('@/components/ai-generation/music-gen-elevenlabs').then((m) => m.MusicGenElevenlabs),
+  { loading: () => null },
+)
+const Model3dGenHunyuan = dynamic(
+  () => import('@/components/ai-generation/model-3d-gen-hunyuan').then((m) => m.Model3dGenHunyuan),
+  { loading: () => null },
+)
 
 interface Props {
   type: GenerationType

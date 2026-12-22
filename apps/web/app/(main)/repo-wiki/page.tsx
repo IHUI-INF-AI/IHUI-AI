@@ -13,13 +13,19 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { Eye, FolderOpen, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
-import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { AiAlert } from '@/components/ai/ai-assist'
+
+/** 详情正文的 Markdown 渲染栈(含 KaTeX/表格等)只在打开文档详情时按需加载。 */
+const MarkdownStream = dynamic(
+  () => import('@/components/ai/markdown-stream').then((m) => m.MarkdownStream),
+  { loading: () => null },
+)
 import {
   generateRepoWiki,
   listRepoWiki,
