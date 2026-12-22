@@ -12,10 +12,11 @@
  * 分出来之后，发一轮那段的 else-缩进少了三层，主链才读得出来。
  */
 import { runResumableSSEStream } from '@ihui/api-client'
+import { parseMasterSseEvent, parseSseFrame } from '@ihui/shared/master/chat'
 import type { MasterReply } from './master-chat-panel-types'
 import { masterErrorText } from './master-error-text'
 
-interface MasterStreamHandlers {
+export interface MasterStreamHandlers {
   onToken: (text: string) => void
   /** stage 事件：stage 名 + 工具名清单（调用方决定怎么翻译成人话）。 */
   onStage: (stage: string, tools: string[]) => void
@@ -29,41 +30,32 @@ interface MasterStreamHandlers {
  * runResumableSSEStream 之后，回调里抛错会被 runner 当成「本次尝试失败」触发重连 ——
  * 而 error 事件是**业务结论**，重连没有意义。所以解析层不允许抛。
  */
-function parseMasterFrame(
+export function parseMasterFrame(
   frame: string,
   handlers: MasterStreamHandlers,
   onProtocolError: (message: string) => void,
 ): void {
-  let name = 'message'
-  const dataLines: string[] = []
-  for (const line of frame.split(/\r?\n/)) {
-    if (line.startsWith('event:')) name = line.slice(6).trim()
-    else if (line.startsWith('data:')) dataLines.push(line.slice(5).trimStart())
-  }
-  if (dataLines.length === 0) return
-  let payload: Record<string, unknown>
-  try {
-    payload = JSON.parse(dataLines.join('\n')) as Record<string, unknown>
-  } catch {
+  const parsedFrame = parseSseFrame(frame)
+  if (!parsedFrame) return
+  const event = parseMasterSseEvent(
+    parsedFrame.name,
+    parsedFrame.data,
+    masterErrorText('streamFailed'),
+  )
+  if (!event) return
+  if (event.type === 'token') {
+    handlers.onToken(event.text)
     return
   }
-
-  if (name === 'token') {
-    handlers.onToken(String(payload.text ?? ''))
+  if (event.type === 'stage') {
+    handlers.onStage(event.stage, event.tools)
     return
   }
-  if (name === 'stage') {
-    const tools = Array.isArray(payload.tools) ? payload.tools.map((tool) => String(tool)) : []
-    handlers.onStage(String(payload.stage ?? ''), tools)
+  if (event.type === 'final') {
+    handlers.onFinal(event.reply as MasterReply)
     return
   }
-  if (name === 'final') {
-    handlers.onFinal(payload as MasterReply)
-    return
-  }
-  if (name === 'error') {
-    onProtocolError(String(payload.message ?? masterErrorText('streamFailed')))
-  }
+  onProtocolError(event.message)
 }
 
 /**

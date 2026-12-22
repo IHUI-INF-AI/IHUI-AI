@@ -75,10 +75,50 @@ export function MasterScreen() {
     setPrefill({ draft, token: route.params?.prefillToken ?? Date.now() })
     navigation.setParams({ prefill: undefined, prefillToken: undefined })
   }, [navigation, route.params?.prefill, route.params?.prefillToken])
+  /**
+   * 导航栈里紧挨总管的那一页就是"用户从哪来"。取不到(栈只有总管一层)时
+   * 不显示感知条 —— 空来源比假来源安全(见 master-origin.ts 的登记口径)。
+   */
+  const originRoute = useNavigationState((state) => {
+    const routes = state?.routes ?? []
+    return routes.length >= 2 ? routes[routes.length - 2] : null
+  })
+  const origin = useMemo(
+    () =>
+      originRoute
+        ? originFromRoute(
+            RN_ORIGIN_ROUTES,
+            originRoute.name,
+            originRoute.params as Record<string, unknown> | undefined,
+          )
+        : null,
+    [originRoute],
+  )
+  // 2026-12-22 与 Web 总管同一份请求体：进入总管前的来源页作为 page_context 上送，
+  // Web 侧是常驻侧栏采集当前页，RN 侧是全屏页从某页跳进来 —— 都是"总管现在看的是哪一页"。
+  const masterName = t('masterOrg.masterName')
+  const chatPageContext = useMemo(
+    () =>
+      origin
+        ? {
+            pageName: origin.pageName ?? origin.pathname,
+            pathname: origin.pathname,
+            ...(origin.entityId ? { heading: `记录：${origin.entityId}` } : {}),
+          }
+        : null,
+    [origin],
+  )
   // Next 前门的总管 rewrite 源是 `/api/master/chat/:path*`：apiBase 取 `/master` 后，
   // 共享 hook 拼出的 `/master/chat{,/stream,/sessions,/history}` 才会命中 rewrite 到
-  // ai-service 的 `/api/v1/ai/master/chat/*`；默认 `/v1/ai/master` 会绕过 rewrite 打到 8802。
-  const chat = useMasterChat({ request, stream: masterStream, storage, apiBase: '/master' })
+  // ai-service 的 `/api/v1/ai/master/chat/<path>`；默认 `/v1/ai/master` 会绕过 rewrite 打到 8802。
+  const chat = useMasterChat({
+    request,
+    stream: masterStream,
+    storage,
+    apiBase: '/master',
+    masterName,
+    pageContext: chatPageContext,
+  })
   // 智能体管理(2026-12-06):清单与删除走共享 hook,屏只负责画。
   const agents = useMasterAgents({ request })
   // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
@@ -203,29 +243,10 @@ export function MasterScreen() {
     t,
   })
 
-  /**
-   * 导航栈里紧挨总管的那一页就是"用户从哪来"。取不到(栈只有总管一层)时
-   * 不显示感知条 —— 空来源比假来源安全(见 master-origin.ts 的登记口径)。
-   */
-  const originRoute = useNavigationState((state) => {
-    const routes = state?.routes ?? []
-    return routes.length >= 2 ? routes[routes.length - 2] : null
-  })
-  const origin = useMemo(
-    () =>
-      originRoute
-        ? originFromRoute(
-            RN_ORIGIN_ROUTES,
-            originRoute.name,
-            originRoute.params as Record<string, unknown> | undefined,
-          )
-        : null,
-    [originRoute],
-  )
-
   return (
     <SharedMasterScreen
       colorScheme={resolvedTheme}
+      masterName={masterName}
       request={request}
       messages={chat.messages}
       sending={chat.sending}

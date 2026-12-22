@@ -122,8 +122,8 @@ describe('master tier picker single implementation', () => {
   it('Web 走原生选择器，RN 保留共享薄壳，两端都不得直引 react-native 渲染', () => {
     const web = stripComments(read(WEB_PICKER))
     const rn = stripComments(read(RN_PICKER))
-    expect(web).not.toContain("@ihui/rn-app")
-    expect(web).not.toContain("react-native")
+    expect(web).not.toContain('@ihui/rn-app')
+    expect(web).not.toContain('react-native')
     expect(web).toContain("from './master-persona-options'")
     expect(web).toContain('MODEL_TIER_OPTIONS')
     expect(web).toContain('MODEL_TIER_PANEL_HINT')
@@ -158,7 +158,9 @@ describe('RN composer follows the shared Web-baseline spec', () => {
     expect(src).toContain('MASTER_COMPOSER_SPEC.handle.borderWidth')
     expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.gap')
     expect(src).toContain('MASTER_COMPOSER_SPEC.toolbar.control')
-    expect(src).not.toMatch(/expandHandle:\s*\{[^}]*backgroundColor:\s*tokens\.line\.containerStrong/)
+    expect(src).not.toMatch(
+      /expandHandle:\s*\{[^}]*backgroundColor:\s*tokens\.line\.containerStrong/,
+    )
   })
 
   it('行为级对齐 Web：拖拽调高、清空/计数、流式打断并发送与停止', () => {
@@ -232,8 +234,10 @@ describe('master composer single implementation (Web + RN)', () => {
   it('RN 宿主是共享薄壳，Web 宿主走 Web 原生输入卡且不引 RN 包', () => {
     const web = stripComments(read(WEB_COMPOSER))
     const rn = stripComments(read(RN_SLOT))
-    expect(web).not.toContain("@ihui/rn-app")
-    expect(web).not.toContain("react-native")
+    expect(web).not.toContain('@ihui/rn-app')
+    expect(web).not.toContain('react-native')
+    expect(web).toContain("from '@ihui/shared/chat/enter-submit'")
+    expect(web).toContain('shouldSubmitOnEnter')
     expect(web).toContain('<textarea')
     expect(web).toContain('data-testid="master-composer-send"')
     expect(web).toContain('data-testid="master-composer-stop"')
@@ -277,6 +281,42 @@ describe('Web baseline stays pinned to the same spec', () => {
     expect(input).toContain('rounded-xl border border-line-container bg-card')
     expect(input).toContain('px-2 pb-2 pt-1')
     expect(input).toContain('gap-1')
+  })
+})
+
+describe('master chat protocol single implementation (Web + RN)', () => {
+  it('两端请求体、历史/工具映射、SSE 切帧解码与轮次推进都走 @ihui/shared/master/chat', () => {
+    const webModel = stripComments(
+      read('apps/web/src/components/master/master-chat-panel-model.ts'),
+    )
+    expect(webModel).toContain("from '@ihui/shared/master/chat'")
+    expect(webModel).toContain('buildMasterChatBodyShared')
+    expect(webModel).toContain('toMasterToolCallsShared')
+    const webReader = stripComments(
+      read('apps/web/src/components/master/master-chat-stream-reader.ts'),
+    )
+    expect(webReader).toContain("from '@ihui/shared/master/chat'")
+    expect(webReader).toContain('parseMasterSseEvent')
+    const webSend = stripComments(read('apps/web/src/components/master/use-master-chat-send.ts'))
+    expect(webSend).toContain("from '@ihui/shared/master/chat'")
+    expect(webSend).toContain('reduceMasterTurn')
+    expect(webSend).toContain('masterTurnText')
+    const rnHook = stripComments(read('packages/app/src/features/master/use-master-chat.ts'))
+    expect(rnHook).toContain("from '@ihui/shared/master/chat'")
+    expect(rnHook).toContain('buildMasterChatBody')
+    expect(rnHook).toContain('masterName')
+    expect(rnHook).toContain('pageContext')
+    const rnStream = stripComments(read('packages/app/src/features/master/master-chat-stream.ts'))
+    expect(rnStream).toContain("from '@ihui/shared/master/chat'")
+    expect(rnStream).toContain('parseMasterSseEvent')
+    expect(rnStream).toContain('reduceMasterTurn')
+    const rnFeed = stripComments(read('packages/app/src/features/master/master-chat-feed.ts'))
+    expect(rnFeed).toContain('projectMasterHistory')
+    const rnSse = stripComments(read('packages/app/src/features/master/sse-parse.ts'))
+    expect(rnSse).toContain('createSseFrameParser')
+    const rnHost = stripComments(read('apps/mobile-rn/src/screens/MasterScreen.tsx'))
+    expect(rnHost).toContain('masterName,')
+    expect(rnHost).toContain('pageContext: chatPageContext')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

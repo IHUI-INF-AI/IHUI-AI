@@ -8,8 +8,8 @@
  * 三件事：历史回放折行、会话列表折行、删除一条会话。都不碰 React 状态，
  * 只把后端的 payload 折成屏能直接渲染的形状，失败回一句可直接展示的中文。
  */
+import { projectMasterHistory, type MasterHistoryRow } from '@ihui/shared/master/chat'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
-import { resolveMasterT } from './master-i18n'
 import type {
   ChatPayload,
   HistoryPayload,
@@ -19,15 +19,12 @@ import type {
 } from './master-chat-types'
 
 /** 把历史消息折成气泡：只认 user/assistant 两种角色，空内容直接丢。 */
-function projectHistory(rows: HistoryPayload['messages']): MasterChatMessage[] {
+export function projectHistory(rows: HistoryPayload['messages']): MasterChatMessage[] {
   const out: MasterChatMessage[] = []
-  for (let i = 0; i < (rows?.length ?? 0); i += 1) {
-    const row = rows?.[i]
-    const role = row?.role === 'user' ? 'user' : row?.role === 'assistant' ? 'assistant' : null
-    if (!role) continue
-    const content = String(row?.content ?? '').trim()
+  for (const [i, turn] of projectMasterHistory(rows as MasterHistoryRow[] | undefined).entries()) {
+    const content = turn.content.trim()
     if (!content) continue
-    out.push({ id: `h-${i}`, role, content })
+    out.push({ id: `h-${i}`, role: turn.role, content })
   }
   return out
 }
@@ -44,10 +41,10 @@ export async function fetchSessionHistory(
     const res = await request<HistoryPayload>(`${apiBase}/chat/history`, {
       params: { session_id: sessionId, limit: 60 },
     })
-    if (!res.success) return { ok: false, message: resolveMasterT()('master.chatFeed.historyFailed') }
+    if (!res.success) return { ok: false, message: '上次的对话没读回来。' }
     return { ok: true, value: projectHistory(res.data?.messages) }
   } catch {
-    return { ok: false, message: resolveMasterT()('master.chatFeed.network') }
+    return { ok: false, message: '网络不通,检查一下连接。' }
   }
 }
 
@@ -68,7 +65,7 @@ export async function fetchSessionList(
       if (!sid) continue
       out.push({
         sessionId: sid,
-        title: String(row?.title ?? '').trim() || resolveMasterT()('master.chatFeed.untitledSession'),
+        title: String(row?.title ?? '').trim() || '未命名对话',
         lastMessage: String(row?.last_message ?? '').trim(),
         ...(row?.updated_at ? { updatedAt: String(row.updated_at) } : {}),
       })
@@ -90,10 +87,10 @@ export async function deleteSessionById(
       `${apiBase}/chat/sessions/${encodeURIComponent(sessionId)}`,
       { method: 'DELETE' },
     )
-    if (!res.success) return { ok: false, message: resolveMasterT()('master.chatFeed.deleteFailed') }
+    if (!res.success) return { ok: false, message: '这条对话没删掉,稍后再试。' }
     return { ok: true, value: undefined }
   } catch {
-    return { ok: false, message: resolveMasterT()('master.chatFeed.network') }
+    return { ok: false, message: '网络不通,检查一下连接。' }
   }
 }
 
@@ -103,7 +100,10 @@ export async function postChatOnce(
   apiBase: string,
   body: string,
 ): Promise<
-  | { ok: true; value: { sessionId?: string; answer: string; memory?: MasterMemoryDistilled | null } }
+  | {
+      ok: true
+      value: { sessionId?: string; answer: string; memory?: MasterMemoryDistilled | null }
+    }
   | { ok: false; message: string; bubble: string }
 > {
   try {
@@ -113,7 +113,7 @@ export async function postChatOnce(
       body,
     })
     if (!res.success) {
-      return { ok: false, message: resolveMasterT()('master.chatFeed.masterUnavailable'), bubble: resolveMasterT()('master.chatFeed.bubbleUnavailable') }
+      return { ok: false, message: '总管暂时没接上,稍后再试。', bubble: '这次没接上。' }
     }
     const data = res.data
     return {
@@ -125,7 +125,7 @@ export async function postChatOnce(
       },
     }
   } catch {
-    return { ok: false, message: resolveMasterT()('master.chatFeed.network'), bubble: resolveMasterT()('master.chatFeed.bubbleNetwork') }
+    return { ok: false, message: '网络不通,检查一下连接。', bubble: '网络不通。' }
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -28,7 +28,7 @@ import { HealthReportCard } from './HealthReportCard'
 import { HealthTrackPanel } from './HealthTrackPanel'
 import { createStyles } from './health-styles'
 
-export interface HealthScreenProps {
+interface HealthScreenProps {
   t: (key: string, values?: Record<string, string | number>) => string
   locale?: string
   colorScheme?: AppThemeMode
