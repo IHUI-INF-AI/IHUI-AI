@@ -61,4 +61,32 @@ describe('EmptyState · 高度三档布局', () => {
     expect(emptyStateLayout(0)).toEqual({ compact: false, tall: false, padTop: 0 })
   })
 })
+
+/** 2026-12-22：总管开屏（今日总账 + 欢迎语）在中等高度下要走紧凑富内容档，别把正文裁半行。 */
+describe('EmptyState · denseExtra 富内容档', () => {
+  it('denseExtra + extra 时挂 ihui-empty-rich 类', () => {
+    const { container } = render(
+      <EmptyState {...BASE} showTemplates={false} denseExtra extra={<div>富内容</div>} />,
+    )
+    expect(container.querySelector('[data-testid="empty-state-box"]')?.className).toContain(
+      'ihui-empty-rich',
+    )
+  })
+
+  it('不传 denseExtra 时不挂类，其他调用方样式不受影响', () => {
+    const { container } = render(<EmptyState {...BASE} showTemplates={false} extra={<div>富内容</div>} />)
+    expect(container.querySelector('[data-testid="empty-state-box"]')?.className).not.toContain(
+      'ihui-empty-rich',
+    )
+  })
+
+  it('加载中即使传了 denseExtra 也不挂类（保留加载态原有装饰）', () => {
+    const { container } = render(
+      <EmptyState {...BASE} isLoading loadingLabel="加载中" showTemplates={false} denseExtra extra={<div>富内容</div>} />,
+    )
+    expect(container.querySelector('[data-testid="empty-state-box"]')?.className).not.toContain(
+      'ihui-empty-rich',
+    )
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
