@@ -7,10 +7,12 @@ import { ScrollView, Text, View } from 'react-native'
 import { AppModal, Button } from '@ihui/ui-native'
 import { useNewsTopicChronicle } from '@ihui/shared/hooks/use-news-topic-chronicle'
 import type { NewsTopicChronicleDays } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsTopicsStyles } from './news-topics-styles'
 
 interface Props {
+  t: TFunction
   topic: { slug: string; label: string } | null
   days: NewsTopicChronicleDays
   colorScheme?: 'light' | 'dark'
@@ -36,6 +38,7 @@ function formatDate(value: string): string {
 
 /** RN 原生「主题大事记」弹层：复用共享主题大事记 Hook，展示关键事件、热度与来源规模。 */
 export function NewsTopicChronicleModal({
+  t,
   topic,
   days,
   colorScheme = 'light',
@@ -51,37 +54,47 @@ export function NewsTopicChronicleModal({
       <View style={styles.overlay}>
         <View style={styles.sheet}>
           <View style={styles.actionRow}>
-            <Text style={styles.sectionTitle}>{topic?.label || '主题大事记'} · 近 {days} 天</Text>
+            <Text style={styles.sectionTitle}>
+              {t('aiNews.newsTopics.rnChronicleTitle', {
+                label: topic?.label || t('aiNews.newsTopics.rnChronicle'),
+                days,
+              })}
+            </Text>
             <Button variant="tertiary" size="mini" onPress={onClose}>
-              <Text style={styles.actionText}>关闭</Text>
+              <Text style={styles.actionText}>{t('aiNews.newsTopics.rnClose')}</Text>
             </Button>
           </View>
           {isLoading && data.events.length === 0 ? (
-            <Text style={styles.stateText}>正在加载主题大事记…</Text>
+            <Text style={styles.stateText}>{t('aiNews.newsTopics.rnChronicleLoading')}</Text>
           ) : error && data.events.length === 0 ? (
             <View style={styles.stateCard}>
               <Text style={styles.stateText}>{error}</Text>
               <View style={styles.actionRow}>
                 <Button variant="tertiary" size="mini" onPress={refresh}>
-                  <Text style={styles.actionText}>重试</Text>
+                  <Text style={styles.actionText}>{t('common.retry')}</Text>
                 </Button>
               </View>
             </View>
           ) : (
             <ScrollView contentContainerStyle={styles.sheetContent}>
               <Text style={styles.metaLine}>
-                近 {days} 天共 {data.stats.totalArticles} 篇资讯 · {data.stats.totalEvents} 件大事 ·{' '}
-                {data.stats.majorEvents} 件要闻 · 活跃 {data.stats.activeDays} 天
+                {t('aiNews.newsTopics.rnChronicleStats', {
+                  days,
+                  articles: data.stats.totalArticles,
+                  events: data.stats.totalEvents,
+                  major: data.stats.majorEvents,
+                  active: data.stats.activeDays,
+                })}
               </Text>
               {data.events.length === 0 ? (
-                <Text style={styles.stateText}>这段时间暂无该主题的大事记。</Text>
+                <Text style={styles.stateText}>{t('aiNews.newsTopics.rnChronicleEmpty')}</Text>
               ) : (
                 data.events.map((event) => (
                   <View key={event.key} style={styles.eventCard}>
                     <View style={styles.chipRow}>
                       {event.important ? (
                         <View style={styles.latestBox}>
-                          <Text style={styles.latestMeta}>要闻</Text>
+                          <Text style={styles.latestMeta}>{t('aiNews.newsTopics.rnMajor')}</Text>
                         </View>
                       ) : null}
                       <Text style={styles.latestMeta}>{formatDate(event.publishedAt)}</Text>
@@ -94,8 +107,12 @@ export function NewsTopicChronicleModal({
                     ) : null}
                     <Text style={styles.eventMeta}>
                       {event.sourceName}
-                      {event.sourceCount > 1 ? ` 等 ${event.sourceCount} 家` : ''}
-                      {event.articleCount > 1 ? ` · ${event.articleCount} 篇报道` : ''}
+                      {event.sourceCount > 1
+                        ? t('aiNews.newsTopics.rnSourceMore', { count: event.sourceCount })
+                        : ''}
+                      {event.articleCount > 1
+                        ? t('aiNews.newsTopics.rnReportsMore', { count: event.articleCount })
+                        : ''}
                     </Text>
                     {event.articleId && onOpenArticle ? (
                       <View style={styles.actionRow}>
@@ -107,7 +124,7 @@ export function NewsTopicChronicleModal({
                             onOpenArticle(event.articleId)
                           }}
                         >
-                          <Text style={styles.actionText}>阅读详情</Text>
+                          <Text style={styles.actionText}>{t('aiNews.newsTopics.rnReadDetail')}</Text>
                         </Button>
                       </View>
                     ) : null}

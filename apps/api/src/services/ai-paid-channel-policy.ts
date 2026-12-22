@@ -65,7 +65,7 @@ export function paidChannelDeniedResponse(
   }
 }
 
-export interface PaidChannelCatalogEntry {
+interface PaidChannelCatalogEntry {
   id: number
   name: string
   providerCode: string
@@ -73,7 +73,7 @@ export interface PaidChannelCatalogEntry {
 }
 
 /** 平台直连（不走 ai_model_configs）但会产生真实付费的模型清单。 */
-export function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
+function platformDirectPaidChannels(): PaidChannelCatalogEntry[] {
   const channels: PaidChannelCatalogEntry[] = []
   if (process.env.TENCENT_SECRET_ID && process.env.TENCENT_SECRET_KEY) {
     channels.push({
@@ -363,7 +363,7 @@ export async function assertPaidChannelRequestAllowed(
   )
 }
 
-export interface PaidRouteRequestLike {
+interface PaidRouteRequestLike {
   method?: string
   url?: string
   params?: unknown

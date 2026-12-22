@@ -14,7 +14,6 @@
  * - POST /v1/images/background
  */
 
-import type { BaseClient } from './base.js'
 import type {
   V1ImageGenerationsRequest,
   V1ImageGenerationsResponse,
@@ -43,16 +42,4 @@ export interface ImagesModule {
   background(req: V1BackgroundGenerationRequest): Promise<ImageEditResponse>
 }
 
-export function createImagesModule(client: BaseClient): ImagesModule {
-  return {
-    generations: (req) =>
-      client.request<V1ImageGenerationsResponse>('POST', '/images/generations', req),
-    edits: (req) => client.request<ImageEditResponse>('POST', '/images/edits', req),
-    inpaint: (req) => client.request<ImageEditResponse>('POST', '/images/inpaint', req),
-    styleTransfer: (req) =>
-      client.request<ImageEditResponse>('POST', '/images/style-transfer', req),
-    virtualTryOn: (req) => client.request<ImageEditResponse>('POST', '/images/virtual-try-on', req),
-    background: (req) => client.request<ImageEditResponse>('POST', '/images/background', req),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

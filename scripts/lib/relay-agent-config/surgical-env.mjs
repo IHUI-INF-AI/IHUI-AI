@@ -8,7 +8,6 @@
 
 import { escapeRegExp as escapeRe } from '../escape-regex.mjs'
 
-
 function lineRe(key) {
   return new RegExp(`^(\\s*(?:export\\s+)?${escapeRe(key)}\\s*=)(.*)$`)
 }
@@ -57,16 +56,6 @@ export function setEnvValue(text, key, value) {
 }
 
 /** 删除 key 行(不存在则原样返回)。 */
-export function deleteEnvValue(text, key) {
-  const raw = String(text ?? '')
-  const eol = raw.includes('\r\n') ? '\r\n' : '\n'
-  const lines = raw.split(/\r?\n/)
-  const re = lineRe(key)
-  const idx = lines.findIndex((l) => re.test(l))
-  if (idx === -1) return raw
-  lines.splice(idx, 1)
-  return lines.join(eol)
-}
 
 /** 读单个键;不存在返回 undefined。 */
 export function getEnvValue(text, key) {

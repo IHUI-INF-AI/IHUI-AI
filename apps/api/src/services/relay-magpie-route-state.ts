@@ -163,6 +163,26 @@ export function setMagpieSessionRouteTryTierServed(
   return touchMagpieSessionRoute(session, { tries })
 }
 
+/**
+ * 回填最后一次尝试的失败原因（Magpie `/v1/magpie/route` 的 tries[].fail）。
+ * 上游拒绝、网络异常或半途断流时写入，保留来源与错误摘要，不落请求正文。
+ */
+export function setMagpieSessionRouteTryFail(
+  sessionInput: string | undefined,
+  failInput: unknown,
+): MagpieSessionRoute | null {
+  const session = clean(sessionInput, 200)
+  const fail = clean(failInput, 300)
+  if (!session || !fail) return null
+  const prev = sessions.get(session)
+  if (!prev || prev.tries.length === 0) return null
+  const tries = prev.tries.map((t) => ({ ...t }))
+  const lastTry = tries[tries.length - 1]
+  if (!lastTry) return null
+  tries[tries.length - 1] = { ...lastTry, fail }
+  return touchMagpieSessionRoute(session, { tries })
+}
+
 export function completeMagpieSessionRoute(
   sessionInput: string | undefined,
   patch: Pick<MagpieSessionRoutePatch, 'done' | 'status' | 'served'>,

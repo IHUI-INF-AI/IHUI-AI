@@ -21,7 +21,7 @@ export const LEARN_DEVELOP_ENDPOINT = null
 export type LearnDevelopEntryId =
   'coursePlanet' | 'studyPlan' | 'studyIndex' | 'learnCenter'
 
-export interface LearnDevelopEntrySpec {
+interface LearnDevelopEntrySpec {
   id: LearnDevelopEntryId
   titleKey: string
   descKey: string

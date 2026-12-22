@@ -69,7 +69,7 @@ export const FX_FIAT_CURRENCIES = Object.keys(FX_CURRENCY_META).filter(
 ) as readonly string[]
 
 /** 全部参考币种（法币 + USDT） */
-export const SUPPORTED_FX_CURRENCIES = Object.keys(FX_CURRENCY_META) as readonly string[]
+const SUPPORTED_FX_CURRENCIES = Object.keys(FX_CURRENCY_META) as readonly string[]
 
 /** 给接口/客户端复制的安全副本，避免调用方改到模块常量 */
 export function listFxCurrencies(): FxCurrencyMeta[] {

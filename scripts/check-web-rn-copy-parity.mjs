@@ -81,16 +81,16 @@ import { todayStr } from './lib/today.mjs'
 import { makeCaseCollector } from './lib/selftest-registrant.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
-export const REPO = resolve(HERE, '..')
-export const MAP_REL = 'scripts/data/web-rn-screen-map.jsonl'
+const REPO = resolve(HERE, '..')
+const MAP_REL = 'scripts/data/web-rn-screen-map.jsonl'
 /** web 端词包(运行时 components/i18n-provider 走 mergeMessages(shared ⊕ web),见 run 内的组合)。 */
-export const MESSAGES_REL = 'packages/i18n/messages/web/zh-CN.json'
-export const WEB_MESSAGES_REL = MESSAGES_REL
-export const SHARED_MESSAGES_REL = 'packages/i18n/messages/shared/zh-CN.json'
+const MESSAGES_REL = 'packages/i18n/messages/web/zh-CN.json'
+const WEB_MESSAGES_REL = MESSAGES_REL
+const SHARED_MESSAGES_REL = 'packages/i18n/messages/shared/zh-CN.json'
 /** RN 端词包(apps/mobile-rn/src/i18n/index.tsx 走 mergeMessages(shared ⊕ mobile-rn))。 */
-export const RN_MESSAGES_REL = 'packages/i18n/messages/mobile-rn/zh-CN.json'
-export const LEDGER_REL = 'scripts/data/web-rn-copy-diffs.json'
-export const SKIP_ENV = 'HUSKY_SKIP_WEB_RN_COPY_PARITY'
+const RN_MESSAGES_REL = 'packages/i18n/messages/mobile-rn/zh-CN.json'
+const LEDGER_REL = 'scripts/data/web-rn-copy-diffs.json'
+const SKIP_ENV = 'HUSKY_SKIP_WEB_RN_COPY_PARITY'
 
 const CJK_RE = /[\u3400-\u9fff]/
 const USER_FACING_ATTRS = ['placeholder', 'title', 'accessibilityLabel', 'aria-label', 'label', 'alt']
@@ -99,7 +99,7 @@ const USER_FACING_ATTRS = ['placeholder', 'title', 'accessibilityLabel', 'aria-l
  * 通用键白名单(A 组决策):RN 复用 `common.*` 与 web 屏级键并存属于通用键复用,不算命名漂移。
  * 白名单之外的键(如 `wallet.retryRecharge` vs `common.retry`)照旧进 B2。
  */
-export const COMMON_KEY_WHITELIST = new Set([
+const COMMON_KEY_WHITELIST = new Set([
   'common.loading',
   'common.cancel',
   'common.back',
@@ -121,7 +121,7 @@ export const COMMON_KEY_WHITELIST = new Set([
  * 角色裁决(E 组「同字不同义」):同一个键/同一句话在两端承担**不同的 UI 角色**时,
  * 字面相同但语义不同 ⇒ 不算漂移。按 (RN 文件, RN 键) 精确匹配,不做模糊豁免。
  */
-export const ROLE_EXEMPTIONS = [
+const ROLE_EXEMPTIONS = [
   {
     rn: 'apps/mobile-rn/src/screens/DevicesScreen.tsx',
     rnKey: 'common.error',
@@ -478,7 +478,7 @@ export const ROLE_EXEMPTIONS = [
  * B3 同义键异值:按「语义族」把不同键名的同义键配成对,再用**归一化后的取值**比较
  * (大小写/标点/术语/单位/占位符顺序都压平)。B1/B2 只认逐字相同,故这类差异此前恒为 0。
  */
-export const SYNONYM_FAMILIES = [
+const SYNONYM_FAMILIES = [
   { id: 'retry', keyRe: /retry/i, terms: ['重试', '重新充值', '再充值', '重新支付', '再试一次'] },
   { id: 'pay-method', keyRe: /(payMethod|paymentMethod|rechargeMethod|payKind)/i, terms: ['支付方式', '付款方式', '充值方式'] },
   { id: 'enrol', keyRe: /(enrolled|signedUp|signUp|enrollment)/i, terms: ['已报名', '已注册', '已加入'] },
@@ -486,7 +486,7 @@ export const SYNONYM_FAMILIES = [
 ]
 
 /** 读索引面或工作树面;取不到 ⇒ null(调用方按未判定处理)。取材统一走 lib/face-reader(守门 118)。 */
-export function readFace(rel, face = 'worktree') {
+function readFace(rel, face = 'worktree') {
   try {
     if (face === 'staged') {
       const text = catBatch(REPO, [`:${rel}`]).get(`:${rel}`)
@@ -500,7 +500,7 @@ export function readFace(rel, face = 'worktree') {
 }
 
 /** 台账行:只留 aligned 且 web/rn 都是字符串的行。 */
-export function loadAlignedRows(text) {
+function loadAlignedRows(text) {
   const rows = []
   const skipped = { excluded: 0, portal: 0, gap: 0, other: 0 }
   for (const line of text.split('\n')) {
@@ -522,7 +522,7 @@ export function loadAlignedRows(text) {
 }
 
 /** 扁平化 zh-CN 消息表(JSON.parse 本身 last-wins,与 next-intl 运行时一致)。 */
-export function flattenMessages(obj, prefix = '', out = new Map()) {
+function flattenMessages(obj, prefix = '', out = new Map()) {
   if (obj === null || typeof obj !== 'object') return out
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}.${k}` : k
@@ -537,12 +537,12 @@ export function flattenMessages(obj, prefix = '', out = new Map()) {
  * 运行时 web 是 shared ⊕ web、RN 是 shared ⊕ mobile-rn(`apps/mobile-rn/src/i18n/index.tsx:39`);
  * 只读端词包会把「键就在 shared 里」误算成未解析(本轮 2562 中的 2550 即此类)。
  */
-export function mergeMessageMaps(base, override) {
+function mergeMessageMaps(base, override) {
   return new Map([...base, ...override])
 }
 
 /** 收集**数组值**叶子键(next-intl 的 `t.raw()` 可返回数组,flat 字符串表里看不见它们)。 */
-export function flattenArrayKeys(obj, prefix = '', out = new Set()) {
+function flattenArrayKeys(obj, prefix = '', out = new Set()) {
   if (obj === null || typeof obj !== 'object') return out
   for (const [k, v] of Object.entries(obj)) {
     const key = prefix ? `${prefix}.${k}` : k
@@ -559,14 +559,14 @@ export function flattenArrayKeys(obj, prefix = '', out = new Set()) {
  *  - `cross-end-only`:只存在于另一端词包(如 RN 用了 miniapp-taro 的键)—— 端词包边界问题,需人读。
  * 动态键(`t(\`k.${x}\`)` / `t(variable)`)根本不进解析器射程,不计入未解析数(见文件头盲区)。
  */
-export function classifyUnresolvedKey(key, { arrayKeys, otherBundle }) {
+function classifyUnresolvedKey(key, { arrayKeys, otherBundle }) {
   if (arrayKeys.has(key)) return 'array-json-value'
   if (otherBundle?.has(key)) return 'cross-end-only'
   return 'bundle-gap'
 }
 
 /** 取 web 文件的 i18n 键(命名空间感知)。返回 `{keys:Set, unresolved:string[], unresolvedItems}`。 */
-export function extractWebKeys(text, messages) {
+function extractWebKeys(text, messages) {
   const masked = maskComments(text)
   const bindings = new Map()
   const bindRe =
@@ -595,7 +595,7 @@ export function extractWebKeys(text, messages) {
 }
 
 /** 取 RN 文件的 i18n 键(共享屏的 t 由宿主注入,不认绑定声明,直接认 `t('全键')`)。 */
-export function extractRnKeys(text, messages) {
+function extractRnKeys(text, messages) {
   const masked = maskComments(text)
   const keys = new Set()
   const unresolved = []
@@ -614,12 +614,12 @@ export function extractRnKeys(text, messages) {
 }
 
 /** 归一化比较用文案:只压空白,其余逐字比对(不做同义词/标点归一,宁少报不误报)。 */
-export function normalizeCopy(s) {
+function normalizeCopy(s) {
   return String(s).replace(/\s+/g, ' ').trim()
 }
 
 /** B3 同义比较用归一化:大小写、标点、空白、单位写法、占位符顺序统统压平(保留占位符本身)。 */
-export function normalizeSemanticCopy(s) {
+function normalizeSemanticCopy(s) {
   const holes = []
   let out = String(s)
     .toLowerCase()
@@ -640,7 +640,7 @@ export function normalizeSemanticCopy(s) {
  * 取 RN 文件里**用户可见位置**的中文硬编码。
  * 只认 JSX 文本节点与具名属性字面量;代码字符串/日志/参数一律不在射程。
  */
-export function extractHardcodedChinese(text) {
+function extractHardcodedChinese(text) {
   const masked = maskComments(text)
   const out = []
   // ① JSX 文本节点:`>中文<`;排除表达式区(含 = ; { } 或语句片段的区间)。
@@ -690,7 +690,7 @@ function familyForValue(value) {
  * @param rnMessages RN 侧词包(shared ⊕ mobile-rn);缺省与 messages 同表(夹具兼容)。
  *   —— 两端词包不同,RN 键只在 mobile-rn 里时用 web 表取值会「取不到 ⇒ 假同值/假缺失」。
  */
-export function judgeScreen({ web, rn, webKeys, rnKeys, hardcoded }, messages, rnMessages = messages) {
+function judgeScreen({ web, rn, webKeys, rnKeys, hardcoded }, messages, rnMessages = messages) {
   const blocking = []
   const advisory = []
   const b3 = []
@@ -841,7 +841,7 @@ export function judgeScreen({ web, rn, webKeys, rnKeys, hardcoded }, messages, r
  * @param {Array<{rule:string,file:string}>} violations
  * @param {Array<{file:string,rule:string,count?:number,owner?:string,expires?:string,evidence?:string}>} entries
  */
-export function judgeLedger(violations, entries, { today, scopeFiles = null }) {
+function judgeLedger(violations, entries, { today, scopeFiles = null }) {
   const red = []
   const advisory = []
   const expired = []
@@ -879,7 +879,7 @@ export function judgeLedger(violations, entries, { today, scopeFiles = null }) {
 }
 
 /** 同屏 web 文件集:路由 page.tsx 所在目录整棵子树的 ts/tsx(排除测试)。 */
-export function listScreenFiles(webPageRel) {
+function listScreenFiles(webPageRel) {
   const dir = dirname(join(REPO, webPageRel))
   if (!existsSync(dir)) return []
   const out = []
@@ -900,7 +900,7 @@ export function listScreenFiles(webPageRel) {
 }
 
 /** 暂存区文件清单(staged 档只判本次动到的屏);git 不可用 ⇒ null(调用方未判定)。 */
-export function touchedFiles() {
+function touchedFiles() {
   try {
     const out = execFileSync(gitBinary(), ['-c', 'safe.directory=*', 'diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
       cwd: REPO,
@@ -919,7 +919,7 @@ function lineAt(src, idx) {
   return src.slice(0, idx).split('\n').length
 }
 
-export function readLedger(path = join(REPO, LEDGER_REL)) {
+function readLedger(path = join(REPO, LEDGER_REL)) {
   if (!existsSync(path)) return null
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
@@ -934,7 +934,7 @@ export function readLedger(path = join(REPO, LEDGER_REL)) {
 }
 
 /** 台账顶层的 retired[](退休行单独成表);缺失 = 空表,形状坏 = null(交形状判据点名)。 */
-export function readLedgerRetired(path = join(REPO, LEDGER_REL)) {
+function readLedgerRetired(path = join(REPO, LEDGER_REL)) {
   if (!existsSync(path)) return []
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
@@ -950,7 +950,7 @@ export function readLedgerRetired(path = join(REPO, LEDGER_REL)) {
  * 不在集合里的 rule(如历史的 `B1-web-no-key`)= 把「web 侧缺键而 RN 有消费」的真缺口挂账
  * —— 那是真缺口,必须当场修(补 web 词条或改 RN 取键),不许挂账。
  */
-export const JUDGED_RULES = new Set(['B1-hardcoded-cjk', 'B2-key-diff', 'B3-synonym-drift'])
+const JUDGED_RULES = new Set(['B1-hardcoded-cjk', 'B2-key-diff', 'B3-synonym-drift'])
 
 /**
  * 账本形状判据(取代「entries 非空」这条宽松阈值):
@@ -961,7 +961,7 @@ export const JUDGED_RULES = new Set(['B1-hardcoded-cjk', 'B2-key-diff', 'B3-syno
  *     sha256;缺任一 ⇒ 红。retired[] 的存在本身**不许**判红(2026-11-05 消费面跟进)。
  * @returns {string[]} 红项(空数组 = 形状合法)
  */
-export function validateLedgerShape(entries, emptyReason, retired = []) {
+function validateLedgerShape(entries, emptyReason, retired = []) {
   const red = []
   const list = Array.isArray(entries) ? entries : []
   for (const e of list) {
@@ -999,7 +999,7 @@ export function validateLedgerShape(entries, emptyReason, retired = []) {
 }
 
 /** 账本顶层 emptyReason(空账清零依据);取不到 ⇒ null。 */
-export function readLedgerEmptyReason(path = join(REPO, LEDGER_REL)) {
+function readLedgerEmptyReason(path = join(REPO, LEDGER_REL)) {
   if (!existsSync(path)) return null
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
@@ -1010,7 +1010,7 @@ export function readLedgerEmptyReason(path = join(REPO, LEDGER_REL)) {
 }
 
 /** 账本里的已裁决清单(A/B/E 键空间决策),只用于读数展示,不参与配额判序。 */
-export function readLedgerDecisions(path = join(REPO, LEDGER_REL)) {
+function readLedgerDecisions(path = join(REPO, LEDGER_REL)) {
   if (!existsSync(path)) return []
   try {
     const raw = JSON.parse(readFileSync(path, 'utf8'))
@@ -1021,7 +1021,7 @@ export function readLedgerDecisions(path = join(REPO, LEDGER_REL)) {
 }
 
 /** 自检:每条判据一正一反 + 动态键盲区 + 干净样本 + 台账到期。 */
-export function runSelfTest() {
+function runSelfTest() {
   const messages = new Map([
     ['wallet.balance', '余额'],
     ['wallet.frozen', '冻结金额'],
@@ -1259,7 +1259,7 @@ export function runSelfTest() {
   return cases.length
 }
 
-export async function run({ mode = 'full', json = false } = {}) {
+async function run({ mode = 'full', json = false } = {}) {
   const face = mode === 'staged' ? 'staged' : 'worktree'
   const mapText = readFace(MAP_REL, 'worktree')
   const readBundle = (rel) => readFace(rel, face) ?? readFace(rel, 'worktree')

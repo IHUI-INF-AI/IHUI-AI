@@ -54,37 +54,6 @@ export interface ComparisonTable {
   rows: ComparisonRow[]
 }
 
-export interface AiFeedTimelineItem {
-  id: string
-  sourceCode: string
-  title: string
-  summary: string | null
-  url: string | null
-  coverUrl: string | null
-  author: string | null
-  currentRank: number | null
-  currentHot: number | null
-  publishTime: string | null
-  lastSeenAt: string
-  llmCategory: string | null
-  trendTag: string | null
-  trendGrowthPct: number | null
-  titleEn: string | null
-  titleJa: string | null
-  titleKo: string | null
-}
-
-export interface TrendNotification {
-  id: string
-  title: string
-  titleEn: string | null
-  sourceCode: string
-  trendGrowthPct: number
-  currentHot: number
-  lastSeenAt: string
-  url: string | null
-}
-
 interface TrendChartPoint {
   snapshotDate: string
   rank: number | null
@@ -92,18 +61,6 @@ interface TrendChartPoint {
 }
 
 /** 趋势图表 API 返回(对接 /api/ai-feed/trends) */
-export interface TrendChartData {
-  itemId: string
-  title: string
-  windowDays: number
-  points: TrendChartPoint[]
-  signals: Array<{
-    windowDays: number
-    trendTag: string
-    growthPct: number | null
-    rankDelta: number | null
-  }>
-}
 
 export type { LeaderboardCategory, LeaderboardEntry } from '@ihui/shared/news'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -29,7 +29,7 @@ import {
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 
 import { badgeBox, Button, buttonForeground, Loading } from '@ihui/ui-native'
-export interface AiPlanCardLabels {
+interface AiPlanCardLabels {
   run: string
   running: string
   stepRead: string

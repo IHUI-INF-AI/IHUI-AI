@@ -10,7 +10,6 @@
  */
 
 import {
-  toPx,
   round,
   stripComments,
   NON_GEO_KEY,
@@ -23,9 +22,9 @@ export const fileName = (f) => f.split('/').pop()
  * 用 WeakMap 挂在**同一次解析产物**上,而不是把 tiers 改成 `{tiers, projections}`:
  * tiers 被六处判据当纯数字表消费,改形状等于让每一处都跟着改一遍(改漏一处就是静默失明)。
  */
-export const SPEC_PROJECTIONS = new WeakMap()
+const SPEC_PROJECTIONS = new WeakMap()
 /** 档名 → **声明它的那份 spec 文件**(同一次解析记下)。只用来划一条归属边界,见 specLegAudit。 */
-export const SPEC_OWNERS = new WeakMap()
+const SPEC_OWNERS = new WeakMap()
 /**
  * 单一源表(共享 spec + design-tokens 几何表)→ 具名档表。
  * 键:`SPEC_…_PX` 原样;`GEOMETRY_PX` 的档挂 `geometry.` 前缀(与消费侧 `rnGeometry.tapBox` 同形)。
@@ -243,7 +242,7 @@ export function specProjectionAliases(tiers) {
 }
 
 /** 档名 → 声明它的 spec 文件(由 specTiers 同一次解析记下)。 */
-export function specProjectionOwners(tiers) {
+function specProjectionOwners(tiers) {
   return SPEC_OWNERS.get(tiers) ?? {}
 }
 
@@ -307,7 +306,7 @@ export function specTierEquivalence(tiers) {
   return { keyOf, membersOf }
 }
 
-export const normKey = (file) =>
+const normKey = (file) =>
   fileName(file)
     .replace(/\.(tsx|jsx|ts|js)$/i, '')
     .replace(/[^a-z0-9]/gi, '')
@@ -327,7 +326,7 @@ export const nameOf = (file) => fileName(file).replace(/\.[^.]+$/, '')
  * 是键判据太糙,不是"另一端没有这个元素"。只剥这一族明确的平台词,不做模糊匹配:
  * 宁可少配,也不把两个不同元素并成一对(那会造出假"同值",比漏配更坏)。
  */
-export const PLATFORM_SUFFIX = /(?:taro|weapp|h5|swan|tt|alipay|mp|rn|native)$/i
+const PLATFORM_SUFFIX = /(?:taro|weapp|h5|swan|tt|alipay|mp|rn|native)$/i
 export const pairKey = (f) => normKey(f).replace(PLATFORM_SUFFIX, '')
 /** 族名 = 去扩展名后的文件名再剥平台后缀。后缀必须先随扩展名一起去掉。 */
 export const baseName = (f) => {

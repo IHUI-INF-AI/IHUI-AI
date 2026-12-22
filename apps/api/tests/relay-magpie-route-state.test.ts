@@ -6,6 +6,7 @@ import {
   completeMagpieSessionRoute,
   getMagpieSessionRoute,
   resetMagpieSessionRoutesForTest,
+  setMagpieSessionRouteTryFail,
   setMagpieSessionRouteTryTierServed,
   touchMagpieSessionRoute,
   waitForMagpieSessionRoute,
@@ -116,6 +117,36 @@ describe('Magpie 会话路由状态（第 239 批）', () => {
     expect(updated!.seq).toBeGreaterThan(before!.seq)
     expect(setMagpieSessionRouteTryTierServed('s5', 'default')).toBeNull()
     expect(setMagpieSessionRouteTryTierServed('missing', 'priority')).toBeNull()
+  })
+
+  it('失败回填只改最后一跳，保留 tier 等已有字段并推高 seq', () => {
+    touchMagpieSessionRoute('s6', {
+      asked: 'claude-sonnet-4-5',
+      model: 'claude-sonnet-4-5',
+      tries: [
+        { provider: 'anthropic', model: 'claude-sonnet-4-5', wire: 'claude-sonnet-4-5' },
+        {
+          provider: 'anthropic',
+          model: 'claude-sonnet-4-5',
+          wire: 'claude-sonnet-4-5',
+          tier: 'priority',
+          fallback: true,
+        },
+      ],
+      status: 'running',
+    })
+    const before = getMagpieSessionRoute('s6', { full: true })
+    const updated = setMagpieSessionRouteTryFail('s6', '  upstream 529  ')
+    expect(updated?.tries[0]).not.toHaveProperty('fail')
+    expect(updated?.tries[1]).toMatchObject({
+      provider: 'anthropic',
+      tier: 'priority',
+      fallback: true,
+      fail: 'upstream 529',
+    })
+    expect(updated!.seq).toBeGreaterThan(before!.seq)
+    expect(setMagpieSessionRouteTryFail('s6', '')).toBeNull()
+    expect(setMagpieSessionRouteTryFail('missing', 'x')).toBeNull()
   })
 
   it('after/wait 在当前 seq 已超过 after 时立即返回，缺失会话返回 null', async () => {

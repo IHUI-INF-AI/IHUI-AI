@@ -65,7 +65,7 @@ const SOURCES = Object.freeze(['api_logs', 'grafana_alert', 'user_feedback'])
  *   kind      契约 kind 闭集内的一个
  *   severityOf(record) 按源自己的语义定档;取不到 ⇒ null(该条判坏行,不猜)
  */
-export const SOURCE_PLAN = Object.freeze({
+const SOURCE_PLAN = Object.freeze({
   api_logs: {
     kind: 'http_error',
     severityOf(rec) {

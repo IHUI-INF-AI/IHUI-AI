@@ -10,7 +10,7 @@ import {
   takePaidConsentToken,
 } from '@/stores/ai-paid-consent-dialog'
 
-export interface PaidCallHint {
+interface PaidCallHint {
   providerCode: string
   modelId: string
 }

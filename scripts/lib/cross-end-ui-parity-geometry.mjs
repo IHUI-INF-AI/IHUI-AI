@@ -228,8 +228,8 @@ export const RADIUS_FORM_RE = /rounded|radius|cornerradius|border-radius/i
 export const TOKENS_CSS_PATH = 'packages/design-tokens/src/styles/tokens.css'
 export const MINIAPP_TOKEN_COPY_PATH = 'apps/miniapp-taro/src/app.css'
 /** 解值表里"这一档是长度"与"这一档不是长度"必须分开登记:后者不入几何集、也不报未判定(见 lib 头注②)。 */
-export const CSS_VAR_LENGTH_KIND = 'length'
-export const CSS_VAR_OTHER_KIND = 'other'
+const CSS_VAR_LENGTH_KIND = 'length'
+const CSS_VAR_OTHER_KIND = 'other'
 
 /**
  * 被审面 → CSS 变量解值表(`Map<档名, {kind, px?, raw, why?}>`)。
@@ -302,7 +302,7 @@ export function cssVarTiers(sources) {
  * 按键名一刀切会把真读数一起抹掉(§12e)。改道只换维、不丢读数 —— 该值照旧进 `values`,
  * 主腿的 V1 档集合口径与圆角维一字不动。
  */
-export const SEP_OBJECT_KEY_RE = /^(?:item|list|cell|row|grid|header|footer)?separators?$/i
+const SEP_OBJECT_KEY_RE = /^(?:item|list|cell|row|grid|header|footer)?separators?$/i
 /**
  * 数字字面量之后**紧邻**是否为量纲换算乘积(`× 1024` 字节档 / `× 1000` 毫秒·千分度档)。
  * 命中即"这一格写的是字节数,不是长度":`const MAX_SIZE = 10 * 1024 * 1024`(10MB 上传上限)
@@ -312,7 +312,7 @@ export const SEP_OBJECT_KEY_RE = /^(?:item|list|cell|row|grid|header|footer)?sep
  * (`50 * 1024`)等 —— 判据看的是**算式形状**,与键名无关,所以 `maxWidth: 320` 这类合法档不受影响。
  * `× 1024` 在样式语义里没有任何合法用法(长度不会用千分度写),因此这一条不是放宽,是纠错。
  */
-export const UNIT_SCALE_PRODUCT_RE = /^\s*\*\s*10(?:24|00)\b/
+const UNIT_SCALE_PRODUCT_RE = /^\s*\*\s*10(?:24|00)\b/
 /**
  * 取遮罩纪律:两个位置判据都只在**遮罩文本**(`stripComments` 的输出,剥注释、留字符串)上运行,
  * 绝不回原始 src 截行 —— 正则截到右花括号会读错后半段(本仓记过),而逐条 `slice` 一个 ≤16 字符

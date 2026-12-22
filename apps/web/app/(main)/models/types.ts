@@ -217,11 +217,6 @@ export type ViewMode = 'grid' | 'list'
  * 预设 prompt:用于详情对话框"快捷试用"区,降低用户试用门槛
  * 用户点击预设 → 自动填入输入框 → 可直接发送或编辑
  */
-export interface PresetPrompt {
-  key: string
-  label: string
-  content: string
-}
 
 /** 收藏模型 localStorage 键 */
 export const FAVORITE_MODELS_STORAGE_KEY = 'ihui:favorite-models'

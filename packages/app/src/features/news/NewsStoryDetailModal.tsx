@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]: news-story-detail-modal-rn-20261221
 
+import { formatNewsTime as formatTime } from './news-format'
 import { useMemo } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { AppModal, Button } from '@ihui/ui-native'
@@ -19,23 +20,6 @@ interface Props {
   colorScheme?: 'light' | 'dark'
   onClose: () => void
   onOpenArticle?: (id: string) => void
-}
-
-function formatTime(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return ''
-  try {
-    return new Intl.DateTimeFormat('zh-CN', {
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(date)
-  } catch {
-    return ''
-  }
 }
 
 /** RN 原生「事件情报室」弹层：复用共享事件详情 Hook，展示核心进展、一手信源与报道时间线。 */

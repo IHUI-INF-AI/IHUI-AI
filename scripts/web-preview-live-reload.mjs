@@ -68,7 +68,7 @@ export function extractBundleUrl(html) {
  * @param opts.registered 本连接是否已完成 bundle-registered(注册前收到的 error 是
  *   自家 GraphNotFound 类故障 ⇒ bootstrap-error,不能当"页面该重载"的信号)
  */
-export function classifyHotMessage(raw, { registered = true } = {}) {
+function classifyHotMessage(raw, { registered = true } = {}) {
   let msg
   try {
     msg = JSON.parse(String(raw))
@@ -116,7 +116,7 @@ function parseArgs(argv) {
  * 汇总判读(纯函数,供 --status 与镜像测试):状态文件读数 + 服务器可达性 ⇒ 退出码。
  * 优先级:未判定(>8806 不可达,机器运行态,不判红)> 红 > 绿。
  */
-export function decideStatus(
+function decideStatus(
   { reachable, status } /* status: 解析后的状态文件或 null */,
   now = Date.now(),
 ) {

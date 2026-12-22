@@ -7,7 +7,7 @@
  */
 import { decodeHtmlEntities } from './html-entities'
 
-export type AgreementBlock =
+type AgreementBlock =
   | { type: 'heading'; level: 1 | 2 | 3; text: string }
   | { type: 'paragraph'; text: string }
   | { type: 'listItem'; ordered: boolean; index: number; text: string }

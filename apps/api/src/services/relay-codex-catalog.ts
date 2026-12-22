@@ -11,7 +11,7 @@
  */
 import { isRecord } from '@ihui/shared/utils/record-guard'
 
-export interface CodexCatalogEntry {
+interface CodexCatalogEntry {
   slug: string
   display_name: string
   description: string
@@ -33,7 +33,7 @@ export interface CodexCatalogEntry {
   truncation_policy: { mode: 'bytes'; limit: number }
 }
 
-export interface CodexModelCatalog {
+interface CodexModelCatalog {
   models: CodexCatalogEntry[]
 }
 

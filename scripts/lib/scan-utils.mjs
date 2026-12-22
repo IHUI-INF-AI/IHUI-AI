@@ -383,7 +383,7 @@ export function lineOf(idx, lineStarts) {
 
 /** 命令行面旗标解析唯一出口:--staged / --worktree 互斥,缺省 head。 */
 /** 面旗解析并抛未判定:调用方需要 `face` 字符串且两面同给直接判死时使用(不吞 error)。 */
-export function faceFromArgvOrUndetermined(argv, UndeterminedCtor) {
+function faceFromArgvOrUndetermined(argv, UndeterminedCtor) {
   const picked = faceFromArgvOf(argv, { def: 'head' })
   if (picked.error) throw new UndeterminedCtor(picked.error)
   return picked.face

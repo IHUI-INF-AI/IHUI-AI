@@ -297,7 +297,7 @@ export function scanCallEnd(src, openParen) {
 }
 
 /** 取调用的首参文本(顶层逗号之前),用于判定派生目标。入参为括号**内部**内容。 */
-export function firstArg(inner) {
+function firstArg(inner) {
   let depth = 0
   let i = 0
   while (i < inner.length) {

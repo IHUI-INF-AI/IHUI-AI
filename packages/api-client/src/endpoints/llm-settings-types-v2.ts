@@ -12,10 +12,8 @@
  *
  * 既有 v1 类型(UserLlmConfig / FormState)仍存在,新代码推荐用 v2 类型。
  */
-import type { PlatformTemplate, TestResult, UpstreamModel } from './llm-settings-types.js'
 import { PROVIDER_HEALTH_STATUSES, type ProviderHealthStatus } from '@ihui/types'
 
-export type { PlatformTemplate, TestResult, UpstreamModel }
 export { PROVIDER_HEALTH_STATUSES, type ProviderHealthStatus }
 
 /**
@@ -134,7 +132,7 @@ export interface ProviderGroup {
 }
 
 /** 管理员查看的平台公共通道（owner_uuid 为空，仅系统管理员接口会返回） */
-export interface PlatformProviderSummary {
+interface PlatformProviderSummary {
   id: number
   name: string
   providerCode: string
@@ -148,7 +146,7 @@ export interface PlatformProviderSummary {
   modelCount: number
 }
 
-export interface PlatformProviderList {
+interface PlatformProviderList {
   total: number
   enabledCount: number
   keyedCount: number
@@ -164,7 +162,7 @@ export interface ProviderListData {
 }
 
 /** 分组响应 */
-export interface GroupData {
+interface GroupData {
   id: number
   label: string
   sortOrder: number
@@ -266,15 +264,6 @@ export const EMPTY_MODEL_FORM: ModelFormState = {
 }
 
 /** Model 默认参数默认值(创建空表单时填充) */
-export const DEFAULT_MODEL_PARAMS: Required<
-  Omit<ModelDefaultParamsStructured, 'systemPrompt' | 'stop' | 'responseFormat' | 'extra'>
-> = {
-  temperature: 0.7,
-  maxTokens: 4096,
-  topP: 1,
-  frequencyPenalty: 0,
-  presencePenalty: 0,
-}
 
 /** 上游剩余额度（只读查询；平台不支持或查询失败时 supported:false / ok:false） */
 export interface ProviderBalanceInfo {

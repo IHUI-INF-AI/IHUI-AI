@@ -194,7 +194,7 @@ export async function detachClient(target, { timeoutMs = 1500, pollMs = 150 } = 
 /** 渲染进程快照:当前账号昵称/uid(取自启动 URL 的 accountSnapshot;未登录时为空) */
 
 /** 页面正文(压成单行,便于包含判断) */
-export async function readBodyText(target, winIndex = 0) {
+async function readBodyText(target, winIndex = 0) {
   const r = await winEval(
     target,
     winIndex,

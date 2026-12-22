@@ -185,7 +185,7 @@ export async function countAiWorldItems(
   return rows[0]?.count ?? 0
 }
 
-export interface AiWorldNewsFacets {
+interface AiWorldNewsFacets {
   total: number
   aihot: number
   selected: number
