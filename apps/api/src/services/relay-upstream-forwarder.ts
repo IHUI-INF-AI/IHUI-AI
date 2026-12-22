@@ -161,8 +161,21 @@ export interface UpstreamForwardRequest {
   deferStreamSuccess?: boolean
 }
 
+/** 单次候选尝试历史（供 OTLP 父/子 span 瀑布与路由诊断消费，不写凭据） */
+export interface RelayForwardAttempt {
+  provider_code: string
+  account_ref?: string
+  model: string
+  status: 'success' | 'failed' | 'skipped'
+  http_status?: number
+  latency_ms: number
+  wait_ms?: number
+  error?: string
+}
+
 interface ForwardSuccess {
   ok: true
+  attempts?: RelayForwardAttempt[]
   /** 上游 Response(非流式:待 .json();流式:body 为 SSE 可读流) */
   response: Response
   channel: SelectedChannelKey
@@ -185,6 +198,7 @@ interface ForwardSuccess {
 
 interface ForwardFailure {
   ok: false
+  attempts?: RelayForwardAttempt[]
   /** 全部候选均失败的原因摘要 */
   reason: string
   /** 最后一次上游 HTTP 状态(网络错误时为 undefined) */
@@ -985,11 +999,14 @@ async function forwardToChannelInner(
 
   // 连接层重试(见 RELAY_NET_RETRY_BACKOFF_MS 头注):同一候选内的网络抖动重试,
   // 不立刻换号;尝试用尽后才 continue 到下一候选。其它分支一律带标签跳候选。
+  // OTLP 子 span 数据源：候选循环内每次尝试（含失败/跳过）按时间顺序留一条
+  const forwardAttempts: RelayForwardAttempt[] = []
   candidatesLoop: for (const channel of candidates) {
     let netRetries = 0
     let lanRecovered = false
     while (true) {
       const started = startStopwatch()
+      const attemptWallStart = Date.now()
       const headersTimeout = withHeadersTimeout(req.signal)
       try {
         const targetUrl = upstreamEndpointUrl(channel.baseUrl, endpoint)
@@ -1044,6 +1061,14 @@ async function forwardToChannelInner(
             )
             if (accountResult.skip) {
               lastError = `plugin skipped account (${channel.keyPoolId})`
+              forwardAttempts.push({
+                provider_code: channel.providerCode,
+                account_ref: channel.keyPoolId,
+                model: channel.upstreamModel ?? rawModel,
+                status: 'skipped',
+                latency_ms: Math.max(0, Date.now() - attemptWallStart),
+                error: 'plugin skipped account',
+              })
               continue candidatesLoop
             }
             const candidateBody = providerResult.value
@@ -1103,6 +1128,15 @@ async function forwardToChannelInner(
         const releaseSlot = await acquireKeyProviderSlot(channel.providerCode)
         if (!releaseSlot) {
           lastError = `provider ${channel.providerCode} cooling down, skipped`
+          forwardAttempts.push({
+            provider_code: channel.providerCode,
+            account_ref: channel.keyPoolId,
+            model: channel.upstreamModel ?? rawModel,
+            status: 'skipped',
+            latency_ms: Math.max(0, Date.now() - attemptWallStart),
+            wait_ms: 1000,
+            error: 'provider cooling down',
+          })
           continue candidatesLoop
         }
         let resp: Awaited<ReturnType<typeof fetch>>
@@ -1144,6 +1178,15 @@ async function forwardToChannelInner(
           // F-678:429 的 Retry-After 原样留底(上游没给就保持 undefined,不伪造)
           if (resp.status === 429) lastRetryAfter = resp.headers?.get?.('retry-after') ?? undefined
           lastError = `upstream ${resp.status}`
+          forwardAttempts.push({
+            provider_code: channel.providerCode,
+            account_ref: channel.keyPoolId,
+            model: channel.upstreamModel ?? rawModel,
+            status: 'failed',
+            http_status: resp.status,
+            latency_ms: Math.round(latencyMs),
+            error: lastError,
+          })
           // F-676:429 的退避头同样喂给渠道熔断 —— 上游说 300s 就 300s 不进 half-open,
           // 不再一律 60s 后重新 probe(那等于每 60s 主动撞一次限流)。
           const rateBackoffMs = resp.status === 429 ? planRateBackoff(resp.headers).ms : 0
@@ -1244,12 +1287,22 @@ async function forwardToChannelInner(
           await recordChannelResult(channel.keyPoolId, true, breakerLatency).catch(() => {})
         }
         if (endpoint === 'chat') rememberPromptText(resp, req, body)
+        forwardAttempts.push({
+          provider_code: channel.providerCode,
+          account_ref: channel.keyPoolId,
+          model: channel.upstreamModel ?? rawModel,
+          status: 'success',
+          http_status: resp.status,
+          latency_ms: Math.round(latencyMs),
+          ...(netRetries > 0 ? { wait_ms: 3000 } : {}),
+        })
         return {
           ok: true,
           response: resp,
           channel,
           latencyMs,
           latencyTrusted: sample.trustworthy,
+          attempts: forwardAttempts,
         }
       } catch (e) {
         headersTimeout.clear()
@@ -1261,6 +1314,14 @@ async function forwardToChannelInner(
         lastError = headersTimeout.timedOut()
           ? `upstream headers timeout (${relayUpstreamHeadersTimeoutMs()}ms)`
           : (e as Error)?.message || 'upstream network error'
+        forwardAttempts.push({
+          provider_code: channel.providerCode,
+          account_ref: channel.keyPoolId,
+          model: channel.upstreamModel ?? rawModel,
+          status: 'failed',
+          latency_ms: Math.max(0, Date.now() - attemptWallStart),
+          error: lastError,
+        })
         const errSample = started.stop()
         const errBreakerLatency = errSample.trustworthy ? errSample.elapsedMs : null
         // Remote magpie 自愈：私网 IP 漂移时同地址重试必然继续失败，先扫局域网找回再重试一次。
@@ -1312,6 +1373,7 @@ async function forwardToChannelInner(
     ok: false,
     reason: lastError,
     lastHttpStatus,
+    ...(forwardAttempts.length > 0 ? { attempts: forwardAttempts } : {}),
     ...(lastRetryAfter ? { retryAfter: lastRetryAfter } : {}),
     ...(retrievalEndpoint && lastErrorBody ? { upstreamError: lastErrorBody } : {}),
   }

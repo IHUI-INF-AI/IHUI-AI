@@ -523,6 +523,48 @@ describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
     expect(spans[0]!['flags']).toBe(1)
   })
 
+  it('父请求 span 下按尝试历史生成 generation 子 span 瀑布', () => {
+    const payload = buildOtlpTracePayload(
+      [
+        record({
+          routeId: 909,
+          model: 'm-final',
+          latencyMs: 500,
+          attempts: [
+            { providerCode: 'p1', accountRef: 'pool-1', model: 'm-a', status: 'failed', httpStatus: 429, latencyMs: 120, waitMs: 0, errorMessage: 'upstream 429' },
+            { providerCode: 'p1', accountRef: 'pool-2', model: 'm-a', status: 'skipped', latencyMs: 0, waitMs: 1000 },
+            { providerCode: 'p2', accountRef: 'pool-3', model: 'm-final', status: 'success', httpStatus: 200, latencyMs: 200, waitMs: 50 },
+          ],
+        }),
+      ],
+      settings(),
+    ) as { resourceSpans: Array<{ scopeSpans: Array<{ spans: Array<Record<string, unknown>> }> }> }
+    const spans = payload.resourceSpans[0]!.scopeSpans[0]!.spans
+    expect(spans).toHaveLength(4)
+    const parent = spans[0]!
+    expect(parent['name']).toBe('gateway m-final')
+    expect(parent['kind']).toBe(2)
+    expect(parent['spanId']).not.toBe(spans[1]!['spanId'])
+    const attrs = (span: Record<string, unknown>): Record<string, unknown> =>
+      Object.fromEntries(
+        (span['attributes'] as Array<{ key: string; value: Record<string, unknown> }>).map((a) => [
+          a.key,
+          a.value['intValue'] ?? a.value['stringValue'] ?? a.value['boolValue'],
+        ]),
+      )
+    expect(attrs(parent)['magpie.attempt.count']).toBe('3')
+    expect(spans.slice(1).every((s) => s['parentSpanId'] === parent['spanId'])).toBe(true)
+    expect(spans.slice(1).every((s) => s['traceId'] === parent['traceId'])).toBe(true)
+    const failedAttrs = attrs(spans[1]!)
+    expect(failedAttrs['magpie.attempt.status']).toBe('failed')
+    expect(failedAttrs['http.response.status_code']).toBe('429')
+    expect(failedAttrs['error.type']).toBe('429')
+    expect(spans[1]!['status']).toEqual({ code: 2, message: 'upstream 429' })
+    expect(attrs(spans[2]!)['error.type']).toBe('skipped')
+    expect(attrs(spans[3]!)['magpie.attempt.status']).toBe('success')
+    expect(spans[3]!['status']).toEqual({ code: 1 })
+  })
+
   it('SSE 回复抽取可见文本，正文属性保留原文', () => {
     const sse = [
       'data: {"choices":[{"delta":{"content":"你"}}]}',

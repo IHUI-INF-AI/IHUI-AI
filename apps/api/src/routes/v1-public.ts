@@ -88,6 +88,7 @@ import {
   pipeChannelStream,
   type ForwardResult,
   type PipedStreamStats,
+  type RelayForwardAttempt,
 } from '../services/relay-upstream-forwarder.js'
 import {
   mapForwardFailureToHttp,
@@ -129,7 +130,6 @@ import {
   createPrivacyMaskSession,
   createPrivacyStreamUnmasker,
   isPrivacyMaskEnabled,
-  privacyMaskMeta,
   privacyMaskSummary,
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
@@ -1253,6 +1253,10 @@ async function streamChatCompletion(
   const privacyStream = opts.privacySession
     ? createPrivacyStreamUnmasker(opts.privacySession)
     : null
+  const privacyMeta = (): Record<string, unknown> => {
+    const s = privacyMaskSummary(opts.privacySession)
+    return s ? { privacyMasked: s } : {}
+  }
   const pushPrivacyText = (text: string): string =>
     privacyStream ? privacyStream.content.push(text) : text
   const flushPrivacyStream = (): void => {
@@ -1324,7 +1328,7 @@ async function streamChatCompletion(
         ...(typeof partial?.httpStatus === 'number' ? { upstream_status: partial.httpStatus } : {}),
         ...(opts.magpieUsageMeta ?? {}),
         ...(opts.modelMappingMeta ?? {}),
-        ...privacyMaskMeta(opts.privacySession),
+        ...privacyMeta(),
         latencyTrusted: latency.latencyTrusted,
       },
       mode: opts.mode ?? 'relay',
@@ -1577,6 +1581,7 @@ async function streamChatCompletion(
             metadata: {
               stream: true,
               channel: fwd.channel.groupName,
+              ...(fwd.attempts && fwd.attempts.length > 0 ? { otel_attempts: fwd.attempts } : {}),
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
               ...(typeof stats.httpStatus === 'number' ? { upstream_status: stats.httpStatus } : {}),
@@ -1587,7 +1592,7 @@ async function streamChatCompletion(
                 ? { usage_unknown: true }
                 : {}),
               ...(opts.modelMappingMeta ?? {}),
-              ...privacyMaskMeta(opts.privacySession),
+              ...privacyMeta(),
               latencyTrusted: latency.latencyTrusted,
             },
             mode: opts.mode ?? 'relay',
@@ -1882,7 +1887,7 @@ async function streamChatCompletion(
             ? { usage_unknown: true }
             : {}),
           ...(opts.modelMappingMeta ?? {}),
-          ...privacyMaskMeta(opts.privacySession),
+          ...privacyMeta(),
           latencyTrusted: latency.latencyTrusted,
           ...(ttft ? { ttftTrusted: ttft.latencyTrusted } : {}),
           ...(status === 'partial' ? { partialDelivery: true } : {}),
@@ -2799,6 +2804,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       // 渠道直连(2026-09-12 立):relay 模式优先渠道路由直连上游(候选间逐请求 failover 内建);
       // 返回 null(无渠道配置)或 ok:false(全部候选失败)→ 回退 ai-service 既有链路(向后兼容)。
       let usedChannel: SelectedChannelKey | null = null
+      let forwardAttempts: RelayForwardAttempt[] | undefined
       let resp: Response | null = null
       let poolFailure: string | null = null
       // F-678:失败结果原样留底,最终按 lastHttpStatus 决定对外状态码
@@ -2871,6 +2877,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           if (fwd && fwd.ok) {
             resp = fwd.response
             usedChannel = fwd.channel
+            forwardAttempts = fwd.attempts
           } else {
             poolFailure = fwd?.reason ?? 'no channel configured'
             channelFailure = fwd ?? null
@@ -3265,6 +3272,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               ? {
                   upstream_status: resp.status,
                   ...(rawUsage ? {} : { usage_unknown: true }),
+                  ...(forwardAttempts && forwardAttempts.length > 0
+                    ? { otel_attempts: forwardAttempts }
+                    : {}),
                 }
               : {}),
             ...(modelMappingMeta ?? {}),

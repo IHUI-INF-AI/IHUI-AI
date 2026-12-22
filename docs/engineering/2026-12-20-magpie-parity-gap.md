@@ -593,3 +593,10 @@
 - **实现**：`relay-otel-export-service.ts` 新增模块级 8 字节随机盐与导出 `traceIdForRoute(routeId)`；`buildOtlpTracePayload` 在无合法入站 `traceparent` 且记录带正数 `routeId` 时使用确定性 traceId，否则沿用 `traceId`/随机值；span 顶层统一写 `flags: 1`。
 - **验证读数**：`relay-otel-export-service.test.ts` 新增 1 条（同 routeId 两次尝试 traceId 相同、spanId 不同、不同 routeId traceId 不同、flags=1），单文件 14 条通过；2 文件 ESLint 0 错 0 告警。
 - **边界说明**：仅完成 traceId 共享与 flags；父请求 span 与每次尝试的子 span 仍待从转发器尝试历史接入；Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 212 批（2026-12-22）：父请求 span 与路由尝试子 span 瀑布接入
+
+- **参考范围**：Magpie OTLP 会话/请求追踪：一次用户请求一个父 span（`gateway <model>`、kind=2、`langfuse.observation.type=span`），每次上游候选尝试一个 generation 子 span，失败/跳过尝试同样入图。
+- **实现**：`relay-otel-export-service.ts` 新增 `RelayOtelAttempt` 与 `RelayOtelCapture.attempts`；`buildOtlpTracePayload` 有尝试历史时生成父请求 span 和按时间顺序排列的 generation 子 span（`parentSpanId` 指向父 span、共享 traceId、`magpie.attempt.index/status/wait_ms`、`http.response.status_code`、`error.type/error.message`、失败 status code=2）。`relay-upstream-forwarder.ts` 新增 `RelayForwardAttempt`，候选循环记录成功、非 2xx 失败、网络/超时异常、插件跳过与 provider 冷却跳过，并随成功/失败结果返回 `attempts`。计费 `recordCall` 从 metadata `otel_attempts/otelAttempts` 读取快照并传入 OTLP；`v1-public` 流式与非流式成功调用把转发器 `attempts` 写入 `otel_attempts`。
+- **验证读数**：`relay-otel-export-service.test.ts` 新增父/子 span 瀑布用例，单文件 15 条通过；OTLP 服务、测试、路由、转发器与计费干净 blob ESLint 均 0 错（转发器仅 3 条既有 console 告警）；计费改动通过基于 HEAD 重建的干净 blob 提交。
+- **边界说明**：流式信封层重试（同一请求多次 `forwardToChannel`）目前只保留最后一次调用的尝试快照；失败调用路径与号池落腿尚未把尝试历史写入 `otel_attempts`；Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

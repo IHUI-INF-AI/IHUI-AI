@@ -25,7 +25,7 @@ import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
-import { captureRelayOtelCall, inboundTraceparentFromHeaders, type RelayOtelCostDetails } from './relay-otel-export-service.js'
+import { captureRelayOtelCall, inboundTraceparentFromHeaders, type RelayOtelAttempt, type RelayOtelCostDetails } from './relay-otel-export-service.js'
 import { isFreeProviderModel } from './free-provider-prefixes.js'
 import {
   developerApiKeys,
@@ -1386,6 +1386,52 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
         | Record<string, unknown>
         | undefined
       const incomingTraceparent = metaStr('traceparent') ?? inboundTraceparentFromHeaders(requestHeaders)
+      const rawAttempts = meta['otel_attempts'] ?? meta['otelAttempts']
+      const otelAttempts: RelayOtelAttempt[] | undefined = Array.isArray(rawAttempts)
+        ? rawAttempts
+            .filter((item): item is Record<string, unknown> => !!item && typeof item === 'object')
+            .slice(0, 50)
+            .map((item) => ({
+              ...(typeof item['provider_code'] === 'string'
+                ? { providerCode: item['provider_code'] }
+                : typeof item['providerCode'] === 'string'
+                  ? { providerCode: item['providerCode'] }
+                  : {}),
+              ...(typeof item['account_ref'] === 'string'
+                ? { accountRef: item['account_ref'] }
+                : typeof item['accountRef'] === 'string'
+                  ? { accountRef: item['accountRef'] }
+                  : {}),
+              ...(typeof item['model'] === 'string' ? { model: item['model'] } : {}),
+              status:
+                item['status'] === 'success'
+                  ? 'success'
+                  : item['status'] === 'skipped'
+                    ? 'skipped'
+                    : 'failed',
+              ...(typeof item['http_status'] === 'number'
+                ? { httpStatus: item['http_status'] }
+                : typeof item['httpStatus'] === 'number'
+                  ? { httpStatus: item['httpStatus'] }
+                  : {}),
+              latencyMs:
+                typeof item['latency_ms'] === 'number'
+                  ? item['latency_ms']
+                  : typeof item['latencyMs'] === 'number'
+                    ? item['latencyMs']
+                    : 0,
+              ...(typeof item['wait_ms'] === 'number'
+                ? { waitMs: item['wait_ms'] }
+                : typeof item['waitMs'] === 'number'
+                  ? { waitMs: item['waitMs'] }
+                  : {}),
+              ...(typeof item['error'] === 'string'
+                ? { errorMessage: item['error'] }
+                : typeof item['errorMessage'] === 'string'
+                  ? { errorMessage: item['errorMessage'] }
+                  : {}),
+            }))
+        : undefined
       const metaProvider = metaStr('provider_code')
       captureRelayOtelCall({
         apiKeyId: input.apiKeyId,
@@ -1421,6 +1467,7 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
         routeId: metaNum('route_id', 'routeId'),
         requestedModel: metaStr('requested_model', 'requestedModel', 'origin_model'),
         requestedEffort: metaStr('reasoning_effort', 'requested_effort', 'asked_effort', 'effort'),
+        ...(otelAttempts && otelAttempts.length > 0 ? { attempts: otelAttempts } : {}),
         metadata: input.metadata,
       })
     } catch (err) {

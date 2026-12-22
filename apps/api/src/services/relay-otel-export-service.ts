@@ -31,6 +31,20 @@ export interface RelayOtelCostDetails {
   total: number
 }
 
+/** 单次路由尝试（网关内部一次上游候选/账号尝试）的追踪信息 */
+export interface RelayOtelAttempt {
+  providerCode?: string
+  /** 账号/渠道池标识（只写引用，不写凭据） */
+  accountRef?: string
+  model?: string
+  status: 'success' | 'failed' | 'skipped'
+  httpStatus?: number
+  latencyMs: number
+  /** 进入该次尝试前的排队/退避等待毫秒数 */
+  waitMs?: number
+  errorMessage?: string
+}
+
 export interface RelayOtelCapture {
   apiKeyId?: string
   userId?: string
@@ -73,6 +87,8 @@ export interface RelayOtelCapture {
   /** 改写前客户端请求模型 / 原始推理强度 */
   requestedModel?: string
   requestedEffort?: string
+  /** 路由尝试历史（父请求 span 下的子 generation span） */
+  attempts?: RelayOtelAttempt[]
   metadata?: Record<string, unknown>
 }
 
@@ -673,7 +689,8 @@ export function buildOtlpTracePayload(
   capturedAtByIndex?: number[],
 ): Record<string, unknown> {
   const now = Date.now()
-  const spans = records.map((record, index) => {
+  const spans: Record<string, unknown>[] = []
+  records.forEach((record, index) => {
     const capturedAt = capturedAtByIndex?.[index] ?? now
     const endMs = capturedAt
     const latencyMs = Math.max(0, Math.round(record.latencyMs || 0))
@@ -696,8 +713,90 @@ export function buildOtlpTracePayload(
         ? traceIdForRoute(record.routeId)
         : null
     const parent = parseW3cTraceparent(record.traceparent)
+    const traceId = parent?.traceId ?? routeTraceId ?? sanitizeTraceId(record.traceId)
+    const attempts = Array.isArray(record.attempts)
+      ? record.attempts.filter((a) => a && typeof a === 'object')
+      : []
+    if (attempts.length > 0) {
+      // 父请求 span：一次用户请求的入口网关段（Magpie 口径 gateway <model>）
+      const parentSpanId = randomBytes(8).toString('hex')
+      const parentSpan: Record<string, unknown> = {
+        traceId,
+        spanId: parentSpanId,
+        name: `gateway ${record.requestedModel || record.model}`.trim(),
+        kind: 2,
+        flags: 1,
+        startTimeUnixNano: `${BigInt(startMs) * 1_000_000n}`,
+        endTimeUnixNano: `${BigInt(endMs) * 1_000_000n}`,
+        attributes: [
+          ...spanAttributes(record, settings, capturedAt),
+          kv('langfuse.observation.type', 'span'),
+          kv('magpie.gateway.request', 1),
+          kv('magpie.attempt.count', attempts.length),
+        ],
+        events,
+        status: isError ? { code: 2, message: record.errorMessage || 'error' } : { code: 1 },
+      }
+      if (parent) parentSpan['parentSpanId'] = parent.parentSpanId
+      spans.push(parentSpan)
+      // 每次路由尝试各自一个 generation 子 span；时间从尝试结束点倒推耗时，等待时间单列属性
+      let cursorEndMs = endMs
+      const childSpans: Record<string, unknown>[] = []
+      for (let i = attempts.length - 1; i >= 0; i -= 1) {
+        const attempt = attempts[i]!
+        const attemptLatency = Math.max(0, Math.round(Number(attempt.latencyMs) || 0))
+        const attemptWait = Math.max(0, Math.round(Number(attempt.waitMs) || 0))
+        const attemptEndMs = cursorEndMs
+        const attemptStartMs = Math.max(startMs, attemptEndMs - attemptLatency)
+        cursorEndMs = Math.max(startMs, attemptStartMs - attemptWait)
+        const failed = attempt.status !== 'success'
+        const attrs: KeyValue[] = [
+          kv('gen_ai.operation.name', record.callType || 'chat'),
+          kv('gen_ai.request.model', attempt.model || record.model),
+          kv('magpie.agent', record.agent ?? ''),
+          kv('magpie.attempt.index', i + 1),
+          kv('magpie.attempt.status', attempt.status || 'failed'),
+          kv('langfuse.observation.type', 'generation'),
+        ]
+        if (attempt.providerCode || record.providerCode) {
+          attrs.push(kv('gen_ai.provider.name', attempt.providerCode || record.providerCode || ''))
+        }
+        if (attempt.accountRef) attrs.push(kv('magpie.gateway_key.name', attempt.accountRef))
+        if (attempt.errorMessage) attrs.push(kv('error.message', attempt.errorMessage))
+        if (typeof attempt.httpStatus === 'number') {
+          attrs.push(kv('http.response.status_code', attempt.httpStatus))
+        }
+        if (attemptWait > 0) attrs.push(kv('magpie.attempt.wait_ms', attemptWait))
+        if (failed) {
+          attrs.push(
+            kv(
+              'error.type',
+              typeof attempt.httpStatus === 'number' && attempt.httpStatus >= 400
+                ? String(attempt.httpStatus)
+                : attempt.status === 'skipped'
+                  ? 'skipped'
+                  : 'upstream_error',
+            ),
+          )
+        }
+        childSpans.unshift({
+          traceId,
+          spanId: randomBytes(8).toString('hex'),
+          parentSpanId,
+          name: `attempt ${attempt.model || record.model} ${attempt.status || 'failed'}`.trim(),
+          kind: 3,
+          flags: 1,
+          startTimeUnixNano: `${BigInt(attemptStartMs) * 1_000_000n}`,
+          endTimeUnixNano: `${BigInt(attemptEndMs) * 1_000_000n}`,
+          attributes: attrs,
+          status: failed ? { code: 2, message: attempt.errorMessage || 'attempt failed' } : { code: 1 },
+        })
+      }
+      spans.push(...childSpans)
+      return
+    }
     const span: Record<string, unknown> = {
-      traceId: parent?.traceId ?? routeTraceId ?? sanitizeTraceId(record.traceId),
+      traceId,
       spanId: randomBytes(8).toString('hex'),
       name: `${record.callType || 'chat'} ${record.model}`.trim(),
       kind: 3,
@@ -709,7 +808,7 @@ export function buildOtlpTracePayload(
       status: isError ? { code: 2, message: record.errorMessage || 'error' } : { code: 1 },
     }
     if (parent) span['parentSpanId'] = parent.parentSpanId
-    return span
+    spans.push(span)
   })
   return {
     resourceSpans: [
