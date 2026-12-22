@@ -1252,10 +1252,9 @@ async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
     monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
     monkeypatch.setattr(llm_gateway, "complete", fake_complete)
     monkeypatch.setattr(
-        conversation_module, "_model_fallback_attempt_timeout_seconds", lambda: 0.2
-    )
-    monkeypatch.setattr(
-        conversation_module, "_read_only_summary_budget_due", lambda _start: True
+        conversation_module,
+        "_read_only_followup_deadline",
+        lambda _start: time.monotonic() + 0.2,
     )
     started = time.monotonic()
     result = await ConversationService().chat(
@@ -1279,14 +1278,24 @@ async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
     assert _tool_receipt_summary(result.tool_calls) == result.final_response
 
 
-def test_read_only_summary_budget_only_shrinks_late_in_chain() -> None:
-    """只读成功后不立刻收紧预算：链预算过半才收紧，防截断下一个只读工具调用。"""
+def test_read_only_followup_deadline_caps_step_and_whole_chain() -> None:
+    """只读成功后：单步最多再给 90 秒，整链不超过 150 秒（给摘要收口留出余量）。"""
     import time
 
-    from app.services.conversation import _read_only_summary_budget_due
+    from app.services.conversation import (
+        _READ_ONLY_CHAIN_CAP_SECONDS,
+        _READ_ONLY_STEP_BUDGET_SECONDS,
+        _read_only_followup_deadline,
+    )
 
-    assert _read_only_summary_budget_due(time.monotonic()) is False
-    assert _read_only_summary_budget_due(time.monotonic() - 10_000) is True
+    now = time.monotonic()
+    early = _read_only_followup_deadline(now)
+    assert abs(early - (now + _READ_ONLY_STEP_BUDGET_SECONDS)) < 1.0
+
+    late_start = now - 130.0
+    capped = _read_only_followup_deadline(late_start)
+    assert abs(capped - (late_start + _READ_ONLY_CHAIN_CAP_SECONDS)) < 1.0
+    assert 0.0 < capped - time.monotonic() <= 20.0
 
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

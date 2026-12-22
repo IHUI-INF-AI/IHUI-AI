@@ -1377,15 +1377,20 @@ def _is_read_only_tool_call(record: Any) -> bool:
     return action in allowed
 
 
-def _read_only_summary_budget_due(start: float) -> bool:
-    """只读查询成功后是否该收紧预算：链预算已用掉一半才收紧。
+_READ_ONLY_STEP_BUDGET_SECONDS = 90.0
+_READ_ONLY_CHAIN_CAP_SECONDS = 150.0
 
-    2026-12-22 晚实测（read-agent-registry-schema）：只读成功不代表已是末轮——
-    模型还会继续调下一个只读工具（先 list 再 schema）。固定 60 秒短预算在模型
-    单轮超过 60 秒时把下一步调用截断，整题失败（89.7 秒判失败）。所以只在链
-    预算快见底、再不收口就会撞 220 秒上限时，才切到短预算收口。
+
+def _read_only_followup_deadline(start: float) -> float:
+    """只读查询成功后的下一轮收口截止时刻（链预算内的硬上限）。
+
+    只读成功不代表已是末轮：模型常先 list 再 schema（两步都只读）。
+    - 单步最多再给 90 秒：原固定 60 秒在慢时段会把第二步只读调用截断（实测 89.7 秒判失败）；
+    - 整链不超过 150 秒：链预算 220 秒、评测客户端 180 秒超时，留 30 秒余量
+      给确定性中文摘要收口（2026-12-22 晚实测：给满 140 秒再原地重试会撞穿 180 秒判 INFRA）。
     """
-    return time.monotonic() - start >= _model_chain_budget_seconds() / 2.0
+    now = time.monotonic()
+    return min(now + _READ_ONLY_STEP_BUDGET_SECONDS, start + _READ_ONLY_CHAIN_CAP_SECONDS)
 
 
 _PRECHECK_DOMAIN_LABELS = {
@@ -2814,11 +2819,8 @@ class ConversationService:
                             getattr(tc, "ok", False) and _is_read_only_tool_call(tc)
                             for tc in tool_calls
                         )
-                        and _read_only_summary_budget_due(start)
                     ):
-                        deadline_override = (
-                            time.monotonic() + _model_fallback_attempt_timeout_seconds()
-                        )
+                        deadline_override = _read_only_followup_deadline(start)
                     result = await _complete_with_auto(
                         messages,
                         call_kwargs,
