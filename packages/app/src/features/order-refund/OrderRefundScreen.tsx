@@ -8,15 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import type { OnToast } from '@ihui/types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -304,15 +296,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     formInput: {
       marginTop: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       minHeight: 80,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     formActions: { flexDirection: 'row', gap: rnSpacing.sm, marginTop: rnSpacing.md },
     applyRow: { marginTop: rnSpacing.md },

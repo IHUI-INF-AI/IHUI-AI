@@ -27,14 +27,11 @@ import {
   UsersRound,
 } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
@@ -478,16 +475,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.medium,
     },
-    input: {
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      color: tk.text.primary,
-      fontSize: rnType.body.size,
-      backgroundColor: tk.surface.inputBg,
-    },
+    input: { color: tk.text.primary, fontSize: rnType.body.size },
     button: {
       gap: rnSpacing['xs-loose'],
     },
@@ -567,14 +555,8 @@ function createStyles(tk: AppThemeTokens) {
     memberRow: { flexDirection: 'row', gap: rnSpacing.sm, alignItems: 'center' },
     memberInput: {
       flex: 1,
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.body.size,
-      backgroundColor: tk.surface.inputBg,
     },
     smallButton: {
       paddingHorizontal: rnSpacing.md,

@@ -29,15 +29,7 @@ import {
 } from 'lucide-react-native'
 import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
 import { formatGoalDuration } from '@ihui/shared/utils/format'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadiusFor,
-  rnSpacing,
-  rnType,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import {
   CloseButton,
@@ -539,13 +531,6 @@ const s = StyleSheet.create({
   },
   editInput: {
     flex: 1,
-    minHeight: rnControlHeight.compact,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
@@ -597,13 +582,6 @@ const s = StyleSheet.create({
   blockerInputRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
   blockerInput: {
     flex: 1,
-    minHeight: rnControlHeight.compact,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     color: tokens.text.primary,
@@ -643,13 +621,6 @@ const s = StyleSheet.create({
   },
   createInput: {
     alignSelf: 'stretch',
-    minHeight: rnControlHeight.touch,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    backgroundColor: tokens.surface.inputBg,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,

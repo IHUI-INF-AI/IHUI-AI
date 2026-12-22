@@ -222,10 +222,6 @@ const styles = StyleSheet.create({
   },
   textInput: {
     flex: 1,
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.muted,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,

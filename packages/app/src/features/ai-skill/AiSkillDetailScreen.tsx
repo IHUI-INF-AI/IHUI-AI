@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnRadius,
   rnSpacing,
@@ -482,23 +481,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.error.onBg,
     },
     input: {
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: {
       minHeight: 96,
       textAlignVertical: 'top',
     },
-    inputMissing: {
-      borderColor: tk.line.danger,
-    },
+    inputMissing: {},
     /* 结果 / 提示 */
     resultBox: {
       ...cardSurface(tk),

@@ -461,7 +461,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     priceInput: {
       flex: 1,
-      paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

@@ -1,7 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 /**
  * 模型配置弹窗(mobile-rn 端)
  *
@@ -28,11 +27,9 @@ import { currentRnTheme, tokens } from '../theme/active-tokens'
 // (本端条目 margin、小程序容器 `gap`),换机制属重构不在本票,故只统一数值。
 import {
   MODEL_CONFIG_CHIP_GAP_PX,
-  MODEL_CONFIG_INPUT_PAD_X_PX,
   MODEL_CONFIG_LABEL_GAP_PX,
   MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
   modelConfigChipItemMarginStyle,
-  modelConfigInputBoxStyle,
   modelConfigLabelGapStyle,
 } from '@ihui/shared/ui/model-config-dialog-spec'
 import { TextField } from '@ihui/rn-app'
@@ -40,22 +37,16 @@ import { Tappable } from '@ihui/ui-native'
 import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
 import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
 import { useAuthStore } from '../stores/auth-store'
-
 const toUnit = (px: number) => px
-
 // 共享类型(ModelConfigType)从 packages/types 下沉,两端复用。
 // 保留 ModelType 别名以维持本模块对外 API 向后兼容(虽然当前 mobile-rn 内部无外部引用,
 // 但 export 关键字原本就在,删 export 会改变公开 API 表面)。
 export type ModelType = ModelConfigType
-
 import type { ModelConfig } from '../lib/model-config'
 import { ICON_SIZES } from '@ihui/design-tokens'
-
 export type { ModelConfig } from '../lib/model-config'
-
 /** 模型配置弹窗变体 */
 type ModelConfigDialogVariant = 'index'
-
 /**
  * 动态配置变量(对齐原 index.vue parseModelInfo 解析出的 {name, desc, value})。
  * value 支持:字符串 / 数字 / [true,false](布尔开关) / 数组(选项列表) /
@@ -66,7 +57,6 @@ interface ModelConfigVariable {
   desc: string
   value: string | number | boolean | unknown[]
 }
-
 interface ModelConfigDialogProps {
   visible: boolean
   /** 模型能力类型,默认 'text'(对齐小程序端同名字段的可选性与默认值) */
@@ -78,17 +68,14 @@ interface ModelConfigDialogProps {
   onPromoteToDefaults?: () => void
   /** 变体选择,默认 'index' */
   variant?: ModelConfigDialogVariant
-
   /** 模型名称(保留与小程序端同名键对账) */
   modelName?: string
-
   // ===== 动态配置(对齐原 index.vue 的 variables)=====
   /** 动态配置变量列表(原 modelInfo.variables;不传则仅渲染基础参数) */
   variables?: ModelConfigVariable[]
   /** 系统音色列表(对齐原 fetchSystemVoices → GET /ali/audio/sys;RN 端由父组件注入) */
   systemVoices?: Array<{ id: string; name: string }>
 }
-
 const ASPECT_RATIOS = MODEL_CONFIG_ASPECT_RATIOS
 const RESOLUTIONS = ['512x512', '1024x1024', '2048x2048'] as const
 const FRAME_COUNTS = [5, 8, 16, 24] as const
@@ -100,20 +87,16 @@ const TIMBRES: ReadonlyArray<{ id: string; nameKey: string }> = [
   { id: 'longshu', nameKey: 'profile.cfgVoiceLongshu' },
   { id: 'longmiao', nameKey: 'profile.cfgVoiceLongmiao' },
 ]
-
 /** 视频特有配置项(对齐原 shouldShowItem,仅在视频模型下显示) */
 const VIDEO_ONLY_VARIABLES = ['duration', 'movement', 'frames', 'enhanceClarity']
-
 /** 判断是否为布尔选项 [true, false](对齐原 isBooleanOption) */
 function isBooleanOption(value: unknown): value is [true, false] {
   return Array.isArray(value) && value.length === 2 && value[0] === true && value[1] === false
 }
-
 /** 判断是否为数组选项(对齐原 isArrayOption) */
 function isArrayOption(value: unknown): value is unknown[] {
   return Array.isArray(value)
 }
-
 /** 判断是否为尺寸类型(数组元素为对象且含 1k/2k/4k 等键,对齐原 isSizeType) */
 function isSizeType(value: unknown[]): boolean {
   if (value.length === 0) return false
@@ -123,7 +106,6 @@ function isSizeType(value: unknown[]): boolean {
   }
   return false
 }
-
 /** 计算动态变量初始值(对齐原 initSetVariables) */
 function buildInitialValues(variables: ModelConfigVariable[]): Record<string, unknown> {
   const init: Record<string, unknown> = {}
@@ -138,7 +120,6 @@ function buildInitialValues(variables: ModelConfigVariable[]): Record<string, un
   })
   return init
 }
-
 function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <OptionChip
@@ -157,12 +138,11 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
     />
   )
 }
-
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <View className="mb-3">
       <Text
-        className="text-xs font-medium"
+        className="font-medium"
         style={{
           ...modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit),
           color: tokens.text.medium,
@@ -174,9 +154,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     </View>
   )
 }
-
 // ===== 动态配置项渲染(对齐原 index.vue 动态 v-for variables)=====
-
 /** 尺寸 ratio 两级选择器(对齐原 index.vue type='ratio') */
 function RatioSelector({
   options,
@@ -189,7 +167,6 @@ function RatioSelector({
 }) {
   const [sizeIndex, setSizeIndex] = useState<number | null>(null)
   const { t } = useI18n()
-
   const sizeObj =
     sizeIndex !== null && sizeIndex >= 0 && sizeIndex < options.length
       ? (options[sizeIndex] as Record<string, unknown>)
@@ -198,7 +175,6 @@ function RatioSelector({
   const ratioMap = sizeObj && sizeKey ? (sizeObj[sizeKey] as Record<string, string>) : null
   const selectedRatio =
     value && typeof value === 'object' ? ((value as { ratio?: string }).ratio ?? '') : ''
-
   // 第一级:选择尺寸(1k / 2k / 4k)
   if (!sizeObj) {
     return (
@@ -220,7 +196,6 @@ function RatioSelector({
       </View>
     )
   }
-
   // 第二级:选择比例
   return (
     <View>
@@ -234,7 +209,7 @@ function RatioSelector({
         >
           <ChevronLeft size={ICON_SIZES.md} color={tokens.text.secondary} />
         </Button>
-        <Text className="text-xs font-medium" style={{ color: tokens.text.medium }}>
+        <Text className="font-medium" style={{ color: tokens.text.medium }}>
           {sizeKey}
         </Text>
       </View>
@@ -253,7 +228,6 @@ function RatioSelector({
     </View>
   )
 }
-
 function DynamicVariables({
   variables,
   isVideoModel,
@@ -265,33 +239,29 @@ function DynamicVariables({
   const [values, setValues] = useState<Record<string, unknown>>(() => buildInitialValues(variables))
   const valuesRef = useRef(values)
   valuesRef.current = values
-
   // 变量列表变化时重置(对齐原 modelInfo watch → parseModelInfo → initSetVariables)
   useEffect(() => {
     const next = buildInitialValues(variables)
     valuesRef.current = next
     setValues(next)
   }, [variables])
-
   const emit = (patch: Record<string, unknown>) => {
     const next = { ...valuesRef.current, ...patch }
     valuesRef.current = next
     setValues(next)
   }
-
   return (
     <>
       {variables
         .filter((v) => (VIDEO_ONLY_VARIABLES.includes(v.name) ? isVideoModel : true))
         .map((v) => {
           const cur = values[v.name]
-
           // 布尔选项 → 开关
           if (isBooleanOption(v.value)) {
             return (
               <Row key={v.name} label={v.desc}>
                 <View className="flex-row items-center justify-between">
-                  <Text className="text-xs" style={{ color: tokens.text.secondary }}>
+                  <Text style={{ color: tokens.text.secondary }}>
                     {cur ? t('profile.cfgEnabledOn') : t('profile.cfgEnabledOff')}
                   </Text>
                   <Switch checked={!!cur} onCheckedChange={(nv) => emit({ [v.name]: nv })} />
@@ -299,9 +269,7 @@ function DynamicVariables({
               </Row>
             )
           }
-
           const arr = isArrayOption(v.value) ? (v.value as unknown[]) : null
-
           // 数组选项 → 选择器(尺寸类型走 ratio 两级)
           if (arr && arr.length > 0) {
             if (isSizeType(arr)) {
@@ -336,7 +304,6 @@ function DynamicVariables({
               </Row>
             )
           }
-
           // 其他 → 输入框
           return (
             <Row key={v.name} label={v.desc}>
@@ -345,12 +312,6 @@ function DynamicVariables({
                 value={String(cur ?? '')}
                 onChangeText={(t) => emit({ [v.name]: t })}
                 placeholder={t('modelConfig.inputPrefix', { desc: String(v.desc) })}
-                className="rounded-md text-xs"
-                style={{
-                  ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-                  backgroundColor: tokens.surface.muted,
-                  color: tokens.text.primary,
-                }}
               />
             </Row>
           )
@@ -358,16 +319,12 @@ function DynamicVariables({
     </>
   )
 }
-
 // ===== 主组件(变体分发)=====
-
 export function ModelConfigDialog(props: ModelConfigDialogProps) {
   return <BasicModelConfigDialog {...props} />
 }
-
 export default ModelConfigDialog
 // ===== 共享参数表单(2026-09-06 抽取消除 2×140 行克隆)=====
-
 interface ModelParamsBodyProps {
   config: ModelConfig
   update: (patch: Partial<ModelConfig>) => void
@@ -380,7 +337,6 @@ interface ModelParamsBodyProps {
   setTimbreOpen: (v: boolean | ((prev: boolean) => boolean)) => void
   variables: ModelConfigVariable[]
 }
-
 /** 管理员/开发者专属:四个数值采样参数(普通用户界面完全不出现,2026-12-22 李总拍板) */
 function DeveloperSamplingFields({
   config,
@@ -417,16 +373,14 @@ function DeveloperSamplingFields({
     },
     keyboardType: 'numeric',
   })
-
   return (
     <>
-      <Text className="mb-1 mt-1 text-xs font-medium" style={{ color: tokens.text.medium }}>
+      <Text className="mb-1 mt-1 font-medium" style={{ color: tokens.text.medium }}>
         {t('chat.sampling.advancedSection')}
       </Text>
-      <Text className="mb-3 text-xs" style={{ color: tokens.text.secondary }}>
+      <Text className="mb-3" style={{ color: tokens.text.secondary }}>
         {t('chat.sampling.advancedSectionHint')}
       </Text>
-
       <Row label={t('chat.sampling.temperature')}>
         <View className="flex-row items-center">
           <TextField
@@ -434,49 +388,27 @@ function DeveloperSamplingFields({
             value={String(config.temperature)}
             keyboardType="numeric"
             onChangeText={(v) => update({ temperature: Number(v) || 0 })}
-            className="mr-2 flex-1 rounded-md text-xs"
-            style={{
-              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-              backgroundColor: tokens.surface.muted,
-              color: tokens.text.primary,
-            }}
+            className="mr-2 flex-1"
           />
-          <Text className="text-xs" style={{ color: tokens.text.medium }}>
-            0.0 - 2.0
-          </Text>
+          <Text style={{ color: tokens.text.medium }}>0.0 - 2.0</Text>
         </View>
       </Row>
-
       <Row label={t('chat.sampling.maxTokens')}>
         <TextField
           colorScheme={currentRnTheme()}
           value={String(config.maxTokens)}
           keyboardType="numeric"
           onChangeText={(v) => update({ maxTokens: Number(v) || 0 })}
-          className="rounded-md text-xs"
-          style={{
-            ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-            backgroundColor: tokens.surface.muted,
-            color: tokens.text.primary,
-          }}
         />
       </Row>
-
       <Row label={t('chat.sampling.topP')}>
         <TextField
           colorScheme={currentRnTheme()}
           value={String(config.topP)}
           keyboardType="numeric"
           onChangeText={(v) => update({ topP: Number(v) || 0 })}
-          className="rounded-md text-xs"
-          style={{
-            ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-            backgroundColor: tokens.surface.muted,
-            color: tokens.text.primary,
-          }}
         />
       </Row>
-
       <Row label={t('chat.sampling.topK')}>
         <View className="flex-row items-center">
           <TextField
@@ -488,22 +420,14 @@ function DeveloperSamplingFields({
               update({ topK: v.trim() && Number.isFinite(n) ? n : undefined })
             }}
             placeholder="1 - 1000"
-            className="mr-2 flex-1 rounded-md text-xs"
-            style={{
-              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-              backgroundColor: tokens.surface.muted,
-              color: tokens.text.primary,
-            }}
+            className="mr-2 flex-1"
           />
-          <Text className="text-xs" style={{ color: tokens.text.medium }}>
-            1 - 1000
-          </Text>
+          <Text style={{ color: tokens.text.medium }}>1 - 1000</Text>
         </View>
       </Row>
     </>
   )
 }
-
 /** 基础参数 + 图片/视频/音色条件参数 + 动态配置项 */
 function ModelParamsBody(props: ModelParamsBodyProps) {
   const {
@@ -520,16 +444,13 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
   } = props
   const { t } = useI18n()
   const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
-
   useUiTextField({
     label: t('chat.sampling.systemPrompt'),
     value: config.systemPrompt,
     setValue: (v) => update({ systemPrompt: v }),
     multiline: true,
   })
-
   const activePreset = PERSONALITY_PRESETS.find((p) => config.systemPrompt === t(p.promptKey))
-
   return (
     <>
       <Row label={t('chat.sampling.styleSection')}>
@@ -548,12 +469,11 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           })}
         </View>
         {activePreset ? (
-          <Text className="mt-1.5 text-xs" style={{ color: tokens.text.secondary }}>
+          <Text className="mt-1.5" style={{ color: tokens.text.secondary }}>
             {t(activePreset.descriptionKey)}
           </Text>
         ) : null}
       </Row>
-
       <Row label={t('chat.sampling.systemPrompt')}>
         <TextField
           colorScheme={currentRnTheme()}
@@ -561,21 +481,14 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           onChangeText={(v) => update({ systemPrompt: v })}
           placeholder={t('chat.sampling.systemPromptPlaceholder')}
           multiline
-          className="rounded-md p-2 text-xs"
-          style={{
-            backgroundColor: tokens.surface.muted,
-            color: tokens.text.primary,
-            minHeight: MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
-          }}
+          style={{ minHeight: MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX }}
         />
-        <Text className="mt-1.5 text-xs" style={{ color: tokens.text.secondary }}>
+        <Text className="mt-1.5" style={{ color: tokens.text.secondary }}>
           {t('chat.sampling.systemPromptHint')}
         </Text>
       </Row>
-
       {/* 四个数值采样参数只给管理员/开发者,普通用户只见风格与补充要求 */}
       {isAdmin ? <DeveloperSamplingFields config={config} update={update} /> : null}
-
       {isImage ? (
         <>
           <Row label={t('profile.cfgImgRatio')}>
@@ -590,7 +503,6 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
               ))}
             </View>
           </Row>
-
           <Row label={t('profile.cfgImgRes')}>
             <View className="flex-row flex-wrap">
               {RESOLUTIONS.map((r) => (
@@ -605,7 +517,6 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </Row>
         </>
       ) : null}
-
       {isVideo ? (
         <Row label={t('profile.cfgVideoFrames')}>
           <View className="flex-row flex-wrap">
@@ -620,7 +531,6 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </View>
         </Row>
       ) : null}
-
       {isAudio ? (
         <Row label={t('profile.cfgTimbre')}>
           <Button variant="tertiary" size="sm" onPress={() => setTimbreOpen((v) => !v)}>
@@ -628,7 +538,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </Button>
           {timbreOpen ? (
             <View
-              className="mt-1.5 rounded-md border border-line-container p-1"
+              className="mt-1.5"
               style={{ borderColor: tokens.line.container, backgroundColor: tokens.surface.card }}
             >
               {voiceList.map((tb) => (
@@ -638,10 +548,9 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
                     update({ timbre: tb.id })
                     setTimbreOpen(false)
                   }}
-                  className="rounded-md px-2.5 py-2"
+                  className="px-2.5 py-2"
                 >
                   <Text
-                    className="text-xs"
                     style={{
                       color:
                         config.timbre === tb.id ? tokens.success.deepText : tokens.text.secondary,
@@ -655,15 +564,12 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           ) : null}
         </Row>
       ) : null}
-
       {/* 动态配置项(对齐原 index.vue variables) */}
       <DynamicVariables variables={variables} isVideoModel={isVideoModel} />
     </>
   )
 }
-
 // ===== index 变体(基础模型配置)=====
-
 function BasicModelConfigDialog({
   visible,
   modelType = 'text',
@@ -676,12 +582,10 @@ function BasicModelConfigDialog({
 }: ModelConfigDialogProps) {
   const { t } = useI18n()
   const [timbreOpen, setTimbreOpen] = useState(false)
-
   const update = useCallback(
     (patch: Partial<ModelConfig>) => onChange({ ...config, ...patch }),
     [config, onChange],
   )
-
   const isImage = modelType === 'image' || modelType === 'multimodal'
   const isVideo = modelType === 'video'
   const isAudio = modelType === 'audio'
@@ -692,7 +596,6 @@ function BasicModelConfigDialog({
     systemVoices && systemVoices.length > 0
       ? systemVoices
       : TIMBRES.map((tb) => ({ id: tb.id, name: t(tb.nameKey) }))
-
   return (
     <Sheet
       open={visible}
@@ -729,7 +632,6 @@ function BasicModelConfigDialog({
           variables={variables}
         />
       </ScrollView>
-
       {/* page-gutter-exempt: 弹层底部按钮行 16dp 内距,非页面 gutter */}
       <View className="flex-row gap-2 px-4 pb-4 pt-2">
         {onPromoteToDefaults ? (

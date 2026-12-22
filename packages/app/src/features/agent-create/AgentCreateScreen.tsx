@@ -11,10 +11,8 @@ import { FieldError } from '../../components/FieldError'
 import type { AgentCreateScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -194,14 +192,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 80, maxHeight: 160 },
     rowToggleCard: {

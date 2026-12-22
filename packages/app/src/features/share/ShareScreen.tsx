@@ -130,14 +130,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     createBtn: { marginTop: rnSpacing.lg },
     createText: {

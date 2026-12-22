@@ -8,14 +8,7 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { NoteItem, NoteScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
 
@@ -245,27 +238,15 @@ function createStyles(tk: AppThemeTokens) {
     editBtnText: { color: tk.text.medium, fontSize: rnType.body.size },
 
     titleInput: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     contentInput: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
       minHeight: 120,
       maxHeight: 200,
     },

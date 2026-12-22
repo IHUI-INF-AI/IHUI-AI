@@ -7,14 +7,7 @@ import { View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseQAAskScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { FieldError } from '../../components/FieldError'
 import { PageShell } from '../../components/PageShell'
@@ -89,12 +82,6 @@ function createStyles(tk: AppThemeTokens) {
     textarea: {
       marginTop: rnSpacing['xs-loose'],
       minHeight: 120,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

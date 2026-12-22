@@ -18,7 +18,6 @@ import {
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { buildAnalysisPrompt, type ImportSource } from '@ihui/shared/import-analysis'
@@ -44,10 +43,7 @@ import { Button, DIALOG_HEIGHT_RATIOS, OptionChip, Sheet } from '@ihui/ui-native
  * 发起不新造 LLM 调用链:onSubmit 抛出一条**普通用户消息**,由 RN 端接既有 streamChat
  * (与 P1.4 网页链接 `send(url)` 同一出口),历史里的导入消息即本轮上下文。
  */
-type ImportAnalysisTFunction = (
-  key: string,
-  params?: Record<string, string | number>,
-) => string
+type ImportAnalysisTFunction = (key: string, params?: Record<string, string | number>) => string
 
 interface ImportAnalysisSheetProps {
   readonly visible: boolean
@@ -410,16 +406,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    input: {
-      minHeight: rnControlHeight.regular,
-      paddingHorizontal: rnSpacing.sm,
-      fontSize: rnType.label.size,
-      color: tk.text.primary,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-    },
+    input: { fontSize: rnType.label.size, color: tk.text.primary },
     footer: {
       flexDirection: 'row',
       alignItems: 'center',

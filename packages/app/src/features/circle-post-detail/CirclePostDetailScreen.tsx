@@ -110,15 +110,10 @@ export function CirclePostDetailScreen({
             <Tappable
               onPress={onToggleLike}
               accessibilityRole="button"
-              accessibilityLabel={
-                liked ? t('circlePostDetail.liked') : t('circlePostDetail.like')
-              }
+              accessibilityLabel={liked ? t('circlePostDetail.liked') : t('circlePostDetail.like')}
               style={[styles.statBadge, liked ? styles.statBadgeActive : null]}
             >
-              <Heart
-                size={ICON_SIZES.sm}
-                color={liked ? tk.danger.deepText : tk.text.secondary}
-              />
+              <Heart size={ICON_SIZES.sm} color={liked ? tk.danger.deepText : tk.text.secondary} />
               <Text style={styles.statText}>
                 {liked ? t('circlePostDetail.liked') : t('circlePostDetail.like')}
               </Text>
@@ -334,15 +329,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
   })
 }

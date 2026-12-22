@@ -75,7 +75,6 @@ import { inferVendor } from '../lib/vendor-infer'
 import { modelChipLabel } from '@ihui/shared/model-vendor'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadiusFor,
@@ -91,14 +90,12 @@ import { TextField } from '@ihui/rn-app'
 // 两侧必须同枚改指本文件)。机制通道(hitSlop 仅 RN 有)各端保留,数值不再端内自定。
 import {
   INPUT_AREA_COUNTER_BOTTOM_PX,
-  INPUT_AREA_INPUT_PADDING_TOP_PX,
   INPUT_AREA_DOC_NAME_FONT_PX,
   // 票④:本文件剩余的可见几何档(裁决依据与"单端档"理由逐条写在 spec 的常数注释里)
   INPUT_AREA_DOC_NAME_STRIP_PX,
   INPUT_AREA_INPUT_FONT_PX,
   INPUT_AREA_CONTAINER_PADDING_X_PX,
   INPUT_AREA_CONTAINER_PADDING_V_PX,
-  INPUT_AREA_INPUT_PADDING_X_PX,
   INPUT_AREA_STACK_GAP_PX,
   INPUT_AREA_CONTROL_RIGHT_PX,
   INPUT_AREA_CONTROL_GLYPH_PX,
@@ -1204,6 +1201,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   /** 实时语音对话模式激活态:只换浅底,不改宽高(状态不改几何,门 212 同源口径) */
+  // input-exempt: 组合输入壳内部布局，外层 fieldShell 独占边框/底色，内边距由共享 MASTER_COMPOSER_SPEC 定档
   inputBare: {
     // 对齐 web textarea:外层 `px-3 pt-2` 已给左/上留白，内层本身不能再加内边距；
     // 仅右侧留 12 给滚动条（web `pr-3`），行高取 web `leading-snug`（19.25）。
@@ -1377,18 +1375,6 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   input: {
-    minHeight: MIN_INPUT_HEIGHT,
-    paddingHorizontal: INPUT_AREA_INPUT_PADDING_X_PX,
-    paddingTop: INPUT_AREA_INPUT_PADDING_TOP_PX,
-    paddingBottom: rnSpacing['2xl'],
-    // 角色档 control(输入框)→ sm(4)。此前写 xl(12),而小程序端同位输入框写 rounded-2xl(16)
-    // ⇒ 两端都越出了 control 档且互不相同;卡片本体在别处,这一格不是 card/panel/hero。
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    // 静息不画描边(2026-11-23 用户定档:AI 输入框的文字容器只要填充底,不要常驻灰框);
-    // 1px 宽度保留给 TextField 聚焦墨档换色,零布局跳动。
-    borderColor: 'transparent',
-    backgroundColor: tokens.surface.inputBg,
     fontSize: INPUT_AREA_INPUT_FONT_PX,
     color: tokens.text.primary,
   },

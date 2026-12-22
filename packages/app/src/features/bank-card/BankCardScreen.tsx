@@ -390,7 +390,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    input: { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
+    input: { color: tk.text.primary },
     toggleRow: {
       flexDirection: 'row',
       alignItems: 'center',

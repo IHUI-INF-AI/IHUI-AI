@@ -26,7 +26,6 @@ import QRCode from 'react-native-qrcode-svg'
 import { fetchApi, getTokenBalance } from '@ihui/api-client'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -583,16 +582,7 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.medium,
       color: tokens.text.secondary,
     },
-    input: {
-      height: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.body.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.body.size },
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     quickChip: {
       height: rnControlHeight.compact,

@@ -7,15 +7,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RegisterScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
@@ -302,12 +294,6 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
     },
     input: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

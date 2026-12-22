@@ -13,15 +13,7 @@ import {
   publishArticle,
   updateArticle,
 } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { CategoryMenu, TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -242,26 +234,13 @@ function makeStyles() {
       color: tokens.text.secondary,
       marginTop: rnSpacing['sm-loose'],
     },
-    input: {
-      height: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     contentInput: {
-      height: 220,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.md,
+      minHeight: 220,
       textAlignVertical: 'top',
     },
     summaryInput: {
-      height: 78,
-      paddingTop: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['sm-loose'],
+      minHeight: 78,
       textAlignVertical: 'top',
     },
     switchRow: {

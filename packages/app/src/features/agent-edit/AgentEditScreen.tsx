@@ -9,7 +9,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 import type { AgentEditScreenProps } from '../../types'
 
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { TextField } from '../../components/TextField'
@@ -242,14 +242,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     inputMultiline: { minHeight: 72, maxHeight: 160 },
     inputDisabled: { opacity: DISABLED_OPACITY },

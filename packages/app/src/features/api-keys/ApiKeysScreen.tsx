@@ -15,7 +15,6 @@ import {
   Trash2,
 } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -23,7 +22,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import {
   type ApiKeyInfo,
@@ -514,15 +512,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     input: {
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
-      backgroundColor: tk.surface.inputBg,
     },
     permsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     permsMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },

@@ -17,16 +17,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Eye, RefreshCw, Trash2 } from 'lucide-react-native'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -366,14 +357,8 @@ function createStyles(tk: AppThemeTokens) {
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tk.surface.inputBg,
     },
     primaryBtn: {
       gap: rnSpacing.xs,

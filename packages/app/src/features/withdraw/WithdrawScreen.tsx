@@ -7,14 +7,7 @@ import { Text, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  rnControlHeight,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { rnControlHeight, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { PageShell } from '../../components/PageShell'
@@ -152,7 +145,11 @@ export function WithdrawScreen({
                       variant="outline"
                       inactiveSurface="muted"
                       selected={active}
-                      label={card.isDefault ? `${card.label} · ${t('withdraw.defaultSuffix')}` : card.label}
+                      label={
+                        card.isDefault
+                          ? `${card.label} · ${t('withdraw.defaultSuffix')}`
+                          : card.label
+                      }
                       onPress={() => onSelectBankCard(card.id)}
                       style={styles.bankCardChip}
                       textStyle={styles.bankCardChipText}
@@ -317,13 +314,6 @@ function createStyles(tk: AppThemeTokens) {
     methodChipText: { ...rnType.body },
     input: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      // 控件高度唯一源:touch=44(无障碍最小边);不再写 50 的第二份真相。
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

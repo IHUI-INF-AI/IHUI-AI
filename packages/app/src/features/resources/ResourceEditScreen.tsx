@@ -445,15 +445,7 @@ const createStyles = (tk: AppThemeTokens) =>
       lineHeight: rnType.label.lineHeight,
       fontWeight: FONT_WEIGHTS.medium,
     },
-    input: {
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      color: tk.text.primary,
-      borderRadius: rnRadiusFor.control,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-    },
+    input: { color: tk.text.primary, fontSize: rnType.body.size },
     hint: { color: tk.text.tertiary, fontSize: rnType.caption.size },
     fieldGap: { marginBottom: rnSpacing.sm },
     fileRow: {

@@ -369,16 +369,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    answerInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
+    answerInput: { fontSize: rnType.body.size, color: tk.text.primary },
     answerActions: {
       flexDirection: 'row',
       alignItems: 'center',

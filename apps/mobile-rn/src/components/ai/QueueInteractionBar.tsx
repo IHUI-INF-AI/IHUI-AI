@@ -20,7 +20,7 @@ import {
   type QueueDeniedAction,
   type QueueDenyReason,
 } from '@ihui/shared/chat/input-notices'
-import { STROKE_WIDTH, ICON_SIZES, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
+import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
 import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -127,7 +127,8 @@ export function QueueInteractionBar({
   const reorderVerdict = interactionAllowed('reorder', perms)
   const undoVerdict = interactionAllowed('undo', perms)
   const interruptVerdict = interactionAllowed('interruptAndRun', perms)
-  const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } = useQueueEdit(onEdit)
+  const { editingId, editDraft, setEditDraft, startEdit, confirmEdit, cancelEdit } =
+    useQueueEdit(onEdit)
 
   // 许可面变化(流式结束/队列清空)即过期的拒因提示随之失效,不残留旧话
   useEffect(() => {
@@ -207,8 +208,7 @@ export function QueueInteractionBar({
               testID={`queue-op-reorder-down-${index}`}
               style={[
                 styles.opBtn,
-                (index === items.length - 1 || !reorderVerdict.allowed) &&
-                  styles.opBtnUnavailable,
+                (index === items.length - 1 || !reorderVerdict.allowed) && styles.opBtnUnavailable,
               ]}
               onPress={() => {
                 if (!reorderVerdict.allowed) {
@@ -361,12 +361,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,
-    paddingVertical: rnSpacing.xs,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
   },
   footerRow: {
     flexDirection: 'row',

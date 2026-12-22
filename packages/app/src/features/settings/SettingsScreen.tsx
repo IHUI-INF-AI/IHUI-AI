@@ -5,11 +5,9 @@
 import {
   STROKE_WIDTH,
   ICON_SIZES,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
   FONT_WEIGHTS,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -575,11 +573,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       marginBottom: rnSpacing.xs,
     },
     pwdInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

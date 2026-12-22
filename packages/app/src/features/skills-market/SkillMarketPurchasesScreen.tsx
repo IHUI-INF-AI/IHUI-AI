@@ -426,11 +426,9 @@ function createStyles(tk: AppThemeTokens) {
     form: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
     reasonInput: {
       minHeight: 84,
-      paddingTop: rnSpacing.sm,
       fontSize: rnType.label.size,
       lineHeight: rnType.label.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     formFoot: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     reasonHint: {

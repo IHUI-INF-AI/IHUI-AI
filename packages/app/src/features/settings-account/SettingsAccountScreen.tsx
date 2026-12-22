@@ -7,16 +7,7 @@ import { ScrollView, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SettingsAccountScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
@@ -127,12 +118,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

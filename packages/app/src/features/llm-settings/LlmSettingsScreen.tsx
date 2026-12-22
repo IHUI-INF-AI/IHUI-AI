@@ -48,7 +48,6 @@ import {
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -1114,12 +1113,6 @@ function createStyles(tk: AppThemeTokens) {
     formCard: { gap: rnSpacing.md },
     label: { ...rnType.body, color: tk.text.secondary },
     input: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,

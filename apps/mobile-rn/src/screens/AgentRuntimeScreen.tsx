@@ -239,7 +239,6 @@ export function AgentRuntimeScreen() {
             onChangeText={setProbeTool}
             placeholder={t('agentRuntime.probeToolPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
 
           <Text className="mt-3 mb-1 text-xs text-muted-foreground">
@@ -337,7 +336,8 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mb-3 p-3" style={cardSurface(tokens)}
+                className="mb-3 p-3"
+                style={cardSurface(tokens)}
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="flex-1 text-sm font-semibold text-foreground">

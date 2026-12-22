@@ -25,7 +25,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
@@ -652,16 +651,10 @@ function createStyles(tk: AppThemeTokens) {
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     input: {
       flex: 1,
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
       color: tk.text.primary,
       fontSize: rnType.strong.size,
-      backgroundColor: tk.surface.inputBg,
     },
-    textarea: { height: 96, paddingTop: rnSpacing.sm, paddingBottom: rnSpacing.sm },
+    textarea: { minHeight: 96 },
     primaryBtn: {
       gap: rnSpacing.xs,
     },

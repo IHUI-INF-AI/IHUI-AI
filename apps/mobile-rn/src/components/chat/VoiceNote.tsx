@@ -784,11 +784,6 @@ const styles = StyleSheet.create({
   },
   groupInput: {
     flex: 1,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    borderRadius: rnRadiusFor.control, // control 档 sm(4)
-    paddingHorizontal: rnSpacing['xs-loose'],
-    paddingVertical: rnSpacing.xs,
     fontSize: rnType.label.size,
     lineHeight: rnType.label.lineHeight,
     color: tokens.text.primary,

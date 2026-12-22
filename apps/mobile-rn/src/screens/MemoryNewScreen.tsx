@@ -10,14 +10,11 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Brain } from 'lucide-react-native'
 import { createMemoryEntry } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import { CategoryMenu, TextField, FieldError } from '@ihui/rn-app'
@@ -260,17 +257,7 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  input: {
-    minHeight: rnControlHeight.medium,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    color: tokens.text.primary,
-    fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.inputBg,
-  },
+  input: { color: tokens.text.primary, fontSize: rnType.body.size },
   textarea: { minHeight: 120, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],

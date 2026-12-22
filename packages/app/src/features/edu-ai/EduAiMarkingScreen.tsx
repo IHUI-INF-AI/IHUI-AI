@@ -16,7 +16,7 @@
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ImagePlus, Sparkles } from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../../types'
@@ -248,141 +248,146 @@ export function EduAiMarkingScreen({
         {tab !== 'grade' ? (
           extraContent
         ) : (
-        <>
-        {/* 批改口径:学科 + 满分(没有手工打分入口) */}
-        <View style={styles.card}>
-          <View style={styles.fieldRow}>
-            <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>{t('eduMarking.subject')}</Text>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.input}
-                value={subject}
-                onChangeText={onSubjectChange}
-                placeholder={t('eduMarking.subjectPlaceholder')}
-                placeholderTextColor={tk.text.medium}
-                accessibilityLabel={t('eduMarking.subject')}
-                editable={!grading}
-              />
-            </View>
-            <View style={styles.fieldHalf}>
-              <Text style={styles.fieldLabel}>{t('eduMarking.maxScore')}</Text>
-              <TextField
-                colorScheme={colorScheme}
-                style={styles.input}
-                value={maxScore}
-                onChangeText={onMaxScoreChange}
-                placeholder="100"
-                placeholderTextColor={tk.text.medium}
-                accessibilityLabel={t('eduMarking.maxScore')}
-                keyboardType="number-pad"
-                editable={!grading}
-              />
-            </View>
-          </View>
-          <Text style={styles.cardBody}>{t('eduMarking.photoHint')}</Text>
-        </View>
-
-        <ErrorToast message={error ? `${t('eduMarking.failed')}: ${error}` : null} />
-
-        {result ? (
           <>
+            {/* 批改口径:学科 + 满分(没有手工打分入口) */}
             <View style={styles.card}>
-              <View style={styles.scoreRow}>
-                <Text style={styles.scoreValue}>{String(result.score)}</Text>
-                <Text style={styles.scoreMax}>{`/ ${result.maxScore}`}</Text>
+              <View style={styles.fieldRow}>
+                <View style={styles.fieldHalf}>
+                  <Text style={styles.fieldLabel}>{t('eduMarking.subject')}</Text>
+                  <TextField
+                    colorScheme={colorScheme}
+                    style={styles.input}
+                    value={subject}
+                    onChangeText={onSubjectChange}
+                    placeholder={t('eduMarking.subjectPlaceholder')}
+                    placeholderTextColor={tk.text.medium}
+                    accessibilityLabel={t('eduMarking.subject')}
+                    editable={!grading}
+                  />
+                </View>
+                <View style={styles.fieldHalf}>
+                  <Text style={styles.fieldLabel}>{t('eduMarking.maxScore')}</Text>
+                  <TextField
+                    colorScheme={colorScheme}
+                    style={styles.input}
+                    value={maxScore}
+                    onChangeText={onMaxScoreChange}
+                    placeholder="100"
+                    placeholderTextColor={tk.text.medium}
+                    accessibilityLabel={t('eduMarking.maxScore')}
+                    keyboardType="number-pad"
+                    editable={!grading}
+                  />
+                </View>
               </View>
-              <Text style={styles.cardBody}>{result.comment || t('eduMarking.noComment')}</Text>
-              <View style={styles.modelRow}>
-                <Sparkles size={ICON_SIZES.xs} color={tk.text.medium} strokeWidth={2} />
-                <Text style={styles.modelText} numberOfLines={1}>
-                  {`${t('eduMarking.modelUsed')}: ${result.model || t('eduMarking.modelAuto')}`}
-                </Text>
-              </View>
-              {result.modelFallback ? (
-                <Text style={styles.fallbackText}>{t('eduMarking.modelFallback')}</Text>
-              ) : null}
+              <Text style={styles.cardBody}>{t('eduMarking.photoHint')}</Text>
             </View>
 
-            {result.items.length > 0 ? (
-              <View style={styles.card}>
-                <Text style={styles.cardTitle}>{t('eduMarking.itemsTitle')}</Text>
-                {result.items.map((item, index) => {
-                  const verdict = normalizeVerdict(item.verdict)
-                  const tone = EDU_AI_PALETTE[VERDICT_TONE[verdict] ?? 'slate']
-                  const verdictLabel = VERDICT_LABEL_KEY[verdict] ?? 'eduMarking.verdictUnknown'
-                  return (
-                    <View key={`${index}-${item.question}`} style={styles.itemCard}>
-                      <View style={styles.itemHead}>
-                        <Text style={styles.itemIndex}>
-                          {`${t('eduMarking.itemIndex')}${index + 1}`}
-                        </Text>
-                        <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-                          <Text style={[styles.badgeText, { color: tone.fg }]}>
-                            {t(verdictLabel)}
-                          </Text>
+            <ErrorToast message={error ? `${t('eduMarking.failed')}: ${error}` : null} />
+
+            {result ? (
+              <>
+                <View style={styles.card}>
+                  <View style={styles.scoreRow}>
+                    <Text style={styles.scoreValue}>{String(result.score)}</Text>
+                    <Text style={styles.scoreMax}>{`/ ${result.maxScore}`}</Text>
+                  </View>
+                  <Text style={styles.cardBody}>{result.comment || t('eduMarking.noComment')}</Text>
+                  <View style={styles.modelRow}>
+                    <Sparkles size={ICON_SIZES.xs} color={tk.text.medium} strokeWidth={2} />
+                    <Text style={styles.modelText} numberOfLines={1}>
+                      {`${t('eduMarking.modelUsed')}: ${result.model || t('eduMarking.modelAuto')}`}
+                    </Text>
+                  </View>
+                  {result.modelFallback ? (
+                    <Text style={styles.fallbackText}>{t('eduMarking.modelFallback')}</Text>
+                  ) : null}
+                </View>
+
+                {result.items.length > 0 ? (
+                  <View style={styles.card}>
+                    <Text style={styles.cardTitle}>{t('eduMarking.itemsTitle')}</Text>
+                    {result.items.map((item, index) => {
+                      const verdict = normalizeVerdict(item.verdict)
+                      const tone = EDU_AI_PALETTE[VERDICT_TONE[verdict] ?? 'slate']
+                      const verdictLabel = VERDICT_LABEL_KEY[verdict] ?? 'eduMarking.verdictUnknown'
+                      return (
+                        <View key={`${index}-${item.question}`} style={styles.itemCard}>
+                          <View style={styles.itemHead}>
+                            <Text style={styles.itemIndex}>
+                              {`${t('eduMarking.itemIndex')}${index + 1}`}
+                            </Text>
+                            <View style={[styles.badge, { backgroundColor: tone.bg }]}>
+                              <Text style={[styles.badgeText, { color: tone.fg }]}>
+                                {t(verdictLabel)}
+                              </Text>
+                            </View>
+                            <Text style={styles.itemScore}>
+                              {`${item.score}${t('eduMarking.scoreUnit')}`}
+                            </Text>
+                          </View>
+                          {item.question ? (
+                            <Text style={styles.itemField}>{item.question}</Text>
+                          ) : null}
+                          {item.studentAnswer ? (
+                            <Text style={styles.itemComment}>
+                              {`${t('eduMarking.itemStudent')}: ${item.studentAnswer}`}
+                            </Text>
+                          ) : null}
+                          {item.correctAnswer ? (
+                            <Text style={styles.itemComment}>
+                              {`${t('eduMarking.itemCorrect')}: ${item.correctAnswer}`}
+                            </Text>
+                          ) : null}
+                          {item.errorType ? (
+                            <Text style={styles.itemLabel}>
+                              {`${t('eduMarking.itemErrorType')}: ${item.errorType}`}
+                            </Text>
+                          ) : null}
+                          {item.comment ? (
+                            <Text style={styles.itemComment}>{item.comment}</Text>
+                          ) : null}
                         </View>
-                        <Text style={styles.itemScore}>
-                          {`${item.score}${t('eduMarking.scoreUnit')}`}
-                        </Text>
-                      </View>
-                      {item.question ? <Text style={styles.itemField}>{item.question}</Text> : null}
-                      {item.studentAnswer ? (
-                        <Text style={styles.itemComment}>
-                          {`${t('eduMarking.itemStudent')}: ${item.studentAnswer}`}
-                        </Text>
-                      ) : null}
-                      {item.correctAnswer ? (
-                        <Text style={styles.itemComment}>
-                          {`${t('eduMarking.itemCorrect')}: ${item.correctAnswer}`}
-                        </Text>
-                      ) : null}
-                      {item.errorType ? (
-                        <Text style={styles.itemLabel}>
-                          {`${t('eduMarking.itemErrorType')}: ${item.errorType}`}
-                        </Text>
-                      ) : null}
-                      {item.comment ? <Text style={styles.itemComment}>{item.comment}</Text> : null}
-                    </View>
-                  )
-                })}
-              </View>
-            ) : null}
+                      )
+                    })}
+                  </View>
+                ) : null}
 
-            {result.strengths.length + result.weaknesses.length + result.suggestions.length > 0 ? (
+                {result.strengths.length + result.weaknesses.length + result.suggestions.length >
+                0 ? (
+                  <View style={styles.card}>
+                    <BulletList
+                      title={t('eduMarking.strengths')}
+                      items={result.strengths}
+                      styles={styles}
+                    />
+                    <BulletList
+                      title={t('eduMarking.weaknesses')}
+                      items={result.weaknesses}
+                      styles={styles}
+                    />
+                    <BulletList
+                      title={t('eduMarking.suggestions')}
+                      items={result.suggestions}
+                      styles={styles}
+                    />
+                  </View>
+                ) : null}
+              </>
+            ) : (
               <View style={styles.card}>
-                <BulletList
-                  title={t('eduMarking.strengths')}
-                  items={result.strengths}
-                  styles={styles}
+                <EmptyState
+                  colorScheme={colorScheme}
+                  icon={ImagePlus}
+                  title={t('eduMarking.emptyHint')}
                 />
-                <BulletList
-                  title={t('eduMarking.weaknesses')}
-                  items={result.weaknesses}
-                  styles={styles}
-                />
-                <BulletList
-                  title={t('eduMarking.suggestions')}
-                  items={result.suggestions}
-                  styles={styles}
-                />
+                <View style={styles.photoHintBox}>
+                  <Text style={styles.sectionLine}>{t('eduMarking.tipOne')}</Text>
+                  <Text style={styles.sectionLine}>{t('eduMarking.tipTwo')}</Text>
+                </View>
               </View>
-            ) : null}
+            )}
           </>
-        ) : (
-          <View style={styles.card}>
-            <EmptyState
-              colorScheme={colorScheme}
-              icon={ImagePlus}
-              title={t('eduMarking.emptyHint')}
-            />
-            <View style={styles.photoHintBox}>
-              <Text style={styles.sectionLine}>{t('eduMarking.tipOne')}</Text>
-              <Text style={styles.sectionLine}>{t('eduMarking.tipTwo')}</Text>
-            </View>
-          </View>
-        )}
-        </>
         )}
       </ScrollView>
 

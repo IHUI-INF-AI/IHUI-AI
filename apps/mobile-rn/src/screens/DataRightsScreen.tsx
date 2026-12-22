@@ -32,7 +32,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -560,16 +559,7 @@ function makeStyles() {
     },
     buttonRow: { flexDirection: 'row', gap: rnSpacing.sm },
     flex1: { flex: 1 },
-    input: {
-      height: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     resultBox: {
       gap: rnSpacing.xs,
       padding: rnSpacing['sm-loose'],

@@ -126,7 +126,7 @@ export function ImageGenCreateScreen() {
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            className="min-h-[96px] rounded-md border border-line-container p-3 text-sm text-foreground"
+            style={{ minHeight: 96 }}
           />
 
           {/* 尺寸 chips */}

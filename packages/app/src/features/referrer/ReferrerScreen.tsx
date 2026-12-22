@@ -7,14 +7,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ReferrerScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { FieldError } from '../../components/FieldError'
 import { TextField } from '../../components/TextField'
@@ -172,12 +165,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       color: tk.text.primary,
     },

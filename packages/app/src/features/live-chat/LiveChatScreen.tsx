@@ -8,14 +8,7 @@ import { TextField } from '../../components/TextField'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -178,15 +171,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
   })
 }

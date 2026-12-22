@@ -6,7 +6,6 @@ import { useMemo, useState } from 'react'
 import { Check, Pencil, Trash2, X } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -312,16 +311,7 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    input: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
+    input: { fontSize: rnType.body.size, color: tk.text.primary },
     textArea: { minHeight: 120, textAlignVertical: 'top' },
     timeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     timeText: {

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Plus, X } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnSpacing,
@@ -223,27 +222,15 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
     },
     input: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     textarea: {
       minHeight: 140,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     imageRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     thumbBox: {

@@ -9,16 +9,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { FileText, Plus } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -273,16 +264,7 @@ function makeStyles() {
       gap: rnSpacing['xs-loose'],
     },
     label: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
-    input: {
-      height: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     listBody: {
       paddingHorizontal: rnSpacingFor.pagePadX,
       paddingTop: rnSpacingFor.pagePadTop,

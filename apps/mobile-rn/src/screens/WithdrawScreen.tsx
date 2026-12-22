@@ -18,7 +18,7 @@ import {
   WithdrawScreen as SharedWithdrawScreen,
 } from '@ihui/rn-app'
 import type { WithdrawBankCardOption } from '@ihui/types'
-import { rnRadiusFor, rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
+import { rnSpacing, rnSpacingFor, rnType, TYPE_TRACKING } from '@ihui/design-tokens'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Button } from '@ihui/ui-native'
@@ -281,14 +281,7 @@ export function WithdrawScreen() {
           </Text>
           <TextField
             colorScheme={resolvedTheme}
-            style={[
-              styles.input,
-              {
-                backgroundColor: tk.surface.inputBg,
-                color: tk.text.primary,
-                borderColor: tk.line.container,
-              },
-            ]}
+            style={styles.input}
             value={totp}
             // 只收数字并截 6 位：粘贴带空格/连字符的码也能直接用
             onChangeText={(v) => {
@@ -304,7 +297,9 @@ export function WithdrawScreen() {
             returnKeyType="done"
             onSubmitEditing={() => void submitStepUp()}
           />
-          {stepUpFieldError ? <FieldError colorScheme={resolvedTheme} message={stepUpFieldError} /> : null}
+          {stepUpFieldError ? (
+            <FieldError colorScheme={resolvedTheme} message={stepUpFieldError} />
+          ) : null}
           {stepUpToastError ? <ErrorToast message={stepUpToastError} /> : null}
           <View style={styles.btnRow}>
             <Button
@@ -338,10 +333,7 @@ const styles = StyleSheet.create({
   panel: { gap: rnSpacing.md },
   hint: { fontSize: rnType.label.size, lineHeight: rnType.label.lineHeight },
   input: {
-    // 描边宽度与常态占位归共享 TextField(聚焦换墨档、零布局跳动),这里只补几何与字档
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.lg,
-    paddingVertical: rnSpacing.md,
+    // 描边/底色/几何归共享 TextField，这里只补字档与对齐
     fontSize: rnType.heading.size,
     lineHeight: rnType.heading.lineHeight,
     // 验证码字距:走字距令牌 TYPE_TRACKING.codeWide(逐位读的数字串,非几何尺寸)

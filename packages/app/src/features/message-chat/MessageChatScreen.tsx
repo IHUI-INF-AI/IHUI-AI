@@ -12,11 +12,9 @@ import type { TFunction } from '../../types'
 import {
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnCssLight,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -201,10 +199,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      minHeight: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

@@ -399,12 +399,6 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       marginTop: rnSpacing.xs,
     },
     input: {
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.line.containerStrong,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.primary,

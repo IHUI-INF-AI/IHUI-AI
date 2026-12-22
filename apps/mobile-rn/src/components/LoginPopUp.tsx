@@ -30,21 +30,13 @@ import { useI18n, t as tStatic } from '../i18n'
  * - onUpgrade? / onUpgradeTrader?:升级入口回调(跳会员/操盘手介绍弹窗)
  */
 import { currentRnTheme, tokens } from '../theme/active-tokens'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnRadiusFor,
-  rnTokens,
-} from '@ihui/design-tokens'
+import { STROKE_WIDTH, FONT_WEIGHTS, rnRadius, rnRadiusFor, rnTokens } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import BottomPops from './BottomPops'
 import {
   LOGIN_POPUP_AVATAR_BOX_PX,
   LOGIN_POPUP_AVATAR_HINT_GAP_PX,
   LOGIN_POPUP_BUTTON_FONT_PX,
-  LOGIN_POPUP_BUTTON_HEIGHT_PX,
   LOGIN_POPUP_CARD_PADDING_BOTTOM_PX,
   LOGIN_POPUP_CARD_PADDING_X_PX,
   LOGIN_POPUP_CHANGE_HINT_FONT_PX,
@@ -727,12 +719,6 @@ const styles = StyleSheet.create({
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
   },
   pwdInput: {
-    height: LOGIN_POPUP_BUTTON_HEIGHT_PX,
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
-    paddingHorizontal: LOGIN_POPUP_ROW_PADDING_X_PX,
     marginBottom: LOGIN_POPUP_SECTION_GAP_PX,
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     color: tokens.text.primary,
@@ -797,10 +783,8 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    height: '100%',
     fontSize: LOGIN_POPUP_BODY_FONT_PX,
     color: tokens.text.primary,
-    padding: rnSpacing.none,
   },
   roleText: {
     flex: 1,

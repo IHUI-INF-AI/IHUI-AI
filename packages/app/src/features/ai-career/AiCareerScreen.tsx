@@ -11,7 +11,6 @@ import { FieldError } from '../../components/FieldError'
 import type { AiCareerScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   rnSpacingFor,
   FONT_WEIGHTS,
   rnRadius,
@@ -150,7 +149,9 @@ export function AiCareerScreen({
         {result !== undefined || onExport ? (
           <View style={styles.reportCard}>
             <View style={styles.reportHeader}>
-              <Text style={styles.reportTitle}>{resultTitle ?? t('aiCareer.defaultResultTitle')}</Text>
+              <Text style={styles.reportTitle}>
+                {resultTitle ?? t('aiCareer.defaultResultTitle')}
+              </Text>
               {onExport ? (
                 <Button onPress={onExport} disabled={!result || exporting}>
                   <Text
@@ -262,22 +263,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     inputField: {
       minHeight: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.card,
-      backgroundColor: tk.surface.inputBg,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.strong.size,
       lineHeight: rnType.strong.lineHeight,
       color: tk.text.primary,
     },
     textareaInput: {
       minHeight: 120,
-      padding: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.strong.size,
       color: tk.text.primary,
       lineHeight: rnType.strong.lineHeight,

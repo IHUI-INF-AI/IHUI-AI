@@ -10,14 +10,11 @@ import { SquarePen, User } from 'lucide-react-native'
 import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../types'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -185,16 +182,7 @@ function createAvatarStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     avatarUrlEntry: { width: '100%', gap: rnSpacing.sm, marginTop: rnSpacing.sm },
-    avatarUrlInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: 50,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
+    avatarUrlInput: { fontSize: rnType.body.size, color: tk.text.primary },
     btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     avatarMask: {
       position: 'absolute',
@@ -378,17 +366,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     fieldInput: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
-      backgroundColor: tk.surface.inputBg,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
     },
-    bioInput: { minHeight: 80, paddingTop: rnSpacing.md },
+    bioInput: { minHeight: 80 },
     bioCounter: {
       fontSize: rnType.label.size,
       color: tk.text.medium,

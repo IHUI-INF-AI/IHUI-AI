@@ -269,7 +269,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      padding: rnSpacing.none,
     },
     sendBtn: { paddingLeft: rnSpacing.md },
     sendText: {

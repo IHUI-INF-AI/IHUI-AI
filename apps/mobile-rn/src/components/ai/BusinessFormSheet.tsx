@@ -22,14 +22,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import BottomPops from '../BottomPops'
 import { CalendarDays, Check, Mail, X } from 'lucide-react-native'
 import { postFormResponse } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  rnControlHeight,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, rnControlHeight, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField, FieldError, ErrorToast } from '@ihui/rn-app'
 import {
   BUSINESS_FORM_FIELDS,
@@ -315,7 +308,12 @@ function FormPanel({
                     multiline={f.type === 'multiline'}
                     style={s.input}
                   />
-                  {err ? <FieldError colorScheme={colorScheme} message={t(`${NS}.${formFieldErrorKey(err)}`)} /> : null}
+                  {err ? (
+                    <FieldError
+                      colorScheme={colorScheme}
+                      message={t(`${NS}.${formFieldErrorKey(err)}`)}
+                    />
+                  ) : null}
                   {f.type === 'attendees' && attendees.length > 0 ? (
                     <View style={s.attendeeWrap}>
                       {shownAttendees.map((a, i) => (
@@ -412,12 +410,6 @@ function createStyles() {
     required: { color: tokens.danger.deepText },
     input: {
       minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      backgroundColor: tokens.surface.inputBg,
       fontSize: rnType.body.size,
       color: tokens.text.primary,
     },
@@ -445,7 +437,7 @@ function createStyles() {
       gap: rnSpacing['xs-loose'],
     },
     reject: {},
-        actionText: {
+    actionText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tokens.text.primary,

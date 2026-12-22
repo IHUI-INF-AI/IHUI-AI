@@ -48,6 +48,7 @@
  *   R46 手写页内错误提示条      → 错误呈现三分类:ErrorToast(顶部滑下)/ ScreenStates.ErrorState(整块+重试)/ 表单字段旁;禁自绘 errorBar + 重试按钮
  *   R47 弹层底栏/表单取消键描边 → 固定底栏 footer 禁用 outline;取消/次操作走 tertiary(灰底无框)或 ghost,主操作走 default/destructive;禁再给取消键加描边
  *   R48 PressScale 双层样式回潮 → PressScale 只允许单节点单 style(AnimatedPressable 同节点);禁 containerStyle、禁外层 Animated.View 再包 Pressable;宫格图标和文字必须同节点 alignItems:center + gap
+ *   R49 TextField 输入壳重复样式/聚焦样式回潮 → 输入框边框/圆角/底色/内边距/单行高度全部归共享 TextField;调用方只允许字档与多行最小高,禁 focusedStyle;组合壳内部布局用 input-exempt: 原因 留痕
  *
  * 棘轮口径(§12e:与本次提交无关的红门不得 blocking):
  *   - 基线 = HEAD 面逐文件计数,落 scripts/data/rn-ui-single-source-baseline.json
@@ -677,6 +678,19 @@ const RULES = [
     label: 'PressScale 双层样式/containerStyle 回潮(必须单节点单 style)',
     count: countPressScaleDualStyle,
     fix: 'PressScale 只能是单节点(Animated.createAnimatedComponent(Pressable)),布局与外观一律写唯一 style;禁止 containerStyle、禁止外层 Animated.View 再包 Pressable;宫格图标+文字必须在同一 alignItems:center + gap 的容器里,不得靠 Text textAlign 掩盖图标偏斜',
+  },
+  // R49:输入框重复手写外壳样式/focusedStyle 回潮(2026-12-23 李总「所有组件必须统一,整个项目不允许乱七八糟」)。
+  // 病根:共享 TextField 已统一提供 1px 描边、圆角、输入底、正文排版与聚焦墨档,但 89 个调用文件
+  // 仍在各处手写 border/backgroundColor/padding/minHeight/focusedStyle,导致同一输入框在不同页面
+  // 底色、圆角、高度、聚焦反馈互相冲突。唯一规范:外壳全部归 TextField,调用方只保留字档
+  // (fontSize/lineHeight/color/fontFamily/letterSpacing/textAlign 等)与多行 minHeight/maxHeight;
+  // 组合输入壳(外层壳独占边框与聚焦)内部布局确需内边距时,在样式块或调用点上方写
+  // input-exempt: <非空理由> 留痕放行。
+  {
+    id: 'R49',
+    label: 'TextField 重复输入壳样式/focusedStyle 回潮(外壳必须归共享 TextField)',
+    count: countTextFieldChromeOverride,
+    fix: '删掉 TextField/LabeledField/PasswordField 调用方的边框/圆角/底色/内边距/单行高度与 focusedStyle,只保留字号/行高/字色/字距/对齐与多行 minHeight/maxHeight;组合输入壳内部布局用 input-exempt: 原因 留痕',
   },
 ]
 
@@ -3338,6 +3352,274 @@ function countPressScaleDualStyle(text, rel) {
   return n
 }
 
+const R49_INPUT_TAGS = new Set(['TextField', 'LabeledField', 'PasswordField'])
+const R49_BANNED_KEY_RE =
+  /^(?:border(?:[A-Z]|$)|backgroundColor$|padding(?:[A-Z]|$)|outline(?:[A-Z]|$)|shadow(?:[A-Z]|$)|elevation$|includeFontPadding$|height$)/
+const R49_SIZE_KEYS = new Set(['minHeight', 'maxHeight'])
+const R49_VISUAL_CLASS_RE =
+  /(?:^|\s)(?:rounded(?:-|$)|text-(?:xs|sm|base|lg|xl|2xl|body|heading)|p[trblxy]?-|px-|py-|pt-|pb-|pl-|pr-|bg-|border(?:-|$)|shadow(?:-|$)|h-|min-h-|max-h-)/
+
+function r49KeyBanned(name, multiline) {
+  if (R49_BANNED_KEY_RE.test(name)) return true
+  if (!multiline && R49_SIZE_KEYS.has(name)) return true
+  return false
+}
+
+/** R49:样式键对应块里是否手写了输入壳属性(支持 input-exempt 留痕)。 */
+function r49BlockHasBanned(mask, raw, key, multiline) {
+  const re = new RegExp(`(?:^|\\n)[ \\t]*${escRe(key)}\\s*:\\s*\\{`, 'g')
+  let m
+  while ((m = re.exec(mask))) {
+    const blockStart = m.index
+    if (/input-exempt:\s*\S/.test(raw.slice(Math.max(0, blockStart - 240), blockStart))) continue
+    const open = mask.indexOf('{', blockStart)
+    if (open < 0) continue
+    let depth = 0
+    let quote = null
+    for (let i = open; i < mask.length; i++) {
+      const c = mask[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = null
+        continue
+      }
+      if (c === "'" || c === '"' || c === '`') {
+        quote = c
+        continue
+      }
+      if (c === '{') depth++
+      else if (c === '}') {
+        depth--
+        if (depth === 0) {
+          const body = mask.slice(open + 1, i)
+          const props = [...body.matchAll(/\b([A-Za-z_$][\w$]*)\s*:/g)].map((x) => x[1])
+          return props.some((p) => r49KeyBanned(p, multiline))
+        }
+      }
+    }
+  }
+  return false
+}
+
+/**
+ * R49 专用计数:TextField/LabeledField/PasswordField 调用方给输入框叠重复外壳样式或 focusedStyle。
+ * 判据与唯一规范见 RULES.R49 注释;input-exempt: 原因 为可审计逃生舱。
+ */
+function countTextFieldChromeOverride(text, rel, raw, allTexts) {
+  rel = rel || ''
+  if (/\/__tests__\/|\/tests\/|\.test\./.test(rel)) return 0
+  if (/(?:^|\/)packages\/(?:ui-native|design-tokens)\/src\//.test(rel)) return 0
+  if (
+    /(?:^|\/)packages\/app\/src\/components\/(?:TextField|LabeledField|PasswordField)\.tsx$/.test(
+      rel,
+    )
+  ) {
+    return 0
+  }
+  if (!/\.tsx$/.test(rel)) return 0
+  const source = raw ?? text
+  const mask = stripAllCommentsKeepLen(source)
+  if (!/\b(?:TextField|LabeledField|PasswordField)\b/.test(mask)) return 0
+  let sf
+  try {
+    sf = ts.createSourceFile(rel, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  } catch {
+    return 0
+  }
+  const bindings = buildStyleModuleBindings(source, rel)
+  const moduleCache = new Map()
+  const localObjectInits = new Map()
+  const collectInits = (node) => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
+      let init = node.initializer
+      while (
+        init &&
+        (ts.isAsExpression(init) ||
+          ts.isSatisfiesExpression(init) ||
+          ts.isParenthesizedExpression(init) ||
+          ts.isNonNullExpression(init))
+      ) {
+        init = init.expression
+      }
+      if (
+        init &&
+        ts.isCallExpression(init) &&
+        ts.isPropertyAccessExpression(init.expression) &&
+        init.expression.getText(sf) === 'StyleSheet.create' &&
+        init.arguments[0]
+      ) {
+        let arg = init.arguments[0]
+        while (
+          arg &&
+          (ts.isAsExpression(arg) ||
+            ts.isSatisfiesExpression(arg) ||
+            ts.isParenthesizedExpression(arg) ||
+            ts.isNonNullExpression(arg))
+        ) {
+          arg = arg.expression
+        }
+        if (arg && ts.isObjectLiteralExpression(arg)) {
+          if (!localObjectInits.has(node.name.text)) localObjectInits.set(node.name.text, arg)
+        }
+      } else if (init && ts.isObjectLiteralExpression(init)) {
+        if (!localObjectInits.has(node.name.text)) localObjectInits.set(node.name.text, init)
+      }
+    }
+    ts.forEachChild(node, collectInits)
+  }
+  collectInits(sf)
+
+  const styleKeyBanned = (objName, key, multiline) => {
+    if (styleBlockExistsIn(mask, key)) return r49BlockHasBanned(mask, source, key, multiline)
+    const modBase = bindings[objName]
+    if (!modBase) return false
+    let mod = moduleCache.get(modBase)
+    if (!mod) {
+      const modText = resolveTextModule(allTexts, modBase)
+      if (!modText) return false
+      mod = { raw: modText, mask: stripAllCommentsKeepLen(modText) }
+      moduleCache.set(modBase, mod)
+    }
+    if (!styleBlockExistsIn(mod.mask, key)) return false
+    return r49BlockHasBanned(mod.mask, mod.raw, key, multiline)
+  }
+
+  const exprBanned = (expr, multiline, depth = 0) => {
+    if (!expr || depth > 12) return false
+    if (
+      ts.isParenthesizedExpression(expr) ||
+      ts.isAsExpression(expr) ||
+      ts.isNonNullExpression(expr) ||
+      ts.isSatisfiesExpression(expr)
+    ) {
+      return exprBanned(expr.expression, multiline, depth + 1)
+    }
+    if (ts.isArrayLiteralExpression(expr)) {
+      return expr.elements.some((el) => exprBanned(el, multiline, depth + 1))
+    }
+    if (ts.isObjectLiteralExpression(expr)) {
+      return expr.properties.some((p) => {
+        if (
+          ts.isPropertyAssignment(p) ||
+          ts.isShorthandPropertyAssignment(p) ||
+          ts.isMethodDeclaration(p)
+        ) {
+          const name = p.name
+          if (
+            name &&
+            (ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name))
+          ) {
+            if (r49KeyBanned(name.text, multiline)) return true
+          }
+        }
+        return false
+      })
+    }
+    if (ts.isPropertyAccessExpression(expr) && ts.isIdentifier(expr.expression)) {
+      const key = expr.name.text
+      if (styleKeyBanned(expr.expression.text, key, multiline)) return true
+      const local = localObjectInits.get(expr.expression.text)
+      if (local) {
+        for (const p of local.properties) {
+          if (
+            ts.isPropertyAssignment(p) &&
+            p.name &&
+            (ts.isIdentifier(p.name) ||
+              ts.isStringLiteral(p.name) ||
+              ts.isNumericLiteral(p.name)) &&
+            p.name.text === key
+          ) {
+            let val = p.initializer
+            while (
+              val &&
+              (ts.isAsExpression(val) ||
+                ts.isSatisfiesExpression(val) ||
+                ts.isParenthesizedExpression(val) ||
+                ts.isNonNullExpression(val))
+            ) {
+              val = val.expression
+            }
+            if (val && ts.isObjectLiteralExpression(val)) {
+              return val.properties.some(
+                (q) =>
+                  ts.isPropertyAssignment(q) &&
+                  q.name &&
+                  (ts.isIdentifier(q.name) ||
+                    ts.isStringLiteral(q.name) ||
+                    ts.isNumericLiteral(q.name)) &&
+                  r49KeyBanned(q.name.text, multiline),
+              )
+            }
+          }
+        }
+      }
+      return false
+    }
+    if (ts.isConditionalExpression(expr)) {
+      return (
+        exprBanned(expr.whenTrue, multiline, depth + 1) ||
+        exprBanned(expr.whenFalse, multiline, depth + 1)
+      )
+    }
+    if (ts.isBinaryExpression(expr)) {
+      return (
+        exprBanned(expr.left, multiline, depth + 1) || exprBanned(expr.right, multiline, depth + 1)
+      )
+    }
+    if (ts.isIdentifier(expr)) {
+      const init = localObjectInits.get(expr.text)
+      if (init) return exprBanned(init, multiline, depth + 1)
+    }
+    return false
+  }
+
+  let n = 0
+  const checkTag = (node) => {
+    const tagName = node.tagName
+    if (!tagName || !ts.isIdentifier(tagName) || !R49_INPUT_TAGS.has(tagName.text)) return
+    const start = node.getStart(sf)
+    if (/input-exempt:\s*\S/.test(source.slice(Math.max(0, start - 240), start))) return
+    const attrs = node.attributes.properties
+    const getAttr = (name) =>
+      attrs.find((a) => ts.isJsxAttribute(a) && ts.isIdentifier(a.name) && a.name.text === name)
+    let multiline = false
+    const ml = getAttr('multiline')
+    if (ml) {
+      if (!ml.initializer) multiline = true
+      else if (ts.isJsxExpression(ml.initializer) && ml.initializer.expression) {
+        multiline = ml.initializer.expression.kind !== ts.SyntaxKind.FalseKeyword
+      }
+    }
+    if (getAttr('focusedStyle')) {
+      n += 1
+      return
+    }
+    const cls = getAttr('className')
+    if (
+      cls &&
+      cls.initializer &&
+      ts.isStringLiteral(cls.initializer) &&
+      R49_VISUAL_CLASS_RE.test(cls.initializer.text)
+    ) {
+      n += 1
+      return
+    }
+    const st = getAttr('style')
+    if (st && st.initializer && ts.isJsxExpression(st.initializer) && st.initializer.expression) {
+      if (exprBanned(st.initializer.expression, multiline)) {
+        n += 1
+        return
+      }
+    }
+  }
+  const walk = (node) => {
+    if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) checkTag(node)
+    ts.forEachChild(node, walk)
+  }
+  walk(sf)
+  return n
+}
+
 function countInText(text, rule, rel, allTexts) {
   const clean = stripComments(text)
   if (typeof rule.count === 'function') return rule.count(clean, rel, text, allTexts)
@@ -5165,6 +5447,49 @@ function selfTest() {
       id: 'R48',
       want: 0,
       rel: 'packages/ui-native/src/press-scale.tsx',
+    },
+    // R49 七例:内联壳样式拦下 / 多行 minHeight 放行 / 单行 minHeight 拦下 / focusedStyle 拦下 / 样式块壳属性拦下 / 豁免放行 / 内部实现放行
+    {
+      text: "<TextField colorScheme='light' style={{ backgroundColor: '#fff', paddingHorizontal: 12 }} />",
+      id: 'R49',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<TextField colorScheme='light' multiline style={{ minHeight: 96 }} />",
+      id: 'R49',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<TextField colorScheme='light' style={{ minHeight: 36 }} />",
+      id: 'R49',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<TextField colorScheme='light' focusedStyle={{ borderColor: 'red' }} />",
+      id: 'R49',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "const styles = { input: { borderWidth: 1, borderColor: 'red', padding: 8 } };\n<TextField colorScheme='light' style={styles.input} />",
+      id: 'R49',
+      want: 1,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "/* input-exempt: 组合输入壳内部布局 */\n<TextField colorScheme='light' style={{ paddingLeft: 0 }} />",
+      id: 'R49',
+      want: 0,
+      rel: 'apps/mobile-rn/src/screens/X.tsx',
+    },
+    {
+      text: "<TextField colorScheme='light' style={{ borderWidth: 0 }} />",
+      id: 'R49',
+      want: 0,
+      rel: 'packages/app/src/components/TextField.tsx',
     },
   ]
   let bad = 0

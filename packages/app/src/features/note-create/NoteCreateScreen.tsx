@@ -12,7 +12,6 @@ import type { NoteCreateScreenProps } from '../../types'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -143,14 +142,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     textarea: { minHeight: 120, maxHeight: 240 },
     visibilityRow: {

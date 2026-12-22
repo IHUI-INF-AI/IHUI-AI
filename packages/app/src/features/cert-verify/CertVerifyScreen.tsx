@@ -12,7 +12,6 @@ import type { CertVerifyScreenProps } from '../../types'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -131,14 +130,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.title.size,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     resultCard: {
       marginTop: rnSpacing.lg,

@@ -31,7 +31,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { CategoryMenu, ErrorState, TextField } from '@ihui/rn-app'
@@ -447,27 +446,12 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    input: {
-      height: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.body.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.body.size },
     textArea: {
       minHeight: 140,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
       color: tokens.text.primary,
       fontSize: rnType.body.size,
       textAlignVertical: 'top',
-      backgroundColor: tokens.surface.inputBg,
     },
     fileBox: { gap: rnSpacing.sm },
     outlineBtnText: {

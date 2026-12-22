@@ -8,15 +8,7 @@ import { Button } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -203,20 +195,9 @@ function makeStyles() {
       color: tokens.text.secondary,
       marginTop: rnSpacing['sm-loose'],
     },
-    input: {
-      height: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     descInput: {
-      height: 176,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.md,
+      minHeight: 176,
       textAlignVertical: 'top',
     },
     row: { flexDirection: 'row', gap: rnSpacing.md },

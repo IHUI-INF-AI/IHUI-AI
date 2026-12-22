@@ -22,15 +22,12 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { CalendarDays, Clock } from 'lucide-react-native'
 import { fetchApi } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnRadius,
   rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { ErrorState, TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
@@ -436,16 +433,7 @@ function makeStyles() {
       color: tokens.text.primary,
     },
     rescheduleBox: { gap: rnSpacing.sm, marginTop: rnSpacing.xs },
-    input: {
-      height: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.body.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.body.size },
     quickRow: { flexDirection: 'row', gap: rnSpacing.sm },
     primaryBtnText: {
       fontSize: rnType.body.size,

@@ -14,9 +14,9 @@ import {
   rnSpacing,
   rnType,
   rnCssLight,
-  rnControlHeight,
   rnSpacingFor,
 } from '@ihui/design-tokens'
+import { INPUT_HEIGHT_PX } from '@ihui/shared/ui/input-spec'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
@@ -221,6 +221,12 @@ function createStyles(tk: AppThemeTokens) {
     },
     readonlyBox: {
       justifyContent: 'center',
+      backgroundColor: tk.surface.inputBg,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.md,
+      minHeight: INPUT_HEIGHT_PX,
+      borderWidth: STROKE_WIDTH.base,
+      borderColor: tk.line.container,
     },
     readonlyText: {
       fontSize: rnType.title.size,
@@ -235,15 +241,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     input: {
-      backgroundColor: tk.surface.inputBg,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
     },
     smsRow: {
       flexDirection: 'row',

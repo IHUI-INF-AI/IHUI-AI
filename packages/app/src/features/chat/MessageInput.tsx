@@ -193,7 +193,9 @@ export function MessageInput({
         <Button
           variant="icon-muted"
           size="icon-lg"
-          accessibilityLabel={isVoiceMode ? t('messageInput.switchToKeyboard') : t('messageInput.switchToVoice')}
+          accessibilityLabel={
+            isVoiceMode ? t('messageInput.switchToKeyboard') : t('messageInput.switchToVoice')
+          }
           onPress={onVoiceToggle}
           hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
         >
@@ -258,7 +260,9 @@ export function MessageInput({
             <Button
               variant="icon-muted"
               size="icon-lg"
-              accessibilityLabel={isFullscreen ? t('messageInput.exitFullscreen') : t('messageInput.fullscreen')}
+              accessibilityLabel={
+                isFullscreen ? t('messageInput.exitFullscreen') : t('messageInput.fullscreen')
+              }
               onPress={onFullscreenToggle}
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
             >
@@ -382,15 +386,9 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.xs,
     },
     agentVarInput: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.card,
     },
     agentVarImageBtn: {
       width: 80,

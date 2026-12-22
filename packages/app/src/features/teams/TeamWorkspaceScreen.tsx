@@ -13,10 +13,8 @@ import {
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
@@ -550,25 +548,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     input: {
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
     },
     inputMultiline: {
       minHeight: 72,
-      paddingTop: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.md,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,

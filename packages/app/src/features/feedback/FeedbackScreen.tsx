@@ -11,11 +11,9 @@ import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -281,19 +279,12 @@ function createStyles(tk: AppThemeTokens) {
     typeTextActive: { color: tk.brand.ctaForeground },
     textarea: {
       marginTop: rnSpacing.sm,
-      minHeight: 94, // 对齐 Uniapp fankui text_area min-height 188rpx
-      padding: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
+      minHeight: 94,
       color: tk.text.primary,
       fontSize: rnType.body.size,
     },
     input: {
       marginTop: rnSpacing.sm,
-      minHeight: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.inputBg,
       color: tk.text.primary,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,

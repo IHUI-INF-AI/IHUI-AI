@@ -9,16 +9,7 @@ import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacing, rnType, FONT_WEIGHTS, rnRadiusFor } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { PageShell } from '../../components/PageShell'
@@ -196,15 +187,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      minHeight: rnControlHeight.touch,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     sendBtn: {
       paddingHorizontal: rnSpacing['md-loose'],

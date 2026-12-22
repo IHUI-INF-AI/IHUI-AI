@@ -348,16 +348,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     typeChipDescActive: { color: tk.surface.light },
-    input: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      fontSize: rnType.title.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
+    input: { fontSize: rnType.title.size, color: tk.text.primary },
     textarea: { minHeight: 88, maxHeight: 180, textAlignVertical: 'top' },
     urlRow: {
       flexDirection: 'row',
@@ -367,15 +358,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     urlInput: {
       flex: 1,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['sm-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
       fontSize: rnType.body.size,
       lineHeight: rnType.body.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
     urlAddText: {
       color: tk.surface.light,

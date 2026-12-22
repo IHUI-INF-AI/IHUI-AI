@@ -20,7 +20,6 @@ import {
   ICON_SIZES,
   FONT_WEIGHTS,
   rnCssLight,
-  rnRadius,
   rnSpacing,
   rnType,
   rnRadiusFor,
@@ -401,15 +400,9 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
     },
   })
 }

@@ -105,10 +105,7 @@ export function ExchangeRatesScreen() {
               onChangeText={(v) => setFrom(v.toUpperCase())}
               autoCapitalize="characters"
               colorScheme={resolvedTheme}
-              style={[
-                styles.input,
-                { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
-              ]}
+              style={styles.input}
             />
           </View>
           <View style={styles.half}>
@@ -118,10 +115,7 @@ export function ExchangeRatesScreen() {
               onChangeText={(v) => setTo(v.toUpperCase())}
               autoCapitalize="characters"
               colorScheme={resolvedTheme}
-              style={[
-                styles.input,
-                { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
-              ]}
+              style={styles.input}
             />
           </View>
         </View>
@@ -131,7 +125,7 @@ export function ExchangeRatesScreen() {
           onChangeText={setAmount}
           keyboardType="decimal-pad"
           colorScheme={resolvedTheme}
-          style={[styles.input, { color: tk.text.primary, backgroundColor: tk.surface.inputBg }]}
+          style={styles.input}
         />
         <Button
           variant="default"
@@ -182,10 +176,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: rnSpacing.md },
   half: { flex: 1, gap: rnSpacing.xs },
   input: {
-    borderRadius: rnRadiusFor.control,
     fontSize: rnType.body.size,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
   },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

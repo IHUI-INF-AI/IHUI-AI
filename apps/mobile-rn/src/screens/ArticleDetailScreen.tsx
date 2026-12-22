@@ -36,14 +36,7 @@ import { useUiTextField } from '../lib/use-ui-text-field'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { Heart, MessageCircle } from 'lucide-react-native'
 
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Avatar, Button, Loading, ShareButton } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
 
@@ -385,12 +378,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 38,
     maxHeight: 80,
-    borderRadius: rnRadiusFor.control, // 输入框是控件 ⇒ control 档 sm(项目不允许胶囊)
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
-    paddingHorizontal: rnSpacing['md-loose'],
-    paddingVertical: rnSpacing.sm,
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,

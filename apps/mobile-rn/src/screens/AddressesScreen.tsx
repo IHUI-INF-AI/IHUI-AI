@@ -24,16 +24,7 @@ import {
   setDefaultAddress,
   updateAddress,
 } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  rnSpacingFor,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, rnSpacingFor, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField, ErrorToast } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -375,16 +366,7 @@ function makeStyles() {
     },
     field: { gap: rnSpacing.xs },
     label: { fontSize: rnType.label.size, color: tokens.text.secondary },
-    input: {
-      height: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     checkRow: {
       flexDirection: 'row',
       alignItems: 'center',

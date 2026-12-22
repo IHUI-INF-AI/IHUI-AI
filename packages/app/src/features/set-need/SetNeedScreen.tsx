@@ -17,14 +17,7 @@ import { CategoryMenu } from '../../components/category/CategoryMenu'
 import type { CategoryItem } from '../../components/category/types'
 import type { TFunction } from '../../types'
 
-import {
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
@@ -134,7 +127,8 @@ export function SetNeedScreen({
       >
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            {t('setNeed.titleLabel')}<Text style={styles.required}>*</Text>
+            {t('setNeed.titleLabel')}
+            <Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
@@ -148,7 +142,8 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            {t('setNeed.descLabel')}<Text style={styles.required}>*</Text>
+            {t('setNeed.descLabel')}
+            <Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
@@ -164,7 +159,8 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            {t('setNeed.priceLabel')}<Text style={styles.required}>*</Text>
+            {t('setNeed.priceLabel')}
+            <Text style={styles.required}>*</Text>
           </Text>
           <View style={styles.priceRow}>
             <TextField
@@ -190,7 +186,8 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            {t('setNeed.contactLabel')}<Text style={styles.required}>*</Text>
+            {t('setNeed.contactLabel')}
+            <Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
@@ -231,7 +228,8 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            {t('setNeed.closingTimeLabel')}<Text style={styles.required}>*</Text>
+            {t('setNeed.closingTimeLabel')}
+            <Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
@@ -312,15 +310,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.title.lineHeight,
       color: tk.danger.deepText,
     } as TextStyle,
-    input: {
-      backgroundColor: tk.surface.inputBg,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['md-loose'],
-      fontSize: rnType.title.size,
-      color: tk.text.primary,
-    } as TextStyle,
-    textarea: { minHeight: 96, paddingTop: rnSpacing.md } as TextStyle,
+    input: { fontSize: rnType.title.size, color: tk.text.primary } as TextStyle,
+    textarea: { minHeight: 96 } as TextStyle,
     priceRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm } as ViewStyle,
     priceInput: { flex: 1 } as TextStyle,
     priceDash: {

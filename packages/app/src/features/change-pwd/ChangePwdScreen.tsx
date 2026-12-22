@@ -130,9 +130,7 @@ export function ChangePwdScreen({
           }}
         >
           <Text style={styles.submitText}>
-            {submitting
-              ? t('common.submitting')
-              : submitLabel || t('common.confirm')}
+            {submitting ? t('common.submitting') : submitLabel || t('common.confirm')}
           </Text>
         </Button>
       </View>
@@ -215,7 +213,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     input: {
       flex: 1,
-      minHeight: rnControlHeight.touch,
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,
       color: tk.text.primary,

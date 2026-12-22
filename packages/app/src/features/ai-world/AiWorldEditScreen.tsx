@@ -7,14 +7,11 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { TextStyle, ViewStyle } from 'react-native'
 import { Globe2, Save } from 'lucide-react-native'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -270,17 +267,7 @@ function createAiWorldEditStyles(tk: AppThemeTokens) {
       lineHeight: rnType.label.lineHeight,
       color: tk.text.secondary,
     },
-    input: {
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      color: tk.text.primary,
-      fontSize: rnType.body.size,
-      backgroundColor: tk.surface.inputBg,
-    },
+    input: { color: tk.text.primary, fontSize: rnType.body.size },
     textarea: { minHeight: 120, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
     categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
     primaryBtn: {

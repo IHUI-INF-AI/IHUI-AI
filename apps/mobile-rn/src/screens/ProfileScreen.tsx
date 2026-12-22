@@ -2796,15 +2796,9 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   editProfileInput: {
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    borderRadius: rnRadius.md,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['sm-loose'],
     fontSize: rnType.body.size,
     lineHeight: rnType.body.lineHeight,
     color: tokens.text.primary,
-    backgroundColor: tokens.surface.inputBg,
   },
   /** 只读账号信息:图标 + 标签/值两行,行间走发丝分隔线 */
   editProfileAccountRow: {

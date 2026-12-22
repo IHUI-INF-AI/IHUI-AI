@@ -191,7 +191,6 @@ export function DeepResearchScreen() {
             numberOfLines={3}
             placeholder={t('deepResearch.queryPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
-            className="rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
           <View className="mt-3 flex-row items-center">
             <Text className="mr-2 text-xs text-muted-foreground">

@@ -9,15 +9,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { TFunction } from '@ihui/types'
 
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnRadius,
-  rnSpacing,
-  rnSpacingFor,
-  rnType,
-  rnRadiusFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import {
   badgeTextStyle,
@@ -272,7 +264,11 @@ export function SelfMediaScreen({
         ) : tab === 'wechat' || tab === 'koubo' ? (
           <View style={styles.stackGapLg}>
             <View style={styles.card}>
-              <Text style={styles.skillName}>{tab === 'wechat' ? t('selfMedia.wechatAssistantTitle') : t('selfMedia.kouboAssistantTitle')}</Text>
+              <Text style={styles.skillName}>
+                {tab === 'wechat'
+                  ? t('selfMedia.wechatAssistantTitle')
+                  : t('selfMedia.kouboAssistantTitle')}
+              </Text>
               <Text style={styles.skillDesc}>
                 {tab === 'wechat'
                   ? t('selfMedia.wechatAssistantDesc')
@@ -419,14 +415,9 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm, // mt-2
     },
     promptInput: {
-      minHeight: 64, // min-h-[64px]
-      borderRadius: rnRadius.md, // rounded-md
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container, // border-line-container
-      padding: rnSpacing['sm-loose'], // p-2.5
+      minHeight: 64, // p-2.5
       fontSize: rnType.label.size, // text-xs
-      color: tk.text.primary, // dark:text-neutral-100
-      backgroundColor: tk.surface.inputBg,
+      color: tk.text.primary,
       textAlignVertical: 'top',
     } satisfies TextStyle & ViewStyle,
     invokeBtnBox: {

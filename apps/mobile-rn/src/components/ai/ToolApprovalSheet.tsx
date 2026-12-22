@@ -15,14 +15,7 @@ import type {
   ToolApprovalReasonCode,
 } from '@ihui/api-client'
 import { postToolApprovalResponse } from '@ihui/api-client'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-} from '@ihui/design-tokens'
+import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing } from '@ihui/design-tokens'
 import type { ToolApprovalScope } from '@ihui/types'
 import { TextField, ErrorToast } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
@@ -648,12 +641,6 @@ const styles = StyleSheet.create({
   // 而聚焦态由 @ihui/rn-app 的 TextField 内部给出,端内不再手写第二份聚焦状态)
   reasonInput: {
     minHeight: rpx(88),
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['xs-loose'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.hairline,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.inputBg,
     color: tokens.text.primary,
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,

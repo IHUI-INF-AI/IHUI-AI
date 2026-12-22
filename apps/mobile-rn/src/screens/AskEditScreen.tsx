@@ -11,14 +11,11 @@ import { Check, HelpCircle } from 'lucide-react-native'
 import { createAsk, getAskById, updateAsk } from '@ihui/api-client'
 import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import { ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
@@ -291,17 +288,7 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
   hint: { fontSize: rnType.caption.size, color: tokens.text.medium },
-  input: {
-    minHeight: rnControlHeight.medium,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    color: tokens.text.primary,
-    fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.inputBg,
-  },
+  input: { color: tokens.text.primary, fontSize: rnType.body.size },
   textarea: { minHeight: 180, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   primaryBtn: {
     gap: rnSpacing['xs-loose'],

@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { TextInput, type StyleProp, type TextStyle } from 'react-native'
-import { STROKE_WIDTH, rnRadius, rnType } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX, INPUT_RADIUS_TIER } from '@ihui/shared/ui/input-spec'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
@@ -119,6 +119,10 @@ export function TextField({
       placeholderTextColor={placeholderTextColor ?? tk.text.secondary}
       style={[
         RESTING_BORDER,
+        // 多行输入由本体统一给纵向内边距与顶对齐，调用方只保留 minHeight/maxHeight 等尺寸档。
+        rest.multiline
+          ? { paddingTop: rnSpacing.md, paddingBottom: rnSpacing.md, textAlignVertical: 'top' }
+          : null,
         // 静止描边、输入底与正文排版走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
         {
           borderColor: tk.line.container,
@@ -129,7 +133,9 @@ export function TextField({
         },
         style,
         // 处于输入壳内时最后清零边框，外层壳独占唯一描边，阻止任何调用方样式把内圈描边带回来。
-        inShell ? { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' } : null,
+        inShell
+          ? { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' }
+          : null,
         !inShell && focused ? { borderColor: tk.line.focus } : null,
         !inShell && focused ? focusedStyle : null,
       ]}

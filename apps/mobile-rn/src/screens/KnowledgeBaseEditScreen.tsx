@@ -16,14 +16,11 @@ import {
   updateKnowledgeBase,
 } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   RN_TEXTAREA_LINE_HEIGHT,
 } from '@ihui/design-tokens'
 import { CategoryMenu, ErrorState, ErrorToast, FieldError, TextField } from '@ihui/rn-app'
@@ -359,17 +356,7 @@ const styles = StyleSheet.create({
   },
   field: { gap: rnSpacing['xs-loose'] },
   label: { fontSize: rnType.label.size, color: tokens.text.secondary },
-  input: {
-    minHeight: rnControlHeight.medium,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    color: tokens.text.primary,
-    fontSize: rnType.body.size,
-    backgroundColor: tokens.surface.inputBg,
-  },
+  input: { color: tokens.text.primary, fontSize: rnType.body.size },
   textarea: { minHeight: 160, lineHeight: RN_TEXTAREA_LINE_HEIGHT },
   categoriesLoading: { alignSelf: 'flex-start', paddingVertical: rnSpacing.xs },
   primaryBtn: {

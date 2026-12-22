@@ -201,10 +201,7 @@ export function VipEnterpriseScreen() {
                       : setSeats
               }
               colorScheme={resolvedTheme}
-              style={[
-                styles.input,
-                { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
-              ]}
+              style={styles.input}
             />
           </View>
         ))}
@@ -215,11 +212,7 @@ export function VipEnterpriseScreen() {
             onChangeText={setNeeds}
             multiline
             colorScheme={resolvedTheme}
-            style={[
-              styles.input,
-              styles.textarea,
-              { color: tk.text.primary, backgroundColor: tk.surface.inputBg },
-            ]}
+            style={[styles.input, styles.textarea]}
           />
         </View>
         <ErrorToast message={error} />
@@ -319,10 +312,7 @@ const styles = StyleSheet.create({
   field: { gap: rnSpacing.xs },
   label: { fontSize: rnType.caption.size },
   input: {
-    borderRadius: rnRadiusFor.control,
     fontSize: rnType.body.size,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
   },
   textarea: { minHeight: 86, textAlignVertical: 'top' },
 })

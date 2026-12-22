@@ -33,7 +33,6 @@ import {
   type TwoFactorStatus,
 } from '@ihui/api-client'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   rnSpacingFor,
   FONT_WEIGHTS,
@@ -41,7 +40,6 @@ import {
   rnLightTokens,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   DISPLAY_GLYPH_SIZES,
 } from '@ihui/design-tokens'
@@ -573,16 +571,7 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.success.deepText,
     },
-    input: {
-      height: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      color: tokens.text.primary,
-      fontSize: rnType.strong.size,
-      backgroundColor: tokens.surface.inputBg,
-    },
+    input: { color: tokens.text.primary, fontSize: rnType.strong.size },
     button: {
       marginTop: rnSpacing.xs,
     },

@@ -253,7 +253,7 @@ export function TeamMemoryScreen() {
             placeholderTextColor={tokens.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
-            className="mt-2 h-9 rounded-md border border-line-container px-3 text-sm text-foreground"
+            className="mt-2"
           />
           <View className="mt-2 flex-row items-center">
             <View className="mr-2 flex-1">
@@ -291,7 +291,6 @@ export function TeamMemoryScreen() {
               onChangeText={(v) => setEditing((prev) => (prev ? { ...prev, title: v } : prev))}
               placeholder={t('teamMemory.titlePlaceholder')}
               placeholderTextColor={tokens.text.secondary}
-              className="h-9 rounded-md border border-line-container px-3 text-sm text-foreground"
             />
             <TextField
               colorScheme={resolvedTheme}
@@ -300,7 +299,8 @@ export function TeamMemoryScreen() {
               placeholder={t('teamMemory.contentPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
               multiline
-              className="mt-2 min-h-[72px] rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+              className="mt-2"
+              style={{ minHeight: 72 }}
             />
             <TextField
               colorScheme={resolvedTheme}
@@ -308,7 +308,7 @@ export function TeamMemoryScreen() {
               onChangeText={(v) => setEditing((prev) => (prev ? { ...prev, tags: v } : prev))}
               placeholder={t('teamMemory.tagsPlaceholder')}
               placeholderTextColor={tokens.text.secondary}
-              className="mt-2 h-9 rounded-md border border-line-container px-3 text-sm text-foreground"
+              className="mt-2"
             />
             <View className="mt-2 flex-row flex-wrap">
               {KINDS.map((k) => {
