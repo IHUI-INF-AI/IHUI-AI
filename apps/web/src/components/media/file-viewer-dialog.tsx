@@ -191,8 +191,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
 
   const aiAvailable = !!target && canAnalyzeWithAi(target.name)
 
-  if (isWorkspace && !workspaceHost) return null
-
   return (
     <Dialog
       open={!!target}
@@ -205,31 +203,57 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         overlayClassName={isWorkspace ? '!hidden' : undefined}
         portalContainer={isWorkspace ? workspaceHost : undefined}
         data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
+        data-workspace-portaled={isWorkspace && workspaceHost ? '1' : undefined}
         style={
           isWorkspace
-            ? {
-                position: 'absolute',
-                inset: 0,
-                width: 'auto',
-                height: 'auto',
-                maxWidth: 'none',
-                maxHeight: 'none',
-                transform: 'none',
-                translate: 'none',
-                zIndex: 70,
-                display: 'grid',
-                gridTemplateRows: 'auto minmax(0, 1fr)',
-                gap: 0,
-                border: 'none',
-                padding: 0,
-                boxShadow: 'none',
-                overflow: 'hidden',
-              }
+            ? workspaceHost
+              ? {
+                  position: 'absolute',
+                  inset: 0,
+                  width: 'auto',
+                  height: 'auto',
+                  maxWidth: 'none',
+                  maxHeight: 'none',
+                  transform: 'none',
+                  translate: 'none',
+                  zIndex: 70,
+                  display: 'grid',
+                  gridTemplateRows: 'auto minmax(0, 1fr)',
+                  gap: 0,
+                  border: 'none',
+                  padding: 0,
+                  boxShadow: 'none',
+                  overflow: 'hidden',
+                }
+              : {
+                  position: 'fixed',
+                  left: 'var(--sidebar-width, 160px)',
+                  right: 0,
+                  top: 50,
+                  bottom: 0,
+                  width: 'auto',
+                  height: 'auto',
+                  maxWidth: 'none',
+                  maxHeight: 'none',
+                  transform: 'none',
+                  translate: 'none',
+                  zIndex: 70,
+                  display: 'grid',
+                  gridTemplateRows: 'auto minmax(0, 1fr)',
+                  gap: 0,
+                  border: 'none',
+                  padding: 0,
+                  boxShadow: 'none',
+                  overflow: 'hidden',
+                }
             : undefined
         }
         className={cn(
           isWorkspace
-            ? '!absolute !inset-0 !z-[70] !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
+            ? (workspaceHost
+                ? '!absolute !inset-0 !z-[70]'
+                : '!fixed !z-[70]') +
+                ' !gap-0 !rounded-none !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
             : panel === 'revision'
               ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
               : expanded
