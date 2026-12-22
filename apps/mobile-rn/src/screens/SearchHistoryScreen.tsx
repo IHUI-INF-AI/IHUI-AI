@@ -18,7 +18,7 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@ihui/shared/utils/date-format'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -56,7 +56,7 @@ export function SearchHistoryScreen() {
         (res.data.list ?? []).map((item) => ({
           id: item.id,
           query: item.query,
-          metaText: `${dateFmt.format(new Date(item.createdAt))} · ${t(
+          metaText: `${formatWithDateFormatterOrRaw(item.createdAt, dateFmt)} · ${t(
             'searchHistoryPage.resultCount',
             { count: item.resultsCount },
           )}`,
@@ -115,6 +115,7 @@ export function SearchHistoryScreen() {
       deletingId={deletingId}
       onClearAll={() => void clearAll()}
       onDelete={(id) => void removeOne(id)}
+      onRetry={() => void load()}
       onSelect={(query) => navigation.navigate('Search', { q: query })}
     />
   )

@@ -5,10 +5,11 @@
 'use client'
 
 import * as React from 'react'
+import Link from 'next/link'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Star, Folder, FileText, Loader2 } from 'lucide-react'
+import { Star, Folder, FileText, Loader2, MessageSquare, Globe, Cpu } from 'lucide-react'
 
 import { listFavorites, deleteFavorite } from '@ihui/api-client'
 import { TapTarget } from '@ihui/ui-react'
@@ -16,48 +17,77 @@ import { Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { createDateFormatter } from '@/lib/date-format'
+import { useConfirm } from '@/hooks/use-confirm'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
-type ResourceType = 'project' | 'file' | 'doc' | 'post' | 'comment'
+type FavoriteTab = 'all' | 'project' | 'file' | 'doc' | 'post' | 'comment' | 'aiworld' | 'agent'
+
+const TABS: FavoriteTab[] = ['all', 'project', 'file', 'doc', 'post', 'comment', 'aiworld', 'agent']
+
+const TAB_KEY: Record<string, string> = {
+  all: 'tabs.all',
+  project: 'tabs.project',
+  file: 'tabs.file',
+  doc: 'tabs.doc',
+  post: 'tabs.post',
+  comment: 'tabs.comment',
+  aiworld: 'tabs.aiworld',
+  agent: 'tabs.agent',
+}
+
+const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  project: Folder,
+  file: FileText,
+  doc: FileText,
+  post: MessageSquare,
+  comment: MessageSquare,
+  aiworld: Globe,
+  agent: Cpu,
+}
 
 interface Favorite {
   id: string
-  resourceType: ResourceType
+  resourceType: string
   resourceId: string
   createdAt: string
   /** 关联资源标题(后端 findFavorites 关联资源表返回,2026-08-06 立) */
   title?: string
 }
 
-const TYPE_ICON: Record<ResourceType, React.ComponentType<{ className?: string }>> = {
-  project: Folder,
-  file: FileText,
-  doc: FileText,
-  post: FileText,
-  comment: FileText,
-}
-
-const TABS: { value: 'all' | ResourceType; labelKey: 'all' | 'project' | 'file' }[] = [
-  { value: 'all', labelKey: 'all' },
-  { value: 'project', labelKey: 'project' },
-  { value: 'file', labelKey: 'file' },
-]
-
-const TAB_KEY: Record<string, string> = {
-  all: 'tabs.all',
-  project: 'tabs.project',
-  file: 'tabs.file',
+/** 收藏项可安全直达的站内详情页(不确定的既有类型保持文本展示,避免拼出死链)。 */
+function favoriteHref(item: Favorite): string | null {
+  switch (item.resourceType) {
+    case 'project':
+      return `/workspace/${item.resourceId}`
+    case 'aiworld':
+      return `/news/ai-world/${item.resourceId}`
+    case 'agent':
+      return item.resourceId === 'zhihui-ai-assistant' ? '/chat' : `/agents/${item.resourceId}`
+    case 'course':
+      return `/edu/courses/${item.resourceId}/learn`
+    case 'live':
+      return `/live/${item.resourceId}`
+    case 'news':
+      return `/news/${item.resourceId}`
+    case 'article':
+      return `/news/articles/${item.resourceId}`
+    default:
+      return null
+  }
 }
 
 export default function FavoritesPage() {
   const t = useTranslations('favorites')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
-  const [tab, setTab] = React.useState<'all' | ResourceType>('all')
+  const [tab, setTab] = React.useState<FavoriteTab>('all')
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['favorites', tab],
@@ -77,11 +107,27 @@ export default function FavoritesPage() {
       const r = await deleteFavorite(f.resourceType, f.resourceId)
       if (!r.success) throw new Error(r.error)
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['favorites'] }),
+    onSuccess: () => {
+      toast.success(t('deleteSuccess'))
+      void qc.invalidateQueries({ queryKey: ['favorites'] })
+      void qc.invalidateQueries({ queryKey: ['user', 'profile'] })
+    },
+    onError: () => toast.error(t('deleteFailed')),
   })
+
+  const handleDelete = async (item: Favorite) => {
+    const ok = await confirm({
+      title: t('deleteConfirmTitle'),
+      description: t('deleteConfirmDesc', { title: item.title || item.resourceId }),
+      confirmText: t('remove'),
+      variant: 'destructive',
+    })
+    if (ok) removeMut.mutate(item)
+  }
 
   const dateFmt = createDateFormatter(locale, 'monthDayTime')
   const items = data ?? []
+  const deletingId = removeMut.isPending ? removeMut.variables?.id : null
 
   return (
     <PageShell className="mx-auto max-w-3xl space-y-4">
@@ -96,22 +142,26 @@ export default function FavoritesPage() {
       <div className="flex flex-wrap gap-1 rounded-lg bg-muted/30 p-1">
         {TABS.map((tabItem) => (
           <TapTarget
-            key={tabItem.value}
-            onClick={() => setTab(tabItem.value)}
+            key={tabItem}
+            onClick={() => setTab(tabItem)}
             className={cn(
               'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              tab === tabItem.value
+              tab === tabItem
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {t(TAB_KEY[tabItem.labelKey] ?? `tabs.${tabItem.labelKey}`)}
+            {t(TAB_KEY[tabItem] ?? 'tabs.other')}
           </TapTarget>
         ))}
       </div>
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看收藏" />
+      {!ready ? (
+        <div className="py-10 text-center text-muted-foreground">
+          <Loader2 className="inline h-4 w-4 animate-spin" />
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
@@ -119,9 +169,10 @@ export default function FavoritesPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message="收藏内容加载失败"
+          message={t('loadFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
@@ -132,29 +183,44 @@ export default function FavoritesPage() {
         <ul className="space-y-2 rounded-lg p-3">
           {items.map((item) => {
             const Icon = TYPE_ICON[item.resourceType] ?? FileText
-            return (
-              <li
-                key={item.id}
-                className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
-              >
+            const typeLabel = t(TAB_KEY[item.resourceType] ?? 'tabs.other')
+            const href = favoriteHref(item)
+            const main = (
+              <>
                 <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                  {item.resourceType}
+                  {typeLabel}
                 </span>
                 <span className="min-w-0 flex-1 break-words text-body font-medium">
                   {item.title || item.resourceId}
                 </span>
+              </>
+            )
+            return (
+              <li
+                key={item.id}
+                className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
+              >
+                {href ? (
+                  <Link href={href} className="flex min-w-0 flex-1 items-center gap-3">
+                    {main}
+                  </Link>
+                ) : (
+                  <div className="flex min-w-0 flex-1 items-center gap-3">{main}</div>
+                )}
                 <span className="shrink-0 text-label text-muted-foreground">
-                  {dateFmt.format(new Date(item.createdAt))}
+                  {formatWithDateFormatterOrRaw(item.createdAt, dateFmt)}
                 </span>
                 <Tooltip content={t('remove')}>
                   <span className="inline-flex">
                     <RowDeleteButton
                       variant="ghost"
                       size="icon-xs"
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-                      onClick={() => removeMut.mutate(item)}
+                      aria-label={t('remove')}
+                      className="shrink-0"
+                      onClick={() => void handleDelete(item)}
                       disabled={removeMut.isPending}
+                      loading={deletingId === item.id}
                       tone="default"
                       iconClassName="h-3.5 w-3.5"
                     />
@@ -165,7 +231,7 @@ export default function FavoritesPage() {
           })}
         </ul>
       )}
+      <ConfirmDialogRenderer />
     </PageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -7622,7 +7622,8 @@
     "resultCount": "共 {count} 条",
     "back": "返回",
     "loginRequired": "请先登录",
-    "error": "加载失败"
+    "error": "加载失败",
+    "retry": "重试"
   },
   "signUpPage": {
     "title": "我的报名",

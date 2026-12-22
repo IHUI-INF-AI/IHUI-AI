@@ -3,47 +3,30 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 搜索历史 × 共享屏装配钉桩(2026-12-06)。
+ * 搜索历史页（Web 原生）装配钉桩。
  *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 HistoryScreen(改回自绘即 captured 为 null);
- *  ② 时间先格式化、条数进 meta、类型标 search —— 共享屏只排版不解析业务字段;
- *  ③ 单条删除与清空分别接 DELETE /api/search/history/:id 与 DELETE /api/search/history。
+ * 钉四件事：
+ *  ① 列表展示查询词、时间（异常日期保留原文）与结果数，点行带词回搜索页；
+ *  ② 单条删除按钮常显（不依赖 hover），调用 DELETE 端点并提示成功；
+ *  ③ 清空全部先弹确认框，确认后才发清空请求并提示成功；
+ *  ④ 未登录显示登录引导且不发请求。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, act } from '@testing-library/react'
+import { render, cleanup, waitFor, act, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 
 import SearchHistoryPage from '../page'
 
-interface CapturedProps {
-  t: (key: string) => string
-  items: Array<{
-    id: string
-    targetType: string
-    title: string | null
-    visitedAt: string
-    meta?: string
-    thumbnail?: string | null
-  }>
-  loading: boolean
-  error: string
-  onRefresh: () => void
-  onPressItem: (item: { targetId: string; title: string | null }) => void
-  onBack: () => void
-  onClear?: () => void
-  onDeleteItem?: (item: { id: string }) => void
-  emptyTitle?: string
-  subtitle?: string
-  askAiLabel?: string
-  onAskAi?: () => void
-}
-
 const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
+  ready: true,
+  allow: true,
+  confirmResult: true,
   push: vi.fn(),
   calls: [] as string[],
-  openPanel: vi.fn(),
+  confirmCalls: [] as Array<Record<string, unknown>>,
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
   items: [
     { id: 's1', query: '跨端共享屏', resultsCount: 12, createdAt: '2026-12-01T08:30:00.000Z' },
     { id: 's2', query: '坏时间', resultsCount: 3, createdAt: 'not-a-date' },
@@ -54,85 +37,112 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
   useLocale: () => 'zh-CN',
 }))
-
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ back: vi.fn(), push: mocks.push }),
 }))
-
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
-vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
-vi.mock('@/stores/ai-panel', () => ({ useAiPanelStore: (sel: (s: { openPanel: () => void }) => unknown) => sel({ openPanel: mocks.openPanel }) }))
-vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
-vi.mock('@/components/ai/ai-assist', () => ({
-  AiAlert: () => React.createElement('div', { 'data-testid': 'ai-alert' }),
+vi.mock('@/hooks/use-auth-gate', () => ({
+  useAuthGate: () => ({ ready: mocks.ready, allow: mocks.allow }),
 }))
-
+vi.mock('@/hooks/use-confirm', () => ({
+  useConfirm: () => ({
+    confirm: (config: Record<string, unknown>) => {
+      mocks.confirmCalls.push(config)
+      return Promise.resolve(mocks.confirmResult)
+    },
+    ConfirmDialogRenderer: () => null,
+  }),
+}))
+vi.mock('@/components/common', () => ({
+  AuthGatePrompt: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'auth-gate' }, message),
+  BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
+}))
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: ({ message, onRetry }: { message: string; onRetry?: () => void }) =>
+    React.createElement('button', { type: 'button', onClick: onRetry }, message),
+}))
+vi.mock('@/components/common/Toaster', () => ({
+  toast: {
+    success: (...args: unknown[]) => mocks.toastSuccess(...args),
+    error: (...args: unknown[]) => mocks.toastError(...args),
+  },
+}))
+vi.mock('@/components/feedback', () => ({
+  Tooltip: ({ children }: { children: React.ReactNode }) =>
+    React.createElement(React.Fragment, null, children),
+}))
 vi.mock('@/lib/api', () => ({
   fetchApi: vi.fn((url: string, init?: { method?: string }) => {
     mocks.calls.push(`${init?.method ?? 'GET'} ${url}`)
-    return Promise.resolve({ success: true, data: { list: mocks.items } })
+    if ((init?.method ?? 'GET') === 'GET') {
+      return Promise.resolve({ success: true, data: { list: mocks.items } })
+    }
+    return Promise.resolve({ success: true, data: {} })
   }),
 }))
 
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ data: mocks.items, isLoading: false, error: null, refetch: vi.fn() }),
-  useMutation: (opts: { mutationFn: (arg: string) => Promise<unknown> }) => ({
-    mutate: (arg: string) => {
-      void opts.mutationFn(arg)
-    },
-    isPending: false,
-    variables: undefined,
-  }),
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  HistoryScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'history-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 HistoryScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    React.createElement(QueryClientProvider, { client: qc }, React.createElement(SearchHistoryPage)),
+  )
 }
 
+afterEach(cleanup)
 beforeEach(() => {
-  mocks.captured = null
+  mocks.ready = true
+  mocks.allow = true
+  mocks.confirmResult = true
   mocks.push.mockClear()
-  mocks.openPanel.mockClear()
   mocks.calls.length = 0
+  mocks.confirmCalls.length = 0
+  mocks.toastSuccess.mockClear()
+  mocks.toastError.mockClear()
 })
 
-describe('搜索历史 × HistoryScreen 装配', () => {
-  it('渲染体交给共享屏,不是自绘列表', () => {
-    const { getByTestId } = render(React.createElement(SearchHistoryPage))
-    expect(getByTestId('history-screen')).toBeTruthy()
-    lastProps()
+describe('搜索历史页（Web 原生）', () => {
+  it('展示格式化时间与异常原文，点行带词跳搜索页', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('跨端共享屏')).toBeTruthy())
+    expect(screen.getByText(/not-a-date/)).toBeTruthy()
+    expect(screen.getAllByText(/resultCount/).length).toBeGreaterThan(0)
+    await act(async () => {
+      screen.getByText('跨端共享屏').click()
+    })
+    expect(mocks.push).toHaveBeenCalledWith('/search?q=%E8%B7%A8%E7%AB%AF%E5%85%B1%E4%BA%AB%E5%B1%8F')
   })
 
-  it('时间先格式化、条数进 meta、类型标 search', () => {
-    render(React.createElement(SearchHistoryPage))
-    const items = lastProps().items
-    expect(items[0]!.visitedAt).not.toContain('T08:30')
-    // 词条在本用例里被 mock 成 key 原样返回;这里钉的是"承载器把 resultCount 当 meta 传了"
-    expect(items[0]!.meta).toBe('resultCount')
-    expect(items[0]!.targetType).toBe('search')
-    expect(items[1]!.visitedAt).toBe('not-a-date')
+  it('单条删除按钮常显，点击后调用 DELETE 并提示成功', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('跨端共享屏')).toBeTruthy())
+    const delBtns = screen.getAllByRole('button', { name: 'delete' })
+    expect(delBtns.length).toBe(2)
+    expect(delBtns[0]!.className).not.toContain('opacity-0')
+    await act(async () => {
+      delBtns[0]!.click()
+    })
+    await waitFor(() => expect(mocks.calls).toContain('DELETE /api/search/history/s1'))
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('deleteSuccess'))
   })
 
-  it('单条删除与清空分别打到 DELETE 端点', async () => {
-    render(React.createElement(SearchHistoryPage))
-    const props = lastProps()
+  it('清空全部先确认，确认后发清空请求并提示成功', async () => {
+    renderPage()
+    await waitFor(() => expect(screen.getByText('跨端共享屏')).toBeTruthy())
     await act(async () => {
-      props.onDeleteItem!({ id: 's1' })
+      screen.getByRole('button', { name: 'clearAll' }).click()
     })
-    await act(async () => {
-      props.onClear!()
-    })
-    expect(mocks.calls).toContain('DELETE /api/search/history/s1')
-    expect(mocks.calls).toContain('DELETE /api/search/history')
+    await waitFor(() => expect(mocks.confirmCalls.length).toBe(1))
+    expect(mocks.confirmCalls[0]?.title).toBe('clearConfirmTitle')
+    await waitFor(() => expect(mocks.calls).toContain('DELETE /api/search/history'))
+    await waitFor(() => expect(mocks.toastSuccess).toHaveBeenCalledWith('clearSuccess'))
+  })
+
+  it('未登录显示登录引导且不发请求', async () => {
+    mocks.allow = false
+    renderPage()
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-gate').textContent).toContain('loginRequired'),
+    )
+    expect(mocks.calls.length).toBe(0)
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

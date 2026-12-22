@@ -5191,7 +5191,8 @@
     "subtitle": "のなドキュメントとAPIリファレンス",
     "clearAll": "クリアて",
     "empty": "検索履歴はありません",
-    "back": "戻る"
+    "back": "戻る",
+    "retry": "再試行"
   },
   "signUpPage": {
     "title": "マイ申込",

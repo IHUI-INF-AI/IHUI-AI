@@ -18158,7 +18158,13 @@
       "agent": "Agents",
       "other": "Other"
     },
-    "title": "Favorites"
+    "title": "Favorites",
+    "loginRequired": "Please sign in to view favorites",
+    "loadFailed": "Failed to load favorites",
+    "deleteConfirmTitle": "Remove from favorites",
+    "deleteConfirmDesc": "Remove “{title}” from favorites?",
+    "deleteSuccess": "Removed from favorites",
+    "deleteFailed": "Failed to remove favorite. Please try again."
   },
   "featureCenter": {
     "agents": {
@@ -18494,7 +18500,14 @@
       "followers": "No followers yet",
       "following": "Not following anyone yet",
       "unknown": "No Data"
-    }
+    },
+    "loginRequired": "Please sign in to view following and followers",
+    "loadFailed": "Failed to load following list",
+    "followSuccess": "Followed",
+    "unfollowSuccess": "Unfollowed",
+    "followFailed": "Failed to follow. Please try again.",
+    "unfollowFailed": "Failed to unfollow. Please try again.",
+    "unknownUser": "User"
   },
   "footer": {
     "aboutUs": "About Us",
@@ -24574,7 +24587,15 @@
     "loading": "Loading...",
     "empty": "No search history",
     "resultCount": "{count} result(s)",
-    "delete": "Delete"
+    "delete": "Delete",
+    "loginRequired": "Please sign in to view search history",
+    "loadFailed": "Failed to load search history",
+    "clearConfirmTitle": "Clear search history",
+    "clearConfirmDesc": "Clear all search history? This cannot be undone.",
+    "deleteSuccess": "Search history item deleted",
+    "deleteFailed": "Failed to delete. Please try again.",
+    "clearSuccess": "Search history cleared",
+    "clearFailed": "Failed to clear. Please try again."
   },
   "selfMedia": {
     "automationPage": {
@@ -26270,7 +26291,8 @@
       "resetFilters": "Reset filters",
       "searchNoResults": "No matching notifications",
       "readTitle": "Read",
-      "searchPlaceholder": "Search notification titles or content"
+      "searchPlaceholder": "Search notification titles or content",
+      "loginRequired": "Please sign in to view notifications"
     },
     "profile": {
       "accountInfo": "Account Info",
@@ -26324,7 +26346,10 @@
       "sendOldCode": "Get Old Code",
       "userId": "User ID",
       "voiceRecord": "Voice Recording",
-      "title": "User Profile"
+      "title": "User Profile",
+      "loginRequired": "Please sign in to view your profile",
+      "profileLoadFailed": "Failed to load profile",
+      "usageLoadFailed": "Failed to load AI usage"
     },
     "public": {
       "follow": "Follow",

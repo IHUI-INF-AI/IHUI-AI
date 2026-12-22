@@ -86,7 +86,13 @@ const AnalyticsCapture = dynamic(
   { ssr: false, loading: () => null },
 )
 import { NavigationProgress } from '@/components/common/NavigationProgress'
-import { WorkspacePermissionRequestDialog } from '@/components/workspace/workspace-permission-request-dialog'
+const WorkspacePermissionRequestDialog = dynamic(
+  () =>
+    import('@/components/workspace/workspace-permission-request-dialog').then(
+      (m) => m.WorkspacePermissionRequestDialog,
+    ),
+  { ssr: false, loading: () => null },
+)
 import { GlobalTopBar } from '@/components/layout/GlobalTopBar'
 import { FLOATING_BANNER_ANCHOR_STYLE } from '@/components/layout/FloatingBanner'
 import { TopBarBackAutoRegister } from '@/components/layout/TopBarBackAutoRegister'
@@ -637,13 +643,11 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
         </div>
         {/* 更新/安装提示、埋点等非首屏 chrome 下沉为独立叶子组件，空闲后才挂载，
             不再因为 ready 状态翻转把 GlobalShell 整棵树重渲染一遍。 */}
-        <DeferredChrome />
+        <DeferredChrome userId={currentUserId} />
         {/*
-        工作区人工审计确认弹窗(全局挂载,任意页面触发 FS 工具权限请求时弹出)。
-        Dialog 内部通过 usePermissionRequest 订阅 workspace.permission.request WS 事件。
-        未登录时不订阅、未挂载,登录后自动启用。
+        工作区人工审计确认弹窗移到 DeferredChrome 空闲期挂载:挂载时会拉 pending 列表兜底,
+        不会漏掉此前到达的权限请求;首屏不再为此发请求/加载弹窗代码。
       */}
-        <WorkspacePermissionRequestDialog userId={currentUserId} />
         {/* 桌面端应用更新常驻胶囊(平台独占:仅 Tauri 环境渲染,浏览器端不加载)。
           内部调用 useUpdateReady hook,启动静默检查 + 监听托盘菜单 desktop-check-update 事件。 */}
         {tauriHost ? <UpdatePrompt /> : null}
@@ -664,7 +668,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
  * 首屏空闲后才挂载的非关键 chrome。状态只属于本叶子组件，
  * 到点挂载时不会触发 GlobalShell 整树重渲染（2026-12-22 性能修复）。
  */
-function DeferredChrome() {
+function DeferredChrome({ userId }: { userId?: string }) {
   const [ready, setReady] = React.useState(false)
   React.useEffect(() => {
     let cancelled = false
@@ -713,6 +717,8 @@ function DeferredChrome() {
       <VisitTracker />
       {/* 全局行为埋点:自动采集点击/搜索/下载/表单提交 → analytics_events */}
       <AnalyticsCapture />
+      {/* 工作区权限确认弹窗:空闲挂载时拉取 pending 列表兜底(不漏请求) */}
+      <WorkspacePermissionRequestDialog userId={userId} />
     </>
   )
 }

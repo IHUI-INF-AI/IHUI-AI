@@ -1,0 +1,960 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import Fastify, { type FastifyInstance } from 'fastify'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+const hoisted = vi.hoisted(() => {
+  process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test'
+  process.env.JWT_SECRET ??= 'test-jwt-secret-for-vitest-at-least-32-chars'
+  return {
+    recordCalls: [] as Array<Record<string, unknown>>,
+    fullAccessError: null as { statusCode: number; code: string; message: string } | null,
+    apiKeyContext: {
+      id: 'key-1',
+      userId: 'user-1',
+      key: 'ihui_test_key',
+      permissions: ['*'],
+      allowedModels: [] as string[] | null,
+    } as {
+      id: string
+      userId: string
+      key: string
+      permissions: string[]
+      allowedModels: string[] | null
+    } | null,
+  }
+})
+
+vi.mock('../src/plugins/api-key-auth.js', () => ({
+  requireApiKeyAuth: async (
+    request: Record<string, unknown>,
+    reply: { status: (code: number) => { send: (body: unknown) => unknown } },
+  ) => {
+    if (!hoisted.apiKeyContext) {
+      reply.status(401).send({ error: 'API key authentication required' })
+      return
+    }
+    request.apiKey = hoisted.apiKeyContext
+  },
+}))
+
+vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
+  class MagpieGatewayApiError extends Error {
+    statusCode: number
+    code: string
+    constructor(message: string, statusCode: number, code: string) {
+      super(message)
+      this.name = 'MagpieGatewayApiError'
+      this.statusCode = statusCode
+      this.code = code
+    }
+  }
+  return {
+    MagpieGatewayApiError,
+    assertMagpieFullAccess: async () => {
+      if (hoisted.fullAccessError) {
+        throw new MagpieGatewayApiError(
+          hoisted.fullAccessError.message,
+          hoisted.fullAccessError.statusCode,
+          hoisted.fullAccessError.code,
+        )
+      }
+    },
+  }
+})
+
+vi.mock('../src/services/permission-entries.js', () => ({
+  requireEntryPermission: async () => {},
+  permissionDeniedMessage: () => null,
+}))
+
+vi.mock('../src/services/relay-billing-service.js', () => ({
+  recordCall: async (entry: Record<string, unknown>) => {
+    hoisted.recordCalls.push(entry)
+  },
+}))
+
+import magpieSessionsMcpRoutes from '../src/routes/magpie-sessions-mcp.js'
+import {
+  formatSessionSearchText,
+  normalizeSessionAgent,
+  parseClaudeCodeTranscript,
+  parseCodexTranscript,
+  parseGeminiTranscript,
+  parseSessionNeedle,
+  parseTranscriptByAgent,
+  readLocalSession,
+  resetSessionContentCacheForTest,
+  searchLocalSessions,
+} from '../src/services/relay-magpie-session-content.js'
+
+function jsonl(...rows: unknown[]): string {
+  return rows.map((row) => JSON.stringify(row)).join('\n')
+}
+
+describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
+  let app: FastifyInstance
+  let root: string
+  let roots: Record<string, string>
+  let opencodeDb: string
+  let opencodeLegacyRoot: string
+  const envBackup: Record<string, string | undefined> = {}
+  const envKeys = [
+    'MAGPIE_CLAUDE_SESSIONS_DIR',
+    'MAGPIE_CODEX_SESSIONS_DIR',
+    'MAGPIE_PI_SESSIONS_DIR',
+    'MAGPIE_OH_MY_PI_SESSIONS_DIR',
+    'MAGPIE_GEMINI_SESSIONS_DIR',
+    'MAGPIE_OPENCODE_DB_PATH',
+    'MAGPIE_OPENCODE_LEGACY_DIR',
+  ]
+
+  beforeAll(async () => {
+    root = mkdtempSync(path.join(tmpdir(), 'ihui-magpie-sessions-mcp-'))
+    roots = {
+      claude: path.join(root, 'claude'),
+      codex: path.join(root, 'codex'),
+      pi: path.join(root, 'pi'),
+      omp: path.join(root, 'omp'),
+      gemini: path.join(root, 'gemini'),
+    }
+    for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
+
+    writeFileSync(
+      path.join(roots.claude!, 'project-session.jsonl'),
+      jsonl(
+        {
+          type: 'user',
+          sessionId: 'claude-sess-1',
+          cwd: '/repo/gateway',
+          timestamp: '2026-12-20T10:00:00.000Z',
+          message: { role: 'user', content: 'Fix the login timeout bug in gateway' },
+        },
+        {
+          type: 'assistant',
+          sessionId: 'claude-sess-1',
+          timestamp: '2026-12-20T10:01:00.000Z',
+          message: {
+            role: 'assistant',
+            content: [
+              { type: 'text', text: 'I found the timeout in the retry loop.' },
+              {
+                type: 'tool_use',
+                name: 'Bash',
+                input: { command: 'grep -n timeout src/retry.ts' },
+              },
+            ],
+          },
+        },
+        {
+          type: 'user',
+          sessionId: 'claude-sess-1',
+          timestamp: '2026-12-20T10:01:05.000Z',
+          message: {
+            role: 'user',
+            content: [{ type: 'tool_result', content: 'src/retry.ts:42 timeout=30s' }],
+          },
+        },
+        {
+          type: 'assistant',
+          sessionId: 'claude-sess-1',
+          timestamp: '2026-12-20T10:02:00.000Z',
+          message: { role: 'assistant', content: 'Fixed by raising the timeout to 60s.' },
+        },
+      ),
+    )
+
+    writeFileSync(
+      path.join(roots.codex!, 'rollout-2026-12-21.jsonl'),
+      jsonl(
+        {
+          timestamp: '2026-12-21T08:00:00.000Z',
+          type: 'session_meta',
+          payload: {
+            id: 'codex-sess-1',
+            cwd: '/work/billing',
+            timestamp: '2026-12-21T08:00:00.000Z',
+          },
+        },
+        {
+          timestamp: '2026-12-21T08:00:01.000Z',
+          type: 'response_item',
+          payload: {
+            type: 'message',
+            role: 'user',
+            content: [{ type: 'input_text', text: 'Review the billing timeout logic' }],
+          },
+        },
+        {
+          timestamp: '2026-12-21T08:00:05.000Z',
+          type: 'response_item',
+          payload: { type: 'function_call', name: 'shell', arguments: '{"cmd":"rg timeout"}' },
+        },
+        {
+          timestamp: '2026-12-21T08:00:06.000Z',
+          type: 'response_item',
+          payload: { type: 'function_call_output', output: 'billing/retry.ts:10 timeout' },
+        },
+        {
+          timestamp: '2026-12-21T08:00:10.000Z',
+          type: 'response_item',
+          payload: {
+            type: 'message',
+            role: 'assistant',
+            content: [{ type: 'output_text', text: 'The billing timeout is fine.' }],
+          },
+        },
+        {
+          timestamp: '2026-12-21T08:00:01.000Z',
+          type: 'event_msg',
+          payload: { type: 'user_message', message: 'Review the billing timeout logic' },
+        },
+      ),
+    )
+
+    writeFileSync(
+      path.join(roots.pi!, 'session-pi.jsonl'),
+      jsonl(
+        { type: 'session', id: 'pi-sess-1', cwd: '/work/cache' },
+        {
+          type: 'message',
+          timestamp: '2026-12-19T09:00:00.000Z',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: 'Tune the cache eviction policy' }],
+          },
+        },
+        {
+          type: 'message',
+          timestamp: '2026-12-19T09:00:10.000Z',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Use an LRU cache eviction policy.' }],
+          },
+        },
+      ),
+    )
+
+    writeFileSync(
+      path.join(roots.gemini!, 'session-gemini-1.json'),
+      JSON.stringify({
+        sessionId: 'gemini-sess-1',
+        cwd: '/work/search',
+        lastUpdated: '2026-12-18T12:00:00.000Z',
+        messages: [
+          {
+            type: 'user',
+            content: 'Explain vector index rebuild',
+            timestamp: '2026-12-18T11:59:00.000Z',
+          },
+          {
+            type: 'gemini',
+            content: 'Vector index rebuild happens in the background.',
+            timestamp: '2026-12-18T12:00:00.000Z',
+          },
+        ],
+      }),
+    )
+
+    writeFileSync(
+      path.join(roots.claude!, 'long-session.jsonl'),
+      jsonl(
+        {
+          type: 'user',
+          sessionId: 'claude-long',
+          timestamp: '2026-12-17T10:00:00.000Z',
+          message: { role: 'user', content: 'padding message one '.repeat(40) },
+        },
+        {
+          type: 'assistant',
+          sessionId: 'claude-long',
+          timestamp: '2026-12-17T10:01:00.000Z',
+          message: { role: 'assistant', content: 'padding message two '.repeat(40) },
+        },
+        {
+          type: 'assistant',
+          sessionId: 'claude-long',
+          timestamp: '2026-12-17T10:02:00.000Z',
+          message: { role: 'assistant', content: 'padding message three '.repeat(40) },
+        },
+      ),
+    )
+
+    writeFileSync(
+      path.join(roots.codex!, 'long-rollout.jsonl'),
+      jsonl(
+        { type: 'session_meta', payload: { id: 'codex-long' } },
+        {
+          timestamp: '2026-12-16T10:00:00.000Z',
+          type: 'response_item',
+          payload: {
+            type: 'message',
+            role: 'assistant',
+            content: [{ type: 'output_text', text: `longword ${'y'.repeat(9000)}` }],
+          },
+        },
+      ),
+    )
+
+    opencodeDb = path.join(root, 'opencode.db')
+    const sqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    const db = new sqlite.DatabaseSync(opencodeDb)
+    db.exec(`
+      CREATE TABLE session_v2 (id TEXT, directory TEXT, title TEXT, time_updated INTEGER);
+      CREATE TABLE session_message (session_id TEXT, type TEXT, seq INTEGER, data TEXT, time_created INTEGER);
+      CREATE TABLE session (id TEXT, directory TEXT, title TEXT, time_updated INTEGER);
+      CREATE TABLE message (id TEXT, session_id TEXT, data TEXT);
+      CREATE TABLE part (id TEXT, message_id TEXT, data TEXT);
+    `)
+    db.prepare(
+      'INSERT INTO session_v2 (id, directory, title, time_updated) VALUES (?, ?, ?, ?)',
+    ).run(
+      'oc-v2',
+      '/work/opencode-v2',
+      'OpenCode v2 session',
+      Date.parse('2026-12-22T06:00:00.000Z'),
+    )
+    const insertV2 = db.prepare(
+      'INSERT INTO session_message (session_id, type, seq, data, time_created) VALUES (?, ?, ?, ?, ?)',
+    )
+    insertV2.run(
+      'oc-v2',
+      'user',
+      1,
+      JSON.stringify({
+        text: 'Investigate schema migration in OpenCode v2',
+        time: { created: '2026-12-22T05:50:00.000Z' },
+      }),
+      Date.parse('2026-12-22T05:50:00.000Z'),
+    )
+    insertV2.run(
+      'oc-v2',
+      'assistant',
+      2,
+      JSON.stringify({
+        model: { id: 'gpt-5' },
+        content: [
+          { type: 'text', text: 'Schema migration completed in the v2 store.' },
+          {
+            type: 'tool',
+            name: 'bash',
+            state: {
+              input: { command: 'ls' },
+              output: 'migration-report.txt',
+              content: [{ type: 'text', text: 'extra v2 output' }],
+            },
+          },
+          { type: 'text', text: 'hidden', synthetic: true },
+        ],
+        time: { created: '2026-12-22T05:51:00.000Z' },
+      }),
+      Date.parse('2026-12-22T05:51:00.000Z'),
+    )
+
+    db.prepare('INSERT INTO session (id, directory, title, time_updated) VALUES (?, ?, ?, ?)').run(
+      'oc-v1',
+      '/work/opencode-v1',
+      'OpenCode v1 session',
+      Date.parse('2026-12-21T05:00:00.000Z'),
+    )
+    const insertMessage = db.prepare('INSERT INTO message (id, session_id, data) VALUES (?, ?, ?)')
+    insertMessage.run(
+      'oc-m1',
+      'oc-v1',
+      JSON.stringify({
+        id: 'oc-m1',
+        role: 'user',
+        time: { created: Date.parse('2026-12-21T04:50:00.000Z') },
+      }),
+    )
+    insertMessage.run(
+      'oc-m2',
+      'oc-v1',
+      JSON.stringify({
+        id: 'oc-m2',
+        role: 'assistant',
+        modelID: 'claude-sonnet',
+        time: { created: Date.parse('2026-12-21T04:51:00.000Z') },
+      }),
+    )
+    const insertPart = db.prepare('INSERT INTO part (id, message_id, data) VALUES (?, ?, ?)')
+    insertPart.run(
+      'oc-p1',
+      'oc-m1',
+      JSON.stringify({ type: 'text', text: 'Legacy v1 prompt about widgets' }),
+    )
+    insertPart.run(
+      'oc-p2',
+      'oc-m2',
+      JSON.stringify({ type: 'text', text: 'Legacy v1 answer uses widgets' }),
+    )
+    insertPart.run(
+      'oc-p3',
+      'oc-m2',
+      JSON.stringify({
+        type: 'tool',
+        tool: 'read',
+        state: { input: { path: 'widgets.ts' }, output: 'widget-count: 3' },
+      }),
+    )
+    insertPart.run(
+      'oc-p4',
+      'oc-m2',
+      JSON.stringify({ type: 'text', text: 'should be ignored', ignored: true }),
+    )
+    db.close()
+
+    opencodeLegacyRoot = path.join(root, 'opencode-legacy')
+    const legacyStorage = path.join(opencodeLegacyRoot, 'storage')
+    mkdirSync(path.join(legacyStorage, 'session', 'proj'), { recursive: true })
+    mkdirSync(path.join(legacyStorage, 'message', 'oc-legacy'), { recursive: true })
+    mkdirSync(path.join(legacyStorage, 'part', 'legacy-m1'), { recursive: true })
+    mkdirSync(path.join(legacyStorage, 'part', 'legacy-m2'), { recursive: true })
+    writeFileSync(
+      path.join(legacyStorage, 'session', 'proj', 'oc-legacy.json'),
+      JSON.stringify({
+        id: 'oc-legacy',
+        title: 'OpenCode legacy storage',
+        directory: '/work/legacy',
+        time: {
+          created: Date.parse('2026-12-20T05:00:00.000Z'),
+          updated: Date.parse('2026-12-20T05:10:00.000Z'),
+        },
+      }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'message', 'oc-legacy', 'legacy-m1.json'),
+      JSON.stringify({
+        id: 'legacy-m1',
+        role: 'user',
+        time: { created: Date.parse('2026-12-20T05:01:00.000Z') },
+      }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'message', 'oc-legacy', 'legacy-m2.json'),
+      JSON.stringify({
+        id: 'legacy-m2',
+        role: 'assistant',
+        modelID: 'gpt-5',
+        time: { created: Date.parse('2026-12-20T05:02:00.000Z') },
+      }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'part', 'legacy-m1', 'legacy-p1.json'),
+      JSON.stringify({ type: 'text', text: 'Legacy JSON prompt mentions frobnicator' }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'part', 'legacy-m2', 'legacy-p2.json'),
+      JSON.stringify({ type: 'text', text: 'Legacy JSON answer' }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'part', 'legacy-m2', 'legacy-p3.json'),
+      JSON.stringify({
+        type: 'tool',
+        name: 'grep',
+        state: { input: { pattern: 'frobnicator' }, output: 'src/frob.ts:12' },
+      }),
+    )
+
+    for (const key of envKeys) envBackup[key] = process.env[key]
+    process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
+    process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
+    process.env.MAGPIE_PI_SESSIONS_DIR = roots.pi
+    process.env.MAGPIE_OH_MY_PI_SESSIONS_DIR = roots.omp
+    process.env.MAGPIE_GEMINI_SESSIONS_DIR = roots.gemini
+    process.env.MAGPIE_OPENCODE_DB_PATH = opencodeDb
+    process.env.MAGPIE_OPENCODE_LEGACY_DIR = path.join(opencodeLegacyRoot, 'storage', 'message')
+    resetSessionContentCacheForTest()
+
+    app = Fastify({ logger: false })
+    await app.register(magpieSessionsMcpRoutes)
+    await app.ready()
+  })
+
+  afterAll(async () => {
+    await app.close()
+    for (const key of envKeys) {
+      if (envBackup[key] === undefined) delete process.env[key]
+      else process.env[key] = envBackup[key]
+    }
+    resetSessionContentCacheForTest()
+    rmSync(root, { recursive: true, force: true })
+  })
+
+  beforeEach(() => {
+    hoisted.recordCalls.length = 0
+    hoisted.fullAccessError = null
+    hoisted.apiKeyContext = {
+      id: 'key-1',
+      userId: 'user-1',
+      key: 'ihui_test_key',
+      permissions: ['*'],
+      allowedModels: [],
+    }
+  })
+
+  function rpc(body: unknown, options: Record<string, unknown> = {}) {
+    return app.inject({
+      method: 'POST',
+      url: '/mcp/magpie/sessions',
+      payload: body,
+      ...options,
+    })
+  }
+
+  it('解析 Claude Code、Codex、Gemini 会话正文与工具调用', () => {
+    const claude = parseClaudeCodeTranscript(
+      jsonl(
+        {
+          type: 'user',
+          sessionId: 'c1',
+          cwd: '/repo',
+          timestamp: '2026-12-20T10:00:00.000Z',
+          message: { role: 'user', content: 'fix login timeout' },
+        },
+        {
+          type: 'assistant',
+          timestamp: '2026-12-20T10:01:00.000Z',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'tool_use', name: 'Bash', input: { command: 'rg timeout' } }],
+          },
+        },
+        {
+          type: 'user',
+          timestamp: '2026-12-20T10:01:05.000Z',
+          message: {
+            role: 'user',
+            content: [{ type: 'tool_result', content: 'src/a.ts:1 timeout' }],
+          },
+        },
+      ),
+      '/tmp/claude.jsonl',
+    )
+    expect(claude.id).toBe('c1')
+    expect(claude.cwd).toBe('/repo')
+    expect(claude.title).toBe('fix login timeout')
+    expect(claude.turns.map((t) => t.role)).toEqual(['user', 'assistant', 'tool'])
+    expect(claude.turns[1]!.text).toContain('[tool Bash]')
+    expect(claude.turns[2]!.text).toContain('[tool result]')
+
+    const codex = parseCodexTranscript(
+      jsonl(
+        {
+          timestamp: '2026-12-21T08:00:00.000Z',
+          type: 'session_meta',
+          payload: { id: 'x1', cwd: '/work' },
+        },
+        {
+          timestamp: '2026-12-21T08:00:01.000Z',
+          type: 'response_item',
+          payload: {
+            type: 'message',
+            role: 'user',
+            content: [{ type: 'input_text', text: 'review timeout' }],
+          },
+        },
+        {
+          timestamp: '2026-12-21T08:00:02.000Z',
+          type: 'response_item',
+          payload: { type: 'custom_tool_call', name: 'shell', arguments: '{"cmd":"rg"}' },
+        },
+        {
+          timestamp: '2026-12-21T08:00:03.000Z',
+          type: 'event_msg',
+          payload: { type: 'user_message', message: 'review timeout' },
+        },
+      ),
+      '/tmp/codex.jsonl',
+    )
+    expect(codex.id).toBe('x1')
+    expect(codex.cwd).toBe('/work')
+    expect(codex.turns.filter((t) => t.role === 'user')).toHaveLength(1)
+    expect(codex.turns.some((t) => t.role === 'tool' && t.text.includes('[tool shell]'))).toBe(true)
+
+    const gemini = parseGeminiTranscript(
+      JSON.stringify({
+        sessionId: 'g1',
+        messages: [
+          { type: 'user', content: 'rebuild index' },
+          { type: 'gemini', content: 'background rebuild' },
+        ],
+      }),
+      '/tmp/session-gemini.json',
+    )
+    expect(gemini.id).toBe('g1')
+    expect(gemini.turns.map((t) => t.role)).toEqual(['user', 'assistant'])
+    expect(
+      parseTranscriptByAgent('pi', jsonl({ type: 'session', id: 'p1' }), '/tmp/p.jsonl').id,
+    ).toBe('p1')
+  })
+
+  it('Agent 别名、查询分词与空查询校验', () => {
+    expect(normalizeSessionAgent('Claude-Code')).toBe('claude-code')
+    expect(normalizeSessionAgent('claude')).toBe('claude-code')
+    expect(normalizeSessionAgent('Codex')).toBe('codex')
+    expect(normalizeSessionAgent('omp')).toBe('oh-my-pi')
+    expect(normalizeSessionAgent('gemini')).toBe('gemini-cli')
+    expect(normalizeSessionAgent('')).toBe('')
+    expect(() => normalizeSessionAgent('unknown-agent')).toThrow(/unknown agent/)
+    expect(parseSessionNeedle('"login timeout" gateway!!')).toEqual(['login timeout', 'gateway'])
+    expect(() => searchLocalSessions({ query: '   ', env: process.env })).toThrow(/query is empty/)
+    expect(() => searchLocalSessions({ query: '!!!', env: process.env })).toThrow(/no words/)
+  })
+
+  it('search_sessions 跨 Agent 搜索、引号短语、Agent/时间过滤与 limit', () => {
+    const all = searchLocalSessions({
+      query: 'timeout',
+      env: process.env,
+      now: Date.parse('2026-12-22T00:00:00.000Z'),
+    })
+    expect(all.hits.map((h) => h.session)).toEqual([
+      'codex:codex-sess-1',
+      'claude-code:claude-sess-1',
+    ])
+    expect(all.total).toBe(2)
+
+    const quoted = searchLocalSessions({
+      query: '"login timeout"',
+      env: process.env,
+      now: Date.parse('2026-12-22T00:00:00.000Z'),
+    })
+    expect(quoted.hits).toHaveLength(1)
+    expect(quoted.hits[0]!.session).toBe('claude-code:claude-sess-1')
+    expect(quoted.hits[0]!.role).toBe('user')
+
+    const codexOnly = searchLocalSessions({
+      query: 'timeout',
+      agent: 'codex',
+      env: process.env,
+      now: Date.parse('2026-12-22T00:00:00.000Z'),
+    })
+    expect(codexOnly.hits.map((h) => h.session)).toEqual(['codex:codex-sess-1'])
+
+    const recent = searchLocalSessions({
+      query: 'timeout',
+      days: 2,
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(recent.hits.map((h) => h.session)).toEqual(['codex:codex-sess-1'])
+
+    const limited = searchLocalSessions({
+      query: 'timeout',
+      limit: 1,
+      env: process.env,
+      now: Date.parse('2026-12-22T00:00:00.000Z'),
+    })
+    expect(limited.hits).toHaveLength(1)
+    expect(limited.total).toBe(2)
+    expect(formatSessionSearchText(limited)).toContain('higher limit')
+
+    const none = searchLocalSessions({ query: 'no-such-phrase', env: process.env })
+    expect(none.hits).toHaveLength(0)
+    expect(formatSessionSearchText(none)).toContain('No sessions found')
+
+    const cacheSearch = searchLocalSessions({ query: 'eviction policy', env: process.env })
+    expect(cacheSearch.hits[0]!.session).toBe('pi:pi-sess-1')
+    const vector = searchLocalSessions({ query: 'vector index', env: process.env })
+    expect(vector.hits[0]!.session).toBe('gemini-cli:gemini-sess-1')
+  })
+
+  it('支持 OpenCode SQLite v1/v2 与旧版 JSON 存储', () => {
+    expect(normalizeSessionAgent('OpenCode')).toBe('opencode')
+    const opencodeRoots = { opencode: [opencodeDb] }
+    const v2Search = searchLocalSessions({
+      query: 'schema migration',
+      agent: 'opencode',
+      env: process.env,
+      roots: opencodeRoots,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(v2Search.hits.map((h) => h.session)).toEqual(['opencode:oc-v2'])
+    expect(v2Search.hits[0]!.role).toBe('user')
+
+    const v1Tool = searchLocalSessions({
+      query: 'widget-count',
+      agent: 'opencode',
+      env: process.env,
+      roots: opencodeRoots,
+    })
+    expect(v1Tool.hits.map((h) => h.session)).toEqual(['opencode:oc-v1'])
+    expect(v1Tool.hits[0]!.role).toBe('tool')
+    expect(v1Tool.hits[0]!.snippet).toContain('widget-count: 3')
+
+    const v2Read = readLocalSession({
+      session: 'opencode:oc-v2',
+      env: process.env,
+      roots: opencodeRoots,
+    })
+    expect(v2Read.title).toBe('OpenCode v2 session')
+    expect(v2Read.cwd).toBe('/work/opencode-v2')
+    expect(v2Read.turns.map((t) => t.role)).toEqual(['user', 'assistant', 'tool', 'tool'])
+    expect(v2Read.text).toContain('Schema migration completed in the v2 store.')
+    expect(v2Read.text).toContain('[tool bash]')
+    expect(v2Read.text).toContain('extra v2 output')
+    expect(v2Read.text).not.toContain('hidden')
+
+    const v1Read = readLocalSession({
+      session: 'opencode:oc-v1',
+      env: process.env,
+      roots: opencodeRoots,
+    })
+    expect(v1Read.text).toContain('Legacy v1 prompt about widgets')
+    expect(v1Read.text).toContain('[tool read]')
+    expect(v1Read.text).toContain('[tool result read]')
+    expect(v1Read.text).toContain('widget-count: 3')
+    expect(v1Read.text).not.toContain('should be ignored')
+
+    const legacyStorage = path.join(opencodeLegacyRoot, 'storage')
+    const legacySearch = searchLocalSessions({
+      query: 'frobnicator',
+      agent: 'opencode',
+      env: process.env,
+      roots: { opencode: [legacyStorage] },
+    })
+    expect(legacySearch.hits.map((h) => h.session)).toEqual(['opencode:oc-legacy'])
+    const legacyRead = readLocalSession({
+      session: 'opencode:oc-legacy',
+      env: process.env,
+      roots: { opencode: [legacyStorage] },
+    })
+    expect(legacyRead.turns.map((t) => t.role)).toEqual(['user', 'assistant', 'tool', 'tool'])
+    expect(legacyRead.text).toContain('Legacy JSON answer')
+    expect(legacyRead.text).toContain('[tool result grep]')
+    expect(legacyRead.text).toContain('src/frob.ts:12')
+
+    const databaseWins = searchLocalSessions({
+      query: 'frobnicator',
+      agent: 'opencode',
+      env: process.env,
+      roots: { opencode: [opencodeDb, legacyStorage] },
+    })
+    expect(databaseWins.hits).toHaveLength(0)
+
+    const brokenDb = path.join(root, 'opencode-broken.db')
+    writeFileSync(brokenDb, 'this is not a sqlite database')
+    const fallback = searchLocalSessions({
+      query: 'frobnicator',
+      agent: 'opencode',
+      env: process.env,
+      roots: { opencode: [brokenDb, legacyStorage] },
+    })
+    expect(fallback.hits.map((h) => h.session)).toEqual(['opencode:oc-legacy'])
+
+    const crossAgent = searchLocalSessions({
+      query: 'schema migration',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(crossAgent.hits.some((h) => h.session === 'opencode:oc-v2')).toBe(true)
+  })
+
+  it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
+    const byFind = readLocalSession({
+      session: 'claude-code:claude-sess-1',
+      find: 'login timeout',
+      env: process.env,
+    })
+    expect(byFind.start).toBe(0)
+    expect(byFind.text).toContain('Session claude-code:claude-sess-1')
+    expect(byFind.text).toContain('Fix the login timeout bug in gateway')
+    expect(byFind.text).toContain('[tool Bash]')
+    expect(byFind.text).toContain('Fixed by raising the timeout to 60s.')
+
+    const fromTool = readLocalSession({
+      session: 'claude-code:claude-sess-1',
+      from: 1,
+      env: process.env,
+    })
+    expect(fromTool.start).toBe(1)
+    expect(fromTool.text).not.toContain('fix login timeout')
+    expect(fromTool.text).toContain('I found the timeout')
+
+    const foundLater = readLocalSession({
+      session: 'claude-code:claude-sess-1',
+      find: 'raising the timeout',
+      env: process.env,
+    })
+    expect(foundLater.start).toBe(0)
+
+    const paginated = readLocalSession({
+      session: 'claude-code:claude-long',
+      maxChars: 1000,
+      env: process.env,
+    })
+    expect(paginated.nextFrom).toBeDefined()
+    expect(paginated.text).toContain('more: call read_session')
+    const next = readLocalSession({
+      session: 'claude-code:claude-long',
+      from: paginated.nextFrom,
+      env: process.env,
+    })
+    expect(next.start).toBe(paginated.nextFrom)
+
+    const cut = readLocalSession({ session: 'codex:codex-long', env: process.env })
+    expect(cut.text).toContain('cut; call read_session with full=true')
+    const full = readLocalSession({ session: 'codex:codex-long', full: true, env: process.env })
+    expect(full.text).toContain('longword')
+    expect(full.text).toContain('y'.repeat(9000))
+    expect(full.text).not.toContain('(cut; call read_session')
+
+    expect(() => readLocalSession({ session: 'bad', env: process.env })).toThrow(/agent:id/)
+    expect(() => readLocalSession({ session: 'claude-code:missing', env: process.env })).toThrow(
+      /no session/,
+    )
+    expect(() =>
+      readLocalSession({ session: 'claude-code:claude-sess-1', from: 99, env: process.env }),
+    ).toThrow(/past the end/)
+  })
+
+  it('GET 卡片、initialize 与 tools/list 同名对齐 Magpie', async () => {
+    const card = await app.inject({ method: 'GET', url: '/mcp/magpie/sessions' })
+    expect(card.statusCode).toBe(200)
+    expect(card.json().name).toBe('ihui-magpie-sessions')
+    expect(card.json().tools.map((t: { name: string }) => t.name)).toEqual([
+      'search_sessions',
+      'read_session',
+    ])
+    expect(card.headers['cache-control']).toBe('no-store')
+
+    const init = await rpc({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-03-26' },
+    })
+    expect(init.statusCode).toBe(200)
+    expect(init.json().result.serverInfo.name).toBe('ihui-magpie-sessions')
+    expect(init.json().result.protocolVersion).toBe('2025-03-26')
+
+    const list = await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' })
+    const names = list.json().result.tools.map((t: { name: string }) => t.name)
+    expect(names).toEqual(['search_sessions', 'read_session'])
+    const searchTool = list.json().result.tools[0]
+    expect(searchTool.inputSchema.required).toEqual(['query'])
+    expect(searchTool.annotations.readOnlyHint).toBe(true)
+  })
+
+  it('tools/call search_sessions 与 read_session 返回正文并记调用流水', async () => {
+    const search = await rpc({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'search_sessions', arguments: { query: 'timeout', agent: 'claude' } },
+    })
+    expect(search.statusCode).toBe(200)
+    const searchResult = search.json().result
+    expect(searchResult.isError).toBeUndefined()
+    expect(searchResult.content[0].text).toContain('claude-code:claude-sess-1')
+    expect(searchResult.structuredContent.total).toBe(1)
+    expect(searchResult.structuredContent.hits[0].session).toBe('claude-code:claude-sess-1')
+
+    const read = await rpc({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: {
+        name: 'read_session',
+        arguments: { session: 'claude-code:claude-sess-1', find: 'tool result', max_chars: 2000 },
+      },
+    })
+    const readResult = read.json().result
+    expect(readResult.isError).toBeUndefined()
+    expect(readResult.content[0].text).toContain('Session claude-code:claude-sess-1')
+    expect(readResult.structuredContent.totalTurns).toBe(4)
+    expect(readResult.structuredContent.turns.length).toBeGreaterThan(0)
+
+    const badArgs = await rpc({
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: { name: 'search_sessions', arguments: {} },
+    })
+    expect(badArgs.json().result.isError).toBe(true)
+    expect(badArgs.json().result.content[0].text).toContain('query is empty')
+
+    const missing = await rpc({
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: { name: 'read_session', arguments: { session: 'claude-code:missing' } },
+    })
+    expect(missing.json().result.isError).toBe(true)
+    expect(missing.json().result.content[0].text).toContain('no session')
+
+    const unknownTool = await rpc({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'nope', arguments: {} },
+    })
+    expect(unknownTool.json().error.code).toBe(-32602)
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(hoisted.recordCalls.length).toBeGreaterThanOrEqual(2)
+    const successCall = hoisted.recordCalls.find((c) => c.status === 'success')
+    expect(successCall?.model).toBe('mcp-tool-search_sessions')
+    expect((successCall?.metadata as Record<string, unknown>)?.protocol).toBe('magpie-sessions-mcp')
+    expect((successCall?.metadata as Record<string, unknown>)?.server).toBe('sessions')
+  })
+
+  it('来源门禁、缺 Key 与受限 Key 一律拒绝', async () => {
+    const body = { jsonrpc: '2.0', id: 1, method: 'tools/list' }
+    const remote = await rpc(body, { remoteAddress: '203.0.113.9' })
+    expect(remote.statusCode).toBe(403)
+    expect(remote.json().code).toBe('local_only')
+
+    const browser = await rpc(body, { headers: { origin: 'https://evil.example.test' } })
+    expect(browser.statusCode).toBe(403)
+    expect(browser.json().code).toBe('browser_forbidden')
+
+    const referer = await rpc(body, { headers: { referer: 'https://evil.example.test/x' } })
+    expect(referer.statusCode).toBe(403)
+    expect(referer.json().code).toBe('browser_forbidden')
+
+    const secFetch = await rpc(body, { headers: { 'sec-fetch-site': 'cross-site' } })
+    expect(secFetch.statusCode).toBe(403)
+    expect(secFetch.json().code).toBe('browser_forbidden')
+
+    const rebind = await rpc(body, { headers: { host: 'gateway.example.test' } })
+    expect(rebind.statusCode).toBe(403)
+    expect(rebind.json().code).toBe('gateway_key_rebind')
+
+    const getRemote = await app.inject({
+      method: 'GET',
+      url: '/mcp/magpie/sessions',
+      remoteAddress: '203.0.113.9',
+    })
+    expect(getRemote.statusCode).toBe(403)
+
+    hoisted.apiKeyContext = null
+    const noKey = await app.inject({ method: 'GET', url: '/mcp/magpie/sessions' })
+    expect(noKey.statusCode).toBe(401)
+
+    hoisted.apiKeyContext = {
+      id: 'key-1',
+      userId: 'user-1',
+      key: 'ihui_test_key',
+      permissions: ['*'],
+      allowedModels: [],
+    }
+    hoisted.fullAccessError = {
+      statusCode: 403,
+      code: 'restricted_key',
+      message: '受限 Key 不能访问',
+    }
+    const restricted = await rpc(body)
+    expect(restricted.statusCode).toBe(403)
+    expect(restricted.json().code).toBe('restricted_key')
+    expect(hoisted.recordCalls).toHaveLength(0)
+  })
+})

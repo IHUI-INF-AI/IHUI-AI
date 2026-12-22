@@ -127,17 +127,7 @@ export function PaidConsentDialog() {
     if (!request) initializedSig.current = ''
   }, [request])
 
-  React.useEffect(() => {
-    if (!request || !data) return
-    const sig = `${request.providerCode ?? ''}|${request.modelId ?? ''}`
-    if (initializedSig.current === sig) return
-    initializedSig.current = sig
-    const next = new Set<string>()
-    const requested = findRequestedEntry(data, request)
-    if (requested) next.add(requested.key)
-    setSelected(next)
-  }, [request, data])
-
+  
   const matchedEntry = React.useMemo(
     () => findRequestedEntry(data, request),
     [data, request],
@@ -163,6 +153,93 @@ export function PaidConsentDialog() {
     }
   }, [data, matchedEntry, request])
 
+  /** 本次请求必须一并授权的模型（主请求模型 + 多步骤编排额外依赖的模型）。 */
+  const requiredEntries = React.useMemo(() => {
+    const list: Array<{ key: string; channel: PolicyChannel; modelId: string }> = []
+    const seen = new Set<string>()
+    const add = (entry: { key: string; channel: PolicyChannel; modelId: string }) => {
+      if (seen.has(entry.key)) return
+      seen.add(entry.key)
+      list.push(entry)
+    }
+    if (requestedEntry) add(requestedEntry)
+    const syntheticByProvider = new Map<string, PolicyChannel>()
+    let syntheticIndex = 0
+    for (const required of request?.requiredModels ?? []) {
+      if (!required?.modelId) continue
+      const providerCode = (required.providerCode || 'platform-paid').trim().toLowerCase()
+      if (
+        requestedEntry &&
+        modelMatches(required.modelId, requestedEntry.modelId) &&
+        requestedEntry.channel.providerCode.toLowerCase() === providerCode
+      ) {
+        continue
+      }
+      const hit = findRequestedEntry(data, {
+        providerCode: required.providerCode,
+        modelId: required.modelId,
+      })
+      if (hit) {
+        add(hit)
+        continue
+      }
+      let channel = syntheticByProvider.get(providerCode)
+      if (!channel) {
+        channel = {
+          id: -1000 - syntheticIndex++,
+          name:
+            PAID_PROVIDER_LABELS[providerCode] ??
+            (required.providerCode
+              ? `平台付费模型（${required.providerCode}）`
+              : '平台付费模型'),
+          providerCode,
+          models: [],
+        }
+        syntheticByProvider.set(providerCode, channel)
+      }
+      if (!channel.models.some((m) => m.modelId === required.modelId)) {
+        channel.models.push({ modelId: required.modelId, displayName: null })
+      }
+      add({
+        key: entryKey(providerCode, required.modelId),
+        channel,
+        modelId: required.modelId,
+      })
+    }
+    return list
+  }, [request, data, requestedEntry])
+
+  const extraChannels = React.useMemo(() => {
+    const seen = new Set<number>()
+    const out: PolicyChannel[] = []
+    for (const entry of requiredEntries) {
+      if (entry.channel.id >= 0 || seen.has(entry.channel.id)) continue
+      seen.add(entry.channel.id)
+      out.push(entry.channel)
+    }
+    return out
+  }, [requiredEntries])
+
+  const allChannels = React.useMemo(() => {
+    const fromCatalog = data?.channels ?? []
+    const missingExtra = extraChannels.filter(
+      (channel) => !fromCatalog.some((item) => item.id === channel.id),
+    )
+    return [...fromCatalog, ...missingExtra]
+  }, [data, extraChannels])
+
+  React.useEffect(() => {
+    if (!request || !data) return
+    const sig = `${request.providerCode ?? ''}|${request.modelId ?? ''}|${(request.requiredModels ?? [])
+      .map((m) => `${m.providerCode}:${m.modelId}`)
+      .join(',')}`
+    if (initializedSig.current === sig) return
+    initializedSig.current = sig
+    const next = new Set<string>()
+    for (const entry of requiredEntries) next.add(entry.key)
+    setSelected(next)
+  }, [request, data, requiredEntries])
+
   const toggleModel = React.useCallback((providerCode: string, modelId: string) => {
     const key = entryKey(providerCode, modelId)
     setSelected((prev) => {
@@ -176,16 +253,7 @@ export function PaidConsentDialog() {
   const saveMut = useMutation({
     mutationFn: async () => {
       const allowedModels: AllowEntry[] = []
-      const channelsForSave = [...(data?.channels ?? [])]
-      if (
-        requestedEntry &&
-        !channelsForSave.some(
-          (channel) => channel.id === requestedEntry.channel.id,
-        )
-      ) {
-        channelsForSave.push(requestedEntry.channel)
-      }
-      for (const channel of channelsForSave) {
+      for (const channel of allChannels) {
         for (const model of channel.models) {
           if (selected.has(entryKey(channel.providerCode, model.modelId))) {
             allowedModels.push({ providerCode: channel.providerCode, modelId: model.modelId })
@@ -203,11 +271,11 @@ export function PaidConsentDialog() {
     },
     onSuccess: (result) => {
       const req = request
-      const willRetry = Boolean(
-        requestedEntry && selected.has(requestedEntry.key) && (req?.messageId || req?.onRetry),
-      )
-      const coversRequested = allowedModelsCover(result.allowedModels, req?.modelId)
-      if (coversRequested) {
+      const allRequiredCovered =
+        requiredEntries.length > 0 &&
+        requiredEntries.every((entry) => allowedModelsCover(result.allowedModels, entry.modelId))
+      const willRetry = Boolean(allRequiredCovered && (req?.messageId || req?.onRetry))
+      if (allRequiredCovered) {
         storePaidConsentToken(result.token, result.expiresIn, result.allowedModels)
       }
       close()
@@ -236,9 +304,12 @@ export function PaidConsentDialog() {
   if (!request) return null
 
   const keyword = search.trim().toLowerCase()
-  const scopeToRequested = Boolean(requestedEntry && !showAllChannels && !keyword)
-  const sourceChannels =
-    scopeToRequested && requestedEntry ? [requestedEntry.channel] : (data?.channels ?? [])
+  const scopedChannels = requiredEntries
+    .map((entry) => entry.channel)
+    .filter((channel, index, list) => list.findIndex((item) => item.id === channel.id) === index)
+  const scopeToRequested = Boolean(requiredEntries.length > 0 && !showAllChannels && !keyword)
+  const requiredKeySet = new Set(requiredEntries.map((entry) => entry.key))
+  const sourceChannels = scopeToRequested ? scopedChannels : allChannels
   const channels = sourceChannels
     .map((channel) => {
       const models = keyword
@@ -248,18 +319,25 @@ export function PaidConsentDialog() {
               (model.displayName ?? '').toLowerCase().includes(keyword) ||
               channel.name.toLowerCase().includes(keyword),
           )
-        : channel.models
+        : scopeToRequested
+          ? channel.models.filter((model) =>
+              requiredKeySet.has(entryKey(channel.providerCode, model.modelId)),
+            )
+          : channel.models
       return { ...channel, models }
     })
     .filter((channel) => channel.models.length > 0)
 
-  const requestedSelected = Boolean(requestedEntry && selected.has(requestedEntry.key))
   const requestedMissing = Boolean(data && request?.modelId && !matchedEntry)
-  const willRetry = requestedSelected && Boolean(request.messageId || request.onRetry)
+  const missingRequired = requiredEntries.filter((entry) => !selected.has(entry.key))
+  const willRetry =
+    requiredEntries.length > 0 &&
+    missingRequired.length === 0 &&
+    Boolean(request.messageId || request.onRetry)
   const loadErrorText = isError ? (error instanceof Error ? error.message : '加载失败，请稍后重试') : ''
   const needsTotp = loadErrorText.includes('两步验证')
   const selectedCount = selected.size
-  const mustKeepRequested = Boolean(requestedEntry) && !requestedSelected
+  const mustKeepRequested = missingRequired.length > 0
 
   return (
     <Dialog
@@ -289,6 +367,11 @@ export function PaidConsentDialog() {
             <div className="mt-0.5 text-size-caption text-muted-foreground">
               所属渠道：{requestedEntry?.channel.name ?? '平台付费通道'}
             </div>
+            {requiredEntries.length > 1 && (
+              <div className="mt-0.5 break-all text-size-caption text-muted-foreground">
+                本次同时需要授权：{requiredEntries.map((entry) => entry.modelId).join('、')}
+              </div>
+            )}
           </div>
 
           {isLoading ? (
@@ -343,7 +426,7 @@ export function PaidConsentDialog() {
                       ? '正在全部付费渠道中搜索'
                       : showAllChannels
                         ? `显示全部付费渠道（${data.channels.length} 个）`
-                        : `只显示本次请求的渠道（${requestedEntry.channel.name}，${requestedEntry.channel.models.length} 个模型）`}
+                        : `只显示本次请求需要的模型（${requiredEntries.length} 个）`}
                   </span>
                   <button
                     type="button"
@@ -357,7 +440,7 @@ export function PaidConsentDialog() {
                     }}
                     className="text-foreground underline underline-offset-2 hover:no-underline"
                   >
-                    {keyword || showAllChannels ? '只看本次渠道' : '查看全部付费渠道'}
+                    {keyword || showAllChannels ? '只看本次模型' : '查看全部付费渠道'}
                   </button>
                 </div>
               )}
@@ -416,7 +499,9 @@ export function PaidConsentDialog() {
               </div>
               {mustKeepRequested && (
                 <div className="text-size-caption text-amber-700 dark:text-amber-400">
-                  要同意本次请求，请保留「{requestedEntry?.modelId}」的勾选；不想使用可以点「暂不允许」。
+                  要同意本次请求，请保留「
+                  {missingRequired.map((entry) => entry.modelId).join('、')}」
+                  的勾选；不想使用可以点「暂不允许」。
                 </div>
               )}
               {saveError && <div className="text-label text-destructive">{saveError}</div>}

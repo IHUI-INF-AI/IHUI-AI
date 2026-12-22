@@ -2,9 +2,9 @@
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
   "recordedFrom": "recordedFrom: ⚠️ DIRTY worktree(6 个未提交改动) —— 经 --allow-dirty 人工放行,该数与 CI 不可比,须复核；2026-12-22 按 origin/main 文件树裁剪已删除路径的陈旧键(保留可能由构建生成的 dist 键)",
   "generatedAt": "2026-12-09T06:26:25.577Z",
-  "total": 4389,
+  "total": 4365,
   "counts": {
-    "files": 76,
+    "files": 52,
     "exports": 2236,
     "types": 1688,
     "duplicates": 279,
@@ -19,78 +19,6 @@
   },
   "items": {
     "files": {
-      "qa_v1.mjs": [
-        "qa_v1.mjs"
-      ],
-      "qa_v2.mjs": [
-        "qa_v2.mjs"
-      ],
-      "qa_v3.mjs": [
-        "qa_v3.mjs"
-      ],
-      "qa_v4.mjs": [
-        "qa_v4.mjs"
-      ],
-      "qa_v5.mjs": [
-        "qa_v5.mjs"
-      ],
-      "qa_v6.mjs": [
-        "qa_v6.mjs"
-      ],
-      "qa_v7.mjs": [
-        "qa_v7.mjs"
-      ],
-      "qa_v8.mjs": [
-        "qa_v8.mjs"
-      ],
-      "qa_worktree_block.mjs": [
-        "qa_worktree_block.mjs"
-      ],
-      "qa_wt10.mjs": [
-        "qa_wt10.mjs"
-      ],
-      "qa_wt11.mjs": [
-        "qa_wt11.mjs"
-      ],
-      "qa_wt12.mjs": [
-        "qa_wt12.mjs"
-      ],
-      "qa_wt13.mjs": [
-        "qa_wt13.mjs"
-      ],
-      "qa_wt14.mjs": [
-        "qa_wt14.mjs"
-      ],
-      "qa_wt15.mjs": [
-        "qa_wt15.mjs"
-      ],
-      "qa_wt16.mjs": [
-        "qa_wt16.mjs"
-      ],
-      "qa_wt2.mjs": [
-        "qa_wt2.mjs"
-      ],
-      "qa_wt3.mjs": [
-        "qa_wt3.mjs"
-      ],
-      "qa_wt4.mjs": [
-        "qa_wt4.mjs"
-      ],
-      "qa_wt5.mjs": [
-        "qa_wt5.mjs"
-      ],
-      "qa_wt6.mjs": [
-        "qa_wt6.mjs"
-      ],
-      "qa_wt7.mjs": [
-        "qa_wt7.mjs"
-      ],
-      "qa_wt8.mjs": [
-        "qa_wt8.mjs"
-      ],
-      "qa_wt9.mjs": [
-        "qa_wt9.mjs"
-      ],
       "fc-bench/arg-guidance-bench.mjs": [
         "fc-bench/arg-guidance-bench.mjs"
       ],

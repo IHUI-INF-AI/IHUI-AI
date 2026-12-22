@@ -98,6 +98,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       negativeModels: 1,
     })
     expect(report.summary.costCoverage).toBeCloseTo(0.6, 6)
+    expect(report.summary.revenueCostCoverage).toBeCloseTo(110 / 180, 6)
     expect(report.summary.margin).toBeCloseTo(60 / 110, 6)
 
     const gatewayRow = report.rows.find((r) => r.source === 'gateway')
@@ -134,6 +135,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(report.window).toBe('today')
     expect(report.summary.calls).toBe(0)
     expect(report.summary.profitCents).toBe(0)
+    expect(report.summary.revenueCostCoverage).toBe(0)
     expect(report.rows).toEqual([])
     expect(report.trend.length).toBeGreaterThan(0)
   })

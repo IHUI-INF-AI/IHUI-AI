@@ -25,7 +25,12 @@ import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
-import { captureRelayOtelCall, inboundTraceparentFromHeaders, type RelayOtelAttempt, type RelayOtelCostDetails } from './relay-otel-export-service.js'
+import {
+  captureRelayOtelCall,
+  inboundTraceparentFromHeaders,
+  type RelayOtelAttempt,
+  type RelayOtelCostDetails,
+} from './relay-otel-export-service.js'
 import { isFreeProviderModel } from './free-provider-prefixes.js'
 import {
   developerApiKeys,
@@ -325,6 +330,10 @@ export interface CalculateCostResult {
   dynamicCostCents?: number
   /** 动态成本:上游未回传成本,本次按平台最低 1 分/次兜底 */
   dynamicCostFallback?: boolean
+  /** 平台采购成本(分):在线落账用,仅当模型配置有成本价或上游回传真实成本时存在 */
+  providerCostCents?: number
+  /** 平台采购成本口径:模型配置成本列=actual,动态成本上游回传=actual */
+  providerCostBasis?: 'actual'
 }
 
 /** calculateCost 第 4 个参数:cache 折扣计费选项 + 多模态计费选项(2026-09-13) */
@@ -795,6 +804,9 @@ async function queryPricingRows(dbModelId: string, callType: PricingCallType = '
       id: aiModelConfigModels.id,
       inputPricePer1k: aiModelConfigModels.inputPricePer1k,
       outputPricePer1k: aiModelConfigModels.outputPricePer1k,
+      // 平台采购成本列(分/千 token):仅用于利润/毛利落账,不参与对客计费
+      costInputPricePer1k: aiModelConfigModels.costInputPricePer1k,
+      costOutputPricePer1k: aiModelConfigModels.costOutputPricePer1k,
       relayPriceMultiplier: aiModelConfigModels.relayPriceMultiplier,
       isRelayPublic: aiModelConfigModels.isRelayPublic,
     })
@@ -841,6 +853,72 @@ interface PricingCacheEntry {
 }
 const pricingCache = new Map<string, PricingCacheEntry>()
 const PRICING_CACHE_TTL_MS = 5 * 60_000
+
+interface ProviderCostModelRow {
+  inputPricePer1k?: number | string | null
+  outputPricePer1k?: number | string | null
+  costInputPricePer1k?: number | string | null
+  costOutputPricePer1k?: number | string | null
+}
+
+function nonNegativeNumber(value: number | string | null | undefined): number | null {
+  if (value === null || value === undefined) return null
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 0 ? n : null
+}
+
+/**
+ * 在线采购成本(分):与 backfillCallCosts 同口径,但直接随调用落账,
+ * 避免新调用只有收入没有成本、毛利看板覆盖率随时间衰减。
+ *
+ * - token 模式:prompt/1000 × 采购入价 + completion/1000 × 采购出价;
+ * - dynamic_cost 且上游回了真实 USD:按 USD × 汇率 × 100 记实际采购成本;
+ * - 其余模式(按张/按次/按视频/积分):实收 × 模型成本/零售价比率;
+ * - 模型配置无成本列且无真实 USD 时返回空,保持“成本未知”,不伪造 0。
+ */
+export function resolveProviderCost(args: {
+  modelRow?: ProviderCostModelRow | null
+  billingMode: CalculateCostResult['billingMode']
+  promptTokens: number
+  completionTokens: number
+  totalCostCents: number
+  dynamicCostUsd?: number | null
+}): { providerCostCents: number; providerCostBasis: 'actual' } | Record<string, never> {
+  const dynamicUsd =
+    typeof args.dynamicCostUsd === 'number' &&
+    Number.isFinite(args.dynamicCostUsd) &&
+    args.dynamicCostUsd > 0
+      ? args.dynamicCostUsd
+      : null
+  if (args.billingMode === 'dynamic_cost' && dynamicUsd !== null) {
+    return {
+      providerCostCents: roundCents(dynamicUsd * usdToCny() * 100),
+      providerCostBasis: 'actual',
+    }
+  }
+
+  const costIn = nonNegativeNumber(args.modelRow?.costInputPricePer1k)
+  const costOut = nonNegativeNumber(args.modelRow?.costOutputPricePer1k)
+  if (costIn === null && costOut === null) return {}
+
+  if (args.billingMode === 'token') {
+    const providerCostCents = roundCents(
+      (args.promptTokens / 1000) * (costIn ?? 0) + (args.completionTokens / 1000) * (costOut ?? 0),
+    )
+    return { providerCostCents, providerCostBasis: 'actual' }
+  }
+
+  const inputPrice = nonNegativeNumber(args.modelRow?.inputPricePer1k) ?? 0
+  const outputPrice = nonNegativeNumber(args.modelRow?.outputPricePer1k) ?? 0
+  let costRatio: number | null = null
+  if (inputPrice > 0 && costIn !== null) costRatio = costIn / inputPrice
+  else if (outputPrice > 0 && costOut !== null) costRatio = costOut / outputPrice
+  if (costRatio === null) return {}
+  return {
+    providerCostCents: roundCents(args.totalCostCents * costRatio),
+    providerCostBasis: 'actual',
+  }
+}
 
 export async function calculateCost(
   model: string,
@@ -1008,6 +1086,14 @@ export async function calculateCost(
       unitsApplied: 0,
       ...(usd !== null ? { dynamicCostUsd: usd, dynamicCostCents } : { dynamicCostFallback: true }),
       ...creditsPart,
+      ...resolveProviderCost({
+        modelRow,
+        billingMode: 'dynamic_cost',
+        promptTokens,
+        completionTokens,
+        totalCostCents: total,
+        dynamicCostUsd: usd,
+      }),
     }
   }
 
@@ -1032,6 +1118,13 @@ export async function calculateCost(
         billingMode,
         unitsApplied: units,
         ...creditsPart,
+        ...resolveProviderCost({
+          modelRow,
+          billingMode,
+          promptTokens,
+          completionTokens,
+          totalCostCents: total,
+        }),
       }
     }
 
@@ -1054,6 +1147,13 @@ export async function calculateCost(
         billingMode,
         unitsApplied: applied,
         ...creditsPart,
+        ...resolveProviderCost({
+          modelRow,
+          billingMode,
+          promptTokens,
+          completionTokens,
+          totalCostCents: total,
+        }),
       }
     }
 
@@ -1084,6 +1184,13 @@ export async function calculateCost(
           unitsApplied: units,
           callTier: picked.tier,
           ...creditsPart,
+          ...resolveProviderCost({
+            modelRow,
+            billingMode,
+            promptTokens,
+            completionTokens,
+            totalCostCents: total,
+          }),
         }
       }
       // 三档价未配置 → 回退 token 计费(避免免费敞口),调用方可据此告警
@@ -1144,6 +1251,13 @@ export async function calculateCost(
     billingMode: 'token',
     unitsApplied: 0,
     ...creditsPart,
+    ...resolveProviderCost({
+      modelRow,
+      billingMode: 'token',
+      promptTokens,
+      completionTokens,
+      totalCostCents,
+    }),
   }
 }
 
@@ -1363,8 +1477,7 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
       })
     }
     try {
-      const meta =
-        input.metadata && typeof input.metadata === 'object' ? input.metadata : {}
+      const meta = input.metadata && typeof input.metadata === 'object' ? input.metadata : {}
       const metaStr = (...keys: string[]): string | undefined => {
         for (const key of keys) {
           const value = meta[key]
@@ -1381,9 +1494,9 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
       }
       const metaBool = (...keys: string[]): boolean => keys.some((key) => meta[key] === true)
       const requestHeaders = currentPrincipalScope()?.request?.headers as
-        | Record<string, unknown>
-        | undefined
-      const incomingTraceparent = metaStr('traceparent') ?? inboundTraceparentFromHeaders(requestHeaders)
+        Record<string, unknown> | undefined
+      const incomingTraceparent =
+        metaStr('traceparent') ?? inboundTraceparentFromHeaders(requestHeaders)
       const rawAttempts = meta['otel_attempts'] ?? meta['otelAttempts']
       const otelAttempts: RelayOtelAttempt[] | undefined = Array.isArray(rawAttempts)
         ? rawAttempts
@@ -1593,6 +1706,11 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     pricingSource,
     ...(input.metadata ?? {}),
   }
+  // 成本/利润留痕由计费链路唯一定值,不接受调用方 metadata 透传覆盖
+  delete metadata.providerCostCents
+  delete metadata.profitCents
+  delete metadata.costBasis
+  delete metadata.costedRevenueCents
   if (isCacheHit) {
     // F-181 台账字段(覆盖入参同名键,防止调用方漏标/错标):
     // cacheSavedTokens=被省下的真实 usage;quotaBilledTokens=本次实际计 token 配额;
@@ -1674,6 +1792,26 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   if (discount < 1 && costCentsToDeduct > 0) {
     costCentsToDeduct = Math.round(costCentsToDeduct * discount)
     metadata.discountApplied = discount
+  }
+
+  // 实时利润口径(2026-12-22):成功调用在写入流水时同步落采购成本与毛利,
+  // 与 backfillCallCosts 共用同一成本价来源,不再依赖事后人工回填。
+  if (isCacheHit) {
+    metadata.providerCostCents = 0
+    metadata.profitCents = 0
+    metadata.costBasis = 'derived'
+    metadata.costedRevenueCents = 0
+  } else if (mode === 'byok') {
+    metadata.providerCostCents = 0
+    metadata.profitCents = roundCents(platformFeeCents ?? 0)
+    metadata.costBasis = 'byok'
+    metadata.costedRevenueCents = costCentsToDeduct
+  } else if (!failureZeroed && relayCost?.providerCostCents !== undefined) {
+    const providerCostCents = roundCents(relayCost.providerCostCents)
+    metadata.providerCostCents = providerCostCents
+    metadata.profitCents = roundCents(costCentsToDeduct - providerCostCents)
+    metadata.costBasis = relayCost.providerCostBasis ?? 'actual'
+    metadata.costedRevenueCents = costCentsToDeduct
   }
 
   // P0 网关造血能力批次(2026-08-01):8 个审计/统计字段写入顶层列

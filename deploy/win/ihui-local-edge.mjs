@@ -1053,6 +1053,10 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
             if (next !== body) { body = next; rewrote = true }
             const fonted = rewritePublicFontsHtml(body, bundleKey, '')
             if (Buffer.isBuffer(fonted) && !fonted.equals(body)) body = fonted
+            // 动态工作页同样走 CSS 合并包：字体改写标记 data-ihui-public-font 已就位，
+            // 链接列表与清单完全一致时才替换，避免未匹配页面被误改样式。
+            const cssRewritten = rewriteCssBundleHtml(body, String(req.url || '').split('?')[0] || '/')
+            if (Buffer.isBuffer(cssRewritten) && !cssRewritten.equals(body)) body = cssRewritten
             // R45：登录后应用页的内联 self.__next_f 数据脚本约 379KB，是页面 HTML Br 后 137-144KB 的主体。
             // 外置到内容哈希 URL 后 HTML 本体只剩 ~20KB，解析不再被内联数据卡住，flight 独立缓存且可复用。
             const flighted = externalizeFlightHtml(body, true, bundleKey)

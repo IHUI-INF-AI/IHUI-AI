@@ -7622,7 +7622,8 @@
     "resultCount": "{count} result(s)",
     "back": "Back",
     "loginRequired": "Please log in first",
-    "error": "Failed to load"
+    "error": "Failed to load",
+    "retry": "Retry"
   },
   "signUpPage": {
     "title": "My Sign-ups",

@@ -18192,7 +18192,13 @@
       "agent": "エージェント",
       "other": "その他"
     },
-    "title": "お気に入り"
+    "title": "お気に入り",
+    "loginRequired": "お気に入りを表示するにはログインしてください",
+    "loadFailed": "お気に入りの読み込みに失敗しました",
+    "deleteConfirmTitle": "お気に入りから削除",
+    "deleteConfirmDesc": "「{title}」をお気に入りから削除しますか？",
+    "deleteSuccess": "お気に入りから削除しました",
+    "deleteFailed": "お気に入りの削除に失敗しました。後でもう一度お試しください。"
   },
   "featureCenter": {
     "agents": {
@@ -18528,7 +18534,14 @@
       "followers": "フォロワー",
       "following": "みフォロー",
       "unknown": "データなし"
-    }
+    },
+    "loginRequired": "フォローとフォロワーを表示するにはログインしてください",
+    "loadFailed": "フォローリストの読み込みに失敗しました",
+    "followSuccess": "フォローしました",
+    "unfollowSuccess": "フォローを解除しました",
+    "followFailed": "フォローに失敗しました。後でもう一度お試しください。",
+    "unfollowFailed": "フォロー解除に失敗しました。後でもう一度お試しください。",
+    "unknownUser": "ユーザー"
   },
   "footer": {
     "aboutUs": "私たちについて",
@@ -24398,7 +24411,15 @@
     "loading": "読み込み中...",
     "empty": "検索履歴はありません",
     "resultCount": "検索結果 {count} 件",
-    "delete": "削除"
+    "delete": "削除",
+    "loginRequired": "検索履歴を表示するにはログインしてください",
+    "loadFailed": "検索履歴の読み込みに失敗しました",
+    "clearConfirmTitle": "検索履歴を消去",
+    "clearConfirmDesc": "検索履歴をすべて消去しますか？この操作は取り消せません。",
+    "deleteSuccess": "検索履歴を削除しました",
+    "deleteFailed": "削除に失敗しました。後でもう一度お試しください。",
+    "clearSuccess": "検索履歴を消去しました",
+    "clearFailed": "消去に失敗しました。後でもう一度お試しください。"
   },
   "selfMedia": {
     "automationPage": {
@@ -26094,7 +26115,8 @@
       "resetFilters": "フィルターをリセット",
       "searchNoResults": "一致する通知はありません",
       "readTitle": "既読",
-      "searchPlaceholder": "通知のタイトルや内容を検索"
+      "searchPlaceholder": "通知のタイトルや内容を検索",
+      "loginRequired": "通知を表示するにはログインしてください"
     },
     "profile": {
       "accountInfo": "アカウント",
@@ -26148,7 +26170,10 @@
       "sendOldCode": "旧コード取得",
       "userId": "ユーザー ID",
       "voiceRecord": "音声録音",
-      "title": "プロフィール"
+      "title": "プロフィール",
+      "loginRequired": "プロフィールを表示するにはログインしてください",
+      "profileLoadFailed": "プロフィールの読み込みに失敗しました",
+      "usageLoadFailed": "AI 使用量の読み込みに失敗しました"
     },
     "public": {
       "follow": "フォロー",

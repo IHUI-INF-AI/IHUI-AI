@@ -1,0 +1,1409 @@
+/**
+ * 本机 Coding Agent 会话正文读取与检索（2026-12-22 第 264-265 批）。
+ *
+ * 供 `/mcp/magpie/sessions` 的 search_sessions / read_session 使用：
+ * - 复用 relay-magpie-local-sessions 的存储目录解析（defaultLocalSessionRoots /
+ *   defaultOpenCodeDbPaths / defaultOpenCodeLegacyDirs）与文件约束；
+ * - 解析 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI 的本地会话正文；
+ * - 解析 OpenCode 的 SQLite（session/message/part 与 session_v2/session_message）
+ *   及旧版 JSON 存储（storage/session、storage/message、storage/part），有数据库时只读数据库；
+ * - 搜索口径：同一轮消息或工具调用里包含全部关键词，引号内短语按完整子串匹配，不区分大小写；
+ * - 只读本机文件，不写盘、不外发；文件读取失败或损坏行一律跳过，不影响其余会话。
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { basename, dirname, join, resolve } from 'node:path'
+import {
+  defaultLocalSessionRoots,
+  defaultOpenCodeDbPaths,
+  defaultOpenCodeLegacyDirs,
+  type LocalSessionAdapter,
+} from './relay-magpie-local-sessions.js'
+
+export const SUPPORTED_SESSION_AGENTS = [
+  'claude-code',
+  'codex',
+  'pi',
+  'oh-my-pi',
+  'gemini-cli',
+  'opencode',
+] as const
+export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
+
+const MAX_SESSION_FILE_BYTES = 32 * 1024 * 1024
+const MAX_FILES_PER_AGENT = 200
+const MAX_SCAN_BYTES = 64 * 1024 * 1024
+const MAX_TURN_CHARS = 200_000
+const DEFAULT_READ_CHARS = 32_000
+const MAX_READ_CHARS = 200_000
+const MIN_READ_CHARS = 1_000
+const TURN_CUT_CHARS = 8_000
+
+export interface SessionTurn {
+  role: 'user' | 'assistant' | 'tool'
+  text: string
+  time?: string
+}
+
+export interface LocalTranscript {
+  agent: SupportedSessionAgent
+  id: string
+  path: string
+  mtimeMs: number
+  title: string
+  cwd?: string
+  updatedAt: string
+  turns: SessionTurn[]
+}
+
+export interface SearchLocalSessionsOptions {
+  query: string
+  agent?: string
+  days?: number
+  limit?: number
+  env?: NodeJS.ProcessEnv
+  roots?: Partial<Record<SupportedSessionAgent, string[]>>
+  now?: number
+  maxFilesPerAgent?: number
+  maxScanBytes?: number
+}
+
+export interface SessionSearchHit {
+  session: string
+  agent: SupportedSessionAgent
+  id: string
+  title: string
+  cwd?: string
+  time: string
+  role: 'user' | 'assistant' | 'tool'
+  snippet: string
+  turnIndex: number
+}
+
+export interface SessionSearchResult {
+  query: string
+  terms: string[]
+  agent?: SupportedSessionAgent
+  hits: SessionSearchHit[]
+  total: number
+  scanned: number
+  truncated: boolean
+}
+
+export interface ReadLocalSessionOptions {
+  session: string
+  find?: string
+  from?: number | string
+  maxChars?: number
+  full?: boolean
+  env?: NodeJS.ProcessEnv
+  roots?: Partial<Record<SupportedSessionAgent, string[]>>
+  now?: number
+  maxFilesPerAgent?: number
+}
+
+export interface SessionReadResult {
+  session: string
+  agent: SupportedSessionAgent
+  id: string
+  title: string
+  cwd?: string
+  updatedAt: string
+  start: number
+  nextFrom?: number
+  totalTurns: number
+  turns: SessionTurn[]
+  text: string
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {}
+}
+
+function asText(value: unknown, max = MAX_TURN_CHARS): string {
+  return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+function isoTime(value: unknown): string | undefined {
+  if (typeof value !== 'string' && typeof value !== 'number' && !(value instanceof Date)) {
+    return undefined
+  }
+  const d = new Date(value)
+  return Number.isFinite(d.getTime()) ? d.toISOString() : undefined
+}
+
+function safeJson(value: unknown, max = 20_000): string {
+  try {
+    const text = JSON.stringify(value)
+    return text ? text.slice(0, max) : ''
+  } catch {
+    return ''
+  }
+}
+
+function collapseWhitespace(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+function normalizeAgentKey(raw: string): string {
+  return raw.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
+  claude: 'claude-code',
+  claudecode: 'claude-code',
+  codex: 'codex',
+  pi: 'pi',
+  omp: 'oh-my-pi',
+  ohmy: 'oh-my-pi',
+  ohmypi: 'oh-my-pi',
+  gemini: 'gemini-cli',
+  geminicli: 'gemini-cli',
+  opencode: 'opencode',
+}
+
+export function normalizeSessionAgent(raw: string): SupportedSessionAgent | '' {
+  const typed = raw.trim()
+  if (!typed) return ''
+  if ((SUPPORTED_SESSION_AGENTS as readonly string[]).includes(typed)) {
+    return typed as SupportedSessionAgent
+  }
+  const key = normalizeAgentKey(typed)
+  const direct = SUPPORTED_SESSION_AGENTS.find((agent) => normalizeAgentKey(agent) === key)
+  if (direct) return direct
+  const alias = SESSION_AGENT_ALIASES[key]
+  if (alias) return alias
+  throw new Error(
+    `unknown agent "${raw}"; supported agents: ${SUPPORTED_SESSION_AGENTS.join(', ')}`,
+  )
+}
+
+function resolveRoots(
+  env: NodeJS.ProcessEnv,
+  roots?: Partial<Record<SupportedSessionAgent, string[]>>,
+): Record<SupportedSessionAgent, string[]> {
+  const defaults = defaultLocalSessionRoots(env)
+  const out = {} as Record<SupportedSessionAgent, string[]>
+  for (const agent of SUPPORTED_SESSION_AGENTS) {
+    const override = roots?.[agent]
+    out[agent] =
+      override && override.length > 0 ? override : (defaults[agent as LocalSessionAdapter] ?? [])
+  }
+  return out
+}
+
+interface TranscriptFile {
+  path: string
+  size: number
+  mtimeMs: number
+}
+
+function matchesSessionFile(agent: SupportedSessionAgent, filePath: string): boolean {
+  const lower = basename(filePath).toLowerCase()
+  if (agent === 'gemini-cli') return /^session-.*\.jsonl?$/.test(lower)
+  return lower.endsWith('.jsonl')
+}
+
+function listTranscriptFiles(
+  agent: SupportedSessionAgent,
+  roots: string[],
+  maxFiles: number,
+): TranscriptFile[] {
+  const found = new Map<string, TranscriptFile>()
+  const walk = (root: string, depth: number): void => {
+    if (depth > 8 || !existsSync(root)) return
+    let entries
+    try {
+      entries = readdirSync(root, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      const full = join(root, entry.name)
+      if (entry.isDirectory()) {
+        walk(full, depth + 1)
+      } else if (entry.isFile() && matchesSessionFile(agent, full)) {
+        try {
+          const st = statSync(full)
+          if (st.size > 0 && st.size <= MAX_SESSION_FILE_BYTES) {
+            found.set(resolve(full), {
+              path: resolve(full),
+              size: st.size,
+              mtimeMs: st.mtimeMs,
+            })
+          }
+        } catch {}
+      }
+    }
+  }
+  for (const root of roots) walk(resolve(root), 0)
+  return [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, maxFiles)
+}
+
+function parseJsonLines(text: string): Record<string, unknown>[] {
+  const rows: Record<string, unknown>[] = []
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    try {
+      const parsed = JSON.parse(trimmed) as unknown
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        rows.push(parsed as Record<string, unknown>)
+      }
+    } catch {}
+  }
+  return rows
+}
+
+function flattenBlocks(content: unknown, depth = 0): string {
+  if (typeof content === 'string') return content.trim().slice(0, MAX_TURN_CHARS)
+  if (!Array.isArray(content)) {
+    if (content && typeof content === 'object') {
+      const rec = asRecord(content)
+      const type = asText(rec.type).toLowerCase()
+      if (type === 'text' || type === 'input_text' || type === 'output_text') {
+        return asText(rec.text ?? rec.content)
+      }
+      if (type === 'tool_use' || type === 'toolcall' || type === 'function_call') {
+        const name = asText(rec.name ?? rec.toolName, 120) || 'tool'
+        const args = rec.arguments ?? rec.input ?? rec.args ?? rec.params
+        return `[tool ${name}] ${typeof args === 'string' ? args : safeJson(args)}`.slice(
+          0,
+          MAX_TURN_CHARS,
+        )
+      }
+    }
+    return ''
+  }
+  const parts: string[] = []
+  for (const item of content) {
+    if (typeof item === 'string') {
+      if (item.trim()) parts.push(item.trim())
+      continue
+    }
+    if (!item || typeof item !== 'object') continue
+    const rec = asRecord(item)
+    const type = asText(rec.type).toLowerCase()
+    if (type === 'text' || type === 'input_text' || type === 'output_text') {
+      const t = asText(rec.text ?? rec.content)
+      if (t) parts.push(t)
+    } else if (type === 'thinking' || type === 'reasoning') {
+      continue
+    } else if (type === 'tool_use' || type === 'toolcall' || type === 'function_call') {
+      const name = asText(rec.name ?? rec.toolName, 120) || 'tool'
+      const args = rec.arguments ?? rec.input ?? rec.args ?? rec.params ?? rec.action
+      parts.push(
+        `[tool ${name}] ${typeof args === 'string' ? args : safeJson(args)}`.slice(0, 40_000),
+      )
+    } else if (type === 'tool_result' || type === 'toolresult' || type === 'function_result') {
+      const inner = flattenBlocks(
+        rec.content ?? rec.output ?? rec.result ?? rec.response ?? rec.text,
+        depth + 1,
+      )
+      parts.push(inner ? `[tool result] ${inner}` : '[tool result]')
+    } else if (type === 'image' || type === 'input_image' || type === 'image_url') {
+      parts.push('[image]')
+    } else {
+      const t = asText(rec.text ?? rec.content)
+      if (t) parts.push(t)
+      else if (depth === 0) {
+        const json = safeJson(rec, 4_000)
+        if (json) parts.push(json)
+      }
+    }
+    if (parts.length > 0 && parts.join('\n').length > MAX_TURN_CHARS) break
+  }
+  return parts.join('\n').slice(0, MAX_TURN_CHARS)
+}
+
+function isOnlyToolResult(content: unknown): boolean {
+  if (!Array.isArray(content) || content.length === 0) return false
+  return content.every((item) => {
+    const rec = asRecord(item)
+    const type = asText(rec.type).toLowerCase()
+    return type === 'tool_result' || type === 'toolresult' || type === 'function_result'
+  })
+}
+
+function fallbackId(filePath: string): string {
+  return basename(filePath).replace(/\.[^.]+$/, '') || 'session'
+}
+
+function finalizeTranscript(
+  agent: SupportedSessionAgent,
+  filePath: string,
+  mtimeMs: number,
+  raw: { id?: string; cwd?: string; title?: string; turns: SessionTurn[] },
+): LocalTranscript {
+  const turns = raw.turns
+    .map((turn) => ({
+      role: turn.role,
+      text: turn.text.trim().slice(0, MAX_TURN_CHARS),
+      ...(turn.time ? { time: turn.time } : {}),
+    }))
+    .filter((turn) => turn.text.length > 0)
+  const firstUser = turns.find((turn) => turn.role === 'user')
+  const title = (raw.title || firstUser?.text || '').replace(/\s+/g, ' ').trim().slice(0, 120)
+  const times = turns.map((t) => (t.time ? Date.parse(t.time) : NaN)).filter(Number.isFinite)
+  const latest = times.length > 0 ? Math.max(...times) : mtimeMs
+  return {
+    agent,
+    id: raw.id?.trim() || fallbackId(filePath),
+    path: filePath,
+    mtimeMs,
+    title: title || '(untitled)',
+    ...(raw.cwd?.trim() ? { cwd: raw.cwd.trim() } : {}),
+    updatedAt: new Date(Number.isFinite(latest) ? latest : mtimeMs).toISOString(),
+    turns,
+  }
+}
+
+function turnWithTime(
+  role: SessionTurn['role'],
+  text: string,
+  time: string | undefined,
+): SessionTurn {
+  return { role, text, ...(time ? { time } : {}) }
+}
+
+export function parseClaudeCodeTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const rows = parseJsonLines(content)
+  let id = ''
+  let cwd = ''
+  let title = ''
+  const turns: SessionTurn[] = []
+  for (const row of rows) {
+    if (!id && asText(row.sessionId)) id = asText(row.sessionId, 200)
+    if (!cwd && asText(row.cwd)) cwd = asText(row.cwd, 500)
+    if (!title && asText(row.type) === 'summary') title = asText(row.summary, 500)
+    const msg = asRecord(row.message)
+    const roleRaw = (asText(msg.role) || asText(row.type)).toLowerCase()
+    const contentValue = msg.content ?? row.content
+    if (roleRaw !== 'user' && roleRaw !== 'assistant') continue
+    const text = flattenBlocks(contentValue)
+    if (!text) continue
+    const role: SessionTurn['role'] =
+      roleRaw === 'assistant' ? 'assistant' : isOnlyToolResult(contentValue) ? 'tool' : 'user'
+    turns.push(turnWithTime(role, text, isoTime(row.timestamp ?? msg.timestamp)))
+  }
+  return finalizeTranscript('claude-code', filePath, mtimeMs, { id, cwd, title, turns })
+}
+
+export function parseCodexTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const rows = parseJsonLines(content)
+  let id = ''
+  let cwd = ''
+  const turns: SessionTurn[] = []
+  const fallback: SessionTurn[] = []
+  for (const row of rows) {
+    const payload = asRecord(row.payload)
+    const outerType = asText(row.type)
+    const ptype = asText(payload.type)
+    const time = isoTime(row.timestamp ?? payload.timestamp)
+    if (outerType === 'session_meta' || ptype === 'session_meta') {
+      if (!id) id = asText(payload.id ?? payload.session_id ?? payload.sessionId, 200)
+      if (!cwd) cwd = asText(payload.cwd, 500)
+      continue
+    }
+    if (outerType === 'event_msg') {
+      if (ptype === 'user_message') {
+        const text = asText(payload.message ?? payload.text)
+        if (text) fallback.push(turnWithTime('user', text, time))
+      } else if (ptype === 'agent_message') {
+        const text = asText(payload.message ?? payload.text)
+        if (text) fallback.push(turnWithTime('assistant', text, time))
+      }
+      continue
+    }
+    if (outerType !== 'response_item') continue
+    if (ptype === 'message') {
+      const role = asText(payload.role).toLowerCase()
+      if (role !== 'user' && role !== 'assistant') continue
+      const text = flattenBlocks(payload.content)
+      if (text) turns.push(turnWithTime(role, text, time))
+    } else if (
+      ptype === 'function_call' ||
+      ptype === 'custom_tool_call' ||
+      ptype === 'local_shell_call'
+    ) {
+      const name = asText(payload.name, 120) || ptype
+      const args = payload.arguments ?? payload.action ?? payload.command ?? payload.input
+      const text = `[tool ${name}] ${typeof args === 'string' ? args : safeJson(args)}`.slice(
+        0,
+        60_000,
+      )
+      turns.push(turnWithTime('tool', text, time))
+    } else if (ptype === 'function_call_output' || ptype === 'custom_tool_call_output') {
+      const out = flattenBlocks(payload.output ?? payload.content ?? payload.result)
+      turns.push(turnWithTime('tool', out ? `[tool result] ${out}` : '[tool result]', time))
+    } else if (ptype === 'web_search_call') {
+      turns.push(
+        turnWithTime(
+          'tool',
+          `[tool web_search] ${safeJson(payload.action ?? payload.query ?? payload, 20_000)}`,
+          time,
+        ),
+      )
+    }
+  }
+  return finalizeTranscript('codex', filePath, mtimeMs, {
+    id,
+    cwd,
+    turns: turns.length > 0 ? turns : fallback,
+  })
+}
+
+function parsePiTranscriptLike(
+  agent: 'pi' | 'oh-my-pi',
+  content: string,
+  filePath: string,
+  mtimeMs: number,
+): LocalTranscript {
+  const rows = parseJsonLines(content)
+  let id = ''
+  let cwd = ''
+  const turns: SessionTurn[] = []
+  for (const row of rows) {
+    const type = asText(row.type)
+    if (type === 'session' || type === 'session_meta') {
+      if (!id) id = asText(row.id ?? row.sessionId ?? row.session_id, 200)
+      if (!cwd) cwd = asText(row.cwd, 500)
+      continue
+    }
+    const msg = asRecord(row.message)
+    if (type !== 'message' && !msg.role) continue
+    const roleRaw = (asText(msg.role) || asText(row.role) || type).toLowerCase()
+    let role: SessionTurn['role'] | null = null
+    if (roleRaw === 'user') role = 'user'
+    else if (roleRaw === 'assistant') role = 'assistant'
+    else if (roleRaw === 'tool' || roleRaw === 'toolresult' || roleRaw === 'tool_result') {
+      role = 'tool'
+    }
+    if (!role) continue
+    const text = flattenBlocks(msg.content ?? row.content)
+    if (!text) continue
+    turns.push(turnWithTime(role, text, isoTime(row.timestamp ?? msg.timestamp ?? row.time)))
+  }
+  return finalizeTranscript(agent, filePath, mtimeMs, { id, cwd, turns })
+}
+
+export function parseGeminiTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  let roots: Record<string, unknown>[] = []
+  const trimmed = content.trim()
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed) as unknown
+      if (Array.isArray(parsed)) {
+        roots = parsed.filter(
+          (v): v is Record<string, unknown> => Boolean(v) && typeof v === 'object',
+        )
+      } else if (parsed && typeof parsed === 'object') {
+        roots = [parsed as Record<string, unknown>]
+      }
+    } catch {
+      roots = parseJsonLines(content)
+    }
+  } else {
+    roots = parseJsonLines(content)
+  }
+  let id = ''
+  let cwd = ''
+  const turns: SessionTurn[] = []
+  for (const root of roots) {
+    if (!id) id = asText(root.sessionId ?? root.session_id ?? root.id, 200)
+    if (!cwd) cwd = asText(root.cwd ?? root.projectPath ?? root.project, 500)
+    const fallbackTime = isoTime(root.lastUpdated ?? root.startTime)
+    const messages = Array.isArray(root.messages) ? root.messages : []
+    for (const item of messages) {
+      if (!item || typeof item !== 'object') continue
+      const msg = asRecord(item)
+      const rawRole = (asText(msg.role) || asText(msg.type)).toLowerCase()
+      let role: SessionTurn['role'] | null = null
+      if (rawRole === 'user') role = 'user'
+      else if (rawRole === 'assistant' || rawRole === 'model' || rawRole === 'gemini') {
+        role = 'assistant'
+      }
+      if (!role) continue
+      let text = flattenBlocks(msg.content ?? msg.parts ?? msg.text)
+      if (Array.isArray(msg.toolCalls) && msg.toolCalls.length > 0) {
+        const calls = msg.toolCalls
+          .map((call) => {
+            const c = asRecord(call)
+            const name = asText(c.name, 120) || 'tool'
+            return `[tool ${name}] ${safeJson(c.args ?? c.arguments ?? c, 10_000)}`
+          })
+          .join('\n')
+        text = text ? `${text}\n${calls}` : calls
+      }
+      if (!text) continue
+      const time = isoTime(msg.timestamp ?? msg.time) ?? fallbackTime
+      turns.push(turnWithTime(role, text, time))
+    }
+  }
+  return finalizeTranscript('gemini-cli', filePath, mtimeMs, { id, cwd, turns })
+}
+
+export function parseTranscriptByAgent(
+  agent: SupportedSessionAgent,
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  switch (agent) {
+    case 'claude-code':
+      return parseClaudeCodeTranscript(content, filePath, mtimeMs)
+    case 'codex':
+      return parseCodexTranscript(content, filePath, mtimeMs)
+    case 'pi':
+      return parsePiTranscriptLike('pi', content, filePath, mtimeMs)
+    case 'oh-my-pi':
+      return parsePiTranscriptLike('oh-my-pi', content, filePath, mtimeMs)
+    case 'gemini-cli':
+      return parseGeminiTranscript(content, filePath, mtimeMs)
+    case 'opencode':
+      throw new Error('OpenCode sessions live in SQLite or storage JSON; use the OpenCode loader')
+  }
+}
+
+interface CacheEntry {
+  stamp: string
+  transcript: LocalTranscript | null
+}
+const transcriptCache = new Map<string, CacheEntry>()
+
+const MAX_OPENCODE_SESSIONS = 500
+interface OpenCodeSqliteStatement {
+  all(...params: unknown[]): unknown[]
+}
+interface OpenCodeSqliteDatabase {
+  prepare(sql: string): OpenCodeSqliteStatement
+  close?: () => void
+}
+interface OpenCodeSqliteModule {
+  DatabaseSync: new (path: string, options?: { readOnly?: boolean }) => OpenCodeSqliteDatabase
+}
+let openCodeSqlite: OpenCodeSqliteModule | null | undefined
+const openCodeCache = new Map<
+  string,
+  { stamp: string; transcripts: LocalTranscript[]; truncated: boolean }
+>()
+
+export function resetSessionContentCacheForTest(): void {
+  transcriptCache.clear()
+  openCodeCache.clear()
+}
+
+function loadOpenCodeSqlite(): OpenCodeSqliteModule | null {
+  if (openCodeSqlite !== undefined) return openCodeSqlite
+  try {
+    const require = createRequire(import.meta.url)
+    openCodeSqlite = require('node:sqlite') as OpenCodeSqliteModule
+  } catch {
+    openCodeSqlite = null
+  }
+  return openCodeSqlite
+}
+
+function fileStamp(path: string): string {
+  try {
+    const st = statSync(path)
+    return `${st.mtimeMs}:${st.size}`
+  } catch {
+    return '-'
+  }
+}
+
+function querySqliteRows(
+  db: OpenCodeSqliteDatabase,
+  sql: string,
+  ...params: unknown[]
+): Record<string, unknown>[] {
+  try {
+    const rows = db.prepare(sql).all(...params)
+    return Array.isArray(rows) ? rows.map(asRecord) : []
+  } catch {
+    return []
+  }
+}
+
+function tableColumns(db: OpenCodeSqliteDatabase, table: string): Set<string> {
+  return new Set(
+    querySqliteRows(db, `PRAGMA table_info(${table})`)
+      .map((row) => asText(row.name, 100).toLowerCase())
+      .filter(Boolean),
+  )
+}
+
+function parseJsonRecord(value: unknown): Record<string, unknown> | null {
+  const raw = typeof value === 'string' ? value : ''
+  if (!raw) return null
+  try {
+    return asRecord(JSON.parse(raw))
+  } catch {
+    return null
+  }
+}
+
+function openCodePartTurns(
+  role: 'user' | 'assistant',
+  rawPart: unknown,
+  time: string | undefined,
+): SessionTurn[] {
+  const part = asRecord(rawPart)
+  if (part.synthetic === true || part.ignored === true) return []
+  const type = asText(part.type).toLowerCase()
+  if (type === 'text') {
+    const text = asText(part.text)
+    return text ? [turnWithTime(role, text, time)] : []
+  }
+  if (type === 'reasoning') return []
+  if (type !== 'tool') return []
+  const name = asText(part.name, 120) || asText(part.tool, 120) || 'tool'
+  const state = asRecord(part.state)
+  const turns: SessionTurn[] = []
+  if (state.input !== undefined) {
+    turns.push(turnWithTime('tool', `[tool ${name}] ${safeJson(state.input, 10_000)}`, time))
+  }
+  const outputs: string[] = []
+  const output = asText(state.output, 20_000)
+  if (output) outputs.push(output)
+  if (Array.isArray(state.content)) {
+    for (const item of state.content) {
+      const c = asRecord(item)
+      if (asText(c.type).toLowerCase() === 'text') {
+        const text = asText(c.text, 20_000)
+        if (text) outputs.push(text)
+      }
+    }
+  }
+  if (outputs.length > 0) {
+    turns.push(turnWithTime('tool', `[tool result ${name}] ${outputs.join('\n')}`, time))
+  }
+  return turns
+}
+
+function openCodeV2MessageTurns(
+  role: 'user' | 'assistant',
+  data: Record<string, unknown>,
+  time: string | undefined,
+): SessionTurn[] {
+  if (role === 'user') {
+    const text =
+      asText(data.text) ||
+      (Array.isArray(data.content)
+        ? data.content
+            .map((p) => asText(asRecord(p).text))
+            .filter(Boolean)
+            .join('\n')
+        : '')
+    return text ? [turnWithTime('user', text, time)] : []
+  }
+  const content = Array.isArray(data.content) ? data.content : []
+  if (content.length > 0) {
+    const turns: SessionTurn[] = []
+    for (const part of content) turns.push(...openCodePartTurns('assistant', part, time))
+    return turns
+  }
+  const text = asText(data.text)
+  return text ? [turnWithTime('assistant', text, time)] : []
+}
+
+function withOpenCodeSessionUpdated(
+  transcript: LocalTranscript,
+  updatedMs: number,
+): LocalTranscript {
+  if (updatedMs > 0) {
+    const iso = isoTime(updatedMs)
+    if (iso && Date.parse(iso) > Date.parse(transcript.updatedAt)) transcript.updatedAt = iso
+  }
+  return transcript
+}
+
+function parseOpenCodeDatabase(
+  dbPath: string,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const sqlite = loadOpenCodeSqlite()
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  if (!sqlite) return { transcripts, truncated }
+  let db: OpenCodeSqliteDatabase
+  try {
+    db = new sqlite.DatabaseSync(dbPath, { readOnly: true })
+  } catch {
+    return { transcripts, truncated }
+  }
+  try {
+    const tables = new Set(
+      querySqliteRows(db, "SELECT name FROM sqlite_master WHERE type = 'table'").map((row) =>
+        asText(row.name, 100).toLowerCase(),
+      ),
+    )
+    let dbMtimeMs = Date.now()
+    try {
+      dbMtimeMs = statSync(dbPath).mtimeMs
+    } catch {
+      // 使用当前时间兜底
+    }
+    const addSession = (
+      id: string,
+      title: string,
+      cwd: string,
+      updatedMs: number,
+      turns: SessionTurn[],
+    ): void => {
+      if (!id || turns.length === 0) return
+      const transcript = finalizeTranscript('opencode', dbPath, dbMtimeMs, {
+        id,
+        cwd,
+        title,
+        turns,
+      })
+      transcripts.push(withOpenCodeSessionUpdated(transcript, updatedMs))
+    }
+
+    if (tables.has('session_v2') && tables.has('session_message')) {
+      const sessionCols = tableColumns(db, 'session_v2')
+      const messageCols = tableColumns(db, 'session_message')
+      const titleExpr = sessionCols.has('title') ? 'title' : "'' AS title"
+      const cwdExpr = sessionCols.has('directory') ? 'directory AS cwd' : "'' AS cwd"
+      const updatedCol = sessionCols.has('time_updated')
+        ? 'time_updated'
+        : sessionCols.has('time_created')
+          ? 'time_created'
+          : ''
+      const updatedExpr = updatedCol ? `${updatedCol} AS updated_ms` : '0 AS updated_ms'
+      const countRow = querySqliteRows(db, 'SELECT COUNT(*) AS n FROM session_v2')[0]
+      if (Number(countRow?.n ?? 0) > maxSessions) truncated = true
+      const orderExpr = updatedCol ? `ORDER BY ${updatedCol} DESC` : ''
+      const sessions = querySqliteRows(
+        db,
+        `SELECT id, ${titleExpr}, ${cwdExpr}, ${updatedExpr} FROM session_v2 ${orderExpr} LIMIT ${maxSessions}`,
+      )
+      const seqExpr = messageCols.has('seq') ? 'seq' : 'rowid'
+      const createdExpr = messageCols.has('time_created') ? ', time_created AS created_ms' : ''
+      for (const row of sessions) {
+        const sid = asText(row.id, 200)
+        if (!sid) continue
+        const rows = querySqliteRows(
+          db,
+          `SELECT type, data${createdExpr} FROM session_message WHERE session_id = ? AND type IN ('user', 'assistant') ORDER BY ${seqExpr}`,
+          sid,
+        )
+        const turns: SessionTurn[] = []
+        for (const msgRow of rows) {
+          const role = asText(msgRow.type).toLowerCase()
+          if (role !== 'user' && role !== 'assistant') continue
+          const data = parseJsonRecord(msgRow.data)
+          if (!data) continue
+          const time =
+            isoTime(asRecord(data.time).created) ??
+            isoTime(msgRow.created_ms) ??
+            isoTime(asRecord(data.time).completed)
+          turns.push(...openCodeV2MessageTurns(role, data, time))
+        }
+        addSession(
+          sid,
+          asText(row.title, 500),
+          asText(row.cwd, 500),
+          Number(row.updated_ms ?? 0),
+          turns,
+        )
+      }
+    }
+
+    if (tables.has('session') && tables.has('message') && tables.has('part')) {
+      const v2Ids =
+        tables.has('session_v2') && tables.has('session_message')
+          ? new Set(
+              querySqliteRows(db, 'SELECT id FROM session_v2')
+                .map((row) => asText(row.id, 200))
+                .filter(Boolean),
+            )
+          : new Set<string>()
+      const sessionCols = tableColumns(db, 'session')
+      const titleExpr = sessionCols.has('title') ? 'title' : "'' AS title"
+      const cwdExpr = sessionCols.has('directory') ? 'directory AS cwd' : "'' AS cwd"
+      const updatedCol = sessionCols.has('time_updated')
+        ? 'time_updated'
+        : sessionCols.has('time_created')
+          ? 'time_created'
+          : ''
+      const updatedExpr = updatedCol ? `${updatedCol} AS updated_ms` : '0 AS updated_ms'
+      const orderExpr = updatedCol ? `ORDER BY ${updatedCol} DESC` : ''
+      const total = querySqliteRows(db, 'SELECT COUNT(*) AS n FROM session')[0]
+      if (Number(total?.n ?? 0) > maxSessions) truncated = true
+      const sessions = querySqliteRows(
+        db,
+        `SELECT id, ${titleExpr}, ${cwdExpr}, ${updatedExpr} FROM session ${orderExpr} LIMIT ${maxSessions * 2}`,
+      )
+      let added = 0
+      for (const row of sessions) {
+        if (added >= maxSessions) {
+          truncated = true
+          break
+        }
+        const sid = asText(row.id, 200)
+        if (!sid || v2Ids.has(sid)) continue
+        const rawMessages = querySqliteRows(
+          db,
+          'SELECT data FROM message WHERE session_id = ?',
+          sid,
+        )
+        const messages = rawMessages
+          .map((msgRow) => parseJsonRecord(msgRow.data))
+          .filter((msg): msg is Record<string, unknown> => msg !== null)
+          .map((msg) => ({
+            id: asText(msg.id, 200),
+            role: asText(msg.role).toLowerCase(),
+            model: asText(msg.modelID, 200) || asText(msg.modelId, 200),
+            created: Number(asRecord(msg.time).created ?? 0),
+          }))
+          .sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))
+        const turns: SessionTurn[] = []
+        for (const msg of messages) {
+          const role = msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'assistant' : ''
+          if (!role || !msg.id) continue
+          const time = isoTime(msg.created)
+          const rawParts = querySqliteRows(
+            db,
+            'SELECT data FROM part WHERE message_id = ? ORDER BY id',
+            msg.id,
+          )
+          for (const partRow of rawParts) {
+            const part = parseJsonRecord(partRow.data)
+            if (part) turns.push(...openCodePartTurns(role, part, time))
+          }
+        }
+        if (turns.length > 0) {
+          addSession(
+            sid,
+            asText(row.title, 500),
+            asText(row.cwd, 500),
+            Number(row.updated_ms ?? 0),
+            turns,
+          )
+          added += 1
+        }
+      }
+    }
+  } catch {
+    // 损坏或版本不兼容的数据库直接跳过
+  } finally {
+    try {
+      db.close?.()
+    } catch {
+      // 忽略关闭失败
+    }
+  }
+  transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts, truncated }
+}
+
+function collectJsonFiles(root: string, max: number, out: string[], depth = 0): void {
+  if (out.length >= max || depth > 5 || !existsSync(root)) return
+  let entries
+  try {
+    entries = readdirSync(root, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const entry of entries) {
+    if (out.length >= max) return
+    const full = join(root, entry.name)
+    if (entry.isDirectory()) collectJsonFiles(full, max, out, depth + 1)
+    else if (entry.isFile() && entry.name.toLowerCase().endsWith('.json')) out.push(full)
+  }
+}
+
+function parseOpenCodeLegacyRoot(
+  storageRoot: string,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  const sessionFiles: string[] = []
+  collectJsonFiles(join(storageRoot, 'session'), maxSessions + 1, sessionFiles)
+  if (sessionFiles.length > maxSessions) truncated = true
+  const infos: Array<{
+    file: string
+    mtimeMs: number
+    id: string
+    title: string
+    cwd: string
+    updatedMs: number
+  }> = []
+  for (const file of sessionFiles) {
+    const info = parseJsonRecord(readFileSafe(file))
+    if (!info) continue
+    let mtimeMs = Date.now()
+    try {
+      mtimeMs = statSync(file).mtimeMs
+    } catch {
+      // 忽略
+    }
+    const id = asText(info.id, 200) || basename(file).replace(/\.json$/i, '')
+    if (!id) continue
+    infos.push({
+      file,
+      mtimeMs,
+      id,
+      title: asText(info.title, 500),
+      cwd: asText(info.directory, 500),
+      updatedMs: Number(asRecord(info.time).updated ?? 0),
+    })
+  }
+  infos.sort((a, b) => b.updatedMs - a.updatedMs || b.mtimeMs - a.mtimeMs)
+  for (const info of infos.slice(0, maxSessions)) {
+    const msgDir = join(storageRoot, 'message', info.id)
+    let msgFiles: string[] = []
+    try {
+      msgFiles = readdirSync(msgDir)
+        .filter((name) => name.toLowerCase().endsWith('.json'))
+        .map((name) => join(msgDir, name))
+    } catch {
+      msgFiles = []
+    }
+    const messages = msgFiles
+      .map((file) => ({ file, msg: parseJsonRecord(readFileSafe(file)) }))
+      .filter(
+        (entry): entry is { file: string; msg: Record<string, unknown> } => entry.msg !== null,
+      )
+      .map(({ file, msg }) => ({
+        id: asText(msg.id, 200) || basename(file).replace(/\.json$/i, ''),
+        role: asText(msg.role).toLowerCase(),
+        created: Number(asRecord(msg.time).created ?? 0),
+        time: isoTime(asRecord(msg.time).created),
+      }))
+      .sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))
+    const turns: SessionTurn[] = []
+    for (const msg of messages) {
+      const role = msg.role === 'user' ? 'user' : msg.role === 'assistant' ? 'assistant' : ''
+      if (!role || !msg.id) continue
+      const partDir = join(storageRoot, 'part', msg.id)
+      let partFiles: string[] = []
+      try {
+        partFiles = readdirSync(partDir)
+          .filter((name) => name.toLowerCase().endsWith('.json'))
+          .sort()
+          .map((name) => join(partDir, name))
+      } catch {
+        partFiles = []
+      }
+      for (const partFile of partFiles) {
+        const part = parseJsonRecord(readFileSafe(partFile))
+        if (part) turns.push(...openCodePartTurns(role, part, msg.time))
+      }
+    }
+    if (turns.length === 0) continue
+    const transcript = finalizeTranscript('opencode', info.file, info.mtimeMs, {
+      id: info.id,
+      cwd: info.cwd,
+      title: info.title,
+      turns,
+    })
+    transcripts.push(withOpenCodeSessionUpdated(transcript, info.updatedMs))
+  }
+  transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts, truncated }
+}
+
+function readFileSafe(path: string): string {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return ''
+  }
+}
+
+function legacyStorageRoots(dirs: string[]): string[] {
+  const roots = new Set<string>()
+  for (const raw of dirs) {
+    const dir = resolve(raw)
+    if (!existsSync(dir)) continue
+    if (basename(dir).toLowerCase() === 'message') {
+      roots.add(dirname(dir))
+    } else if (existsSync(join(dir, 'message'))) {
+      roots.add(dir)
+    } else if (existsSync(join(dir, 'session'))) {
+      roots.add(dir)
+    }
+  }
+  return [...roots]
+}
+
+function loadOpenCodeTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const override = rootsOverride ?? []
+  const dbPaths = (
+    override.length > 0
+      ? override.filter((p) => p.toLowerCase().endsWith('.db'))
+      : defaultOpenCodeDbPaths(env)
+  ).map((p) => resolve(p))
+  const legacyDirs =
+    override.length > 0
+      ? override.filter((p) => !p.toLowerCase().endsWith('.db'))
+      : [
+          ...defaultOpenCodeLegacyDirs(env),
+          ...dbPaths.map((dbPath) => join(dirname(dbPath), 'storage')),
+        ]
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const dbPath of [...new Set(dbPaths)]) {
+    if (!existsSync(dbPath)) continue
+    const stamp = `${fileStamp(dbPath)}|${fileStamp(`${dbPath}-wal`)}|${fileStamp(`${dbPath}-shm`)}`
+    let entry = openCodeCache.get(dbPath)
+    if (!entry || entry.stamp !== stamp) {
+      entry = { stamp, ...parseOpenCodeDatabase(dbPath, maxSessions) }
+      if (openCodeCache.size > 200) openCodeCache.clear()
+      openCodeCache.set(dbPath, entry)
+    }
+    transcripts.push(...entry.transcripts)
+    if (entry.truncated) truncated = true
+  }
+  if (transcripts.length === 0) {
+    for (const storageRoot of legacyStorageRoots(legacyDirs)) {
+      const res = parseOpenCodeLegacyRoot(storageRoot, maxSessions)
+      transcripts.push(...res.transcripts)
+      if (res.truncated) truncated = true
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts
+    .filter((t) => {
+      if (seen.has(t.id)) return false
+      seen.add(t.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
+}
+
+function loadTranscript(
+  agent: SupportedSessionAgent,
+  file: TranscriptFile,
+): LocalTranscript | null {
+  const stamp = `${file.mtimeMs}:${file.size}`
+  const cached = transcriptCache.get(file.path)
+  if (cached && cached.stamp === stamp) return cached.transcript
+  let transcript: LocalTranscript | null = null
+  try {
+    const content = readFileSync(file.path, 'utf8')
+    transcript = parseTranscriptByAgent(agent, content, file.path, file.mtimeMs)
+  } catch {
+    transcript = null
+  }
+  if (transcriptCache.size > 2000) transcriptCache.clear()
+  transcriptCache.set(file.path, { stamp, transcript })
+  return transcript
+}
+
+export function parseSessionNeedle(query: string): string[] {
+  const terms: string[] = []
+  const seen = new Set<string>()
+  const regex = /"([^"]+)"|(\S+)/g
+  let match: RegExpExecArray | null
+  while ((match = regex.exec(query)) !== null) {
+    const raw = match[1]
+      ? match[1].trim()
+      : (match[2] ?? '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    const term = raw.toLowerCase()
+    if (!term || !/[\p{L}\p{N}]/u.test(term)) continue
+    if (seen.has(term)) continue
+    seen.add(term)
+    terms.push(term)
+  }
+  return terms
+}
+
+function turnMatches(text: string, terms: string[]): boolean {
+  const haystack = text.toLowerCase()
+  return terms.every((term) => haystack.includes(term))
+}
+
+function makeSnippet(text: string, terms: string[]): string {
+  const lower = text.toLowerCase()
+  let pos = -1
+  for (const term of terms) {
+    const idx = lower.indexOf(term)
+    if (idx >= 0 && (pos < 0 || idx < pos)) pos = idx
+  }
+  const collapsed = collapseWhitespace(text)
+  if (pos < 0 || collapsed.length <= 320) return collapsed.slice(0, 320)
+  const start = Math.max(0, pos - 80)
+  const snippet = collapsed.slice(start, start + 320)
+  return `${start > 0 ? '…' : ''}${snippet}${start + 320 < collapsed.length ? '…' : ''}`
+}
+
+function collectTranscriptHits(
+  transcript: LocalTranscript,
+  currentAgent: SupportedSessionAgent,
+  terms: string[],
+  since: number,
+  hits: SessionSearchHit[],
+): void {
+  const updatedMs = Date.parse(transcript.updatedAt)
+  if (Number.isFinite(updatedMs) && updatedMs < since) return
+  for (let i = 0; i < transcript.turns.length; i++) {
+    const turn = transcript.turns[i]!
+    if (!turnMatches(turn.text, terms)) continue
+    hits.push({
+      session: `${currentAgent}:${transcript.id}`,
+      agent: currentAgent,
+      id: transcript.id,
+      title: transcript.title,
+      ...(transcript.cwd ? { cwd: transcript.cwd } : {}),
+      time: turn.time ?? transcript.updatedAt,
+      role: turn.role,
+      snippet: makeSnippet(turn.text, terms),
+      turnIndex: i,
+    })
+    break
+  }
+}
+
+export function searchLocalSessions(options: SearchLocalSessionsOptions): SessionSearchResult {
+  if (!options.query.trim()) throw new Error('query is empty: say the words to find')
+  const terms = parseSessionNeedle(options.query)
+  if (terms.length === 0) throw new Error('the query has no words to find (letters or digits)')
+  const agent = normalizeSessionAgent(options.agent ?? '')
+  const limitRaw = Number(options.limit ?? 10)
+  const limit = Math.min(Math.max(Number.isFinite(limitRaw) ? Math.floor(limitRaw) : 10, 1), 50)
+  const daysRaw = Number(options.days ?? 0)
+  const days = Number.isFinite(daysRaw) && daysRaw > 0 ? Math.floor(daysRaw) : 0
+  const now = options.now ?? Date.now()
+  const since = days > 0 ? now - days * 86_400_000 : -Infinity
+  const env = options.env ?? process.env
+  const roots = resolveRoots(env, options.roots)
+  const agents: SupportedSessionAgent[] = agent ? [agent] : [...SUPPORTED_SESSION_AGENTS]
+  const maxFiles = options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT
+  let budget = options.maxScanBytes ?? MAX_SCAN_BYTES
+  let scanned = 0
+  let truncated = false
+  const hits: SessionSearchHit[] = []
+  for (const currentAgent of agents) {
+    if (budget <= 0) {
+      truncated = true
+      break
+    }
+    if (currentAgent === 'opencode') {
+      const loaded = loadOpenCodeTranscripts(
+        env,
+        options.roots?.opencode,
+        Math.min(maxFiles, MAX_OPENCODE_SESSIONS),
+      )
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
+    const files = listTranscriptFiles(currentAgent, roots[currentAgent], maxFiles)
+    for (const file of files) {
+      if (budget <= 0) {
+        truncated = true
+        break
+      }
+      if (file.size > budget) {
+        truncated = true
+        continue
+      }
+      budget -= file.size
+      const transcript = loadTranscript(currentAgent, file)
+      scanned += 1
+      if (!transcript) continue
+      collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+    }
+  }
+  hits.sort((a, b) => Date.parse(b.time) - Date.parse(a.time))
+  return {
+    query: options.query,
+    terms,
+    ...(agent ? { agent } : {}),
+    hits: hits.slice(0, limit),
+    total: hits.length,
+    scanned,
+    truncated,
+  }
+}
+
+export function formatSessionSearchText(result: SessionSearchResult): string {
+  if (result.hits.length === 0) {
+    return `No sessions found for "${result.query}". Try fewer words, another agent, more days, or a higher limit.`
+  }
+  const lines: string[] = []
+  lines.push(
+    `Found ${result.total} session${result.total === 1 ? '' : 's'} for "${result.query}"${result.agent ? ` in ${result.agent}` : ''} (showing ${result.hits.length}, newest first):`,
+  )
+  for (let i = 0; i < result.hits.length; i++) {
+    const hit = result.hits[i]!
+    const when = hit.time ? hit.time.slice(0, 19).replace('T', ' ') : ''
+    lines.push(
+      `${i + 1}. ${hit.session} — ${hit.title}${hit.cwd ? ` · ${hit.cwd}` : ''}${when ? ` · ${when}` : ''}`,
+    )
+    lines.push(`   [${hit.role}, message ${hit.turnIndex}] ${hit.snippet}`)
+  }
+  lines.push('')
+  lines.push('Read one with read_session(session, find).')
+  if (result.total > result.hits.length) {
+    lines.push(
+      'More than shown: ask for a higher limit (up to 50), or narrow with an agent, days, or more words.',
+    )
+  }
+  if (result.truncated) {
+    lines.push(
+      'Search stopped at the local scan limit; narrow with an agent or days to see older sessions.',
+    )
+  }
+  return lines.join('\n')
+}
+
+function parseFromArg(value: number | string | undefined): number | undefined {
+  if (typeof value === 'number' && Number.isFinite(value) && value >= 0) return Math.floor(value)
+  if (typeof value === 'string' && /^\d+$/.test(value.trim())) return Number(value.trim())
+  return undefined
+}
+
+function parseReadChars(value: unknown): number {
+  const n = typeof value === 'number' ? value : Number(String(value ?? '').trim())
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_READ_CHARS
+  return Math.min(Math.max(Math.floor(n), MIN_READ_CHARS), MAX_READ_CHARS)
+}
+
+export function findLocalTranscript(
+  session: string,
+  options: {
+    env?: NodeJS.ProcessEnv
+    roots?: Partial<Record<SupportedSessionAgent, string[]>>
+    maxFilesPerAgent?: number
+  } = {},
+): LocalTranscript | null {
+  const trimmed = session.trim()
+  const sep = trimmed.indexOf(':')
+  if (sep <= 0 || sep === trimmed.length - 1) {
+    throw new Error('session is agent:id, as search_sessions names it')
+  }
+  const agent = normalizeSessionAgent(trimmed.slice(0, sep))
+  const id = trimmed.slice(sep + 1).trim()
+  if (!agent) throw new Error('session is agent:id, as search_sessions names it')
+  const env = options.env ?? process.env
+  const roots = resolveRoots(env, options.roots)
+  if (agent === 'opencode') {
+    const loaded = loadOpenCodeTranscripts(env, options.roots?.opencode, MAX_OPENCODE_SESSIONS)
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  const files = listTranscriptFiles(
+    agent,
+    roots[agent],
+    options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+  )
+  for (const file of files) {
+    const transcript = loadTranscript(agent, file)
+    if (transcript && transcript.id === id) return transcript
+  }
+  return null
+}
+
+function cutTurnText(text: string, full: boolean): string {
+  if (full || text.length <= TURN_CUT_CHARS) return text
+  return `${text.slice(0, TURN_CUT_CHARS)}… (cut; call read_session with full=true to read the whole message)`
+}
+
+export function readLocalSession(options: ReadLocalSessionOptions): SessionReadResult {
+  const transcript = findLocalTranscript(options.session, options)
+  if (!transcript) throw new Error(`no session ${options.session.trim()}`)
+  const full = options.full === true
+  const maxChars = parseReadChars(options.maxChars)
+  const fromArg = parseFromArg(options.from)
+  let start = fromArg ?? 0
+  const find = (options.find ?? '').trim()
+  if (fromArg === undefined && find) {
+    const terms = parseSessionNeedle(find)
+    if (terms.length > 0) {
+      const foundIndex = transcript.turns.findIndex((turn) => turnMatches(turn.text, terms))
+      if (foundIndex >= 0) start = Math.max(0, foundIndex - 4)
+    }
+  }
+  if (start >= transcript.turns.length) {
+    throw new Error(
+      `from=${start} is past the end: this session has ${transcript.turns.length} messages (0–${Math.max(0, transcript.turns.length - 1)})`,
+    )
+  }
+  const headerLines = [
+    `Session ${transcript.agent}:${transcript.id}`,
+    `Title: ${transcript.title}`,
+    ...(transcript.cwd ? [`CWD: ${transcript.cwd}`] : []),
+    `Updated: ${transcript.updatedAt}`,
+    `Messages ${start}–${transcript.turns.length - 1} of ${transcript.turns.length}:`,
+  ]
+  let body = `${headerLines.join('\n')}\n`
+  const includedTurns: SessionTurn[] = []
+  let nextFrom: number | undefined
+  for (let i = start; i < transcript.turns.length; i++) {
+    const turn = transcript.turns[i]!
+    const text = cutTurnText(turn.text, full)
+    const block = `\n[${i}] ${turn.role}${turn.time ? ` (${turn.time})` : ''}:\n${text}\n`
+    const remaining = maxChars - body.length
+    if (block.length > remaining) {
+      if (includedTurns.length === 0) {
+        const cut = block.slice(0, Math.max(0, remaining - 80))
+        body += `${cut}\n…(truncated at max_chars)\n`
+        includedTurns.push({ ...turn, text })
+        nextFrom = i + 1 < transcript.turns.length ? i + 1 : undefined
+      } else {
+        nextFrom = i
+      }
+      break
+    }
+    body += block
+    includedTurns.push({ ...turn, text })
+  }
+  if (nextFrom !== undefined) {
+    body += `\n(more: call read_session with session="${transcript.agent}:${transcript.id}", from=${nextFrom}${full ? ', full=true' : ''})`
+  }
+  return {
+    session: `${transcript.agent}:${transcript.id}`,
+    agent: transcript.agent,
+    id: transcript.id,
+    title: transcript.title,
+    ...(transcript.cwd ? { cwd: transcript.cwd } : {}),
+    updatedAt: transcript.updatedAt,
+    start,
+    ...(nextFrom !== undefined ? { nextFrom } : {}),
+    totalTurns: transcript.turns.length,
+    turns: includedTurns,
+    text: body,
+  }
+}
+
+export const __test__ = {
+  listTranscriptFiles,
+  flattenBlocks,
+}

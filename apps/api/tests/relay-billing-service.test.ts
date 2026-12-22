@@ -105,6 +105,21 @@ vi.mock('@ihui/database', () => ({
 vi.mock('../src/services/api-key-group-service.js', () => ({
   getKeyGroup: vi.fn().mockResolvedValue(null),
 }))
+vi.mock('../src/services/user-billing-group-service.js', () => ({
+  getUserModelMultiplier: vi.fn().mockResolvedValue(1),
+}))
+vi.mock('../src/services/tiered-pricing-service.js', () => ({
+  getCurrentTierMultiplier: vi.fn().mockResolvedValue({
+    multiplier: 1,
+    currentTokens: 0,
+    nextTierThreshold: null,
+    nextTierMultiplier: null,
+  }),
+}))
+vi.mock('../src/services/peak-pricing-service.js', () => ({
+  resolvePeakMultiplier: vi.fn().mockResolvedValue({ multiplier: 1 }),
+  listPublicPeakWindows: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('../src/services/relay-commission-service.js', () => ({
   recordRelayCommission: vi.fn().mockResolvedValue(undefined),
 }))
@@ -596,6 +611,99 @@ describe('relay-billing-service — BYOK 计费链路', () => {
       const result = await checkQuota('key-1', 1000)
 
       expect(result.allowed).toBe(true)
+    })
+  })
+
+  describe('recordCall mode=relay — 在线采购成本与毛利落账', () => {
+    it('成功调用写入 providerCostCents/profitCents/costBasis/costedRevenueCents', async () => {
+      mockDbReadSelect
+        .mockReturnValueOnce(
+          chain([
+            {
+              inputPricePer1k: 1,
+              outputPricePer1k: 2,
+              costInputPricePer1k: 0.5,
+              costOutputPricePer1k: 1,
+              relayPriceMultiplier: '1.0000',
+            },
+          ]),
+        )
+        .mockReturnValueOnce(
+          chain([{ inputTokenPrice: 1, outputTokenPrice: 2, billingMode: 'token' }]),
+        )
+      const valuesFn = vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 'log-live-cost' }]),
+      })
+      mockDbInsert.mockReturnValue({ values: valuesFn })
+      mockDbUpdate.mockReturnValue({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ tokenBalance: 8000, costBalanceCents: 900 }]),
+          }),
+        }),
+      })
+
+      const result = await recordCall({
+        apiKeyId: 'key-1',
+        userId: 'user-1',
+        model: 'live-cost-model',
+        prompt: 'hello',
+        response: 'world',
+        promptTokens: 1000,
+        completionTokens: 1000,
+        totalTokens: 2000,
+        latencyMs: 50,
+        status: 'success',
+        metadata: { providerCostCents: 999, profitCents: 999 },
+      })
+
+      expect(result.costCents).toBe(3)
+      const inserted = valuesFn.mock.calls[0]?.[0] as Record<string, unknown>
+      const meta = inserted.metadata as Record<string, unknown>
+      expect(meta.providerCostCents).toBe(1.5)
+      expect(meta.profitCents).toBe(1.5)
+      expect(meta.costBasis).toBe('actual')
+      expect(meta.costedRevenueCents).toBe(3)
+    })
+
+    it('模型配置没有成本列时保持成本未知,且不透传调用方伪造值', async () => {
+      mockDbReadSelect
+        .mockReturnValueOnce(
+          chain([{ inputPricePer1k: 1, outputPricePer1k: 2, relayPriceMultiplier: '1.0000' }]),
+        )
+        .mockReturnValueOnce(
+          chain([{ inputTokenPrice: 1, outputTokenPrice: 2, billingMode: 'token' }]),
+        )
+      const valuesFn = vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ id: 'log-unknown-cost' }]),
+      })
+      mockDbInsert.mockReturnValue({ values: valuesFn })
+      mockDbUpdate.mockReturnValue({
+        set: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            returning: vi.fn().mockResolvedValue([{ tokenBalance: 8000, costBalanceCents: 900 }]),
+          }),
+        }),
+      })
+
+      await recordCall({
+        apiKeyId: 'key-1',
+        userId: 'user-1',
+        model: 'unknown-cost-model',
+        prompt: 'hello',
+        response: 'world',
+        promptTokens: 1000,
+        completionTokens: 1000,
+        totalTokens: 2000,
+        latencyMs: 50,
+        status: 'success',
+        metadata: { providerCostCents: 999, profitCents: 999 },
+      })
+
+      const inserted = valuesFn.mock.calls[0]?.[0] as Record<string, unknown>
+      const meta = inserted.metadata as Record<string, unknown>
+      expect('providerCostCents' in meta).toBe(false)
+      expect('profitCents' in meta).toBe(false)
     })
   })
 })

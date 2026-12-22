@@ -18183,7 +18183,13 @@
       "agent": "智能体",
       "other": "其他"
     },
-    "title": "收藏夹"
+    "title": "收藏夹",
+    "loginRequired": "请先登录后查看收藏",
+    "loadFailed": "收藏内容加载失败",
+    "deleteConfirmTitle": "取消收藏",
+    "deleteConfirmDesc": "确定取消收藏「{title}」吗？",
+    "deleteSuccess": "已取消收藏",
+    "deleteFailed": "取消收藏失败，请稍后重试"
   },
   "featureCenter": {
     "agents": {
@@ -18519,7 +18525,14 @@
       "followers": "暂无关注者",
       "following": "暂未关注任何人",
       "unknown": "暂无数据"
-    }
+    },
+    "loginRequired": "请先登录后查看关注与粉丝",
+    "loadFailed": "关注列表加载失败",
+    "followSuccess": "已关注",
+    "unfollowSuccess": "已取消关注",
+    "followFailed": "关注失败，请稍后重试",
+    "unfollowFailed": "取消关注失败，请稍后重试",
+    "unknownUser": "用户"
   },
   "footer": {
     "aboutUs": "关于我们",
@@ -24599,7 +24612,15 @@
     "loading": "加载中...",
     "empty": "暂无搜索历史",
     "resultCount": "共 {count} 条",
-    "delete": "删除"
+    "delete": "删除",
+    "loginRequired": "请先登录后查看搜索历史",
+    "loadFailed": "搜索历史加载失败",
+    "clearConfirmTitle": "清空搜索历史",
+    "clearConfirmDesc": "确定清空全部搜索历史吗？此操作无法撤销。",
+    "deleteSuccess": "已删除该条搜索记录",
+    "deleteFailed": "删除失败，请稍后重试",
+    "clearSuccess": "搜索历史已清空",
+    "clearFailed": "清空失败，请稍后重试"
   },
   "selfMedia": {
     "automationPage": {
@@ -26295,7 +26316,8 @@
       "resetFilters": "重置筛选",
       "searchNoResults": "没有找到匹配的通知",
       "readTitle": "已读动态",
-      "searchPlaceholder": "搜索通知标题或内容"
+      "searchPlaceholder": "搜索通知标题或内容",
+      "loginRequired": "请先登录后查看消息通知"
     },
     "profile": {
       "accountInfo": "账号信息",
@@ -26349,7 +26371,10 @@
       "sendOldCode": "获取旧验证码",
       "userId": "用户 ID",
       "voiceRecord": "语音录制",
-      "title": "用户资料"
+      "title": "用户资料",
+      "loginRequired": "请先登录后查看个人资料",
+      "profileLoadFailed": "个人资料加载失败",
+      "usageLoadFailed": "AI 用量加载失败"
     },
     "public": {
       "follow": "关注",

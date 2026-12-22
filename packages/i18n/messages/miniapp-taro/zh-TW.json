@@ -5191,7 +5191,8 @@
     "subtitle": "最近的搜索記錄",
     "clearAll": "清空",
     "empty": "暫無搜尋紀錄",
-    "back": "返回"
+    "back": "返回",
+    "retry": "重試"
   },
   "signUpPage": {
     "title": "我的報名",

@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 683e0f1716824df828971aa3bf92c5f1f617ed9a
-// inputsSha256: 9ad6077997e145b95d0139053b214f8d13b5506047bd8e39a7f40ea495eeaa76
+// sourceCommit: 9e4381e8508714ba819696ae8869aa025fa65750
+// inputsSha256: a05c67610ba9fab858ac8402eed2cb24b0d8a73563331c614d8721815f08928d
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -108,7 +108,7 @@
 // input: apps/api/src/routes/admin/redemption-codes.ts b446e2d74de912aa71c5db1bd4386e4e57de939a22f02ed2de14ad35063fe899
 // input: apps/api/src/routes/admin/relay-account-pool-capability.ts 83614418e9170b6dca1200f38764b37b48107eedb11252e96e14683db55f0da3
 // input: apps/api/src/routes/admin/relay-account-pool.ts 26c2e3dbe8985229f31fd264bb41bc7a33b71b14ea74d689f225ae7314e2e857
-// input: apps/api/src/routes/admin/relay-agent-config.ts 35ae7de2848f0416f28f51e593b69545c0c3a30effaf47d3c4f5390e3b537c5c
+// input: apps/api/src/routes/admin/relay-agent-config.ts ea236a2d38e6903f748cdd1fdd88ddbc27261fc840264265e6fdcdd92e3b4900
 // input: apps/api/src/routes/admin/relay-alert-rules.ts 1331c0cf38fe1c64e8150cb46a8773ffaf976aacfd6ba4a79bbe2e09d5056a73
 // input: apps/api/src/routes/admin/relay-api-keys.ts 1b097fcd9fd24fcde93b17bb6dd0e3876c8823b447225c75b843c2afe2b70f90
 // input: apps/api/src/routes/admin/relay-auth-sessions.ts 4424bdcea06db66eaa20f0e08b7973238a310e6daa860d2612a695865bb484ad
@@ -367,7 +367,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 4c6b1a7aad8fc3807f4e6b32ff93128c970e6f1eccdd8d3838dd956d3d848222
-// input: apps/api/src/routes/index.ts 7963d45ed187563157f66efc9fc839fbce1855bae2d8ed775f518eeb4148f255
+// input: apps/api/src/routes/index.ts 0ea4f8ffb2b69adcdf91106c40f40cd8a113a6b0762d23cd97babab2810d15d0
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-ai-marking-pool.ts abe581a3e88bfce1a2360603597cc93dd1a4269dfdc7e0eae0b0a9036be80d77
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts c8126db9c19599e153b3ba532f902cdad5f920d09057946702da692cfe4dac8a
@@ -395,6 +395,8 @@
 // input: apps/api/src/routes/live.ts a20c5ee9f494dfa97323917d2c7012065d4218f68ef75262e84831884bc3a898
 // input: apps/api/src/routes/llm-models.ts 85050a050958d2ad27fffb02dc14b95c58398007657c2a6fe81714b74f333424
 // input: apps/api/src/routes/magpie-library-hub.ts 49eb6feb8addce951133e0161a253feb9c1859919e318fd3003d461082bfcb72
+// input: apps/api/src/routes/magpie-sessions-mcp.ts b703044a748d02837937908596461c1fc9038fa0275e1af1ae5798a5df72aacd
+// input: apps/api/src/routes/magpie-settings-mcp.ts 73c25790a908bf5002de4cd7db12010f62297e6cf535d7af7383096718fb1736
 // input: apps/api/src/routes/magpie-tools-mcp.ts fa98cb67b0073a0f41029ea4a185ffd97c7c0182dc4275f126bc4ca0f09d2c34
 // input: apps/api/src/routes/mail.ts 9cae33369f63d2e1bd63367274a2c21971fc0626408c96f94cf949292dee2a91
 // input: apps/api/src/routes/master-monetize.ts 03ee670b8209da0018773e0ae4b84dc330b850b3c477ffcd8c91980dc5192c20
@@ -641,9 +643,9 @@
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
-// files: 631
+// files: 633
 // endpoints: 6516
-// generatedAt: 2026-12-22T13:17:16.508Z
+// generatedAt: 2026-12-22T13:39:24.069Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -7162,5 +7164,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T13:17:16.508Z'
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T13:39:24.069Z'
 export const API_ENDPOINT_LINE_COUNT = 6516

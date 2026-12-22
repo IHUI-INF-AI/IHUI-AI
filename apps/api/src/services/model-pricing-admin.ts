@@ -604,6 +604,8 @@ export interface LiveProfitModelRow {
   profitCents: number | null
   margin: number | null
   costCoverage: number
+  /** 按收入加权的成本覆盖率;避免零收入内部调用拉低经营口径 */
+  revenueCostCoverage: number
 }
 
 export interface LiveProfitTrendPoint {
@@ -629,6 +631,7 @@ export interface LiveProfitReport {
     profitCents: number
     margin: number
     costCoverage: number
+    revenueCostCoverage: number
     gapRevenueCents: number
     gatewayCalls: number
     gatewayCostCents: number
@@ -869,6 +872,7 @@ export async function getLiveProfitReport(
         profitCents: null,
         margin: null,
         costCoverage: rowCalls > 0 ? 1 : 0,
+        revenueCostCoverage: 1,
       }
     }
     const rowProfit = costedRevenue - cost
@@ -883,6 +887,7 @@ export async function getLiveProfitReport(
       profitCents: rowProfit,
       margin: costedRevenue > 0 ? rowProfit / costedRevenue : 0,
       costCoverage: rowCalls > 0 ? costed / rowCalls : 0,
+      revenueCostCoverage: revenue > 0 ? costedRevenue / revenue : 0,
     }
   })
 
@@ -964,6 +969,7 @@ export async function getLiveProfitReport(
       profitCents,
       margin: costedRevenueCents > 0 ? profitCents / costedRevenueCents : 0,
       costCoverage: calls > 0 ? costedCalls / calls : 0,
+      revenueCostCoverage: revenueCents > 0 ? costedRevenueCents / revenueCents : 0,
       gapRevenueCents: Math.max(0, revenueCents - costedRevenueCents),
       gatewayCalls,
       gatewayCostCents: gatewayCost,

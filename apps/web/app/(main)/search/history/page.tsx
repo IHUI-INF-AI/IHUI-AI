@@ -12,9 +12,12 @@ import { History, Clock, Loader2, Search } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, BackButton } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useConfirm } from '@/hooks/use-confirm'
 import { Tooltip } from '@/components/feedback'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
 interface HistoryItem {
   id: string
@@ -31,14 +34,16 @@ async function fetchHistory(): Promise<HistoryItem[]> {
 
 export default function HistoryPage() {
   const t = useTranslations('searchHistory')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const router = useRouter()
   const queryClient = useQueryClient()
+  const { confirm, ConfirmDialogRenderer } = useConfirm()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['search', 'history'],
     queryFn: fetchHistory,
     enabled: allow,
@@ -51,7 +56,11 @@ export default function HistoryPage() {
       const res = await fetchApi('/api/search/history', { method: 'DELETE' })
       if (!res.success) throw new Error(res.error)
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['search', 'history'] }),
+    onSuccess: () => {
+      toast.success(t('clearSuccess'))
+      void queryClient.invalidateQueries({ queryKey: ['search', 'history'] })
+    },
+    onError: () => toast.error(t('clearFailed')),
   })
 
   const deleteOneMutation = useMutation({
@@ -61,10 +70,25 @@ export default function HistoryPage() {
       })
       if (!res.success) throw new Error(res.error)
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['search', 'history'] }),
+    onSuccess: () => {
+      toast.success(t('deleteSuccess'))
+      void queryClient.invalidateQueries({ queryKey: ['search', 'history'] })
+    },
+    onError: () => toast.error(t('deleteFailed')),
   })
 
+  const handleClearAll = async () => {
+    const ok = await confirm({
+      title: t('clearConfirmTitle'),
+      description: t('clearConfirmDesc'),
+      confirmText: t('clearAll'),
+      variant: 'destructive',
+    })
+    if (ok) clearAllMutation.mutate()
+  }
+
   const items = data ?? []
+  const deletingId = deleteOneMutation.isPending ? deleteOneMutation.variables : null
 
   return (
     <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
@@ -77,12 +101,13 @@ export default function HistoryPage() {
           </h1>
           <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
-        {items.length > 0 && (
+        {allow && items.length > 0 && (
           <RowDeleteButton
             variant="outline"
             size="sm"
-            onClick={() => clearAllMutation.mutate()}
+            onClick={() => void handleClearAll()}
             disabled={clearAllMutation.isPending}
+            loading={clearAllMutation.isPending}
             tone="default"
             iconClassName="mr-1.5 h-4 w-4"
           >
@@ -91,15 +116,24 @@ export default function HistoryPage() {
         )}
       </div>
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看搜索历史" />
+      {!ready ? (
+        <div className="py-10 text-center text-muted-foreground">
+          <Loader2 className="inline h-4 w-4 animate-spin" />
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="py-10 text-center text-muted-foreground">
           <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Search className="h-8 w-8 opacity-40" />
@@ -110,7 +144,7 @@ export default function HistoryPage() {
           {items.map((item) => (
             <li
               key={item.id}
-              className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
+              className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
             >
               <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
               <button
@@ -119,7 +153,7 @@ export default function HistoryPage() {
               >
                 <p className="break-words text-body font-medium">{item.query}</p>
                 <p className="text-label text-muted-foreground">
-                  {dateFmt.format(new Date(item.createdAt))} ·{' '}
+                  {formatWithDateFormatterOrRaw(item.createdAt, dateFmt)} ·{' '}
                   {t('resultCount', { count: item.resultsCount })}
                 </p>
               </button>
@@ -128,9 +162,11 @@ export default function HistoryPage() {
                   <RowDeleteButton
                     variant="ghost"
                     size="icon-xs"
-                    className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    aria-label={t('delete')}
+                    className="shrink-0"
                     onClick={() => deleteOneMutation.mutate(item.id)}
                     disabled={deleteOneMutation.isPending}
+                    loading={deletingId === item.id}
                     tone="default"
                     iconClassName="h-3.5 w-3.5"
                   />
@@ -140,7 +176,7 @@ export default function HistoryPage() {
           ))}
         </ul>
       )}
+      <ConfirmDialogRenderer />
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -7622,7 +7622,8 @@
     "resultCount": "検索結果 {count} 件",
     "back": "戻る",
     "loginRequired": "先にログインしてください",
-    "error": "読み込み失敗"
+    "error": "読み込み失敗",
+    "retry": "再試行"
   },
   "signUpPage": {
     "title": "マイ申込",

@@ -7622,7 +7622,8 @@
     "resultCount": "共 {count} 筆",
     "back": "返回",
     "loginRequired": "請先登錄",
-    "error": "加載失敗"
+    "error": "加載失敗",
+    "retry": "重試"
   },
   "signUpPage": {
     "title": "我的報名",
