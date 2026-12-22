@@ -4912,6 +4912,9 @@ if (LOGIN_CACHE_TTL_MS > 0) {
   // R39：监听就绪立即开始预热，不再白等 300ms。
   warmAll()
   setInterval(warmAll, refreshEvery).unref?.()
+  // 公开 JSON 独立短节拍刷新:不被长耗时的静态资源/公开页预热拖住,避免 60 秒 TTL 过期后掉到 STALE。
+  const apiWarmEvery = Math.max(5000, Math.min(15000, refreshEvery))
+  setInterval(() => { prewarmPublicApis().catch(() => {}) }, apiWarmEvery).unref?.()
 }
 // 2026-12-21：每 500ms 主动探测一次活跃构建与合并包 manifest（含无请求的空闲时段），
 // 重建落盘/蓝绿切流后 0.5 秒内完成进程内热切换与重新预热，无需重启服务（实测热加载等待减少约 1.5 秒）。
