@@ -7356,6 +7356,56 @@
       "askNext": "Ask the Master to read the ledger and suggest next steps",
       "openExpand": "Open team expansion kit",
       "openMonetize": "Open monetization paths"
+    },
+    "opsLog": {
+      "title": "Activity Log",
+      "closeA11y": "Close activity log",
+      "refreshA11y": "Refresh activity log",
+      "hint": "Creating, editing, enabling/disabling, deleting, restoring, or rolling back an agent in the Master writes to the server audit trail, visible across devices.",
+      "loadFailed": "Failed to load activity log: {error}",
+      "loadFailedShort": "Load failed: {error}",
+      "loading": "Loading activity log…",
+      "emptyAll": "No server activity yet. Creating, editing, enabling/disabling, deleting, or rolling back an agent will leave a timestamped record here.",
+      "emptyCategory": "No records in this category. Try another category.",
+      "loadMoreA11y": "Load more activity records",
+      "loadingMore": "Loading…",
+      "loadMore": "Load more ({count} left)",
+      "filter": {
+        "all": "All",
+        "create": "Created",
+        "update": "Updated",
+        "toggle": "Enabled/Disabled",
+        "delete": "Deleted",
+        "rollback": "Restore & rollback"
+      }
+    },
+    "agentsSheet": {
+      "title": "My Agents",
+      "closeA11y": "Close agents",
+      "loading": "Loading agents…",
+      "empty": "No agents yet. Tell the Master what you need and it will create one; it will show up here.",
+      "emptyPrompt": "I do not have any agents yet. Show me how to ask the Master to create one and what it can do."
+    },
+    "historySheet": {
+      "title": "Chat History",
+      "closeA11y": "Close chat history",
+      "loading": "Loading conversations…",
+      "empty": "No conversations yet. Once you chat, they will appear here in time order.",
+      "emptyPrompt": "I have no chat history yet. I want to start my first conversation—show me what the Master can help with."
+    },
+    "agentCreate": {
+      "title": "New Agent",
+      "closeA11y": "Close new agent",
+      "cancelA11y": "Cancel creating agent"
+    },
+    "common": {
+      "unnamedAgent": "Unnamed agent"
+    },
+    "role": {
+      "a11y": "Role {role}"
+    },
+    "pulse": {
+      "refreshA11y": "Refresh Master status"
     }
   }
 }

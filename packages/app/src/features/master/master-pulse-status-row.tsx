@@ -7,6 +7,7 @@
  * 加载中 / 刷新中 / 空闲 / 部分未取到 / 未同步 分别给出明确文案；整行可点按重试刷新。
  */
 import { StyleSheet, Text, View } from 'react-native'
+import { useMasterT } from './master-i18n'
 import { RefreshCw } from 'lucide-react-native'
 import type { MasterPulseCounts } from '@ihui/shared'
 import { ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -59,6 +60,7 @@ function createStyles(tk: AppThemeTokens) {
 }
 
 export function MasterPulseStatusRow({ tk, pulse, onPress }: MasterPulseStatusRowProps) {
+  const t = useMasterT()
   const status = describeMasterPulseStatus(pulse)
   const styles = createStyles(tk)
   const color = toneColor(tk, status.tone)
@@ -84,7 +86,7 @@ export function MasterPulseStatusRow({ tk, pulse, onPress }: MasterPulseStatusRo
       onPress={onPress}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel="刷新总管状态"
+      accessibilityLabel={t('master.pulse.refreshA11y')}
       testID="master-pulse-status"
     >
       {content}

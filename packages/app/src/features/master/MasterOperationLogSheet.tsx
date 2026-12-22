@@ -29,6 +29,7 @@ import type { MasterRequest } from './master-chat-types'
 import type { createMasterStyles } from './master-styles'
 import { createMasterOperationLogStyles } from './master-operation-log-styles'
 import { useMasterOperationLog } from './use-master-operation-log'
+import { useMasterT } from './master-i18n'
 
 function toneColor(tone: MasterAuditTone, tk: AppThemeTokens): string {
   if (tone === 'success') return tk.success.deepText
@@ -44,7 +45,7 @@ export function MasterOperationLogSheet({
   tk,
   request,
   colorScheme = 'light',
-  titleLabel = '操作记录',
+  titleLabel,
 }: {
   open: boolean
   onClose: () => void
@@ -64,6 +65,7 @@ export function MasterOperationLogSheet({
     inactiveText: tk.text.secondary,
     inactiveWeight: FONT_WEIGHTS.regular,
   }
+  const t = useMasterT()
   const ownStyles = useMemo(() => createMasterOperationLogStyles(tk), [tk])
   const [category, setCategory] = useState<MasterAuditFilterKey>('all')
   const { entries, total, loading, loadingMore, error, refresh, loadMore } = useMasterOperationLog({
@@ -80,28 +82,26 @@ export function MasterOperationLogSheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭操作记录"
+        accessibilityLabel={t('master.opsLog.closeA11y')}
       />
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
           <View style={ownStyles.headerRow}>
             <ScrollText size={ICON_SIZES.md} color={tk.text.secondary} />
-            <Text style={styles.sheetTitle}>{titleLabel}</Text>
+            <Text style={styles.sheetTitle}>{titleLabel ?? t('master.opsLog.title')}</Text>
           </View>
           <Button
             variant="icon-muted"
             size="icon-sm"
             onPress={refresh}
             disabled={loading || !request}
-            accessibilityLabel="刷新操作记录"
+            accessibilityLabel={t('master.opsLog.refreshA11y')}
           >
             <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
           </Button>
-          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
+          <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
-        <Text style={styles.sheetHint}>
-          你在总管里对智能体的新增、修改、启停、删除、恢复与回滚都会写入服务端审计链，换设备也能查到。
-        </Text>
+        <Text style={styles.sheetHint}>{t('master.opsLog.hint')}</Text>
         <View style={ownStyles.body}>
           <View style={ownStyles.filters}>
             {MASTER_AUDIT_FILTERS.map((option) => (
@@ -110,8 +110,8 @@ export function MasterOperationLogSheet({
                 selected={category === option.key}
                 role="radio"
                 onPress={() => setCategory(option.key)}
-                accessibilityLabel={option.label}
-                label={option.label}
+                accessibilityLabel={t(`master.opsLog.filter.${option.key}`)}
+                label={t(`master.opsLog.filter.${option.key}`)}
                 variant="outline"
                 palette={chipPalette}
               />
@@ -119,22 +119,24 @@ export function MasterOperationLogSheet({
           </View>
           {error && entries.length === 0 ? (
             <ErrorState
-              message={`操作记录读取失败：${error}`}
+              message={t('master.opsLog.loadFailed', { error })}
               onRetry={refresh}
-              retryLabel="重试"
+              retryLabel={t('common.retry')}
               colorScheme={colorScheme}
               dense
             />
           ) : null}
-          {error && entries.length > 0 ? <ErrorToast message={`读取失败：${error}`} /> : null}
+          {error && entries.length > 0 ? (
+            <ErrorToast message={t('master.opsLog.loadFailedShort', { error })} />
+          ) : null}
           {!error && loading && entries.length === 0 ? (
-            <Text style={styles.sheetHint}>正在读取操作记录…</Text>
+            <Text style={styles.sheetHint}>{t('master.opsLog.loading')}</Text>
           ) : null}
           {!loading && entries.length === 0 && !error ? (
             <Text style={styles.sheetHint}>
               {category === 'all'
-                ? '还没有服务端操作记录。新增、修改、启停、删除或回滚智能体后，这里会留下带时间的凭据。'
-                : '这个类别下还没有记录，换一个类别看看。'}
+                ? t('master.opsLog.emptyAll')
+                : t('master.opsLog.emptyCategory')}
             </Text>
           ) : null}
           {entries.length > 0 ? (
@@ -165,10 +167,12 @@ export function MasterOperationLogSheet({
                     size="sm"
                     onPress={loadMore}
                     disabled={loadingMore}
-                    accessibilityLabel="加载更多操作记录"
+                    accessibilityLabel={t('master.opsLog.loadMoreA11y')}
                   >
                     <Text>
-                      {loadingMore ? '正在加载…' : `加载更多（还剩 ${total - entries.length} 条）`}
+                      {loadingMore
+                        ? t('master.opsLog.loadingMore')
+                        : t('master.opsLog.loadMore', { count: total - entries.length })}
                     </Text>
                   </Button>
                 </View>

@@ -14,6 +14,7 @@ import { agentAvatarToneIndex, agentInitials, type AgentAvatarStatus } from '@ih
 import { Avatar } from '@ihui/ui-native'
 
 import type { AppThemeTokens } from '../../theme/tokens'
+import { useMasterT } from './master-i18n'
 
 const SIZES = { sm: 28, md: 36 } as const
 const TEXT_SIZE = { sm: 10, md: 12 } as const
@@ -31,7 +32,8 @@ export function MasterAgentAvatar({
   size?: keyof typeof SIZES
   tk: AppThemeTokens
 }) {
-  const label = String(name ?? '').trim() || '未命名智能体'
+  const t = useMasterT()
+  const label = String(name ?? '').trim() || t('master.common.unnamedAgent')
   const tones = [tk.surface.muted, tk.surface.inputBg, tk.surface.chrome]
   const tone = tones[agentAvatarToneIndex(label)] ?? tk.surface.muted
   // 状态角标(2026-12-17 李总定档:头像框不允许任何描边,也不得是圆形/胶囊):

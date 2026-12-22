@@ -7356,6 +7356,56 @@
       "askNext": "讓總管讀帳本給下一步",
       "openExpand": "打開擴編套件",
       "openMonetize": "打開變現路徑"
+    },
+    "opsLog": {
+      "title": "操作記錄",
+      "closeA11y": "關閉操作記錄",
+      "refreshA11y": "重新整理操作記錄",
+      "hint": "你在總管裡對智慧體的新增、修改、啟停、刪除、恢復與回滾都會寫入伺服器審計鏈，換裝置也能查到。",
+      "loadFailed": "操作記錄讀取失敗：{error}",
+      "loadFailedShort": "讀取失敗：{error}",
+      "loading": "正在讀取操作記錄…",
+      "emptyAll": "還沒有伺服器操作記錄。新增、修改、啟停、刪除或回滾智慧體後，這裡會留下帶時間的憑據。",
+      "emptyCategory": "這個類別下還沒有記錄，換一個類別看看。",
+      "loadMoreA11y": "載入更多操作記錄",
+      "loadingMore": "正在載入…",
+      "loadMore": "載入更多（還剩 {count} 筆）",
+      "filter": {
+        "all": "全部",
+        "create": "新增",
+        "update": "修改",
+        "toggle": "啟停",
+        "delete": "刪除",
+        "rollback": "恢復與回滾"
+      }
+    },
+    "agentsSheet": {
+      "title": "我的智慧體",
+      "closeA11y": "關閉智慧體",
+      "loading": "正在取得智慧體…",
+      "empty": "還沒有智慧體。跟總管說一句就能建一個,建好會出現在這裡。",
+      "emptyPrompt": "我還沒有智慧體,幫我看看怎麼讓總管給我建一個、它能做什麼"
+    },
+    "historySheet": {
+      "title": "歷史對話",
+      "closeA11y": "關閉歷史對話",
+      "loading": "正在取得會話…",
+      "empty": "還沒有可翻的對話。聊過一輪之後,這裡會按時間排好。",
+      "emptyPrompt": "我還沒有歷史對話,想開始第一輪,幫我看看總管能幫我做什麼"
+    },
+    "agentCreate": {
+      "title": "新建智慧體",
+      "closeA11y": "關閉新建",
+      "cancelA11y": "取消新建"
+    },
+    "common": {
+      "unnamedAgent": "未命名智慧體"
+    },
+    "role": {
+      "a11y": "角色 {role}"
+    },
+    "pulse": {
+      "refreshA11y": "重新整理總管狀態"
     }
   }
 }

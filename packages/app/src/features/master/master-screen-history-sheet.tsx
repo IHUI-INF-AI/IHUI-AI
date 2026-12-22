@@ -10,6 +10,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { MasterSessionRow } from './master-screen-items'
+import { useMasterT } from './master-i18n'
 import type { MasterSessionSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
@@ -23,7 +24,7 @@ export function MasterHistorySheet({
   sessions,
   sessionsLoading,
   currentSessionId,
-  emptySessionsLabel = '还没有可翻的对话。聊过一轮之后,这里会按时间排好。',
+  emptySessionsLabel,
   onOpenSession,
   onDeleteSession,
 }: {
@@ -39,6 +40,7 @@ export function MasterHistorySheet({
   onOpenSession?: (sessionId: string) => void
   onDeleteSession?: (sessionId: string) => void
 }) {
+  const t = useMasterT()
   if (!open) return null
   return (
     <>
@@ -46,21 +48,26 @@ export function MasterHistorySheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭历史对话"
+        accessibilityLabel={t('master.historySheet.closeA11y')}
       />
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>历史对话</Text>
-          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
+          <Text style={styles.sheetTitle}>{t('master.historySheet.title')}</Text>
+          <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
         {sessionsLoading && (sessions?.length ?? 0) === 0 ? (
-          <Text style={styles.sheetHint}>正在取会话…</Text>
+          <Text style={styles.sheetHint}>{t('master.historySheet.loading')}</Text>
         ) : null}
         {!sessionsLoading && (sessions?.length ?? 0) === 0 ? (
           <View style={styles.sheetEmpty}>
-            <EmptyState dense title={emptySessionsLabel} colorScheme={mode} askAiLabel={false} />
+            <EmptyState
+              dense
+              title={emptySessionsLabel ?? t('master.historySheet.empty')}
+              colorScheme={mode}
+              askAiLabel={false}
+            />
             <InlineAiAsk
-              prompt="我还没有历史对话,想开始第一轮,帮我看看总管能帮我做什么"
+              prompt={t('master.historySheet.emptyPrompt')}
               colorScheme={mode}
             />
           </View>

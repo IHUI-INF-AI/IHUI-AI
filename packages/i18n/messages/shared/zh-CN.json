@@ -7356,6 +7356,56 @@
       "askNext": "让总管读账本给下一步",
       "openExpand": "打开扩编套件",
       "openMonetize": "打开变现路径"
+    },
+    "opsLog": {
+      "title": "操作记录",
+      "closeA11y": "关闭操作记录",
+      "refreshA11y": "刷新操作记录",
+      "hint": "你在总管里对智能体的新增、修改、启停、删除、恢复与回滚都会写入服务端审计链，换设备也能查到。",
+      "loadFailed": "操作记录读取失败：{error}",
+      "loadFailedShort": "读取失败：{error}",
+      "loading": "正在读取操作记录…",
+      "emptyAll": "还没有服务端操作记录。新增、修改、启停、删除或回滚智能体后，这里会留下带时间的凭据。",
+      "emptyCategory": "这个类别下还没有记录，换一个类别看看。",
+      "loadMoreA11y": "加载更多操作记录",
+      "loadingMore": "正在加载…",
+      "loadMore": "加载更多（还剩 {count} 条）",
+      "filter": {
+        "all": "全部",
+        "create": "新增",
+        "update": "修改",
+        "toggle": "启停",
+        "delete": "删除",
+        "rollback": "恢复与回滚"
+      }
+    },
+    "agentsSheet": {
+      "title": "我的智能体",
+      "closeA11y": "关闭智能体",
+      "loading": "正在取智能体…",
+      "empty": "还没有智能体。跟总管说一句就能建一个,建好会出现在这里。",
+      "emptyPrompt": "我还没有智能体,帮我看看怎么让总管给我建一个、它能做什么"
+    },
+    "historySheet": {
+      "title": "历史对话",
+      "closeA11y": "关闭历史对话",
+      "loading": "正在取会话…",
+      "empty": "还没有可翻的对话。聊过一轮之后,这里会按时间排好。",
+      "emptyPrompt": "我还没有历史对话,想开始第一轮,帮我看看总管能帮我做什么"
+    },
+    "agentCreate": {
+      "title": "新建智能体",
+      "closeA11y": "关闭新建",
+      "cancelA11y": "取消新建"
+    },
+    "common": {
+      "unnamedAgent": "未命名智能体"
+    },
+    "role": {
+      "a11y": "角色 {role}"
+    },
+    "pulse": {
+      "refreshA11y": "刷新总管状态"
     }
   }
 }

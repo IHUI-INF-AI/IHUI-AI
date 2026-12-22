@@ -35,6 +35,7 @@ import {
   useDialogMaxHeightStyle,
 } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
+import { useMasterT } from './master-i18n'
 interface MasterAgentCreateSheetProps {
   visible: boolean
   colorScheme?: 'light' | 'dark'
@@ -54,6 +55,7 @@ export function MasterAgentCreateSheet({
   onClose,
   onSubmit,
 }: MasterAgentCreateSheetProps) {
+  const t = useMasterT()
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(
@@ -88,8 +90,8 @@ export function MasterAgentCreateSheet({
     <View style={styles.editorMask}>
       <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>新建智能体</Text>
-          <CloseButton onPress={onClose} accessibilityLabel="关闭新建" />
+          <Text style={styles.sheetTitle}>{t('master.agentCreate.title')}</Text>
+          <CloseButton onPress={onClose} accessibilityLabel={t('master.agentCreate.closeA11y')} />
         </View>
 
         <MasterAgentCreateFields
@@ -113,21 +115,21 @@ export function MasterAgentCreateSheet({
             style={styles.confirmButton}
             onPress={onClose}
             disabled={busy}
-            accessibilityLabel="取消新建"
+            accessibilityLabel={t('master.agentCreate.cancelA11y')}
           >
-            取消
+            {t('common.cancel')}
           </Button>
           <Button
             variant="default"
             style={[styles.confirmButton, styles.editorSaveButton]}
             onPress={() => void submit()}
             disabled={busy}
-            accessibilityLabel="创建"
+            accessibilityLabel={t('common.create')}
           >
             {busy ? (
               <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
             ) : (
-              <Text style={styles.confirmButtonDangerText}>创建</Text>
+              <Text style={styles.confirmButtonDangerText}>{t('common.create')}</Text>
             )}
           </Button>
         </View>
