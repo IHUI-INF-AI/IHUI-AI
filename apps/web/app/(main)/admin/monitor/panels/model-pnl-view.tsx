@@ -382,7 +382,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <KpiCard
                 label="对外实收"
                 value={fmtYuan(s.revenueCents)}
-                hint={`${s.calls} 次计费调用`}
+                hint={`${s.calls} 次成功调用`}
                 icon={<Wallet className="h-3.5 w-3.5" />}
                 tone="default"
               />
@@ -466,12 +466,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-2">
                 <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
                 <span className="text-size-badge text-muted-foreground">
-                  对外计费与平台自用成本分账展示 · 共 {data.rows.length} 个模型
+                  对外调用与平台自用成本分账展示 · 共 {data.rows.length} 个模型
                 </span>
               </div>
               {data.rows.length === 0 ? (
                 <div className="px-3 py-8 text-center text-label text-muted-foreground">
-                  当前窗口暂无计费调用
+                  当前窗口暂无成功调用
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -493,7 +493,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         const isGateway = r.source === 'gateway'
                         const isLoss = !isGateway && r.profitCents !== null && r.profitCents < 0
                         const costUnknown =
-                          !isGateway && r.revenueCents > 0 && r.costedRevenueCents <= 0
+                          !isGateway &&
+                          ((r.calls > 0 && r.costedCalls <= 0) ||
+                            (r.revenueCents > 0 && r.costedRevenueCents <= 0))
                         return (
                           <tr
                             key={`${r.source}:${r.model}`}
