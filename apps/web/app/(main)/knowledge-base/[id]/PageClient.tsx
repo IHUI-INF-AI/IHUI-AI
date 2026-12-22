@@ -5,6 +5,7 @@
 'use client'
 
 import { useParams } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
@@ -14,9 +15,14 @@ import { ArrowLeft, Loader2, Eye, ChevronLeft, ChevronRight, Calendar } from 'lu
 import { getKnowledgeBase } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { extractToc } from '@/lib/content'
-import { MarkdownViewer } from '@/components/media'
 import { Card, CardContent } from '@ihui/ui-react'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
+
+/** 正文 Markdown 渲染栈直接按需取单文件，避免经媒体组件总入口把其它查看器一并带入。 */
+const MarkdownViewer = dynamic(
+  () => import('@/components/media/MarkdownViewer').then((m) => m.MarkdownViewer),
+  { loading: () => null },
+)
 
 interface KBArticle {
   id: string

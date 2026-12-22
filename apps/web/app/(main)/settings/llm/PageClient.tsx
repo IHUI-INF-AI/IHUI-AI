@@ -30,7 +30,6 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { PortalPanel } from '@/components/feedback/portal-panel'
 import { AuthGatePrompt } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   BookOpen,
@@ -46,13 +45,21 @@ import {
 } from 'lucide-react'
 
 import { GroupSidebar } from './GroupSidebar'
-import { ProviderCardV2 } from './ProviderCardV2'
 import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'
 import { FALLBACK_FREE_CHANNELS, fetchFreeChannels } from './free-channels'
 import type { FreeChannelItem } from './free-channels'
 import type { PlatformTemplate } from './types'
 import type { ProviderGroup, UserLlmModel, UserLlmProvider } from './types-v2'
 import type { ProviderFormState } from './types-v2'
+
+/** 提供商卡片列表、AI 辅助与五个重型弹窗按需加载，模型设置首屏先出分组导航。 */
+const ProviderCardV2 = dynamic(() => import('./ProviderCardV2').then((m) => m.ProviderCardV2), {
+  loading: () => null,
+})
+const AiAssistButton = dynamic(
+  () => import('@/components/ai/ai-assist').then((m) => m.AiAssistButton),
+  { loading: () => null },
+)
 
 /** 五个重型表单/对比/导入弹窗仅在打开时加载,模型设置首屏不再下载全部弹窗代码。 */
 const ProviderFormDialog = dynamic(

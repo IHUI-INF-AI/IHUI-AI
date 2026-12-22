@@ -6,11 +6,17 @@
 
 import * as React from 'react'
 import { useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { QRCodeCanvas } from 'qrcode.react'
 import { Crown, Check, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
+
+/** 支付二维码只在创建订单后展示，二维码库延迟到扫码页出现时再加载。 */
+const QRCodeCanvas = dynamic(() => import('qrcode.react').then((m) => m.QRCodeCanvas), {
+  ssr: false,
+  loading: () => null,
+})
 
 import { apiOrThrow } from '@/lib/api'
 import {

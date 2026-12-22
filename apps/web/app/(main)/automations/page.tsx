@@ -13,6 +13,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Loader2, Pause, Pencil, Play, Plus, RefreshCw, Zap } from 'lucide-react'
@@ -29,9 +30,18 @@ import {
 import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { AutomationFormDialog } from '@/components/automations/automation-form-dialog'
-import SelfMediaAutomationPanel from '@/components/automations/self-media-automation-panel'
 import { useAuthStore } from '@/stores/auth'
+
+/** 自媒体自动化标签仅管理员切到该页签时加载，新建/编辑弹窗只在打开时加载。 */
+const SelfMediaAutomationPanel = dynamic(
+  () => import('@/components/automations/self-media-automation-panel'),
+  { loading: () => null },
+)
+const AutomationFormDialog = dynamic(
+  () =>
+    import('@/components/automations/automation-form-dialog').then((m) => m.AutomationFormDialog),
+  { loading: () => null },
+)
 import {
   deriveAutomationTerminalReason,
   type AutomationTerminalReason,
@@ -341,12 +351,14 @@ export default function AutomationsPage() {
         )}
       </Tabs>
 
-      <AutomationFormDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        editing={editing}
-        onSaved={() => void load()}
-      />
+      {dialogOpen ? (
+        <AutomationFormDialog
+          open={dialogOpen}
+          onOpenChange={setDialogOpen}
+          editing={editing}
+          onSaved={() => void load()}
+        />
+      ) : null}
 
       <ConfirmDialog
         open={deleting !== null}
