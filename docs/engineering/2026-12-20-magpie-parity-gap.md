@@ -820,3 +820,17 @@
   - `v1-magpie-remote.ts` 新增 `GET /v1/magpie/route`：校验 `session` 必填，返回 `{ route }` 或 `{ route: null }`，`Cache-Control: no-store`；通过 `isMagpieCallerFullAccess` 判断完整权限 Key 可读全部会话，受限 Key 只读自己的。
 - **验证读数**：`tests/relay-magpie-route-state.test.ts` + `tests/relay-magpie-remote-api-routes.test.ts` 两文件 17/17 通过；七文件 ESLint 0 错（既有 3 条 no-console 警告）。
 - **边界说明**：`rule` 字段当前固定 null（路由组规则决策命中详情尚未接入）；`tries` 的 tier/tier_served 与 `/v1/magpie/route` 的实时“路由决定后、请求厂商前”中间状态尚未逐阶段推送；本轮只覆盖 chat/completions 转发链路的会话头，Responses/Messages 专用入口需后续接入。
+
+### 第 240 批（2026-12-22）：内置浏览器 Trae 登录探针补齐（Cookie→GetUserToken→号池导入 + 续期 Cookie）
+
+- **缺口与目标**：第 172 批已落地 Magpie 登录会话 → 内置浏览器探针 → 号池 `importAccounts` 的统一链路，但前端桥接 `checkinTraeWebLoginProbe` 调用的 `checkin_trae_web_login_probe` 在 Rust 源码中一直没有实现（权限自动清单与 schema 仅有占位），导致内置浏览器对 Trae 实际不可用。本批把 Trae 探针补齐，并让导入号池时同时带入续期 Cookie，闭合「内置浏览器登录 → 换 JWT → 导入号池 → 到期自续」整条链。
+- **Rust 实现（`apps/desktop/src-tauri/src/checkin_web_login.rs`）**：
+  - 新增 `TraeWebLoginProbe`（`no_window / no_cookie / not_logged_in / ok / error`，与前端类型逐态对齐）与 `#[tauri::command] checkin_trae_web_login_probe`：`active_webview` 取内嵌浏览器窗口 → `cookies_for_url(https://api.trae.cn/)` 读含 HttpOnly 的 Cookie → 过 `egress_gate::guard_egress_target` → `POST https://api.trae.cn/cloudide/api/v3/common/GetUserToken`，请求头与号池 `trae-adapter.ts` 同源（`Content-Type: application/json`、`Cookie`、`Origin: https://work.trae.cn`、`Referer`、Chrome UA）。
+  - 响应解析 `parse_trae_get_user_token_body`：取 `Result.Token`；`ExpiredAt` 兼容 Unix 秒/毫秒（数字或数字串），无则用 JWT `exp` 兜底，仍无则省略 `expires_at`（不伪造）；uid 复用 `checkin_capture::jwt_payload_user_id`（`data.id → auth_id → sub`），并以响应 `UserID` 兜底；昵称优先 JWT 内 phone/nickname/name/email 等身份字段，全无则回落 uid。401/403 返回 `not_logged_in`，5xx/网络失败/畸形响应返回 `error`，不把失败冒认成登录成功。
+  - `Ok` 同时回传 `cookie` 串（与 WorkBuddy 探针同一机内 IPC 契约，凭据不出 Rust 的后端直投通道 F-060 尚未实装）：前端经既有导入载荷投影为 `cookies[]`，服务端落 `cookiesEnc`，Trae access token 到期后调度器可直接走 `Cookie → GetUserToken` 自续，避免导入一个 6 小时即死的残票。
+  - 注册与权限：`lib.rs` 注册命令；`build.rs` 命令表与 `capabilities/default.json` 的 `allow-checkin-trae-web-login-probe` 同批登记（F-047 两处缺一即失效）；`scripts/data/ipc-command-baseline.json` 登记该预留命令（173→174，`checkin_web_login.rs` 4→5）。
+- **前端（`apps/web/src/lib/tauri-bridge.ts`、`relay-web-login.ts`）**：
+  - `TraeWebLoginProbe` 的 ok 分支新增 `cookie?: string`；`normalizeTraeProbe` 在 cookie 非空时投影 `webCookie`，经 `relayWebLoginAccountToImport` 自动产出 `cookies[]`（同时保持 `token/uid/name/expiresAt` 与「永不含 refreshToken」契约）。Magpie 登录面板 `RelaySignInPanel` 无需改动：Trae 走注册表 `RELAY_WEB_LOGIN.trae`，WorkBuddy 走签到探针原路，两端都可用内置浏览器登录并写运营号池。
+  - `apps/web/tests/relay-web-login.test.ts` 追加 Magpie 内置浏览器能力映射与 Trae Cookie 投影导入用例。
+- **验证读数**：前端 `relay-web-login.test.ts` 19/19 通过（用临时副本隔离共享工作树中的并发改动，跑完已删除）；`rustfmt 1.11.0 --edition 2021 --emit stdout` 对 `checkin_web_login.rs` 解析通过；`capabilities/default.json` 合法 JSON、IPC 基线 `total=174` 与 `perFile` 合计一致。Rust `cargo check --lib --offline` 在本机因缺少 MSVC `link.exe` 连 build script 依赖 `selectors` 都无法链接而退出 101（与既有环境限制一致），故本批不声称 Rust 全量编译/单测通过，Rust 新增单测 5 条留在模块内待具备链接器的环境执行。
+- **边界说明**：F-060 对号池通用「一键重登」注册表 WorkBuddy 的降级未改（仍为 `none`），Magpie 面板仍复用签到探针完成 WorkBuddy 闭环；Trae `Ok.cookie` 与 WorkBuddy 当前探针属同一 IPC 凭据面，彻底收口需 Rust 读 jar 直投后端（前后端同批改造）；其余未落地项（Daily warm-up 外部语义、`update-push` 真正签名下载/验签/重启、Agent 版本检测更新、用量游标、Counting users）不在本批射程。

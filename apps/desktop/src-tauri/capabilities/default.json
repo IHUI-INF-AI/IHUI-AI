@@ -82,6 +82,7 @@
     "allow-embedded-browser-state",
     "allow-checkin-workbuddy-web-login-probe",
     "allow-checkin-workbuddy-web-login-probe-cookie",
+    "allow-checkin-trae-web-login-probe",
     "allow-embedded-browser-new-tab",
     "allow-embedded-browser-devtools",
     "allow-embedded-browser-agent",

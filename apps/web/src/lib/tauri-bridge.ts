@@ -1479,87 +1479,6 @@ export async function saveDockedBrowserMarkdown(
   }
 }
 
-export interface DockedBrowserSessionResult {
-  ok: boolean
-  operation?: 'export' | 'import'
-  scope?: string
-  cookieCount?: number
-  cookiesExpired?: number
-  localStorageCount?: number
-  sessionStorageCount?: number
-  localStorageFailed?: number
-  sessionStorageFailed?: number
-  partial?: boolean
-  savedTo?: string
-  code?: string
-  error?: string
-}
-
-function toSessionResult(
-  res: Record<string, unknown>,
-  operation: 'export' | 'import',
-): DockedBrowserSessionResult {
-  const ok = res?.ok !== false
-  const num = (v: unknown) => (typeof v === 'number' ? v : Number(v) || 0)
-  return {
-    ok,
-    operation,
-    scope: typeof res?.scope === 'string' ? res.scope : undefined,
-    cookieCount: num(res?.cookieCount),
-    cookiesExpired: num(res?.cookiesExpired),
-    localStorageCount: num(res?.localStorageCount),
-    sessionStorageCount: num(res?.sessionStorageCount),
-    localStorageFailed: num(res?.localStorageFailed),
-    sessionStorageFailed: num(res?.sessionStorageFailed),
-    partial: res?.partial === true,
-    savedTo: typeof res?.savedTo === 'string' ? res.savedTo : undefined,
-    code: typeof res?.code === 'string' ? res.code : undefined,
-    error: ok
-      ? undefined
-      : String(res?.error || (operation === 'export' ? '导出登录态失败' : '导入登录态失败')),
-  }
-}
-
-/** 把当前站点登录态（Cookie 含 HttpOnly、localStorage、sessionStorage）导出到 JSON 文件。 */
-export async function saveDockedBrowserSession(
-  path: string,
-): Promise<DockedBrowserSessionResult> {
-  try {
-    const res = await embeddedBrowserAgent('session', {
-      operation: 'export',
-      path,
-      scope: 'site',
-    })
-    return toSessionResult(res, 'export')
-  } catch (e) {
-    return {
-      ok: false,
-      operation: 'export',
-      error: e instanceof Error ? e.message : String(e),
-    }
-  }
-}
-
-/** 从 JSON 快照恢复当前站点登录态（Cookie 含 HttpOnly、localStorage、sessionStorage）。 */
-export async function importDockedBrowserSession(
-  path: string,
-): Promise<DockedBrowserSessionResult> {
-  try {
-    const res = await embeddedBrowserAgent('session', {
-      operation: 'import',
-      path,
-      replace: false,
-    })
-    return toSessionResult(res, 'import')
-  } catch (e) {
-    return {
-      ok: false,
-      operation: 'import',
-      error: e instanceof Error ? e.message : String(e),
-    }
-  }
-}
-
 interface DockedBrowserReaderLabels {
   title?: string
   exit?: string
@@ -3630,6 +3549,8 @@ export type TraeWebLoginProbe =
       token: string
       uid: string
       nickname: string
+      /** 内嵌窗 api.trae.cn cookie 串:入号池落 cookiesEnc,到期靠 Cookie→GetUserToken 自续 */
+      cookie?: string
       /** token 到期(epoch 秒);上游没给则缺省 */
       expires_at?: number
     }

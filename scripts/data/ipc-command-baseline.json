@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-13",
+  "generatedAt": "2026-12-22",
   "source": "apps/desktop/src-tauri/src",
-  "note": "2026-12-13 重定基线: 按 HEAD 实测合并并发批次已入仓的 embedded_browser_dock/remote/default_browser 等真实命令面与首页常驻桌面命令; 此后仍只许减不许增。",
-  "total": 173,
+  "note": "2026-12-13 重定基线: 按 HEAD 实测合并并发批次已入仓的 embedded_browser_dock/remote/default_browser 等真实命令面与首页常驻桌面命令; 2026-12-22 第 240 批登记早已预留在权限清单/前端桥接中的 checkin_trae_web_login_probe(内置浏览器 Trae 网页登录探针,+1); 此后仍只许减不许增。",
+  "total": 174,
   "perFile": {
     "apps/desktop/src-tauri/src/browser_bookmarks.rs": 7,
     "apps/desktop/src-tauri/src/browser_pip_window.rs": 5,
     "apps/desktop/src-tauri/src/checkin_capture.rs": 11,
-    "apps/desktop/src-tauri/src/checkin_web_login.rs": 4,
+    "apps/desktop/src-tauri/src/checkin_web_login.rs": 5,
     "apps/desktop/src-tauri/src/default_browser.rs": 3,
     "apps/desktop/src-tauri/src/desktop_prefs.rs": 1,
     "apps/desktop/src-tauri/src/device_executor.rs": 5,

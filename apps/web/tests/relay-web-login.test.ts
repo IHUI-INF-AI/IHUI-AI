@@ -41,6 +41,44 @@ import {
   relayWebLoginAccountToImport,
   webCookieHeaderToEntries,
 } from '@/lib/relay-web-login'
+import { signInBrowserCapabilityOf } from '../app/(main)/admin/relay/insights/components/relay-signin-types'
+
+describe('Magpie 登录面板内置浏览器能力(第 240 批)', () => {
+  it('trae 复用注册表探针(桌面 Rust 命令已实装),workbuddy 复用签到探针,其余无能力', () => {
+    const trae = signInBrowserCapabilityOf('trae')
+    expect(trae?.loginUrl).toBe('https://www.trae.cn/login')
+    expect(typeof trae?.probe).toBe('function')
+    expect(trae?.tabTitle.length).toBeGreaterThan(0)
+
+    const wb = signInBrowserCapabilityOf('workbuddy')
+    expect(wb?.loginUrl).toBe('https://www.workbuddy.cn/login/')
+    expect(typeof wb?.probe).toBe('function')
+
+    expect(signInBrowserCapabilityOf('qoder')).toBeNull()
+    expect(signInBrowserCapabilityOf('codearts')).toBeNull()
+  })
+
+  it('trae 探针 ok 经归一与导入载荷转换:token/uid/到期齐全且不带 refreshToken', async () => {
+    const cap = signInBrowserCapabilityOf('trae')
+    if (!cap) throw new Error('trae 应有内置浏览器能力')
+    const probe = await cap.probe()
+    // 测试 mock 的 tauri-bridge 当前返回 no_cookie ⇒ 归一为等待态,不冒认已登录
+    expect(probe).toEqual({ status: 'waiting' })
+    const ok = normalizeTraeProbe({
+      status: 'ok',
+      token: 'jwt-x',
+      uid: 'u-240',
+      nickname: '李总',
+      expires_at: 1_799_000_000,
+    })
+    if (ok.status !== 'ok') throw new Error('应为 ok')
+    const payload = relayWebLoginAccountToImport(ok.account)
+    expect(payload['uid']).toBe('u-240')
+    expect(payload['token']).toBe('jwt-x')
+    expect(payload['expiresAt']).toBe(new Date(1_799_000_000 * 1000).toISOString())
+    expect(payload).not.toHaveProperty('refreshToken')
+  })
+})
 
 describe('RELAY_WEB_LOGIN 注册表', () => {
   it('四平台登记齐全,键集与平台枚举一致', () => {
@@ -106,6 +144,25 @@ describe('normalizeTraeProbe 归一', () => {
     if (r.status !== 'ok') throw new Error('应为 ok')
     expect(r.account.name).toBe('13800000000')
     expect(r.account.expiresAt).toBe(1791234567)
+  })
+
+  it('ok 带 cookie → 投影 webCookie 并经导入载荷落 cookies[](第 240 批 Trae 续期闭环)', () => {
+    const r = normalizeTraeProbe({
+      status: 'ok',
+      token: 'jwt-x',
+      uid: 'u-9',
+      nickname: '李总',
+      cookie: 'sessionid=trae-abc; uid_tt=u-1',
+      expires_at: 1799000000,
+    })
+    if (r.status !== 'ok') throw new Error('应为 ok')
+    expect(r.account.webCookie).toBe('sessionid=trae-abc; uid_tt=u-1')
+    const payload = relayWebLoginAccountToImport(r.account)
+    expect(payload['cookies']).toEqual([
+      { name: 'sessionid', value: 'trae-abc' },
+      { name: 'uid_tt', value: 'u-1' },
+    ])
+    expect(payload).not.toHaveProperty('refreshToken')
   })
 
   it('no_window → waiting 带 windowGone;其余未完态 → waiting;error → 带原话的 error', () => {

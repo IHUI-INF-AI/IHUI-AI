@@ -58,14 +58,15 @@ interface RelayWebLoginAccount {
   /** token 到期 epoch 秒;上游没给则 null */
   expiresAt: number | null
   /**
-   * 网页 Cookie 会话凭据(workbuddy 一键重登):与 token 同值,额外投影一份
-   * cookies[] 进导入载荷 ⇒ 服务端落 cookiesEnc(判据见文件头注)。
+   * 网页 Cookie 会话凭据(workbuddy 网页登录 / trae 网页换票后的续期 Cookie):额外投影一份
+   * cookies[] 进导入载荷 ⇒ 服务端落 cookiesEnc(trae 到期靠它走 GetUserToken 自续,
+   * workbuddy 直接作为会话凭据)。
    */
   webCookie?: string
 }
 
 interface WebLoginCapable {
-  /** ipc-trae = 内嵌浏览器 → Cookie 换 JWT;ipc-workbuddy = 内嵌浏览器 → 网页 Cookie 会话直接入池 */
+  /** ipc-trae = 内嵌浏览器 → Cookie 换 JWT(+ Cookie 入池续期);ipc-workbuddy = 内嵌浏览器 → 网页 Cookie 会话直接入池 */
   kind: 'ipc-trae' | 'ipc-workbuddy'
   /** 导入走的平台(号池页从此取值,不再硬编码 'trae') */
   providerCode: RelayWebLoginProvider
@@ -137,6 +138,7 @@ export function normalizeTraeProbe(probe: TraeWebLoginProbe): RelayWebLoginProbe
         name: probe.nickname || probe.uid,
         token: probe.token,
         expiresAt: probe.expires_at ?? null,
+        ...(probe.cookie ? { webCookie: probe.cookie } : {}),
       },
     }
   }
