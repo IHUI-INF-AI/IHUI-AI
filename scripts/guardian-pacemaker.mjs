@@ -23,7 +23,6 @@
  *   node scripts/guardian-pacemaker.mjs --loop [--interval=60] [--stale-min=10]
  *   node scripts/guardian-pacemaker.mjs --self-test   # 纯函数自检：零网络、零子进程、不写盘；失败退出码 1
  */
-import { sleepSync, combinedOutput as out } from './lib/script-utils.mjs'
 import { spawnSync } from 'node:child_process'
 import {
   appendFileSync,
@@ -35,8 +34,6 @@ import {
 } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-
-try { await import('./ops/prod-ops-boot.mjs') } catch {}
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const REPO = resolve(HERE, '..')
@@ -123,13 +120,27 @@ function shouldNormalizeStartType(startType) {
   return startType === '3' || startType === '4'
 }
 
-/** 守护在位的两个合法态:服务 running,或本机以计划任务当替身(task)。 */
+/**
+ * 守护在位的两个合法态:服务 running,或本机以计划任务当替身(task)。
+ * 2026-12-23 补:计划任务存在不等于守护活着 —— 任务型还必须有新鲜心跳,
+ * 否则任务壳每次启动即因旧版依赖崩掉、台账却一直写"在位"(实测日志静默 31h)。
+ */
 function isGuardianUp(state) {
   return state === 'running' || state === 'task'
 }
 
-/** 同步睡眠:tick 是同步函数,不引入 async 传染。 */
+function guardianEffectiveUp(state, ageSec, staleSec) {
+  if (state === 'running') return true
+  if (state !== 'task') return false
+  if (ageSec === null || !Number.isFinite(ageSec) || !Number.isFinite(staleSec)) return false
+  return ageSec <= staleSec
+}
 
+/** 同步睡眠:tick 是同步函数,不引入 async 传染。 */
+function sleepSync(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
 
 // ── 自检（--self-test）：纯函数断言，零网络、不起子进程、不动状态目录 ──
 /**
@@ -196,6 +207,10 @@ function selfTest() {
   eq('isGuardianUp(running)', isGuardianUp('running'), true)
   eq('isGuardianUp(task)', isGuardianUp('task'), true)
   eq('isGuardianUp(stopped)', isGuardianUp('stopped'), false)
+  eq('guardianEffectiveUp(服务在跑)', guardianEffectiveUp('running', 99999, 600), true)
+  eq('guardianEffectiveUp(任务+新鲜心跳)', guardianEffectiveUp('task', 60, 600), true)
+  eq('guardianEffectiveUp(任务+心跳超时)', guardianEffectiveUp('task', 601, 600), false)
+  eq('guardianEffectiveUp(任务+无心跳未判定)', guardianEffectiveUp('task', null, 600), false)
 
   // 2) 拒绝路径：未判定 / 冷却中 / 服务不在跑 —— 一律不重启
   setGroup('reject')
@@ -272,7 +287,7 @@ function selfTest() {
   const preTotal = counts.normal + counts.reject + counts.idempotent
   ok(
     '元:断言条数与分族下限',
-    preTotal >= 28 && counts.normal >= 13 && counts.reject >= 10 && counts.idempotent >= 5,
+    preTotal >= 32 && counts.normal >= 17 && counts.reject >= 10 && counts.idempotent >= 5,
   )
 
   const total = counts.normal + counts.reject + counts.idempotent
@@ -298,6 +313,7 @@ function run(cmd, args, timeout = 120_000) {
     maxBuffer: 20 * 1024 * 1024,
   })
 }
+const out = (r) => ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
 
 function serviceState() {
   const r = run('sc.exe', ['query', SERVICE])
@@ -338,6 +354,73 @@ function startService() {
 function stopService() {
   const r = run('sc.exe', ['stop', SERVICE], 60_000)
   return { ok: r.status === 0 || /not started/i.test(out(r)), detail: out(r).slice(-300) }
+}
+
+/**
+ * 守护自身被旧版 lib 卡死时的最小自举(2026-12-23 立)。
+ * 共享工作区的 lib 文件落后 HEAD 时,git-guardian 会在 import 期就因缺具名导出崩掉,
+ * 根本走不到它自己的 healWorktreeTracked —— 形成"自愈器被漂移打死、漂移永远没人修"的死锁。
+ * 这里只恢复报错链点名的那个相对导入目标,且必须先证明磁盘 blob 是历史旧版(零独有改动),
+ * 才允许 `git restore --source=HEAD --worktree`;证据不足一律不动并如实带回。
+ */
+function repairGuardianImports(maxSteps = 8) {
+  const steps = []
+  for (let i = 0; i < maxSteps; i++) {
+    const probe = run(process.execPath, [join(HERE, 'git-guardian.mjs'), '--status'], 30_000)
+    if (probe.status === 0) return { ok: true, steps, detail: 'guardian --status ok' }
+    const text = out(probe)
+    const m = text.match(
+      /file:\/\/([A-Za-z]:\/[^\r\n:]+):\d+\s*\r?\n[^\r\n]*from\s+'(\.[^']+)'/,
+    )
+    if (!m) return { ok: false, steps, detail: text.slice(-300) || '无报错文本' }
+    const importer = m[1].replace(/\//g, '\\')
+    const target = resolve(dirname(importer), m[2].replace(/\//g, '\\'))
+    const repoPrefix = (REPO.endsWith('\\') ? REPO : REPO + '\\').toLowerCase()
+    if (!target.toLowerCase().startsWith(repoPrefix)) {
+      return { ok: false, steps, detail: `导入目标越出仓库:${target}` }
+    }
+    const rel = target.slice(REPO.length + 1).replace(/\\/g, '/')
+    if (steps.some((s) => s.path === rel)) return { ok: false, steps, detail: `恢复后仍报同文件:${rel}` }
+    const hash = run('git', ['-C', REPO, 'hash-object', rel], 30_000)
+    const blob = (hash.stdout ?? '').trim()
+    if (hash.status !== 0 || !/^[0-9a-f]{40}$/.test(blob)) {
+      return { ok: false, steps, detail: `取不到旧版 blob:${rel}` }
+    }
+    const hist = run(
+      'git',
+      ['-C', REPO, 'log', '--all', '--format=%h', `--find-object=${blob}`, '--', rel],
+      120_000,
+    )
+    const proof = (hist.stdout ?? '').trim().split(/\r?\n/).filter(Boolean)[0]
+    if (hist.status !== 0 || !proof) {
+      return { ok: false, steps, detail: `${rel} 非历史旧版(有独有改动),不代恢复` }
+    }
+    const restored = run(
+      'git',
+      ['-C', REPO, 'restore', '--source=HEAD', '--worktree', '--', rel],
+      30_000,
+    )
+    if (restored.status !== 0) {
+      return { ok: false, steps, detail: `恢复 ${rel} 失败:${out(restored).slice(-200)}` }
+    }
+    steps.push({ path: rel, old: blob.slice(0, 10), proof })
+  }
+  return { ok: false, steps, detail: `超过 ${maxSteps} 步仍未恢复` }
+}
+
+function runGuardianTask() {
+  const r = run('schtasks.exe', ['/run', '/tn', 'IHUI-AI git-guardian'], 30_000)
+  return { ok: r.status === 0, detail: out(r).slice(-300) }
+}
+
+function waitForFreshHeartbeat(timeoutMs, stepMs, maxAgeSec = 60) {
+  const t0 = Date.now()
+  while (Date.now() - t0 < timeoutMs) {
+    const age = logAgeSec()
+    if (age !== null && age <= maxAgeSec) return { ok: true, age }
+    sleepSync(stepMs)
+  }
+  return { ok: false, age: logAgeSec() }
 }
 
 /**
@@ -491,7 +574,7 @@ function tick(staleMin, doSync) {
     actions.push({ action: 'start-service-verify', ok: verify.ok, detail: verify.detail })
     svc = serviceState()
     writeDownState(verify.ok, { actions, state: svc.state, detail: verify.detail })
-  } else if (isGuardianUp(svc.state)) {
+  } else if (svc.state === 'running') {
     // 已在位:把上一轮可能留下的失联状态改写成 ok(不删文件,理由见 DOWN 定义)。
     writeDownState(true, { actions, state: svc.state })
   }
@@ -502,6 +585,22 @@ function tick(staleMin, doSync) {
   const cooldownOk = Date.now() - lastRestart > 5 * 60 * 1000
 
   let lastRestartAt = prev.lastRestartAt || null
+  // 任务型承载:任务存在≠守护活着。心跳过期时先自举修复 import 依赖,再真正跑一次任务。
+  if (svc.state === 'task' && !guardianEffectiveUp('task', age, staleSec) && cooldownOk) {
+    const repair = repairGuardianImports()
+    actions.push({
+      action: 'bootstrap-repair-guardian-imports',
+      ok: repair.ok,
+      paths: repair.steps.map((s) => s.path),
+      detail: repair.detail,
+    })
+    const runTask = runGuardianTask()
+    actions.push({ action: 'task-run', ok: runTask.ok, detail: runTask.detail })
+    const verified = runTask.ok && waitForFreshHeartbeat(15_000, 1_000, 60)
+    actions.push({ action: 'task-verify', ok: Boolean(verified.ok), ageSec: verified.age })
+    if (verified.ok) lastRestartAt = new Date().toISOString()
+    else writeDownState(false, { actions, state: 'task', detail: `心跳仍超时 age=${verified.age}` })
+  }
   if (shouldRestart({ svcState: svc.state, ageSec: age, staleSec, cooldownOk })) {
     const st = stopService()
     actions.push({ action: 'restart-stop', ok: st.ok, detail: st.detail })
@@ -531,16 +630,19 @@ function tick(staleMin, doSync) {
   })
 
   const after = serviceState()
-  if (!isGuardianUp(after.state)) writeDownState(false, { actions, state: after.state })
+  const afterAge = logAgeSec()
+  if (!guardianEffectiveUp(after.state, afterAge, staleSec)) {
+    writeDownState(false, { actions, state: after.state })
+  }
   const payload = {
     ts: new Date().toISOString(),
     pid: process.pid,
     service: after.state,
-    guardianLogAgeSec: logAgeSec(),
+    guardianLogAgeSec: afterAge,
     staleMin,
     actions,
     lastRestartAt,
-    guardianDown: !isGuardianUp(after.state),
+    guardianDown: !guardianEffectiveUp(after.state, afterAge, staleSec),
     sync,
     pausedRecheck,
   }
@@ -594,7 +696,7 @@ function main() {
   if (!loop) {
     const p = tick(staleMin, syncEnabled)
     console.log(JSON.stringify(p, null, 2))
-    process.exit(p.service === 'running' || p.service === 'task' ? 0 : 1)
+    process.exit(p.guardianDown ? 1 : 0)
   }
 
   let stopping = false
