@@ -203,6 +203,11 @@ function loadPublicFontManifest() {
         if (Object.keys(cleanLocales).length) routeFaces[route] = cleanLocales
       }
     }
+    if (routeFaces['/'] && routeFaces['/'].en && !routeFaces['/en']) {
+      // 英文首页 /en 与 / 共享同一套英文字体子集，避免落到 212KB 的 PublicFull 全量字体。
+      routeFaces['/en'] = { en: routeFaces['/'].en }
+      manifest.routeSet.add('/en')
+    }
     manifest.routeFaces = routeFaces
     return manifest
   } catch (err) {
@@ -602,7 +607,7 @@ function earlyHintFontFacesFor(req, bundleKey) {
   const routeLocales = publicFontManifest.routeFaces && publicFontManifest.routeFaces[bundleKey]
   if (routeLocales) {
     const localeRaw = req && req.headers ? parseCookieMap(req.headers.cookie).locale : ''
-    const locale = HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN'
+    const locale = bundleKey === '/en' ? 'en' : (HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN')
     const faces = routeLocales[locale] || routeLocales['zh-CN']
     if (faces) return faces
   }
@@ -2975,6 +2980,7 @@ const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 // 首页导航直达以及页脚/套餐入口链接到的公开页：匿名 GET 可按 locale/币种/语言分桶缓存，避免每次点进去吃 100~600ms SSR。
 // /login?* 动态形态与 /settings/model-record 等可能读取登录态的页面不在名单内。
 const PUBLIC_PAGE_ROUTES = new Map([
+  ['/en', '/en'],
   ['/plugins', '/plugins'],
   ['/artifacts', '/artifacts'],
   ['/company', '/company'],
@@ -3044,6 +3050,7 @@ const PUBLIC_TRACKING_PARAMS = new Set([
 ])
 // R41：预热 4 个 worker 的第一波必须覆盖最热页面，/news 原来排在第 14 位，重启后首访要等 3 秒才被预热到。
 const PUBLIC_PREWARM_ROUTES = [
+  ['/en', false],
   ['/pricing', true],
   ['/news', true],
   ['/plugins', true],
@@ -3986,6 +3993,9 @@ function requestLoginEntry(url, headers, opts = {}) {
             raw = await runTransformStage(() => {
               if (isLoginPath) return shrinkLoginMessagesHtml(raw, requestLocale)
               if (url === '/' || PUBLIC_PAGE_ROUTES.has(url)) {
+                // /en 是独立英文营销页，没有中文公开页的命名空间/键级白名单；保留完整词库交给
+                // externalizeFlightHtml 按英文核心 + 页面增量无损拆分，避免误裁缺词。
+                if (routePath === '/en') return raw
                 return shrinkPublicPageMessagesHtml(raw, url === '/' ? '/' : routePath, requestLocale)
               }
               // 动态公共详情缓存复用模板白名单裁剪，避免只套公开壳命名空间导致缺词。
@@ -4212,7 +4222,7 @@ function prewarmHome() {
 
 // 公开营销页按 8 分钟节流预热：默认中文桶与英文 Accept-Language 桶全部预热；外语常用页再预热
 // en/ja/ko/zh-TW 两个语言桶，覆盖海外访客首访。其余语言/币种首次访问时再按需缓存。
-const PREWARM_TOP_ROUTES = new Set(['/pricing', '/plugins', '/vip', '/about', '/models/pricing'])
+const PREWARM_TOP_ROUTES = new Set(['/en', '/pricing', '/plugins', '/vip', '/about', '/models/pricing'])
 let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
 function prewarmPublicPages() {

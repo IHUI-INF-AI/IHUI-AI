@@ -880,7 +880,7 @@ export function useMessageInputController(props: MessageInputProps) {
   const [skillInvokeError, setSkillInvokeError] = React.useState<string | null>(null)
 
   const [pluginCatalog, setPluginCatalog] = React.useState<
-    ReadonlyMap<string, { name: string; integration: boolean }>
+    ReadonlyMap<string, { name: string; integration: boolean | 'model' | undefined }>
   >(() => new Map())
   const hasSelectedTools = selectedToolsIds.length > 0
 
@@ -890,7 +890,7 @@ export function useMessageInputController(props: MessageInputProps) {
     void import('@ihui/shared/plugins-data')
       .then(({ MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration }) => {
         if (cancelled) return
-        const map = new Map<string, { name: string; integration: boolean }>()
+        const map = new Map<string, { name: string; integration: boolean | 'model' | undefined }>()
         for (const plugin of [...PROJECT_PLUGINS, ...MARKET_PLUGINS]) {
           map.set(plugin.id, { name: plugin.name, integration: getPluginIntegration(plugin.id) })
         }

@@ -21,14 +21,22 @@ import {
   getMagpieStatuslineForCaller,
   isMagpieCallerFullAccess,
   listMagpieAccountsForCaller,
+  listMagpieQuotaProvidersForCaller,
   listMagpieQuotasForCaller,
   listMagpieRoutingGroupsForCaller,
+  recordMagpieQuotaHistoryForCaller,
   updateMagpieRoutingGroupForCaller,
   quotaRefreshDecision,
   resetCodexQuotaForCaller,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
 import { hasBrowserHeaders } from '../services/relay-magpie-admin-auth.js'
+import {
+  queryMagpieQuotaHistory,
+  quotaHistorySince,
+  recordMagpieQuotaHistory,
+} from '../services/relay-magpie-quota-history.js'
+import { recordMagpieBalanceHistory } from '../services/relay-magpie-balance-history.js'
 import {
   getMagpieUsageRequestsForCaller,
   getMagpieUsageSummaryForCaller,
@@ -150,7 +158,9 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
     const caller = callerOf(request, reply)
     if (!caller) return reply
     try {
-      return reply.send(await listMagpieQuotasForCaller(caller, 'entries'))
+      const data = await listMagpieQuotasForCaller(caller, 'entries')
+      void Promise.resolve(recordMagpieQuotaHistoryForCaller(caller)).catch(() => {})
+      return reply.send(data)
     } catch (err) {
       return sendError(reply, err)
     }
@@ -163,7 +173,9 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       const caller = callerOf(request, reply)
       if (!caller) return reply
       try {
-        return reply.send(await listMagpieQuotasForCaller(caller, 'cards'))
+        const data = await listMagpieQuotasForCaller(caller, 'cards')
+        void Promise.resolve(recordMagpieQuotaHistoryForCaller(caller)).catch(() => {})
+        return reply.send(data)
       } catch (err) {
         return sendError(reply, err)
       }
@@ -194,6 +206,7 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
           .filter(Boolean)
         const wanted = new Set(names)
         const cards = await listMagpieQuotasForCaller(caller, 'cards')
+        void Promise.resolve(recordMagpieQuotaHistoryForCaller(caller)).catch(() => {})
         const chosen =
           wanted.size > 0
             ? (() => {
@@ -226,6 +239,38 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
           ...(throttledAny ? { throttled: true } : {}),
           cards: chosen,
         })
+      } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  // 配额历史（2026-12-22 第 259 批，对标 Magpie GET /v1/magpie/quotas/history）：
+  // 按 provider / user / days 过滤账号窗口时间点，只返回该 Key 配额可见范围内的账号。
+  server.get(
+    '/v1/magpie/quotas/history',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      try {
+        const providers = await listMagpieQuotaProvidersForCaller(caller)
+        try {
+          await Promise.all([
+            recordMagpieQuotaHistory(providers),
+            recordMagpieBalanceHistory(providers),
+          ])
+        } catch {
+          // 历史落盘失败不影响已读到的配额查询结果。
+        }
+        const q = (request.query ?? {}) as Record<string, unknown>
+        const data = await queryMagpieQuotaHistory({
+          sinceMs: quotaHistorySince(q.days, Date.now()),
+          provider: queryText(q.provider, 80) || undefined,
+          user: queryText(q.user, 200) || undefined,
+          allowedProviders: providers.map((p) => p.id),
+        })
+        return reply.send({ data })
       } catch (err) {
         return sendError(reply, err)
       }
