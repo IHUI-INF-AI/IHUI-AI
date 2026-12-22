@@ -39,24 +39,18 @@ MODEL_TIER_FAST: Final = "fast"
 MODEL_TIER_STRONG: Final = "strong"
 MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 
-# 总管默认档（2026-12-22 生产实测收口）：Trae / WorkBuddy 运营号池因上游
-# 欠费、额度用尽整池不可调度，原默认 Doubao-Seed-2.1-Turbo 与后续 deepseek 等
-# 官方裸名全部落到「未配置上游渠道」/ 额度冷却。管理员名下 9 个健康豆包账号已
-# 共享到运营池，实测带完整工具清单的流式总管请求：
-#   doubao/person-glm-5-4          9.48s 正常中文回复
-#   doubao/person-kimi-k3-1-pro    7.24s 正常中文回复
-#   doubao/person-qwen3-8-flash    6.26s 正常中文回复
-# 裸模型名不会进入账号池通道（account_pool_route 只改写官方厂商形态/带平台前缀的句柄），
-# 默认档必须使用带 doubao/ 前缀的号池模型 id，才能命中 8802 账号池网关。
-DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-glm-5-4"
-# 主模型调用异常/空回包时的降级顺序：豆包号池整池限流(710022004)时先用
-# OpenRouter 零价 `:free` 模型兜底（实测 2–4s 原生返回正文/tool_calls，不产生
-# 任何付费；由免费后缀放行、不走账号池），豆包限流解除后自动回到默认豆包档。
-# 统一在这里维护，不在端点里另抄。
+# 总管默认档（2026-12-23 生产实测收口）：豆包共享号池 9 个账号已被上游整池
+# `710022004 rate limited`，每轮先撞豆包会白等约 35s 才降级。改用 OpenRouter
+# 零价 `:free` 模型作为默认档（实测带完整总管工具面 3.6–7.2s 返回正文，
+# 支持原生 tool_calls，不产生任何付费）；豆包号池与其它厂商保留在降级链，
+# 上游限流解除后仍可自动接回。
+DEFAULT_MASTER_CHAT_MODEL: Final = "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+# 主模型调用异常/空回包时的降级顺序：先排其余 OpenRouter 零价 `:free` 模型，
+# 再回到豆包号池与其它候选；统一在这里维护，不在端点里另抄。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
     "openrouter/nvidia/nemotron-3.5-lightning:free",
-    "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "openrouter/liquid/lfm-3-1.7b:free",
+    "doubao/person-glm-5-4",
     "doubao/person-kimi-k3-1-pro-261111",
     "doubao/person-qwen3-8-flash",
     "doubao/person-qwen4-max",
@@ -117,8 +111,8 @@ def master_fallback_models(
     if explicit and explicit.strip():
         return []
     primary_key = _canonical_model_id(primary or "")
-    # 默认档 doubao/person-glm-5-4 是当前生产可用的豆包号池模型：主模型
-    # 不是它时，降级链先试它，再排其它候选（主模型就是它时自动去重）。
+    # 默认档是当前生产实测最快的 OpenRouter 零价模型：主模型不是它时，
+    # 降级链先试它，再排其它候选（主模型就是它时自动去重）。
     ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
     out: list[str] = []
     seen: set[str] = {primary_key} if primary_key else set()

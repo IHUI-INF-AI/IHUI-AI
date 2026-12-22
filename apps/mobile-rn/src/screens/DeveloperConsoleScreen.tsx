@@ -24,15 +24,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { CategoryMenu, PageShell, SearchInput, getTokens, ErrorToast } from '@ihui/rn-app'
-import {
-  STROKE_WIDTH,
-  ICON_SIZES,
-  FONT_WEIGHTS,
-  rnSpacing,
-  rnType,
-  rnRadiusFor,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { STROKE_WIDTH, ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, Refreshable, Tappable, cardSurface } from '@ihui/ui-native'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { ChevronRight } from 'lucide-react-native'
@@ -457,15 +449,6 @@ export function DeveloperConsoleScreen() {
     [runKeyAction],
   )
 
-  const inputStyle = [
-    styles.input,
-    {
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-    },
-  ]
   const lineDivider = { borderTopWidth: STROKE_WIDTH.base, borderColor: tk.line.divider }
   const caption = { color: tk.text.tertiary, fontSize: rnType.caption.size }
   const body = { color: tk.text.primary, fontSize: rnType.bodySm.size }
@@ -648,14 +631,12 @@ export function DeveloperConsoleScreen() {
           <>
             <View style={styles.row}>
               <Input
-                plain
                 value={newHookUrl}
                 onChangeText={setNewHookUrl}
                 placeholder="https://你的服务/callback"
-                placeholderTextColor={tk.text.tertiary}
                 autoCapitalize="none"
                 autoCorrect={false}
-                style={[inputStyle, styles.flex1]}
+                style={styles.flex1}
               />
               <Button variant="default" size="sm" onPress={() => void addHook()}>
                 新增
@@ -700,12 +681,10 @@ export function DeveloperConsoleScreen() {
             </View>
             <View style={styles.row}>
               <Input
-                plain
                 value={newKeyName}
                 onChangeText={setNewKeyName}
                 placeholder="新密钥名称"
-                placeholderTextColor={tk.text.tertiary}
-                style={[inputStyle, styles.flex1]}
+                style={styles.flex1}
               />
               <Button variant="default" size="sm" onPress={() => void issueKey()}>
                 创建密钥

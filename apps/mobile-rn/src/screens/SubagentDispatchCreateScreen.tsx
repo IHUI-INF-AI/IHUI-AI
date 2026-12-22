@@ -8,17 +8,9 @@
  * 与 Web `/subagents/dispatch` 同取 POST /api/subagents/dispatch，
  * 成功按返回 dispatch.id 进原生详情屏；并发上限/循环依赖等结果原样展示。
  */
-
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useState } from 'react'
-import {
-  STROKE_WIDTH,
-  FONT_WEIGHTS,
-  rnType,
-  rnRadiusFor,
-  rnSpacing,
-  rnSpacingFor,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Input, OptionChip } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -126,15 +118,6 @@ export function SubagentDispatchCreateScreen() {
   }
 
   const tk = tokens
-  const fieldStyle = [
-    styles.input,
-    {
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-      borderColor: tk.line.divider,
-      backgroundColor: tk.surface.inputBg,
-    },
-  ]
 
   return (
     <PageShell
@@ -148,57 +131,47 @@ export function SubagentDispatchCreateScreen() {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Text style={[styles.label, { color: tk.text.secondary }]}>派单目标 *</Text>
         <Input
-          plain
           value={goal}
           onChangeText={setGoal}
           multiline
           placeholder="要让子智能体完成什么"
-          placeholderTextColor={tk.text.medium}
-          style={[fieldStyle, styles.textarea]}
+          style={styles.textarea}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>受影响文件（每行一个）*</Text>
         <Input
-          plain
           value={affectedFiles}
           onChangeText={setAffectedFiles}
           multiline
           placeholder="apps/web/src/..."
-          placeholderTextColor={tk.text.medium}
-          style={[fieldStyle, styles.textarea]}
+          style={styles.textarea}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>约束</Text>
         <Input
-          plain
           value={constraints}
           onChangeText={setConstraints}
           multiline
           placeholder="不许改的文件、风格要求等"
-          placeholderTextColor={tk.text.medium}
-          style={[fieldStyle, styles.textareaSmall]}
+          style={styles.textareaSmall}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>交付物</Text>
         <Input
-          plain
           value={deliverables}
           onChangeText={setDeliverables}
           multiline
           placeholder="期望产出"
-          placeholderTextColor={tk.text.medium}
-          style={[fieldStyle, styles.textareaSmall]}
+          style={styles.textareaSmall}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>验证命令（每行一个）</Text>
         <Input
-          plain
           value={verifyCommands}
           onChangeText={setVerifyCommands}
           multiline
           placeholder="pnpm test ..."
-          placeholderTextColor={tk.text.medium}
-          style={[fieldStyle, styles.textareaSmall]}
+          style={styles.textareaSmall}
         />
 
         <Text style={[styles.label, { color: tk.text.secondary }]}>Agent 角色</Text>

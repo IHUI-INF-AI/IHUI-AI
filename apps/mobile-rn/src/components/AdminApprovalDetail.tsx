@@ -14,7 +14,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
-import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { fmtYuan } from '../utils/format-yuan'
 import { cardSurface, Button, Input } from '@ihui/ui-native'
 import { AdminDetailField } from './AdminDetailField'
@@ -405,15 +405,6 @@ export function AdminApprovalDetail({
   }, [initialRow, load])
 
   const card = cardSurface(tk)
-  const inputStyle = [
-    styles.input,
-    {
-      backgroundColor: tk.surface.inputBg,
-      borderColor: tk.line.container,
-      borderWidth: STROKE_WIDTH.base,
-      color: tk.text.primary,
-    },
-  ]
 
   const encId = encodeURIComponent(id)
   const cleanReason = reason.trim()
@@ -948,7 +939,6 @@ export function AdminApprovalDetail({
                 {reasonLabel}
               </Text>
               <Input
-                plain
                 multiline
                 value={reason}
                 onChangeText={(v: string) => {
@@ -956,9 +946,8 @@ export function AdminApprovalDetail({
                   setConfirming('')
                 }}
                 placeholder="填写原因 / 备注，便于申请人知道怎么改"
-                placeholderTextColor={tk.text.tertiary}
                 maxLength={500}
-                style={[...inputStyle, styles.textarea]}
+                style={styles.textarea}
               />
             </View>
           ) : null}
@@ -968,16 +957,13 @@ export function AdminApprovalDetail({
                 {extraLabel}
               </Text>
               <Input
-                plain
                 value={extra}
                 onChangeText={(v: string) => {
                   setExtra(v)
                   setConfirming('')
                 }}
                 placeholder="填写凭证号 / 回单号"
-                placeholderTextColor={tk.text.tertiary}
                 maxLength={64}
-                style={inputStyle}
               />
             </View>
           ) : null}
