@@ -20355,7 +20355,11 @@
         "createdNextHint": "下一步：点「拉取上游模型」并测试连通",
         "balanceInline": "余额",
         "autoModelsAdded": "已添加 {count} 个模型",
-        "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型"
+        "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型",
+        "autoFilledTitle": "已自动填入 {name} 模板配置",
+        "defaultModel": "默认模型",
+        "contextLength": "上下文长度",
+        "autoFilledHint": "以下为由模板自动填入的配置，可继续调整。"
       },
       "quickStartTitle": "免费渠道与常用平台，点选即开始配置：",
       "quickRecommend": "推荐",

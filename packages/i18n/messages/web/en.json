@@ -20324,7 +20324,11 @@
         "createdNextHint": "Next: click “Fetch upstream models” and test the connection",
         "balanceInline": "Balance",
         "autoModelsAdded": "Added {count} models",
-        "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model"
+        "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model",
+        "autoFilledTitle": "Auto-filled {name} template settings",
+        "defaultModel": "Default model",
+        "contextLength": "Context length",
+        "autoFilledHint": "The settings below were auto-filled from the template and can still be adjusted."
       },
       "quickStartTitle": "Free channels & popular platforms — click to start:",
       "quickRecommend": "Recommended",
