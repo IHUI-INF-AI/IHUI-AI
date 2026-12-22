@@ -1,0 +1,378 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import * as React from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ShieldAlert } from 'lucide-react'
+import { toast } from 'sonner'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@ihui/ui-react'
+import { apiOrThrow } from '@/lib/api'
+import {
+  storePaidConsentToken,
+  useAiPaidConsentDialogStore,
+  type AiPaidConsentRequest,
+} from '@/stores/ai-paid-consent-dialog'
+
+interface AllowEntry {
+  providerCode: string
+  modelId: string
+}
+
+interface PolicyChannel {
+  id: number
+  name: string
+  providerCode: string
+  models: Array<{ modelId: string; displayName: string | null }>
+}
+
+interface CatalogData {
+  channels: PolicyChannel[]
+}
+
+const KEY_SEP = '\u0000'
+const entryKey = (providerCode: string, modelId: string) =>
+  `${providerCode.toLowerCase()}${KEY_SEP}${modelId.toLowerCase()}`
+
+const normalizeModel = (model: string) => model.trim().toLowerCase()
+
+function modelMatches(requested: string, candidate: string): boolean {
+  const req = normalizeModel(requested)
+  const cand = normalizeModel(candidate)
+  if (!req || !cand) return false
+  if (req === cand) return true
+  // 网关点名的模型可能带厂商前缀（如 swiftapi/glm-5.4），渠道清单里存裸模型名。
+  const tail = req.includes('/') ? req.slice(req.lastIndexOf('/') + 1) : req
+  return tail === cand || req === cand.slice(cand.lastIndexOf('/') + 1)
+}
+
+function findRequestedEntry(
+  data: CatalogData | undefined,
+  request: AiPaidConsentRequest | null,
+): { key: string; channel: PolicyChannel; modelId: string } | null {
+  if (!data || !request?.modelId) return null
+  const wantedProvider = (request.providerCode ?? '').trim().toLowerCase()
+  const ordered = wantedProvider
+    ? [
+        ...data.channels.filter((ch) => ch.providerCode.toLowerCase() === wantedProvider),
+        ...data.channels.filter((ch) => ch.providerCode.toLowerCase() !== wantedProvider),
+      ]
+    : data.channels
+  for (const channel of ordered) {
+    for (const model of channel.models) {
+      if (modelMatches(request.modelId, model.modelId)) {
+        return {
+          key: entryKey(channel.providerCode, model.modelId),
+          channel,
+          modelId: model.modelId,
+        }
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * 运行时付费模型授权确认弹窗（2026-12-22 立）。
+ *
+ * AI 请求命中平台付费通道、被授权门拦截时自动弹出：默认展示本次请求的模型，
+ * 由管理员勾选允许用于本次的模型；确认后后端签发 2 分钟单次同意短票，
+ * 只对当前用户 + 所选模型生效，不改长期白名单，随后自动重试被拦截的这一轮。
+ */
+export function PaidConsentDialog() {
+  const request = useAiPaidConsentDialogStore((s) => s.request)
+  const close = useAiPaidConsentDialogStore((s) => s.close)
+  const open = Boolean(request)
+
+  const [selected, setSelected] = React.useState<Set<string>>(new Set())
+  const [search, setSearch] = React.useState('')
+  const [saveError, setSaveError] = React.useState<string | null>(null)
+  const initializedSig = React.useRef('')
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['ai', 'paid-channel-catalog'],
+    queryFn: () => apiOrThrow<CatalogData>('/api/ai/paid-channel-catalog'),
+    enabled: open,
+    staleTime: 30_000,
+    retry: false,
+  })
+
+  React.useEffect(() => {
+    setSearch('')
+    setSaveError(null)
+  }, [request])
+
+  React.useEffect(() => {
+    if (!request || !data) return
+    const sig = `${request.providerCode ?? ''}|${request.modelId ?? ''}`
+    if (initializedSig.current === sig) return
+    initializedSig.current = sig
+    const next = new Set<string>()
+    const requested = findRequestedEntry(data, request)
+    if (requested) next.add(requested.key)
+    setSelected(next)
+  }, [request, data])
+
+  const requestedEntry = React.useMemo(
+    () => findRequestedEntry(data, request),
+    [data, request],
+  )
+
+  const toggleModel = React.useCallback((providerCode: string, modelId: string) => {
+    const key = entryKey(providerCode, modelId)
+    setSelected((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+
+  const saveMut = useMutation({
+    mutationFn: async () => {
+      const allowedModels: AllowEntry[] = []
+      for (const channel of data?.channels ?? []) {
+        for (const model of channel.models) {
+          if (selected.has(entryKey(channel.providerCode, model.modelId))) {
+            allowedModels.push({ providerCode: channel.providerCode, modelId: model.modelId })
+          }
+        }
+      }
+      const result = await apiOrThrow<{ token: string; expiresIn: number }>(
+        '/api/ai/paid-channel-consent',
+        {
+          method: 'POST',
+          body: JSON.stringify({ allowedModels }),
+        },
+      )
+      return { ...result, allowedModels }
+    },
+    onSuccess: (result) => {
+      const req = request
+      const willRetry = Boolean(
+        requestedEntry && selected.has(requestedEntry.key) && req?.messageId,
+      )
+      const coversRequested = allowedModelsCover(result.allowedModels, req?.modelId)
+      if (coversRequested) {
+        storePaidConsentToken(result.token, result.expiresIn, result.allowedModels)
+      }
+      close()
+      if (willRetry && req?.messageId) {
+        toast.success('已同意，正在继续本次请求')
+        window.setTimeout(() => {
+          window.dispatchEvent(
+            new CustomEvent('ihui:retry-message', {
+              detail: { messageId: req.messageId, paneId: req.paneId },
+            }),
+          )
+        }, 80)
+      } else {
+        toast.success('已记录本次同意，仅对所选模型生效')
+      }
+    },
+    onError: (e: Error) => setSaveError(e.message || '保存失败，请稍后重试'),
+  })
+
+  if (!request) return null
+
+  const keyword = search.trim().toLowerCase()
+  const channels = (data?.channels ?? [])
+    .map((channel) => {
+      const models = keyword
+        ? channel.models.filter(
+            (model) =>
+              model.modelId.toLowerCase().includes(keyword) ||
+              (model.displayName ?? '').toLowerCase().includes(keyword) ||
+              channel.name.toLowerCase().includes(keyword),
+          )
+        : channel.models
+      return { ...channel, models }
+    })
+    .filter((channel) => channel.models.length > 0)
+
+  const requestedSelected = Boolean(requestedEntry && selected.has(requestedEntry.key))
+  const requestedMissing = Boolean(data && !requestedEntry)
+  const willRetry = requestedSelected && Boolean(request.messageId)
+  const loadErrorText = isError ? (error instanceof Error ? error.message : '加载失败，请稍后重试') : ''
+  const needsTotp = loadErrorText.includes('两步验证')
+  const selectedCount = selected.size
+  const mustKeepRequested = Boolean(requestedEntry) && !requestedSelected
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && !saveMut.isPending) close()
+      }}
+    >
+      <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 text-amber-600" />
+            需要你同意使用付费模型
+          </DialogTitle>
+          <DialogDescription>
+            AI 这次请求用到了平台付费模型。平台默认全部拦截，只有你在这里同意并勾选的模型才能用于本次请求。
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="rounded-lg border border-line-container bg-muted/40 p-3">
+            <div className="text-size-caption text-muted-foreground">本次 AI 请求的模型</div>
+            <div className="mt-1 break-all text-label font-medium text-foreground">
+              {request.modelId || '未能识别模型名'}
+            </div>
+            <div className="mt-0.5 text-size-caption text-muted-foreground">
+              所属渠道：{requestedEntry?.channel.name ?? '平台付费通道'}
+            </div>
+          </div>
+
+          {isLoading ? (
+            <div className="rounded-md bg-muted/40 p-4 text-label text-muted-foreground">
+              正在读取可授权的付费模型清单…
+            </div>
+          ) : isError ? (
+            <div className="space-y-2 rounded-md bg-destructive/5 p-3 text-label text-destructive">
+              <div>{loadErrorText || '加载失败，请稍后重试'}</div>
+              <div className="flex flex-wrap items-center gap-3">
+                {needsTotp && (
+                  <a
+                    href="/settings/login-security"
+                    className="text-foreground underline underline-offset-2"
+                  >
+                    去开启两步验证
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
+                >
+                  重新加载
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {requestedMissing && (
+                <div className="rounded-md bg-amber-500/10 p-2.5 text-label text-amber-800 dark:text-amber-300">
+                  可选清单里没有找到本次请求的模型（可能渠道已停用或未启用）。你可以勾选允许使用的其他模型，保存后需要重新发送消息。
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="搜索渠道或模型名…"
+                  className="h-8 min-w-[180px] flex-1 rounded-md border border-line-container bg-background px-2 text-label text-foreground outline-none focus:border-line-focus"
+                />
+                <span className="text-size-caption text-muted-foreground">
+                  已勾选 {selectedCount} 个
+                </span>
+              </div>
+
+              <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+                {channels.length === 0 ? (
+                  <div className="rounded-md bg-muted/40 p-3 text-label text-muted-foreground">
+                    没有匹配的付费渠道或模型
+                  </div>
+                ) : (
+                  channels.map((channel) => (
+                    <div key={channel.id} className="rounded-md border border-line-container p-2.5">
+                      <div className="mb-1.5 text-label font-medium text-foreground">
+                        {channel.name}
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+                        {channel.models.map((model) => {
+                          const key = entryKey(channel.providerCode, model.modelId)
+                          return (
+                            <label
+                              key={`${channel.id}-${model.modelId}`}
+                              className="flex cursor-pointer items-center gap-1.5 text-label text-foreground"
+                            >
+                              <input
+                                type="checkbox"
+                                className="h-3.5 w-3.5"
+                                checked={selected.has(key)}
+                                onChange={() => toggleModel(channel.providerCode, model.modelId)}
+                              />
+                              <span>{model.displayName || model.modelId}</span>
+                              {model.displayName && model.displayName !== model.modelId && (
+                                <span className="text-size-caption text-muted-foreground">
+                                  ({model.modelId})
+                                </span>
+                              )}
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="text-size-caption text-muted-foreground">
+                本次同意约 2 分钟内有效，只对当前账号和上面勾选的模型生效，不会修改长期授权白名单。
+              </div>
+              {mustKeepRequested && (
+                <div className="text-size-caption text-amber-700 dark:text-amber-400">
+                  要同意本次请求，请保留「{requestedEntry?.modelId}」的勾选；不想使用可以点「暂不允许」。
+                </div>
+              )}
+              {saveError && <div className="text-label text-destructive">{saveError}</div>}
+            </>
+          )}
+        </div>
+
+        <DialogFooter className="gap-2">
+          <button
+            type="button"
+            disabled={saveMut.isPending}
+            onClick={close}
+            className="rounded-md border border-line-container px-3 py-1.5 text-label text-foreground hover:bg-muted disabled:opacity-50"
+          >
+            暂不允许
+          </button>
+          <button
+            type="button"
+            disabled={
+              isLoading ||
+              isError ||
+              saveMut.isPending ||
+              selectedCount === 0 ||
+              mustKeepRequested ||
+              !data
+            }
+            onClick={() => {
+              setSaveError(null)
+              saveMut.mutate()
+            }}
+            className="rounded-md bg-primary px-3 py-1.5 text-label text-primary-foreground disabled:opacity-50"
+          >
+            {saveMut.isPending
+              ? '保存中…'
+              : willRetry
+                ? '同意并继续'
+                : '同意所选模型'}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function allowedModelsCover(allowed: AllowEntry[], modelId: string | undefined): boolean {
+  if (!modelId) return false
+  return allowed.some((entry) => modelMatches(modelId, entry.modelId))
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

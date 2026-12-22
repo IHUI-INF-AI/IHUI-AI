@@ -198,6 +198,61 @@ async def test_resolve_keeps_user_private_byok_outside_platform_gate(monkeypatch
     assert resolved[4] == 99
 
 
+def _mint_consent(owner: str, models: list[dict[str, str]], ttl: int = 120, secret: str = "test-secret") -> str:
+    import time
+
+    import jwt
+
+    now = int(time.time())
+    return jwt.encode(
+        {
+            "type": "paid-channel-consent",
+            "sub": owner,
+            "aud": "ihui-paid-channel-consent",
+            "iat": now,
+            "exp": now + ttl,
+            "allowedModels": models,
+        },
+        secret,
+        algorithm="HS256",
+    )
+
+
+def test_runtime_consent_token_only_covers_selected_models_and_owner(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "jwt_secret", "test-secret")
+    token = _mint_consent("user-1", [{"providerCode": "swiftapi", "modelId": "glm-5.4"}])
+    assert policy_mod.verify_paid_consent_token(token, "user-1") == [
+        {"provider_code": "swiftapi", "model_id": "glm-5.4"}
+    ]
+    assert policy_mod.verify_paid_consent_token(token, "user-2") is None
+    assert policy_mod.verify_paid_consent_token("", "user-1") is None
+    assert policy_mod.verify_paid_consent_token("bad-token", "user-1") is None
+    with policy_mod.paid_consent_scope(token, "user-1"):
+        assert policy_mod.is_model_in_consent("swiftapi", "glm-5.4")
+        assert policy_mod.is_model_in_consent("swiftapi", "swiftapi/glm-5.4")
+        assert not policy_mod.is_model_in_consent("swiftapi", "glm-5.3")
+        assert not policy_mod.is_model_in_consent("zhipu", "glm-5.4")
+    assert not policy_mod.is_model_in_consent("swiftapi", "glm-5.4")
+
+
+async def test_assert_paid_model_allowed_accepts_bound_single_turn_consent(monkeypatch):
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "jwt_secret", "test-secret")
+    async def _deny(provider_code, model):
+        return False
+
+    monkeypatch.setattr(policy_mod, "_is_eval_instance", lambda: False)
+    monkeypatch.setattr(policy_mod, "is_paid_model_allowed", _deny)
+    token = _mint_consent("user-1", [{"providerCode": "swiftapi", "modelId": "glm-5.4"}])
+    with policy_mod.paid_consent_scope(token, "user-1"):
+        await policy_mod.assert_paid_model_allowed("swiftapi", "glm-5.4")
+        with pytest.raises(policy_mod.PaidChannelNotAuthorizedError):
+            await policy_mod.assert_paid_model_allowed("swiftapi", "glm-5.3")
+
+
 async def _async_value(value):
     return value
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

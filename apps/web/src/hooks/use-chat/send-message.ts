@@ -8,6 +8,7 @@ import { useChatStore, type ChatMessage, type ChatRole } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
+import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { useLanguageStore } from '@/stores/language'
 // D152(2026-09-29 立):goal_updated 下行帧的落点。本 store 自本票起是**本地缓存**,
@@ -21,6 +22,7 @@ import { toast } from '@/components/common'
 import {
   streamChat,
   formatSSEError,
+  getSSEErrorInfo,
   postToolResult,
   getMessages,
   createConversation,
@@ -1134,6 +1136,8 @@ export function createSendMessage(
       // 2026-11-08 立:额外的 `onQuestionResolved` 是 web 侧对 `question-resolved` 结算帧的
       // 前向兼容入口 —— 当前 api-client 的 StreamChatOptions 尚无该回调(帧由 window 事件桥落地),
       // 这里先按同一签名声明,api-client 补解析后无需再改本文件。
+      // 用户在付费授权弹窗同意后签发的一次性短票：只随本轮重试发送。
+      const paidConsent = takePaidConsentToken(effectiveModel)
       const streamOpts: StreamChatOptions & {
         onQuestionResolved?: (frame: unknown) => void
       } = {
@@ -1141,6 +1145,8 @@ export function createSendMessage(
         // 通道显式声明:平台行也发 platform,服务端才不用按 id 反查号池,
         // 避免平台/号池同 id 时被旧客户端语义误判。auto 恒走平台自动路由。
         channel: effectiveModel === 'auto' ? 'platform' : requestChannel,
+        // 用户在付费授权弹窗同意后签发的一次性短票：只随本轮重试发送。
+        ...(paidConsent ? { paidChannelConsent: paidConsent } : {}),
         ...(requestPoolScope ? { poolScope: requestPoolScope } : {}),
         // W25:#Rule 展开后的文本发给 LLM(重新生成模式:用户消息已在 store/历史中,直接作为完整上下文发送,不重复追加)
         messages: isRegenerate ? history : [...history, { role: 'user', content: llmText }],
@@ -1997,6 +2003,8 @@ export function createSendMessage(
           // 服务端已经用错误帧回过话:留下错误卡,不要在收尾时当成「没送到」撤回。
           serverClosedWithError = true
           const ec = info?.errorCode
+          // 平台付费通道拦截：弹确认与模型选择弹窗；同意后自动重试这一轮。
+          openPaidConsentFromError(ec, info, errMsg, assistantId)
           const quotaNotice = localizeQuotaExhausted(ec, t)
           const rawNote =
             formatted.severity === 'auth'
@@ -2050,6 +2058,7 @@ export function createSendMessage(
       } else {
         const formatted = formatSSEError(err)
         const ec = formatted.errorCode
+        openPaidConsentFromError(ec, getSSEErrorInfo(err), formatted.rawMessage, assistantId)
         const rawNote = ec ? `[${ec}] ${formatted.rawMessage}` : formatted.rawMessage
         const quotaNotice = localizeQuotaExhausted(ec, t)
         if (formatted.severity === 'network') {

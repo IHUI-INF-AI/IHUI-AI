@@ -167,6 +167,9 @@ export function recordTraceIdFromResponse(responseHeaders: TransportResponse['he
 let lastTraceId: string | null = null
 
 /** 最近一次服务端回带的 trace id(排查与响应头回显用)。 */
+export function getLastTraceId(): string | null {
+  return lastTraceId
+}
 
 /** 读取当前 transport(测试/诊断用) */
 export function getTransport(): Transport {

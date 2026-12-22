@@ -45,6 +45,7 @@ import { I18nProvider } from '@/providers/i18n-provider'
 import { pickHomeMessages, sliceRouteMessages } from '@/i18n/route-messages'
 import { loadLocaleMessages } from '@/i18n/locale-messages.server'
 import { LoginDialogHost } from '@/components/login/login-dialog-host'
+import { PaidConsentDialogHost } from '@/components/ai/paid-consent-dialog-host'
 import { LoginRedirectListener } from '@/components/login/LoginRedirectListener'
 import { GlobalShell } from '@/components/layout/GlobalShell'
 import { MobileLoginGate } from '@/components/layout/MobileLoginGate'
@@ -735,6 +736,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                       <LoginRedirectListener />
                     </Suspense>
                     <LoginDialogHost />
+                    <PaidConsentDialogHost />
                     <ConfirmServiceHost />
                     <AutoTooltipLayerMount />
                   </GlobalHooksProvider>

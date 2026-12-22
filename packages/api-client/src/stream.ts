@@ -408,6 +408,8 @@ export interface StreamChatOptions {
   /** 通道声明(2026-12-02 统一入口):选择器从 /api/chat/models 拿到号池模型时带 'pool';
    *  未带 = 平台腿(旧调用点零行为变化)。服务端仍会复核号池账号候选面。 */
   channel?: 'platform' | 'pool'
+  /** 平台付费模型的单次同意短票（运行时确认弹窗签发，仅本轮对话生效）。 */
+  paidChannelConsent?: string
   /**
    * CLI 本机执行工具回路(2026-12-04 立):true 时网关只把上游 tool_calls 透传给客户端,
    * 不再在服务端代调 MCP(否则 CLI 的 read_file/write_file 会被当成服务端工具,4 轮上限后整班失败)。
@@ -988,6 +990,15 @@ function attachErrorMeta(err: Error, json: Record<string, unknown>): Error {
   }
   if (typeof json.retryAfter === 'number') {
     ;(err as Error & { retryAfter: number }).retryAfter = json.retryAfter
+  }
+  // 平台付费通道拦截帧额外带渠道/模型，供端上弹出授权确认与选择弹窗。
+  if (typeof json.providerCode === 'string') {
+    ;(err as Error & { providerCode: string }).providerCode = json.providerCode
+  }
+  if (typeof json.modelId === 'string') {
+    ;(err as Error & { modelId: string }).modelId = json.modelId
+  } else if (typeof json.model === 'string') {
+    ;(err as Error & { modelId: string }).modelId = json.model
   }
   // F3 修复(2026-11-13):此函数只被 parseStreamLine 的**流内 error 帧**四分支调用,
   // 区别于 HTTP 层错误(后者由 fetchApi/状态码路径产生,不经过这里)。这类帧是
@@ -1868,6 +1879,10 @@ export interface SSEErrorInfo {
   code?: number
   errorCode?: string
   retryAfter?: number
+  /** 平台付费通道拦截时点名：所属渠道编码（仅用于授权确认弹窗定位渠道）。 */
+  providerCode?: string
+  /** 平台付费通道拦截时点名：本次请求的模型。 */
+  modelId?: string
   /** 可恢复标记:true 表示网络错误但已耗尽自动重连次数,前端可显示"网络不稳定,可手动重试" */
   recoverable?: boolean
   /**
@@ -1946,6 +1961,8 @@ export function getSSEErrorInfo(err: unknown): SSEErrorInfo | undefined {
     if (anyErr.statusCode !== undefined) sources.push({ statusCode: anyErr.statusCode })
     if (anyErr.errorCode !== undefined) sources.push({ errorCode: anyErr.errorCode })
     if (anyErr.retryAfter !== undefined) sources.push({ retryAfter: anyErr.retryAfter })
+    if (anyErr.providerCode !== undefined) sources.push({ providerCode: anyErr.providerCode })
+    if (anyErr.modelId !== undefined) sources.push({ modelId: anyErr.modelId })
   } else if (typeof err === 'string') {
     sources.push(err)
   } else {
@@ -1984,9 +2001,23 @@ export function getSSEErrorInfo(err: unknown): SSEErrorInfo | undefined {
       const r = asNumber(obj.retryAfter) ?? asNumber(obj.retry_after)
       if (r !== undefined) out.retryAfter = r
     }
+    if (out.providerCode === undefined) {
+      const pc = asString(obj.providerCode) ?? asString(obj.provider_code)
+      if (pc) out.providerCode = pc
+    }
+    if (out.modelId === undefined) {
+      const mid = asString(obj.modelId) ?? asString(obj.model_id) ?? asString(obj.model)
+      if (mid) out.modelId = mid
+    }
   }
 
-  if (out.code === undefined && out.errorCode === undefined && out.retryAfter === undefined) {
+  if (
+    out.code === undefined &&
+    out.errorCode === undefined &&
+    out.retryAfter === undefined &&
+    out.providerCode === undefined &&
+    out.modelId === undefined
+  ) {
     return undefined
   }
   return out

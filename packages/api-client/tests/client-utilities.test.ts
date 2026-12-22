@@ -271,6 +271,21 @@ describe('getSSEErrorInfo', () => {
     expect(info?.code).toBe(429)
     expect(info?.errorCode).toBe('RATE_LIMIT')
   })
+
+  it('付费通道拦截帧保留 providerCode 与 modelId 供授权弹窗使用', () => {
+    let caught: unknown
+    try {
+      parseStreamLine(
+        'data: {"type":"error","errorCode":"PAID_CHANNEL_NOT_AUTHORIZED","message":"平台付费模型「glm-5.4」尚未获得管理员授权，已拦截","model":"glm-5.4","modelId":"glm-5.4","providerCode":"swiftapi"}',
+      )
+    } catch (e) {
+      caught = e
+    }
+    const info = getSSEErrorInfo(caught)
+    expect(info?.errorCode).toBe('PAID_CHANNEL_NOT_AUTHORIZED')
+    expect(info?.providerCode).toBe('swiftapi')
+    expect(info?.modelId).toBe('glm-5.4')
+  })
 })
 
 describe('formatSSEError', () => {

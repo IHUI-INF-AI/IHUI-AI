@@ -6,6 +6,7 @@ import { useChatStore, type ChatMessage, type ChatRole } from '@/stores/chat'
 import type { ChatStore } from '@/stores/chat-pane-context'
 import { useAuthStore } from '@/stores/auth'
 import { useLoginDialogStore } from '@/stores/login-dialog'
+import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { getSamplingParams } from '@/stores/sampling-params'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
@@ -21,6 +22,7 @@ import {
 import {
   streamChat,
   formatSSEError,
+  getSSEErrorInfo,
   postToolResult,
   getMessages,
   type ToolDelegateEvent,
@@ -301,12 +303,14 @@ export function createSendAnswer(
         .filter((s): s is string => !!s)
         .join('\n\n')
 
+      const paidConsent = takePaidConsentToken(effectiveModel)
       const streamOpts: StreamChatOptions & {
         onQuestionResolved?: (frame: unknown) => void
       } = {
         model: effectiveModel,
         // 2026-12-03:续答与首答同上行通道,auto 恒走平台;用户当前选中的号池行继续走号池腿。
         channel: effectiveModel === 'auto' ? 'platform' : store.currentModelChannel,
+        ...(paidConsent ? { paidChannelConsent: paidConsent } : {}),
         messages: history,
         path: '/ai/chat/answer',
         // P1-7:采样参数透传(undefined = 模型默认)
@@ -719,6 +723,7 @@ export function createSendAnswer(
           agentBatcher.flushAll()
           const formatted = formatSSEError(errMsg, info)
           const ec = info?.errorCode
+          openPaidConsentFromError(ec, info, errMsg, assistantId)
           const quotaNotice = localizeQuotaExhausted(ec, t)
           const rawNote =
             formatted.severity === 'auth'
@@ -766,6 +771,7 @@ export function createSendAnswer(
       } else {
         const formatted = formatSSEError(err)
         const ec = formatted.errorCode
+        openPaidConsentFromError(ec, getSSEErrorInfo(err), formatted.rawMessage, assistantId)
         const quotaNotice = localizeQuotaExhausted(ec, t)
         const presented = announceStreamError({
           errorCode: ec,

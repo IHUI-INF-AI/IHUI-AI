@@ -2619,6 +2619,7 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
   // 注入 X-Requested-With 配合后端 CSRF 防护(无 Bearer token 时走 cookie 兜底路径)
   if (!headers['X-Requested-With']) headers['X-Requested-With'] = 'XMLHttpRequest'
   if (userAgentHeader && !headers['User-Agent']) headers['User-Agent'] = userAgentHeader
+  if (opts.paidChannelConsent) headers['x-ihui-paid-consent'] = opts.paidChannelConsent
   // 2026-10-26:401 续期只做一次(与各条 REST 腿同一口径)
   // 「只续一次」这道闸住在 runResumableSSEStream 内(其 authRefreshed 变量):
   // runner 是本函数内唯一的流式执行体,401 续期后仍 401 ⇒ runner 不再回调本处。

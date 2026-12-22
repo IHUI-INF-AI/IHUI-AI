@@ -4131,9 +4131,12 @@ async def llm_complete(
         request.state.probe_call = True
         _probe_token = mark_probe_call()
     try:
-        result = await llm_gateway.complete(
-            messages, model=req.model, owner_uuid=owner_uuid, **_billing_kwargs, **kwargs
-        )
+        from ..core.paid_channel_policy import paid_consent_scope
+
+        with paid_consent_scope(request.headers.get("x-ihui-paid-consent"), owner_uuid):
+            result = await llm_gateway.complete(
+                messages, model=req.model, owner_uuid=owner_uuid, **_billing_kwargs, **kwargs
+            )
     except Exception as exc:
         from ..core.paid_channel_policy import PaidChannelNotAuthorizedError
 
@@ -4149,6 +4152,8 @@ async def llm_complete(
                     "errorCode": exc.code,
                     "message": str(exc),
                     "model": req.model,
+                    "modelId": req.model,
+                    "providerCode": exc.provider_code,
                 },
             )
         # 网关直接抛异常时同样要把测试失败写进健康状态,否则该模型不会从列表消失
@@ -5201,7 +5206,12 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
     # 前置检查只对"显式指定具体模型"生效;auto 的缺凭据由网关内部按候选/转移链处理。
     if not llm_gateway._is_stub_mode() and str(req.model or "").strip().lower() != "auto":
         try:
-            _api_key, _, _, _, _ = await llm_gateway._resolve(req.model or settings.litellm_model, owner_uuid)
+            from ..core.paid_channel_policy import paid_consent_scope
+
+            with paid_consent_scope(request.headers.get("x-ihui-paid-consent"), owner_uuid):
+                _api_key, _, _, _, _ = await llm_gateway._resolve(
+                    req.model or settings.litellm_model, owner_uuid
+                )
         except Exception as e:
             from ..core.paid_channel_policy import PaidChannelNotAuthorizedError
 
@@ -5217,6 +5227,8 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                         "errorCode": e.code,
                         "message": str(e),
                         "model": req.model,
+                        "modelId": req.model,
+                        "providerCode": e.provider_code,
                     },
                 )
             logger.warning("stream pre-flight _resolve failed: %s", e)
@@ -5240,6 +5252,10 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
             )
 
     async def gen() -> AsyncIterator[str]:
+        # 流式生成器运行在独立任务上下文里：进入生成器时重新绑定单次同意票。
+        from ..core.paid_channel_policy import bind_paid_consent
+
+        bind_paid_consent(request.headers.get("x-ihui-paid-consent"), owner_uuid)
         # 提问标记解析器:检测 LLM 输出中的 [[ASK_USER:JSON]] 标记,转换为结构化 question 事件
         # 标记本身从内容中剥离,不污染对话文本;跨 chunk 分片自动累积
         question_parser = QuestionStreamParser()

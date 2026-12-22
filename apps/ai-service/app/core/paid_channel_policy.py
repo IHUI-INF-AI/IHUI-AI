@@ -21,7 +21,9 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import Any
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import Any, Iterator
 
 logger = logging.getLogger(__name__)
 
@@ -237,6 +239,93 @@ def _is_eval_instance() -> bool:
         return False
 
 
+# 运行时单次同意票（2026-12-22 立）：管理员在确认弹窗勾选模型后，apps/api 签一枚
+# 2 分钟短票并绑定当前用户；只在本轮请求上下文内生效，不写全局策略表，到期自动失效。
+_PAID_CONSENT_AUDIENCE = "ihui-paid-channel-consent"
+_PAID_CONSENT_TYPE = "paid-channel-consent"
+_PAID_CONSENT_CTX: ContextVar[list[dict[str, str]] | None] = ContextVar(
+    "paid_channel_consent", default=None
+)
+
+
+def verify_paid_consent_token(
+    token: str | None,
+    owner_uuid: str | None,
+) -> list[dict[str, str]] | None:
+    """验证单次同意票；任何缺失/验签失败/主体不符都返回 None（fail-closed）。"""
+    raw = (token or "").strip()
+    owner = str(owner_uuid or "").strip()
+    if not raw or not owner:
+        return None
+    try:
+        import jwt
+
+        from .config import settings
+
+        secret = getattr(settings, "jwt_secret", "") or ""
+        if not secret:
+            return None
+        payload = jwt.decode(
+            raw,
+            secret,
+            algorithms=["HS256"],
+            audience=_PAID_CONSENT_AUDIENCE,
+        )
+    except Exception:  # noqa: BLE001 - 票无效一律按未同意处理
+        return None
+    if not isinstance(payload, dict) or payload.get("type") != _PAID_CONSENT_TYPE:
+        return None
+    if str(payload.get("sub") or "").strip() != owner:
+        return None
+    raw_models = payload.get("allowedModels")
+    if not isinstance(raw_models, list):
+        return None
+    allowed: list[dict[str, str]] = []
+    for item in raw_models[:64]:
+        if not isinstance(item, dict):
+            continue
+        provider = str(item.get("providerCode") or "").strip().lower()
+        model_id = str(item.get("modelId") or "").strip()
+        if not provider or not model_id:
+            continue
+        allowed.append({"provider_code": provider, "model_id": model_id})
+    return allowed or None
+
+
+def bind_paid_consent(token: str | None, owner_uuid: str | None) -> None:
+    """把已验签的单次同意票绑定到当前异步上下文（流式生成器任务内使用）。"""
+    _PAID_CONSENT_CTX.set(verify_paid_consent_token(token, owner_uuid))
+
+
+@contextmanager
+def paid_consent_scope(token: str | None, owner_uuid: str | None) -> Iterator[None]:
+    """在同步/非流式调用期间临时启用单次同意票，退出时恢复上下文。"""
+    reset = _PAID_CONSENT_CTX.set(verify_paid_consent_token(token, owner_uuid))
+    try:
+        yield
+    finally:
+        _PAID_CONSENT_CTX.reset(reset)
+
+
+def is_model_in_consent(provider_code: str, model: str) -> bool:
+    """当前请求上下文里的单次同意票是否覆盖该 provider + model。"""
+    allowed = _PAID_CONSENT_CTX.get()
+    if not allowed:
+        return False
+    provider = (provider_code or "").strip().lower()
+    if not provider:
+        return False
+    candidate_names = _normalize_model_names(model)
+    if not candidate_names:
+        return False
+    for item in allowed:
+        if item["provider_code"] != provider:
+            continue
+        if candidate_names & _normalize_model_names(item["model_id"]):
+            return True
+    return False
+
+
 async def is_paid_model_allowed(provider_code: str, model: str) -> bool:
     """平台付费通道是否允许本次调用；免费/本地/账号池路径直接放行。"""
     if is_non_paid_provider(provider_code, model):
@@ -261,5 +350,7 @@ async def assert_paid_model_allowed(
             provider_code,
             f"评测/自动化任务禁止使用平台付费模型「{model}」，请改用免费模型或账号池",
         )
+    if is_model_in_consent(provider_code, model):
+        return
     raise PaidChannelNotAuthorizedError(model, provider_code)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

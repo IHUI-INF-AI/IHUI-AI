@@ -33,6 +33,12 @@ import {
   type ChatMessage,
 } from '@ihui/context-compaction'
 import { checkAuth } from '../plugins/auth.js'
+import { buildPrincipal } from '../plugins/principal.js'
+import { db } from '../db/index.js'
+import { aiModelConfig, aiModelConfigModels } from '../db/schema.js'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { isNonPaidProviderCode } from '../services/ai-paid-channel-policy.js'
+import { mintPaidChannelConsentToken } from '../services/ai-paid-channel-consent-token.js'
 import { mapUpstreamOutbound, UPSTREAM_AUTH_FAILED_MESSAGE } from '../errors/upstream-status.js'
 import { ErrorCode } from '../errors/codes.js'
 import { requireAdmin } from '../plugins/require-permission.js'
@@ -868,6 +874,20 @@ const chatAnswerSchema = chatStreamSchema.extend({
   answer: z.string().min(1),
 })
 
+// 运行时付费模型单次同意：只允许管理员为本次对话挑选模型，签发 2 分钟短票，
+// 不改全局策略；真正是否放行仍由 ai-service 的付费授权门核对票面模型。
+const paidConsentSchema = z.object({
+  allowedModels: z
+    .array(
+      z.object({
+        providerCode: z.string().trim().min(1).max(80),
+        modelId: z.string().trim().min(1).max(160),
+      }),
+    )
+    .min(1)
+    .max(64),
+})
+
 export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     if (!(await checkAuth(request, reply))) return
@@ -1516,6 +1536,9 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: request.headers.authorization ?? '',
+          ...(typeof request.headers['x-ihui-paid-consent'] === 'string'
+            ? { 'x-ihui-paid-consent': request.headers['x-ihui-paid-consent'] }
+            : {}),
         },
         body: JSON.stringify({
           messages: finalMessages,
@@ -1584,10 +1607,22 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         let errChunk: Record<string, unknown>
         try {
           const parsed = JSON.parse(errText) as Record<string, unknown>
-          errChunk =
-            typeof parsed === 'object' && parsed !== null
-              ? parsed
-              : { error: `upstream ${resp.status}: ${errText.slice(0, 200)}` }
+          if (typeof parsed === 'object' && parsed !== null) {
+            errChunk = parsed
+            // 业务错误帧归一化：ai-service 的 403/422 等 JSON 只带 errorCode/message，
+            // 没有 type/error/code 时 SSE 解析层会把它当正文帧静默丢弃。补齐 type 让
+            // 端上走 onError，并保留 providerCode/modelId 供付费授权确认弹窗使用。
+            if (
+              typeof parsed.errorCode === 'string' &&
+              parsed.type === undefined &&
+              parsed.error === undefined &&
+              parsed.code === undefined
+            ) {
+              errChunk.type = 'error'
+            }
+          } else {
+            errChunk = { error: `upstream ${resp.status}: ${errText.slice(0, 200)}` }
+          }
         } catch {
           errChunk = { error: `upstream ${resp.status}: ${errText.slice(0, 200)}` }
         }
@@ -1940,6 +1975,98 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
       }
     }
   }
+
+  // 运行时付费模型确认弹窗用：只读平台付费渠道与模型清单（脱敏，无密钥、无管理权限要求）。
+  server.get('/paid-channel-catalog', async (request, reply) => {
+    try {
+      const configs = await db
+        .select({
+          id: aiModelConfig.id,
+          name: aiModelConfig.name,
+          providerCode: aiModelConfig.providerCode,
+          apiKeyEnc: aiModelConfig.apiKeyEnc,
+          defaultModelId: aiModelConfig.defaultModelId,
+        })
+        .from(aiModelConfig)
+        .where(and(isNull(aiModelConfig.ownerUuid), eq(aiModelConfig.enabled, true)))
+        .orderBy(aiModelConfig.sortOrder, aiModelConfig.id)
+      const paidConfigs = configs.filter(
+        (cfg) => Boolean(cfg.apiKeyEnc) && !isNonPaidProviderCode(cfg.providerCode),
+      )
+      const ids = paidConfigs.map((cfg) => cfg.id)
+      const modelRows = ids.length
+        ? await db
+            .select({
+              configId: aiModelConfigModels.configId,
+              modelId: aiModelConfigModels.modelId,
+              displayName: aiModelConfigModels.displayName,
+            })
+            .from(aiModelConfigModels)
+            .where(inArray(aiModelConfigModels.configId, ids))
+            .orderBy(aiModelConfigModels.modelId)
+        : []
+      const modelsByConfig = new Map<
+        number,
+        Array<{ modelId: string; displayName: string | null }>
+      >()
+      for (const row of modelRows) {
+        const list = modelsByConfig.get(row.configId) ?? []
+        list.push({ modelId: row.modelId, displayName: row.displayName })
+        modelsByConfig.set(row.configId, list)
+      }
+      const channels = paidConfigs.map((cfg) => {
+        const models = modelsByConfig.get(cfg.id) ?? []
+        if (models.length === 0 && cfg.defaultModelId) {
+          models.push({ modelId: cfg.defaultModelId, displayName: null })
+        }
+        return { id: cfg.id, name: cfg.name, providerCode: cfg.providerCode, models }
+      })
+      return reply.send(success({ channels }))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '加载付费模型清单失败'))
+    }
+  })
+
+  // 运行时付费模型单次同意：管理员在确认弹窗勾选模型后签发短票，不写全局白名单。
+  server.post(
+    '/paid-channel-consent',
+    {
+      config: {
+        rateLimit: {
+          max: 20,
+          timeWindow: '1 minute',
+          keyGenerator: (req) => req.userId || req.ip,
+        },
+      },
+    },
+    async (request, reply) => {
+      const principal = buildPrincipal(request)
+      if (!principal || principal.roleId < 1) {
+        return reply.status(403).send(error(403, '只有管理员可以确认付费模型授权'))
+      }
+      const parsed = paidConsentSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, '请至少选择一个允许使用的付费模型'))
+      }
+      const filtered = parsed.data.allowedModels.filter(
+        (entry) => !isNonPaidProviderCode(entry.providerCode),
+      )
+      if (filtered.length === 0) {
+        return reply.status(400).send(error(400, '请选择平台付费模型'))
+      }
+      try {
+        const minted = await mintPaidChannelConsentToken({
+          userId: principal.subjectId,
+          allowedModels: filtered,
+        })
+        return reply.send(success(minted))
+      } catch (e) {
+        request.log.error({ err: e }, '签发付费模型单次同意票失败')
+        return reply.status(500).send(error(500, '保存本次授权失败，请稍后重试'))
+      }
+    },
+  )
 
   server.post(
     '/chat/stream',
@@ -3681,6 +3808,9 @@ export const aiChatStreamRoutes: FastifyPluginAsync = async (server) => {
         headers: {
           'Content-Type': 'application/json',
           Authorization: request.headers.authorization ?? '',
+          ...(typeof request.headers['x-ihui-paid-consent'] === 'string'
+            ? { 'x-ihui-paid-consent': request.headers['x-ihui-paid-consent'] }
+            : {}),
         },
         body: JSON.stringify({
           approval_id: approvalId,
