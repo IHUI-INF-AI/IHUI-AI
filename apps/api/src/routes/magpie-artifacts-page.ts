@@ -17,7 +17,14 @@ import {
   cleanArtifactPath,
   openArtifactFile,
   pageTitle,
+  readArtifactMeta,
 } from '../services/relay-magpie-artifacts.js'
+import {
+  artifactAppIconPng,
+  artifactAppManifest,
+  artifactAppWorkerJs,
+  injectArtifactPwaHead,
+} from '../services/relay-magpie-artifacts-pwa.js'
 import {
   ARTIFACT_MAX_API_BODY,
   artifactPageToken,
@@ -40,6 +47,8 @@ export const ARTIFACT_PAGE_CSP = [
   "media-src 'self' data: blob: https:",
   "font-src 'self' data: https:",
   "connect-src 'self' http: https:",
+  "manifest-src 'self'",
+  "worker-src 'self'",
 ].join('; ')
 
 function decodeSeg(raw: string): string {
@@ -197,6 +206,7 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
           }
           html = injectArtifactRuntime(html, config)
         }
+        html = injectArtifactPwaHead(html, ref.id, pinned)
         const buf = Buffer.from(html, 'utf8')
         reply
           .header('Content-Type', 'text/html; charset=utf-8')
@@ -244,6 +254,56 @@ async function serveArtifact(request: FastifyRequest, reply: FastifyReply) {
   }
 }
 
+type ArtifactPwaAsset = 'manifest' | 'icon192' | 'icon512' | 'sw'
+
+async function serveArtifactPwa(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  kind: ArtifactPwaAsset,
+) {
+  const ref = String((request.params as { ref?: string }).ref ?? '')
+  if (!/^[a-z2-7]{26}$/.test(ref)) {
+    return reply
+      .status(404)
+      .header('Content-Type', 'text/plain; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'no-store')
+      .send('no such app asset')
+  }
+  let meta
+  try {
+    meta = await readArtifactMeta(ref)
+  } catch {
+    return reply
+      .status(404)
+      .header('Content-Type', 'text/plain; charset=utf-8')
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'no-store')
+      .send('no such artifact')
+  }
+  reply
+    .header('X-Content-Type-Options', 'nosniff')
+    .header('Cache-Control', 'no-cache')
+    .header('Access-Control-Allow-Origin', '*')
+  if (kind === 'manifest') {
+    return reply
+      .header('Content-Type', 'application/manifest+json; charset=utf-8')
+      .send(JSON.stringify(artifactAppManifest(meta.title, meta.id)))
+  }
+  if (kind === 'sw') {
+    return reply
+      .header('Content-Type', 'text/javascript; charset=utf-8')
+      .header('Service-Worker-Allowed', `/a/${meta.id}/`)
+      .send(artifactAppWorkerJs(meta.id, meta.title))
+  }
+  const size = kind === 'icon192' ? 192 : 512
+  const png = artifactAppIconPng(meta.title, meta.id, size)
+  return reply
+    .header('Content-Type', 'image/png')
+    .header('Content-Length', String(png.length))
+    .send(png)
+}
+
 const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   // 页面运行时以 text/plain POST JSON 或原始二进制上传，避免不透明源预检；按 Buffer 收包。
   server.addContentTypeParser('text/plain', { parseAs: 'buffer' }, (_request, body, done) => {
@@ -251,6 +311,16 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   })
   server.get('/_blob/:id', serveArtifactBlob)
   server.get('/a/:ref/_api/events', serveArtifactEvents)
+  server.get('/a/:ref/_api/app.webmanifest', (request, reply) =>
+    serveArtifactPwa(request, reply, 'manifest'),
+  )
+  server.get('/a/:ref/_api/app-icon-192.png', (request, reply) =>
+    serveArtifactPwa(request, reply, 'icon192'),
+  )
+  server.get('/a/:ref/_api/app-icon-512.png', (request, reply) =>
+    serveArtifactPwa(request, reply, 'icon512'),
+  )
+  server.get('/a/:ref/_api/app-sw.js', (request, reply) => serveArtifactPwa(request, reply, 'sw'))
   server.post(
     '/a/:ref/_api/:call',
     { bodyLimit: Math.max(ARTIFACT_MAX_API_BODY * 2, 24 << 20) },
