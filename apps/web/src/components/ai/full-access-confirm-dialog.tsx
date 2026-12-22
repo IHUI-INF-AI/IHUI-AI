@@ -10,11 +10,9 @@ import { useTranslations } from 'next-intl';
 
 import { AlertTriangle, ShieldX } from 'lucide-react';
 
-
 import { Modal } from '@/components/feedback';
 
 import { cn } from '@/lib/utils';
-
 
 /** 首次启用高风险模式(bypass-permissions)确认弹窗(2026-07-25 深化,深度遵循统一工程规范)
  *
@@ -43,7 +41,6 @@ import { clearFullAccessSuppression, evaluateFullAccessSuppression, grantFullAcc
 
 import { Button } from '@ihui/ui-react';
 
-
 /** 本弹窗对应的守卫对象(封闭集见 FULL_ACCESS_GUARD_SUBJECTS)。 */
 const GUARD_SUBJECT = 'bypass-permissions' as const
 
@@ -63,7 +60,7 @@ function markFullAccessAcknowledged(): void {
 }
 
 /** 记录"用户选择不再提醒"⇒ 写入一条有期限、绑档、绑版本的静默授权 */
-export function markFullAccessSuppressed(): void {
+function markFullAccessSuppressed(): void {
   grantFullAccessSuppression(GUARD_SUBJECT)
 }
 

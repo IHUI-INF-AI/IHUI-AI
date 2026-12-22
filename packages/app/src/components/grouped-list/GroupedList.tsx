@@ -16,7 +16,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
  * 行边界只能靠间距或底色对比表达。1 是页底透出的发丝缝 —— 整组看着连成一张卡,
  * 行与行又留得住边界;4 太宽会把一组切成一堆独立小块。
  */
-export const GROUPED_LIST_HAIRLINE = 1
+const GROUPED_LIST_HAIRLINE = 1
 
 /** 分组标题:字号 + 颜色唯一源(设置页 / 我的页同口径,改这里两屏一起变;字重走默认 400) */
 export function groupedListSectionTitle(tk: AppThemeTokens): TextStyle {

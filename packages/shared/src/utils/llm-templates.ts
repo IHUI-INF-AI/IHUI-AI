@@ -99,24 +99,6 @@ export function hasPresetTemplate(vendor: string | null | undefined): boolean {
  *
  * 来源:apps/api/src/utils/platform-templates.ts PLATFORM_TEMPLATES。
  */
-export const PRESET_TEMPLATE_CODES: string[] = [
-  'openai',
-  'anthropic',
-  'google',
-  'deepseek',
-  'moonshot',
-  'zhipu',
-  'alibaba',
-  'baidu',
-  'bytedance',
-  'stepfun',
-  'groq',
-  'openrouter',
-  'ollama',
-  'lmstudio',
-  'llamacpp',
-  'custom',
-]
 
 /**
  * 后端内置免费 provider 代码(无需用户配置 API Key 即可使用,视为"已有配额")。

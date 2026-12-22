@@ -24,7 +24,7 @@ function channelFetch(url: string, init: RequestInit, label: string): Promise<Re
   return fetchWithinDeadline(url, init, { timeoutMs: OUTBOUND_REQUEST_TIMEOUT_MS, label })
 }
 
-export type ChannelType =
+type ChannelType =
   'web' | 'wechat' | 'dingtalk' | 'feishu' | 'slack' | 'telegram' | 'api' | 'custom'
 
 export interface ChannelConfig {

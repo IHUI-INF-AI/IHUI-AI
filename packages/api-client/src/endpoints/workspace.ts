@@ -7,11 +7,9 @@ import type { ApiResult, ChangeRequestSnapshot, GitStatusSnapshot } from '@ihui/
 // 权限档 wire 拼写的唯一来源是共享类型(本包不再自抄一份,见 528 行附近)
 import type { PermissionModeWire as WorkspacePermissionMode } from '@ihui/types/permission-mode';
 
-
 import { fetchApi, fetchRaw } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 export interface Workspace {
   id: string
@@ -25,19 +23,6 @@ export interface Workspace {
   storageUsed: number
   storageLimit: number
   isShared: boolean
-  createdAt: string
-  updatedAt: string
-}
-
-export interface Swarm {
-  id: string
-  workspaceId: string
-  name: string
-  description: string
-  status: 'idle' | 'running' | 'paused' | 'stopped' | 'error'
-  agents: { id: string; name: string; role: string }[]
-  config: Record<string, unknown>
-  lastRunAt: string | null
   createdAt: string
   updatedAt: string
 }
@@ -69,10 +54,6 @@ interface WorkspaceInput {
   icon?: string
   isShared?: boolean
 }
-
-
-
-
 
 /**
  * GET /api/workspace/projects 的线上形状是 `{ projects: [...] }`（见 apps/api/src/routes/workspace.ts
@@ -130,21 +111,11 @@ export async function createWorkspace(input: WorkspaceInput): Promise<ApiResult<
   })
 }
 
-
-
-
-
 export async function deleteWorkspace(id: string): Promise<ApiResult<{ success: boolean }>> {
   return fetchApi<{ success: boolean }>(`/api/workspace/projects/${encodeURIComponent(id)}`, {
     method: 'DELETE',
   })
 }
-
-
-
-
-
-
 
 export async function uploadFile(
   workspaceId: string,
@@ -191,7 +162,6 @@ export async function getRecentFilesForMention(
  * 按关键字搜索当前用户的文件(支持按文件名/mimeType 等匹配)。
  * 用于 @ 提及面板输入关键字时的实时筛选。
  */
-
 
 // =============================================================================
 // FS Bridge — 本地文件系统桥接
@@ -312,7 +282,6 @@ export async function writeFile(params: {
 
 /** 编辑文件(基于 oldText/newText 替换) */
 
-
 /** 删除文件 */
 export async function deleteFile(params: {
   path: string
@@ -364,23 +333,11 @@ export async function grepFiles(params: {
 }
 
 /** glob 模式文件查找 */
-export async function globFiles(params: {
-  workspacePath: string
-  pattern: string
-  path?: string
-}): Promise<ApiResult<{ files: string[] }>> {
-  return fetchApi<{ files: string[] }>('/api/workspace/fs/glob', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
 
 // =============================================================================
 // 文件桥写面与监听(2026-11-23):对齐 WorkBuddy `/api/v1/fs/*`。
 // 路径仍由服务端 FSBridge.resolvePath 收口;监听是有界注册表,读事件后必须 remove。
 // =============================================================================
-
-
 
 interface WorkspaceFsWatchEvent {
   seq: number
@@ -388,18 +345,6 @@ interface WorkspaceFsWatchEvent {
   path: string
   at: number
 }
-
-
-
-
-
-
-
-
-
-
-
-
 
 export async function createWorkspaceWatcher(params: {
   workspacePath: string
@@ -441,7 +386,6 @@ export async function removeWorkspaceWatcher(params: {
 }
 
 /** 列出当前用户存活的监听器(仅 id/root/createdAt,不含事件正文)。 */
-
 
 /** 执行命令(走 sandboxExecutor 白名单) */
 interface WorkspaceCommandRunResult {
@@ -544,7 +488,6 @@ export async function unstageGitPaths(params: {
 
 /** 丢弃工作区改动(只作用于已跟踪文件);paths 为空 = 全部。 */
 
-
 /** 提交;paths 为空 = 提交暂存区全部内容。 */
 export async function commitGit(params: {
   workspacePath: string
@@ -578,7 +521,6 @@ export async function getWorkspaceGitBranches(params: {
 }
 
 /** 新建分支;checkout=true 时同时切过去。 */
-
 
 /** 切换分支。 */
 export async function switchWorkspaceGitBranch(params: {
@@ -628,9 +570,7 @@ export async function pullWorkspaceGit(params: {
 
 /** 统一 diff;staged=true 看暂存区,paths 为空看全仓。 */
 
-
 /** 查哪些路径被 .gitignore 忽略(无命中返回空数组,不当作失败)。 */
-
 
 /**
  * D115(2026-10-23,G-229):/review 审查对象采集结果。
@@ -639,9 +579,7 @@ export async function pullWorkspaceGit(params: {
  * commit = 指定 commit 的补丁。diff 超 maxChars 被截断时 truncated=true。
  */
 
-
 /** 拉取审查对象 diff(只读;参数不合法或不是 git 仓库时 success=false 并带后端说明)。 */
-
 
 /**
  * GitHub 集成(2026-08-17 立,用户需求"GitHub 仓库配置"):
@@ -805,7 +743,6 @@ export async function executeSandbox(params: {
 
 /** 代码库符号索引 */
 
-
 /** 符号搜索(GET,query 参数) */
 export async function searchCodebase(params: {
   workspacePath: string
@@ -843,7 +780,6 @@ export async function rollbackCheckpoint(params: {
 }
 
 /** 撤销最近一次操作 */
-
 
 // =============================================================================
 // Workspace Permissions — 工作区权限治理
@@ -989,7 +925,6 @@ export async function addPermissionRule(input: {
 
 /** 更新规则 */
 
-
 /** 删除规则 */
 export async function deletePermissionRule(id: string): Promise<ApiResult<{ deleted: boolean }>> {
   return fetchApi<{ deleted: boolean }>(
@@ -1010,9 +945,7 @@ export async function resetPermissionRules(
 
 /** 审计日志 */
 
-
 /** 获取预置安全模板(只读) */
-
 
 // =============================================================================
 // Workspace Permission Audit — 人工审计确认(default / accept-edits 无匹配模式)

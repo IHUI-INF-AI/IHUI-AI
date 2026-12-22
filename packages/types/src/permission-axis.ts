@@ -314,8 +314,6 @@ export const PERMISSION_MODE_TO_AXIS: Readonly<Record<PermissionModeId, AxisPair
 //   的档案解析会把"顶层键覆盖"误读成"档案继承",属于跨族顶账。
 // ---------------------------------------------------------------------------
 
-export const CONFIG_PROFILE_VALUE_KEYS = ['approval_policy', 'sandbox_mode', 'model'] as const
-
 /** config profile 的顶层键名(与 Python 侧逐字对账)。 */
 
 /**

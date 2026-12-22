@@ -251,7 +251,7 @@ export interface SubagentResumeResult {
 }
 
 /** Swarm 拓扑节点 */
-export interface SwarmNode {
+interface SwarmNode {
   id: string
   agentRole: SubagentRole
   status: DispatchStatus

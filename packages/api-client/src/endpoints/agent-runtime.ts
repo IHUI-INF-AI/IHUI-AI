@@ -12,7 +12,6 @@ import { isModelStreamIdleError, MODEL_STREAM_IDLE_CODE, raceStreamRead, resolve
 
 import type { ApiResult, ApiResponse, PermissionMode, PermissionDecision, DangerLevel, SessionStatus, SessionState, ToolApprovalDecision, ToolApprovalRequest, ToolApprovalResponse, ToolApprovalScope } from '@ihui/types';
 
-
 // ============================================================================
 // 本地类型定义(后续可由主线程统一抽取到 packages/types 共享层)
 // ============================================================================
@@ -163,7 +162,7 @@ type AgentSessionPauseOutcome = 'paused' | 'already_paused'
  * 前端的"继续"一律走 `resumeAgentSession(sessionId)`(服务端按 session 取最新暂停点)。
  * 这里保留该字段只是为了让界面如实说明"暂停点尚未定稿",不是为了传回去。
  */
-export type AgentSessionCheckpointStage = 'eager' | 'recorded'
+type AgentSessionCheckpointStage = 'eager' | 'recorded'
 
 export interface AgentSessionPauseResult {
   session_id: string
@@ -373,8 +372,6 @@ interface A2ATaskStatus {
   [key: string]: unknown
 }
 
-
-
 // ---- MCP ----
 
 export interface McpTool {
@@ -384,7 +381,7 @@ export interface McpTool {
   [key: string]: unknown
 }
 
-export interface McpToolList {
+interface McpToolList {
   tools: McpTool[]
   count: number
 }
@@ -435,17 +432,11 @@ export async function executeAgent(params: AgentExecuteRequest) {
   })
 }
 
-
-
 export async function cancelAgent(taskId: string) {
   return fetchAiServiceJson<AgentCancelResult>(`/agents/${encodeURIComponent(taskId)}/cancel`, {
     method: 'POST',
   })
 }
-
-
-
-
 
 /**
  * 按**会话**从暂停点续跑(V3 #65)。
@@ -488,8 +479,6 @@ export async function sendA2ATask(params: A2ASendTaskRequest) {
 export async function getA2ATaskStatus(taskId: string) {
   return fetchAiServiceJson<A2ATaskStatus>(`/a2a/tasks/${encodeURIComponent(taskId)}/status`)
 }
-
-
 
 export async function listA2AAgents() {
   return fetchAiServiceJson<A2AAgentList>('/a2a/agents')

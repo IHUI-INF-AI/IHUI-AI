@@ -32,7 +32,6 @@ import {
   fetchProvidersAvailability,
 } from '@ihui/api-client'
 import type { LlmModel, ProviderHealth } from '@ihui/api-client'
-import type { Model } from '../../app/(main)/models/types'
 
 // Provider 健康状态类型(Phase C+D,从共享层 re-export,供模型选择器消费)
 export type { ProviderHealth } from '@ihui/api-client'
@@ -230,23 +229,6 @@ export interface AiNewsItem {
  *   1. /api/models/market(公开路由,DB 驱动 zhsAiModelInfo)
  *   2. 空数组(让调用方 fallback 到 FALLBACK_MODELS)
  */
-export async function getMarketModels(): Promise<Model[]> {
-  try {
-    const result = await fetchApi<{ models?: Model[]; items?: Model[] }>(
-      '/api/models/market?limit=200',
-      { next: { revalidate: 300 } } as RequestInit & { next: { revalidate: number } },
-    )
-    if (result.success) {
-      return result.data?.models ?? result.data?.items ?? []
-    }
-    return []
-  } catch (err) {
-    if (typeof window !== 'undefined') {
-      logger.warn('[models-api] getMarketModels fetch 失败,使用 fallback', err)
-    }
-    return []
-  }
-}
 
 // ============================================================================
 // AI 资讯 feed(从 newsArticles / pinned / recommended 派生)

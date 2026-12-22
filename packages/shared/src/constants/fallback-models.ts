@@ -23,7 +23,7 @@
  *   - 其他需要展示模型列表的 SSR 组件的最终降级
  */
 
-export interface FallbackModel {
+interface FallbackModel {
   value: string
   label: string
   /** 厂商代码(用于 BrandIcon,如 'openai'、'deepseek') */

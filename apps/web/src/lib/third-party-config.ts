@@ -211,7 +211,7 @@ const WECHAT_CONFIG: ThirdPartyPlatformConfig = {
  * GitHub 登录配置
  * 官方文档: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
  */
-export const GITHUB_CONFIG: ThirdPartyPlatformConfig = {
+const GITHUB_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_GITHUB_ENABLED', true),
   clientId: getEnv('NEXT_PUBLIC_GITHUB_CLIENT_ID'),
   redirectUri: getEnv('NEXT_PUBLIC_GITHUB_REDIRECT_URI', `${getOrigin()}/callback?platform=github`),
@@ -243,7 +243,7 @@ const FEISHU_CONFIG: ThirdPartyPlatformConfig = {
  * 授权页地址: https://openauth.alipay.com/oauth2/publicAppAuthorize.htm
  * 关键差异: 参数名为 `app_id`(非 `client_id`),scope 默认 `auth_user`。
  */
-export const ALIPAY_CONFIG: ThirdPartyPlatformConfig = {
+const ALIPAY_CONFIG: ThirdPartyPlatformConfig = {
   enabled: getEnvBool('NEXT_PUBLIC_ALIPAY_ENABLED', true),
   appId: getEnv('NEXT_PUBLIC_ALIPAY_APP_ID'),
   redirectUri: getEnv('NEXT_PUBLIC_ALIPAY_REDIRECT_URI', `${getOrigin()}/callback?platform=alipay`),

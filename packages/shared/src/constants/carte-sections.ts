@@ -18,7 +18,7 @@
  */
 
 /** 图片槽位(顺序即渲染顺序;资源本体由两端各自注入) */
-export const CARTE_IMAGE_SLOTS = ['avatar', 'qrcode'] as const
+const CARTE_IMAGE_SLOTS = ['avatar', 'qrcode'] as const
 type CarteImageSlot = (typeof CARTE_IMAGE_SLOTS)[number]
 
 /** 本屏全部取词键(五语言词包同一族) */

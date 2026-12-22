@@ -57,7 +57,7 @@ export interface MemoryEntry {
   category: string;
 }
 
-export interface MemoryStore {
+interface MemoryStore {
   /** 全局 memory 文件路径 */
   globalPath: string;
   /** 项目 memory 文件路径 */

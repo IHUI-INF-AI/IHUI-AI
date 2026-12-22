@@ -41,13 +41,6 @@ const ARTIFACT_STATUSES = ['draft', 'final'] as const
 export type ArtifactStatus = (typeof ARTIFACT_STATUSES)[number]
 
 /** kind → payload 落盘扩展名(与 ai-service 工具面同一张表,改动必须两侧同步)。 */
-export const ARTIFACT_EXT_BY_KIND: Readonly<Record<DeliverableKind, string>> = {
-  html_report: 'html',
-  slides: 'json',
-  sheet: 'json',
-  doc: 'md',
-  video_ref: 'json',
-}
 
 /** kind → MIME(下载端点 Content-Type 与元数据 mime 字段的唯一词表)。 */
 

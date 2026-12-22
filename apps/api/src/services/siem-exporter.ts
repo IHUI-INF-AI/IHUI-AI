@@ -199,7 +199,7 @@ function formatLog(log: AuditLogChainRow, format: SiemFormat): string {
  * 是格式化后的字符串(cef/leef 行里根本没有哈希可捞)—— 所以行与格式化解耦成
  * 这一层,`streamExport` 变成它的格式化薄壳(分页/上限行为逐字不变)。
  */
-export async function* streamExportRows(
+async function* streamExportRows(
   filters: AuditLogFilters,
   maxItems = 10000,
 ): AsyncGenerator<AuditLogChainRow> {

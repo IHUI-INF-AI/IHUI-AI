@@ -62,7 +62,7 @@ export interface ShareOptions {
 }
 
 /** /share 返回 */
-export interface ShareResult {
+interface ShareResult {
   /** 本地短链 file:// 或 http://localhost:<port>/shared/<id> */
   url: string;
   /** 防篡改 SHA-256(完整 64 位 hex) */

@@ -119,7 +119,7 @@ const COMMIT_BODY_LIMIT_BYTES = 20 * 1024 * 1024
  * 全局 bodyLimit(已收到 2MiB)是 JSON 默认上限;/parse 现已显式放开到 PARSE_UPLOAD_MAX_BYTES,handler 内再按此常量精确闸,
  * 与 ai-service 侧 20MiB 上传上限对齐,上限集中在本常量一处可配。
  */
-export const PARSE_UPLOAD_MAX_BYTES = 20 * 1024 * 1024
+const PARSE_UPLOAD_MAX_BYTES = 20 * 1024 * 1024
 
 export const conversationImportRoutes: FastifyPluginAsync = async (server) => {
   // 所有路由要求登录

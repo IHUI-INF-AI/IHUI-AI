@@ -188,7 +188,7 @@ async function refreshTokens(
  * 导出是为了让上层与测试能在不改变 `ensureFreshAccessToken` 返回契约的前提下
  * 用 `peekFailure(key)` 问出"这件事上一次为什么没成"。
  */
-export const tokenRefreshLedger = new InflightLedger<string>({
+const tokenRefreshLedger = new InflightLedger<string>({
   failureMemoMs: REFRESH_FAILURE_MEMO_MS,
 });
 

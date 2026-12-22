@@ -114,7 +114,7 @@ export function getCapabilityGate(): CapabilityGate | null {
 // ==================== 2. 凭据分类 ====================
 
 /** JWT 形态:三段 base64url,header 段固定 `eyJ`(= `{"` 的 base64)。 */
-export function looksLikeJwt(value: string): boolean {
+function looksLikeJwt(value: string): boolean {
   return /^eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}$/.test(value);
 }
 

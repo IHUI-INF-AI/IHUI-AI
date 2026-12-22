@@ -98,7 +98,7 @@ export function parseToolList(raw: string | undefined): string[] | undefined {
  *  ③ **不传 context ⇒ 与改前逐字同结论**(既有调用点默认不传,内容规则不命中)。
  * 模式只认尾部 `*` 作前缀通配,其余精确 —— 不解析更复杂的 glob。
  */
-export interface RuleMatchContext {
+interface RuleMatchContext {
   /** 工具契约的 `permission.matchSources`;缺席 ⇒ 内容前缀规则恒不命中 */
   matchSources?: readonly ToolMatchSource[]
   /** 本次调用入参;缺席时按 `missingArgs` 策略处理内容规则(广告面用) */

@@ -119,7 +119,7 @@ export class CustomCommandError extends Error {
 }
 
 /** 已加载的一条自定义命令 */
-export interface CustomCommandDefinition {
+interface CustomCommandDefinition {
   readonly name: string;
   readonly description: string;
   readonly body: string;
@@ -373,7 +373,7 @@ export function probeCustomCommand(name: string): boolean {
  * REPL 分派用的唯一入口。返回值不是"提示词或 undefined"而是判别联合,
  * 因为"用户拼错了自定义命令名"与"这是内置命令"必须能被调用方区分开(硬约束 4):
  * `not_found` 带可操作文案,`reserved` 让调用方原样落回内置分支。
- * 其余失败(动态 shell / 参数不足 / 空正文 / 读盘失败)一律抛 `CustomCommandError` —— 
+ * 其余失败(动态 shell / 参数不足 / 空正文 / 读盘失败)一律抛 `CustomCommandError` ——
  * 它们的 message 已经是可操作文案,调用方念出来即可,不许吞。
  *
  * 内置名永远优先:`reserved` 分支在读盘之前返回,即使有人在 `~/.ihui/commands/` 里

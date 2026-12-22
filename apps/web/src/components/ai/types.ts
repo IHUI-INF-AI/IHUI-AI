@@ -9,9 +9,7 @@
 
 /** AI 能力模式 */
 
-
 /** AI 能力类型（统一编排用） */
-
 
 /** 模型分类 */
 export type ModelCategory = 'talk' | 'image' | 'video' | 'audio' | 'videoa' | 'other'
@@ -37,10 +35,6 @@ export interface CapabilityItem {
 }
 
 /** AI 模型信息 */
-export interface AIModelInfo extends CapabilityItem {
-  provider: string
-  category: ModelCategory
-}
 
 /** Agent 信息 */
 export interface AgentInfo extends CapabilityItem {
@@ -49,21 +43,8 @@ export interface AgentInfo extends CapabilityItem {
 }
 
 /** MCP 工具 */
-export interface MCPTool extends CapabilityItem {
-  serverId?: string
-  serverName?: string
-  category?: string
-}
 
 /** MCP 服务器 */
-export interface MCPServer {
-  id: string
-  name: string
-  protocol: string
-  status: 'connected' | 'disconnected' | 'error' | 'connecting'
-  toolsCount?: number
-  description?: string
-}
 
 /** Agent 状态 */
 export type AgentStatus =
@@ -216,7 +197,6 @@ export interface DiffLine {
 }
 
 /** 统一 AI 调用响应 */
-
 
 /** 能力组合模板 */
 

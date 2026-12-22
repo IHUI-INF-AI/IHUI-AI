@@ -135,7 +135,7 @@ interface ActionSpanAttributes {
   stateAfter?: string
 }
 
-export interface ActionSpan {
+interface ActionSpan {
   traceId: string
   spanId: string
   name: 'ui_action'

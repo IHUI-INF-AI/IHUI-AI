@@ -33,7 +33,7 @@ interface TtsRequest {
   format?: 'wav' | 'mp3' | 'ogg'
 }
 
-export interface TtsResult {
+interface TtsResult {
   audio: Buffer
   format: string
   duration: number

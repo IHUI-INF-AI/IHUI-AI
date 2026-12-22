@@ -49,7 +49,7 @@ export const NAVBAR_SIDE_PADDING_PX = rnSpacingFor.pagePadX
 export const NAVBAR_SIDE_PLACEHOLDER_PX = 32
 
 /** 侧按钮最小宽 28:RN 端 2026-09-23 P1 修复的既定格(给标题留横向空间,勿回升);小程序端原 20px 盒收口到 28。 */
-export const NAVBAR_ACTION_MIN_WIDTH_PX = 28
+const NAVBAR_ACTION_MIN_WIDTH_PX = 28
 
 /**
  * 侧按钮高 32:RN 端现档;小程序端 rightText `h-8` = 32px,两端同值收一处。
@@ -57,7 +57,7 @@ export const NAVBAR_ACTION_MIN_WIDTH_PX = 28
  * 端内点名这枚档 = 端自己重排盒子(小程序端此前写 `height: toUnit(NAVBAR_ACTION_HEIGHT_PX)`
  * 并用它做垂直居中算术),那既是第二份真相,又让守门 128 的 SL 把它报成"另一条腿没接线"。
  */
-export const NAVBAR_ACTION_HEIGHT_PX = 32
+const NAVBAR_ACTION_HEIGHT_PX = 32
 
 /**
  * 侧按钮图标墨迹 24:取 ICON_SIZES['2xl']。

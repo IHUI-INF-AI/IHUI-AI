@@ -16,7 +16,7 @@
 type WeekStart = 'MONDAY' | 'SUNDAY'
 
 /** 日边界。 */
-export interface DayBoundary {
+interface DayBoundary {
   /** 当天 00:00:00 UTC */
   start: Date
   /** 次日 00:00:00 UTC（即当天结束） */

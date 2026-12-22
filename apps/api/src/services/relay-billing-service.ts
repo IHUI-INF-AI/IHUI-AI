@@ -2013,52 +2013,6 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
  * amount > 0 增加,< 0 扣减(允许负数扣减但不低于 0,除非 -1 无限额度)。
  * 返回更新后的余额。
  */
-export async function adjustBalance(
-  apiKeyId: string,
-  tokenDelta: number,
-  costDeltaCents: number,
-): Promise<{ tokenBalance: number; costBalanceCents: number } | null> {
-  const [existing] = await dbRead
-    .select({
-      tokenBalance: developerApiKeys.tokenBalance,
-      costBalanceCents: developerApiKeys.costBalanceCents,
-    })
-    .from(developerApiKeys)
-    .where(eq(developerApiKeys.id, apiKeyId))
-    .limit(1)
-  if (!existing) return null
-
-  const setClause: Record<string, unknown> = { updatedAt: new Date() }
-
-  // token 余额:-1 保持无限,否则累加(不低于 0)
-  if (existing.tokenBalance === -1) {
-    // 无限额度,不修改
-  } else {
-    const newTokenBalance = Math.max(0, existing.tokenBalance + tokenDelta)
-    setClause.tokenBalance = newTokenBalance
-  }
-
-  // cost 余额:同上
-  if (existing.costBalanceCents === -1) {
-    // 无限额度,不修改
-  } else {
-    const newCostBalanceCents = Math.max(0, existing.costBalanceCents + costDeltaCents)
-    setClause.costBalanceCents = newCostBalanceCents
-  }
-
-  const [updated] = await db
-    .update(developerApiKeys)
-    .set(setClause)
-    .where(eq(developerApiKeys.id, apiKeyId))
-    .returning({
-      tokenBalance: developerApiKeys.tokenBalance,
-      costBalanceCents: developerApiKeys.costBalanceCents,
-    })
-
-  return updated
-    ? { tokenBalance: updated.tokenBalance, costBalanceCents: updated.costBalanceCents }
-    : null
-}
 
 /**
  * P0-7 修复(2026-08-05):用户自充 API Key 余额原为无成本直加(adjustBalance),
@@ -2171,32 +2125,6 @@ export async function rechargeApiKeyFromWallet(
  *
  * 返回更新后的 tokenBalance;Key 不存在 → 返回 null。
  */
-export async function rechargeByKey(
-  apiKeyId: string,
-  tokenAmount: number,
-): Promise<{ newTokenBalance: number } | null> {
-  if (tokenAmount <= 0) {
-    // 无效充值金额,直接读当前余额返回(不写库)
-    const [row] = await dbRead
-      .select({ tokenBalance: developerApiKeys.tokenBalance })
-      .from(developerApiKeys)
-      .where(eq(developerApiKeys.id, apiKeyId))
-      .limit(1)
-    return row ? { newTokenBalance: row.tokenBalance } : null
-  }
-
-  const [updated] = await db
-    .update(developerApiKeys)
-    .set({
-      // -1(无限额度)保持 -1,否则累加 tokenAmount
-      tokenBalance: sql`CASE WHEN ${developerApiKeys.tokenBalance} = -1 THEN -1 ELSE ${developerApiKeys.tokenBalance} + ${tokenAmount} END`,
-      updatedAt: new Date(),
-    })
-    .where(eq(developerApiKeys.id, apiKeyId))
-    .returning({ tokenBalance: developerApiKeys.tokenBalance })
-
-  return updated ? { newTokenBalance: updated.tokenBalance } : null
-}
 
 // =============================================================================
 // 5.5 异步任务失败退款(2026-09-13 立,多模态计费配套)

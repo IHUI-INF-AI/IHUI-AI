@@ -246,7 +246,7 @@ export async function loadPageSpecWithFallback(
   }
 }
 
-export interface PublishResult extends SaveResult {
+interface PublishResult extends SaveResult {
   published: true
   /** 本次发布写入的来源记录；未传 meta 时为 undefined */
   meta?: PageSpecMeta

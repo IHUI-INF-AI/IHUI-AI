@@ -439,7 +439,7 @@ async function runCheck(): Promise<ApkUpdateState> {
  *     回退单文件直链只剩 ~2 MB/s —— 这就是用户看到的「最快 3MB/s」。
  * 16 路既跑满当前免费源的安全吞吐上限,又留出反爬安全余量;分片份数由发布侧决定(当前 48)。
  */
-export const APK_PARTS_CONCURRENCY = 16
+const APK_PARTS_CONCURRENCY = 16
 
 /**
  * 自建边缘直出源超时(2026-12-18 真机复测后改回原生单流直写盘)。
@@ -454,7 +454,7 @@ export const APK_PARTS_CONCURRENCY = 16
  * 首片慢热就切过去等于把用户踢进慢腿。只有真正失败或超过 FAST_LEG_STALL_TIMEOUT_MS 仍无数据
  * 才回退 Gitee 分片。
  */
-export const FAST_LEG_STALL_TIMEOUT_MS = 8000
+const FAST_LEG_STALL_TIMEOUT_MS = 8000
 
 /** 进度回写节流:原生 100ms 一次,渲染层 200ms 一次足够,顺序错开只为省 JS 线程。 */
 const PROGRESS_PATCH_INTERVAL_MS = 200

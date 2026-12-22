@@ -27,18 +27,8 @@ import { generateKeyPairSync, randomUUID } from 'node:crypto'
 import { and, desc, eq } from 'drizzle-orm'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import {
-  OPENID_SCOPE,
-  buildAuthorizationServerMetadata,
-  buildJwks,
-  generateAuthorizationCode,
-  introspectAccessToken,
-  isPublicClientApp,
-  resolveGrantedScopes,
-  signIdToken,
-  type OAuthServerMetadata,
-  type OidcDiscoveryDocument,
-} from '@ihui/auth'
+import { OPENID_SCOPE, buildAuthorizationServerMetadata, buildJwks, generateAuthorizationCode, introspectAccessToken, isPublicClientApp, resolveGrantedScopes, type OAuthServerMetadata, type OidcDiscoveryDocument } from '@ihui/auth'
+
 import { db } from '../db/index.js'
 import { oauthPrivateKeys } from '@ihui/database'
 import { config } from '../config/index.js'
@@ -419,40 +409,5 @@ export const oauthAuthorizationServerRoutes: FastifyPluginAsync = async (server)
 }
 
 /** 供 oauth-tokens.ts 复用:授权成功后签 ID Token(拿不到密钥时返回 null,不阻断 code/token)。 */
-export async function issueIdToken(params: {
-  issuer: string
-  subject: string
-  clientId: string
-  nonce?: string | null
-  scopes: string[]
-  profile: { nickname?: string | null; avatar?: string | null }
-}): Promise<string | null> {
-  if (!params.scopes.includes(OPENID_SCOPE)) return null
-  const keys = await getOidcSigningKeys()
-  const key = keys[0]
-  if (!key) return null
-  const claims: Record<string, string | number | undefined> = {}
-  if (params.scopes.includes('profile')) {
-    if (params.profile.nickname) claims.nickname = params.profile.nickname
-    if (params.profile.avatar) claims.avatar = params.profile.avatar
-  }
-  try {
-    return await signIdToken(
-      {
-        issuer: params.issuer,
-        subject: params.subject,
-        audience: params.clientId,
-        nonce: params.nonce,
-        claims,
-      },
-      key.privateKeyPem,
-      key.kid,
-    )
-  } catch (err) {
-    logger.warn('[oauth-as] id_token 签发失败', {
-      error: errorMessage(err),
-    })
-    return null
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

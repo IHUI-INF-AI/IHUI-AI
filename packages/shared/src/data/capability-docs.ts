@@ -7,7 +7,7 @@
 // 源:apps/web/src/data/ihui-capabilities.ts 与 apps/web/src/data/rea-capabilities.ts
 // 只搬文字字段(不搬 lucide 图标与插件视图),供 RN 原生屏只读呈现。
 
-export type CapabilityMaturity = 'A' | 'B' | 'C'
+type CapabilityMaturity = 'A' | 'B' | 'C'
 
 export interface CapabilityDocItem {
   id: string

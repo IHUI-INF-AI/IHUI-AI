@@ -188,7 +188,7 @@ function snapshotFingerprint(body: string): string {
 }
 
 /** 连号池拉取 workbuddy 账号并解密(dotenv 必须早于 config 依赖模块导入 —— 先例同款) */
-export async function fetchPoolWorkbuddyAccounts(owner?: string | null): Promise<{
+async function fetchPoolWorkbuddyAccounts(owner?: string | null): Promise<{
   accounts: PoolAccountInput[]
   decryptFailures: number
 }> {

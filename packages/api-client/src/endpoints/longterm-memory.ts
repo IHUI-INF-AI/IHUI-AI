@@ -24,7 +24,6 @@
 
 import { fetchApi } from '../client.js';
 
-
 /** 合法记忆类型(与后端 MEMORY_TYPES 逐字对齐) */
 export const LONGTERM_MEMORY_TYPES = [
   'user_preference',
@@ -33,8 +32,6 @@ export const LONGTERM_MEMORY_TYPES = [
   'resolved_issue',
   'goal',
 ] as const
-
-
 
 /** 类型 → 中文标签(与后端 TYPE_LABELS 对齐) */
 export const LONGTERM_MEMORY_TYPE_LABELS: Record<string, string> = {
@@ -78,11 +75,6 @@ interface CreateLongTermMemoryPayload {
 }
 
 /** POST /api/longterm-memory/extract 响应 data */
-interface ExtractLongTermMemoryResult {
-  imported: number
-  candidates: Array<Record<string, unknown>>
-  stats: { added: number; merged: number; skipped: number; total: number }
-}
 
 /**
  * 拉取当前用户长期记忆列表。
@@ -139,14 +131,5 @@ export async function markLongTermMemoryImportant(
 }
 
 /** 从会话消息抽取并批量导入长期记忆,返回导入统计。 */
-export async function extractLongTermMemories(
-  messages: Array<{ role: string; content: string }>,
-): Promise<ExtractLongTermMemoryResult> {
-  const r = await fetchApi<ExtractLongTermMemoryResult>('/api/longterm-memory/extract', {
-    method: 'POST',
-    body: JSON.stringify({ messages }),
-  })
-  if (!r.success) throw new Error(r.error || '归纳本会话失败')
-  return r.data
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

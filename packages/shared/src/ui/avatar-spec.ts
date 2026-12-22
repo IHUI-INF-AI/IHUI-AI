@@ -39,7 +39,7 @@ export const AVATAR_TEXT_PX: Record<AvatarSize, number> = {
 }
 
 /** 盒 + 字号的 Tailwind 类名(web / miniapp-taro / NativeWind 三侧同形)。 */
-export const AVATAR_TAILWIND: Record<AvatarSize, string> = {
+const AVATAR_TAILWIND: Record<AvatarSize, string> = {
   xs: 'h-6 w-6 text-xs',
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-sm',

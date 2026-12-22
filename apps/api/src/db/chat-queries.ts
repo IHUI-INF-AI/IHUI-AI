@@ -1281,7 +1281,7 @@ export function advanceHistoryProjection(
  *   **不发 UPDATE**;带 reset 时"无可收口轮次"是一个**结论**(历史已清空 / 只剩仍开放的一轮),
  *   必须把 null 写回去,否则旧断点就永久指着一批已经不存在的轮次 —— 那正是本函数要消灭的形态。
  */
-export async function rollHistoryProjection(
+async function rollHistoryProjection(
   executor: ChatTx,
   conversationId: string,
   opts: { reset?: boolean; rolledAt?: Date } = {},
@@ -1342,7 +1342,7 @@ export async function findMessagesForShare(id: string): Promise<ChatMessage[]> {
     .orderBy(asc(chatMessages.createdAt))
 }
 
-export interface CreateMessageInput {
+interface CreateMessageInput {
   conversationId: string
   /**
    * 客户端指定的消息 id(2026-11-27:号池腿收尾补写用)。

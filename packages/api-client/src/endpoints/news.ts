@@ -7,10 +7,6 @@ import type { ApiResult } from '@ihui/types'
 
 import { fetchApi } from '../client.js'
 
-export function getNewsFeed(page: number, pageSize: number): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>('/api/news/articles', { params: { page, pageSize } })
-}
-
 /**
  * 情报直答(2026-12-20):把自然语言问句交给后端做实体词抽取 + 相关度排序 +
  * 抽取式综述,返回带原文引用的直答。Web / RN 统一经 @ihui/shared/hooks/use-news-ask 消费。

@@ -33,7 +33,7 @@ export const METADATA_PROCESS_KIND_KEYS = [
  * 一类的摘要信封。正文只在懒取出口
  * (`GET /conversations/:id/messages/:messageId/metadata`)下发。
  */
-export interface ChatMetadataKindSummary {
+interface ChatMetadataKindSummary {
   /** 判别字(固定 true)。消费侧只认它,不靠"看起来像不像数组"猜。 */
   summary: true
   /** 数组类 = 元素数;对象类没有条数(不编造 1)。 */

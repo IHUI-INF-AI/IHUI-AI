@@ -56,7 +56,7 @@ export async function findTopicById(id: string): Promise<EduLessonTopic | undefi
 }
 
 /** 专题详情需返回的关联课程简要信息。 */
-export interface TopicLessonBrief {
+interface TopicLessonBrief {
   id: string
   title: string
   coverImage: string | null

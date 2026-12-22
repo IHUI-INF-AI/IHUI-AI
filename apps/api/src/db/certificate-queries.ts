@@ -130,7 +130,7 @@ export async function deleteTemplate(id: string): Promise<void> {
 // Certificates (发放记录)
 // =============================================================================
 
-export interface CertificateWithUser extends Certificate {
+interface CertificateWithUser extends Certificate {
   nickname: string | null
   templateName: string | null
 }

@@ -111,7 +111,7 @@ export function StreamKindIcon({
  * 同一个列表里图标列时左时右、行高一个个跳、文字基线相差 0.3px,肉眼就是"没对齐"。
  * 现在 px/高/字/图标全部收在本常量一处,可点击与否只改交互层(focus/悬停/箭头)。
  */
-export const STREAM_ROW_CLASS = 'flex h-6 w-full items-center gap-1.5 px-1 text-body-sm'
+const STREAM_ROW_CLASS = 'flex h-6 w-full items-center gap-1.5 px-1 text-body-sm'
 
 /**
  * 可折叠容器头行唯一档(2026-11-16 立,2026-11-21 改无容器 + 几何并档):思考行 / 过程叙述组头 /
@@ -161,7 +161,7 @@ export const STREAM_HEADER_ACTION_CLASS =
 export const STREAM_GROUP_BODY_CLASS = 'ml-1.5 pl-3'
 
 /** 对象(路径/URL/命令)一律等宽;查询词与实体名用正文体 */
-export const STREAM_SUBJECT_MONO = /path|url|command/
+const STREAM_SUBJECT_MONO = /path|url|command/
 
 /** 行内图标唯一档:14px(2026-11-21 随行字号 16→13px 下调一档,不再比字身高一头) */
 const ICON_CLASS = 'h-3.5 w-3.5 shrink-0'
@@ -373,7 +373,7 @@ export function StreamRow({
 }
 
 /** 结果度量:单位文案走 i18n,数值缺失(unknown)时整段不渲染 */
-export function StreamMetric({
+function StreamMetric({
   kind,
   value,
 }: {

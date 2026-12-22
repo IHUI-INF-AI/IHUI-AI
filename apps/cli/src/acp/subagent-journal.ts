@@ -246,7 +246,7 @@ function prepareJournalWrite(
 }
 
 /** 把一次 prepare 的结果写进日志与索引(就地修改传入数组/Map)。 */
-export function commitJournalWrite(
+function commitJournalWrite(
   journal: JournalNotification[],
   index: JournalIndex,
   write: PreparedWrite,

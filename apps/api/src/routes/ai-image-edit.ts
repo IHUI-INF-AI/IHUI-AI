@@ -249,7 +249,7 @@ const agnesTextToImageSchema = z.object({
  * 方决定降级还是报错 —— **不能因为转存失败就把已经出图的请求判死**。同内容按
  * sha256 前 20 位落一个文件，重复生成同一张图不会把盘写爆。
  */
-export async function persistHordeImage(
+async function persistHordeImage(
   url: string,
 ): Promise<{ url: string; bytes: number } | null> {
   try {

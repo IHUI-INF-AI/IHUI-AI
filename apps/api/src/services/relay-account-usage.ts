@@ -128,7 +128,7 @@ export async function getAccountUsageSummaries(
   return out
 }
 
-export interface AccountUsageResult {
+interface AccountUsageResult {
   accountId: string
   days: number
   /** 近 24h 汇总(calls/tokens/failRate) */

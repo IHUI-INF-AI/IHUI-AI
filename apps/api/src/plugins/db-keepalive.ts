@@ -31,7 +31,7 @@ const isTestEnv = process.env.NODE_ENV === 'test' || process.env.VITEST === 'tru
  * 保活 tick 主体可注入的日志面。刻意只声明用到的三个方法，
  * 使 `server.log` 原样传入，而测试可用 plain object 替身。
  */
-export interface KeepaliveTickLogger {
+interface KeepaliveTickLogger {
   info(payload: unknown, msg?: string): void
   warn(payload: unknown, msg?: string): void
   error(payload: unknown, msg?: string): void

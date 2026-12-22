@@ -218,10 +218,6 @@ export function LoadingLine({ tk }: { tk: AdminTk }) {
   return <Text style={{ color: tk.text.tertiary, fontSize: rnType.caption.size }}>加载中…</Text>
 }
 
-export function Divider({ tk }: { tk: AdminTk }) {
-  return <View style={{ backgroundColor: tk.line.divider, height: 1 }} />
-}
-
 export function asList(value: unknown): Record<string, unknown>[] {
   if (Array.isArray(value)) return value as Record<string, unknown>[]
   const box = value as { list?: unknown; items?: unknown; rows?: unknown; data?: unknown } | null

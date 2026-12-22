@@ -8,11 +8,9 @@
  */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData, type PageQuery } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -77,7 +75,6 @@ export interface VersionCheckResult {
 
 /** 行为记录 */
 
-
 /** 分类 */
 export interface Category {
   id: string | number
@@ -94,7 +91,6 @@ export interface Category {
 
 /** 监控指标 */
 
-
 /** 监控状*/
 export interface MonitorStatus {
   status: 'healthy' | 'degraded' | 'down'
@@ -109,7 +105,7 @@ export interface MonitorStatus {
 }
 
 /** 用户设置 */
-export interface UserSettings {
+interface UserSettings {
   notifications?: {
     email?: boolean
     sms?: boolean
@@ -132,7 +128,6 @@ export interface UserSettings {
 }
 
 /** 登录设备 */
-
 
 /**
  * 安全日志(GET /api/settings/security-logs)。
@@ -162,7 +157,6 @@ export interface StatisticsData {
 }
 
 /** 访问记录 */
-
 
 // ===================== app-version（应用版本） =====================
 
@@ -204,12 +198,9 @@ export async function getLatestVersion(
 
 /** 创建应用版本 */
 
-
 /** 更新应用版本 */
 
-
 /** 删除应用版本 */
-
 
 // ===================== behavior（行为记录） =====================
 
@@ -230,7 +221,6 @@ export async function getCategories(
 }
 
 /** 获取分类*/
-
 
 /** 获取分类详情 */
 export async function getCategoryDetail(id: string | number): Promise<ApiResult<Category>> {
@@ -268,14 +258,11 @@ export async function deleteCategory(
 
 /** 获取服务健康状*/
 
-
 // ===================== settings（设置） =====================
 
 /** 获取用户设置 */
 
-
 /** 更新用户设置 */
-
 
 /** 更新通知设置 */
 export async function updateNotificationSettings(
@@ -345,13 +332,11 @@ export async function updateSidebarNavPreference(
 
 /** 获取登录设备列表 */
 
-
 /** 移除登录设备 —— 2026-09-28 门 8 死调用清账:删除。
  * DELETE /api/settings/devices/:id 从未注册(设备面只有 GET /settings/devices;撤会话的真面是
  * DELETE /settings/authorizations/:id);本仓零消费方。将来接"撤设备"时按真形状重加,不留假可用。 */
 
 /** 获取安全日志 */
-
 
 /** 安全评分(GET /api/user/security-score;后端按密码/邮箱/第三方绑定启发式计算,无分项明细)。 */
 export interface SecurityScore {
@@ -434,9 +419,7 @@ export async function disableTwoFactor(
 
 /** 导出用户数据 */
 
-
 /** 清除所有数*/
-
 
 /** 删除账户 */
 export async function deleteAccount(password: string, reason?: string): Promise<ApiResult<void>> {
@@ -461,9 +444,7 @@ export async function deleteAccountWithCode(code: string): Promise<ApiResult<voi
 
 /** 获取账户删除状*/
 
-
 /** 取消账户删除 */
-
 
 // ===================== statistics（统计） =====================
 
@@ -495,7 +476,6 @@ export async function recordVisit(input: {
 }
 
 /** 获取访问记录列表 */
-
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getVisitStats —— GET /api/visit-tracking/stats
 // 两引擎零注册,全仓零消费方。

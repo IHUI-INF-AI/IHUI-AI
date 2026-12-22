@@ -19,18 +19,6 @@ export interface BlackboardEntry {
 }
 
 /** 失败重试策略 */
-export interface RetryPolicy {
-  /** 最大重试次数 */
-  maxRetries: number
-  /** 退避策略 */
-  backoff: 'fixed' | 'linear' | 'exponential'
-  /** 初始延迟(ms) */
-  initialDelayMs: number
-  /** 最大延迟(ms) */
-  maxDelayMs: number
-  /** 可重试的错误类型 */
-  retryableErrors: Array<'timeout' | 'rate_limited' | 'overloaded' | 'network' | 'unknown'>
-}
 
 /** 故障转移配置 */
 export interface FailoverConfig {

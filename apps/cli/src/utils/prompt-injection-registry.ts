@@ -28,7 +28,7 @@ import { buildSkillPromptSection, frameSystemReminder, neutralizeBoundaries } fr
 export const PROMPT_INJECTION_KINDS = ['reference_data', 'host_reminder', 'host_directive'] as const;
 type PromptInjectionKind = (typeof PROMPT_INJECTION_KINDS)[number];
 
-export interface PromptInjectionEntry {
+interface PromptInjectionEntry {
   /** 稳定 id:门的判据对象,改名即视为「摘线」。 */
   readonly id: string;
   readonly kind: PromptInjectionKind;
@@ -49,7 +49,7 @@ export interface PromptInjectionEntry {
  * AGENTS.md / memory / 工具目录 / plan-first 段 / fs 事件 / 工具连续失败 / subagent persona
  * 均已入库（见下表），但本表仍不得读成"已全部收口"。
  */
-export const PROMPT_INJECTION_ENTRIES: readonly PromptInjectionEntry[] = [
+const PROMPT_INJECTION_ENTRIES: readonly PromptInjectionEntry[] = [
   {
     id: 'context_plugin_turn_input',
     kind: 'reference_data',

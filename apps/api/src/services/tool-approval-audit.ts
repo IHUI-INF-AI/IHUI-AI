@@ -47,7 +47,7 @@ const RESULT_BY_ROUTE: Record<ToolApprovalRoute, string> = {
   denied: 'denial',
 }
 
-export const toolApprovalAuditFactSchema = z
+const toolApprovalAuditFactSchema = z
   .object({
     sessionId: z.string().min(1).max(128),
     toolName: z.string().min(1).max(128),

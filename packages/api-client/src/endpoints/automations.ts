@@ -13,7 +13,7 @@ import { fetchApi } from '../client.js'
 export type AutomationScheduleType = 'once' | 'recurring'
 
 /** 自动化状态:active=启用中;paused=已暂停 */
-export type AutomationStatus = 'active' | 'paused'
+type AutomationStatus = 'active' | 'paused'
 
 /**
  * G-241(2026-10-26 立)终态成因封闭集 —— 与 user_automations.terminal_reason 取值一致。

@@ -97,7 +97,7 @@ function isUserBroadcastEventName(v: unknown): v is UserBroadcastEventName {
  *  - `model`   → `chatConversations.model`
  *  - `archive` → `chatConversations.archivedAt`(布尔化:有值 = 已归档)
  */
-export const CONVERSATION_META_FIELDS = ['title', 'model', 'archive'] as const
+const CONVERSATION_META_FIELDS = ['title', 'model', 'archive'] as const
 
 export type ConversationMetaField = (typeof CONVERSATION_META_FIELDS)[number]
 
@@ -199,7 +199,7 @@ export function isMcpConnectionState(v: unknown): v is McpConnectionState {
  * 请求体自报的身份结构上无处可去(路由的 zod 是 strict,多一个键就 400)。
  * 谁收到这一帧,由"这台 server 的注册者是谁"决定,而不是由发帧的人决定。
  */
-export interface McpStatusData {
+interface McpStatusData {
   /** server 名(MCPClientManager 的注册名,全站共享命名空间) */
   server: string
   state: McpConnectionState

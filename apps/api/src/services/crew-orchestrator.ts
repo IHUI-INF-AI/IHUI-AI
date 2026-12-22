@@ -119,7 +119,7 @@ interface SessionDetail {
 }
 
 /** 流式进度事件(已合并到 CrewStreamEvent,保留别名兼容) */
-export type StreamEvent = CrewStreamEvent
+type StreamEvent = CrewStreamEvent
 
 class CrewOrchestrator {
   /**

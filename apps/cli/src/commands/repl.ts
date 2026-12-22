@@ -539,7 +539,7 @@ export function rewindHistory(
   return { history: restored, stack: newStack, actualSteps, message };
 }
 
-export function forkHistory(
+function forkHistory(
   history: ChatMessage[],
   forkIndex: number,
 ): { ok: true; forkedHistory: ChatMessage[] } | { ok: false; error: string } {

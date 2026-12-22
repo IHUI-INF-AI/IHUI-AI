@@ -66,7 +66,7 @@ interface HistoryPageMetric {
  * 不是投影后时间线的字节数 —— 增量回放要证明的是"第二次没有把旧内容再下一遍",
  * 只有收流量能说这句话;时间线字节数在整轮替换下本来就只增不减,拿它当证据是空的。
  */
-export interface HistoryTally {
+interface HistoryTally {
   requests: number
   receivedTurns: number
   receivedMessages: number

@@ -8,18 +8,13 @@
  * 覆盖 auth-accounts / auth-info / auth-role / auth-tokens / auth-user-vip / auth-vip-level / auth-sms-temp / user-roles / login-logs 九大模块 */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
-
-
 
 // ===================== 类型定义 =====================
 
 /** 第三方账号关userThirdPartyAccounts) */
 
-
 /** 用户认证身份信息(userAuthInfo) */
-
 
 /** 角色(roles) */
 interface AuthRole {
@@ -61,9 +56,7 @@ export interface AuthUserVip {
 
 /** VIP 等级(vipLevels) */
 
-
 /** 短信模板(messageTemplates, channel=sms) */
-
 
 /** 用户角色关联(userRoles) */
 interface AuthUserRole {
@@ -90,44 +83,16 @@ export interface LoginLog {
 }
 
 /** 通用删除结果 */
-export interface DeleteResult {
-  id: string
-  deleted: boolean
-}
 
 // ===================== auth-accounts（第三方账号关联=====================
 
-
-
-
-
-
-
-
-
-
-
 // ===================== auth-info（用户认证身份信息） =====================
 
-
-
-
-
-
-
-
-
-
-
 // ===================== auth-role（角色） =====================
-
-
 
 export async function getAuthRole(id: string): Promise<ApiResult<AuthRole>> {
   return fetchApi<AuthRole>(`/api/admin/auth-role/${id}`)
 }
-
-
 
 export async function updateAuthRole(
   id: string,
@@ -144,61 +109,15 @@ export async function updateAuthRole(
   })
 }
 
-
-
 // ===================== auth-tokens（用户令牌） =====================
-
-
-
-
-
-
-
-
-
-
 
 // ===================== auth-user-vip（用VIP 进度=====================
 
-
-
-
-
-
-
-
-
-
-
 // ===================== auth-vip-level（VIP 等级=====================
-
-
-
-
-
-
-
-
-
-
 
 // ===================== auth-sms-temp（短信模板） =====================
 
-
-
-
-
-
-
-
-
-
-
 // ===================== user-roles（用户角色关联） =====================
-
-
-
-
 
 export async function addUserRole(body: {
   userId: string
@@ -221,17 +140,6 @@ export async function updateUserRole(
   })
 }
 
-
-
 // ===================== login-logs（登录日志） =====================
-
-
-
-
-
-
-
-
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

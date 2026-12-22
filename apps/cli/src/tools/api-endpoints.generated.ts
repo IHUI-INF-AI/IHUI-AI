@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: unknown
-// inputsSha256: 1fd0d860e5728bae48f9a6f8e7b0f03e3b4042b99a28c488bcadc8a1217aa480
+// sourceCommit: 239577fc46d230e40e05b18a88edd0bf1517a3f9
+// inputsSha256: 9a0c4e81cb0d7ad120a413376581909f1fa51df43eba5bc24ca554f773a3152d
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -171,7 +171,7 @@
 // input: apps/api/src/routes/ai-frontend-routes.ts 6f5e6b30a2cd8818113ee3086fc5740a886d302f63c938d102d73a50b2371910
 // input: apps/api/src/routes/ai-generation.ts fabeac4922500cd968c3417d5fddbd256ccd1da48bbc42efe25292b1578c4377
 // input: apps/api/src/routes/ai-grading.ts 2fac23d1b3d8f6b08aab5c435016656151f5da08cbedea7ca74c08889e9127d7
-// input: apps/api/src/routes/ai-image-edit.ts ce62b0f1808569a6a7a53385ba94e3228f51442f998ec6c7284e33bd364fa725
+// input: apps/api/src/routes/ai-image-edit.ts 6355b50ed398fcadfea5ab064a42c80f6bf107e3b8d889bbd6aa2b67e7ea5365
 // input: apps/api/src/routes/ai-marking-proxy.ts d5171ace5647730ecb5c15f3db1e58ad1442d1b1cf1a51bcae76faf059b004ad
 // input: apps/api/src/routes/ai-pricing.ts f41b09376595072448decc0c60490545dbdeb345dc8417459233d4aea5522f0e
 // input: apps/api/src/routes/ai-skills-proxy.ts b8b03e8979827ccf5e6b2678a48699a343480ce1c2344c70f5d6a0cc47aefcff
@@ -209,7 +209,7 @@
 // input: apps/api/src/routes/audit.ts aeccde11c91afebe08cab6318f4e0691ac02b50b92c88640e8085f4827a37ff3
 // input: apps/api/src/routes/auth-carrier.ts dae32d20dd53fdfd7a0cdfa9e60d11383f54c61cdd06a4e6ad4564fd4c301b8e
 // input: apps/api/src/routes/auth-codes.ts 0b1d3f0f2259d9384446ac7c37739c38ef3bdeb166d0d6da737e2e758a29bf4a
-// input: apps/api/src/routes/auth-extended.ts 85730b1b6bed61c393966ea77e2bfb06e4e6d4a7769ac41901614fddd6c26a84
+// input: apps/api/src/routes/auth-extended.ts 78c14f4251922fa03b342a627527f377de6ca5fc664d482134942d4c2e3ea7d3
 // input: apps/api/src/routes/auth-identity.ts da25970bea6e69874c38b2f540338acc5a706aeddc9d2baa886c0fc6f2275905
 // input: apps/api/src/routes/auth-passkey.ts dbb9ad879d5c908c3d43ffee98218b015e4d281386272c6fcb17248d3d0f6484
 // input: apps/api/src/routes/auth-sso.ts fa0fc430c9e833b2e03ee10ab0f0d30eb06a5473f0a1c83d1786cdaa175470af
@@ -255,7 +255,7 @@
 // input: apps/api/src/routes/content-extended.ts 6f8969cf41a86355a2cf6948b299d387d14a3d6d9cb2cb1dd00252d431f5f6f6
 // input: apps/api/src/routes/content.ts b23597dd07ada8b94975c6593974348721837d723f930febce4125e48282189a
 // input: apps/api/src/routes/context-mentions.ts 3b9b09a1eb3fc31443c4bcaa8850519471a238a681ebf880d4208f71a9cb1785
-// input: apps/api/src/routes/conversation-import.ts c82b9ecb77f781c1f40d961c644bae7f6a301373bcff1e68bcd389209cc58bc4
+// input: apps/api/src/routes/conversation-import.ts 8a1e59c1db88d45ab4dcc33124c26bf761f5cf1d4775a6e3e14a5b27431274ce
 // input: apps/api/src/routes/conversation-knowledge.ts 8cb21bac498aa668cc086407e22e4ba9c86b989c6e29a6dea6991e62da24e0be
 // input: apps/api/src/routes/course-mobile-routes.ts 7bf545a777fe0aacb4623a65e88a09193cd188d9cd11994a239cf044c9e9e23b
 // input: apps/api/src/routes/credits-usage.ts 6c3303fa4e9175f659ce27eecc546942ffc3a559add6290380c2d6935595a293
@@ -391,7 +391,7 @@
 // input: apps/api/src/routes/newsletter.ts c6b32f9c428888240d5b11cf82e0bbfe9a677218abb524e70caf2272c66a42a4
 // input: apps/api/src/routes/notification-extended.ts 1632abe335e58eb1c59afec53fb4f045a17462c316affa569ff934cc10a4ee09
 // input: apps/api/src/routes/notifications.ts c86dc189570cf8c5f6792209d3b99a3132be89387dbab5976f8f4e8e1c5967af
-// input: apps/api/src/routes/oauth-authorization-server.ts adcdf7c15f3c4ab67390f003b1e4f9626f40e29a6b7ee5944e95877f2ccd810c
+// input: apps/api/src/routes/oauth-authorization-server.ts d4727688d981c2896ff6cc0cbdedf695fb8e3825ec9aa7fa9ad785a9a60930ae
 // input: apps/api/src/routes/oauth-keys.ts c9f5d2162c76c20ed92786931c71c682efa3f9ba49a8c63ab4c2029a3242437d
 // input: apps/api/src/routes/oauth-register.ts 390b0abfc170f55b0860b819bd0de9d9043eb75ca4bfcc196b1e892e0cd0b8be
 // input: apps/api/src/routes/oauth-tokens.ts ba1fc0576701509e20ff80b11c64da14a58165053ae689f3b9e361c65bf3cdce
@@ -495,7 +495,7 @@
 // input: apps/api/src/routes/srs.ts fee6af96fdfd153ada0d848ec08aca6a8f2952938bb3238f8b2f2e163786afa3
 // input: apps/api/src/routes/statistics.ts 2cb525f4328842c7ad0a78103acd8596b37265436df92fbf48712d2f7aef81f5
 // input: apps/api/src/routes/stock.ts d52730924323b015adb0c71a56fe766e26d244e8ab454846f5903b32b5be84a9
-// input: apps/api/src/routes/subagent-dispatch.ts 633a268f3e51809dc2a69d2cf0042df2675739a5fb8fe9f4bc4d6f738ccc58ca
+// input: apps/api/src/routes/subagent-dispatch.ts 33e39847c2c31f28c296e30589622c863e6af6ab54a5b942f61d05bb2f29998c
 // input: apps/api/src/routes/subagents-extended-routes.ts 99301211dcff8f0c2a052ebe90fa321e513dae59e9db53278971a448a8a8500c
 // input: apps/api/src/routes/super-agent-webhook.ts ee4c6ec935eb6fec20141b3d1210d2c4f7f119660b6c3c09bc4dc6994256dd36
 // input: apps/api/src/routes/super-agent.ts fe6791a0b2c6d99c55c18f52e08c2146ccc13663f864add788fe60a8a0845181
@@ -519,7 +519,7 @@
 // input: apps/api/src/routes/trader-stats.ts 7b8fc59702deb5e3c386882d6537a9269c851c9f4699b09814d3475f6c6722d6
 // input: apps/api/src/routes/trader.ts 44594740d12e60d4472e6b22afee1d7ca91a597ed90a4d7399d3299717755f45
 // input: apps/api/src/routes/transcode.ts 9cf29e59b86e64c0c8a19ef7dafcb1a787196fb5d64774f33751c620e3763914
-// input: apps/api/src/routes/url-preview.ts 173a5d2dc47210496248ab82caa64fd10ec736f7ce1867c58e33dad5f8b10341
+// input: apps/api/src/routes/url-preview.ts 74c45a4b6a190684761099c7068c2d09cfb0d1c153e00b258035f701baffe315
 // input: apps/api/src/routes/user-agent-free-times.ts 145a2f8e1538e0fe9e8243a221331cc4b0c06686cfa03272afa5b36c10e088a9
 // input: apps/api/src/routes/user-extras.ts 2e6bcf6c48665a3c02adc4ea9085bb9ab682ade868f68997b5b9ab05af70bb55
 // input: apps/api/src/routes/user-llm-configs-v2.ts 44d301ea85391d057454776470885795abc83f8e19ccc3302ff550303333765b
@@ -594,7 +594,7 @@
 // input: packages/design-tokens/src/index.ts 381ea46bc6c5ab32b1880ea858af774a1860ad2e0b387087390f2d89226dc6a5
 // files: 582
 // endpoints: 6177
-// generatedAt: 2026-12-18T23:29:34.410Z
+// generatedAt: 2026-12-22T05:46:02.088Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact

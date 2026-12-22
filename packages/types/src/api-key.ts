@@ -328,14 +328,6 @@ export interface ApiKeysScreenProps {
 }
 
 /** API Key 配额信息。 */
-export interface ApiKeyQuotaInfo {
-  apiKeyId: string
-  hourlyUsed: number
-  dailyUsed: number
-  hourlyLimit: number
-  dailyLimit: number
-  resetAt: string
-}
 
 /** 鉴权后注入到 request 的 API Key 上下文(后端内部使用)。 */
 export interface AuthenticatedApiKey {

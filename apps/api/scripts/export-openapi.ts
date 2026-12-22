@@ -340,7 +340,7 @@ function toOpenApiPath(p: string): string {
  * `host: 'ai-service'` 的条目由 apps/ai-service(FastAPI)提供,不可能出现在本契约里,
  * 因此既不参与 security 注入,也不计入"未命中"清单 —— 归属不同,不是漂移。
  */
-export function loadScopeRoutes(repoRootDir: string): {
+function loadScopeRoutes(repoRootDir: string): {
   routes: ScopeRoute[]
   scopes: Array<{ scope: string; description: string }>
   aiServiceSkipped: string[]
@@ -430,7 +430,7 @@ function toFastifyPath(p: string): string {
 }
 
 /** 声明的端点模式与契约 path key 是否同形(参数段两侧都视为占位,尾部 `*` 覆盖整族)。 */
-export function pathPatternMatches(
+function pathPatternMatches(
   declared: string,
   actual: string,
   prefixMatch: boolean,

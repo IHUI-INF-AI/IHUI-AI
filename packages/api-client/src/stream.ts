@@ -4,7 +4,6 @@
 
 import { type GoalWireStatus, type ReasoningEffort, type SandboxModeId } from '@ihui/types';
 
-
 /**
  * SSE 流式对话的解析与事件形状(原 `client.ts` 内联实现,门 103 C1 收口时下沉)。
  * `client.ts` 以 `export * from './stream.js'` 转出口,对外公开面逐名等值。
@@ -23,7 +22,6 @@ import { type OpenAiToolCallDelta } from './openai-tool-stream.js';
 import { firstReportedNumber } from './first-reported.js';
 
 import { isAbortError, isStepUpRejection, isVerificationCodeFailure } from './client.js';
-
 
 // ==================== SSE 流式对话 ====================
 
@@ -171,7 +169,7 @@ type ContextLedgerCategorySnapshot =
   'system_prompt' | 'system_tools' | 'skills' | 'messages' | 'other' | 'free_space' | 'auto_compact'
 
 /** 单类占用(相对 contextLimit 的百分比)。 */
-export interface ContextLedgerCategoryUsageSnapshot {
+interface ContextLedgerCategoryUsageSnapshot {
   category: ContextLedgerCategorySnapshot
   tokens: number
   percent: number
@@ -1500,7 +1498,6 @@ export interface FormResponseEvent {
 }
 
 /** 业务表单成对动作(与判定层 FORM_ACTIONS 同取值;本包不依赖 @ihui/shared,故本地收窄) */
-
 
 /** V3 #58(2026-09-26 立):主对话流工具审批请求事件。
  *  ai-service tool loop 在高危工具执行前发 `event: tool-approval` 命名帧,

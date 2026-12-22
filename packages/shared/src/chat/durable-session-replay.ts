@@ -162,7 +162,7 @@ function titleUpdates(title: string | undefined): DurableReplayUpdate[] {
   return isCursor(title) ? [{ kind: 'session_info', title }] : []
 }
 
-export function parseReplayCursor(
+function parseReplayCursor(
   input: unknown,
 ): { readonly ok: true; readonly cursor: DurableReplayCursor } | DurableReplayFailure {
   if (!isRecord(input) || input.type !== DURABLE_REPLAY_CURSOR_TYPE) {
@@ -195,7 +195,7 @@ export function parseReplayCursor(
   return { ok: true, cursor }
 }
 
-export function indexCanonicalTurns(
+function indexCanonicalTurns(
   items: readonly DurableTranscriptItem[],
 ): { readonly ok: true; readonly turns: readonly CanonicalTurn[] } | DurableReplayFailure {
   const turns: CanonicalTurn[] = []

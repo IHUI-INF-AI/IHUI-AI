@@ -51,7 +51,7 @@ export type { AiModelData }
 
 export type { AiModelUserType }
 
-export interface AiModelCardProps {
+interface AiModelCardProps {
   data: AiModelData
   type?: 'view' | 'buy'
   /** 根模式:group(社区卡片,含底部操作栏)/model(模型卡片,含设置按钮),缺省 group(对齐原版 root 默认值) */

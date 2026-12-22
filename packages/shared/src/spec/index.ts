@@ -102,12 +102,6 @@ export interface SpecDiff {
 }
 
 /** 模板变量 */
-export interface SpecVariable {
-  key: string
-  label: string
-  value: string
-  description: string
-}
 
 /** Spec 生命周期阶段( 四阶段) */
 export type SpecLifecycleStage = 'proposed' | 'approved' | 'implementing' | 'verified'

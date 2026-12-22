@@ -12,7 +12,7 @@ import Taro from '@tarojs/taro'
 export type MiniProgramPlatform = 'weapp' | 'alipay'
 // 2026-07-28 Q-3: 扩展 getPlatform 返回类型,覆盖 app/web 环境,
 // 供 utils/pay.ts 等需要区分多端的模块复用(消除本地 getPlatform 重复实现)。
-export type RuntimePlatform = 'weapp' | 'alipay' | 'app' | 'web' | 'unknown'
+type RuntimePlatform = 'weapp' | 'alipay' | 'app' | 'web' | 'unknown'
 
 interface MiniProgramLoginResult {
   /** 微信 code 或支付宝 authCode */

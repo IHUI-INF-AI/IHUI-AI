@@ -19,13 +19,11 @@
  */
 
 import * as React from 'react'
-import { AudioLines, Volume2, VolumeX } from 'lucide-react'
-import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+
 import { refreshAccessTokenOnce } from '@ihui/api-client'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import { useWebAuthStore } from '@/stores/auth-store'
-import { cn } from '@/lib/utils'
+
 import {
   isVoicePlaybackEnabled as readEnabled,
   VOICE_PLAYBACK_KEY,
@@ -34,7 +32,6 @@ import {
 
 export { VOICE_PLAYBACK_KEY }
 export const VOICE_HANDSFREE_KEY = 'ihui_voice_handsfree'
-const VOICE_HANDSFREE_EVENT = 'ihui-voice-handsfree-changed'
 
 /** 连续语音会话(P3 #46 阶段3-a):开 = 转写段落直接自动发送(免手,半双工:
  *  说 → 自动发 → 自动朗读;流式期间录音按钮按现状禁用,回复完再点麦继续) */
@@ -283,80 +280,8 @@ function base64ToBytes(value: string): ArrayBuffer {
 }
 
 /** 朗读开关按钮(输入工具栏) */
-export function VoicePlaybackToggle({ disabled }: { disabled?: boolean }) {
-  const t = useTranslations('chat')
-  const [enabled, setEnabled] = React.useState(false)
-
-  React.useEffect(() => {
-    setEnabled(readEnabled())
-    const sync = () => setEnabled(readEnabled())
-    window.addEventListener(VOICE_PLAYBACK_EVENT, sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener(VOICE_PLAYBACK_EVENT, sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
-
-  const toggle = () => {
-    const next = !readEnabled()
-    if (next === false) {
-      // 关闭时停掉正在播的音频
-      window.dispatchEvent(new CustomEvent(VOICE_PLAYBACK_EVENT))
-    }
-    window.localStorage.setItem(VOICE_PLAYBACK_KEY, next ? 'on' : 'off')
-    window.dispatchEvent(new Event(VOICE_PLAYBACK_EVENT))
-  }
-
-  return (
-    <Button size="icon"
-      onClick={toggle}
-      disabled={disabled}
-      aria-pressed={enabled}
-      aria-label={enabled ? t('voicePlaybackOn') : t('voicePlaybackOff')}
-      data-testid="voice-playback-toggle"
-      className={cn(enabled && 'bg-primary/10 text-primary hover:bg-primary/20')}
-     variant="icon-muted">
-      {enabled ? <Volume2 /> : <VolumeX />}
-    </Button>
-  )
-}
 
 /** 连续对话开关按钮(输入工具栏) */
-export function VoiceHandsFreeToggle({ disabled }: { disabled?: boolean }) {
-  const t = useTranslations('chat')
-  const [enabled, setEnabled] = React.useState(false)
-
-  React.useEffect(() => {
-    setEnabled(readHandsFree())
-    const sync = () => setEnabled(readHandsFree())
-    window.addEventListener(VOICE_HANDSFREE_EVENT, sync)
-    window.addEventListener('storage', sync)
-    return () => {
-      window.removeEventListener(VOICE_HANDSFREE_EVENT, sync)
-      window.removeEventListener('storage', sync)
-    }
-  }, [])
-
-  const toggle = () => {
-    const next = !readHandsFree()
-    window.localStorage.setItem(VOICE_HANDSFREE_KEY, next ? 'on' : 'off')
-    window.dispatchEvent(new Event(VOICE_HANDSFREE_EVENT))
-  }
-
-  return (
-    <Button size="icon"
-      onClick={toggle}
-      disabled={disabled}
-      aria-pressed={enabled}
-      aria-label={enabled ? t('voiceHandsFreeOn') : t('voiceHandsFreeOff')}
-      data-testid="voice-handsfree-toggle"
-      className={cn(enabled && 'bg-primary/10 text-primary hover:bg-primary/20')}
-     variant="icon-muted">
-      <AudioLines />
-    </Button>
-  )
-}
 
 /** 流式完成自动朗读(挂 AI 面板根部,自身无 UI) */
 export function VoiceStreamSpeaker() {

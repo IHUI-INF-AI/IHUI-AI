@@ -20,7 +20,7 @@ import { fetchApi } from '../client.js'
 // =============================================================================
 
 /** 压缩事件(对齐 ai-service /api/context/compression-stats) */
-export interface ContextCompressionEvent {
+interface ContextCompressionEvent {
   timestamp: number
   conversation_id: string
   tokens_before: number

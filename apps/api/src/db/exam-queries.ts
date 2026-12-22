@@ -98,7 +98,7 @@ export async function deleteExamCategory(id: string): Promise<void> {
 // Exam Papers
 // =============================================================================
 
-export interface PaperWithCategory extends ExamPaper {
+interface PaperWithCategory extends ExamPaper {
   categoryName: string | null
 }
 

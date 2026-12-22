@@ -70,7 +70,7 @@ export const NAV_CHILD_CLASS =
  *  - gap-2.5 + px-2.5 + py-2 与 NAV_ITEM_BASE_CLASS 完全对齐(2026-08-02 修:原 gap-2/px-3 导致文字位置与导航项不一致)
  *  - [&>span]:translate-y-[var(--text-vcenter-offset)] 对齐(默认 0.3px)
  */
-export const BTN_NEW_CONVERSATION_CLASS =
+const BTN_NEW_CONVERSATION_CLASS =
   'flex h-9 min-w-0 w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium leading-none whitespace-nowrap transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
 /**

@@ -4,11 +4,9 @@
 
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 export interface Circle {
   id: string
@@ -90,7 +88,7 @@ export interface News {
  * 这些字段只在历史数据或后续扩展时可能出现。消费方统一经 `@ihui/shared/news` 的
  * `normalizeNewsArticleDetail` 归一,不得各自定义第二份裸行类型。
  */
-export interface NewsDetailRow {
+interface NewsDetailRow {
   id: string
   categoryId?: string | null
   categoryName?: string | null
@@ -168,7 +166,6 @@ export async function getCircles(
  * GET /circles/:id 的回包是 **`{ circle }` 信封**,不是裸 circle,也不带 posts;
  * 帖子必须另走 GET /circles/:id/posts。
  */
-
 
 /**
  * 发布社区帖子(2026-11-05 立,门 300 存量 A 类:RN / 小程序端内直拼
@@ -288,28 +285,10 @@ export async function updateAnswer(
   })
 }
 
-export async function deleteAnswer(answerId: string): Promise<ApiResult<void>> {
-  return fetchApi<void>(`/asks/answers/${encodeURIComponent(answerId)}`, { method: 'DELETE' })
-}
-
 export async function getMyAsks(
   query: { page?: number; pageSize?: number } = {},
 ): Promise<ApiResult<PageData<Ask>>> {
   return fetchApi<PageData<Ask>>(`/asks/my${buildQs(query)}`)
-}
-
-
-
-
-
-
-
-export async function countMyQuestions(): Promise<ApiResult<number>> {
-  return fetchApi<number>('/asks/my/count')
-}
-
-export async function countMyAnswers(): Promise<ApiResult<number>> {
-  return fetchApi<number>('/asks/my/answers/count')
 }
 
 export async function getTopics(
@@ -347,7 +326,6 @@ export async function getNewsIntelligence(): Promise<ApiResult<unknown>> {
 }
 
 /** 多源热点事件榜（实时兜底版，首屏聚合已含时可不必单独调用） */
-
 
 /** N 日情报趋势（每日入库、升温主题、活跃信源；消费方用 normalizeNewsTrends 归一） */
 export async function getNewsTrends(days: 7 | 14 | 30 = 7): Promise<ApiResult<unknown>> {
@@ -470,7 +448,6 @@ interface BusinessCardRecord {
 }
 
 /** 名片列表(我的名片,分页) */
-
 
 /** 上传名片(对齐原 uploadBusinessCard → POST /remote/business-card/upload;imageUrl 为已上传图片 URL) */
 export async function uploadBusinessCard(input: {

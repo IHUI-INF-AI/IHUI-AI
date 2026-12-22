@@ -318,7 +318,7 @@ export function shouldAnnounceWaitingText(previous: string, next: string): boole
 }
 
 /** 词表命名空间(主 agent 在 packages/i18n/messages/** 建池用) */
-export const WAITING_I18N_NAMESPACE = 'waiting' as const
+const WAITING_I18N_NAMESPACE = 'waiting' as const
 
 /** 单条词表键:`waiting.<象限>.<阶段>.<下标>` */
 export function waitingI18nKey(

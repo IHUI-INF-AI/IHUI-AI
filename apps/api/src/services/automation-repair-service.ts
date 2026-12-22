@@ -496,7 +496,7 @@ function splitRepo(repo: string): { owner: string; name: string } | null {
   return { owner, name }
 }
 
-export interface AppRepairReporter {
+interface AppRepairReporter {
   /** 回帖就绪性判定(纯读,零写请求);不 ready 时 reason 必可审计。 */
   readiness(repo: string): Promise<Ready | NotReady>
   /** 在 issue/PR 下回帖;任何不就绪/被拒都收敛为 {posted:false, reason},绝不抛出凭证。 */

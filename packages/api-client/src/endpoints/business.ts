@@ -8,11 +8,9 @@
  */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -101,17 +99,6 @@ export interface Trader {
 }
 
 /** 股票 */
-export interface Stock {
-  id: string
-  code: string
-  name: string
-  market?: string
-  price?: number
-  change?: number
-  changeRate?: number
-  volume?: number
-  [key: string]: unknown
-}
 
 /** 群组 */
 export interface Group {
@@ -128,17 +115,6 @@ export interface Group {
 }
 
 /** 小程*/
-interface Miniprogram {
-  id: string
-  appId: string
-  name: string
-  description?: string
-  logo?: string
-  qrcode?: string
-  category?: string
-  status?: number
-  [key: string]: unknown
-}
 
 /** 产品身份标识 */
 export interface ProductIdentity {
@@ -183,9 +159,7 @@ export async function getTools(
 
 /** 获取工具详情 */
 
-
 /** 创建工具 */
-
 
 /** 更新工具 */
 export async function updateTool(
@@ -248,41 +222,31 @@ export async function createPlaza(input: {
 
 /** 更新广场任务 */
 
-
 /** 删除广场任务 */
-
 
 // ===================== fund（基金） =====================
 
 /** 获取基金列表 */
 
-
 /** 获取基金详情 */
 
-
 /** 获取基金净值历*/
-
 
 // ===================== trader（交易者） =====================
 
 /** 获取交易者列*/
 
-
 /** 获取交易者详*/
-
 
 /** 关注交易*/
 
-
 /** 取消关注交易*/
-
 
 // ===================== stock（股票） =====================
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getStocks —— GET /api/stock 两引擎零注册,全仓零消费方。
 
 /** 获取股票详情 */
-
 
 // 2026-10-22 G-962 #81 摘除:GET /api/stock/:code/quote 从未注册(stock.ts 仅有
 // token-balance/analyse/history),全仓零消费方。
@@ -335,70 +299,30 @@ export async function joinGroup(
 
 /** 退出群组（本人退出：userId 传当前用户） */
 
-
 // ===================== miniprogram（小程序=====================
 
 /** 获取小程序列*/
 
-
 /** 获取小程序详*/
 
-
 /** 创建小程*/
-export async function createMiniprogram(
-  input: Partial<Miniprogram>,
-): Promise<ApiResult<Miniprogram>> {
-  return fetchApi<Miniprogram>('/api/miniprogram', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
 
 /** 更新小程*/
-export async function updateMiniprogram(
-  id: string,
-  input: Partial<Miniprogram>,
-): Promise<ApiResult<Miniprogram>> {
-  return fetchApi<Miniprogram>(`/api/miniprogram/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
 
 /** 删除小程*/
-export async function deleteMiniprogram(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/miniprogram/${id}`, { method: 'DELETE' })
-}
 
 // ===================== product-identity（产品身份标识） =====================
 
 /** 获取产品身份标识列表 */
 
-
 /** 获取产品身份标识详情 */
-
 
 /** 创建产品身份标识 */
 
-
 /** 更新产品身份标识 */
-
 
 /** 删除产品身份标识（后端仅 PATCH 在册，以 status=disabled 软删） */
 
-
 /** 验证产品身份标识 */
-export async function verifyProductIdentity(input: {
-  productId: string
-  identityType: string
-  identityValue: string
-}): Promise<ApiResult<{ verified: boolean; product?: ProductIdentity }>> {
-  return fetchApi<{ verified: boolean; product?: ProductIdentity }>(
-    '/api/product-identity/verify',
-    {
-      method: 'POST',
-      body: JSON.stringify(input),
-    },
-  )
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -26,7 +26,7 @@ import { developerApiKeys } from '@ihui/database'
 import { parseApiCredential } from './api-key-credential.js'
 
 /** 与 plugins/api-key-auth.ts `generateApiKey()` 同源:公开标识形如 `ihui_<24 hex>`。 */
-export const API_KEY_PUBLIC_PREFIX = 'ihui_'
+const API_KEY_PUBLIC_PREFIX = 'ihui_'
 
 /** 形态不成立(非 `ihui_` 前缀)⇒ 直接 false,不必查库。 */
 function hasApiKeyPublicShape(key: string | undefined): key is string {

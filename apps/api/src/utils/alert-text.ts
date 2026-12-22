@@ -20,14 +20,14 @@ import { redactSecrets, redactUserHomePathLiterals } from '@ihui/shared'
  * 取值理由:与 deploy/win/ihui-deploy.ps1:155 的「诊断串 >300 即截断」**同值**,
  * 本仓对"给人读的一行外部诊断"既有上限就是 300,不在这里拍第二个数。
  */
-export const ALERT_FIELD_MAX_CHARS = 300
+const ALERT_FIELD_MAX_CHARS = 300
 
 /**
  * 整条告警 message 的字节上限。
  * 取值理由:与 alert-webhook-bridge.cjs 的 MAIL_BODY_MAX_BYTES(20,000 字节)**同值** ——
  * 两侧是同一条到人通道的两个生产者,尺子必须是一把,不得各定一档。
  */
-export const ALERT_MESSAGE_MAX_BYTES = 20_000
+const ALERT_MESSAGE_MAX_BYTES = 20_000
 
 /** 截断说明自身占的字节预留:预留后追加说明,总长仍 ≤ 上限,上限才是真上限 */
 const ALERT_MESSAGE_NOTICE_RESERVE_BYTES = 400

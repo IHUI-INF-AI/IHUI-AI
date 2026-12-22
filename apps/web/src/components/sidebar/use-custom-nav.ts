@@ -59,7 +59,7 @@ function readUserHrefs(userId: string): string[] {
   }
 }
 
-export interface CustomNavApi {
+interface CustomNavApi {
   /** 当前登录用户 id;null 表示未登录 */
   userId: string | null
   /** 是否已从 localStorage 水合(用于避免 SSR/client 闪烁) */

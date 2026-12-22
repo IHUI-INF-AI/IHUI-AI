@@ -399,16 +399,6 @@ export interface CsAgent {
  * messages 字段引用 web 端组件本地类型 CsMessage,此处用 unknown[] 占位,
  * admin/customer-service/types.ts 仍保留本地 CsSession 覆盖(messages 类型精确为 CsMessage[])。
  */
-export interface CsSessionBase {
-  id: string
-  userId: string
-  userName: string
-  userAvatar: string | null
-  lastMessage: string
-  lastTime: string
-  unread: number
-  messages: unknown[]
-}
 
 /** 客服统计(admin/customer-service CsStats) */
 export interface CsStats {
@@ -418,7 +408,6 @@ export interface CsStats {
 }
 
 /** 客服会话列表响应(admin/customer-service SessionsData) */
-
 
 // ===================== 发票抬头(invoices/titles) =====================
 

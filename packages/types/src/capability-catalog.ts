@@ -70,7 +70,7 @@ export type CapabilityDomain = (typeof CAPABILITY_DOMAINS)[number]
  * - `ai-service`:apps/ai-service(FastAPI)注册,**不会**出现在 apps/api 的契约里。
  *   `scripts/openapi-check.mjs` 的跨服务比对据此跳过这些条目 —— 这是归属不同,不是漂移。
  */
-export const CAPABILITY_HOSTS = ['api', 'ai-service'] as const
+const CAPABILITY_HOSTS = ['api', 'ai-service'] as const
 type CapabilityHost = (typeof CAPABILITY_HOSTS)[number]
 
 /**

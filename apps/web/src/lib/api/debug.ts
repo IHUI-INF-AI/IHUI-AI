@@ -8,16 +8,13 @@
  */
 import { apiOrThrow } from '@/lib/api';
 
-
-export interface LaunchParams {
+interface LaunchParams {
   language: string
   program: string
   args?: string[]
   cwd?: string
   env?: Record<string, string>
 }
-
-
 
 interface BreakpointLine {
   line: number
@@ -62,8 +59,6 @@ export interface DebugScope {
   [key: string]: unknown
 }
 
-
-
 export interface DebugSessionInfo {
   sessionId: string
   language: string
@@ -71,12 +66,10 @@ export interface DebugSessionInfo {
   [key: string]: unknown
 }
 
-export interface LaunchResult {
+interface LaunchResult {
   sessionId: string
 }
-export interface AttachResult {
-  sessionId: string
-}
+
 interface BreakpointsResult {
   breakpoints: unknown[]
 }
@@ -104,7 +97,6 @@ interface DisconnectResult {
   disconnected: boolean
 }
 
-
 function postJson<T>(url: string, body: unknown): Promise<T> {
   return apiOrThrow<T>(url, {
     method: 'POST',
@@ -120,8 +112,6 @@ function postEmpty<T>(url: string): Promise<T> {
 export function launchDebugSession(params: LaunchParams): Promise<LaunchResult> {
   return postJson<LaunchResult>('/api/debug/launch', params)
 }
-
-
 
 export function setBreakpoints(
   sessionId: string,
@@ -146,8 +136,6 @@ export function stepExecution(sessionId: string, stepType: StepType): Promise<St
 export function getStackTrace(sessionId: string): Promise<StackResult> {
   return apiOrThrow<StackResult>(`/api/debug/sessions/${encodeURIComponent(sessionId)}/stack`)
 }
-
-
 
 export function getScopes(sessionId: string, frameId: number): Promise<ScopesResult> {
   return apiOrThrow<ScopesResult>(
@@ -184,6 +172,5 @@ export function evaluateExpression(
 export function disconnectSession(sessionId: string): Promise<DisconnectResult> {
   return apiOrThrow<DisconnectResult>(`/api/debug/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' })
 }
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

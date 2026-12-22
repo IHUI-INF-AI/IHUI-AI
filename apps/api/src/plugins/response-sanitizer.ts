@@ -62,7 +62,7 @@ export const DEFAULT_SENSITIVE_KEYS = [
  *   而配套 cookie 是 HttpOnly —— 前端只能从响应体取,端点因此事实上不可用。
  *   CSRF token 本就是**要交给客户端的凭据**(双提交校验的一半),不属于敏感数据。
  */
-export const SAFE_KEYS: ReadonlySet<string> = new Set([
+const SAFE_KEYS: ReadonlySet<string> = new Set([
   'prompt_tokens',
   'completion_tokens',
   'total_tokens',
@@ -142,7 +142,7 @@ const MASK = '***'
  *    客户端据此选客户端鉴权方式,损坏即解析失败。
  * 这些响应体本身就是**要交付给客户端的凭据或公开元数据**,不含任何第三方用户数据。
  */
-export const PROTOCOL_NO_MASK_PREFIXES: readonly string[] = ['/oauth/', '/.well-known/']
+const PROTOCOL_NO_MASK_PREFIXES: readonly string[] = ['/oauth/', '/.well-known/']
 
 /**
  * 公开只读计量数据:响应体里的 `tokens` 是模型用量字段，不是凭据。

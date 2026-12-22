@@ -49,7 +49,7 @@ const PROBE_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
 
 /** 三态封闭的探测结果(unavailable 与 undetermined 严禁合并)。 */
-export type UrlPreviewProbeResult =
+type UrlPreviewProbeResult =
   | { status: 'ok'; url: string; title?: string; description?: string }
   | { status: 'unavailable'; url: string; reason: string }
   | { status: 'undetermined'; url: string; reason: string }

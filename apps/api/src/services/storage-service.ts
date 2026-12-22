@@ -9,7 +9,6 @@ import { safeFetch } from '../utils/ssrf-guard.js';
 import { config } from '../config/index.js';
 import { logger } from '../utils/logger.js';
 
-
 const BASE_DIR = env.STORAGE_DIR ?? 'storage'
 const UPLOADS_DIR = join(BASE_DIR, 'uploads')
 const THUMBNAILS_DIR = join(BASE_DIR, 'thumbnails')
@@ -200,7 +199,6 @@ export function getStorageStats(): StorageStats {
  * - JWT_SECRET 缺失时 fail-closed 抛错,禁止用弱默认值继续签发
  */
 
-
 /**
  * 生成签名下载 URL。
  * 本地存储模式下生成带 HMAC-SHA256 签名的临时 URL（由路由层解析校验）。
@@ -213,7 +211,6 @@ export function getStorageStats(): StorageStats {
  * @param key 文件 ID 或对象 key
  * @param expiresIn 有效期（秒），默认 3600
  */
-
 
 /** 清理过期缓存，返回清理数量。 */
 export function cleanupCache(): number {
@@ -298,114 +295,10 @@ export function getOssObjectConfig(): OssObjectConfig | null {
   }
 }
 
-interface StsCredentialsResult {
-  AccessKeyId: string
-  AccessKeySecret: string
-  SecurityToken: string
-  Expiration: string
-  bucket: string
-  region: string
-  endpoint: string
-}
-
 /**
  * 签发 STS 临时凭证(默认 15 分钟,仅 oss:PutObject 权限)。
  * 使用 @alicloud/openapi-client(已安装依赖)调用 STS AssumeRole。
  */
-export async function issueStsCredentials(
-  sessionName: string,
-  durationSeconds = 900,
-): Promise<StsCredentialsResult> {
-  const config = getOssConfig()
-  if (!config) {
-    throw new Error('OSS 配置缺失(OSS_ACCESS_KEY_ID/OSS_ACCESS_KEY_SECRET/OSS_ROLE_ARN/OSS_BUCKET)')
-  }
-
-  // 动态 import @alicloud/openapi-client(类型声明见 src/types/optional-deps.d.ts)
-  // 使用 as unknown as 强转绕过 optional-deps.d.ts 仅声明 Config 的限制
-  const OpenApi = (await import('@alicloud/openapi-client')) as unknown as {
-    default: new (config: unknown) => {
-      callApi(
-        params: unknown,
-        request: unknown,
-        runtime: unknown,
-      ): Promise<{ body: Record<string, unknown> }>
-    }
-    Config: new (input: Record<string, unknown>) => unknown
-    Params: new (input: Record<string, unknown>) => unknown
-    OpenApiRequest: new (input: Record<string, unknown>) => unknown
-  }
-
-  // 最小权限策略:仅允许 oss:PutObject 到当前 bucket
-  const policy = {
-    Version: '1',
-    Statement: [
-      {
-        Effect: 'Allow',
-        Action: ['oss:PutObject'],
-        Resource: [`acs:oss:*:*:${config.bucket}/*`],
-      },
-    ],
-  }
-
-  const client = new OpenApi.default(
-    new OpenApi.Config({
-      accessKeyId: config.accessKeyId,
-      accessKeySecret: config.accessKeySecret,
-      endpoint: 'sts.aliyuncs.com',
-      protocol: 'HTTPS',
-    }),
-  )
-
-  const params = new OpenApi.Params({
-    action: 'AssumeRole',
-    version: '2015-04-01',
-    protocol: 'HTTPS',
-    pathname: '/',
-    method: 'POST',
-    authType: 'AK',
-    bodyType: 'json',
-    reqBodyType: 'formData',
-    style: 'RPC',
-  })
-
-  const request = new OpenApi.OpenApiRequest({
-    query: {
-      RoleArn: config.roleArn,
-      RoleSessionName: sessionName.slice(0, 32) || 'ihui-upload',
-      DurationSeconds: String(durationSeconds),
-      Policy: JSON.stringify(policy),
-    },
-  })
-
-  // runtime 传空对象,SDK 内部用 Util.defaultNumber/String 兜底默认值
-  const response = await client.callApi(params, request, {})
-  const creds = response.body?.Credentials as
-    | {
-        AccessKeyId: string
-        AccessKeySecret: string
-        SecurityToken: string
-        Expiration: string
-      }
-    | undefined
-
-  if (!creds) {
-    // AssumeRole 的成功体就是临时凭据(AccessKeyId / AccessKeySecret / SecurityToken),
-    // 走 SDK 时 URL 不可见,失败分支整体透传等于把凭据端点的响应体送进错误消息(且非 2xx 不打码)。
-    // 只回传阿里云 RPC 的 Code / RequestId:足够定位,且都不是凭据。
-    const err = response.body as { Code?: unknown; RequestId?: unknown } | undefined
-    const code = typeof err?.Code === 'string' ? err.Code : 'no_code'
-    const reqId = typeof err?.RequestId === 'string' ? ` req=${err.RequestId}` : ''
-    throw new Error(`STS AssumeRole 失败: ${code}${reqId}`)
-  }
-
-  return {
-    ...creds,
-    bucket: config.bucket,
-    region: config.region,
-    endpoint: config.endpoint,
-  }
-}
 
 // =============================================================================
 // 直传回调验签(RSA-SHA1)

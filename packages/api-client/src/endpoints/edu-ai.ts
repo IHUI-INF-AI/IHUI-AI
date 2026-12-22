@@ -199,7 +199,7 @@ type VideoComposeStepName = 'script' | 'material' | 'compose' | 'subtitle'
 type VideoComposeStepStatus = 'pending' | 'running' | 'succeeded' | 'failed'
 
 /** 编排单步(ai-video-compose.ts 行形,web video-compose/page.tsx:33 同源;result 为透传 JSON,消费侧防御性提取)。 */
-export interface VideoComposeStep {
+interface VideoComposeStep {
   name: VideoComposeStepName
   status: VideoComposeStepStatus
   result?: unknown

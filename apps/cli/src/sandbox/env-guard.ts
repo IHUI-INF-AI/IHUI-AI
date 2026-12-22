@@ -29,7 +29,7 @@
  */
 
 /** 一个 env 键该怎么传。 */
-export type EnvRoute =
+type EnvRoute =
   /** 从宿主环境原样继承。 */
   | { readonly kind: 'pass-host' }
   /** 不该经 env 传,应作为某个参数传入;`via` 是给调用方的指引。 */

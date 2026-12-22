@@ -68,7 +68,7 @@ export function planAssets(srcDir = SRC_DIR) {
  * 校验为什么必须回读而不是信任 `copyFileSync`:这些文件里有 CSS 与手写 .d.ts,任何转码 /
  * 换行改写都会让"按路径读 src 的守门"与"按 exports 读 dist 的消费方"分叉。
  */
-export function copyOne(rel, { srcDir = SRC_DIR, distDir = DIST_DIR, copy = copyFileSync } = {}) {
+function copyOne(rel, { srcDir = SRC_DIR, distDir = DIST_DIR, copy = copyFileSync } = {}) {
   const from = join(srcDir, rel)
   const to = join(distDir, rel)
   if (!existsSync(from)) {

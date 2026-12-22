@@ -116,7 +116,7 @@ function extractMailAddress(raw: string): string {
  * SMTP 的 From:显示名恒为品牌名,地址保留传入值。
  * 显示名带双引号 —— nodemailer 会按 RFC 2047 编码中文,SMTP 头更稳。
  */
-export function brandSmtpFrom(address: string): string {
+function brandSmtpFrom(address: string): string {
   const addr = extractMailAddress(address)
   return addr === '' ? '' : `"${BRAND_MAIL_DISPLAY_NAME}" <${addr}>`
 }
@@ -363,7 +363,7 @@ export const EMAIL_LOGO_ASSET = '/images/logo-email.png'
 export const EMAIL_QR_ASSET = '/footer/erweima/wechat-vx-email.png'
 
 /** 通用版式:品牌刊头(纯 HTML) + 内容 + 按钮 + 创始人直联 + 页脚 */
-export function renderDispatchEmail(input: DispatchLayoutInput): string {
+function renderDispatchEmail(input: DispatchLayoutInput): string {
   const t = DISPATCH_TOKENS
   const locale = input.locale ?? 'zh'
   const chrome = DISPATCH_CHROME[locale]

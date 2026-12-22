@@ -545,7 +545,7 @@ export function recordHeartbeat(id: string, identity?: string): LedgerWriteResul
  * 那份实现住在 `scripts/lib/proc-identity.mjs`,而 `apps/cli/tsconfig.json` 写死
  * `rootDir: "src"` 使端内运行时无法 import 工具层(TS6059),需要另开一票把它做成共享运行时。
  */
-export function probeOwnerAlive(record: BackgroundLedgerRecord): boolean | null {
+function probeOwnerAlive(record: BackgroundLedgerRecord): boolean | null {
   if (record.host !== os.hostname()) return null // 跨机器记录:本机无从探测
   const pid = record.ownerPid
   if (!Number.isInteger(pid) || pid <= 0) return null

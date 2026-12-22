@@ -94,7 +94,7 @@ export function BrandIconDeferred({ size = 16, className, ...rest }: BrandIconPr
 
 type KnownModelBadgeMeta = Partial<Pick<ModelOption, 'isOfficial' | 'subsidy' | 'locked'>>
 
-export const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
+const KNOWN_MODEL_META: Record<string, KnownModelBadgeMeta> = {
   // === Step 系(plan 套餐主力)===
   'stepfun/step-2.1-flash': { isOfficial: true },
   'stepfun/step-3.7-flash': { isOfficial: true },
@@ -138,7 +138,7 @@ function normalizeKnownModelId(raw: string): string {
 }
 
 /** 已知模型表 → 规范化键索引(查表一次性构建,避免每次遍历子串匹配)。 */
-export const KNOWN_META_BY_NORMALIZED: ReadonlyMap<string, KnownModelBadgeMeta> = new Map(
+const KNOWN_META_BY_NORMALIZED: ReadonlyMap<string, KnownModelBadgeMeta> = new Map(
   Object.entries(KNOWN_MODEL_META).map(([key, meta]) => [normalizeKnownModelId(key), meta]),
 )
 
@@ -231,7 +231,7 @@ function formatMultiplier(value: number): string {
  * 固定 24px 高 + leading-none + 顶部光学补偿;这里只补颜色与不占边框。
  * 禁止在调用点再写 py-0.5 / leading-tight / px-* 这套手搓几何。
  */
-export function ModelRowBadge({
+function ModelRowBadge({
   className,
   ...props
 }: Omit<React.ComponentProps<typeof Badge>, 'size' | 'variant'>) {
@@ -414,7 +414,7 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
 }
 
 /** 模型详情面板:点名称右侧的箭头展开,把能力、上下文、价格、接入档一次看全。 */
-export function ModelDetailPanel({ opt }: { opt: ModelOption }) {
+function ModelDetailPanel({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
   return (
@@ -483,7 +483,7 @@ export function groupByVendor(options: ModelOption[]): VendorGroup[] {
 
 /** 模型行右侧:倍数 + 徽章 + 锁(2026-08-06 立,workbuddy 风格)
  *  顺序:[official tag] [subsidy tag] [lock?] [multiplier] */
-export function ModelTierTags({ opt }: { opt: ModelOption }) {
+function ModelTierTags({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const value = opt.pointsMultiplier
   const mediaUnitPrice = formatMediaUnitPrice(opt.perUnitPrice, opt.billingMode, opt.videoUnit)

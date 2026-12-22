@@ -27,7 +27,7 @@ import {
 
 export type RnThemeMode = 'light' | 'dark'
 /** 与 @ihui/shared/stores theme-store 的 ThemeMode 对齐(system = 跟随系统) */
-export type RnThemePreference = RnThemeMode | 'system'
+type RnThemePreference = RnThemeMode | 'system'
 
 type TokenBag = Record<string, Record<string, string>>
 
@@ -183,7 +183,7 @@ function persistedPreference(): RnThemePreference | null {
 }
 
 /** 显式偏好优先,system 时取系统配色 —— 与 web 端 next-themes(defaultTheme="system") 同语义 */
-export function resolveRnTheme(preference: RnThemePreference): RnThemeMode {
+function resolveRnTheme(preference: RnThemePreference): RnThemeMode {
   return preference === 'light' || preference === 'dark' ? preference : systemMode()
 }
 

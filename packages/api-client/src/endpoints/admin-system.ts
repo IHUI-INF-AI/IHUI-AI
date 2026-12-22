@@ -7,16 +7,13 @@
  * 对接后端 admin-sys.ts / rbac.ts / admin.ts,覆盖 user/role/menu/dept/config/post/notice/dict/logininfor/operlog 模块 */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
-
 
 import { buildQs, type PageData, type PageQuery } from '../utils.js';
 
-
 // ===================== 类型定义 =====================
 
-export interface SysUser {
+interface SysUser {
   id: string
   username?: string
   nickname: string
@@ -170,17 +167,6 @@ export interface SysOperlog {
   [key: string]: unknown
 }
 
-interface MenuTreeSelect {
-  menus: SysMenu[]
-  checkedKeys?: string[]
-  roleId?: string
-}
-
-interface DeptTreeSelect {
-  depts: SysDept[]
-  checkedKeys?: number[]
-}
-
 interface AuthRoleResult {
   user: SysUser
   roles: SysRole[]
@@ -189,15 +175,9 @@ interface AuthRoleResult {
 
 // ===================== user 模块 =====================
 
-
-
-
-
 export async function getUser(id: string): Promise<ApiResult<SysUser>> {
   return fetchApi<SysUser>(`/api/admin/users/${id}`)
 }
-
-
 
 export async function updateUser(
   id: string,
@@ -209,28 +189,8 @@ export async function updateUser(
   })
 }
 
-
-
-
-
-
-
 // 2026-10-22 G-962 #73 摘除:GET /api/auth/profile 从未注册(auth-extended.ts 只有
 // PUT 同路径;本人资料真出口是 GET /api/users/me),全仓零消费方。
-
-
-
-
-
-export async function uploadAvatar(
-  userId: string,
-  data: FormData,
-): Promise<ApiResult<{ avatar: string }>> {
-  return fetchApi<{ avatar: string }>(`/api/users/${userId}/avatar`, {
-    method: 'POST',
-    body: data,
-  })
-}
 
 export async function getAuthRole(userId: string): Promise<ApiResult<AuthRoleResult>> {
   return fetchApi<AuthRoleResult>(`/api/users/${userId}/roles`)
@@ -247,21 +207,13 @@ export async function updateAuthRole(
   })
 }
 
-
-
 // ===================== role 模块 =====================
-
-
-
-
 
 export async function getRole(
   id: string,
 ): Promise<ApiResult<{ role: SysRole; permissions: unknown[] }>> {
   return fetchApi<{ role: SysRole; permissions: unknown[] }>(`/api/roles/${id}`)
 }
-
-
 
 export async function updateRole(
   id: string,
@@ -284,53 +236,7 @@ export async function dataScope(body: {
   })
 }
 
-export async function changeRoleStatus(
-  roleId: string | number,
-  status: string,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/admin/role/changeStatus', {
-    method: 'PUT',
-    body: JSON.stringify({ roleId, status }),
-  })
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-export async function roleDeptTreeSelect(
-  roleId: string | number,
-): Promise<ApiResult<DeptTreeSelect>> {
-  return fetchApi<DeptTreeSelect>(`/api/admin/role/deptTree/${roleId}`)
-}
-
 // ===================== menu 模块 =====================
-
-
-
-
-
-
-
-
-
-export async function roleMenuTreeselect(
-  roleId: string | number,
-): Promise<ApiResult<MenuTreeSelect>> {
-  return fetchApi<MenuTreeSelect>(`/api/admin/sys-menu/roleMenuTreeselect/${roleId}`)
-}
-
-
 
 export async function updateMenu(
   body: Partial<SysMenu> & { menuId: string },
@@ -341,19 +247,7 @@ export async function updateMenu(
   })
 }
 
-
-
 // ===================== dept 模块 =====================
-
-
-
-
-
-
-
-
-
-
 
 export async function updateDept(
   body: Partial<SysDept> & { deptId: number },
@@ -363,8 +257,6 @@ export async function updateDept(
     body: JSON.stringify(body),
   })
 }
-
-
 
 // ===================== config 模块 =====================
 
@@ -384,10 +276,6 @@ export async function getConfig(configId: string | number): Promise<ApiResult<Sy
   return fetchApi<SysConfig>(`/api/admin/config/${configId}`)
 }
 
-
-
-
-
 export async function updateConfig(
   body: Partial<SysConfig> & { configId: number },
 ): Promise<ApiResult<SysConfig>> {
@@ -397,19 +285,7 @@ export async function updateConfig(
   })
 }
 
-
-
-
-
 // ===================== post 模块 =====================
-
-
-
-
-
-
-
-
 
 export async function updatePost(
   body: Partial<SysPost> & { postId: number },
@@ -420,17 +296,7 @@ export async function updatePost(
   })
 }
 
-
-
 // ===================== notice 模块 =====================
-
-
-
-
-
-
-
-
 
 export async function updateNotice(
   body: Partial<SysNotice> & { noticeId: number },
@@ -441,17 +307,7 @@ export async function updateNotice(
   })
 }
 
-
-
 // ===================== dict type 模块 =====================
-
-
-
-
-
-
-
-
 
 export async function updateDictType(
   body: Partial<SysDictType> & { dictId: number },
@@ -462,23 +318,7 @@ export async function updateDictType(
   })
 }
 
-
-
-
-
-
-
 // ===================== dict data 模块 =====================
-
-
-
-
-
-
-
-
-
-
 
 export async function updateDictData(
   body: Partial<SysDictData> & { dictCode: number },
@@ -489,17 +329,7 @@ export async function updateDictData(
   })
 }
 
-
-
 // ===================== logininfor 模块 =====================
-
-
-
-
-
-
-
-
 
 export async function cleanLogininfor(): Promise<ApiResult<{ success: boolean }>> {
   return fetchApi<{ success: boolean }>('/api/admin/logininfor/clean', { method: 'DELETE' })
@@ -507,27 +337,6 @@ export async function cleanLogininfor(): Promise<ApiResult<{ success: boolean }>
 
 // ===================== operlog 模块 =====================
 
-
-
-
-
-
-
-
-
 // ===================== circles/posts 模块（圈子动态管理） =====================
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

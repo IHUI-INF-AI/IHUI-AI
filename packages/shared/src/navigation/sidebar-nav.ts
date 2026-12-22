@@ -17,44 +17,8 @@
  */
 
 /** 图标身份（各端映射到本端图标库的同义图形，不是组件本身） */
-type SidebarNavIconKey =
-  | 'home'
-  | 'layoutGrid'
-  | 'usersRound'
-  | 'wallet'
-  | 'sparkles'
-  | 'shieldCheck'
-  | 'graduationCap'
-  | 'user'
-  | 'terminal'
 
 /** 高级/运维分档（web 端降噪用；iOS/安卓/小程序不消费，继承规则由 web filterNavItemsByTier 负责） */
-type SidebarNavAdvancedTier = 'developer' | 'relayOps' | 'advancedAi' | 'experimental'
-
-interface SidebarNavSourceEntry {
-  /** 稳定身份：各端「key → 本端目标」映射表的键（不用 href/label 当 key，文案改名不漂移） */
-  key: string
-  /** 分组稳定键（同组多条时按清单出现顺序聚组） */
-  groupKey: string
-  /** 组标题 i18n 键（web 走 useTranslations('nav')；首页组为空串 = 不渲染组标题） */
-  groupLabelKey: string
-  /** 组标题中文兜底（缺 i18n 键时展示，三端同一份文案） */
-  groupLabel: string
-  /** 热门组：标题强化档（web/RN 的 hot 视觉） */
-  groupVariant?: 'hot'
-  /** 条目 i18n 键 */
-  itemLabelKey: string
-  /** 条目中文兜底 */
-  itemLabel: string
-  /** 图标身份 */
-  iconKey: SidebarNavIconKey
-  /** web 路径（web 直用；RN/小程序可作为 WebView / web-view 的降级落点） */
-  webHref: string
-  /** 仅管理员（roleId ≥ 1）可见；与 web `adminOnly` 同判据，最终硬闸仍在后端 */
-  adminOnly?: boolean
-  /** 高级档（web 端降噪） */
-  advancedOnly?: SidebarNavAdvancedTier
-}
 
 /**
  * 清单本体：顺序即三端渲染顺序。
@@ -62,108 +26,6 @@ interface SidebarNavSourceEntry {
  * 与 `apps/web/src/components/sidebar/nav-data.ts` 的 `NAV_GROUPS` 逐条等值
  * （2026-11-23 抽取；web 侧已改为由本清单派生，端内不再直写）。
  */
-export const SIDEBAR_NAV_SOURCE: readonly SidebarNavSourceEntry[] = [
-  {
-    key: 'home',
-    groupKey: 'homeGroup',
-    groupLabelKey: '',
-    groupLabel: '',
-    itemLabelKey: 'home',
-    itemLabel: '首页',
-    iconKey: 'home',
-    webHref: '/',
-  },
-  {
-    key: 'hr',
-    groupKey: 'hr',
-    groupLabelKey: 'hrGroup',
-    groupLabel: '人事部',
-    itemLabelKey: 'hrGroup',
-    itemLabel: '人事部',
-    iconKey: 'usersRound',
-    webHref: '/domains/hr',
-  },
-  {
-    key: 'finance',
-    groupKey: 'finance',
-    groupLabelKey: 'financeGroup',
-    groupLabel: '财务部',
-    itemLabelKey: 'financeAi',
-    itemLabel: '财务部',
-    iconKey: 'wallet',
-    webHref: '/finance-ai',
-  },
-  {
-    key: 'ai',
-    groupKey: 'ai',
-    groupLabelKey: 'aiGroupLabel',
-    groupLabel: 'AI',
-    itemLabelKey: 'aiGroupLabel',
-    itemLabel: 'AI',
-    iconKey: 'sparkles',
-    webHref: '/domains/ai',
-  },
-  {
-    key: 'admin',
-    groupKey: 'admin',
-    groupLabelKey: 'adminGroupLabel',
-    groupLabel: '管理',
-    itemLabelKey: 'adminGroupLabel',
-    itemLabel: '管理',
-    iconKey: 'shieldCheck',
-    webHref: '/domains/admin',
-    adminOnly: true,
-  },
-  {
-    key: 'edu',
-    groupKey: 'edu',
-    groupLabelKey: 'eduGroup',
-    groupLabel: '教育',
-    itemLabelKey: 'eduHubTitle',
-    itemLabel: '教育',
-    iconKey: 'graduationCap',
-    webHref: '/domains/edu',
-  },
-  {
-    key: 'content',
-    groupKey: 'content',
-    groupLabelKey: 'contentGroup',
-    groupLabel: '内容',
-    itemLabelKey: 'contentHubTitle',
-    itemLabel: '内容',
-    iconKey: 'layoutGrid',
-    webHref: '/domains/content',
-  },
-  {
-    key: 'trade',
-    groupKey: 'trade',
-    groupLabelKey: 'tradeGroup',
-    groupLabel: '交易',
-    itemLabelKey: 'tradeHubTitle',
-    itemLabel: '交易',
-    iconKey: 'wallet',
-    webHref: '/domains/trade',
-  },
-  {
-    key: 'personal',
-    groupKey: 'personal',
-    groupLabelKey: 'personalGroup',
-    groupLabel: '个人中心',
-    itemLabelKey: 'user',
-    itemLabel: '个人中心',
-    iconKey: 'user',
-    webHref: '/domains/personal',
-  },
-  {
-    key: 'developer',
-    groupKey: 'developer',
-    groupLabelKey: 'developerGroup',
-    groupLabel: '开发者',
-    itemLabelKey: 'developerTools',
-    itemLabel: '开发者工具',
-    iconKey: 'terminal',
-    webHref: '/domains/developer',
-    advancedOnly: 'developer',
-  },
-]
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+export {};

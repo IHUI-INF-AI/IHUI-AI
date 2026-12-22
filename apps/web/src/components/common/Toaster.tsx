@@ -74,7 +74,7 @@ function localizeErrorArgs(args: unknown[], locale: string): unknown[] {
 }
 
 // 创建 toast 代理:所有方法调用都派发 window 事件,由 Toaster 统一处理
-export const toastProxy = Object.assign(
+const toastProxy = Object.assign(
   (message: string, data?: unknown) => dispatchToast('message', [message, data]),
   {
     success: (message: string, data?: unknown) => dispatchToast('success', [message, data]),

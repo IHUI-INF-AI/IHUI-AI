@@ -25,7 +25,7 @@ import { truncateText } from '@ihui/shared/utils/truncate'
 
 export { entityIdFromPath, pageNameFromPath } from '@ihui/shared/chat/page-names'
 
-export interface PageContext {
+interface PageContext {
   /** 当前路径(不含查询串) */
   pathname: string
   /** 面向用户的中文页面名(路由词典命中,未命中则取末段可读化) */

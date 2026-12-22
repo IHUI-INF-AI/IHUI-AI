@@ -30,7 +30,8 @@
  * - 否则 → 维持当前倍率
  */
 import { toFiniteNumberOrNull as parseNullableNumber } from '@ihui/shared/utils/number-guard'
-import { eq, and, gte, gt, lte, asc, desc, sql, isNull, or } from 'drizzle-orm'
+import { eq, and, gte, asc, desc, sql, isNull, or } from 'drizzle-orm'
+
 import { db, dbRead } from '../db/index.js'
 import {
   modelPriceHistory,
@@ -211,21 +212,6 @@ export async function getPriceHistory(
  * 查当前生效的限时折扣(计费时叠加在 relay_multiplier 之上)。
  * 条件:enabled = true AND starts_at <= now AND ends_at > now
  */
-export async function getActiveDiscounts(): Promise<PriceDiscountSchedule[]> {
-  const now = new Date()
-  return dbRead
-    .select()
-    .from(priceDiscountSchedules)
-    .where(
-      and(
-        eq(priceDiscountSchedules.enabled, true),
-        lte(priceDiscountSchedules.startsAt, now),
-        // 与活动解析器一致:结束时刻当刻即失效(右开区间)。
-        gt(priceDiscountSchedules.endsAt, now),
-      ),
-    )
-    .orderBy(asc(priceDiscountSchedules.startsAt))
-}
 
 // =============================================================================
 // 4. getPricingSuggestions — 动态调价建议

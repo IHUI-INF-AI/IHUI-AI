@@ -111,7 +111,6 @@ function ensureDir(dir: string): void {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
 }
 
-
 function nowSec(): number {
   return Date.now() / 1000
 }
@@ -197,7 +196,7 @@ function atomicWriteText(file: string, content: string): void {
 
 /** Swarm 内部席位（coordinator/worker/reviewer），不是注册表 AgentRole 的 10+custom。 */
 type SwarmSeat = 'coordinator' | 'worker' | 'reviewer'
-export type SwarmAgentRole = SwarmSeat
+type SwarmAgentRole = SwarmSeat
 type SwarmStatus = 'planning' | 'executing' | 'completed' | 'failed'
 
 interface SwarmAgent {
@@ -213,7 +212,7 @@ interface SwarmAgent {
   dependencies: string[]
 }
 
-export interface SwarmPlan {
+interface SwarmPlan {
   swarmId: string
   /** F-402:属主用户 —— 所有读取/推进/终止入口都按 (swarmId, ownerId) 定位,防跨用户劫持。 */
   ownerId: string
@@ -1415,7 +1414,7 @@ export const agentLoop = new AgentLoopRuntime()
 // 4. Sandbox — 沙箱执行环境（子进程隔离）
 // =============================================================================
 
-export type SandboxMode = 'read-only' | 'workspace-write' | 'danger-full-access'
+type SandboxMode = 'read-only' | 'workspace-write' | 'danger-full-access'
 
 /**
  * 2026-11-01 安全强化:git 在二进制白名单里,却**既不在 NETWORK_COMMANDS 也不在文件工具集**
@@ -2980,7 +2979,7 @@ export const checkpointManager = new CheckpointManager()
 // 10. BackgroundAgents — 后台长时运行 Agent
 // =============================================================================
 
-export type BgAgentStatus = 'running' | 'completed' | 'failed' | 'cancelled'
+type BgAgentStatus = 'running' | 'completed' | 'failed' | 'cancelled'
 
 /**
  * F-40:后台 Agent 表的上限与终态保留时长(秒)。
@@ -4384,7 +4383,7 @@ export const personaRegistry = new PersonaRegistry()
 // 13. Routines — 例行程序（定时执行 Agent 任务）
 // =============================================================================
 
-export interface Routine {
+interface Routine {
   id: string
   /**
    * 属主(F-301)。旧 routines.json 记录没有该字段(JSON 里也没有创建者信息,

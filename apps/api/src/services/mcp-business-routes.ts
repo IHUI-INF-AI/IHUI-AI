@@ -48,7 +48,7 @@ interface BusinessRoute {
  * 这里是传输面的独立清单,测试会断言它和 Fastify 源文件里的 `server.<method>(...)`
  * 数量/路径一致,防止以后新增路由只改一边。
  */
-export const MCP_BUSINESS_ROUTES: readonly BusinessRoute[] = [
+const MCP_BUSINESS_ROUTES: readonly BusinessRoute[] = [
   { pattern: '/mcp/projects', methods: ['GET', 'POST'] },
   { pattern: '/mcp/projects/:id', methods: ['GET', 'DELETE'] },
   { pattern: '/mcp/projects/:projectId/performance', methods: ['GET'] },

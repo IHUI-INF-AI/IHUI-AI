@@ -97,7 +97,7 @@ function withTimeout<T>(
  * **那个 server 实现了什么**。两侧以 `LspRequestKind` 为唯一公共维度 ——
  * 新增一门请求要先扩 `LSP_REQUEST_KINDS`,漏投影会被语言表门 T5 点名。
  */
-export function buildClientCapabilities(kinds: readonly LspRequestKind[]): InitializeParams['capabilities'] {
+function buildClientCapabilities(kinds: readonly LspRequestKind[]): InitializeParams['capabilities'] {
   const has = (k: LspRequestKind): boolean => kinds.includes(k);
   const caps: InitializeParams['capabilities'] = {
     textDocument: {

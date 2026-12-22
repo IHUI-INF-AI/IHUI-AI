@@ -86,7 +86,7 @@ export interface NewsListArticle {
 }
 
 /** 资讯表裸行(列表 / 置顶 / 分类列表接口实回同形,多出的字段忽略) */
-export interface NewsArticleSourceRow {
+interface NewsArticleSourceRow {
   id?: string | number | null
   title?: string | null
   summary?: string | null

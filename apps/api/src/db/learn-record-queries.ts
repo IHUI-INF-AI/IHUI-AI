@@ -149,7 +149,7 @@ async function appendRecordLog(data: {
  * 仅当当前状态非已完成时才判定(避免重复设置)。
  * 返回更新后的记录。
  */
-export async function checkAutoComplete(recordId: string): Promise<LessonRecord | undefined> {
+async function checkAutoComplete(recordId: string): Promise<LessonRecord | undefined> {
   const rows = await db.select().from(lessonRecords).where(eq(lessonRecords.id, recordId)).limit(1)
   const record = rows[0]
   if (!record) return undefined

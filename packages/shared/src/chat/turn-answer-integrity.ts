@@ -171,7 +171,7 @@ export function shouldAppendTurnFallback(
  * 新建答案行所需的平台字段由调用方注入 —— 共享层不生成消息 id
  * (`use-chat.ts` 的 `nextId()` 是各端自增序列,共享层若另造一套会产出两种 id 形态)。
  */
-export interface TurnAnswerRowHost<T extends TurnAnswerEntry> {
+interface TurnAnswerRowHost<T extends TurnAnswerEntry> {
   readonly createAnswerRow: (content: string) => T
 }
 

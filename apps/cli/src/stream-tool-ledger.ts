@@ -30,7 +30,7 @@
 import { createHash } from 'node:crypto'
 
 /** 单条登记项的状态机(只前进不回退) */
-export type LedgerState = 'registered' | 'started' | 'settled' | 'lost'
+type LedgerState = 'registered' | 'started' | 'settled' | 'lost'
 
 interface RecoveryAnchor {
   /** 会话内轮次(1 起) */

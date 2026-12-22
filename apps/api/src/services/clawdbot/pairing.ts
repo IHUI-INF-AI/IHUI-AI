@@ -23,7 +23,7 @@ interface PairingRequest {
   metadata?: Record<string, unknown>
 }
 
-export interface PairingSession {
+interface PairingSession {
   id: string
   userId: string
   deviceId: string

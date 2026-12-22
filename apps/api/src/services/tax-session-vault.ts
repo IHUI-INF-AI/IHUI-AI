@@ -39,7 +39,7 @@ export type { TaxCookie } from './tax-session-renewal.js'
 
 export const DEFAULT_ACCOUNT_KEY = 'admin'
 const TAX_PLATFORM = 'tax_jilin'
-export const TAX_HOME_URL = 'https://etax.jilin.chinatax.gov.cn:8443/loginb/'
+const TAX_HOME_URL = 'https://etax.jilin.chinatax.gov.cn:8443/loginb/'
 const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
 
 export interface TaxCredentials {

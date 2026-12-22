@@ -5,7 +5,7 @@
 import { useTt, type TtFn } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 
-export interface PriceOption {
+interface PriceOption {
   id: string
   name: string
   price: number

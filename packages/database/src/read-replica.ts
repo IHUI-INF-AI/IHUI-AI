@@ -26,7 +26,7 @@ interface SqlLogEvent {
 /** SQL 日志回调类型。 */
 export type SqlLoggerFn = (event: SqlLogEvent) => void
 
-export interface DatabaseConfig {
+interface DatabaseConfig {
   url: string
   /** 单读副本 URL（向后兼容；有 replicas 时忽略此项） */
   readReplicaUrl?: string

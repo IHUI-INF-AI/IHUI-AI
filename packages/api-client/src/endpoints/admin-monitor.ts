@@ -8,11 +8,9 @@
  * 覆盖定时任务、任务日志、RuoYi 定时任务、在线用户模块 */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData, type PageQuery } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -73,23 +71,9 @@ export interface SysJobLog {
   [key: string]: unknown
 }
 
-
-
-
-
 // ===================== schedule/tasks（定时任- 公共只读=====================
 
-
-
-
-
-
-
-
-
 // ===================== schedule（别名端- 创建/更新/删除/完成=====================
-
-
 
 export async function updateScheduleTask(
   id: string,
@@ -101,23 +85,7 @@ export async function updateScheduleTask(
   })
 }
 
-
-
-
-
 // ===================== admin/schedule/tasks（定时任- 管理员写操作=====================
-
-
-
-
-
-
-
-
-
-
-
-
 
 // ===================== admin/job（RuoYi 定时任务=====================
 
@@ -131,8 +99,6 @@ export async function getJob(jobId: number | string): Promise<ApiResult<{ data: 
   return fetchApi<{ data: SysJob }>(`/api/admin/job/${jobId}`)
 }
 
-
-
 export async function updateJob(
   body: Partial<SysJob> & { jobId: number },
 ): Promise<ApiResult<{ job: SysJob }>> {
@@ -141,20 +107,6 @@ export async function updateJob(
     body: JSON.stringify(body),
   })
 }
-
-
-
-export async function runJob(
-  jobId: number,
-  jobGroup?: string,
-): Promise<ApiResult<{ jobId: number; message: string }>> {
-  return fetchApi<{ jobId: number; message: string }>('/api/admin/job/run', {
-    method: 'PUT',
-    body: JSON.stringify({ jobId, jobGroup }),
-  })
-}
-
-
 
 // ===================== admin/job/log（RuoYi 任务日志=====================
 
@@ -170,13 +122,6 @@ export async function cleanJobLogs(): Promise<ApiResult<Record<string, unknown>>
 
 // ===================== admin/online（在线会- refresh_tokens=====================
 
-
-
-
-
 // ===================== admin/online-users（在线用- online_users 表） =====================
-
-
-
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

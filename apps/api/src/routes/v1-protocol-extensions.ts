@@ -44,7 +44,7 @@ interface ProtocolExtensionResult {
  * 检测 stream_options.include_usage,标记需要在流式最后一个 chunk 注入 usage。
  * 仅当 stream=true 且未显式关闭 include_usage 时返回 true。
  */
-export function detectStreamUsage(request: ChatCompletionRequest): boolean {
+function detectStreamUsage(request: ChatCompletionRequest): boolean {
   return request.stream === true && request.stream_options?.include_usage !== false
 }
 
@@ -85,7 +85,7 @@ export function buildStreamUsageChunk(
  * 若启用 json_schema:透传 response_format 给上游 + 在 system message 末尾追加 schema 提示。
  * 否则返回 modified=false,openaiBody 为空(由调用方决定是否透传 text/json_object)。
  */
-export function applyJsonSchemaResponseFormat(request: ChatCompletionRequest): {
+function applyJsonSchemaResponseFormat(request: ChatCompletionRequest): {
   modified: boolean
   openaiBody: Record<string, unknown>
 } {

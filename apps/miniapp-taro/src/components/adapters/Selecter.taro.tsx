@@ -34,7 +34,7 @@ interface SelecterOption {
   [key: string]: unknown
 }
 
-export interface SelecterProps {
+interface SelecterProps {
   type?: SelecterType
   options: Array<string | SelecterOption | Record<string, unknown>>
   defaultVal?: string

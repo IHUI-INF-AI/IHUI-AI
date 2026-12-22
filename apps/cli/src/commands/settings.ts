@@ -821,7 +821,7 @@ export function resolveEffectiveConfig(args: {
  * - permissionMode / temperature / maxTokens / maxIterations 在传入 V2 cli 层前
  *   做与 resolveEffectiveConfig 一致的校验,避免非法值污染 settings 导致回退失效。
  */
-export function loadSettingsV2(args: {
+function loadSettingsV2(args: {
   cliApiUrl?: string;
   cliApiKey?: string;
   cliApiSecret?: string;

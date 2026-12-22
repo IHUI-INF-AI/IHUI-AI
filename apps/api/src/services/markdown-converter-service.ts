@@ -90,7 +90,7 @@ async function loadAnydoc(): Promise<AnydocModule | null> {
 const PURE_TEXT_CONVERT_EXTS = PLAIN_TEXT_EXTS
 
 /** anydoc 主路径覆盖的扩展名(小写含点;由 shared MARKDOWN_CONVERT_EXTS 派生)。 */
-export const ANYDOC_EXTS = new Set(
+const ANYDOC_EXTS = new Set(
   [...MARKDOWN_CONVERT_EXTS]
     .filter((ext) => !PURE_TEXT_CONVERT_EXTS.has(ext))
     .map((ext) => `.${ext}`),
@@ -541,10 +541,6 @@ export async function convertToMarkdownDetailed(
  * @param filePath 文件绝对/相对路径
  * @returns Markdown 字符串；失败或不支持的类型返回空字符串
  */
-export async function convertToMarkdown(filePath: string): Promise<string> {
-  const result = await convertToMarkdownDetailed(filePath)
-  return result.markdown
-}
 
 // ============================================================================
 // 内嵌资产提取(extractDocumentAssets)

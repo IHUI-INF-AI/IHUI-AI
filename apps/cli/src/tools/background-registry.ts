@@ -1431,7 +1431,7 @@ function setTerminalNoticeSink(sink: TerminalNoticeSink | null): void {
  *  - `timed-out-unknown`  窗口用尽仍未终态 ⇒ **未知**;既不得当成功也不得当失败
  *  - `gone`               任务不在注册表里(不存在或已被裁掉)⇒ 无人能为其负责
  */
-export type WaitForTaskState = 'settled' | 'still-running' | 'timed-out-unknown' | 'gone';
+type WaitForTaskState = 'settled' | 'still-running' | 'timed-out-unknown' | 'gone';
 
 interface WaitForTaskResult {
   state: WaitForTaskState;
@@ -1512,7 +1512,7 @@ export async function waitForTask(id: string, timeoutMs = 30_000): Promise<WaitF
  * "全都结束了"和"我什么都没等到"。所以到点没终态的那些必须**逐名**落在 `unknown`,
  * 而不是被折进 `settled` 或干脆不报。
  */
-export interface SettleAllInFlightResult {
+interface SettleAllInFlightResult {
   /** 在窗口内**观察到终态**的任务数(唯一的"结束了"凭据)。 */
   settled: number;
   /** 到点仍未终态(或此刻还在跑)的任务 id —— 结果无从判定,不等于没结束也不等于结束。 */
@@ -1646,7 +1646,7 @@ export async function killTask(
 }
 
 /** G-816029 级联结算的结论形状:**三类各报各的**,不许塌成一个布尔或一个数。 */
-export interface AgentCascadeSettleReport {
+interface AgentCascadeSettleReport {
   /** 入口时刻该 agent 名下**在飞**的任务数(级联只结算这一批;窗口内新派生的不在此列 —— 与 settleAllInFlight ① 同判)。 */
   inFlightAtEntry: number;
   /** 窗口内**观察到终态确认**的任务 id(唯一的"结束了"凭据)。 */

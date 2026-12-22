@@ -295,16 +295,6 @@ export interface AiModelData {
  * - miniapp-taro: 扁平 props,本地 AiModelCardProps extends AiModelCardMinimalProps
  *   并追加 description/extra/className
  */
-export interface AiModelCardMinimalProps {
-  /** 模型名称 */
-  name: string
-  /** 模型图标 URL */
-  icon?: string
-  /** 标签列表 */
-  tags?: string[]
-  /** 点击回调 */
-  onClick?: () => void
-}
 
 // ===== VoiceInput =====
 /**

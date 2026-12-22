@@ -73,7 +73,7 @@ export interface PermissionLease {
   callsUsed: number;
 }
 
-export interface GrantLeaseInput {
+interface GrantLeaseInput {
   scope: string;
   capabilities: readonly string[];
   grantor: LeaseGrantor;

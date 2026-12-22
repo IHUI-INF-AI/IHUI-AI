@@ -269,7 +269,7 @@ export async function queryUsedDetailed(): Promise<UsedRecord[]> {
 }
 
 /** 「号码相关短信」全局时间线记录项(内容对非收取者打码,只透出时间与标记) */
-export interface RelatedMsgRecord {
+interface RelatedMsgRecord {
   /** 记录时间(HH:MM,平台时间线原样,无日期) */
   time: string
   /** 平台可见性标记(Y/N,语义未公开,原样透传) */

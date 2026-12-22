@@ -176,7 +176,7 @@ export const ERROR_CATEGORIES = [
 ] as const satisfies readonly ErrorCategory[]
 
 /** 判别式失败 outcome strict schema:未知字段判失败,新字段一律 optional。 */
-export const FailureOutcomeSchema = z.strictObject({
+const FailureOutcomeSchema = z.strictObject({
   ok: z.literal(false),
   failureStage: z.enum(FAILURE_STAGES),
   errorCategory: z.enum(ERROR_CATEGORIES),
@@ -189,7 +189,7 @@ export const FailureOutcomeSchema = z.strictObject({
   attribution: z.string().optional(),
 })
 
-export type FailureOutcome = z.infer<typeof FailureOutcomeSchema>
+type FailureOutcome = z.infer<typeof FailureOutcomeSchema>
 
 /**
  * 判定器:值是不是一个判别式失败 outcome。

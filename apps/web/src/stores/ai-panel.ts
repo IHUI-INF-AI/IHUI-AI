@@ -49,7 +49,7 @@ export interface ActiveWorkspace {
 /** 浮窗位置哨兵:-1 = 未初始化。首次落到 lib/ai-panel-bucket 的 resolveFloatRect 解析成
  *  「工作区左下角、向上展开」;用户手动拖动后会记住落点(2026-12-09 用户要求"深度调整使用方便"),
  *  位置越界一律由 resolveFloatRect 的 8px 边距收口,所以换小屏也不会跑出视野。 */
-export const FLOAT_DEFAULT_POSITION = { x: -1, y: -1 }
+const FLOAT_DEFAULT_POSITION = { x: -1, y: -1 }
 
 /** 浮窗默认尺寸(首次打开 / 刷新后回默认;用户拖拽任意边角后持久化偏好)。
  *  高度这一档固定 600 只作"SSR 与服务端首帧"的一致性值:真实默认高度按视口 88% 由

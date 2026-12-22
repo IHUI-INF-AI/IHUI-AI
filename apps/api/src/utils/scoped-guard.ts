@@ -858,7 +858,7 @@ function isBuiltQuery(candidate: unknown): candidate is BuiltQuery {
  * 位置参数索引:`[query, fields, name, isResponseInArrayMode, customResultMapper, queryMetadata, cacheConfig]`
  * —— 第 6 位是 drizzle 自带的 `{type, tables}` 元数据(关系查询/裸 SQL 不传)。
  */
-export function enforceDbAccessForPreparedQuery(args: readonly unknown[]): void {
+function enforceDbAccessForPreparedQuery(args: readonly unknown[]): void {
   if (!currentPrincipalScope()) return
   const principal = currentPrincipal()
   if (!isDataScopeEnforced(principal)) return

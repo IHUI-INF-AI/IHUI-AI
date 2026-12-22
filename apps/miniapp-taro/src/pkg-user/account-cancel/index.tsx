@@ -19,7 +19,7 @@ import { onToast } from '@/host/on-toast'
  * 共享 AccountCancelScreen 的 i18n 键 → 本端既有词条。
  * 未列出的键按原样走 i18n(不得回落到裸 key;门 299 T13/T15 逐键断言)。
  */
-export const ACCOUNT_CANCEL_TEXT: Record<string, string> = {
+const ACCOUNT_CANCEL_TEXT: Record<string, string> = {
   'settings.accountDeletionTitle': 'accountCancel.title',
   'settings.accountDeletionWarning': 'accountCancel.warning',
   'settings.accountDeletionPhoneLabel': 'accountCancel.phoneLabel',

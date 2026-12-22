@@ -196,7 +196,7 @@ export function isTraeAuthFailure(e: unknown): boolean {
  * 属于账号×模型的能力不匹配,不是账号失效,也不该等上游 SSE 回 1005 才换号——
  * 提前快速失败,转发层不罚号,继续找同平台有资格的其他套餐账号或其他平台。
  */
-export class TraePlanRestrictedError extends Error {
+class TraePlanRestrictedError extends Error {
   readonly model: string
   readonly accountPlanId: number
   readonly allowedPlanIds: number[]

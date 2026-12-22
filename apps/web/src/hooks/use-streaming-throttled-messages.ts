@@ -14,7 +14,7 @@ import * as React from 'react'
  * 重渲染与派生扫描。非流式时立即同步(零延迟);流式期间用定时器采样最新值,既保留
  * 「流式实时更新」的可感知体验,又把重算频率收敛到 4 次/秒。
  */
-export const STREAMING_MESSAGES_SAMPLE_MS = 250
+const STREAMING_MESSAGES_SAMPLE_MS = 250
 
 interface SubscribableStore<TState> {
   getState: () => TState

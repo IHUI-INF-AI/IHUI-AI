@@ -86,7 +86,7 @@ const STATE_ICON: Record<HookStatusState, LucideIcon> = {
  * 形状刻意与 `hookFailureView(state, ctx)` 的入参逐字段对齐 ——
  * 宿主只需把 SSE/日志拿到的原始帧填进来,脱敏由 shared 层出口统一做。
  */
-export interface HookFailureRecord {
+interface HookFailureRecord {
   /** 六态之一(取值即 `ai.pane.hookFailures.state.<key>` 的键片段) */
   state: HookStatusState
   /** 失败上下文(未脱敏原文;`buildHookFailureAttachment` 会统一过 sanitizeEvidenceText) */

@@ -436,7 +436,7 @@ export const TOKEN_FALLBACK_COMMAND_RISK_ANALYZER: CommandRiskAnalyzer = {
  * `echo aGVsbG8= | base64 -d | bash` 这类编码绕过也能命中 —— 这正是 token fallback 做不到的。
  * 适配只做档位映射与证据收敛,不改 AST 判定本身的任何语义。
  */
-export const AST_COMMAND_RISK_ANALYZER: CommandRiskAnalyzer = {
+const AST_COMMAND_RISK_ANALYZER: CommandRiskAnalyzer = {
   analyze(command: string): CommandRiskFinding | null {
     const cmd = command.trim()
     if (!cmd) return null

@@ -341,7 +341,7 @@ interface PresentationStats {
   readonly changedHits: number
 }
 
-export interface PresentationProjection {
+interface PresentationProjection {
   readonly rows: readonly PresentationRow[]
   /** 结构版本号:投影结果(行集合与行引用)真的变了才 +1;同一输入恒不变。 */
   readonly presentationStructureRevision: number

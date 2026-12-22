@@ -50,7 +50,7 @@ export interface AdminCategory {
   createdAt?: string
 }
 
-export interface AdminCategoryForm {
+interface AdminCategoryForm {
   pid: string
   name: string
   sort: string

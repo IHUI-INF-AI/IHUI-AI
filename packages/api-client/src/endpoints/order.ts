@@ -10,7 +10,7 @@ import { buildQs, type PageData } from '../utils.js'
 export type OrderStatus =
   'pending' | 'paid' | 'cancelled' | 'refunding' | 'refunded' | 'completed' | 'failed'
 
-export type OrderType = 'course' | 'vip' | 'live' | 'product' | 'recharge'
+type OrderType = 'course' | 'vip' | 'live' | 'product' | 'recharge'
 
 export interface Order {
   id: string

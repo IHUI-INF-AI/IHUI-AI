@@ -922,7 +922,7 @@ function digestOfHooksBundle(surface: unknown): string {
  * 换成 webhook(或反之)是最需要重新确认的一次改动,而两者共用字段可能一字未动。
  * kind 由声明自身推出(webhook 有值即 webhook),不依赖任何外部登记。
  */
-export function digestOfHookDeclaration(entry: unknown): string {
+function digestOfHookDeclaration(entry: unknown): string {
   const rec = (entry ?? {}) as Record<string, unknown>;
   const kind = typeof rec.webhook === 'string' && rec.webhook.length > 0 ? 'webhook' : 'command';
   const material = `${DECL_DIGEST_PREFIX}\u0000${kind}\u0000${canonicalizeArgs(entry ?? {})}`;

@@ -52,7 +52,7 @@ export interface RegistryFetchFailure {
 }
 
 /** 聚合拉取结果:失败必须随结果返回,不能压成"上游没有数据"。 */
-export interface RegistryFetchResult {
+interface RegistryFetchResult {
   items: RawRegistryItem[]
   failures: RegistryFetchFailure[]
   /** 实际尝试的 源×类型 组合数,用于把"全部失败"与"真的没数据"分开。 */

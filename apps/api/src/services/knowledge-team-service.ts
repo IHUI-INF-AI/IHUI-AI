@@ -49,7 +49,7 @@ const ROLE_RANK: Record<TeamKnowledgeRole, number> = { viewer: 1, editor: 2, own
 /** 团队角色(team_members.role)中可直接升为空间 owner 的那两档 */
 const TEAM_ROLE_IMPLYING_SPACE_OWNER = new Set(['owner', 'admin'])
 
-export interface Actor {
+interface Actor {
   /** 令牌主体 id,路由层从 authenticate() 结果取,绝不来自请求体 */
   userId: string
 }

@@ -13,7 +13,7 @@ import { getRecentFilesForMention } from '@ihui/api-client'
  * 把后端返回的 mimeType 转换为短标签(image/png → PNG,application/pdf → PDF)。
  * 没有 mimeType 时回退为 "FILE"。
  */
-export function mimeToLabel(mimeType: string): string {
+function mimeToLabel(mimeType: string): string {
   if (!mimeType) return 'FILE'
   const sep = mimeType.indexOf('/')
   if (sep < 0) return mimeType.toUpperCase()

@@ -46,7 +46,7 @@ const CONTENT_EDITABLE_SELECTOR =
 const MONACO_SELECTOR = '.monaco-editor'
 const INTERACTIVE_SELECTOR = `input:not([type="hidden"]), select, textarea, button, a[href], [role="button"], [role="combobox"], ${CONTENT_EDITABLE_SELECTOR}, ${MONACO_SELECTOR}`
 
-export interface UiActionResult {
+interface UiActionResult {
   ok: boolean
   data?: Record<string, unknown>
   errorCode?: AgentActionErrorCode

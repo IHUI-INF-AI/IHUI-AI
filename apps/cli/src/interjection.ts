@@ -12,7 +12,7 @@ import { padNumber } from '@ihui/shared/utils/pad'
 
 type InterjectionPriority = 'low' | 'normal' | 'high' | 'critical'
 
-export interface Interjection {
+interface Interjection {
   id: string
   content: string
   priority: InterjectionPriority

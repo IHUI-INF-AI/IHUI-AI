@@ -41,7 +41,7 @@ interface InputInfo {
   placeholder: string
 }
 
-export interface FrameInput {
+interface FrameInput {
   size: Size
   header: HeaderInfo
   /** 未折行的转录逻辑行 */

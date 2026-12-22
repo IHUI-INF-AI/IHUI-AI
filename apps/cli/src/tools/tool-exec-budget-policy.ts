@@ -14,10 +14,10 @@
 /** 默认档 30 分钟。取值依据:本仓工具自身最长的一档限是后台任务等待 600s
  *  与 DAP stopped 事件 300s,默认档必须显著高于所有自限档;30 min = 最长自限 × 3。
  *  需要更长的工具**显式声明** `execBudget`,不得为消红去抬这一档。 */
-export const TOOL_EXEC_BUDGET_DEFAULT_MS = 30 * 60_000;
+const TOOL_EXEC_BUDGET_DEFAULT_MS = 30 * 60_000;
 
 /** 硬封顶 60 分钟:默认档 / 工具声明 / 环境变量覆盖都不得越过。 */
-export const TOOL_EXEC_BUDGET_MAX_MS = 60 * 60_000;
+const TOOL_EXEC_BUDGET_MAX_MS = 60 * 60_000;
 
 /** 结算宽限:到点后先 abort,再给 handler 这么多时间收尾;仍不 settle 就停止等待并代为结算。 */
 export const TOOL_EXEC_BUDGET_SETTLE_GRACE_MS = 5_000;

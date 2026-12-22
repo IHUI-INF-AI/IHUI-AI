@@ -199,7 +199,7 @@ export class DaemonSupervisorHandshake {
 // 交接判据 + worker 集合追踪
 // ---------------------------------------------------------------------------
 
-export type HandoffVerdict = 'stay' | 'exit' | 'unjudged'
+type HandoffVerdict = 'stay' | 'exit' | 'unjudged'
 
 /**
  * 一次性交接自退判据：名下无存活 worker 且父通道已断开 ⇒ exit；

@@ -22,7 +22,7 @@ import { db } from '../db/index.js'
 import { logger } from './clawdbot/logger.js'
 
 /** wiki 上下文注入字符上限(超出截断,防撑爆上下文窗口) */
-export const MAX_WIKI_CONTEXT_CHARS = 8000
+const MAX_WIKI_CONTEXT_CHARS = 8000
 
 /** 截断提示语(与正文以空行分隔) */
 const TRUNCATED_HINT = '\n\n…（项目百科已截断）'

@@ -16,7 +16,6 @@ import type { ApiResult } from '@ihui/types';
 
 import { fetchApi } from '../client.js';
 
-
 interface LspPositionInput {
   workspacePath: string
   file: string
@@ -33,9 +32,7 @@ interface LspReferencesInput extends LspPositionInput {
   includeDeclaration?: boolean
 }
 
-
-
-export interface LspLocation {
+interface LspLocation {
   file: string
   line: number
   column: number

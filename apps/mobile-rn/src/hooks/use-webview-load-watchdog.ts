@@ -14,7 +14,7 @@ import { useEffect, useRef } from 'react'
  * 单一实现:WebViewScreen(管理后台/门户)与 ChatToolsScreen(Web 对话)共用,
  * 避免两屏各写一份超时后漂移。定时器在 loading 转 false 时立刻清掉,成功路径零副作用。
  */
-export const WEBVIEW_LOAD_TIMEOUT_MS = 20_000
+const WEBVIEW_LOAD_TIMEOUT_MS = 20_000
 
 export function useWebviewLoadWatchdog(loading: boolean, onTimeout: () => void): void {
   // 用 ref 持有最新回调:调用方每次 render 传新闭包不会重启动定时器

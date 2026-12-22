@@ -254,13 +254,6 @@ export function createConversation(input: { title?: string; model?: string } = {
 }
 
 /** auto 模式号池决策结果(2026-11-22 立):pool=走 /ws/relay/chat;platform=照旧上行 'auto' */
-interface AutoResolveChatResult {
-  channel: 'pool' | 'platform'
-  /** channel='pool' 时的号池模型 id;platform 恒 null(平台侧由 ai-service 现场解析) */
-  model: string | null
-  /** 命中来源:own=本人号池 / ops=运营池公开 */
-  source: 'own' | 'ops' | null
-}
 
 /**
  * 聊天 auto 模式的号池决策(POST /api/chat/auto-resolve,2026-11-22 立)。
@@ -270,24 +263,6 @@ interface AutoResolveChatResult {
  * 里 channel='pool' 的 id
  * 过滤剔除。失败/判不了服务端一律回 platform,前端无需特判(失效方向恒为现状)。
  */
-export function autoResolveChat(
-  input: {
-    promptTail: string
-    promptChars: number
-    hasTools: boolean
-    poolCandidates: string[]
-  },
-  opts: { timeoutMs?: number } = {},
-) {
-  return fetchApi<AutoResolveChatResult>('/api/chat/auto-resolve', {
-    method: 'POST',
-    body: JSON.stringify(input),
-    // 2026-11-23(加固):决策腿在发送热路径上,必须有短预算 —— 判不了就回平台腿,
-    // 绝不让「问决策」把发送拖住。默认 3000ms,略大于服务端 2s 决策预算(让服务端
-    // 先到点、客户端只兜网络层),调用方仍可显式收紧。
-    timeoutMs: opts.timeoutMs ?? 3_000,
-  })
-}
 
 /** D176:交接文档生成结果 */
 interface RecapHandoffResult {
@@ -623,7 +598,7 @@ export interface GetConversationHistoryParams {
 }
 
 /** 一个 turn 分片(一轮 user→assistant 交互),messages 按 (createdAt,id) 稳定升序。 */
-export interface ConversationHistoryTurn {
+interface ConversationHistoryTurn {
   turnOrdinal: number
   messages: ConversationMessage[]
 }

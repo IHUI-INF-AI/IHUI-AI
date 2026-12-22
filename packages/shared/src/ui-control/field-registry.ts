@@ -208,17 +208,6 @@ export function useUiField(spec: UiFieldSpec | null): void {
   }, [identity])
 }
 
-export function useUiForm(spec: UiFormSpec | null): void {
-  const specRef = useRef(spec)
-  specRef.current = spec
-  const identity = spec ? `${spec.key ?? spec.label}` : ''
-  useEffect(() => {
-    const baseline = specRef.current
-    if (!identity || !baseline) return noop
-    return registerUiForm(() => specRef.current ?? baseline)
-  }, [identity])
-}
-
 /* ────────────────────────── 快照 ────────────────────────── */
 
 function buildConstraint(spec: UiFieldSpec): string | undefined {

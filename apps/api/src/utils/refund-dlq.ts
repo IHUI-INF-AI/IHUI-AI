@@ -32,7 +32,7 @@ const DLQ_TTL_SEC = 7 * 24 * 3600
 /** 单次失败 meta 24h 后过期 */
 export const META_TTL_SEC = 24 * 3600
 
-export interface DlqEntry {
+interface DlqEntry {
   orderNo: string
   /** 进入 DLQ 的时间戳 (毫秒) */
   failedAt: number

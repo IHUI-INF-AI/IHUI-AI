@@ -29,7 +29,7 @@ export async function findSecurityLogs(
 }
 
 /** 记录一条安全日志。 */
-export async function createSecurityLog(
+async function createSecurityLog(
   data: Omit<SecurityLog, 'id' | 'createdAt'> & { id?: string; createdAt?: Date },
 ): Promise<SecurityLog> {
   const rows = await db.insert(securityLogs).values(data).returning()

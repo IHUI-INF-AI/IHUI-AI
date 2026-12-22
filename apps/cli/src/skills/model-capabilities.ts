@@ -19,7 +19,7 @@ export const MODEL_PROFILES_ENV = 'IHUI_MODEL_CAPABILITY_PROFILES'
  * 内置画像(仅覆盖本仓已知模型;未知模型必须由调用方显式提供画像,
  * 不做"猜一个默认能力"的兜底 —— 猜错会静默降级/误放行)。
  */
-export const BUILTIN_MODEL_PROFILES: readonly ModelCapabilityProfile[] = [
+const BUILTIN_MODEL_PROFILES: readonly ModelCapabilityProfile[] = [
   {
     modelId: 'deepseek-v4.1-flash',
     // 容量取唯一出口 getModelContextCapacity(门 112 L2/G-916940:分母位禁写容量字面量)。

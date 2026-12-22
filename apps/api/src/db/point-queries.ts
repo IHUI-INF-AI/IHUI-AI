@@ -413,20 +413,12 @@ async function lockMemberPointLedger(tx: PointTx, memberId: string): Promise<voi
 }
 
 /** 查询某条积分记录(用于 fallback 回溯原记录)。 */
-export async function findRecordById(id: string): Promise<EduPointRecord | undefined> {
+async function findRecordById(id: string): Promise<EduPointRecord | undefined> {
   const rows = await db.select().from(eduPointRecords).where(eq(eduPointRecords.id, id)).limit(1)
   return rows[0]
 }
 
 /** 检查某条记录是否已被回退(存在 refId 指向该记录的 fallback 记录)。 */
-export async function hasRecordBeenReverted(recordId: string): Promise<boolean> {
-  const rows = await db
-    .select({ id: eduPointRecords.id })
-    .from(eduPointRecords)
-    .where(and(eq(eduPointRecords.refId, recordId), eq(eduPointRecords.type, 'fallback')))
-    .limit(1)
-  return rows.length > 0
-}
 
 /**
  * 积分增减内部实现:校验渠道/规则 → 阈值校验 → 事务内读余额 + 写记录。

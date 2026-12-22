@@ -566,7 +566,7 @@ const ACTIVE_STATUSES: ExamStatus[] = [
  * - currentStatus → newStatus 非法跳转 → 抛 409(状态守卫)
  * - 通过则更新 status + updatedAt,返回更新后的记录
  */
-export async function checkAndUpdateStatus(
+async function checkAndUpdateStatus(
   recordId: string,
   expectedCurrentStatus: ExamStatus,
   newStatus: ExamStatus,

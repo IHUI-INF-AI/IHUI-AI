@@ -66,7 +66,7 @@ export interface StepFact {
   error?: { type?: string; msg?: string }
 }
 
-export interface CompletionFact {
+interface CompletionFact {
   kind: 'completion'
   taskId: string
   messageId: string

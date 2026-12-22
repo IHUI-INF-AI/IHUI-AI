@@ -98,7 +98,7 @@ interface UpdateKeyPatch extends KeyQuotaFields {
 }
 
 /** 脱敏行(不含 secret),仅 listKeys 使用。 */
-export type SafeApiKey = Omit<DeveloperApiKey, 'secret'>
+type SafeApiKey = Omit<DeveloperApiKey, 'secret'>
 
 /** 防御性过滤 permissions:非法值被剔除。 */
 function filterPermissions(perms: unknown): ApiKeyPermission[] {

@@ -7,7 +7,6 @@ import { getUsdCnyRate, type PaperUsdCnyRate } from './paper-trading-fx.js';
 import { PAPER_BASE_PRICE_CENTS, PAPER_FEE_BPS, PAPER_INITIAL_CAPITAL_CENTS, PAPER_MAX_QTY_SATS, PAPER_MIN_HISTORY, PAPER_POSITION_RATIO, PAPER_PRICE_SOURCE, PAPER_TIMEFRAME_MS, buildFallbackPaperCandles, decidePaperTrade, nextSimulatedPriceCents, paperEquityCents, replayPaperStrategy, type PaperCandle, type PaperPriceSource, type PaperReplayOrder, type PaperReplayResult, type PaperReplayRun, type PaperSignal } from './paper-trading-strategy.js';
 import { buildPaperAnalytics, buildRunsAsFallbackCandles, type PaperAnalytics } from './paper-trading-analytics.js';
 
-
 export {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
@@ -76,7 +75,7 @@ export function markPaperSchedulerTick(ran: number, durationMs: number): void {
   schedulerState.lastRan = Math.max(0, Math.floor(ran))
 }
 
-export function getPaperSchedulerSnapshot(): PaperSchedulerSnapshot {
+function getPaperSchedulerSnapshot(): PaperSchedulerSnapshot {
   const now = Date.now()
   const lastTick = schedulerState.lastTickAt
   return {

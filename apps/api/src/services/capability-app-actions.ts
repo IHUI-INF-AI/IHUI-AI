@@ -62,7 +62,7 @@ function str(args: ResolvedCallArgs, key: string): string | undefined {
  * 能力名 → 实现。`Record<CapabilityAppCallName, …>` 是刻意的:
  * 词表加一项而这里没跟上,tsc 立刻报缺属性。
  */
-export const CAPABILITY_APP_ACTION_HANDLERS: Record<
+const CAPABILITY_APP_ACTION_HANDLERS: Record<
   CapabilityAppCallName,
   CapabilityAppCallHandler
 > = {

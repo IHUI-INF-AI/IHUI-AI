@@ -13,11 +13,13 @@
 // 2026-07-28 抽离:迁移逻辑改用 @ihui/shared migrateLegacyStorageKey 通用工具;
 //   VIP 状态判断改用 @ihui/shared isVipActive + getVipStatusFromSnapshot,消除端内重复。
 import { createStore } from 'zustand/vanilla'
-import { getStorageSync, setStorageSync } from '@tarojs/taro'
+import { setStorageSync } from '@tarojs/taro'
+
 import { getVipInfo } from '../api'
 import { createTaroZustandHook } from './helpers/create-taro-zustand-hook'
 import { VIP_STORAGE_KEY } from '@/constants/storage'
-import { migrateLegacyStorageKey, isVipActive, getVipStatusFromSnapshot } from '@ihui/shared'
+import { migrateLegacyStorageKey, isVipActive } from '@ihui/shared'
+
 import { createTaroStorageTransport } from './storage-adapter'
 
 // 历史遗留 key(下划线),仅用于一次性迁移到连字符 key
@@ -36,20 +38,6 @@ interface VipState {
   setVip: (info: Partial<VipState>) => void
   checkVipStatus: () => Promise<boolean>
   clearVip: () => void
-}
-
-function loadStoredVip(): Partial<VipState> {
-  try {
-    return getStorageSync(VIP_STORAGE_KEY) || {}
-  } catch (e) {
-    // 读失败降级默认值:读失败不等于盘上没有,但不阻断 store 初始化(对照 utils/auth.ts 读隔离范式)
-    console.warn(
-      `[vip] failed to read stored vip state; falling back to defaults: ${
-        e instanceof Error ? e.message : 'unknown error'
-      }`,
-    )
-    return {}
-  }
 }
 
 /** 同步存储写入隔离:写失败仅告警、不抛出 ⇒ 绝不阻断内存状态落地 */
@@ -123,7 +111,4 @@ const useVipStore = createTaroZustandHook(vipStoreApi)
 
 export { useVipStore }
 
-export function getVipStatus(): { isVip: boolean; level: number; expireTime: string } {
-  return getVipStatusFromSnapshot(loadStoredVip())
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

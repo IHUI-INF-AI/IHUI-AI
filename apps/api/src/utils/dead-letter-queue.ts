@@ -24,7 +24,7 @@ export enum DLQAction {
 }
 
 /** 死信条目. */
-export interface DeadLetter {
+interface DeadLetter {
   taskId: string
   name: string
   payload: unknown

@@ -190,7 +190,7 @@ export function evaluateProductFormCapability(
  * 但本表不 import 那份 —— 声明式 manifest 校验器与能力布尔面语义互不顶账,见文件头注「边界」);
  * 值是 `PRODUCT_CAPABILITIES` 里的能力键(编译期 `ProductCapability` 锁死,加错键即红)。
  */
-export const IMPORT_GATED_EXTENSIONS: Readonly<Record<string, ProductCapability>> = {
+const IMPORT_GATED_EXTENSIONS: Readonly<Record<string, ProductCapability>> = {
   // 本机工作区执行面(文件 / 命令 / git / 终端 / 代码图族,出处见 apps/cli tools 面)
   'com.ihui.local-workspace': 'localWorkspace',
   // 本机钩子派发面(dispatchHookEntry)
