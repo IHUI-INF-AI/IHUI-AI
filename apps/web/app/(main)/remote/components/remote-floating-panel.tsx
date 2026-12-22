@@ -114,7 +114,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
       {hint && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-3 z-[90] -translate-x-1/2 whitespace-nowrap rounded-xl bg-black/80 px-3.5 py-1.5 text-xs font-medium text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
+          className="pointer-events-none absolute left-1/2 top-3 z-[90] -translate-x-1/2 whitespace-nowrap rounded-xl bg-[#171b24]/95 px-3.5 py-1.5 text-xs font-medium text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
         >
           {hint}
         </div>
@@ -145,9 +145,9 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           role="dialog"
           aria-label={t('controlCenter')}
           data-testid="remote-mobile-panel"
-          className="pointer-events-auto absolute bottom-2 right-[4.35rem] top-2 z-[81] flex w-[min(22rem,48%)] flex-col overflow-hidden rounded-2xl bg-[#0b0d12]/95 text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
+          className="pointer-events-auto absolute bottom-0 right-14 top-0 z-[81] flex w-[min(20rem,42%)] flex-col overflow-hidden rounded-l-2xl bg-[#171b24]/95 text-white shadow-2xl"
         >
-          <div className="flex h-12 shrink-0 items-center gap-2 px-3.5">
+          <div className="flex h-12 shrink-0 items-center gap-2 pl-4 pr-3">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[0.8125rem] font-semibold leading-tight">
@@ -162,13 +162,13 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
               type="button"
               aria-label={t('collapsePanelShort')}
               onClick={() => onPanelOpenChange(false)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/60 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="mx-3 grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-white/[0.05] p-1">
+          <div className="mx-3 grid shrink-0 grid-cols-4 gap-1 rounded-xl bg-white/[0.06] p-1">
             {TAB_ITEMS.map(({ id, labelKey, icon }) => {
               const active = tab === id
               return (
@@ -179,7 +179,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
                   data-remote-tab={id}
                   onClick={() => setTab(id)}
                   className={
-                    'flex h-8 items-center justify-center gap-1 rounded-lg text-[0.6875rem] font-medium transition-[background-color,color] duration-150 ' +
+                    'flex h-10 items-center justify-center gap-1 rounded-lg text-[0.6875rem] font-medium transition-[background-color,color] duration-150 ' +
                     (active
                       ? 'bg-white text-black shadow-sm'
                       : 'text-white/65 hover:bg-white/[0.06] hover:text-white')

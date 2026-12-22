@@ -41,8 +41,8 @@ function RailButton({
       disabled={disabled}
       onClick={onClick}
       className={
-        'flex h-[2.9rem] w-full flex-col items-center justify-center gap-1 rounded-xl px-1 text-[0.625rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-35 ' +
-        (active ? 'bg-white text-black' : 'text-white/75 hover:bg-white/10 hover:text-white')
+        'flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.625rem] font-medium leading-none transition-[background-color,color,transform] duration-150 active:scale-95 disabled:pointer-events-none disabled:opacity-35 ' +
+        (active ? 'bg-white text-black' : 'text-white/70 hover:bg-white/10 hover:text-white')
       }
     >
       <span className="[&>svg]:h-[1.15rem] [&>svg]:w-[1.15rem]">{icon}</span>
@@ -97,7 +97,7 @@ export function MobileDockRail({
         type="button"
         aria-label={t('expandDock')}
         onClick={onExpand}
-        className="pointer-events-auto absolute right-0 top-1/2 z-[82] flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-xl bg-[#0b0d12]/95 py-2.5 pl-2 pr-1.5 text-white/80 shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong active:scale-95"
+        className="pointer-events-auto absolute right-0 top-1/2 z-[82] flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-xl bg-[#080a0f]/95 py-2.5 pl-2 pr-1.5 text-white/80 shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong active:scale-95"
       >
         <ChevronLeft className="h-4 w-4" />
         <SlidersHorizontal className="h-4 w-4" />
@@ -114,7 +114,7 @@ export function MobileDockRail({
   return (
     <aside
       aria-label={t('controlCenter')}
-      className="pointer-events-auto absolute right-2 top-1/2 z-[82] flex max-h-[calc(100%-1rem)] w-[3.35rem] -translate-y-1/2 flex-col items-stretch gap-0.5 overflow-y-auto rounded-2xl bg-[#0b0d12]/95 p-1 shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="pointer-events-auto absolute inset-y-0 right-0 z-[82] flex w-14 flex-col items-center justify-center gap-0.5 overflow-y-auto bg-[#080a0f]/95 px-1 py-1.5 shadow-2xl [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <RailButton
         icon={<MousePointerClick />}
@@ -159,12 +159,12 @@ export function MobileDockRail({
         active={panelOpen && tab === 'tools'}
         onClick={() => onToggleTab('tools')}
       />
-      <div className="mx-2 my-0.5 h-px shrink-0 bg-white/10" />
+      <div className="mx-2 my-0.5 h-px w-8 shrink-0 bg-white/10" />
       <button
         type="button"
         aria-label={t('collapseDock')}
         onClick={onCollapse}
-        className="flex h-6 w-full shrink-0 items-center justify-center rounded-lg text-white/45 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
+        className="flex h-8 w-full shrink-0 items-center justify-center rounded-lg text-white/45 transition-colors hover:bg-white/10 hover:text-white active:scale-95"
       >
         <ChevronRight className="h-4 w-4" />
       </button>
