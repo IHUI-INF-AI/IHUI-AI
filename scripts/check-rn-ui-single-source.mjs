@@ -3441,27 +3441,7 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
       ) {
         init = init.expression
       }
-      if (
-        init &&
-        ts.isCallExpression(init) &&
-        ts.isPropertyAccessExpression(init.expression) &&
-        init.expression.getText(sf) === 'StyleSheet.create' &&
-        init.arguments[0]
-      ) {
-        let arg = init.arguments[0]
-        while (
-          arg &&
-          (ts.isAsExpression(arg) ||
-            ts.isSatisfiesExpression(arg) ||
-            ts.isParenthesizedExpression(arg) ||
-            ts.isNonNullExpression(arg))
-        ) {
-          arg = arg.expression
-        }
-        if (arg && ts.isObjectLiteralExpression(arg)) {
-          if (!localObjectInits.has(node.name.text)) localObjectInits.set(node.name.text, arg)
-        }
-      } else if (init && ts.isObjectLiteralExpression(init)) {
+      if (init && ts.isObjectLiteralExpression(init)) {
         if (!localObjectInits.has(node.name.text)) localObjectInits.set(node.name.text, init)
       }
     }
@@ -3529,6 +3509,13 @@ function countTextFieldChromeOverride(text, rel, raw, allTexts) {
               ts.isNumericLiteral(p.name)) &&
             p.name.text === key
           ) {
+            if (
+              /input-exempt:\s*\S/.test(
+                source.slice(Math.max(0, p.getFullStart() - 240), p.getFullStart()),
+              )
+            ) {
+              continue
+            }
             let val = p.initializer
             while (
               val &&
