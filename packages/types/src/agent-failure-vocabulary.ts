@@ -43,7 +43,7 @@
 /** 失败结局三档。`undetermined` 是显式第三态,不是"暂时没算出来"的占位。 */
 export const AGENT_FAILURE_OUTCOMES = ['retryable', 'terminal', 'undetermined'] as const
 
-export type AgentFailureOutcome = (typeof AGENT_FAILURE_OUTCOMES)[number]
+type AgentFailureOutcome = (typeof AGENT_FAILURE_OUTCOMES)[number]
 
 /** 停摆位置封闭集(每档的真实现场见 AGENT_STALL_STAGE_SITES)。 */
 export const AGENT_STALL_STAGES = [
@@ -60,7 +60,7 @@ export const AGENT_STALL_STAGES = [
   'undetermined',
 ] as const
 
-export type AgentStallStage = (typeof AGENT_STALL_STAGES)[number]
+type AgentStallStage = (typeof AGENT_STALL_STAGES)[number]
 
 /** 错误族中"重试语义安全"的那一侧 —— 与 Python 侧逐字镜像,也是 retry 闸的唯一取源。 */
 export const AGENT_RETRYABLE_ERROR_FAMILIES = ['timeout', 'connection', 'http_5xx'] as const
@@ -79,7 +79,7 @@ export const AGENT_TERMINAL_ERROR_FAMILIES = [
 ] as const
 
 /** 停摆现场的形状:文件 + 该文件里必须存在的锚点标识符(改名即判红,不读成"搬家了就算没有")。 */
-export interface AgentStallStageSite {
+interface AgentStallStageSite {
   readonly file: string
   readonly anchor: string
 }

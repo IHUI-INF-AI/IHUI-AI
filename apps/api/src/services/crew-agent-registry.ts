@@ -31,7 +31,7 @@ export interface AgentRoleConfig {
   verbose: boolean
 }
 
-export class AgentRegistry {
+class AgentRegistry {
   private roles: Record<string, AgentRoleConfig>
 
   constructor() {

@@ -43,12 +43,12 @@ export const floatIndicatorRailCls =
 
 /** 非激活节点尺寸:8x8 圆点(2026-09-17 10x10 → 8x8:用户对照原版截图反馈
  *  "原来的未激活态的点哪有这么大",回归原 PageIndicator v10 定稿直径 8) */
-export const INDICATOR_DOT_SIZE = 'h-2 w-2'
+const INDICATOR_DOT_SIZE = 'h-2 w-2'
 
 /** 激活节点尺寸:16x8 竖向拉伸胶囊(宽 8 = 非激活直径,高 16 = 2x 直径;
  *  宽=点径是 v10 定稿时用户拍板"宽度跟下面圆统一为 8 没毛病",
  *  随点缩小同步回归,比例调整为 8x16(用户最终选定) */
-export const INDICATOR_PILL_SIZE = 'h-4 w-2'
+const INDICATOR_PILL_SIZE = 'h-4 w-2'
 
 /** 豁免 5:≤8px 装饰指示点 — 圆形默认 shapeCls(指示条节点纯装饰,不承载内容,AGENTS.md 第 4 节豁免项) */
 const DEFAULT_SHAPE_CLS = 'rounded-2xl'

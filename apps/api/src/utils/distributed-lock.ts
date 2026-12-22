@@ -28,7 +28,7 @@ import { AppError } from '../errors/AppError.js'
 type LockState = 'ACQUIRED' | 'NOT_ACQUIRED' | 'EXPIRED' | 'RELEASED'
 
 /** 已获取的锁句柄，提供 release / renew 能力。 */
-export interface AcquiredLock {
+interface AcquiredLock {
   /** 锁名 (Redis key) */
   name: string
   /** 持有者标识 */

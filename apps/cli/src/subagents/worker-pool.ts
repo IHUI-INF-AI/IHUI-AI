@@ -175,8 +175,8 @@ export interface WorkerPoolDeps {
 type TerminationKind = 'expected' | 'watchdog_recycle' | 'unexpected'
 
 /** G-998115:诊断尾巴上限(先脱敏再限长;上限与上游 zcodeAgentProcessManager 同值)。 */
-export const DIAGNOSTIC_TAIL_MAX_LINES = 20
-export const DIAGNOSTIC_TAIL_MAX_LINE_CHARS = 1000
+const DIAGNOSTIC_TAIL_MAX_LINES = 20
+const DIAGNOSTIC_TAIL_MAX_LINE_CHARS = 1000
 
 /**
  * 诊断文本脱敏唯一出口:三类凭据形状替换为 [REDACTED]。

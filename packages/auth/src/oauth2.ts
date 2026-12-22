@@ -4,7 +4,6 @@ import type IORedis from 'ioredis';
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri';
 import { ACCESS_TOKEN_TTL_SECONDS, AUDIENCE, getJwtSecret } from './jwt';
 
-
 // ---------------------------------------------------------------------------
 // OAuth2Client
 // ---------------------------------------------------------------------------
@@ -1086,20 +1085,6 @@ export async function buildJwks(
  * profile scope 下可回传的 OIDC claims(只声明真实现的字段,见 discovery claims_supported)。
  * 未授予 profile 时只回 sub 级别的标准 claim。
  */
-export function buildOidcProfileClaims(
-  scopes: string[],
-  user: {
-    nickname?: string | null
-    avatar?: string | null
-    email?: string | null
-  },
-): Record<string, string | number | undefined> {
-  const claims: Record<string, string | number | undefined> = {}
-  if (!scopes.includes('profile')) return claims
-  if (user.nickname) claims.nickname = user.nickname
-  if (user.avatar) claims.avatar = user.avatar
-  return claims
-}
 
 // ---------------------------------------------------------------------------
 // RFC 8414 / OIDC Discovery 元数据类型(编译期防"编造能力")

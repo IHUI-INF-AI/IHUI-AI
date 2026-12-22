@@ -33,7 +33,7 @@ export function shouldShowFailure(kind: WorkspaceFailureKind): boolean {
 }
 
 /** 该档失败是不是只回显技术标识(其余可出文案档走语言包)。 */
-export function failureIsTechnical(kind: WorkspaceFailureKind): boolean {
+function failureIsTechnical(kind: WorkspaceFailureKind): boolean {
   return kind === 'denied'
 }
 

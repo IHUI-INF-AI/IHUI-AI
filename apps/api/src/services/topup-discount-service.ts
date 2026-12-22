@@ -32,7 +32,7 @@ import { systemConfigs } from '@ihui/database'
 // =============================================================================
 
 /** 单个阶梯折扣档位 */
-export interface TopupTier {
+interface TopupTier {
   /** 命中该档的最低充值额(含) */
   minAmount: number
   /** 倍率(1.2 = 充 100 到账 120) */
@@ -52,7 +52,7 @@ export interface TopupConfig {
 }
 
 /** 阶梯折扣计算结果 */
-export interface TopupBonusResult {
+interface TopupBonusResult {
   /** 命中档位的倍率(无命中=1) */
   multiplier: number
   /** 命中档位的额外赠送(无命中=0) */
@@ -226,7 +226,6 @@ function parseConfig(raw: string): TopupConfig {
     minTopupByMethod: parseMinTopupByMethod(parsed.minTopupByMethod),
   }
 }
-
 
 function parseTiers(raw: unknown): TopupTier[] {
   if (!Array.isArray(raw)) return cloneDefault().tiers

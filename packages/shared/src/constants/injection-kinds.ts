@@ -15,7 +15,7 @@
  */
 
 /** 与后端 `apps/ai-service/app/routers/llm.py` 的 injection_frames 发射点一一对应 */
-export const INJECTION_KINDS = [
+const INJECTION_KINDS = [
   'developer_instructions',
   'workspace_memory',
   'repo_wiki',

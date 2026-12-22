@@ -73,7 +73,7 @@ function publish(): void {
  *
  * @returns 该帧是否改变了表(`false` ⇒ 重复帧或已被移除的 connected 帧,不触发重渲染)
  */
-export function applyMcpStatusEvent(evt: McpStatusEvent): boolean {
+function applyMcpStatusEvent(evt: McpStatusEvent): boolean {
   const { server, state } = evt.data
   if (state === 'connected') {
     // 已连上 ⇒ 这一行没有存在的理由(不提示才是正确界面),整条摘掉而不是留着"connected"徽章

@@ -75,7 +75,7 @@ async function openAutoInstallSettings(): Promise<void> {
  * restrictedRisk 同理:true 才是"Android 13+ 因安装来源被「受限制的设置」锁住",
  * false/null 都不能拿来吓用户(实测 adb 覆盖安装后同一开关立刻变 On)。
  */
-export interface AutoInstallStatus {
+interface AutoInstallStatus {
   enabled: boolean | null
   package: string | null
   installer: string | null

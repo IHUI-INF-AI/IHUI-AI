@@ -8,16 +8,14 @@
  */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData, type PageQuery } from '../utils.js';
 
-
 // ===================== 类型定义 =====================
 
 /** 支付订单状*/
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
+type PaymentStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
 
 /** 支付方式 */
 export type PaymentMethod = 'wechat' | 'alipay'
@@ -39,12 +37,9 @@ export interface PaymentOrder {
 
 /** 支付宝创建参*/
 
-
 /** 支付宝支付响*/
 
-
 /** 支付宝通知参数 */
-
 
 /** 退款申请请*/
 interface RefundRequest {
@@ -91,12 +86,9 @@ interface RefundResponse {
 
 /** 退款审核请*/
 
-
 /** 充值订*/
 
-
 /** 充值状*/
-
 
 /** 提现记录 */
 interface WithdrawalRecord {
@@ -113,9 +105,7 @@ interface WithdrawalRecord {
 
 /** 发票信息 */
 
-
 /** 发票请求参数 */
-
 
 // ===================== payment（支付订单统一入口=====================
 
@@ -150,7 +140,6 @@ export async function syncPaymentStatus(
 }
 
 /** 验证支付回调签名 */
-
 
 /** 获取支付订单列表 */
 export async function getPaymentOrders(
@@ -214,12 +203,10 @@ export async function createWechatAppPayment(params: {
 
 /** 支付宝 APP 支付下单响应 */
 
-
 /**
  * 创建支付宝 APP 支付订单（mobile-rn 端调用）。
  * amount 单位：元（浮点）。返回 orderStr 传给支付宝原生 SDK 调起支付。
  */
-
 
 /** 支付宝网页支付下单响应（PC/H5，mobile-rn 端用 expo-web-browser 打开 payUrl） */
 interface AlipayPagePayResponse {
@@ -254,7 +241,7 @@ export async function createAlipayPagePayment(params: {
 // ===================== alipay-miniapp（支付宝小程序支付，miniapp-taro 端） =====================
 
 /** 支付宝小程序支付下单响应 */
-export interface AlipayMiniappPayResponse {
+interface AlipayMiniappPayResponse {
   outTradeNo: string
   /** 未配置支付宝时为 true（DEV 环境 mock） */
   mock?: boolean
@@ -266,9 +253,6 @@ export interface AlipayMiniappPayResponse {
  * 小程序授权码兑换买家 user_id(从 my.getAuthCode 拿 authCode 调后端换 user_id)。
  * 返回 2088 开头的 user_id 或 open_id,用于 alipay.trade.create 的 buyer_id 必传参数。
  */
-
-
-
 
 /**
  * 创建支付宝小程序支付订单（miniapp-taro 端调用）。
@@ -301,21 +285,15 @@ export async function createAlipayMiniappPayment(params: {
 
 /** 创建支付宝支*/
 
-
 /** 创建支付宝支付（v2*/
-
 
 /** 支付宝异步通知 */
 
-
 /** 查询支付宝支付成功状*/
-
 
 /** 查询支付宝支付失败状*/
 
-
 /** 支付宝同步返*/
-
 
 // ===================== refund（退款） =====================
 
@@ -349,15 +327,11 @@ export async function getRefundList(
 
 /** 获取退款记录详*/
 
-
 /** 取消退款申*/
-
 
 /** 查询退款状*/
 
-
 /** 审核退款申请（管理员） */
-
 
 /** 处理退款（管理员） */
 export async function processRefund(refundNo: string): Promise<ApiResult<RefundRecord>> {
@@ -370,17 +344,13 @@ export async function processRefund(refundNo: string): Promise<ApiResult<RefundR
 
 /** 创建充值订*/
 
-
 /** 查询充值状*/
 
-
 /** 获取充值记录列*/
-
 
 // ===================== withdrawal（提现） =====================
 
 /** 申请提现 */
-
 
 /** 获取当前登录用户的提现汇总与可提额度。
  * 门 8 死调用清账(2026-09-28):上一版 POST /api/finance/withdrawal/getWithdrawal 带
@@ -397,12 +367,9 @@ export async function getWithdrawalStatus(): Promise<
 
 /** 获取当前用户自己的提现记*/
 
-
 /** 获取提现列表（管理员*/
 
-
 /** 获取提现详情（管理员*/
-
 
 /** 审批提现（管理员*/
 export async function approveWithdrawal(
@@ -429,7 +396,6 @@ export async function rejectWithdrawal(
 // ===================== invoice（发票） =====================
 
 /** 生成订单发票 */
-
 
 /** 获取发票信息 */
 

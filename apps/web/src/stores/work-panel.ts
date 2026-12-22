@@ -68,7 +68,7 @@ export interface FavoriteItem {
 }
 
 /** 最近访问记录(全局历史) */
-export interface RecentUrlItem {
+interface RecentUrlItem {
   url: string
   title: string
   visitedAt: number

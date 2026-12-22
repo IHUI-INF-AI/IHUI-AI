@@ -174,7 +174,7 @@ export const CROSS_END_EVENT_REVOKED_KEYS: RevokedKeysByKind = {
 }
 
 /** 跨端事件 strict schema:未知字段判失败;新增字段一律 optional。 */
-export const CrossEndEventSchema = z.strictObject({
+const CrossEndEventSchema = z.strictObject({
   kind: z.string().min(1),
   traceId: z.string().optional(),
   at: z.number().optional(),
@@ -332,7 +332,7 @@ export const BoundedListProjectionSchema = z
     message: 'truncated 为真时必须同时给出 total(缺席 ≠ 零,不许声称截断又不给读数)',
   })
 
-export type BoundedListProjection = z.infer<typeof BoundedListProjectionSchema>
+type BoundedListProjection = z.infer<typeof BoundedListProjectionSchema>
 
 /**
  * 纯函数投影:把"服务端返回的列表 + 可选总量 + 请求页容量"投影成有界信封。

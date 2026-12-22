@@ -14,9 +14,7 @@
 
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi, fetchRaw } from '../client.js';
-
 
 // =============================================================================
 // 账号管理
@@ -32,16 +30,6 @@ export interface PublishAccount {
   createdAt: string
   updatedAt: string
 }
-
-
-
-
-
-
-
-
-
-
 
 // =============================================================================
 // 任务管理
@@ -88,7 +76,6 @@ export async function listPublishTasks(params?: {
 
 /** 任务详情:task_id 为字符串 pub-xxx(2026-08-17 修复:number 类型导致调用方传数字 id → 404) */
 
-
 /** 取消任务:task_id 为字符串 pub-xxx(2026-08-17 修复:number 类型导致调用方传数字 id → 404) */
 export async function cancelPublishTask(taskId: string): Promise<ApiResult<unknown>> {
   return fetchApi(`/api/publish/tasks/${taskId}/cancel`, { method: 'POST' })
@@ -127,7 +114,7 @@ export interface ScanLoginPlatform {
   success_cookies: string[]
 }
 
-export interface ScanLoginTask {
+interface ScanLoginTask {
   task_id: string
   user_id: string
   platform: string
@@ -177,7 +164,6 @@ export async function getScanLoginStatus(taskId: string): Promise<ApiResult<Scan
 }
 
 /** 获取扫码二维码截图 URL(直接给 <img src> 用,需带 auth cookie)。 */
-
 
 /** 用 fetchRaw 拉取 PNG 字节(备用,前端 img src 直接用 URL 即可)。 */
 export async function fetchScanLoginQr(taskId: string): Promise<Blob> {
@@ -257,7 +243,6 @@ export async function detectLoginFromProfile(
  * 注:批量扫码弹窗的"你自己的浏览器"模式已改用 detectLoginFromProfile(在用户真实浏览器里
  * 登录)。本接口保留为"用复制的 profile 起一个托管浏览器"的能力,供调试/单平台场景使用。
  */
-
 
 /**
  * 手动导入 cookies 保存账号(2026-09-16 新增,系统默认浏览器登录模式)。
@@ -390,8 +375,6 @@ export async function listPublishGroupMembers(
   return fetchApi(`/api/publish/groups/${encodeURIComponent(groupId)}/members`)
 }
 
-
-
 // =============================================================================
 // 批量账号导入 / 导出 / 验证 / 模板(2026-08-01 新增)
 // =============================================================================
@@ -420,10 +403,6 @@ export async function batchImportAccounts(
 export async function batchExportAccounts(): Promise<ApiResult<{ csv: string; count: number }>> {
   return fetchApi('/api/publish/accounts/batch-export', { method: 'POST' })
 }
-
-
-
-
 
 export async function getBatchImportTemplate(): Promise<ApiResult<{ csv: string }>> {
   return fetchApi('/api/publish/accounts/batch-template')
@@ -469,8 +448,6 @@ export interface CookieRefreshStats {
 export async function getCookieRefreshStats(): Promise<ApiResult<CookieRefreshStats>> {
   return fetchApi('/api/publish/cookie-refresh/stats')
 }
-
-
 
 // =============================================================================
 // 账号风险评分(2026-08-17 新增,风控引擎)
@@ -575,29 +552,9 @@ export interface AccountHealth {
   riskStatus: 'safe' | 'low' | 'medium' | 'high'
 }
 
-
-
-
-
-
-
-
-
 // =============================================================================
 // AI 辅助写作(2026-08-01 新增)
 // =============================================================================
-
-
-
-
-
-
-
-
-
-
-
-
 
 export interface SeoReport {
   score: number
@@ -691,8 +648,6 @@ export interface PublishPool {
   members?: PublishPoolMember[]
 }
 
-
-
 export async function listPublishPools(): Promise<ApiResult<{ items: PublishPool[] }>> {
   return fetchApi<{ items: PublishPool[] }>('/api/publish/pools')
 }
@@ -701,19 +656,9 @@ export async function bootstrapPublishPools(): Promise<ApiResult<{ items: Publis
   return fetchApi<{ items: PublishPool[] }>('/api/publish/pools/bootstrap', { method: 'POST' })
 }
 
-
-
 export async function getPublishPool(poolId: string): Promise<ApiResult<PublishPool>> {
   return fetchApi<PublishPool>(`/api/publish/pools/${encodeURIComponent(poolId)}`)
 }
-
-
-
-
-
-
-
-
 
 export async function probePublishPool(
   poolId: string,
@@ -737,8 +682,6 @@ export async function probePublishPool(
   )
 }
 
-
-
 export async function probePublishAccount(
   accountId: number,
 ): Promise<ApiResult<{
@@ -753,10 +696,6 @@ export async function probePublishAccount(
 }>> {
   return fetchApi(`/api/publish/pools/accounts/${accountId}/probe`, { method: 'POST' })
 }
-
-
-
-
 
 export async function getPublishKeeperStatus(): Promise<ApiResult<{
   enabled: boolean

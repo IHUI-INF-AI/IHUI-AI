@@ -87,7 +87,7 @@ export interface FetchedItem {
   categorySlug?: string
 }
 
-export interface SyncSourceResult {
+interface SyncSourceResult {
   source: string
   kind: ItemKind | 'ranking' | 'trending'
   status: 'success' | 'failed' | 'partial'

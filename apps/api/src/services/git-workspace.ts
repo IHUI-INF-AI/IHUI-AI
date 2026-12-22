@@ -182,7 +182,7 @@ function parseLines(stdout: string, separator: string): string[][] {
     .map((line) => line.split(separator))
 }
 
-export class GitWorkspace {
+class GitWorkspace {
   constructor(private readonly runner: GitRunner = defaultRunner) {}
 
   async run(

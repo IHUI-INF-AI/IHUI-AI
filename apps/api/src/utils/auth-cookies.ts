@@ -25,7 +25,7 @@ const REFRESH_TOKEN_COOKIE = 'refresh_token'
 const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60
 /** 不记住时 session cookie（浏览器关闭失效） */
 
-export interface AuthCookiesPayload {
+interface AuthCookiesPayload {
   accessToken: string
   refreshToken: string
 }

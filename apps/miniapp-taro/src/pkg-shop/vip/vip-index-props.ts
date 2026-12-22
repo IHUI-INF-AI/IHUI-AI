@@ -4,8 +4,7 @@
 
 // 批次 4:VIP 首页薄壳的纯映射层。状态机留在页面,渲染描述由共享屏消费。
 
-import { resolveVipIndexFeatures } from '@ihui/rn-app/features/vip/view-model'
-import type { VipBenefitCardItem, VipFeatureItem, VipOverlay } from '@ihui/types'
+import type { VipBenefitCardItem, VipOverlay } from '@ihui/types'
 
 /** i18n 取词(key 缺失回落 fallback;params 走既有插值) */
 export type VipIndexTt = (
@@ -54,9 +53,6 @@ interface VipIndexOverlayHandlers {
 }
 
 /** 首页特权目录(图标由共享屏按 id 兜底) */
-export function buildVipIndexFeatures(tt: VipIndexTt): VipFeatureItem[] {
-  return resolveVipIndexFeatures(tt)
-}
 
 function payMethods(
   state: VipIndexOverlayState,

@@ -48,7 +48,7 @@ import { logger } from '../utils/logger.js'
 /* 类型                                                                        */
 /* -------------------------------------------------------------------------- */
 
-export interface GeoLocation {
+interface GeoLocation {
   country?: string
   /**
    * ISO 3166-1 alpha-2 国家码(如 CN / US)。

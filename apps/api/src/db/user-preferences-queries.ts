@@ -91,7 +91,7 @@ export const USER_PREFERENCE_GROUPS = {
 export type UserPreferenceGroup =
   (typeof USER_PREFERENCE_GROUPS)[keyof typeof USER_PREFERENCE_GROUPS]
 
-export type UserPreferenceRow = {
+type UserPreferenceRow = {
   id: string
   group: string
   key: string

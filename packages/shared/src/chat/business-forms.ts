@@ -30,7 +30,7 @@ export const BUSINESS_FORM_KINDS = ['email', 'calendarEvent'] as const
 export type BusinessFormKind = (typeof BUSINESS_FORM_KINDS)[number]
 
 /** 字段输入类型(渲染层据此选输入件;text/email/datetime → Input,multiline → textarea,attendees → Input+chips) */
-export const FORM_FIELD_TYPES = ['text', 'email', 'datetime', 'multiline', 'attendees'] as const
+const FORM_FIELD_TYPES = ['text', 'email', 'datetime', 'multiline', 'attendees'] as const
 type BusinessFormFieldType = (typeof FORM_FIELD_TYPES)[number]
 
 /** 校验失败维度(取值即 i18n 键片段;`ai.pane.businessForms.error.<key>`) */
@@ -198,7 +198,7 @@ export function formFieldLabelKey(_kind: BusinessFormKind, fieldKey: string): st
 // ③ 动作成对语义(本票硬约束:approve/reject 成对,拒绝路径零副作用)
 // ---------------------------------------------------------------------------
 
-export const FORM_ACTIONS = ['approve', 'reject'] as const
+const FORM_ACTIONS = ['approve', 'reject'] as const
 type FormAction = (typeof FORM_ACTIONS)[number]
 
 /** 成对表:approve ↔ reject 一一对应;新增动作必须先补对,否则类型不通 */
@@ -208,7 +208,7 @@ export const FORM_ACTION_PAIRS: Readonly<Record<FormAction, FormAction>> = {
 }
 
 /** 本票成对动作固定二元组(form_request.actions 的取值) */
-export const FORM_ACTION_PAIR: readonly [FormAction, FormAction] = ['approve', 'reject']
+const FORM_ACTION_PAIR: readonly [FormAction, FormAction] = ['approve', 'reject']
 
 export function formActionLabelKey(action: FormAction): string {
   return `action.${action}`

@@ -76,7 +76,7 @@ function rowToRecord(row: typeof auditLogsChain.$inferSelect): ChainRecord {
 /**
  * 默认 DB 存储 — 惰性使用 db(构造时不访问 db,避免触发 config 校验)。
  */
-export class DbAuditChainStorage implements AuditChainStorage {
+class DbAuditChainStorage implements AuditChainStorage {
   async getLatest(): Promise<ChainRecord | null> {
     const [row] = await db
       .select()

@@ -25,7 +25,7 @@
  */
 
 /** 注入面:测试与非浏览器宿主(如 content script 里没有 window)都传自己那份进来。 */
-export interface PickerCapableWindow {
+interface PickerCapableWindow {
   isSecureContext?: boolean
   showDirectoryPicker?: unknown
   FileSystemHandle?: { prototype?: { queryPermission?: unknown } }

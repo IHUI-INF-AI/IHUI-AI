@@ -107,7 +107,6 @@ import { ICON_SIZES, rnType, rnSpacing } from '@ihui/design-tokens'
  * list 变体此前写 `text-sm`(14px) —— 同一组件的两枚空态不该有两种字号,而 12 是两端已同的那一档
  * (规则 2 取紧凑档),现两变体一律经本常数,端内不再各留一份。
  */
-export const MODEL_LIST_EMPTY_FONT_PX = rnType.label.size
 
 /**
  * 模型名称字号(逻辑 px)。

@@ -362,7 +362,7 @@ const UNKNOWN_RECHECK_MS = 30 * 60 * 1000
 /** 默认窗口:距上次使用 ≥ 7 天即主动续票(上游清理闲置 refresh 会话前的安全边际) */
 export const KEEPALIVE_DEFAULT_DAYS = 7
 /** 单轮空闲保活上限(临期档之后执行,共用分布式锁;防刷新风暴打爆上游) */
-export const KEEPALIVE_MAX_PER_SWEEP = 20
+const KEEPALIVE_MAX_PER_SWEEP = 20
 
 /**
  * 空闲保活窗口(天):`RELAY_ACCOUNT_KEEPALIVE_DAYS`
@@ -859,7 +859,7 @@ export function healthStatusOf(outcome: {
   return outcome.indeterminate === true ? 'unknown' : 'down'
 }
 
-export interface AccountPoolSweepResult {
+interface AccountPoolSweepResult {
   refreshed: number
   refreshFailed: number
   refreshSkipped: number

@@ -16,7 +16,7 @@
  */
 
 /** 构建期注入的 basePath;非 Pages 构建为空串(本机根路径仍然正确)。 */
-export const BASE_PATH: string = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
+const BASE_PATH: string = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
 /**
  * 与 next.config.ts 同口径:仅 `GITHUB_PAGES=true` 启用;仓库名取 `GITHUB_REPOSITORY`

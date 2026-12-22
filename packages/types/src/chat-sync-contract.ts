@@ -42,7 +42,6 @@ import type { ToolCall } from './chat.js';
 
 import type { PlanStep, TerminalTask } from './ai.js';
 
-
 /**
  * 协议版本。判据或事件形状做不兼容变更时递增后缀;接收端遇到不认识的版本按 gap 处理。
  *
@@ -89,7 +88,6 @@ export const CHAT_SYNC_EVENT_NAMES = {
 
 /** 三枚帧名的联合类型(与 `SSEEventName` 是两个域,不得合并;见上表注释)。 */
 
-
 /**
  * 交付通道。内核刻意不读这个字段(见 applyChatSyncEvent):
  * 同一逻辑事件换通道重投必须被裁成 duplicate,这本身就是契约的一部分,由测试钉死。
@@ -97,7 +95,7 @@ export const CHAT_SYNC_EVENT_NAMES = {
 type ChatSyncChannel = 'sse' | 'ws'
 
 /** 房间作用域。v1 只有 conversation 房间;扩展(如 workspace 广播)须升 protocolVersion。 */
-export interface ChatSyncRoom {
+interface ChatSyncRoom {
   kind: 'conversation'
   conversationId: string
 }
@@ -310,7 +308,7 @@ export const EMPTY_CHAT_SYNC_STATE: ChatSyncState = {
 /** created 的 rev 哨兵(结果面用;链上不存在 rev 0 的 patch)。 */
 const CREATED_REV_SENTINEL = 0
 
-export type ChatSyncRejectReason = 'duplicate' | 'stale' | 'gap'
+type ChatSyncRejectReason = 'duplicate' | 'stale' | 'gap'
 
 interface ChatSyncApplyOk {
   applied: true

@@ -63,7 +63,7 @@ import {
  * 图标几何 / 页头表面 / 标题档位等与 CategoryShell 共用的槽位一律取 workspace-tokens,
  * 本文件只保留 hub 特有的组合(卡片、面板、网格、搜索)。
  */
-export const HUB_TOKENS = {
+const HUB_TOKENS = {
   /** 页面外壳:与主工作区其它页一致的内边距,宽屏限宽避免卡片被拉成长条 */
   page: 'mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 sm:py-6',
   /** 域头卡:淡主色渐变 + 描边,与工作台其它 hero 区同语言 */

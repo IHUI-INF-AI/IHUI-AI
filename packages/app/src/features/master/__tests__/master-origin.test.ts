@@ -14,8 +14,18 @@
  */
 import { describe, expect, it } from 'vitest'
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
+import sharedZh from '../../../../../i18n/messages/shared/zh-CN.json'
+import type { TFunction } from '../../../types'
 import { RN_ORIGIN_ROUTES, TARO_ORIGIN_ROUTES, originFromRoute } from '../master-origin'
 
+const sharedDict = sharedZh as Record<string, unknown>
+const t = ((key: string) => {
+  let cur: unknown = sharedDict
+  for (const part of key.split('.')) {
+    cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  }
+  return typeof cur === 'string' ? cur : key
+}) as unknown as TFunction
 const TABLES = [
   ['RN', RN_ORIGIN_ROUTES],
   ['TARO', TARO_ORIGIN_ROUTES],
@@ -24,17 +34,17 @@ const TABLES = [
 describe.each(TABLES)('%s_ORIGIN_ROUTES 页名可解析', (_name, table) => {
   it('每条都能解析出页名(字典或显式),不留哑条目', () => {
     for (const [route, entry] of Object.entries(table)) {
-      const resolved = knownPageNameFromPath(entry.pathname) ?? entry.pageName ?? null
+      const resolved = knownPageNameFromPath(entry.pathname) ?? (entry.pageNameKey ? t(entry.pageNameKey) : null)
       expect(resolved, `路由 ${route}(${entry.pathname})解析不出页名`).toBeTruthy()
     }
   })
 
   it('显式 pageName 不得与字典不一致', () => {
     for (const [route, entry] of Object.entries(table)) {
-      if (!entry.pageName) continue
+      if (!entry.pageNameKey) continue
       const dict = knownPageNameFromPath(entry.pathname)
       if (dict) {
-        expect(entry.pageName, `路由 ${route} 的显式页名与字典(${dict})不一致`).toBe(dict)
+        expect(t(entry.pageNameKey), `路由 ${route} 的显式页名与字典(${dict})不一致`).toBe(dict)
       }
     }
   })
@@ -80,8 +90,8 @@ describe('originFromRoute', () => {
   })
 
   it('端专属页用显式页名兜底(字典未收录)', () => {
-    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/circle/index')?.pageName).toBe('圈子')
-    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/study/index')?.pageName).toBe('学习')
+    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/circle/index', undefined, t)?.pageName).toBe('圈子')
+    expect(originFromRoute(TARO_ORIGIN_ROUTES, 'pages/study/index', undefined, t)?.pageName).toBe('学习')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

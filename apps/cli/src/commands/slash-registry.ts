@@ -17,7 +17,7 @@ import { t } from '../i18n/index.js';
 
 export type SlashCommandCategory = 'basic' | 'session' | 'task' | 'checkpoint' | 'file';
 
-export interface SlashCommandMeta {
+interface SlashCommandMeta {
   name: string;
   aliases?: string[];
   description: string;
@@ -25,7 +25,7 @@ export interface SlashCommandMeta {
   category: SlashCommandCategory;
 }
 
-export const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
+const SLASH_COMMANDS: readonly SlashCommandMeta[] = [
   { name: 'help', description: '显示帮助', usage: '/help', category: 'basic' },
   { name: 'exit', aliases: ['quit'], description: '退出', usage: '/exit', category: 'basic' },
   { name: 'clear', description: '清除对话历史', usage: '/clear', category: 'basic' },

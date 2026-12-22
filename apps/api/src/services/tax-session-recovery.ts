@@ -22,7 +22,6 @@ import https from 'node:https';
 
 import { randomBytes } from 'node:crypto';
 
-
 import { cookieHeaderFor } from './fin-accounting/etax-pull.js';
 
 import { CdpSession, listCdpTargets } from './official-channel/cdp-client.js';
@@ -30,7 +29,6 @@ import { CdpSession, listCdpTargets } from './official-channel/cdp-client.js';
 import { mergeSetCookieHeaders } from './tax-session-renewal.js';
 
 import type { TaxCredentials } from './tax-session-vault.js';
-
 
 export const TAX_TPASS_HOST = 'tpass.jilin.chinatax.gov.cn'
 
@@ -53,7 +51,7 @@ interface EtaxOAuthClient {
   cookieName: string
 }
 
-export const ETAX_OAUTH_CLIENT_MHZX: EtaxOAuthClient = {
+const ETAX_OAUTH_CLIENT_MHZX: EtaxOAuthClient = {
   key: 'mhzx',
   clientId: 'weadc9f99bf545dabaf46dwc6b249fp5',
   callback: `${TAX_ETAX_ORIGIN}/mhzx/api/mh/tpass/code`,
@@ -74,7 +72,6 @@ const ETAX_OAUTH_CLIENTS: readonly EtaxOAuthClient[] = [
 
 /** 兼容旧导出：默认指向门户实际使用的 mhzx 客户端。 */
 
-export const ETAX_OAUTH_CALLBACK = ETAX_OAUTH_CLIENT_MHZX.callback
 const TPASS_OAUTH_LOGIN_PATH = '/api/v1.0/auth/oauth2/login'
 
 const TAX_UA =

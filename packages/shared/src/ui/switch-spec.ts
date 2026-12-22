@@ -38,7 +38,7 @@ import { STROKE_WIDTH, rnSpacing } from '@ihui/design-tokens'
  */
 
 /** 尺寸档集合(类型级键约束:spec 增档而某端没接 ⇒ tsc 红)。 */
-export const SWITCH_SIZE_TIERS = ['sm', 'md', 'lg'] as const
+const SWITCH_SIZE_TIERS = ['sm', 'md', 'lg'] as const
 export type SwitchSizeTier = (typeof SWITCH_SIZE_TIERS)[number]
 
 /** 轨道宽度(逻辑 px):web `w-9/w-11/w-[52px]` = 36/44/52。 */

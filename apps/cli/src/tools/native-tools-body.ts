@@ -34,7 +34,7 @@ interface ProviderToolSchemaLike {
 }
 
 /** 降级后重试原生 tools 的间隔(轮)。取值理由:太小会让不支持的 provider 每轮多烧一次失败请求,太大等于永久降级。 */
-export const NATIVE_TOOLS_RETRY_INTERVAL = 5
+const NATIVE_TOOLS_RETRY_INTERVAL = 5
 
 /**
  * 组 `extraBody`。空 tools ⇒ `undefined`(不携带 tools 字段,与"没有原生能力"同形)。

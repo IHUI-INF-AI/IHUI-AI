@@ -34,7 +34,8 @@
  */
 import { toRows } from '../utils/sql-rows.js'
 import { sql, type SQL } from 'drizzle-orm'
-import { db, dbRead } from './index.js'
+import { dbRead } from './index.js'
+
 import { logger } from '../utils/logger.js'
 import { AppError } from '../errors/AppError.js'
 
@@ -66,19 +67,6 @@ export interface AuditLogFilters {
 }
 
 /** 插入入参(由 service 层算好 hash 后传入)。 */
-interface InsertAuditLogInput {
-  timestamp: string
-  userId?: string
-  action: string
-  resourceType?: string
-  resourceId?: string
-  ip?: string
-  userAgent?: string
-  result?: string
-  metadata?: Record<string, unknown>
-  prevHash: string
-  currentHash: string
-}
 
 const TABLE = 'audit_logs_chain'
 
@@ -154,29 +142,6 @@ function buildWhere(f: AuditLogFilters): SQL {
  * 插入一条链式审计日志,返回新行 id。
  * 表不存在/列缺失时 catch → 返回 undefined(由调用方降级)。
  */
-export async function insertAuditLog(input: InsertAuditLogInput): Promise<string | undefined> {
-  try {
-    const metadataJson = JSON.stringify(input.metadata ?? {})
-    const raw = await db.execute(sql`
-      INSERT INTO ${sql.raw(TABLE)}
-        (timestamp, user_id, action, resource_type, resource_id, ip, user_agent, result, metadata, prev_hash, current_hash)
-      VALUES
-        (${input.timestamp}::timestamptz, ${input.userId ?? null}::uuid, ${input.action},
-         ${input.resourceType ?? null}, ${input.resourceId ?? null}, ${input.ip ?? null},
-         ${input.userAgent ?? null}, ${input.result ?? null}, ${metadataJson}::jsonb,
-         ${input.prevHash}, ${input.currentHash})
-      RETURNING id
-    `)
-    const rows = toRows(raw)
-    const id = rows[0]?.['id']
-    return id === null || id === undefined ? undefined : String(id)
-  } catch (e) {
-    logger.warn('[audit-queries] insertAuditLog failed (table not ready?)', {
-      error: (e as Error).message,
-    })
-    return undefined
-  }
-}
 
 /** 分页查询审计日志链(支持 6 维过滤)。 */
 export async function selectAuditLogs(

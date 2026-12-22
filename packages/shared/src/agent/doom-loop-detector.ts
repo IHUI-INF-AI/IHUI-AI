@@ -292,7 +292,7 @@ interface FailureStreakOutcome {
   changeStrategy: boolean
 }
 
-export interface FailureStreakTracker {
+interface FailureStreakTracker {
   record: (toolName: string, ok: boolean) => FailureStreakOutcome
   reset: () => void
 }

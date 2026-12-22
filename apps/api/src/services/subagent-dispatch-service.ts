@@ -367,7 +367,7 @@ export interface ExtendedDispatchInput extends DispatchInput {
 }
 
 /** 全局统计 */
-export interface DispatchStats {
+interface DispatchStats {
   active: number
   completed: number
   failed: number
@@ -465,7 +465,7 @@ export interface Checkpoint {
 }
 
 /** 队列条目(优先级调度) */
-export interface QueueEntry {
+interface QueueEntry {
   dispatchId: string
   priority: DispatchPriority
   status: ExtendedDispatchStatus
@@ -510,7 +510,7 @@ export interface RichTopologyNode extends TopologyNode {
 }
 
 /** 扩展拓扑 */
-export interface RichSwarmTopology {
+interface RichSwarmTopology {
   nodes: RichTopologyNode[]
   edges: TopologyEdge[]
 }
@@ -690,7 +690,7 @@ interface AiServiceResponse {
 // ---------------------------------------------------------------------------
 
 /** 任务完成交付清单(跨端契约:前端直接消费) */
-export interface Deliverables {
+interface Deliverables {
   /** 引用来源(四源:wiki/memory/skill/mcp,去重后上限 20) */
   citations: Array<{ source: string; label: string; url?: string }>
   /** 变更文件(写文件类工具聚合,上限 100) */
@@ -865,7 +865,6 @@ function newId(): string {
   // 2026-08-02 P2 安全加固：用 CSPRNG 替换 Math.random，防止攻击者枚举他人 dispatch ID
   return `dispatch-${Date.now()}-${randomBytes(4).toString('hex')}`
 }
-
 
 function emptyTokenUsage(): TokenUsage {
   return { prompt: 0, completion: 0, total: 0 }

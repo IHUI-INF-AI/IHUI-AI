@@ -263,7 +263,7 @@ async function safe<T>(label: string, fn: () => Promise<T>, errors: string[]): P
 }
 
 /** 全量现读 + 逐维裁决(零凭据:只取前缀/时刻/计数,密文列只在 SQL 里做分组键,不出网不出进程) */
-export async function auditPoolIsolation(): Promise<AuditResult> {
+async function auditPoolIsolation(): Promise<AuditResult> {
   const readErrors: string[] = []
   const rows = await safe(
     'pool',

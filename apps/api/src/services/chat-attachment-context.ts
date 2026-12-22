@@ -27,12 +27,12 @@ import {
   OfficeConversionError,
 } from './document-text-extract.js'
 
-export const MAX_CHAT_ATTACHMENTS = 10
+const MAX_CHAT_ATTACHMENTS = 10
 const MAX_CHAT_ATTACHMENT_BYTES = 20 * 1024 * 1024
 /** 一轮最多读取的附件原始字节,防止 10×20MB 同时进内存。 */
 const MAX_CHAT_ATTACHMENT_TOTAL_BYTES = 60 * 1024 * 1024
 /** 单轮附件正文总预算:约 1.5 万 token,给历史消息与输出留余量。 */
-export const MAX_CHAT_ATTACHMENT_CHARS = 60_000
+const MAX_CHAT_ATTACHMENT_CHARS = 60_000
 /** 单个附件先按 24k 字符截,避免一份超长 PDF 吃掉全部预算。 */
 const MAX_PER_FILE_CHARS = 24_000
 /**

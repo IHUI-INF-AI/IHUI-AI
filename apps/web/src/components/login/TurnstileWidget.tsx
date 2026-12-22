@@ -23,7 +23,7 @@
 
 import * as React from 'react'
 
-export interface TurnstileWidgetProps {
+interface TurnstileWidgetProps {
   /** 验证通过回调，接收 Turnstile token */
   onVerify: (token: string) => void
   /** 验证出错回调 */

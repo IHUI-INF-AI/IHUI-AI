@@ -36,13 +36,11 @@
  */
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { and, eq } from 'drizzle-orm'
 
-import { dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
-import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
+
 import { probeAccountPoolCapacity, providerFromModelPrefix } from './relay-account-forwarder.js'
-import { accountSchedulableCondition } from './relay-account-pool-scheduler.js'
+
 import { buildInternalCallHeaders } from '../utils/internal-call-headers.js'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { listUserPoolModels, type UserPoolModelItem } from './relay-account-pool-service.js'
@@ -86,35 +84,10 @@ interface AutoResolveResult {
 }
 
 /** 候选 id 上限:前端号池目录的合理规模在几十~几百,超出按截断处理(防爆表)。 */
-const MAX_CANDIDATES = 500
 
 /** 本人名下可调度账号覆盖的平台集(隔离判据:只认 owner_user_id=本人)。 */
-async function ownSchedulablePlatforms(userId: string): Promise<Set<string>> {
-  const rows = await dbRead
-    .selectDistinct({ providerCode: aiRelayAccountPool.providerCode })
-    .from(aiRelayAccountPool)
-    .where(and(eq(aiRelayAccountPool.ownerUserId, userId), accountSchedulableCondition()))
-  return new Set(rows.map((r) => r.providerCode))
-}
 
 /** 运营池公开登记行(id 原样 → providerCode;与 /api/relay/models/public 同 WHERE)。 */
-async function opsPublicRows(): Promise<Map<string, string>> {
-  const rows = await dbRead
-    .select({
-      modelId: aiModelConfigModels.modelId,
-      providerCode: aiModelConfig.providerCode,
-    })
-    .from(aiModelConfigModels)
-    .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
-    .where(
-      and(
-        eq(aiModelConfigModels.isRelayPublic, true),
-        eq(aiModelConfigModels.enabled, true),
-        eq(aiModelConfig.enabled, true),
-      ),
-    )
-  return new Map(rows.map((r) => [r.modelId, r.providerCode]))
-}
 
 /** 合法化一个候选:返回命中来源,不合法返回 null(单测钉住隔离口径)。 */
 export function classifyCandidate(
@@ -130,52 +103,6 @@ export function classifyCandidate(
 }
 
 /** 决策主入口。永不抛错:任何失败都归 platform(现状),调用方无需 try/catch。 */
-export async function resolveAutoChatRoute(input: AutoResolveInput): Promise<AutoResolveResult> {
-  const platformResult: AutoResolveResult = {
-    channel: 'platform',
-    model: null,
-    source: null,
-    complexity: null,
-  }
-  try {
-    // 候选合法化:候选只是用户意志的表达(来自他自己拉到的目录),权限由
-    // 平台集/登记行过滤 + 执行层选号 WHERE 双道保证;越权候选在这里就被剔掉。
-    const candidates = input.poolCandidates
-      .filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 200)
-      .slice(0, MAX_CANDIDATES)
-    if (candidates.length === 0) return platformResult
-
-    const [own, ops] = await Promise.all([ownSchedulablePlatforms(input.userId), opsPublicRows()])
-    const legal = candidates
-      .map((id) => ({ id, source: classifyCandidate(id, own, ops) }))
-      .filter((c): c is { id: string; source: 'own' | 'ops' } => c.source !== null)
-    if (legal.length === 0) return platformResult
-
-    // 复杂度:判据单源在 ai-service(assess_complexity);判不了 ⇒ 平台腿,不替用户做主。
-    const complexity = await assessComplexityViaInternal(input)
-    if (!complexity) return platformResult
-
-    if (complexity === 'complex' || complexity === 'expert') {
-      // 复杂任务:号池必须有最新档才配得上;判定失败(modelTier 判不了)也回平台 ——
-      // "不知道号池模型多新"与"知道它旧"在决策上等价。
-      const tiers = await classifyTiers(legal)
-      const decision = pickAutoPoolModel(legal, complexity, tiers)
-      if (decision.channel !== 'pool') return platformResult
-      return { channel: 'pool', model: decision.model, source: decision.source, complexity }
-    }
-
-    // 普通任务:本人号池(0 平台积分成本)> 运营池公开(扣积分)> 平台直连默认链。
-    // 代次判定失败不拦普通任务:成本优势独立于代次,选第一个仍是既定规则。
-    const decision = pickAutoPoolModel(legal, complexity, new Map())
-    if (decision.channel !== 'pool') return platformResult
-    return { channel: 'pool', model: decision.model, source: decision.source, complexity }
-  } catch (err) {
-    logger.warn(
-      `[chat-auto-resolve] 决策失败,回平台腿(${errorMessage(err)})`,
-    )
-    return platformResult
-  }
-}
 
 /**
  * 自动模式的服务端候选链(2026-12-03 立)。

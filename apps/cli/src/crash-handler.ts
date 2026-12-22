@@ -237,7 +237,7 @@ function reportToStderr(error: SerializedError, logPath: string | null, source: 
  * 测试内不得再写第二份 latch/去重逻辑。monitor 时序(Node 先 monitor 后
  * uncaughtException)在测试里用 process.emit('uncaughtExceptionMonitor', …) 复现。
  */
-export function handleCrash(source: CrashSource, err: unknown): void {
+function handleCrash(source: CrashSource, err: unknown): void {
   const identity = identityKeyOf(err);
   if (identity && reportedErrors.has(identity)) {
     // 同一错误对象已由更早到达的通道落盘并打印:不再产第二条结论(不写文件、不再打印)。

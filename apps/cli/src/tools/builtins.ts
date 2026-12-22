@@ -35,7 +35,6 @@ import { EMPTY_FILE_REMINDER, READ_MAX_OUTPUT_TOKENS, buildOffsetBeyondEofRemind
 import { MAX_LINE_SCAN_BYTES, readLineWindow } from './line-window-reader.js';
 import { resolveRipgrepBin, RG_PATH_ENV } from './ripgrep-bin.js';import { terminal_open, terminal_send, terminal_read, terminal_resize, terminal_close } from './terminal.js';
 
-
 const MAX_READ_LINES = 500;
 const MAX_GREP_RESULTS = 50;
 const MAX_GLOB_RESULTS = 50;
@@ -1649,7 +1648,7 @@ export const list_background_tasks: Tool = {
   },
 };
 
-export const get_command_output: Tool = {
+const get_command_output: Tool = {
   name: 'get_command_output',
   description: '获取后台任务的累计输出(stdout/stderr + 状态)。参数:task_id,tail(可选,最后 N 行)。',
   dangerLevel: 'read',
@@ -1707,7 +1706,7 @@ export const get_command_output: Tool = {
   },
 };
 
-export const wait_command: Tool = {
+const wait_command: Tool = {
   name: 'wait_command',
   description: '等待后台任务结束(不杀进程)。返回三态可分辨:观察到终态则报该终态;等待窗口用尽仍未终态则明确报"未等到终态/状态未知",不会把超时当作结论。参数:task_id,timeout_ms(默认 30000;<=0 为一次非阻塞探询)。',
   dangerLevel: 'read',

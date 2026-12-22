@@ -45,11 +45,6 @@ export async function listArticles<T = { list: unknown[]; total?: number }>(
 }
 
 /** 热门文章 — GET /api/article/hot */
-export async function listHotArticles<T = { list: unknown[] }>(
-  params?: Record<string, QueryValue>,
-): Promise<ApiResult<T>> {
-  return fetchApi<T>(withQuery('/api/article/hot', params))
-}
 
 /** 我的文章 — GET /api/article/my */
 export async function listMyArticles<T = { list: unknown[]; total?: number }>(

@@ -684,7 +684,7 @@ const PROVIDER_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   sambanova: 'SambaNova',
 }
 
-export function providerDisplayLabelOf(provider: string | undefined | null): string {
+function providerDisplayLabelOf(provider: string | undefined | null): string {
   const raw = (provider ?? '').trim()
   if (!raw) return ''
   return PROVIDER_DISPLAY_LABELS[raw.toLowerCase()] ?? raw

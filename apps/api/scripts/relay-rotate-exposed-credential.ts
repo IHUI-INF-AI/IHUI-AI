@@ -95,7 +95,7 @@ interface RotateRow {
   errorKind: string | null
 }
 
-export interface RotateSummary {
+interface RotateSummary {
   ok: boolean
   mode: string
   dryRun: boolean

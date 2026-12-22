@@ -185,9 +185,6 @@ export function getChatDraftStorage(domain?: VaultDomain): ChatDraftStorage {
 }
 
 /** 输入草稿桶(`chat:draft*`)的通道:默认域,等价于 `getChatDraftStorage()` */
-export function getPromptDraftStorage(): ChatDraftStorage {
-  return getChatDraftStorage('chat-draft')
-}
 
 /**
  * prompt-history 桶(`chat:prompt-history*`)的通道:独立域(见 DOMAIN_INFO 注释)。

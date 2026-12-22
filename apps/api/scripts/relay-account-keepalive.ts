@@ -307,7 +307,7 @@ interface KeepAliveRow {
   terminalVerdict: { id: string; credVersion: number; at: string } | null
 }
 
-export async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
+async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
   const rows = await dbRead
     .select({
       id: aiRelayAccountPool.id,

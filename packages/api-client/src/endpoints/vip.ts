@@ -4,13 +4,11 @@
 
 import type { ApiResult, VipCompareRow } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
 
 import type { VipOrderResult, VipPayInfo } from './member.js';
-
 
 export interface VipLevel {
   id: string
@@ -101,7 +99,7 @@ interface ReferralSummary {
 }
 
 /** 推广中心整体视图。 */
-export interface ReferralOverview {
+interface ReferralOverview {
   code: string
   summary: ReferralSummary
   commissions: ReferralCommissionRow[]
@@ -124,8 +122,6 @@ export async function getMyReferral(): Promise<ApiResult<ReferralOverview>> {
 export async function getVipCompare(): Promise<ApiResult<VipCompareRow[]>> {
   return fetchApi<VipCompareRow[]>('/api/vip-compare')
 }
-
-
 
 /** 后端 user_vips 行(字段名与 MembershipInfo 不同,必须在此归一)。 */
 interface VipMineRow {
@@ -256,16 +252,13 @@ export interface RenewalReminderRow {
  * 三端共用同一份判定，禁止端内自行按 endTime 重算天数或折扣。
  */
 
-
 /** 漏斗五层，顺序即漏斗顺序（与共享层 FUNNEL_STAGES 同一份口径）。 */
-
 
 /**
  * POST /api/vip/funnel/track —— 上报一条漏斗事件。
  * 曝光允许匿名（未登录也会记一条空用户事件），其余层不带登录态就只是缺 userId。
  * 端内不判断层名合法性，认不出的层名由后端拒绝并返回 400。
  */
-
 
 export interface FunnelStageStat {
   stage: string

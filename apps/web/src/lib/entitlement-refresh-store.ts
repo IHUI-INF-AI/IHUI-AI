@@ -59,7 +59,7 @@ interface RefreshStore<TSnapshot, TOptions> {
   buildRequestKey(options: TOptions): string
 }
 
-export interface CreateRefreshStoreOptions<TSnapshot, TOptions> {
+interface CreateRefreshStoreOptions<TSnapshot, TOptions> {
   fetcher(options: TOptions): Promise<TSnapshot>
   /**
    * 写入判定(G-650 三态保留):成功回包写快照前先过 merge —— unknown 沿用

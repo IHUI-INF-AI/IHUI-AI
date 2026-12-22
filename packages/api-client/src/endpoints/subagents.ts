@@ -28,7 +28,6 @@
  */
 import { fetchApi } from '../client.js';
 
-
 /**
  * Agent 角色(对齐 API Zod agentRole enum)。
  * 值集仍保留旧派单域的 5 个席位；注册表 10+custom 是另一域（见 @ihui/types/agent-registry），
@@ -242,12 +241,6 @@ export function getAllSubagentDispatches(query?: {
 }
 
 /** 发起调度(POST /api/subagents/dispatch) */
-export function dispatchSubagent(payload: SubagentDispatchInput): Promise<SubagentDispatchResult> {
-  return api<SubagentDispatchResult>('/api/subagents/dispatch', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
-}
 
 /** 取消调度(POST /api/subagents/:id/cancel) */
 export function cancelSubagentDispatch(id: string): Promise<{ cancelled: boolean }> {
@@ -257,7 +250,6 @@ export function cancelSubagentDispatch(id: string): Promise<{ cancelled: boolean
 }
 
 /** 恢复调度(POST /api/subagents/:id/resume) */
-
 
 /** 拓扑(GET /api/subagents/topology) */
 export function getSubagentTopology(): Promise<{ topology: SwarmTopology }> {

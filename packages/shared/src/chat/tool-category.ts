@@ -1,6 +1,5 @@
 
 
-
 /** 活动条目五大类目(对象维度) */
 export type ActivityCategory = 'file' | 'image' | 'search' | 'thinking' | 'custom'
 
@@ -8,13 +7,6 @@ export type ActivityCategory = 'file' | 'image' | 'search' | 'thinking' | 'custo
  * 类目 → taskStatus 下的双时态词表键(字面量,禁止动态拼接绕过键扫描)。
  * 值走 ICU `{state, select, running {…} completed {…} other {…}}`,与 H28 已验证链路一致。
  */
-export const TOOL_CATEGORY_ACTIVITY_KEYS: Readonly<Record<ActivityCategory, string>> = {
-  file: 'fileActivity',
-  image: 'imageActivity',
-  search: 'searchActivity',
-  thinking: 'thinkingActivity',
-  custom: 'customActivity',
-}
 
 /** 文件类:读 / 写 / 创建 / 删除 / 列出 / 解析文档 / 解决冲突 / 审阅 / 上传文件 */
 const FILE_TOOLS: ReadonlySet<string> = new Set([

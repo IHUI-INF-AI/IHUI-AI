@@ -74,7 +74,7 @@ export async function initApiBaseUrl(): Promise<void> {
 /** @deprecated 使用 getApiBaseUrl() 替代。此常量不会在 initApiBaseUrl() 后更新。 */
 export const API_BASE_URL = DEFAULT_API_BASE_URL
 /** @deprecated 使用 getBridgeBaseUrl() 替代。此常量不会在 initApiBaseUrl() 后更新。 */
-export const BRIDGE_BASE_URL = `${DEFAULT_API_BASE_URL}/api/agent-control`
+
 /**
  * sidepanel 通知页标记已读/全部已读后,通知 header 铃铛重拉权威未读数的同页信号。
  * 铃铛取服务端 getUnreadCount 真相(与 web 同纪律),不用本地 WS 累积条目数派生 ——

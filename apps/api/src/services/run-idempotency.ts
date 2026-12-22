@@ -412,7 +412,7 @@ function assertFactLocality<T>(
   if (offenders.length > 0) throw new IdempotencyLocalityViolationError(slotKey, phase, offenders)
 }
 
-export interface IdempotencySuccess<T> {
+interface IdempotencySuccess<T> {
   ok: true
   value: T
   /** true = 命中已完成槽位,本次没有真的再创建一次。 */

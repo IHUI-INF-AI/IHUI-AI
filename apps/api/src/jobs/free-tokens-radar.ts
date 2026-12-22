@@ -101,7 +101,7 @@ interface JudgedOffer {
  * 代码里改了 URL 线上仍旧抓旧页面，雷达会一直空转而且没人看得出来。
  * 代价是运营在库里手改同一 slug 的 url 会被覆盖 —— 要改就改代码，别在库里改。
  */
-export async function ensureSeedSources(): Promise<number> {
+async function ensureSeedSources(): Promise<number> {
   const existing = await db
     .select({
       slug: freeTokenSources.slug,
@@ -408,7 +408,7 @@ export async function storeJudgement(
  * @param opts.limit 本轮最多处理几个信源
  * @param opts.dry 只抓不写（排查信源可用性时用）
  */
-export async function syncFreeTokenRadar(
+async function syncFreeTokenRadar(
   opts: { limit?: number; dry?: boolean } = {},
 ): Promise<RadarResult> {
   const result: RadarResult = {

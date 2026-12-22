@@ -54,7 +54,7 @@ const TYPE_META: Record<PayButtonType, { textKey: string; color: string }> = {
   monthly: { textKey: 'payment.payType.monthly', color: tokens.warning.amberText },
 }
 
-export function PayButton({
+function PayButton({
   amount,
   currency = '￥',
   label,

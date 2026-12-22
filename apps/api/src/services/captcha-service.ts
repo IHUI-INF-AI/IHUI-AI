@@ -31,7 +31,7 @@ import { verifyTurnstile } from './turnstile-service.js'
 
 export type ChallengeType = 'image' | 'math' | 'recaptcha' | 'turnstile'
 
-export interface Challenge {
+interface Challenge {
   challengeId: string
   /** base64 data URI(SVG),客户端可直接 <img src="..."> */
   imageData: string

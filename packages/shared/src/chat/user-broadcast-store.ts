@@ -74,7 +74,7 @@ interface ConversationMetaLedger {
  * 而单测需要一个隔离的账本 —— 全局单例会让用例之间互相顶。
  * 每端仍只有**一个**实例(`conversationMetaLedger`),不是每条连接一个。
  */
-export function createConversationMetaLedger(): ConversationMetaLedger {
+function createConversationMetaLedger(): ConversationMetaLedger {
   const metas = new Map<string, ConversationMetaSnapshot>()
   const known = new Set<string>()
   const listeners = new Set<() => void>()

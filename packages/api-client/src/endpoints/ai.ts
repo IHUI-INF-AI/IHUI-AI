@@ -10,11 +10,9 @@
  */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi, fetchWithAuthRefresh, normalizeUrlPublic } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -30,12 +28,6 @@ export interface AiModel {
   [key: string]: unknown
 }
 
-
-
-
-
-
-
 export interface AiChatType {
   id: string
   name: string
@@ -45,8 +37,6 @@ export interface AiChatType {
   [key: string]: unknown
 }
 
-
-
 export interface AiWorldItem {
   id: string
   name: string
@@ -55,21 +45,6 @@ export interface AiWorldItem {
   url?: string
   [key: string]: unknown
 }
-
-
-
-
-
-interface AiEducationItem {
-  id: string
-  title: string
-  description?: string
-  cover?: string
-  content?: string
-  [key: string]: unknown
-}
-
-
 
 export interface AigcTask {
   taskId: string
@@ -95,7 +70,6 @@ export async function getAiModels(query: PageQuery = {}): Promise<ApiResult<Page
 
 /** 获取 AI 模型详情 */
 
-
 /** 创建 AI 模型 */
 export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<AiModel>> {
   return fetchApi<AiModel>('/api/ai/models', {
@@ -106,56 +80,41 @@ export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<
 
 /** 更新 AI 模型 */
 
-
 /** 删除 AI 模型 */
-
 
 // ===================== aiModelInfo =====================
 
 /** 获取 AI 模型信息列表 */
 
-
 /** 获取 AI 模型信息详情 */
-
 
 /** 创建 AI 模型信息 */
 
-
 /** 更新 AI 模型信息 */
 
-
 /** 删除 AI 模型信息 */
-
 
 // ===================== ai-bot-sites =====================
 
 /** 获取 AI 站点列表 */
 
-
 /** 获取 AI 站点详情 */
-
 
 /** 创建 AI 站点 */
 
-
 /** 更新 AI 站点 */
 
-
 /** 删除 AI 站点 */
-
 
 // ===================== ai-career =====================
 
 /** 获取 AI 职业列表 */
 
-
 /** 获取 AI 职业详情 */
-
 
 // ===================== ai-chat-types =====================
 
 /** 获取 AI 聊天类型列表 */
-
 
 /** 创建 AI 聊天类型 —— 2026-09-28 门 8 死调用清账:删除。
  * POST /api/ai/chat-types 后端从未注册(chat-types 面只有 GET 列表/改删,见 ai-modules-routes.ts),
@@ -169,7 +128,6 @@ export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<
 
 /** 获取 AI 社区列表 */
 
-
 /** 获取 AI 社区详情 —— 2026-10-22 门 8 死调用清账:删除。
  * GET /api/ai/community/:id 后端从未注册(ai-modules-routes.ts 只有列表 GET),本仓零消费方。
  * 恢复走 git 历史。 */
@@ -182,38 +140,28 @@ export async function createAiModel(input: Partial<AiModel>): Promise<ApiResult<
 // (在册近邻是 /api/ai-education/teacher-certification*),全仓零消费方。
 
 /** 获取 AI 教育详情 */
-export async function getAiEducationDetail(id: string): Promise<ApiResult<AiEducationItem>> {
-  return fetchApi<AiEducationItem>(`/api/ai-education/${id}`)
-}
 
 // ===================== ai-feed =====================
 
 /** 获取 AI Feed 列表 */
 
-
 /** 获取 AI Feed 详情 */
-
 
 // ===================== ai-index =====================
 
 /** 获取 AI 首页数据 */
 
-
 // ===================== ai-world =====================
 
 /** 获取 AI 世界列表 */
 
-
 /** 获取 AI 世界详情 */
-
 
 // ===================== ai-team =====================
 
 /** 获取 AI 团队列表 */
 
-
 /** 获取 AI 团队详情 */
-
 
 /** 创建 AI 团队 —— 2026-09-28 门 8 死调用清账:删除(POST /api/ai/team 从未注册、零消费方)。 */
 
@@ -224,7 +172,6 @@ export async function getAiEducationDetail(id: string): Promise<ApiResult<AiEduc
 // ===================== ai-proxy =====================
 
 /** AI 代理请求（通用 POST*/
-
 
 // ===================== aiChat =====================
 
@@ -243,7 +190,6 @@ export async function sendAiChat(input: {
 
 /** 获取 AI 聊天历史记录 */
 
-
 /** 创建 AI 会话 */
 export async function createAiConversation(input: {
   title?: string
@@ -257,7 +203,6 @@ export async function createAiConversation(input: {
 }
 
 /** 获取 AI 会话列表 */
-
 
 /** 删除 AI 会话 */
 export async function deleteAiConversation(
@@ -307,7 +252,6 @@ export async function setAigcCover(
 
 /** 取消 AIGC 任务 */
 // 后端缺失
-
 
 // ===================== ai-career-advice =====================
 

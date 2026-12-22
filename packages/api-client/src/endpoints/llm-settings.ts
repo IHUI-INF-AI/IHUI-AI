@@ -89,7 +89,7 @@ export function fetchProviderV2(id: number) {
   return unwrap(getUserLlmProvider<UserLlmProvider>(id))
 }
 
-export function createProviderV2(f: ProviderFormState) {
+export function createProviderV2(f: ProviderFormState): Promise<{ id: number; created: boolean; name: string }> {
   return unwrap(createUserLlmProvider(providerFormToBody(f)))
 }
 

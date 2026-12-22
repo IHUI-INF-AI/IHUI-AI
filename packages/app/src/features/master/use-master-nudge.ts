@@ -94,7 +94,7 @@ function buildReport(run: MasterNudgeRun, t: TFunction): MasterNudgeView {
   if (run.status === 'succeeded') {
     const parts: string[] = []
     if ((run.artifactCount ?? 0) > 0) {
-      parts.push(t('master.nudge.artifacts', { count: run.artifactCount }))
+      parts.push(t('master.nudge.artifacts', { count: run.artifactCount ?? 0 }))
     }
     const spent = durationText(run.startedAt ?? run.createdAt, run.endedAt, t)
     if (spent) parts.push(t('master.nudge.spent', { spent }))

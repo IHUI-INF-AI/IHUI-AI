@@ -64,7 +64,7 @@ const EDU_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 学习管理:课程章节、课程分类、报名记录、专题分类统一入口。 */
-export const LEARN_TABS: AdminWorkspaceTab[] = [
+const LEARN_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course/chapters', labelKey: 'eduCourseChapters' },
   { href: '/admin/edu/course/categories', labelKey: 'eduCourseCategories' },
   { href: '/admin/edu/learn/signup-batch', labelKey: 'eduLearnSignupBatch' },
@@ -73,13 +73,13 @@ export const LEARN_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 学员管理:学员列表与等级配置统一入口。 */
-export const STUDENT_TABS: AdminWorkspaceTab[] = [
+const STUDENT_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/student', labelKey: 'eduStudent' },
   { href: '/admin/edu/student/levels', labelKey: 'eduStudentLevels' },
 ]
 
 /** 考试管理:考试主页、场次安排、成绩、排名统一入口。 */
-export const EXAM_TABS: AdminWorkspaceTab[] = [
+const EXAM_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/exam', labelKey: 'eduExam' },
   { href: '/admin/edu/exam/arrangements', labelKey: 'eduExamArrangements' },
   { href: '/admin/edu/exam/questions', labelKey: 'eduExamQuestions' },
@@ -90,14 +90,14 @@ export const EXAM_TABS: AdminWorkspaceTab[] = [
 ]
 
 /** 教育财务:支付日志、发票管理、财务统计统一入口。 */
-export const EDU_FINANCE_TABS: AdminWorkspaceTab[] = [
+const EDU_FINANCE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/finance', labelKey: 'eduFinance' },
   { href: '/admin/edu/finance/invoices', labelKey: 'eduFinanceInvoices' },
   { href: '/admin/edu/finance/statistics', labelKey: 'eduFinanceStatistics' },
 ]
 
 /** 课程管理:课程列表与回收站统一入口。 */
-export const COURSE_TABS: AdminWorkspaceTab[] = [
+const COURSE_TABS: AdminWorkspaceTab[] = [
   { href: '/admin/edu/course', labelKey: 'eduCourse' },
   { href: '/admin/edu/course/trash', labelKey: 'eduCourseTrash' },
 ]

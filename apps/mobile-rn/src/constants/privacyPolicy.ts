@@ -21,11 +21,6 @@
  */
 export const PRIVACY_POLICY_TITLE = '隐私政策'
 
-export const PRIVACY_POLICY_COMPANY = '吉林省爱智汇人工智能科技有限公司'
-export const PRIVACY_POLICY_EMAIL = 'lizong@aizhs.top'
-
-export const PRIVACY_POLICY_EFFECTIVE_DATE = '2025-06-20'
-
 /** AsyncStorage 持久化 key(与任务约定一致) */
 export const PRIVACY_POLICY_STORAGE_KEY = 'ihui_privacy_policy_accepted'
 

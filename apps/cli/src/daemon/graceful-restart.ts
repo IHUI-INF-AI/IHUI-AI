@@ -31,7 +31,7 @@ export const MAX_RESTART_ATTEMPTS = 2;
 
 export type RestartReason = 'update-applied' | 'manual' | 'config-change';
 
-export interface PendingRestart {
+interface PendingRestart {
   readonly reason: RestartReason;
   readonly version: string | null;
   readonly requestedAt: number;

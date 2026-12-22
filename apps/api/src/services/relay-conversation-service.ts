@@ -88,7 +88,7 @@ function extractTitle(message: string): string {
 // 1. getOrCreateConversation
 // =============================================================================
 
-export async function getOrCreateConversation(
+async function getOrCreateConversation(
   input: GetOrCreateConversationInput,
 ): Promise<RelayConversation> {
   const { conversationId, userId, apiKeyId, model, firstUserMessage } = input

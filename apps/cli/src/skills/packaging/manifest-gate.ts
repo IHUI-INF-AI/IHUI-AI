@@ -172,7 +172,7 @@ export function createStructuralManifestGate(): ManifestGate {
 }
 
 /** 并行会话扩展 manifest 校验器的结构契约(只描述调用形状,不描述字段 schema)。 */
-export interface ExtensionManifestValidatorLike {
+interface ExtensionManifestValidatorLike {
   (
     raw: unknown,
     ctx: { isRegisteredScope(scope: string): boolean },

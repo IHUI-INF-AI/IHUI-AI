@@ -77,7 +77,7 @@ import { runHook } from './hooks/index.js'
 // ==================== P2-5 UsageLedger:chat-state token 估算 ====================
 
 /** 单轮 token 使用记录(用于历史诊断与成本分析) */
-export interface TurnUsage {
+interface TurnUsage {
   /** 轮次序号(1-based) */
   turnNumber: number;
   /** 本轮 prompt tokens */

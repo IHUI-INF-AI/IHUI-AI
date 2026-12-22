@@ -509,7 +509,7 @@ async function collectWorkspaceFileSignatures(
 }
 
 /** 比较两份签名是否一致(路径集合 + mtime + size 全等) */
-export function workspaceSignaturesEqual(
+function workspaceSignaturesEqual(
   a: WorkspaceFileSignature[],
   b: WorkspaceFileSignature[],
 ): boolean {

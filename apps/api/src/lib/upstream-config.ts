@@ -28,13 +28,6 @@ export const UPSTREAM_WWW_BASE = (
 export const UPSTREAM_OAUTH_AUD =
   process.env.AGENT_OAUTH_APP_AUD ?? (host ? `api.${host}` : '')
 
-export const UPSTREAM_ALLOWED_HOSTS = new Set(
-  (process.env.AGENT_PLATFORM_HOSTS ?? host)
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean),
-)
-
 export function upstreamApiUrl(path: string): string {
   return `${UPSTREAM_API_BASE}${path.startsWith('/') ? path : `/${path}`}`
 }

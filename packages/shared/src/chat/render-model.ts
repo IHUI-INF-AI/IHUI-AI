@@ -153,7 +153,7 @@ export interface SubagentRenderBlock {
 }
 
 /** 渲染块联合类型 */
-export type RenderBlock =
+type RenderBlock =
   | MarkdownRenderBlock
   | ReasoningRenderBlock
   | ToolRenderBlock

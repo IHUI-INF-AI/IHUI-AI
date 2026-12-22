@@ -68,7 +68,7 @@ export type ExtensionContributionKind = (typeof EXTENSION_CONTRIBUTION_KINDS)[nu
  * 注意:`contributes.commands` 是复数键(声明式命令清单),不在拒绝集里;
  * 单数 `command` 才是可执行字段。
  */
-export const FORBIDDEN_EXECUTABLE_FIELDS = [
+const FORBIDDEN_EXECUTABLE_FIELDS = [
   'exec',
   'script',
   'command',
@@ -183,7 +183,6 @@ const FORBIDDEN_SET = new Set<string>(FORBIDDEN_EXECUTABLE_FIELDS)
 const ACTIVATION_EVENT_SET = new Set<string>(EXTENSION_ACTIVATION_EVENTS)
 const MODEL_TIER_SET = new Set<string>(MODEL_CAPABILITY_TIERS)
 const PERMISSION_SET = new Set<string>(API_KEY_PERMISSIONS)
-
 
 function issue(
   path: string,

@@ -71,7 +71,7 @@ export type SemanticIconKey =
  * 值必须是 lucide@1.37.0 的真实规范名(生成脚本会逐字节校验),不得写旧别名
  * (loader-2/x-circle/alert-triangle 等)——规范名才能让三端派生一致。
  */
-export const SEMANTIC_ICONS: Readonly<Record<SemanticIconKey, string>> = Object.freeze({
+const SEMANTIC_ICONS: Readonly<Record<SemanticIconKey, string>> = Object.freeze({
   // 消息流语义档
   thinking: 'brain',
   narration: 'message-square-text',

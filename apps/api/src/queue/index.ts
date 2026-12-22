@@ -20,7 +20,7 @@ import { BATCH_QUEUE_NAME } from './batch-queue.js'
  * @param name 队列名
  * @param connection Redis 连接(建议传 server.redisForQueue)
  */
-export function createQueue<T>(name: string, connection: Redis): Queue<T> {
+function createQueue<T>(name: string, connection: Redis): Queue<T> {
   return new Queue<T>(name, { connection })
 }
 

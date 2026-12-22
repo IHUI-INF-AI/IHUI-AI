@@ -47,7 +47,7 @@ export function isAIResponse(
 }
 
 /** AI 主动提问选项(跨端共享,与 web store 的 QuestionOption 结构一致) */
-export interface QuestionOptionPayload {
+interface QuestionOptionPayload {
   id: string
   label: string
 }

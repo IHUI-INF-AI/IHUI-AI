@@ -111,7 +111,7 @@ export function parseContentRange(value: string | null | undefined): ContentRang
   return { start, end, total }
 }
 
-export interface ByteRange {
+interface ByteRange {
   /** 首字节偏移(含) */
   start: number
   /** 末字节偏移(含)—— 直接喂给 `Range: bytes=start-end`,不用再减一 */

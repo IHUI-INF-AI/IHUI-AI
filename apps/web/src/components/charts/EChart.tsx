@@ -65,7 +65,7 @@ function unifyTooltipConfig<T extends Record<string, unknown>>(tooltip: T): T {
 }
 
 /** 给已声明 tooltip 的 ECharts option 套全站统一提示气泡皮肤;未声明 tooltip 的图保持原样。 */
-export function applyUnifiedChartTip(option: EChartsOption): EChartsOption {
+function applyUnifiedChartTip(option: EChartsOption): EChartsOption {
   if (option.tooltip === null || option.tooltip === undefined) return option
   if (Array.isArray(option.tooltip)) {
     return {

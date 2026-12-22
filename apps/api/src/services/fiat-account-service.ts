@@ -573,26 +573,6 @@ export async function creditFiatProfit(input: {
 }
 
 /** 活动赠金入账到真钱账户「赠金」桶（不可提现，只能消费或兑换）。 */
-export async function creditFiatGift(input: {
-  userId: string
-  amountCents: number
-  referenceId: string
-  description?: string
-  operatorId?: string | null
-  outerTx?: DbTx
-}) {
-  return creditFiatBalance({
-    userId: input.userId,
-    amountCents: input.amountCents,
-    bucket: 'gift',
-    type: 'gift',
-    source: 'gift',
-    referenceId: input.referenceId,
-    description: input.description ?? '活动赠金入账',
-    operatorId: input.operatorId ?? null,
-    outerTx: input.outerTx,
-  })
-}
 
 /** 后台人工调整真钱账户分桶：正数入账、负数扣减；扣减不得把对应桶或可用余额扣成负数。 */
 export async function adminAdjustFiatAccount(input: {

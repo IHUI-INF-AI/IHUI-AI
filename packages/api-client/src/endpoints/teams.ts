@@ -26,10 +26,10 @@ import type { ApiResult } from '@ihui/types'
 import { fetchApi } from '../client.js'
 
 /** 成员角色(对齐后端 updateMemberRoleSchema 与 web [id]/types.ts:8)。 */
-export type TeamRole = 'owner' | 'admin' | 'member'
+type TeamRole = 'owner' | 'admin' | 'member'
 
 /** 邀请状态(对齐 web [id]/types.ts:31)。 */
-export type TeamInvitationStatus = 'pending' | 'accepted' | 'expired'
+type TeamInvitationStatus = 'pending' | 'accepted' | 'expired'
 
 /** 团队行(对齐后端 serializeTeam,teams.ts:69)。 */
 interface TeamListItem {

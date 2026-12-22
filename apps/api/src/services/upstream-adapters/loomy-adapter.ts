@@ -131,7 +131,7 @@ const LOOMY_MODEL_IDS = [
  * (32-hex;实弹:整 JSON 当票 ⇒ code=100002 登录已失效,session 字段 ⇒ 200 正常补全)。
  * 非 JSON 形态按原票直通(兼容未来直存裸票的导入源)。
  */
-export function loomySessionToken(token: string): string {
+function loomySessionToken(token: string): string {
   const s = String(token ?? '').trim()
   if (!s.startsWith('{')) return s
   try {

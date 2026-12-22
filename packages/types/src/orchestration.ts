@@ -273,7 +273,7 @@ export interface TraceSpan {
 }
 
 /** 支柱健康状态 */
-export type PillarHealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'unknown'
+type PillarHealthStatus = 'healthy' | 'degraded' | 'unhealthy' | 'unknown'
 
 /** 支柱健康 */
 export interface PillarHealth {

@@ -33,12 +33,9 @@ export type HookTriggerEvent =
 
 /** Hook 事件分组(用于 UI badge 颜色映射) */
 
-
 /** 把 HookTriggerEvent 映射到分组(供前端 badge 颜色用) */
 
-
 /** 全部合法 Hook 触发事件(用于 Zod enum + 前端下拉) */
-
 
 // ================== Hook 动作 ==================
 
@@ -140,12 +137,6 @@ interface LogActionConfig {
 }
 
 /** Hook 动作配置(与 `HookActionType` 各档一一对应;notify 的 webhook 渠道单列一形态) */
-export type HookActionConfig =
-  | WebhookActionConfig
-  | ScriptActionConfig
-  | NotifyActionConfig
-  | NotifyWebhookActionConfig
-  | LogActionConfig
 
 /**
  * Hook 动作(G-1059133,2026-10-07):外层按 `type` 判别,五族 config 一一绑定各自 type。
@@ -165,7 +156,6 @@ export type HookAction =
   | { type: 'log'; config: LogActionConfig }
 
 /** 全部合法动作类型(用于 Zod enum + 前端下拉) */
-
 
 // ================== Hook 主体 ==================
 

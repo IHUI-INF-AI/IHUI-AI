@@ -50,7 +50,7 @@ function defaultFieldState(cfg: FieldConfig): FieldState {
 }
 
 /** cron 单字段 → builder 状态。不可识别片段按 every 兜底,不抛错。 */
-export function parseFieldState(raw: string, cfg: FieldConfig): FieldState {
+function parseFieldState(raw: string, cfg: FieldConfig): FieldState {
   const base = defaultFieldState(cfg)
   if (!raw || raw === '*') return { ...base, mode: 'every' }
   const slashIdx = raw.indexOf('/')

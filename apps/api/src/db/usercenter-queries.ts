@@ -70,7 +70,7 @@ const userCenterPublicFields = {
  * 用户中心公开视图类型。DB-35:phoneLookup/emailLookup 是内部 HMAC 盲索引,
  * 与 passwordHash 等密钥列同属"永不下发"集合,一并 Omit。
  */
-export type UserCenterUser = Omit<
+type UserCenterUser = Omit<
   User,
   'passwordHash' | 'twoFactorSecret' | 'twoFactorBackupCodes' | 'phoneLookup' | 'emailLookup'
 >

@@ -67,7 +67,7 @@ export interface TokenStoreWithUserInfo<TUserInfo = unknown> extends TokenStore 
  * - onSetToken/onSetRefreshToken/onSetExpiresIn/onClearAll:持久化回调,
  *   各端 adapter 在此调用 chrome.storage / SecureStore / Taro.storage
  */
-export interface InMemoryTokenStoreOptions {
+interface InMemoryTokenStoreOptions {
   /** 初始缓存值(可选,用于 hydration 场景) */
   initial?: {
     token?: string | null

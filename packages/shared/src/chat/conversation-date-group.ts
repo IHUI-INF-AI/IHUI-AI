@@ -19,7 +19,7 @@
 export type ConversationDateGroupKey = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
 
 /** 桶的固定输出顺序(空桶会被过滤,顺序不变)。 */
-export const CONVERSATION_DATE_GROUP_ORDER: readonly ConversationDateGroupKey[] = [
+const CONVERSATION_DATE_GROUP_ORDER: readonly ConversationDateGroupKey[] = [
   'today',
   'thisWeek',
   'thisMonth',

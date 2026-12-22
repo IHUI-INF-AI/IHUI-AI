@@ -1009,14 +1009,6 @@ export async function selectChannelCandidates(
  * 按模型路由选 channel key(兼容入口,等价于 selectChannelCandidates 的首个候选)。
  * 2026-09-12:转发层 failover 改用 selectChannelCandidates,本函数保留为单选便捷入口。
  */
-export async function selectChannelKey(
-  model: string,
-  userId?: string,
-  affinityKey?: string,
-): Promise<SelectedChannelKey | null> {
-  const candidates = await selectChannelCandidates(model, userId, affinityKey, 1)
-  return candidates[0] ?? null
-}
 
 // ============================================================================
 // 统计辅助(供 admin 端点用)

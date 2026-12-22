@@ -58,7 +58,7 @@ export function cardSurface(_tk: CardSurfaceTokens): ViewStyle {
  * 2026-12-20 返修到满分:露出可见的浅灰唇边固定 2dp,外轮廓描边另占外侧 1dp,
  * 因此总下探量 = 2dp + 1dp = 3dp,圆角外轮廓不会再把厚度吃掉一半)。
  */
-export const FLOATING_BAR_THICKNESS_VISIBLE = rnSpacing['2xs']
+const FLOATING_BAR_THICKNESS_VISIBLE = rnSpacing['2xs']
 
 /** 厚度底座相对卡面下移的总量:可见唇边 2dp + 外轮廓描边 1dp(描边压在最外 1dp 上)。 */
 export const FLOATING_BAR_THICKNESS = FLOATING_BAR_THICKNESS_VISIBLE + STROKE_WIDTH.base

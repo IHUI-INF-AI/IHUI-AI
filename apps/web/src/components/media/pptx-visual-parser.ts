@@ -196,7 +196,7 @@ async function importZip() {
   const mod = await import('jszip')
   return mod.default
 }
-export function loadZip() {
+function loadZip() {
   zipPromise ??= importZip()
   return zipPromise
 }

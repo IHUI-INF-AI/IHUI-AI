@@ -39,10 +39,10 @@ export const MEMBER_ROLE = 'ihui_rls_member'
 export const U1 = '11111111-1111-1111-1111-111111111111'
 export const U2 = '22222222-2222-2222-2222-222222222222'
 export const U3 = '33333333-3333-3333-3333-333333333333'
-export const U4 = '44444444-4444-4444-4444-444444444444'
+const U4 = '44444444-4444-4444-4444-444444444444'
 const T1 = 'aaaa0000-0000-0000-0000-000000000001'
 const T2 = 'aaaa0000-0000-0000-0000-000000000002'
-export const SP1 = 'bbbb0000-0000-0000-0000-000000000001'
+const SP1 = 'bbbb0000-0000-0000-0000-000000000001'
 const SP2 = 'bbbb0000-0000-0000-0000-000000000002'
 const SP3 = 'bbbb0000-0000-0000-0000-000000000003'
 const IT1 = 'cccc0000-0000-0000-0000-000000000001'
@@ -369,7 +369,7 @@ export function buildJudgementPlan() {
 /**
  * 从 psql 的 -tA 输出里取**本次探针**的读数。
  * 只认带标记的行(ROWS|… / AFFECTED=n),其余行(set_config 的 'true'、命令行回显等)一律忽略。
- * 空 ROWS| ⇒ [] 行(不是 null:null 在判据里会被读成"什么都没看见",而这里是"确实 0 行" —— 
+ * 空 ROWS| ⇒ [] 行(不是 null:null 在判据里会被读成"什么都没看见",而这里是"确实 0 行" ——
  * 两者必须可区分,否则 SKIP 与 PASS 会混为一谈)。
  * @returns {{value: string|null, kind: 'rows'|'affected'|null}}
  */

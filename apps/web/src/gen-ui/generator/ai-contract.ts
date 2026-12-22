@@ -199,7 +199,7 @@ export interface SpecCompletionResult {
 }
 
 /** 一次补全调用；返回模型原文。抛错由调用方处理。 */
-export type SpecCompletion = (prompt: string) => Promise<SpecCompletionResult>
+type SpecCompletion = (prompt: string) => Promise<SpecCompletionResult>
 
 interface SpecAttempt {
   round: number

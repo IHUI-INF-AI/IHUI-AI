@@ -132,7 +132,7 @@ interface CreateAuthStoreOptions<TUser = AuthUser> {
   onLogout?: () => void | Promise<void>
 }
 
-export interface CreatedAuthStore<TUser = AuthUser> {
+interface CreatedAuthStore<TUser = AuthUser> {
   /** zustand bound hook(组件用 useAuthStore(selector) 订阅) */
   useAuthStore: UseBoundStore<StoreApi<AuthStoreState<TUser>>>
   /** 直接读 state(命令式 / 测试用) */

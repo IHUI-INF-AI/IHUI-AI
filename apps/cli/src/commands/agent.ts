@@ -329,7 +329,7 @@ type ChatMessage = {
   contentBlocks?: ToolContentBlock[];
 };
 
-export interface AgentOptions {
+interface AgentOptions {
   prompt: string;
   modelId: string;
   workspacePath: string;

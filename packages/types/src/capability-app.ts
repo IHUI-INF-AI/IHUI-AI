@@ -443,7 +443,7 @@ const CAPABILITY_APP_BLOCK_KINDS = [
   'columns',
   'form',
 ] as const
-export type CapabilityAppBlockKind = (typeof CAPABILITY_APP_BLOCK_KINDS)[number]
+type CapabilityAppBlockKind = (typeof CAPABILITY_APP_BLOCK_KINDS)[number]
 
 // ===========================================================================
 // 应用定义

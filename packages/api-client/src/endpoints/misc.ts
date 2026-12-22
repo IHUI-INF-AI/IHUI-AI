@@ -6,47 +6,26 @@
  * 其他 API
  * 合并迁移自旧架构：mcp, tbox, openrouter-proxy, agent
  */
-import type { ApiResult } from '@ihui/types';
-
-
-import { fetchApi } from '../client.js';
-
-
 
 // ===================== 类型定义 =====================
 
 /** MCP 项目 */
 
-
 /** Tbox 工具 */
-
 
 /** OpenRouter 代理参数 */
 
-
 /** OpenRouter 模型 */
-
 
 /** Agent 智能*/
 
-
 /** Agent 对话参数 */
-interface AgentChatParams {
-  botId: string
-  message: string
-  conversationId?: string
-  userId?: string
-  stream?: boolean
-  [key: string]: unknown
-}
 
 // ===================== mcp（Model Context Protocol=====================
 
 /** 获取 MCP 项目列表 */
 
-
 /** 获取 MCP 项目详情 */
-
 
 /** 创建 / 更新 / 删除 MCP 项目 —— 2026-09-29 死调用清账:三个出口删除。
  *
@@ -68,40 +47,27 @@ interface AgentChatParams {
 
 /** 获取 Tbox 工具列表 */
 
-
 /** 获取 Tbox 工具详情 */
-
 
 /** 创建 Tbox 工具 */
 
-
 /** 更新 Tbox 工具 */
 
-
 /** 删除 Tbox 工具 */
-
 
 // ===================== openrouter-proxy =====================
 
 /** OpenRouter 代理 - 聊天补全 */
 
-
 /** 获取 OpenRouter 模型列表 */
-
 
 // ===================== agent =====================
 
 /** 获取 Agent 智能体列*/
 
-
 /** Agent 对话 */
-export async function agentChat(params: AgentChatParams): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>('/api/ai/agent/chat', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
 
 /** 获取 Agent 对话历史 */
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+export {};

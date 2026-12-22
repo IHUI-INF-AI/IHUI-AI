@@ -289,7 +289,7 @@ export function queueInteractionPerms(ctx: QueueInteractionContext): QueueIntera
  *   · undo      —— 撤回排队消息
  *   · interject —— 向运行中的 Turn 插话
  */
-export const QUEUE_DENIED_ACTIONS = ['reorder', 'undo', 'interject'] as const
+const QUEUE_DENIED_ACTIONS = ['reorder', 'undo', 'interject'] as const
 export type QueueDeniedAction = (typeof QUEUE_DENIED_ACTIONS)[number]
 
 /**

@@ -24,7 +24,7 @@
 export type RiskLevel = 'safe' | 'needs-approval' | 'blocked'
 
 /** 稳定的判定依据码(可被测试与调用方断言) */
-export type RiskCode =
+type RiskCode =
   | 'PARSE_UNBALANCED_QUOTE'
   | 'NESTING_TOO_DEEP'
   | 'DOWNLOAD_PIPE_EXEC'

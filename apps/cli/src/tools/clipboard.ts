@@ -91,7 +91,7 @@ type ClipboardReadOutcome = ClipboardClipOutcome;
 const EMPTY_CLIP: ClipboardReadOutcome = { text: '', droppedChars: 0, truncated: false };
 
 /** 跨平台读取剪贴板内容(同步,失败返回空字符串)+ 如实回报被裁掉的字数 */
-export function readClipboardExcerpt(): ClipboardReadOutcome {
+function readClipboardExcerpt(): ClipboardReadOutcome {
   try {
     const platform = currentPlatform();
     if (platform === 'win32') {

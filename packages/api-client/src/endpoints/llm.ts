@@ -492,7 +492,7 @@ export async function fetchProvidersHealthLite(): Promise<ProviderHealth[]> {
 // 用户规则:账户没钱 / key 失效 / 接不通的 provider 不应进模型列表;管理端需可视化 + 跳转充值按钮
 
 /** Provider 健康状态(与 ai-service ModelAvailabilityService.ProviderHealthStatus 对齐) */
-export type ProviderAvailabilityStatus =
+type ProviderAvailabilityStatus =
   'healthy' | 'degraded' | 'down' | 'not_configured' | 'local' | 'zero_cost' | 'pending'
 
 /** Provider 错误类型(细化 DOWN 原因,决定是否显示"去充值"按钮) */

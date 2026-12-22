@@ -33,7 +33,7 @@ import {
 import { renderEmptySnapshot, renderSnapshot, serializeSnapshotResult } from './serialize.js'
 
 /** 在页内安装（或复用）页内 API。 */
-export function installPageApi(): IhuiPageApiHolder | null {
+function installPageApi(): IhuiPageApiHolder | null {
   const existing = getIhuiPageApi()
   if (existing) return existing
   installIhuiPageApi(buildPageApiOptions(newPageScope()))

@@ -60,7 +60,7 @@ export const MAX_SESSIONS_PER_SUBJECT = 3
 /** 单份工作簿 open 的体积上限(F-414):超限在读取前拒,不把整本读进内存。 */
 export const MAX_WORKBOOK_OPEN_BYTES = 20 * 1024 * 1024
 /** open 接受的扩展名:只认 exceljs 能解析的 OOXML 工作簿(legacy .xls 不在列)。 */
-export const WORKBOOK_ALLOWED_EXTENSIONS = [...SPREADSHEET_WORKBOOK_EXTS].map(
+const WORKBOOK_ALLOWED_EXTENSIONS = [...SPREADSHEET_WORKBOOK_EXTS].map(
   (ext) => '.' + ext,
 ) as readonly string[]
 /**
@@ -900,7 +900,7 @@ export async function openWorkbook(params: {
   }
 }
 
-export interface ReadRangeData {
+interface ReadRangeData {
   sheet: string
   range: string
   cellCount: number
@@ -1027,7 +1027,7 @@ export function writeCells(params: {
   return { ok: true, data: { sheet: params.sheet, writtenCells: planned.length, ...view } }
 }
 
-export interface SaveWorkbookData {
+interface SaveWorkbookData {
   savedFileId: string
   name: string
   bytes: number

@@ -89,7 +89,7 @@ interface PageOptions<T> {
   readonly cursor?: { binding: CursorBinding; secret: string } | null
 }
 
-export interface PageOutcome<T> {
+interface PageOutcome<T> {
   readonly data: T[]
   readonly first_id: string | null
   readonly last_id: string | null

@@ -17,7 +17,7 @@
  * 这里是聊天主链(客户端侧)的正门。
  */
 
-export interface AppControlIntent {
+interface AppControlIntent {
   /** 要求操作自家界面(打开/跳转/点击/填写/提交/读页面…) */
   ui: boolean
   /** 要求走后端能力或查业务数据(接口/列出所有/有多少…) */

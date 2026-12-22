@@ -14,41 +14,10 @@
 
 import { isRawErrorDocumentText } from '@ihui/api-client/raw-error-body'
 
-const ERROR_CODE_TO_I18N_KEY: Record<string, string> = {
-  VALIDATION_FAILED: 'errors.validationFailed',
-  UNAUTHORIZED: 'errors.unauthorized',
-  FORBIDDEN: 'errors.forbidden',
-  NOT_FOUND: 'errors.notFound',
-  CONFLICT: 'errors.conflict',
-  RATE_LIMITED: 'errors.rateLimited',
-  LOCKED: 'errors.locked',
-  INTERNAL_ERROR: 'errors.internalError',
-  UPSTREAM_FAILURE: 'errors.upstreamFailure',
-  SERVICE_UNAVAILABLE: 'errors.serviceUnavailable',
-  MEMBER_EXISTS: 'errors.memberExists',
-  OPTIMISTIC_LOCK: 'errors.optimisticLock',
-  INVALID_MONEY: 'errors.invalidMoney',
-  INVALID_TIMEZONE: 'errors.invalidTimezone',
-}
-
-export function getErrorI18nKey(errorCode: string): string | undefined {
-  return ERROR_CODE_TO_I18N_KEY[errorCode]
-}
-
 /**
  * 从 ApiError 获取国际化错误消息。
  * 优先用 errorCode 对应的 i18n 文案,fallback 到原始 message。
  */
-export function resolveErrorMessage(
-  error: { message?: string; errorCode?: string },
-  t: (key: string) => string,
-): string {
-  if (error.errorCode) {
-    const i18nKey = getErrorI18nKey(error.errorCode)
-    if (i18nKey) return t(i18nKey)
-  }
-  return error.message ?? t('errors.unknown')
-}
 
 /**
  * errorCode → 固定中文文案映射(不依赖 i18n,所有端通用)。

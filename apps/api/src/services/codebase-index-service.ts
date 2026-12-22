@@ -282,7 +282,7 @@ export const CODE_INDEX_RETENTION_DAYS = 90
  * 一次退避等待, 故给有限重试。仅在本服务启用(provider 的 maxAttempts 缺省 1),
  * 以保持检索等既有调用方"一次失败即失败"的语义不变。
  */
-export const CODEBASE_EMBEDDING_MAX_ATTEMPTS = 3
+const CODEBASE_EMBEDDING_MAX_ATTEMPTS = 3
 
 /**
  * 计算一条索引切片的过期时刻。

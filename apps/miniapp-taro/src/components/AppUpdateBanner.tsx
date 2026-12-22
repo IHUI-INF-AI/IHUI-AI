@@ -29,7 +29,7 @@ import LineIcon from '@/components/LineIcon'
 
 const SLIDE_MS = 300
 
-export function AppUpdateBanner() {
+function AppUpdateBanner() {
   const { t } = useI18n()
   const visible = useAppUpdateReady()
   const [mounted, setMounted] = useState(false)

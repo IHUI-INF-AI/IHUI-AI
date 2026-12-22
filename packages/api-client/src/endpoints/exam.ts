@@ -4,11 +4,9 @@
 
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 export interface Exam {
   id: string
@@ -75,7 +73,7 @@ export function toShellOptionTexts(question: Pick<ExamQuestion, 'options'>): str
 }
 
 /** 选项 key(`"A"`/`"B"`…,与 `toShellOptionTexts` 的下标一一对齐)。判分比的是它,不是下标。 */
-export function toShellOptionKeys(question: Pick<ExamQuestion, 'options'>): string[] {
+function toShellOptionKeys(question: Pick<ExamQuestion, 'options'>): string[] {
   return (question.options ?? []).map((option) => option.key)
 }
 
@@ -209,8 +207,6 @@ export async function getExamResultSummary(id: string): Promise<ApiResult<ExamRe
   return fetchApi<ExamResultSummary>(`/exam/${encodeURIComponent(id)}/result`)
 }
 
-
-
 export interface ExamChapter {
   id: string
   examId: string
@@ -218,10 +214,6 @@ export interface ExamChapter {
   description: string
   questionCount: number
   sort: number
-}
-
-export async function getExamChapters(examId: string): Promise<ApiResult<ExamChapter[]>> {
-  return fetchApi<ExamChapter[]>(`/exam/papers/${encodeURIComponent(examId)}/chapters`)
 }
 
 // ----- 报名域契约:`:sid` 路径参数 ≠ examId(不得混用)-----
@@ -314,16 +306,6 @@ export async function getMyRecords(
 ): Promise<ApiResult<PageData<ExamResult>>> {
   return fetchApi<PageData<ExamResult>>(`/exam/records${buildQs(query)}`)
 }
-
-export async function checkSubmitted(examId: string): Promise<ApiResult<boolean>> {
-  return fetchApi<boolean>(`/exam/records/check-submitted${buildQs({ examId })}`)
-}
-
-
-
-
-
-
 
 /** 卷详情 — GET /api/exam/papers/:id */
 export async function getExamPaper<T = { paper: Exam }>(examId: string): Promise<ApiResult<T>> {

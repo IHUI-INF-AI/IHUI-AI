@@ -135,7 +135,7 @@ export function readConversationId(dispatch: SubagentDispatch): string | undefin
  * - 未开跑(startedAt 为空)⇒ elapsedMs 记 0(service 的 totalDurationMs 在该态退化成 Date.now()-0);
  * - dag 取不到 ⇒ 不带 dagDone/dagTotal(而不是记 0/0 冒充「无节点」)。
  */
-export function buildFleetRow(
+function buildFleetRow(
   dispatch: SubagentDispatch,
   stats: FleetStatsInput | null | undefined,
   dag: FleetDagInput | null | undefined,

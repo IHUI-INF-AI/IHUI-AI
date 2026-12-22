@@ -192,122 +192,20 @@ export function skipsApprovalPermissionMode(mode: PermissionModeId): boolean {
 // READONLY_TOOLS,TS 侧快照在 chat-mode-policy.ts 的 CHAT_MODE_READONLY_TOOLS)。
 
 /** ChatMode 清单镜像(与 app/core/permission_mode.py 的 CHAT_MODES 同序同值)。 */
-export const CHAT_MODE_IDS = ['ask', 'build', 'plan', 'review', 'spec'] as const
-export type ChatModeId = (typeof CHAT_MODE_IDS)[number]
 
 /** 工具可用档(与 Python 的 ToolClass 同集合)。 */
-export type ToolClass = 'all' | 'readonly' | 'none'
+
 /** 审批档(与 Python 的 ApprovalClass 同集合)。 */
-export type ApprovalClass = 'all' | 'safe' | 'none'
 
 /** 轴一:ChatMode → 工具档(与 chat-mode-policy.ts 的 CHAT_MODE_TOOL_POLICY 同语义)。 */
-export const CHAT_MODE_TOOL_AXIS: Readonly<Record<ChatModeId, ToolClass>> = {
-  ask: 'all',
-  build: 'all',
-  plan: 'readonly',
-  review: 'readonly',
-  spec: 'all',
-}
 
 /** 轴二:PermissionMode → 工具档。 */
-export const PERMISSION_MODE_TOOL_AXIS: Readonly<Record<PermissionModeId, ToolClass>> = {
-  default: 'all',
-  acceptEdits: 'all',
-  bypassPermissions: 'all',
-  plan: 'readonly',
-  manual: 'all',
-}
 
 /** 轴三:PermissionMode → 审批档。plan 记 'all' 而非 'none' 的理由见 Python 侧轴三注释(不给绕过可用性闸的路径留 fail-open)。 */
-export const PERMISSION_MODE_APPROVAL_AXIS: Readonly<Record<PermissionModeId, ApprovalClass>> = {
-  default: 'all',
-  acceptEdits: 'safe',
-  bypassPermissions: 'none',
-  plan: 'all',
-  manual: 'all',
-}
 
 /** 25 格工具档(镜像 Python 的 CHAT_PERMISSION_TOOL_MATRIX)。 */
-export const CHAT_PERMISSION_TOOL_MATRIX: Readonly<
-  Record<ChatModeId, Readonly<Record<PermissionModeId, ToolClass>>>
-> = {
-  ask: {
-    default: 'all',
-    acceptEdits: 'all',
-    bypassPermissions: 'all',
-    plan: 'readonly',
-    manual: 'all',
-  },
-  build: {
-    default: 'all',
-    acceptEdits: 'all',
-    bypassPermissions: 'all',
-    plan: 'readonly',
-    manual: 'all',
-  },
-  plan: {
-    default: 'readonly',
-    acceptEdits: 'readonly',
-    bypassPermissions: 'readonly',
-    plan: 'readonly',
-    manual: 'readonly',
-  },
-  review: {
-    default: 'readonly',
-    acceptEdits: 'readonly',
-    bypassPermissions: 'readonly',
-    plan: 'readonly',
-    manual: 'readonly',
-  },
-  spec: {
-    default: 'all',
-    acceptEdits: 'all',
-    bypassPermissions: 'all',
-    plan: 'readonly',
-    manual: 'all',
-  },
-}
 
 /** 25 格审批档(镜像 Python 的 CHAT_PERMISSION_APPROVAL_MATRIX)。 */
-export const CHAT_PERMISSION_APPROVAL_MATRIX: Readonly<
-  Record<ChatModeId, Readonly<Record<PermissionModeId, ApprovalClass>>>
-> = {
-  ask: {
-    default: 'all',
-    acceptEdits: 'safe',
-    bypassPermissions: 'none',
-    plan: 'all',
-    manual: 'all',
-  },
-  build: {
-    default: 'all',
-    acceptEdits: 'safe',
-    bypassPermissions: 'none',
-    plan: 'all',
-    manual: 'all',
-  },
-  plan: {
-    default: 'all',
-    acceptEdits: 'safe',
-    bypassPermissions: 'none',
-    plan: 'all',
-    manual: 'all',
-  },
-  review: {
-    default: 'all',
-    acceptEdits: 'safe',
-    bypassPermissions: 'none',
-    plan: 'all',
-    manual: 'all',
-  },
-  spec: {
-    default: 'all',
-    acceptEdits: 'safe',
-    bypassPermissions: 'none',
-    plan: 'all',
-    manual: 'all',
-  },
-}
 
 /**
  * (ChatMode, PermissionMode) → 该组合的工具档与审批档。

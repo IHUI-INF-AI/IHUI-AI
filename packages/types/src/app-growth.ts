@@ -211,14 +211,6 @@ export interface RankingScreenProps {
 }
 
 /** 积分商城商品(平台注入,字段对齐 mobile-rn PointsMallScreen Product) */
-export interface PointsMallItem {
-  id: string
-  name: string
-  description: string
-  pointsCost: number
-  stock: number
-  cover: string | null
-}
 
 /** PointsMallScreen props */
 

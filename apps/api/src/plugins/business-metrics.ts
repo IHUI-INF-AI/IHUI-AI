@@ -1055,7 +1055,7 @@ let paymentRecorder: ((key: string) => void) | null = null
  * 上报一次漏斗事件。`stage` 由 `FUNNEL_STAGES` 收窄(封闭集,唯一真相源);
  * `channel` 是开放集 ⇒ 缺省落 `FUNNEL_DEFAULT_CHANNEL`(调用方没有真实渠道就不要编)。
  */
-export function recordFunnelSample(
+function recordFunnelSample(
   stage: FunnelStage,
   channel: string = FUNNEL_DEFAULT_CHANNEL,
 ): void {

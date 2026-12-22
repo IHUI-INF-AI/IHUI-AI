@@ -13,11 +13,9 @@ import type { ApiResult } from '@ihui/types';
 
 import type { MessageItem, NotificationItem, NotificationListFilters, CustomerServiceSession, CustomerServiceMessage, UnreadCount } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData, type PageQuery } from '../utils.js';
-
 
 // ===================== 类型 re-export(向后兼容) =====================
 
@@ -46,7 +44,6 @@ export async function getNotificationMessages(
 }
 
 /** 获取消息详情 */
-
 
 // 2026-10-22 G-962 #104 摘除:POST /api/messages 从未注册(message.ts 的发消息真形态
 // 是 POST /api/messages/send,契约 { conversationId, content }),全仓零消费方。
@@ -79,7 +76,6 @@ export async function getNotifications(
 }
 
 /** 获取通知详情 */
-
 
 /**
  * 重连权威状态快照:带本地已知 ids,回这些 id 此刻真已读/真归档的子集。
@@ -142,21 +138,10 @@ export async function deleteNotification(id: string): Promise<ApiResult<{ succes
 // ===================== customer-service（客服） =====================
 
 /** 创建客服会话 */
-export async function createCustomerServiceSession(input: {
-  topic?: string
-  category?: string
-}): Promise<ApiResult<CustomerServiceSession>> {
-  return fetchApi<CustomerServiceSession>('/api/customer-service/tickets', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
 
 /** 获取客服会话列表 */
 
-
 /** 获取客服会话详情 */
-
 
 /** 关闭客服会话 —— 2026-09-28 门 8 死调用清账:删除。
  * POST /api/customer-service/tickets/:id/close 从未注册(后端关单面是 admin 侧
@@ -164,12 +149,9 @@ export async function createCustomerServiceSession(input: {
 
 /** 获取客服消息列表 */
 
-
 /** 发送客服消息 */
 
-
 /** 获取客服常见问题 */
-
 
 // ===================== 未读统计 =====================
 

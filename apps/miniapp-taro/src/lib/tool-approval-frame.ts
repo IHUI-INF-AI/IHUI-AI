@@ -40,7 +40,7 @@ export const TOOL_APPROVAL_FRAME_TYPE = 'tool-approval'
  * 逐帧 parse 会让每个 chunk 的**每一行**多跑一次解析(正文 delta 是热路径),
  * 而这一族帧的判定只需要"像不像审批帧";真正的判据在 parse 之后。
  */
-export function maybeToolApprovalLine(line: string): boolean {
+function maybeToolApprovalLine(line: string): boolean {
   return typeof line === 'string' && line.includes(`"${TOOL_APPROVAL_FRAME_TYPE}"`)
 }
 

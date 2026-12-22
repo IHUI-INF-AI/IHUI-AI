@@ -46,7 +46,7 @@ type LegacyVideoData = { courses: Course[]; excluded: string[] }
 
 export const DEFAULT_LEGACY_ASSET_BASE = 'https://test-for-dp.oss-cn-guangzhou.aliyuncs.com/legacy-assets'
 
-export function legacyAssetBaseUrl(): string {
+function legacyAssetBaseUrl(): string {
   return (process.env.LEGACY_ASSET_BASE_URL ?? DEFAULT_LEGACY_ASSET_BASE).replace(/\/$/, '')
 }
 

@@ -28,7 +28,7 @@ import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
  * 这些边界都写在错误文案里，定位不到时模型能看懂该换哪条路。
  */
 
-export type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'type';
+type SymbolKind = 'function' | 'class' | 'method' | 'variable' | 'type';
 
 export interface SymbolBlock {
   /** 请求定位的符号名（含 Class.method 形式） */

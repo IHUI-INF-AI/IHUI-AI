@@ -8,11 +8,9 @@
  */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -88,7 +86,6 @@ export interface Webhook {
 
 /** Webhook 投递记*/
 
-
 /** OAuth 应用 */
 export interface OauthApp {
   id: string
@@ -108,11 +105,9 @@ export interface OauthApp {
 
 /** OAuth 授权记录 */
 
-
 // ===================== developer（开发者） =====================
 
 /** 获取当前开发者信*/
-
 
 /** 获取开发者价格信*/
 export async function getDeveloperPrice(): Promise<
@@ -123,26 +118,20 @@ export async function getDeveloperPrice(): Promise<
 
 /** 申请成为开发(2026-08-26 入参对齐后端 z schema:name 必填 + description 可选)*/
 
-
 /** 更新开发者信(2026-08-26 标注:后端无 PUT /api/developer/info,勿调用,保留兼容签名)*/
-
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getDevelopers —— GET /api/developer 两引擎零注册,
 // 全仓零消费方。
 
 /** 审核开发者（管理员） */
 
-
 // ===================== sdks（SDK=====================
 
 /** 获取 SDK 列表 */
 
-
 /** 获取 SDK 详情 */
 
-
 /** 获取 SDK 最新版*/
-
 
 /** 创建 SDK */
 export async function createSdk(input: Partial<SdkInfo>): Promise<ApiResult<SdkInfo>> {
@@ -153,7 +142,6 @@ export async function createSdk(input: Partial<SdkInfo>): Promise<ApiResult<SdkI
 }
 
 /** 更新 SDK */
-
 
 /** 删除 SDK（后端仅 PATCH 在册，以 status=deprecated 软删） */
 export async function deleteSdk(id: string): Promise<ApiResult<{ success: boolean }>> {
@@ -166,20 +154,12 @@ export async function deleteSdk(id: string): Promise<ApiResult<{ success: boolea
 // ===================== packages（套餐） =====================
 
 /** 获取套餐列表 */
-export async function getPackages(
-  query: { type?: PackageInfo['type'] } = {},
-): Promise<ApiResult<PackageInfo[]>> {
-  return fetchApi<PackageInfo[]>(`/api/packages${buildQs(query)}`)
-}
 
 /** 获取套餐详情 */
 
-
 /** 创建套餐 */
 
-
 /** 更新套餐 */
-
 
 /** 删除套餐（后端仅 PATCH 在册，以 isActive=false 软删） */
 export async function deletePackage(id: string): Promise<ApiResult<{ success: boolean }>> {
@@ -197,7 +177,6 @@ export async function getWebhooks(query: PageQuery = {}): Promise<ApiResult<Page
 }
 
 /** 获取 Webhook 详情 */
-
 
 /** 创建 Webhook */
 export async function createWebhook(input: {
@@ -221,32 +200,23 @@ export async function deleteWebhook(id: string): Promise<ApiResult<{ success: bo
 
 /** 测试 Webhook */
 
-
 /** 获取 Webhook 投递记*/
 
-
 /** 重投 Webhook */
-
 
 // ===================== oauth-apps =====================
 
 /** 获取 OAuth 应用列表 */
 
-
 /** 获取 OAuth 应用详情 */
-
 
 /** 创建 OAuth 应用 */
 
-
 /** 更新 OAuth 应用 */
-
 
 /** 删除 OAuth 应用 */
 
-
 /** 重新生成 Client Secret */
-
 
 /** 获取我授权的应用列表
  * 门 8 死调用清账(2026-09-28):上一版 /api/oauth-apps/my-authorized 从未注册(门只判了
@@ -254,16 +224,10 @@ export async function deleteWebhook(id: string): Promise<ApiResult<{ success: bo
  * GET /auth/oauth/my-authorized(auth-extended.ts:1640),返回 { items }(无分页),
  * 所以 PageQuery 参数一并摘掉,不留"能翻页"的假象。 */
 
-
 /** 撤销授权(按 sessionId;别人的 sessionId 在后端是"0 命中 ⇒ deleted:false")
  * 门 8 死调用清账(2026-09-28):上一版 DELETE /api/oauth-apps/authorizations/${id} 从未注册;
  * 真路由 = DELETE /auth/oauth/my-authorized/:sessionId(auth-extended.ts:1647)。
  * 注意**不是** /settings/authorizations/:id —— 那条撤的是设备会话,不是 OAuth 授权。 */
-export async function revokeAuthorization(id: string): Promise<ApiResult<{ deleted: boolean }>> {
-  return fetchApi<{ deleted: boolean }>(`/api/auth/oauth/my-authorized/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  })
-}
 
 // =============================================================================
 // 开发者订阅 + API 密钥(对齐后端 /developer/subscription 与 /developer/api-keys)

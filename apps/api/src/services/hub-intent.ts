@@ -17,7 +17,7 @@
 //     要修得先有"回答通道"(把一句话答回去),不是加个关键词就能解决,留给 1c。
 //   - "不急"这类词可能误命中(例如"把不急的文案改掉"),先按保守方向接受,等基准集校准。
 
-export const HUB_DESTINATIONS = ['self', 'cloud', 'record', 'defer'] as const
+const HUB_DESTINATIONS = ['self', 'cloud', 'record', 'defer'] as const
 export type HubDestination = (typeof HUB_DESTINATIONS)[number]
 
 /** 分流理由码。落库/日志用,不直接展示给人。 */

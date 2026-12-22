@@ -14,7 +14,7 @@ import * as os from 'node:os';
 import { tryParseJson, isRecord } from '../util/json.js';
 import { findRepoRoot } from '../skills/index.js';
 
-export type MCPTransport = 'stdio' | 'http' | 'sse';
+type MCPTransport = 'stdio' | 'http' | 'sse';
 
 export interface MCPAuth {
   /**

@@ -43,7 +43,7 @@ export type CommandLineTokenizer = (commandLine: string) => readonly ArgToken[];
 
 type TargetOrigin = 'url' | 'ip-literal' | 'dynamic' | 'bare-host';
 
-export interface ExtractedTarget {
+interface ExtractedTarget {
   readonly raw: string;
   readonly origin: TargetOrigin;
 }

@@ -344,7 +344,7 @@ interface ToolExecTimeoutContext {
  * 与上游 tool-part-metadata 存的 serialization 四数(truncated/originalBytes/returnedBytes/
  * budgetStrategy)同形 —— 一次裁剪的两本账(`truncation` 管模型侧、本记录管 display 侧)各自成立。
  */
-export interface ToolResultDisplay {
+interface ToolResultDisplay {
   text: string;
   /** display 自身被截断的结论位(只置 true,不写 false 噪音 —— 与 `truncation.truncated` 同一口径) */
   truncated?: true;
@@ -2653,7 +2653,7 @@ export async function executeWithRetry(
  * 六档既有档逐字保留;新增档(cancelled/driver/context_limit/client_error/parse)只来自
  * 抛出方显式给码(`ToolError`),文本兜底不会产出它们。
  */
-export type ErrorType = FailureCode;
+type ErrorType = FailureCode;
 
 /**
  * G-710:classifyError 降级为**只在无码时兜底**的文本档 —— 判据字面量全部搬进
@@ -2749,7 +2749,7 @@ registerMemoryTools();
 // ==================== 原生 Function Calling(OpenAI / Anthropic 兼容)====================
 
 /** OpenAI 兼容的 provider 工具 schema 条目 */
-export interface ProviderToolSchema {
+interface ProviderToolSchema {
   type: 'function';
   function: {
     name: string;

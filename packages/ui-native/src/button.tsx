@@ -375,7 +375,7 @@ const BUTTON_MIN_HEIGHT: Record<string, number> = {
  * 现在按「style 里有哪组属性,className 就让位」处理:style 成为最终权威,
  * Button 基座的 variant/size 只在调用方没覆盖时生效。
  */
-export function stripOverriddenButtonClasses(
+function stripOverriddenButtonClasses(
   cls: string,
   flatStyle: Record<string, unknown>,
 ): string {

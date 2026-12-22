@@ -35,7 +35,7 @@ const sizeMap: Record<AvatarSize, string> = {
   xl: 'h-16 w-16 text-xl',
 }
 
-export function getInitials(name?: string | null): string {
+function getInitials(name?: string | null): string {
   if (!name) return '?'
   const trimmed = name.trim()
   if (!trimmed) return '?'

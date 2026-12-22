@@ -7,7 +7,6 @@ import { toSafeCount } from '../utils/safe-count.js';
 import type { DbTx } from './payment-queries.js';
 import { creditFiatProfit } from '../services/fiat-account-service.js';
 
-
 /**
  * F-458:金额/数量聚合一律在 SQL 侧强转 `bigint`。
  *
@@ -61,7 +60,7 @@ export async function getTokenFlowTotals(
   }
 }
 
-export async function ensureMargin(userId: string): Promise<ZhihuiValueAccount> {
+async function ensureMargin(userId: string): Promise<ZhihuiValueAccount> {
   const existing = await db
     .select()
     .from(zhihuiValueAccounts)

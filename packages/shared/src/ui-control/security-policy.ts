@@ -62,7 +62,7 @@ export function isSensitiveText(haystack: string): boolean {
  * ⇒ 合并后 mobile-rn 侧不再把「发布/发送/分享/充值/续费」类按钮交给 AI 触发,
  *   这是本次下沉修掉的第二个实质漏洞。
  */
-export const DESTRUCTIVE_TEXT_RE =
+const DESTRUCTIVE_TEXT_RE =
   /删除|移除|注销|解约|解除|退款|退货|提现|转账|付款|支付|下单|购买|充值|续费|分享|转发|发布|发送|举报|退出登录|登出|清空|重置|delete|remove|destroy|unsubscribe|refund|withdraw|transfer|pay(?:ment)?|purchase|checkout|recharge|share|publish|post|send|report|logout|sign\s*-?\s*out/i
 
 export function isDestructiveText(label: string): boolean {

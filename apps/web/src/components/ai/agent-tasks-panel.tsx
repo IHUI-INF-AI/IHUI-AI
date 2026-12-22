@@ -56,7 +56,7 @@ function statusClass(status: string): string {
     : UNKNOWN_STATUS_CLASS
 }
 
-export function AgentTasksPanel() {
+function AgentTasksPanel() {
   const t = useTranslations('agentTasks')
   const toast = useToast()
   const [tasks, setTasks] = React.useState<AgentTaskItem[]>([])

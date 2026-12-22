@@ -124,7 +124,7 @@ export class LocalLoginError extends Error {
   }
 }
 
-export interface LocalLoginResult {
+interface LocalLoginResult {
   ok: true
   providerCode: RelayProviderCode
   /** 目标账号 */

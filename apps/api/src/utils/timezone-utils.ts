@@ -44,7 +44,7 @@ export const COMMON_ZONES: readonly string[] = [
  * JavaScript 的 Date 本身不携带时区（内部始终 UTC），
  * 此接口附加目标时区的墙钟时间组件，用于展示和跨时区比较。
  */
-export interface ZonedDateTime {
+interface ZonedDateTime {
   /** UTC 时间戳（epoch ms） */
   readonly epochMs: number
   /** IANA 时区名称 */

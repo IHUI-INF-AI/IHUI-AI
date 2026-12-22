@@ -30,7 +30,7 @@ type TelemetryEventType =
   | 'error_logged';
 
 /** Telemetry 事件 */
-export interface TelemetryEvent {
+interface TelemetryEvent {
   /** 事件名 */
   name: TelemetryEventType;
   /** 事件属性(可选) */
@@ -133,12 +133,12 @@ export function redactSensitive(
  */
 export type TelemetryTimerHandle = NodeJS.Timeout | number;
 /** 定时器注册面(客户端只用得到"回调 + 间隔"两参形态) */
-export type TelemetrySetInterval = (
+type TelemetrySetInterval = (
   callback: () => void,
   intervalMs: number,
 ) => TelemetryTimerHandle;
 /** 定时器取消面 */
-export type TelemetryClearInterval = (handle: TelemetryTimerHandle) => void;
+type TelemetryClearInterval = (handle: TelemetryTimerHandle) => void;
 
 /** TelemetryClient 配置 */
 interface TelemetryConfig {

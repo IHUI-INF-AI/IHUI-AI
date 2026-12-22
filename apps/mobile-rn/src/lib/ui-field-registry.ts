@@ -403,7 +403,7 @@ interface RnUiFieldHost {
  * 用 globalThis 而不是 import,是为了不让下层包 @ihui/ui-native 反向依赖 app。
  * ui-native 侧镜像同一个字面量(见 packages/ui-native/src/input.tsx 注释)。
  */
-export const RN_FIELD_HOST_GLOBAL_KEY = '__IHUI_RN_UI_FIELD_REGISTRY__'
+const RN_FIELD_HOST_GLOBAL_KEY = '__IHUI_RN_UI_FIELD_REGISTRY__'
 
 interface GlobalWithFieldHost {
   __IHUI_RN_UI_FIELD_REGISTRY__?: RnUiFieldHost

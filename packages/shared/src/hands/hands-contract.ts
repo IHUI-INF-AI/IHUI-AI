@@ -48,7 +48,7 @@ export interface HandsCommand {
 }
 
 /** 屏幕矩形(由 Android Rect 拍平,纯值)。 */
-export interface Bounds {
+interface Bounds {
   left: number
   top: number
   right: number

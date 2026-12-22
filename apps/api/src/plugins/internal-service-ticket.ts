@@ -44,7 +44,7 @@ export const INTERNAL_TICKET_TYPE = 'internal-service-ticket'
  * 用途 (scope) 封闭集。票必须声明它替谁、去干什么,验票方按调用点要求匹配。
  * 做成封闭集而不是自由字符串:"任何用途"的票等于没有用途绑定。
  */
-export const INTERNAL_TICKET_SCOPES = [
+const INTERNAL_TICKET_SCOPES = [
   'ai-callback', // LLM 回调写入
   'codebase-index', // 索引服务读写 chunks
   'im-bridge', // IM 桥接代发

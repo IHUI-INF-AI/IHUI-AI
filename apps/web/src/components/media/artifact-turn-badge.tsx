@@ -175,7 +175,7 @@ export function useArtifactTurnNav(messages: readonly ArtifactTurnSourceMessage[
  * 选择器构造与 useFocusArtifactScroll 的容器内查询同源(`[data-artifact-path]`);
  * 锚点含选择器元字符时querySelector 抛错 → 判"无卡"(监听端同样命中不了,行为一致)。
  */
-export function hasArtifactCard(anchor: string): boolean {
+function hasArtifactCard(anchor: string): boolean {
   try {
     return document.querySelector(`[data-artifact-path="${anchor}"]`) !== null
   } catch {

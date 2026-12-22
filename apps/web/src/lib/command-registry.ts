@@ -345,7 +345,7 @@ interface ChatToolCommandDef {
   slash: string
 }
 
-export const CHAT_TOOL_COMMANDS: ChatToolCommandDef[] = [
+const CHAT_TOOL_COMMANDS: ChatToolCommandDef[] = [
   { id: 'slashDiff', icon: FileDiff, slash: '/diff' },
   { id: 'slashStatus', icon: Info, slash: '/status' },
   { id: 'slashModel', icon: Cpu, slash: '/model' },

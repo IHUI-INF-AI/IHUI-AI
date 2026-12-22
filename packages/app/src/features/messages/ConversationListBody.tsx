@@ -20,7 +20,7 @@ interface ConversationSummaryFields {
   unreadCount: number
 }
 
-export interface ConversationListBodyProps<T extends ConversationSummaryFields> {
+interface ConversationListBodyProps<T extends ConversationSummaryFields> {
   t: TFunction
   items: T[]
   loading: boolean

@@ -14,7 +14,7 @@
  */
 
 /** D27 交付清单 — 单条引用溯源(与 CitationEntry 结构对齐,可直接复用 CitationBar 渲染) */
-export interface DeliverableCitation {
+interface DeliverableCitation {
   source: string
   label: string
   url?: string

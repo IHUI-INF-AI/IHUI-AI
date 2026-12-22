@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 
-export type FsEventKind = 'create' | 'modify' | 'delete' | 'rename';
+type FsEventKind = 'create' | 'modify' | 'delete' | 'rename';
 
 export interface FsEvent {
   kind: FsEventKind;

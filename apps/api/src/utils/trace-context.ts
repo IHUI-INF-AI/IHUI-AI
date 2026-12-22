@@ -51,7 +51,7 @@ export function getTraceparentFromRequest(request: FastifyRequest): TraceContext
  * 解析 traceparent 字符串。
  * 格式:version-trace_id-parent_id-flags
  */
-export function parseTraceparent(traceparent: string): TraceContext | null {
+function parseTraceparent(traceparent: string): TraceContext | null {
   const parts = traceparent.split('-')
   if (parts.length !== 4) return null
   const [version, traceId, parentId, flags] = parts

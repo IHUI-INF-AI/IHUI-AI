@@ -21,11 +21,9 @@
  */
 import type { ApiResult } from '@ihui/types';
 
-
 import { fetchApi } from '../client.js';
 
 import { buildQs, type PageData, type PageQuery } from '../utils.js';
-
 
 // ===================== 类型定义 =====================
 
@@ -174,51 +172,27 @@ export async function downloadResource(
 
 /** 获取证书列表 */
 
-
 /** 获取证书详情 */
-
 
 /** 获取我的证书 */
 
-
 /** 颁发证书 */
-export async function issueCertificate(input: {
-  userId: string
-  title: string
-  type?: string
-  templateId?: string
-  score?: number
-  issueDate?: string
-  expiryDate?: string
-}): Promise<ApiResult<Certificate>> {
-  return fetchApi<Certificate>('/api/certificates/issue', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
 
 /** 撤销证书 */
 
-
 /** 验证证书 */
-
 
 // ===================== certificate templates（证书模板） =====================
 
 /** 获取证书模板列表 */
 
-
 /** 获取证书模板详情 */
-
 
 /** 创建证书模板 */
 
-
 /** 更新证书模板 */
 
-
 /** 删除证书模板 */
-
 
 // ===================== knowledge（知识库）=====================
 
@@ -230,7 +204,6 @@ export async function getKnowledgeList(
 }
 
 /** 获取知识库详情*/
-
 
 /** 创建知识库条目*/
 export async function createKnowledge(input: Partial<Knowledge>): Promise<ApiResult<Knowledge>> {
@@ -258,7 +231,6 @@ export async function deleteKnowledge(id: string): Promise<ApiResult<{ success: 
 
 /** 点赞知识库*/
 
-
 // ===================== skills（技能） =====================
 
 /**
@@ -270,20 +242,10 @@ export async function deleteKnowledge(id: string): Promise<ApiResult<{ success: 
  * (这一型判定见 apps/web/app/(main)/admin/skills/__tests__/market-list-items-contract.test.tsx
  * 的同类契约收口)。
  */
-interface SkillListResponse {
-  skills: Skill[]
-  total: number
-}
 
 /** 获取技能列表（当前用户自己的技能，非市场）*/
-export async function getSkills(
-  query: PageQuery & { category?: string } = {},
-): Promise<ApiResult<SkillListResponse>> {
-  return fetchApi<SkillListResponse>(`/api/skills${buildQs(query)}`)
-}
 
 /** 获取技能详情*/
-
 
 /** 创建技能*/
 export async function createSkill(input: Partial<Skill>): Promise<ApiResult<Skill>> {

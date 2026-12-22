@@ -362,7 +362,7 @@ type BackgroundStopReason = (typeof BACKGROUND_STOP_REASONS)[number]
  * 这边答"回合以哪一档收口"。`cancelled` / `canceled` 两式刻意同档收编
  * (V1 消费端对旧客户端的兼容契约),收口不得清零任何一式。
  */
-export const AGENT_TURN_STOP_REASONS = [
+const AGENT_TURN_STOP_REASONS = [
   'completed',
   'cancelled',
   'canceled',
@@ -658,7 +658,7 @@ export function terminationOf(raw: string | null | undefined): AgentTaskTerminat
  * 所以本档只做两件事:让外部写进来的未知状态**独立呈现**,并让它**只以一个计数**存在 ——
  * 既不被塞进任何已知列,也不被静默读成成功或失败。
  */
-export const UNRECOGNIZED_STATUS = 'unrecognized' as const
+const UNRECOGNIZED_STATUS = 'unrecognized' as const
 
 type UnrecognizedStatus = typeof UNRECOGNIZED_STATUS
 
@@ -678,7 +678,7 @@ export function i18nLeafKey(fullKey: string): string {
 }
 
 /** 原始值是否**逐字**落在六档内(不含 legacy 别名 —— 先过 mapStatus 再问这一句)。 */
-export function isAgentTaskStatus(raw: string): raw is AgentTaskStatus {
+function isAgentTaskStatus(raw: string): raw is AgentTaskStatus {
   return (AGENT_TASK_STATUSES as readonly string[]).includes(raw)
 }
 

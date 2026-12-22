@@ -637,7 +637,7 @@ export const CodeBlock = React.memo(CodeBlockImpl)
  * wrap 档无横向溢出 ⇒ 直接透传 children(不多一层 DOM,也不产生可命中的阴影节点)。
  * 初始(未测量)时 OverflowShadow 两态皆 false ⇒ 只渲染容器、不渲染阴影,不闪跳。
  */
-export function CodeOverflowShell({
+function CodeOverflowShell({
   wrap,
   children,
 }: {

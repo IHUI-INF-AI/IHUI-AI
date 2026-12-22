@@ -313,7 +313,7 @@ export const INPUT_AREA_INPUT_MIN_HEIGHT_PX = 48
  * 工具行(32)与两行间距(4)另计,见下方 INPUT_AREA_SHELL_HEIGHT_PX 的派生式。
  */
 export const INPUT_AREA_SHELL_PADDING_V_PX = rnSpacing['xs-loose']
-export const INPUT_AREA_SHELL_BORDER_PX = STROKE_WIDTH.base
+const INPUT_AREA_SHELL_BORDER_PX = STROKE_WIDTH.base
 
 /**
  * 【B 单端档·RN】大输入框外壳单行静态高 = 输入行最小高 + 上下内边距×2 + 上下描边×2 = 62。

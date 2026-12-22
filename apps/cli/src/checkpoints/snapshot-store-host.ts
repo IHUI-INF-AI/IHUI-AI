@@ -94,9 +94,6 @@ export function probeSnapshotRoot(baseDir: string, io: { statSync?: typeof fs.st
 }
 
 /** 快照根是否存在(只认目录;读不到不是存在,调用方必须另看 probe) */
-export function snapshotRootExists(baseDir: string): boolean {
-  return probeSnapshotRoot(baseDir) === 'present';
-}
 
 export function ensureHostDir(dir: string, io: { statSync?: typeof fs.statSync } = {}): void {
   const statSync = io.statSync ?? fs.statSync;

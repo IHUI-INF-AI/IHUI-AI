@@ -42,7 +42,7 @@ export type WorkspaceSnapshot = ReadonlyMap<string, FileState>;
  * ENOENT 与"其他读错误"必须分开:前者是**确证不存在**(可与 'present' 比出变化),
  * 后者是**读不出来**(权限/锁/设备忙),按它判"不存在"就会把真变化读成没变。
  */
-export function readFileState(fullPath: string): FileState {
+function readFileState(fullPath: string): FileState {
   try {
     return { kind: 'present', content: fs.readFileSync(fullPath, 'utf-8') };
   } catch (err) {

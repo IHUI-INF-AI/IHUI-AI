@@ -102,7 +102,7 @@ export interface HookFailureContext {
  * 失败卡 attachment(已脱敏,可直接进 DOM/日志/工单)。
  * 形状遵循统一工程规范。
  */
-export interface HookFailureAttachment {
+interface HookFailureAttachment {
   readonly hookName: string
   readonly hookEvent: string
   /** 已过 sanitizeEvidenceText 的命令行 */

@@ -39,7 +39,7 @@ export interface AgentTask {
 export const PROVIDER_HEALTH_STATUSES = ['unknown', 'healthy', 'degraded', 'down'] as const
 export type ProviderHealthStatus = (typeof PROVIDER_HEALTH_STATUSES)[number]
 
-export type ToolCallSource = 'builtin' | 'plugin' | 'mcp'
+type ToolCallSource = 'builtin' | 'plugin' | 'mcp'
 
 // ==================== 工具调用审批流(2026-08-30 立,遵循统一工程规范) ====================
 // 高危工具(写文件/执行命令/删除/写库)执行前,后端通过 hook_engine 发 tool.approval 事件,
@@ -59,7 +59,7 @@ export type ToolApprovalDecision = 'approve' | 'reject'
 export type ToolApprovalScope = 'once' | 'session' | 'always'
 
 /** 危险等级(当前审批流仅 high,预留扩展) */
-export type ToolApprovalDangerLevel = 'high' | 'medium' | 'low'
+type ToolApprovalDangerLevel = 'high' | 'medium' | 'low'
 
 /**
  * 工具审批请求(SSE tool-approval 事件载荷,前端弹窗展示用)。

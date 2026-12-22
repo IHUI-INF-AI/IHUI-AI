@@ -58,7 +58,6 @@ import type { TerminalDeltaEvent } from '@ihui/api-client';
 import type { ToolDeltaEvent } from '@ihui/api-client';
 
 // 模型列表统一接口:后端 GET /api/chat/models(平台目录 + 号池合并,行带 channel);端内不再直拼裸路径。
-import { fetchModels as fetchModelsShared } from '@ihui/api-client';
 
 // 2026-11-10 立:个人号池模型(「我的号池」)与平台模型合并下发,对话页与 pkg-ai 页零改动
 // 2026-12-03:合并已下沉到服务端统一目录 /chat/models,端内不再单独拉号池接口。
@@ -351,7 +350,7 @@ export const chat = (messages: ChatMessage[], sessionId?: string, options?: Chat
  * 但跨端共享 ChatOptions 暂未收录的字段。此处本地扩展,避免直接修改
  * ChatOptions 波及 extension / cli / mobile-rn 等既有引用方。
  */
-export interface MiniappStreamOptions extends ChatOptions {
+interface MiniappStreamOptions extends ChatOptions {
   /**
    * 发送通道(2026-12-03 统一目录):模型目录行 channel='pool' 时带 pool,
    * 其余(含旧调用方)默认 platform,服务端不再按模型 id 猜号池归属。
@@ -1099,30 +1098,6 @@ export const getMemberBenefits = () =>
 // type ← description ?? source(description 可空回落 source,不读空串)、
 // amount ← type=spend 取负(后端 amount 恒正)、time ← createdAt 格式化。
 
-export const getCouponList = (params?: { status?: string }) =>
-  get<{
-    list: Array<{
-      id: string
-      name: string
-      amount: number
-      minSpend: number
-      expiresAt: string
-      status: 'unused' | 'used' | 'expired'
-    }>
-    total: number
-  }>('/api/coupons', params).then((r) => ({
-    // 后端投影与 web 会员券页同形(title/threshold/expireTime 是本端展示键,映射只在这一层)
-    list: (r.list ?? []).map((row) => ({
-      id: row.id,
-      title: row.name,
-      amount: row.amount,
-      threshold: row.minSpend,
-      expireTime: row.expiresAt,
-      status: row.status,
-    })),
-    total: r.total,
-  }))
-
 /**
  * 领券中心:现在可领的券模板(承 GET /api/coupons/available)。
  *
@@ -1168,19 +1143,6 @@ export const claimAvailableCoupon = (couponId: string) =>
 
 /* ============ 支付 / 订单 ============ */
 
-export const getPayResult = async (orderNo: string) => {
-  const res = await get<{ order: { status: string; amount: number } }>(
-    `/payment/orders/${encodeURIComponent(orderNo)}`,
-  )
-  // 订单未落库/查询无果/网关异常时后端可能回 {order:null},直接 res.order.status 会抛 TypeError
-  // 让支付结果页整页报错;order 缺席时降级为 pending 由订单页按服务端刷新,而非崩溃。
-  const order = res?.order
-  if (!order) return { status: 'pending' as const, amount: 0 }
-  const raw = order.status
-  const status: 'pending' | 'paid' | 'failed' =
-    raw === 'paid' ? 'paid' : raw === 'pending' ? 'pending' : 'failed'
-  return { status, amount: order.amount ?? 0 }
-}
 /**
  * 订单详情 — 对接后端 GET /orders/:orderNo(支持 orderNo 或 UUID id 查询)。
  * 后端响应 `{ order: EduOrder }`,此处解包返回 Order 本体,保持调用方签名不变。
@@ -1205,21 +1167,6 @@ export const getRefundList = (params?: { page?: number; pageSize?: number; statu
  * 后端返回**扁平** JSAPI 签名字段,没有 `payParams` 包络;`amount` 单位为分。
  * 充值固定 `orderType=2`(后端缺省会落 0 ⇒ 代币不入账)。
  */
-interface RechargeCreateResult {
-  outTradeNo: string
-  amount?: number
-  mock?: boolean
-  timeStamp?: string
-  nonceStr?: string
-  package?: string
-  signType?: string
-  paySign?: string
-}
-export const createRecharge = (amountCents: number, payMethod: 'wechat' = 'wechat') =>
-  post<RechargeCreateResult>(
-    `/payments/${encodeURIComponent(payMethod)}/create?amount=${encodeURIComponent(amountCents)}&orderType=2&description=${encodeURIComponent('充值')}`,
-    {},
-  )
 
 /** 创建支付宝小程序支付订单 — POST /payments/alipay/miniapp/create (已迁移到 @ihui/api-client 共享端点) */
 export const createAlipayMiniappPayment = (params: {
@@ -1320,17 +1267,6 @@ export const getNewsList = (params?: {
  */
 
 /** 圈子(group)—— GET /circles 的真实业务对象(与 web /circles 同字段) */
-interface CircleGroup {
-  id: string
-  name: string
-  slug?: string
-  description?: string | null
-  coverImage?: string | null
-  memberCount: number
-  postCount: number
-  isJoined?: boolean
-  createdAt?: string
-}
 
 /** 圈子帖子(group 内 circle_posts)—— 与 /circles/:id/posts 同字段 */
 export interface CirclePost {
@@ -1347,11 +1283,7 @@ export interface CirclePost {
   createdAt: string
 }
 
-export const getCircleList = (params?: { page?: number; pageSize?: number; search?: string }) =>
-  get<{ list: CircleGroup[]; total: number }>('/circles', params)
-
 /** 建圈子(group)—— POST /circles 后端 zod 要求 name,可选 description */
-export const createCircle = (data: { name: string; description?: string }) => post('/circles', data)
 
 export interface Ask {
   id: string | number
@@ -1363,8 +1295,6 @@ export interface Ask {
   answers?: number
   adopted?: boolean
 }
-export const getAskList = (params?: { page?: number; pageSize?: number; keyword?: string }) =>
-  get<{ list: Ask[]; total: number }>('/asks', params)
 
 // POST /asks 的同名薄封装已退役:唯一消费方 apps/miniapp-taro/src/pages/ask/create.tsx 改打
 // @ihui/api-client 的 createAsk(endpoints/community.ts),与 web 的 asks/edit 页、RN 的
@@ -1468,9 +1398,6 @@ export const getExamResult = (id: string | number) =>
  * `/exam/signups/${encodeURIComponent(id)}`；裸前缀那条只注册了列表 GET /api/exam/signups，
  * 没有 /:id ⇒ 这一调用此前必 404)。id 一并过 encodeURIComponent。
  */
-
-export const deleteExamWrongQuestion = (id: string) =>
-  del<{ deleted: boolean }>(`/api/legacy/exam/wrong-questions/${encodeURIComponent(id)}`)
 
 /* ============ AI 模块 ============ */
 
@@ -1711,11 +1638,8 @@ export const markMessageRead = (id: string) => put(`/messages/${encodeURICompone
 /** 删除单条站内消息(DELETE /messages/:id) */
 export const deleteMessage = (id: string) => del(`/messages/${encodeURIComponent(id)}`)
 /** 标记私信已读(POST /messages/private/:pid/read) */
-export const markPrivateRead = (pid: string) =>
-  post(`/messages/private/${encodeURIComponent(pid)}/read`)
+
 /** 删除私信(DELETE /messages/private/:pid) */
-export const deletePrivateMessage = (pid: string) =>
-  del(`/messages/private/${encodeURIComponent(pid)}`)
 
 /* ============ 通知偏好 ============ */
 export interface NotificationPreferences {
@@ -1750,7 +1674,6 @@ export const publishAigc = (data: unknown) => post('/aigc/publish', data)
 export const fetchModels = (): Promise<FetchModelsResult> => get<FetchModelsResult>('/chat/models')
 
 /* ============ 排行榜 ============ */
-export const getRankingList = (type?: string) => get('/ranking', { type })
 
 /* ============ Token 智汇值 ============ */
 export const getTokenBalance = () => get<Record<string, unknown>>('/api/zhihui-value/account')
@@ -1887,7 +1810,7 @@ export const generateVideoKling = (data: unknown) => post('/ai/kling/task/create
 /** 课程分组详情 */
 export const getGroupDetail = (id: string) => get(`/learn/group/${encodeURIComponent(id)}`)
 /** 新增课程分组 */
-export const addGroup = (data: unknown) => post('/learn/group', data)
+
 /** 更新课程 */
 
 /** 删除课程 */
@@ -1923,7 +1846,7 @@ export const getWithdrawalStatus = (id: string) =>
 /** 智能体创建分享 */
 
 /** 首次分享状态查询 */
-export const checkFirstShareStatus = () => get('/agent/creation/share/first-status')
+
 /** 首次分享 */
 export const firstShare = (data: unknown) => post('/api/share/first-claim', data)
 /** 根据分享码获取内容 */
@@ -1990,9 +1913,9 @@ export const getChargeInfoById = (agentId: string | number) =>
 /** 创建付费记录 */
 export const createPayHistory = (data: unknown) => post('/agents/charge/pay-history', data)
 /** 创建智能体收费配置 */
-export const createZntCharge = (data: unknown) => post('/agents/charge', data)
+
 /** 修改智能体收费配置 */
-export const putZntCharge = (data: unknown) => put('/agents/charge', data)
+
 /** 删除智能体收费配置 */
 export const deleteZntCharge = (id: string | number) =>
   del(`/agents/charge/${encodeURIComponent(id)}`)
@@ -2021,7 +1944,6 @@ export const getMyCreation = (params: ApiParams) => get('/ai/my-creation', param
 /** 获取 AI 团队智能体类型 */
 export const getAgentType = () => get('/agents/types')
 /** 获取模型列表（统一接口） */
-export const getAgentApiList = () => fetchModelsShared()
 
 /* ============ 音频 / Sora ============ */
 /** Sora 请求结束 */

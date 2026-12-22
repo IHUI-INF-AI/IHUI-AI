@@ -4,8 +4,6 @@
 
 // 推理档位契约(值域唯一源;本文件只引用,不复制名字表)
 
-import type { ReasoningEffort } from './reasoning-effort'
-
 /**
  * 模型分类类型(2026-08-29 立)
  *
@@ -66,37 +64,5 @@ export interface ModelCapabilities {
 }
 
 /** 后端附加在模型上的分类字段(全部可选,老后端 / 缓存数据可能缺失) */
-export interface ModelCatalogFields {
-  category?: ModelUsageCategory
-  model_tier?: ModelTier
-  /** 系列名(如 `deepseek-v` / `claude-opus`),代次比较用 */
-  family?: string
-  /**
-   * 是否适合做 FIM(fill-in-the-middle)代码补全(2026-09-13 P1-9 立)。
-   * 由后端 `model_catalog.py` 的 `_FIM_MODEL_RULES` 判定,前端不做二次猜测。
-   * 不新增 `ModelUsageCategory` 枚举值:补全专用模型仍是 chat 用途,
-   * 单独用布尔正交标记,避免影响「默认展示 vs 折叠」既有语义。
-   */
-  fim?: boolean
-  /**
-   * 语义能力四布尔(2026-09-19 D23 立,`derive_capabilities` 产出)。
-   * 与顶层 `fim` 同口径(fim 键复用 `is_fim_model` 判定);保留顶层 `fim`
-   * 是 P1-9 既有消费方的兼容字段,新消费方一律读 `capabilities`。
-   */
-  capabilities?: ModelCapabilities
-  /**
-   * 该模型**上游声明**的推理档位子集(2026-11-21 立,D136)。
-   *
-   * 为什么不是"通用水位":上游 `reasoning_effort` 的支持集按模型而定
-   * (OpenAI 文档口径:Supported values are model-dependent;部分模型只支持其中一部分),
-   * 而本仓的契约值域是 7 档封闭集。历史实现让前端一律画四档 —— 于是"点了不生效"
-   * 成了默认体验。这一维就是把"哪些档真能切"从上游/人工声明里搬上来:
-   *   · 字段缺失 ⇒ **未声明**(未知,消费方按通用档位呈现,不误藏);
-   *   · 空数组   ⇒ 上游明确不支持(`support_thinking: false`);
-   *   · 非空     ⇒ 该模型可切档位,值必属 {@link ReasoningEffort}。
-   * 由 ai-service `model_catalog.derive_reasoning_efforts` 产出(只认上游
-   * `reasoning_effort_config.options` 与人工 `reasoning_efforts` 声明,不做名字猜测)。
-   */
-  reasoning_efforts?: ReasoningEffort[]
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

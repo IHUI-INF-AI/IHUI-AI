@@ -34,14 +34,6 @@ export function coerceKnownOr<T extends string>(
  *   · 呈现域**不许把未知冒充成已知**(资金类状态猜成 completed / pending 都是对用户谎报,
  *     且猜成 pending 会把它放回可操作集合)⇒ 这里只回 `T | null`,兜哪一档由调用方自己写。
  */
-export function narrowKnown<T extends string>(
-  value: unknown,
-  known: readonly T[],
-): T | null {
-  return typeof value === 'string' && (known as readonly string[]).includes(value)
-    ? (value as T)
-    : null
-}
 
 /** `as const` 元组 → 其成员联合的便捷别名(全集声明处用,避免重复抄联合)。 */
 

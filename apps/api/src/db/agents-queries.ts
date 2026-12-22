@@ -271,7 +271,7 @@ export async function createCategory(
   return rows[0]
 }
 
-export interface UpdateCategoryInput {
+interface UpdateCategoryInput {
   name?: string
   description?: string | null
   icon?: string | null

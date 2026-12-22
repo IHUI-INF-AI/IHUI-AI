@@ -53,12 +53,7 @@ export const DEFAULT_PROTOCOL_VERSION = '2025-03-26'
  * 可以用握手路径协商它。是否启用由 `mcpServers[].protocolVersion` 显式选择。
  */
 export const MCP_STATELESS_PROTOCOL_VERSION = '2026-07-28'
-export const SUPPORTED_PROTOCOL_VERSIONS = [
-  '2024-11-05',
-  '2025-03-26',
-  '2025-06-18',
-  '2025-11-25',
-] as const
+
 /**
  * P3-11 同构:压缩质量自证默认值镜像(真源 tunables.py 的 *_DEFAULT 标量;
  * env 解析值随环境变化,parity 断言以默认值为基线)。

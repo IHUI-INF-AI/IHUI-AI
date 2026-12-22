@@ -145,7 +145,7 @@ export function isReclaimedPlaceholder(text: string): boolean {
  * 等于先给模型一本目录、再把它撕掉:正文还在磁盘上,但没人知道去哪读。
  * 判据本身也住 markers.ts,与封装侧 apps/cli 共用同一份,不抄第二遍字面量。
  */
-export function isEnvelopeResult(text: string): boolean {
+function isEnvelopeResult(text: string): boolean {
   return isEnvelopeContent(text)
 }
 

@@ -120,14 +120,6 @@ export const SSE_EVENTS = {
  * 不是对话流 UI 事件,混进 SSE_EVENTS 会让前端监听对账与文档失真。
  * 与 Python 侧 sse_contract.py 的 SSE_COMPAT_EVENTS 由 parity 门做双端一致断言。
  */
-export const SSE_COMPAT_EVENTS = {
-  MESSAGE_START: 'message_start',
-  CONTENT_BLOCK_START: 'content_block_start',
-  CONTENT_BLOCK_DELTA: 'content_block_delta',
-  CONTENT_BLOCK_STOP: 'content_block_stop',
-  MESSAGE_DELTA: 'message_delta',
-  MESSAGE_STOP: 'message_stop',
-} as const
 
 /** 全部 SSE 事件名的联合类型。 */
 export type SSEEventName = (typeof SSE_EVENTS)[keyof typeof SSE_EVENTS]
@@ -149,7 +141,7 @@ export type SSEEventName = (typeof SSE_EVENTS)[keyof typeof SSE_EVENTS]
 export const SSE_CHAT_SYNC_EVENT_NAMES = CHAT_SYNC_EVENT_NAMES
 
 /** 每个事件的共享元信息(顶层注入字段)。 */
-export interface SSEEventMeta {
+interface SSEEventMeta {
   /** 网关在 agent 绑定的流上注入,用于前端 subagent 卡片分流(见 ai-chat-stream.ts)。 */
   agentId?: string
   /**
@@ -216,7 +208,7 @@ export function normalizeSSEFrameTraceId(value: unknown): string | undefined {
 }
 
 /** 携带元信息的事件(判别联合成员的基础)。 */
-export type SSEEventWithMeta<T extends Record<string, unknown>> = T & SSEEventMeta
+type SSEEventWithMeta<T extends Record<string, unknown>> = T & SSEEventMeta
 
 // ---------------------------------------------------------------------------
 // D159(2026-09-30 立,用户批"三档到底"):tool-approval 帧新增的**载荷字段类型**
@@ -288,7 +280,7 @@ export type ToolApprovalOperationScope = (typeof TOOL_APPROVAL_OPERATION_SCOPES)
  * 与票面 §11.3 第 1 栏声明的字段名逐字一致。**别"顺手统一"其中一层**:那会把
  * 生产侧与这份清单同时改歪,而两端仍然自洽、只有真机上不对(AGENTS §4 同型)。
  */
-export type ToolApprovalExecEnvironmentWire = {
+type ToolApprovalExecEnvironmentWire = {
   /**
    * false = 服务端**读不到**这次的事实 ⇒ 界面必须写"未上报"。
    * 与"整个字段缺席"是两件事:缺席 = 回退开关 `IHUI_APPROVAL_ENV_REPORT=0`,
@@ -307,7 +299,7 @@ export type ToolApprovalExecEnvironmentWire = {
 }
 
 /** 本次要连的网络目标(**线格式**);`display` 恒 `host:port`,不显示归一键/哈希。 */
-export type ToolApprovalNetworkTargetWire = {
+type ToolApprovalNetworkTargetWire = {
   host: string
   port: number
   protocol: string
@@ -1204,16 +1196,6 @@ export interface FormRequestFramePayload {
  *    (拒绝零副作用:给空对象会诱导后端建一条空草稿/空日程);
  *  · 理由为空串时**省略该字段而非写空串**(空串 = 声称"用户说了个空原因")。
  */
-export interface FormResponseWireBody {
-  request_id: string
-  kind: string
-  action: 'approve' | 'reject'
-  /** 仅 approve 携带 */
-  values?: Record<string, string | readonly string[]>
-  /** 仅 reject 携带;用户没填理由时整字段省略 */
-  reject_reason?: string
-  message_id?: string
-}
 
 // ===========================================================================
 // D155(2026-09-29 立):下行告警族另外三档 —— config-warning / deprecation-notice /

@@ -39,7 +39,7 @@ export function themeWindowBg(resolved: ResolvedTheme): string {
 /** settings/theme.tsx 共用同一 storage key(2026-09-03 起统一从本模块导入) */
 export const THEME_STORAGE_KEY = 'theme'
 /** 主题变化事件(eventCenter 广播,ThemeRoot 订阅) */
-export const THEME_EVENT = 'theme:changed'
+const THEME_EVENT = 'theme:changed'
 
 const THEME_PREFERENCES: readonly ThemePreference[] = ['auto', 'light', 'dark']
 
@@ -107,7 +107,7 @@ export function resolveTheme(preference: ThemePreference): ResolvedTheme {
 
 /* ─── 原生 chrome 切换(幂等;单 API 失败不影响其余)─── */
 
-export function applyThemeChrome(resolved: ResolvedTheme): void {
+function applyThemeChrome(resolved: ResolvedTheme): void {
   const c = THEME_CHROME[resolved]
   try {
     void Taro.setBackgroundColor({ backgroundColor: c.windowBg }).catch(() => {})

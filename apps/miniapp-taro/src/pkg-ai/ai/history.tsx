@@ -383,10 +383,9 @@ function itemTimestamp(h: HistoryItem): number {
  * 口径相反。**展示/排序仍走 itemTimestamp**(那里的兜底只影响这一行显示成什么时刻,
  * 不参与分桶,改它会顺带改动既有列表顺序 —— 不在本次语义对齐面内)。
  */
-export function itemGroupTime(h: HistoryItem): number | null {
+function itemGroupTime(h: HistoryItem): number | null {
   return resolveConversationTimestamp([h.timestamp, h.time])
 }
-
 
 /* ──────────────── D153b 广播覆盖口(账本 → 本页行;不发 HTTP) ──────────────── */
 

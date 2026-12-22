@@ -15,7 +15,7 @@
  * 向上走 parentNode 命中已注册的正文容器（O(深度) 而非 O(消息数)），只通知上一个
  * 选区归属(清空)与当前归属(更新文本)。没有选区落点时完全不触碰任何消息状态。
  */
-export type MessageSelectionListener = (text: string | null) => void
+type MessageSelectionListener = (text: string | null) => void
 
 const listeners = new Map<HTMLElement, MessageSelectionListener>()
 

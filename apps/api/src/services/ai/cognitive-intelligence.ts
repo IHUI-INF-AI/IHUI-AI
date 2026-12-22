@@ -63,7 +63,7 @@ export function clearContext(sessionId: string): void {
 
 // ===== 理解层：意图解析 =====
 
-export type Intent = 'question' | 'command' | 'statement' | 'emotion' | 'unknown'
+type Intent = 'question' | 'command' | 'statement' | 'emotion' | 'unknown'
 
 interface UnderstandingResult {
   intent: Intent

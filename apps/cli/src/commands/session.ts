@@ -335,7 +335,7 @@ export function repairSessionHistoryReport(
 // ==================== P0-2 Rewind ====================
 
 /** Rewind 模式 — 参考行业 Agent 框架的 RewindMode 设计 */
-export type RewindMode = 'all' | 'user_only' | 'assistant_only';
+type RewindMode = 'all' | 'user_only' | 'assistant_only';
 
 export interface RewindRequest {
   /** 目标 prompt 索引(0-based,指 user 消息的索引)。若未提供,默认回退 1 步 */
