@@ -15,13 +15,20 @@
  * 页头 / 三格数字卡 / 正在跑 / 最近运行各自独立文件（MasterPulse*）。
  */
 
+import dynamic from 'next/dynamic'
 import { cn } from '@/lib/utils'
 import { MasterPulseActiveRuns } from './MasterPulseActiveRuns'
 import { MasterPulseHeader } from './MasterPulseHeader'
 import { MasterPulseRecentRuns } from './MasterPulseRecentRuns'
 import { MasterPulseTiles } from './MasterPulseTiles'
-import { MasterScheduleDialog } from './MasterScheduleDialog'
 import { useMasterPulseRail, type MasterPulseRailProps } from './use-master-pulse-rail'
+
+const MasterScheduleDialog = dynamic(
+  () => import('./MasterScheduleDialog').then((m) => m.MasterScheduleDialog),
+  { loading: () => null },
+)
+
+export type { MasterPulseRailProps }
 
 export function MasterPulseRail({
   onOpen,
@@ -87,15 +94,17 @@ export function MasterPulseRail({
           onOpen={onOpen}
         />
       </section>
-      <MasterScheduleDialog
-        open={r.scheduleOpen}
-        onClose={() => r.setScheduleOpen(false)}
-        pendingCount={r.pending}
-        onOpenApprovals={() => {
-          r.setScheduleOpen(false)
-          onOpen?.('approvals')
-        }}
-      />
+      {r.scheduleOpen ? (
+        <MasterScheduleDialog
+          open={r.scheduleOpen}
+          onClose={() => r.setScheduleOpen(false)}
+          pendingCount={r.pending}
+          onOpenApprovals={() => {
+            r.setScheduleOpen(false)
+            onOpen?.('approvals')
+          }}
+        />
+      ) : null}
     </>
   )
 }

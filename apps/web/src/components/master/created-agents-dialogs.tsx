@@ -9,20 +9,38 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import { Copy, History, PauseCircle, Pencil, PlayCircle, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Eye } from '@/components/icons/lucide-safe'
 import { toast } from '@/components/common/Toaster'
-import type { AgentChatManageItem } from './agent-chat-manage-menu'
-import { MasterAgentBriefDrawer } from './MasterAgentBriefDrawer'
-import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
-import { MasterAgentEditor } from './MasterAgentEditor'
-import { CreatedAgentsDeleteDialogs } from './created-agents-delete-dialogs'
 import { isMasterAgent } from './created-agents-unified-label'
-import { MasterRoleEditDialog } from './master-role-edit-dialog'
+import type { AgentChatManageItem } from './agent-chat-manage-menu'
 import type { CreatedAgentsCtx } from './created-agents-data'
 import type { UnifiedAgentItem } from './master-types'
+
+/** 这些弹层只在用户点开查看/编辑/单聊/删除时渲染:异步分包,避免单聊流 Markdown 栈等进入总管首屏入口。 */
+const MasterAgentBriefDrawer = dynamic(
+  () => import('./MasterAgentBriefDrawer').then((m) => m.MasterAgentBriefDrawer),
+  { loading: () => null },
+)
+const MasterAgentChatDrawer = dynamic(
+  () => import('./MasterAgentChatDrawer').then((m) => m.MasterAgentChatDrawer),
+  { loading: () => null },
+)
+const MasterAgentEditor = dynamic(
+  () => import('./MasterAgentEditor').then((m) => m.MasterAgentEditor),
+  { loading: () => null },
+)
+const CreatedAgentsDeleteDialogs = dynamic(
+  () => import('./created-agents-delete-dialogs').then((m) => m.CreatedAgentsDeleteDialogs),
+  { loading: () => null },
+)
+const MasterRoleEditDialog = dynamic(
+  () => import('./master-role-edit-dialog').then((m) => m.MasterRoleEditDialog),
+  { loading: () => null },
+)
 
 export function CreatedAgentsDialogs({ ctx }: { ctx: CreatedAgentsCtx }) {
   const t = useTranslations('createdAgentsOps')
