@@ -35,7 +35,7 @@ import {
 import { checkAuth } from '../plugins/auth.js'
 import { buildPrincipal } from '../plugins/principal.js'
 import { db } from '../db/index.js'
-import { aiModelConfig, aiModelConfigModels } from '../db/schema.js'
+import { aiModelConfig, aiModelConfigModels } from '@ihui/database'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { isNonPaidProviderCode } from '../services/ai-paid-channel-policy.js'
 import { mintPaidChannelConsentToken } from '../services/ai-paid-channel-consent-token.js'
