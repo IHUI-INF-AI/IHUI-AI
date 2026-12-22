@@ -4377,10 +4377,20 @@
       "course": "コース",
       "order": "注文",
       "social": "ソーシャル",
-      "system": "システム"
+      "system": "システム",
+      "project": "プロジェクト",
+      "comment": "コメント",
+      "follow": "フォロー",
+      "mention": "メンション"
     },
     "unreadOnly": "未読のみ",
-    "allRead": "すべて既読"
+    "allRead": "すべて既読",
+    "all": "すべて",
+    "viewList": "リストビュー",
+    "viewTimeline": "タイムラインビュー",
+    "unreadTitle": "確認が必要です",
+    "markAllRead": "すべてにする",
+    "markAllReadFailed": "既読としてマークできません。再試行してください。"
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",

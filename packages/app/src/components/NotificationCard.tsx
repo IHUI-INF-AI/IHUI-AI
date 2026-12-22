@@ -66,7 +66,7 @@ export function NotificationCard({
       <Text style={styles.cardTitle} numberOfLines={1}>
         {item.title}
       </Text>
-      <Text style={styles.cardContent} numberOfLines={2}>
+      <Text style={styles.cardContent} numberOfLines={1}>
         {item.content}
       </Text>
       {statusText ? (
@@ -200,7 +200,7 @@ export function createCardStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-        actionText: {
+    actionText: {
       fontSize: rnType.bodySm.size,
       lineHeight: rnType.bodySm.lineHeight,
       color: tk.text.secondary,

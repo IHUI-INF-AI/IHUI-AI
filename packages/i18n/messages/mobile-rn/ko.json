@@ -4377,10 +4377,20 @@
       "course": "강좌",
       "order": "주문",
       "social": "소셜",
-      "system": "시스템"
+      "system": "시스템",
+      "project": "프로젝트",
+      "comment": "댓글",
+      "follow": "팔로우",
+      "mention": "멘션"
     },
     "unreadOnly": "읽지 않은 항목만",
-    "allRead": "모두 읽음"
+    "allRead": "모두 읽음",
+    "all": "전체",
+    "viewList": "목록 보기",
+    "viewTimeline": "타임라인 보기",
+    "unreadTitle": "확인 필요",
+    "markAllRead": "모두 읽음으로 표시",
+    "markAllReadFailed": "읽음 표시 실패. 다시 시도해 주세요."
   },
   "orderDetail": {
     "actionFailed": "작업이 실패했습니다. 다시 시도해 주세요",

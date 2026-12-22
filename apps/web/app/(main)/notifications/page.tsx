@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Archive, Bell, CheckCheck, Loader2, RefreshCw } from 'lucide-react'
+import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw } from 'lucide-react'
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
 import { Button } from '@ihui/ui-react'
@@ -47,6 +47,19 @@ async function unwrap<T>(p: Promise<{ success: boolean; data?: T; error?: string
   return r.data as T
 }
 
+const VALID_TABS = new Set(['all', 'follow', 'system', 'order', 'project', 'comment'])
+
+/** 在内部滚动容器(main)中查找最近的纵向滚动祖先,供回到顶部复用。 */
+function findScrollParent(start: HTMLElement | null): HTMLElement | null {
+  let el = start?.parentElement ?? null
+  while (el) {
+    const overflowY = window.getComputedStyle(el).overflowY
+    if (overflowY === 'auto' || overflowY === 'scroll') return el
+    el = el.parentElement
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? null
+}
+
 export default function NotificationsPage() {
   const t = useTranslations('user.notifications')
   const qc = useQueryClient()
@@ -55,6 +68,65 @@ export default function NotificationsPage() {
   const [partition, setPartition] = React.useState<NotificationPartition>('active')
   const [unreadOnly, setUnreadOnly] = React.useState(false)
   const [readAllFailed, setReadAllFailed] = React.useState(false)
+  const [filtersReady, setFiltersReady] = React.useState(false)
+  const [showBackTop, setShowBackTop] = React.useState(false)
+  const rootRef = React.useRef<HTMLDivElement>(null)
+
+  // URL → 初始筛选态:刷新/收藏/分享链接后仍保留当前分类、视图、分区与只看未读。
+  React.useEffect(function readFiltersFromUrl() {
+    const sp = new URLSearchParams(window.location.search)
+    const urlTab = sp.get('tab')
+    if (urlTab && VALID_TABS.has(urlTab)) setTab(urlTab as 'all' | NotificationTabType)
+    if (sp.get('view') === 'timeline') setView('timeline')
+    else if (sp.get('view') === 'list') setView('list')
+    if (sp.get('partition') === 'archived') setPartition('archived')
+    else if (sp.get('partition') === 'active') setPartition('active')
+    if (sp.get('unread') === '1') setUnreadOnly(true)
+    setFiltersReady(true)
+  }, [])
+
+  // 筛选态 → URL:默认态不写多余参数,保持链接干净;其余就地 replaceState 不堆历史记录。
+  React.useEffect(
+    function syncFiltersToUrl() {
+      if (!filtersReady) return
+      const sp = new URLSearchParams(window.location.search)
+      const values: Record<string, string | null> = {
+        tab: tab === 'all' ? null : tab,
+        view: view === 'list' ? null : view,
+        partition: partition === 'active' ? null : partition,
+        unread: unreadOnly ? '1' : null,
+      }
+      for (const [key, value] of Object.entries(values)) {
+        if (value === null) sp.delete(key)
+        else sp.set(key, value)
+      }
+      const qs = sp.toString()
+      try {
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`,
+        )
+      } catch {
+        // 内嵌 WebView 等环境可能禁止改写地址栏,筛选本身照常工作。
+      }
+    },
+    [tab, view, partition, unreadOnly, filtersReady],
+  )
+
+  // 记录内部滚动容器的滚动位置,决定是否显示「回到顶部」。
+  React.useEffect(function watchScrollForBackTop() {
+    const scroller = findScrollParent(rootRef.current)
+    if (!scroller) return
+    const onScroll = () => setShowBackTop(scroller.scrollTop > 420)
+    onScroll()
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
@@ -78,9 +150,23 @@ export default function NotificationsPage() {
 
   const unread = unreadData?.count ?? 0
   const refreshing = useIsFetching({ queryKey: ['notifications'] }) > 0
+  const hasActiveFilter = tab !== 'all' || view !== 'list' || partition !== 'active' || unreadOnly
+
+  const resetFilters = () => {
+    setTab('all')
+    setView('list')
+    setPartition('active')
+    setUnreadOnly(false)
+  }
+
+  const scrollToTop = () => {
+    const scroller = findScrollParent(rootRef.current)
+    if (scroller) scroller.scrollTop = 0
+    else window.scrollTo(0, 0)
+  }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-3">
+    <div ref={rootRef} className="mx-auto w-full max-w-5xl space-y-3 px-4 py-3">
       <BackButton />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -212,6 +298,18 @@ export default function NotificationsPage() {
               {t('viewTimeline')}
             </button>
           </div>
+          {hasActiveFilter && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={resetFilters}
+              aria-label={t('resetFilters')}
+              className="shrink-0 whitespace-nowrap text-muted-foreground"
+            >
+              <RotateCcw className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+              {t('resetFilters')}
+            </Button>
+          )}
         </div>
       )}
 
@@ -219,6 +317,21 @@ export default function NotificationsPage() {
         <AuthGatePrompt message="请先登录后查看消息通知" />
       ) : (
         <NotificationFeed tab={tab} partition={partition} view={view} unreadOnly={unreadOnly} />
+      )}
+
+      {showBackTop && (
+        <div className="pointer-events-none sticky bottom-3 z-20 flex justify-end">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={scrollToTop}
+            aria-label={t('backToTop')}
+            className="pointer-events-auto shadow-elevation-md"
+          >
+            <ArrowUp className="mr-1.5 h-4 w-4 shrink-0" />
+            {t('backToTop')}
+          </Button>
+        </div>
       )}
     </div>
   )

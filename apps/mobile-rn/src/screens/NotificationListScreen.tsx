@@ -9,6 +9,7 @@ import {
   archiveNotification,
   deleteNotification,
   getNotifications,
+  markAllNotificationsRead,
   markNotificationRead,
   restoreNotification,
 } from '@ihui/api-client'
@@ -32,6 +33,15 @@ import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 const PAGE_SIZE = 20
+type NotificationTabValue = 'all' | 'follow' | 'system' | 'order' | 'project' | 'comment'
+const NOTIFICATION_TABS: NotificationTabValue[] = [
+  'all',
+  'follow',
+  'system',
+  'order',
+  'project',
+  'comment',
+]
 
 /** 后端列表项(契约面)→ 共享屏的展示项;两边字段名不同形,不映射就会静默失真。 */
 function toListItem(n: NotificationItem): NotificationListItem {
@@ -59,10 +69,14 @@ export function NotificationListScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [partition, setPartition] = useState<NotificationPartition>('active')
+  const [tab, setTab] = useState<NotificationTabValue>('all')
+  const [view, setView] = useState<'list' | 'timeline'>('list')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [page, setPage] = useState(1)
   const [rawTotal, setRawTotal] = useState(0)
+  const [rawUnread, setRawUnread] = useState(0)
   const [loadingMore, setLoadingMore] = useState(false)
+  const [markingAllRead, setMarkingAllRead] = useState(false)
   const [rowStatus, setRowStatus] = useState<Record<string, NotificationRowStatus | undefined>>({})
   /** 2026-11-27 三端统一:点通知行 = 打开全文抽屉(与消息中心/Web 同一份 NoticeDetailSheet) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
@@ -81,8 +95,10 @@ export function NotificationListScreen() {
           page: number
           pageSize: number
           partition: NotificationPartition
+          type?: string
           unread?: boolean
         } = { page: targetPage, pageSize: PAGE_SIZE, partition }
+        if (tab !== 'all') query.type = tab
         if (unreadOnly) query.unread = true
         const res = await getNotifications(query)
         if (!res.success) throw apiFailureToError(res)
@@ -96,6 +112,8 @@ export function NotificationListScreen() {
         })
         setPage(targetPage)
         setRawTotal(res.data?.total ?? 0)
+        const pageData = res.data as { unread?: number } | undefined
+        setRawUnread(typeof pageData?.unread === 'number' ? pageData.unread : 0)
       } catch {
         setError(t('notificationList.loadFailed'))
       } finally {
@@ -104,7 +122,7 @@ export function NotificationListScreen() {
         setLoadingMore(false)
       }
     },
-    [t, partition, unreadOnly],
+    [t, partition, unreadOnly, tab],
   )
 
   // 换分区/未读筛选即换行集:清空旧行再取第 1 页,避免旧筛选的行留在屏上串台。
@@ -191,6 +209,39 @@ export function NotificationListScreen() {
     void load(page + 1, true)
   }
 
+  /** 一键全部标记已读:成功后重取第 1 页;失败保留列表并在屏内报错。 */
+  const handleMarkAllRead = async () => {
+    if (markingAllRead) return
+    setMarkingAllRead(true)
+    try {
+      const res = await markAllNotificationsRead()
+      if (!res.success) throw apiFailureToError(res)
+      setError('')
+      await load(1, false)
+    } catch {
+      setError(t('notificationList.markAllReadFailed'))
+    } finally {
+      setMarkingAllRead(false)
+    }
+  }
+
+  const tabLabel = (value: NotificationTabValue) => {
+    switch (value) {
+      case 'all':
+        return t('notificationList.all')
+      case 'follow':
+        return t('notificationList.type.follow')
+      case 'system':
+        return t('notificationList.type.system')
+      case 'order':
+        return t('notificationList.type.order')
+      case 'project':
+        return t('notificationList.type.project')
+      case 'comment':
+        return t('notificationList.type.comment')
+    }
+  }
+
   return (
     <>
       <SharedNotificationListScreen
@@ -208,8 +259,21 @@ export function NotificationListScreen() {
         colorScheme={resolvedTheme}
         partition={partition}
         onPartitionChange={setPartition}
+        tabs={NOTIFICATION_TABS.map((value) => ({ value, label: tabLabel(value) }))}
+        activeTab={tab}
+        onTabChange={(value) => setTab(value as NotificationTabValue)}
+        views={[
+          { value: 'list', label: t('notificationList.viewList') },
+          { value: 'timeline', label: t('notificationList.viewTimeline') },
+        ]}
+        activeView={view}
+        onViewChange={setView}
+        groupUnread={partition === 'active'}
         unreadOnly={unreadOnly}
         onUnreadOnlyChange={setUnreadOnly}
+        unreadCount={rawUnread}
+        onMarkAllRead={() => void handleMarkAllRead()}
+        markingAllRead={markingAllRead}
         hasMore={hasMore}
         loadingMore={loadingMore}
         onLoadMore={handleLoadMore}

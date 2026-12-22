@@ -26183,7 +26183,9 @@
       "unreadOnly": "Unread only",
       "loadMore": "Load more",
       "showingCount": "Showing {shown} of {total}",
-      "refresh": "Refresh"
+      "refresh": "Refresh",
+      "backToTop": "Back to top",
+      "resetFilters": "Reset filters"
     },
     "profile": {
       "accountInfo": "Account Info",

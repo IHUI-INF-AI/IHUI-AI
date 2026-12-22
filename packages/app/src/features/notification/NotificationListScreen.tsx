@@ -70,6 +70,9 @@ export function NotificationListScreen({
   groupUnread,
   unreadOnly,
   onUnreadOnlyChange,
+  unreadCount,
+  onMarkAllRead,
+  markingAllRead,
   hasMore,
   loadingMore,
   onLoadMore,
@@ -201,42 +204,54 @@ export function NotificationListScreen({
         />
       ) : null}
 
-      {onUnreadOnlyChange ? (
+      {onUnreadOnlyChange ||
+      onMarkAllRead ||
+      (tabs && tabs.length > 0) ||
+      (views && views.length > 0) ? (
         <View style={styles.filterRow}>
-          <Button
-            variant={unreadOnly ? 'default' : 'outline'}
-            size="mini"
-            accessibilityRole="button"
-            accessibilityState={{ selected: unreadOnly === true }}
-            onPress={() => onUnreadOnlyChange(!unreadOnly)}
-            testID="notification-unread-only"
-          >
-            {t('notificationList.unreadOnly')}
-          </Button>
-        </View>
-      ) : null}
-
-      {tabs && tabs.length > 0 ? (
-        <View style={styles.filterRow}>
-          <CategoryMenu
-            items={tabs.map((tab) => ({ id: tab.value, label: tab.label }))}
-            selectedId={activeTab ?? ''}
-            onSelect={(v) => onTabChange?.(v)}
-            colorScheme={colorScheme}
-            testID="notification-tabs-filter"
-          />
-        </View>
-      ) : null}
-
-      {views && views.length > 0 ? (
-        <View style={styles.filterRow}>
-          <CategoryMenu
-            items={views.map((view) => ({ id: view.value, label: view.label }))}
-            selectedId={activeView}
-            onSelect={(v) => onViewChange?.(v as 'list' | 'timeline')}
-            colorScheme={colorScheme}
-            testID="notification-views-filter"
-          />
+          {onUnreadOnlyChange ? (
+            <Button
+              variant={unreadOnly ? 'default' : 'outline'}
+              size="mini"
+              accessibilityRole="button"
+              accessibilityState={{ selected: unreadOnly === true }}
+              onPress={() => onUnreadOnlyChange(!unreadOnly)}
+              testID="notification-unread-only"
+            >
+              {t('notificationList.unreadOnly')}
+            </Button>
+          ) : null}
+          {tabs && tabs.length > 0 ? (
+            <CategoryMenu
+              items={tabs.map((tab) => ({ id: tab.value, label: tab.label }))}
+              selectedId={activeTab ?? ''}
+              onSelect={(v) => onTabChange?.(v)}
+              colorScheme={colorScheme}
+              testID="notification-tabs-filter"
+            />
+          ) : null}
+          {views && views.length > 0 ? (
+            <CategoryMenu
+              items={views.map((view) => ({ id: view.value, label: view.label }))}
+              selectedId={activeView}
+              onSelect={(v) => onViewChange?.(v as 'list' | 'timeline')}
+              colorScheme={colorScheme}
+              testID="notification-views-filter"
+            />
+          ) : null}
+          {onMarkAllRead ? (
+            <Button
+              variant="outline"
+              size="mini"
+              accessibilityRole="button"
+              disabled={markingAllRead === true || unreadCount === 0}
+              loading={markingAllRead === true}
+              onPress={onMarkAllRead}
+              testID="notification-mark-all-read"
+            >
+              {t('notificationList.markAllRead')}
+            </Button>
+          ) : null}
         </View>
       ) : null}
 
@@ -340,6 +355,7 @@ function createStyles(tk: AppThemeTokens) {
     filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
+      alignItems: 'center',
       gap: rnSpacing.sm,
       marginBottom: rnSpacing.sm,
     },

@@ -186,6 +186,11 @@ export interface NotificationListScreenProps {
   /** 只看未读筛选(与后端 unread=true 同口径);给了回调才在屏内渲染切换钮 */
   unreadOnly?: boolean
   onUnreadOnlyChange?: (value: boolean) => void
+  /** 未读总数(宿主注入):用于「全部标记已读」禁用态判断,0 表示没有可标项 */
+  unreadCount?: number
+  /** 一键全部标记已读;给了回调才在筛选行渲染按钮 */
+  onMarkAllRead?: () => void
+  markingAllRead?: boolean
   /** 分页加载更多:hasMore 为真时在列表尾部渲染按钮 */
   hasMore?: boolean
   loadingMore?: boolean

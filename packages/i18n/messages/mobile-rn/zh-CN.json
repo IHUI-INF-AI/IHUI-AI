@@ -4377,10 +4377,20 @@
       "course": "课程",
       "order": "订单",
       "social": "互动",
-      "system": "系统"
+      "system": "系统",
+      "project": "项目",
+      "comment": "评论",
+      "follow": "关注",
+      "mention": "提及"
     },
     "unreadOnly": "只看未读",
-    "allRead": "全部已读"
+    "allRead": "全部已读",
+    "all": "全部",
+    "viewList": "列表视图",
+    "viewTimeline": "时间线视图",
+    "unreadTitle": "需要了解",
+    "markAllRead": "全部标记已读",
+    "markAllReadFailed": "未能把动态标为已读，请重试。"
   },
   "orderDetail": {
     "actionFailed": "操作失败，请重试",

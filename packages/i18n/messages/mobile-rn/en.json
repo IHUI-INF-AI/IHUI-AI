@@ -4377,10 +4377,20 @@
       "course": "Course",
       "order": "Order",
       "social": "Social",
-      "system": "System"
+      "system": "System",
+      "project": "Projects",
+      "comment": "Comments",
+      "follow": "Follows",
+      "mention": "Mentions"
     },
     "unreadOnly": "Unread only",
-    "allRead": "All caught up"
+    "allRead": "All caught up",
+    "all": "All",
+    "viewList": "List View",
+    "viewTimeline": "Timeline View",
+    "unreadTitle": "To be aware of",
+    "markAllRead": "Mark all read",
+    "markAllReadFailed": "Failed to mark items as read. Please try again."
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",

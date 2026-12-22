@@ -4377,10 +4377,20 @@
       "course": "課程",
       "order": "訂單",
       "social": "互動",
-      "system": "系統"
+      "system": "系統",
+      "project": "項目",
+      "comment": "評論",
+      "follow": "關注",
+      "mention": "提及"
     },
     "unreadOnly": "只看未讀",
-    "allRead": "全部已讀"
+    "allRead": "全部已讀",
+    "all": "全部",
+    "viewList": "列表視圖",
+    "viewTimeline": "時間線視圖",
+    "unreadTitle": "需要了解",
+    "markAllRead": "全部標記已讀",
+    "markAllReadFailed": "未能把動態標為已讀，請重試。"
   },
   "orderDetail": {
     "actionFailed": "操作失敗，請重試",

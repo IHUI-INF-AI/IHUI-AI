@@ -26007,7 +26007,9 @@
       "unreadOnly": "읽지 않은 항목만",
       "loadMore": "더 불러오기",
       "showingCount": "{shown} / {total}개 표시 중",
-      "refresh": "새로고침"
+      "refresh": "새로고침",
+      "backToTop": "맨 위로",
+      "resetFilters": "필터 초기화"
     },
     "profile": {
       "accountInfo": "계정 정보",

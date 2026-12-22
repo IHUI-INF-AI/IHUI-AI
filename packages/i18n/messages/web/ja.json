@@ -26007,7 +26007,9 @@
       "unreadOnly": "未読のみ",
       "loadMore": "さらに読み込む",
       "showingCount": "{shown} / {total} 件を表示",
-      "refresh": "更新"
+      "refresh": "更新",
+      "backToTop": "一番上へ",
+      "resetFilters": "フィルターをリセット"
     },
     "profile": {
       "accountInfo": "アカウント",

@@ -26198,7 +26198,9 @@
       "unreadOnly": "只看未讀",
       "loadMore": "載入更多",
       "showingCount": "已顯示 {shown} / 共 {total} 條",
-      "refresh": "重新整理"
+      "refresh": "重新整理",
+      "backToTop": "回到頂部",
+      "resetFilters": "重設篩選"
     },
     "profile": {
       "accountInfo": "賬號信息",

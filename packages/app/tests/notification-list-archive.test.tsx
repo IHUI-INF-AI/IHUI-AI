@@ -234,5 +234,43 @@ describe('D195 共享通知屏 分区与可撤销归档', () => {
     expect(onPressItem).toHaveBeenCalledTimes(1)
     expect((onPressItem.mock.calls[0] as [NotificationListItem])[0].id).toBe('n1')
   })
+
+  it('⑪ 工具栏可同时挂分类/视图菜单,分组开关决定是否显示「需要了解」', () => {
+    const r = renderScreen({
+      tabs: [
+        { value: 'all', label: '全部' },
+        { value: 'system', label: '系统' },
+      ],
+      activeTab: 'all',
+      onTabChange: () => {},
+      views: [{ value: 'list', label: '列表视图' }],
+      activeView: 'list',
+      onViewChange: () => {},
+      groupUnread: true,
+      unreadTitle: '需要了解',
+    })
+    expect(r.oneOf('全部')).toBeTruthy()
+    expect(r.oneOf('列表视图')).toBeTruthy()
+    expect(r.countOf('需要了解')).toBe(1)
+    r.unmount()
+    const plain = renderScreen({})
+    expect(plain.countOf('需要了解')).toBe(0)
+  })
+
+  it('⑫ 全部已读按钮:未读为 0 禁用,有未读时点击回调一次', () => {
+    const onMarkAllRead = vi.fn()
+    const disabled = renderScreen({ onMarkAllRead, unreadCount: 0 })
+    const disabledBtn = disabled
+      .oneOf('notificationList.markAllRead')
+      .closest('[data-disabled="1"]')
+    expect(disabledBtn).toBeTruthy()
+    fireEvent.click(disabledBtn as Element)
+    expect(onMarkAllRead).not.toHaveBeenCalled()
+    disabled.unmount()
+
+    const enabled = renderScreen({ onMarkAllRead, unreadCount: 5 })
+    fireEvent.click(enabled.oneOf('notificationList.markAllRead'))
+    expect(onMarkAllRead).toHaveBeenCalledTimes(1)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
