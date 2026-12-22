@@ -27,8 +27,10 @@ import { persistRemoteMedia } from '../utils/media-persist.js'
 import {
   mcodeBatchTextToVideo,
   mcodeGetCredits,
+  MCODE_VIDEO_MODEL_LEGACY,
   type McodeCallAuth,
 } from './upstream-adapters/minimax-mcode-media.js'
+import { isPaidChannelRequestAllowed } from './ai-paid-channel-policy.js'
 
 const MCODE_TASK_PREFIX = 'mcode_'
 
@@ -232,6 +234,15 @@ export async function resumePendingMcodeVideoTasks(
     }
     if (!req) {
       await markStatus(row.taskId, 'failed', { message: '重启恢复失败:原请求参数缺失,请重新提交' }).catch(() => {})
+      dropped++
+      continue
+    }
+    const model = req.model || MCODE_VIDEO_MODEL_LEGACY
+    // 重启恢复同样受付费通道策略约束：一次性同意短票不随重启延续，未获管理员白名单授权则不再向付费上游提交。
+    if (!(await isPaidChannelRequestAllowed({}, 'minimax', model))) {
+      await markStatus(row.taskId, 'failed', {
+        message: `平台付费模型「${model}」尚未获得管理员授权，已拦截`,
+      }).catch(() => {})
       dropped++
       continue
     }
