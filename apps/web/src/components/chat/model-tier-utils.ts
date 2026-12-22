@@ -37,6 +37,7 @@ export interface ModelRouteOption {
   bareModel?: string
   accountCount?: number
   pointsMultiplier?: number
+  basePointsMultiplier?: number
   points_multiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
@@ -66,6 +67,7 @@ export interface ModelOption {
   vendor?: string
   iconUrl?: string
   pointsMultiplier?: number
+  basePointsMultiplier?: number
   inputPricePerMillion?: number
   outputPricePerMillion?: number
   billingMode?: 'token' | 'per_image' | 'per_video' | 'per_call'

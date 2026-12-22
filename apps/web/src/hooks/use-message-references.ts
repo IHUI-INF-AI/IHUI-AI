@@ -81,6 +81,16 @@ export function screenAttachmentFiles(
   return screenMasterAttachmentCandidates(files, currentCount)
 }
 
+function pushRejection(
+  rejections: AttachmentRejection[],
+  code: AttachmentRejectCode,
+  name: string,
+) {
+  const hit = rejections.find((r) => r.code === code)
+  if (hit) hit.fileNames.push(name)
+  else rejections.push({ code, fileNames: [name] })
+}
+
 /** /api/files/upload/form 响应 data 形状。
  * 标准 code=0 包装经 fetchApi 解包后为 { file };
  * 裸 success 包装(无 code 字段)时 fetchApi 把整个响应体作为 data 返回(即 data.data.file)。 */
