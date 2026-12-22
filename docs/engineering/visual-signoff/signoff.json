@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-30T07:54:08.959Z",
+  "generatedAt": "2026-12-22T06:52:20.622Z",
   "screens": [
     {
       "key": "home",
@@ -44,20 +44,20 @@
       "shots": {
         "web": {
           "status": "signed",
-          "file": "shots/web/community-20261130.png",
-          "commit": "30be97a88",
-          "at": "2026-11-30T03:44:57.516Z",
+          "file": "shots/web/community-20261222.png",
+          "commit": "f0ba4a67601fda97fb0328f56929098436faf350",
+          "at": "2026-12-22T06:52:20.622Z",
           "viewport": "1440x900",
-          "bytes": 206581,
+          "bytes": 205069,
           "url": "http://localhost:8801/community"
         },
         "rn": {
           "status": "signed",
-          "file": "shots/rn/community-20261130.png",
-          "commit": "4b293f535",
-          "at": "2026-11-30T07:54:08.959Z",
-          "viewport": "1080x2400",
-          "bytes": 268627,
+          "file": "shots/rn/community-20261222.png",
+          "commit": "f0ba4a67601fda97fb0328f56929098436faf350",
+          "at": "2026-12-22T06:52:20.622Z",
+          "viewport": "720x1640",
+          "bytes": 231095,
           "url": "android://zh.ai.sq"
         },
         "miniapp": {
