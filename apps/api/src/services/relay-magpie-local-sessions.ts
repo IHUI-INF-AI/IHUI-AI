@@ -24,7 +24,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { magpieDirectUsageFilePaths } from './relay-magpie-usage-extras.js'
 
-type LocalSessionAdapter =
+export type LocalSessionAdapter =
   'claude-code' | 'codex' | 'pi' | 'oh-my-pi' | 'gemini-cli' | 'opencode'
 
 export interface LocalSessionUsageEntry {
