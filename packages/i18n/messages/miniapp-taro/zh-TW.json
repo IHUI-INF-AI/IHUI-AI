@@ -346,14 +346,7 @@
     "noMore": "沒有更多了"
   },
   "wallet": {
-    "recharge": {
-      "methodWechat": "微信支付",
-      "methodAlipay": "支付寶",
-      "submit": "儲值",
-      "success": {
-        "shareFriend": "分享給好友"
-      }
-    },
+    "recharge": "充值",
     "withdrawal": {
       "amountLabel": "提現金額",
       "records": "提現記錄",
@@ -386,7 +379,10 @@
     "loading": "加載中...",
     "flowRemarkEmpty": "無備註",
     "withdrawAmount": "提現金額",
-    "methodBank": "銀行卡"
+    "methodBank": "銀行卡",
+    "permanent": "永久餘額",
+    "dailyCredit": "今日贈送",
+    "balanceAfter": "變動後餘額"
   },
   "community": {
     "posts": "貼文",
@@ -1163,8 +1159,7 @@
     "hot": "熱門課程",
     "beginner": "新手推薦",
     "selected": "精選課程",
-    "empty": "暫無課程",
-    "course": "課程"
+    "empty": "暫無課程"
   },
   "following": {
     "cancel": "取消關注",
@@ -1868,7 +1863,10 @@
     "submit": "發布"
   },
   "postDetail": {
-    "loadFailed": "載入貼文失敗"
+    "loadFailed": "載入貼文失敗",
+    "action": {
+      "share": "分享"
+    }
   },
   "announcementDetail": {
     "empty": "公告不存在或已刪除"
@@ -5738,7 +5736,13 @@
   },
   "favorite": {
     "tab_all": "全部",
-    "tab_post": "帖子"
+    "tab_post": "帖子",
+    "tab_project": "專案",
+    "tab_file": "檔案",
+    "tab_doc": "文件",
+    "tab_comment": "留言",
+    "tab_aiworld": "AI世界",
+    "tab_agent": "智慧體"
   },
   "help": {
     "empty": "暫無幫助"
@@ -6361,7 +6365,11 @@
     "answerFollowUp": "繼續追問",
     "answerFollowUpAria": "繼續追問：{label}",
     "answerFootnote": "僅引用站內已發布標題與摘要，請點選來源核對原文",
-    "answerRefresh": "重新整理直答"
+    "answerRefresh": "重新整理直答",
+    "firstPartyBadge": "官方",
+    "firstPartyCount": "官方 {count} 則",
+    "sectionItems": "{count} 則",
+    "readMinutes": "約 {count} 分鐘讀完"
   },
   "aiNews": {
     "newsStories": {

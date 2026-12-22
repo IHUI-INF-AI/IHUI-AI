@@ -2188,7 +2188,13 @@
     "empty": "お気に入りはありません",
     "loadFailed": "お気に入り読込失敗",
     "deleteTitle": "お気に入り削除",
-    "deleteFailed": "削除失敗"
+    "deleteFailed": "削除失敗",
+    "tab_project": "プロジェクト",
+    "tab_file": "ファイル",
+    "tab_doc": "ドキュメント",
+    "tab_comment": "コメント",
+    "tab_aiworld": "AIワールド",
+    "tab_agent": "エージェント"
   },
   "follow": {
     "title": "フォローとフォロワー",
@@ -3857,7 +3863,10 @@
     "withdrawable": "出金可能",
     "withdrawalPending": "出金処理中",
     "withdrawn": "出金済み",
-    "processingAmount": "..."
+    "processingAmount": "...",
+    "permanent": "永久残高",
+    "dailyCredit": "本日の付与",
+    "balanceAfter": "変更後の残高"
   },
   "activity": {
     "empty": "アクティビティがありません",
@@ -4370,7 +4379,10 @@
     "title": "ポイントルール"
   },
   "postDetail": {
-    "loadFailed": "投稿の読み込みに失敗"
+    "loadFailed": "投稿の読み込みに失敗",
+    "action": {
+      "share": "共有"
+    }
   },
   "privacy": {
     "sectionCookie": "Cookie の使用",
@@ -8693,6 +8705,9 @@
     "answerFollowUpAria": "追加質問：{label}",
     "answerFootnote": "サイト内の公開済みタイトルと要約のみを引用しています。原文はソースを開いて確認してください。",
     "answerRefresh": "直答を更新",
+    "firstPartyBadge": "公式",
+    "firstPartyCount": "公式 {count} 件",
+    "sectionItems": "{count} 件",
     "readMinutes": "約 {count} 分で読了"
   },
   "aiNews": {

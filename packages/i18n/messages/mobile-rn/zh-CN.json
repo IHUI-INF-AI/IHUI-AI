@@ -2188,7 +2188,13 @@
     "empty": "暂无收藏",
     "loadFailed": "加载收藏失败",
     "deleteTitle": "删除收藏",
-    "deleteFailed": "删除失败"
+    "deleteFailed": "删除失败",
+    "tab_project": "项目",
+    "tab_file": "文件",
+    "tab_doc": "文档",
+    "tab_comment": "评论",
+    "tab_aiworld": "AI世界",
+    "tab_agent": "智能体"
   },
   "follow": {
     "title": "关注与粉丝",
@@ -3857,7 +3863,10 @@
     "withdrawable": "可提现佣金",
     "withdrawalPending": "在途提现",
     "withdrawn": "已提现",
-    "processingAmount": "处理中"
+    "processingAmount": "处理中",
+    "permanent": "永久余额",
+    "dailyCredit": "今日赠送",
+    "balanceAfter": "变动后余额"
   },
   "activity": {
     "empty": "暂无活动",
@@ -4370,7 +4379,10 @@
     "title": "智汇值规则"
   },
   "postDetail": {
-    "loadFailed": "加载帖子失败"
+    "loadFailed": "加载帖子失败",
+    "action": {
+      "share": "分享"
+    }
   },
   "privacy": {
     "sectionCookie": "登录凭据使用说明",
@@ -8669,6 +8681,9 @@
     "answerFollowUpAria": "继续追问：{label}",
     "answerFootnote": "仅引用站内已发布标题与摘要，请点来源核对原文",
     "answerRefresh": "刷新直答",
+    "firstPartyBadge": "官方",
+    "firstPartyCount": "官方 {count} 条",
+    "sectionItems": "{count} 条",
     "readMinutes": "约 {count} 分钟读完"
   },
   "aiDraft": {

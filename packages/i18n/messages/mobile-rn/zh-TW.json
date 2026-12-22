@@ -2188,7 +2188,13 @@
     "empty": "暫無收藏",
     "loadFailed": "載入收藏失敗",
     "deleteTitle": "刪除收藏",
-    "deleteFailed": "刪除失敗"
+    "deleteFailed": "刪除失敗",
+    "tab_project": "專案",
+    "tab_file": "檔案",
+    "tab_doc": "文件",
+    "tab_comment": "留言",
+    "tab_aiworld": "AI世界",
+    "tab_agent": "智慧體"
   },
   "follow": {
     "title": "關注與粉絲",
@@ -3857,7 +3863,10 @@
     "withdrawable": "可提現佣金",
     "withdrawalPending": "在途提現",
     "withdrawn": "已提現",
-    "processingAmount": "處理中"
+    "processingAmount": "處理中",
+    "permanent": "永久餘額",
+    "dailyCredit": "今日贈送",
+    "balanceAfter": "變動後餘額"
   },
   "activity": {
     "empty": "暫無活動",
@@ -4370,7 +4379,10 @@
     "title": "智匯值規則"
   },
   "postDetail": {
-    "loadFailed": "載入貼文失敗"
+    "loadFailed": "載入貼文失敗",
+    "action": {
+      "share": "分享"
+    }
   },
   "privacy": {
     "sectionCookie": "Cookie 使用",
@@ -8693,6 +8705,9 @@
     "answerFollowUpAria": "繼續追問：{label}",
     "answerFootnote": "僅引用站內已發布標題與摘要，請點選來源核對原文",
     "answerRefresh": "重新整理直答",
+    "firstPartyBadge": "官方",
+    "firstPartyCount": "官方 {count} 則",
+    "sectionItems": "{count} 則",
     "readMinutes": "約 {count} 分鐘讀完"
   },
   "aiNews": {

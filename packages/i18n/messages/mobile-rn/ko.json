@@ -2188,7 +2188,13 @@
     "empty": "즐겨찾기가 없습니다",
     "loadFailed": "즐겨찾기 실패",
     "deleteTitle": "즐겨찾기 삭제",
-    "deleteFailed": "삭제 실패"
+    "deleteFailed": "삭제 실패",
+    "tab_project": "프로젝트",
+    "tab_file": "파일",
+    "tab_doc": "문서",
+    "tab_comment": "댓글",
+    "tab_aiworld": "AI 월드",
+    "tab_agent": "에이전트"
   },
   "follow": {
     "title": "팔로우 및 팔로워",
@@ -3857,7 +3863,10 @@
     "withdrawable": "출금 가능",
     "withdrawalPending": "출금 처리 중",
     "withdrawn": "출금 완료",
-    "processingAmount": "처리중간..."
+    "processingAmount": "처리중간...",
+    "permanent": "영구 잔액",
+    "dailyCredit": "오늘 지급",
+    "balanceAfter": "변동 후 잔액"
   },
   "activity": {
     "empty": "활동이 없습니다",
@@ -4370,7 +4379,10 @@
     "title": "포인트 규칙"
   },
   "postDetail": {
-    "loadFailed": "게시물 불러오기 실패"
+    "loadFailed": "게시물 불러오기 실패",
+    "action": {
+      "share": "공유"
+    }
   },
   "privacy": {
     "sectionCookie": "쿠키 사용",
@@ -8693,6 +8705,9 @@
     "answerFollowUpAria": "추가 질문: {label}",
     "answerFootnote": "사이트 내 게시된 제목과 요약만 인용합니다. 원문은 출처를 열어 확인하세요.",
     "answerRefresh": "직답 새로고침",
+    "firstPartyBadge": "공식",
+    "firstPartyCount": "공식 {count}건",
+    "sectionItems": "{count}개",
     "readMinutes": "약 {count}분 소요"
   },
   "aiNews": {

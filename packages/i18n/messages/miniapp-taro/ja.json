@@ -346,14 +346,7 @@
     "noMore": "これ以上ありません"
   },
   "wallet": {
-    "recharge": {
-      "methodWechat": "WeChat Pay",
-      "methodAlipay": "Alipay",
-      "submit": "チャージ",
-      "success": {
-        "shareFriend": "友達にシェア"
-      }
-    },
+    "recharge": "チャージ",
     "withdrawal": {
       "amountLabel": "出金金額",
       "records": "出金記録",
@@ -386,7 +379,10 @@
     "loading": "読み込み中...",
     "flowRemarkEmpty": "メモなし",
     "withdrawAmount": "出金金額",
-    "methodBank": "カード"
+    "methodBank": "カード",
+    "permanent": "永久残高",
+    "dailyCredit": "本日の付与",
+    "balanceAfter": "変更後の残高"
   },
   "community": {
     "posts": "投稿",
@@ -1163,8 +1159,7 @@
     "hot": "人気コース",
     "beginner": "初心者おすすめ",
     "selected": "厳選コース",
-    "empty": "コースがありません",
-    "course": "コース"
+    "empty": "コースがありません"
   },
   "following": {
     "cancel": "フォロー解除",
@@ -1868,7 +1863,10 @@
     "submit": "投稿"
   },
   "postDetail": {
-    "loadFailed": "投稿の読み込みに失敗"
+    "loadFailed": "投稿の読み込みに失敗",
+    "action": {
+      "share": "共有"
+    }
   },
   "announcementDetail": {
     "empty": "お知らせが見つからないか、削除されました"
@@ -5738,7 +5736,13 @@
   },
   "favorite": {
     "tab_all": "すべて",
-    "tab_post": "投稿"
+    "tab_post": "投稿",
+    "tab_project": "プロジェクト",
+    "tab_file": "ファイル",
+    "tab_doc": "ドキュメント",
+    "tab_comment": "コメント",
+    "tab_aiworld": "AIワールド",
+    "tab_agent": "エージェント"
   },
   "help": {
     "empty": "ヘルプがありません"
@@ -6361,7 +6365,11 @@
     "answerFollowUp": "追加で質問",
     "answerFollowUpAria": "追加質問：{label}",
     "answerFootnote": "サイト内の公開済みタイトルと要約のみを引用しています。原文はソースを開いて確認してください。",
-    "answerRefresh": "直答を更新"
+    "answerRefresh": "直答を更新",
+    "firstPartyBadge": "公式",
+    "firstPartyCount": "公式 {count} 件",
+    "sectionItems": "{count} 件",
+    "readMinutes": "約 {count} 分で読了"
   },
   "aiNews": {
     "newsStories": {

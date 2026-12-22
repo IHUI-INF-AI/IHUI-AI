@@ -346,14 +346,7 @@
     "noMore": "더 이상 없습니다"
   },
   "wallet": {
-    "recharge": {
-      "methodWechat": "WeChat Pay",
-      "methodAlipay": "Alipay",
-      "submit": "충전",
-      "success": {
-        "shareFriend": "친구에게 공유"
-      }
-    },
+    "recharge": "충전",
     "withdrawal": {
       "amountLabel": "출금 금액",
       "records": "출금 기록",
@@ -386,7 +379,10 @@
     "loading": "로딩 중...",
     "flowRemarkEmpty": "메모 없음",
     "withdrawAmount": "금액",
-    "methodBank": "은행 카드"
+    "methodBank": "은행 카드",
+    "permanent": "영구 잔액",
+    "dailyCredit": "오늘 지급",
+    "balanceAfter": "변동 후 잔액"
   },
   "community": {
     "posts": "게시물",
@@ -1163,8 +1159,7 @@
     "hot": "인기 코스",
     "beginner": "초보 추천",
     "selected": "엄선 코스",
-    "empty": "아직 코스가 없습니다",
-    "course": "강좌"
+    "empty": "아직 코스가 없습니다"
   },
   "following": {
     "cancel": "팔로우 취소",
@@ -1868,7 +1863,10 @@
     "submit": "작성"
   },
   "postDetail": {
-    "loadFailed": "게시글 불러오기 실패"
+    "loadFailed": "게시글 불러오기 실패",
+    "action": {
+      "share": "공유"
+    }
   },
   "announcementDetail": {
     "empty": "공지를 찾을 수 없거나 삭제되었습니다"
@@ -5738,7 +5736,13 @@
   },
   "favorite": {
     "tab_all": "전체",
-    "tab_post": "게시글"
+    "tab_post": "게시글",
+    "tab_project": "프로젝트",
+    "tab_file": "파일",
+    "tab_doc": "문서",
+    "tab_comment": "댓글",
+    "tab_aiworld": "AI 월드",
+    "tab_agent": "에이전트"
   },
   "help": {
     "empty": "도움말이 없습니다"
@@ -6361,7 +6365,11 @@
     "answerFollowUp": "추가 질문",
     "answerFollowUpAria": "추가 질문: {label}",
     "answerFootnote": "사이트 내 게시된 제목과 요약만 인용합니다. 원문은 출처를 열어 확인하세요.",
-    "answerRefresh": "직답 새로고침"
+    "answerRefresh": "직답 새로고침",
+    "firstPartyBadge": "공식",
+    "firstPartyCount": "공식 {count}건",
+    "sectionItems": "{count}개",
+    "readMinutes": "약 {count}분 소요"
   },
   "aiNews": {
     "newsStories": {

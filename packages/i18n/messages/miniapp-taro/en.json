@@ -346,14 +346,7 @@
     "noMore": "No more"
   },
   "wallet": {
-    "recharge": {
-      "methodWechat": "WeChat Pay",
-      "methodAlipay": "Alipay",
-      "submit": "Recharge",
-      "success": {
-        "shareFriend": "Share with a Friend"
-      }
-    },
+    "recharge": "Recharge",
     "withdrawal": {
       "amountLabel": "Withdrawal amount",
       "records": "Withdrawal records",
@@ -386,7 +379,10 @@
     "loading": "Loading...",
     "flowRemarkEmpty": "No remark",
     "withdrawAmount": "Amount",
-    "methodBank": "Bank Card"
+    "methodBank": "Bank Card",
+    "permanent": "Permanent balance",
+    "dailyCredit": "Today's credit",
+    "balanceAfter": "Balance after"
   },
   "community": {
     "posts": "Posts",
@@ -1163,8 +1159,7 @@
     "hot": "Popular courses",
     "beginner": "Beginner picks",
     "selected": "Featured courses",
-    "empty": "No courses yet",
-    "course": "Courses"
+    "empty": "No courses yet"
   },
   "following": {
     "cancel": "Unfollow",
@@ -1868,7 +1863,10 @@
     "submit": "Post"
   },
   "postDetail": {
-    "loadFailed": "Failed to load post"
+    "loadFailed": "Failed to load post",
+    "action": {
+      "share": "Share"
+    }
   },
   "announcementDetail": {
     "empty": "Announcement not found or deleted"
@@ -5738,7 +5736,13 @@
   },
   "favorite": {
     "tab_all": "All",
-    "tab_post": "Posts"
+    "tab_post": "Posts",
+    "tab_project": "Projects",
+    "tab_file": "Files",
+    "tab_doc": "Docs",
+    "tab_comment": "Comments",
+    "tab_aiworld": "AI World",
+    "tab_agent": "Agents"
   },
   "help": {
     "empty": "No help articles"
@@ -6361,7 +6365,11 @@
     "answerFollowUp": "Ask a follow-up",
     "answerFollowUpAria": "Ask a follow-up: {label}",
     "answerFootnote": "Only published titles and summaries from this site are cited. Open a source to verify the original.",
-    "answerRefresh": "Refresh answer"
+    "answerRefresh": "Refresh answer",
+    "firstPartyBadge": "Official",
+    "firstPartyCount": "{count} official",
+    "sectionItems": "{count} items",
+    "readMinutes": "About {count} min read"
   },
   "aiNews": {
     "newsStories": {
