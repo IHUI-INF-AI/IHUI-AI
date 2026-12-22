@@ -18925,22 +18925,6 @@
       "slide3Title": "AI 智能測評",
       "switchTo": "切換到第 {index} 張"
     },
-    "marquee": {
-      "ali": "阿裡巴巴",
-      "baidu": "百度",
-      "bbxLogo": "BBX",
-      "brand8": "品牌 8",
-      "dbsfdx": "東北師範大學",
-      "gork": "Gork",
-      "huawei": "華為",
-      "jldx": "吉林大學",
-      "kouzi": "釦子",
-      "openai": "OpenAI",
-      "tencent": "騰訊",
-      "yuanbaoxiang": "元寶箱",
-      "yushu": "宇樹科技",
-      "zhipu": "智譜 AI"
-    },
     "memberCard": {
       "allCourses": "全部課程",
       "askCommunity": "問答社區",

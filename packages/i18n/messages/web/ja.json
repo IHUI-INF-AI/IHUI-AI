@@ -18944,22 +18944,6 @@
       "slide3Title": "AI スマート評価",
       "switchTo": "第 {index} 枚目に切り替え"
     },
-    "marquee": {
-      "ali": "アリババ",
-      "baidu": "バイドゥ",
-      "bbxLogo": "BBX",
-      "brand8": "ブランド 8",
-      "dbsfdx": "東北師範大学",
-      "gork": "Gork",
-      "huawei": "ファーウェイ",
-      "jldx": "吉林大学",
-      "kouzi": "コウズ",
-      "openai": "OpenAI",
-      "tencent": "テンセント",
-      "yuanbaoxiang": "元宝箱",
-      "yushu": "宇樹科技",
-      "zhipu": "Zhipu AI"
-    },
     "memberCard": {
       "allCourses": "全コース",
       "askCommunity": "Q&Aコミュニティ",
