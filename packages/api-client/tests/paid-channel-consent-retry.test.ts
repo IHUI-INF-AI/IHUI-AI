@@ -59,6 +59,32 @@ describe('api-client 付费通道同意重试', () => {
     expect(seenConsent).toEqual([undefined, 'short-lived-token'])
   })
 
+  it('服务端返回多模型必需清单时原样传给弹窗，供一次勾选全部模型', async () => {
+    const requiredModels = [
+      { providerCode: 'dashscope', modelId: 'qwen-plus' },
+      { providerCode: 'dashscope', modelId: 'wanx-v1' },
+      { providerCode: 'dashscope', modelId: 'wan2.5-t2v-plus' },
+    ]
+    const resolver = vi.fn(async () => 'short-lived-token')
+    setPaidChannelConsentResolver(resolver)
+    let calls = 0
+    setTransport((async () => {
+      calls++
+      if (calls === 1) return jsonResponse(403, { ...deniedBody, requiredModels })
+      return jsonResponse(200, { code: 0, message: 'ok', data: { id: 'task-1' } })
+    }) as unknown as Transport)
+
+    const result = await fetchApi('/api/ai-video-compose', { method: 'POST' })
+
+    expect(result).toMatchObject({ success: true })
+    expect(resolver).toHaveBeenCalledWith({
+      providerCode: 'swiftapi_image',
+      modelId: 'glm-5.4',
+      requiredModels,
+      message: deniedBody.message,
+    })
+  })
+
   it('用户拒绝或关闭弹窗时原样返回 403，不重试', async () => {
     let calls = 0
     const resolver = vi.fn(async () => undefined)
@@ -94,6 +120,10 @@ describe('api-client 付费通道同意重试', () => {
 
     expect(calls).toBe(2)
     expect(resolver).toHaveBeenCalledTimes(1)
-    expect(result).toMatchObject({ success: false, status: 403, errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED' })
+    expect(result).toMatchObject({
+      success: false,
+      status: 403,
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+    })
   })
 })

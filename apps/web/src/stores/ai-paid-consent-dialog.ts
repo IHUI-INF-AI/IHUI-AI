@@ -35,6 +35,8 @@ export const useAiPaidConsentDialogStore = create<AiPaidConsentDialogState>((set
 }))
 
 const PAID_CHANNEL_NOT_AUTHORIZED = 'PAID_CHANNEL_NOT_AUTHORIZED'
+const DECLINE_SUPPRESS_MS = 3000
+let lastResolverDecline: { providerCode?: string; modelId?: string; at: number } | null = null
 
 /**
  * 从流式/HTTP 错误中识别「付费通道未授权」，并弹出确认与模型选择弹窗。
@@ -52,6 +54,15 @@ export function openPaidConsentFromError(
   onRetry?: () => void | Promise<void>,
 ): boolean {
   if (errorCode !== PAID_CHANNEL_NOT_AUTHORIZED) return false
+  if (
+    lastResolverDecline &&
+    Date.now() - lastResolverDecline.at < DECLINE_SUPPRESS_MS &&
+    (lastResolverDecline.providerCode ?? '') === (info?.providerCode ?? '') &&
+    (lastResolverDecline.modelId ?? '') === (info?.modelId ?? '')
+  ) {
+    lastResolverDecline = null
+    return true
+  }
   const quoted = message?.match(/「([^」]+)」/)?.[1]
   const modelId = info?.modelId ?? quoted
   useAiPaidConsentDialogStore.getState().open({
@@ -122,10 +133,15 @@ export function clearPaidConsentToken(): void {
  */
 export function waitForPaidConsentToken(
   errorCode: string | undefined,
-  info?: { providerCode?: string; modelId?: string },
+  info?: {
+    providerCode?: string
+    modelId?: string
+    requiredModels?: Array<{ providerCode: string; modelId: string }>
+  },
   message?: string,
 ): Promise<string | undefined> {
   if (typeof window === 'undefined') return Promise.resolve(undefined)
+  lastResolverDecline = null
   const opened = openPaidConsentFromError(errorCode, info, message)
   if (!opened) return Promise.resolve(undefined)
   const quoted = message?.match(/「([^」]+)」/)?.[1]
@@ -138,6 +154,9 @@ export function waitForPaidConsentToken(
       settled = true
       window.clearTimeout(timer)
       unsubscribe?.()
+      lastResolverDecline = value
+        ? null
+        : { providerCode: info?.providerCode, modelId: info?.modelId, at: Date.now() }
       resolve(value)
     }
     const timer = window.setTimeout(() => finish(undefined), 180_000)
