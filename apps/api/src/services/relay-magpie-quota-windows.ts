@@ -22,6 +22,28 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, Math.round(value * 10) / 10))
 }
 
+/** 配额历史/缺口记录共用的时间解析：秒/毫秒时间戳或 ISO 字符串，统一返回毫秒。 */
+export function parseQuotaTimeMs(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value < 1e12 ? Math.trunc(value * 1000) : Math.trunc(value)
+  }
+  if (typeof value !== 'string') return null
+  const text = value.trim()
+  if (!text) return null
+  if (/^\d+(?:\.\d+)?$/.test(text)) {
+    const n = Number(text)
+    if (!Number.isFinite(n)) return null
+    return n < 1e12 ? Math.trunc(n * 1000) : Math.trunc(n)
+  }
+  const ms = Date.parse(text)
+  return Number.isFinite(ms) ? ms : null
+}
+
+/** 统一输出到秒的 ISO 时间（去毫秒，保留 Z）。 */
+export function isoQuotaSeconds(ms: number): string {
+  return new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z')
+}
+
 export function normalizeQuotaWindows(raw: unknown): Record<string, unknown>[] {
   if (!Array.isArray(raw)) return []
   const out: Record<string, unknown>[] = []

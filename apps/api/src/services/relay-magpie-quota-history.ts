@@ -15,7 +15,16 @@
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { magpieAdminDir } from './relay-magpie-account-groups.js'
-import { normalizeQuotaWindows } from './relay-magpie-quota-windows.js'
+import {
+  isoQuotaSeconds,
+  normalizeQuotaWindows,
+  parseQuotaTimeMs,
+} from './relay-magpie-quota-windows.js'
+import {
+  noteMagpieQuotaMisses,
+  readMagpieQuotaMisses,
+  type QuotaMiss,
+} from './relay-magpie-quota-misses.js'
 
 export interface QuotaHistoryPoint {
   at: string
@@ -34,6 +43,7 @@ export interface QuotaHistoryAccount {
   provider: string
   user: string
   lines: QuotaHistoryLine[]
+  misses?: QuotaMiss[]
 }
 
 export interface QuotaHistoryProviderInput {
@@ -43,6 +53,12 @@ export interface QuotaHistoryProviderInput {
     name?: string
     user?: string
     windows?: unknown[]
+    readError?: string
+    error?: string
+    readDeferred?: boolean
+    asOf?: unknown
+    readAt?: unknown
+    healthStatus?: string
   }>
 }
 
@@ -70,26 +86,6 @@ function asRecord(value: unknown): Record<string, unknown> {
 function finiteNumber(value: unknown): number | null {
   const n = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(n) ? n : null
-}
-
-function isoSeconds(ms: number): string {
-  return new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z')
-}
-
-function parseTimeMs(value: unknown): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    return value < 1e12 ? Math.trunc(value * 1000) : Math.trunc(value)
-  }
-  if (typeof value !== 'string') return null
-  const text = value.trim()
-  if (!text) return null
-  if (/^\d+(?:\.\d+)?$/.test(text)) {
-    const n = Number(text)
-    if (!Number.isFinite(n)) return null
-    return n < 1e12 ? Math.trunc(n * 1000) : Math.trunc(n)
-  }
-  const ms = Date.parse(text)
-  return Number.isFinite(ms) ? ms : null
 }
 
 export function quotaHistoryFilePath(): string {
@@ -140,9 +136,9 @@ function cycleStartIso(resetsMs: number, name: string): string | undefined {
   if (/month|月/i.test(name)) {
     const d = new Date(resetsMs)
     d.setUTCMonth(d.getUTCMonth() - 1)
-    return isoSeconds(d.getTime())
+    return isoQuotaSeconds(d.getTime())
   }
-  return isoSeconds(resetsMs - span)
+  return isoQuotaSeconds(resetsMs - span)
 }
 
 function rawLimitOf(windowsRaw: unknown[], name: string): number | null {
@@ -258,17 +254,17 @@ function pruneHistory(history: QuotaHistoryFile, nowMs: number): boolean {
 
 function sanitizePoint(raw: unknown): QuotaHistoryPoint | null {
   const r = asRecord(raw)
-  const atMs = parseTimeMs(r.at)
+  const atMs = parseQuotaTimeMs(r.at)
   const leftRaw = finiteNumber(r.left)
   if (atMs === null || leftRaw === null) return null
   const point: QuotaHistoryPoint = {
-    at: isoSeconds(atMs),
+    at: isoQuotaSeconds(atMs),
     left: Math.round(Math.max(0, Math.min(100, leftRaw)) * 100) / 100,
   }
-  const startMs = parseTimeMs(r.start)
-  if (startMs !== null) point.start = isoSeconds(startMs)
-  const resetsMs = parseTimeMs(r.resetsAt)
-  if (resetsMs !== null) point.resetsAt = isoSeconds(resetsMs)
+  const startMs = parseQuotaTimeMs(r.start)
+  if (startMs !== null) point.start = isoQuotaSeconds(startMs)
+  const resetsMs = parseQuotaTimeMs(r.resetsAt)
+  if (resetsMs !== null) point.resetsAt = isoQuotaSeconds(resetsMs)
   const limit = finiteNumber(r.limit)
   if (limit !== null && limit > 0) point.limit = limit
   return point
@@ -337,7 +333,7 @@ function buildHistoryEntries(
   providers: QuotaHistoryProviderInput[],
   nowMs: number,
 ): Array<{ key: string; name: string; point: QuotaHistoryPoint }> {
-  const at = isoSeconds(nowMs)
+  const at = isoQuotaSeconds(nowMs)
   const entries: Array<{ key: string; name: string; point: QuotaHistoryPoint }> = []
   for (const provider of providers) {
     const providerId = String(provider.id ?? '').trim()
@@ -354,9 +350,9 @@ function buildHistoryEntries(
         if (used === null) continue
         const left = Math.round(Math.max(0, Math.min(100, 100 - used)) * 100) / 100
         const point: QuotaHistoryPoint = { at, left }
-        const resetsMs = parseTimeMs(normalized.resetsAt)
+        const resetsMs = parseQuotaTimeMs(normalized.resetsAt)
         if (resetsMs !== null) {
-          point.resetsAt = isoSeconds(resetsMs)
+          point.resetsAt = isoQuotaSeconds(resetsMs)
           const start = cycleStartIso(resetsMs, name)
           if (start) point.start = start
         } else {
@@ -372,7 +368,6 @@ function buildHistoryEntries(
 
 async function recordNow(providers: QuotaHistoryProviderInput[], nowMs: number): Promise<void> {
   const entries = buildHistoryEntries(providers, nowMs)
-  if (entries.length === 0) return
   const history = await readHistory()
   let changed = false
   for (const entry of entries) {
@@ -385,8 +380,50 @@ async function recordNow(providers: QuotaHistoryProviderInput[], nowMs: number):
     }
   }
   changed = pruneHistory(history, nowMs) || changed
-  if (!changed) return
-  await writeHistory(history)
+  if (changed) await writeHistory(history)
+  const latestAt = new Map<string, number>()
+  for (const [key, windows] of Object.entries(history)) {
+    let latest = -Infinity
+    for (const points of Object.values(windows)) {
+      const last = points[points.length - 1]
+      if (last) {
+        const atMs = pointTimeMs(last)
+        if (Number.isFinite(atMs) && atMs > latest) latest = atMs
+      }
+    }
+    if (Number.isFinite(latest)) latestAt.set(key, latest)
+  }
+  const freshKeys = new Set(entries.map((entry) => entry.key))
+  const missAccounts: Array<{
+    key: string
+    raw: Record<string, unknown>
+    lastReadingAtMs: number | null
+  }> = []
+  for (const provider of providers) {
+    const providerId = String(provider.id ?? '').trim()
+    if (!providerId) continue
+    for (const account of provider.accounts ?? []) {
+      const user = String(account.user ?? account.name ?? account.id ?? '').trim()
+      if (!user) continue
+      const key = `${providerId}|${user.toLowerCase()}`
+      if (freshKeys.has(key)) continue
+      missAccounts.push({
+        key,
+        raw: {
+          readError: account.readError,
+          error: account.error,
+          readDeferred: account.readDeferred,
+          asOf: account.asOf,
+          readAt: account.readAt,
+          healthStatus: account.healthStatus,
+        },
+        lastReadingAtMs: latestAt.get(key) ?? null,
+      })
+    }
+  }
+  if (missAccounts.length > 0) {
+    await noteMagpieQuotaMisses(missAccounts, nowMs).catch(() => {})
+  }
 }
 
 let recordQueue: Promise<void> = Promise.resolve()
@@ -415,7 +452,7 @@ export function quotaHistorySince(days: unknown, nowMs: number = Date.now()): nu
 export async function queryMagpieQuotaHistory(
   query: QuotaHistoryQuery,
 ): Promise<QuotaHistoryAccount[]> {
-  const history = await readHistory()
+  const [history, misses] = await Promise.all([readHistory(), readMagpieQuotaMisses(query.sinceMs)])
   const allowed =
     query.allowedProviders !== undefined ? new Set(Array.from(query.allowedProviders)) : null
   const providerFilter = query.provider?.trim() || ''
@@ -439,7 +476,15 @@ export async function queryMagpieQuotaHistory(
       else if (idx > 0) idx -= 1
       lines.push({ name, points: points.slice(idx) })
     }
-    if (lines.length > 0) out.push({ provider, user, lines })
+    if (lines.length > 0) {
+      const accountMisses = misses.get(key)
+      out.push({
+        provider,
+        user,
+        lines,
+        ...(accountMisses && accountMisses.length > 0 ? { misses: accountMisses } : {}),
+      })
+    }
   }
   return out
 }

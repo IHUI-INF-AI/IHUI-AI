@@ -1030,3 +1030,13 @@
   - `apps/api/src/routes/v1-magpie-remote.ts`：`GET /v1/magpie/quotas/history` 同时尽力记录 Key 余额历史，失败不影响配额查询响应；现有 quotas/cards/refresh 的异步记录入口同步写两类历史。
 - **验证读数**：新增 `relay-magpie-balance-history.test.ts` 6 个用例（落盘、采样折叠、线性拟合、充值重算、损坏重建、45 天清理）；`relay-magpie-remote-serving.test.ts` 增至 9/9（趋势透传）；`relay-magpie-remote-api-routes.test.ts` 16/16（配额历史同时落 `balance-history.json`）；隔离 Vitest 4 文件 **37/37 通过**；隔离 TypeScript 新增服务与改动文件 **0 新诊断**（`v1-magpie-remote.ts` 仅既有 `initial.cursor` 2 条基线诊断）；Prettier 通过。
 - **边界说明**：只记录 Provider `keyList` 中的数值型余额（API Key 余额），账号套餐窗口由第 259 批 `quota-history.json` 负责；余额文件不含 Key 名称、Token 或账号凭据；`balanceTrend` 为可选增量字段，不影响旧客户端；历史读取失败按无趋势处理。
+
+### 第 261 批（2026-12-22）：配额缺口记录 `quota-misses.json` 与历史响应 `misses`
+
+- **缺口与目标**：Magpie 用 `quota-misses.json` 记录某账号一段没有新配额读数的区间并随 `GET /v1/magpie/quotas/history` 返回 `misses`：读失败保留厂商原文原因 `why`，沿用旧读数保留旧读数时刻 `held`。平台此前只会在读取成功时追加历史点，失败或空窗口时查询只看到曲线中断，不知道原因。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-quota-windows.ts`：抽出 `parseQuotaTimeMs` / `isoQuotaSeconds` 为配额历史与缺口记录共用的时间工具。
+  - 新增 `apps/api/src/services/relay-magpie-quota-misses.ts`：按账号键落盘 `IHUI_MAGPIE_ADMIN_DIR/quota-misses.json`（原子写、损坏改名 `.corrupt-<时间戳>` 留证）；`why` 裁剪 300 字加省略号；同因同 `held` 1 小时内续写，结束时刻推进满 5 分钟才落盘；45 天清理、单账号最多 400 段；支持 readError/error 失败原因、readDeferred 延后、asOf/readAt 旧读数时刻；平台快照无厂商错误原文时用 `healthStatus=down` 记平台原因，或历史最后成功读数超过 10 分钟记 `held`，不编造读数。
+  - `apps/api/src/services/relay-magpie-quota-history.ts`：`recordNow` 不再因本次无窗口点直接返回，仍为未产生新读数的账号记录缺口；查询按 `sinceMs` 附带 `misses`（仅对有历史曲线的账号，形状与 Magpie 一致）；`QuotaHistoryAccount` / 账号输入类型补可选 `misses` 与错误/时间元数据字段。
+- **验证读数**：新增 `relay-magpie-quota-misses.test.ts` 5 个用例（失败原因裁剪与续写落盘、10 分钟 held 阈值、readDeferred/asOf 与 healthStatus down、45 天/400 段清理与损坏留证、按 since 过滤 miss）；隔离 Vitest 5 文件 **42/42 通过**；隔离 TypeScript 新增/改动服务 **0 新诊断**（仅 `v1-magpie-remote.ts` 既有 `initial.cursor` 2 条基线）；Prettier 通过。
+- **边界说明**：`misses` 为可选增量字段，无缺口时响应形状不变；平台 Provider 账号快照当前没有厂商错误原文与读取时刻字段，因此优先读可选元数据，缺失时只用健康状态或历史最后读数时刻兜底；该能力只随远端配额历史接口返回，本批无 Web/RN 页面改动。
