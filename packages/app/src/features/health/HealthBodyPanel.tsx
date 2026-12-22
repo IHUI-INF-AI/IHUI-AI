@@ -10,7 +10,6 @@ import { Text, View } from 'react-native'
 import { OptionChip, Tappable } from '@ihui/ui-native'
 import {
   ANATOMY_STRUCTURES,
-  FASCIA_CATEGORY_ZH,
   FASCIA_LINES,
   FASCIA_STRUCTURES,
   MERIDIANS,
@@ -61,6 +60,7 @@ export function HealthBodyPanel({
   const [fasciaCat, setFasciaCat] = useState<'chain' | Exclude<FasciaCategory, 'chain'>>('chain')
   const [query, setQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  const fasciaCategoryLabel = (cat: FasciaCategory) => t(`health.fasciaCat.${cat}`)
 
   const organItems = useMemo(
     () =>
@@ -110,7 +110,7 @@ export function HealthBodyPanel({
           key: `fascia-line-${f.id}`,
           selection: { kind: 'fascia', id: f.id },
           title: f.zhName,
-          sub: `筋膜链 · ${f.enName}`,
+          sub: `${t('health.fasciaCat.chain')} · ${f.enName}`,
         })
       }
     }
@@ -124,12 +124,12 @@ export function HealthBodyPanel({
           key: `fascia-structure-${f.id}`,
           selection: { kind: 'fascia', id: f.id },
           title: f.zhName,
-          sub: `${FASCIA_CATEGORY_ZH[f.category]} · ${f.region} · ${f.enName}`,
+          sub: `${fasciaCategoryLabel(f.category)} · ${f.region} · ${f.enName}`,
         })
       }
     }
     return hits.slice(0, 60)
-  }, [keywords])
+  }, [keywords, t])
 
   const fasciaSubCats: Array<'chain' | Exclude<FasciaCategory, 'chain'>> = [
     'chain',
@@ -190,14 +190,14 @@ export function HealthBodyPanel({
         <>
           <View style={styles.wrap}>
             <OptionChip
-              label="3D 模型"
+              label={t('health.model3d')}
               selected={viewMode === '3d'}
               onPress={() => setViewMode('3d')}
               variant="soft"
               role="tab"
             />
             <OptionChip
-              label="结构列表"
+              label={t('health.structureList')}
               selected={viewMode === 'list'}
               onPress={() => setViewMode('list')}
               variant="soft"
@@ -269,13 +269,13 @@ export function HealthBodyPanel({
               {category === 'fascia' ? (
                 <>
                   <Text style={styles.muted}>
-                    {`筋膜链 ${FASCIA_LINES.length} 条 · 筋膜/肌腱/韧带/腱膜/支持带 ${FASCIA_STRUCTURES.length} 个`}
+                    {t('health.fasciaSummary', { lines: FASCIA_LINES.length, structures: FASCIA_STRUCTURES.length })}
                   </Text>
                   <View style={styles.wrap}>
                     {fasciaSubCats.map((cat) => (
                       <OptionChip
                         key={cat}
-                        label={cat === 'chain' ? '筋膜链' : FASCIA_CATEGORY_ZH[cat]}
+                        label={fasciaCategoryLabel(cat)}
                         selected={fasciaCat === cat}
                         onPress={() => setFasciaCat(cat)}
                         variant="soft"

@@ -2146,7 +2146,8 @@
     "withdraw": {
       "title": "提現",
       "submitting": "提交中…"
-    }
+    },
+    "qrPrompt": "我的邀請二維碼還沒有生成，幫我看看邀請連結怎麼來、為什麼拿不到"
   },
   "earningsHub": {
     "title": "賺錢中心"
@@ -2605,7 +2606,14 @@
     "submit": "提交",
     "submitting": "提交中...",
     "success": "提現成功",
-    "title": "提現"
+    "title": "提現",
+    "fillAll": "全部提現",
+    "methodLabel": "提現方式",
+    "bankCardLabel": "選擇銀行卡",
+    "defaultSuffix": "預設",
+    "manualInput": "手動輸入",
+    "accountLabel": "收款帳戶",
+    "accountPlaceholder": "請輸入收款帳戶"
   },
   "search": {
     "title": "搜尋",
@@ -5938,7 +5946,16 @@
     "tip5": "充值金額不支持退款與轉讓"
   },
   "devEnterCover": {
-    "priceAbnormal": "套餐價格異常，請稍後重試"
+    "priceAbnormal": "套餐價格異常，請稍後重試",
+    "title": "開發者入駐",
+    "desc": "成為平台開發者，發布智慧體、課程和服務，獲取佣金收益。",
+    "choosePlan": "選擇入駐方案",
+    "monthlyPlan": "月度方案",
+    "monthPrice": "¥99/月",
+    "yearlyPlan": "年度方案",
+    "yearPrice": "¥999/年",
+    "loading": "載入中...",
+    "next": "下一步"
   },
   "taskStatus": {
     "addedCount": "+{n}",
@@ -6654,7 +6671,8 @@
     "serviceRating": "服務評價",
     "ratingCommentPlaceholder": "評價備注（可選）",
     "submitRating": "提交評價",
-    "ratingFailed": "評價提交失敗"
+    "ratingFailed": "評價提交失敗",
+    "rateStars": "評分 {n} 星"
   },
   "tagsPage": {
     "title": "標簽中心",
@@ -7830,7 +7848,10 @@
     "statApiKeys": "API 密鑰"
   },
   "agentTeams": {
-    "statsActive": "執行中"
+    "statsActive": "執行中",
+    "statusActive": "進行中",
+    "statusDissolved": "已解散",
+    "memberBadge": "人"
   },
   "hrAttendance": {
     "title": "人事部 · 考勤",
@@ -8510,7 +8531,24 @@
     "notJson": "檔案不是合法 JSON",
     "rootNotObject": "匯出包根節點必須是物件",
     "requestFailed": "驗簽介面呼叫失敗",
-    "hidePublicKey": "收起公開公鑰"
+    "hidePublicKey": "收起公開公鑰",
+    "reasonOk": "雜湊、簽章與匯出包結構全部通過",
+    "reasonPackageInvalid": "不是合法的匯出包物件",
+    "reasonExportedAtInvalid": "exportedAt 欄位不合法",
+    "reasonTotalEventsInvalid": "totalEvents 欄位不合法",
+    "reasonPagesInvalid": "pages 欄位不合法",
+    "reasonPageInvalid": "某個頁面缺少 specId / total / events",
+    "reasonPageTotalMismatch": "某個頁面的 total 與 events 筆數不一致",
+    "reasonTotalMismatch": "totalEvents 與 pages 中的事件總數不一致",
+    "reasonHashMismatch": "依穩定序列化重算的 sha256 與包內 exportHash 不一致",
+    "reasonSignatureMissing": "匯出包沒有 HMAC 或 Ed25519 簽章",
+    "reasonHmacSignatureMissing": "匯出包沒有 HMAC 簽章",
+    "reasonHmacSignatureInvalid": "HMAC 簽章驗證失敗",
+    "reasonPublicSignatureMissing": "匯出包沒有 Ed25519 公鑰簽章",
+    "reasonPublicKeyMismatch": "publicKeyId 與目前公開金鑰不一致",
+    "reasonPublicSignatureInvalid": "Ed25519 公鑰簽章驗證失敗",
+    "reasonStructureInvalid": "匯出包結構不合法",
+    "unknownReason": "未識別的驗證失敗：{reason}"
   },
   "siteCoverage": {
     "title": "站點承載說明",
@@ -10167,5 +10205,34 @@
   "aiNewsFeed": {
     "collapseCoverage": "收起多源報導",
     "expandCoverage": "展開多源報導"
+  },
+  "health": {
+    "fasciaCat": {
+      "chain": "筋膜鏈",
+      "fascia": "筋膜",
+      "tendon": "肌腱",
+      "ligament": "韌帶",
+      "aponeurosis": "腱膜",
+      "retinaculum": "支持帶"
+    },
+    "model3d": "3D 模型",
+    "structureList": "結構列表",
+    "fasciaSummary": "筋膜鏈 {lines} 條 · 筋膜/肌腱/韌帶/腱膜/支持帶 {structures} 個"
+  },
+  "topupSuccess": {
+    "title": "儲值結果",
+    "amount": "儲值金額",
+    "orderNo": "訂單編號",
+    "time": "儲值時間",
+    "viewOrder": "查看訂單",
+    "goHome": "返回首頁",
+    "faq": "常見問題"
+  },
+  "topupFail": {
+    "title": "儲值結果",
+    "defaultReason": "儲值未完成，請稍後重試"
+  },
+  "subPackageIndex": {
+    "title": "更多功能"
   }
 }

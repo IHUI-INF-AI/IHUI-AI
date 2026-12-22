@@ -1355,7 +1355,8 @@
     "treeLevelLabel": "{level} 단계",
     "treeLoadFailed": "트리를 불러오지 못했습니다",
     "treeRetry": "다시 시도",
-    "treeCollapseHint": "노드를 눌러 상세 보기"
+    "treeCollapseHint": "노드를 눌러 상세 보기",
+    "qrPrompt": "초대 QR 코드가 아직 생성되지 않았습니다. 초대 링크를 얻는 방법과 받을 수 없는 이유를 확인해 주세요."
   },
   "about": {
     "ctaDesc": "가입 즉시 1,000 크레딧 제공, 모든 모델 무료 체험, 신용 카드 불필요.",
@@ -4983,7 +4984,8 @@
     "serviceRating": "서비스 평가",
     "ratingCommentPlaceholder": "평가 메모(선택)",
     "submitRating": "평가 제출",
-    "ratingFailed": "평가 제출에 실패했습니다"
+    "ratingFailed": "평가 제출에 실패했습니다",
+    "rateStars": "{n}점 평가"
   },
   "tagsPage": {
     "title": "태그",
@@ -5713,7 +5715,14 @@
     "feeHint": "출금 수수료 {fee}%",
     "submit": "제출",
     "submitting": "제출 중...",
-    "title": "출금"
+    "title": "출금",
+    "fillAll": "전액 출금",
+    "methodLabel": "출금 방식",
+    "bankCardLabel": "은행 카드 선택",
+    "defaultSuffix": "기본",
+    "manualInput": "직접 입력",
+    "accountLabel": "수금 계좌",
+    "accountPlaceholder": "수금 계좌를 입력하세요"
   },
   "agentDetail": {
     "creator": "제작자",
@@ -7883,7 +7892,24 @@
     "reasonLabel": "사유 코드",
     "disclaimer": "공개 검증은 권위 있는 타임스탬프나 1회 기록 증빙을 대신하지 않습니다. 해당 개인 키로 서명한 내용과 일치함만 보여 줍니다.",
     "offlineTitle": "오프라인 확인",
-    "offlineDesc": "이 사이트를 신뢰하지 않는다면 같은 공개 키로 로컬 CLI를 실행하세요. API, DB, 서버 키가 필요 없습니다."
+    "offlineDesc": "이 사이트를 신뢰하지 않는다면 같은 공개 키로 로컬 CLI를 실행하세요. API, DB, 서버 키가 필요 없습니다.",
+    "reasonOk": "해시, 서명 및 내보내기 패키지 구조가 모두 통과했습니다",
+    "reasonPackageInvalid": "유효한 내보내기 패키지 객체가 아닙니다",
+    "reasonExportedAtInvalid": "exportedAt 필드가 올바르지 않습니다",
+    "reasonTotalEventsInvalid": "totalEvents 필드가 올바르지 않습니다",
+    "reasonPagesInvalid": "pages 필드가 올바르지 않습니다",
+    "reasonPageInvalid": "페이지에 specId / total / events가 없습니다",
+    "reasonPageTotalMismatch": "페이지의 total과 events 개수가 일치하지 않습니다",
+    "reasonTotalMismatch": "totalEvents와 pages의 전체 이벤트 수가 일치하지 않습니다",
+    "reasonHashMismatch": "안정 직렬화로 다시 계산한 sha256이 exportHash와 다릅니다",
+    "reasonSignatureMissing": "내보내기 패키지에 HMAC 또는 Ed25519 서명이 없습니다",
+    "reasonHmacSignatureMissing": "내보내기 패키지에 HMAC 서명이 없습니다",
+    "reasonHmacSignatureInvalid": "HMAC 서명 검증에 실패했습니다",
+    "reasonPublicSignatureMissing": "내보내기 패키지에 Ed25519 공개 키 서명이 없습니다",
+    "reasonPublicKeyMismatch": "publicKeyId가 현재 공개 키와 일치하지 않습니다",
+    "reasonPublicSignatureInvalid": "Ed25519 공개 키 서명 검증에 실패했습니다",
+    "reasonStructureInvalid": "내보내기 패키지 구조가 올바르지 않습니다",
+    "unknownReason": "알 수 없는 검증 실패: {reason}"
   },
   "repoWiki": {
     "needRepoName": "저장소 이름을 입력하세요",
@@ -8076,5 +8102,50 @@
   "aiNewsFeed": {
     "collapseCoverage": "다중 출처 보도 접기",
     "expandCoverage": "다중 출처 보도 펼치기"
+  },
+  "health": {
+    "fasciaCat": {
+      "chain": "근막 사슬",
+      "fascia": "근막",
+      "tendon": "힘줄",
+      "ligament": "인대",
+      "aponeurosis": "건막",
+      "retinaculum": "지지대"
+    },
+    "model3d": "3D 모델",
+    "structureList": "구조 목록",
+    "fasciaSummary": "근막 사슬 {lines}개 · 근막/힘줄/인대/건막/지지대 {structures}개"
+  },
+  "topupSuccess": {
+    "title": "충전 결과",
+    "amount": "충전 금액",
+    "orderNo": "주문 번호",
+    "time": "충전 시간",
+    "viewOrder": "주문 보기",
+    "goHome": "홈으로",
+    "faq": "자주 묻는 질문"
+  },
+  "topupFail": {
+    "title": "충전 결과",
+    "defaultReason": "충전이 완료되지 않았습니다. 잠시 후 다시 시도하세요."
+  },
+  "devEnterCover": {
+    "title": "개발자 입점",
+    "desc": "플랫폼 개발자가 되어 에이전트, 강좌와 서비스를 게시하고 수익을 얻으세요.",
+    "choosePlan": "입점 플랜 선택",
+    "monthlyPlan": "월간 플랜",
+    "monthPrice": "¥99/월",
+    "yearlyPlan": "연간 플랜",
+    "yearPrice": "¥999/년",
+    "loading": "불러오는 중...",
+    "next": "다음"
+  },
+  "agentTeams": {
+    "statusActive": "진행 중",
+    "statusDissolved": "해체됨",
+    "memberBadge": "사람"
+  },
+  "subPackageIndex": {
+    "title": "더 많은 기능"
   }
 }

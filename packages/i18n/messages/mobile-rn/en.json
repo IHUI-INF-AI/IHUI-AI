@@ -2146,7 +2146,8 @@
     "withdraw": {
       "title": "Withdraw",
       "submitting": "Submitting…"
-    }
+    },
+    "qrPrompt": "My invitation QR code has not been generated yet. Help me check how to get the invite link and why it is unavailable."
   },
   "earningsHub": {
     "title": "Earnings"
@@ -2605,7 +2606,14 @@
     "submit": "Submit",
     "submitting": "Submitting...",
     "success": "Withdrawal successful",
-    "title": "Withdraw"
+    "title": "Withdraw",
+    "fillAll": "Withdraw all",
+    "methodLabel": "Withdrawal method",
+    "bankCardLabel": "Select bank card",
+    "defaultSuffix": "Default",
+    "manualInput": "Enter manually",
+    "accountLabel": "Receiving account",
+    "accountPlaceholder": "Enter receiving account"
   },
   "search": {
     "title": "Search",
@@ -5938,7 +5946,16 @@
     "tip5": "Top-ups are non-refundable"
   },
   "devEnterCover": {
-    "priceAbnormal": "Plan price error. Try again later."
+    "priceAbnormal": "Plan price error. Try again later.",
+    "title": "Become a developer",
+    "desc": "Become a platform developer, publish agents, courses and services, and earn commissions.",
+    "choosePlan": "Choose a plan",
+    "monthlyPlan": "Monthly plan",
+    "monthPrice": "¥99/month",
+    "yearlyPlan": "Annual plan",
+    "yearPrice": "¥999/year",
+    "loading": "Loading...",
+    "next": "Next"
   },
   "taskStatus": {
     "addedCount": "+{n}",
@@ -6654,7 +6671,8 @@
     "serviceRating": "Service Rating",
     "ratingCommentPlaceholder": "Rating comment (optional)",
     "submitRating": "Submit Rating",
-    "ratingFailed": "Failed to submit rating"
+    "ratingFailed": "Failed to submit rating",
+    "rateStars": "{n}-star rating"
   },
   "tagsPage": {
     "title": "Tags",
@@ -7830,7 +7848,10 @@
     "statApiKeys": "API Keys"
   },
   "agentTeams": {
-    "statsActive": "Running"
+    "statsActive": "Running",
+    "statusActive": "Active",
+    "statusDissolved": "Dissolved",
+    "memberBadge": "P"
   },
   "hrAttendance": {
     "title": "HR · Attendance",
@@ -8510,7 +8531,24 @@
     "notJson": "The file is not valid JSON",
     "rootNotObject": "The export root must be an object",
     "requestFailed": "Verify endpoint call failed",
-    "hidePublicKey": "Hide public key"
+    "hidePublicKey": "Hide public key",
+    "reasonOk": "Hash, signature and export package structure all passed",
+    "reasonPackageInvalid": "Not a valid export package object",
+    "reasonExportedAtInvalid": "Invalid exportedAt field",
+    "reasonTotalEventsInvalid": "Invalid totalEvents field",
+    "reasonPagesInvalid": "Invalid pages field",
+    "reasonPageInvalid": "A page is missing specId / total / events",
+    "reasonPageTotalMismatch": "A page’s total does not match its events count",
+    "reasonTotalMismatch": "totalEvents does not match the total events across pages",
+    "reasonHashMismatch": "Recomputed sha256 from stable serialization differs from exportHash",
+    "reasonSignatureMissing": "Export package has no HMAC or Ed25519 signature",
+    "reasonHmacSignatureMissing": "Export package has no HMAC signature",
+    "reasonHmacSignatureInvalid": "HMAC signature verification failed",
+    "reasonPublicSignatureMissing": "Export package has no Ed25519 public-key signature",
+    "reasonPublicKeyMismatch": "publicKeyId does not match the current public key",
+    "reasonPublicSignatureInvalid": "Ed25519 public-key signature verification failed",
+    "reasonStructureInvalid": "Invalid export package structure",
+    "unknownReason": "Unrecognized verification failure: {reason}"
   },
   "siteCoverage": {
     "title": "Where each page lives",
@@ -10167,5 +10205,34 @@
   "aiNewsFeed": {
     "collapseCoverage": "Collapse coverage",
     "expandCoverage": "Expand coverage"
+  },
+  "health": {
+    "fasciaCat": {
+      "chain": "Fascia chain",
+      "fascia": "Fascia",
+      "tendon": "Tendon",
+      "ligament": "Ligament",
+      "aponeurosis": "Aponeurosis",
+      "retinaculum": "Retinaculum"
+    },
+    "model3d": "3D model",
+    "structureList": "Structure list",
+    "fasciaSummary": "Fascia chains: {lines} · Fascia/tendon/ligament/aponeurosis/retinaculum: {structures}"
+  },
+  "topupSuccess": {
+    "title": "Top-up result",
+    "amount": "Top-up amount",
+    "orderNo": "Order number",
+    "time": "Top-up time",
+    "viewOrder": "View order",
+    "goHome": "Back to home",
+    "faq": "FAQ"
+  },
+  "topupFail": {
+    "title": "Top-up result",
+    "defaultReason": "Top-up was not completed. Please try again later."
+  },
+  "subPackageIndex": {
+    "title": "More features"
   }
 }

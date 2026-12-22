@@ -426,7 +426,7 @@ export function SupportScreen({
                     colorScheme={colorScheme}
                     size="2xl"
                     onChange={setStars}
-                    rateLabel={(n) => `评分 ${n} 星`}
+                    rateLabel={(n) => t('supportPage.rateStars', { n })}
                   />
                   <TextField
                     colorScheme={colorScheme}

@@ -2146,7 +2146,8 @@
     "withdraw": {
       "title": "출금",
       "submitting": "제출 중…"
-    }
+    },
+    "qrPrompt": "초대 QR 코드가 아직 생성되지 않았습니다. 초대 링크를 얻는 방법과 받을 수 없는 이유를 확인해 주세요."
   },
   "earningsHub": {
     "title": "수익 센터"
@@ -2605,7 +2606,14 @@
     "submit": "제출",
     "submitting": "제출 중...",
     "success": "출금 완료",
-    "title": "출금"
+    "title": "출금",
+    "fillAll": "전액 출금",
+    "methodLabel": "출금 방식",
+    "bankCardLabel": "은행 카드 선택",
+    "defaultSuffix": "기본",
+    "manualInput": "직접 입력",
+    "accountLabel": "수금 계좌",
+    "accountPlaceholder": "수금 계좌를 입력하세요"
   },
   "search": {
     "title": "검색",
@@ -5938,7 +5946,16 @@
     "tip5": "충전은 환불·양도 불가"
   },
   "devEnterCover": {
-    "priceAbnormal": "요금제 가격 오류, 잠시 후 재시도"
+    "priceAbnormal": "요금제 가격 오류, 잠시 후 재시도",
+    "title": "개발자 입점",
+    "desc": "플랫폼 개발자가 되어 에이전트, 강좌와 서비스를 게시하고 수익을 얻으세요.",
+    "choosePlan": "입점 플랜 선택",
+    "monthlyPlan": "월간 플랜",
+    "monthPrice": "¥99/월",
+    "yearlyPlan": "연간 플랜",
+    "yearPrice": "¥999/년",
+    "loading": "불러오는 중...",
+    "next": "다음"
   },
   "taskStatus": {
     "addedCount": "+{n}",
@@ -6654,7 +6671,8 @@
     "serviceRating": "서비스 평가",
     "ratingCommentPlaceholder": "평가 메모(선택)",
     "submitRating": "평가 제출",
-    "ratingFailed": "평가 제출에 실패했습니다"
+    "ratingFailed": "평가 제출에 실패했습니다",
+    "rateStars": "{n}점 평가"
   },
   "tagsPage": {
     "title": "태그",
@@ -7830,7 +7848,10 @@
     "statApiKeys": "API 키"
   },
   "agentTeams": {
-    "statsActive": "실행 중"
+    "statsActive": "실행 중",
+    "statusActive": "진행 중",
+    "statusDissolved": "해체됨",
+    "memberBadge": "사람"
   },
   "hrAttendance": {
     "title": "인사부 · 근태",
@@ -8510,7 +8531,24 @@
     "notJson": "파일이 올바른 JSON이 아닙니다",
     "rootNotObject": "내보내기 루트는 객체여야 합니다",
     "requestFailed": "검증 API 호출 실패",
-    "hidePublicKey": "공개 키 접기"
+    "hidePublicKey": "공개 키 접기",
+    "reasonOk": "해시, 서명 및 내보내기 패키지 구조가 모두 통과했습니다",
+    "reasonPackageInvalid": "유효한 내보내기 패키지 객체가 아닙니다",
+    "reasonExportedAtInvalid": "exportedAt 필드가 올바르지 않습니다",
+    "reasonTotalEventsInvalid": "totalEvents 필드가 올바르지 않습니다",
+    "reasonPagesInvalid": "pages 필드가 올바르지 않습니다",
+    "reasonPageInvalid": "페이지에 specId / total / events가 없습니다",
+    "reasonPageTotalMismatch": "페이지의 total과 events 개수가 일치하지 않습니다",
+    "reasonTotalMismatch": "totalEvents와 pages의 전체 이벤트 수가 일치하지 않습니다",
+    "reasonHashMismatch": "안정 직렬화로 다시 계산한 sha256이 exportHash와 다릅니다",
+    "reasonSignatureMissing": "내보내기 패키지에 HMAC 또는 Ed25519 서명이 없습니다",
+    "reasonHmacSignatureMissing": "내보내기 패키지에 HMAC 서명이 없습니다",
+    "reasonHmacSignatureInvalid": "HMAC 서명 검증에 실패했습니다",
+    "reasonPublicSignatureMissing": "내보내기 패키지에 Ed25519 공개 키 서명이 없습니다",
+    "reasonPublicKeyMismatch": "publicKeyId가 현재 공개 키와 일치하지 않습니다",
+    "reasonPublicSignatureInvalid": "Ed25519 공개 키 서명 검증에 실패했습니다",
+    "reasonStructureInvalid": "내보내기 패키지 구조가 올바르지 않습니다",
+    "unknownReason": "알 수 없는 검증 실패: {reason}"
   },
   "siteCoverage": {
     "title": "페이지별 제공 위치",
@@ -10167,5 +10205,34 @@
   "aiNewsFeed": {
     "collapseCoverage": "다중 출처 보도 접기",
     "expandCoverage": "다중 출처 보도 펼치기"
+  },
+  "health": {
+    "fasciaCat": {
+      "chain": "근막 사슬",
+      "fascia": "근막",
+      "tendon": "힘줄",
+      "ligament": "인대",
+      "aponeurosis": "건막",
+      "retinaculum": "지지대"
+    },
+    "model3d": "3D 모델",
+    "structureList": "구조 목록",
+    "fasciaSummary": "근막 사슬 {lines}개 · 근막/힘줄/인대/건막/지지대 {structures}개"
+  },
+  "topupSuccess": {
+    "title": "충전 결과",
+    "amount": "충전 금액",
+    "orderNo": "주문 번호",
+    "time": "충전 시간",
+    "viewOrder": "주문 보기",
+    "goHome": "홈으로",
+    "faq": "자주 묻는 질문"
+  },
+  "topupFail": {
+    "title": "충전 결과",
+    "defaultReason": "충전이 완료되지 않았습니다. 잠시 후 다시 시도하세요."
+  },
+  "subPackageIndex": {
+    "title": "더 많은 기능"
   }
 }

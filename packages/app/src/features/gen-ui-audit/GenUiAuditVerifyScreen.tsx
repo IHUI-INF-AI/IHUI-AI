@@ -58,9 +58,28 @@ export const GEN_UI_VERIFY_REASONS: Record<string, string> = {
 /** 离线复核命令（与 web 页面展示的同一条 CLI） */
 export const GEN_UI_OFFLINE_CMD = [
   'pnpm --filter @ihui/api verify:gen-ui-audit-export \\',
-  '  --package <导出包.json> \\',
+  '  --package export.json \\',
   '  --public-key <ed25519-public.pem>',
 ].join('\n')
+
+export const GEN_UI_VERIFY_REASON_KEYS: Record<string, string> = {
+  ok: 'reasonOk',
+  package_invalid: 'reasonPackageInvalid',
+  exported_at_invalid: 'reasonExportedAtInvalid',
+  total_events_invalid: 'reasonTotalEventsInvalid',
+  pages_invalid: 'reasonPagesInvalid',
+  page_invalid: 'reasonPageInvalid',
+  page_total_mismatch: 'reasonPageTotalMismatch',
+  total_mismatch: 'reasonTotalMismatch',
+  hash_mismatch: 'reasonHashMismatch',
+  signature_missing: 'reasonSignatureMissing',
+  hmac_signature_missing: 'reasonHmacSignatureMissing',
+  hmac_signature_invalid: 'reasonHmacSignatureInvalid',
+  public_signature_missing: 'reasonPublicSignatureMissing',
+  public_key_mismatch: 'reasonPublicKeyMismatch',
+  public_signature_invalid: 'reasonPublicSignatureInvalid',
+  structure_invalid: 'reasonStructureInvalid',
+}
 
 export interface PickedAuditJson {
   name: string
@@ -166,8 +185,10 @@ export function GenUiAuditVerifyScreen({
     })()
   }, [busy, pickJson, t, verify])
 
-  const reasonText = (reason: string) =>
-    GEN_UI_VERIFY_REASONS[reason] ?? `未识别的校验失败：${reason}`
+  const reasonText = (reason: string) => {
+    const key = GEN_UI_VERIFY_REASON_KEYS[reason]
+    return key ? t(`genUiVerify.${key}`) : t('genUiVerify.unknownReason', { reason })
+  }
 
   return (
     <PageShell
