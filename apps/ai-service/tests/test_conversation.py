@@ -24,6 +24,7 @@ from app.services.conversation import (
     ConversationService,
     IntentResult,
     ToolCallRecord,
+    _looks_like_unparsed_tool_call,
     _normalize_text_tool_call,
     _recover_text_tool_calls,
     _stream_round,
@@ -648,6 +649,47 @@ async def test_master_fallback_budget_truncated_timeout_does_not_cool_model(
     assert not tier_mod.is_master_model_cooling("primary-quick-fail")
     assert not tier_mod.is_master_model_cooling("fallback-slow")
     tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+def test_normalize_tool_call_args_serializes_create_artifact_object_content() -> None:
+    from app.services.conversation import _normalize_tool_call_args
+
+    args = _normalize_tool_call_args(
+        "生成文件",
+        {"kind": "sheet", "title": "t", "content": {"columns": ["a"], "rows": [["b"]]}},
+        {"create_artifact"},
+    )
+    assert isinstance(args["content"], str)
+    assert json.loads(args["content"]) == {"columns": ["a"], "rows": [["b"]]}
+    headers_args = _normalize_tool_call_args(
+        "create_artifact",
+        {
+            "kind": "sheet",
+            "title": "t",
+            "content": json.dumps({"headers": ["工具包", "数量"], "rows": [["office", 8]]}, ensure_ascii=False),
+        },
+        {"create_artifact"},
+    )
+    assert json.loads(headers_args["content"]) == {
+        "columns": ["工具包", "数量"],
+        "rows": [["office", 8]],
+    }
+
+
+def test_looks_like_unparsed_tool_call_detects_truncated_text_tool_call() -> None:
+    tools = [{"type": "function", "function": {"name": "create_artifact"}}]
+    truncated = '{"tool_calls":[{"name":"生成文件","arguments":{"kind":"sheet","content":{"columns":["工具包"'
+    assert _looks_like_unparsed_tool_call(truncated, tools) is True
+    assert _looks_like_unparsed_tool_call("已生成交付物《总管办公工具包》。", tools) is False
+    assert _looks_like_unparsed_tool_call('{"columns":["a"],"rows":[["b"]]}', tools) is False
+
+
+def test_tool_result_char_limit_keeps_full_schema_for_tool_pack() -> None:
+    from app.services.conversation import _tool_result_char_limit
+
+    assert _tool_result_char_limit("tool_pack", {"action": "schema", "tool": "agent_registry"}) == 16000
+    assert _tool_result_char_limit("tool_pack", {"action": "call"}) == 2400
+    assert _tool_result_char_limit("agent_registry", {"action": "list"}) == 2400
 
 
 @pytest.mark.asyncio

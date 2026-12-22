@@ -112,6 +112,29 @@ class TestPayloadValidation:
         assert (await create_artifact(_args(kind="video_ref", content='{"url":"https://v/1"}')))["ok"] is True
         assert (await create_artifact(_args(kind="video_ref", content='{"url":""}')))["errorCode"] == "INVALID_PAYLOAD"
 
+    async def test_sheet_accepts_headers_alias_and_object_rows(self):
+        raw = {
+            "headers": ["工具包", "数量"],
+            "rows": [{"工具包": "office", "数量": 3}],
+        }
+        res = await create_artifact(_args(kind="sheet", content=json.dumps(raw, ensure_ascii=False)))
+        assert res["ok"] is True
+        payload = json.loads(
+            (_artifact_dir() / res["artifact"]["id"] / "v1.json").read_text(encoding="utf-8")
+        )
+        assert payload == {"columns": ["工具包", "数量"], "rows": [["office", 3]]}
+        # 对象行用英文/自定义键时按声明顺序映射，不能产出全 null
+        raw_en = {
+            "columns": ["类别", "金额（元）"],
+            "rows": [{"category": "交通费", "amount": 1200}],
+        }
+        res_en = await create_artifact(_args(kind="sheet", content=json.dumps(raw_en, ensure_ascii=False)))
+        assert res_en["ok"] is True
+        payload_en = json.loads(
+            (_artifact_dir() / res_en["artifact"]["id"] / "v1.json").read_text(encoding="utf-8")
+        )
+        assert payload_en == {"columns": ["类别", "金额（元）"], "rows": [["交通费", 1200]]}
+
 
 class TestVersioning:
     async def test_update_bumps_version_keeps_old_payload(self):

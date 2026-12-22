@@ -514,6 +514,26 @@ def _normalize_text_tool_call(
     }
 
 
+def _looks_like_unparsed_tool_call(
+    content: str, tools: list[dict[str, Any]] | None
+) -> bool:
+    """正文像是模型用 JSON 文本模拟的工具调用却没被解析成原生 tool_calls。"""
+    text = content or ""
+    if not text.strip():
+        return False
+    if '"tool_calls"' in text or '"function_call"' in text:
+        return True
+    if '"arguments"' not in text and '"parameters"' not in text and '"args"' not in text:
+        return False
+    for name in _visible_tool_names(tools):
+        if f'"{name}"' in text:
+            return True
+    for label in TOOL_LABEL_TO_CODE:
+        if f'"{label}"' in text:
+            return True
+    return False
+
+
 def _recover_text_tool_calls(
     content: str,
     tools: list[dict[str, Any]] | None,
@@ -587,6 +607,24 @@ def _normalize_tool_call_args(
             normalized["action"] = "call"
         else:
             normalized["action"] = "list"
+    if resolved == "create_artifact":
+        content = normalized.get("content")
+        if isinstance(content, (dict, list)):
+            # 契约要求 content 是字符串；模型常把 sheet/slides 的 JSON 直接传对象。
+            # 在入参归一这一步序列化成字符串，保证工具入参、回执与评测记录同形。
+            content = json.dumps(content, ensure_ascii=False)
+            normalized["content"] = content
+        if normalized.get("kind") == "sheet" and isinstance(content, str):
+            # 模型常把列名写成 headers 或把行写成对象；用交付物模块的唯一归一器
+            # 提前收成 {columns, rows} 再落库存档，避免工具成功但调用记录仍是旧形状。
+            try:
+                from ..tools.artifact_tools import _normalize_payload
+
+                err, canonical = _normalize_payload("sheet", content)
+                if not err and canonical is not None:
+                    normalized["content"] = canonical
+            except Exception:  # noqa: BLE001 -- 归一失败交给 create_artifact 自己报错
+                pass
     return normalized
 
 
@@ -1277,6 +1315,18 @@ def _is_transient_model_failure_text(text: str) -> bool:
     """账号池并发/上游抖动类报错：先原地重试主模型，别急着切走并把它冷却 90 秒。"""
     low = str(text or "").lower()
     return any(marker.lower() in low for marker in _TRANSIENT_MODEL_FAILURE_MARKERS)
+
+
+_TOOL_RESULT_DEFAULT_CHARS = 2400
+_TOOL_RESULT_SCHEMA_CHARS = 16000
+
+
+def _tool_result_char_limit(tool_name: str, arguments: dict[str, Any] | None) -> int:
+    """普通工具回执压到 2400 字；查工具参数说明（tool_pack schema）是用户要的正文本身，
+    实测 agent_registry schema 约 6.6k 字，按 2400 截断会让模型看不到 delete 字段而改调真实工具。"""
+    if tool_name == "tool_pack" and str((arguments or {}).get("action") or "").strip() == "schema":
+        return _TOOL_RESULT_SCHEMA_CHARS
+    return _TOOL_RESULT_DEFAULT_CHARS
 
 
 def _tool_receipt_summary(tool_calls: list[Any]) -> str:
@@ -2431,6 +2481,7 @@ class ConversationService:
                         and it < max_iterations - 1
                         and (
                             _ZERO_TOOL_PENDING_RE.search(content or "")
+                            or _looks_like_unparsed_tool_call(content or "", tools)
                             or (
                                 not tool_calls
                                 and (
@@ -2446,9 +2497,9 @@ class ConversationService:
                         messages.append({
                             "role": "user",
                             "content": (
-                                "上一轮没有产生任何工具调用（只有文字），任务尚未实际执行。"
-                                "不要用文字模拟工具调用或声称已完成；请立即输出结构化工具调用，"
-                                "拿到工具回执后再总结，不要先写解释。"
+                                "上一轮没有产生可执行的工具调用（只有文字或格式不完整的 JSON）。"
+                                "不要用文字模拟工具调用或声称已完成；请改用原生工具调用重新提交"
+                                "完整参数，拿到工具回执后再总结，不要先写解释。"
                             ),
                         })
                         continue
@@ -2581,8 +2632,9 @@ class ConversationService:
                     # 把工具结果回灌 — 失败时显式标注,防止 LLM 幻觉"已完成"
                     # 2026-10-31 安全强化第 10 批:外部数据先进宿主定界块(保留标签
                     # 中和),宿主失败指令保持在块外
+                    result_limit = _tool_result_char_limit(tool_name, args)
                     raw_tool_json = scan_and_frame_tool_result(
-                        json.dumps(exec_result, ensure_ascii=False)[:2400],
+                        json.dumps(exec_result, ensure_ascii=False)[:result_limit],
                         tool_name=tool_name,
                     )
                     result_json = raw_tool_json

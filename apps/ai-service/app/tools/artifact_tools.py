@@ -161,6 +161,62 @@ def _validate_deck(obj: Any) -> str | None:
     return None
 
 
+def _normalize_sheet_payload(obj: Any) -> Any:
+    """把模型常见的表格别名收成契约形状 {columns: string[], rows: cell[][]}。
+
+    实测 deepseek-v4-pro 把列名写成 `headers` 且 rows 完全正确，按原校验会连续报
+    「sheet.columns 必须是非空字符串数组」直到迭代耗尽。这里只做无损同义转换：
+    headers→columns、字段对象列名取 name/title/label/key、对象行按列顺序转数组；
+    转换不了的值原样交回校验器报错，不编造内容。
+    """
+    if not isinstance(obj, dict):
+        return obj
+    columns = obj.get("columns")
+    if not columns:
+        headers = obj.get("headers")
+        if isinstance(headers, list) and headers:
+            columns = headers
+    if isinstance(columns, list) and columns and all(isinstance(c, dict) for c in columns):
+        names: list[str] = []
+        for col in columns:
+            picked = next(
+                (col.get(key) for key in ("name", "title", "label", "key") if isinstance(col.get(key), str)),
+                None,
+            )
+            if picked is None:
+                names = []
+                break
+            names.append(picked)
+        if names:
+            columns = names
+    rows = obj.get("rows")
+    if (
+        isinstance(rows, list)
+        and rows
+        and all(isinstance(row, dict) for row in rows)
+        and isinstance(columns, list)
+        and all(isinstance(col, str) for col in columns)
+    ):
+        def _row_cells(row: dict[str, Any]) -> list[Any]:
+            if all(col in row for col in columns):
+                return [row.get(col) for col in columns]
+            # 模型用英文键/自定义键写对象行时，按声明顺序取单元格（列数一致才收，
+            # 不一致则交回校验器报错，避免静默产出全 null 表格）。
+            values = list(row.values())
+            if len(values) == len(columns):
+                return values
+            return [row.get(col) for col in columns]
+
+        rows = [_row_cells(row) for row in rows]
+    normalized = dict(obj)
+    normalized.pop("headers", None)
+    if columns is not None:
+        normalized["columns"] = columns
+    if rows is not None:
+        normalized["rows"] = rows
+    return normalized
+
+
 def _validate_sheet(obj: Any) -> str | None:
     """sheet 结构校验(镜像 shared sheetPayloadSchema);返回错误信息或 None。"""
     if not isinstance(obj, dict):
@@ -226,9 +282,13 @@ def _normalize_payload(kind: str, content: str) -> tuple[str | None, Any]:
     except json.JSONDecodeError as exc:
         return f"{kind} 的 content 必须是合法 JSON: {exc}", None
     validator = {"slides": _validate_deck, "sheet": _validate_sheet, "video_ref": _validate_video_ref}[kind]
+    if kind == "sheet":
+        obj = _normalize_sheet_payload(obj)
     err = validator(obj)
     if err:
         return err, None
+    if kind == "sheet":
+        obj = {"columns": obj["columns"], "rows": obj["rows"]}
     return None, json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
 
