@@ -11,12 +11,21 @@ import {
   type NewsFeedsDirectory,
 } from '@ihui/shared/news'
 import { buildSiteShareUrl } from '@ihui/shared/share'
+import type { TFunction } from '../../types'
 import type { createNewsSubscriptionsStyles } from './news-subscriptions-styles'
 import { absoluteDiscoveryUrl, absoluteFeedLinkUrl } from './news-subscriptions-links'
 
 type Styles = ReturnType<typeof createNewsSubscriptionsStyles>
 
+const GROUP_LABEL_KEYS: Record<string, string> = {
+  companies: 'aiNews.subscriptionTopics.groupCompanies',
+  directions: 'aiNews.subscriptionTopics.groupDirections',
+  formats: 'aiNews.subscriptionTopics.groupFormats',
+  others: 'aiNews.subscriptionTopics.groupOthers',
+}
+
 interface TopicGroupsProps {
+  t: TFunction
   groups: readonly NewsFeedTopicGroup[]
   topicTotal: number
   format: NewsFeedFormat
@@ -28,6 +37,7 @@ interface TopicGroupsProps {
 
 /** 主题流分组列表：与 Web 共用 buildNewsFeedTopicGroups，每个主题可复制或打开。 */
 export function NewsSubscriptionTopicGroups({
+  t,
   groups,
   topicTotal,
   format,
@@ -39,14 +49,20 @@ export function NewsSubscriptionTopicGroups({
   return (
     <>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>主题流</Text>
-        <Text style={styles.sectionCount}>{topicTotal} 个主题</Text>
+        <Text style={styles.sectionTitle}>{t('aiNews.subscriptionTopics.title')}</Text>
+        <Text style={styles.sectionCount}>
+          {t('aiNews.subscriptionTopics.count', { count: topicTotal })}
+        </Text>
       </View>
       {groups.map((group) => (
         <View key={group.id} style={styles.topicGroup}>
           <View style={styles.sectionHeader}>
-            <Text style={styles.cardLabel}>{group.label}</Text>
-            <Text style={styles.sectionCount}>{group.topics.length} 条</Text>
+            <Text style={styles.cardLabel}>
+              {GROUP_LABEL_KEYS[group.id] ? t(GROUP_LABEL_KEYS[group.id]) : group.label}
+            </Text>
+            <Text style={styles.sectionCount}>
+              {t('aiNews.subscriptionDesk.countShort', { count: group.topics.length })}
+            </Text>
           </View>
           {group.topics.map((topic) => {
             const url = absoluteFeedLinkUrl(newsFeedLinkFor(topic, format))
@@ -58,10 +74,14 @@ export function NewsSubscriptionTopicGroups({
                   <Text style={styles.topicMeta}>{topic.slug}</Text>
                 </View>
                 <Button variant="tertiary" size="mini" onPress={() => onOpen(url)}>
-                  <Text style={styles.actionText}>打开</Text>
+                  <Text style={styles.actionText}>{t('aiNews.subscriptionTopics.open')}</Text>
                 </Button>
                 <Button variant="tertiary" size="mini" onPress={() => onCopy(url, key)}>
-                  <Text style={styles.actionText}>{copiedKey === key ? '已复制' : '复制'}</Text>
+                  <Text style={styles.actionText}>
+                    {copiedKey === key
+                      ? t('aiNews.subscriptionDesk.copiedShort')
+                      : t('aiNews.subscriptionTopics.copy')}
+                  </Text>
                 </Button>
               </View>
             )
@@ -73,6 +93,7 @@ export function NewsSubscriptionTopicGroups({
 }
 
 interface DiscoveryProps {
+  t: TFunction
   discovery: NewsFeedsDirectory['discovery']
   formatLabel: string
   styles: Styles
@@ -81,22 +102,29 @@ interface DiscoveryProps {
 
 /** Agent 接入入口卡片：指南 / OpenAPI / MCP / Agent Skill。 */
 export function NewsSubscriptionDiscoverCard({
+  t,
   discovery,
   formatLabel,
   styles,
   onOpen,
 }: DiscoveryProps) {
   const links = [
-    { label: '接入指南', url: absoluteDiscoveryUrl(discovery.guideUrl, '/api/news/agent/guide') },
-    { label: 'OpenAPI', url: absoluteDiscoveryUrl(discovery.openApiUrl, '/api/news/agent/openapi') },
-    { label: 'MCP', url: absoluteDiscoveryUrl(discovery.mcpUrl, '/api/news/mcp') },
-    { label: 'Agent Skill', url: buildSiteShareUrl('/api/news/agent/skill') },
+    {
+      label: t('aiNews.subscriptionDiscovery.guide'),
+      url: absoluteDiscoveryUrl(discovery.guideUrl, '/api/news/agent/guide'),
+    },
+    {
+      label: t('aiNews.subscriptionDiscovery.openapi'),
+      url: absoluteDiscoveryUrl(discovery.openApiUrl, '/api/news/agent/openapi'),
+    },
+    { label: t('aiNews.subscriptionDiscovery.mcp'), url: absoluteDiscoveryUrl(discovery.mcpUrl, '/api/news/mcp') },
+    { label: t('aiNews.subscriptionDiscovery.skill'), url: buildSiteShareUrl('/api/news/agent/skill') },
   ]
   return (
     <View style={styles.card}>
-      <Text style={styles.cardLabel}>Agent 接入</Text>
+      <Text style={styles.cardLabel}>{t('aiNews.subscriptionDiscovery.title')}</Text>
       <Text style={styles.caption}>
-        指南、OpenAPI、MCP 与 Agent Skill 均匿名只读；当前格式 {formatLabel}。
+        {t('aiNews.subscriptionDiscovery.rnFootnote', { format: formatLabel })}
       </Text>
       <View style={styles.actionRow}>
         {links.map((item) => (

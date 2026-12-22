@@ -758,6 +758,7 @@ export default function NewsScreenWrapper() {
             ]}
           >
             <NewsSubscriptionsBoard
+              t={t}
               colorScheme={resolvedTheme}
               header={deskHeader}
               onCopy={(text) => copyText(text)}
