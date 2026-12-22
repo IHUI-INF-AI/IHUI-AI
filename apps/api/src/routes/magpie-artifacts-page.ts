@@ -28,6 +28,7 @@ import {
   artifactRuntimeFor,
   handleArtifactRuntimePost,
   serveArtifactBlob,
+  serveArtifactEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
 
 export const ARTIFACT_PAGE_CSP = [
@@ -249,6 +250,7 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
     done(null, body)
   })
   server.get('/_blob/:id', serveArtifactBlob)
+  server.get('/a/:ref/_api/events', serveArtifactEvents)
   server.post(
     '/a/:ref/_api/:call',
     { bodyLimit: Math.max(ARTIFACT_MAX_API_BODY * 2, 24 << 20) },

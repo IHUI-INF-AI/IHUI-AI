@@ -17,8 +17,10 @@ import {
   artifactData,
   parseArtifactRef,
   publishArtifact,
+  readArtifactDataRev,
   readArtifactMeta,
 } from './relay-magpie-artifacts.js'
+import { subscribeArtifactEvents } from './relay-magpie-artifacts-events.js'
 import {
   ARTIFACT_MAX_API_BODY,
   ArtifactRuntimeError,
@@ -161,6 +163,13 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
   const op = strField(body.op)
   const id = open.id
   let out: unknown = {}
+  let docMeta: Record<string, { version?: number; updated?: number }> = {}
+  if (op === 'get' || op === 'query') {
+    const info = (await artifactData(id, 'meta')) as {
+      docs?: Record<string, { version?: number; updated?: number }>
+    }
+    docMeta = info.docs ?? {}
+  }
   if (op === 'get') {
     const path = strField(body.path)
     try {
@@ -170,7 +179,8 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
       >
       const data: Record<string, unknown> = { ...(res as Record<string, unknown>) }
       delete data.id
-      out = { doc: { id: res.id, path, data, version: 1, updated: Date.now() } }
+      const m = docMeta[path]
+      out = { doc: { id: res.id, path, data, version: m?.version ?? 1, updated: m?.updated ?? 0 } }
     } catch (e) {
       if (e instanceof ArtifactError && e.code === 'not_found') out = { doc: null }
       else throw e
@@ -193,15 +203,24 @@ async function handleDb(request: FastifyRequest, reply: FastifyReply, refSeg: st
       docs: rows.map((row) => {
         const data: Record<string, unknown> = { ...(row as Record<string, unknown>) }
         delete data.id
+        const path = `${collection}/${row.id}`
+        const m = docMeta[path]
         return {
           id: row.id,
-          path: `${collection}/${row.id}`,
+          path,
           data,
-          version: 1,
-          updated: Date.now(),
+          version: m?.version ?? 1,
+          updated: m?.updated ?? 0,
         }
       }),
     }
+  } else if (op === 'acquire') {
+    out = await artifactData(id, 'acquire', {
+      path: strField(body.path),
+      holder: body.holder,
+      ttlMs: body.ttlMs,
+      data: body.data,
+    })
   } else if (op === 'set' || op === 'update' || op === 'delete') {
     out = await artifactData(id, op, {
       path: strField(body.path),
@@ -404,6 +423,95 @@ async function handleAssets(request: FastifyRequest, reply: FastifyReply, refSeg
     .header('Cache-Control', 'no-store')
     .header('X-Content-Type-Options', 'nosniff')
     .send(JSON.stringify(out))
+}
+
+export async function serveArtifactEvents(request: FastifyRequest, reply: FastifyReply) {
+  try {
+    const params = request.params as { ref?: string }
+    const refSeg = params.ref ?? ''
+    const query = request.query as { t?: string; v?: string }
+    const open = await openRuntime(request, refSeg, strField(query.t), ['db', 'artifact', 'self'])
+    const hasDb = Object.prototype.hasOwnProperty.call(open.capabilities, 'db')
+    const hasVersion = Boolean(open.capabilities.artifact || open.capabilities.self)
+    const askedVersion = Number(query.v)
+    const follow =
+      hasVersion && !refSeg.includes('@') && Number.isInteger(askedVersion) && askedVersion > 0
+
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+      'X-Content-Type-Options': 'nosniff',
+      'Access-Control-Allow-Origin': '*',
+    })
+    raw.write(': connected\n\n')
+
+    let closed = false
+    const send = (event: unknown) => {
+      if (closed) return
+      try {
+        raw.write(`data: ${JSON.stringify(event)}\n\n`)
+      } catch {
+        closed = true
+      }
+    }
+    const unsubscribe = subscribeArtifactEvents(open.id, (event) => {
+      if (event.version !== undefined) {
+        if (follow) send({ version: event.version })
+        return
+      }
+      if (!hasDb) return
+      if (event.paths) send({ paths: event.paths })
+      else send({})
+    })
+    try {
+      const meta = await readArtifactMeta(open.id)
+      const latest = meta.versions[meta.versions.length - 1]?.n ?? 0
+      if (follow && latest > askedVersion) send({ version: latest })
+    } catch {
+      // 制品已被删除时保持连接，等待页面自行离开
+    }
+
+    let rev = await readArtifactDataRev(open.id)
+    const poll = setInterval(() => {
+      if (closed) return
+      void readArtifactDataRev(open.id)
+        .then((next) => {
+          if (closed || next === rev) return
+          rev = next
+          if (hasDb) send({})
+        })
+        .catch(() => {})
+    }, 2000)
+    const beat = setInterval(() => {
+      if (closed) return
+      try {
+        raw.write(': ping\n\n')
+      } catch {
+        closed = true
+      }
+    }, 15000)
+    const cleanup = () => {
+      if (closed) {
+        clearInterval(poll)
+        clearInterval(beat)
+        unsubscribe()
+        return
+      }
+      closed = true
+      clearInterval(poll)
+      clearInterval(beat)
+      unsubscribe()
+    }
+    request.raw.on('close', cleanup)
+    reply.raw.on('close', cleanup)
+    raw.on('error', cleanup)
+  } catch (e) {
+    return apiError(reply, e)
+  }
 }
 
 export async function handleArtifactRuntimePost(request: FastifyRequest, reply: FastifyReply) {
