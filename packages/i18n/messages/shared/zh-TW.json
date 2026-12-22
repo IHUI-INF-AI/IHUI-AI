@@ -7649,7 +7649,9 @@
         "intervalRange": "間隔填 5 到 1440 分鐘",
         "needAt": "還沒填具體時刻，比如 2026-12-16 09:00",
         "atInvalid": "這個時刻讀不出來，按 YYYY-MM-DD HH:mm 填"
-      }
+      },
+      "loadFailed": "定時任務沒讀出來，稍後再試",
+      "networkLoadFailed": "網路不通，定時任務沒讀出來"
     },
     "monetize": {
       "title": "變現路徑",
