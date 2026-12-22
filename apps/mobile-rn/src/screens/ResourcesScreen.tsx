@@ -25,7 +25,7 @@ import { rnSpacingFor } from '@ihui/design-tokens'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { Button, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
+import { Button, cardSurface, Tappable, Refreshable, openExternal } from '@ihui/ui-native'
 import { CategoryMenu, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
 import { textOf } from '../utils/text-of'
@@ -40,6 +40,7 @@ import { fetchApi } from '@ihui/api-client'
 import NavBar from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -227,7 +228,7 @@ export function ResourcesScreen() {
 
         {list.items.map((item) => (
           <Tappable key={item.id} onPress={() => void openDetail(item)}>
-            <View className="mb-3 rounded-lg bg-card p-3">
+            <View className="mb-3 p-3" style={cardSurface(tokens)}>
               <Text className="text-sm font-semibold text-foreground">{item.title}</Text>
               {item.intro ? (
                 <Text className="mt-1 text-xs text-muted-foreground" numberOfLines={2}>
@@ -285,7 +286,7 @@ export function ResourcesScreen() {
           <Refreshable refreshing={detailLoading} onRefresh={() => void openDetail(resource)} />
         }
       >
-        <View className="mb-3 rounded-lg bg-card p-4">
+        <View className="mb-3 p-4" style={cardSurface(tokens)}>
           <Text className="text-base font-semibold text-foreground">{resource.title}</Text>
           {resource.intro ? (
             <Text className="mt-1 text-xs text-muted-foreground">{resource.intro}</Text>
@@ -329,7 +330,7 @@ export function ResourcesScreen() {
           </Button>
         </View>
 
-        <View className="mb-3 rounded-lg bg-card p-4">
+        <View className="mb-3 p-4" style={cardSurface(tokens)}>
           <Text className="text-sm font-semibold text-foreground">{t('resources.introTitle')}</Text>
           <Text className="mt-2 text-sm text-foreground">
             {introduction ? introduction : t('resources.noIntro')}
@@ -337,7 +338,7 @@ export function ResourcesScreen() {
         </View>
 
         {detailRelated.length > 0 ? (
-          <View className="mb-3 rounded-lg bg-card p-4">
+          <View className="mb-3 p-4" style={cardSurface(tokens)}>
             <Text className="text-sm font-semibold text-foreground">
               {t('resources.relatedResources')}
             </Text>

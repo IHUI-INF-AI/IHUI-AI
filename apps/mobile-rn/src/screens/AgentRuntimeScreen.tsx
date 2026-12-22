@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, OptionChip, Tappable, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { appAlert } from '../components/BottomPops'
@@ -229,7 +229,7 @@ export function AgentRuntimeScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mb-3 rounded-lg bg-card p-3">
+        <View className="mb-3 p-3" style={cardSurface(tokens)}>
           <Text className="mb-2 text-sm font-semibold text-foreground">
             {t('agentRuntime.probeTitle')}
           </Text>
@@ -337,7 +337,7 @@ export function AgentRuntimeScreen() {
               <Tappable
                 key={session.id || session.sessionId}
                 onPress={() => onToggleExpand(session)}
-                className="mb-3 rounded-lg bg-card p-3"
+                className="mb-3 p-3" style={cardSurface(tokens)}
               >
                 <View className="flex-row items-center justify-between">
                   <Text className="flex-1 text-sm font-semibold text-foreground">

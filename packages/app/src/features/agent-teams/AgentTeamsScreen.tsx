@@ -554,10 +554,9 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacingFor.cardGap,
     },
     noticeBar: {
+      ...cardSurface(tk),
       marginBottom: rnSpacing.sm,
       padding: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
     },
     noticeText: {
       fontSize: rnType.bodySm.size,
@@ -606,10 +605,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     entryRow: {
+      ...cardSurface(tk),
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.card,
       gap: rnSpacing.xs,
     },
     entryDanger: { backgroundColor: tk.danger.light },

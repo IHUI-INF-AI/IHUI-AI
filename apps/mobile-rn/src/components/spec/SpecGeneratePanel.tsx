@@ -41,7 +41,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 import { SpecOpsPanel } from './SpecOpsPanel'
-import { Button, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Input, Loading, OptionChip, Tappable } from '@ihui/ui-native'
 
 import { copyText } from '../../lib/clipboard-copy'
 import { ICON_SIZES, rnSpacing } from '@ihui/design-tokens'
@@ -422,7 +422,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
   return (
     <>
-      <View className="mt-5 rounded-xl bg-card p-4">
+      <View className="mt-5 p-4" style={cardSurface(tokens)}>
         <Text className="text-base font-semibold text-foreground">{t('spec.nativeTitle')}</Text>
         <Text className="mt-1 text-xs leading-5 text-muted-foreground">{t('spec.nativeHint')}</Text>
 

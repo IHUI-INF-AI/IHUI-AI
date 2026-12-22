@@ -15,7 +15,7 @@
  * 二次确认，避免手机误触直接落盘/提交。
  */
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Input, Loading, OptionChip, Switch } from '@ihui/ui-native'
+import { Button, cardSurface, Input, Loading, OptionChip, Switch } from '@ihui/ui-native'
 import { Text, View } from 'react-native'
 import { rnSpacing } from '@ihui/design-tokens'
 import {
@@ -334,7 +334,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
   )
 
   return (
-    <View className="mt-4 rounded-xl bg-card p-4">
+    <View className="mt-4 p-4" style={cardSurface(tokens)}>
       <Text className="text-sm font-semibold text-foreground">{t('spec.opsTitle')}</Text>
       <Text className="mt-1 text-xs leading-5 text-muted-foreground">{t('spec.opsHint')}</Text>
       <View className="mt-2 flex-row flex-wrap">

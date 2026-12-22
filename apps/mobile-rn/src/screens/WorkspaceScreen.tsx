@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, Tappable, Refreshable } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight } from 'lucide-react-native'
@@ -330,7 +330,7 @@ export function WorkspaceScreen() {
       >
         {tab === 'projects' ? (
           <>
-            <View className="mb-3 rounded-lg bg-card p-3">
+            <View className="mb-3 p-3" style={cardSurface(tokens)}>
               <Button size="sm" className="self-start" onPress={() => setFormOpen((v) => !v)}>
                 {t('workspace.newProject')}
               </Button>
@@ -384,7 +384,7 @@ export function WorkspaceScreen() {
               </View>
             ) : (
               projects.map((item) => (
-                <View key={item.id} className="mb-3 rounded-lg bg-card p-3">
+                <View key={item.id} className="mb-3 p-3" style={cardSurface(tokens)}>
                   <View className="flex-row items-center justify-between">
                     <Text className="flex-1 text-sm font-semibold text-foreground">
                       {item.name}
@@ -426,7 +426,7 @@ export function WorkspaceScreen() {
           </>
         ) : (
           <>
-            <View className="mb-3 rounded-lg bg-card p-3">
+            <View className="mb-3 p-3" style={cardSurface(tokens)}>
               <Text className="text-sm font-semibold text-foreground">
                 {t('workspace.permDefault')}
               </Text>
@@ -455,7 +455,7 @@ export function WorkspaceScreen() {
               permissions.map((perm) => {
                 const words = permissionTierWordKeys(perm.mode)
                 return (
-                  <View key={perm.id} className="mb-3 rounded-lg bg-card p-3">
+                  <View key={perm.id} className="mb-3 p-3" style={cardSurface(tokens)}>
                     <View className="flex-row items-center justify-between">
                       <Text className="flex-1 text-sm font-semibold text-foreground">
                         {perm.name}

@@ -20,7 +20,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, Refreshable } from '@ihui/ui-native'
 import {
   cancelSubagentDispatch,
   getAllSubagentDispatches,
@@ -34,6 +34,7 @@ import NavBar from '../components/NavBar'
 import { appAlert } from '../components/BottomPops'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
+import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { statusBadgeClass, statusLabel } from './subagents-status'
 import Loading from '../components/common/Loading'
@@ -68,7 +69,6 @@ export function SubagentDispatchDetailScreen() {
   const aliveRef = useRef(true)
 
   const bgClass = 'bg-background'
-  const cardClass = 'bg-card'
   const textPrimary = 'text-foreground'
   const textSecondary = 'text-muted-foreground'
   const textTertiary = 'text-muted-foreground'
@@ -182,7 +182,7 @@ export function SubagentDispatchDetailScreen() {
           refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {/* 状态 + 目标 */}
-          <View className={`rounded-lg p-4 ${cardClass}`}>
+          <View className="p-4" style={cardSurface(tokens)}>
             <View className="mb-2 flex-row items-center">
               <View className={`mr-2 rounded-md px-2 py-0.5 ${statusBadgeClass(status)}`}>
                 <Text className="text-caption font-medium">{statusLabel(status, t)}</Text>
@@ -202,12 +202,12 @@ export function SubagentDispatchDetailScreen() {
             {t('subagents.detailMessages')}
           </Text>
           {messages.length === 0 ? (
-            <View className={`rounded-lg p-4 ${cardClass}`}>
+            <View className="p-4" style={cardSurface(tokens)}>
               <Text className={`text-xs ${textTertiary}`}>{t('subagents.detailNoMessages')}</Text>
             </View>
           ) : (
             messages.map((m) => (
-              <View key={m.id} className={`mb-2 rounded-lg p-3 ${cardClass}`}>
+              <View key={m.id} className="mb-2 p-3" style={cardSurface(tokens)}>
                 <Text className={`mb-1 text-caption ${textTertiary}`}>
                   {m.fromAgent} → {m.toAgent} · {formatTime(m.timestamp)}
                 </Text>

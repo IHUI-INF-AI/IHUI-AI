@@ -18,7 +18,7 @@ import { TEAM_MEMORY_KINDS } from '@ihui/types'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, OptionChip, Refreshable } from '@ihui/ui-native'
 import { CategoryMenu, SearchInput, TextField } from '@ihui/rn-app'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { appAlert } from '../components/BottomPops'
@@ -284,7 +284,7 @@ export function TeamMemoryScreen() {
         </View>
 
         {editing ? (
-          <View className="mt-2 rounded-lg bg-card p-3">
+          <View className="mt-2 p-3" style={cardSurface(tokens)}>
             <TextField
               colorScheme={resolvedTheme}
               value={editing.title}
@@ -347,7 +347,7 @@ export function TeamMemoryScreen() {
         ) : (
           <View className="pb-6 pt-2">
             {rows.map((row) => (
-              <View key={row.id} className="mb-3 rounded-lg bg-card p-3">
+              <View key={row.id} className="mb-3 p-3" style={cardSurface(tokens)}>
                 <View className="flex-row items-center">
                   <Text className="flex-1 text-sm font-semibold text-foreground">{row.title}</Text>
                   <View className="rounded-xs bg-muted px-2 py-0.5">

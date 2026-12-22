@@ -44,7 +44,7 @@ import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
 import { CategoryMenu } from '@ihui/rn-app'
 import { useTheme } from '../../context/ThemeContext'
-import { Input, Loading } from '@ihui/ui-native'
+import { cardSurface, Input, Loading } from '@ihui/ui-native'
 import { ActionButton } from '../ActionButton'
 import { ICON_SIZES } from '@ihui/design-tokens'
 
@@ -473,7 +473,7 @@ export function SpecAdvancedPanel({
   )
 
   return (
-    <View className="mt-4 rounded-xl bg-card p-4">
+    <View className="mt-4 p-4" style={cardSurface(tokens)}>
       <Text className="text-base font-semibold text-foreground">{t('spec.advancedTitle')}</Text>
       <Text className="mt-1 text-xs leading-5 text-muted-foreground">{t('spec.advancedHint')}</Text>
 

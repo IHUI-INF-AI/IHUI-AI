@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
-import { Button, Checkbox, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Checkbox, Tappable } from '@ihui/ui-native'
 import { CategoryMenu } from '@ihui/rn-app'
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
@@ -27,6 +27,7 @@ import type {
 } from '@ihui/types'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
 import { useHostPorts } from '../host/use-host-ports'
 import { rnSpacingFor } from '@ihui/design-tokens'
 import { formatFileSize as formatFileSizeShared } from '@ihui/shared/utils/format'
@@ -210,7 +211,7 @@ export function CliImportPanel() {
     >
       {error ? <Text className="mb-2 text-xs text-danger-text">{error}</Text> : null}
 
-      <View className="mb-3 rounded-lg bg-card p-4">
+      <View className="mb-3 p-4" style={cardSurface(tokens)}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.sourceTitle')}</Text>
         <Text className="mt-1 text-xs text-muted-foreground">{t('cliImport.sourceHint')}</Text>
         {loading ? (
@@ -234,7 +235,7 @@ export function CliImportPanel() {
         )}
       </View>
 
-      <View className="mb-3 rounded-lg bg-card p-4">
+      <View className="mb-3 p-4" style={cardSurface(tokens)}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.fileTitle')}</Text>
         <Tappable
           onPress={() => void onPickFile()}
@@ -258,7 +259,7 @@ export function CliImportPanel() {
       </View>
 
       {preview ? (
-        <View className="mb-3 rounded-lg bg-card p-4">
+        <View className="mb-3 p-4" style={cardSurface(tokens)}>
           <View className="flex-row items-center justify-between">
             <Text className="text-sm font-semibold text-foreground">
               {t('cliImport.previewTitle', { count: preview.providers.length })}
@@ -335,7 +336,7 @@ export function CliImportPanel() {
         </View>
       ) : null}
 
-      <View className="mb-3 rounded-lg bg-card p-4">
+      <View className="mb-3 p-4" style={cardSurface(tokens)}>
         <Text className="text-sm font-semibold text-foreground">{t('cliImport.historyTitle')}</Text>
         {history.length === 0 ? (
           <Text className="mt-2 text-xs text-muted-foreground">{t('cliImport.historyEmpty')}</Text>

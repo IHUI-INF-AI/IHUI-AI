@@ -5,7 +5,7 @@
 import { rnSpacingFor } from '@ihui/design-tokens'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Text, View } from 'react-native'
-import { Button, KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, KeyboardAware, Tappable, Refreshable } from '@ihui/ui-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -23,6 +23,7 @@ import {
 import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
+import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { PageShell, SearchInput } from '@ihui/rn-app'
 import Loading from '../components/common/Loading'
@@ -175,7 +176,6 @@ export function KnowledgeRagScreen() {
     })
   }
 
-  const cardCls = 'bg-card'
   const titleCls = 'text-foreground'
   const metaCls = 'text-muted-foreground'
   const bodyCls = 'text-foreground'
@@ -269,7 +269,7 @@ export function KnowledgeRagScreen() {
               return (
                 <Tappable
                   onPress={() => toggleChunk(item.id)}
-                  className={`mb-3 rounded-lg p-3 ${cardCls}`}
+                  className="mb-3 p-3" style={cardSurface(tokens)}
                 >
                   <Text className={`text-xs ${metaCls}`}>#{item.chunkIndex + 1}</Text>
                   <Text
@@ -338,7 +338,7 @@ export function KnowledgeRagScreen() {
                 paddingBottom: rnSpacingFor.pageBottom,
               }}
               renderItem={({ item }) => (
-                <View className={`mb-3 rounded-lg p-4 ${cardCls}`}>
+                <View className="mb-3 p-4" style={cardSurface(tokens)}>
                   <Tappable onPress={() => void openDetail(item.id, 'docs')}>
                     <Text className={`text-base font-medium ${titleCls}`} numberOfLines={1}>
                       {item.title}
@@ -385,7 +385,7 @@ export function KnowledgeRagScreen() {
             renderItem={({ item }) => (
               <Tappable
                 onPress={() => void openDetail(item.docId, 'search')}
-                className={`mb-3 rounded-lg p-4 ${cardCls}`}
+                className="mb-3 p-4" style={cardSurface(tokens)}
               >
                 <Text className={`text-sm leading-6 ${bodyCls}`} numberOfLines={3}>
                   {item.content}

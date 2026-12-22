@@ -271,8 +271,7 @@ const styles = StyleSheet.create({
     // 行高方案:定高 40 改 minHeight 40 —— 无副标题时行内容(图标 20dp)撑不满,
     // 行仍精确为 40dp,既有视觉零变化;有副标题时行自适应增高,扰动最小。
     minHeight: 40,
-    borderRadius: rnRadiusFor.card,
-    backgroundColor: tokens.surface.card,
+    ...cardSurface(tokens),
     borderWidth: STROKE_WIDTH.emphasis,
     borderColor: tokens.line.containerStrong,
     marginVertical: rnSpacingFor.cardGap,

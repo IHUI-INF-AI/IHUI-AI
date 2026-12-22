@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacingFor } from '@ihui/design-tokens'
-import { Button, Refreshable } from '@ihui/ui-native'
+import { Button, cardSurface, Refreshable } from '@ihui/ui-native'
 import { TextField } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import {
@@ -181,7 +181,7 @@ export function DeepResearchScreen() {
         }}
         refreshControl={<Refreshable refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View className="mb-3 rounded-lg bg-card p-3">
+        <View className="mb-3 p-3" style={cardSurface(tokens)}>
           {/* search-exempt: 研究命题输入区(multiline 3 行),不是搜索框——40 高单行搜索井会把多行输入压成一行 */}
           <TextField
             colorScheme={resolvedTheme}
@@ -223,7 +223,7 @@ export function DeepResearchScreen() {
           </View>
         ) : (
           <>
-            <View className="mb-3 rounded-lg bg-card p-3">
+            <View className="mb-3 p-3" style={cardSurface(tokens)}>
               <View className="flex-row items-center justify-between">
                 <Text className="text-sm font-semibold text-foreground">
                   {t('deepResearch.status')}
@@ -244,7 +244,7 @@ export function DeepResearchScreen() {
             </View>
 
             {stages.length > 0 ? (
-              <View className="mb-3 rounded-lg bg-card p-3">
+              <View className="mb-3 p-3" style={cardSurface(tokens)}>
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.stages')}
                 </Text>
@@ -264,7 +264,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {subquestions.length > 0 ? (
-              <View className="mb-3 rounded-lg bg-card p-3">
+              <View className="mb-3 p-3" style={cardSurface(tokens)}>
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.subquestions')}
                 </Text>
@@ -277,7 +277,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {evidence.length > 0 ? (
-              <View className="mb-3 rounded-lg bg-card p-3">
+              <View className="mb-3 p-3" style={cardSurface(tokens)}>
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.evidence', { count: evidence.length })}
                 </Text>
@@ -294,7 +294,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {report.markdown ? (
-              <View className="mb-3 rounded-lg bg-card p-3">
+              <View className="mb-3 p-3" style={cardSurface(tokens)}>
                 <View className="mb-2 flex-row items-center justify-between">
                   <Text className="text-sm font-semibold text-foreground">
                     {t('deepResearch.reportTitle')}
@@ -316,7 +316,7 @@ export function DeepResearchScreen() {
             ) : null}
 
             {sources.length > 0 ? (
-              <View className="mb-3 rounded-lg bg-card p-3">
+              <View className="mb-3 p-3" style={cardSurface(tokens)}>
                 <Text className="mb-2 text-sm font-semibold text-foreground">
                   {t('deepResearch.sources')}
                 </Text>

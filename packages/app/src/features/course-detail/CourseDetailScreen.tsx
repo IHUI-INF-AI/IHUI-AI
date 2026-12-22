@@ -14,7 +14,6 @@ import {
 } from '../../components/ScreenStates'
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnType,
@@ -243,11 +242,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     lessonItem: {
       marginBottom: rnSpacing.md,
-      padding: rnSpacing['md-loose'],
-      borderRadius: rnRadiusFor.panel,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.card,
     },
     lessonRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     lessonTitle: {
