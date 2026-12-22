@@ -26,10 +26,9 @@ export function DesktopOpenedFileHost() {
     () =>
       subscribeDesktopOpenedFile((file: DesktopOpenedFileRequest) => {
         // 文档进入主工作区时收起右侧浏览器停靠面板，让文档占满工作区；
+        // 复用工作面板既有收窗事件：关闭工作区里的 docked Tab 与面板，原生层随面板卸载一起收掉。
         // 之后外部链接抵达仍会由 Rust 自动重新展开停靠浏览器。
-        void import('@/lib/tauri-bridge').then(({ closeDockedBrowser }) =>
-          closeDockedBrowser().catch(() => {}),
-        )
+        window.dispatchEvent(new Event('ihui:close-docked-browser'))
         setTarget({
           name: file.name,
           subtitle: file.path,
