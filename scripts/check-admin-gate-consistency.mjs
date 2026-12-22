@@ -82,13 +82,7 @@ const CENTRAL_FILES = new Set(['apps/api/src/plugins/require-permission.ts'])
  * count = 登记时裸比较条数,只减不增;reason 说明该处 roleId 数值判定的存在理由。
  * 收敛路径:迁移到 requirePermission(...)/requireAdmin 后,把条目整体删除。
  */
-export const LEGACY_RAW_ROLEGATE = {
-  'apps/api/src/utils/idor-guard.ts': {
-    count: 1,
-    reason:
-      'O13b 存量:IDOR 豁免判定。**为何不收敛到 isSystemAdmin**:idor-guard 在 utils/,引 plugins/require-permission.js 属反向依赖,会把 auth → api-key-auth → key-rate-window-service 整条链拖进 tests/idor-guard.test.ts 的 @ihui/database mock 图,实测该 mock 缺 developerApiKeys 导出 ⇒ 17 例整档崩(HEAD 版 17/17 通过、加此导入后 fail,已 A/B 实锤)。正解是抽无依赖叶子模块(ADMIN_ROLE_ID 现于 require-permission 内联、community/_shared 另有一份,本就是要归一的),属独立重构票,不在额度收敛范围内顺手做。',
-  },
-}
+export const LEGACY_RAW_ROLEGATE = {}
 
 /** RULE-2 存量白名单:集中封装之外定义本地 requireAdmin 的历史文件。
  *  O13b 试点批已清零(earnings-routes/security 本地重定义已删,改走集中封装),保留空表作后续批次锚点。 */
