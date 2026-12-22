@@ -106,7 +106,9 @@ const profileSaveBodySchema = z.object({
   base: z.string().trim().max(500),
   key: z.string().max(500).optional(),
   model: z.string().trim().max(200).optional(),
-  models: z.record(z.string().trim().regex(AGENT_RE, 'Agent id 不合法'), z.string().trim().max(200)).optional(),
+  models: z
+    .record(z.string().trim().regex(AGENT_RE, 'Agent id 不合法'), z.string().trim().max(200))
+    .optional(),
   opus: z.string().max(200).optional(),
   sonnet: z.string().max(200).optional(),
   haiku: z.string().max(200).optional(),
@@ -117,7 +119,10 @@ const profileNameBodySchema = z.object({
   name: z.string().trim().regex(PROFILE_RE, 'Profile 名不合法'),
 })
 
-function cliError(reply: { status: (code: number) => { send: (body: unknown) => unknown } }, e: unknown) {
+function cliError(
+  reply: { status: (code: number) => { send: (body: unknown) => unknown } },
+  e: unknown,
+) {
   const message = e instanceof Error ? e.message : String(e)
   return reply.status(400).send(error(400, message))
 }
@@ -132,7 +137,9 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
         home?: string
         agents?: unknown[]
       }
-      const profileOut = parseJsonOutput(await runCli(['profile', 'list', '--json'])) as { profiles?: unknown[] }
+      const profileOut = parseJsonOutput(await runCli(['profile', 'list', '--json'])) as {
+        profiles?: unknown[]
+      }
       return reply.send(
         success({
           home: status.home ?? '',
@@ -148,7 +155,9 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 2. Profiles 列表
   server.get('/admin/relay/agent-config/profiles', async (_request, reply) => {
     try {
-      const out = parseJsonOutput(await runCli(['profile', 'list', '--json'])) as { profiles?: unknown[] }
+      const out = parseJsonOutput(await runCli(['profile', 'list', '--json'])) as {
+        profiles?: unknown[]
+      }
       return reply.send(success({ list: Array.isArray(out.profiles) ? out.profiles : [] }))
     } catch (e) {
       return cliError(reply, e)
@@ -158,10 +167,12 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 3. 写入指定 Agent（单家或 all）
   server.post('/admin/relay/agent-config/apply', async (request, reply) => {
     const b = applyBodySchema.safeParse(request.body ?? {})
-    if (!b.success) return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     const d = b.data
     const base = d.base?.trim()
-    if (base && !isHttpUrl(base)) return reply.status(400).send(error(400, '网关地址必须是 http/https URL'))
+    if (base && !isHttpUrl(base))
+      return reply.status(400).send(error(400, '网关地址必须是 http/https URL'))
     if (
       !base &&
       !d.key &&
@@ -195,7 +206,8 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 4. 撤销指定 Agent 接入（恢复首次接入前快照）
   server.post('/admin/relay/agent-config/unapply', async (request, reply) => {
     const b = unapplyBodySchema.safeParse(request.body ?? {})
-    if (!b.success) return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     const args = ['unapply', b.data.agent]
     if (b.data.dryRun) args.push('--dry-run')
     args.push('--json')
@@ -210,7 +222,8 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 5. 切换 Profile
   server.post('/admin/relay/agent-config/profile-use', async (request, reply) => {
     const b = profileUseBodySchema.safeParse(request.body ?? {})
-    if (!b.success) return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     const args = ['profile', 'use', b.data.name]
     if (b.data.agent) args.push('--agent', b.data.agent)
     if (b.data.dryRun) args.push('--dry-run')
@@ -226,9 +239,11 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 6. 保存 Profile
   server.post('/admin/relay/agent-config/profile-save', async (request, reply) => {
     const b = profileSaveBodySchema.safeParse(request.body ?? {})
-    if (!b.success) return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     const d = b.data
-    if (!isHttpUrl(d.base)) return reply.status(400).send(error(400, '网关地址必须是 http/https URL'))
+    if (!isHttpUrl(d.base))
+      return reply.status(400).send(error(400, '网关地址必须是 http/https URL'))
     const args = ['profile', 'save', d.name, '--base', d.base]
     if (d.key) args.push('--key', d.key)
     if (d.model) args.push('--model', d.model)
@@ -253,10 +268,48 @@ const relayAgentConfigRoutes: FastifyPluginAsync = async (server) => {
   // 7. 删除 Profile
   server.post('/admin/relay/agent-config/profile-delete', async (request, reply) => {
     const b = profileNameBodySchema.safeParse(request.body ?? {})
-    if (!b.success) return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
+    if (!b.success)
+      return reply.status(400).send(error(400, b.error.issues[0]?.message ?? '参数错误'))
     try {
       await runCli(['profile', 'delete', b.data.name])
       return reply.send(success({ name: b.data.name, deleted: true }))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  // 8. Coding Agent CLI 版本检测（对标 Magpie Agents kept current）
+  server.get('/admin/relay/agent-config/cli', async (_request, reply) => {
+    try {
+      const out = parseJsonOutput(await runCli(['cli', 'list', '--json'], 120000)) as {
+        agents?: unknown[]
+      }
+      return reply.send(success({ list: Array.isArray(out.agents) ? out.agents : [] }))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  // 9. 正在运行的 CLI 更新（Web 轮询最后一行输出与耗时）
+  server.get('/admin/relay/agent-config/cli/running', async (_request, reply) => {
+    try {
+      const out = parseJsonOutput(await runCli(['cli', 'running', '--json'], 15000)) as {
+        runs?: Record<string, unknown>
+      }
+      return reply.send(success({ runs: out.runs && typeof out.runs === 'object' ? out.runs : {} }))
+    } catch (e) {
+      return cliError(reply, e)
+    }
+  })
+
+  // 10. 更新单个 Agent CLI（按原安装方式执行并复核版本，最长 11 分钟）
+  server.post('/admin/relay/agent-config/cli/:id/update', async (request, reply) => {
+    const params = request.params as { id?: string }
+    const id = String(params.id || '').trim()
+    if (!AGENT_RE.test(id)) return reply.status(400).send(error(400, 'Agent id 不合法'))
+    try {
+      const out = parseJsonOutput(await runCli(['cli', 'update', id, '--json'], 660000))
+      return reply.send(success(out))
     } catch (e) {
       return cliError(reply, e)
     }

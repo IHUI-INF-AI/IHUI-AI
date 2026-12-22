@@ -37,6 +37,7 @@ import { PluginPiPanel } from './components/plugin-pi-panel'
 import { AgentLibraryPanel } from './components/agent-library-panel'
 import { ObservabilityPanel } from './components/observability-panel'
 import { RelayImportPanel } from './components/relay-import-panel'
+import { AgentCliUpdatePanel } from './components/agent-cli-update-panel'
 
 type Severity = 'critical' | 'warning' | 'info'
 
@@ -190,6 +191,7 @@ export default function InsightsPage() {
       <PluginRuntimePanel />
       <PluginMarketPanel />
       <PluginPiPanel />
+      <AgentCliUpdatePanel />
     </AdminPageContainer>
   )
 }

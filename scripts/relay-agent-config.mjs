@@ -44,8 +44,26 @@ import {
   upsertProfile,
   useProfile,
 } from './lib/relay-agent-config/profiles.mjs'
-import { fetchGatewayModels, filterGatewayModels, groupGatewayModels } from './lib/relay-agent-config/gateway.mjs'
-import { appendFindings, diagnoseLocalConfig, formatDoctorLines, runOnlineChecks } from './lib/relay-agent-config/doctor.mjs'
+import {
+  fetchGatewayModels,
+  filterGatewayModels,
+  groupGatewayModels,
+} from './lib/relay-agent-config/gateway.mjs'
+import {
+  CLI_AGENT_IDS,
+  CliUpdateError,
+  checkAgentCli,
+  getRunningCliUpdates,
+  listAgentClis,
+  normalizeCliAgentId,
+  updateAgentCli,
+} from './lib/relay-agent-config/cli-update.mjs'
+import {
+  appendFindings,
+  diagnoseLocalConfig,
+  formatDoctorLines,
+  runOnlineChecks,
+} from './lib/relay-agent-config/doctor.mjs'
 import { runTui } from './relay-agent-tui.mjs'
 import { extractWslArg, runInWsl } from './lib/relay-agent-config/wsl.mjs'
 
@@ -63,6 +81,9 @@ const USAGE = `用法:
   relay-agent-config profile delete <name>
   relay-agent-config import <profile> [--from <agent>] [--dry-run] [--json]
   relay-agent-config doctor [--online] [--json]
+  relay-agent-config cli list [--offline] [--json]
+  relay-agent-config cli update <agent|all> [--dry-run] [--json]
+  relay-agent-config cli running [--json]
   relay-agent-config tui
 
   Windows 宿主机可在任意命令前加 --wsl <发行版>（如 --wsl Ubuntu），把整条命令交给该 WSL 发行版内的
@@ -204,6 +225,7 @@ function parse(argv) {
       search: { type: 'string' },
       group: { type: 'boolean' },
       online: { type: 'boolean' },
+      offline: { type: 'boolean' },
       ...Object.fromEntries(CLAUDE_TIER_KEYS.map((k) => [k, { type: 'string' }])),
       fast: { type: 'boolean' },
       'no-fast': { type: 'boolean' },
@@ -263,7 +285,9 @@ function activeProfileCreds(home) {
 }
 
 function printState(state, home) {
-  const where = state.exists ? prettyPath(state.path, home) : `${prettyPath(state.path, home)} (未创建)`
+  const where = state.exists
+    ? prettyPath(state.path, home)
+    : `${prettyPath(state.path, home)} (未创建)`
   const lines = [`[${state.label}] ${where}`]
   if (state.error) lines.push(`  ⚠ 解析失败: ${state.error}`)
   lines.push(`  网关地址: ${state.baseUrl ?? '未设置'}`)
@@ -286,7 +310,8 @@ function printApplyResult(res, home) {
   const diff = []
   if (a.baseUrl !== b.baseUrl) diff.push(`  网关地址: ${b.baseUrl ?? '无'} → ${a.baseUrl ?? '无'}`)
   if (a.model !== b.model) diff.push(`  模型: ${b.model ?? '无'} → ${a.model ?? '无'}`)
-  if (a.apiKeyMasked !== b.apiKeyMasked) diff.push(`  API Key: ${b.apiKeyMasked ?? '无'} → ${a.apiKeyMasked ?? '无'}`)
+  if (a.apiKeyMasked !== b.apiKeyMasked)
+    diff.push(`  API Key: ${b.apiKeyMasked ?? '无'} → ${a.apiKeyMasked ?? '无'}`)
   if (a.fast !== b.fast) diff.push(`  快模式: ${b.fast ? '开' : '关'} → ${a.fast ? '开' : '关'}`)
   if (formatTiers(a.tiers) !== formatTiers(b.tiers)) {
     diff.push(`  分级模型: ${formatTiers(b.tiers) || '无'} → ${formatTiers(a.tiers) || '无'}`)
@@ -354,16 +379,163 @@ async function main() {
     return
   }
 
+  if (cmd === 'cli') {
+    const sub = positionals[1] || 'list'
+    if (sub === 'list') {
+      const result = await listAgentClis({ home, network: !values.offline })
+      if (values.json) {
+        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+        return
+      }
+      if (result.agents.length === 0) {
+        process.stdout.write('没有检测到受支持的 Coding Agent 命令行程序\n')
+        return
+      }
+      const lines = []
+      for (const a of result.agents) {
+        const viaText = a.via ? ` · 安装来源 ${a.via}` : ' · 未知安装来源(只读版本)'
+        const latestText = a.latest ? ` → ${a.latest}${a.update ? ' 可更新' : ' 已是最新'}` : ''
+        lines.push(`[${a.name}] ${a.version || '版本未知'}${latestText}${viaText}`)
+        lines.push(`  路径: ${prettyPath(a.path, home)}${a.offPath ? ' (不在 PATH)' : ''}`)
+        if (a.command) lines.push(`  更新命令: ${a.command}${a.admin ? ' (需管理员)' : ''}`)
+      }
+      process.stdout.write(`${lines.join('\n')}\n`)
+      return
+    }
+    if (sub === 'running') {
+      const result = getRunningCliUpdates({ home })
+      if (values.json) {
+        process.stdout.write(`${JSON.stringify(result, null, 2)}\n`)
+        return
+      }
+      const entries = Object.values(result.runs)
+      if (entries.length === 0) {
+        process.stdout.write('当前没有正在运行的 CLI 更新\n')
+        return
+      }
+      const lines = entries.map((r) => {
+        const seconds = Math.max(0, Math.round(r.elapsedMs / 1000))
+        return `[${r.id}] 已运行 ${seconds} 秒 · ${r.line || r.command}`
+      })
+      process.stdout.write(`${lines.join('\n')}\n`)
+      return
+    }
+    if (sub === 'update') {
+      const rawTarget = positionals[2]
+      if (!rawTarget) fail(`缺少要更新的 Agent:claude | codex | gemini | ... | all\n${USAGE}`, 2)
+      const ids = rawTarget === 'all' ? [...CLI_AGENT_IDS] : [normalizeCliAgentId(rawTarget)]
+      if (ids.some((id) => !id)) fail(`未知的 Agent CLI: ${rawTarget}`, 2)
+      const dryRun = values['dry-run'] === true
+      if (dryRun) {
+        const results = []
+        for (const id of ids) {
+          const info = await checkAgentCli(id, { home, network: true })
+          results.push(
+            info
+              ? {
+                  id,
+                  installed: true,
+                  version: info.version,
+                  latest: info.latest,
+                  update: info.update,
+                  command: info.command,
+                  admin: info.admin,
+                  via: info.via,
+                }
+              : { id, installed: false },
+          )
+        }
+        if (values.json) {
+          process.stdout.write(`${JSON.stringify({ dryRun: true, results }, null, 2)}\n`)
+          return
+        }
+        const lines = results.map((r) => {
+          if (!r.installed) return `[${r.id}] 未安装`
+          if (r.update) return `[${r.id}] ${r.version} → ${r.latest} 计划执行: ${r.command}`
+          return `[${r.id}] ${r.version || '版本未知'} 无需更新${r.command ? ` (更新命令: ${r.command})` : ''}`
+        })
+        process.stdout.write(`${lines.join('\n')}\n`)
+        return
+      }
+      if (ids.length === 1) {
+        try {
+          const res = await updateAgentCli(ids[0], { home })
+          if (values.json) {
+            process.stdout.write(`${JSON.stringify({ ok: true, ...res }, null, 2)}\n`)
+          } else {
+            process.stdout.write(
+              `[${res.agent.name}] 已更新: ${res.before || '未知'} → ${res.after.version}\n`,
+            )
+          }
+          return
+        } catch (err) {
+          if (!(err instanceof CliUpdateError)) throw err
+          if (values.json) {
+            process.stdout.write(
+              `${JSON.stringify({ ok: false, error: { code: err.code, message: err.message, command: err.command } }, null, 2)}\n`,
+            )
+          }
+          process.stderr.write(`${err.message}\n`)
+          process.exitCode = 1
+          return
+        }
+      }
+      const results = []
+      for (const id of ids) {
+        try {
+          const res = await updateAgentCli(id, { home })
+          results.push({
+            id,
+            ok: true,
+            before: res.before,
+            after: res.after.version,
+            command: res.command,
+          })
+          if (!values.json) {
+            process.stdout.write(
+              `[${res.agent.name}] 已更新: ${res.before || '未知'} → ${res.after.version}\n`,
+            )
+          }
+        } catch (err) {
+          if (!(err instanceof CliUpdateError)) throw err
+          results.push({
+            id,
+            ok: false,
+            error: { code: err.code, message: err.message, command: err.command },
+          })
+          process.stderr.write(`${err.message}\n`)
+        }
+      }
+      if (values.json) process.stdout.write(`${JSON.stringify({ results }, null, 2)}\n`)
+      if (results.some((r) => !r.ok)) process.exitCode = 1
+      return
+    }
+    fail(`未知的 cli 子命令: ${sub}\n${USAGE}`, 2)
+  }
+
   if (cmd === 'apply') {
     const target = positionals[1]
-    if (!target) fail('缺少目标 Agent:claude-code | codex | gemini-cli | opencode | qwen-code | kimi-cli | crush | aider | zed | goose | cline | copilot-cli | hermes | zcode | kimi-code | codebuddy | workbuddy | workbuddy-ai | antigravity-cli | command-code | droid | pi | minimax-code | deepseek-harness | qoder | qoder-cn | continue | grok-build | vscode-chat | vscode-insiders | vscodium-chat | mistral-vibe | openclaw | mimocode | deveco | cursor-cli | stepcode | mothx | penguin-harness | omo | prime-agent | mu | feynman | jcode | kigi | bub | oi | fx | omp | nanobot | paimon | empryo | zoo-code | muse | ante | atomcode | craft-agents | openbot | morph | openpencil | astrbot | snow | grok-app | miniq | cc-haha | copilot-jetbrains | reasonix | tuanjie-cowork | nextai-translator | juggler | open-code-review | qwenpaw | raycast | openhanako | liveagent | deeptutor | t3-code | openmausbot | air | air-ide | cline-cli | pencil | paseo | kiro-crew | openchamber | wox | copilot-app | orca | agy | infinitary | cherrystudio | aionui | cindy | lody | newmax | devin | obsidian | claude-science | dim | cursor-local | pi-desktop | claude-desktop | alma | nowledgemem | kun | avibe | dsh-desktop | dsbot | aside | shelley | popagent | tinycast | all', 2)
+    if (!target)
+      fail(
+        '缺少目标 Agent:claude-code | codex | gemini-cli | opencode | qwen-code | kimi-cli | crush | aider | zed | goose | cline | copilot-cli | hermes | zcode | kimi-code | codebuddy | workbuddy | workbuddy-ai | antigravity-cli | command-code | droid | pi | minimax-code | deepseek-harness | qoder | qoder-cn | continue | grok-build | vscode-chat | vscode-insiders | vscodium-chat | mistral-vibe | openclaw | mimocode | deveco | cursor-cli | stepcode | mothx | penguin-harness | omo | prime-agent | mu | feynman | jcode | kigi | bub | oi | fx | omp | nanobot | paimon | empryo | zoo-code | muse | ante | atomcode | craft-agents | openbot | morph | openpencil | astrbot | snow | grok-app | miniq | cc-haha | copilot-jetbrains | reasonix | tuanjie-cowork | nextai-translator | juggler | open-code-review | qwenpaw | raycast | openhanako | liveagent | deeptutor | t3-code | openmausbot | air | air-ide | cline-cli | pencil | paseo | kiro-crew | openchamber | wox | copilot-app | orca | agy | infinitary | cherrystudio | aionui | cindy | lody | newmax | devin | obsidian | claude-science | dim | cursor-local | pi-desktop | claude-desktop | alma | nowledgemem | kun | avibe | dsh-desktop | dsbot | aside | shelley | popagent | tinycast | all',
+        2,
+      )
     if (target !== 'all' && !isAgentId(target)) fail(`未知的 Agent: ${target}`, 2)
     const tiers = tiersOption(values)
     if (tiers && target !== 'all' && target !== 'claude-code') {
       fail('--opus / --sonnet / --haiku 仅适用于 claude-code', 2)
     }
-    if (!values.base && !values.key && !values.model && !tiers && fastOption(values) === undefined) {
-      fail('apply 至少给一个要写入的字段:--base / --key / --model / --opus|--sonnet|--haiku / --fast', 2)
+    if (
+      !values.base &&
+      !values.key &&
+      !values.model &&
+      !tiers &&
+      fastOption(values) === undefined
+    ) {
+      fail(
+        'apply 至少给一个要写入的字段:--base / --key / --model / --opus|--sonnet|--haiku / --fast',
+        2,
+      )
     }
     const targets = target === 'all' ? AGENT_IDS : [target]
     const fast = fastOption(values)
@@ -409,7 +581,10 @@ async function main() {
     const target = positionals[1]
     if (!target) fail('缺少目标 Agent:launch claude-code | gemini-cli | qwen-code', 2)
     if (!Object.prototype.hasOwnProperty.call(LAUNCH_AGENT_BINARIES, target)) {
-      fail('launch 仅支持 claude-code / gemini-cli / qwen-code(其它 Agent 请用 apply 或 profile use)', 2)
+      fail(
+        'launch 仅支持 claude-code / gemini-cli / qwen-code(其它 Agent 请用 apply 或 profile use)',
+        2,
+      )
     }
     const active = activeProfileCreds(home)
     const base = values.base || active?.gatewayBaseUrl
@@ -422,7 +597,8 @@ async function main() {
     const fast = fastOption(values) ?? (typeof active?.fast === 'boolean' ? active.fast : undefined)
     const notes = []
     if (!isClaude && cliTiers) notes.push('分级模型(opus/sonnet/haiku)仅 Claude Code 支持,已忽略')
-    if (!isClaude && fast === true) notes.push(`${AGENT_LABELS[target]} 没有自定义请求头环境变量,fast 档未注入`)
+    if (!isClaude && fast === true)
+      notes.push(`${AGENT_LABELS[target]} 没有自定义请求头环境变量,fast 档未注入`)
     let launchEnv
     try {
       launchEnv = buildLaunchEnv(target, {
@@ -484,7 +660,9 @@ async function main() {
       shell: process.platform === 'win32',
     })
     if (res.error) {
-      fail(`启动失败: ${res.error.message}(可用 IHUI_LAUNCH_BIN 或 IHUI_CLAUDE_BIN / IHUI_GEMINI_BIN / IHUI_QWEN_BIN 指定可执行文件路径)`)
+      fail(
+        `启动失败: ${res.error.message}(可用 IHUI_LAUNCH_BIN 或 IHUI_CLAUDE_BIN / IHUI_GEMINI_BIN / IHUI_QWEN_BIN 指定可执行文件路径)`,
+      )
     }
     process.exit(res.status ?? 1)
   }
@@ -492,7 +670,8 @@ async function main() {
   if (cmd === 'import') {
     const name = positionals[1]
     if (!name) fail('缺少 profile 名:import <profile> [--from <agent>] [--dry-run] [--json]', 2)
-    if (values.from !== undefined && !isAgentId(values.from)) fail(`未知的 Agent: ${values.from}`, 2)
+    if (values.from !== undefined && !isAgentId(values.from))
+      fail(`未知的 Agent: ${values.from}`, 2)
     try {
       const res = importProfileFromLocalAgents(name, {
         fromAgent: values.from,
@@ -578,18 +757,21 @@ async function main() {
       if (values['model-codebuddy']) models['codebuddy'] = values['model-codebuddy']
       if (values['model-workbuddy']) models['workbuddy'] = values['model-workbuddy']
       if (values['model-workbuddy-ai']) models['workbuddy-ai'] = values['model-workbuddy-ai']
-      if (values['model-antigravity-cli']) models['antigravity-cli'] = values['model-antigravity-cli']
+      if (values['model-antigravity-cli'])
+        models['antigravity-cli'] = values['model-antigravity-cli']
       if (values['model-command-code']) models['command-code'] = values['model-command-code']
       if (values['model-droid']) models['droid'] = values['model-droid']
       if (values['model-pi']) models['pi'] = values['model-pi']
       if (values['model-minimax-code']) models['minimax-code'] = values['model-minimax-code']
-      if (values['model-deepseek-harness']) models['deepseek-harness'] = values['model-deepseek-harness']
+      if (values['model-deepseek-harness'])
+        models['deepseek-harness'] = values['model-deepseek-harness']
       if (values['model-qoder']) models['qoder'] = values['model-qoder']
       if (values['model-qoder-cn']) models['qoder-cn'] = values['model-qoder-cn']
       if (values['model-continue']) models['continue'] = values['model-continue']
       if (values['model-grok-build']) models['grok-build'] = values['model-grok-build']
       if (values['model-vscode-chat']) models['vscode-chat'] = values['model-vscode-chat']
-      if (values['model-vscode-insiders']) models['vscode-insiders'] = values['model-vscode-insiders']
+      if (values['model-vscode-insiders'])
+        models['vscode-insiders'] = values['model-vscode-insiders']
       if (values['model-vscodium-chat']) models['vscodium-chat'] = values['model-vscodium-chat']
       if (values['model-mistral-vibe']) models['mistral-vibe'] = values['model-mistral-vibe']
       if (values['model-openclaw']) models.openclaw = values['model-openclaw']
@@ -598,7 +780,8 @@ async function main() {
       if (values['model-cursor-cli']) models['cursor-cli'] = values['model-cursor-cli']
       if (values['model-stepcode']) models.stepcode = values['model-stepcode']
       if (values['model-mothx']) models.mothx = values['model-mothx']
-      if (values['model-penguin-harness']) models['penguin-harness'] = values['model-penguin-harness']
+      if (values['model-penguin-harness'])
+        models['penguin-harness'] = values['model-penguin-harness']
       if (values['model-omo']) models.omo = values['model-omo']
       if (values['model-prime-agent']) models['prime-agent'] = values['model-prime-agent']
       if (values['model-mu']) models.mu = values['model-mu']
@@ -625,12 +808,15 @@ async function main() {
       if (values['model-grok-app']) models['grok-app'] = values['model-grok-app']
       if (values['model-miniq']) models.miniq = values['model-miniq']
       if (values['model-cc-haha']) models['cc-haha'] = values['model-cc-haha']
-      if (values['model-copilot-jetbrains']) models['copilot-jetbrains'] = values['model-copilot-jetbrains']
+      if (values['model-copilot-jetbrains'])
+        models['copilot-jetbrains'] = values['model-copilot-jetbrains']
       if (values['model-reasonix']) models['reasonix'] = values['model-reasonix']
       if (values['model-tuanjie-cowork']) models['tuanjie-cowork'] = values['model-tuanjie-cowork']
-      if (values['model-nextai-translator']) models['nextai-translator'] = values['model-nextai-translator']
+      if (values['model-nextai-translator'])
+        models['nextai-translator'] = values['model-nextai-translator']
       if (values['model-juggler']) models['juggler'] = values['model-juggler']
-      if (values['model-open-code-review']) models['open-code-review'] = values['model-open-code-review']
+      if (values['model-open-code-review'])
+        models['open-code-review'] = values['model-open-code-review']
       if (values['model-qwenpaw']) models['qwenpaw'] = values['model-qwenpaw']
       if (values['model-raycast']) models['raycast'] = values['model-raycast']
       if (values['model-openhanako']) models['openhanako'] = values['model-openhanako']
@@ -695,7 +881,9 @@ async function main() {
         return
       }
       if (list.length === 0) {
-        process.stdout.write('还没有 profile。用 profile save <name> --base <url> --key <key> --model <model> 新建。\n')
+        process.stdout.write(
+          '还没有 profile。用 profile save <name> --base <url> --key <key> --model <model> 新建。\n',
+        )
         return
       }
       for (const p of list) {
@@ -729,7 +917,9 @@ async function main() {
         }
         for (const r of res.results) printApplyResult(r, home)
         process.stdout.write(
-          res.dryRun ? `(预演)未切换 active,当前仍为 ${res.active ?? '无'}\n` : `已切换到 profile「${res.name}」\n`,
+          res.dryRun
+            ? `(预演)未切换 active,当前仍为 ${res.active ?? '无'}\n`
+            : `已切换到 profile「${res.name}」\n`,
         )
       } catch (e) {
         fail(e instanceof Error ? e.message : String(e))
@@ -746,7 +936,9 @@ async function main() {
           process.stdout.write(`${JSON.stringify(renamed, null, 2)}\n`)
           return
         }
-        process.stdout.write(`已把 profile「${from}」改名为「${renamed.name}」${renamed.active ? '(active 已跟随)' : ''}\n`)
+        process.stdout.write(
+          `已把 profile「${from}」改名为「${renamed.name}」${renamed.active ? '(active 已跟随)' : ''}\n`,
+        )
       } catch (e) {
         fail(e instanceof Error ? e.message : String(e))
       }
@@ -756,7 +948,9 @@ async function main() {
       const name = positionals[2]
       if (!name) fail('缺少 profile 名:profile delete <name>', 2)
       const res = deleteProfile(name, { home })
-      process.stdout.write(res.deleted ? `已删除 profile「${name}」\n` : `profile 不存在: ${name}\n`)
+      process.stdout.write(
+        res.deleted ? `已删除 profile「${name}」\n` : `profile 不存在: ${name}\n`,
+      )
       return
     }
     fail(`未知的 profile 子命令: ${sub ?? '(空)'}`, 2)
