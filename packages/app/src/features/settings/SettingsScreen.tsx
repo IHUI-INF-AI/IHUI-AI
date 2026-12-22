@@ -15,18 +15,13 @@ import {
 } from '@ihui/design-tokens'
 
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
 import { View, Text, StyleSheet, ScrollView } from 'react-native'
 import { ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { PressableCard } from '../../components/ScreenStates'
 import { PasswordField } from '../../components/PasswordField'
-import {
-  groupedListCardStyle,
-  groupedListRowStyle,
-  groupedListSectionTitle,
-} from '../../components/grouped-list/GroupedList'
+import { GroupedListSection, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
 
 import { Avatar, AppModal, Switch, Button, Radio, Tappable } from '@ihui/ui-native'
 type NotifKey = keyof SharedNotificationToggles
@@ -218,7 +213,7 @@ export function SettingsScreen({
           />
         ) : null}
 
-        <Section title={t('settings.notification')} styles={styles}>
+        <GroupedListSection title={t('settings.notification')} tk={tk}>
           {notifRows.map((row) => (
             <View key={row.key} style={styles.switchRow}>
               <Text style={styles.rowLabel}>{row.label}</Text>
@@ -228,7 +223,7 @@ export function SettingsScreen({
               />
             </View>
           ))}
-        </Section>
+        </GroupedListSection>
 
         {/* 菜单分组(2026-12-15 真机 v210):35 项挤在一个「账号与安全」里要滚五屏才见「关于我们」。
             宿主传 menuSections 时按组渲染;不传者(小程序/旧调用)退回单组,零变化。 */}
@@ -236,7 +231,7 @@ export function SettingsScreen({
           ? menuSections
           : [{ title: t('settings.account'), items: menuItems }]
         ).map((section, sectionIndex) => (
-          <Section key={section.title} title={section.title} styles={styles}>
+          <GroupedListSection key={section.title} title={section.title} tk={tk}>
             {/* 内置改密行只在第一组、且全量菜单不含 ChangePwd 时渲染(2026-12-15 真机 v207):
                 RN 端 menuItems 已含 ChangePwd(跳独立改密页),这里再渲染一行就让
                 同一个分组里出现两条「修改密码」,用户不知道点哪条。
@@ -258,7 +253,7 @@ export function SettingsScreen({
                 <ChevronRight size={ICON_SIZES.xl} color={tk.text.secondary} />
               </Tappable>
             ))}
-          </Section>
+          </GroupedListSection>
         ))}
 
         <Button variant="secondary" size="touch" style={styles.logoutBtn} onPress={onLogoutPress}>
@@ -357,7 +352,7 @@ export function SettingsLanguageSection({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   return (
-    <Section title={title} styles={styles}>
+    <GroupedListSection title={title} tk={tk}>
       {items.map((opt) => (
         <SelectRow
           key={opt.value}
@@ -369,7 +364,7 @@ export function SettingsLanguageSection({
           tk={tk}
         />
       ))}
-    </Section>
+    </GroupedListSection>
   )
 }
 
@@ -388,7 +383,7 @@ export function SettingsThemeSection({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk, colorScheme), [tk, colorScheme])
   return (
-    <Section title={title} styles={styles}>
+    <GroupedListSection title={title} tk={tk}>
       {items.map((opt) => (
         <SelectRow
           key={opt.value}
@@ -401,27 +396,7 @@ export function SettingsThemeSection({
           tk={tk}
         />
       ))}
-    </Section>
-  )
-}
-
-function Section({
-  title,
-  children,
-  styles,
-}: {
-  title: string
-  children: ReactNode
-  styles: ThemedStyles
-}) {
-  return (
-    <View style={styles.section}>
-      <View style={styles.sectionHead}>
-        <View style={styles.sectionAccent} />
-        <Text style={styles.sectionTitle}>{title}</Text>
-      </View>
-      <View style={styles.sectionCard}>{children}</View>
-    </View>
+    </GroupedListSection>
   )
 }
 
@@ -538,25 +513,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       lineHeight: rnType.body.lineHeight,
       color: tk.text.secondary,
     },
-    section: { gap: rnSpacing.sm },
-    // 与「我的」页同款品牌强调竖条,两个入口的分组标题口径一致
-    sectionHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-    },
-    sectionAccent: {
-      width: 3,
-      height: rnSpacing.lg,
-      borderRadius: rnRadiusFor.tiny,
-      flexShrink: 0,
-      backgroundColor: tk.brandAccent.deep,
-    },
-    // 分组标题口径与「我的」页同源:字号/颜色只由 group 工厂给(改一处两屏同变)
-    sectionTitle: { ...groupedListSectionTitle(tk), flexShrink: 1 },
-    // 分组卡片与行壳的唯一来源 = grouped-list 工厂:
-    // 改 GROUPED_LIST_HAIRLINE / groupedListRowStyle 一处,所有引用它的屏同时变。
-    sectionCard: groupedListCardStyle(),
     plainRow: { ...groupedListRowStyle(tk, colorScheme) },
     rowLabel: {
       fontSize: rnType.title.size,

@@ -20,11 +20,7 @@ import {
   rnSpacingFor,
   GLYPH_BOX_SIZES,
 } from '@ihui/design-tokens'
-import {
-  groupedListCardStyle,
-  groupedListRowStyle,
-  groupedListSectionTitle,
-} from '../../components/grouped-list/GroupedList'
+import { GroupedListSection, groupedListRowStyle } from '../../components/grouped-list/GroupedList'
 import { ErrorToast } from '../../components/ErrorToast'
 import { formatZhihui } from '@ihui/shared/utils/format'
 
@@ -205,12 +201,7 @@ export function ProfileScreen({
         {quickActions ? <View style={styles.quickActionsSlot}>{quickActions}</View> : null}
 
         {menuSections.map((section) => (
-          <View key={section.title} style={styles.menuSection}>
-            <View style={styles.sectionHead}>
-              <View style={styles.sectionAccent} />
-              <Text style={styles.sectionTitle}>{section.title}</Text>
-            </View>
-            <View style={styles.menuCard}>
+          <GroupedListSection key={section.title} title={section.title} tk={tk}>
               {section.items.map((item) => (
                 <Tappable
                   accessibilityRole="button"
@@ -243,8 +234,7 @@ export function ProfileScreen({
                   />
                 </Tappable>
               ))}
-            </View>
-          </View>
+          </GroupedListSection>
         ))}
 
         {children ? <View style={styles.childrenSlot}>{children}</View> : null}
@@ -455,19 +445,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       fontSize: rnType.label.size,
       color: tk.text.secondary,
     },
-    menuSection: { gap: rnSpacing.sm },
-    sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    sectionAccent: {
-      width: 3,
-      height: rnSpacing.lg,
-      borderRadius: rnRadiusFor.tiny,
-      flexShrink: 0,
-      backgroundColor: tk.brandAccent.deep,
-    },
-    // 与设置页同一口径:标题的字号/颜色只由工厂给(改一处两屏同变;字重走默认 400)
-    sectionTitle: groupedListSectionTitle(tk),
-    // 与设置页同一套:分组卡片 + 行壳全部来自 grouped-list 工厂(改一处全端同变)
-    menuCard: groupedListCardStyle(),
     menuItem: { ...groupedListRowStyle(tk, colorScheme), gap: rnSpacing['sm-loose'] },
     menuIcon: { fontSize: GLYPH_BOX_SIZES.xs, lineHeight: GLYPH_BOX_SIZES.xs },
     menuLabel: {
