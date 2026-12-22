@@ -135,7 +135,10 @@ vi.mock('@ihui/shared/hooks/use-news-intelligence', () => ({
 
 import { NewsDailyDesk } from '../desks/NewsDailyDesk'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '', '/')
+})
 
 describe('NewsDailyDesk 往期归档与原文外链', () => {
   it('日报按月份分组并默认只展开最新月份，点击后展开往月', () => {
@@ -161,6 +164,24 @@ describe('NewsDailyDesk 往期归档与原文外链', () => {
     expect(viewOriginalLinks[1]?.getAttribute('href')).toBe('https://openai.com/index/report')
     const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')
     expect(hrefs.some((href) => href.includes('aihot.news'))).toBe(false)
+  })
+
+  it('点击往期与切换日报类型时同步可分享地址，并支持从期号地址进入指定往期', () => {
+    const { unmount } = render(<NewsDailyDesk initialKind="daily" />)
+    const archiveButton = screen
+      .getAllByRole('button', { name: /2026-12-20/ })
+      .find((button) => button.closest('aside'))
+    expect(archiveButton).toBeTruthy()
+    fireEvent.click(archiveButton!)
+    expect(window.location.pathname).toBe('/news/daily/2026-12-20')
+    fireEvent.click(screen.getByRole('button', { name: 'AI 周报' }))
+    expect(window.location.pathname).toBe('/news/weekly')
+    unmount()
+    render(<NewsDailyDesk initialKind="daily" initialPeriod="2026-12-20" />)
+    const activeArchiveButton = screen
+      .getAllByRole('button', { name: /2026-12-20/ })
+      .find((button) => button.closest('aside'))
+    expect(activeArchiveButton?.getAttribute('aria-current')).toBe('true')
   })
 
   it('展示阅读时长、章节序号、栏目条数、一手发布与可点击的今日看点', () => {

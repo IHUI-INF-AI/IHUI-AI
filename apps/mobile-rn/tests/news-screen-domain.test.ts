@@ -216,6 +216,11 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
     expect(board, 'RN 日报板必须用共享 Markdown 导出').toContain('newsReportToMarkdown')
     expect(board, 'RN 日报一手来源必须走共享判定').toContain('isNewsFirstPartySource')
     expect(board, 'RN 日报本期版面目录可跳转栏目').toContain('tocTitle')
+    expect(board, 'RN 日报板支持深链指定期号').toContain('initialPeriod')
+    expect(
+      read('apps/mobile-rn/src/screens/NewsScreen.tsx'),
+      'RN 资讯屏把路由期号传给日报板',
+    ).toContain('route.params?.period')
     expect(board).toContain('scrollToSection')
     expect(board, 'RN 归档期次必须传给 useNewsReport').toContain('useNewsReport(kind, period)')
     expect(board, 'RN 必须消费服务端 archive').toContain('data.archive')
