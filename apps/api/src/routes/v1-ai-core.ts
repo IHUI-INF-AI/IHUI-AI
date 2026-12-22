@@ -70,6 +70,7 @@ import { PERMISSION_MODES, normalizePermissionMode } from '@ihui/types'
 import { requireApiKeyAuth, requireApiKeyQuota } from '../plugins/api-key-auth.js'
 import { requireCapability } from '../utils/capability-guard.js'
 import { error } from '../utils/response.js'
+import { lookupRelayPublicModel } from './v1-public.js'
 import {
   getUserId,
   maskKey,
@@ -89,7 +90,9 @@ import {
   readRetrievalResponse,
 } from '../services/relay-retrieval-service.js'
 
-function paidConsentHeaderOf(headers: Record<string, string | string[] | undefined>): string | undefined {
+function paidConsentHeaderOf(
+  headers: Record<string, string | string[] | undefined>,
+): string | undefined {
   const raw = headers['x-ihui-paid-consent']
   return Array.isArray(raw) ? raw[0] : raw
 }
@@ -432,6 +435,46 @@ function lookupContextWindow(modelName: string): number | undefined {
 function isSseDonePayload(line: string): boolean {
   const idx = line.indexOf(':')
   return idx >= 0 && line.slice(idx + 1).trim() === '[DONE]'
+}
+
+/**
+ * 构造 OpenAI 风格模型对象(同时保留既有 `ownedBy` 字段,补齐标准 `owned_by`,老客户端零破坏)。
+ */
+function modelInfoOf(
+  id: string,
+  ownedBy: string,
+  created?: number,
+): V1ModelInfo & { owned_by: string } {
+  return {
+    id,
+    object: 'model',
+    created: created ?? Math.floor(Date.now() / 1000),
+    ownedBy,
+    owned_by: ownedBy,
+    capabilities: deriveModelCapabilities(id),
+    contextWindow: lookupContextWindow(id),
+    supportsStream: true,
+  }
+}
+
+/**
+ * GET /v1/models/:id 的单一解析器:先查网关公开模型目录(含 doubao/trae/workbuddy 等带前缀 ID),
+ * 未命中再回退 ai-service 模型目录;两处都无才判 404。
+ */
+async function resolveV1ModelInfo(
+  id: string,
+  userId?: string,
+): Promise<(V1ModelInfo & { owned_by: string }) | null> {
+  const relay = await lookupRelayPublicModel(id, userId)
+  if (relay) {
+    const ownedBy = typeof relay['owned_by'] === 'string' ? relay['owned_by'] : 'ihui'
+    const created = typeof relay['created'] === 'number' ? relay['created'] : undefined
+    return modelInfoOf(String(relay['id'] ?? id), ownedBy, created)
+  }
+  const models = await fetchAiServiceModels()
+  const found = models.find((m) => m.id === id)
+  if (!found) return null
+  return modelInfoOf(found.id, found.ownedBy ?? 'ihui', found.created)
 }
 
 // =============================================================================
@@ -985,7 +1028,39 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // ===== 6. GET /models/:id — 模型详情 =====
+  // ===== 6. GET /models/:id 与 /models/* — 模型详情 =====
+  // OpenAI 兼容:模型 ID 可能含斜杠(如 doubao/person-qwen4-max)。`:id` 匹配单段(含 URL 编码的 %2F,
+  // Fastify 会解码为完整 ID),`*` 通配匹配未编码的多段路径,两者共用同一解析器与同一份公开目录。
+  const modelDetailResponseSchema = {
+    type: 'object',
+    properties: {
+      id: { type: 'string' },
+      object: { type: 'string' },
+      created: { type: 'number' },
+      ownedBy: { type: 'string' },
+      owned_by: { type: 'string' },
+      capabilities: { type: 'array', items: { type: 'string' } },
+      contextWindow: { type: 'number' },
+      supportsStream: { type: 'boolean' },
+    },
+  }
+  const modelDetailHandler = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<void> => {
+    const params = request.params as { id?: string; '*': string }
+    const id = params.id ?? params['*'] ?? ''
+    try {
+      const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
+      const info = await resolveV1ModelInfo(id, apiKey?.userId)
+      if (!info) {
+        return reply.status(404).send(error(404, `Model not found: ${id}`))
+      }
+      return reply.send(info)
+    } catch (e) {
+      return reply.status(503).send(error(503, (e as Error).message || 'AI service unavailable'))
+    }
+  }
   server.get(
     '/models/:id',
     {
@@ -998,18 +1073,7 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
           required: ['id'],
         },
         response: {
-          200: {
-            type: 'object',
-            properties: {
-              id: { type: 'string' },
-              object: { type: 'string' },
-              created: { type: 'number' },
-              ownedBy: { type: 'string' },
-              capabilities: { type: 'array', items: { type: 'string' } },
-              contextWindow: { type: 'number' },
-              supportsStream: { type: 'boolean' },
-            },
-          },
+          200: modelDetailResponseSchema,
           401: errorResponseSchema,
           404: errorResponseSchema,
           503: errorResponseSchema,
@@ -1017,30 +1081,29 @@ const v1AiCoreRoutes: FastifyPluginAsync = async (server) => {
       },
       preHandler: [requireApiKeyAuth, requireCapability('models:read'), requireApiKeyQuota()],
     },
-    async (request, reply) => {
-      const { id } = request.params as { id: string }
-      try {
-        const models = await fetchAiServiceModels()
-        const found = models.find((m) => m.id === id)
-        if (!found) {
-          return reply.status(404).send(error(404, `Model not found: ${id}`))
-        }
-        const info: V1ModelInfo = {
-          id: found.id,
-          object: 'model',
-          created: found.created ?? Math.floor(Date.now() / 1000),
-          ownedBy: found.ownedBy ?? 'ihui',
-          // ai-service /api/llm/models 未返回 capabilities/contextWindow/supportsStream 字段
-          // → 由 model name 静态推导(GPT-4* → vision+tools, Claude-3+ → vision+tools, o1-* → reasoning, etc.)
-          capabilities: deriveModelCapabilities(found.id),
-          contextWindow: lookupContextWindow(found.id),
-          supportsStream: true,
-        }
-        return reply.send(info)
-      } catch (e) {
-        return reply.status(503).send(error(503, (e as Error).message || 'AI service unavailable'))
-      }
+    modelDetailHandler,
+  )
+  server.get(
+    '/models/*',
+    {
+      schema: {
+        description: '模型详情(支持带斜杠的网关模型 ID)',
+        tags: ['AI Core'],
+        params: {
+          type: 'object',
+          properties: { '*': { type: 'string' } },
+          required: ['*'],
+        },
+        response: {
+          200: modelDetailResponseSchema,
+          401: errorResponseSchema,
+          404: errorResponseSchema,
+          503: errorResponseSchema,
+        },
+      },
+      preHandler: [requireApiKeyAuth, requireCapability('models:read'), requireApiKeyQuota()],
     },
+    modelDetailHandler,
   )
 
   // ===== 7. GET /vendors/:vendor/models — 厂商模型列表 =====

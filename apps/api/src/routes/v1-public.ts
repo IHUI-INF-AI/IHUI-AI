@@ -967,6 +967,29 @@ async function fetchModels(
   }
 }
 
+/**
+ * 按 OpenAI `GET /v1/models/{model}` 语义从同一份公开模型目录(单一真相源 = fetchModels)
+ * 查找单个模型。带斜杠的网关模型 ID(如 doubao/person-qwen4-max)走 `:id` 或通配路由都能命中;
+ * 查不到返回 null,由路由层按 OpenAI 风格回 404。
+ */
+export async function lookupRelayPublicModel(
+  id: string,
+  userId?: string,
+): Promise<Record<string, unknown> | null> {
+  const wanted = (id ?? '').trim()
+  if (!wanted) return null
+  try {
+    const { body } = await fetchModels(userId, false, 'all')
+    const list = (body.data ?? []) as Array<Record<string, unknown>>
+    const exact = list.find((m) => m['id'] === wanted)
+    if (exact) return exact
+    const lower = wanted.toLowerCase()
+    return list.find((m) => typeof m['id'] === 'string' && m['id'].toLowerCase() === lower) ?? null
+  } catch {
+    return null
+  }
+}
+
 // =============================================================================
 // 辅助函数
 // =============================================================================
