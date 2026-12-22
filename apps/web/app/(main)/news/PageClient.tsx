@@ -5,6 +5,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getNews, getNewsCategories, getPinnedNewsArticles } from '@ihui/api-client'
@@ -38,12 +39,15 @@ import { NewsList } from './NewsList'
 import { NewsCategoryBar, NewsSidebar } from './NewsSidebar'
 import { NewsFeedToolbar, type NewsDeskView } from './NewsFeedToolbar'
 import { NewsDeskNav, NewsDeskActions } from './NewsDeskNav'
-import { NewsAnswerCard } from './NewsAnswerCard'
 import { PageShell } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
 import { useTranslations } from 'next-intl'
 import { unwrapNewsResult } from './helpers'
 import { NEWS_WEB_STORAGE } from './news-storage'
+
+const NewsAnswerCard = dynamic(() => import('./NewsAnswerCard').then((m) => m.NewsAnswerCard), {
+  ssr: false,
+})
 
 export default function NewsPageClient() {
   const router = useRouter()
@@ -116,15 +120,7 @@ export default function NewsPageClient() {
         sort: feed.sort,
         topic: feed.topic || channelSpec.topic || '',
       }),
-    [
-      page,
-      feed.categoryId,
-      industryCategoryId,
-      feed.search,
-      channelSpec,
-      feed.sort,
-      feed.topic,
-    ],
+    [page, feed.categoryId, industryCategoryId, feed.search, channelSpec, feed.sort, feed.topic],
   )
 
   const { data, isLoading, isFetching, error, refetch } = useQuery({
@@ -194,13 +190,14 @@ export default function NewsPageClient() {
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-title font-semibold tracking-tight text-foreground">{td('home.pageTitle')}</h1>
-          <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">{td('home.pageSubtitle')}</p>
+          <h1 className="text-title font-semibold tracking-tight text-foreground">
+            {td('home.pageTitle')}
+          </h1>
+          <p className="mt-0.5 line-clamp-1 text-caption text-muted-foreground">
+            {td('home.pageSubtitle')}
+          </p>
         </div>
-        <NewsDeskActions
-          onRefresh={handleRefresh}
-          isRefreshing={isFetching || desk.isLoading}
-        />
+        <NewsDeskActions onRefresh={handleRefresh} isRefreshing={isFetching || desk.isLoading} />
       </div>
       <NewsDeskNav />
       <div className="@container news-desk space-y-3">
