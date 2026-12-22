@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -233,7 +234,7 @@ export function RegisterAccountForm({
           {...register('account')}
         />
         {errors.account && (
-          <p className="text-label text-destructive">{resolveError(errors.account.message!)}</p>
+          <p className="text-label text-destructive">{resolveError(toUserFriendlyMessage(errors.account)!)}</p>
         )}
       </div>
 
@@ -260,7 +261,7 @@ export function RegisterAccountForm({
           </Button>
         </div>
         {errors.code && (
-          <p className="text-label text-destructive">{resolveError(errors.code.message!)}</p>
+          <p className="text-label text-destructive">{resolveError(toUserFriendlyMessage(errors.code)!)}</p>
         )}
       </div>
 
@@ -275,7 +276,7 @@ export function RegisterAccountForm({
         />
         <PasswordStrengthIndicator password={password} />
         {errors.password && (
-          <p className="text-label text-destructive">{resolveError(errors.password.message!)}</p>
+          <p className="text-label text-destructive">{resolveError(toUserFriendlyMessage(errors.password)!)}</p>
         )}
       </div>
 
@@ -290,7 +291,7 @@ export function RegisterAccountForm({
         />
         {errors.confirmPassword && (
           <p className="text-label text-destructive">
-            {resolveError(errors.confirmPassword.message!)}
+            {resolveError(toUserFriendlyMessage(errors.confirmPassword)!)}
           </p>
         )}
       </div>

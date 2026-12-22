@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import { Check, Crown, Loader2, Server, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { isRetiredCatalogOffer, MONETIZATION_PRODUCTS } from '@ihui/shared'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
@@ -221,7 +222,7 @@ export function PricingContent(): React.JSX.Element {
           </div>
         ) : error ? (
           <div className="col-span-full rounded-md bg-destructive/10 p-3 text-body text-destructive">
-            <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : error.message}</p>
+            <p>{error.message === 'PRICING_LOAD_FAILED' ? t('loadError') : toUserFriendlyMessage(error)}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => void loadLevels()}>
                 {tc('retry')}

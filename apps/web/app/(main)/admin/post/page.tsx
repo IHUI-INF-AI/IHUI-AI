@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -66,7 +67,7 @@ export default function PostPage() {
       setOpen(false)
       toast.success(editing ? '修改成功' : '新增成功')
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const delMut = useBatchMutation({
     endpoint: RESOURCE,

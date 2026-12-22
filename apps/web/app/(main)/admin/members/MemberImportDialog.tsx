@@ -63,7 +63,7 @@ export function MemberImportDialog({
       onSuccess?.()
     },
     onError: (e: Error) => {
-      setErr(e.message)
+      setErr(toUserFriendlyMessage(e))
       toast.error(toUserFriendlyMessage(e))
     },
   })

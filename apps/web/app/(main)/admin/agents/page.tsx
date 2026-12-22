@@ -72,7 +72,7 @@ export default function AdminAgentsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'agents'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

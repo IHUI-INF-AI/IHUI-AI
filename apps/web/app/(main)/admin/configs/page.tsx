@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
@@ -59,7 +60,7 @@ export default function AdminConfigsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'configs'] })
       close()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const delMut = useMutation({

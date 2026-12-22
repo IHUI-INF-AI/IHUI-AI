@@ -3,6 +3,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Copy, Play, Terminal } from 'lucide-react'
@@ -63,7 +64,7 @@ export function NewsAgentPlayground() {
       })
       setCopied(false)
     } catch (err) {
-      setError(t('playground.error', { message: err instanceof Error ? err.message : String(err) }))
+      setError(t('playground.error', { message: err instanceof Error ? toUserFriendlyMessage(err) : String(err) }))
     } finally {
       setLoading(false)
     }

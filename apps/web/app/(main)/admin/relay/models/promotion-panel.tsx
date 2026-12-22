@@ -226,7 +226,7 @@ export function PromotionPanel() {
           </div>
         ) : isError ? (
           <p role="alert" className="py-3 text-label text-destructive">
-            活动列表加载失败：{error instanceof Error ? error.message : '请稍后重试'}
+            活动列表加载失败：{error instanceof Error ? toUserFriendlyMessage(error) : '请稍后重试'}
           </p>
         ) : list.length === 0 ? (
           <p className="py-3 text-label text-muted-foreground">

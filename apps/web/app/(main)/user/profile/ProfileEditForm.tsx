@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { type UseFormReturn } from 'react-hook-form'
 import { Loader2, Check } from 'lucide-react'
@@ -78,7 +79,7 @@ export function ProfileEditForm({ form, onSubmit, isSubmitting, saved, errorMsg 
             {t('changePhone')}
           </Button>
         </div>
-        {errors.phone && <p className="text-label text-destructive">{errors.phone.message}</p>}
+        {errors.phone && <p className="text-label text-destructive">{toUserFriendlyMessage(errors.phone)}</p>}
       </div>
 
       <div className="space-y-1.5">

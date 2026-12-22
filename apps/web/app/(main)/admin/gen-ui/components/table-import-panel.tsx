@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
@@ -342,7 +343,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           )}
           {saveReadOnly.isError && (
             <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
-              保存只读保护失败：{saveReadOnly.error.message}
+              保存只读保护失败：{toUserFriendlyMessage(saveReadOnly.error)}
             </div>
           )}
           <DataTable<GenTableColumnRow>
@@ -442,12 +443,12 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           )}
           {saveColumn.isError && (
             <div className="rounded-md bg-destructive/10 px-2 py-1 text-size-caption text-destructive">
-              保存字段失败：{saveColumn.error.message}
+              保存字段失败：{toUserFriendlyMessage(saveColumn.error)}
             </div>
           )}
           {dictTypesQuery.isError && (
             <div className="text-size-caption text-destructive">
-              字典类型读取失败：{dictTypesQuery.error.message}
+              字典类型读取失败：{toUserFriendlyMessage(dictTypesQuery.error)}
             </div>
           )}
         </div>
@@ -557,7 +558,7 @@ export function TableImportPanel({ open, onDraftCreated }: TableImportPanelProps
           ) : null}
           {auditQuery.isError && (
             <div className="text-size-caption text-destructive">
-              审计记录读取失败：{auditQuery.error.message}
+              审计记录读取失败：{toUserFriendlyMessage(auditQuery.error)}
             </div>
           )}
         </div>

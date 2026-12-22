@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, Loader2, RefreshCw, ShieldAlert, X } from 'lucide-react'
@@ -208,7 +209,7 @@ export function SharedMasterApprovalsView() {
                     ) : null}
 
                     {failure?.id === item.id ? (
-                      <p className="text-label text-destructive">{failure.message}</p>
+                      <p className="text-label text-destructive">{toUserFriendlyMessage(failure)}</p>
                     ) : null}
 
                     {open ? (

@@ -65,7 +65,7 @@ export default function EduLearnRemindPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'remind'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/learn/reminds/${id}`, { method: 'DELETE' }),

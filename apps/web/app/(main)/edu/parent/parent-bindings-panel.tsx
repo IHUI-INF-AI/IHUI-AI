@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link2, Loader2, UserPlus, CheckCircle2, XCircle } from 'lucide-react'
@@ -198,7 +199,7 @@ export function ParentBindingsPanel({
         </CardHeader>
         <CardContent>
           {actionError && (
-            <ErrorState dense message={labels.actionFailed} hint={actionError.message} />
+            <ErrorState dense message={labels.actionFailed} hint={toUserFriendlyMessage(actionError)} />
           )}
           {error ? (
             <ErrorState

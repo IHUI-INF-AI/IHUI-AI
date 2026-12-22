@@ -11,6 +11,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { Activity, Database as DatabaseIcon, Gauge, Info } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -54,7 +55,7 @@ export function QuotaCard({ slug }: QuotaCardProps) {
         </CardHeader>
         <CardContent>
           <p className="text-label text-rose-600 dark:text-rose-500">
-            {error?.message ?? t('unavailable')}
+            {toUserFriendlyMessage(error) ?? t('unavailable')}
           </p>
         </CardContent>
       </Card>

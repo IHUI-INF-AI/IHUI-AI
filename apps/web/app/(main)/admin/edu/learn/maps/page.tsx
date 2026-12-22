@@ -66,7 +66,7 @@ export default function EduLearnMapsPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'maps'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/learn/maps/${id}`, { method: 'DELETE' }),

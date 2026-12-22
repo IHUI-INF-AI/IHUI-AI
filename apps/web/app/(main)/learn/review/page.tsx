@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, CheckCircle2, Brain, Calendar, Flame, Gauge } from 'lucide-react'
@@ -102,7 +103,7 @@ export default function ReviewPage() {
         setReviews(due?.list ?? [])
         setStats(st ?? null)
       })
-      .catch((e: Error) => !cancelled && setError(e.message))
+      .catch((e: Error) => !cancelled && setError(toUserFriendlyMessage(e)))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true

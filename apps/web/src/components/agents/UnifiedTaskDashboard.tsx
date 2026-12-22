@@ -479,7 +479,7 @@ export function UnifiedTaskDashboard() {
           className="rounded-md bg-destructive/10 px-3 py-2 text-label text-destructive"
           data-testid="unified-task-error"
         >
-          {kanban.error.message}
+          {toUserFriendlyMessage(kanban.error)}
         </div>
       )}
 

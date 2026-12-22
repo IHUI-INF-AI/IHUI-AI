@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -46,7 +47,7 @@ export default function RefundDetailPage() {
         body: JSON.stringify({ action: act, reason: reason.trim() || undefined }),
       }),
     onSuccess: onActionSuccess,
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const rejectMut = useMutation({
@@ -56,7 +57,7 @@ export default function RefundDetailPage() {
         body: JSON.stringify({ reason: reason.trim() || undefined }),
       }),
     onSuccess: onActionSuccess,
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function openAudit() {

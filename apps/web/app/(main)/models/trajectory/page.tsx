@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDurationCompactMs } from '@ihui/shared/utils/format-duration'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -383,7 +384,7 @@ export default function TrajectoryPage() {
             {/* 错误态 */}
             {listError && !listLoading && (
               <TrajectoryErrorState
-                error={listErr?.message ?? t('trajectory.error')}
+                error={toUserFriendlyMessage(listErr) ?? t('trajectory.error')}
                 onRetry={() => refetchList()}
                 t={t}
               />

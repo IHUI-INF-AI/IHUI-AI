@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { StickyNote, Loader2, Globe, Lock, Edit } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -48,7 +49,7 @@ export function NotesList({
   if (error) {
     return (
       <ErrorState
-        message={error.message || tcom('loadFailed')}
+        message={toUserFriendlyMessage(error) || tcom('loadFailed')}
         onRetry={onRetry}
         retryLabel={tcom('retry')}
       />

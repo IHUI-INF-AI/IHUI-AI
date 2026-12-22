@@ -50,7 +50,7 @@ export default function EduClassMembersPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'class', 'members', classId] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const removeMut = useMutation({
     mutationFn: (id: string) =>

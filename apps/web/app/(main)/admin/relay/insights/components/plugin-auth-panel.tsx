@@ -8,7 +8,7 @@ import { useQuery } from '@tanstack/react-query'
 import { KeyRound } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { PluginAuthRow, type AuthProviderView, type PendingView } from './plugin-auth-row'
 import type { AuthUsageView } from './plugin-auth-usage'
 
@@ -58,7 +58,7 @@ export function PluginAuthPanel() {
       if (!r.success) throw apiFailureToError(r)
       return r.data
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      setErr(e instanceof Error ? toUserFriendlyMessage(e) : String(e))
       return null
     } finally {
       setBusy('')

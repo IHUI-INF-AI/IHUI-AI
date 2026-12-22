@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Puzzle, RefreshCw } from 'lucide-react'
@@ -58,7 +59,7 @@ export function AgentLibraryPluginsCheck({ status }: { status: LibraryStatus }) 
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? q.error.message : '插件目录检查失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '插件目录检查失败'}
         </p>
       ) : items.length === 0 ? (
         <p className="text-label text-muted-foreground">plugins 目录下还没有插件。</p>

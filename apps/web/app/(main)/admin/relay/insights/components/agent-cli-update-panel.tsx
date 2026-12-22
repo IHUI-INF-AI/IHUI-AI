@@ -153,7 +153,7 @@ export function AgentCliUpdatePanel() {
         </p>
       ) : q.error ? (
         <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-          {q.error instanceof Error ? q.error.message : '读取 Agent CLI 列表失败'}
+          {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取 Agent CLI 列表失败'}
         </p>
       ) : agents.length === 0 ? (
         <p className="text-label text-muted-foreground">

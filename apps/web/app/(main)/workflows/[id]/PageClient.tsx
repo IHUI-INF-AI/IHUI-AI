@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -547,7 +548,7 @@ export default function WorkflowDetailPage() {
                 <ErrorState
                   dense
                   message={t('instanceActionFailed')}
-                  hint={instanceActionError.message}
+                  hint={toUserFriendlyMessage(instanceActionError)}
                 />
               )}
               {insts.map((i: Instance) => (

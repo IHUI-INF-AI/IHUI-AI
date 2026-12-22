@@ -168,7 +168,7 @@ export function ProviderCardV2({
     },
     onError: (e: Error) =>
       toast.error(t('testFailed'), {
-        description: e.message,
+        description: toUserFriendlyMessage(e),
         icon: <XCircle className="h-4 w-4 text-red-600" />,
       }),
   })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Workflow, Zap, Edit, Eye } from 'lucide-react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
@@ -129,7 +130,7 @@ export function WorkflowsTable({
       data={list}
       rowKey={(w) => w.id}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <span className="inline-flex flex-col items-center gap-2">
           <Workflow className="h-6 w-6 opacity-40" />

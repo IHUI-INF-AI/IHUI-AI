@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertCircle, CreditCard, Loader2, Plus, X } from 'lucide-react'
@@ -64,7 +65,7 @@ export default function BankCardsPage() {
         if (!r.success) throw new Error(r.error || tb('loadFailed'))
         setItems(Array.isArray(r.data) ? r.data : [])
       } catch (err) {
-        setError(err instanceof Error && err.message ? err.message : tb('loadFailed'))
+        setError(err instanceof Error && toUserFriendlyMessage(err) ? toUserFriendlyMessage(err) : tb('loadFailed'))
       } finally {
         setLoading(false)
         setRefreshing(false)

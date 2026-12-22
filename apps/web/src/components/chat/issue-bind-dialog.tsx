@@ -13,6 +13,7 @@
  * 绑定只落会话业务元数据(chat_conversations.metadata.issueBinding),不碰身份元数据。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import {
@@ -197,7 +198,7 @@ export function IssueBindDialog({
       success(t('issueBindSuccess'))
       onOpenChange(false)
     },
-    onError: (err: Error) => toastError(err.message || t('issueBindFailed')),
+    onError: (err: Error) => toastError(toUserFriendlyMessage(err) || t('issueBindFailed')),
   })
 
   const unbindMutation = useMutation({
@@ -210,7 +211,7 @@ export function IssueBindDialog({
       invalidateConversations()
       success(t('issueUnbindSuccess'))
     },
-    onError: (err: Error) => toastError(err.message || t('issueUnbindFailed')),
+    onError: (err: Error) => toastError(toUserFriendlyMessage(err) || t('issueUnbindFailed')),
   })
 
   const handleSearch = () => {

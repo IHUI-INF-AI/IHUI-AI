@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
@@ -183,7 +184,7 @@ export function NewsList({
         </div>
       ) : error ? (
         <ErrorState
-          message={error.message || tc('loadFailed')}
+          message={toUserFriendlyMessage(error) || tc('loadFailed')}
           onRetry={onRetry}
           retryLabel={tc('retry')}
         />

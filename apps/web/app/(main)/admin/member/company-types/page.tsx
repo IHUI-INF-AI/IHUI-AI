@@ -62,7 +62,7 @@ export default function AdminMemberCompanyTypesPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'member', 'company-types'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

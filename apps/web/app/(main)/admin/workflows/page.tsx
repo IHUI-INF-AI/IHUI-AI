@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
@@ -55,7 +56,7 @@ export default function AdminWorkflowsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'workflows'] })
       close()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: async (id: string) => {

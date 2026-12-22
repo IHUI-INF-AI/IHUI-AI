@@ -66,7 +66,7 @@ function WechatQrConnectDialog({
           await onOnline()
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : '获取扫码状态失败')
+        if (!cancelled) setError(e instanceof Error ? toUserFriendlyMessage(e) : '获取扫码状态失败')
       }
     }
     void tick()
@@ -141,7 +141,7 @@ export function WechatMasterConnectSection() {
     try {
       setAccounts(await fetchWechatAccounts())
     } catch (e) {
-      setError(e instanceof Error ? e.message : '获取微信账号失败')
+      setError(e instanceof Error ? toUserFriendlyMessage(e) : '获取微信账号失败')
     } finally {
       setLoading(false)
     }

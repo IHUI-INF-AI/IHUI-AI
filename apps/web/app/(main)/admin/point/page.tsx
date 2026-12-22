@@ -74,7 +74,7 @@ export default function AdminPointPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'point', 'channels'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

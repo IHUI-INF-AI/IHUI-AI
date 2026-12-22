@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
@@ -146,7 +147,7 @@ function McpResourceBrowser() {
     return (
       <div className="rounded-lg bg-card p-6 text-center">
         <p className="text-body text-destructive">
-          {error instanceof Error && error.message ? error.message : tm('loadFailed')}
+          {error instanceof Error && toUserFriendlyMessage(error) ? toUserFriendlyMessage(error) : tm('loadFailed')}
         </p>
         <Button variant="outline" size="sm" className="mt-3" onClick={() => void refetch()}>
           {tm('retry')}

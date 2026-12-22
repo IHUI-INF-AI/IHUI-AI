@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -76,7 +77,7 @@ export default function KBEditByIdPage() {
       qc.invalidateQueries({ queryKey: ['kb'] })
       router.push(`/knowledge-base/${id}`)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function addTag() {

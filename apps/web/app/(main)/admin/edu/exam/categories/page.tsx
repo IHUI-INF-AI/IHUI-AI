@@ -61,7 +61,7 @@ export default function EduExamCategoriesPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'categories'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) => eduApi(`/api/admin/exam/categories/${id}`, { method: 'DELETE' }),

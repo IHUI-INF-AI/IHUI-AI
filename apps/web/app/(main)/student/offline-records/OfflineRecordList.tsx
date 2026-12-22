@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loader2, CalendarClock, Edit, Clock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -49,7 +50,7 @@ export function OfflineRecordList({
   if (error) {
     return (
       <ErrorState
-        message={error.message || tcom('loadFailed')}
+        message={toUserFriendlyMessage(error) || tcom('loadFailed')}
         onRetry={onRetry}
         retryLabel={tcom('retry')}
       />

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 
@@ -176,7 +177,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         // 强证据(HTTP 状态码/稳定错误码)缺席时如实落 unknown,不拿弱文案猜桶。
         // 注:服务端 crashBodySchema(zod object)默认剥离未知键 ⇒ 多出的两键不会 400,
         // 今天仅随请求体发出;apps/api 扩两枚举键即可接入落库(不在本票前端范围)。
-        const attribution = resolveErrorAttribution({ message: error?.message ?? '' })
+        const attribution = resolveErrorAttribution({ message: toUserFriendlyMessage(error) ?? '' })
         void fetch('/api/crash-reports', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

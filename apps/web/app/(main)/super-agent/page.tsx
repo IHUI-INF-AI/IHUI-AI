@@ -10,6 +10,7 @@
  * 只消费控制面真实支持的能力：读面板、读派工/租约、停单、确认已记账请求。
  * 报工/心跳/派单是 worker 侧通道，面板不造对应按钮。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -156,7 +157,7 @@ export default function SuperAgentPanelPage() {
           className="rounded-md bg-amber-50 px-3 py-2 text-body text-amber-900"
           data-testid="panel-stale"
         >
-          {t('staleWarning', { message: panel.failure.message })}
+          {t('staleWarning', { message: toUserFriendlyMessage(panel.failure) })}
         </div>
       ) : null}
 
@@ -169,7 +170,7 @@ export default function SuperAgentPanelPage() {
           <div className="space-y-2 rounded-lg px-4 py-8 text-center" data-testid="panel-auth">
             <p className="text-body font-medium">{t('authTitle')}</p>
             <p className="text-caption text-muted-foreground">{t('authHint')}</p>
-            <p className="text-caption text-muted-foreground">{panel.failure.message}</p>
+            <p className="text-caption text-muted-foreground">{toUserFriendlyMessage(panel.failure)}</p>
           </div>
         ) : (
           <div
@@ -178,7 +179,7 @@ export default function SuperAgentPanelPage() {
           >
             <p className="text-body font-medium text-red-700">{t('errorTitle')}</p>
             <p className="text-caption text-muted-foreground">{t('errorHint')}</p>
-            <p className="text-caption text-muted-foreground">{panel.failure.message}</p>
+            <p className="text-caption text-muted-foreground">{toUserFriendlyMessage(panel.failure)}</p>
             <Button variant="outline" onClick={() => void panel.refetch()}>
               {t('retry')}
             </Button>

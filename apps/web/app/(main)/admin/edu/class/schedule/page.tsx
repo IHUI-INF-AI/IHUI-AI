@@ -66,7 +66,7 @@ export default function EduClassSchedulePage() {
       qc.invalidateQueries({ queryKey: ['edu', 'class', 'schedule'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>

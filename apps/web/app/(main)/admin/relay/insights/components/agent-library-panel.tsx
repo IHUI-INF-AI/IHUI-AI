@@ -116,7 +116,7 @@ export function AgentLibraryPanel() {
           </div>
         ) : q.error ? (
           <p className="rounded-md bg-destructive/5 p-3 text-body text-destructive">
-            {q.error instanceof Error ? q.error.message : '读取 Library 失败'}
+            {q.error instanceof Error ? toUserFriendlyMessage(q.error) : '读取 Library 失败'}
           </p>
         ) : status ? (
           <>

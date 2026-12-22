@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -256,7 +257,7 @@ export default function TradersPage() {
                   ctx={{ channel: 'list', errorCode: 'page.traders.error' }}
                   variant="danger"
                   title={t('error')}
-                  description={applyError?.message ?? ''}
+                  description={toUserFriendlyMessage(applyError) ?? ''}
                 />
               ))}
 

@@ -70,7 +70,7 @@ export default function AdminCategoriesPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'agents', 'categories'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const togglePaidMut = useMutation({

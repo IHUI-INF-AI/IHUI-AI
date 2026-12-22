@@ -1,5 +1,6 @@
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -105,7 +106,7 @@ export function RealnameForm({ isResubmit }: { isResubmit: boolean }) {
               {...register('realName')}
             />
             {errors.realName && (
-              <p className="text-label text-destructive">{errors.realName.message}</p>
+              <p className="text-label text-destructive">{toUserFriendlyMessage(errors.realName)}</p>
             )}
           </div>
 
@@ -117,7 +118,7 @@ export function RealnameForm({ isResubmit }: { isResubmit: boolean }) {
               {...register('idCard')}
             />
             {errors.idCard && (
-              <p className="text-label text-destructive">{errors.idCard.message}</p>
+              <p className="text-label text-destructive">{toUserFriendlyMessage(errors.idCard)}</p>
             )}
           </div>
 

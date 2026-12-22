@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -247,7 +248,7 @@ export function PDFViewer({
       })
       .catch((e: Error) => {
         if (cancelled) return
-        setError(t('pdfLoadFailed', { message: e?.message ?? t('unknownError') }))
+        setError(t('pdfLoadFailed', { message: toUserFriendlyMessage(e) ?? t('unknownError') }))
         setLoading(false)
       })
 
@@ -289,7 +290,7 @@ export function PDFViewer({
         if (!cancelled) {
           setRendering(false)
           if (e?.name !== 'RenderingCancelledException') {
-            setError(t('renderFailed', { message: e?.message ?? t('unknownError') }))
+            setError(t('renderFailed', { message: toUserFriendlyMessage(e) ?? t('unknownError') }))
           }
         }
       })

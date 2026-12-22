@@ -62,7 +62,7 @@ export default function EduExamArrangementsPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'exam', 'arrangements'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>

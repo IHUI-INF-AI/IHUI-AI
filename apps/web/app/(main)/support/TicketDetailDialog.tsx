@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Star, Send } from 'lucide-react'
@@ -74,7 +75,7 @@ export function TicketDetailDialog({
       setReply('')
       qc.invalidateQueries({ queryKey: ['cs-ticket', ticket.id] })
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const ratingMut = useMutation({
@@ -87,7 +88,7 @@ export function TicketDetailDialog({
       qc.invalidateQueries({ queryKey: ['cs-ticket', ticket.id] })
       setErr(null)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const comments = data?.comments ?? []

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
@@ -53,7 +54,7 @@ export default function AdminAnnouncementsPage() {
       qc.invalidateQueries({ queryKey: ['announcements'] })
       close()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => api(`/api/admin/announcements/${id}`, { method: 'DELETE' }),

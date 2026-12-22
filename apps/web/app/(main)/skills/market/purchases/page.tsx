@@ -26,7 +26,7 @@ import { AuthGatePrompt, PageShell } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchMySkillPurchases, requestSkillRefund } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { formatPrice } from '@ihui/shared/utils'
+import { formatPrice, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { createDateFormatter } from '@/lib/date-format'
 
 const REQUEST_STATUS_LABEL: Record<string, string> = {
@@ -64,7 +64,7 @@ export default function MySkillPurchasesPage() {
       )
       void qc.invalidateQueries({ queryKey: ['skills-market', 'my-purchases'] })
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => setError(toUserFriendlyMessage(e)),
   })
 
   const items = query.data?.items ?? []

@@ -77,7 +77,7 @@ export default function AgentRulesPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'agent-rules'] })
       resetForm()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteRuleMut = useMutation({
     mutationFn: (id: string) => api(`/api/agent-ext/rules/${id}`, { method: 'DELETE' }),

@@ -307,7 +307,7 @@ function ReplyComposer({
       </div>
       {err && (
         <p className="text-label text-destructive">
-          {(form.formState.errors.content?.message as string) ?? ''}
+          {(toUserFriendlyMessage(form.formState.errors.content) as string) ?? ''}
         </p>
       )}
     </form>

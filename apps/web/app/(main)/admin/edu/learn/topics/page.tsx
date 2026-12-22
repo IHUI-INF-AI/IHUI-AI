@@ -76,7 +76,7 @@ export default function EduLearnTopicsPage() {
       qc.invalidateQueries({ queryKey: ['edu', 'learn', 'topics'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
   const deleteMut = useMutation({
     mutationFn: (id: string) =>

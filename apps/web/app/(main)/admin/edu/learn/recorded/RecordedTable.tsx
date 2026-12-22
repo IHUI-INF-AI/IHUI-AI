@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Image from 'next/image'
 import { Edit, FileStack } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -176,7 +177,7 @@ export function RecordedTable({
       data={rows}
       rowKey={(r, index) => String(r.id ?? index)}
       loading={isLoading}
-      errorState={error ? error.message : undefined}
+      errorState={error ? toUserFriendlyMessage(error) : undefined}
       emptyState={
         <>
           <FileStack className="empty-state-icon" />

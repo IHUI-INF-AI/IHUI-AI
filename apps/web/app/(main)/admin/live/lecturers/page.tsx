@@ -73,7 +73,7 @@ export default function AdminLiveLecturersPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'live', 'lecturers'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

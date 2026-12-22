@@ -168,7 +168,7 @@ export function OrdersTab({
       qc.invalidateQueries({ queryKey: ['admin', 'orders'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({

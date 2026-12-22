@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import Link from 'next/link'
@@ -659,7 +660,7 @@ function SidebarChatHistoryContent({ collapsed, attentionById }: SidebarChatHist
         if (done) success(successMsg)
       })
       .catch((err: unknown) => {
-        error(err instanceof Error && err.message ? err.message : tc('toast.exportFailed'))
+        error(err instanceof Error && toUserFriendlyMessage(err) ? toUserFriendlyMessage(err) : tc('toast.exportFailed'))
       })
       .finally(() => setBusyId(null))
   }

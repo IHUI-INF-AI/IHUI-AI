@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useMutation } from '@tanstack/react-query'
@@ -81,7 +82,7 @@ export default function ChatSettingsPage() {
       toast.success(t('saved'))
       router.push('/chat')
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   function update<K extends keyof ChatSettings>(key: K, value: string) {

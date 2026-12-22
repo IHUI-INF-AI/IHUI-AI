@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeOpenFormHandler } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -54,7 +55,7 @@ export default function AdminOAuthAppsPage() {
       setForm(EMPTY_FORM)
       setErr(null)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -72,7 +73,7 @@ export default function AdminOAuthAppsPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'oauth', 'apps'] })
       setDelTarget(null)
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const submit = (e: React.FormEvent) => {

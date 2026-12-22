@@ -59,7 +59,7 @@ export default function AdminCirclesPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'circles'] })
       closeDialog()
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
