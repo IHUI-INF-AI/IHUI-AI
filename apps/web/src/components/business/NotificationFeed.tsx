@@ -244,27 +244,34 @@ export function NotificationFeed({ tab, partition, view }: NotificationFeedProps
         onClick={() => !n.isRead && readMut.mutate(n.id)}
         action={actionOf(n)}
         status={st ? { text: st.text, tone: st.tone } : undefined}
-        className="rounded-none first:rounded-t-lg last:rounded-b-lg"
       />
     )
   }
 
   // 已归档分区不按已读/未读分节:这里的组织维度是"何时收走的",未读只是行的一个属性。
   if (partition === 'archived') {
-    return <div className="space-y-1 rounded-lg bg-card">{rows.map(renderRow)}</div>
+    return (
+      <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
+        {rows.map(renderRow)}
+      </div>
+    )
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {/* active 分区把未读单独收在「需要了解」一节:红点与这条分组同源(都只数未归档未读)。 */}
       {unreadRows.length > 0 && (
         <div className="space-y-1">
           <p className="px-1 text-label font-semibold text-muted-foreground">{t('important')}</p>
-          <div className="space-y-1 rounded-lg bg-card">{unreadRows.map(renderRow)}</div>
+          <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
+            {unreadRows.map(renderRow)}
+          </div>
         </div>
       )}
       {readRows.length > 0 && (
-        <div className="space-y-1 rounded-lg bg-card">{readRows.map(renderRow)}</div>
+        <div className="divide-y divide-line-divider overflow-hidden rounded-lg bg-card">
+          {readRows.map(renderRow)}
+        </div>
       )}
     </div>
   )

@@ -11,6 +11,8 @@
  * GET /api/news/resets/:provider/recent     近 7 天轮询窗口（待生效 + 近 7 天事件/动态）
  * GET /api/news/agent/resets                给 Agent 的 Markdown 总览（?format=json 返回 JSON）
  * GET /api/news/agent/resets/:provider      给 Agent 的 Markdown 单服务详情
+ * GET /api/news/agent/resets/:provider/recent 与 /api/news/agent/{provider}-resets/recent
+ *                                           AIHOT 兼容的近 7 天轮询窗口（JSON）
  *
  * 全部匿名只读、带稳定 ETag 与 Cache-Control；If-None-Match 命中返回 304。
  */
@@ -118,6 +120,35 @@ async function sendAgentProviderDetail(
   }
 }
 
+/** 近 7 天轮询窗口:公开接口与 AIHOT 兼容别名共用同一份取数与条件缓存实现 */
+async function sendProviderRecent(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  provider: string,
+) {
+  if (!getNewsResetProviderMeta(provider)) {
+    reply.code(404)
+    return error(404, '未找到该服务的重置监控')
+  }
+  try {
+    const recent = await getNewsResetRecent(provider)
+    if (!recent) {
+      reply.code(404)
+      return error(404, '该服务的重置快照尚未同步，请稍后再试')
+    }
+    return sendConditional({
+      request,
+      reply,
+      body: JSON.stringify(success(recent)),
+      contentType: 'application/json; charset=utf-8',
+    })
+  } catch (err) {
+    request.log.error({ err, provider }, 'news-resets recent failed')
+    reply.code(500)
+    return error(500, '额度重置增量接口暂时不可用，请稍后重试')
+  }
+}
+
 export const newsResetsRoutes: FastifyPluginAsync = async (server) => {
   server.get('/news/resets', async (request, reply) => {
     try {
@@ -206,29 +237,7 @@ export const newsResetsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/news/resets/:provider/recent', async (request, reply) => {
-    const provider = providerRouteParam(request.params)
-    if (!getNewsResetProviderMeta(provider)) {
-      reply.code(404)
-      return error(404, '未找到该服务的重置监控')
-    }
-    try {
-      const recent = await getNewsResetRecent(provider)
-      if (!recent) {
-        reply.code(404)
-        return error(404, '该服务的重置快照尚未同步，请稍后再试')
-      }
-      const body = JSON.stringify(success(recent))
-      return sendConditional({
-        request,
-        reply,
-        body,
-        contentType: 'application/json; charset=utf-8',
-      })
-    } catch (err) {
-      request.log.error({ err, provider }, 'news-resets recent failed')
-      reply.code(500)
-      return error(500, '额度重置增量接口暂时不可用，请稍后重试')
-    }
+    return sendProviderRecent(request, reply, providerRouteParam(request.params))
   })
 
   server.get('/news/agent/resets', async (request, reply) => {
@@ -264,10 +273,17 @@ export const newsResetsRoutes: FastifyPluginAsync = async (server) => {
     return sendAgentProviderDetail(request, reply, providerRouteParam(request.params))
   })
 
+  server.get('/news/agent/resets/:provider/recent', async (request, reply) => {
+    return sendProviderRecent(request, reply, providerRouteParam(request.params))
+  })
+
   // 与 AIHOT 五家重置专用 Agent 路径兼容的别名,统一落到同一份详情归一与渲染实现
   for (const item of NEWS_RESET_PROVIDERS) {
     server.get(`/news/agent/${item.id}-resets`, async (request, reply) => {
       return sendAgentProviderDetail(request, reply, item.id)
+    })
+    server.get(`/news/agent/${item.id}-resets/recent`, async (request, reply) => {
+      return sendProviderRecent(request, reply, item.id)
     })
   }
 }

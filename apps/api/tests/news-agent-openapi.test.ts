@@ -29,7 +29,7 @@ describe('news-agent-openapi', () => {
     expect(spec.info.version).toBe('3.6.0')
   })
 
-  it('覆盖统一入口、专用短地址、重置监控、镜像同步（含 selected 兼容入口）、OpenAPI、多流订阅矩阵、公开 MCP 与自动成刊共 29 条路径', () => {
+  it('覆盖统一入口、专用短地址、重置监控与 recent 兼容入口、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP 与自动成刊共 40 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -47,11 +47,17 @@ describe('news-agent-openapi', () => {
       '/api/news/agent/topics',
       '/api/news/agent/resets',
       '/api/news/agent/resets/{provider}',
+      '/api/news/agent/resets/{provider}/recent',
       '/api/news/agent/codex-resets',
+      '/api/news/agent/codex-resets/recent',
       '/api/news/agent/antigravity-resets',
+      '/api/news/agent/antigravity-resets/recent',
       '/api/news/agent/claude-resets',
+      '/api/news/agent/claude-resets/recent',
       '/api/news/agent/grok-bot-resets',
+      '/api/news/agent/grok-bot-resets/recent',
       '/api/news/agent/minimax-resets',
+      '/api/news/agent/minimax-resets/recent',
       '/api/news/agent/snapshot',
       '/api/news/agent/ledger',
       '/api/news/selected/snapshot',

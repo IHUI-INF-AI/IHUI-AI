@@ -11,7 +11,11 @@ import {
   usageFeedFilePath,
   usageFeedToken,
 } from '../src/services/relay-magpie-usage-feed.js'
-import { encodeUsageCursor, resolveUsageCursor } from '../src/services/relay-magpie-usage.js'
+import {
+  assertUsageCursorFeedWindow,
+  encodeUsageCursor,
+  resolveUsageCursor,
+} from '../src/services/relay-magpie-usage.js'
 
 const dirs: string[] = []
 async function tempFeed(): Promise<string> {
@@ -77,6 +81,21 @@ describe('Magpie 用量 feed 删除指令', () => {
     const state = await readUsageFeed(feed, now)
     expect(state.tombstones).toEqual([])
     expect(state.feedId).toBe(first.feedId)
+  })
+
+  it('压缩记录 prunedBefore，早于该时间的游标返回 cursor_expired', async () => {
+    const feed = await tempFeed()
+    const now = Date.UTC(2026, 11, 22, 10, 0, 0)
+    const expiredAt = now - USAGE_FEED_RETENTION_MS - 1000
+    await syncUsageFeedTombstones(feed, [{ id: 'u_old', seq: 1 }], expiredAt)
+    expect((await readUsageFeed(feed, now)).prunedBefore).toBeNull()
+    await compactUsageFeed(feed, now)
+    const state = await readUsageFeed(feed, now)
+    expect(state.prunedBefore).toBe(expiredAt)
+    const cursor = resolveUsageCursor('start', {}, now, state.feedId)
+    const oldCursor = { ...cursor, mode: 'after' as const, at: expiredAt - 1 }
+    expect(() => assertUsageCursorFeedWindow(oldCursor, state.prunedBefore)).toThrow(/已过期/)
+    expect(() => assertUsageCursorFeedWindow({ ...oldCursor, at: now }, state.prunedBefore)).not.toThrow()
   })
 
   it('游标绑定 feed id：换 feed 返回 cursor_reset，新游标携带 feed 令牌', () => {

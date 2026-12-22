@@ -78,21 +78,18 @@ export default function NotificationsPage() {
   const unread = unreadData?.count ?? 0
 
   return (
-    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-3 px-4 py-3">
       <BackButton />
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h1 className="flex min-w-0 items-center gap-2 text-display font-bold tracking-tight">
             <Bell className="h-6 w-6 shrink-0 text-primary" />
             <span className="truncate">{t('title')}</span>
           </h1>
           {allow && (
-            <p className="mt-1 whitespace-nowrap text-body tabular-nums text-muted-foreground">
+            <p className="whitespace-nowrap text-body tabular-nums text-muted-foreground">
               {unread > 0 ? t('unreadCount', { count: unread }) : t('allRead')}
             </p>
-          )}
-          {readAllFailed && (
-            <p className="mt-1 text-label text-destructive">{t('markAllReadFailed')}</p>
           )}
         </div>
         {allow && (
@@ -112,17 +109,18 @@ export default function NotificationsPage() {
           </Button>
         )}
       </div>
+      {readAllFailed && <p className="text-label text-destructive">{t('markAllReadFailed')}</p>}
 
       {allow && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
         {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
-        <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
+        <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
           {(['active', 'archived'] as const).map((p) => (
             <button
               key={p}
               onClick={() => setPartition(p)}
               className={cn(
-                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
                 partition === p
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -133,13 +131,13 @@ export default function NotificationsPage() {
             </button>
           ))}
         </div>
-        <div className="flex flex-1 flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
+        <div className="flex flex-1 flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-muted/30 p-0.5">
           {TABS.map((tabItem) => (
             <button
               key={tabItem.value}
               onClick={() => setTab(tabItem.value)}
               className={cn(
-                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
                 tab === tabItem.value
                   ? 'bg-background text-foreground shadow-elevation-sm'
                   : 'text-muted-foreground hover:text-foreground',
@@ -149,11 +147,11 @@ export default function NotificationsPage() {
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
+        <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
           <button
             onClick={() => setView('list')}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
               view === 'list'
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
@@ -164,7 +162,7 @@ export default function NotificationsPage() {
           <button
             onClick={() => setView('timeline')}
             className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
               view === 'timeline'
                 ? 'bg-background text-foreground shadow-elevation-sm'
                 : 'text-muted-foreground hover:text-foreground',
