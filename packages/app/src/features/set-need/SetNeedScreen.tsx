@@ -53,9 +53,20 @@ export interface SetNeedScreenProps {
 
 const TITLE_MAX = 50
 
-/** 选项值即选中后写入字段的值,故 id 与 label 同值(与迁移前字符串数组逐字一致) */
-function toItems(values: readonly string[]): readonly CategoryItem[] {
-  return values.map((value) => ({ id: value, label: value }))
+/** 选项值即选中后写入字段的值,展示文案按当前语言映射,不改写提交给后端的原值。 */
+const OPTION_LABEL_KEYS: Record<string, string> = {
+  日: 'setNeed.options.day',
+  周: 'setNeed.options.week',
+  月: 'setNeed.options.month',
+  年: 'setNeed.options.year',
+  开发: 'setNeed.options.dev',
+  设计: 'setNeed.options.design',
+  运营: 'setNeed.options.operation',
+  内容: 'setNeed.options.content',
+  电商: 'setNeed.options.ecommerce',
+  教育: 'setNeed.options.education',
+  营销: 'setNeed.options.marketing',
+  工具: 'setNeed.options.tools',
 }
 
 /**
@@ -64,26 +75,33 @@ function toItems(values: readonly string[]): readonly CategoryItem[] {
  */
 const PICKERS = {
   cycle: {
-    title: '开发周期',
-    placeholder: '周期数',
-    items: toItems(['1', '2', '3', '5', '7', '10']),
+    titleKey: 'setNeed.pickers.cycleTitle',
+    placeholderKey: 'setNeed.pickers.cyclePlaceholder',
+    values: ['1', '2', '3', '5', '7', '10'],
   },
   cycleUnit: {
-    title: '周期单位',
-    placeholder: '周 / 月 / 日',
-    items: toItems(['日', '周', '月', '年']),
+    titleKey: 'setNeed.pickers.cycleUnitTitle',
+    placeholderKey: 'setNeed.pickers.cycleUnitPlaceholder',
+    values: ['日', '周', '月', '年'],
   },
   types: {
-    title: '需求类型',
-    placeholder: '选择需求类型',
-    items: toItems(['开发', '设计', '运营', '内容']),
+    titleKey: 'setNeed.pickers.typesTitle',
+    placeholderKey: 'setNeed.pickers.typesPlaceholder',
+    values: ['开发', '设计', '运营', '内容'],
   },
   categories: {
-    title: '需求分类',
-    placeholder: '选择需求分类',
-    items: toItems(['电商', '教育', '营销', '工具']),
+    titleKey: 'setNeed.pickers.categoriesTitle',
+    placeholderKey: 'setNeed.pickers.categoriesPlaceholder',
+    values: ['电商', '教育', '营销', '工具'],
   },
 } as const
+
+function toLocalizedItems(values: readonly string[], t: TFunction): readonly CategoryItem[] {
+  return values.map((value) => ({
+    id: value,
+    label: OPTION_LABEL_KEYS[value] ? t(OPTION_LABEL_KEYS[value]) : value,
+  }))
+}
 
 export function SetNeedScreen({
   t,
@@ -104,7 +122,7 @@ export function SetNeedScreen({
   return (
     <PageShell
       style={styles.container}
-      title="设置需求"
+      title={t('setNeed.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -116,28 +134,28 @@ export function SetNeedScreen({
       >
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            需求标题<Text style={styles.required}>*</Text>
+            {t('setNeed.titleLabel')}<Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
             value={form.title}
             onChangeText={(v) => onFieldChange('title', v)}
-            placeholder="一句话描述你的需求"
+            placeholder={t('setNeed.titlePlaceholder')}
             placeholderTextColor={tk.text.secondary}
             maxLength={TITLE_MAX}
           />
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            需求描述<Text style={styles.required}>*</Text>
+            {t('setNeed.descLabel')}<Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
             style={[styles.input, styles.textarea]}
             value={form.description}
             onChangeText={(v) => onFieldChange('description', v)}
-            placeholder="详细说明需求背景、功能点、交付要求等(至少 10 字)"
+            placeholder={t('setNeed.descPlaceholder')}
             placeholderTextColor={tk.text.secondary}
             multiline
             numberOfLines={4}
@@ -146,7 +164,7 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            预算区间(元)<Text style={styles.required}>*</Text>
+            {t('setNeed.priceLabel')}<Text style={styles.required}>*</Text>
           </Text>
           <View style={styles.priceRow}>
             <TextField
@@ -154,7 +172,7 @@ export function SetNeedScreen({
               style={[styles.input, styles.priceInput]}
               value={form.lowestPrice}
               onChangeText={(v) => onFieldChange('lowestPrice', v)}
-              placeholder="起步价"
+              placeholder={t('setNeed.priceLowPlaceholder')}
               placeholderTextColor={tk.text.secondary}
               keyboardType="numeric"
             />
@@ -164,7 +182,7 @@ export function SetNeedScreen({
               style={[styles.input, styles.priceInput]}
               value={form.peakPrice}
               onChangeText={(v) => onFieldChange('peakPrice', v)}
-              placeholder="最高价"
+              placeholder={t('setNeed.priceHighPlaceholder')}
               placeholderTextColor={tk.text.secondary}
               keyboardType="numeric"
             />
@@ -172,26 +190,26 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            联系方式<Text style={styles.required}>*</Text>
+            {t('setNeed.contactLabel')}<Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
             value={form.contact}
             onChangeText={(v) => onFieldChange('contact', v)}
-            placeholder="手机号 / 微信号 / 邮箱"
+            placeholder={t('setNeed.contactPlaceholder')}
             placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
           />
         </View>
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>图片（逗号分隔 URL）</Text>
+          <Text style={styles.label}>{t('setNeed.imgsLabel')}</Text>
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
             value={form.imgs}
             onChangeText={(v) => onFieldChange('imgs', v)}
-            placeholder="可选，最多 5 张"
+            placeholder={t('setNeed.imgsPlaceholder')}
             placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
           />
@@ -213,62 +231,62 @@ export function SetNeedScreen({
         </View>
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>
-            任务截止时间<Text style={styles.required}>*</Text>
+            {t('setNeed.closingTimeLabel')}<Text style={styles.required}>*</Text>
           </Text>
           <TextField
             colorScheme={colorScheme}
             style={styles.input}
             value={form.closingTime}
             onChangeText={(v) => onFieldChange('closingTime', v)}
-            placeholder="例如 2026-12-31T23:59:59.000Z"
+            placeholder={t('setNeed.closingTimePlaceholder')}
             placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
           />
         </View>
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>开发周期</Text>
+          <Text style={styles.label}>{t('setNeed.cycleLabel')}</Text>
           <View style={styles.priceRow}>
             <CategoryMenu
               style={styles.priceInput}
-              items={PICKERS.cycle.items}
+              items={toLocalizedItems(PICKERS.cycle.values, t)}
               selectedId={form.cycle || null}
               onSelect={(id) => onFieldChange('cycle', id)}
               colorScheme={colorScheme}
-              placeholder={PICKERS.cycle.placeholder}
-              panelTitle={PICKERS.cycle.title}
+              placeholder={t(PICKERS.cycle.placeholderKey)}
+              panelTitle={t(PICKERS.cycle.titleKey)}
             />
             <CategoryMenu
               style={styles.priceInput}
-              items={PICKERS.cycleUnit.items}
+              items={toLocalizedItems(PICKERS.cycleUnit.values, t)}
               selectedId={form.cycleUnit || null}
               onSelect={(id) => onFieldChange('cycleUnit', id)}
               colorScheme={colorScheme}
-              placeholder={PICKERS.cycleUnit.placeholder}
-              panelTitle={PICKERS.cycleUnit.title}
+              placeholder={t(PICKERS.cycleUnit.placeholderKey)}
+              panelTitle={t(PICKERS.cycleUnit.titleKey)}
             />
           </View>
         </View>
         <View style={styles.fieldGroup}>
-          <Text style={styles.label}>类型与分类</Text>
+          <Text style={styles.label}>{t('setNeed.typeCategoryLabel')}</Text>
           <CategoryMenu
-            items={PICKERS.types.items}
+            items={toLocalizedItems(PICKERS.types.values, t)}
             selectedId={form.types || null}
             onSelect={(id) => onFieldChange('types', id)}
             colorScheme={colorScheme}
-            placeholder={PICKERS.types.placeholder}
-            panelTitle={PICKERS.types.title}
+            placeholder={t(PICKERS.types.placeholderKey)}
+            panelTitle={t(PICKERS.types.titleKey)}
           />
           <CategoryMenu
-            items={PICKERS.categories.items}
+            items={toLocalizedItems(PICKERS.categories.values, t)}
             selectedId={form.categories || null}
             onSelect={(id) => onFieldChange('categories', id)}
             colorScheme={colorScheme}
-            placeholder={PICKERS.categories.placeholder}
-            panelTitle={PICKERS.categories.title}
+            placeholder={t(PICKERS.categories.placeholderKey)}
+            panelTitle={t(PICKERS.categories.titleKey)}
           />
         </View>
         <Button style={{ marginTop: rnSpacing.lg }} onPress={onSubmit} disabled={submitting}>
-          {submitting ? '提交中...' : '提交需求'}
+          {submitting ? t('setNeed.submitting') : t('setNeed.submit')}
         </Button>
       </ScrollView>
     </PageShell>

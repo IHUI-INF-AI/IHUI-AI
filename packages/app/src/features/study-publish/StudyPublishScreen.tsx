@@ -21,6 +21,7 @@ import {
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { LabeledField } from '../../components/LabeledField'
+import type { TFunction } from '../../types'
 import type { StageOption, StudyCategory, StudyPublishScreenProps } from '@ihui/types'
 import { X as CloseIcon } from 'lucide-react-native'
 export type { StageOption, StudyCategory, StudyPublishScreenProps }
@@ -31,19 +32,22 @@ export type { StageOption, StudyCategory, StudyPublishScreenProps }
 
 /** StudyPublishScreen props(平台无关,wrapper 注入数据+回调) */
 
-const STAGES: readonly StageOption[] = [
-  { id: 0, name: '入门' },
-  { id: 1, name: '进阶' },
-  { id: 2, name: '精通' },
-] as const
+const STAGE_LABEL_KEYS: Record<number, string> = {
+  0: 'studyPublish.stages.rookie',
+  1: 'studyPublish.stages.advanced',
+  2: 'studyPublish.stages.expert',
+}
+const STAGE_IDS = [0, 1, 2] as const
 
 function CoverPicker({
+  t,
   label,
   uri,
   onPick,
   onClear,
   colorScheme,
 }: {
+  t: TFunction
   label: string
   uri: string
   onPick: () => void
@@ -68,7 +72,7 @@ function CoverPicker({
             style={coverStyles.clearHit}
             onPress={onClear}
             accessibilityRole="button"
-            accessibilityLabel={`删除${label}`}
+            accessibilityLabel={t('studyPublish.removeLabel', { label })}
           >
             <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
           </Button>
@@ -91,7 +95,7 @@ function CoverPicker({
           accessibilityLabel={label}
         >
           <Text style={coverStyles.icon}>+</Text>
-          <Text style={coverStyles.hint}>点击上传</Text>
+          <Text style={coverStyles.hint}>{t('studyPublish.uploadHint')}</Text>
         </Button>
       </View>
     </View>
@@ -99,11 +103,13 @@ function CoverPicker({
 }
 
 function VideoPicker({
+  t,
   uri,
   onPick,
   onClear,
   colorScheme,
 }: {
+  t: TFunction
   uri: string
   onPick: () => void
   onClear: () => void
@@ -115,7 +121,7 @@ function VideoPicker({
   if (uri) {
     return (
       <View style={fieldStyles.wrap}>
-        <Text style={fieldStyles.label}>视频预览</Text>
+        <Text style={fieldStyles.label}>{t('studyPublish.videoPreview')}</Text>
         <View style={coverStyles.previewWrap}>
           <View style={coverStyles.preview} />
           {/* 同上(封面那处关闭钮):定尺寸圆盒整盒下移,外层只留定位与尺寸。 */}
@@ -125,7 +131,7 @@ function VideoPicker({
             style={coverStyles.clearHit}
             onPress={onClear}
             accessibilityRole="button"
-            accessibilityLabel="删除视频"
+            accessibilityLabel={t('studyPublish.removeVideo')}
           >
             <CloseIcon size={ICON_SIZES.sm} color={baseTokens.surface.light} />
           </Button>
@@ -136,17 +142,17 @@ function VideoPicker({
 
   return (
     <View style={fieldStyles.wrap}>
-      <Text style={fieldStyles.label}>视频</Text>
+      <Text style={fieldStyles.label}>{t('studyPublish.videoLabel')}</Text>
       {/* 与封面上传那一处同型:整盒下移 + 撑满档保持整行宽(见封面处的说明)。 */}
       <View style={[coverStyles.boxFace, coverStyles.box]}>
         <Button
           variant="ghost"
           style={coverStyles.boxBtn}
           onPress={onPick}
-          accessibilityLabel="选择视频"
+          accessibilityLabel={t('studyPublish.selectVideo')}
         >
           <Text style={coverStyles.icon}>+</Text>
-          <Text style={coverStyles.hint}>点击上传视频</Text>
+          <Text style={coverStyles.hint}>{t('studyPublish.uploadVideoHint')}</Text>
         </Button>
       </View>
     </View>
@@ -154,6 +160,7 @@ function VideoPicker({
 }
 
 function CategoryPicker({
+  t,
   title,
   options,
   selectedId,
@@ -163,6 +170,7 @@ function CategoryPicker({
   askAiLabel,
   onAskAi,
 }: {
+  t: TFunction
   title: string
   options: readonly StudyCategory[]
   selectedId: string
@@ -182,7 +190,7 @@ function CategoryPicker({
       ) : options.length === 0 ? (
         <EmptyState
           dense
-          title="暂无赛道"
+          title={t('studyPublish.noTracks')}
           askAiLabel={onAskAi && askAiLabel ? askAiLabel : false}
           onAskAi={onAskAi}
           colorScheme={colorScheme}
@@ -200,10 +208,12 @@ function CategoryPicker({
 }
 
 function StagePicker({
+  t,
   selected,
   onSelect,
   colorScheme,
 }: {
+  t: TFunction
   selected: number
   onSelect: (id: number) => void
   colorScheme: 'light' | 'dark'
@@ -212,9 +222,9 @@ function StagePicker({
   const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
   return (
     <View style={fieldStyles.wrap}>
-      <Text style={fieldStyles.label}>课程阶段</Text>
+      <Text style={fieldStyles.label}>{t('studyPublish.stageLabel')}</Text>
       <CategoryMenu
-        items={STAGES.map((s) => ({ id: String(s.id), label: s.name }))}
+        items={STAGE_IDS.map((id) => ({ id: String(id), label: t(STAGE_LABEL_KEYS[id]) }))}
         selectedId={String(selected)}
         onSelect={(id) => onSelect(Number(id))}
         colorScheme={colorScheme}
@@ -246,6 +256,7 @@ function SubmitButton({
 }
 
 function GroupForm({
+  t,
   title,
   content,
   category,
@@ -265,6 +276,7 @@ function GroupForm({
   askAiLabel,
   onAskAi,
 }: {
+  t: TFunction
   title: string
   content: string
   category: string
@@ -287,29 +299,31 @@ function GroupForm({
   return (
     <ScrollView style={formStyles.scroll} contentContainerStyle={formStyles.content}>
       <CoverPicker
-        label="封面"
+        t={t}
+        label={t('studyPublish.cover')}
         uri={coverUri}
         onPick={onCoverPick}
         onClear={onCoverClear}
         colorScheme={colorScheme}
       />
       <LabeledField
-        label="合集标题"
+        label={t('studyPublish.groupTitleLabel')}
         value={title}
         onChangeText={onTitleChange}
-        placeholder="请输入合集标题"
+        placeholder={t('studyPublish.groupTitlePlaceholder')}
         colorScheme={colorScheme}
       />
       <LabeledField
         multiline
-        label="合集描述"
+        label={t('studyPublish.groupDescLabel')}
         value={content}
         onChangeText={onContentChange}
-        placeholder="请输入合集描述"
+        placeholder={t('studyPublish.groupDescPlaceholder')}
         colorScheme={colorScheme}
       />
       <CategoryPicker
-        title="选择合集赛道"
+        t={t}
+        title={t('studyPublish.groupTrackLabel')}
         options={categories}
         selectedId={category}
         onSelect={onCategoryChange}
@@ -318,13 +332,14 @@ function GroupForm({
         askAiLabel={askAiLabel}
         onAskAi={onAskAi}
       />
-      <StagePicker selected={stage} onSelect={onStageChange} colorScheme={colorScheme} />
-      <SubmitButton label="发布" onPress={onSubmit} loading={submitting} />
+      <StagePicker t={t} selected={stage} onSelect={onStageChange} colorScheme={colorScheme} />
+      <SubmitButton label={t('studyPublish.submit')} onPress={onSubmit} loading={submitting} />
     </ScrollView>
   )
 }
 
 function VideoForm({
+  t,
   title,
   content,
   agent,
@@ -343,6 +358,7 @@ function VideoForm({
   onVideoClear,
   onSubmit,
 }: {
+  t: TFunction
   title: string
   content: string
   agent: string
@@ -364,50 +380,52 @@ function VideoForm({
   return (
     <ScrollView style={formStyles.scroll} contentContainerStyle={formStyles.content}>
       <CoverPicker
-        label="封面"
+        t={t}
+        label={t('studyPublish.cover')}
         uri={coverUri}
         onPick={onCoverPick}
         onClear={onCoverClear}
         colorScheme={colorScheme}
       />
       <VideoPicker
+        t={t}
         uri={videoUri}
         onPick={onVideoPick}
         onClear={onVideoClear}
         colorScheme={colorScheme}
       />
       <LabeledField
-        label="课程标题"
+        label={t('studyPublish.videoTitleLabel')}
         value={title}
         onChangeText={onTitleChange}
-        placeholder="请输入课程标题"
+        placeholder={t('studyPublish.videoTitlePlaceholder')}
         colorScheme={colorScheme}
       />
       <LabeledField
         multiline
-        label="课程描述"
+        label={t('studyPublish.videoDescLabel')}
         value={content}
         onChangeText={onContentChange}
-        placeholder="请输入课程描述"
+        placeholder={t('studyPublish.videoDescPlaceholder')}
         colorScheme={colorScheme}
       />
       <LabeledField
-        label="关联AI应用"
+        label={t('studyPublish.agentLabel')}
         value={agent}
         onChangeText={onAgentChange}
         // search-exempt: 发布表单的带 label 字段(LabeledField 统一承载),不是搜索井——换 SearchInput 会拆掉 label 布局
-        placeholder="搜索智能体"
+        placeholder={t('studyPublish.agentPlaceholder')}
         colorScheme={colorScheme}
       />
       <LabeledField
         multiline
-        label="置顶评论"
+        label={t('studyPublish.remarkLabel')}
         value={remark}
         onChangeText={onRemarkChange}
-        placeholder="请输入置顶评论"
+        placeholder={t('studyPublish.remarkPlaceholder')}
         colorScheme={colorScheme}
       />
-      <SubmitButton label="发布" onPress={onSubmit} loading={submitting} />
+      <SubmitButton label={t('studyPublish.submit')} onPress={onSubmit} loading={submitting} />
     </ScrollView>
   )
 }
@@ -422,6 +440,7 @@ function VideoForm({
  * onBack 仍留在 props 契约中(可选成员),运行时不再消费。
  */
 export function StudyPublishScreen({
+  t,
   colorScheme = 'light',
   mode,
   onModeChange,
@@ -471,13 +490,13 @@ export function StudyPublishScreen({
         onChange={(id) => onModeChange(id as 'group' | 'video')}
         style={styles.tabSwitch}
         items={[
-          // 共享屏不持有 t,文案由平台壳注入;此处沿用原有短标签口径
-          { id: 'group', label: '合集' },
-          { id: 'video', label: '视频' },
+          { id: 'group', label: t('studyPublish.tabGroup') },
+          { id: 'video', label: t('studyPublish.tabVideo') },
         ]}
       />
       {mode === 'group' ? (
         <GroupForm
+          t={t}
           title={groupTitle}
           content={groupContent}
           category={groupCategory}
@@ -499,6 +518,7 @@ export function StudyPublishScreen({
         />
       ) : (
         <VideoForm
+          t={t}
           title={videoTitle}
           content={videoContent}
           agent={videoAgent}
