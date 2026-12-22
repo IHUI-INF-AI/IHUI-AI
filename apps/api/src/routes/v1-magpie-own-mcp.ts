@@ -12,13 +12,17 @@ import {
   buildMagpieOwnMcpResponse,
   listMagpieOwnMcpServers,
 } from '../services/relay-magpie-own-mcp.js'
+import { filterOwnMcpServersForKey } from '../services/relay-magpie-key-mcp.js'
 
 const v1MagpieOwnMcpRoutes: FastifyPluginAsync = async (server) => {
   server.get(
     MAGPIE_OWN_MCP_ENDPOINT,
     { preHandler: [requireApiKeyAuth] },
-    async (_request, reply) => {
-      const servers = await listMagpieOwnMcpServers()
+    async (request, reply) => {
+      const servers = filterOwnMcpServersForKey(
+        await listMagpieOwnMcpServers(),
+        request.apiKey?.permissions,
+      )
       reply.header('Cache-Control', 'no-store')
       reply.header('X-Content-Type-Options', 'nosniff')
       return reply.send(buildMagpieOwnMcpResponse(servers))

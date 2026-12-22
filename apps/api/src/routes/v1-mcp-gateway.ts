@@ -221,6 +221,8 @@ export async function forwardToAiService(
  */
 export function isMcpToolsAllowed(allowedModels: string[] | null): boolean {
   if (!allowedModels || allowedModels.length === 0) return true
+  // Magpie「mcp only」Key（models: none）用专用哨兵存 allowedModels：模型一律不可用，但 MCP 工具必须放行。
+  if (allowedModels.length === 1 && allowedModels[0] === '__magpie_none__') return true
   return modelInList('mcp-tools', allowedModels)
 }
 

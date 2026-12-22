@@ -9,7 +9,7 @@ import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import {
   MagpieGatewayApiError,
-  assertMagpieFullAccess,
+  assertMagpieMcpRouteAccess,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
 import { magpieLocalMcpGate } from '../services/relay-magpie-local-mcp-gate.js'
@@ -17,7 +17,9 @@ import {
   buildMagpieSettingsMcpDispatchConfig,
   buildMagpieSettingsMcpServerCard,
   MAGPIE_SETTINGS_ENDPOINT,
+  MAGPIE_SETTINGS_SERVER_NAME,
 } from '../services/relay-magpie-settings-mcp.js'
+import { applyKeyMcpPolicyToConfig, keyMcpServerGate } from '../services/relay-magpie-key-mcp.js'
 import { dispatchMcpPayload } from '../utils/mcp-streamable.js'
 import { permissionDeniedMessage, requireEntryPermission } from '../services/permission-entries.js'
 import { recordCall } from '../services/relay-billing-service.js'
@@ -60,8 +62,11 @@ const magpieSettingsMcpRoutes: FastifyPluginAsync = async (server) => {
     if (!apiKey?.id || !caller) {
       return reply.status(401).send({ error: 'API key authentication required' })
     }
+    if (!keyMcpServerGate(apiKey.permissions, MAGPIE_SETTINGS_SERVER_NAME, reply, apiKey.name)) {
+      return
+    }
     try {
-      await assertMagpieFullAccess(caller)
+      await assertMagpieMcpRouteAccess(caller)
     } catch (err) {
       if (err instanceof MagpieGatewayApiError) {
         return reply.status(err.statusCode).send({ error: err.message, code: err.code })
@@ -76,7 +81,12 @@ const magpieSettingsMcpRoutes: FastifyPluginAsync = async (server) => {
       throw e
     }
 
-    const cfg = buildMagpieSettingsMcpDispatchConfig()
+    const cfg = applyKeyMcpPolicyToConfig(
+      buildMagpieSettingsMcpDispatchConfig(),
+      MAGPIE_SETTINGS_SERVER_NAME,
+      apiKey.permissions,
+      apiKey.name,
+    )
     const baseRun = cfg.runTool
     cfg.runTool = async (toolName, args) => {
       const sw = startStopwatch()
@@ -138,7 +148,12 @@ const magpieSettingsMcpRoutes: FastifyPluginAsync = async (server) => {
     return reply.status(200).send(body)
   })
 
-  server.get(MAGPIE_SETTINGS_ENDPOINT, { preHandler: authChain }, async (_request, reply) => {
+  server.get(MAGPIE_SETTINGS_ENDPOINT, { preHandler: authChain }, async (request, reply) => {
+    const apiKey = request.apiKey
+    if (!apiKey) return reply.status(401).send({ error: 'API key authentication required' })
+    if (!keyMcpServerGate(apiKey.permissions, MAGPIE_SETTINGS_SERVER_NAME, reply, apiKey.name)) {
+      return
+    }
     return reply.header('Cache-Control', 'no-store').send(buildMagpieSettingsMcpServerCard())
   })
 }
