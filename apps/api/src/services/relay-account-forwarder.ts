@@ -85,9 +85,11 @@ import { isRelayProviderCode, type RelayProviderCode } from './relay-account-for
 import { canonicalPoolPublicModelId } from './pool-model-identity.js'
 import {
   clearAccountCooldown,
-  getAccountsCooldownUntil,
+  clearAccountCreditCooldown,
+  getAccountsCooldownState,
   getSessionAffinity,
   setAccountCooldown,
+  setAccountCreditCooldown,
   setSessionAffinity,
   tryAcquireAccountInflight,
   tryAcquireGlobalInflight,
@@ -105,6 +107,7 @@ import { recordModelNotFound, recordModelSuccess } from './relay-pool-model-heal
 import { pickProxyForAccount, reportProxyFailure, reportProxySuccess } from './relay-proxy-pool.js'
 import { resolveModelAlias } from './relay-model-catalog.js'
 import { resolveWireModel } from './relay-model-wire.js'
+import { isFreeModelId } from './model-kind-classifier.js'
 import {
   getActiveMiddlewarePlugins,
   isRelayPluginMiddlewareEnabled,
@@ -635,6 +638,12 @@ function affinityKeyOf(req: UpstreamForwardRequest, rawModel: string): string | 
   return base ? `${base}|${rawModel}` : null
 }
 
+/** 去掉 `<平台>/` 前缀后按模型判定是否为免费档(hy4flash-free 等)。 */
+function isFreeModelRequest(rawModel: string): boolean {
+  const slash = rawModel.lastIndexOf('/')
+  return isFreeModelId(slash >= 0 ? rawModel.slice(slash + 1) : rawModel)
+}
+
 /** 粗估本次请求 tokens（fit 策略选最小上下文窗口用；字符数/4 + 预留输出上限）。 */
 function estimateRequestTokens(req: UpstreamForwardRequest): number {
   let chars = 0
@@ -723,13 +732,23 @@ async function selectAccountCandidates(
       desc(aiRelayAccountPool.weight),
     )
 
-  // 冷却跨实例共享(shared-state:Redis 优先、内存兜底);读失败已在内部降级,不会抛
-  const coolingUntil = await getAccountsCooldownUntil(rows.map((r) => r.id))
-  const usable = rows.filter((r) => !coolingUntil.has(r.id))
+  // 冷却跨实例共享(shared-state:Redis 优先、内存兜底);读失败已在内部降级,不会抛。
+  // 额度耗尽冷却只拦付费模型:免费档不耗额度,不能让付费探测/付费请求把免费档号池一起冻住。
+  const accountIds = rows.map((r) => r.id)
+  const freeRequest = isFreeModelRequest(rawModel)
+  const cooldownState = await getAccountsCooldownState(accountIds)
+  const blockedUntil = new Map(cooldownState.account)
+  if (!freeRequest) {
+    for (const [id, until] of cooldownState.credit) {
+      const prev = blockedUntil.get(id)
+      if (prev === undefined || until > prev) blockedUntil.set(id, until)
+    }
+  }
+  const usable = rows.filter((r) => !blockedUntil.has(r.id))
   if (rows.length > 0 && usable.length === 0) {
     // 2026-12-16:有账号但全在冷却(典型:额度用尽)→ 带真实原因上抛,
     // 不再返回空候选让上层误报「未配置上游渠道」。
-    const nextUntil = Math.min(...coolingUntil.values())
+    const nextUntil = Math.min(...blockedUntil.values())
     const untilText = new Date(nextUntil).toLocaleString('zh-CN', {
       hour12: false,
       timeZone: 'Asia/Shanghai',
@@ -981,6 +1000,8 @@ function recordSuccess(
   recordModelSuccess(row.providerCode, rawModel)
   // shared-state 写入的内存穿透部分是同步的(void 仅指 Redis 往返不阻塞响应路径)
   void clearAccountCooldown(row.id)
+  // 免费档成功不能证明付费额度恢复:只清通用冷却,不替付费额度"洗白"。
+  if (!isFreeModelRequest(rawModel)) void clearAccountCreditCooldown(row.id)
   const aKey = affinityKeyOf(req, rawModel)
   if (aKey) void setSessionAffinity(aKey, row.id, AFFINITY_TTL_MS)
   void db
@@ -1042,7 +1063,7 @@ function recordFailure(
   } else {
     const failures = (failureCounts.get(row.id) ?? 0) + 1
     failureCounts.set(row.id, failures)
-    if (kind === 'credit') void setAccountCooldown(row.id, now + CREDIT_COOLDOWN_MS)
+    if (kind === 'credit') void setAccountCreditCooldown(row.id, now + CREDIT_COOLDOWN_MS)
     else if (kind === 'risk') {
       // 风控冷却:30m 起、连续命中线性翻倍,封顶 6h;与 credit 一样不自动重放
       const riskUntil =

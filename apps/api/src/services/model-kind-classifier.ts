@@ -120,6 +120,13 @@ function includesAny(id: string, hints: string[]): boolean {
   return hints.some((hint) => id.includes(hint))
 }
 
+/** 是否零价免费模型(额度冷却不拦免费档,与 classifyModelKind 同源判据)。 */
+export function isFreeModelId(modelId: string): boolean {
+  const id = modelId.trim().toLowerCase()
+  if (!id) return false
+  return FREE_SUFFIX.test(id) || id.endsWith('-free') || id.endsWith('_free')
+}
+
 /**
  * 按模型 ID 归类。顺序很重要:free / partner / 测试别名优先于内容类型,
  * 因为同一个上游聊天模型也可能带 -free 后缀或 sn- 前缀。
@@ -127,7 +134,7 @@ function includesAny(id: string, hints: string[]): boolean {
 export function classifyModelKind(modelId: string): ModelKind {
   const id = modelId.trim().toLowerCase()
   if (!id) return 'chat'
-  if (FREE_SUFFIX.test(id) || id.endsWith('-free') || id.endsWith('_free')) return 'free'
+  if (isFreeModelId(id)) return 'free'
   if (PARTNER_PREFIX.test(id)) return 'partner_alias'
   if (TEST_ALIAS_IDS.has(id)) return 'test_alias'
   if (OPAQUE_ID.test(id)) return 'opaque'

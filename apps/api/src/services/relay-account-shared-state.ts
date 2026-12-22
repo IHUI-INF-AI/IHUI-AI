@@ -86,6 +86,8 @@ export function poolKeyPrefix(raw: string | undefined = process.env.IHUI_RELAY_P
 }
 const POOL_KEY_PREFIX = poolKeyPrefix()
 const KEY_PREFIX_COOLDOWN = `${POOL_KEY_PREFIX}cooldown:`
+/** 额度耗尽冷却与通用冷却分键：免费档不消耗额度，不能被付费模型把额度打空后的冷却连坐。 */
+const KEY_PREFIX_CREDIT_COOLDOWN = `${POOL_KEY_PREFIX}credit-cooldown:`
 const KEY_PREFIX_AFFINITY = `${POOL_KEY_PREFIX}affinity:`
 const KEY_PREFIX_LOCK = `${POOL_KEY_PREFIX}lock:`
 /** 全局在途并发计数键(O93,遵循统一工程规范) */
@@ -114,37 +116,112 @@ function logRedisError(op: string, e: unknown): void {
 
 /** 进程内兜底冷却表。Redis 不可用时才以它为准 —— 多实例下它不等价于共享态。 */
 const cooldownFallback = new Map<string, number>()
+const creditCooldownFallback = new Map<string, number>()
+
+interface CooldownBucket {
+  prefix: string
+  fallback: Map<string, number>
+}
+
+const COOLDOWN_BUCKET: CooldownBucket = { prefix: KEY_PREFIX_COOLDOWN, fallback: cooldownFallback }
+const CREDIT_COOLDOWN_BUCKET: CooldownBucket = {
+  prefix: KEY_PREFIX_CREDIT_COOLDOWN,
+  fallback: creditCooldownFallback,
+}
 
 /** 把账号冷却钉到 cooldownUntilMs(绝对毫秒时间戳);已过期等于解除冷却。 */
-export async function setAccountCooldown(
+async function writeAccountCooldown(
+  bucket: CooldownBucket,
   accountId: string,
   cooldownUntilMs: number,
 ): Promise<void> {
   const ttlMs = cooldownUntilMs - Date.now()
   if (ttlMs <= 0) {
-    await clearAccountCooldown(accountId)
+    await clearBucketCooldown(bucket, accountId)
     return
   }
-  cooldownFallback.set(accountId, cooldownUntilMs)
+  bucket.fallback.set(accountId, cooldownUntilMs)
   const redis = getRedis()
   if (!redis) return
   try {
-    await redis.set(KEY_PREFIX_COOLDOWN + accountId, String(cooldownUntilMs), 'PX', ttlMs)
+    await redis.set(bucket.prefix + accountId, String(cooldownUntilMs), 'PX', ttlMs)
   } catch (e) {
     logRedisError('setAccountCooldown', e)
   }
 }
 
 /** 解除冷却(调用成功即回血)。两面同删。 */
-export async function clearAccountCooldown(accountId: string): Promise<void> {
-  cooldownFallback.delete(accountId)
+async function clearBucketCooldown(bucket: CooldownBucket, accountId: string): Promise<void> {
+  bucket.fallback.delete(accountId)
   const redis = getRedis()
   if (!redis) return
   try {
-    await redis.del(KEY_PREFIX_COOLDOWN + accountId)
+    await redis.del(bucket.prefix + accountId)
   } catch (e) {
     logRedisError('clearAccountCooldown', e)
   }
+}
+
+/** 把账号冷却钉到 cooldownUntilMs(绝对毫秒时间戳);已过期等于解除冷却。 */
+export async function setAccountCooldown(
+  accountId: string,
+  cooldownUntilMs: number,
+): Promise<void> {
+  await writeAccountCooldown(COOLDOWN_BUCKET, accountId, cooldownUntilMs)
+}
+
+/** 解除冷却(调用成功即回血)。两面同删。 */
+export async function clearAccountCooldown(accountId: string): Promise<void> {
+  await clearBucketCooldown(COOLDOWN_BUCKET, accountId)
+}
+
+/** 额度耗尽冷却:只拦付费模型,免费档必须仍能调度该号。 */
+export async function setAccountCreditCooldown(
+  accountId: string,
+  cooldownUntilMs: number,
+): Promise<void> {
+  await writeAccountCooldown(CREDIT_COOLDOWN_BUCKET, accountId, cooldownUntilMs)
+}
+
+export async function clearAccountCreditCooldown(accountId: string): Promise<void> {
+  await clearBucketCooldown(CREDIT_COOLDOWN_BUCKET, accountId)
+}
+
+async function readBucketCooldownUntil(
+  bucket: CooldownBucket,
+  accountIds: string[],
+): Promise<Map<string, number>> {
+  const cooling = new Map<string, number>()
+  if (accountIds.length === 0) return cooling
+  const now = Date.now()
+  const redis = getRedis()
+  if (redis) {
+    try {
+      const vals = await redis.mget(...accountIds.map((id) => bucket.prefix + id))
+      for (let i = 0; i < accountIds.length; i++) {
+        const id = accountIds[i] as string
+        const raw = vals[i]
+        if (!raw) {
+          // Redis 在线但查无 ⇒ 以 Redis 为准(内存可能是上一实例的陈旧副本)
+          bucket.fallback.delete(id)
+          continue
+        }
+        const until = Number(raw)
+        if (until > now) cooling.set(id, until)
+        else bucket.fallback.delete(id)
+      }
+      return cooling
+    } catch (e) {
+      logRedisError('getAccountsCooldownUntil', e)
+    }
+  }
+  for (const id of accountIds) {
+    const until = bucket.fallback.get(id)
+    if (until === undefined) continue
+    if (until > now) cooling.set(id, until)
+    else bucket.fallback.delete(id)
+  }
+  return cooling
 }
 
 /**
@@ -155,42 +232,70 @@ export async function clearAccountCooldown(accountId: string): Promise<void> {
 export async function getAccountsCooldownUntil(
   accountIds: string[],
 ): Promise<Map<string, number>> {
-  const cooling = new Map<string, number>()
-  if (accountIds.length === 0) return cooling
+  return readBucketCooldownUntil(COOLDOWN_BUCKET, accountIds)
+}
+
+export async function getAccountsCreditCooldownUntil(
+  accountIds: string[],
+): Promise<Map<string, number>> {
+  return readBucketCooldownUntil(CREDIT_COOLDOWN_BUCKET, accountIds)
+}
+
+/** 一次 MGET 同时读取通用冷却与额度冷却，供选号按模型档位区分过滤。 */
+export async function getAccountsCooldownState(accountIds: string[]): Promise<{
+  account: Map<string, number>
+  credit: Map<string, number>
+}> {
+  const account = new Map<string, number>()
+  const credit = new Map<string, number>()
+  if (accountIds.length === 0) return { account, credit }
   const now = Date.now()
   const redis = getRedis()
   if (redis) {
     try {
-      const vals = await redis.mget(...accountIds.map((id) => KEY_PREFIX_COOLDOWN + id))
-      for (let i = 0; i < accountIds.length; i++) {
-        const id = accountIds[i] as string
-        const raw = vals[i]
-        if (!raw) {
-          // Redis 在线但查无 ⇒ 以 Redis 为准(内存可能是上一实例的陈旧副本)
-          cooldownFallback.delete(id)
-          continue
+      const n = accountIds.length
+      const keys = [
+        ...accountIds.map((id) => COOLDOWN_BUCKET.prefix + id),
+        ...accountIds.map((id) => CREDIT_COOLDOWN_BUCKET.prefix + id),
+      ]
+      const vals = await redis.mget(...keys)
+      const readBucket = (bucket: CooldownBucket, offset: number, target: Map<string, number>) => {
+        for (let i = 0; i < n; i++) {
+          const id = accountIds[i] as string
+          const raw = vals[offset + i]
+          if (!raw) {
+            bucket.fallback.delete(id)
+            continue
+          }
+          const until = Number(raw)
+          if (until > now) target.set(id, until)
+          else bucket.fallback.delete(id)
         }
-        const until = Number(raw)
-        if (until > now) cooling.set(id, until)
-        else cooldownFallback.delete(id)
       }
-      return cooling
+      readBucket(COOLDOWN_BUCKET, 0, account)
+      readBucket(CREDIT_COOLDOWN_BUCKET, n, credit)
+      return { account, credit }
     } catch (e) {
-      logRedisError('getAccountsCooldownUntil', e)
+      logRedisError('getAccountsCooldownState', e)
     }
   }
-  for (const id of accountIds) {
-    const until = cooldownFallback.get(id)
-    if (until === undefined) continue
-    if (until > now) cooling.set(id, until)
-    else cooldownFallback.delete(id)
+  const readFallback = (bucket: CooldownBucket, target: Map<string, number>) => {
+    for (const id of accountIds) {
+      const until = bucket.fallback.get(id)
+      if (until === undefined) continue
+      if (until > now) target.set(id, until)
+      else bucket.fallback.delete(id)
+    }
   }
-  return cooling
+  readFallback(COOLDOWN_BUCKET, account)
+  readFallback(CREDIT_COOLDOWN_BUCKET, credit)
+  return { account, credit }
 }
 
-/** 批量判冷却:返回给定账号中「当前仍在冷却」的 id 集合。一次 MGET,不逐号往返。 */
+/** 批量判冷却(含额度冷却):返回给定账号中「当前仍在冷却」的 id 集合。 */
 export async function getAccountsInCooldown(accountIds: string[]): Promise<Set<string>> {
-  return new Set((await getAccountsCooldownUntil(accountIds)).keys())
+  const state = await getAccountsCooldownState(accountIds)
+  return new Set([...state.account.keys(), ...state.credit.keys()])
 }
 
 // =============================================================================
@@ -599,6 +704,7 @@ export const __test__ = {
   /** 清空两面(内存三张表 + 全局在途计数 + Redis relay:pool:* 键)。测试用例之间必须互不残留。 */
   async reset(): Promise<void> {
     cooldownFallback.clear()
+    creditCooldownFallback.clear()
     affinityFallback.clear()
     lockFallback.clear()
     globalInflightFallback = 0
