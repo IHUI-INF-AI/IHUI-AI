@@ -34,7 +34,7 @@ import {
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export interface DockAiTimelineEntry {
+interface DockAiTimelineEntry {
   seq?: number
   ts?: number
   action?: string
@@ -45,7 +45,7 @@ export interface DockAiTimelineEntry {
   error?: string
 }
 
-export interface DockAiControlState {
+interface DockAiControlState {
   owner?: string
   phase?: string
   message?: string | null
@@ -53,14 +53,14 @@ export interface DockAiControlState {
   seq?: number
 }
 
-export interface DockAiHistorySnapshot {
+interface DockAiHistorySnapshot {
   actions: DockAiTimelineEntry[]
   control: DockAiControlState | null
 }
 
-export type DockAiHistoryLoader = () => Promise<DockAiHistorySnapshot>
+type DockAiHistoryLoader = () => Promise<DockAiHistorySnapshot>
 
-export interface DockAiWorkflowSummary {
+interface DockAiWorkflowSummary {
   id: string
   name: string
   description?: string
@@ -69,7 +69,7 @@ export interface DockAiWorkflowSummary {
   stepCount?: number
 }
 
-export interface DockAiWorkflowsSnapshot {
+interface DockAiWorkflowsSnapshot {
   recording: boolean
   draftSteps: number
   draftName?: string | null
@@ -78,7 +78,7 @@ export interface DockAiWorkflowsSnapshot {
   workflows: DockAiWorkflowSummary[]
 }
 
-export type DockAiWorkflowRequester = (
+type DockAiWorkflowRequester = (
   operation: string,
   params?: Record<string, unknown>,
 ) => Promise<Record<string, unknown>>
@@ -134,7 +134,7 @@ async function defaultLoadWorkflows(): Promise<DockAiWorkflowsSnapshot> {
   }
 }
 
-export interface DockAiTimelineModalProps {
+interface DockAiTimelineModalProps {
   t: Translate
   onClose: () => void
   /** 测试/宿主注入；默认走桌面端 embedded_browser_agent('history')。 */
@@ -232,7 +232,7 @@ function phaseLabel(phase: string | undefined, t: Translate): string {
   return phase
 }
 
-export type TimelineRange = 'all' | '1h' | '24h' | '7d'
+type TimelineRange = 'all' | '1h' | '24h' | '7d'
 
 const RANGE_MS: Record<Exclude<TimelineRange, 'all'>, number> = {
   '1h': 60 * 60 * 1000,

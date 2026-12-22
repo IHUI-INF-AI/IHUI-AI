@@ -21,7 +21,7 @@ export interface RemoteTransferState {
   note: string
 }
 
-export interface RemoteDownloadRefState {
+interface RemoteDownloadRefState {
   id: string
   name: string
   size: number
@@ -37,7 +37,7 @@ export interface RemoteP2PState {
   segs: Map<number, { parts: Array<Uint8Array | null>; got: number; at: number }>
 }
 
-export interface RemoteControlHandlerContext {
+interface RemoteControlHandlerContext {
   audioOnRef: { current: boolean }
   decoderRef: { current: VideoDecoder | null }
   downloadRef: { current: RemoteDownloadRefState | null }

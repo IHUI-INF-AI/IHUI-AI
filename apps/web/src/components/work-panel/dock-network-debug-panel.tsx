@@ -15,7 +15,7 @@ type Translate = (key: string, values?: Record<string, string | number>) => stri
 
 type RuleAction = 'allow' | 'block' | 'mock' | 'redirect'
 
-export interface DockNetworkRule {
+interface DockNetworkRule {
   id: string
   pattern: string
   action: string
@@ -31,7 +31,7 @@ export interface DockNetworkRule {
   removeRequestHeaders?: string[]
 }
 
-export interface DockNetworkStats {
+interface DockNetworkStats {
   blockedTotal: number
   builtinBlocked: number
   customBlocked: number
@@ -51,7 +51,7 @@ export type DockAgentRequester = (
   params?: Record<string, unknown>,
 ) => Promise<Record<string, unknown>>
 
-export interface DockNetworkDebugPanelProps {
+interface DockNetworkDebugPanelProps {
   t: Translate
   /** 测试/宿主注入；默认走桌面端 embedded_browser_agent。 */
   agentRequest?: DockAgentRequester
