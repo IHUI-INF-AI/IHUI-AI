@@ -346,12 +346,12 @@ const SIDEBAR_HIDDEN_GROUP_HREFS = new Set<string>([
   '/admin/private-letters',
   '/admin/circles/dynamics',
   '/admin/news/categories',
-  '/admin/database-optimization',
-  '/admin/redis-monitor',
-  '/admin/api-debug',
-  '/admin/event-bus-monitor',
-  '/admin/deploy-diagnosis',
-  '/admin/server-recovery',
+
+
+
+
+
+
 ])
 const VISIBLE_ADMIN_GROUPS = ADMIN_NAV_GROUPS.map((g) => ({
   ...g,
