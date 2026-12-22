@@ -67,10 +67,12 @@ describe('模型行徽章单一出口', () => {
     expect(PARTS_SRC).toContain('pl-8 pr-1')
   })
 
-  it('活动划线原价与当前价同字号(text-title)', () => {
+  it('活动划线原价采用中间字号 15px(text-strong),比现价 16px 略小', () => {
     expect(PARTS_SRC).not.toMatch(/text-body[^"']*line-through/)
+    expect(PARTS_SRC).not.toMatch(/text-title[^"']*line-through/)
     expect(
-      PARTS_SRC.match(/text-title tabular-nums text-muted-foreground line-through/g)?.length,
+      PARTS_SRC.match(/text-strong font-normal tabular-nums text-muted-foreground line-through/g)
+        ?.length,
     ).toBe(2)
   })
 })
