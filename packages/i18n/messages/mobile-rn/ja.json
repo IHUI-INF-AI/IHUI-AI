@@ -4387,7 +4387,11 @@
       "system": "システム"
     },
     "unreadOnly": "未読のみ",
-    "allRead": "すべて既読"
+    "allRead": "すべて既読",
+    "markAllReadFailed": "すべて既読にできませんでした。もう一度お試しください。",
+    "all": "すべて",
+    "viewList": "リスト",
+    "viewTimeline": "タイムライン"
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",
