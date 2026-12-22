@@ -227,7 +227,8 @@ export function PaidConsentDialog() {
         if (!next && !saveMut.isPending) close()
       }}
     >
-      <DialogContent className="max-h-[88vh] max-w-xl overflow-y-auto">
+      {/* 授权弹窗必须始终可见：禁用入场动画，避免动画被挂起时停在 opacity:0。 */}
+      <DialogContent className="max-h-[88vh] max-w-lg overflow-y-auto" style={{ animation: 'none' }}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-amber-600" />

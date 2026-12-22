@@ -2102,7 +2102,13 @@
     "colVersion": "版本",
     "colCreated": "创建时间",
     "colSession": "会话",
-    "colActions": "操作"
+    "colActions": "操作",
+    "kindHtmlReport": "网页报告",
+    "kindSlides": "幻灯片",
+    "kindSheet": "电子表格",
+    "kindDoc": "文档",
+    "kindVideoRef": "视频引用",
+    "kindUnknown": "未知类型"
   },
   "distribution": {
     "plan": {
@@ -4177,6 +4183,7 @@
     "retry": "重试",
     "signFailed": "签到失败",
     "signSuccess": "签到成功",
+    "streak": "连续签到",
     "title": "每日签到",
     "totalDays": "累计签到"
   },

@@ -244,8 +244,8 @@ describe('WalletScreen 余额查询', () => {
     const { getByText } = render(<WalletScreen />)
 
     await waitFor(() => expect(getByText('永久余额')).toBeTruthy())
-    expect(getByText(/200000 智汇值/)).toBeTruthy()
-    expect(getByText(/5000 智汇值/)).toBeTruthy()
+    expect(getByText(/200000 wallet\.points/)).toBeTruthy()
+    expect(getByText(/5000 wallet\.points/)).toBeTruthy()
   })
 
   it('加载失败:显示错误信息', async () => {
@@ -328,7 +328,7 @@ describe('WithdrawScreen 提现流程', () => {
 
     const input = getByPlaceholderText('withdraw.amountPlaceholder') as HTMLInputElement
     fireEvent.change(input, { target: { value: '100' } })
-    fireEvent.change(getByPlaceholderText('请输入收款账户'), {
+    fireEvent.change(getByPlaceholderText('withdraw.accountPlaceholder'), {
       target: { value: '4111111111111111' },
     })
     fireEvent.click(getByText('withdraw.submit'))
@@ -365,7 +365,7 @@ describe('WithdrawScreen 提现流程', () => {
 
     const input = getByPlaceholderText('withdraw.amountPlaceholder') as HTMLInputElement
     fireEvent.change(input, { target: { value: '100' } })
-    fireEvent.change(getByPlaceholderText('请输入收款账户'), {
+    fireEvent.change(getByPlaceholderText('withdraw.accountPlaceholder'), {
       target: { value: '4111111111111111' },
     })
     fireEvent.click(getByText('withdraw.submit'))
@@ -386,7 +386,7 @@ describe('WithdrawScreen 提现流程', () => {
 
     const input = getByPlaceholderText('withdraw.amountPlaceholder') as HTMLInputElement
     fireEvent.change(input, { target: { value: '100' } })
-    fireEvent.change(getByPlaceholderText('请输入收款账户'), {
+    fireEvent.change(getByPlaceholderText('withdraw.accountPlaceholder'), {
       target: { value: '4111111111111111' },
     })
     fireEvent.click(getByText('withdraw.submit'))
@@ -405,7 +405,7 @@ describe('WithdrawScreen 提现流程', () => {
 
     const input = getByPlaceholderText('withdraw.amountPlaceholder') as HTMLInputElement
     fireEvent.change(input, { target: { value: '100' } })
-    fireEvent.change(getByPlaceholderText('请输入收款账户'), {
+    fireEvent.change(getByPlaceholderText('withdraw.accountPlaceholder'), {
       target: { value: '4111111111111111' },
     })
     fireEvent.click(getByText('withdraw.submit'))

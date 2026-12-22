@@ -32,7 +32,7 @@ interface SsoValidateResponse {
   user: SsoUser
 }
 
-const SSO_ENDPOINTS = {
+export const SSO_ENDPOINTS = {
   code: '/api/auth/sso/code',
   exchange: '/api/auth/sso/exchange',
   logout: '/api/auth/sso/logout',

@@ -20,7 +20,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { __resetRefreshStateForTest, setTokenProvider } from '../src/client.js'
-import { fetchWsTicket } from '../src/ws-client.js'
+import { __resetWsTicketCacheForTest, fetchWsTicket } from '../src/ws-client.js'
 
 const OLD = 'old-access'
 const NEW = 'new-access'
@@ -46,10 +46,12 @@ const ticketBody = (wsToken: string) => ({ data: { wsToken } })
 
 beforeEach(() => {
   __resetRefreshStateForTest()
+  __resetWsTicketCacheForTest()
 })
 
 afterEach(() => {
   __resetRefreshStateForTest()
+  __resetWsTicketCacheForTest()
   setTokenProvider({ getToken: () => null })
   vi.unstubAllGlobals()
 })
@@ -154,5 +156,31 @@ describe('fetchWsTicket:401 ⇒ 续期一次重换(单一出口)', () => {
     const ticket = await fetchWsTicket('https://api.example.com', OLD)
 
     expect(ticket).toBeNull()
+  })
+})
+
+describe('fetchWsTicket:并发与短期复用(首屏多连接只换一次票)', () => {
+  it('同一 token 并发换票只发一次请求,随后短期复用同一票据', async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ticketBody('ticket-shared'),
+    }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const [first, second, third] = await Promise.all([
+      fetchWsTicket('https://api.example.com', OLD),
+      fetchWsTicket('https://api.example.com', OLD),
+      fetchWsTicket('https://api.example.com', OLD),
+    ])
+    const fourth = await fetchWsTicket('https://api.example.com', OLD)
+
+    expect([first, second, third, fourth]).toEqual([
+      'ticket-shared',
+      'ticket-shared',
+      'ticket-shared',
+      'ticket-shared',
+    ])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

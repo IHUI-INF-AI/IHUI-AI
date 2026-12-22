@@ -1512,9 +1512,9 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
 
   it('台账读数与清单 summary 一致', () => {
     expect(ledgerExcluded.length).toBe(21)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(704)
-    expect(DATA).toContain('total: 725')
-    expect(DATA).toContain('native: 704')
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(706)
+    expect(DATA).toContain('total: 727')
+    expect(DATA).toContain('native: 706')
     expect(DATA).toContain('desktop: 21')
   })
 

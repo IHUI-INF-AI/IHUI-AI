@@ -30,6 +30,7 @@ import { createCourseSectionHeader } from '../../components/CourseSectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { formatYuanOrFree } from '@ihui/shared/utils/format'
+import { CATEGORY_LABEL_KEYS } from './category-label-keys'
 import type {
   AppIcon,
   CoursePath,
@@ -77,13 +78,6 @@ const COURSE_CATEGORIES: readonly CourseCategory[] = [
   { id: 'content', name: '', icon: PenLine },
   { id: 'data', name: '', icon: BarChart3 },
 ]
-
-const CATEGORY_LABEL_KEYS: Record<string, string> = {
-  douyin: 'courseTab.categoryDouyin',
-  private: 'courseTab.categoryPrivate',
-  content: 'courseTab.categoryContent',
-  data: 'courseTab.categoryData',
-}
 
 export function CourseTabScreen({
   t,

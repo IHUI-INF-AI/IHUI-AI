@@ -34,7 +34,7 @@ const ROUTES = [
   '/vip/referral',
   '/vip/refund',
   '/agreement',
-  '/models-pricing',
+  '/models/pricing',
 ]
 const OUT = join(HERE, 'public-edge', 'i18n-trim')
 mkdirSync(OUT, { recursive: true })
@@ -127,6 +127,10 @@ function collectNamespaces(entryFiles, maxDepth) {
   }
   return [...namespaces].sort()
 }
+// shell-ns.json 是根布局/全局壳静态闭包的唯一真相源（含 docs/streamErrors 等动态取词壳命名空间）；
+// 与静态扫描结果取并集，避免边缘再按旧白名单把首屏已经下发的壳词条裁掉。
+// admin 是 pickHomeMessages 保留的 shared 壳级小词典，首页根布局也会读取，必须一并放行。
+const shellNs = JSON.parse(readFileSync(join(REPO, 'apps/web/src/i18n/shell-ns.json'), 'utf8'))
 const globalShell = [
   ...new Set([
     ...collectNamespaces(
@@ -139,8 +143,10 @@ const globalShell = [
       ],
       12,
     ),
+    ...(Array.isArray(shellNs) ? shellNs : []),
     // 页脚营业执照弹层：shared/web 双源命名空间，首页实测会用到（静态扫描 root 路径取词扫不到）。
     'businessLicense',
+    'admin',
   ]),
 ].sort()
 const keysJson = JSON.stringify({ fullBase, routeExtras, globalShell })

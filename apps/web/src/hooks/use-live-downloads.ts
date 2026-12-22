@@ -23,24 +23,46 @@ interface DownloadsFeedDocument {
   downloads?: LiveDownloads
 }
 
+// 模块级共享：首页/侧栏可能同时挂载多个消费方，/downloads.json 是运行期静态真值，
+// 同一会话只取一次即可；并发挂载共享同一个在途请求，避免重复下载与重复 setState。
+let cachedLiveDownloads: LiveDownloads | null = null
+let liveDownloadsRequest: Promise<LiveDownloads | null> | null = null
+
+function loadLiveDownloads(): Promise<LiveDownloads | null> {
+  if (liveDownloadsRequest) return liveDownloadsRequest
+  if (typeof fetch === 'undefined') return Promise.resolve(null)
+  liveDownloadsRequest = fetch('/downloads.json')
+    .then((res) => (res.ok ? (res.json() as Promise<DownloadsFeedDocument>) : null))
+    .then((doc) => {
+      const downloads = doc?.downloads ?? null
+      if (!downloads) {
+        liveDownloadsRequest = null
+        return null
+      }
+      cachedLiveDownloads = downloads
+      return downloads
+    })
+    .catch(() => {
+      liveDownloadsRequest = null
+      return null
+    })
+  return liveDownloadsRequest
+}
+
 export function useLiveDownloads(): LiveDownloads | null {
-  const [live, setLive] = useState<LiveDownloads | null>(null)
+  const [live, setLive] = useState<LiveDownloads | null>(() => cachedLiveDownloads)
 
   useEffect(() => {
+    if (cachedLiveDownloads) {
+      setLive(cachedLiveDownloads)
+      return
+    }
     let cancelled = false
-    const controller = new AbortController()
-    fetch('/downloads.json', { signal: controller.signal })
-      .then((res) => (res.ok ? (res.json() as Promise<DownloadsFeedDocument>) : null))
-      .then((doc) => {
-        if (cancelled || !doc?.downloads) return
-        setLive(doc.downloads)
-      })
-      .catch(() => {
-        // 取不到 = 保持底稿,不喊人也不留错误态
-      })
+    void loadLiveDownloads().then((downloads) => {
+      if (!cancelled && downloads) setLive(downloads)
+    })
     return () => {
       cancelled = true
-      controller.abort()
     }
   }, [])
 

@@ -31,8 +31,13 @@ vi.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: apiMocks.navigate, goBack: apiMocks.goBack }),
 }))
 vi.mock('@react-navigation/native-stack', () => ({}))
-vi.mock('../src/i18n', () => {
-  const t = (key: string) => key
+vi.mock('../src/i18n', async () => {
+  const mod = (await import('../../../packages/i18n/messages/mobile-rn/zh-CN.json')) as {
+    default?: Record<string, unknown>
+  }
+  const dict = mod.default ?? (mod as Record<string, unknown>)
+  const t = (key: string) =>
+    key.split('.').reduce<unknown>((o, k) => (o && typeof o === 'object' ? (o as Record<string, unknown>)[k] : undefined), dict) ?? key
   return { useI18n: () => ({ t }) }
 })
 vi.mock('../src/context/ThemeContext', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))

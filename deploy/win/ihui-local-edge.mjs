@@ -2633,7 +2633,7 @@ const PUBLIC_PAGE_ROUTES = new Map([
   ['/vip/refund', '/vip/refund'],
   ['/agreement/user-agreement', '/agreement/user-agreement'],
   ['/agreement/privacy-policy', '/agreement/privacy-policy'],
-  ['/models-pricing', '/models-pricing'],
+  ['/models/pricing', '/models/pricing'],
   ['/about', '/about'],
   ['/tags', '/tags'],
   ['/help', '/help'],
@@ -2693,7 +2693,7 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/community', true],
   ['/about', true],
   ['/vip', true],
-  ['/models-pricing', true],
+  ['/models/pricing', true],
   ['/tags', true],
   ['/help', true],
   ['/docs', true],
@@ -3270,16 +3270,20 @@ function shrinkLoginMessagesHtml(raw, locale) {
 const PUBLIC_I18N_TRIM_ROOT = resolve(HERE, 'public-edge', 'i18n-trim')
 let publicI18nKeys = null
 let publicI18nKeysLoaded = false
+let publicI18nKeysMtimeMs = -1
 const publicI18nMasks = new Map()
 
 function loadPublicI18nKeys() {
-  if (publicI18nKeysLoaded) return publicI18nKeys
-  publicI18nKeysLoaded = true
   try {
-    const parsed = JSON.parse(readFileSync(resolve(PUBLIC_I18N_TRIM_ROOT, 'keys.json'), 'utf8'))
-    if (parsed && Array.isArray(parsed.fullBase) && parsed.routeExtras && typeof parsed.routeExtras === 'object') {
-      publicI18nKeys = parsed
-    }
+    const keysPath = resolve(PUBLIC_I18N_TRIM_ROOT, 'keys.json')
+    const mtimeMs = statSync(keysPath).mtimeMs || 0
+    if (publicI18nKeysLoaded && mtimeMs === publicI18nKeysMtimeMs) return publicI18nKeys
+    publicI18nKeysLoaded = true
+    publicI18nKeysMtimeMs = mtimeMs
+    const parsed = JSON.parse(readFileSync(keysPath, 'utf8'))
+    publicI18nKeys = parsed && Array.isArray(parsed.fullBase) && parsed.routeExtras && typeof parsed.routeExtras === 'object'
+      ? parsed
+      : null
   } catch {}
   return publicI18nKeys
 }
@@ -3849,7 +3853,7 @@ function prewarmHome() {
 
 // 公开营销页按 8 分钟节流预热：默认中文桶与英文 Accept-Language 桶全部预热；外语常用页再预热
 // en/ja/ko/zh-TW 两个语言桶，覆盖海外访客首访。其余语言/币种首次访问时再按需缓存。
-const PREWARM_TOP_ROUTES = new Set(['/pricing', '/plugins', '/vip', '/about', '/models-pricing'])
+const PREWARM_TOP_ROUTES = new Set(['/pricing', '/plugins', '/vip', '/about', '/models/pricing'])
 let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
 function prewarmPublicPages() {
@@ -4955,6 +4959,13 @@ let apiPrewarmPromise = null
 const PUBLIC_API_PREWARM_URLS = [
   '/api/home/overview',
   '/api/news/articles?pageSize=100',
+  // 首屏 CurrencyRuntime 每个页面都会拉实时汇率；冷回源实测 1.2~1.3 秒（471B 小响应），
+  // 不预热时边缘重启/缓存过期后的第一位访客会看到金额延迟换算。
+  '/api/exchange-rates/live',
+  '/api/exchange-rates/currencies',
+  // AI 资讯默认真实列表查询与常见分页（?pageSize=20），冷回源实测 0.1~1.8 秒，后台预热掉。
+  '/api/news/articles?page=1&pageSize=9',
+  '/api/news/articles?pageSize=20',
   '/github-stars.json',
   '/downloads.json',
   // 900KB 级权威模型榜:TTL 60s,首个访客冷压缩会堵主线程;后台刷新并预生成 br/gzip。
