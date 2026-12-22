@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -52,7 +53,7 @@ export function CloudRunsView() {
       if (res.success && res.data) {
         setData(res.data)
       } else {
-        setError((res as { message?: string }).message || t('loadFailed'))
+        setError(toFriendlyOr(res, t('loadFailed')))
       }
     },
     [t],
@@ -68,7 +69,7 @@ export function CloudRunsView() {
       if (res.success && res.data) {
         setSelected(res.data)
       } else {
-        setError((res as { message?: string }).message || t('loadFailed'))
+        setError(toFriendlyOr(res, t('loadFailed')))
       }
     },
     [t],

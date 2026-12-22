@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { isTauri, pickSavePath, saveDockedBrowserBase64 } from '@/lib/tauri-bridge'
 
 /**
@@ -19,7 +20,7 @@ export async function saveDockJsonFile(fileName: string, json: string): Promise<
       URL.revokeObjectURL(url)
       return null
     } catch (err) {
-      return err instanceof Error ? err.message : String(err)
+      return toFriendlyOr(err, '导出失败')
     }
   }
   const isHar = fileName.toLowerCase().endsWith('.har')

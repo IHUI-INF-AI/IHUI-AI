@@ -3,6 +3,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Download, Network, Plus, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -165,7 +166,7 @@ function parseHeaderLines(text: string): { ok: true; value: Record<string, strin
 function errorText(res: Record<string, unknown>, fallback: string): string {
   const error = typeof res.error === 'string' ? res.error : ''
   const code = typeof res.code === 'string' ? res.code : ''
-  return error || code || fallback
+  return toFriendlyOr(error || code, fallback)
 }
 
 function actionLabelKey(action: RuleAction): string {
@@ -237,7 +238,7 @@ export function DockNetworkDebugPanel({
         const res = await request('request_rules', { operation: 'list' })
         if (!mountedRef.current) return
         if (res.ok === false) {
-          setLoadError(errorText(res, 'request_rules failed'))
+          setLoadError(errorText(res, '操作失败'))
           return
         }
         const list = Array.isArray(res.rules)
@@ -254,7 +255,7 @@ export function DockNetworkDebugPanel({
         }
       } catch (err) {
         if (mountedRef.current) {
-          setLoadError(err instanceof Error ? err.message : String(err))
+          setLoadError(toFriendlyOr(err, '加载失败'))
         }
       } finally {
         if (mountedRef.current) {
@@ -334,7 +335,7 @@ export function DockNetworkDebugPanel({
     try {
       const res = await request('request_rules', params)
       if (res.ok === false) {
-        toast.error(t('aiNetworkRuleSaveFailed', { error: errorText(res, 'request_rules failed') }))
+        toast.error(t('aiNetworkRuleSaveFailed', { error: errorText(res, '操作失败') }))
         return
       }
       toast.success(t('aiNetworkRuleSaved'))
@@ -343,7 +344,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkRuleSaveFailed', {
-          error: err instanceof Error ? err.message : String(err),
+          error: toFriendlyOr(err, '请求失败'),
         }),
       )
     } finally {
@@ -357,7 +358,7 @@ export function DockNetworkDebugPanel({
     try {
       const res = await request('request_rules', { operation: 'remove', id: rule.id })
       if (res.ok === false) {
-        toast.error(t('aiNetworkRuleDeleteFailed', { error: errorText(res, 'request_rules failed') }))
+        toast.error(t('aiNetworkRuleDeleteFailed', { error: errorText(res, '操作失败') }))
       } else {
         toast.success(t('aiNetworkRuleDeleted'))
       }
@@ -365,7 +366,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkRuleDeleteFailed', {
-          error: err instanceof Error ? err.message : String(err),
+          error: toFriendlyOr(err, '请求失败'),
         }),
       )
     } finally {
@@ -384,12 +385,12 @@ export function DockNetworkDebugPanel({
         redactQuery: true,
       })
       if (res.ok === false) {
-        toast.error(t('aiNetworkExportFailed', { error: errorText(res, 'network_har failed') }))
+        toast.error(t('aiNetworkExportFailed', { error: errorText(res, '导出失败') }))
         return
       }
       const har = res.har
       if (!isRecord(har)) {
-        toast.error(t('aiNetworkExportFailed', { error: 'HAR payload missing' }))
+        toast.error(t('aiNetworkExportFailed', { error: '导出内容缺失' }))
         return
       }
       const stamp = new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)
@@ -406,7 +407,7 @@ export function DockNetworkDebugPanel({
     } catch (err) {
       toast.error(
         t('aiNetworkExportFailed', {
-          error: err instanceof Error ? err.message : String(err),
+          error: toFriendlyOr(err, '请求失败'),
         }),
       )
     } finally {

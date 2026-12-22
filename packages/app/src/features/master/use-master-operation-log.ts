@@ -11,7 +11,7 @@
  */
 import { useCallback } from 'react'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { errorMessageWithFallback } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import type {
   MasterAuditFilterKey,
   MasterServerAuditEntry,
@@ -64,7 +64,7 @@ export function useMasterOperationLog({
       } catch (error) {
         return {
           success: false as const,
-          error: errorMessageWithFallback(error, t('master.operationLog.readFailed')),
+          error: toFriendlyOr(error, t('master.operationLog.readFailed')),
         }
       }
     },

@@ -1505,7 +1505,7 @@ export async function saveDockedBrowserSession(
     return {
       ok: false,
       operation: 'export',
-      error: e instanceof Error ? e.message : String(e),
+      error: toFriendlyOr(e, '导出失败'),
     }
   }
 }
@@ -1525,7 +1525,7 @@ export async function importDockedBrowserSession(
     return {
       ok: false,
       operation: 'import',
-      error: e instanceof Error ? e.message : String(e),
+      error: toFriendlyOr(e, '导入失败'),
     }
   }
 }
