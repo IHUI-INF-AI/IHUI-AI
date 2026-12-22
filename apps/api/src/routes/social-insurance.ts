@@ -62,6 +62,12 @@ import {
   runOfficialSessionKeepaliveOnce,
 } from '../services/official-channel/official-session-keepalive.js'
 import {
+  cancelMedicalQrLogin,
+  pollMedicalQrLogin,
+  startMedicalQrLogin,
+} from '../services/official-channel/medical-qr-login.js'
+import { openOfficialLoginPage } from '../services/official-channel/official-login-open.js'
+import {
   addOfficialJobMaterial,
   EVIDENCE_NOT_FOUND_CODE,
   OFFICIAL_JOB_TYPES,
@@ -519,6 +525,92 @@ export const socialInsuranceRoutes: FastifyPluginAsync = async (server) => {
       try {
         const result = await runOfficialSessionKeepaliveOnce()
         return reply.send(success(result))
+      } catch (err) {
+        return sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/login/:channel/open',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '在智汇AI内置浏览器打开官方网厅登录页（不新开独立窗口）',
+      }),
+    },
+    async (request, reply) => {
+      try {
+        const channel = String((request.params as { channel?: string }).channel ?? '')
+        if (!OFFICIAL_CHANNELS.includes(channel as (typeof OFFICIAL_CHANNELS)[number])) {
+          reply.status(400).send(error(400, `不支持的官方渠道：${channel}`, 'INVALID_CHANNEL'))
+          return
+        }
+        const result = await openOfficialLoginPage(channel as (typeof OFFICIAL_CHANNELS)[number])
+        return reply.send(success(result))
+      } catch (err) {
+        return sendErr(err, reply)
+      }
+    },
+  )
+
+  server.post(
+    '/unit/official/login/medical/qr',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '获取吉林省医保官方网厅扫码登录二维码（供 CLI 与平台自动完成入池）',
+      }),
+    },
+    async (_request, reply) => {
+      try {
+        const result = await startMedicalQrLogin()
+        return reply.send(success(result))
+      } catch (err) {
+        return sendErr(err, reply)
+      }
+    },
+  )
+
+  server.get(
+    '/unit/official/login/medical/qr/:loginId',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '轮询医保官方扫码登录结果，授权成功后自动写入号池并同步内置浏览器',
+      }),
+    },
+    async (request, reply) => {
+      try {
+        const loginId = String((request.params as { loginId?: string }).loginId ?? '')
+        if (!loginId) {
+          reply.status(400).send(error(400, '缺少登录会话编号', 'INVALID_PARAMS'))
+          return
+        }
+        const result = await pollMedicalQrLogin(loginId)
+        return reply.send(success(result))
+      } catch (err) {
+        return sendErr(err, reply)
+      }
+    },
+  )
+
+  server.delete(
+    '/unit/official/login/medical/qr/:loginId',
+    {
+      preHandler: requirePermission(MANAGE),
+      schema: buildSchema({
+        tags: ['社保医保'],
+        summary: '取消医保官方扫码登录会话',
+      }),
+    },
+    async (request, reply) => {
+      try {
+        const loginId = String((request.params as { loginId?: string }).loginId ?? '')
+        return reply.send(success({ cancelled: loginId ? cancelMedicalQrLogin(loginId) : false }))
       } catch (err) {
         return sendErr(err, reply)
       }

@@ -180,6 +180,7 @@ const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
 // 静态/动态 import 闭包真正取词的命名空间），不再把 shared 全量 187 个命名空间整本当壳；
 // WEB_SHELL_KEYS 里壳扫描没覆盖到的兜底项仍并进来（多为全站弹层/提示的小词典）。
 const CORE_KEYS = Array.from(new Set<string>([...shellNs, ...CORE_WEB_KEYS]))
+const CORE_KEYS_SET = new Set<string>(CORE_KEYS)
 const HOME_KEYS = ['marketing', 'enterprise', 'home'] as const
 
 /**
@@ -279,6 +280,7 @@ export function sliceRouteMessages(
 export function sliceNavMessages(
   pathname: string,
   allMessages: AbstractIntlMessages,
+  options: { includeCore?: boolean } = {},
 ): { messages: AbstractIntlMessages; complete: boolean; mapped: boolean } | null {
   const path = normalizeRoutePath(pathname)
   if (FULL_MESSAGES_ROUTES.has(path)) return null
@@ -286,7 +288,12 @@ export function sliceNavMessages(
   for (const pattern of ROUTE_PATTERNS) {
     if (!pattern.re.test(path)) continue
     const keys = Array.from(new Set<string>([...(isHome ? HOME_KEYS : []), ...pattern.ns]))
-    return { messages: pickMessages(allMessages, keys), complete: false, mapped: true }
+    // 2026-12-22：route-ns-map 扫描时把 CORE（ai/chat/settings/nav 等全局壳）也算进了本页命名空间，
+    // 切页切片曾把客户端首帧已经持有的 300KB 壳词库重发一遍（/pricing 实测 338KB，真正本页新增仅 26KB），
+    // 既拖慢接口序列化与传输，又让 merge 替换掉正在使用的命名空间触发整树重渲染。
+    // 客户端首帧已拿到完整 CORE 时只发非 CORE 增量；从 /login 等最小词库入口进来时由客户端带 core=1 兜底。
+    const picked = options.includeCore ? keys : keys.filter((k) => !CORE_KEYS_SET.has(k))
+    return { messages: pickMessages(allMessages, picked), complete: false, mapped: true }
   }
   return null
 }

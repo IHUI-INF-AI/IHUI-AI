@@ -93,6 +93,7 @@ import {
 } from './commands/mcp-config.js';
 import { registerCapabilitiesCommand } from './commands/capabilities.js';
 import { registerLoginCommand } from './commands/login.js';
+import { registerOfficialCommand } from './commands/official.js';
 import { registerMemoryCommand } from './commands/memory.js';
 import { registerRelayCommand } from './commands/relay.js';
 import { registerWorkflowsCommand } from './commands/workflows.js';
@@ -1463,6 +1464,9 @@ registerCapabilitiesCommand(program);
 
 // login 子命令 — 用户名/邮箱/手机号 + 密码登录,获取 JWT 写入 settings.json
 registerLoginCommand(program);
+
+// official 子命令组 — 吉林省医保/人社/税务官方网厅登录、状态与会话保活
+registerOfficialCommand(program);
 
 // memory 子命令组 — 对齐 Web 端 /memory(list/add/delete/clear)
 registerMemoryCommand(program);
