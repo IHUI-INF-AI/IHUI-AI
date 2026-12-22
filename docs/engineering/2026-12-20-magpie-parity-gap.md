@@ -964,3 +964,12 @@
   - `usageThroughAndDirect` 对 handed_on 行同样不计 through/direct/reported 请求数，token 仍保留。
 - **验证读数**：新增用例覆盖 handed_on 行与非 handed_on 行混排、仅 handed_on 会话不生成、token/cost 保留且请求/失败/分组/会话请求数排除；隔离 Vitest `relay-magpie-usage.test.ts` **13/13 通过**；改动文件 Prettier 通过。
 - **边界说明**：本批修正用量汇总口径；转发层「每次失败尝试额外落一条 handed_on 独立日志行」涉及调用日志写入与计费流水拆分，尚未在本批改动，保留为后续独立批次评估。
+
+### 第 254 批（2026-12-22）：Anthropic Messages 令牌计数端点 `/v1/anthropic/messages/count_tokens`
+
+- **缺口与目标**：Magpie 参考文档端点表包含 `POST /v1/messages/count_tokens`；平台 Anthropic 原生入口因裸 `/v1/messages` 被发布消息占用而统一挂在 `/v1/anthropic`，此前只有 `/v1/anthropic/messages`，缺少本地 token 计数端点。
+- **实现**：
+  - `apps/api/src/services/anthropic-adapter.ts` 新增 `countAnthropicInputTokens`，复用全站唯一 `estimateTextTokens` 口径，统计 `system`、`messages`、`tools` 的可读文本（text/thinking/tool_use/tool_result），对 image/document 媒体块跳过 base64 大字段并给固定占位估算（1600 tokens），每条消息加 4 tokens 结构开销，空输入返回下界 1。
+  - `apps/api/src/routes/v1-messages.ts` 在既有插件内新增 `POST /messages/count_tokens`（实际对外路径 `/v1/anthropic/messages/count_tokens`），鉴权走 `requireApiKeyAuth + requireCapability('chat:write')`，Zod 校验 `model` 与 `messages` 必填，返回 `{ input_tokens }`，不调用上游、不扣费、不记调用日志。
+- **验证读数**：新增 `anthropic-count-tokens.test.ts` 2 个纯函数用例；`v1-messages.test.ts` 新增 2 个路由集成用例（成功返回且 fetch 未被调用、缺 model 返回 400）；隔离 Vitest 共 26/27 通过，唯一失败为既有「路由归属」用例按隔离文件位置读取 `routes/index.ts` 的路径型失败，与本次改动无关；隔离 TypeScript 本次两文件 0 新增诊断；Prettier 通过。
+- **路径边界**：Magpie 原文的裸 `/v1/messages/count_tokens` 与平台 `/v1/messages` 发布消息路由冲突，沿用平台既有 `ANTHROPIC_BASE_URL=/v1/anthropic` 约定，不抢占裸路径。

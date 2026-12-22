@@ -718,5 +718,40 @@ describe('POST /v1/anthropic/messages 路由集成(Anthropic 适配层,生产前
     })
     expect(res.statusCode).toBe(400)
   })
+
+  it('count_tokens 本地估算返回 input_tokens 且不调用上游', async () => {
+    const fetchMock = vi.fn()
+    globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch
+    await server.register(v1MessagesRoutes, { prefix: '/v1/anthropic' })
+    await server.ready()
+
+    const res = await server.inject({
+      method: 'POST',
+      url: '/v1/anthropic/messages/count_tokens',
+      headers: { 'x-api-key': 'ihui_test_key' },
+      payload: {
+        model: 'claude-3-5-sonnet',
+        system: '你是助手',
+        messages: [{ role: 'user', content: '你好' }],
+      },
+    })
+
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.body).input_tokens).toBeGreaterThanOrEqual(5)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('count_tokens 缺 model 返回 400', async () => {
+    await server.register(v1MessagesRoutes, { prefix: '/v1/anthropic' })
+    await server.ready()
+
+    const res = await server.inject({
+      method: 'POST',
+      url: '/v1/anthropic/messages/count_tokens',
+      headers: { 'x-api-key': 'ihui_test_key' },
+      payload: { messages: [{ role: 'user', content: '你好' }] },
+    })
+    expect(res.statusCode).toBe(400)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

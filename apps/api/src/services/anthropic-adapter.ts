@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { isRecord } from '@ihui/shared/utils/record-guard'
+import { estimateTextTokens } from '../utils/token-estimate.js'
 import { finiteNumberOrUndefined as pick } from '@ihui/shared/utils/number-guard'
 
 /**
@@ -44,8 +45,7 @@ interface AnthropicToolResultBlock {
   content: string | Array<{ type: 'text'; text: string }>
 }
 
-type AnthropicContentBlock =
-  AnthropicTextBlock | AnthropicToolUseBlock | AnthropicToolResultBlock
+type AnthropicContentBlock = AnthropicTextBlock | AnthropicToolUseBlock | AnthropicToolResultBlock
 
 /**
  * F-726③(2026-11-16):Anthropic thinking block(流式)。
@@ -889,6 +889,125 @@ export function serializeAnthropicSSEEvent(event: AnthropicSSEEvent): string {
  * - SSE data: {choices:[{delta:{content}}]} / {delta:{content}} / {content} / {token} / string
  * - data: [DONE] → 返回 null
  */
+/**
+ * Anthropic Messages `count_tokens` 本地估算（2026-12-22，第 254 批）。
+ * 复用全站唯一 token 估算口径 estimateTextTokens(CJK≈1 字/token,其余 4 字符/token)，
+ * 只统计 system / messages / tools 的可读文本，跳过 image/document 的 base64 大字段
+ * 并给图像/文档一个固定占位估算，避免把图片二进制算成海量文本 token。
+ */
+export interface AnthropicCountTokensInput {
+  model?: string
+  system?: unknown
+  messages?: unknown
+  tools?: unknown
+  [key: string]: unknown
+}
+
+const ANTHROPIC_MEDIA_BLOCK_TOKENS = 1600
+const ANTHROPIC_MESSAGE_OVERHEAD_TOKENS = 4
+
+interface AnthropicCountAccumulator {
+  texts: string[]
+  fixedTokens: number
+}
+
+function addAnthropicText(acc: AnthropicCountAccumulator, value: unknown): void {
+  if (typeof value === 'string' && value) acc.texts.push(value)
+}
+
+function addAnthropicToolInput(acc: AnthropicCountAccumulator, value: unknown): void {
+  if (value === undefined || value === null) return
+  try {
+    const text = typeof value === 'string' ? value : JSON.stringify(value)
+    if (text) acc.texts.push(text)
+  } catch {
+    // 不可序列化的输入忽略，不让估算端点 500
+  }
+}
+
+function addAnthropicContentBlock(acc: AnthropicCountAccumulator, block: unknown): void {
+  if (typeof block === 'string') {
+    addAnthropicText(acc, block)
+    return
+  }
+  if (!isRecord(block)) return
+  const type = typeof block['type'] === 'string' ? block['type'] : ''
+  if (type === 'image' || type === 'document') {
+    // 文档若带纯文本 source 仍按文本计；其余媒体二进制固定占位，避免 base64 膨胀。
+    const source = block['source']
+    if (
+      type === 'document' &&
+      isRecord(source) &&
+      typeof source['data'] === 'string' &&
+      source['media_type'] === 'text/plain'
+    ) {
+      addAnthropicText(acc, source['data'])
+    } else {
+      acc.fixedTokens += ANTHROPIC_MEDIA_BLOCK_TOKENS
+    }
+    return
+  }
+  if (type === 'text') {
+    addAnthropicText(acc, block['text'])
+    return
+  }
+  if (type === 'thinking' || type === 'redacted_thinking') {
+    addAnthropicText(acc, block['thinking'])
+    return
+  }
+  if (type === 'tool_use') {
+    addAnthropicText(acc, block['name'])
+    addAnthropicToolInput(acc, block['input'])
+    return
+  }
+  if (type === 'tool_result') {
+    const content = block['content']
+    if (Array.isArray(content)) for (const item of content) addAnthropicContentBlock(acc, item)
+    else addAnthropicContentBlock(acc, content)
+    return
+  }
+  // 未知块：只取常见文本字段，不递归整个对象以免把 base64/缓存元数据算进去。
+  addAnthropicText(acc, block['text'])
+}
+
+function addAnthropicMessage(acc: AnthropicCountAccumulator, message: unknown): void {
+  if (!isRecord(message)) return
+  const content = message['content']
+  if (typeof content === 'string') addAnthropicText(acc, content)
+  else if (Array.isArray(content)) {
+    for (const block of content) addAnthropicContentBlock(acc, block)
+  }
+}
+
+export function countAnthropicInputTokens(input: unknown): number {
+  const acc: AnthropicCountAccumulator = { texts: [], fixedTokens: 0 }
+  if (!isRecord(input)) return 1
+  const body = input as AnthropicCountTokensInput
+  const system = body.system
+  if (typeof system === 'string') addAnthropicText(acc, system)
+  else if (Array.isArray(system)) for (const block of system) addAnthropicContentBlock(acc, block)
+  const tools = body.tools
+  if (Array.isArray(tools)) {
+    for (const tool of tools) {
+      if (!isRecord(tool)) continue
+      addAnthropicText(acc, tool['name'])
+      addAnthropicText(acc, tool['description'])
+      addAnthropicToolInput(acc, tool['input_schema'])
+    }
+  }
+  const messages = body.messages
+  let messageCount = 0
+  if (Array.isArray(messages)) {
+    messageCount = messages.length
+    for (const message of messages) addAnthropicMessage(acc, message)
+  }
+  const textTokens = estimateTextTokens(acc.texts.join('\n'))
+  return Math.max(
+    1,
+    textTokens + acc.fixedTokens + messageCount * ANTHROPIC_MESSAGE_OVERHEAD_TOKENS,
+  )
+}
+
 export function parseUpstreamLineToOpenAIChunk(
   line: string,
   model: string,
@@ -1025,7 +1144,7 @@ function makeUsageFinishChunk(
     const hasAny =
       typeof prompt === 'number' || typeof completion === 'number' || typeof total === 'number'
     if (!hasAny) return undefined
-        return {
+    return {
       ...(typeof prompt === 'number' ? { prompt_tokens: pick(prompt) } : {}),
       ...(typeof completion === 'number' ? { completion_tokens: pick(completion) } : {}),
       ...(typeof total === 'number' ? { total_tokens: pick(total) } : {}),

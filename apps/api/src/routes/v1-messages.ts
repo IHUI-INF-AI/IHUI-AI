@@ -73,6 +73,7 @@ import {
   openAIResponseToAnthropic,
   openAIStreamChunkToAnthropicEvents,
   createStreamState,
+  countAnthropicInputTokens,
   serializeAnthropicSSEEvent,
   parseUpstreamLineToOpenAIChunk,
   type AnthropicMessagesRequest,
@@ -1148,6 +1149,55 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
         return reply.status(503).send(error(503, (e as Error).message || 'AI service unavailable'))
       }
+    },
+  )
+
+  const countTokensSchema = z.object({
+    model: z.string().min(1),
+    messages: z.array(z.unknown()),
+    system: z.unknown().optional(),
+    tools: z.array(z.unknown()).optional(),
+    thinking: z.unknown().optional(),
+    tool_choice: z.unknown().optional(),
+  })
+
+  // Anthropic token counting(2026-12-22,第 254 批,对标 Magpie /v1/messages/count_tokens):
+  // 本地按全站唯一 estimateTextTokens 口径估算输入 token,不调用上游、不扣费。
+  server.post(
+    '/messages/count_tokens',
+    {
+      schema: {
+        description: 'Anthropic Messages token 计数端点(本地估算,不调用上游)',
+        tags: ['Messages'],
+        body: {
+          type: 'object',
+          properties: {
+            model: { type: 'string' },
+            messages: { type: 'array' },
+            tools: { type: 'array' },
+          },
+          required: ['model', 'messages'],
+        },
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              input_tokens: { type: 'number' },
+            },
+            required: ['input_tokens'],
+          },
+          400: errorResponseSchema,
+          401: errorResponseSchema,
+        },
+      },
+      preHandler: [requireApiKeyAuth, requireCapability('chat:write')],
+    },
+    async (request, reply) => {
+      const parsed = countTokensSchema.safeParse(request.body)
+      if (!parsed.success) {
+        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+      }
+      return reply.send({ input_tokens: countAnthropicInputTokens(parsed.data) })
     },
   )
 }
