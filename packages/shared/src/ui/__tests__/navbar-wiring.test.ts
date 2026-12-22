@@ -29,7 +29,7 @@
  * import 它们会把 RN / Taro 的编译约束带进 shared 的 tsc(与 input-area-wiring 同口径);
  * 本文件也刻意不 import scripts/(测试不依赖守门实现)。
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -802,7 +802,6 @@ function phantomTierProblems(opts: {
 function topologyProblems(srcs: {
   legs: Record<LegName, string>
   core: string
-  deadCopy: string
   barrel: string
 }): string[] {
   const problems: string[] = []
@@ -817,11 +816,6 @@ function topologyProblems(srcs: {
     if (!/\bBackChevron\b/.test(src))
       problems.push(`${leg} 不再走 BackChevron ⇒ 返回键脱离 back-chevron-spec 单一源`)
   }
-  if (/\bNavBarCore\b|navbar-spec/.test(srcs.deadCopy))
-    problems.push(
-      'packages/app 的 DOM 副本开始消费本族单一源 ⇒ 它已变成第三条腿:' +
-        '请把它登记进 LEGS 并跑门 128,而不是让它在配对腿之外悄悄上屏',
-    )
   if (/\bNavBar\b/.test(srcs.barrel))
     problems.push('packages/app/src/index.ts 导出了 NavBar ⇒ 死副本获得公开出口,需重新过 §7 三问')
   return problems
@@ -1066,26 +1060,15 @@ describe('NavBar 跨端档位一致性(O02 票④)', () => {
     expect(blockOf(mutated, 'center: {')).not.toContain("position:'absolute'")
   })
 
-  it('⑫ 上屏腿拓扑:骨架只经共享 core、恰好两条腿、packages/app 的 DOM 副本不是腿', () => {
+  it('⑫ 上屏腿拓扑:骨架只经共享 core、恰好两条腿、packages/app 死副本已删除', () => {
     const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8')
-    const ctx = {
+    const problems = topologyProblems({
       legs: LEG_SRC,
       core: read(CORE_FILE),
-      deadCopy: read(DEAD_COPY_FILE),
       barrel: read(APP_BARREL_FILE),
-    }
-    expect(topologyProblems(ctx), '上屏腿拓扑被破坏(骨架被端内重写 / 死副本变成第三条腿)').toEqual(
-      [],
-    )
-    // 反向:死副本一旦消费本族单一源 ⇒ 必须点名(它是"第三条腿",不是可以顺手接线的第三个壳)。
-    const dirty = {
-      ...ctx,
-      deadCopy: `${ctx.deadCopy}\nimport { NavBarCore } from '@ihui/shared/ui'\n`,
-    }
-    expect(
-      topologyProblems(dirty).length,
-      '死副本接上 NavBarCore 后拓扑判据仍绿 ⇒ 这条锁看不见第三腿',
-    ).toBeGreaterThan(0)
+    })
+    expect(problems, '上屏腿拓扑被破坏(骨架被端内重写 / 死副本获得出口)').toEqual([])
+    expect(existsSync(join(ROOT, DEAD_COPY_FILE)), 'packages/app DOM 死副本必须删除').toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

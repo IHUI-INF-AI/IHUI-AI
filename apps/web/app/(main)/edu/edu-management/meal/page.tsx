@@ -425,7 +425,7 @@ export default function MealPage() {
           </div>
           <TapTarget
             type="button"
-            aria-label={`${mtLabelKey ? t(mtLabelKey) : mealType} 添加餐食`}
+            aria-label={t('aria.addMealType', { type: mtLabelKey ? t(mtLabelKey) : mealType })}
             className="rounded-md p-0.5 text-muted-foreground transition-colors hover:bg-accent"
             onClick={() => handleAddMeal(date, mealType)}
           >
@@ -571,7 +571,7 @@ export default function MealPage() {
               <CardTitle className="text-body font-medium">{formatDate(currentDay)}</CardTitle>
               <div className="flex items-center gap-1">
                 <Button
-                  aria-label="前一天"
+                  aria-label={t('aria.prevDay')}
                   variant="ghost"
                   size="sm"
                   onClick={() => setDayOffset((o) => o - 1)}
@@ -587,7 +587,7 @@ export default function MealPage() {
                   {t('page.today')}
                 </Button>
                 <Button
-                  aria-label="后一天"
+                  aria-label={t('aria.nextDay')}
                   variant="ghost"
                   size="sm"
                   onClick={() => setDayOffset((o) => o + 1)}
@@ -621,7 +621,7 @@ export default function MealPage() {
               </CardTitle>
               <div className="flex items-center gap-1">
                 <Button
-                  aria-label="上一周"
+                  aria-label={t('aria.prevWeek')}
                   variant="ghost"
                   size="sm"
                   onClick={() => setWeekOffset((o) => o - 1)}
@@ -637,7 +637,7 @@ export default function MealPage() {
                   {t('page.thisWeek')}
                 </Button>
                 <Button
-                  aria-label="下一周"
+                  aria-label={t('aria.nextWeek')}
                   variant="ghost"
                   size="sm"
                   onClick={() => setWeekOffset((o) => o + 1)}
@@ -703,7 +703,7 @@ export default function MealPage() {
                               <div className="flex items-center justify-end">
                                 <TapTarget
                                   type="button"
-                                  aria-label={`${dateStr} 添加餐食`}
+                                  aria-label={t('aria.addMealDate', { date: dateStr })}
                                   className="rounded-md p-0.5 text-muted-foreground opacity-0 transition-opacity hover:bg-accent group-hover:opacity-100 group-focus-within:opacity-100 hover:opacity-100"
                                   onClick={() => handleAddMeal(dateStr, mt.value)}
                                 >
@@ -737,7 +737,7 @@ export default function MealPage() {
               </CardTitle>
               <div className="flex items-center gap-1">
                 <Button
-                  aria-label="上个月"
+                  aria-label={t('aria.prevMonth')}
                   variant="ghost"
                   size="sm"
                   onClick={() => setMonthOffset((o) => o - 1)}
@@ -753,7 +753,7 @@ export default function MealPage() {
                   {t('page.thisMonth')}
                 </Button>
                 <Button
-                  aria-label="下个月"
+                  aria-label={t('aria.nextMonth')}
                   variant="ghost"
                   size="sm"
                   onClick={() => setMonthOffset((o) => o + 1)}

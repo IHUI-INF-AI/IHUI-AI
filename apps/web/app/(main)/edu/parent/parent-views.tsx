@@ -181,7 +181,7 @@ export function ChildDetailView({
       {/* Header */}
       <div className="flex items-center gap-3">
         <TapTarget
-          aria-label="返回"
+          aria-label={t('backAria')}
           onClick={onBack}
           className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent"
         >

@@ -227,7 +227,7 @@ export function TemplateDialog({
                           {t('template.edit')}
                         </Button>
                         <RowDeleteButton
-                          aria-label={`删除模板 ${name}`}
+                          aria-label={t('aria.deleteTemplate', { name })}
                           variant="ghost"
                           size="sm"
                           tone="default"

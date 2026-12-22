@@ -71,7 +71,7 @@ export function StudyPlanToolbar({
               ))}
             </SelectContent>
           </Select>
-          <Button aria-label="新建学期" variant="outline" size="sm" onClick={onOpenTermDialog}>
+          <Button aria-label={t('newTermTitle')} variant="outline" size="sm" onClick={onOpenTermDialog}>
             <Plus className="h-3.5 w-3.5" />
           </Button>
         </div>
@@ -105,7 +105,7 @@ export function StudyPlanToolbar({
             </SelectContent>
           </Select>
           <Button
-            aria-label="新建班级"
+            aria-label={t('newClassTitle')}
             variant="outline"
             size="sm"
             onClick={onOpenClassDialog}

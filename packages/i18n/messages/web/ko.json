@@ -15844,6 +15844,9 @@
     "webhooks": "Webhook",
     "whCreateSuccess": "Webhook 생성됨",
     "relayKeys": {
+        "copyKeyAria": "API 키 복사",
+        "copySecretAria": "Secret 복사",
+        "copyCredentialAria": "전체 접속 정보 복사",
       "scopeChat": "채팅 완료",
       "scopeModels": "모델 목록",
       "scopeEmbeddings": "임베딩",
@@ -19276,6 +19279,8 @@
       "searchPlaceholder": "보기 검색..."
     },
     "diffReview": {
+        "prevFile": "이전 파일",
+        "nextFile": "다음 파일",
       "copyGitApplyUnreadable": "내용을 읽지 못한 파일 {count}개를 건너뛰었습니다",
       "copyGitApply": "git apply 복사",
       "copyGitApplyToast": "git apply 명령을 클립보드에 복사했습니다",
@@ -19443,6 +19448,7 @@
     "emptyInvitees": "초대한 사용자가 없습니다"
   },
   "kbArticleForm": {
+      "removeTagAria": "태그 {tag} 제거",
     "articleInfo": "문서 정보",
     "cancel": "취소",
     "categoryLabel": "분류",
@@ -30315,6 +30321,7 @@
     "examCountStat": "시험 횟수: {count}"
   },
   "eduParent": {
+      "backAria": "뒤로",
     "relationshipFather": "아버지",
     "relationshipMother": "어머니",
     "relationshipGuardian": "보호자",
@@ -30399,8 +30406,7 @@
     "totalFeeLabel": "납부 예정 합계",
     "paidLabel": "납부 완료 합계",
     "overdueLabel": "기간 초과",
-    "needLogin": "부모님 계정 열람을 위해 로그인 먼저 필요",
-    "submitBindFailed": "연결 제출에 실패했습니다"
+    "needLogin": "부모님 계정 열람을 위해 로그인 먼저 필요"
   },
   "eduSchedule": {
     "title": "시간표 관리",
@@ -30523,6 +30529,17 @@
     "aiAdopt": "채택 후 저장"
   },
   "eduMeal": {
+    "aria": {
+      "prevDay": "이전 날",
+      "nextDay": "다음 날",
+      "prevWeek": "이전 주",
+      "nextWeek": "다음 주",
+      "prevMonth": "이전 달",
+      "nextMonth": "다음 달",
+      "addMealType": "{type} 식사 추가",
+      "addMealDate": "{date} 식사 추가",
+      "deleteTemplate": "템플릿 {name} 삭제"
+    },
     "mealTypes": {
       "breakfast": "아침",
       "lunch": "점심",
@@ -30660,7 +30677,6 @@
       "query": "조회",
       "confirm": "확인",
       "loading": "로딩 중…",
-      "retry": "다시 시도",
       "cancel": "취소",
       "save": "저장",
       "notes": "비고",
@@ -30720,7 +30736,6 @@
       "noItems": "명세가 인식되지 않았습니다. 장부 편집에서 수동으로 입력하세요"
     },
     "detail": {
-      "loadFailed": "구매 전표 상세를 불러오지 못했습니다",
       "supplierLabel": "공급업체:",
       "dateLabel": "구매 날짜:",
       "receiptNoLabel": "전표 번호:",
@@ -30996,6 +31011,8 @@
     "view": "보기"
   },
   "eduStudyPlan": {
+      "prevWeek": "이전 주",
+      "nextWeek": "다음 주",
     "add": "추가",
     "addFirstItem": "첫 항목 추가",
     "addItem": "항목 추가",

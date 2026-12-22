@@ -125,8 +125,13 @@ const FAMILIES: Family[] = [
     name: 'eduScheduling',
     nsLiteral: 'eduScheduling',
     nsPath: ['eduScheduling'],
-    sources: ['app/(main)/edu/edu-management/scheduling/PageClient.tsx'],
-    minReferenced: 55,
+    // 2026-12-22:对话框面板已拆出为兄弟文件(文件内真实 useTranslations('eduScheduling') 取词),
+    // 不补进扫描面会把 21 枚在用键误判成孤儿键。
+    sources: [
+      'app/(main)/edu/edu-management/scheduling/PageClient.tsx',
+      'app/(main)/edu/edu-management/scheduling/scheduling-dialog-panels.tsx',
+    ],
+    minReferenced: 64,
   },
   {
     name: 'eduGrades',
@@ -134,10 +139,11 @@ const FAMILIES: Family[] = [
     nsPath: ['eduGrades'],
     sources: [
       'app/(main)/edu/edu-management/grades/PageClient.tsx',
+      'app/(main)/edu/edu-management/grades/grade-dialogs.tsx',
       'app/(main)/edu/edu-management/grades/trend/[studentId]/PageClient.tsx',
       'app/(main)/edu/edu-management/grades/page.tsx',
     ],
-    minReferenced: 55,
+    minReferenced: 67,
   },
   {
     name: 'eduParent',
@@ -155,11 +161,13 @@ const FAMILIES: Family[] = [
      */
     // 2026-12-18:家长端 children/[childId]/{attendance,courses,grades,meals,study-plans} 五个零入口
     // 重复页已删除(门户内嵌标签已覆盖同功能);四处 PageClient 取词源随之下线，现读引用 69 枚。
-    minReferenced: 69,
+    minReferenced: 85,
     sources: [
       'app/(main)/edu/parent/page.tsx',
       'app/(main)/edu/parent/parent-views.tsx',
       'app/(main)/edu/parent/bind/page.tsx',
+      // 2026-12-22:学习类视图(考勤/成绩/学习计划)拆出为 parent-learning-views.tsx,补进扫描面。
+      'app/(main)/edu/parent/parent-learning-views.tsx',
       // 2026-12-18:WEEKDAY_KEYS / MEAL_TYPE_KEYS / STUDY_PLAN_STATUS_KEYS / ATTENDANCE_STATUS_KEYS
       // 四张「码→取词键」表住在这个文件里,parent-views 只拿表去 t(key)。不收它就会把
       // weekdayMon/mealBreakfast/planStatusActive/attendanceEarly 等 16 个真实在用的键
@@ -173,8 +181,9 @@ const FAMILIES: Family[] = [
     nsPath: ['eduSchedule'],
     sources: [
       'app/(main)/edu/edu-management/schedule/page.tsx',
+      'app/(main)/edu/edu-management/schedule/schedule-dialogs.tsx',
     ],
-    minReferenced: 55,
+    minReferenced: 70,
   },
   {
     name: 'eduHomework',
@@ -233,6 +242,7 @@ const FAMILIES: Family[] = [
     nsPath: ['eduAttendance'],
     sources: [
       'app/(main)/edu/edu-management/attendance/PageClient.tsx',
+      'app/(main)/edu/edu-management/attendance/attendance-dialog-panels.tsx',
       'app/(main)/edu/edu-management/attendance/AttendanceRulePanel.tsx',
       'app/(main)/edu/edu-management/attendance/BatchCheckInDialog.tsx',
       'app/(main)/edu/edu-management/attendance/CheckInQrPanel.tsx',
@@ -241,7 +251,7 @@ const FAMILIES: Family[] = [
       'app/(main)/edu/attendance/PageClient.tsx',
       'app/(main)/edu/attendance/SelfAttendanceTable.tsx',
     ],
-    minReferenced: 123,
+    minReferenced: 140,
   },
   {
     name: 'eduStudyPlan',
@@ -361,9 +371,12 @@ const FAMILIES: Family[] = [
     nsPath: ['dispatchDialog'],
     sources: [
       'src/components/ai/dispatch-subagent-dialog.tsx',
+      'src/components/ai/dispatch-subagent-form.tsx',
+      'src/components/ai/dispatch-subagent-panels.tsx',
+      'src/components/ai/dispatch-subagent-types.ts',
       'src/components/subagents/DispatchForm.tsx',
     ],
-    minReferenced: 143,
+    minReferenced: 145,
   },
 
   // developer.relayKeys(专属嵌套块 43 枚,单一消费文件)
@@ -371,8 +384,11 @@ const FAMILIES: Family[] = [
     name: 'relayKeys',
     nsLiteral: 'developer.relayKeys',
     nsPath: ['developer', 'relayKeys'],
-    sources: ['app/(main)/developer/relay/keys/page.tsx'],
-    minReferenced: 43,
+    sources: [
+      'app/(main)/developer/relay/keys/page.tsx',
+      'app/(main)/developer/relay/keys/key-helpers.ts',
+    ],
+    minReferenced: 79,
   },
 
   // developer.relayUsage(专属嵌套块 40 枚,单一消费文件)
@@ -394,7 +410,7 @@ const FAMILIES: Family[] = [
       'src/components/ide/diff-viewer-pane.tsx',
       'src/components/ai/inline-diff-card.tsx',
     ],
-    minReferenced: 24,
+    minReferenced: 26,
     onlyKeys: [
       'copyGitApply',
       'copyGitApplyToast',
@@ -420,6 +436,9 @@ const FAMILIES: Family[] = [
       'openWithUnified',
       'openInEditor',
       'viewPullRequest',
+      // 2026-12-22:文件切换按钮的无障碍文案(aria-label)补词表
+      'prevFile',
+      'nextFile',
     ],
     // 这三个文件由并发会话持有,命中上限取守门 70 台账里该文件的额度(不另抄数,随台账一起收紧)
     capFromLedger: true,
@@ -452,7 +471,10 @@ const FAMILIES: Family[] = [
     name: 'ai.toolCall.rollback(D53 补票)',
     nsLiteral: 'ai.toolCall',
     nsPath: ['ai', 'toolCall'],
-    sources: ['src/components/ai/tool-call-card.tsx'],
+    sources: [
+      'src/components/ai/tool-call-card.tsx',
+      'src/components/ai/tool-call-card-core.tsx',
+    ],
     minReferenced: 3,
     onlyKeys: ['rollbackAdded', 'rollbackModified', 'rollbackDeleted'],
     capFromLedger: true,
@@ -536,9 +558,9 @@ const FAMILIES: Family[] = [
       'app/(main)/knowledge-base/edit/page.tsx',
       'app/(main)/knowledge-base/edit/TagInput.tsx',
     ],
-    minReferenced: 2,
-    // HEAD 里该块已有 12 枚他人叶子 ⇒ 只治本票新增的 2 枚
-    onlyKeys: ['tagInputPlaceholder', 'add'],
+    minReferenced: 3,
+    // HEAD 里该块已有 12 枚他人叶子 ⇒ 只治本票新增的 2 枚;2026-12-22 补第 3 枚 removeTagAria(标签移除按钮 aria-label)
+    onlyKeys: ['tagInputPlaceholder', 'add', 'removeTagAria'],
   },
 ]
 
