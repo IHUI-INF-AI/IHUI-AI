@@ -511,35 +511,61 @@ export function buildNotificationWsUrl(baseUrl: string, token: string): string {
  * 跨端:依赖全局 fetch(web/RN/extension 均有);小程序环境无全局 fetch 时
  * 返回 null 降级,各端也可通过 overrides.ticketProvider 注入自定义实现。
  */
+const WS_TICKET_TTL_MS = 60_000
+const wsTicketCache = new Map<string, { token: string; expiresAt: number }>()
+const wsTicketInflight = new Map<string, Promise<string | null>>()
+
+/** 测试隔离用：清空换票短期缓存与在途去重表。 */
+export function __resetWsTicketCacheForTest(): void {
+  wsTicketCache.clear()
+  wsTicketInflight.clear()
+}
+
 export async function fetchWsTicket(baseUrl: string, accessToken: string): Promise<string | null> {
   if (typeof fetch === 'undefined') return null
   const url = `${baseUrl.replace(/\/$/, '')}/ws/ticket`
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${accessToken}` },
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (res.status === 401) {
-      // access 过期 ⇒ 续期一次,用新 access 重换一次;续期失败或重换仍失败 ⇒ null(降级)
-      const fresh = await refreshAccessTokenOnce()
-      if (!fresh) return null
-      const retry = await fetch(url, {
+  const cacheKey = `${url}\n${accessToken}`
+  const cached = wsTicketCache.get(cacheKey)
+  if (cached && cached.expiresAt > Date.now()) return cached.token
+  const pending = wsTicketInflight.get(cacheKey)
+  if (pending) return pending
+  const request = (async (): Promise<string | null> => {
+    try {
+      const res = await fetch(url, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${fresh}` },
+        headers: { Authorization: `Bearer ${accessToken}` },
         signal: AbortSignal.timeout(10_000),
       })
-      if (!retry.ok) return null
-      const retryBody = (await retry.json()) as { data?: { wsToken?: unknown } }
-      const retryToken = retryBody?.data?.wsToken
-      return typeof retryToken === 'string' && retryToken.length > 0 ? retryToken : null
+      let wsToken: unknown
+      if (res.status === 401) {
+        // access 过期 ⇒ 续期一次,用新 access 重换一次;续期失败或重换仍失败 ⇒ null(降级)
+        const fresh = await refreshAccessTokenOnce()
+        if (!fresh) return null
+        const retry = await fetch(url, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${fresh}` },
+          signal: AbortSignal.timeout(10_000),
+        })
+        if (!retry.ok) return null
+        const retryBody = (await retry.json()) as { data?: { wsToken?: unknown } }
+        wsToken = retryBody?.data?.wsToken
+      } else {
+        if (!res.ok) return null
+        const body = (await res.json()) as { data?: { wsToken?: unknown } }
+        wsToken = body?.data?.wsToken
+      }
+      const token = typeof wsToken === 'string' && wsToken.length > 0 ? wsToken : null
+      if (token) wsTicketCache.set(cacheKey, { token, expiresAt: Date.now() + WS_TICKET_TTL_MS })
+      return token
+    } catch {
+      return null
     }
-    if (!res.ok) return null
-    const body = (await res.json()) as { data?: { wsToken?: unknown } }
-    const wsToken = body?.data?.wsToken
-    return typeof wsToken === 'string' && wsToken.length > 0 ? wsToken : null
-  } catch {
-    return null
+  })()
+  wsTicketInflight.set(cacheKey, request)
+  try {
+    return await request
+  } finally {
+    if (wsTicketInflight.get(cacheKey) === request) wsTicketInflight.delete(cacheKey)
   }
 }
 
