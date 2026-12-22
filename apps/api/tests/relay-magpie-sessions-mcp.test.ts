@@ -112,6 +112,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_CLINE_SESSIONS_DIR',
     'MAGPIE_GROK_SESSIONS_DIR',
     'MAGPIE_KIMI_SESSIONS_DIR',
+    'MAGPIE_WORKBUDDY_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -125,6 +126,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       cline: path.join(root, 'cline'),
       grok: path.join(root, 'grok'),
       kimi: path.join(root, 'kimi-home', 'sessions'),
+      workbuddy: path.join(root, 'workbuddy-projects'),
+      workbuddyAi: path.join(root, 'workbuddy-ai-projects'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -808,6 +811,119 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     const kimiBrokenDir = path.join(roots.kimi!, 'work-kimi', 'kimi-broken')
     mkdirSync(path.join(kimiBrokenDir, 'agents', 'main'), { recursive: true })
     writeFileSync(path.join(kimiBrokenDir, 'agents', 'main', 'wire.jsonl'), '{"type":')
+    const wbMainDir = path.join(roots.workbuddy!, 'proj-wb')
+    mkdirSync(wbMainDir, { recursive: true })
+    writeFileSync(
+      path.join(wbMainDir, 'wb-sess-1.meta.json'),
+      JSON.stringify({ cwd: '/work/workbuddy-meta' }),
+    )
+    writeFileSync(
+      path.join(wbMainDir, 'wb-sess-1.jsonl'),
+      jsonl(
+        {
+          type: 'custom-title',
+          sessionId: 'wb-sess-1',
+          customTitle: 'WorkBuddy widget session',
+          timestamp: 1793000000000,
+        },
+        { type: 'ai-title', aiTitle: 'WorkBuddy AI fallback title', timestamp: 1793000000100 },
+        {
+          type: 'message',
+          role: 'user',
+          timestamp: 1793000001000,
+          providerData: { model: 'wb-model' },
+          content: [
+            { type: 'input_text', text: '<system-reminder>wb system noise</system-reminder>' },
+            {
+              type: 'input_text',
+              text: '<user_query>Investigate the workbuddy widget</user_query>',
+            },
+          ],
+        },
+        {
+          type: 'message',
+          role: 'assistant',
+          timestamp: 1793000002000,
+          content: [{ type: 'output_text', text: 'Checking the workbuddy' }],
+        },
+        {
+          type: 'reasoning',
+          timestamp: 1793000002500,
+          content: 'internal workbuddy reasoning',
+        },
+        {
+          type: 'function_call',
+          name: 'read_file',
+          callId: 'call-wb-1',
+          arguments: '{"path":"workbuddy.ts"}',
+          timestamp: 1793000003000,
+        },
+        {
+          type: 'function_call_result',
+          callId: 'call-wb-1',
+          output: { text: 'workbuddy.ts:1 widget = 1' },
+          timestamp: 1793000004000,
+        },
+        {
+          type: 'message',
+          role: 'assistant',
+          timestamp: 1793000005000,
+          content: 'All good',
+        },
+      ),
+    )
+    const wbSubDir = path.join(wbMainDir, 'wb-sess-1', 'subagents')
+    mkdirSync(wbSubDir, { recursive: true })
+    writeFileSync(
+      path.join(wbSubDir, 'agent-wb.jsonl'),
+      jsonl(
+        {
+          type: 'message',
+          role: 'user',
+          timestamp: 1793000010000,
+          content: 'WorkBuddy subagent secret task',
+        },
+        {
+          type: 'message',
+          role: 'assistant',
+          timestamp: 1793000011000,
+          content: [{ type: 'output_text', text: 'WorkBuddy subagent done' }],
+        },
+      ),
+    )
+    const wbAiDir = path.join(roots.workbuddyAi!, 'proj-ai')
+    mkdirSync(wbAiDir, { recursive: true })
+    writeFileSync(
+      path.join(wbAiDir, 'cb-sess-1.jsonl'),
+      jsonl(
+        {
+          type: 'message',
+          role: 'user',
+          sessionId: 'cb-sess-1',
+          cwd: '/work/codebuddy',
+          timestamp: 1793000020000,
+          content: [{ type: 'input_text', text: '@scene:workspace' }],
+        },
+        {
+          type: 'ai-title',
+          aiTitle: 'CodeBuddy AI session title',
+          timestamp: 1793000021000,
+        },
+        {
+          type: 'message',
+          role: 'user',
+          timestamp: 1793000022000,
+          content: 'Check the codebuddy widget',
+        },
+        {
+          type: 'message',
+          role: 'assistant',
+          timestamp: 1793000023000,
+          content: [{ type: 'output_text', text: 'CodeBuddy answer' }],
+        },
+      ),
+    )
+    writeFileSync(path.join(roots.workbuddy!, 'wb-broken.jsonl'), '{"type":"message"')
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -819,6 +935,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_CLINE_SESSIONS_DIR = roots.cline
     process.env.MAGPIE_GROK_SESSIONS_DIR = roots.grok
     process.env.MAGPIE_KIMI_SESSIONS_DIR = roots.kimi
+    process.env.MAGPIE_WORKBUDDY_SESSIONS_DIR = roots.workbuddy + ';' + roots.workbuddyAi
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -1239,6 +1356,55 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(fork.turns.map((turn) => turn.text)).toEqual(['fork own prompt', 'Fork answer'])
     expect(fork.text).not.toContain('source copied prompt')
     expect(() => readLocalSession({ session: 'kimi:kimi-broken', env: process.env })).toThrow(
+      'no session',
+    )
+  })
+  it('支持 WorkBuddy / WorkBuddy AI / CodeBuddy Code 会话与子代理', () => {
+    expect(normalizeSessionAgent('workbuddy-ai')).toBe('workbuddy')
+    expect(normalizeSessionAgent('codebuddy')).toBe('workbuddy')
+    const mainSearch = searchLocalSessions({
+      query: 'workbuddy widget',
+      agent: 'workbuddy',
+      env: process.env,
+    })
+    expect(mainSearch.hits.map((h) => h.session)).toContain('workbuddy:wb-sess-1')
+    const mainRead = readLocalSession({ session: 'workbuddy:wb-sess-1', env: process.env })
+    expect(mainRead.title).toBe('WorkBuddy widget session')
+    expect(mainRead.cwd).toBe('/work/workbuddy-meta')
+    expect(mainRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'assistant',
+    ])
+    expect(mainRead.turns[0]!.text).toBe('Investigate the workbuddy widget')
+    expect(mainRead.turns[1]!.text).toBe('Checking the workbuddy')
+    expect(mainRead.turns[2]!.text).toBe('[tool read_file] {"path":"workbuddy.ts"}')
+    expect(mainRead.turns[3]!.text).toBe('[tool result read_file] workbuddy.ts:1 widget = 1')
+    expect(mainRead.turns[4]!.text).toBe('All good')
+    expect(mainRead.text).not.toContain('wb system noise')
+    expect(mainRead.text).not.toContain('<user_query>')
+    expect(mainRead.text).not.toContain('internal workbuddy reasoning')
+
+    const subagent = readLocalSession({
+      session: 'workbuddy:wb-sess-1-agent-wb',
+      env: process.env,
+    })
+    expect(subagent.title).toBe('WorkBuddy subagent secret task')
+    expect(subagent.text).toContain('WorkBuddy subagent done')
+    const crossAgent = searchLocalSessions({ query: 'workbuddy subagent done', env: process.env })
+    expect(crossAgent.hits.some((h) => h.session === 'workbuddy:wb-sess-1-agent-wb')).toBe(true)
+
+    const aiRead = readLocalSession({ session: 'workbuddy:cb-sess-1', env: process.env })
+    expect(aiRead.title).toBe('CodeBuddy AI session title')
+    expect(aiRead.cwd).toBe('/work/codebuddy')
+    expect(aiRead.turns.map((turn) => turn.text)).toEqual([
+      'Check the codebuddy widget',
+      'CodeBuddy answer',
+    ])
+    expect(aiRead.text).not.toContain('@scene:workspace')
+    expect(() => readLocalSession({ session: 'workbuddy:wb-broken', env: process.env })).toThrow(
       'no session',
     )
   })

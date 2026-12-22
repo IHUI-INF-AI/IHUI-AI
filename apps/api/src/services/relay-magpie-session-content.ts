@@ -31,6 +31,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'cline',
   'grok',
   'kimi',
+  'workbuddy',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
@@ -172,6 +173,10 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   kimi: 'kimi',
   kimicode: 'kimi',
   kimicodes: 'kimi',
+  workbuddy: 'workbuddy',
+  workbuddyai: 'workbuddy',
+  codebuddy: 'workbuddy',
+  codebuddycode: 'workbuddy',
 }
 
 function expandTildePath(raw: string): string {
@@ -226,6 +231,29 @@ function defaultKimiSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [...roots]
 }
 
+function defaultWorkBuddySessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_WORKBUDDY_SESSIONS_DIR)
+  if (override.length > 0) return override
+  const bases = new Set<string>()
+  bases.add(
+    env.WORKBUDDY_CONFIG_DIR
+      ? expandTildePath(env.WORKBUDDY_CONFIG_DIR)
+      : join(homedir(), '.workbuddy'),
+  )
+  bases.add(join(homedir(), '.workbuddy-ai'))
+  bases.add(
+    env.CODEBUDDY_CONFIG_DIR
+      ? expandTildePath(env.CODEBUDDY_CONFIG_DIR)
+      : join(homedir(), '.codebuddy'),
+  )
+  return [...bases].map((base) => join(base, 'projects'))
+}
+
 function defaultClineSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const split = (value: string | undefined): string[] =>
     String(value ?? '')
@@ -275,7 +303,9 @@ function resolveRoots(
             ? defaultGrokSessionDirs(env)
             : agent === 'kimi'
               ? defaultKimiSessionDirs(env)
-              : (defaults[agent as LocalSessionAdapter] ?? [])
+              : agent === 'workbuddy'
+                ? defaultWorkBuddySessionDirs(env)
+                : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1127,6 +1157,152 @@ export function parseKimiTranscript(
     turns,
   })
 }
+function workBuddyUserText(text: string): string {
+  const trimmed = text.trim()
+  if (!trimmed) return ''
+  const matches = [...trimmed.matchAll(/<user_query>([\s\S]*?)<\/user_query>/gi)]
+    .map((match) => (match[1] ?? '').trim())
+    .filter(Boolean)
+  if (matches.length > 0) return matches.join('\n')
+  if (/^@[\w-]+:\S*$/.test(trimmed)) return ''
+  if (trimmed.startsWith('<')) return ''
+  return trimmed
+}
+
+function workBuddyMessageTexts(content: unknown, role: 'user' | 'assistant'): string[] {
+  const texts: string[] = []
+  const pushText = (raw: unknown, type: string): void => {
+    const kind = type.toLowerCase()
+    const allowed =
+      role === 'user'
+        ? kind === 'input_text' || kind === 'text'
+        : kind === 'output_text' || kind === 'text'
+    if (!allowed) return
+    const text = asText(raw)
+    if (!text) return
+    const cleaned = role === 'user' ? workBuddyUserText(text) : text
+    if (cleaned) texts.push(cleaned)
+  }
+  if (typeof content === 'string') {
+    if (role === 'user') pushText(content, 'input_text')
+    else {
+      const text = content.trim()
+      if (text) texts.push(text)
+    }
+    return texts
+  }
+  const blocks = Array.isArray(content)
+    ? content
+    : content && typeof content === 'object'
+      ? [content]
+      : []
+  for (const raw of blocks) {
+    if (typeof raw === 'string') {
+      if (role === 'user') pushText(raw, 'input_text')
+      else if (raw.trim()) texts.push(raw.trim())
+      continue
+    }
+    const block = asRecord(raw)
+    pushText(block.text, asText(block.type) || 'text')
+  }
+  return texts
+}
+
+function workBuddyOutputText(value: unknown): string {
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!trimmed) return ''
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(trimmed) as unknown
+        if (parsed && typeof parsed === 'object') return workBuddyOutputText(parsed)
+      } catch {
+        return trimmed.slice(0, 20_000)
+      }
+    }
+    return trimmed.slice(0, 20_000)
+  }
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => workBuddyOutputText(item))
+      .filter((text) => text.trim().length > 0)
+      .join('\n')
+      .slice(0, 20_000)
+  }
+  const obj = asRecord(value)
+  for (const key of ['text', 'output', 'content', 'result']) {
+    const candidate = obj[key]
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim().slice(0, 20_000)
+  }
+  if (value && typeof value === 'object') return safeJson(value, 20_000)
+  return ''
+}
+
+export function parseWorkBuddyTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const rows = parseJsonLines(content)
+  const base = basename(filePath).replace(/\.jsonl$/i, '') || fallbackId(filePath)
+  const parentDir = dirname(filePath)
+  const isSubagent = basename(parentDir).toLowerCase() === 'subagents'
+  let id = ''
+  let cwd = ''
+  let customTitle = ''
+  let aiTitle = ''
+  const names = new Map<string, string>()
+  const turns: SessionTurn[] = []
+  for (const row of rows) {
+    const type = asText(row.type)
+    if (!id && asText(row.sessionId)) id = asText(row.sessionId, 200)
+    if (!cwd && asText(row.cwd)) cwd = asText(row.cwd, 500)
+    if (type === 'custom-title') {
+      const value = asText(row.customTitle, 500)
+      if (value) customTitle = value
+      continue
+    }
+    if (type === 'ai-title') {
+      const value = asText(row.aiTitle, 500)
+      if (value) aiTitle = value
+      continue
+    }
+    const time = epochIso(row.timestamp ?? row.time)
+    if (type === 'message') {
+      const roleRaw = asText(row.role).toLowerCase()
+      if (roleRaw !== 'user' && roleRaw !== 'assistant') continue
+      for (const text of workBuddyMessageTexts(row.content, roleRaw)) {
+        turns.push(turnWithTime(roleRaw, text, time))
+      }
+      continue
+    }
+    if (type === 'function_call') {
+      const name = asText(row.name, 120) || 'tool'
+      const callId = asText(row.callId, 200)
+      if (callId) names.set(callId, name)
+      const args = grokFormatArguments(row.arguments)
+      turns.push(turnWithTime('tool', args ? `[tool ${name}] ${args}` : `[tool ${name}]`, time))
+      continue
+    }
+    if (type === 'function_call_result') {
+      const callId = asText(row.callId, 200)
+      const name = names.get(callId) || asText(row.name, 120) || 'tool'
+      const output = workBuddyOutputText(row.output)
+      if (output) turns.push(turnWithTime('tool', `[tool result ${name}] ${output}`, time))
+    }
+  }
+  if (!cwd) {
+    const meta = parseJsonRecord(readFileSafe(filePath.replace(/\.jsonl$/i, '.meta.json')))
+    if (meta) cwd = asText(meta.cwd, 500)
+  }
+  let transcriptId = id || base
+  if (isSubagent) {
+    const parentId = basename(dirname(parentDir)) || 'session'
+    transcriptId = `${parentId}-${base}`
+  }
+  const title = isSubagent ? '' : customTitle || aiTitle
+  return finalizeTranscript('workbuddy', filePath, mtimeMs, { id: transcriptId, cwd, title, turns })
+}
 export function parseTranscriptByAgent(
   agent: SupportedSessionAgent,
   content: string,
@@ -1152,6 +1328,8 @@ export function parseTranscriptByAgent(
       return parseGrokTranscript(content, filePath, mtimeMs)
     case 'kimi':
       return parseKimiTranscript(content, filePath, mtimeMs)
+    case 'workbuddy':
+      return parseWorkBuddyTranscript(content, filePath, mtimeMs)
   }
 }
 
