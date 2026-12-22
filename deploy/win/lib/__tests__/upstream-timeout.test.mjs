@@ -22,6 +22,15 @@ test('健康问答长请求放宽到 180s(含查询串与绝对 URL)', () => {
   assert.equal(upstreamTimeoutMsFor('https://fast.aizhs.top:8443/api/health/chat?x=1'), 180000)
 })
 
+test('总管对话流式请求放宽到 180s,避免首字超过 8s 被截成 504', () => {
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream?fresh=1'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/abc-123/chat/stream'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/agents/abc-123/chat/stream'), 180000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/history'), 8000)
+  assert.equal(upstreamTimeoutMsFor('/api/master/chat/stream/extra'), 8000)
+})
+
 test('超时值可由部署环境覆盖,且只影响登记路径', () => {
   const opts = { defaultTimeoutMs: 9000, longTimeoutMs: 240000 }
   assert.equal(upstreamTimeoutMsFor('/api/health/chat', opts), 240000)
