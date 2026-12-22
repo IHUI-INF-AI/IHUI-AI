@@ -5,18 +5,19 @@
 'use client'
 
 import * as React from 'react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { AlertTriangle, Send, Loader2, CheckCircle2 } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button, Switch } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { AuthGatePrompt, PageShell, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
 interface DeletionStatus {
   isScheduled: boolean
@@ -24,23 +25,17 @@ interface DeletionStatus {
   canCancel: boolean
 }
 
-function formatDate(iso: string | null): string {
-  if (!iso) return ''
-  try {
-    return createDateFormatter('zh-CN', 'yearMonthDay').format(new Date(iso))
-  } catch {
-    return iso
-  }
-}
-
 export default function AccountDeletionPage() {
   const t = useTranslations('settings')
-  // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求,改显登录引导
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  const locale = useLocale()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的挂载请求
+  const { ready, allow } = useAuthGate()
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDay'), [locale])
   const user = useAuthStore((s) => s.user)
   const [status, setStatus] = React.useState<DeletionStatus | null>(null)
   const [loading, setLoading] = React.useState(true)
+  const [statusError, setStatusError] = React.useState('')
   const [phone, setPhone] = React.useState(user?.phone ?? '')
   const [code, setCode] = React.useState('')
   const [confirmed, setConfirmed] = React.useState(false)
@@ -51,12 +46,20 @@ export default function AccountDeletionPage() {
 
   const queryStatus = React.useCallback(() => {
     setLoading(true)
+    setStatusError('')
     fetchApi<DeletionStatus>('/settings/delete-account/status')
       .then((res) => {
-        if (res.success) setStatus(res.data)
+        if (res.success) {
+          setStatus(res.data)
+        } else {
+          setStatusError(res.error || t('activityLoadFailed'))
+        }
+      })
+      .catch(() => {
+        setStatusError(t('activityLoadFailed'))
       })
       .finally(() => setLoading(false))
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     if (!allow) return
@@ -131,10 +134,25 @@ export default function AccountDeletionPage() {
     <PageShell className="space-y-4">
       <Alert variant="warning" title={t('accountDeletionWarning')} />
 
-      {!allow ? (
-        <AuthGatePrompt message={tGate('loginRequired')} />
+      {!ready ? (
+        <p className="flex items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('activityLoading')}
+        </p>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('accountDeletionLoginRequired')} />
       ) : loading ? (
-        <p className="py-8 text-center text-body text-muted-foreground">{t('activityLoading')}</p>
+        <p className="flex items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('activityLoading')}
+        </p>
+      ) : statusError ? (
+        <ErrorState
+          message={t('activityLoadFailed')}
+          hint={statusError}
+          onRetry={queryStatus}
+          retryLabel={tc('retry')}
+        />
       ) : status?.isScheduled ? (
         <Card>
           <CardHeader>
@@ -145,7 +163,9 @@ export default function AccountDeletionPage() {
           </CardHeader>
           <CardContent className="space-y-3">
             {status.scheduledDate && (
-              <p className="text-body text-muted-foreground">{formatDate(status.scheduledDate)}</p>
+              <p className="text-body text-muted-foreground">
+                {formatWithDateFormatterOrRaw(status.scheduledDate, dateFmt)}
+              </p>
             )}
             {status.canCancel && (
               <Button variant="outline" size="sm" onClick={handleCancel} disabled={submitting}>

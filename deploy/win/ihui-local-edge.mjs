@@ -179,20 +179,34 @@ function loadPublicFontManifest() {
           const cleanFaces = {}
           for (const weight of PUBLIC_FONT_WEIGHTS) {
             const face = faces[weight]
-            if (!face || typeof face.url !== 'string' || !PUBLIC_FONT_RE.test(face.url)) throw new Error(`bad route face ${route} ${locale} ${weight}`)
-            if (!publicFontCache.has(face.url)) {
-              const raw = readFileSync(join(PUBLIC_FONT_DIR, face.url.slice(PUBLIC_FONT_PREFIX.length)))
-              publicFontCache.set(face.url, raw)
+            if (!face || typeof face.url !== 'string' || !PUBLIC_FONT_RE.test(face.url)) {
+              if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} route font skipped (bad face ${route} ${locale} ${weight})`)
+              continue
+            }
+            try {
+              if (!publicFontCache.has(face.url)) {
+                const raw = readFileSync(join(PUBLIC_FONT_DIR, face.url.slice(PUBLIC_FONT_PREFIX.length)))
+                publicFontCache.set(face.url, raw)
+              }
+            } catch (err) {
+              // 单个路由字体文件被清理/缺失时只跳过该字重，回退全局基础字体，不能拖垮整份公开字体与 CSS 合并包。
+              if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} route font skipped (${route} ${locale} ${weight}: ${err.message})`)
+              continue
             }
             const cleanFace = { ...face }
             if (face.supp) {
-              if (typeof face.supp.url !== 'string' || !PUBLIC_FONT_RE.test(face.supp.url)) throw new Error(`bad route supp face ${route} ${locale} ${weight}`)
-              if (typeof face.supp.unicodeRange !== 'string' || !/^(?:U\+[0-9A-F]+(?:-[0-9A-F]+)?)(?:,U\+[0-9A-F]+(?:-[0-9A-F]+)?)*$/i.test(face.supp.unicodeRange)) throw new Error(`bad route supp range ${route} ${locale} ${weight}`)
-              if (!publicFontCache.has(face.supp.url)) {
-                const raw = readFileSync(join(PUBLIC_FONT_DIR, face.supp.url.slice(PUBLIC_FONT_PREFIX.length)))
-                publicFontCache.set(face.supp.url, raw)
+              try {
+                if (typeof face.supp.url !== 'string' || !PUBLIC_FONT_RE.test(face.supp.url)) throw new Error('bad supp url')
+                if (typeof face.supp.unicodeRange !== 'string' || !/^(?:U\+[0-9A-F]+(?:-[0-9A-F]+)?)(?:,U\+[0-9A-F]+(?:-[0-9A-F]+)?)*$/i.test(face.supp.unicodeRange)) throw new Error('bad supp range')
+                if (!publicFontCache.has(face.supp.url)) {
+                  const raw = readFileSync(join(PUBLIC_FONT_DIR, face.supp.url.slice(PUBLIC_FONT_PREFIX.length)))
+                  publicFontCache.set(face.supp.url, raw)
+                }
+                cleanFace.supp = { url: face.supp.url, unicodeRange: face.supp.unicodeRange }
+              } catch (err) {
+                delete cleanFace.supp
+                if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} route font supp skipped (${route} ${locale} ${weight}: ${err.message})`)
               }
-              cleanFace.supp = { url: face.supp.url, unicodeRange: face.supp.unicodeRange }
             } else {
               delete cleanFace.supp
             }
@@ -1890,12 +1904,26 @@ function loadCssBundleManifest(manifestName = 'manifest.json') {
     const manifest = JSON.parse(readFileSync(join(CSS_BUNDLE_DIR, manifestName), 'utf8'))
     if (!manifest || manifest.version !== 1 || !manifest.routes) return null
     const names = new Set(Object.values(manifest.routes).map((r) => r && r.bundle).filter(Boolean))
+    const unavailable = new Set()
     for (const name of names) {
       if (typeof name !== 'string' || !CSS_BUNDLE_RE.test(name)) throw new Error(`bad css bundle name ${name}`)
-      const raw = readFileSync(join(CSS_BUNDLE_DIR, name))
-      const br = readFileSync(join(CSS_BUNDLE_DIR, name + '.br'))
-      const gz = readFileSync(join(CSS_BUNDLE_DIR, name + '.gz'))
-      cssBundleCache.set(name, { raw, br, gz })
+      try {
+        const raw = readFileSync(join(CSS_BUNDLE_DIR, name))
+        const br = readFileSync(join(CSS_BUNDLE_DIR, name + '.br'))
+        const gz = readFileSync(join(CSS_BUNDLE_DIR, name + '.gz'))
+        cssBundleCache.set(name, { raw, br, gz })
+      } catch (err) {
+        // 单个合并包文件缺失时只停用引用它的路由（回退上游原始 CSS），其余路由继续享受单请求合并包。
+        unavailable.add(name)
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} css bundle unavailable (${name}: ${err.message})`)
+      }
+    }
+    if (unavailable.size) {
+      const routes = {}
+      for (const [route, meta] of Object.entries(manifest.routes)) {
+        if (meta && !unavailable.has(meta.bundle)) routes[route] = meta
+      }
+      manifest.routes = routes
     }
     return manifest
   } catch (err) {

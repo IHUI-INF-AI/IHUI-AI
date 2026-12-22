@@ -25196,7 +25196,12 @@
     "icpRecordPublicSecurity": "공안 등록 번호",
     "icpRecordEntityTypeValue": "기업",
     "connectedAccountsLoginRequired": "계정 연결을 보려면 로그인하세요",
-    "connectedAccountsLoadFailed": "계정 연결을 불러오지 못했습니다. 다시 시도하세요."
+    "connectedAccountsLoadFailed": "계정 연결을 불러오지 못했습니다. 다시 시도하세요.",
+    "accountDeletionLoginRequired": "계정 삭제를 관리하려면 로그인하세요",
+    "authorizationsLoginRequired": "로그인 세션을 보려면 로그인하세요",
+    "securityLogLoginRequired": "보안 로그를 보려면 로그인하세요",
+    "loginSecurityLoginRequired": "로그인 보안을 관리하려면 로그인하세요",
+    "dataExportLoginRequired": "개인 데이터를 내보내려면 로그인하세요"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 생성",

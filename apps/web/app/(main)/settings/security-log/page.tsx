@@ -52,10 +52,10 @@ const ABNORMAL_EVENTS = new Set(['login_blocked_by_ip_allowlist'])
 
 export default function SecurityLogPage() {
   const t = useTranslations('settings')
-  // 2026-10-15 登录态门(与 /settings/notifications 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
-  const tGate = useTranslations('chatHistory')
+  const tc = useTranslations('common')
   const locale = useLocale()
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的挂载请求
+  const { ready, allow } = useAuthGate()
   const [logs, setLogs] = React.useState<SecurityLogItem[]>([])
   const [total, setTotal] = React.useState(0)
   const [page, setPage] = React.useState(1)
@@ -75,6 +75,17 @@ export default function SecurityLogPage() {
   const fmtTime = (iso: string) => formatWithDateFormatterOrRaw(iso, dateFmt, '')
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  // 退出登录后清掉上一账号日志，避免残留列表与分页条继续显示
+  React.useEffect(() => {
+    if (!ready || allow) return
+    setLogs([])
+    setTotal(0)
+    setPage(1)
+    setTab('all')
+    setError('')
+    setLoading(false)
+  }, [ready, allow])
 
   React.useEffect(() => {
     if (!allow) return
@@ -138,81 +149,89 @@ export default function SecurityLogPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 flex gap-2">
-              {tabs.map((tb) => (
-                <Button
-                  key={tb.key}
-                  variant={tab === tb.key ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setTab(tb.key)}
-                >
-                  {tb.label}
-                </Button>
-              ))}
-            </div>
-
-            {!allow ? (
-              <AuthGatePrompt message={tGate('loginRequired')} />
-            ) : loading ? (
+            {!ready ? (
               <p className="py-8 text-center text-body text-muted-foreground">
                 {t('activityLoading')}
               </p>
-            ) : error ? (
-              <ErrorState
-                message={t('activityLoadFailed')}
-                hint={error}
-                onRetry={() => setReloadKey((k) => k + 1)}
-                retryLabel="重试"
-              />
-            ) : filteredLogs.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">
-                {t('activityEmpty')}
-              </p>
+            ) : !allow ? (
+              <AuthGatePrompt message={t('securityLogLoginRequired')} />
             ) : (
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('logTime')}</TableHead>
-                      <TableHead>{t('logEvent')}</TableHead>
-                      <TableHead>{t('logIp')}</TableHead>
-                      <TableHead>{t('logDevice')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredLogs.map((log) => (
-                      <TableRow key={log.id}>
-                        <TableCell className="whitespace-nowrap text-label">
-                          {fmtTime(log.createdAt)}
-                        </TableCell>
-                        <TableCell className="text-label">
-                          <span className="inline-flex items-center gap-1.5">
-                            <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
-                            {/* 未插桩的 action 显原文，不替它编一个中文名 */}
-                            {eventLabels[log.action] ?? log.action}
-                          </span>
-                        </TableCell>
-                        <TableCell className="font-mono text-label">{log.ip ?? '-'}</TableCell>
-                        <TableCell className="max-w-[280px] truncate text-label">
-                          {log.userAgent ?? '-'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+              <>
+                <div className="mb-4 flex gap-2">
+                  {tabs.map((tb) => (
+                    <Button
+                      key={tb.key}
+                      variant={tab === tb.key ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setTab(tb.key)}
+                    >
+                      {tb.label}
+                    </Button>
+                  ))}
+                </div>
 
-            {!loading && !error && logs.length > 0 && (
-              <ListPager
-                summary={t('activityPageInfo', { page, totalPages })}
-                page={page}
-                totalPages={totalPages}
-                prevLabel={t('activityPrev')}
-                nextLabel={t('activityNext')}
-                onPrev={() => setPage((p) => Math.max(1, p - 1))}
-                onNext={() => setPage((p) => p + 1)}
-              />
+                {loading ? (
+                  <p className="py-8 text-center text-body text-muted-foreground">
+                    {t('activityLoading')}
+                  </p>
+                ) : error ? (
+                  <ErrorState
+                    message={t('activityLoadFailed')}
+                    hint={error}
+                    onRetry={() => setReloadKey((k) => k + 1)}
+                    retryLabel={tc('retry')}
+                  />
+                ) : filteredLogs.length === 0 ? (
+                  <p className="py-8 text-center text-body text-muted-foreground">
+                    {t('activityEmpty')}
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>{t('logTime')}</TableHead>
+                          <TableHead>{t('logEvent')}</TableHead>
+                          <TableHead>{t('logIp')}</TableHead>
+                          <TableHead>{t('logDevice')}</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredLogs.map((log) => (
+                          <TableRow key={log.id}>
+                            <TableCell className="whitespace-nowrap text-label">
+                              {fmtTime(log.createdAt)}
+                            </TableCell>
+                            <TableCell className="text-label">
+                              <span className="inline-flex items-center gap-1.5">
+                                <ShieldCheck className="h-3.5 w-3.5 text-muted-foreground" />
+                                {/* 未插桩的 action 显原文，不替它编一个中文名 */}
+                                {eventLabels[log.action] ?? log.action}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-mono text-label">{log.ip ?? '-'}</TableCell>
+                            <TableCell className="max-w-[280px] truncate text-label">
+                              {log.userAgent ?? '-'}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                )}
+
+                {!loading && !error && logs.length > 0 && (
+                  <ListPager
+                    summary={t('activityPageInfo', { page, totalPages })}
+                    page={page}
+                    totalPages={totalPages}
+                    prevLabel={t('activityPrev')}
+                    nextLabel={t('activityNext')}
+                    onPrev={() => setPage((p) => Math.max(1, p - 1))}
+                    onNext={() => setPage((p) => p + 1)}
+                  />
+                )}
+              </>
             )}
           </CardContent>
         </Card>

@@ -6322,7 +6322,8 @@
     "confirmHint": "“{s}” 입력하여 해지",
     "failRetry": "제출 실패 재시도",
     "okTitle": "해지 완료",
-    "okBody": "계정이 해지되었습니다"
+    "okBody": "계정이 해지되었습니다",
+    "loginRequired": "계정을 삭제하려면 로그인하세요"
   },
   "subPkg": {
     "devTitle": "개발자 입점",

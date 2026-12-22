@@ -7580,5 +7580,8 @@
   "banner": {
     "carouselLabel": "Carousel",
     "carouselItemLabel": "Carousel slide {index}"
+  },
+  "account": {
+    "loginRequired": "Please sign in to delete your account"
   }
 }

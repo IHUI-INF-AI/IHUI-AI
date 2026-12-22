@@ -25387,7 +25387,12 @@
     "icpRecordPublicSecurity": "公網安備號",
     "icpRecordEntityTypeValue": "企業",
     "connectedAccountsLoginRequired": "請先登入後查看帳號綁定",
-    "connectedAccountsLoadFailed": "載入帳號綁定失敗，請稍後重試"
+    "connectedAccountsLoadFailed": "載入帳號綁定失敗，請稍後重試",
+    "accountDeletionLoginRequired": "請先登入後管理帳號註銷",
+    "authorizationsLoginRequired": "請先登入後查看登入會話",
+    "securityLogLoginRequired": "請先登入後查看安全日誌",
+    "loginSecurityLoginRequired": "請先登入後管理登入安全",
+    "dataExportLoginRequired": "請先登入後匯出個人資料"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",

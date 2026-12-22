@@ -6322,7 +6322,8 @@
     "confirmHint": "請輸入「{s}」確認註銷",
     "failRetry": "提交失敗，請稍後重試",
     "okTitle": "註銷成功",
-    "okBody": "您的帳號已註銷"
+    "okBody": "您的帳號已註銷",
+    "loginRequired": "請先登入後註銷帳號"
   },
   "subPkg": {
     "devTitle": "開發者進駐",

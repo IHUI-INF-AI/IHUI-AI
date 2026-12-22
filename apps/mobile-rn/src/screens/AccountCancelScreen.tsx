@@ -25,10 +25,14 @@ const CONFIRM_SENTENCE = '确认注销'
 export default function AccountCancelScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
-  const { user, logout } = useAuth()
+  const { user, ready, logout } = useAuth()
   const navigation = useNavigation<NavigationProp>()
 
   const [inputPhone, setInputPhone] = useState(user?.phone ?? '')
+  // 冷启动时 user 可能晚于本屏挂载才恢复；手机号只读，同步补回避免输入框一直为空
+  useEffect(() => {
+    setInputPhone(user?.phone ?? '')
+  }, [user?.phone])
   const [confirmText, setConfirmText] = useState('')
   const [smsCode, setSmsCode] = useState('')
   // 截止戳派生:App 从后台回前台时按墙钟对表(AppState 监听里 sync)
@@ -61,6 +65,10 @@ export default function AccountCancelScreen() {
   }, [confirmCountdown.count, showConfirmModal])
 
   const onSendSms = useCallback(async () => {
+    if (!ready || !user) {
+      appAlert(t('home.pubTip'), t('account.loginRequired'))
+      return
+    }
     const phone = inputPhone.trim()
     if (!phone) {
       appAlert(t('home.pubTip'), t('account.phoneRequired'))
@@ -80,7 +88,7 @@ export default function AccountCancelScreen() {
       appAlert(t('home.pubTip'), res.error ?? t('account.smsFailRetry'))
     }
     // smsCountdown.reset/start 均为 useCountdown 内 useCallback 稳定引用 ⇒ 误报。
-  }, [inputPhone, smsCountdown.reset, smsCountdown.start, t]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [inputPhone, ready, smsCountdown.reset, smsCountdown.start, t, user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const validate = useCallback((): string => {
     if (!inputPhone.trim()) return t('account.phoneRequired')
@@ -93,6 +101,10 @@ export default function AccountCancelScreen() {
   }, [inputPhone, smsCode, confirmText, t])
 
   const onSubmit = useCallback(async () => {
+    if (!ready || !user) {
+      appAlert(t('home.pubTip'), t('account.loginRequired'))
+      return
+    }
     const err = validate()
     if (err) {
       appAlert(t('home.pubTip'), err)
@@ -134,7 +146,7 @@ export default function AccountCancelScreen() {
       setSubmitting(false)
     }
     // confirmCountdown.reset/start 均为 useCountdown 内 useCallback 稳定引用 ⇒ 误报。
-  }, [validate, logout, smsCode, t, confirmCountdown.reset, confirmCountdown.start]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [validate, ready, logout, smsCode, t, user, confirmCountdown.reset, confirmCountdown.start]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <SharedAccountCancelScreen

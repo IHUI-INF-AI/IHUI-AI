@@ -7580,5 +7580,8 @@
   "banner": {
     "carouselLabel": "輪播圖",
     "carouselItemLabel": "輪播圖 {index}"
+  },
+  "account": {
+    "loginRequired": "請先登入後註銷帳號"
   }
 }

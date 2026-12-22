@@ -6322,7 +6322,8 @@
     "confirmHint": "Type “{s}” to confirm",
     "failRetry": "Submit failed. Retry.",
     "okTitle": "Account closed",
-    "okBody": "Your account has been closed"
+    "okBody": "Your account has been closed",
+    "loginRequired": "Please sign in to delete your account"
   },
   "subPkg": {
     "devTitle": "Developer onboarding",
