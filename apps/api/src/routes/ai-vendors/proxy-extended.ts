@@ -913,11 +913,12 @@ export const extendedVendorRoutes: FastifyPluginAsync = async (server) => {
   server.post(
     '/watermark/video',
     {
+      preHandler: requireAdmin,
       bodyLimit: MEDIA_BASE64_BODY_LIMIT,
       schema: buildSchema({
         summary: '视频水印',
-        description: '代理调用 Dashscope 视频合成接口为视频添加水印并创建异步任务',
-        tags: ['AI'],
+        description: '代理调用 Dashscope 视频合成接口为视频添加水印并创建异步任务(长视频成本随长度上升，仅管理员可用)',
+        tags: ['Admin', 'AI'],
         body: watermarkVideoBody,
       }),
     },

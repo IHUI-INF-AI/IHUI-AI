@@ -191,5 +191,32 @@ describe('普通 LLM 代理 — 成本与积分双账', () => {
     const estimated = mocks.ensureLlmPointsBalance.mock.calls[0]?.[3] as number
     expect(estimated).toBeGreaterThan(0)
   })
+
+  it('外部用户伪造 v1 计费头不能跳过积分冻结', async () => {
+    const request = {
+      ...(makeRequest() as object),
+      headers: { 'x-ihui-billing-origin': 'v1-cash' },
+      jwtPayload: { familyId: 'user-family' },
+    } as never
+    await expect(ensurePointsBalance(request, {} as never, 'openai/gpt-4o')).resolves.toBe(true)
+    expect(mocks.ensureLlmPointsBalance).toHaveBeenCalledTimes(1)
+  })
+
+  it('v1 内部现金计费标记（内部 JWT + 显式头）跳过积分，避免双扣', async () => {
+    const request = {
+      ...(makeRequest() as object),
+      headers: { 'x-ihui-billing-origin': 'v1-cash' },
+      jwtPayload: { familyId: 'apikey-user-1' },
+    } as never
+    await expect(ensurePointsBalance(request, {} as never, 'openai/gpt-4o')).resolves.toBe(true)
+    expect(mocks.ensureLlmPointsBalance).not.toHaveBeenCalled()
+    await chargePointsForCall(
+      request,
+      'openai/gpt-4o',
+      { usage: { prompt_tokens: 100, completion_tokens: 10 } },
+      'req-v1',
+    )
+    expect(mocks.settleLlmPointsUsage).not.toHaveBeenCalled()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

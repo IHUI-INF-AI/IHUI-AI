@@ -42,12 +42,18 @@ import {
 import { requireAdmin } from '../../plugins/require-permission.js'
 
 /**
- * v1 网关转发使用 familyId=apikey-* 的内部短期 JWT；该请求的现金侧计费由 v1
- * （/v1/* 的 chargeMultimodal / recordCall）统一承担，这里不再重复扣智汇值，
- * 避免同一单“积分钱包 + API Key 现金”双重扣费；普通登录用户的 JWT familyId 不是 apikey-*。
+ * 仅 v1 网关（API Key 现金计费）内部转发携带该请求头；该请求的现金侧计费由 v1
+ * （/v1/* 的 chargeMultimodal / recordCall）统一承担，这里不再重复扣智汇值。
+ * 不能用 familyId=apikey-* 判断：mintInternalJwt 给所有内部服务调用都签了这个值，
+ * 若按它跳过会把其它内部调用的智汇值计费一并放空。
  */
 function isV1InternalBilling(request: FastifyRequest): boolean {
-  return request.jwtPayload?.familyId?.startsWith('apikey-') === true
+  // 两条件缺一不可：外部登录用户也能伪造请求头，但拿不到带 familyId=apikey-* 的内部 JWT；
+  // 反过来，其它内部服务调用虽带 familyId=apikey-*，却没有这个显式头，照常扣智汇值。
+  return (
+    request.headers?.['x-ihui-billing-origin'] === 'v1-cash' &&
+    request.jwtPayload?.familyId?.startsWith('apikey-') === true
+  )
 }
 
 async function ensureMediaPointsBalance(

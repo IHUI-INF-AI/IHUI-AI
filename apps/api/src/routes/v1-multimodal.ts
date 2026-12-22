@@ -486,6 +486,8 @@ async function callInternal(
   const token = await mintInternalJwt(userId)
   const headers = new Headers(init.headers)
   headers.set('Authorization', `Bearer ${token}`)
+  // 声明本单由 v1 现金计费统一结算，代理侧不再重复扣智汇值（只认该显式头，不认 JWT 里的 familyId）。
+  headers.set('X-Ihui-Billing-Origin', 'v1-cash')
   const resp = await fetch(`${INTERNAL_BASE}${path}`, { ...init, headers })
   const contentType = resp.headers.get('content-type') ?? ''
 
