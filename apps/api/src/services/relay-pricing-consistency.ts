@@ -5,8 +5,35 @@
  * 1. 同一模型多条配置行时，展示与计费都调用 pickModelConfigRow 选出同一行；
  * 2. 基础单价优先取当前生效的 aiPricing token 价（真实计费口径），缺省才回落配置行；
  * 3. 倍率统一由 resolveRelayPriceMultiplier 归一：0、负数、非法值都按 1 倍，
- *    不会出现「展示 0 元、实际按 1 倍扣费」或「负数倍率免费」。
+ *    不会出现「展示 0 元、实际按 1 倍扣费」或「负数倍率免费」；
+ * 4. 查表键统一走 pricingLookupKey（官方名归一 + 小写），配置表与定价表不区分大小写；
+ * 5. 多计费模式并存时（token/按张/按次/积分/动态成本），展示与计费共用按调用类型选行器。
  */
+import { normalizeModelId } from '@ihui/shared'
+
+export type PricingCallType = 'chat' | 'image' | 'video' | 'audio'
+
+/** 按调用类型优先匹配计费模式，避免 token 行把图片/视频/音频顶到 0 token 分支。 */
+const PREFERRED_BILLING_MODES: Record<PricingCallType, string[]> = {
+  chat: ['token', 'per_credit', 'per_call', 'dynamic_cost'],
+  image: ['per_image', 'per_call'],
+  video: ['per_video', 'per_call'],
+  audio: ['per_call'],
+}
+
+/** 配置表/定价表跨表查表键：官方名归一后统一小写，避免大小写不同命中不同价格行。 */
+export function pricingLookupKey(modelId: string): string {
+  return normalizeModelId(String(modelId)).toLowerCase()
+}
+
+/** 同调用类型内保持传入顺序（调用方按 effective_at DESC 排序），无兼容模式回退首行。 */
+export function pickPricingRowForCallType<T extends { billingMode?: string | null }>(
+  rows: T[],
+  callType: PricingCallType = 'chat',
+): T | undefined {
+  const preferredModes = PREFERRED_BILLING_MODES[callType]
+  return rows.find((row) => preferredModes.includes(row.billingMode ?? 'token')) ?? rows[0]
+}
 
 export interface ModelConfigPricingRow {
   id: number | string
