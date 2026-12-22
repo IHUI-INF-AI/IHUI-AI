@@ -145,10 +145,9 @@ ACCOUNT_POOL_SERVICE_BEARER = "account-pool-service"
 # 官方厂商形态一定要走本机 8802，这一点不容许任何开关动摇。但"走在 8802 上"其实有
 # 两条路，选哪条决定产品能不能活：
 #   pool  :带 X-Ihui-Account-Pool-Only + 内部票。选号只看运营号池
-#          (ai_relay_key_pool)。免用户 key,但运营号池一旦没有健康号,整条 agent
-#          能力全死 —— 2026-12-15 实测就是这个状态(18 个 provider 每个 1 个号,
-#          health=ok 的行一条都没有),产品侧所有 agent 任务都报
-#          "admin 账号池 上游不可用"。
+#          (ai_relay_account_pool 中 owner_user_id IS NULL OR shared_to_ops 的号)。
+#          免用户 key,但运营号池一旦没有可调度号,整条 agent 能力全死。注意
+#          ai_relay_key_pool 是平台 key 轮换池,不是这里的运营号池;
 #   relay :走网关普通 relay(服务端 key)。网关按「本人池 ∪ 运营池 ∪ 他人共享」
 #          选号,供给面宽得多,spark-x2.6 这类不在运营池里的模型也能用。
 # 默认 pool,行为逐字不变。切 relay 必须同时配 ACCOUNT_POOL_RELAY_API_KEY,
@@ -192,7 +191,8 @@ def account_pool_relay_key() -> str:
 
 
 # ---- 运营池容量快照（通道自愈的判据）----
-# 口径与 KeyPoolSelector.select_key 逐字一致：is_enabled = true AND health_status != 'down'。
+# 口径与 API 侧 accountSchedulableCondition 对齐：is_enabled = true、未被临时摘除、
+# health_status 非 down、token 未过期、且属于运营池（无 owner 或已 shared_to_ops）。
 # 按 provider 分组存：判"这个模型能不能在池里选到号"必须落到 provider 粒度，
 # 只看总数会把"池里有别人的号"误读成"这个模型有号"。
 POOL_HEALTH_TTL_S = 60.0
@@ -273,8 +273,12 @@ async def refresh_pool_health() -> dict[str, int] | None:
             rows = await conn.fetch(
                 """
                 SELECT lower(provider_code) AS provider_code, count(*) AS n
-                FROM ai_relay_key_pool
-                WHERE is_enabled = true AND health_status != 'down'
+                FROM ai_relay_account_pool
+                WHERE is_enabled = true
+                  AND temp_unschedulable = false
+                  AND health_status <> 'down'
+                  AND (token_expires_at IS NULL OR token_expires_at > now())
+                  AND (owner_user_id IS NULL OR shared_to_ops = true)
                 GROUP BY lower(provider_code)
                 """
             )

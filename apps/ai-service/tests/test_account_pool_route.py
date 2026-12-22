@@ -366,5 +366,49 @@ def test_forced_account_pool_prefix_bypasses_db_and_forces_pool(monkeypatch):
     assert resolved is not None
     assert resolved[0] == route.ACCOUNT_POOL_SERVICE_BEARER
     assert resolved[2] == "openai/gemini/gemini-flash-lite-latest"
+
+
+def test_refresh_pool_health_reads_schedulable_ops_accounts(monkeypatch):
+    """容量快照必须查账号池且只数真正可调度的运营号。
+
+    2026-12-22 生产实测：旧 SQL 查的是平台 key 池 ai_relay_key_pool，且只过滤
+    enabled/health，完全不看 temp_unschedulable、票面过期与运营池归属 ⇒ 快照把
+    「有行但全被临时摘除」误报成有容量，自愈通道选错腿。
+    """
+    captured: list[str] = []
+
+    class _Conn:
+        async def fetch(self, sql: str):
+            captured.append(sql)
+            return [{"provider_code": "workbuddy", "n": 3}]
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+    class _Pool:
+        def acquire(self):
+            return _Conn()
+
+    async def _fake_get_pool():
+        return _Pool()
+
+    import app.core.db_pool as db_pool
+
+    monkeypatch.setattr(db_pool, "get_shared_pool", _fake_get_pool)
+    import asyncio
+
+    snapshot = asyncio.run(route.refresh_pool_health())
+    assert snapshot == {"workbuddy": 3}
+    assert len(captured) == 1
+    sql = captured[0]
+    assert "ai_relay_account_pool" in sql
+    assert "ai_relay_key_pool" not in sql
+    assert "temp_unschedulable = false" in sql
+    assert "health_status <> 'down'" in sql
+    assert "token_expires_at > now()" in sql
+    assert "shared_to_ops = true" in sql
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
