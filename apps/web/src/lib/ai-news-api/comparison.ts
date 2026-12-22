@@ -99,6 +99,10 @@ const FALLBACK_COMPARISON: ComparisonTable = {
   ],
 }
 
+export function getComparisonTable(): ComparisonTable {
+  return FALLBACK_COMPARISON
+}
+
 export function getFundingItems(locale = 'zh-CN'): AiFundingItem[] {
   const l = normalizeNewsFallbackLocale(locale)
   if (l === 'zh-CN') return FALLBACK_FUNDING
