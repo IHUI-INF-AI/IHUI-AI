@@ -5,18 +5,14 @@
  * Sec-Fetch-*）与回环域名重绑定；要求完整权限网关 Key（受限/只读 Key 拒绝），再进入
  * `dispatchMcpPayload`（复用 mcp-streamable.ts，不另写 JSON-RPC 协议）。
  */
-import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import {
   MagpieGatewayApiError,
   assertMagpieFullAccess,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
-import {
-  hasBrowserHeaders,
-  isLoopbackHost,
-  isLoopbackIp,
-} from '../services/relay-magpie-admin-auth.js'
+import { magpieLocalMcpGate } from '../services/relay-magpie-local-mcp-gate.js'
 import {
   buildMagpieSettingsMcpDispatchConfig,
   buildMagpieSettingsMcpServerCard,
@@ -36,23 +32,11 @@ interface ApiKeyLike {
   allowedModels?: string[] | null
 }
 
-async function localSettingsGate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
-  if (!isLoopbackIp(request.ip)) {
-    return void reply
-      .status(403)
-      .send({ error: 'IHUI AI 的设置 MCP 只回应本机上的 Agent 请求', code: 'local_only' })
-  }
-  const headers = (request.headers ?? {}) as Record<string, unknown>
-  if (hasBrowserHeaders(headers) || headers.referer) {
-    return void reply
-      .status(403)
-      .send({ error: '设置 MCP 不接受浏览器页面请求', code: 'browser_forbidden' })
-  }
-  if (!isLoopbackHost(String(headers.host ?? ''))) {
-    return void reply
-      .status(403)
-      .send({ error: '回环访问必须使用本机 Host', code: 'gateway_key_rebind' })
-  }
+function localSettingsGate(
+  request: FastifyRequest,
+  reply: Parameters<typeof magpieLocalMcpGate>[1],
+): Promise<void> {
+  return magpieLocalMcpGate(request, reply, 'IHUI AI 的设置 MCP')
 }
 
 function callerOf(request: FastifyRequest): MagpieGatewayCaller | null {
