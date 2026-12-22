@@ -9,28 +9,19 @@
  */
 import * as React from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { ListChecks, Loader2, RefreshCw, Search } from 'lucide-react'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
+import { ListChecks, Loader2, RefreshCw } from 'lucide-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { apiFailureToError } from '@ihui/shared/utils'
 import type { UsageRequestsPage, UsageSummary } from './magpie-usage-types'
 import { MagpieUsageRequestRow } from './magpie-usage-request-row'
-
-const PERIODS = [
-  { value: 'today', label: '今天' },
-  { value: '7d', label: '近 7 天' },
-  { value: '30d', label: '近 30 天' },
-  { value: 'all', label: '全部' },
-] as const
+import { MagpieUsageSummaryCards } from './magpie-usage-summary'
+import { MagpieUsageFilters } from './magpie-usage-filters'
 
 const PAGE_SIZE = 50
 
-function fmtTokens(n: number): string {
-  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n)
-}
-
 export function MagpieUsagePanel() {
-  const [period, setPeriod] = React.useState<string>('7d')
+  const [period, setPeriod] = React.useState('7d')
   const [qInput, setQInput] = React.useState('')
   const [q, setQ] = React.useState('')
   const [failedOnly, setFailedOnly] = React.useState(false)
@@ -68,7 +59,6 @@ export function MagpieUsagePanel() {
     getNextPageParam: (last) => (last.has_more ? last.offset + last.rows.length : undefined),
   })
 
-  const summary = summaryQuery.data
   const pages = requestsQuery.data?.pages ?? []
   const rows = pages.flatMap((p) => p.rows)
   const total = pages[0]?.total ?? rows.length
@@ -98,109 +88,22 @@ export function MagpieUsagePanel() {
 
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-          {summaryQuery.error ? (
-            <p className="text-label text-destructive">
-              读取用量汇总失败：{(summaryQuery.error as Error).message}
-            </p>
-          ) : summary ? (
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              <div className="rounded-md bg-muted/40 p-2">
-                <div className="text-label text-muted-foreground">请求数</div>
-                <div className="text-body font-medium tabular-nums">{summary.total.requests}</div>
-                <div className="text-label text-muted-foreground">
-                  失败 {summary.total.failed} · 会话 {summary.sessionCount}
-                </div>
-              </div>
-              <div className="rounded-md bg-muted/40 p-2">
-                <div className="text-label text-muted-foreground">Token 总量</div>
-                <div className="text-body font-medium tabular-nums">
-                  {fmtTokens(summary.total.tokens)}
-                </div>
-                <div className="text-label text-muted-foreground tabular-nums">
-                  入 {fmtTokens(summary.total.in)} / 出 {fmtTokens(summary.total.out)}
-                </div>
-              </div>
-              <div className="rounded-md bg-muted/40 p-2">
-                <div className="text-label text-muted-foreground">网关经过</div>
-                <div className="text-body font-medium tabular-nums">{summary.through.requests}</div>
-                <div className="text-label text-muted-foreground tabular-nums">
-                  {fmtTokens(summary.through.tokens)} token
-                </div>
-              </div>
-              <div className="rounded-md bg-muted/40 p-2">
-                <div className="text-label text-muted-foreground">直读 + 上报</div>
-                <div className="text-body font-medium tabular-nums">{summary.direct.requests}</div>
-                <div className="text-label text-muted-foreground tabular-nums">
-                  {fmtTokens(summary.direct.tokens)} token
-                </div>
-              </div>
-            </div>
-          ) : summaryQuery.isLoading ? (
-            <div className="flex items-center gap-2 text-label text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              加载用量汇总...
-            </div>
-          ) : null}
-
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="space-y-1">
-              <Label htmlFor="magpie-usage-period" className="text-label text-muted-foreground">
-                统计周期
-              </Label>
-              <select
-                id="magpie-usage-period"
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-                className="h-9 rounded-md bg-background px-2 text-label outline-none ring-1 ring-line-container focus:ring-2 focus:ring-line-focus"
-              >
-                {PERIODS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <form
-              className="flex min-w-[220px] flex-1 flex-wrap items-end gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                setQ(qInput.trim())
-              }}
-            >
-              <div className="min-w-[180px] flex-1 space-y-1">
-                <Label htmlFor="magpie-usage-q" className="text-label text-muted-foreground">
-                  关键词（模型 / 来源 / Agent / 账号 / 用途）
-                </Label>
-                <Input
-                  id="magpie-usage-q"
-                  value={qInput}
-                  onChange={(e) => setQInput(e.target.value)}
-                  placeholder="例如 claude / codex / pool"
-                  aria-label="搜索用量请求"
-                />
-              </div>
-              <Button size="sm" variant="outline" type="submit">
-                <Search className="h-4 w-4" aria-hidden />
-                搜索
-              </Button>
-            </form>
-            <label className="flex h-9 items-center gap-1.5 text-label">
-              <input
-                type="checkbox"
-                checked={failedOnly}
-                onChange={(e) => setFailedOnly(e.target.checked)}
-              />
-              仅失败
-            </label>
-            <label className="flex h-9 items-center gap-1.5 text-label">
-              <input
-                type="checkbox"
-                checked={retriedOnly}
-                onChange={(e) => setRetriedOnly(e.target.checked)}
-              />
-              仅重试
-            </label>
-          </div>
+          <MagpieUsageSummaryCards
+            summary={summaryQuery.data}
+            loading={summaryQuery.isLoading}
+            error={summaryQuery.error}
+          />
+          <MagpieUsageFilters
+            period={period}
+            onPeriodChange={setPeriod}
+            qInput={qInput}
+            onQInputChange={setQInput}
+            onApplyQ={() => setQ(qInput.trim())}
+            failedOnly={failedOnly}
+            onFailedOnlyChange={setFailedOnly}
+            retriedOnly={retriedOnly}
+            onRetriedOnlyChange={setRetriedOnly}
+          />
         </CardContent>
       </Card>
 

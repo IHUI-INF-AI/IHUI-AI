@@ -7,16 +7,7 @@
  * 展示脱敏后的请求元数据与每次候选尝试（来源、匿名账号、模型、状态、耗时、错误摘要）。
  */
 import type { UsageAttempt, UsageRow } from './magpie-usage-types'
-
-function fmtTime(raw: string): string {
-  const d = new Date(raw)
-  if (Number.isNaN(d.getTime())) return raw
-  return d.toLocaleString('zh-CN', { hour12: false })
-}
-
-function fmtTokens(n: number): string {
-  return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n)
-}
+import { fmtUsageTime, fmtUsageTokens } from './magpie-usage-format'
 
 function attemptTone(status: UsageAttempt['status']): string {
   if (status === 'success') return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
@@ -86,12 +77,15 @@ export function MagpieUsageRequestRow({ row }: { row: UsageRow }) {
             </span>
           ) : null}
         </div>
-        <span className="shrink-0 tabular-nums text-muted-foreground">{fmtTime(row.time)}</span>
+        <span className="shrink-0 tabular-nums text-muted-foreground">
+          {fmtUsageTime(row.time)}
+        </span>
       </div>
 
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-muted-foreground">
         <span className="tabular-nums">
-          {fmtTokens(row.in)} 入 / {fmtTokens(row.out)} 出 · 共 {fmtTokens(row.tokens)} token
+          {fmtUsageTokens(row.in)} 入 / {fmtUsageTokens(row.out)} 出 · 共{' '}
+          {fmtUsageTokens(row.tokens)} token
         </span>
         <span className="tabular-nums">{row.ms} ms</span>
         {row.ttft_ms !== null ? <span className="tabular-nums">首字 {row.ttft_ms} ms</span> : null}

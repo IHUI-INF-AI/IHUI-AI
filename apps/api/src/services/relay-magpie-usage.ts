@@ -311,18 +311,14 @@ export function deriveGatewayUsageMetadata(
   // 请求侧服务档位（Magpie 用量行 tier_asked）：显式 service_tier 优先，其次 Claude fast speed。
   const directTier = metaText(probe, ['service_tier', 'serviceTier'])
   const speedRaw = metaText(probe, ['speed']).toLowerCase()
-  const tierAsked = directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
+  const tierAsked =
+    directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
   if (tierAsked) out.tier_asked = tierAsked
   const requestType =
-    opts.stream !== undefined
-      ? opts.stream
-        ? 'stream'
-        : 'sync'
-      : metaRequestType(probe, undefined)
+    opts.stream !== undefined ? (opts.stream ? 'stream' : 'sync') : metaRequestType(probe, undefined)
   if (requestType) out.request_type = requestType
   const up = opts.upstreamStatus
-  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599)
-    out.upstream_status = up
+  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599) out.upstream_status = up
   if (opts.usageUnknown === true) out.usage_unknown = true
   return out
 }
@@ -373,7 +369,10 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const servedEffort = metaText(meta, ['effort', 'served_effort', 'servedEffort'])
   const otelAttempts = meta.otel_attempts ?? meta.otelAttempts
   const attempts = sanitizeUsageAttempts(otelAttempts)
-  const retried = meta.retried === true || meta.retry === true || attempts.length > 1
+  const retried =
+    meta.retried === true ||
+    meta.retry === true ||
+    (Array.isArray(otelAttempts) && otelAttempts.length > 1)
   const rawTries = metaNumber(meta, ['tries', 'attempt_count', 'attemptCount'])
   const tries = Math.max(Array.isArray(otelAttempts) ? otelAttempts.length : 0, rawTries ?? 0)
   const handedOn = meta.handed_on === true || meta.handedOn === true
@@ -753,11 +752,7 @@ export function resolveUsageCursor(
     )
   }
   if (feedToken && payload.k && payload.k !== feedToken) {
-    throw new MagpieGatewayApiError(
-      '账本 feed 已重置，请用 cursor=start 重新读取',
-      410,
-      'cursor_reset',
-    )
+    throw new MagpieGatewayApiError('账本 feed 已重置，请用 cursor=start 重新读取', 410, 'cursor_reset')
   }
   if (now - payload.at > USAGE_CURSOR_MAX_AGE_MS) {
     throw new MagpieGatewayApiError('游标已过期，请用 cursor=start 重新读取', 410, 'cursor_expired')
@@ -791,7 +786,10 @@ export function assertUsageCursorFeedWindow(
   }
 }
 
-function compareUsageKey(a: { time: string; id: string }, b: { time: string; id: string }): number {
+function compareUsageKey(
+  a: { time: string; id: string },
+  b: { time: string; id: string },
+): number {
   return a.time.localeCompare(b.time) || a.id.localeCompare(b.id)
 }
 
@@ -982,7 +980,9 @@ export async function getMagpieUsageRequestsForCaller(
   const rawCursor = typeof query.cursor === 'string' ? query.cursor.trim() : ''
   const feedPath = usageFeedFilePath()
   const feedBefore = await readUsageFeed(feedPath, now).catch(() => null)
-  const cursor = rawCursor ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId) : null
+  const cursor = rawCursor
+    ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId)
+    : null
   if (cursor) assertUsageCursorFeedWindow(cursor, feedBefore?.prunedBefore ?? null)
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
@@ -994,9 +994,7 @@ export async function getMagpieUsageRequestsForCaller(
     feedPath,
     ledger.shadowRows.map((r) => ({ id: r.id, seq: r.seq })),
     now,
-  ).catch(() => ({
-    ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }),
-  }))
+  ).catch(() => ({ ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }) }))
   let cursorDeletedLast: { time: number; id: string } | undefined
   const cursorDeleted = (() => {
     if (!cursor || cursor.mode === 'start' || cursor.mode === 'now') return []

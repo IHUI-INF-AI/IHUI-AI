@@ -1,0 +1,65 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 用量账本 › 汇总卡片（请求数 / Token / 网关经过 / 直读+上报）。
+ */
+import { Loader2 } from 'lucide-react'
+import type { UsageSummary } from './magpie-usage-types'
+import { fmtUsageTokens } from './magpie-usage-format'
+
+interface Props {
+  summary?: UsageSummary
+  loading: boolean
+  error: unknown
+}
+
+export function MagpieUsageSummaryCards({ summary, loading, error }: Props) {
+  if (error) {
+    return (
+      <p className="text-label text-destructive">读取用量汇总失败：{(error as Error).message}</p>
+    )
+  }
+  if (!summary) {
+    return loading ? (
+      <div className="flex items-center gap-2 text-label text-muted-foreground">
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+        加载用量汇总...
+      </div>
+    ) : null
+  }
+  const cards = [
+    {
+      title: '请求数',
+      value: summary.total.requests,
+      sub: `失败 ${summary.total.failed} · 会话 ${summary.sessionCount}`,
+    },
+    {
+      title: 'Token 总量',
+      value: fmtUsageTokens(summary.total.tokens),
+      sub: `入 ${fmtUsageTokens(summary.total.in)} / 出 ${fmtUsageTokens(summary.total.out)}`,
+    },
+    {
+      title: '网关经过',
+      value: summary.through.requests,
+      sub: `${fmtUsageTokens(summary.through.tokens)} token`,
+    },
+    {
+      title: '直读 + 上报',
+      value: summary.direct.requests,
+      sub: `${fmtUsageTokens(summary.direct.tokens)} token`,
+    },
+  ]
+  return (
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      {cards.map((card) => (
+        <div key={card.title} className="rounded-md bg-muted/40 p-2">
+          <div className="text-label text-muted-foreground">{card.title}</div>
+          <div className="text-body font-medium tabular-nums">{card.value}</div>
+          <div className="text-label text-muted-foreground tabular-nums">{card.sub}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
