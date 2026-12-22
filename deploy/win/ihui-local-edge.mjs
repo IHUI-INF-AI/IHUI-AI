@@ -762,6 +762,39 @@ function finishDynamicHtml(req, res, started, status, outHeaders, body, compress
   pending.then((compressed) => finish(compressed, enc), () => finish(body, null))
 }
 
+// R63（2026-12-22）：RSC 导航/预取负载的 chunk 地址改写。
+// 合并包生效的页面里核心 chunk 已打进 head/tail 合并包并注册为 resolved，但 Next 导航返回的
+// Flight 仍写原始 /_next/static/chunks/*.js —— Turbopack 运行时的短路表只认 /__edge/chunks/
+// 前缀，导致导航时把 40+ 个核心 chunk 重新下载执行一遍（实测 2MB+ 脚本、1.7s 长任务）。
+// 这里与首屏 Flight（externalizeFlightHtml）同口径：只改 .js，CSS 保持原路径。
+const RSC_CHUNK_REF_RE = /\/_next\/static\/chunks\/([A-Za-z0-9_.-]+\.js)/g
+
+function rewriteRscChunkRefs(buf) {
+  if (!Buffer.isBuffer(buf) || buf.length === 0) return buf
+  if (buf.indexOf('/_next/static/chunks/') < 0) return buf
+  const text = buf.toString('utf8')
+  const next = text.replace(RSC_CHUNK_REF_RE, '/__edge/chunks/static/chunks/$1')
+  return next === text ? buf : Buffer.from(next, 'utf8')
+}
+
+function rscChunkRewriteEnabled(req) {
+  if (!jsBundleManifest || !jsBundleCoreChunks || jsBundleCoreChunks.size === 0) return false
+  if (req.method !== 'GET') return false
+  if (String(req.headers.rsc || '') !== '1') return false
+  // 只有当前页本身走合并包（已装好核心包）时才改写，避免未套用合并包的页面拿到核心桩。
+  const ref = String(req.headers.referer || '')
+  if (!ref) return false
+  try {
+    const refUrl = new URL(ref)
+    const key = resolveBundleRouteKey(refUrl.pathname)
+    if (!key) return false
+    const route = jsBundleManifest.routes && jsBundleManifest.routes[key]
+    return Boolean(route && ((route.head && route.tail) || route.app))
+  } catch {
+    return false
+  }
+}
+
 function rscPrefetchCacheKey(req) {
   if (!(RSC_PREFETCH_CACHE_TTL_MS > 0)) return ''
   if (req.method !== 'GET' || req.headers.authorization || req.headers.range) return ''
@@ -778,7 +811,8 @@ function rscPrefetchCacheKey(req) {
   const nextUrl = String(req.headers['next-url'] || '')
   if (stateTree.length + segment.length + nextUrl.length > 32768) return ''
   const buildKey = activeWebBuildSignature || String(jsBundleManifest?.builtAt || jsBundleManifest?.head || '')
-  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}`
+  const rewriteFlag = rscChunkRewriteEnabled(req) ? 'rsc-rewrite' : 'rsc-raw'
+  return `${buildKey}\n${requestHost(req)}\n${url}\n${dynamicHtmlCacheCookieKey(req.headers.cookie)}\n${dynamicHtmlLanguageBucket(req.headers['accept-language'])}\n${segment}\n${nextUrl}\n${stateTree}\n${rewriteFlag}`
 }
 
 function readRscPrefetchCache(key) {
@@ -848,6 +882,7 @@ function serveRscPrefetch(req, res, started, cacheKey) {
     finishRscPrefetch(req, res, started, hit.status, hit.headers, hit.body, hit.encoded, true)
     return
   }
+  const rewriteRefs = rscChunkRewriteEnabled(req)
   const candidates = webUpstreamCandidates()
   const attempt = (idx) => {
     if (res.headersSent || res.writableEnded || res.destroyed) return
@@ -885,7 +920,9 @@ function serveRscPrefetch(req, res, started, cacheKey) {
           const outHeaders = applyAltSvc(responseHeaders(up))
           delete outHeaders.etag
           delete outHeaders['content-length']
-          const body = Buffer.concat(chunks)
+          const rawBody = Buffer.concat(chunks)
+          const body = rewriteRefs && status === 200 ? rewriteRscChunkRefs(rawBody) : rawBody
+          if (body !== rawBody) outHeaders['x-ihui-edge-rsc-rewrite'] = '1'
           let encodedCache = null
           if (cacheKey && status === 200) {
             storeRscPrefetchCache(cacheKey, status, outHeaders, body)
@@ -2292,11 +2329,57 @@ function canCompress(req, headers) {
 function proxyResponse(req, res, up, started) {
   const headers = applyAltSvc(responseHeaders(up))
   const enc = canCompress(req, headers)
+  const status = up.statusCode || 502
+  // R63：RSC 导航（非预取路径）同样改写 chunk 地址，否则核心 chunk 会被重新拉一遍。
+  if (
+    status === 200 &&
+    rscChunkRewriteEnabled(req) &&
+    /\btext\/x-component\b/i.test(String(headers['content-type'] || '')) &&
+    !headers['content-encoding']
+  ) {
+    const chunks = []
+    let total = 0
+    let overflow = false
+    up.on('data', (chunk) => {
+      total += chunk.length
+      if (!overflow && total <= 64 * 1024 * 1024) chunks.push(chunk)
+      else { overflow = true; chunks.length = 0 }
+    })
+    up.on('error', () => { if (!res.headersSent) sendBadGateway(res, new Error('upstream rsc error')); else if (!res.writableEnded) res.destroy() })
+    up.on('end', () => {
+      if (res.headersSent || res.writableEnded || res.destroyed) return
+      if (overflow) {
+        res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' })
+        res.end('upstream rsc too large')
+        return
+      }
+      const raw = Buffer.concat(chunks)
+      const body = rewriteRscChunkRefs(raw)
+      if (body !== raw) headers['x-ihui-edge-rsc-rewrite'] = '1'
+      delete headers['content-length']
+      if (!enc) {
+        headers['content-length'] = String(body.length)
+        res.writeHead(status, headers)
+        res.end(body)
+      } else {
+        res.writeHead(status, compressionHeaders(headers, enc))
+        const z = compressionStream(enc)
+        z.on('error', () => res.destroy())
+        res.on('close', () => z.destroy())
+        z.end(body)
+        z.pipe(res)
+      }
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms${enc ? ` ${enc}` : ''} rsc-rewrite${body !== raw ? ' hit' : ' noop'}`)
+      }
+    })
+    return
+  }
   if (!enc) {
-    res.writeHead(up.statusCode || 502, headers)
+    res.writeHead(status, headers)
     up.pipe(res)
   } else {
-    res.writeHead(up.statusCode || 502, compressionHeaders(headers, enc))
+    res.writeHead(status, compressionHeaders(headers, enc))
     const z = compressionStream(enc)
     up.pipe(z).pipe(res)
     up.on('error', () => z.destroy())

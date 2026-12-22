@@ -174,6 +174,11 @@ export function I18nProvider({
   // （几十 KB），壳级词库首帧客户端已持有，不再重复下载整本（生产实测整本 chunk 约 999KB）。
   // 接口映射不到该路由（messages=null）或请求失败时回落整本，行为不退化。
   const initialPathRef = useRef(pathname)
+  // 首帧词库是否已含完整壳级 CORE（ai/chat 等）：/login 只下发 5 个最小命名空间时不含，
+  // 切页请求必须带 core=1 让服务端把 CORE 一起发回来，否则页面会缺壳词库。
+  const hasShellCoreRef = useRef(
+    !!initialMessages && 'ai' in initialMessages && 'chat' in initialMessages,
+  )
   useEffect(() => {
     if (pathname === initialPathRef.current) return
     if (messagesComplete || !locale || loadedLocale !== locale) return
@@ -186,7 +191,7 @@ export function I18nProvider({
       })
     }
     fetch(
-      `/i18n-messages?locale=${encodeURIComponent(locale)}&path=${encodeURIComponent(pathname)}`,
+      `/i18n-messages?locale=${encodeURIComponent(locale)}&path=${encodeURIComponent(pathname)}${hasShellCoreRef.current ? '' : '&core=1'}`,
       { credentials: 'same-origin' },
     )
       .then((res) =>

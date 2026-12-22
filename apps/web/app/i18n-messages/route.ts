@@ -62,7 +62,7 @@ export async function GET(req: NextRequest) {
     )
   }
 
-  const sliced = sliceNavMessages(path, bundle.full)
+  const sliced = sliceNavMessages(path, bundle.full, { includeCore: params.get('core') === '1' })
   if (!sliced) {
     return NextResponse.json({ messages: null, complete: false, mapped: false })
   }
