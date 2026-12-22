@@ -5,6 +5,7 @@
 
 import Link from 'next/link'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import {
   ArrowUpRight,
   Brain,
@@ -29,13 +30,21 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { CategoryTabBar } from '@/components/layout/CategoryTabBar'
 import { WorkspaceFrame } from '@/components/layout/workspace-frame'
-import ZhihuiValuePage from '@/features/assets/views/zhihui-value'
-import FiatAccountView from '@/features/assets/views/fiat-account'
-import PaperTradingView from '@/features/assets/views/paper-trading'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchApi } from '@/lib/api'
 import { buildAssetCards, type AssetCardId, type AssetSnapshot } from '@/lib/asset-summary'
 import { fetchMemory } from '@/lib/memory-api'
+
+/** 三个资产子视图仅在切到对应标签时渲染:按需分包,资产总览首屏不再下载模拟盘/真钱账户/积分视图。 */
+const ZhihuiValuePage = dynamic(() => import('@/features/assets/views/zhihui-value'), {
+  loading: () => null,
+})
+const FiatAccountView = dynamic(() => import('@/features/assets/views/fiat-account'), {
+  loading: () => null,
+})
+const PaperTradingView = dynamic(() => import('@/features/assets/views/paper-trading'), {
+  loading: () => null,
+})
 
 const ICONS: Record<AssetCardId, React.ComponentType<{ className?: string }>> = {
   accounts: KeyRound,

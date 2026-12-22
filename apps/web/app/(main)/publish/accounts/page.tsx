@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -61,17 +62,27 @@ import {
   sortByPlatformTier,
 } from '@/lib/publish/platform-schemas'
 import { isSamePlatformName, splitDisplayNameParts } from '@/lib/publish/display-name'
-import { ScanLoginDialog } from './ScanLoginDialog'
-import { BatchScanLoginDialog } from './BatchScanLoginDialog'
 import { Dropdown, type DropdownItem } from '@/components/feedback'
 import { RiskBadge, type RiskLevel } from '@/components/publish/RiskBadge'
 import { CookieHealthIndicator } from '@/components/publish/CookieHealthIndicator'
 import { CookieAutoRefreshChip } from '@/components/publish/CookieAutoRefreshChip'
 // 2026-10-26:账号保活中心(三条保活线的统一健康度面板,替代"只有 Cookie 一行小字")
 import { KeepaliveCenterPanel } from '@/components/publish/KeepaliveCenterPanel'
-import { BatchImportDialog } from '@/components/publish/BatchImportDialog'
 import { AccountGroupManager } from '@/components/publish/AccountGroupManager'
 import { PageShell } from '@/components/common'
+
+/** 扫码登录/批量扫码/批量导入弹窗仅在打开时渲染:按需分包,账号列表首屏不再下载三套重弹窗。 */
+const ScanLoginDialog = dynamic(() => import('./ScanLoginDialog').then((m) => m.ScanLoginDialog), {
+  loading: () => null,
+})
+const BatchScanLoginDialog = dynamic(
+  () => import('./BatchScanLoginDialog').then((m) => m.BatchScanLoginDialog),
+  { loading: () => null },
+)
+const BatchImportDialog = dynamic(
+  () => import('@/components/publish/BatchImportDialog').then((m) => m.BatchImportDialog),
+  { loading: () => null },
+)
 
 /** 扩展 PublishAccount 加入风控字段(API 暂未返回时 riskLevel 为 undefined → 显示"未评估") */
 interface AccountWithRisk extends PublishAccount {
@@ -669,25 +680,31 @@ export default function AccountsPage() {
         </DialogContent>
       </Dialog>
 
-      <ScanLoginDialog
-        open={scanOpen}
-        onOpenChange={setScanOpen}
-        onSuccess={() => void reload()}
-        defaultPlatform={scanDefaultPlatform}
-      />
+      {scanOpen ? (
+        <ScanLoginDialog
+          open={scanOpen}
+          onOpenChange={setScanOpen}
+          onSuccess={() => void reload()}
+          defaultPlatform={scanDefaultPlatform}
+        />
+      ) : null}
 
-      <BatchScanLoginDialog
-        open={quickScanOpen}
-        onOpenChange={setQuickScanOpen}
-        onSuccess={() => void reload()}
-        queuePlatforms={quickScanQueue}
-      />
+      {quickScanOpen ? (
+        <BatchScanLoginDialog
+          open={quickScanOpen}
+          onOpenChange={setQuickScanOpen}
+          onSuccess={() => void reload()}
+          queuePlatforms={quickScanQueue}
+        />
+      ) : null}
 
-      <BatchImportDialog
-        open={batchOpen}
-        onOpenChange={setBatchOpen}
-        onSuccess={() => void reload()}
-      />
+      {batchOpen ? (
+        <BatchImportDialog
+          open={batchOpen}
+          onOpenChange={setBatchOpen}
+          onSuccess={() => void reload()}
+        />
+      ) : null}
     </PageShell>
   )
 }
