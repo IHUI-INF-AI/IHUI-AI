@@ -1645,7 +1645,31 @@ export async function pipeChannelStream(
       stats.sawFinish = true
     }
     const delta = choices?.[0]?.['delta'] as Record<string, unknown> | undefined
-    const reasoningDelta = delta?.['reasoning_content'] ?? delta?.['reasoning'] ?? delta?.['thinking']
+    const eventType = typeof json['type'] === 'string' ? json['type'] : ''
+    let reasoningDelta: unknown =
+      delta?.['reasoning_content'] ?? delta?.['reasoning'] ?? delta?.['thinking']
+    let content: unknown = delta?.['content']
+    // Anthropic 原生 SSE：thinking_delta / text_delta（以及 content_block_start 首块文本）
+    if (eventType === 'content_block_delta') {
+      const blockDelta = json['delta'] as Record<string, unknown> | undefined
+      if (blockDelta?.['type'] === 'thinking_delta') reasoningDelta = blockDelta['thinking']
+      else if (blockDelta?.['type'] === 'text_delta') content = blockDelta['text']
+    } else if (eventType === 'content_block_start') {
+      const block = json['content_block'] as Record<string, unknown> | undefined
+      if (block?.['type'] === 'thinking') reasoningDelta = block['thinking']
+      else if (block?.['type'] === 'text') content = block['text']
+    } else if (eventType === 'response.output_text.delta') {
+      // OpenAI Responses API 流式文本增量
+      content = json['delta']
+    } else if (
+      eventType === 'response.reasoning_summary_text.delta' ||
+      eventType === 'response.reasoning_text.delta'
+    ) {
+      reasoningDelta = json['delta']
+    } else if (typeof choices?.[0]?.['text'] === 'string') {
+      // legacy completions chunk：choices[0].text
+      content = choices[0]['text']
+    }
     if (
       stats.firstReasoningMs === null &&
       typeof reasoningDelta === 'string' &&
@@ -1653,7 +1677,6 @@ export async function pipeChannelStream(
     ) {
       stats.firstReasoningMs = Date.now() - startedAt
     }
-    const content = delta?.['content']
     if (typeof content === 'string' && content.length > 0) {
       if (stats.firstTextMs === null) stats.firstTextMs = Date.now() - startedAt
       stats.responseText += content

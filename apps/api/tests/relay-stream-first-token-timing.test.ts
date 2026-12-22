@@ -68,4 +68,35 @@ describe('pipeChannelStream 首文本/首推理耗时', () => {
     expect(stats.firstReasoningMs).toBeNull()
     expect(stats.firstTextMs).toBeGreaterThanOrEqual(20)
   })
+
+  it('Anthropic 原生 SSE thinking_delta / text_delta 同样采集耗时并聚合文本', async () => {
+    vi.useFakeTimers()
+    const up = makeUpstream()
+    const done = pipeChannelStream(up.response, { writeLine: () => {}, heartbeatMs: 0 })
+    await vi.advanceTimersByTimeAsync(40)
+    up.push('data: {"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"想"}}\n\n')
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(25)
+    up.push('data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"你好"}}\n\n')
+    await vi.advanceTimersByTimeAsync(0)
+    up.push('data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"世界"}}\n\n')
+    up.close()
+    const stats = await done
+    expect(stats.firstReasoningMs).toBeGreaterThanOrEqual(40)
+    expect(stats.firstTextMs).not.toBeNull()
+    expect((stats.firstTextMs ?? 0) - (stats.firstReasoningMs ?? 0)).toBeGreaterThanOrEqual(25)
+    expect(stats.responseText).toBe('你好世界')
+  })
+
+  it('OpenAI Responses API output_text delta 同样记录首文本耗时', async () => {
+    vi.useFakeTimers()
+    const up = makeUpstream()
+    const done = pipeChannelStream(up.response, { writeLine: () => {}, heartbeatMs: 0 })
+    await vi.advanceTimersByTimeAsync(15)
+    up.push('data: {"type":"response.output_text.delta","delta":"A"}\n\n')
+    up.close()
+    const stats = await done
+    expect(stats.firstTextMs).toBeGreaterThanOrEqual(15)
+    expect(stats.responseText).toBe('A')
+  })
 })
