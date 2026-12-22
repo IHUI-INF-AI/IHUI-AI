@@ -10,6 +10,11 @@ import {
   projectMasterHistory,
   toMasterToolCalls as toMasterToolCallsShared,
 } from '@ihui/shared/master/chat'
+import {
+  MASTER_MAX_ATTACHMENTS_PER_TURN,
+  readMasterAttachmentContext,
+  type MasterAttachmentContextBlock,
+} from '@ihui/shared/master/attachments'
 import type { ChatMessage } from '@/stores/chat'
 import { describeMasterError } from './master-error-text'
 import type { MasterHistoryMessage, MasterToolCallRecord } from './master-chat-panel-types'
@@ -34,68 +39,43 @@ export const MASTER_CHAT_PANE_ID = 'master-chat-panel'
 /** 与 RN 共用同一份页面坐标拼法（@ihui/shared/master/chat）。 */
 export const buildPageContextLine = buildMasterPageContextLine
 
-/** 单轮最多读几个附件 —— 与 api 层 MAX_CHAT_ATTACHMENTS 同值,超出直接不读、不静默截号。 */
-export const MAX_ATTACHMENTS_PER_TURN = 10
+/** 单轮最多读几个附件 —— 与 api 层 MAX_CHAT_ATTACHMENTS 同值；判据在 shared，RN 同一份。 */
+export const MAX_ATTACHMENTS_PER_TURN = MASTER_MAX_ATTACHMENTS_PER_TURN
 
 /**
- * 附件正文总预算:与 api 的 MAX_CHAT_ATTACHMENT_CHARS 同值(60k 字符,约 1.5 万 token)。
- * 超预算时截断并在正文末尾显式标注 —— 宁可让总管知道"后面还有",也不能让它以为读全了。
- */
-const MAX_ATTACHMENT_CONTEXT_CHARS = 60_000
-
-interface AttachmentContextBlock {
-  context: string
-  failures: string[]
-}
-
-/**
- * 把附件读成正文块(2026-12-04 立)。
+ * 把附件读成正文块（Web 传输适配）。
  *
- * 为什么走 `/api/files/:id/convert-markdown` 而不是前端硬解:
- * PDF / 旧版 Office 在前端没有稳定的文本层,主聊天早就把抽取放在服务端
- * (`apps/api/src/services/chat-attachment-context.ts`),总管这里复用同一套,
- * 不再造第二份解析器 —— 两份解析器的结果迟早会漂。
- *
- * 失败不阻断本轮:每个没读成的文件写一条原因,由调用方作为系统消息显示,
- * 避免用户以为总管"看过了"。
+ * 转换与失败聚合都在 @ihui/shared/master/attachments；这里只把 Web 的 fetchApi
+ * 注入成转换器，并把网络异常翻成人话，避免两端各写一遍读取循环。
  */
 export async function readAttachmentContext(
   files: ChatAttachmentInput[],
   translate: (key: string) => string,
-): Promise<AttachmentContextBlock> {
-  const chunks: string[] = []
-  const failures: string[] = []
-
-  for (const file of files) {
-    const isImage = (file.mimeType ?? '').startsWith('image/')
-    if (isImage) {
-      // 总管这条链是纯文本 tool loop,图片正文进不来;如实说清并给出可走的路,
-      // 比塞一句"已收到图片"然后让模型瞎猜要诚实。
-      failures.push(`${file.name}:${translate('attachmentImageUnreadable')}`)
-      continue
-    }
-    try {
-      const payload = await fetchApi<{ markdown?: string; fileName?: string }>(
-        `/api/files/${encodeURIComponent(file.fileId)}/convert-markdown`,
-        { method: 'POST', credentials: 'include' },
-      )
-      const markdown = payload.success ? payload.data?.markdown : undefined
-      if (!payload.success || typeof markdown !== 'string' || !markdown.trim()) {
-        const why = payload.success ? undefined : payload.error
-        failures.push(`${file.name}:${why || translate('attachmentParseFailed')}`)
-        continue
+): Promise<MasterAttachmentContextBlock> {
+  return readMasterAttachmentContext(
+    files,
+    async (fileId) => {
+      try {
+        const payload = await fetchApi<{ markdown?: string; fileName?: string }>(
+          `/api/files/${encodeURIComponent(fileId)}/convert-markdown`,
+          { method: 'POST', credentials: 'include' },
+        )
+        if (!payload.success) {
+          return {
+            success: false,
+            error:
+              typeof payload.error === 'string'
+                ? describeMasterError(new Error(payload.error), translate('attachmentReadFailed'))
+                : undefined,
+          }
+        }
+        return { success: true, markdown: payload.data?.markdown }
+      } catch (err) {
+        return { success: false, error: describeMasterError(err, translate('attachmentReadFailed')) }
       }
-      chunks.push(`【附件:${file.name}】\n${markdown.trim()}`)
-    } catch (err) {
-      failures.push(`${file.name}:${describeMasterError(err, translate('attachmentReadFailed'))}`)
-    }
-  }
-
-  let context = chunks.join('\n\n')
-  if (context.length > MAX_ATTACHMENT_CONTEXT_CHARS) {
-    context = `${context.slice(0, MAX_ATTACHMENT_CONTEXT_CHARS)}\n\n(附件正文过长,已截断)`
-  }
-  return { context, failures }
+    },
+    translate,
+  )
 }
 
 /** 总管工具记录 → 共用消息组件的工具卡数据；形状判据在共享层，Web/RN 同一份。 */

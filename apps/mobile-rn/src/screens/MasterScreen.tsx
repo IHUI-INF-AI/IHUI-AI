@@ -23,8 +23,9 @@ import {
 } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 
-import { fetchApi } from '@ihui/api-client'
+import { convertFileToMarkdown, fetchApi } from '@ihui/api-client'
 import { countTodaySchedules, MASTER_STARTER_PROMPTS, type TodayScheduleLite } from '@ihui/shared'
+import { readMasterAttachmentContext } from '@ihui/shared/master/attachments'
 import {
   MasterScreen as SharedMasterScreen,
   parseMasterHealthPayload,
@@ -54,7 +55,9 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { masterStream } from '../api/master-stream'
 import { useMasterVoiceLoop } from '../hooks/use-master-voice-loop'
 import { copyText } from '../lib/clipboard-copy'
+import { useMasterAttachments } from '../hooks/use-master-attachments'
 import { MasterInputSlot } from '../components/chat/MasterInputSlot'
+import { masterAttachmentText as mat } from '../components/chat/master-attachment-text'
 import { MasterTierPicker } from '../components/chat/MasterTierPicker'
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Master'>
@@ -63,7 +66,7 @@ export function MasterScreen() {
   const navigation = useNavigation<Nav>()
   const route = useRoute<RouteProp<RootStackParamList, 'Master'>>()
   const { resolvedTheme } = useTheme()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   // 总管屏失焦（跳去任务/审批/定时等子屏）时停掉本屏的留言条轮询，回来再重读。
   const isFocused = useIsFocused()
   // 2026-12-16：从「我的任务」失败卡点恢复动作后，带一句预填恢复指令回总管。
@@ -96,7 +99,8 @@ export function MasterScreen() {
   )
   // 2026-12-22 与 Web 总管同一份请求体：进入总管前的来源页作为 page_context 上送，
   // Web 侧是常驻侧栏采集当前页，RN 侧是全屏页从某页跳进来 —— 都是"总管现在看的是哪一页"。
-  const masterName = t('masterOrg.masterName')
+  const persona = useMasterPersona(request)
+  const masterName = persona.displayName?.trim() || t('masterOrg.masterName')
   const chatPageContext = useMemo(
     () =>
       origin
@@ -123,7 +127,6 @@ export function MasterScreen() {
   const agents = useMasterAgents({ request })
   // 记忆与沟通偏好(2026-12-11):与 Web 驾驶舱同一对端点,手机改完桌面下一句就生效。
   const memory = useMasterMemory(request)
-  const persona = useMasterPersona(request)
   // 值班汇报（2026-12-17）：与 Web 收件箱同一条 reports 接口，未读数给更多菜单画角标。
   const reports = useMasterReports({ request, enabled: isFocused })
   // 总管晨报(2026-12-17)：与 Web 的 MasterMorningBrief 同一条 `/api/agent-registry/runs`、
@@ -153,6 +156,9 @@ export function MasterScreen() {
     30_000,
     isFocused,
   )
+  // 附件队列(2026-12-23)：与 Web 同一份筛选/读取判据，RN 只补选文件与上传。
+  const attachments = useMasterAttachments()
+
   // 总管留言条(2026-12-17)：本会话刚有结果 / 待确认压着 / 最近失败，优先级与 Web 同源。
   const masterNudge = useMasterNudge({
     request,
@@ -234,6 +240,57 @@ export function MasterScreen() {
     void syncArtifacts(chat.sessionId ?? null)
   }, [chat.sessionId, chat.sending, syncArtifacts])
 
+  /** 带附件发送：先把已上传附件读成正文块，再走共享 chat.send（与 Web 总管同一条 attachment_context）。 */
+  const sendWithAttachments = useCallback(
+    async (text: string) => {
+      const files = attachments.readyFiles()
+      if (files.length === 0) {
+        await chat.send(text)
+        return
+      }
+      attachments.setConverting(true)
+      let block: Awaited<ReturnType<typeof readMasterAttachmentContext>> | null = null
+      try {
+        block = await readMasterAttachmentContext(
+          files,
+          async (fileId) => {
+            const res = await convertFileToMarkdown(fileId)
+            if (!res.success || !res.data) {
+              return { success: false, error: res.error || mat(locale, 'readFailed') }
+            }
+            return { success: true, markdown: res.data.markdown }
+          },
+          (key) => {
+            const map: Record<string, string> = {
+              attachmentImageUnreadable: mat(locale, 'imageUnreadable'),
+              attachmentParseFailed: mat(locale, 'parseFailed'),
+              attachmentReadFailed: mat(locale, 'readFailed'),
+            }
+            return map[key] ?? mat(locale, 'readFailed')
+          },
+        )
+      } catch {
+        block = { context: '', failures: files.map((file) => `${file.name}:${mat(locale, 'readFailed')}`) }
+      } finally {
+        attachments.setConverting(false)
+      }
+      if (!block) return
+      const failuresText =
+        block.failures.length > 0
+          ? mat(locale, 'failures', {
+              failures: block.failures.map((item) => `- ${item}`).join('\n'),
+            })
+          : undefined
+      attachments.reset()
+      await chat.send(text, {
+        attachments: files,
+        attachmentContext: block.context || undefined,
+        attachmentFailuresText: failuresText,
+      })
+    },
+    [attachments, chat, locale],
+  )
+
   /**
    * 语音输入 + 朗读回复（2026-12-17 改为按住说话、松手即发）：按下麦克风开始录音，
    * 松手结束转写并自动发送；朗读仍由每条回复的喇叭按钮手动触发。
@@ -256,15 +313,21 @@ export function MasterScreen() {
       sessions={chat.sessions}
       sessionsLoading={chat.sessionsLoading}
       currentSessionId={chat.sessionId}
-      onSend={(text) => void chat.send(text)}
+      onSend={(text) => void sendWithAttachments(text)}
       onStop={() => chat.stop()}
       onInterruptAndSend={(text) => {
         chat.stop()
-        void chat.send(text)
+        void sendWithAttachments(text)
       }}
       renderComposer={(state) => (
         <MasterInputSlot
           state={state}
+          attachmentItems={attachments.items}
+          onAttachPress={() => void attachments.pickFiles()}
+          onRetryAttachment={attachments.retry}
+          onRemoveAttachment={attachments.remove}
+          sendBlocked={!attachments.canSend || attachments.converting}
+          disclaimer={mat(locale, 'disclaimer')}
           holdToTalk
           onVoiceStart={() => voice.start()}
           onVoiceEnd={() => void voice.stop()}
@@ -346,6 +409,7 @@ export function MasterScreen() {
       voiceBusy={voice.transcribing}
       voiceErrorText={voiceError}
       onSpeakMessage={(id, text) => void tts.speak(id, text)}
+      onCopyMessage={(text) => void copyText(text)}
       speakingMessageId={tts.speakingId}
       onStopSpeak={tts.stop}
       speakLabel={t('masterVoice.speak')}
@@ -359,9 +423,11 @@ export function MasterScreen() {
       memoryLabel="记忆"
       persona={{
         value: persona.value,
+        displayName: persona.displayName,
         saving: persona.saving,
         error: persona.error,
         onSave: persona.save,
+        onRenameDisplayName: persona.renameDisplayName,
       }}
       personaLabel="沟通偏好"
       reports={{

@@ -18,7 +18,7 @@ import type {
   MasterReportItem,
   MasterReportSuggesting,
 } from '@ihui/shared/master'
-import type { MasterMemoryDistilled, MasterRequest } from './master-chat-types'
+import type { MasterMemoryDistilled, MasterRequest, MasterToolCallView } from './master-chat-types'
 import type { MasterPulseMeta } from './use-master-pulse'
 
 /** 总管三态 + 本轮状态元信息（加载/刷新/部分失败），由宿主 useMasterPulse 提供 */
@@ -37,10 +37,15 @@ import type {
 
 export interface MasterChatMessage {
   id: string
-  role: 'user' | 'assistant'
+  /** system 仅用于附件读取失败等系统提示,居中弱化展示 */
+  role: 'user' | 'assistant' | 'system'
   content: string
   /** 失败回执不是正文:渲染成弱化斜体,不冒充总管说的话 */
   error?: boolean
+  /** 助手气泡的工具回执（与 Web ChatMessage['toolCalls'] 同形） */
+  toolCalls?: MasterToolCallView[]
+  /** 毫秒时间戳；历史消息来自 created_at */
+  createdAt?: number
 }
 
 /** 会话抽屉里的一行。字段与后端 /chat/sessions 的投影一一对应,不二次改名。 */
@@ -387,6 +392,8 @@ export interface SharedMasterScreenProps {
    * 不必再盯着屏幕。三端各用自己的免费 TTS（RN 系统朗读、小程序服务端语音合成），
    * 共享屏只管按钮与状态，不绑任何一端的实现。
    */
+  /** 复制一条消息正文（宿主注入剪贴板实现，对齐 Web 消息复制） */
+  onCopyMessage?: (text: string) => void
   onSpeakMessage?: (messageId: string, text: string) => void
   /** 正在朗读的消息 id；由宿主播报状态驱动，同一条再点即停止。 */
   speakingMessageId?: string | null
@@ -413,10 +420,14 @@ export interface SharedMasterScreenProps {
    */
   persona?: {
     value: MasterPersonaValue
+    /** 自定义总管名称（GET /api/master/profile 的 displayName；空=默认名） */
+    displayName?: string | null
     saving?: boolean
     error?: string
     /** 保存成功返回 true（屏据此关抽屉）；失败返回 false，错误留在表单上 */
     onSave: (next: MasterPersonaValue) => Promise<boolean>
+    /** 改总管名称；传 null/空串恢复默认（DELETE /api/master/profile） */
+    onRenameDisplayName?: (next: string | null) => Promise<boolean>
   }
   personaLabel?: string
   /**

@@ -8,7 +8,7 @@
  * 三件事：历史回放折行、会话列表折行、删除一条会话。都不碰 React 状态，
  * 只把后端的 payload 折成屏能直接渲染的形状，失败回一句可直接展示的中文。
  */
-import { projectMasterHistory, type MasterHistoryRow } from '@ihui/shared/master/chat'
+import { projectMasterHistory, toMasterToolCalls, type MasterHistoryRow } from '@ihui/shared/master/chat'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
 import type {
   ChatPayload,
@@ -24,7 +24,13 @@ export function projectHistory(rows: HistoryPayload['messages']): MasterChatMess
   for (const [i, turn] of projectMasterHistory(rows as MasterHistoryRow[] | undefined).entries()) {
     const content = turn.content.trim()
     if (!content) continue
-    out.push({ id: `h-${i}`, role: turn.role, content })
+    out.push({
+      id: `h-${i}`,
+      role: turn.role,
+      content,
+      ...(turn.createdAt !== null && turn.createdAt !== undefined ? { createdAt: turn.createdAt } : {}),
+      ...(turn.toolCalls && turn.toolCalls.length > 0 ? { toolCalls: turn.toolCalls } : {}),
+    })
   }
   return out
 }
@@ -102,7 +108,12 @@ export async function postChatOnce(
 ): Promise<
   | {
       ok: true
-      value: { sessionId?: string; answer: string; memory?: MasterMemoryDistilled | null }
+      value: {
+        sessionId?: string
+        answer: string
+        memory?: MasterMemoryDistilled | null
+        toolCalls?: ReturnType<typeof toMasterToolCalls>
+      }
     }
   | { ok: false; message: string; bubble: string }
 > {
@@ -122,6 +133,7 @@ export async function postChatOnce(
         ...(data?.session_id ? { sessionId: data.session_id } : {}),
         answer: (data?.final_response ?? '').trim(),
         ...(data?.memory_distilled !== undefined ? { memory: data.memory_distilled ?? null } : {}),
+        ...(data?.tool_calls ? { toolCalls: toMasterToolCalls(data.tool_calls) } : {}),
       },
     }
   } catch {

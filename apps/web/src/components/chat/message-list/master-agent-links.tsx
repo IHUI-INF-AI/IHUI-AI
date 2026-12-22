@@ -19,80 +19,15 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { MessageCircle } from 'lucide-react'
-import { asRecord } from '@ihui/shared/utils/record-guard'
-import { asTrimmedString as textOf } from '@ihui/shared/utils/trim-string'
+import {
+  extractMasterAgentLinks,
+  type MasterAgentLink,
+  type MasterAgentLinkToolCall,
+} from '@ihui/shared/master/attachments'
 
-/** 只取本组件用得到的字段，避免把整份 store 类型拖进消息列表。 */
-interface AgentLinkToolCall {
-  toolName?: string
-  status?: string
-  result?: unknown
-}
-
-interface MasterAgentLink {
-  id: string
-  displayName: string
-}
-
-function parseResult(result: unknown): Record<string, unknown> | null {
-  if (typeof result === 'string') {
-    try {
-      return asRecord(JSON.parse(result))
-    } catch {
-      return null
-    }
-  }
-  return asRecord(result)
-}
-
-/**
- * 从一条助手消息的 toolCalls 里提取可跳转的智能体（按出现顺序去重，最多 6 只）。
- * 兼容两种形状：
- *  - `agent_registry` 查看回执：`{ data: { displayName, meta: { id } } }`（或 definition 对象）；
- *  - `agent_ops` 派单预演回执：`{ data: { planOnly, plan: { participants, lead } } }`（或顶层直出）。
- */
-export function extractMasterAgentLinks(
-  toolCalls?: readonly AgentLinkToolCall[] | null,
-): MasterAgentLink[] {
-  const found = new Map<string, string>()
-  const add = (rawId: unknown, rawName: unknown) => {
-    const id = textOf(rawId)
-    if (!id) return
-    const name = textOf(rawName)
-    const existing = found.get(id)
-    if (existing === undefined || (!existing && name)) found.set(id, name)
-  }
-
-  for (const call of toolCalls ?? []) {
-    if (!call || call.status !== 'success') continue
-    const envelope = parseResult(call.result)
-    if (!envelope) continue
-    const data = asRecord(envelope.data) ?? envelope
-    if (call.toolName === 'agent_registry') {
-      const definition = asRecord(data.definition) ?? data
-      const meta = asRecord(data.meta) ?? asRecord(definition.meta)
-      const id = textOf(definition.id) || textOf(meta?.id)
-      if (id) add(id, textOf(data.displayName) || textOf(definition.displayName))
-    } else if (call.toolName === 'agent_ops') {
-      const plan = asRecord(data.plan)
-      const pools: unknown[] = [plan?.participants, plan?.agents, data.participants, data.agents]
-      for (const pool of pools) {
-        if (!Array.isArray(pool)) continue
-        for (const item of pool) {
-          const row = asRecord(item)
-          if (!row) continue
-          add(row.definitionId ?? row.id, row.displayName ?? row.name)
-        }
-      }
-      const lead = asRecord(plan?.lead)
-      if (lead) add(lead.definitionId ?? lead.id, lead.displayName ?? lead.name)
-    }
-  }
-
-  return Array.from(found.entries())
-    .slice(0, 6)
-    .map(([id, displayName]) => ({ id, displayName }))
-}
+export { extractMasterAgentLinks }
+export type { MasterAgentLink }
+type AgentLinkToolCall = MasterAgentLinkToolCall
 
 function onMasterPage(): boolean {
   if (typeof window === 'undefined') return false

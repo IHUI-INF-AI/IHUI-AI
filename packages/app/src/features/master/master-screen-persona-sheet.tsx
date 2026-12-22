@@ -78,9 +78,11 @@ export function MasterPersonaSheet({
   styles,
   tk,
   value,
+  displayName = null,
   saving = false,
   error = '',
   onSave,
+  onRenameDisplayName,
   titleLabel,
 }: {
   open: boolean
@@ -88,27 +90,37 @@ export function MasterPersonaSheet({
   styles: ReturnType<typeof createMasterStyles>
   tk: AppThemeTokens
   value: MasterPersonaValue
+  displayName?: string | null
   saving?: boolean
   error?: string
   onSave: (next: MasterPersonaValue) => Promise<boolean>
+  onRenameDisplayName?: (next: string | null) => Promise<boolean>
   titleLabel?: string
 }) {
   const t = useMasterT()
   const resolvedTitleLabel = titleLabel ?? t('master.persona.title')
   const [draft, setDraft] = useState<MasterPersonaValue>(value)
+  const [draftName, setDraftName] = useState(displayName ?? '')
 
   // 每次打开都以宿主当前值为底稿：可能刚在 Web 端改过。
   useEffect(() => {
     if (open) {
       setDraft(value)
+      setDraftName(displayName ?? '')
     }
-  }, [open, value])
+  }, [open, value, displayName])
 
   if (!open) return null
 
-  const submit = async (next: MasterPersonaValue) => {
+  const submit = async (next: MasterPersonaValue, nameOverride?: string) => {
     if (saving) return
-    const ok = await onSave(next)
+    let ok = await onSave(next)
+    if (ok && onRenameDisplayName) {
+      const wanted = (nameOverride ?? draftName).trim()
+      if (wanted !== (displayName ?? '').trim()) {
+        ok = await onRenameDisplayName(wanted || null)
+      }
+    }
     if (ok) onClose()
   }
 
@@ -148,6 +160,19 @@ export function MasterPersonaSheet({
         </Text>
 
         <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
+          {onRenameDisplayName ? (
+            <>
+              <Text style={styles.sheetHint}>{t('master.persona.displayNameLabel')}</Text>
+              <Input
+                value={draftName}
+                onChangeText={setDraftName}
+                maxLength={20}
+                placeholder={t('master.persona.displayNamePlaceholder')}
+                style={{ marginTop: rnSpacing['xs-loose'] }}
+              />
+            </>
+          ) : null}
+
           <Text style={styles.sheetHint}>{t('master.persona.styleTitle')}</Text>
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing['xs-loose'] }}
@@ -231,7 +256,8 @@ export function MasterPersonaSheet({
               size="regular"
               onPress={() => {
                 setDraft(EMPTY_PERSONA)
-                void submit(EMPTY_PERSONA)
+                setDraftName('')
+                void submit(EMPTY_PERSONA, '')
               }}
               disabled={saving}
             >

@@ -21,7 +21,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { buildMasterChatBody } from '@ihui/shared/master/chat'
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
-import { type UseMasterChatOptions, type UseMasterChatResult } from './master-chat-types'
+import {
+  type MasterSendOptions,
+  type UseMasterChatOptions,
+  type UseMasterChatResult,
+} from './master-chat-types'
 import {
   deleteSessionById,
   fetchSessionHistory,
@@ -98,7 +102,7 @@ export function useMasterChat({
   useSessionBoot({ storage, storageKey, isAlive: aliveRef, loadHistory })
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, options?: MasterSendOptions) => {
       const body = text.trim()
       if (!body || sendingRef.current) return
       const runSeq = runSeqRef.current + 1
@@ -116,7 +120,23 @@ export function useMasterChat({
       setSending(true)
       setErrorText('')
       setMemoryNotice(null)
-      setMessages((prev) => [...prev, { id: nextId('u'), role: 'user', content: body }])
+      const files = options?.attachments ?? []
+      const userContent =
+        files.length > 0 ? `${body}\n\n📎 ${files.map((file) => file.name).join('、')}` : body
+      setMessages((prev) => [
+        ...prev,
+        { id: nextId('u'), role: 'user', content: userContent, createdAt: Date.now() },
+        ...(options?.attachmentFailuresText
+          ? [
+              {
+                id: nextId('s'),
+                role: 'system' as const,
+                content: options.attachmentFailuresText,
+                createdAt: Date.now(),
+              },
+            ]
+          : []),
+      ])
 
       const requestBody = buildMasterChatBody({
         message: body,
@@ -124,6 +144,7 @@ export function useMasterChat({
         masterName,
         model,
         pageContext,
+        attachmentContext: options?.attachmentContext,
       })
 
       // ── 路线一:流式(hook 消费者给了 stream 才走)──
@@ -134,7 +155,12 @@ export function useMasterChat({
           if (!isCurrent()) return
           setMessages((prev) => {
             const idx = prev.findIndex((m) => m.id === assistantId)
-            if (idx === -1) return [...prev, { id: assistantId, role: 'assistant', content }]
+            if (idx === -1) {
+              return [
+                ...prev,
+                { id: assistantId, role: 'assistant', content, createdAt: Date.now() },
+              ]
+            }
             const current = prev[idx]
             // 索引越界守卫:滚动更新期间 prev 可能已被别处替换,宁可不改也不要写坏某条
             if (!current) return prev
@@ -159,6 +185,12 @@ export function useMasterChat({
           onMemory: (notice) => {
             if (isCurrent()) setMemoryNotice(notice)
           },
+          onTools: (tools) => {
+            if (!isCurrent()) return
+            setMessages((prev) =>
+              prev.map((m) => (m.id === assistantId ? { ...m, toolCalls: tools } : m)),
+            )
+          },
           isAlive: isCurrent,
         })
 
@@ -181,7 +213,13 @@ export function useMasterChat({
         setErrorText(outcome.message)
         setMessages((prev) => [
           ...prev,
-          { id: nextId('a'), role: 'assistant', content: outcome.bubble, error: true },
+          {
+            id: nextId('a'),
+            role: 'assistant',
+            content: outcome.bubble,
+            error: true,
+            createdAt: Date.now(),
+          },
         ])
         finish()
         return
@@ -200,6 +238,10 @@ export function useMasterChat({
           id: nextId('a'),
           role: 'assistant',
           content: answer || '这次没有拿到回复内容。',
+          createdAt: Date.now(),
+          ...(outcome.value.toolCalls && outcome.value.toolCalls.length > 0
+            ? { toolCalls: outcome.value.toolCalls }
+            : {}),
           ...(answer ? {} : { error: true }),
         },
       ])

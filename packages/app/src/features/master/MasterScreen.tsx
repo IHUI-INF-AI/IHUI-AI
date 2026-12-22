@@ -77,6 +77,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     voiceHandsFreeLabel: voiceHandsFreeLabelProp,
     voiceStatusText = '',
     onSpeakMessage,
+    onCopyMessage,
+    onOpenAgentChat,
     speakingMessageId = null,
     onStopSpeak,
     speakLabel: speakLabelProp,
@@ -181,6 +183,8 @@ export function MasterScreen(props: SharedMasterScreenProps) {
                 stopSpeakLabel={stopSpeakLabel}
                 onSpeak={onSpeakMessage}
                 onStopSpeak={onStopSpeak}
+                onCopy={onCopyMessage}
+                onOpenAgentChat={onOpenAgentChat}
               />
             )}
             keyboardShouldPersistTaps="handled"
@@ -237,7 +241,6 @@ export function MasterScreen(props: SharedMasterScreenProps) {
           </View>
         ) : (
           <MasterComposer
-            colorScheme={mode}
             styles={styles}
             tk={tk}
             draft={ui.draft}

@@ -9,9 +9,16 @@ import * as React from 'react'
 import { formatFileSize } from '@ihui/shared/utils/format'
 import { truncateText } from '@ihui/shared/utils/truncate'
 import { fetchApi } from '@/lib/api'
-import { previewExtOf, previewKindOf, UPLOADABLE_EXTS } from '@/lib/file-preview-kind'
+import { previewKindOf, UPLOADABLE_EXTS } from '@/lib/file-preview-kind'
 import { rememberChatAttachment } from '@/lib/chat-attachment-registry'
 import { createClientId } from '@/lib/client-id'
+import {
+  MASTER_ATTACHMENT_MAX_FILES as CHAT_ATTACHMENT_MAX_FILES,
+  MASTER_ATTACHMENT_MAX_SIZE_BYTES as CHAT_ATTACHMENT_MAX_SIZE_BYTES,
+  screenMasterAttachmentCandidates,
+  type MasterAttachmentRejection as AttachmentRejection,
+  type MasterAttachmentRejectCode as AttachmentRejectCode,
+} from '@ihui/shared/master/attachments'
 
 /** 引用类型(2026-07-29 从 message-input.tsx 迁移至此) */
 export type ReferenceType = 'file' | 'url' | 'text' | 'image' | 'video'
@@ -45,15 +52,9 @@ const MAX_LABEL_LENGTH = 30
 /** 上传端点(与 AttachmentsUpload 默认端点一致) */
 const UPLOAD_ENDPOINT = '/api/files/upload/form'
 
-/* ── G-833 聊天附件三档上限唯一声明处(选/拖/贴三入口一律由此取值,禁止他处再写数字) ──
- * 落点说明:任务书要求优先复用 packages/shared/src/constants/,但该面现无聊天附件档,
- * 且本票文件清单不含 packages/ —— 故单点声明在本 hook 顶部(聊天附件链的入口),
- * 由 use-message-send.ts / message-input.tsx import 取用,不产生第二份。 */
-/** 单文件大小上限:50MB —— 与 workspace/upload-zone.tsx DEFAULT_MAX_SIZE、
- *  apps/api/src/plugins/ws-ai.ts 音频 50MB 同口径 */
-export const CHAT_ATTACHMENT_MAX_SIZE_BYTES = 50 * 1024 * 1024
-/** 单条消息附件数量上限:30 —— G-833 票验收口径("31 个附件 ⇒ 收到前 30 个并回报被拒 1 个") */
-export const CHAT_ATTACHMENT_MAX_FILES = 30
+/* ── G-833 聊天附件三档上限：判据在 @ihui/shared/master/attachments，Web 与 RN 同一份 ── */
+export { CHAT_ATTACHMENT_MAX_FILES, CHAT_ATTACHMENT_MAX_SIZE_BYTES }
+export type { AttachmentRejectCode, AttachmentRejection }
 /** 媒体类扩展名(accept 侧由 image 与 video 的 MIME 通配前缀覆盖,不再逐列) */
 function isMediaExt(ext: string): boolean {
   const kind = previewKindOf(ext)
@@ -70,67 +71,14 @@ export const CHAT_ATTACHMENT_ACCEPT = [
 ].join(',')
 
 /**
- * G-833:附件三档拒绝码 —— 对齐上游 prompt-input.tsx `onError` 的三档字面联合
- * (accept / max_file_size / max_files)。超额(数量)时 slice(0, capacity) **仍收部分**,
- * 并把被拒项以结构化 code+名单回报给调用方聚合提示,禁止静默丢弃。
- */
-type AttachmentRejectCode = 'accept' | 'max_file_size' | 'max_files'
-export interface AttachmentRejection {
-  code: AttachmentRejectCode
-  /** 被拒文件名(同 code 聚合为一个条目,禁止逐文件各报一条) */
-  fileNames: string[]
-}
-
-/**
- * 附件准入判据。服务端闸 = apps/api 的 EXT_MIME_MAP(按扩展名)+ 魔数,预筛的意义就是
- * "服务端会拒的我先拒",所以**有扩展名一律按表判**。
- *
- * 2026-11-04 改前:image/*|video/* 的 MIME 前缀**无条件**放行 ⇒ 浏览器认得的 .avi/.mkv/.ogv
- * 等能过前端、到 /api/files/upload/form 才吃 400(白名单不收,见 EXT_MIME_MAP),
- * 用户看到的是"传失败"而不是"这种文件不收"。改后只在文件名不含扩展名时退回 MIME 前缀。
- */
-function isAttachmentTypeAllowed(file: File): boolean {
-  const ext = previewExtOf(file.name)
-  if (ext !== '') return UPLOADABLE_EXTS.has(ext)
-  return file.type.startsWith('image/') || file.type.startsWith('video/')
-}
-
-function pushRejection(
-  rejections: AttachmentRejection[],
-  code: AttachmentRejectCode,
-  name: string,
-) {
-  const hit = rejections.find((r) => r.code === code)
-  if (hit) hit.fileNames.push(name)
-  else rejections.push({ code, fileNames: [name] })
-}
-
-/**
  * G-833 纯判据(可脱离 React 单测):按 类型 → 单文件大小 → 数量容量 三档依次筛一批文件。
- * 与上游 addLocal 同序:先 accept、再 size、最后 capacity slice(0, capacity)。
- * @param currentCount 当前已有引用数(容量 = CHAT_ATTACHMENT_MAX_FILES - currentCount)
+ * 实际判据与上限统一来自 @ihui/shared/master/attachments，本函数只保留 Web 的 File 入参出口。
  */
 export function screenAttachmentFiles(
   files: readonly File[],
   currentCount: number,
 ): { accepted: File[]; rejections: AttachmentRejection[] } {
-  const rejections: AttachmentRejection[] = []
-  const typed = files.filter((f) => {
-    if (isAttachmentTypeAllowed(f)) return true
-    pushRejection(rejections, 'accept', f.name)
-    return false
-  })
-  const sized = typed.filter((f) => {
-    if (f.size <= CHAT_ATTACHMENT_MAX_SIZE_BYTES) return true
-    pushRejection(rejections, 'max_file_size', f.name)
-    return false
-  })
-  const capacity = Math.max(0, CHAT_ATTACHMENT_MAX_FILES - currentCount)
-  const accepted = sized.slice(0, capacity)
-  if (sized.length > capacity) {
-    for (const f of sized.slice(capacity)) pushRejection(rejections, 'max_files', f.name)
-  }
-  return { accepted, rejections }
+  return screenMasterAttachmentCandidates(files, currentCount)
 }
 
 /** /api/files/upload/form 响应 data 形状。

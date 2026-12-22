@@ -377,6 +377,20 @@ const MASTER_STAGE_LABELS: Record<string, string> = {
   tool_pack: '正在调工具做这件事',
 }
 
+/** 工具回执折叠条上的简短动作名（完成态，不再带「正在」）。 */
+const MASTER_TOOL_ACTION_LABELS: Record<string, string> = {
+  agent_ops: '派活给子智能体',
+  agent_registry: '查智能体注册表',
+  master_memory: '翻记忆',
+  create_artifact: '生成文件',
+  tool_pack: '调工具',
+}
+
+export function masterToolDisplayName(tool?: string | null): string {
+  const name = String(tool ?? '').trim()
+  return MASTER_TOOL_ACTION_LABELS[name] ?? '调用工具'
+}
+
 /**
  * @param tools 流式 stage 事件里的工具名。
  *   派活（agent_ops）额外说明「可能要几分钟」：该路径是同步执行，

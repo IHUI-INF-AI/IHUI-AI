@@ -7,9 +7,11 @@
  *
  * 气泡、会话行、智能体行：只管画与回传动作，选中态/忙碌态/确认弹层都由屏本体持有。
  */
-import { LoaderCircle, MessageSquare, Pencil, Square, Trash2, Volume2 } from 'lucide-react-native'
-import { Text, View } from 'react-native'
-import { agentAvatarStatus } from '@ihui/shared'
+import { Check, Copy, LoaderCircle, MessageSquare, Pencil, Square, Trash2, Volume2, Wrench } from 'lucide-react-native'
+import { useState } from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import { agentAvatarStatus, masterToolDisplayName } from '@ihui/shared'
+import { extractMasterAgentLinks } from '@ihui/shared/master/attachments'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { MasterAgentAvatar } from './master-agent-avatar'
 import type {
@@ -22,7 +24,14 @@ import type { createMasterStyles } from './master-styles'
 import { useMasterT } from './master-i18n'
 
 import { Button, Tappable, FadeSlideIn } from '@ihui/ui-native'
-import { ICON_SIZES } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  STROKE_WIDTH,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
+import { MasterRichContent } from './master-message-content'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterMessageRow({
@@ -34,6 +43,8 @@ export function MasterMessageRow({
   stopSpeakLabel,
   onSpeak,
   onStopSpeak,
+  onCopy,
+  onOpenAgentChat,
 }: {
   item: MasterChatMessage
   styles: ScreenStyles
@@ -43,42 +54,112 @@ export function MasterMessageRow({
   stopSpeakLabel: string
   onSpeak?: (id: string, content: string) => void
   onStopSpeak?: () => void
+  onCopy?: (text: string) => void
+  onOpenAgentChat?: (definitionId: string, name: string) => void
 }) {
   const isUser = item.role === 'user'
+  const [copied, setCopied] = useState(false)
+
+  if (item.role === 'system') {
+    return (
+      <View style={msgStyles.systemNotice}>
+        <Text style={[msgStyles.systemNoticeText, { color: tk.text.tertiary }]}>{item.content}</Text>
+      </View>
+    )
+  }
+
+  const toolCalls = item.toolCalls ?? []
+  const toolNames = Array.from(new Set(toolCalls.map((call) => masterToolDisplayName(call.toolName))))
+  const agentLinks = extractMasterAgentLinks(toolCalls)
+
+  const copyReply = () => {
+    onCopy?.(item.content)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
 
   return (
     <FadeSlideIn offsetY={8} duration={220}>
       <View style={isUser ? styles.bubbleRowUser : styles.assistantBlock}>
+        {!isUser && toolCalls.length > 0 ? (
+          <View
+            style={[
+              msgStyles.toolRow,
+              { backgroundColor: tk.surface.muted, borderColor: tk.line.container },
+            ]}
+          >
+            <Wrench size={ICON_SIZES.sm} color={tk.text.secondary} />
+            <Text numberOfLines={2} style={[msgStyles.toolText, { color: tk.text.secondary }]}>
+              {toolNames.join(' · ') || `工具调用 ×${toolCalls.length}`}
+            </Text>
+          </View>
+        ) : null}
         <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
-          <Text
-            style={
+          <MasterRichContent
+            content={item.content}
+            tk={tk}
+            textStyle={
               isUser
                 ? styles.bubbleUserText
                 : [styles.bubbleAssistantText, item.error ? styles.bubbleMutedText : null]
             }
-          >
-            {item.content}
-          </Text>
+            onCopy={onCopy}
+          />
         </View>
-        {!isUser && !item.error && onSpeak ? (
-          <Button
-            variant="icon-muted"
-            size="icon-sm"
-            onPress={() => {
-              if (speaking) {
-                onStopSpeak?.()
-                return
-              }
-              onSpeak(item.id, item.content)
-            }}
-            accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
-          >
-            {speaking ? (
-              <Square size={ICON_SIZES.md} color={tk.text.secondary} />
-            ) : (
-              <Volume2 size={ICON_SIZES.md} color={tk.text.secondary} />
-            )}
-          </Button>
+        {!isUser && agentLinks.length > 0 && onOpenAgentChat ? (
+          <View style={msgStyles.linkRow}>
+            {agentLinks.map((link) => (
+              <Tappable
+                key={link.id}
+                onPress={() => onOpenAgentChat(link.id, link.displayName || '智能体')}
+                accessibilityRole="button"
+                accessibilityLabel={`和 ${link.displayName || '这个智能体'} 聊聊`}
+                style={[msgStyles.agentChip, { backgroundColor: tk.surface.muted, borderColor: tk.line.container }]}
+              >
+                <Text numberOfLines={1} style={[msgStyles.agentChipText, { color: tk.text.primary }]}>
+                  {`找 ${link.displayName || '这个智能体'} 聊聊`}
+                </Text>
+              </Tappable>
+            ))}
+          </View>
+        ) : null}
+        {!isUser ? (
+          <View style={msgStyles.actions}>
+            {onCopy ? (
+              <Button
+                variant="icon-muted"
+                size="icon-sm"
+                onPress={copyReply}
+                accessibilityLabel={copied ? '已复制' : '复制回复'}
+              >
+                {copied ? (
+                  <Check size={ICON_SIZES.md} color={tk.text.secondary} />
+                ) : (
+                  <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
+                )}
+              </Button>
+            ) : null}
+            {!item.error && onSpeak ? (
+              <Button
+                variant="icon-muted"
+                size="icon-sm"
+                onPress={() => {
+                  if (speaking) {
+                    onStopSpeak?.()
+                    return
+                  }
+                  onSpeak(item.id, item.content)
+                }}
+                accessibilityLabel={speaking ? stopSpeakLabel : speakLabel}
+              >
+                {speaking ? (
+                  <Square size={ICON_SIZES.md} color={tk.text.secondary} />
+                ) : (
+                  <Volume2 size={ICON_SIZES.md} color={tk.text.secondary} />
+                )}
+              </Button>
+            ) : null}
+          </View>
         ) : null}
       </View>
     </FadeSlideIn>
@@ -281,3 +362,53 @@ export function MasterAgentRow({
     </View>
   )
 }
+
+const msgStyles = StyleSheet.create({
+  systemNotice: {
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing.xs,
+    alignItems: 'center',
+  },
+  systemNoticeText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+    textAlign: 'center',
+  },
+  toolRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    maxWidth: '86%',
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.chip,
+    borderWidth: STROKE_WIDTH.base,
+  },
+  toolText: {
+    flexShrink: 1,
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+  },
+  linkRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: rnSpacing.xs,
+    maxWidth: '86%',
+  },
+  agentChip: {
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.chip,
+    borderWidth: STROKE_WIDTH.base,
+    maxWidth: '100%',
+  },
+  agentChipText: {
+    fontSize: rnType.caption.size,
+    lineHeight: rnType.caption.lineHeight,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+  },
+})

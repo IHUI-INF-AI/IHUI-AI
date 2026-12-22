@@ -14,6 +14,7 @@ import {
   masterTurnText,
   parseMasterSseEvent,
   reduceMasterTurn,
+  toMasterToolCalls,
   type MasterTurnState,
 } from '@ihui/shared/master/chat'
 import { createSseParser } from './sse-parse'
@@ -21,6 +22,7 @@ import {
   FAIL_TEXT,
   type MasterMemoryDistilled,
   type MasterStreamStarter,
+  type MasterToolCallView,
 } from './master-chat-types'
 
 export interface StreamReplyOptions {
@@ -33,6 +35,8 @@ export interface StreamReplyOptions {
   onSession: (sessionId: string) => void
   /** final 帧带回的长期记忆沉淀回执（缺省字段不回调，空回执也会通知以清旧条） */
   onMemory?: (notice: MasterMemoryDistilled | null) => void
+  /** final 帧带回的工具回执（与 Web 气泡工具卡同形） */
+  onTools?: (tools: MasterToolCallView[]) => void
   /** 组件是否仍挂载 */
   isAlive: () => boolean
   /** 用户点了停止：中止后不再回落非流式，也不覆盖已收到的部分回复。 */
@@ -47,7 +51,7 @@ export interface StreamReplyResult {
 }
 
 export async function runStreamReply(options: StreamReplyOptions): Promise<StreamReplyResult> {
-  const { apiBase, body, stream, flush, onSession, onMemory, isAlive, signal } = options
+  const { apiBase, body, stream, flush, onSession, onMemory, onTools, isAlive, signal } = options
   let turn: MasterTurnState = INITIAL_MASTER_TURN_STATE
   let streamError = ''
 
@@ -72,6 +76,9 @@ export async function runStreamReply(options: StreamReplyOptions): Promise<Strea
           flush('正在整理结果…')
         }
       } else if (event.type === 'final') {
+        if (turn.finalReply?.tool_calls) {
+          onTools?.(toMasterToolCalls(turn.finalReply.tool_calls))
+        }
         flush(masterTurnText(turn, '这次没有拿到回复内容。'))
       } else if (event.type === 'error') {
         streamError = event.message || FAIL_TEXT

@@ -245,9 +245,11 @@ export function MasterScreenOverlays({
           styles={styles as never}
           tk={tk}
           value={persona.value}
+          displayName={persona.displayName}
           saving={persona.saving ?? false}
           error={persona.error ?? ''}
           onSave={persona.onSave}
+          onRenameDisplayName={persona.onRenameDisplayName}
           titleLabel={personaLabel}
         />
       ) : null}

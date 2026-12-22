@@ -23,7 +23,8 @@ export const EMPTY_PERSONA: MasterPersonaValue = {
   modelTier: null,
 }
 
-type ProfileResponse = {
+export type ProfileResponse = {
+  displayName?: string | null
   style?: 'brief' | 'detailed' | null
   proactivity?: 'proactive' | 'passive' | null
   preferredName?: string | null
@@ -47,6 +48,7 @@ export function pickPersona(raw: ProfileResponse | undefined): MasterPersonaValu
 export function useMasterPersona(request?: MasterRequest) {
   const t = useMasterT()
   const [value, setValue] = useState<MasterPersonaValue>(EMPTY_PERSONA)
+  const [displayName, setDisplayName] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -60,6 +62,7 @@ export function useMasterPersona(request?: MasterRequest) {
         return
       }
       setValue(pickPersona(res.data))
+      setDisplayName((res.data.displayName ?? '').trim() || null)
     } catch {
       setError(t('master.personaHook.loadNetwork'))
     }
@@ -91,6 +94,9 @@ export function useMasterPersona(request?: MasterRequest) {
           return false
         }
         setValue(res.data ? pickPersona(res.data) : next)
+        if (res.data && res.data.displayName !== undefined) {
+          setDisplayName((res.data.displayName ?? '').trim() || null)
+        }
         return true
       } catch {
         setError(t('master.personaHook.saveNetwork'))
@@ -102,6 +108,37 @@ export function useMasterPersona(request?: MasterRequest) {
     [request, t],
   )
 
-  return { value, saving, error, save, reload }
+  /** 改总管名字：空串走 DELETE 恢复默认，与 Web 的 renameMaster/resetMaster 同两条端点。 */
+  const renameDisplayName = useCallback(
+    async (next: string | null): Promise<boolean> => {
+      if (!request) return false
+      setSaving(true)
+      setError('')
+      const trimmed = (next ?? '').trim()
+      try {
+        const res = trimmed
+          ? await request<ProfileResponse>('/api/master/profile', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ displayName: trimmed }),
+            })
+          : await request<ProfileResponse>('/api/master/profile', { method: 'DELETE' })
+        if (!res.success) {
+          setError(res.message || t('master.personaHook.saveFailed'))
+          return false
+        }
+        setDisplayName((res.data?.displayName ?? trimmed).trim() || null)
+        return true
+      } catch {
+        setError(t('master.personaHook.saveNetwork'))
+        return false
+      } finally {
+        setSaving(false)
+      }
+    },
+    [request, t],
+  )
+
+  return { value, displayName, saving, error, save, renameDisplayName, reload }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

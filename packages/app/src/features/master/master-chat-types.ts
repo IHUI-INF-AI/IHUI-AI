@@ -6,21 +6,39 @@
  * 「AI 总管」会话数据层的类型与常量（2026-12-10 O76 第二十八刀），从 hook 内原样抽出。
  */
 import type { MasterChatMessage, MasterSessionSummary } from './MasterScreen'
+import type { ChatAttachmentInput } from '@ihui/types'
 import type {
   MasterHistoryRow,
   MasterMemoryDistilled,
   MasterPageContext,
   MasterReply,
   MasterToolCallRecord,
+  MasterToolCallView,
 } from '@ihui/shared/master/chat'
 
-export type { MasterHistoryRow, MasterMemoryDistilled, MasterPageContext, MasterToolCallRecord }
+export type {
+  MasterHistoryRow,
+  MasterMemoryDistilled,
+  MasterPageContext,
+  MasterToolCallRecord,
+  MasterToolCallView,
+}
 
 /**
  * 会话列表里的一条沿用屏体的同名类型(定义在 MasterScreen.tsx)。
  * 不在本文件另立一份:两处同名同形必然漂移,而屏要拿它渲染抽屉。
  */
 export type { MasterSessionSummary }
+
+/** 一轮发送的可选附件上下文（与 Web 总管同一份 attachment_context 字段）。 */
+export interface MasterSendOptions {
+  /** 已上传附件（只取名字拼进用户气泡；缺省不带） */
+  attachments?: ChatAttachmentInput[]
+  /** 附件正文块（发送前由 readMasterAttachmentContext 生成） */
+  attachmentContext?: string
+  /** 附件读取失败的系统提示（有则在用户气泡后追加一条 system 消息） */
+  attachmentFailuresText?: string
+}
 
 /** 存储适配器。RN 的 AsyncStorage 与 Taro storage 都是同步/异步混用,统一成 Promise 口径。 */
 export interface MasterChatStorage {
@@ -109,7 +127,7 @@ export interface UseMasterChatResult {
   restoring: boolean
   sessions: MasterSessionSummary[]
   sessionsLoading: boolean
-  send: (text: string) => Promise<void>
+  send: (text: string, options?: MasterSendOptions) => Promise<void>
   /** 停止当前流式回复（已收到的部分保留；随后可立刻再次 send）。 */
   stop: () => void
   newSession: () => void

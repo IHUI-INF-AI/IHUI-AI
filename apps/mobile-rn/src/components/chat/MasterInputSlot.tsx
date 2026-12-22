@@ -11,7 +11,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { History, Plus as PlusIcon, X } from 'lucide-react-native'
+import { History, Paperclip, Plus as PlusIcon, X } from 'lucide-react-native'
 import type { MasterComposerSlotState } from '@ihui/rn-app'
 import { MasterComposer } from '@ihui/rn-app/components/MasterComposer'
 import { ICON_SIZES, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
@@ -21,6 +21,9 @@ import { tokens } from '../../theme/active-tokens'
 import { useUiTextField } from '../../lib/use-ui-text-field'
 import { AddPanel, type AddPanelItem } from '../AddPanel'
 import { InputDock } from '../InputDock'
+import { MasterAttachmentBar } from './MasterAttachmentBar'
+import { masterAttachmentText as mat } from './master-attachment-text'
+import type { MasterAttachmentItem } from '../../hooks/use-master-attachments'
 import type { VoiceWaveformLevel } from '../VoiceWaveform'
 
 interface MasterInputSlotProps {
@@ -44,6 +47,17 @@ interface MasterInputSlotProps {
   plusActive?: boolean
   /** 工具条模型位自定义节点（对齐 web 的 modelSlot；总管页放 MasterTierPicker） */
   modelSlot?: ReactNode
+  /** 已选附件队列（对齐 Web 输入卡上方附件条） */
+  attachmentItems?: readonly MasterAttachmentItem[]
+  /** 「+」面板里的附件入口；不传不显示 */
+  onAttachPress?: () => void
+  /** 附件重试/移除回调 */
+  onRetryAttachment?: (id: string) => void
+  onRemoveAttachment?: (id: string) => void
+  /** 附件上传中/失败时阻断发送 */
+  sendBlocked?: boolean
+  /** 卡片下方免责声明（对齐 Web） */
+  disclaimer?: string
 }
 
 export function MasterInputSlot({
@@ -56,9 +70,15 @@ export function MasterInputSlot({
   onPlusToggle,
   plusActive = false,
   modelSlot,
+  attachmentItems = [],
+  onAttachPress,
+  onRetryAttachment,
+  onRemoveAttachment,
+  sendBlocked = false,
+  disclaimer,
 }: MasterInputSlotProps) {
   const { resolvedTheme } = useTheme()
-  const { t } = useI18n()
+  const { locale, t } = useI18n()
   const [plusOpen, setPlusOpen] = useState(false)
   useUiTextField({
     label: state.placeholder,
@@ -71,6 +91,17 @@ export function MasterInputSlot({
   const releaseLabel = t('ai.inputArea.releaseToSend')
   const externalPlus = onPlusToggle !== undefined
   const panelItems: AddPanelItem[] = []
+  if (onAttachPress) {
+    panelItems.push({
+      key: 'attach',
+      label: mat(locale, 'pick'),
+      icon: <Paperclip size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+      onPress: () => {
+        setPlusOpen(false)
+        onAttachPress()
+      },
+    })
+  }
   if (state.onToggleHistory) {
     panelItems.push({
       key: 'history',
@@ -120,6 +151,18 @@ export function MasterInputSlot({
             voiceAccessibilityLabel={holdToTalk ? holdLabel : undefined}
             voiceIconOnly
             modelSlot={modelSlot}
+            headerSlot={
+              attachmentItems.length > 0 ? (
+                <MasterAttachmentBar
+                  items={attachmentItems}
+                  onRetry={(id) => onRetryAttachment?.(id)}
+                  onRemove={(id) => onRemoveAttachment?.(id)}
+                />
+              ) : undefined
+            }
+            disclaimer={disclaimer}
+            charCountLabel={(count) => t('charCount', { count })}
+            sendBlocked={sendBlocked}
           />
         </View>
       </InputDock>
