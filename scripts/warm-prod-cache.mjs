@@ -76,12 +76,6 @@ const ASSET_URLS = [
   '/footer/erweima/wechat-vx.png',
   '/images/kouzi-icon.png?v=20261021',
   '/images/kouzi-icon.png',
-  '/brands/ali.png?v=20261021',
-  '/brands/ali.png',
-  '/brands/dbsfdx.png?v=20261021',
-  '/brands/dbsfdx.png',
-  '/brands/yushu.png?v=20261021',
-  '/brands/yushu.png',
   '/footer/tuiguangpingtai/douyin.png',
 ]
 
