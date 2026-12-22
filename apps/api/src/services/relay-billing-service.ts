@@ -878,6 +878,7 @@ export function resolveProviderCost(args: {
   dynamicCostUsd?: number | null
   cacheReadTokens?: number
   cacheCreationTokens?: number
+  isFreeModel?: boolean
 }): { providerCostCents: number; providerCostBasis: 'actual' } | Record<string, never> {
   const dynamicUsd =
     typeof args.dynamicCostUsd === 'number' &&
@@ -890,6 +891,11 @@ export function resolveProviderCost(args: {
       providerCostCents: roundCents(dynamicUsd * usdToCny() * 100),
       providerCostBasis: 'actual',
     }
+  }
+  // 免费模型(:free)上游未回传 USD 成本时,真实采购成本就是 0;
+  // 显式落 0 让毛利看板有成本口径,不再留下"成本未知"缺口。
+  if (args.billingMode === 'dynamic_cost' && args.isFreeModel === true) {
+    return { providerCostCents: 0, providerCostBasis: 'actual' }
   }
 
   const costIn = nonNegativeNumber(args.modelRow?.costInputPricePer1k)
@@ -1113,6 +1119,7 @@ export async function calculateCost(
         completionTokens,
         totalCostCents: total,
         dynamicCostUsd: usd,
+        isFreeModel: /:free$/i.test(dbModelId),
       }),
     }
   }

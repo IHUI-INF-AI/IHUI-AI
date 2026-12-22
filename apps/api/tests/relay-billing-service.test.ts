@@ -312,6 +312,33 @@ describe('relay-billing-service — 缓存调用采购成本口径', () => {
     })
     expect(res.providerCostCents).toBeCloseTo(3, 6)
   })
+
+  it('动态成本免费模型未回传 USD 时采购成本记 0(有成本口径)', () => {
+    const res = resolveProviderCost({
+      modelRow: null,
+      billingMode: 'dynamic_cost',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      totalCostCents: 1.2,
+      dynamicCostUsd: null,
+      isFreeModel: true,
+    })
+    expect(res.providerCostBasis).toBe('actual')
+    expect(res.providerCostCents).toBe(0)
+  })
+
+  it('动态成本非免费模型未回传 USD 且无配置成本时保持未知', () => {
+    const res = resolveProviderCost({
+      modelRow: null,
+      billingMode: 'dynamic_cost',
+      promptTokens: 1000,
+      completionTokens: 1000,
+      totalCostCents: 1.2,
+      dynamicCostUsd: null,
+      isFreeModel: false,
+    })
+    expect(res).toEqual({})
+  })
 })
 
 describe('relay-billing-service — BYOK 计费链路', () => {
