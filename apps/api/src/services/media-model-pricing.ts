@@ -18,7 +18,7 @@ import { dbRead } from '../db/index.js'
 
 export type MediaBillingMode = 'per_image' | 'per_video' | 'per_call'
 
-interface MediaModelPricing {
+export interface MediaModelPricing {
   billingMode: MediaBillingMode
   /** 单位价(智汇值=分/单位):按张、按次或按秒 */
   perUnitPrice: number
@@ -104,10 +104,10 @@ export async function loadMediaModelPricingMap(
 
 /** 按模型 id 命中媒体计价行;依次试完整 id 与最后一段裸名。 */
 export function lookupMediaModelPricing(
-  map: ReadonlyMap<string, MediaModelPricing>,
+  map: ReadonlyMap<string, MediaModelPricing> | undefined,
   modelId: string | undefined | null,
 ): MediaModelPricing | undefined {
-  if (!modelId) return undefined
+  if (!map || !modelId) return undefined
   const normalized = normalizeKey(modelId)
   if (!normalized) return undefined
   const exact = map.get(normalized)

@@ -52,7 +52,10 @@ import {
   loadMediaModelPricingMap,
   lookupMediaModelPricing,
   type MediaBillingMode,
+  type MediaModelPricing,
 } from '../services/media-model-pricing.js'
+import { isSplitTokenBillingModel } from '../services/ai-points-billing.js'
+import { getLlmPointsRates, type LlmPointsRates } from '../services/llm-points-pricing.js'
 
 type ChatModelChannel = 'platform' | 'pool'
 export type ChatModelPoolScope = 'personal' | 'ops'
@@ -90,7 +93,7 @@ interface ChatModelRoute {
   verified?: boolean
 }
 
-interface ChatModelCatalogItem {
+export interface ChatModelCatalogItem {
   id: string
   name: string
   provider: string
@@ -288,6 +291,14 @@ function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem
   // 按张/按次/按秒计费的媒体模型不用 points_multiplier 扣费;再派生「元/百万 token」
   // 只会造出一个不参与扣费的假单价,所以这里不派生,只透传真实单位价。
   if (item.billing_mode && item.billing_mode !== 'token') return item
+  // TTS/:batch 按输入/输出分项费率计费,已按真实费率写入单价,不再用单倍率覆盖。
+  if (
+    isSplitTokenBillingModel(item.id) &&
+    item.inputPricePerMillion !== undefined &&
+    item.outputPricePerMillion !== undefined
+  ) {
+    return item
+  }
   const actual = item.points_multiplier
   const derived = pricePerMillionFromMultiplier(actual)
   if (derived === undefined) return item
@@ -298,31 +309,70 @@ function withMultiplierPricing(item: ChatModelCatalogItem): ChatModelCatalogItem
   }
 }
 
+function lookupSplitTokenRates(
+  map: ReadonlyMap<string, LlmPointsRates> | undefined,
+  modelId: string | undefined | null,
+): LlmPointsRates | undefined {
+  if (!map || !modelId) return undefined
+  const key = modelId.trim().toLowerCase()
+  if (!key) return undefined
+  return map.get(key) ?? map.get(key.split('/').pop() ?? '')
+}
+
 /**
  * 对同一逻辑模型组的全部路由统一应用活动价:优先按组内所有通道的模型键匹配活动,
  * 避免平台行命中活动、号池行却没命中导致同模型多渠道不同价。
  */
-function applyPromotionToCatalogGroup(
+export function applyPromotionToCatalogGroup(
   sorted: ChatModelCatalogItem[],
   promotions: readonly ActivePointsPromotion[],
+  mediaPricing?: ReadonlyMap<string, MediaModelPricing>,
+  splitRates?: ReadonlyMap<string, LlmPointsRates>,
 ): ChatModelCatalogItem[] {
-  if (sorted.length === 0 || promotions.length === 0) return sorted
+  if (sorted.length === 0) return sorted
   const preferred = sorted.find((row) => row.channel === 'platform') ?? sorted[0]!
   const aliases = sorted.flatMap((row) => [row.id, row.name, row.bare_model])
-  const promo = selectActivePointsPromotion(
-    promotions,
-    preferred.id,
-    preferred.name ?? preferred.bare_model,
-    aliases,
-  )
-  if (!promo) return sorted
-  const publicPromo = toPublicPointsPromotion(promo)
+  const promo =
+    promotions.length > 0
+      ? selectActivePointsPromotion(
+          promotions,
+          preferred.id,
+          preferred.name ?? preferred.bare_model,
+          aliases,
+        )
+      : null
+  const publicPromo = promo ? toPublicPointsPromotion(promo) : undefined
   return sorted.map((row) => {
     const next: ChatModelCatalogItem = { ...row }
     let discounted = false
-    if (typeof row.points_multiplier === 'number') {
+    const split = isSplitTokenBillingModel(row.id)
+      ? (lookupSplitTokenRates(splitRates, row.id) ??
+        lookupSplitTokenRates(splitRates, row.bare_model))
+      : undefined
+    if (split) {
+      const baseInput = split.inputPointsPer1k
+      const baseOutput = split.outputPointsPer1k
+      const discount = promo?.discountMultiplier
+      const effectiveInput = applyPromotionToUnitPrice(
+        baseInput,
+        discount,
+        split.costBasis === 'config' ? split.inputCostPer1k : null,
+      )
+      const effectiveOutput = applyPromotionToUnitPrice(
+        baseOutput,
+        discount,
+        split.costBasis === 'config' ? split.outputCostPer1k : null,
+      )
+      next.points_multiplier = Number(Math.max(effectiveInput, effectiveOutput).toFixed(2))
+      next.inputPricePerMillion = Number((effectiveInput * 10).toFixed(4))
+      next.outputPricePerMillion = Number((effectiveOutput * 10).toFixed(4))
+      if (promo && (effectiveInput !== baseInput || effectiveOutput !== baseOutput)) {
+        next.base_points_multiplier = Number(Math.max(baseInput, baseOutput).toFixed(2))
+        discounted = true
+      }
+    } else if (typeof row.points_multiplier === 'number') {
       const base = row.points_multiplier
-      const effective = applyPromotionToMultiplier(base, promo.discountMultiplier)
+      const effective = applyPromotionToMultiplier(base, promo?.discountMultiplier)
       if (effective !== base) {
         next.base_points_multiplier = base
         next.points_multiplier = effective
@@ -335,14 +385,22 @@ function applyPromotionToCatalogGroup(
       typeof row.per_unit_price === 'number'
     ) {
       const baseUnit = row.per_unit_price
-      const effectiveUnit = applyPromotionToUnitPrice(baseUnit, promo.discountMultiplier)
+      const mediaCost =
+        lookupMediaModelPricing(mediaPricing, row.id)?.costUnitPrice ??
+        lookupMediaModelPricing(mediaPricing, row.bare_model)?.costUnitPrice ??
+        null
+      const effectiveUnit = applyPromotionToUnitPrice(
+        baseUnit,
+        promo?.discountMultiplier,
+        mediaCost,
+      )
       if (effectiveUnit !== baseUnit) {
         next.base_per_unit_price = baseUnit
         next.per_unit_price = effectiveUnit
         discounted = true
       }
     }
-    if (discounted) next.promotion = publicPromo
+    if (discounted && publicPromo) next.promotion = publicPromo
     return next
   })
 }
@@ -351,6 +409,8 @@ function aggregateCatalog(
   routes: ChatModelCatalogItem[],
   maxContextByKey: ReadonlyMap<string, number> = new Map(),
   promotions: readonly ActivePointsPromotion[] = [],
+  mediaPricing?: ReadonlyMap<string, MediaModelPricing>,
+  splitRates?: ReadonlyMap<string, LlmPointsRates>,
 ): ChatModelCatalogItem[] {
   const groups = new Map<string, ChatModelCatalogItem[]>()
   for (const route of routes) {
@@ -362,11 +422,14 @@ function aggregateCatalog(
 
   const out: ChatModelCatalogItem[] = []
   for (const [key, list] of groups) {
-    const sortedBase = [...list].sort(
-      (a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)),
-    )
+    const sortedBase = [...list].sort((a, b) => routeRank(toRoute(a)) - routeRank(toRoute(b)))
     // 活动价必须先于 withMultiplierPricing 应用:单价按活动后倍率派生,展示与扣费同源。
-    const sorted = applyPromotionToCatalogGroup(sortedBase, promotions).map(withMultiplierPricing)
+    const sorted = applyPromotionToCatalogGroup(
+      sortedBase,
+      promotions,
+      mediaPricing,
+      splitRates,
+    ).map(withMultiplierPricing)
     const platform = sorted.find((row) => row.channel === 'platform')
     const preferred = platform ?? sorted[0]!
     const poolRoutes = sorted.filter((row) => row.channel === 'pool')
@@ -705,12 +768,9 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
 
     // 2026-12-21:媒体模型按张/按次/按秒计费,不用倍率扣费。把 ai_pricing 的真实单位价
     // 挂到所有通道上(同一媒体模型不论来自平台还是号池,展示与扣除口径一致)。
+    let mediaPricing: Map<string, MediaModelPricing> = new Map()
     try {
-      const mediaPricing = await withDeadline(
-        loadMediaModelPricingMap(),
-        800,
-        '媒体模型单价',
-      )
+      mediaPricing = await withDeadline(loadMediaModelPricingMap(), 800, '媒体模型单价')
       for (const route of rawRoutes) {
         const pricing =
           lookupMediaModelPricing(mediaPricing, route.id) ??
@@ -724,15 +784,35 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 媒体模型单价读取超时,本次按倍率展示')
     }
 
+    // 2026-12-22:TTS/:batch 按输入/输出分项费率扣费,目录不能用单一 points_multiplier
+    // 展示假价格;按与扣费同源的 getLlmPointsRates 取真实输入/输出费率。
+    const splitRates = new Map<string, LlmPointsRates>()
+    try {
+      const splitIds = new Set<string>()
+      for (const route of rawRoutes) {
+        for (const id of [route.id, route.bare_model]) {
+          if (id && isSplitTokenBillingModel(id)) splitIds.add(id.trim().toLowerCase())
+        }
+      }
+      if (splitIds.size > 0) {
+        const entries = await withDeadline(
+          Promise.all([...splitIds].map(async (id) => [id, await getLlmPointsRates(id)] as const)),
+          1_500,
+          '分项模型费率',
+        )
+        for (const [id, rates] of entries) {
+          if (rates) splitRates.set(id, rates)
+        }
+      }
+    } catch (e) {
+      request.log.warn(e, '[chat-model-catalog] 分项模型费率读取超时,本次保留原倍率展示')
+    }
+
     // 2026-12-21:限时活动价是真实可扣费的活动价(不是展示刻度):目录展示与实际扣费
     // 共用同一活动记录与同一折扣下限;无活动/活动过期自动恢复日常基准价。
     let activePromotions: ActivePointsPromotion[] = []
     try {
-      activePromotions = await withDeadline(
-        getActivePointsPromotions(),
-        800,
-        '限时活动价',
-      )
+      activePromotions = await withDeadline(getActivePointsPromotions(), 800, '限时活动价')
     } catch (e) {
       request.log.warn(e, '[chat-model-catalog] 限时活动读取超时,本次按日常价展示')
     }
@@ -752,7 +832,13 @@ export const chatModelCatalogRoutes: FastifyPluginAsync = async (server) => {
       request.log.warn(e, '[chat-model-catalog] 上下文窗口索引超时,本次只用通道上报值')
     }
 
-    const models = aggregateCatalog(rawRoutes, maxContextByKey, activePromotions)
+    const models = aggregateCatalog(
+      rawRoutes,
+      maxContextByKey,
+      activePromotions,
+      mediaPricing,
+      splitRates,
+    )
     // 2026-12-14:普通用户看到的模型名原样返回,不再改写、也不再删档;
     // 只把供应商字段白标为 zhihui 并隐藏上游图标。模型叫什么就是什么,
     // 用户才能一眼认出 GLM-5.4、Claude Sonnet 5、GPT-Image 2.5。

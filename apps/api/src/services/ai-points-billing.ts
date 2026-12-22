@@ -17,7 +17,7 @@
  */
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import type { FastifyReply, FastifyRequest } from 'fastify'
-import { LLM_COST_MARKUP, getLlmPointsRates } from './llm-points-pricing.js'
+import { LLM_COST_MARKUP, getLlmPointsRates, type LlmPointsRates } from './llm-points-pricing.js'
 import { getPointsMultiplier } from './points-multiplier-resolver.js'
 import { getActivePointsPromotionForModel } from './points-promotion-resolver.js'
 import { applyPromotionToUnitPrice } from './points-promotion.js'
@@ -119,6 +119,36 @@ export function isSplitTokenBillingModel(modelId: string): boolean {
   return /:batch$/.test(raw)
 }
 
+/**
+ * 分项计费模型(TTS / :batch)的活动折后费率。
+ *
+ * 2026-12-22 加固:与媒体单位价使用同一条成本保底(折后不低于成本×1.8)。
+ * 只有 costBasis='config'(真实后台采购成本)才作为保底;无成本时按零售价基线
+ * 正常打折,不把零售价当成本二次放大。
+ */
+export function applySplitTokenPromotion(
+  rates: Pick<
+    LlmPointsRates,
+    'inputPointsPer1k' | 'outputPointsPer1k' | 'inputCostPer1k' | 'outputCostPer1k' | 'costBasis'
+  >,
+  discountMultiplier?: number | null,
+): { inputPointsPer1k: number; outputPointsPer1k: number } {
+  const inputCost = rates.costBasis === 'config' ? rates.inputCostPer1k : null
+  const outputCost = rates.costBasis === 'config' ? rates.outputCostPer1k : null
+  return {
+    inputPointsPer1k: applyPromotionToUnitPrice(
+      rates.inputPointsPer1k,
+      discountMultiplier,
+      inputCost,
+    ),
+    outputPointsPer1k: applyPromotionToUnitPrice(
+      rates.outputPointsPer1k,
+      discountMultiplier,
+      outputCost,
+    ),
+  }
+}
+
 /** 读取模型当前倍率并算出应扣智汇值;免倍率模型(0x)返回 0。 */
 export async function quoteLlmPoints(input: {
   modelId: string
@@ -143,10 +173,10 @@ export async function quoteLlmPoints(input: {
             // TTS/:batch 分项费率也必须与普通模型同一活动折扣,否则页面显示活动价、
             // 分项模型却仍按日常价扣费,形成两套价格。
             const promo = await getActivePointsPromotionForModel(input.modelId)
-            const discount = promo?.discountMultiplier
+            const effective = applySplitTokenPromotion(splitRates, promo?.discountMultiplier)
             return {
-              inputPointsPer1k: applyPromotionToUnitPrice(splitRates.inputPointsPer1k, discount),
-              outputPointsPer1k: applyPromotionToUnitPrice(splitRates.outputPointsPer1k, discount),
+              inputPointsPer1k: effective.inputPointsPer1k,
+              outputPointsPer1k: effective.outputPointsPer1k,
               pricingModelId: splitRates.pricingModelId || input.modelId,
               pricingSource: 'ai_pricing' as const,
             }

@@ -159,7 +159,8 @@ export function applyPromotionToMultiplier(
 }
 
 /**
- * 对媒体单位价(分/张、分/秒、分/次)应用同一活动折扣,保留两位小数。
+ * 对按单位计价的价格(媒体分/张、分/秒、分/次,或分项 token 费率分/千 token)
+ * 应用同一活动折扣,保留两位小数。
  *
  * 2026-12-22 加固:活动折后价不得低于成本×1.8(与折扣下限 0.60 同一口径)。
  * 传入 costUnitPrice 时:
@@ -167,7 +168,7 @@ export function applyPromotionToMultiplier(
  *   · 日常价低于成本×3 的历史行,折后不得跌破成本×1.8,跌破时退回日常价(不借活动亏钱);
  *   · 成本缺失(0/null)不猜,沿用原折扣。
  */
-const MIN_PROMOTION_COST_MARKUP = 1.8
+export const MIN_PROMOTION_COST_MARKUP = 1.8
 
 export function applyPromotionToUnitPrice(
   baseUnitPrice: number,
