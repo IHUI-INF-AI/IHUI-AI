@@ -2183,7 +2183,7 @@ function syncActiveWebBuild(force = false) {
   staticCacheBytes = 0
   reloadEdgeManifestsForBuild()
   // 切流后立即在后台预热新活跃色的 404 渲染路径，赶在首个真实未知路径请求之前把它从 2~3 秒冷态拉热。
-  try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 250).unref?.() } catch {}
+  try { setTimeout(() => { prewarmNotFoundRoute().catch(() => {}) }, 10).unref?.() } catch {}
   if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
     console.log(`${new Date().toISOString()} web build changed ${prev} -> ${next}; cleared public HTML cache and reloaded edge manifests`)
   }
@@ -4737,7 +4737,9 @@ function prewarmNotFoundRoute() {
   const candidates = webUpstreamCandidates()
   if (!candidates.length) return Promise.resolve()
   const port = candidates[0]
-  const paths = ['/__ihui_edge_prewarm_404_a__', '/__ihui_edge_prewarm_404_b__']
+  // 实测新活跃色前 3 发 404 仍可能逐发走冷路径（1.4s/2.1s/0.3s），第 4 发起稳定到约 50ms；
+  // 预热固定打 4 发，确保首个真实未知路径请求进来前渲染链路已完全拉热。
+  const paths = ['/__ihui_edge_prewarm_404_a__', '/__ihui_edge_prewarm_404_b__', '/__ihui_edge_prewarm_404_c__', '/__ihui_edge_prewarm_404_d__']
   const one = (path) => new Promise((resolve) => {
     const headers = prewarmHeaders(path)
     headers['accept-encoding'] = 'identity'
