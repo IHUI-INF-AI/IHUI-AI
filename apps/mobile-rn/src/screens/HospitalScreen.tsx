@@ -7,7 +7,7 @@
 import { useCallback, useMemo } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { HealthScreen as SharedHealthScreen } from '@ihui/rn-app/features/health/HealthScreen'
+import { HealthScreen as SharedHealthScreen } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
 import { getDeviceHealthNative } from '../features/health/health-device-native'
 import { useHostPorts } from '../host/use-host-ports'

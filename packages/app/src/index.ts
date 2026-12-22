@@ -202,6 +202,8 @@ export { AiAssistantScreen } from './features/ai-assistant/AiAssistantScreen' /*
 export { AiPlanCard } from './features/ai-assist'
 
 export { AiCareerScreen } from './features/ai-career/AiCareerScreen'
+export { HealthScreen } from './features/health/HealthScreen'
+export type { HealthScreenProps } from './features/health/HealthScreen'
 
 export type {
   DeviceHealthNative,

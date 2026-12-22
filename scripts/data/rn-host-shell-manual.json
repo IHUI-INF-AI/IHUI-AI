@@ -65,6 +65,14 @@
       "expires": "2027-06-30",
       "reason": "共享屏 props 必填 4 项（entries/onBack/onPressEntry/t），其中 entries 是宿主入口清单、onPressEntry 是导航回调，seedable 造器判 needs-data 无法自动生成薄壳；RN 与 Web 均未接该屏，壳需宿主装配入口表后手写。",
       "evidence": "node scripts/check-rn-host-shell-coverage.mjs 现读：SettingsHubScreen 未覆盖；requiredPropsOf 返回 needs-data（entries,onBack,onPressEntry,t）；apps/mobile-rn/src 与 apps/web/src 全目录 grep SettingsHubScreen = 0 处。"
+    },
+    {
+      "shared": "PointsScreen",
+      "verdict": "manual-shell-required",
+      "owner": "points",
+      "expires": "2027-06-30",
+      "reason": "RN 积分中心屏的旧薄壳已在第400批孤立页清理(3684a4831a)中删除，当前 RootNavigator 没有 Points 路由；共享屏仍由 @ihui/rn-app 导出并供跨端测试/后续恢复使用，待产品确认恢复积分中心入口后再按 API 取数、签到、流水分页与返回导航手写宿主薄壳。",
+      "evidence": "git log -1 -- apps/mobile-rn/src/screens/PointsScreen.tsx = 3684a4831a 删除；HEAD 的 apps/mobile-rn/src/navigation/RootNavigator.tsx 检索 Points = 0 处；packages/app/src/index.ts 仍导出 PointsScreen，packages/app/tests/growth-screens.test.tsx:10 仍直接导入共享屏。"
     }
   ]
 }
