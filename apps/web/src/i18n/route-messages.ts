@@ -165,10 +165,13 @@ export function pickHomeMessages(
  * 服务端序列化与浏览器解析都压在首屏上（TTFB 4.27s，游客首屏 6.8s）。
  *
  * 本函数按 route-ns-map.json 的精确映射给当前路由切片：
- * - 命中映射 → 下发「shared 全量 + web 全局壳（去掉营销区）+ 本页命名空间」，complete=false；
- * - 未命中（多为纯 server 页面、无客户端取词）→ 返回 null，调用方回退全量，保证零回归。
+ * - 命中映射 → 下发「shared 壳 + web 全局壳（去掉营销区）+ 本页命名空间」，complete=false；
+ * - 未命中（404、纯 server 页面等无客户端取词路由）→ 仅下发壳级 CORE，complete=false；
+ * - 首页仍走 pickHomeMessages（以 shared 为底，web 只覆盖壳），两者并存不互相踩。
  *
- * 首页仍走 pickHomeMessages（以 shared 为底，web 只覆盖壳），两者并存不互相踩。
+ * 2026-12-22：未命中路由不再回退全量词库。实测任意 404 路径回退全量时
+ * RSC payload 约 1.19MB，Brotli 后仍 493KB；404 页面只依赖壳词库（common/aiAssist 等均在
+ * CORE 内），按 CORE 下发后客户端缺词仍由缺键定向补丁兜底，既零功能损失又去掉大包。
  */
 const CORE_WEB_KEYS = WEB_SHELL_KEYS.filter(
   (k) => k !== 'marketing' && k !== 'enterprise' && k !== 'home',
@@ -241,7 +244,7 @@ function normalizeRoutePath(pathname: string): string {
   return path === '/en' ? '/' : path.startsWith('/en/') ? path.slice(3) : path
 }
 
-/** 返回当前路由的首屏词库切片；null = 该路由没有精确映射，调用方应回退全量。 */
+/** 返回当前路由的首屏词库切片；仅 FULL_MESSAGES_ROUTES 返回 null（需要整本下发）。 */
 export function sliceRouteMessages(
   pathname: string,
   allMessages: AbstractIntlMessages,
@@ -257,7 +260,8 @@ export function sliceRouteMessages(
     const keys = [...CORE_KEYS, ...(isHome ? HOME_KEYS : []), ...pattern.ns]
     return { messages: pickMessages(allMessages, keys), complete: false }
   }
-  return null
+  // 未命中映射（404 / 纯服务端页面）：只发壳级 CORE；客户端缺词由缺键定向补丁兜底。
+  return { messages: pickMessages(allMessages, CORE_KEYS), complete: false }
 }
 
 /**

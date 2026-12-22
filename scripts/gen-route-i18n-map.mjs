@@ -277,6 +277,33 @@ for (const [route, extra] of Object.entries(ROUTE_NS_EXTRAS)) {
   map[route] = [...new Set([...(map[route] ?? []), ...extra])].sort()
 }
 
+// rewrite 子视图复用目标页词库切片（next.config afterFiles 重写，浏览器地址是独立路径）。
+// 不设这层时它们会在 route-ns-map 里未命中；2026-12-22 起未命中按壳级 CORE 兜底，
+// 会缺目标页命名空间，因此每条资讯 rewrite 都显式继承 /news/ai-news 的完整切片。
+const REWRITE_ROUTE_ALIASES = [
+  '/news/hot',
+  '/news/stories',
+  '/news/topics',
+  '/news/daily',
+  '/news/daily/*',
+  '/news/free-tokens',
+  '/news/weekly',
+  '/news/weekly/*',
+  '/news/monthly',
+  '/news/monthly/*',
+  '/news/subscriptions',
+  '/news/sources',
+  '/news/leaderboard',
+  '/news/models/*',
+  '/news/reset',
+  '/news/agent',
+  '/news/story/*',
+]
+for (const alias of REWRITE_ROUTE_ALIASES) {
+  if (map[alias] || !map['/news/ai-news']) continue
+  map[alias] = [...map['/news/ai-news']]
+}
+
 const sorted = Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)))
 return { map: sorted, collisions, shellNs, shellDeferredNs }
 }

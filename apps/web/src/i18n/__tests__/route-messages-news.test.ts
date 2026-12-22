@@ -62,4 +62,16 @@ describe('按路由词库切片：精确路由优先于通配路由', () => {
       expect(sliced?.messages.aiNews, route).toBeTruthy()
     }
   })
+
+  it('未命中映射的 404/未知路径只发壳词库，不再回退整本词库', () => {
+    const sliced = sliceRouteMessages('/definitely-not-found-xyz', allMessages)
+    expect(sliced).toBeTruthy()
+    expect(sliced?.messages.common).toBeTruthy()
+    expect(sliced?.messages.newsDesk).toBeUndefined()
+    expect(sliced?.complete).toBe(false)
+  })
+
+  it('/agent-canvas 仍按整本词库豁免，返回 null 供调用方回退全量', () => {
+    expect(sliceRouteMessages('/agent-canvas', allMessages)).toBeNull()
+  })
 })
