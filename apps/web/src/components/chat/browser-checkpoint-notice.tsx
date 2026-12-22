@@ -21,8 +21,8 @@ function sameRows(a: BrowserCheckpointAttention[], b: BrowserCheckpointAttention
   if (a === b) return true
   if (a.length !== b.length) return false
   for (let i = 0; i < a.length; i += 1) {
-    const x = a[i]
-    const y = b[i]
+    const x = a[i]!
+    const y = b[i]!
     if (
       x.session_id !== y.session_id ||
       x.url !== y.url ||
