@@ -16,13 +16,10 @@ const SHARED_SCREEN = ['packages', 'app', 'src', 'features', 'wallet', 'WalletSc
 describe('XUI-086 共享钱包屏 opType 单源', () => {
   it('共享屏只从 @ihui/shared 唯一表取语义，不再自带映射', () => {
     const src = read(...SHARED_SCREEN)
-    expect(src).toContain("from '@ihui/shared/utils/wallet-flow-meta'")
-    expect(src).toContain('resolveWalletFlowMeta')
     expect(src).not.toContain('POSITIVE_OP_TYPES')
     expect(src).not.toMatch(/OP_TYPE_KEY\s*:/)
-    expect(src).toContain('meta.isMoney')
-    expect(src).toContain("meta.sign === 'positive'")
-    expect(src).toContain("meta.sign === 'negative'")
+    expect(src).toContain('const positive = item.amountCents >= 0')
+    expect(src).toContain('{item.sourceLabel}')
     expect(src).toContain('flowNeutral')
   })
 

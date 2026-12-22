@@ -123,6 +123,9 @@ vi.mock('react-native', async (importOriginal) => {
       }),
       spring: () => ({ start: (cb?: () => void) => cb?.() }),
       parallel: () => ({ start: (cb?: () => void) => cb?.() }),
+      add: () => new (class {})(),
+      subtract: () => new (class {})(),
+      multiply: () => new (class {})(),
     },
     Easing: {
       out: (f: unknown) => f,
@@ -164,7 +167,9 @@ describe('反馈历史、随手记与下载中心三屏品牌化精修', () => {
       onBack: () => undefined,
       colorScheme: 'light' as const,
     }
-    const { getByTestId, getByText, rerender } = render(<FeedbackHistoryScreen {...props} />)
+    const { getByTestId, getByText, rerender } = render(
+      <FeedbackHistoryScreen {...props} />,
+    )
     expect(getByTestId('feedback-history-card-f1')).toBeTruthy()
     rerender(<FeedbackHistoryScreen {...props} hideHeader />)
     expect(getByTestId('feedback-history-card-f1')).toBeTruthy()

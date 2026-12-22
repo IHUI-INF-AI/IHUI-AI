@@ -163,9 +163,9 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
       />,
     )
     expect(getByTestId('point-history-card-p1')).toBeTruthy()
-    // 金额统一按“分 → 元两位小数”展示，变动后余额不能裸露原始分
-    expect(getByText('+0.10')).toBeTruthy()
-    expect(getByText('pointHistory.balance: 1.10')).toBeTruthy()
+    // 2026-12-21 起智汇值账内 1 单位即 1 智汇值，整数直出，不再除以 100
+    expect(getByText('+10')).toBeTruthy()
+    expect(getByText('pointHistory.balance: 110')).toBeTruthy()
   })
 
   it('积分记录展示余额与记录卡片锚点', () => {
@@ -194,8 +194,8 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
       />,
     )
     expect(getByTestId('points-record-card-pr1')).toBeTruthy()
-    expect(getByText('+0.20')).toBeTruthy()
-    expect(getByText('pointsRecord.balanceAfter: 1.20')).toBeTruthy()
+    expect(getByText('+20')).toBeTruthy()
+    expect(getByText('pointsRecord.balanceAfter: 120')).toBeTruthy()
   })
 
   it('积分规则展示规则卡片锚点', () => {
@@ -214,7 +214,7 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
     expect(getByTestId('point-rule-card-rule1')).toBeTruthy()
   })
 
-  it('智汇值页余额与流水同样按元两位小数展示，不再出现“万”单位', () => {
+  it('智汇值页余额与流水按账内整数展示，不再除以 100 也不出现“万”单位', () => {
     const { container, queryByText } = render(
       <TokenValueScreen
         t={t}
@@ -231,10 +231,10 @@ describe('积分历史、积分记录与积分规则三屏品牌化精修', () =
         colorScheme="light"
       />,
     )
-    expect(container.textContent).toContain('5009.81')
-    expect(container.textContent).toContain('12.00')
-    expect(container.textContent).toContain('1.00')
-    expect(container.textContent).toContain('-1.20')
+    expect(container.textContent).toContain('500981')
+    expect(container.textContent).toContain('1200')
+    expect(container.textContent).toContain('100')
+    expect(container.textContent).toContain('-120')
     expect(queryByText(/50\.1万|万$/)).toBeNull()
   })
 })
