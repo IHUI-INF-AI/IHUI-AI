@@ -153,6 +153,132 @@ async def _agent_memory_section(user_id: str | None, query: str = "") -> str:
         return ""
 
 
+# ── 往期档案起手资料（2026-12-22 立）────────────────────────────────────────
+# 对标 Trae 宝的「全局助理」：新任务开口时自动去该用户过去的总管会话里找相关记录，
+# 把标题/日期/命中片段带进提示词，免得每次都要用户复述「上次那个方案」。
+# 只读、只做文本匹配、不写任何东西；失败/无命中也只是少一段，不影响对话。
+_ARCHIVE_CONTEXT_MAX_CHARS = 480
+_ARCHIVE_MAX_SESSIONS = 24
+_ARCHIVE_MAX_HITS = 3
+_ARCHIVE_SNIPPET_CHARS = 60
+_ARCHIVE_SESSION_MESSAGE_LIMIT = 60
+_ARCHIVE_CACHE_TTL_SECONDS = 20.0
+_ARCHIVE_INDEX_CACHE: dict[str, tuple[float, list[dict[str, str]]]] = {}
+_ARCHIVE_STOP_TOKENS = frozenset({
+    "帮我", "我看", "你看", "看看", "一下", "这个", "那个", "怎么", "什么",
+    "可以", "我们", "你们", "他们", "是否", "以及", "还是", "就是", "然后",
+    "但是", "因为", "所以", "如果", "现在", "今天", "给我", "一个", "不要",
+})
+
+
+def _archive_tokens(query: str) -> list[str]:
+    """把一句人话切成往期档案匹配用的关键词：英文/数字词 + 中文二字组（滤掉口头常用词）。"""
+    text = str(query or "").lower()
+    tokens: list[str] = list(re.findall(r"[a-z0-9_]{2,}", text))
+    for chunk in re.findall(r"[\u4e00-\u9fff]{2,}", text):
+        for index in range(len(chunk) - 1):
+            token = chunk[index : index + 2]
+            if token not in _ARCHIVE_STOP_TOKENS:
+                tokens.append(token)
+    return list(dict.fromkeys(tokens))[:40]
+
+
+async def _archive_index(user_id: str) -> list[dict[str, str]]:
+    """该用户过去的总管会话索引（20 秒进程内缓存，防每轮对话都全量重读）。"""
+    now = time.monotonic()
+    cached = _ARCHIVE_INDEX_CACHE.get(user_id)
+    if cached and now - cached[0] < _ARCHIVE_CACHE_TTL_SECONDS:
+        return cached[1]
+    try:
+        session_ids = await memory_store.list_sessions(user_id=user_id)
+    except Exception:  # noqa: BLE001 - 档案是增强项，读不到就当没有
+        logger.info("master archive unavailable; skip")
+        return []
+    candidates = [
+        sid
+        for sid in session_ids
+        if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX)
+    ]
+    # 会话 id 形如 master-<毫秒时间戳>，倒序即「最近说的在前」。
+    candidates.sort(reverse=True)
+    items: list[dict[str, str]] = []
+    for sid in candidates[:_ARCHIVE_MAX_SESSIONS]:
+        try:
+            rows = await memory_store.get(
+                sid, limit=_ARCHIVE_SESSION_MESSAGE_LIMIT, user_id=user_id
+            )
+        except Exception:  # noqa: BLE001 - 单个会话读坏不拖垮整张索引
+            continue
+        title = ""
+        updated_at = ""
+        parts: list[str] = []
+        for row in rows:
+            role = str(row.get("role") or "")
+            if role not in ("user", "assistant"):
+                continue
+            text = " ".join(str(row.get("content") or "").split())
+            if not text:
+                continue
+            if role == "user" and not title:
+                title = text[:40]
+            parts.append(text)
+            stamp = _history_timestamp(row.get("timestamp"))
+            if stamp:
+                updated_at = stamp
+        if not parts:
+            continue
+        items.append(
+            {
+                "session_id": sid,
+                "title": title or "未命名对话",
+                "updated_at": updated_at,
+                "text": " ".join(parts)[:1500],
+            }
+        )
+    _ARCHIVE_INDEX_CACHE[user_id] = (now, items)
+    return items
+
+
+async def _archive_starter_section(user_id: str | None, query: str = "") -> str:
+    """往期相关档案提示词块：只带命中关键词 ≥2 个的前 3 条会话（标题/日期/命中片段）。"""
+    if not user_id:
+        return ""
+    tokens = _archive_tokens(query)
+    if not tokens:
+        return ""
+    try:
+        items = await _archive_index(user_id)
+    except Exception:  # noqa: BLE001 - 档案是增强项，失败不能拖垮主对话
+        return ""
+    scored: list[tuple[int, str, dict[str, str], list[str]]] = []
+    needed = 1 if len(tokens) == 1 else 2
+    for item in items:
+        haystack = (item.get("title", "") + " " + item.get("text", "")).lower()
+        hits = [token for token in tokens if token in haystack]
+        if len(hits) < needed:
+            continue
+        scored.append((len(hits), item.get("updated_at", ""), item, hits))
+    if not scored:
+        return ""
+    scored.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    lines = [
+        "## 往期相关档案",
+        "下面是从该用户过去的总管会话里自动匹配到的相关记录，供接续参考（只读；要细节可查历史或向用户确认）。"
+        "确实相关就直接接上之前说过的方案/结论，别让用户重讲一遍；拿不准是不是同一件事就一句话问清。",
+    ]
+    for _score, _ts, item, hits in scored[:_ARCHIVE_MAX_HITS]:
+        stamp = str(item.get("updated_at") or "")[:10]
+        text = item.get("text", "")
+        lowered = text.lower()
+        positions = [lowered.find(token) for token in hits if lowered.find(token) >= 0]
+        start = max(0, min(positions) - 18) if positions else 0
+        snippet = text[start : start + _ARCHIVE_SNIPPET_CHARS].strip()
+        lines.append(
+            f"- 《{item['title']}》" + (f"（{stamp}）" if stamp else "") + f"：{snippet}"
+        )
+    return "\n".join(lines)[:_ARCHIVE_CONTEXT_MAX_CHARS]
+
+
 def _now_section() -> str:
     """把「现在」写进提示词（2026-12-15 立）。
 
@@ -218,16 +344,18 @@ async def _master_reports_section(user_id: str | None) -> str:
 async def _master_system_prompt(
     display_name: str, user_id: str | None, memory_query: str = ""
 ) -> str:
-    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + 值班汇报 + agent 长期记忆；没设过的段一个都不多。
+    """总管人格 + 当前时间 + 沟通偏好 + 智能体目录 + 值班汇报 + 往期档案 + agent 长期记忆；没设过的段一个都不多。
 
-    memory_query 是用户本轮的话 + 当前页面坐标，用于长期记忆相关召回（2026-12-16）。
+    memory_query 是用户本轮的话 + 当前页面坐标，用于长期记忆相关召回（2026-12-16）；
+    同一段话也用于往期档案匹配（2026-12-22 起手资料）。
     """
     persona = await get_master_persona(user_id)
     base = build_master_system_prompt(display_name, persona)
     catalog = await _agent_catalog_section(user_id)
     reports = await _master_reports_section(user_id)
+    archive = await _archive_starter_section(user_id, memory_query)
     memory = await _agent_memory_section(user_id, memory_query)
-    extra = "\n\n".join(part for part in (_now_section(), catalog, reports, memory) if part)
+    extra = "\n\n".join(part for part in (_now_section(), catalog, reports, archive, memory) if part)
     return f"{base}\n\n{extra}" if extra else base
 
 

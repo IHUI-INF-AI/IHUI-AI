@@ -2703,4 +2703,112 @@ def test_usable_master_text_rejects_all_failure_prefixes(prefix: str) -> None:
     assert humanized.get("llm_error", {}).get("humanized") is True
     assert humanized["llm_error"]["kind"] == "rate_limit"
     assert "模型服务当前被限流" in humanized["final_response"]
+
+
+# ── 往期档案起手资料（2026-12-22 立，对标 Trae 宝全局助理）──────────────────
+
+
+@pytest.mark.asyncio
+async def test_archive_starter_section_matches_past_sessions_by_keywords(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """新任务开口时，按关键词从过去的总管会话里捞出相关记录带进提示词。"""
+    module._ARCHIVE_INDEX_CACHE.clear()
+    sessions: dict[str, list[dict[str, Any]]] = {
+        "master-1700000003000": [
+            {
+                "role": "user",
+                "content": "给张总做一版年度方案，预算控制在三十万以内",
+                "timestamp": "2026-12-20T09:00:00",
+            },
+            {
+                "role": "assistant",
+                "content": "好的，方案提纲如下……",
+                "timestamp": "2026-12-20T09:00:05",
+            },
+        ],
+        "master-1700000002000": [
+            {"role": "user", "content": "今天天气怎么样", "timestamp": "2026-12-19T09:00:00"},
+        ],
+        "master-1700000001000": [
+            {"role": "user", "content": "系统通知", "timestamp": "2026-12-18T09:00:00"},
+        ],
+        "notify": [
+            {"role": "user", "content": "张总的方案预算", "timestamp": "2026-12-21T09:00:00"},
+        ],
+    }
+
+    async def fake_list_sessions(user_id: str | None = None) -> list[str]:
+        return list(sessions.keys())
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return sessions.get(session_id, [])
+
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list_sessions)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    text = await module._archive_starter_section("user-1", "帮我看看上次给张总做的方案，预算多少")
+
+    assert "## 往期相关档案" in text
+    assert "《给张总做一版年度方案" in text
+    assert "2026-12-20" in text
+    assert "预算控制在三十万以内" in text
+    # 无关会话、非总管会话（值班汇报）不混进来。
+    assert "今天天气怎么样" not in text
+    assert "系统通知" not in text
+    assert "张总的方案预算" not in text
+
+    # 只给一个关键词时，命中 1 次也算匹配（不能因为凑不够两个词就永远搜不到）。
+    short = await module._archive_starter_section("user-1", "预算")
+    assert "《给张总做一版年度方案" in short
+
+
+@pytest.mark.asyncio
+async def test_archive_starter_section_degrades_to_empty_on_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """没登录主体、没关键词、档案读不到一律返回空串，不能拖垮总管对话。"""
+
+    async def failing_list(*_args: Any, **_kwargs: Any) -> list[str]:
+        raise RuntimeError("redis down")
+
+    monkeypatch.setattr(module.memory_store, "list_sessions", failing_list)
+    module._ARCHIVE_INDEX_CACHE.clear()
+
+    assert await module._archive_starter_section(None, "给张总做方案") == ""
+    assert await module._archive_starter_section("user-1", "") == ""
+    assert await module._archive_starter_section("user-1", "帮我看一下") == ""
+    assert await module._archive_starter_section("user-1", "给张总做方案") == ""
+
+
+@pytest.mark.asyncio
+async def test_master_system_prompt_includes_archive_section(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """往期档案段要真的拼进最终提示词，不能只存在于一个没人调用的函数里。"""
+    monkeypatch.setattr(module, "build_master_system_prompt", lambda *_a, **_k: "BASE")
+
+    async def empty_catalog(_uid: str | None) -> str:
+        return ""
+
+    async def empty_memory(_uid: str | None, _query: str = "") -> str:
+        return ""
+
+    async def empty_reports(_uid: str | None) -> str:
+        return ""
+
+    async def fake_archive(_uid: str | None, query: str = "") -> str:
+        assert query == "上次给张总做的方案"
+        return "## 往期相关档案\n- 《给张总做一版年度方案》（2026-12-20）：预算控制在三十万以内"
+
+    monkeypatch.setattr(module, "_agent_catalog_section", empty_catalog)
+    monkeypatch.setattr(module, "_agent_memory_section", empty_memory)
+    monkeypatch.setattr(module, "_master_reports_section", empty_reports)
+    monkeypatch.setattr(module, "_archive_starter_section", fake_archive)
+
+    prompt = await module._master_system_prompt("总管", "user-1", "上次给张总做的方案")
+    assert "## 往期相关档案" in prompt
+    assert "给张总做一版年度方案" in prompt
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
