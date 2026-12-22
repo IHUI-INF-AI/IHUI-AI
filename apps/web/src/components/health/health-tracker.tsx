@@ -19,6 +19,7 @@ import {
   type HealthRecordSource,
 } from '@ihui/shared/health'
 import { cn } from '@/lib/utils'
+import { healthStatusLabel } from '@/lib/health-status'
 import { MetricTrend } from './metric-trend'
 import { HealthReportCard } from './health-report-card'
 import { QuickRecordForm } from './quick-record-form'
@@ -62,14 +63,6 @@ export function HealthTracker({
   onReload,
 }: HealthTrackerProps) {
   const t = useTranslations('healthPage')
-  const statusLabel = (status: string) =>
-    status === 'normal'
-      ? t('status.normal')
-      : status === 'low'
-        ? t('status.low')
-        : status === 'high'
-          ? t('status.high')
-          : t('status.unknown')
   const tCommon = useTranslations('common')
   const tAuth = useTranslations('auth')
   const [trendMetric, setTrendMetric] = React.useState<HealthMetricKey>('blood_glucose')
@@ -203,7 +196,7 @@ export function HealthTracker({
                                 m.status === 'low' && 'bg-warning/15 text-warning',
                               )}
                             >
-                              {statusLabel(m.status)}
+                              {healthStatusLabel(m.status, t)}
                             </span>
                           ) : null}
                         </div>

@@ -106,7 +106,7 @@ const isPositiveInteger: ProjectKeyValidator = (v) =>
   typeof v === 'number' && Number.isInteger(v) && v > 0 ? null : '期望正整数';
 export const isPlainObject: ProjectKeyValidator = (v) =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? null : '期望对象';
-const enumOf =
+export const enumOf =
   (list: readonly string[]): ProjectKeyValidator =>
   (v) =>
     typeof v === 'string' && list.includes(v) ? null : `期望 ${list.map((x) => `'${x}'`).join(' | ')}`;
