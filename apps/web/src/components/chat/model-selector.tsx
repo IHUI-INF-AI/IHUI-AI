@@ -248,25 +248,6 @@ export function ModelSelector({
     }
   }, [authedWithToken])
 
-  // mount 时拉取 provider 健康状态
-  React.useEffect(() => {
-    if (!authedWithToken) return
-    let cancelled = false
-    fetchProvidersHealth()
-      .then((list) => {
-        if (cancelled) return
-        const map: Record<string, ProviderHealth> = {}
-        for (const h of list) map[h.provider] = h
-        if (!cancelled) setHealthByVendor(map)
-      })
-      .catch(() => {
-        // 静默
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [authedWithToken])
-
   /** 重拉模型列表(手动刷新 / 打开菜单节流复用) */
   const reloadModels = React.useCallback(async (force = false) => {
     try {
@@ -580,6 +561,27 @@ export function ModelSelector({
     lastMenuReloadRef.current = Date.now()
     void reloadModels()
   }, [menuOpen, authedWithToken, reloadModels])
+  // 提供商健康只在菜单展开后才可见：改为首次展开再拉，避免首屏多一次请求和 setState。
+  // 手动刷新仍走上方 reloadProvidersHealth。
+  const healthLoadedRef = React.useRef(false)
+  React.useEffect(() => {
+    if (!menuOpen || !authedWithToken || healthLoadedRef.current) return
+    let cancelled = false
+    fetchProvidersHealth()
+      .then((list) => {
+        if (cancelled) return
+        const map: Record<string, ProviderHealth> = {}
+        for (const h of list) map[h.provider] = h
+        setHealthByVendor(map)
+        healthLoadedRef.current = true
+      })
+      .catch(() => {
+        // 静默:下次展开重试
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [menuOpen, authedWithToken])
   React.useEffect(() => {
     if (typeof window === 'undefined') return
     const onOpen = () => setMenuOpen(true)
