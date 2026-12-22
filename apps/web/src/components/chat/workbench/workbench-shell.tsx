@@ -27,11 +27,11 @@
  *    由发送链(chatDeeplinkPath 钉)把 URL 换成工作台深链,壳无缝换装 ChatPaneBody。
  */
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Columns2, Loader2, Plus } from 'lucide-react'
 
-import { ChatPaneBody } from '@/components/ai/chat-pane-body'
 import { PaneSplitContainer } from '@/components/ai/pane-split-container'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -59,6 +59,12 @@ import { WorkbenchNewTask } from '@/components/chat/workbench/workbench-new-task
 import { WorkbenchPaneHeader } from '@/components/chat/workbench/workbench-pane-header'
 import { WorkbenchSessionRail } from '@/components/chat/workbench/workbench-session-rail'
 import { Tooltip } from '@/components/feedback'
+
+/** 对话内核仅在已有会话或打开叶面板时挂载，新任务落地首屏不再预下载整套消息渲染栈。 */
+const ChatPaneBody = dynamic(
+  () => import('@/components/ai/chat-pane-body').then((m) => m.ChatPaneBody),
+  { loading: () => null },
+)
 
 /** 大屏模式持久键:同一浏览器记住上次选择(纯观感偏好,不进服务端偏好表) */
 const IMMERSIVE_STORAGE_KEY = 'ihui.workbench.immersive'
