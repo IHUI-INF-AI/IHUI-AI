@@ -185,25 +185,33 @@ export function MasterTaskCard({
         </View>
       ) : null}
 
-      {run.status === 'failed' && onFollowupRun ? (
+      {onFollowupRun && !active && run.status !== 'blocked' ? (
         <View style={styles.followupRow}>
-          {(
-            [
-              ['retry', 'masterTasks.retry'],
-              ['reassign', 'masterTasks.reassign'],
-              ['takeover', 'masterTasks.takeover'],
-            ] as const
-          ).map(([kind, key]) => (
-            <Button
-              key={kind}
-              variant="ghost"
-              size="mini"
-              onPress={() => onFollowupRun(run, kind)}
-              accessibilityLabel={t(key)}
-            >
-              {t(key)}
-            </Button>
-          ))}
+          {run.status === 'failed'
+            ? ([
+                ['retry', 'masterTasks.retry'],
+                ['reassign', 'masterTasks.reassign'],
+                ['takeover', 'masterTasks.takeover'],
+              ] as const).map(([kind, key]) => (
+                <Button
+                  key={kind}
+                  variant="ghost"
+                  size="mini"
+                  onPress={() => onFollowupRun(run, kind)}
+                  accessibilityLabel={t(key)}
+                >
+                  {t(key)}
+                </Button>
+              ))
+            : null}
+          <Button
+            variant="ghost"
+            size="mini"
+            onPress={() => onFollowupRun(run, 'recap')}
+            accessibilityLabel={t('masterTasks.recap')}
+          >
+            {t('masterTasks.recap')}
+          </Button>
         </View>
       ) : null}
 

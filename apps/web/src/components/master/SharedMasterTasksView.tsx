@@ -192,14 +192,24 @@ export function SharedMasterTasksView({
               definitionName: run.definitionName,
               goal: run.goal ?? '',
               errorMessage: run.errorMessage,
+              status: run.status,
+              artifactCount: run.artifactCount,
+              startedAt: run.startedAt,
+              endedAt: run.endedAt,
             })
             useAiPanelStore.getState().openMaster()
             useMasterFollowupStore.getState().enqueue(text)
-            toast.success(followupT('handedTitle'), {
-              description: followupT(
-                kind === 'takeover' ? 'handedTakeoverDesc' : 'handedFollowupDesc',
-              ),
-            })
+            // 复盘没有「按你选的恢复方式接着办」那层意思，只报已交给总管，不配错描述。
+            toast.success(
+              followupT('handedTitle'),
+              kind === 'recap'
+                ? undefined
+                : {
+                    description: followupT(
+                      kind === 'takeover' ? 'handedTakeoverDesc' : 'handedFollowupDesc',
+                    ),
+                  },
+            )
           }}
           testID="shared-master-tasks"
         />

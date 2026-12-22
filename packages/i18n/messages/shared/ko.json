@@ -6236,7 +6236,8 @@
     "hierarchySelfDone": "이번에는 하위 작업이 나뉘지 않았고, 총괄이 직접 완료했습니다",
     "inspect": "상세",
     "noMatch": "일치하는 작업이 없습니다",
-    "stepCount": "{count}단계 보고됨"
+    "stepCount": "{count}단계 보고됨",
+    "recap": "회고"
   },
   "masterAgents": {
     "create": "새로 만들기"

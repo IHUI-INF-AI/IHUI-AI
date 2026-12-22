@@ -417,6 +417,11 @@ export function WebMasterTasksPanel({
                 {t('masterTasks.talk')}
               </Button>
             ) : null}
+            {!active && run.status !== BLOCKED && onFollowupRun ? (
+              <Button variant="outline" size="sm" onClick={() => onFollowupRun(run, 'recap')}>
+                {t('masterTasks.recap')}
+              </Button>
+            ) : null}
             {onInspect ? (
               <Button variant="outline" size="sm" onClick={() => onInspect(run)}>
                 {t('masterTasks.inspect')}

@@ -3,18 +3,26 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 失败运行的三种恢复指令文案（2026-12-16 上收，单一真相源）。
+ * 任务跟进的指令文案（2026-12-16 上收，单一真相源）。
  *
- * Web 失败任务卡的「原样重试 / 换人重跑 / 我接手」与 RN 任务卡共用这一份；
- * 不把 runId 丢给用户抄，只把智能体名、原目标、失败原因说成人话交给总管。
+ * Web 任务卡、RN 任务卡共用这一份：失败任务的三条恢复路
+ * （原样重试 / 换人重跑 / 我接手）与已结束任务的「复盘」。
+ * 不把 runId 丢给用户抄，只把智能体名、原目标、结果说成人话交给总管。
  */
-export type RunFollowupKind = 'retry' | 'reassign' | 'takeover'
+export type RunFollowupKind = 'retry' | 'reassign' | 'takeover' | 'recap'
 
 export interface RunFollowupInput {
   runId: string
   definitionName: string
   goal: string
   errorMessage?: string | null
+  /** 任务终态（复盘用）：缺省按「已结束」说。 */
+  status?: string | null
+  /** 产物件数（复盘用）。 */
+  artifactCount?: number
+  /** 开始/结束时间（复盘用，用来写清用时）。 */
+  startedAt?: string | null
+  endedAt?: string | null
 }
 
 function clip(text: string | null | undefined, limit = 240): string {
@@ -23,7 +31,25 @@ function clip(text: string | null | undefined, limit = 240): string {
   return value.length > limit ? `${value.slice(0, limit)}…` : value
 }
 
-/** 三种动作各说一句人能听懂的话，真正的派单/换人判断仍由总管按工具链执行。 */
+const RECAP_STATUS_TEXT: Record<string, string> = {
+  succeeded: '已成功',
+  failed: '失败',
+  canceled: '已取消',
+  cancelled: '已取消',
+  timeout: '超时',
+  blocked: '等你确认',
+}
+
+function recapDuration(input: RunFollowupInput): string {
+  if (!input.startedAt || !input.endedAt) return ''
+  const ms = new Date(input.endedAt).getTime() - new Date(input.startedAt).getTime()
+  if (!Number.isFinite(ms) || ms <= 0) return ''
+  const seconds = Math.round(ms / 1000)
+  if (seconds < 60) return `；用时 ${seconds} 秒`
+  return `；用时 ${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
+}
+
+/** 四种动作各说一句人能听懂的话，真正的派单/换人判断仍由总管按工具链执行。 */
 export function buildRunFollowupText(kind: RunFollowupKind, input: RunFollowupInput): string {
   const name = input.definitionName || '执行智能体'
   const reason = clip(input.errorMessage)
@@ -35,6 +61,16 @@ export function buildRunFollowupText(kind: RunFollowupKind, input: RunFollowupIn
   }
   if (kind === 'reassign') {
     return `「${name}」这次失败了${reasonText}。请从智能体库里挑一个能力更合适、最近成功率更高的重跑同一目标：${goal}。先告诉我换成谁、为什么换，再用 run_retry 的 reassignTo 落地；如果这次是多参与者编排，别猜换哪一个，按原步骤重新派并写明每一步由谁做。`
+  }
+  if (kind === 'recap') {
+    const status = RECAP_STATUS_TEXT[String(input.status ?? '').trim()] ?? '已结束'
+    const artifacts =
+      typeof input.artifactCount === 'number' && input.artifactCount > 0
+        ? `；产物 ${input.artifactCount} 件`
+        : ''
+    // 措辞刻意绕开记忆抽取强标记（记住/以后/下次/教训/别/不要/避免/规范/统一/务必/约定）：
+    // 这条只是请总管复盘，本身不该被 remember_master_turn 存成一条长期记忆。
+    return `「${name}」这单任务已经结束（目标：${clip(input.goal, 200) || '（原目标没记下）'}；状态：${status}${recapDuration(input)}${artifacts}）。请复盘：用三句话讲清最后拿到了什么、哪一步做得好；提炼一条可复用的做法；值得推进就给一个下一步建议。只做复盘，不重新派单。`
   }
   return `「${name}」这次失败了${reasonText}。我自己接手：请把它做到哪一步、还差什么、我下一步做什么列清楚，不要直接再派单。`
 }

@@ -6236,7 +6236,8 @@
     "hierarchySelfDone": "这次没拆出子任务，总管自己干完了",
     "inspect": "详情",
     "noMatch": "没有匹配的任务",
-    "stepCount": "已回报 {count} 步"
+    "stepCount": "已回报 {count} 步",
+    "recap": "复盘"
   },
   "masterAgents": {
     "create": "新建"

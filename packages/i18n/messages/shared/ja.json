@@ -6236,7 +6236,8 @@
     "hierarchySelfDone": "今回はサブタスクに分割されず、マスターが自分で完了しました",
     "inspect": "詳細",
     "noMatch": "一致するタスクがありません",
-    "stepCount": "{count} ステップ報告済み"
+    "stepCount": "{count} ステップ報告済み",
+    "recap": "振り返り"
   },
   "masterAgents": {
     "create": "新規"

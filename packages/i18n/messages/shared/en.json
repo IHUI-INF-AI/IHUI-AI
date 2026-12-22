@@ -6236,7 +6236,8 @@
     "hierarchySelfDone": "No sub-tasks this time — the master finished it itself",
     "inspect": "Details",
     "noMatch": "No matching tasks",
-    "stepCount": "{count} steps reported"
+    "stepCount": "{count} steps reported",
+    "recap": "Recap"
   },
   "masterAgents": {
     "create": "New"

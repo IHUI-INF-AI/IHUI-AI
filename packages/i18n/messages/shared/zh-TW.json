@@ -6236,7 +6236,8 @@
     "hierarchySelfDone": "這次沒拆出子任務，總管自己幹完了",
     "inspect": "詳情",
     "noMatch": "沒有符合的任務",
-    "stepCount": "已回報 {count} 步"
+    "stepCount": "已回報 {count} 步",
+    "recap": "復盤"
   },
   "masterAgents": {
     "create": "新建"

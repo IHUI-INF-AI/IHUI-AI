@@ -239,6 +239,10 @@ export function MasterTasksScreen() {
           definitionName: run.definitionName,
           goal: run.goal ?? '',
           errorMessage: run.errorMessage,
+          status: run.status,
+          artifactCount: run.artifactCount,
+          startedAt: run.startedAt,
+          endedAt: run.endedAt,
         })
         navigation.navigate('Master', { prefill: text, prefillToken: Date.now() })
       }}
