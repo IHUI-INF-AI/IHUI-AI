@@ -124,6 +124,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_DEVIN_SESSIONS_DIR',
     'MAGPIE_MINIMAX_SESSIONS_DIR',
     'MAGPIE_ZCODE_DB_PATH',
+    'MAGPIE_KIROCREW_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -145,6 +146,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       droid: path.join(root, 'droid-sessions'),
       devin: path.join(root, 'devin-cli'),
       minimaxData: path.join(root, 'minimax-data'),
+      kirocrew: path.join(root, 'kirocrew-sessions'),
+      kirocrewHome: path.join(root, 'kirocrew-home'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -748,6 +751,177 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     insertZcodeMessage.run('msg_bad', 'ses_zcT', 7000, 7000, '{not json', 8)
     addZcodePart('ses_zcT', 'msg_c', 'prt_bad', 99, '{not json')
     zcodeDb.close()
+    writeFileSync(
+      path.join(roots.kirocrew!, 'crew-alpha.jsonl'),
+      jsonl(
+        {
+          _type: 'metadata',
+          memory_mode: ' Persistent ',
+          executor: 'Local',
+          title: 'Kiro crew named title',
+          project: '/work/kirocrew',
+          model: 'claude-sonnet-4.5',
+          created_at: '2026-12-22T10:00:00.000Z',
+          updated_at: '2026-12-22T12:30:00.000Z',
+        },
+        {
+          role: 'user',
+          content: 'kiro omega prompt',
+          ts: '2026-12-22T10:01:00.000Z',
+          meta: { human: true },
+        },
+        {
+          role: 'assistant',
+          content: 'kiro omega reply',
+          ts: '2026-12-22T10:01:02.000Z',
+          meta: { turn_stats: { model: 'claude-sonnet-4.5' } },
+        },
+        { role: 'tool', content: 'tool payload skipped', ts: '2026-12-22T10:01:03.000Z' },
+        {
+          role: 'assistant',
+          content: 'status notice skipped',
+          ts: '2026-12-22T10:01:04.000Z',
+          meta: { kind: 'status' },
+        },
+        {
+          role: 'assistant',
+          content: 'notice payload skipped',
+          ts: '2026-12-22T10:01:05.000Z',
+          meta: { notice: { text: 'notice' } },
+        },
+        {
+          role: 'user',
+          content: 'scheduled non human skipped',
+          ts: '2026-12-22T10:01:06.000Z',
+          meta: { human: false },
+        },
+        {
+          role: 'user',
+          content: 'relay queued skipped',
+          ts: '2026-12-22T10:01:07.000Z',
+          meta: { human: true, relay: { id: 'job-1' } },
+        },
+        {
+          role: 'user',
+          content: 'retracted user skipped',
+          ts: '2026-12-22T10:01:08.000Z',
+          meta: { human: true, steerState: 'retracted' },
+        },
+        {
+          role: 'user',
+          content: '[sent by session abc] remote injected skipped',
+          ts: '2026-12-22T10:01:09.000Z',
+        },
+        {
+          role: 'user',
+          content: 'legacy crew question',
+          ts: '2026-12-22T10:02:00',
+        },
+        {
+          role: 'user',
+          content: 'second crew human prompt',
+          ts: '2026-12-22T10:02:10.000Z',
+          meta: { human: true },
+        },
+        {
+          role: 'assistant',
+          content: 'notice null assistant skipped',
+          ts: '2026-12-22T10:02:15.000Z',
+          meta: { notice: null },
+        },
+        {
+          role: 'assistant',
+          content: 'kiro crew final reply',
+          ts: '2026-12-22T10:02:20.000Z',
+          meta: {},
+        },
+        'not-json-line',
+      ),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, 'crew-remote.jsonl'),
+      jsonl(
+        {
+          _type: 'metadata',
+          executor: 'ssh',
+          title: '',
+          project: '/remote/project',
+          model: '',
+          created_at: '2026-12-21T08:00:00.000Z',
+          updated_at: '2026-12-21T08:01:00.000Z',
+        },
+        {
+          role: 'user',
+          content: 'remote crew prompt',
+          ts: '2026-12-21T08:00:10.000Z',
+          meta: { human: true },
+        },
+        {
+          role: 'assistant',
+          content: 'remote crew answer',
+          ts: '2026-12-21T08:00:20.000Z',
+          meta: {},
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, 'crew-private.jsonl'),
+      jsonl(
+        {
+          _type: 'metadata',
+          memory_mode: 'private',
+          executor: 'local',
+          title: 'Private crew',
+          project: '/work/private',
+        },
+        { role: 'user', content: 'private crew secret', meta: { human: true } },
+        { role: 'assistant', content: 'private crew reply' },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, 'crew-too-long.jsonl'),
+      jsonl(
+        {
+          _type: 'metadata',
+          memory_mode: null,
+          title: 'x'.repeat(70_000),
+          project: '/work/huge',
+        },
+        { role: 'user', content: 'huge crew header prompt', meta: { human: true } },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, '.hidden-crew.jsonl'),
+      jsonl({ _type: 'metadata' }, { role: 'user', content: 'hidden crew' }),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, 'bad name.jsonl'),
+      jsonl({ _type: 'metadata' }, { role: 'user', content: 'bad name crew' }),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, 'crew-wrong-type.jsonl'),
+      jsonl({ _type: 'other' }, { role: 'user', content: 'wrong type crew' }),
+    )
+    writeFileSync(
+      path.join(roots.kirocrew!, 'crew-empty.jsonl'),
+      jsonl({ _type: 'metadata', project: '/work/empty' }),
+    )
+    const kiroCrewHomeSessions = path.join(roots.kirocrewHome!, 'sessions')
+    mkdirSync(kiroCrewHomeSessions, { recursive: true })
+    writeFileSync(
+      path.join(kiroCrewHomeSessions, 'crew-home.jsonl'),
+      jsonl(
+        {
+          _type: 'metadata',
+          executor: '',
+          title: 'Home resolved crew',
+          project: '/work/kiro-home',
+          updated_at: '2026-12-22T09:00:00.000Z',
+        },
+        { role: 'user', content: 'home resolved prompt', meta: { human: true } },
+        { role: 'assistant', content: 'home resolved answer' },
+      ),
+    )
     const qoderCnProject = path.join(roots.qoderCn!, 'proj-cn')
     mkdirSync(qoderCnProject, { recursive: true })
     writeFileSync(
@@ -1934,6 +2108,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_DEVIN_SESSIONS_DIR = roots.devin
     process.env.MAGPIE_MINIMAX_SESSIONS_DIR = path.join(roots.minimaxData!, 'v2', 'sessions')
     process.env.MAGPIE_ZCODE_DB_PATH = zcodeDbPath
+    process.env.MAGPIE_KIROCREW_SESSIONS_DIR = roots.kirocrew
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -2851,6 +3026,70 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     ])
     const crossAgent = searchLocalSessions({ query: 'named zcode answer', env: process.env })
     expect(crossAgent.hits.some((hit) => hit.session === 'zcode:ses_zcNamed')).toBe(true)
+  })
+  it('支持 Kiro Crew JSONL 会话的 Header 校验、human 来源过滤、远程工作目录与主目录发现', () => {
+    expect(normalizeSessionAgent('kirocrew')).toBe('kirocrew')
+    expect(normalizeSessionAgent('kiro-crew')).toBe('kirocrew')
+    expect(normalizeSessionAgent('kiro')).toBe('kirocrew')
+    expect(normalizeSessionAgent('kirocrew-cli')).toBe('kirocrew')
+    const found = searchLocalSessions({
+      query: 'kiro omega reply',
+      agent: 'kirocrew',
+      env: process.env,
+      now: Date.parse('2026-12-22T13:00:00.000Z'),
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['kirocrew:crew-alpha'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    for (const skipped of [
+      'tool payload skipped',
+      'status notice skipped',
+      'notice payload skipped',
+      'notice null assistant skipped',
+      'scheduled non human skipped',
+      'relay queued skipped',
+      'retracted user skipped',
+      'remote injected skipped',
+      'private crew secret',
+      'huge crew header prompt',
+      'hidden crew',
+      'bad name crew',
+      'wrong type crew',
+    ]) {
+      expect(
+        searchLocalSessions({ query: skipped, agent: 'kirocrew', env: process.env }).hits,
+      ).toEqual([])
+    }
+    const read = readLocalSession({ session: 'kirocrew:crew-alpha', env: process.env })
+    expect(read.title).toBe('Kiro crew named title')
+    expect(read.cwd).toBe('/work/kirocrew')
+    expect(read.updatedAt).toBe('2026-12-22T12:30:00.000Z')
+    expect(read.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'user',
+      'user',
+      'assistant',
+    ])
+    expect(read.turns.map((turn) => turn.text)).toEqual([
+      'kiro omega prompt',
+      'kiro omega reply',
+      'legacy crew question',
+      'second crew human prompt',
+      'kiro crew final reply',
+    ])
+    const remote = readLocalSession({ session: 'kirocrew:crew-remote', env: process.env })
+    expect(remote.title).toBe('remote crew prompt')
+    expect(remote.cwd).toBeUndefined()
+    expect(remote.turns.map((turn) => turn.text)).toEqual([
+      'remote crew prompt',
+      'remote crew answer',
+    ])
+    const homeSearch = searchLocalSessions({
+      query: 'home resolved answer',
+      agent: 'kirocrew',
+      env: { KIROCREW_HOME: roots.kirocrewHome } as NodeJS.ProcessEnv,
+    })
+    expect(homeSearch.hits.map((hit) => hit.session)).toEqual(['kirocrew:crew-home'])
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

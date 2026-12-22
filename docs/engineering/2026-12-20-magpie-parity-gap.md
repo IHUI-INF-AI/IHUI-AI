@@ -1203,3 +1203,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 ZCode 数据库会话的 sequence 排序、来源过滤、工具部件与默认标题回退」用例，用真实 `node:sqlite` 构造 `session` / `message` / `part` 三表，覆盖 `sequence` 与 `rowid`/时间不一致时的正确顺序、部件 `sequence` 排序、非 `real_user` 用户行与 `system_reminder` 过滤、`synthetic` 部件过滤、工具调用与结果解析、坏 JSON 消息/部件跳过、`title_source=default` 标题回退、命名会话标题/工作目录与跨 Agent 检索。
 - **验证读数**：隔离 Vitest 2 文件 **31/31 通过**（会话 MCP 20/20、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；ZCode 会话只读数据库，不写原库；不解析令牌/费用统计，不读取 `task` 表可选的展示名；子代理会话按独立会话列出；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 278 批（2026-12-22）：会话 MCP 支持 Kiro Crew JSONL 会话
+
+- **缺口与目标**：上游 Magpie 已读取 Kiro Crew 自己保存的会话：`sessions/<id>.jsonl`（与配置共享主目录，默认 `~/.kiro/crew`，可用 `KIROCREW_HOME` 覆盖，拒绝根目录与 Unix 系统目录，支持 `profiles` 之外的单层会话文件）。首行 `_type:"metadata"` 为会话头，长度上限 64KiB；`memory_mode` 缺省/null/`persistent` 才可互读，private 或未知模式不进入检索；`executor` 非本地时工作目录置空；用户行需按 `meta.human`、`meta.steerState:"retracted"`、`meta.relay` 与旧版 `[sent by session ` 前缀过滤注入/代发/撤回消息；助手行的 `meta.kind`、`meta.notice` 通知行要跳过。会话 MCP 尚未读取该格式。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：新增规范 Agent `kirocrew` 与 `kiro` / `kirocrew-cli` 别名；`defaultKiroCrewHome` 解析 `KIROCREW_HOME`（展开 `~`、存在时取真实路径、拒绝根目录与 Unix `/usr` `/System` `/etc` `/private/etc`）、否则 `~/.kiro/crew`；`defaultKiroCrewSessionDirs` 支持 `MAGPIE_KIROCREW_SESSIONS_DIR`，默认 `<home>/sessions`；`loadKiroCrewTranscripts` 只扫描目录第一层 `*.jsonl`（严格小写后缀、文件名按 Crew 的字母/数字/下划线/连字符/点规则校验，点开头、锁与附件目录跳过），按 mtime 倒序截断；`parseKiroCrewTranscript` 严格校验首行 64KiB 与 `_type:"metadata"`、`memory_mode`（仅 ASCII `persistent`）、本地 executor 才保留 `project` 工作目录；消息行按 human/retracted/relay/旧版前缀过滤用户输入，跳过工具角色、`meta.kind` 非空与任意 `meta.notice` 字段（含 null）的助手行；标题取头部 `title`，回退首条用户提问；更新时间取头部 `created_at`/`updated_at` 与消息时间的最大值，坏行逐个跳过，无正文会话不列出。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 Kiro Crew（`kirocrew / kiro / kirocrew-cli`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Kiro Crew JSONL 会话的 Header 校验、human 来源过滤、远程工作目录与主目录发现」用例，覆盖持久化模式大小写与空白、本地/远程 executor 工作目录、human:false、relay、retracted、`[sent by session` 注入、旧版无 human 提问、工具/状态/notice（含 null）助手行过滤、头部标题与更新时间、超长头部、private 模式、非法文件名、非 metadata 类型、空会话跳过，以及 `KIROCREW_HOME/sessions` 默认主目录发现。
+- **验证读数**：隔离 Vitest 2 文件 **32/32 通过**（会话 MCP 21/21、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Kiro Crew 会话只读 JSONL 文件；不解析 credits/费用（Crew 自己的额度计数与 token 数、美元金额口径不同）；不读取多成员协作共享正文，只按本机会话文件读取；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。

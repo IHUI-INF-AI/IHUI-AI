@@ -16,6 +16,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   statSync,
 } from 'node:fs'
@@ -46,6 +47,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'devin',
   'minimax-code',
   'zcode',
+  'kirocrew',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -215,6 +217,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   mavis: 'minimax-code',
   zcode: 'zcode',
   zcodecli: 'zcode',
+  kirocrew: 'kirocrew',
+  kiro: 'kirocrew',
+  kirocrewcli: 'kirocrew',
 }
 
 function expandTildePath(raw: string): string {
@@ -330,6 +335,37 @@ function defaultZCodeDbPath(env: NodeJS.ProcessEnv): string {
 
 function defaultZCodeSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultZCodeDbPath(env)]
+}
+
+function defaultKiroCrewHome(env: NodeJS.ProcessEnv): string {
+  const override = String(env.KIROCREW_HOME ?? '').trim()
+  if (override) {
+    let candidate = resolve(expandTildePath(override))
+    try {
+      candidate = realpathSync(candidate)
+    } catch {
+      // 目录尚未创建时保留绝对路径，交给不安全目录判断
+    }
+    const unsafe =
+      dirname(candidate) === candidate ||
+      (process.platform !== 'win32' &&
+        ['/usr', '/System', '/etc', '/private/etc'].some(
+          (prefix) => candidate === prefix || candidate.startsWith(`${prefix}/`),
+        ))
+    if (!unsafe) return candidate
+  }
+  return join(homedir(), '.kiro', 'crew')
+}
+
+function defaultKiroCrewSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_KIROCREW_SESSIONS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  return [join(defaultKiroCrewHome(env), 'sessions')]
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -478,7 +514,9 @@ function resolveRoots(
                           ? defaultMiniMaxSessionDirs(env)
                           : agent === 'zcode'
                             ? defaultZCodeSessionDirs(env)
-                            : (defaults[agent as LocalSessionAdapter] ?? [])
+                            : agent === 'kirocrew'
+                              ? defaultKiroCrewSessionDirs(env)
+                              : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1414,6 +1452,163 @@ function loadZCodeTranscripts(
   return { transcripts: unique, truncated }
 }
 
+function kiroCrewSessionId(name: string): string {
+  if (!name.endsWith('.jsonl')) return ''
+  const id = name.slice(0, -6)
+  // 与 Crew 的 history_files 规则一致：点开头、路径分隔符和锁/附件目录名都不是会话。
+  if (!id || id.startsWith('.') || !/^[\p{L}\p{N}_.-]+$/u.test(id)) return ''
+  return id
+}
+
+function parseKiroCrewStamp(value: unknown): number | null {
+  if (typeof value !== 'string' || !value.trim()) return null
+  const parsed = Date.parse(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function parseKiroCrewTranscript(
+  content: string,
+  filePath: string,
+  id: string,
+  mtimeMs: number,
+): LocalTranscript | null {
+  const lines = content.split(/\r?\n/)
+  const headerLine = lines[0] ?? ''
+  if (Buffer.byteLength(headerLine, 'utf8') > 64 * 1024) return null
+  let header: Record<string, unknown>
+  try {
+    const parsed = JSON.parse(headerLine) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    header = parsed as Record<string, unknown>
+  } catch {
+    return null
+  }
+  if (header._type !== 'metadata') return null
+  // 旧版缺省/null 视为 persistent；其他模式（含 private 与未知值）不属于可互读会话。
+  if (header.memory_mode !== undefined && header.memory_mode !== null) {
+    if (
+      typeof header.memory_mode !== 'string' ||
+      /[^\x00-\x7f]/.test(header.memory_mode) ||
+      header.memory_mode.trim().toLowerCase() !== 'persistent'
+    ) {
+      return null
+    }
+  }
+  const executor = asText(header.executor, 60)
+  const cwd = !executor || executor.toLowerCase() === 'local' ? asText(header.project, 500) : ''
+  const turns: SessionTurn[] = []
+  for (const line of lines.slice(1)) {
+    let row: Record<string, unknown>
+    try {
+      const parsed = JSON.parse(line) as unknown
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        continue
+      }
+      row = parsed as Record<string, unknown>
+    } catch {
+      continue
+    }
+    const role = asText(row.role, 40)
+    const text = typeof row.content === 'string' ? row.content : ''
+    if (!text.trim()) continue
+    const timeMs = parseKiroCrewStamp(row.ts)
+    const meta = asRecord(row.meta)
+    if (role === 'user') {
+      const human = typeof meta.human === 'boolean' ? meta.human : null
+      const relay = meta.relay
+      // relaying 的消息不算用户亲口输入；只有显式 human:true 才开启可复制的人机轮次。
+      if (
+        asText(meta.steerState, 40) === 'retracted' ||
+        human === false ||
+        (relay !== undefined && relay !== null && relay !== false) ||
+        (human === null && text.trim().startsWith('[sent by session '))
+      ) {
+        continue
+      }
+      turns.push(
+        turnWithTime('user', text, timeMs === null ? undefined : new Date(timeMs).toISOString()),
+      )
+      continue
+    }
+    if (role !== 'assistant') continue
+    // 助手角色的注入通知、工具/状态行不是回复正文。
+    if (asText(meta.kind, 80) !== '' || Object.prototype.hasOwnProperty.call(meta, 'notice')) {
+      continue
+    }
+    turns.push(
+      turnWithTime('assistant', text, timeMs === null ? undefined : new Date(timeMs).toISOString()),
+    )
+  }
+  if (turns.length === 0) return null
+  const transcript = finalizeTranscript('kirocrew', filePath, mtimeMs, {
+    id,
+    cwd,
+    title: asText(header.title, 500),
+    turns,
+  })
+  const stamps = [
+    parseKiroCrewStamp(header.created_at),
+    parseKiroCrewStamp(header.updated_at),
+    ...turns.map((turn) => (turn.time ? Date.parse(turn.time) : NaN)),
+  ].filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  if (stamps.length > 0) {
+    transcript.updatedAt = new Date(Math.max(...stamps)).toISOString()
+  }
+  return transcript
+}
+
+function loadKiroCrewTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const dirs =
+    rootsOverride && rootsOverride.length > 0 ? rootsOverride : defaultKiroCrewSessionDirs(env)
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const found = new Map<string, { id: string; path: string; size: number; mtimeMs: number }>()
+  for (const root of dirs) {
+    const absRoot = resolve(expandTildePath(root))
+    let entries
+    try {
+      entries = readdirSync(absRoot, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (!entry.isFile()) continue
+      const id = kiroCrewSessionId(entry.name)
+      if (!id) continue
+      const full = resolve(join(absRoot, entry.name))
+      try {
+        const st = statSync(full)
+        if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) continue
+        const existing = found.get(full)
+        if (existing && existing.mtimeMs >= st.mtimeMs) continue
+        found.set(full, { id, path: full, size: st.size, mtimeMs: st.mtimeMs })
+      } catch {
+        // 跳过读不到元数据的文件
+      }
+    }
+  }
+  const all = [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const selected = all.slice(0, limit)
+  const transcripts: LocalTranscript[] = []
+  for (const file of selected) {
+    try {
+      const transcript = parseKiroCrewTranscript(
+        readFileSync(file.path, 'utf8'),
+        file.path,
+        file.id,
+        file.mtimeMs,
+      )
+      if (transcript) transcripts.push(transcript)
+    } catch {
+      // 单个损坏文件跳过
+    }
+  }
+  return { transcripts, truncated: all.length > selected.length }
+}
+
 export function parseCodexTranscript(
   content: string,
   filePath: string,
@@ -2243,6 +2438,8 @@ export function parseTranscriptByAgent(
       )
     case 'zcode':
       throw new Error('ZCode sessions live in SQLite; use the ZCode loader')
+    case 'kirocrew':
+      throw new Error('Kiro Crew sessions live in JSONL transcripts; use the Kiro Crew loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -3915,6 +4112,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'kirocrew') {
+      const loaded = loadKiroCrewTranscripts(env, options.roots?.kirocrew, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'zcode') {
       const loaded = loadZCodeTranscripts(env, options.roots?.zcode, maxFiles)
       if (loaded.truncated) truncated = true
@@ -4047,6 +4262,14 @@ export function findLocalTranscript(
     const loaded = loadMiniMaxTranscripts(
       env,
       options.roots?.['minimax-code'],
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'kirocrew') {
+    const loaded = loadKiroCrewTranscripts(
+      env,
+      options.roots?.kirocrew,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
