@@ -19,6 +19,7 @@
  */
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -32,6 +33,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   BookOpen,
   ChevronDown,
+  ExternalLink,
   KeyRound,
   Loader2,
   MoreHorizontal,
@@ -123,6 +125,7 @@ export default function UserLlmConfigsPage() {
   const moreAnchorRef = React.useRef<HTMLDivElement>(null)
   const closeMore = React.useCallback(() => setMoreOpen(false), [])
   const [showAllQuick, setShowAllQuick] = React.useState(false)
+  const [showAllPlatform, setShowAllPlatform] = React.useState(false)
 
   // 加载模板
   const { data: tplData } = useQuery({
@@ -251,6 +254,7 @@ export default function UserLlmConfigsPage() {
 
   const total = allProviders.length
   const enabledCount = allProviders.filter((p) => p.enabled).length
+  const platform = data?.platform
 
   function openCreateProvider() {
     setPrefill(null)
@@ -536,6 +540,89 @@ export default function UserLlmConfigsPage() {
         </div>
       </header>
 
+      {/* 管理员可见：平台公共通道（owner_uuid 为空）只读概览，解释管理后台已配置密钥并未丢失 */}
+      {platform && platform.total > 0 && (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-2 text-body font-medium">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+                  <span>{tV2('platformTitle')}</span>
+                  <span className="rounded bg-primary/10 px-1.5 py-0.5 text-size-badge font-normal text-primary">
+                    {tV2('platformBadge')}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-label text-muted-foreground">
+                  {tV2('platformSummary', {
+                    total: platform.total,
+                    enabled: platform.enabledCount,
+                    keyed: platform.keyedCount,
+                  })}
+                </p>
+              </div>
+              <Link
+                href="/admin/ai-models"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line-container px-2.5 py-1 text-label font-medium text-foreground transition-colors hover:border-line-container-strong hover:bg-muted/40"
+              >
+                {tV2('platformManage')}
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="@container">
+              <div className="grid grid-cols-1 gap-2 @[680px]:grid-cols-2">
+                {(showAllPlatform ? platform.items : platform.items.slice(0, 6)).map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-line-container bg-card px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <span
+                          className={
+                            'h-1.5 w-1.5 shrink-0 rounded-full ' +
+                            (item.enabled ? 'bg-primary' : 'bg-muted-foreground/40')
+                          }
+                        />
+                        <span className="truncate text-label font-medium">{item.name}</span>
+                        <span className="shrink-0 text-size-badge text-muted-foreground">
+                          {item.enabled ? tV2('platformEnabled') : tV2('platformDisabled')}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-size-caption text-muted-foreground">
+                        {item.baseUrl}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5 text-size-caption text-muted-foreground">
+                      <span>
+                        {item.hasApiKey ? tV2('platformKeySaved') : tV2('platformKeyNone')}
+                      </span>
+                      <span>{tV2('platformModels', { count: item.modelCount })}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {platform.items.length > 6 && (
+              <button
+                type="button"
+                onClick={() => setShowAllPlatform((v) => !v)}
+                className="inline-flex items-center gap-1 text-label font-medium text-primary hover:underline"
+              >
+                {showAllPlatform
+                  ? tV2('platformShowLess')
+                  : tV2('platformShowAll', { count: platform.items.length })}
+                <ChevronDown
+                  className={
+                    'h-3.5 w-3.5 transition-transform' + (showAllPlatform ? ' rotate-180' : '')
+                  }
+                />
+              </button>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {/* Two-column layout（容器查询：窄工作区自动上下堆叠，避免服务商卡片被挤到横向溢出） */}
       <div className="@container">
         <div className="grid grid-cols-1 gap-4 @[860px]:grid-cols-[200px_1fr]">
@@ -572,9 +659,11 @@ export default function UserLlmConfigsPage() {
                         <MagicIcon className="h-5 w-5 text-primary" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-body font-medium">{tV2('emptyTitle')}</p>
+                        <p className="text-body font-medium">
+                          {tV2(platform ? 'emptyPersonalTitle' : 'emptyTitle')}
+                        </p>
                         <p className="mt-0.5 text-label text-muted-foreground">
-                          {tV2('emptyDesc')}
+                          {tV2(platform ? 'emptyPersonalDesc' : 'emptyDesc')}
                         </p>
                       </div>
                     </div>
