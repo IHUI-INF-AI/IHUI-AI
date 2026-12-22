@@ -144,6 +144,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'OMB_DATA_DIR',
     'MAGPIE_OPENMAUSBOT_DB_PATH',
     'HERMES_HOME',
+    'DIMCODE_HOME',
     'MAGPIE_AGY_DIR',
     'MAGPIE_AGY_ACP_DIR',
     'MAGPIE_ANTIGRAVITY_DIR',
@@ -192,6 +193,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       openmausbotEnvData: path.join(root, 'openmausbot-env-data'),
       hermesHome: path.join(root, 'hermes-home'),
       hermesLocalAppData: path.join(root, 'hermes-localappdata'),
+      dim: path.join(root, 'dim-home'),
       agy: path.join(root, 'agy-data'),
       agyAcp: path.join(root, 'agy-acp'),
       antigravity: path.join(root, 'antigravity'),
@@ -4156,6 +4158,276 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         },
       ])
     }
+    const dimBase = Date.parse('2026-12-23T01:00:00.000Z')
+    const dimDbPath = path.join(roots.dim!, 'rust', 'dimcode.sqlite')
+    mkdirSync(path.dirname(dimDbPath), { recursive: true })
+    const dimSqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): {
+          run(...params: unknown[]): unknown
+          all(...params: unknown[]): unknown[]
+        }
+        close(): void
+      }
+    }
+    const dimDb = new dimSqlite.DatabaseSync(dimDbPath)
+    dimDb.exec(
+      `PRAGMA journal_mode=WAL; PRAGMA busy_timeout=3000;
+      CREATE TABLE agent_store_format (version INTEGER NOT NULL PRIMARY KEY CHECK (version = 53));
+      CREATE TABLE agent_sessions (session_id TEXT NOT NULL PRIMARY KEY, config TEXT NOT NULL, created_at_ms INTEGER NOT NULL CHECK(created_at_ms >= 0), leader_session_id TEXT REFERENCES agent_sessions(session_id), origin TEXT NOT NULL DEFAULT 'unknown' CHECK (origin IN ('client', 'acp', 'internal', 'unknown', 'automation')));
+      CREATE INDEX agent_sessions_by_leader ON agent_sessions(leader_session_id);
+      CREATE TABLE timeline_branches (session_id TEXT NOT NULL, branch_id TEXT NOT NULL, info TEXT NOT NULL, sequence INTEGER NOT NULL CHECK (sequence >= 0), PRIMARY KEY (session_id, branch_id), FOREIGN KEY (session_id) REFERENCES agent_sessions(session_id));
+      CREATE TABLE timeline_content (session_id TEXT NOT NULL, hash TEXT NOT NULL, kind TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY (session_id, hash), FOREIGN KEY (session_id) REFERENCES agent_sessions(session_id));
+      CREATE TABLE timeline_events (session_id TEXT NOT NULL, branch_id TEXT NOT NULL, sequence INTEGER NOT NULL CHECK (sequence > 0), last_sequence INTEGER NOT NULL CHECK (last_sequence >= sequence), kind TEXT NOT NULL, body TEXT NOT NULL, event_id TEXT, context_render INTEGER NOT NULL DEFAULT 0, context_state INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (session_id, branch_id, sequence), FOREIGN KEY (session_id, branch_id) REFERENCES timeline_branches(session_id, branch_id));
+      CREATE INDEX timeline_events_users ON timeline_events(session_id, branch_id, kind, json_type(body,'$.record.event.data.user'), sequence) WHERE json_type(body,'$.record.event.data.user') IS NOT NULL;
+      CREATE TABLE session_metadata (session_id TEXT NOT NULL PRIMARY KEY REFERENCES agent_sessions(session_id), revision INTEGER NOT NULL CHECK (revision > 0), title TEXT, title_source TEXT CHECK (title_source IN ('auto', 'manual')), CHECK ((title IS NULL) = (title_source IS NULL)));
+      CREATE TABLE session_catalog (session_id TEXT NOT NULL PRIMARY KEY REFERENCES agent_sessions(session_id), updated_at_ms INTEGER NOT NULL CHECK (updated_at_ms >= 0), preview TEXT, cwd TEXT NOT NULL);
+      CREATE INDEX session_catalog_by_activity ON session_catalog(updated_at_ms DESC, session_id);
+      INSERT INTO agent_store_format (version) VALUES (53);`,
+    )
+    const dimSeq: Record<string, number> = {}
+    const dimInsertEvent = dimDb.prepare(
+      'INSERT INTO timeline_events (session_id, branch_id, sequence, last_sequence, kind, body, event_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+    const dimInsertBranch = dimDb.prepare(
+      'INSERT INTO timeline_branches (session_id, branch_id, info, sequence) VALUES (?, ?, ?, ?)',
+    )
+    const dimUpdateBranch = dimDb.prepare(
+      'UPDATE timeline_branches SET sequence = ? WHERE session_id = ? AND branch_id = ?',
+    )
+    const dimTouchCatalog = dimDb.prepare(
+      'UPDATE session_catalog SET updated_at_ms = MAX(updated_at_ms, ?) WHERE session_id = ?',
+    )
+    const dimInsertSession = dimDb.prepare(
+      'INSERT INTO agent_sessions (session_id, config, created_at_ms, leader_session_id, origin) VALUES (?, ?, ?, ?, ?)',
+    )
+    const dimInsertCatalog = dimDb.prepare(
+      'INSERT INTO session_catalog (session_id, updated_at_ms, preview, cwd) VALUES (?, ?, ?, ?)',
+    )
+    const dimInsertMeta = dimDb.prepare(
+      'INSERT INTO session_metadata (session_id, revision, title, title_source) VALUES (?, 1, ?, ?)',
+    )
+    const dimSession = (
+      sid: string,
+      leader: string,
+      model: string,
+      at: number,
+      cwd: string,
+      preview: string,
+      title?: string,
+    ): void => {
+      dimInsertSession.run(
+        sid,
+        JSON.stringify({ model: { providerId: 'magpie', modelId: model }, cwd }),
+        at,
+        leader || null,
+        leader ? 'internal' : 'client',
+      )
+      dimInsertBranch.run(sid, 'main', '{}', 0)
+      dimInsertCatalog.run(sid, at, preview || null, cwd)
+      if (title !== undefined) dimInsertMeta.run(sid, title, 'auto')
+      dimSeq[`${sid}|main`] = 0
+    }
+    const dimNext = (sid: string, branch = 'main'): number => {
+      const key = `${sid}|${branch}`
+      dimSeq[key] = (dimSeq[key] ?? 0) + 1
+      dimUpdateBranch.run(dimSeq[key], sid, branch)
+      return dimSeq[key]!
+    }
+    const dimEvent = (
+      sid: string,
+      branch: string,
+      kind: string,
+      at: number,
+      data: Record<string, unknown>,
+      parentCallId?: string,
+    ): void => {
+      const seq = dimNext(sid, branch)
+      const [type, name] = kind.split('/')
+      const event: Record<string, unknown> = {
+        id: `evt_${sid}_${seq}`,
+        sequence: seq,
+        create_at: at,
+        type,
+        name,
+        data,
+      }
+      if (parentCallId) event.parent_call_id = parentCallId
+      const body = JSON.stringify({
+        encoding: 'event',
+        record: { event, refs: null, trace: null, batch_end: seq },
+      })
+      dimInsertEvent.run(sid, branch, seq, seq, kind, body, `evt_${sid}_${seq}`)
+      dimTouchCatalog.run(at, sid)
+    }
+    const dimOutput = (
+      sid: string,
+      kind: string,
+      requestId: string,
+      at: number,
+      deltas: string[],
+    ): void => {
+      const first = (dimSeq[`${sid}|main`] ?? 0) + 1
+      const records = deltas.map((delta, i) => {
+        const seq = dimNext(sid)
+        const [type, name] = kind.split('/')
+        return {
+          event: {
+            id: `evt_${sid}_${seq}`,
+            sequence: seq,
+            create_at: at + i * 10,
+            type,
+            name,
+            data: { request_id: requestId, delta },
+          },
+          refs: null,
+          trace: null,
+          batch_end: seq,
+        }
+      })
+      const last = dimSeq[`${sid}|main`] ?? first
+      const body = JSON.stringify({
+        encoding: 'output',
+        request_id: requestId,
+        started_at: at,
+        records,
+      })
+      dimInsertEvent.run(sid, 'main', first, last, kind, body, null)
+      dimTouchCatalog.run(at + (deltas.length - 1) * 10, sid)
+    }
+    const dimUserData = (...texts: string[]) => ({
+      user: { content: texts.map((text) => ({ type: 'text', text })) },
+    })
+    const dimShop = 'ses_dim_shop'
+    const dimFork = 'ses_dim_fork'
+    const dimMember = 'ses_dim_member'
+    const dimIdle = 'ses_dim_idle'
+    const dimLegacy = 'ses_dim_legacy'
+    dimSession(
+      dimShop,
+      '',
+      'claude-opus-5-5',
+      dimBase,
+      '/work/dim/shop',
+      'Shop preview',
+      'Dim Shop title',
+    )
+    dimInsertBranch.run(dimShop, 'br_side', '{}', 0)
+    dimEvent(dimShop, 'main', 'input/message', dimBase + 1000, {
+      user: {
+        content: [
+          { type: 'text', text: 'Shop first prompt' },
+          { type: 'text', text: '<dim-skill name="go">Use go list.</dim-skill>' },
+          { type: 'text', text: '<dim-skilled>keep me</dim-skilled>' },
+        ],
+      },
+    })
+    dimOutput(dimShop, 'step/thinking', 'req_1', dimBase + 1100, ['hidden ', 'thinking'])
+    dimOutput(dimShop, 'step/text', 'req_1', dimBase + 1200, ['Shop ', 'answer ', 'stream.'])
+    dimEvent(dimShop, 'main', 'step/tool-call', dimBase + 1500, {
+      calls: [
+        { id: 'call_1', name: 'list_dir', input: { path: '.' } },
+        { id: 'call_2', name: 'agent', input: { action: 'spawn', task: 'Count lines' } },
+        { id: 'call_3', name: 'noop', input: {} },
+      ],
+    })
+    dimEvent(dimShop, 'main', 'step/tool-completed', dimBase + 1600, {
+      call_id: 'call_1',
+      result: { content: [{ type: 'text', text: 'main.go\nshop.go' }], isError: false },
+    })
+    dimEvent(dimShop, 'main', 'step/tool-result', dimBase + 1650, {
+      results: [
+        { call_id: 'call_1', result: { content: [{ type: 'text', text: 'duplicate result' }] } },
+        { call_id: 'call_2', result: 'counted 30 lines' },
+        { call_id: 'call_3', result: { content: [{ type: 'image' }] } },
+      ],
+    })
+    dimEvent(
+      dimShop,
+      'main',
+      'input/message',
+      dimBase + 1700,
+      dimUserData('Nested secret prompt'),
+      'call_2',
+    )
+    dimEvent(
+      dimShop,
+      'main',
+      'step/text',
+      dimBase + 1750,
+      { request_id: 'req_nested', delta: 'Nested secret text' },
+      'call_2',
+    )
+    dimEvent(dimShop, 'main', 'input/message', dimBase + 1800, {
+      blocks: [{ type: 'raw', text: '<dim-agent-report>hidden report</dim-agent-report>' }],
+    })
+    const dimForkCut = dimSeq[`${dimShop}|main`]!
+    dimEvent(dimShop, 'main', 'input/message', dimBase + 2000, { text: 'Legacy text prompt' })
+    dimOutput(dimShop, 'step/text', 'req_2', dimBase + 2100, ['Second reply.'])
+    const dimBadSeq = dimNext(dimShop)
+    dimInsertEvent.run(dimShop, 'main', dimBadSeq, dimBadSeq, 'step/text', '{}', 'evt_bad')
+    dimTouchCatalog.run(dimBase + 2150, dimShop)
+    dimEvent(dimShop, 'br_side', 'input/message', dimBase + 2200, dimUserData('Side branch prompt'))
+    dimSession(dimFork, '', 'claude-opus-5-5', dimBase + 4000, '/work/dim/fork', '')
+    const dimCopiedRows = dimDb
+      .prepare(
+        "SELECT sequence, last_sequence, kind, body, event_id FROM timeline_events WHERE session_id = ? AND branch_id = 'main' AND sequence <= ? ORDER BY sequence",
+      )
+      .all(dimShop, dimForkCut) as Array<{
+      sequence: number
+      last_sequence: number
+      kind: string
+      body: string
+      event_id: string | null
+    }>
+    for (const copied of dimCopiedRows) {
+      dimInsertEvent.run(
+        dimFork,
+        'main',
+        Number(copied.sequence),
+        Number(copied.last_sequence),
+        copied.kind,
+        copied.body,
+        copied.event_id,
+      )
+    }
+    dimSeq[`${dimFork}|main`] = dimForkCut
+    dimUpdateBranch.run(dimForkCut, dimFork, 'main')
+    dimEvent(dimFork, 'main', 'session/forked', dimBase + 4000, {})
+    dimEvent(dimFork, 'main', 'input/message', dimBase + 4100, dimUserData('Fork own prompt'))
+    dimOutput(dimFork, 'step/text', 'req_f', dimBase + 4200, ['Fork own answer.'])
+    dimSession(
+      dimMember,
+      dimShop,
+      'claude-haiku-5',
+      dimBase + 1600,
+      '/work/dim/shop',
+      'Member preview',
+    )
+    dimEvent(dimMember, 'main', 'input/message', dimBase + 1700, dimUserData('Member task prompt'))
+    dimEvent(dimMember, 'main', 'step/text', dimBase + 1750, {
+      request_id: 'req_m',
+      delta: 'Member task answer',
+    })
+    dimSession(dimIdle, '', 'claude-opus-5-5', dimBase + 3000, '/work/dim/idle', '')
+    dimEvent(dimIdle, 'main', 'input/message', dimBase + 3100, {
+      blocks: [{ type: 'raw', text: '<dim-agent-message>hi</dim-agent-message>' }],
+    })
+    dimSession(
+      dimLegacy,
+      '',
+      'claude-opus-5-5',
+      dimBase + 5000,
+      '/work/dim/legacy',
+      'Legacy preview',
+    )
+    dimEvent(dimLegacy, 'main', 'input/message', dimBase + 5100, { text: 'Legacy-only prompt' })
+    dimOutput(dimLegacy, 'step/text', 'req_l', dimBase + 5200, ['Legacy-only answer.'])
+    dimDb.close()
+    const dimBadDb = new dimSqlite.DatabaseSync(path.join(root, 'dim-bad.sqlite'))
+    dimBadDb.exec('CREATE TABLE agent_sessions (session_id TEXT PRIMARY KEY)')
+    dimBadDb.close()
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -4189,6 +4461,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_LIVEAGENT_SESSIONS_DIR = roots.liveagent
     process.env.OMB_DATA_DIR = roots.openmausbotData
     process.env.HERMES_HOME = roots.hermesHome
+    process.env.DIMCODE_HOME = roots.dim
     process.env.MAGPIE_AGY_DIR = roots.agy
     process.env.MAGPIE_AGY_ACP_DIR = roots.agyAcp
     process.env.MAGPIE_ANTIGRAVITY_DIR = roots.antigravity
@@ -6104,5 +6377,143 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         env: process.env,
       }).hits.map((hit) => hit.session),
     ).toEqual(['antigravity:ag-stable'])
+  })
+
+  it('支持 Dim alpha dimcode.sqlite 的主分支正文、流式增量聚合、fork 前缀保留、成员与嵌套过滤及目录发现', () => {
+    expect(normalizeSessionAgent('dim')).toBe('dim')
+    expect(normalizeSessionAgent('dim-alpha')).toBe('dim')
+    expect(normalizeSessionAgent('dim-code')).toBe('dim')
+    expect(normalizeSessionAgent('dimcode')).toBe('dim')
+    expect(() => parseTranscriptByAgent('dim', '', 'dimcode.sqlite')).toThrow()
+    const found = searchLocalSessions({
+      query: 'Shop answer stream',
+      agent: 'dim',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['dim:ses_dim_fork', 'dim:ses_dim_shop'])
+    const shopHit = found.hits.find((hit) => hit.session === 'dim:ses_dim_shop')!
+    expect(shopHit.title).toBe('Dim Shop title')
+    expect(shopHit.cwd).toBe('/work/dim/shop')
+
+    const shop = readLocalSession({ session: 'dim:ses_dim_shop', env: process.env })
+    expect(shop.title).toBe('Dim Shop title')
+    expect(shop.cwd).toBe('/work/dim/shop')
+    expect(shop.updatedAt).toBe('2026-12-23T01:00:02.200Z')
+    expect(shop.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'tool',
+      'tool',
+      'tool',
+      'tool',
+      'user',
+      'assistant',
+    ])
+    expect(shop.turns.map((turn) => turn.text)).toEqual([
+      'Shop first prompt\n<dim-skilled>keep me</dim-skilled>',
+      'Shop answer stream.',
+      '[tool list_dir] {\n  "path": "."\n}',
+      '[tool agent] {\n  "action": "spawn",\n  "task": "Count lines"\n}',
+      '[tool noop] noop',
+      '[tool result list_dir] main.go\nshop.go',
+      '[tool result agent] counted 30 lines',
+      '[tool result noop] [image]',
+      'Legacy text prompt',
+      'Second reply.',
+    ])
+    expect(shop.turns[0]!.time).toBe('2026-12-23T01:00:01.000Z')
+    expect(shop.turns[1]!.time).toBe('2026-12-23T01:00:01.200Z')
+
+    for (const skipped of [
+      'hidden thinking',
+      'Nested secret prompt',
+      'Nested secret text',
+      'Side branch prompt',
+      'Member task prompt',
+      'Member task answer',
+      'duplicate result',
+      'Use go list',
+      'hidden report',
+    ]) {
+      expect(searchLocalSessions({ query: skipped, agent: 'dim', env: process.env }).hits).toEqual(
+        [],
+      )
+    }
+    expect(
+      searchLocalSessions({ query: 'keep me', agent: 'dim', env: process.env }).hits.map(
+        (hit) => hit.session,
+      ),
+    ).toEqual(['dim:ses_dim_fork', 'dim:ses_dim_shop'])
+    expect(
+      searchLocalSessions({ query: 'Legacy text prompt', agent: 'dim', env: process.env }).hits.map(
+        (hit) => hit.session,
+      ),
+    ).toEqual(['dim:ses_dim_shop'])
+    expect(
+      searchLocalSessions({ query: 'Shop first prompt', agent: 'dim', env: process.env }).hits.map(
+        (hit) => hit.session,
+      ),
+    ).toEqual(['dim:ses_dim_fork', 'dim:ses_dim_shop'])
+
+    const fork = readLocalSession({ session: 'dim:ses_dim_fork', env: process.env })
+    expect(fork.title).toBe('Fork own prompt')
+    expect(fork.cwd).toBe('/work/dim/fork')
+    expect(fork.updatedAt).toBe('2026-12-23T01:00:04.200Z')
+    expect(fork.turns.map((turn) => turn.role)).toEqual([
+      ...shop.turns.slice(0, 8).map((turn) => turn.role),
+      'user',
+      'assistant',
+    ])
+    expect(fork.turns.map((turn) => turn.text)).toEqual([
+      ...shop.turns.slice(0, 8).map((turn) => turn.text),
+      'Fork own prompt',
+      'Fork own answer.',
+    ])
+    expect(
+      searchLocalSessions({ query: 'Fork own answer', agent: 'dim', env: process.env }).hits.map(
+        (hit) => hit.session,
+      ),
+    ).toEqual(['dim:ses_dim_fork'])
+
+    const legacy = readLocalSession({ session: 'dim:ses_dim_legacy', env: process.env })
+    expect(legacy.title).toBe('Legacy preview')
+    expect(legacy.cwd).toBe('/work/dim/legacy')
+    expect(legacy.updatedAt).toBe('2026-12-23T01:00:05.200Z')
+    expect(legacy.turns.map((turn) => turn.text)).toEqual([
+      'Legacy-only prompt',
+      'Legacy-only answer.',
+    ])
+    expect(
+      searchLocalSessions({ query: 'Legacy-only prompt', agent: 'dim', env: process.env }).hits.map(
+        (hit) => hit.session,
+      ),
+    ).toEqual(['dim:ses_dim_legacy'])
+
+    expect(() => readLocalSession({ session: 'dim:ses_dim_member', env: process.env })).toThrow(
+      'no session',
+    )
+    expect(() => readLocalSession({ session: 'dim:ses_dim_idle', env: process.env })).toThrow(
+      'no session',
+    )
+
+    const limited = searchLocalSessions({
+      query: 'prompt',
+      agent: 'dim',
+      env: process.env,
+      maxFilesPerAgent: 1,
+    })
+    expect(limited.truncated).toBe(true)
+    expect(limited.hits[0]!.session).toBe('dim:ses_dim_legacy')
+
+    const bad = searchLocalSessions({
+      query: 'Shop answer stream',
+      agent: 'dim',
+      env: process.env,
+      roots: { dim: [path.join(root, 'dim-bad.sqlite')] },
+    })
+    expect(bad.hits).toEqual([])
+    expect(bad.scanned).toBe(0)
   })
 })

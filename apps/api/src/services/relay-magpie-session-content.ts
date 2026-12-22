@@ -58,6 +58,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'hermes',
   'agy',
   'antigravity',
+  'dim',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -257,6 +258,11 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   antigravityapp: 'antigravity',
   antigravityide: 'antigravity',
   antigravitydesktop: 'antigravity',
+  dim: 'dim',
+  dima: 'dim',
+  dimcode: 'dim',
+  dimalpha: 'dim',
+  dimcodealpha: 'dim',
 }
 
 function expandTildePath(raw: string): string {
@@ -502,6 +508,22 @@ function defaultHermesSessionDirs(env: NodeJS.ProcessEnv): string[] {
     out.push(dbPath)
   }
   return out
+}
+
+function defaultDimDbPath(env: NodeJS.ProcessEnv): string {
+  const explicit = String(env.DIMCODE_HOME ?? '').trim()
+  if (explicit) return join(resolve(expandTildePath(explicit)), 'rust', 'dimcode.sqlite')
+  const home =
+    process.platform === 'win32'
+      ? String(env.USERPROFILE ?? '').trim()
+      : String(env.HOME ?? '').trim()
+  if (!home) return ''
+  return join(expandTildePath(home), '.dimcode-alpha', 'rust', 'dimcode.sqlite')
+}
+
+function defaultDimSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const dbPath = defaultDimDbPath(env)
+  return dbPath ? [dbPath] : []
 }
 
 function defaultAgyDataDirs(env: NodeJS.ProcessEnv): string[] {
@@ -809,7 +831,9 @@ function resolveRoots(
                                               ? defaultAgySessionDirs(env)
                                               : agent === 'antigravity'
                                                 ? defaultAntigravitySessionDirs(env)
-                                                : (defaults[agent as LocalSessionAdapter] ?? [])
+                                                : agent === 'dim'
+                                                  ? defaultDimSessionDirs(env)
+                                                  : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -3306,6 +3330,330 @@ function loadAntigravityTranscripts(
   return { transcripts, truncated }
 }
 
+const DIM_RUNTIME_MARKERS = [
+  'dim-agent-approval',
+  'dim-agent-approval-ended',
+  'dim-agent-message',
+  'dim-agent-report',
+  'dim-branch-ended',
+  'dim-branch-idle',
+  'dim-branch-line',
+  'dim-branch-lines',
+  'dim-branch-message',
+  'dim-branch-parent',
+  'dim-digest',
+  'dim-event',
+  'dim-event-guide',
+  'dim-goal',
+  'dim-hooks',
+  'dim-notification',
+  'dim-rule',
+  'dim-scheduler',
+  'dim-shell-input',
+  'dim-skill',
+  'dim-state',
+  'dim-summary',
+  'dim-workflow',
+]
+
+function dimIsRuntimeText(text: string): boolean {
+  if (!text.startsWith('<')) return false
+  const open = text.slice(1)
+  for (const marker of DIM_RUNTIME_MARKERS) {
+    if (!open.startsWith(marker)) continue
+    const rest = open.slice(marker.length)
+    if (rest && (rest[0] === '>' || /\s/.test(rest[0]!))) return true
+  }
+  return false
+}
+
+function dimPromptText(data: Record<string, unknown>): string {
+  if (data.user === undefined || data.user === null) {
+    return typeof data.text === 'string' ? data.text : ''
+  }
+  const user = asRecord(data.user)
+  const content = Array.isArray(user.content) ? user.content : []
+  const parts: string[] = []
+  let index = 0
+  for (const rawBlock of content) {
+    const block = asRecord(rawBlock)
+    const text = typeof block.text === 'string' ? block.text : ''
+    if (block.type === 'text' && (index === 0 || !dimIsRuntimeText(text))) {
+      parts.push(text)
+    }
+    index += 1
+  }
+  return parts.join('\n')
+}
+
+function dimPromptOf(data: Record<string, unknown>): { text: string; ok: boolean } {
+  if ((data.user === undefined || data.user === null) && data.text === undefined) {
+    return { text: '', ok: false }
+  }
+  return { text: dimPromptText(data), ok: true }
+}
+
+function dimEventList(body: string): Record<string, unknown>[] {
+  const doc = parseJsonRecord(body)
+  if (!doc) return []
+  if (asText(doc.encoding) === 'output') {
+    const records = Array.isArray(doc.records) ? doc.records : []
+    const events: Record<string, unknown>[] = []
+    for (const rawRecord of records) {
+      const event = asRecord(asRecord(rawRecord).event)
+      if (Object.keys(event).length > 0) events.push(event)
+    }
+    return events
+  }
+  const event = asRecord(asRecord(doc.record).event)
+  return Object.keys(event).length > 0 ? [event] : []
+}
+
+function dimToolInputText(input: unknown): string {
+  if (input === undefined || input === null) return ''
+  if (typeof input === 'string') return input.trim()
+  try {
+    const compact = JSON.stringify(input)
+    if (!compact) return ''
+    if (compact.length > 4000) return compact
+    return JSON.stringify(input, null, 2)
+  } catch {
+    return ''
+  }
+}
+
+function dimTranscriptTurns(db: OpenCodeSqliteDatabase, sessionId: string): SessionTurn[] {
+  const rows = querySqliteRows(
+    db,
+    `SELECT kind, body FROM timeline_events
+     WHERE session_id = ? AND branch_id = 'main'
+       AND kind IN ('input/message', 'step/text', 'step/thinking', 'step/tool-call', 'step/tool-completed', 'step/tool-result')
+     ORDER BY sequence`,
+    sessionId,
+  )
+  const turns: SessionTurn[] = []
+  const names = new Map<string, string>()
+  const answered = new Set<string>()
+  let said = ''
+  let saidReq = ''
+  let saidTime: string | undefined
+  const flush = (): void => {
+    if (said.trim()) turns.push(turnWithTime('assistant', said, saidTime))
+    said = ''
+    saidReq = ''
+    saidTime = undefined
+  }
+  const addResult = (rawCallId: unknown, result: unknown, time: string | undefined): void => {
+    const callId = asText(rawCallId, 300)
+    if (!callId || answered.has(callId)) return
+    answered.add(callId)
+    let out = ''
+    if (result !== null && typeof result === 'object' && !Array.isArray(result)) {
+      const record = asRecord(result)
+      if ('content' in record) out = catpawResultText(record.content)
+      else out = catpawResultText(result)
+    } else {
+      out = catpawResultText(result)
+    }
+    if (!out.trim()) return
+    const name = names.get(callId) || 'tool'
+    turns.push(turnWithTime('tool', `[tool result ${name}] ${out.trim()}`, time))
+  }
+  for (const row of rows) {
+    const body = sqliteUtf8(row.body)
+    if (!body) continue
+    for (const event of dimEventList(body)) {
+      if (event.parent_call_id !== undefined && event.parent_call_id !== null) continue
+      const kind = asText(row.kind, 80)
+      const time = catpawMsIso(Number(event.create_at ?? 0))
+      const data = asRecord(event.data)
+      if (kind === 'step/text') {
+        const req = asText(data.request_id, 200)
+        if (req !== saidReq) {
+          flush()
+          saidReq = req
+        }
+        const delta = typeof data.delta === 'string' ? data.delta : ''
+        said += delta
+        if (!saidTime) saidTime = time
+        continue
+      }
+      if (kind === 'step/thinking') {
+        flush()
+        continue
+      }
+      flush()
+      if (kind === 'input/message') {
+        const prompt = dimPromptOf(data)
+        if (prompt.ok && prompt.text.trim()) {
+          turns.push(turnWithTime('user', prompt.text, time))
+        }
+        continue
+      }
+      if (kind === 'step/tool-call') {
+        const calls = Array.isArray(data.calls) ? data.calls : []
+        for (const rawCall of calls) {
+          const call = asRecord(rawCall)
+          const name = asText(call.name, 120) || 'tool'
+          const callId = asText(call.id, 300)
+          if (callId) names.set(callId, name)
+          const input = dimToolInputText(call.input)
+          const shown = input.trim() && input !== '{}' ? input : name
+          turns.push(turnWithTime('tool', `[tool ${name}] ${shown}`, time))
+        }
+        continue
+      }
+      if (kind === 'step/tool-completed') {
+        addResult(data.call_id, data.result, time)
+        continue
+      }
+      if (kind === 'step/tool-result') {
+        const results = Array.isArray(data.results) ? data.results : []
+        for (const rawResult of results) {
+          const item = asRecord(rawResult)
+          addResult(item.call_id, item.result, time)
+        }
+      }
+    }
+  }
+  flush()
+  return turns
+}
+
+function dimFirstOwnPrompt(db: OpenCodeSqliteDatabase, sessionId: string): string {
+  const rows = querySqliteRows(
+    db,
+    `SELECT body FROM timeline_events
+     WHERE session_id = ? AND branch_id = 'main' AND kind = 'input/message'
+       AND sequence > COALESCE((
+         SELECT MAX(sequence) FROM timeline_events
+         WHERE session_id = ? AND branch_id = 'main' AND kind = 'session/forked'
+       ), 0)
+     ORDER BY sequence`,
+    sessionId,
+    sessionId,
+  )
+  for (const row of rows) {
+    const body = sqliteUtf8(row.body)
+    if (!body) continue
+    for (const event of dimEventList(body)) {
+      const prompt = dimPromptOf(asRecord(event.data))
+      if (prompt.ok && prompt.text.trim()) return prompt.text
+    }
+  }
+  return ''
+}
+
+const DIM_REQUIRED_COLUMNS: Record<string, string[]> = {
+  agent_sessions: ['session_id', 'config', 'created_at_ms', 'leader_session_id'],
+  session_metadata: ['session_id', 'title'],
+  session_catalog: ['session_id', 'updated_at_ms', 'preview', 'cwd'],
+  timeline_events: ['session_id', 'branch_id', 'sequence', 'last_sequence', 'kind', 'body'],
+  timeline_branches: ['session_id', 'branch_id', 'sequence'],
+}
+
+function loadDimTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const override = (rootsOverride ?? [])
+    .map((item) => resolve(expandTildePath(item)))
+    .filter(Boolean)
+  const dbPaths = override.length > 0 ? override : defaultDimSessionDirs(env)
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const dbPath of [...new Set(dbPaths)]) {
+    if (!existsSync(dbPath)) continue
+    const opened = openCursorSqliteCopy(dbPath, 'ihui-dim-', 'dimcode.sqlite', true)
+    if (!opened) continue
+    try {
+      const db = opened.db
+      let schemaOk = true
+      for (const [table, required] of Object.entries(DIM_REQUIRED_COLUMNS)) {
+        const cols = tableColumns(db, table)
+        if (required.some((name) => !cols.has(name))) {
+          schemaOk = false
+          break
+        }
+      }
+      if (!schemaOk) continue
+      const rows = querySqliteRows(
+        db,
+        `SELECT s.session_id AS sid, COALESCE(s.created_at_ms, 0) AS created,
+           COALESCE(m.title, '') AS title, COALESCE(k.cwd, '') AS cwd,
+           COALESCE(k.preview, '') AS preview, COALESCE(k.updated_at_ms, 0) AS updated
+         FROM agent_sessions s
+         LEFT JOIN session_metadata m ON m.session_id = s.session_id
+         LEFT JOIN session_catalog k ON k.session_id = s.session_id
+         WHERE COALESCE(s.leader_session_id, '') = ''
+           AND EXISTS (
+             SELECT 1 FROM timeline_events e
+             WHERE e.session_id = s.session_id AND e.kind = 'input/message'
+               AND json_valid(e.body)
+               AND (
+                 json_extract(e.body, '$.record.event.data.user') IS NOT NULL
+                 OR json_extract(e.body, '$.record.event.data.text') IS NOT NULL
+               )
+           )
+         ORDER BY MAX(COALESCE(k.updated_at_ms, 0), COALESCE(s.created_at_ms, 0)) DESC, s.session_id
+         LIMIT ${limit + 1}`,
+      )
+      if (rows.length > limit) truncated = true
+      let dbMtimeMs = Date.now()
+      try {
+        dbMtimeMs = statSync(dbPath).mtimeMs
+      } catch {
+        // 使用当前时间兜底
+      }
+      for (const row of rows.slice(0, limit)) {
+        const sid = asText(row.sid, 300)
+        if (!sid) continue
+        const turns = dimTranscriptTurns(db, sid)
+        if (turns.length === 0) continue
+        const transcript = finalizeTranscript('dim', dbPath, dbMtimeMs, {
+          id: sid,
+          cwd: asText(row.cwd, 500),
+          title:
+            collapseWhitespace(asText(row.title, 500)) ||
+            collapseWhitespace(asText(row.preview, 500)) ||
+            collapseWhitespace(dimFirstOwnPrompt(db, sid)),
+          turns,
+        })
+        const stamps: number[] = []
+        for (const value of [row.updated, row.created]) {
+          const ms = Number(value ?? 0)
+          if (Number.isFinite(ms) && ms > 0) stamps.push(ms)
+        }
+        for (const turn of turns) {
+          if (turn.time) {
+            const ms = Date.parse(turn.time)
+            if (Number.isFinite(ms)) stamps.push(ms)
+          }
+        }
+        if (stamps.length > 0) {
+          transcript.updatedAt = new Date(Math.max(...stamps)).toISOString()
+        }
+        transcripts.push(transcript)
+      }
+    } catch {
+      // 损坏或版本不兼容的数据库跳过
+    } finally {
+      opened.cleanup()
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts
+    .filter((transcript) => {
+      if (seen.has(transcript.id)) return false
+      seen.add(transcript.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
+}
+
 function liveagentText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!Array.isArray(value)) return ''
@@ -4720,6 +5068,8 @@ export function parseTranscriptByAgent(
       throw new Error(
         'Antigravity app sessions live in conversations/<id>.db; use the Antigravity loader',
       )
+    case 'dim':
+      throw new Error('Dim alpha sessions live in dimcode.sqlite; use the Dim loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -6482,6 +6832,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'dim') {
+      const loaded = loadDimTranscripts(env, options.roots?.dim, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'liveagent') {
       const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
       if (loaded.truncated) truncated = true
@@ -6744,6 +7112,14 @@ export function findLocalTranscript(
     const loaded = loadAntigravityTranscripts(
       env,
       options.roots?.antigravity,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'dim') {
+    const loaded = loadDimTranscripts(
+      env,
+      options.roots?.dim,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
