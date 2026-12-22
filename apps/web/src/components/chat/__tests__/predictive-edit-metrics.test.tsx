@@ -116,6 +116,7 @@ describe('Predictive Edit — 接受率埋点(scene=edit_intent)', () => {
   it('「应用」⇒ 上报一条 acceptedCount=1 ∧ scene=edit_intent,且不带 dismissed', async () => {
     const metricBodies = stubFetch('ok')
     render(<Harness initial="hello world" />)
+    fireEvent.focus(textarea())
     await awaitSuggestionBar()
 
     fireEvent.click(screen.getByRole('button', { name: 'predictiveEditApply' }))
@@ -137,6 +138,7 @@ describe('Predictive Edit — 接受率埋点(scene=edit_intent)', () => {
   it('「忽略」(建议展示后用户继续输入而消失)⇒ 上报 acceptedCount=0 ∧ dismissedCount=1', async () => {
     const metricBodies = stubFetch('ok')
     render(<Harness initial="hello world" />)
+    fireEvent.focus(textarea())
     await awaitSuggestionBar()
 
     // 用户没点应用而是继续打字 ⇒ 建议条因 document!==text 消失,即「忽略」终点。
@@ -157,6 +159,7 @@ describe('Predictive Edit — 接受率埋点(scene=edit_intent)', () => {
     stubFetch('throw')
     const onTextChange = vi.fn()
     render(<Harness initial="hello world" onTextChange={onTextChange} />)
+    fireEvent.focus(textarea())
     await awaitSuggestionBar()
 
     fireEvent.click(screen.getByRole('button', { name: 'predictiveEditApply' }))
@@ -171,6 +174,7 @@ describe('Predictive Edit — 接受率埋点(scene=edit_intent)', () => {
     stubFetch('http-500')
     const onTextChange = vi.fn()
     render(<Harness initial="hello world" onTextChange={onTextChange} />)
+    fireEvent.focus(textarea())
     await awaitSuggestionBar()
 
     fireEvent.click(screen.getByRole('button', { name: 'predictiveEditApply' }))

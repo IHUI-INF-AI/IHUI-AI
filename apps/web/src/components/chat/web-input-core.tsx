@@ -138,6 +138,10 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
     // 装配细节:compositionend 必须把 performance.now() 传进 noteCompositionEnd,
     // 否则判据只能退回保守档(见共享层注释),中文发送会复发。
     const [latch, setLatch] = React.useState(INITIAL_COMPOSITION_LATCH)
+    // 预测式编辑只在输入框真正获得焦点(正在编辑)时触发：页面加载即恢复的历史草稿、
+    // 收起的 AI 面板都不该在后台自动打 LLM 预测请求（此前首页每次加载都会发一条
+    // /api/llm/fim/edit-intent 并等 1.5s+，白耗后端与主线程）。
+    const [isInputFocused, setIsInputFocused] = React.useState(false)
     // 装配期取的是本次 keydown 之前的闩锁快照;消费(清闩锁)发生在判据之后,
     // 顺序与共享层用例「收尾闩锁消费过一次之后 ⇒ 恢复提交」一致。
     const isComposing = latch.active
@@ -207,7 +211,13 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
       latencyMs?: number
     } | null>(null)
     React.useEffect(() => {
-      if (!isAuthenticated || !predictiveEditEnabled || isStreaming || text.trim().length === 0) {
+      if (
+        !isAuthenticated ||
+        !predictiveEditEnabled ||
+        !isInputFocused ||
+        isStreaming ||
+        text.trim().length === 0
+      ) {
         return
       }
       const snapshot = text
@@ -237,7 +247,7 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
         clearTimeout(timer)
         controller.abort()
       }
-    }, [text, isStreaming, predictiveEditEnabled, isAuthenticated])
+    }, [text, isStreaming, predictiveEditEnabled, isAuthenticated, isInputFocused])
     // 接受率埋点(B01 票挖出的缺口,2026-10-27 接线):看板的 edit_intent 桶此前**没有生产者**
     // (全仓唯一上报点 CodeEditor.tsx:256 不带 scene ⇒ 全落缺省 completion 桶),
     // 因后端 `rate = accepted/suggestions` 且 suggestions 恒 0 ⇒ 预测器接受率恒空。
@@ -381,6 +391,8 @@ export const WebInputCore = React.forwardRef<WebInputCoreHandle, WebInputCorePro
             setLatch(noteKeyUp)
           }}
           onPaste={onPaste}
+          onFocus={() => setIsInputFocused(true)}
+          onBlur={() => setIsInputFocused(false)}
           placeholder={placeholder}
           rows={DEFAULT_LINES}
           aria-label={placeholder}

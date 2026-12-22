@@ -29,10 +29,18 @@ export function QueryProvider({ children }: { children: ReactNode }) {
   const prevAuth = useRef(isAuthenticated)
   useEffect(() => {
     if (isAuthenticated && !prevAuth.current) {
+      // 只失效「登录前已经拿到的旧数据」与失败态，不再无差别 invalidateQueries()：
+      // 冷启动从 localStorage/静默续期恢复登录态时，各业务查询是在拿到凭据之后才发出的
+      // （dataUpdatedAt 晚于这里的切换时刻），无差别全量失效会把刚并发返回的首页/签到/
+      // 公告/最近会话/模型配置再原样重打一遍，制造第二波请求与整页重渲染。
+      const loginStartedAt = Date.now()
       // timer 清理挂在本 effect 的 cleanup:组件卸载自动取消 pending invalidate;
       // window.setTimeout 明确 DOM 语义(返回 number),避免 Node/DOM 混合类型歧义。
       const timer = window.setTimeout(() => {
-        void queryClient.invalidateQueries()
+        void queryClient.invalidateQueries({
+          predicate: (query) =>
+            query.state.status === 'error' || query.state.dataUpdatedAt < loginStartedAt,
+        })
       }, 250)
       return () => window.clearTimeout(timer)
     }

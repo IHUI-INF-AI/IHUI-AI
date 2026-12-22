@@ -85,6 +85,7 @@ describe('Predictive Edit — 成功落到输入区', () => {
     )
 
     render(<Harness initial="hello world" />)
+    fireEvent.focus(textarea())
 
     const suggestion = await screen.findByTestId(
       'predictive-edit-suggestion',
@@ -114,6 +115,7 @@ describe('Predictive Edit — 总开关(用户意志)', () => {
     vi.stubGlobal('fetch', fetchSpy)
 
     render(<Harness initial="hello world" />)
+    fireEvent.focus(textarea())
 
     // 越过 400ms debounce 仍不得发起 edit-intent 请求。
     await new Promise((r) => setTimeout(r, 900))
@@ -136,6 +138,7 @@ describe('Predictive Edit — 失败静默且不阻塞发送', () => {
     vi.stubGlobal('fetch', fetchSpy)
 
     render(<Harness initial="用一百字以内总结这条新闻：" />)
+    fireEvent.focus(textarea())
 
     await new Promise((r) => setTimeout(r, 900))
     expect(fetchSpy).not.toHaveBeenCalled()
@@ -153,6 +156,7 @@ describe('Predictive Edit — 失败静默且不阻塞发送', () => {
     const onSend = vi.fn()
 
     render(<Harness initial="hello" onSend={onSend} />)
+    fireEvent.focus(textarea())
 
     // 等这一次预测真的走到失败出口(只留调试痕迹),证明不是"还没请求"。
     await waitFor(() => expect(debugSpy).toHaveBeenCalledTimes(1), { timeout: 3000 })
