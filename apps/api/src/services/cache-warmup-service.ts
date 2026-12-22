@@ -1,4 +1,4 @@
-import { errorMessage } from '@ihui/shared/utils/error-messages';
+
 
 type WarmerPriority = 'critical' | 'normal' | 'lazy'
 
@@ -25,67 +25,19 @@ interface ScheduledTask extends WarmerTask {
   lastError: string | null
 }
 
-const PRIORITY_ORDER: Record<WarmerPriority, number> = {
-  critical: 0,
-  normal: 1,
-  lazy: 2,
-}
+
 
 const tasks = new Map<string, ScheduledTask>()
-let backend: CacheBackend | null = null
+
 
 /** 注册一个预热任务。 */
-export function registerWarmer(task: WarmerTask): void {
-  if (tasks.has(task.name)) {
-    throw new Error(`预热任务 "${task.name}" 已存在`)
-  }
-  tasks.set(task.name, {
-    ...task,
-    timer: null,
-    lastRunAt: null,
-    lastKeysWritten: 0,
-    lastError: null,
-  })
-}
+
 
 /** 执行单个预热任务。 */
-async function runTask(task: ScheduledTask): Promise<void> {
-  if (!backend) {
-    task.lastError = '缓存后端未初始化'
-    return
-  }
-  try {
-    const count = await task.load(backend)
-    task.lastKeysWritten = count
-    task.lastRunAt = new Date()
-    task.lastError = null
-  } catch (err) {
-    task.lastError = errorMessage(err)
-  }
-}
+
 
 /** 执行所有预热任务（按优先级排序）。 */
-export async function runWarmup(priority?: WarmerPriority): Promise<{
-  executed: number
-  failed: number
-  totalKeys: number
-}> {
-  const sorted = Array.from(tasks.values()).sort(
-    (a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority],
-  )
-  const filtered = priority ? sorted.filter((t) => t.priority === priority) : sorted
 
-  let executed = 0
-  let failed = 0
-  let totalKeys = 0
-  for (const task of filtered) {
-    await runTask(task)
-    executed++
-    if (task.lastError) failed++
-    totalKeys += task.lastKeysWritten
-  }
-  return { executed, failed, totalKeys }
-}
 
 /** 停止所有定时预热任务。 */
 export function stopScheduledWarmup(): void {

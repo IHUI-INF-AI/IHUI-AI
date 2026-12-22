@@ -17,50 +17,36 @@
 
 'use client'
 
-import * as React from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { Loader2, Pencil, Plus } from 'lucide-react'
-import {
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  TapTarget,
-} from '@ihui/ui-react'
-import { SearchInput } from '@ihui/ui-react/search-input'
-import { cn } from '@/lib/utils'
-import { apiOrThrow } from '@/lib/api'
-import { formatDateTimeFields } from '@/lib/format'
-import {
-  buildInitialValues,
-  compileSpec,
-  formValuesToPayload,
-  pickItems,
-  rowToFormValues,
-  type CompiledColumn,
-  type CompiledCrud,
-  type FormValue,
-  type Translate,
-} from '../spec/compile'
-import { resolveCapabilityRequest } from '../spec/capabilities'
-import { validateSpec, type ValidateResult } from '../spec/validate'
-import { FieldRow } from './fields'
-import { Tooltip } from '@/components/feedback'
-import { RowDeleteButton } from '@/components/common/row-delete-button'
+import * as React from 'react';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useTranslations } from 'next-intl';
+
+import { Loader2, Pencil, Plus } from 'lucide-react';
+
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TapTarget } from '@ihui/ui-react';
+
+import { SearchInput } from '@ihui/ui-react/search-input';
+
+import { cn } from '@/lib/utils';
+
+import { apiOrThrow } from '@/lib/api';
+
+import { formatDateTimeFields } from '@/lib/format';
+
+import { buildInitialValues, compileSpec, formValuesToPayload, pickItems, rowToFormValues, type CompiledColumn, type FormValue, type Translate } from '../spec/compile';
+
+import { resolveCapabilityRequest } from '../spec/capabilities';
+
+import { validateSpec, type ValidateResult } from '../spec/validate';
+
+import { FieldRow } from './fields';
+
+import { Tooltip } from '@/components/feedback';
+
+import { RowDeleteButton } from '@/components/common/row-delete-button';
+
 
 /** 选项值兜底显示:导出包只带值时不至于渲染空标签。 */
 function localizeOptionLabel(value: string, fallback: string): string {
@@ -718,7 +704,5 @@ export function GenericCrudPage({
 }
 
 /** 供调试：把编译结果打印成稳定 JSON（不参与渲染） */
-export function debugCompiled(crud: CompiledCrud): string {
-  return JSON.stringify(crud, null, 2)
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

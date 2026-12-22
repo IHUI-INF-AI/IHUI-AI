@@ -2,13 +2,18 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { AbstractIntlMessages } from 'next-intl'
-import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
-import { mergeNamespace } from './merge-namespace'
+import type { AbstractIntlMessages } from 'next-intl';
+
+
+
+import { mergeNamespace } from './merge-namespace';
+
 // 路由 → 首屏客户端词库命名空间映射（scripts/gen-route-i18n-map.mjs 机械生成：
 // 扫描每个 page 目录及其 import 链上 useTranslations('ns') 的字面量，见 2026-12-14 全路由词库瘦身）。
-import routeNsMap from './route-ns-map.json'
-import shellNs from './shell-ns.json'
+import routeNsMap from './route-ns-map.json';
+
+import shellNs from './shell-ns.json';
+
 
 /**
  * 首屏词库裁剪（2026-12-13）。
@@ -83,7 +88,7 @@ const WEB_SHELL_KEYS = [
   'fileMention',
 ] as const
 
-const SHELL_KEYS = Array.from(new Set<string>([...Object.keys(sharedZhCN), ...WEB_SHELL_KEYS]))
+
 
 /**
  * shared 与 web 两本词库里**同名但子键不同**的命名空间（2026-12-15 立）。
@@ -150,14 +155,7 @@ export function pickHomeMessages(
   return picked
 }
 
-const ROUTE_ALIASES: Record<string, readonly string[]> = {
-  skills: ['skillMarket', 'aiSkillsPage', 'aiSkillDetail'],
-  plugins: ['pluginMarket', 'pluginsStats'],
-  marketplace: ['market', 'pluginMarket'],
-  connectors: ['connectors', 'integrations'],
-  solutions: ['enterprise'],
-  settings: ['appearanceSettings'],
-}
+
 
 /**
  * 全路由首屏词库瘦身（2026-12-14）。
@@ -296,29 +294,3 @@ export function sliceNavMessages(
  * /admin/users → admin*、/news/ai-world → aiWorld*），避免每个路由都把 1.5MB 全量词库
  * 塞进 RSC payload。匹配不到的页面由客户端空闲补全兜底。
  */
-export function routeMessageKeys(
-  pathname: string,
-  allMessages: AbstractIntlMessages,
-): readonly string[] {
-  const path = (pathname.split('?')[0]?.split('#')[0] || '/').replace(/\/+$/, '') || '/'
-  if (path === '/' || path === '/en') return SHELL_KEYS
-  const keys = new Set<string>(SHELL_KEYS)
-  const segments = path.split('/').filter(Boolean)
-  if (segments[0] === 'en') segments.shift()
-  const normalizedSegments = segments
-    .slice(0, 2)
-    .map((s) => s.toLowerCase().replace(/[^a-z0-9]/g, ''))
-    .filter(Boolean)
-  if (normalizedSegments.length === 0) return SHELL_KEYS
-  const aliases = ROUTE_ALIASES[segments[0] ?? ''] ?? []
-  for (const key of Object.keys(allMessages)) {
-    const normalizedKey = key.toLowerCase().replace(/[^a-z0-9]/g, '')
-    if (
-      normalizedSegments.some((seg) => normalizedKey === seg || normalizedKey.startsWith(seg)) ||
-      aliases.includes(key)
-    ) {
-      keys.add(key)
-    }
-  }
-  return Array.from(keys)
-}

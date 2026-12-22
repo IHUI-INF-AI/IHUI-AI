@@ -2,23 +2,19 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { isTauri } from '@/lib/tauri-bridge'
-import { useAiPanelStore } from '@/stores/ai-panel'
-import {
-  getBrowserWorkspaceHandle,
-  loadWorkspaceContextCached,
-  invalidateWorkspaceContextCache,
-  peekWorkspaceContextCache,
-  type WorkspaceContextCacheEntry,
-} from '@/lib/workspace-context-loader'
-import { logger } from '@/lib/logger'
+import { isTauri } from '@/lib/tauri-bridge';
+
+import { useAiPanelStore } from '@/stores/ai-panel';
+
+import { getBrowserWorkspaceHandle, loadWorkspaceContextCached, invalidateWorkspaceContextCache } from '@/lib/workspace-context-loader';
+
+import { logger } from '@/lib/logger';
+
 
 /** 缓存条目形态就是共享层那一份;此处别名只为不打断既有类型引用面。 */
 
 /** 只读诊断出口(与共享层同一份存储,不再自持一份)。 */
-export function getCachedBrowserContext(): WorkspaceContextCacheEntry | null {
-  return peekWorkspaceContextCache()
-}
+
 
 /**
  * 加载浏览器端工作区上下文(2026-08-02 立,阶段 1 核心)。
