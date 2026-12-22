@@ -26,6 +26,10 @@ import { fetchApi } from '@/lib/api'
 import type { ToolCall } from '@ihui/types/chat'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
 import { createPrefixedClientId } from '@/lib/client-id'
+import {
+  openPaidConsentFromError,
+  takePaidConsentToken,
+} from '@/stores/ai-paid-consent-dialog'
 
 type MediaModelKind = 'image' | 'video' | 'speech' | 'asr' | 'ocr'
 
@@ -236,31 +240,61 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
   }
 
   if (kind === 'image') {
-    let imageUrl: string | undefined
-    let failure = ''
-    try {
-      const res = await generateImage({ prompt: text, model })
-      if (!res.success) failure = res.error || '图像生成失败'
-      else imageUrl = res.data?.imageUrl
-      if (!imageUrl && !failure) failure = '图像生成失败: 服务端未返回图片地址'
-    } catch (e) {
-      failure = errorMessageOr(e, '图像生成失败')
-    }
-    if (imageUrl) {
+    const runImageGeneration = async (paidConsentToken?: string): Promise<boolean> => {
+      let imageUrl: string | undefined
+      let failure = ''
+      let blockedCode: string | undefined
+      try {
+        const res = await generateImage({
+          prompt: text,
+          model,
+          ...(paidConsentToken ? { paidConsentToken } : {}),
+        })
+        if (!res.success) {
+          failure = res.error || '图像生成失败'
+          blockedCode = res.errorCode
+        } else {
+          imageUrl = res.data?.imageUrl
+        }
+        if (!imageUrl && !failure) failure = '图像生成失败: 服务端未返回图片地址'
+      } catch (e) {
+        failure = errorMessageOr(e, '图像生成失败')
+      }
+      if (imageUrl) {
+        deps.updateToolCall(assistantId, toolCallId, {
+          status: 'success',
+          image_url: imageUrl,
+          result: { image_url: imageUrl },
+        })
+        deps.persist(`已生成图像：${text}`, 'assistant')
+        return true
+      }
       deps.updateToolCall(assistantId, toolCallId, {
-        status: 'success',
-        image_url: imageUrl,
-        result: { image_url: imageUrl },
+        status: 'error',
+        isError: true,
+        error: failure,
+        result: { error: failure },
       })
-      deps.persist(`已生成图像：${text}`, 'assistant')
-      return true
+      if (blockedCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        openPaidConsentFromError(
+          blockedCode,
+          { providerCode: 'swiftapi_image', modelId: model },
+          failure,
+          assistantId,
+          async () => {
+            const token = takePaidConsentToken(model)
+            deps.updateToolCall(assistantId, toolCallId, {
+              status: 'running',
+              isError: false,
+              error: '',
+            })
+            await runImageGeneration(token)
+          },
+        )
+      }
+      return false
     }
-    deps.updateToolCall(assistantId, toolCallId, {
-      status: 'error',
-      isError: true,
-      error: failure,
-      result: { error: failure },
-    })
+    await runImageGeneration()
     return true
   }
 

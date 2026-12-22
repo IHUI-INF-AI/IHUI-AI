@@ -19,6 +19,7 @@ import {
   loadPaidChannelPolicy,
   PaidChannelNotAuthorizedError,
 } from './ai-paid-channel-policy.js'
+import { verifyPaidChannelConsentToken } from './ai-paid-channel-consent-token.js'
 
 export function isSwiftApiImageModel(bareModel: string): boolean {
   return bareModel.trim().toLowerCase().startsWith('gpt-image-')
@@ -41,6 +42,10 @@ interface SwiftApiImageInput {
   size?: string
   ratio?: string
   n?: number
+  /** 当前登录用户 ID，用于校验运行时单次同意短票归属。 */
+  userId?: string
+  /** 管理员在确认弹窗同意后签发的一次性短票。 */
+  consentToken?: string
 }
 
 /**
@@ -63,7 +68,16 @@ export async function generateSwiftApiImage(input: SwiftApiImageInput): Promise<
     throw new Error('智汇AI 生图通道未配置(swiftapi_image)')
   }
   const policy = await loadPaidChannelPolicy()
-  if (!isPaidChannelCandidateAllowed(policy, 'swiftapi_image', input.model)) {
+  let allowed = isPaidChannelCandidateAllowed(policy, 'swiftapi_image', input.model)
+  if (!allowed && input.userId) {
+    allowed = await verifyPaidChannelConsentToken(
+      input.consentToken,
+      input.userId,
+      'swiftapi_image',
+      input.model,
+    )
+  }
+  if (!allowed) {
     throw new PaidChannelNotAuthorizedError(
       `平台付费生图模型「${input.model}」尚未获得管理员授权，已拦截`,
     )

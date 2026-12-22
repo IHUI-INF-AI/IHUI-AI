@@ -74,6 +74,8 @@ interface GenerateImageInput {
   imageUrl?: string
   /** 2026-11-21:选中的图像模型(选择器里选了 agnes-image-* 时透传,缺位走上游默认档) */
   model?: string
+  /** 管理员在运行时确认弹窗同意后签发的一次性付费模型短票 */
+  paidConsentToken?: string
 }
 
 /** 公开图库 — GET /api/image-gen/gallery */
@@ -99,9 +101,11 @@ export async function getFavoriteImages<T = ImageGenFavoriteItem>(
 
 /** 创建图像生成任务 — POST /api/image-gen/generate(201 `{ item, imageUrl }`) */
 export async function generateImage(input: GenerateImageInput): Promise<ApiResult<ImageGenResult>> {
+  const { paidConsentToken, ...body } = input
   return fetchApi<ImageGenResult>('/api/image-gen/generate', {
     method: 'POST',
-    body: JSON.stringify(input),
+    headers: paidConsentToken ? { 'x-ihui-paid-consent': paidConsentToken } : undefined,
+    body: JSON.stringify(body),
   })
 }
 

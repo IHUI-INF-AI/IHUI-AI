@@ -22,6 +22,7 @@ import {
 } from '../../services/media-billing.js'
 import { bareMediaModelId, isExecutableMediaModel } from '@ihui/shared'
 import { generateSwiftApiImage, isSwiftApiImageModel } from '../../services/swiftapi-image.js'
+import { PaidChannelNotAuthorizedError } from '../../services/ai-paid-channel-policy.js'
 
 /** Agnes 图像端点支持的尺寸档(1K/2K/3K/4K);其余形态(如 1024x1024)不透传,避免上游 400。 */
 const AGNES_SIZE_TIERS = new Set(['1K', '2K', '3K', '4K'])
@@ -184,9 +185,26 @@ export const imageGenRoutes: FastifyPluginAsync = async (server) => {
         if (isSwiftApiImageModel(model)) {
           // 2026-12-14:SwiftAPI GPT Image 通道(与 Agnes 并列,key/网关从 DB 现读)
           let raw: unknown
+          const consentHeader = request.headers['x-ihui-paid-consent']
+          const consentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
           try {
-            raw = await generateSwiftApiImage({ model, prompt: content, size })
+            raw = await generateSwiftApiImage({
+              model,
+              prompt: content,
+              size,
+              userId: request.userId,
+              consentToken: typeof consentToken === 'string' ? consentToken : undefined,
+            })
           } catch (e) {
+            if (e instanceof PaidChannelNotAuthorizedError) {
+              if (holdActive) {
+                holdActive = false
+                await releaseMediaPointsHold(request)
+              }
+              return reply
+                .status(403)
+                .send(error(403, e.message, 'PAID_CHANNEL_NOT_AUTHORIZED'))
+            }
             const msg = e instanceof Error ? e.message : '智汇AI 生图失败'
             return reply.status(502).send(error(502, msg.slice(0, 300)))
           }
