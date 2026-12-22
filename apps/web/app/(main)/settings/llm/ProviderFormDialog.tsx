@@ -41,11 +41,8 @@ import {
   Switch,
 } from '@ihui/ui-react'
 import { PasswordInput } from '@/components/ui/password-input'
-import {
-  formatLlmContextLength,
-  llmProtocolI18nKey,
-  pickLlmTemplateConfig,
-} from '@ihui/shared/utils/llm-templates'
+import { llmProtocolI18nKey, pickLlmTemplateConfig } from '@ihui/shared/utils/llm-templates'
+import { formatContextWindow } from '@ihui/shared/utils/format'
 
 import {
   autoConfigureProviderV2,
@@ -356,7 +353,7 @@ export function ProviderFormDialog({
                   {tpl.defaultModelId || '—'}
                 </dd>
                 <dt className="text-muted-foreground">{t('contextLength')}</dt>
-                <dd>{formatLlmContextLength(tpl.defaultContextLength)}</dd>
+                <dd>{formatContextWindow(tpl.defaultContextLength)}</dd>
                 <dt className="text-muted-foreground">{t('protocol')}</dt>
                 <dd>{protocolLabel(form.apiFormat)}</dd>
               </dl>

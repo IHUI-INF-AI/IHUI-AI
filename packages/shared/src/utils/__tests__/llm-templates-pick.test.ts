@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatLlmContextLength, llmProtocolI18nKey, pickLlmTemplateConfig } from '../llm-templates'
+import { llmProtocolI18nKey, pickLlmTemplateConfig } from '../llm-templates'
 
 const TEMPLATES = [
   {
@@ -47,16 +47,6 @@ describe('pickLlmTemplateConfig', () => {
       baseUrlOverride: '',
       apiFormat: 'openai_chat',
     })
-  })
-})
-
-describe('formatLlmContextLength', () => {
-  it('按 K / M 紧凑展示并兜底空值', () => {
-    expect(formatLlmContextLength(64000)).toBe('64K')
-    expect(formatLlmContextLength(200000)).toBe('200K')
-    expect(formatLlmContextLength(1000000)).toBe('1M')
-    expect(formatLlmContextLength(0)).toBe('—')
-    expect(formatLlmContextLength(undefined)).toBe('—')
   })
 })
 

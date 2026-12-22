@@ -134,85 +134,6 @@ export function hasPresetTemplate(vendor: string | null | undefined): boolean {
   return providerToTemplateCode(vendor) !== null
 }
 
-/**
- * 平台模板代码列表(用户可基于这些模板创建 LLM 配置)。
- *
- * 注意(2026-08-27 修复):本列表**不**代表"已配置/有配额"——
- * 前端 model-selector 判断某模型是否有配额必须基于用户实际创建的配置
- * (见 BACKEND_BUILTIN_FREE_CODES),不得全量注入本列表,否则所有预置模板
- * 厂商(openai/anthropic 等)都会绕过配额过滤被展示。
- *
- * 来源:apps/api/src/utils/platform-templates.ts PLATFORM_TEMPLATES。
- */
-export const PRESET_TEMPLATE_CODES: string[] = [
-  'deepseek',
-  'zhipu',
-  'alibaba',
-  'moonshot',
-  'bytedance',
-  'siliconcloud',
-  'modelscope',
-  'minimax',
-  'openai',
-  'anthropic',
-  'google',
-  'xai',
-  'baidu',
-  'hunyuan',
-  'stepfun',
-  'spark',
-  'baichuan',
-  'yi',
-  'sensenova',
-  'skywork',
-  'internlm',
-  'agnes',
-  'zai',
-  'mimo',
-  'longcat',
-  'pangu',
-  'infini',
-  'ai360',
-  'openbmb',
-  'mistral',
-  'cohere',
-  'meta',
-  'perplexity',
-  'ai21',
-  'upstage',
-  'writer',
-  'groq',
-  'together',
-  'fireworks',
-  'cerebras',
-  'sambanova',
-  'huggingface',
-  'openrouter',
-  'deepinfra',
-  'vercel',
-  'github',
-  'nvidia',
-  'novita',
-  'nebius',
-  'hyperbolic',
-  'lambda',
-  'baseten',
-  'featherless',
-  'parasail',
-  'friendli',
-  'scaleway',
-  'requesty',
-  'crusoe',
-  'ovhcloud',
-  'alibaba_intl',
-  'ollama',
-  'lmstudio',
-  'llamacpp',
-  'vllm',
-  'xinference',
-  'custom',
-]
-
 /** 模板选择所需的最小数据形状(API 模板、RN 视图模型均满足) */
 export interface LlmTemplatePickSource {
   code: string
@@ -247,14 +168,6 @@ export function pickLlmTemplateConfig(
     baseUrlOverride: tpl?.baseUrl ?? '',
     apiFormat,
   }
-}
-
-/** 上下文长度紧凑展示(128000 → 128K,1000000 → 1M) */
-export function formatLlmContextLength(n: number | null | undefined): string {
-  if (!Number.isFinite(n) || !n || n <= 0) return '—'
-  if (n >= 1_000_000) return `${Number((n / 1_000_000).toFixed(1))}M`
-  if (n >= 1000) return `${Math.round(n / 1000)}K`
-  return String(n)
 }
 
 export type LlmProtocolI18nKey =
