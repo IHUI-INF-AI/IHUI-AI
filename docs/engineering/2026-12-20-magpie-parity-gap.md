@@ -705,3 +705,10 @@
 - **实现**：`AuthenticatedApiKey` 增加可选 `name`；`api-key-auth.ts` 主 Key 与分享 Key 两条鉴权分支从 `developer_api_keys.name` 写入上下文 `name`（分享走源 Key 名称）；`v1-public.ts`、`v1-responses.ts`、`v1-messages.ts` 的 Key 上下文接口补 `name?`，拿到 Key 后立即写入 `magpieUsageMeta.gateway_key_name`，经既有计费链路映射为 OTLP 的 `gatewayKeyName`，无需调用方在 metadata 手动透传。
 - **验证读数**：鉴权插件与三条协议路由 4 文件 ESLint 0 错；相关用量/流式计时/OTLP 测试 30 条通过（随后复跑）。
 - **边界说明**：`gateway_key_name` 仅来自 `developer_api_keys.name`，匿名/无名称 Key 不写该属性；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 228 批（2026-12-22）：Langfuse `cost_details` 按既有汇率折算为美元口径
+
+- **参考范围**：Magpie 的 Langfuse OTLP 导出 `langfuse.observation.cost_details`（Langfuse 按 USD 计费口径展示）。
+- **实现**：网关计费结果 `otelCostDetails` 原先直接把人民币「元」数值写入 `input/output/total`；改为在 `relay-billing-service.ts` 内复用既有唯一汇率出口 `usdToCny()`（`AI_PRICE_USD_TO_CNY`，默认 7.2），把 `分 → 美元` 按 `Math.round((cents / fx) * 100) / 10_000` 四位小数折算后再写 `cost_details`，不新增第二份汇率配置。计费文件按 `git show HEAD:` 重建干净 blob，仅覆盖本批改动，避免带入工作树并发污染。
+- **验证读数**：OTLP 导出单测 15 条（含 `cost_details` JSON 断言）通过；计费干净 blob 相对 HEAD 仅本批 4 行替换。
+- **边界说明**：折算依赖 `AI_PRICE_USD_TO_CNY` 汇率配置，非实时行情；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

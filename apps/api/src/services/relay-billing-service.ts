@@ -1558,11 +1558,12 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     pricingSource = cost.source
     relayCost = cost
     if (!failureZeroed && cost.source !== 'unavailable') {
-      const yuan = (cents: number): number => Math.round(cents * 100) / 10_000
+      const fx = usdToCny()
+      const toUsd = (cents: number): number => Math.round((cents / fx) * 100) / 10_000
       otelCostDetails = {
-        input: yuan(cost.inputCostCents + cost.cacheReadCostCents + cost.cacheCreationCostCents),
-        output: yuan(cost.outputCostCents),
-        total: yuan(cost.totalCostCents),
+        input: toUsd(cost.inputCostCents + cost.cacheReadCostCents + cost.cacheCreationCostCents),
+        output: toUsd(cost.outputCostCents),
+        total: toUsd(cost.totalCostCents),
       }
     }
   }
