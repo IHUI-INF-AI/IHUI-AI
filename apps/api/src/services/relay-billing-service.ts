@@ -42,6 +42,7 @@ import {
   zhihuiValueTransactions,
 } from '@ihui/database'
 import { getCurrentTierMultiplier } from './tiered-pricing-service.js'
+import { recordMagpieLocalUsage } from './relay-magpie-stats.js'
 // 分时(高峰/低谷)倍率(2026-09-16 立):命中规则时作为倍率链最后一环叠加,无规则 = 1
 import { resolvePeakMultiplier } from './peak-pricing-service.js'
 // API 订阅窗口配额(2026-09-16 立):订阅用户除 Key 余额外,还受日/周/月窗口额度约束
@@ -1569,6 +1570,19 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
   // 会导致 unhandledRejection(Node 15+ 默认退出进程)。billing 埋点失败不应影响主链路。
   try {
     const result = await recordCallInternal(input)
+    if (input.status !== 'error') {
+      try {
+        const meta = input.metadata && typeof input.metadata === 'object' ? input.metadata : {}
+        const protocol = typeof meta['protocol'] === 'string' ? meta['protocol'] : undefined
+        recordMagpieLocalUsage({
+          providerCode: input.providerCode,
+          model: input.model,
+          route: protocol,
+        })
+      } catch {
+        /* 本机匿名统计失败不影响计费主链路 */
+      }
+    }
     // F-185:share token 的真实 token 消耗按同一份 usage 回写 used_total_tokens,
     // 否则 maxTotalTokens 恒不生效。仅 share 凭据触发,普通 Key 零额外查询。
     const shareId = currentPrincipalScope()?.request?.apiKey?.shareId
