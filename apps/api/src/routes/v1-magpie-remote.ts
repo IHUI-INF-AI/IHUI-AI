@@ -57,6 +57,14 @@ import {
   type MagpieRouteChange,
 } from '../services/relay-magpie-route-events.js'
 import { waitForMagpieSessionRoute } from '../services/relay-magpie-route-state.js'
+import {
+  AgentConfigRequestError,
+  REMOTE_AGENT_IDS,
+  buildAgentConfigFiles,
+  normalizeGatewayUrl,
+  normalizeKeyEnv,
+  type RemoteAgentId,
+} from '../services/relay-agent-config-files.js'
 
 interface ApiKeyLike {
   id: string
@@ -99,6 +107,10 @@ function sendError(reply: FastifyReply, err: unknown) {
 
 function queryText(value: unknown, max = 200): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
+}
+
+function isRecordBody(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
 }
 
 const quotaRefreshedAt = new Map<string, number>()
@@ -237,6 +249,60 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
         const credit = queryText(q.credit ?? body.credit, 200)
         return reply.send(await resetCodexQuotaForCaller(caller, user, credit || undefined))
       } catch (err) {
+        return sendError(reply, err)
+      }
+    },
+  )
+
+  // 远端 Agent 配置文件生成（2026-12-22，第 256 批，对标 Magpie POST /v1/magpie/agent-config）：
+  // 只接受完整权限网关 Key，拒绝任何浏览器页面（Origin / Sec-Fetch-*），不落 Key 明文、不写服务器本机目录。
+  server.post(
+    '/v1/magpie/agent-config',
+    { preHandler: [requireApiKeyAuth] },
+    async (request, reply) => {
+      const caller = callerOf(request, reply)
+      if (!caller) return reply
+      if (hasBrowserHeaders(request.headers as Record<string, unknown>)) {
+        return reply.status(403).send({
+          code: 403,
+          error: 'agent_config_forbidden',
+          message: '浏览器页面不能调用 Agent 配置生成接口',
+        })
+      }
+      try {
+        await assertMagpieFullAccess(caller)
+        const body = isRecordBody(request.body) ? request.body : {}
+        const rawAgent = typeof body.agent === 'string' ? body.agent.trim() : ''
+        if (!REMOTE_AGENT_IDS.includes(rawAgent as RemoteAgentId)) {
+          return reply.status(422).send({
+            code: 422,
+            error: 'agent_config_unsupported',
+            message: '该 Agent 暂不支持生成远端配置',
+            available: [...REMOTE_AGENT_IDS],
+          })
+        }
+        const models = Array.isArray(body.models)
+          ? body.models.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+          : []
+        const model =
+          typeof body.model === 'string' && body.model.trim() ? body.model.trim() : models[0] || ''
+        const gateway = normalizeGatewayUrl(body.gateway)
+        const keyEnv = normalizeKeyEnv(body.key_env ?? body.keyEnv)
+        const result = buildAgentConfigFiles({
+          agent: rawAgent as RemoteAgentId,
+          gateway,
+          keyEnv,
+          model,
+        })
+        return reply.send(result)
+      } catch (err) {
+        if (err instanceof AgentConfigRequestError) {
+          return reply.status(err.statusCode).send({
+            code: err.statusCode,
+            error: err.statusCode === 400 ? 'bad_request' : 'agent_config_failed',
+            message: err.message,
+          })
+        }
         return sendError(reply, err)
       }
     },
