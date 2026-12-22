@@ -1349,3 +1349,15 @@
   - `apps/api/tests/relay-upstream-forwarder-f616-617-670.test.ts`：新增 `extractFailureUsage` 三种厂商格式与非法/空用量用例。
 - **验证读数**：隔离 Vitest 计费单测 **36/36 通过**；转发器新增纯函数用例通过（该旧测试文件另有 3 条既有断言与远端 forwarder 返回 `attempts`/Pollinations 鉴权新行为不一致，非本批引入）；隔离 TypeScript 改动服务 **0 诊断**（依赖图既有基线诊断 10 条）；Prettier 通过。
 - **边界说明**：本批为纯后端网关账本能力，无 Web/RN 页面改动；只对 `recordCall` 收到 `otel_attempts` 的调用链生效（当前 chat 主路径完整携带，Responses/Messages 直连链无转发尝试时不产生 handed_on 行）；失败响应体未带用量时不估算 token；独立行成本记 0（平台未向用户收费），vendor 实际 billed 若未来需要人民币成本换算需另接定价；不改变用户余额和现有统计聚合口径。
+
+### 第 291 批（2026-12-23）：原生透传接入隐私掩码与流式占位符还原
+
+- **缺口与目标**：上游 Magpie 在 Settings › Privacy & Security 开启 masking 时，原生透传的 JSON 请求体先做隐私掩码，再在响应里把占位符还原为原文；非 JSON 请求体直接拒绝，掩码命中阻断或服务不可用返回 503 且不发送上游。此前本仓隐私掩码只接在通用转发链，原生透传仍原样外发敏感内容。
+- **实现**：
+  - `apps/api/src/services/relay-privacy-mask.ts`：`PrivacyMaskSession` 新增 `maskValueAsync(value, env)`，字符串走异步 `maskTextAsync`，数组与对象深度递归，供任意 JSON 请求体复用同一套掩码与占位符表；导出 `PlaceholderStreamUnmasker` 给原生透传流式还原复用，不另写占位符解析；顺带补齐 `maskMinedEntities` 的数组下标空值判断。
+  - `apps/api/src/services/relay-magpie-native.ts`：新增 `parseNativeJsonBody`（空体放行 `undefined`、非法 JSON 判定失败）与 `encodeNativeJsonBody`；新增 `NativeSsePrivacyUnmasker`，对 OpenAI `choices[].delta.content/reasoning(_content)/tool_calls[].function.arguments`、Anthropic `content_block_delta` 的 `text/thinking/partial_json`、Gemini `candidates[].content.parts[].text` 分别维护占位符缓冲，支持占位符被拆到相邻 SSE 事件或网络分片时跨帧拼接还原，收尾按对应协议补发残留字段；非增量字段与错误对象按整串还原。
+  - `apps/api/src/routes/v1-magpie-native.ts`：开启 `RELAY_PRIVACY_MASK` 时请求体必须是 JSON（否则 400 `native_json_required`），用共享掩码会话处理后再签名发上游，并强制上游 `content-type: application/json`；命中 `block` 返回 503 `privacy_mask_blocked`，掩码异常返回 503 `privacy_mask_unavailable`，均不调用上游；SSE 响应走 `NativeSsePrivacyUnmasker` 边收边还原，JSON/文本响应缓冲后整体还原（受 32MB 上限保护），二进制响应原样透传；调用流水在成功与上游不可达两处都带 `extraMetadata.privacyMasked` 命中摘要，不含原文。
+  - `apps/api/src/services/relay-magpie-native-log.ts`：`MagpieNativeCallRecord` 增加 `extraMetadata`，写入 `metadata` 时展开。
+  - `apps/api/tests/relay-magpie-native.test.ts`：新增 5 条用例覆盖非 JSON 请求拒发、请求掩码且占位符跨分片 SSE 还原、非流式 JSON 整体还原、`block` 阻断 503 不发上游、SSE 还原器 flush 合成事件及 `parseNativeJsonBody` 三种输入。
+- **验证读数**：隔离 Vitest 2 文件 **32/32 通过**（原生透传 19/19、用量汇总 13/13）；隔离 TypeScript 改动文件 **0 诊断**（依赖图既有基线诊断 3 条）；Prettier 通过。
+- **边界说明**：本批为纯后端原生透传能力，无 Web/RN 页面改动、无页面截图；非 JSON 请求体仅在掩码开启时拒绝，掩码关闭时保持原样透传；流式还原按协议已知增量字段处理，未知自定义厂商 SSE 字段才按整串兜底；流中读到一半断开时，已洗出的原文无法撤回，与上游原始流语义一致；隐私摘要只记命中数量与类型，不记敏感原文或占位符映射；复用共享隐私掩码与占位符还原器，未新增第二套规则表。

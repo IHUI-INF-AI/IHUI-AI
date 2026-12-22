@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify from 'fastify'
 import {
+  NativeSsePrivacyUnmasker,
   NativeUsageCapture,
   buildMagpieNativeTargetUrl,
   decodeMagpieNativePath,
@@ -14,8 +15,10 @@ import {
   isNativeResponseHeaderDropped,
   nativeQueryWithoutGatewayKey,
   parseMagpieNativeRawUrl,
+  parseNativeJsonBody,
   signNativeRequestHeaders,
 } from '../src/services/relay-magpie-native.js'
+import { createPrivacyMaskSession } from '../src/services/relay-privacy-mask.js'
 
 const mocks = vi.hoisted(() => ({
   assertFull: vi.fn(),
@@ -351,7 +354,10 @@ describe('Magpie 原生透传 HTTP 路由', () => {
   it('GET 透传：主机级拼接、去网关 key、剥离调用方凭据、流回响应并记录用量', async () => {
     mocks.getTarget.mockResolvedValue(OPENAI_TARGET)
     fetchMock.mockImplementation(async () => {
-      const headers = new Headers({ 'content-type': 'application/json', 'x-vendor': 'yes' })
+      const headers = new Headers({
+        'content-type': 'application/json',
+        'x-vendor': 'yes',
+      })
       headers.set('set-cookie', 'upstream=1')
       return new Response(
         JSON.stringify({
@@ -471,10 +477,16 @@ describe('Magpie 原生透传 HTTP 路由', () => {
   it('Gemini 协议用 x-goog-api-key 签名', async () => {
     mocks.getTarget.mockResolvedValue(GEMINI_TARGET)
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ candidates: [], usageMetadata: { totalTokenCount: 0 } }), {
-        status: 200,
-        headers: { 'content-type': 'application/json' },
-      }),
+      new Response(
+        JSON.stringify({
+          candidates: [],
+          usageMetadata: { totalTokenCount: 0 },
+        }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      ),
     )
     const res = await api.inject({
       method: 'POST',
@@ -488,7 +500,9 @@ describe('Magpie 原生透传 HTTP 路由', () => {
     expect(headers['x-goog-api-key']).toBe('gk-secret')
     expect(headers.authorization).toBeUndefined()
     await vi.waitFor(() => expect(mocks.record).toHaveBeenCalledTimes(1))
-    expect(mocks.record.mock.calls[0]?.[0]).toMatchObject({ usageUnknown: true })
+    expect(mocks.record.mock.calls[0]?.[0]).toMatchObject({
+      usageUnknown: true,
+    })
   })
 
   it('受限 Key、账号型供应商、Select none、路径穿越、停用模型与未授权都拒绝且不请求上游', async () => {
@@ -571,7 +585,11 @@ describe('Magpie 原生透传 HTTP 路由', () => {
     let res = await api.inject({
       method: 'POST',
       url: '/v1/magpie/native/ark/images/generations?key=gw',
-      headers: { ...authHeaders, 'content-type': 'application/json', 'x-custom': 'drop-me' },
+      headers: {
+        ...authHeaders,
+        'content-type': 'application/json',
+        'x-custom': 'drop-me',
+      },
       payload: '{"model":"doubao-seedream","prompt":"cat"}',
     })
     expect(res.statusCode).toBe(200)
@@ -629,5 +647,190 @@ describe('Magpie 原生透传 HTTP 路由', () => {
       ok: false,
       errorMessage: 'Vendor AI answered 401',
     })
+  })
+})
+
+describe('Magpie 原生透传隐私掩码', () => {
+  const api = Fastify({ logger: false })
+  const originalFetch = globalThis.fetch
+  const fetchMock = vi.fn()
+  const savedEnv = {
+    mask: process.env.RELAY_PRIVACY_MASK,
+    action: process.env.RELAY_PRIVACY_MASK_ACTION,
+  }
+
+  beforeAll(async () => {
+    await api.register(v1MagpieNativeRoutes)
+    await api.ready()
+  })
+
+  beforeEach(() => {
+    mocks.assertFull.mockReset().mockResolvedValue(undefined)
+    mocks.getTarget.mockReset().mockResolvedValue(OPENAI_TARGET)
+    mocks.record.mockReset().mockResolvedValue(undefined)
+    fetchMock.mockReset()
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    process.env.RELAY_PRIVACY_MASK = '1'
+    delete process.env.RELAY_PRIVACY_MASK_ACTION
+  })
+
+  afterAll(async () => {
+    await api.close()
+    globalThis.fetch = originalFetch
+    if (savedEnv.mask === undefined) delete process.env.RELAY_PRIVACY_MASK
+    else process.env.RELAY_PRIVACY_MASK = savedEnv.mask
+    if (savedEnv.action === undefined) delete process.env.RELAY_PRIVACY_MASK_ACTION
+    else process.env.RELAY_PRIVACY_MASK_ACTION = savedEnv.action
+  })
+
+  it('开启掩码后非 JSON 请求体返回 400 且不发上游', async () => {
+    const res = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/native/vendor/v1/chat/completions',
+      headers: {
+        authorization: 'Bearer test',
+        'content-type': 'application/json',
+      },
+      payload: 'not-json-body',
+    })
+    expect(res.statusCode).toBe(400)
+    expect(res.json().errorCode).toBe('native_json_required')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('请求 JSON 被掩码，SSE 跨事件拆分占位符仍还原为原文', async () => {
+    let placeholder = ''
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      const sent = JSON.parse(Buffer.from(init.body as Uint8Array).toString('utf8'))
+      const content: string = sent.messages[0].content
+      expect(content).not.toContain('alice@example.com')
+      const match = content.match(/\{\{EMAIL_\d+\}\}/)
+      expect(match).not.toBeNull()
+      placeholder = match![0]
+      const splitAt = Math.max(1, Math.floor(placeholder.length / 2))
+      const enc = new TextEncoder()
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          const line = `data: {"choices":[{"index":0,"delta":{"content":"已发给 ${placeholder} 请查收"}}]}\n\n`
+          controller.enqueue(enc.encode(line.slice(0, line.indexOf(placeholder) + splitAt)))
+          controller.enqueue(enc.encode(line.slice(line.indexOf(placeholder) + splitAt)))
+          controller.close()
+        },
+      })
+      return new Response(stream, {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+      })
+    })
+
+    const res = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/native/vendor/v1/chat/completions',
+      headers: {
+        authorization: 'Bearer test',
+        'content-type': 'text/plain',
+      },
+      payload: JSON.stringify({
+        model: 'vendor/model-x',
+        stream: true,
+        messages: [{ role: 'user', content: '联系 alice@example.com 请查收' }],
+      }),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.body).toContain('已发给 alice@example.com 请查收')
+    expect(res.body).not.toContain(placeholder)
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    expect((init.headers as Record<string, string>)['content-type']).toBe('application/json')
+
+    await vi.waitFor(() => expect(mocks.record).toHaveBeenCalledTimes(1))
+    const record = mocks.record.mock.calls[0]?.[0] as Record<string, unknown>
+    expect(JSON.stringify(record)).not.toContain('alice@example.com')
+    expect(record).toMatchObject({
+      model: 'vendor/model-x',
+      ok: true,
+      extraMetadata: { privacyMasked: expect.objectContaining({ hits: 1 }) },
+    })
+  })
+
+  it('非流式 JSON 响应整体还原占位符，命中阻断规则返回 503 不发上游', async () => {
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      const sent = JSON.parse(Buffer.from(init.body as Uint8Array).toString('utf8'))
+      const placeholder = sent.messages[0].content.match(/\{\{EMAIL_\d+\}\}/)[0]
+      return new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                role: 'assistant',
+                content: `回信地址 ${placeholder}`,
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      )
+    })
+    let res = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/native/vendor/v1/chat/completions',
+      headers: {
+        authorization: 'Bearer test',
+        'content-type': 'application/json',
+      },
+      payload: JSON.stringify({
+        messages: [{ role: 'user', content: 'bob@example.com' }],
+      }),
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json().choices[0].message.content).toBe('回信地址 bob@example.com')
+
+    process.env.RELAY_PRIVACY_MASK_ACTION = 'block'
+    fetchMock.mockClear()
+    res = await api.inject({
+      method: 'POST',
+      url: '/v1/magpie/native/vendor/v1/chat/completions',
+      headers: {
+        authorization: 'Bearer test',
+        'content-type': 'application/json',
+      },
+      payload: JSON.stringify({
+        messages: [{ role: 'user', content: 'carol@example.com' }],
+      }),
+    })
+    expect(res.statusCode).toBe(503)
+    expect(res.json().errorCode).toBe('privacy_mask_blocked')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('SSE 还原器把未完成的占位符在 flush 时补发为合成事件', () => {
+    const session = createPrivacyMaskSession()
+    const masked = session.maskText('尾段 alice@example.com')
+    const placeholder = masked.match(/\{\{EMAIL_\d+\}\}/)![0]
+    const unmasker = new NativeSsePrivacyUnmasker(session, 'openai')
+    const firstHalf = masked.slice(0, masked.indexOf(placeholder) + 4)
+    const secondHalf = masked.slice(masked.indexOf(placeholder) + 4)
+    const first = unmasker.push(
+      `data: {"choices":[{"index":0,"delta":{"content":${JSON.stringify(firstHalf)}}}]}\n\n`,
+    )
+    const second = unmasker.push(
+      `data: {"choices":[{"index":0,"delta":{"content":${JSON.stringify(`${secondHalf} {`)}}}]}\n\n`,
+    )
+    const rest = unmasker.flush()
+    expect(first + second + rest).toContain('alice@example.com')
+    expect(first + second + rest).toContain('尾段')
+    expect(rest).toContain('{')
+    expect(first + second).not.toContain('{{')
+  })
+
+  it('parseNativeJsonBody 区分空体、合法 JSON 与非法 JSON', () => {
+    expect(parseNativeJsonBody(undefined)).toEqual({
+      ok: true,
+      value: undefined,
+    })
+    expect(parseNativeJsonBody(Buffer.from('{"a":1}'))).toEqual({
+      ok: true,
+      value: { a: 1 },
+    })
+    expect(parseNativeJsonBody(Buffer.from('{oops'))).toEqual({ ok: false })
   })
 })
