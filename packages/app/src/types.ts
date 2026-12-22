@@ -471,7 +471,6 @@ export type {
   CoursePlanetScreenProps,
   DevEnterCoverScreenProps,
   DistributionOrderListScreenProps,
-  KnowledgePlanetScreenProps,
   LearnCategory,
   LearnScreenProps,
   MoreCourseScreenProps,

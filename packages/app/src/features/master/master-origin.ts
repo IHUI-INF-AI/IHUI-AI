@@ -186,7 +186,6 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-user/edu-child/schedule/index': { pathname: '/schedule' },
   'pkg-user/following/index': { pathname: '/following' },
   'pkg-user/invoices/index': { pathname: '/settings/billing' },
-  'pkg-user/knowledge-planet/index': { pathname: '/knowledge-planet' },
   'pkg-user/subagents/index': { pathname: '/subagents' },
   'pkg-user/subscriptions/index': { pathname: '/subscriptions' },
   'pkg-user/support/index': { pathname: '/support' },

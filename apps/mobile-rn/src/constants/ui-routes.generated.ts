@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: unknown
-// inputsSha256: 5da4dbce4dafcb6e0913cbf904cc3c0796ca238edc422340432d3ed6523e4c7e
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 720d198a5a489f5b6d9a7622fa861123b3c742d37b3dd559d83529bf9f5fab94
-// input: apps/mobile-rn/src/navigation/linking.ts 3db6a8c3ea8d8664cb54e18c637405bf918b124d92883ef727fb3ca0069c3928
+// sourceCommit: 70126d7475686c62cd404119ff190057fba5190d
+// inputsSha256: 03fdf3d3650acccf85468f56dd4ba5f986e20ff76f3f379c60cde0113178a391
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx bf3098e415f415ae8aff64675d04ee236da3d06022f4f953ab2120cdb7575105
+// input: apps/mobile-rn/src/navigation/linking.ts c8efb68fa4f3ac84c3e6f61f5e8b43a8cbda9a1c065c56c43063e72edc65d6a2
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-22T06:14:34.580Z
+// generatedAt: 2026-12-22T10:36:50.354Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 441 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -381,7 +381,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'CoursePlanet', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LearnDevelop', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StudyIndex', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'KnowledgePlanet', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AccountCancel', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'BusinessLicense', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'IcpRecord', tab: false, requiresParams: false, requiredParams: [] },

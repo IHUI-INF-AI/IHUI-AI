@@ -399,7 +399,6 @@ import { CompanyMainScreen } from '../screens/CompanyMainScreen'
 import { CoursePlanetScreen } from '../screens/CoursePlanetScreen'
 import { LearnDevelopScreen } from '../screens/LearnDevelopScreen'
 import StudyIndexScreen from '../screens/StudyIndexScreen'
-import { KnowledgePlanetScreen } from '../screens/KnowledgePlanetScreen'
 import AccountCancelScreen from '../screens/AccountCancelScreen'
 import { BusinessLicenseScreen } from '../screens/BusinessLicenseScreen'
 import { IcpRecordScreen } from '../screens/IcpRecordScreen'
@@ -983,7 +982,6 @@ export type RootStackParamList = {
   CoursePlanet: undefined
   LearnDevelop: undefined
   StudyIndex: undefined
-  KnowledgePlanet: undefined
   AccountCancel: undefined
   BusinessLicense: undefined
   IcpRecord: undefined
@@ -1802,7 +1800,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="CoursePlanet" component={CoursePlanetScreen} />
             <RootStack.Screen name="LearnDevelop" component={LearnDevelopScreen} />
             <RootStack.Screen name="StudyIndex" component={StudyIndexScreen} />
-            <RootStack.Screen name="KnowledgePlanet" component={KnowledgePlanetScreen} />
             <RootStack.Screen name="AccountCancel" component={AccountCancelScreen} />
             <RootStack.Screen name="BusinessLicense" component={BusinessLicenseScreen} />
             <RootStack.Screen name="IcpRecord" component={IcpRecordScreen} />

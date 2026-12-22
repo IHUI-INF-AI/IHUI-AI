@@ -185,7 +185,6 @@ export default defineAppConfig({
         'ai-world/index',
         'assistant/index',
         'connectors/index',
-        'knowledge-planet/index',
         'sub-package-index/index',
         'ai-world-collection/index',
         'square/index',

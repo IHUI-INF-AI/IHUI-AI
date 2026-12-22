@@ -607,11 +607,6 @@
       "miniapp": "pkg-mirror/knowledge-entry-reading/index"
     },
     {
-      "shared": "packages/app/src/features/knowledge-planet/KnowledgePlanetScreen.tsx",
-      "rn": "apps/mobile-rn/src/screens/KnowledgePlanetScreen.tsx",
-      "miniapp": "pkg-user/knowledge-planet/index"
-    },
-    {
       "shared": "packages/app/src/features/learn-develop/LearnDevelopScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/LearnDevelopScreen.tsx",
       "miniapp": "pkg-learn/learn-develop/index"

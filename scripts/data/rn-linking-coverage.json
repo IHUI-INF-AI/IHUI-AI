@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-22T04:01:28.899Z",
+  "generatedAt": "2026-12-22T10:35:42.499Z",
   "inputSha256": {
-    "contract": "dd01feeb057076e8dd24af53489713f7a2de7dc1f3add2c29cd786e1b3e18ec1",
-    "navigator": "720d198a5a489f5b6d9a7622fa861123b3c742d37b3dd559d83529bf9f5fab94",
+    "contract": "4a4f62797867eed14e214e9d1b86d0a53c04a727c8aba0a6f82d898152159116",
+    "navigator": "bf3098e415f415ae8aff64675d04ee236da3d06022f4f953ab2120cdb7575105",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 706,
-  "coveredRows": 706,
-  "resolvedRows": 705,
+  "contractRowsWithRn": 704,
+  "coveredRows": 704,
+  "resolvedRows": 703,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 318,
-  "aliasRows": 387,
+  "screenCount": 317,
+  "aliasRows": 386,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -42,7 +42,6 @@
         "admin/ai-feed",
         "admin/ai-metrics",
         "admin/ai-models",
-        "admin/ai-pricing",
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
@@ -156,7 +155,8 @@
         "admin/menu-permission",
         "admin/meta-learner",
         "admin/model-pricing",
-        "admin/model-pricing-console",
+        "admin/model-pricing/catalog",
+        "admin/model-pricing/console",
         "admin/monetization",
         "admin/monitor/alerts",
         "admin/monitor/funnel",
@@ -586,7 +586,6 @@
       "alias": [
         "feature-center/agents",
         "feature-center/documents",
-        "feature-center/models",
         "feature-center/sdks"
       ]
     },
@@ -641,7 +640,6 @@
     },
     "KnowledgeRagManage": "knowledge-cards",
     "KnowledgeGraph": "knowledge-graph",
-    "KnowledgePlanet": "knowledge-planet",
     "KnowledgeRag": "knowledge-rag",
     "KnowledgeDoc": {
       "path": "knowledge-rag/:id",
@@ -716,7 +714,6 @@
     "MemoryDetail": "memory/:id",
     "MemoryNew": "memory/new",
     "ModelPlaza": "models",
-    "ModelsPricing": "models-pricing",
     "LlmSettings": {
       "path": "settings/llm",
       "alias": [
@@ -726,6 +723,7 @@
     },
     "ModelsEval": "models/eval",
     "OpenClaw": "models/openclaw",
+    "ModelsPricing": "models/pricing",
     "ModelsPrompts": "models/prompts",
     "Usage": "models/usage",
     "NewsArticle": "news/:id",

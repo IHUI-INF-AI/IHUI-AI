@@ -28,7 +28,6 @@ describe('LearnDevelop 数据层 — 无远端接口', () => {
     expect(LEARN_DEVELOP_ENTRY_SPECS.map((entry) => entry.id)).toEqual([
       'coursePlanet',
       'studyPlan',
-      'knowledgePlanet',
       'studyIndex',
       'learnCenter',
     ])

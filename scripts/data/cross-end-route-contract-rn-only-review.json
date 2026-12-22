@@ -1,6 +1,6 @@
 {
   "note": "rn-only 逐屏复核清单；这些 Web 路由在 RN 有屏，但既无共享屏登记，也无小程序直接 shell 承载。现读全部屏已裁决：有同对象小程序页的走 mini-native-own 承载，其余按平台差收口；0 屏待审。",
-  "totalRoutes": 471,
+  "totalRoutes": 470,
   "totalScreens": 136,
   "decidedNotApplicable": 136,
   "decidedPlatformDifference": 126,
@@ -33,7 +33,6 @@
         "admin/ai-feed",
         "admin/ai-metrics",
         "admin/ai-models",
-        "admin/ai-pricing",
         "admin/ai-skills",
         "admin/ai-world/sites",
         "admin/announcements",
@@ -147,7 +146,8 @@
         "admin/menu-permission",
         "admin/meta-learner",
         "admin/model-pricing",
-        "admin/model-pricing-console",
+        "admin/model-pricing/catalog",
+        "admin/model-pricing/console",
         "admin/monetization",
         "admin/monitor/alerts",
         "admin/monitor/funnel",
@@ -254,7 +254,7 @@
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
-        "evidence": "2026-12-15 小程序维度复核：Web 路由 admin、admin/agent-rules、admin/agents、admin/agents/categories、admin/agents/examine、admin/agreements、admin/ai-cost、admin/ai-feed、admin/ai-metrics、admin/ai-models、admin/ai-pricing、admin/ai-skills、admin/ai-world/sites、admin/announcements、admin/articles、admin/asks、admin/auth-user-vip、admin/backend-health、admin/backup-jobs、admin/behavior、admin/behavior-analytics、admin/bi-dashboard、admin/carousel、admin/channel-quota、admin/circles、admin/circles/dynamics、admin/comment-logs、admin/comments、admin/configs、admin/customer-service、admin/demand-audit、admin/demand-audit/[id]、admin/demand-square/[id]、admin/downloads、admin/edu、admin/edu-settings、admin/edu/certificate、admin/edu/certificate/issued、admin/edu/certificate/templates、admin/edu/class、admin/edu/class/schedule、admin/edu/course、admin/edu/course/categories、admin/edu/course/trash、admin/edu/exam、admin/edu/exam/arrangements、admin/edu/exam/categories、admin/edu/exam/grades、admin/edu/exam/questions、admin/edu/exam/ranking、admin/edu/exam/records、admin/edu/finance、admin/edu/finance/invoices、admin/edu/finance/statistics、admin/edu/learn、admin/edu/learn/community、admin/edu/learn/homework、admin/edu/learn/maps、admin/edu/learn/materials、admin/edu/learn/plan、admin/edu/learn/recorded、admin/edu/learn/records、admin/edu/learn/remind、admin/edu/learn/signup-batch、admin/edu/learn/signup-batchlesson、admin/edu/learn/topics、admin/edu/reports/companystudy、admin/edu/reports/lessonstudy、admin/edu/reports/memberstudy、admin/edu/reports/signup、admin/edu/student、admin/edu/student/levels、admin/edu/teacher、admin/exchange-rates、admin/feedbacks、admin/fin-accounting、admin/gen-apps/reports、admin/gen-ui、admin/gen-ui/audit-ledger、admin/gen-ui/drift、admin/hr-approval、admin/hr-attendance、admin/hr-data、admin/hr-lifecycle、admin/i18n-dashboard、admin/i18n-dashboard/compare、admin/i18n-dashboard/missing、admin/invoices/applications、admin/invoices/titles、admin/live、admin/live/categories、admin/live/lecturers、admin/logs、admin/lottery、admin/member-groups、admin/member/blacklist、admin/member/companies、admin/member/company-types、admin/member/departments、admin/member/logs、admin/members、admin/members/levels、admin/menu、admin/meta-learner、admin/model-pricing、admin/model-pricing-console、admin/monetization、admin/monitor/alerts、admin/monitor/funnel、admin/monitor/panels、admin/news、admin/news/categories、admin/oauth/apps、admin/oauth/audit、admin/oauth/tokens、admin/online-users、admin/orders、admin/oss、admin/oss-config、admin/point、admin/point/records、admin/point/rules、admin/points-mall、admin/post、admin/private-letters、admin/promotion-rule、admin/providers-health、admin/refund、admin/refund/[id]、admin/relay、admin/relay-param-ops、admin/relay/account-pool、admin/relay/alert-rules、admin/relay/auth-sessions、admin/relay/capacity、admin/relay/channels、admin/relay/data-management、admin/relay/discovery、admin/relay/enterprise、admin/relay/error-rules、admin/relay/insights、admin/relay/key-pool、admin/relay/key-scheduling、admin/relay/logs、admin/relay/models、admin/relay/overview、admin/relay/peak-pricing、admin/relay/plugins、admin/relay/prompt-audit、admin/relay/tasks、admin/relay/user-attributes、admin/resources、admin/resources/categories、admin/resources/product-categories、admin/resources/products、admin/resources/tags、admin/revenue-stat、admin/saas、admin/saas/certificates、admin/saas/metrics、admin/schedule、admin/schedule/logs、admin/search-hot-words、admin/security/anomalies、admin/security/threat-dashboard、admin/sensitive-word、admin/shop/withdrawals、admin/signin-rule、admin/sms、admin/sms-receive、admin/sms/operations、admin/social-insurance、admin/statistics、admin/system/operation-logs、admin/tags、admin/tax、admin/theme、admin/theme/assets、admin/theme/colors、admin/theme/create、admin/theme/dark-mode、admin/theme/edit/[id]、admin/theme/export、admin/theme/fonts、admin/theme/presets、admin/ticket、admin/ticket-reply、admin/topup-config、admin/user-margin、admin/user-stat、admin/users、admin/video-logs、admin/vip-enterprise-leads、admin/vip-funnel、admin/visit-tracking、admin/visit-trend、admin/wallet、admin/wechat-hub、admin/withdrawal、admin/workflows、mobile-dashboard 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 admin、admin/agent-rules、admin/agents、admin/agents/categories、admin/agents/examine、admin/agreements、admin/ai-cost、admin/ai-feed、admin/ai-metrics、admin/ai-models、admin/model-pricing/catalog、admin/ai-skills、admin/ai-world/sites、admin/announcements、admin/articles、admin/asks、admin/auth-user-vip、admin/backend-health、admin/backup-jobs、admin/behavior、admin/behavior-analytics、admin/bi-dashboard、admin/carousel、admin/channel-quota、admin/circles、admin/circles/dynamics、admin/comment-logs、admin/comments、admin/configs、admin/customer-service、admin/demand-audit、admin/demand-audit/[id]、admin/demand-square/[id]、admin/downloads、admin/edu、admin/edu-settings、admin/edu/certificate、admin/edu/certificate/issued、admin/edu/certificate/templates、admin/edu/class、admin/edu/class/schedule、admin/edu/course、admin/edu/course/categories、admin/edu/course/trash、admin/edu/exam、admin/edu/exam/arrangements、admin/edu/exam/categories、admin/edu/exam/grades、admin/edu/exam/questions、admin/edu/exam/ranking、admin/edu/exam/records、admin/edu/finance、admin/edu/finance/invoices、admin/edu/finance/statistics、admin/edu/learn、admin/edu/learn/community、admin/edu/learn/homework、admin/edu/learn/maps、admin/edu/learn/materials、admin/edu/learn/plan、admin/edu/learn/recorded、admin/edu/learn/records、admin/edu/learn/remind、admin/edu/learn/signup-batch、admin/edu/learn/signup-batchlesson、admin/edu/learn/topics、admin/edu/reports/companystudy、admin/edu/reports/lessonstudy、admin/edu/reports/memberstudy、admin/edu/reports/signup、admin/edu/student、admin/edu/student/levels、admin/edu/teacher、admin/exchange-rates、admin/feedbacks、admin/fin-accounting、admin/gen-apps/reports、admin/gen-ui、admin/gen-ui/audit-ledger、admin/gen-ui/drift、admin/hr-approval、admin/hr-attendance、admin/hr-data、admin/hr-lifecycle、admin/i18n-dashboard、admin/i18n-dashboard/compare、admin/i18n-dashboard/missing、admin/invoices/applications、admin/invoices/titles、admin/live、admin/live/categories、admin/live/lecturers、admin/logs、admin/lottery、admin/member-groups、admin/member/blacklist、admin/member/companies、admin/member/company-types、admin/member/departments、admin/member/logs、admin/members、admin/members/levels、admin/menu、admin/meta-learner、admin/model-pricing、admin/model-pricing/console、admin/monetization、admin/monitor/alerts、admin/monitor/funnel、admin/monitor/panels、admin/news、admin/news/categories、admin/oauth/apps、admin/oauth/audit、admin/oauth/tokens、admin/online-users、admin/orders、admin/oss、admin/oss-config、admin/point、admin/point/records、admin/point/rules、admin/points-mall、admin/post、admin/private-letters、admin/promotion-rule、admin/providers-health、admin/refund、admin/refund/[id]、admin/relay、admin/relay-param-ops、admin/relay/account-pool、admin/relay/alert-rules、admin/relay/auth-sessions、admin/relay/capacity、admin/relay/channels、admin/relay/data-management、admin/relay/discovery、admin/relay/enterprise、admin/relay/error-rules、admin/relay/insights、admin/relay/key-pool、admin/relay/key-scheduling、admin/relay/logs、admin/relay/models、admin/relay/overview、admin/relay/peak-pricing、admin/relay/plugins、admin/relay/prompt-audit、admin/relay/tasks、admin/relay/user-attributes、admin/resources、admin/resources/categories、admin/resources/product-categories、admin/resources/products、admin/resources/tags、admin/revenue-stat、admin/saas、admin/saas/certificates、admin/saas/metrics、admin/schedule、admin/schedule/logs、admin/search-hot-words、admin/security/anomalies、admin/security/threat-dashboard、admin/sensitive-word、admin/shop/withdrawals、admin/signin-rule、admin/sms、admin/sms-receive、admin/sms/operations、admin/social-insurance、admin/statistics、admin/system/operation-logs、admin/tags、admin/tax、admin/theme、admin/theme/assets、admin/theme/colors、admin/theme/create、admin/theme/dark-mode、admin/theme/edit/[id]、admin/theme/export、admin/theme/fonts、admin/theme/presets、admin/ticket、admin/ticket-reply、admin/topup-config、admin/user-margin、admin/user-stat、admin/users、admin/video-logs、admin/vip-enterprise-leads、admin/vip-funnel、admin/visit-tracking、admin/visit-trend、admin/wallet、admin/wechat-hub、admin/withdrawal、admin/workflows、mobile-dashboard 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },
@@ -1215,13 +1215,12 @@
         "feature-center/agents",
         "feature-center/apis",
         "feature-center/documents",
-        "feature-center/models",
         "feature-center/sdks"
       ],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
-        "evidence": "2026-12-15 小程序维度复核：Web 路由 feature-center/agents、feature-center/apis、feature-center/documents、feature-center/models、feature-center/sdks 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 feature-center/agents、feature-center/apis、feature-center/documents、feature-center/sdks 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },
@@ -1618,12 +1617,12 @@
     {
       "rn": "apps/mobile-rn/src/screens/ModelsPricingScreen.tsx",
       "routes": [
-        "models-pricing"
+        "models/pricing"
       ],
       "priorVerdicts": [],
       "decision": {
         "verdict": "not-applicable",
-        "evidence": "2026-12-15 小程序维度复核：Web 路由 models-pricing 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
+        "evidence": "2026-12-15 小程序维度复核：Web 路由 models/pricing 由本 RN 屏原生承载（web-rn-screen-map.jsonl aligned 行背书）；cross-end-screen-registry.json 无本屏三元组、小程序未登记同对象承载，且小程序端自 2026-12 起停维护（李总口径，不再要求镜像与回归）⇒ 小程序 not-applicable，不影响 Web↔RN 原生屏对齐。",
         "at": "2026-12-15",
         "source": "web-rn-parity-2026-12-15"
       },

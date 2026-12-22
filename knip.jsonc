@@ -681,7 +681,6 @@
         "src/pkg-user/following/index.tsx",
         "src/pkg-user/identity-verify/index.tsx",
         "src/pkg-user/invoices/index.tsx",
-        "src/pkg-user/knowledge-planet/index.tsx",
         "src/pkg-user/lecturer-list/index.tsx",
         "src/pkg-user/lecturer-profile/index.tsx",
         "src/pkg-user/legal-docs-hub/index.tsx",

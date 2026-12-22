@@ -14,7 +14,7 @@ import {
   type LearnDevelopScreenProps,
 } from '@ihui/rn-app'
 import type { LearnDevelopCourseCard } from '@ihui/types'
-import { Rocket, BookOpen, Brain, Compass, GraduationCap } from 'lucide-react-native'
+import { Rocket, BookOpen, Compass, GraduationCap } from 'lucide-react-native'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -26,7 +26,6 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 const ENTRY_ICONS: Record<LearnDevelopEntryId, LearnDevelopEntry['icon']> = {
   coursePlanet: Rocket,
   studyPlan: BookOpen,
-  knowledgePlanet: Brain,
   studyIndex: Compass,
   learnCenter: GraduationCap,
 }

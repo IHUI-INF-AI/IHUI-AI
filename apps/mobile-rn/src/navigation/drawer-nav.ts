@@ -290,7 +290,6 @@ type DrawerNavRouteName =
   | 'ImageGenHistory'
   | 'CourseAnnex'
   | 'CoursePlanet'
-  | 'KnowledgePlanet'
   | 'BusinessCard'
   // Vip 由底部用户行菜单直跳(与抽屉导航项同一出口,故同列一处,避免两处各写一份联合)
   | 'Vip'
@@ -1094,12 +1093,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Orbit,
         route: 'CoursePlanet',
         target: { type: 'route', name: 'CoursePlanet' },
-      },
-      {
-        labelKey: 'knowledgePlanet.title',
-        Icon: Globe,
-        route: 'KnowledgePlanet',
-        target: { type: 'route', name: 'KnowledgePlanet' },
       },
     ],
   },

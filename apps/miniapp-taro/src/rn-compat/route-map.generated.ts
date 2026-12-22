@@ -139,7 +139,6 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   KnowledgeCreate: '/pkg-mirror/knowledge-create/index',
   KnowledgeDoc: '/pkg-mirror/knowledge-doc/index',
   KnowledgeEntryReading: '/pkg-mirror/knowledge-entry-reading/index',
-  KnowledgePlanet: '/pkg-user/knowledge-planet/index',
   Learn: '/pkg-learn/learn/index',
   LearnDevelop: '/pkg-learn/learn-develop/index',
   LecturerList: '/pkg-user/lecturer-list/index',

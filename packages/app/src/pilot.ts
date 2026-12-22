@@ -67,8 +67,6 @@ export type { LegalDocTagGroup, LegalDocScreenPropsEx } from './features/legal-d
 export type { LegalDocSection, LegalDocScreenProps } from '@ihui/types'
 // web 收编第四批(2026-12-06):知识星球 —— 共享屏先补齐真实封面图 / 可翻译标题 / 列表滚动
 // (原实现三项都缺:封面只画纯色块、标题硬编码中文、列表无滚动容器),再由 web 承载。
-export { KnowledgePlanetScreen } from './features/knowledge-planet/KnowledgePlanetScreen'
-export type { KnowledgePlanetScreenProps } from '@ihui/types'
 // web 收编第五批(2026-12-06):社群宣传卡 —— 四段构成与取词键早已在 @ihui/shared/constants 的
 // CARTE_SEGMENTS 单源,web 页却一直各写一份渐变卡。本批把 CarteScreen 放进 pilot,
 // web 端只注入 { uri } 图片源与取词器,段落顺序不再由端内决定。

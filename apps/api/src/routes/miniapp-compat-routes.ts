@@ -70,7 +70,6 @@ import {
   zhihuiValueAccounts,
   commissionFlows,
   withdrawalFlows,
-  newsArticles,
   orders,
   aiGcContent,
   studyPlans,
@@ -1577,54 +1576,6 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
       3: 'failed',
     }
     return reply.send(success({ ...flow, status: statusMap[flow.status] ?? 'pending' }))
-  })
-
-  // ==========================================================================
-  // /knowledge-planet/* (2 个,知识星球 — 用 newsArticles 表代理)
-  // ==========================================================================
-  server.get('/knowledge-planet/info', async (_request, reply) => {
-    const [aggr] = await dbRead
-      .select({
-        memberCount: sql<number>`count(*)::int`,
-      })
-      .from(newsArticles)
-      .where(and(eq(newsArticles.isPublished, true), eq(newsArticles.status, 1)))
-    return reply.send(
-      success({
-        name: 'AI 知识星球',
-        memberCount: aggr?.memberCount ?? 0,
-        description: 'AI 前沿资讯与深度分析',
-      }),
-    )
-  })
-
-  server.get('/knowledge-planet/news', async (request, reply) => {
-    const { page, pageSize } = pageQuerySchema.parse(request.query)
-    const offset = (page - 1) * pageSize
-    const where = and(eq(newsArticles.isPublished, true), eq(newsArticles.status, 1))
-    const [list, totalRows] = await Promise.all([
-      dbRead
-        .select({
-          id: newsArticles.id,
-          title: newsArticles.title,
-          summary: newsArticles.summary,
-          coverImage: newsArticles.coverImage,
-          authorName: newsArticles.authorName,
-          viewCount: newsArticles.viewCount,
-          publishedAt: newsArticles.publishedAt,
-          createdAt: newsArticles.createdAt,
-        })
-        .from(newsArticles)
-        .where(where)
-        .orderBy(desc(newsArticles.isPinned), desc(newsArticles.publishedAt))
-        .limit(pageSize)
-        .offset(offset),
-      dbRead
-        .select({ count: sql<number>`count(*)::int` })
-        .from(newsArticles)
-        .where(where),
-    ])
-    return reply.send(success({ list, total: totalRows[0]?.count ?? 0, page, pageSize }))
   })
 
   // ==========================================================================

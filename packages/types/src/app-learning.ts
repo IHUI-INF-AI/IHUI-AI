@@ -1110,20 +1110,6 @@ export interface DevEnterCoverScreenProps {
   colorScheme?: 'light' | 'dark'
 }
 
-/** 知识星球 Screen Props */
-export interface KnowledgePlanetScreenProps {
-  t: TFunction
-  items: { id: string; title: string; cover?: string; summary?: string; createdAt: number }[]
-  /** 星球资讯头卡(GET /knowledge-planet/info);缺省即不渲染该轴 */
-  planet?: { name: string; memberCount: number; description: string } | null
-  loading: boolean
-  refreshing: boolean
-  error: string
-  onRefresh: () => void
-  onItemClick: (id: string) => void
-  onBack: () => void
-  colorScheme?: 'light' | 'dark'
-}
 
 /** 学习分类 */
 export interface LearnCategory {

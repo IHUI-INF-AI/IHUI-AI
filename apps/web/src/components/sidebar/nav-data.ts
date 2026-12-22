@@ -533,8 +533,6 @@ const KNOWLEDGE_CHILDREN: NavItem[] = [
   { href: '/knowledge-base', labelKey: 'knowledgeBase', icon: BookOpen },
   { href: '/knowledge-rag', labelKey: 'knowledgeRag', icon: Database },
   { href: '/knowledge-graph', labelKey: 'knowledgeGraph', icon: Network },
-  // 2026-12-17 页面治理:原 /knowledge 门户页已删,把知识星球挂回知识库子菜单,避免零入口。
-  { href: '/knowledge-planet', labelKey: 'knowledgePlanetNav', icon: Globe },
   // 2026-11-08:SAG2 词法多跳检索工作台(零模型建库 / 查询时关联 / 引用直达)
   { href: '/sag2', labelKey: 'sag2Lexical', icon: Database },
   // 2026-09-10 2-1a:Repo Wiki 页(2026-09-07 MVP)补挂侧边栏入口

@@ -19,7 +19,7 @@ export const LEARN_DEVELOP_DATA_SOURCE = 'static' as const
 export const LEARN_DEVELOP_ENDPOINT = null
 
 export type LearnDevelopEntryId =
-  'coursePlanet' | 'studyPlan' | 'knowledgePlanet' | 'studyIndex' | 'learnCenter'
+  'coursePlanet' | 'studyPlan' | 'studyIndex' | 'learnCenter'
 
 export interface LearnDevelopEntrySpec {
   id: LearnDevelopEntryId
@@ -41,12 +41,6 @@ export const LEARN_DEVELOP_ENTRY_SPECS: readonly LearnDevelopEntrySpec[] = [
     titleKey: 'studyPlan.title',
     descKey: 'learnDevelop.planDesc',
     target: 'StudyPlan',
-  },
-  {
-    id: 'knowledgePlanet',
-    titleKey: 'learnDevelop.kTitle',
-    descKey: 'learnDevelop.kDesc',
-    target: 'KnowledgePlanet',
   },
   {
     id: 'studyIndex',

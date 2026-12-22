@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=dd01feeb057076e8dd24af53489713f7a2de7dc1f3add2c29cd786e1b3e18ec1 navigator=720d198a5a489f5b6d9a7622fa861123b3c742d37b3dd559d83529bf9f5fab94 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=4a4f62797867eed14e214e9d1b86d0a53c04a727c8aba0a6f82d898152159116 navigator=bf3098e415f415ae8aff64675d04ee236da3d06022f4f953ab2120cdb7575105 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -29,7 +29,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/ai-feed',
       'admin/ai-metrics',
       'admin/ai-models',
-      'admin/ai-pricing',
       'admin/ai-skills',
       'admin/ai-world/sites',
       'admin/announcements',
@@ -143,7 +142,8 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
       'admin/menu-permission',
       'admin/meta-learner',
       'admin/model-pricing',
-      'admin/model-pricing-console',
+      'admin/model-pricing/catalog',
+      'admin/model-pricing/console',
       'admin/monetization',
       'admin/monitor/alerts',
       'admin/monitor/funnel',
@@ -479,12 +479,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   FeatureCenter: 'feature-center',
   FeatureCenterList: {
     path: 'feature-center/apis',
-    alias: [
-      'feature-center/agents',
-      'feature-center/documents',
-      'feature-center/models',
-      'feature-center/sdks',
-    ],
+    alias: ['feature-center/agents', 'feature-center/documents', 'feature-center/sdks'],
   },
   Feedback: 'feedback',
   FeedbackDetail: 'feedback/:id',
@@ -524,7 +519,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   KnowledgeDoc: { path: 'knowledge-rag/:id', alias: ['knowledge-rag/:id/chunks'] },
   KnowledgeEntryReading: 'knowledge-base/:id',
   KnowledgeGraph: 'knowledge-graph',
-  KnowledgePlanet: 'knowledge-planet',
   KnowledgeRag: 'knowledge-rag',
   KnowledgeRagManage: 'knowledge-cards',
   Learn: 'learn',
@@ -555,7 +549,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ModelPlaza: 'models',
   ModelRecord: 'settings/model-record',
   ModelsEval: 'models/eval',
-  ModelsPricing: 'models-pricing',
+  ModelsPricing: 'models/pricing',
   ModelsPrompts: 'models/prompts',
   MyAgents: { path: 'agents/my', alias: ['agent-workbench'] },
   MyApps: 'apps',

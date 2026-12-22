@@ -101,7 +101,6 @@ export const linking: LinkingOptions<RootStackParamList> = {
       ConversationImport: 'settings/import',
       AiCareer: 'ai-career',
       Hospital: 'hospital',
-      KnowledgePlanet: 'knowledge-planet',
       Support: 'support',
       Tags: 'tags',
       Tools: 'tools',
