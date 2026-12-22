@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import dynamic from 'next/dynamic'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import {
   Loader2,
@@ -20,8 +19,6 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 
 import { fetchApi } from '@/lib/api'
 import { Tooltip } from '@/components/feedback'
@@ -42,9 +39,9 @@ import {
 import { toast } from '@/components/common'
 import { formatDateOnly } from '@/lib/date-utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { CodeBlock, extractToc, slugifyHeading } from './markdown-preview'
+import { extractToc } from './markdown-preview'
 
-/** 统一预览栈与批注面板仅在打开预览/批注时挂载:异步分包,避免随文档列表首屏下发。 */
+/** 统一预览栈、批注面板与 Markdown 渲染栈仅在打开预览/批注/文档正文时挂载:异步分包,避免随文档列表首屏下发。 */
 const FileViewerDialog = dynamic(
   () => import('@/components/media/file-viewer-dialog').then((m) => m.FileViewerDialog),
   { loading: () => null },
@@ -54,6 +51,9 @@ const DocumentAnnotationsPanel = dynamic(
     import('@/components/docs/document-annotations-panel').then((m) => m.DocumentAnnotationsPanel),
   { loading: () => null },
 )
+const DocMarkdown = dynamic(() => import('./doc-markdown').then((m) => m.DocMarkdown), {
+  loading: () => null,
+})
 
 interface DocItem {
   id: string
@@ -414,44 +414,6 @@ export default function DocumentsPage() {
     }
   }, [previewDoc])
 
-  // 把 markdown 中的相对 .md 链接改写为可点击的内部导航
-  // ./xxx.md 或 ./dir/xxx.md → 基于 displaySlug 推导 dirBase,组合成绝对 slug
-  // ../xxx.md 或 ../../xxx.md → 逐级回退 dirBase
-  function resolveMdLink(href: string): string | null {
-    if (!href.endsWith('.md') && !href.includes('.md#')) return null
-    // digest-name-exempt: hashIdx 是 URL 片段('#')的**位置下标**,与"摘要"无关 —— 同词不同义。
-    const hashIdx = href.indexOf('#')
-    const mdPart = hashIdx >= 0 ? href.slice(0, hashIdx) : href
-    const hash = hashIdx >= 0 ? href.slice(hashIdx) : ''
-    const dirBase = displaySlug.includes('/')
-      ? displaySlug.slice(0, displaySlug.lastIndexOf('/'))
-      : ''
-    let target: string
-    if (mdPart.startsWith('./')) {
-      target = mdPart.slice(2)
-      target = dirBase ? `${dirBase}/${target}` : target
-    } else if (mdPart.startsWith('../')) {
-      const parts = mdPart.split('/')
-      let cur = dirBase ? dirBase.split('/') : []
-      for (const p of parts) {
-        if (p === '..') {
-          cur = cur.slice(0, -1)
-        } else if (p === '.' || p === '') {
-          continue
-        } else {
-          cur = [...cur, p]
-        }
-      }
-      target = cur.join('/')
-    } else if (mdPart.startsWith('/')) {
-      target = mdPart.slice(1)
-    } else {
-      target = mdPart
-      if (dirBase) target = `${dirBase}/${target}`
-    }
-    return target.replace(/\.md$/, '') + hash
-  }
-
   // 关闭预览时清空 navigated 状态
   function closePreview() {
     setPreviewId(null)
@@ -727,105 +689,11 @@ export default function DocumentsPage() {
                   onScroll={handleContentScroll}
                   className="prose prose-sm dark:prose-invert max-w-none flex-1 overflow-y-auto pr-2"
                 >
-                  <ReactMarkdown
-                    remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
-                    components={{
-                      // §4 禁止 <hr>:Markdown 的 --- 不画线
-                      hr: () => null,
-                      pre: CodeBlock,
-                      h2: ({ children, ...props }: React.ComponentProps<'h2'>) => {
-                        const text = String(children ?? '')
-                        return (
-                          <h2 id={slugifyHeading(text)} {...props}>
-                            {children}
-                          </h2>
-                        )
-                      },
-                      h3: ({ children, ...props }: React.ComponentProps<'h3'>) => {
-                        const text = String(children ?? '')
-                        return (
-                          <h3 id={slugifyHeading(text)} {...props}>
-                            {children}
-                          </h3>
-                        )
-                      },
-                      img: ({
-                        src,
-                        alt,
-                        width: mdWidth,
-                        height: mdHeight,
-                        ...props
-                      }: React.ComponentProps<'img'>) => {
-                        // next/image 要求合法 src,无 src 的 markdown 图片直接跳过(原空 img 无视觉输出)
-                        if (!src) return null
-                        // next/image 的 width/height 只接受 number 或数字字符串;markdown 里可能是任意值,取有效值否则用默认占位
-                        const isNumeric = (v: unknown): v is number | `${number}` =>
-                          typeof v === 'number' || (typeof v === 'string' && /^\d+$/.test(v))
-                        const isHttp = /^(https?:)?\/\//.test(String(src))
-                        const isAbsolute = String(src).startsWith('/')
-                        let finalSrc = String(src)
-                        if (!isHttp && !isAbsolute && displaySlug) {
-                          const dirBase = displaySlug.includes('/')
-                            ? displaySlug.slice(0, displaySlug.lastIndexOf('/'))
-                            : ''
-                          const cleanSrc = String(src)
-                            .replace(/^\.\//, '')
-                            .replace(/^\.\.\//, '')
-                          finalSrc = dirBase
-                            ? `/api/feature-center/documents/asset/${dirBase}/${cleanSrc}`
-                            : `/api/feature-center/documents/asset/${cleanSrc}`
-                        }
-                        // 尺寸未知:width/height 仅作占位比例,实际布局由 max-h-[480px] w-auto 决定;
-                        // src 可能是任意远程 URL,显式 unoptimized 不走优化管线(全局 images.unoptimized 兜底)
-                        return (
-                          <Image
-                            src={finalSrc}
-                            alt={alt ?? ''}
-                            width={isNumeric(mdWidth) ? mdWidth : 1200}
-                            height={isNumeric(mdHeight) ? mdHeight : 800}
-                            unoptimized
-                            {...props}
-                            className="max-h-[480px] w-auto rounded-md"
-                          />
-                        )
-                      },
-                      a: ({ href, children, ...props }: React.ComponentProps<'a'>) => {
-                        if (!href) return <a href={href}>{children}</a>
-                        const targetSlug = resolveMdLink(String(href))
-                        if (targetSlug) {
-                          return (
-                            <a
-                              href={`#doc-${targetSlug}`}
-                              onClick={(e) => {
-                                e.preventDefault()
-                                setNavigatedSlug(targetSlug)
-                              }}
-                              className="text-primary underline underline-offset-2 hover:opacity-80"
-                              {...props}
-                            >
-                              {children}
-                            </a>
-                          )
-                        }
-                        const isHttp = /^(https?:)?\/\//.test(String(href))
-                        if (isHttp) {
-                          return (
-                            <a
-                              href={String(href)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              {...props}
-                            >
-                              {children}
-                            </a>
-                          )
-                        }
-                        return <a href={String(href)}>{children}</a>
-                      },
-                    }}
-                  >
-                    {displayContent}
-                  </ReactMarkdown>
+                  <DocMarkdown
+                    content={displayContent}
+                    displaySlug={displaySlug}
+                    onNavigateSlug={setNavigatedSlug}
+                  />
                 </div>
                 {/* 移动端 TOC 抽屉:fixed 覆盖在内容区上方 */}
                 {showTocDrawer && tocItems.length > 0 && (
