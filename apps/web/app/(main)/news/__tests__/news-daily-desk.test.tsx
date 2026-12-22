@@ -62,6 +62,20 @@ vi.mock('@ihui/shared/hooks/use-news-intelligence', () => ({
         kind,
         {
           lead: { title: '头条导语', leadParagraph: '导语正文' },
+          highlights: [
+            {
+              id: 'highlight-1',
+              title: '今日看点报道',
+              source: { name: 'IT之家' },
+              links: { original: 'https://www.ithome.com/1/044/706.htm' },
+            },
+            {
+              id: 'highlight-2',
+              title: '聚合站看点',
+              source: { name: '聚合站' },
+              links: { aihot: 'https://aihot.news/items/highlight-2' },
+            },
+          ],
           sections: [
             {
               label: '行业动态',
@@ -110,7 +124,7 @@ describe('NewsDailyDesk 往期归档与原文外链', () => {
     expect(screen.getByText('2026-12')).toBeTruthy()
     expect(screen.getByText('2026-11')).toBeTruthy()
     expect(screen.getByText('2026-10')).toBeTruthy()
-    expect(screen.getByText('AI 日报 · 2026-12-20')).toBeTruthy()
+    expect(screen.getAllByText('AI 日报 · 2026-12-20').length).toBeGreaterThan(0)
     expect(screen.queryByText('AI 日报 · 2026-11-30')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /2026-11/ }))
     expect(screen.getByText('AI 日报 · 2026-11-30')).toBeTruthy()
@@ -127,5 +141,14 @@ describe('NewsDailyDesk 往期归档与原文外链', () => {
     expect(viewOriginalLinks[0]?.getAttribute('href')).toBe('https://www.ithome.com/1/044/706.htm')
     const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')
     expect(hrefs.some((href) => href.includes('aihot.news'))).toBe(false)
+  })
+
+  it('展示阅读时长、章节序号与可点击的今日看点', () => {
+    render(<NewsDailyDesk initialKind="daily" />)
+    expect(screen.getByText('约 1 分钟读完')).toBeTruthy()
+    expect(screen.getByText('01')).toBeTruthy()
+    const highlight = screen.getByRole('link', { name: '今日看点报道' })
+    expect(highlight.getAttribute('href')).toBe('https://www.ithome.com/1/044/706.htm')
+    expect(screen.queryByRole('link', { name: '聚合站看点' })).toBeNull()
   })
 })
