@@ -14,6 +14,7 @@ import { Users, Loader2, ArrowLeft, Crown } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   Card,
   CardContent,
@@ -57,7 +58,7 @@ export default function DistributionTeamPage() {
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const teamQ = useQuery({
     queryKey: ['distribution', 'team-center'],
@@ -118,8 +119,22 @@ export default function DistributionTeamPage() {
       </header>
 
       {/* 2026-09-30 登录态门 */}
-      {allow ? (
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : allow ? (
         <>
+          {teamQ.error ? (
+            <ErrorState
+              dense
+              message={t('teamLoadFailed')}
+              hint={(teamQ.error as Error).message}
+              onRetry={() => void teamQ.refetch()}
+              retryLabel={tc('retry')}
+            />
+          ) : null}
           <div className="grid grid-cols-2 gap-3 min-[768px]:grid-cols-4">
             {stats.map((s) => {
               const Icon = s.icon
@@ -162,8 +177,14 @@ export default function DistributionTeamPage() {
                     </TableRow>
                   ) : listQ.error ? (
                     <TableRow>
-                      <TableCell colSpan={3} className="px-4 py-10 text-center text-destructive">
-                        {(listQ.error as Error).message}
+                      <TableCell colSpan={3} className="px-4 py-6">
+                        <ErrorState
+                          dense
+                          message={t('listLoadFailed')}
+                          hint={(listQ.error as Error).message}
+                          onRetry={() => void listQ.refetch()}
+                          retryLabel={tc('retry')}
+                        />
                       </TableCell>
                     </TableRow>
                   ) : items.length === 0 ? (
@@ -221,7 +242,7 @@ export default function DistributionTeamPage() {
           </div>
         </>
       ) : (
-        <AuthGatePrompt message={tc('loginRequired')} />
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       )}
     </div>
   )

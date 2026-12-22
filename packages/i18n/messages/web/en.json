@@ -16516,7 +16516,9 @@
     "ordersLoginRequired": "Please log in to view commission orders",
     "ordersLoadFailed": "Failed to load commission orders, please try again",
     "colProduct": "Product",
-    "colCommission": "Commission"
+    "colCommission": "Commission",
+    "checkingAuth": "Checking sign-in status...",
+    "listLoadFailed": "Failed to load details"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -16531,7 +16533,10 @@
     "title": "I Company",
     "totalEarnings": "Total Earnings",
     "viewDetail": "View Detail",
-    "withdraw": "Withdraw"
+    "withdraw": "Withdraw",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view distribution data",
+    "loadFailed": "Failed to load distribution data"
   },
   "distributionTeamDetailPage": {
     "back": "Back",
@@ -16543,7 +16548,11 @@
     "notExist": "Team member does not exist",
     "subordinateCount": "Subordinates",
     "teamLevel": "Team Level",
-    "totalCount": "{count} total"
+    "totalCount": "{count} total",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view team members",
+    "loadFailed": "Failed to load team member",
+    "treeLoadFailed": "Failed to load team hierarchy"
   },
   "docs": {
     "repositoryFiles": {

@@ -16550,7 +16550,9 @@
     "ordersLoginRequired": "報酬注文を見るにはログインしてください",
     "ordersLoadFailed": "報酬注文の読み込みに失敗しました。もう一度お試しください",
     "colProduct": "商品",
-    "colCommission": "報酬"
+    "colCommission": "報酬",
+    "checkingAuth": "ログイン状態を確認中...",
+    "listLoadFailed": "明細の読み込みに失敗しました"
   },
   "distributionCompany": {
     "activeMembers": "アクティブメンバー",
@@ -16565,7 +16567,10 @@
     "title": "自分の会社",
     "totalEarnings": "累計収益",
     "viewDetail": "詳細を見る",
-    "withdraw": "出金"
+    "withdraw": "出金",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると販売データを確認できます",
+    "loadFailed": "販売データの読み込みに失敗しました"
   },
   "distributionTeamDetailPage": {
     "back": "戻る",
@@ -16577,7 +16582,11 @@
     "notExist": "チームメンバーが存在しません",
     "subordinateCount": "下位人数",
     "teamLevel": "チーム階層",
-    "totalCount": "計 {count} 人"
+    "totalCount": "計 {count} 人",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインするとチームメンバーを確認できます",
+    "loadFailed": "チームメンバーの読み込みに失敗しました",
+    "treeLoadFailed": "チーム階層の読み込みに失敗しました"
   },
   "docs": {
     "repositoryFiles": {

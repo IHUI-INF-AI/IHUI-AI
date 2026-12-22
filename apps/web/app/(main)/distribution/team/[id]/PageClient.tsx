@@ -14,6 +14,7 @@ import { Loader2, ArrowLeft, Users, Crown, Calendar, ChevronRight } from 'lucide
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Avatar } from '@/components/data/Avatar'
@@ -56,41 +57,61 @@ export default function DistributionTeamDetailPage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('distributionTeamDetailPage')
+  const tc = useTranslations('common')
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const {
     data: usersData,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['distribution', 'invited-users'],
     queryFn: () => apiOrThrow<InvitedUsersData>('/api/distribution/invited-users'),
     enabled: allow,
   })
 
-  const { data: treeData } = useQuery({
+  const {
+    data: treeData,
+    error: treeError,
+    refetch: refetchTree,
+  } = useQuery({
     queryKey: ['distribution', 'tree'],
     queryFn: () => apiOrThrow<TreeData>('/api/distribution/tree'),
     enabled: allow,
   })
 
+  const backLink = (
+    <Link
+      href="/distribution/team"
+      className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+    >
+      <ArrowLeft className="h-4 w-4" />
+      {t('back')}
+    </Link>
+  )
+
   // 2026-09-30 登录态门
-  if (!allow) {
+  if (!ready) {
     return (
       <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-        <Link
-          href="/distribution/team"
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('back')}
-        </Link>
-        <AuthGatePrompt message="请先登录后查看团队成员" />
+        {backLink}
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
       </div>
     )
   }
-
+  if (!allow) {
+    return (
+      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+        {backLink}
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
+      </div>
+    )
+  }
 
   const member = usersData?.list.find((u) => u.id === params.id) ?? null
   const treeNode = treeData ? findInTree(treeData.tree, params.id) : null
@@ -99,37 +120,42 @@ export default function DistributionTeamDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="empty-state-center">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
+      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+        {backLink}
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
       </div>
     )
   }
 
-  if (error || !member) {
+  if (error) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
-        <Link
-          href="/distribution/team"
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('back')}
-        </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notExist')}</div>
+      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+        {backLink}
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
+      </div>
+    )
+  }
+
+  if (!member) {
+    return (
+      <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+        {backLink}
+        <div className="form-error-box">{t('notExist')}</div>
       </div>
     )
   }
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-      <Link
-        href="/distribution/team"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('back')}
-      </Link>
+      {backLink}
 
       <Card>
         <CardContent className="min-[640px]:p-3 space-y-4 p-3">
@@ -165,51 +191,64 @@ export default function DistributionTeamDetailPage() {
             <div className="space-y-1">
               <div className="text-label text-muted-foreground">{t('teamLevel')}</div>
               <div className="flex items-center gap-1 text-lg font-bold">
-                <Crown className="h-4 w-4 text-amber-500" />L{(treeNode?.level ?? 1) + 1}
+                <Crown className="h-4 w-4 text-amber-500" />
+                {treeError ? '—' : `L${(treeNode?.level ?? 1) + 1}`}
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="section-title">{t('directSubordinates')}</h2>
-          <span className="text-body text-muted-foreground">
-            {t('totalCount', { count: subordinates.length })}
-          </span>
-        </div>
+      {treeError ? (
+        <ErrorState
+          dense
+          message={t('treeLoadFailed')}
+          hint={(treeError as Error).message}
+          onRetry={() => void refetchTree()}
+          retryLabel={tc('retry')}
+        />
+      ) : (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="section-title">{t('directSubordinates')}</h2>
+            <span className="text-body text-muted-foreground">
+              {t('totalCount', { count: subordinates.length })}
+            </span>
+          </div>
 
-        {subordinates.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
-            <Users className="h-8 w-8 text-muted-foreground/40" />
-            <p className="text-body text-muted-foreground">{t('noSubordinates')}</p>
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-lg border border-line-container">
-            {subordinates.map((sub) => (
-              <Link
-                key={sub.id}
-                href={`/distribution/team/${sub.id}`}
-                className={cn('flex items-center gap-3 p-3 transition-colors hover:bg-accent/40')}
-              >
-                <Avatar
-                  src={sub.avatar ?? undefined}
-                  name={sub.nickname ?? sub.username ?? undefined}
-                  size="sm"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-body font-medium">
-                    {sub.nickname || sub.username || '-'}
+          {subordinates.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
+              <Users className="h-8 w-8 text-muted-foreground/40" />
+              <p className="text-body text-muted-foreground">{t('noSubordinates')}</p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-line-container">
+              {subordinates.map((sub) => (
+                <Link
+                  key={sub.id}
+                  href={`/distribution/team/${sub.id}`}
+                  className={cn('flex items-center gap-3 p-3 transition-colors hover:bg-accent/40')}
+                >
+                  <Avatar
+                    src={sub.avatar ?? undefined}
+                    name={sub.nickname ?? sub.username ?? undefined}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-body font-medium">
+                      {sub.nickname || sub.username || '-'}
+                    </div>
+                    <div className="text-label text-muted-foreground">
+                      {formatDateTimeYmdHm(sub.createdAt, locale)}
+                    </div>
                   </div>
-                  <div className="text-label text-muted-foreground">{formatDateTimeYmdHm(sub.createdAt, locale)}</div>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

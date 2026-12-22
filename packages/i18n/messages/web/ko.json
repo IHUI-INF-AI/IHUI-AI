@@ -16550,7 +16550,9 @@
     "ordersLoginRequired": "수수료 주문을 보려면 로그인해 주세요",
     "ordersLoadFailed": "수수료 주문을 불러오지 못했습니다. 다시 시도해 주세요",
     "colProduct": "상품",
-    "colCommission": "수수료"
+    "colCommission": "수수료",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "listLoadFailed": "내역을 불러오지 못했습니다"
   },
   "distributionCompany": {
     "activeMembers": "활성 멤버",
@@ -16565,7 +16567,10 @@
     "title": "나 회사",
     "totalEarnings": "총 수익",
     "viewDetail": "상세 보기",
-    "withdraw": "출금"
+    "withdraw": "출금",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 판매 데이터를 확인할 수 있습니다",
+    "loadFailed": "판매 데이터를 불러오지 못했습니다"
   },
   "distributionTeamDetailPage": {
     "back": "뒤로",
@@ -16577,7 +16582,11 @@
     "notExist": "팀 멤버가 존재하지 않습니다",
     "subordinateCount": "하위 인원",
     "teamLevel": "팀 레벨",
-    "totalCount": "총 {count}명"
+    "totalCount": "총 {count}명",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 팀원을 확인할 수 있습니다",
+    "loadFailed": "팀원을 불러오지 못했습니다",
+    "treeLoadFailed": "팀 계층을 불러오지 못했습니다"
   },
   "docs": {
     "repositoryFiles": {

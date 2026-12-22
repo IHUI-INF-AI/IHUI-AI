@@ -76,7 +76,7 @@ export default function MyCommissionPage() {
   const [page, setPage] = React.useState(1)
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const summaryQ = useQuery({
     queryKey: ['distribution', 'commission-summary'],
     queryFn: () => apiOrThrow<CommissionSummaryData>('/api/finance/commission/summary'),
@@ -145,8 +145,13 @@ export default function MyCommissionPage() {
       </header>
 
       {/* 2026-09-30 登录态门；2026-12-11 文案走词库（原先英文态直接露中文） */}
-      {!allow ? (
-        <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : (
         <>
           {statError ? (
@@ -196,8 +201,14 @@ export default function MyCommissionPage() {
                     </TableRow>
                   ) : listQ.error ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="px-4 py-10 text-center text-destructive">
-                        {(listQ.error as Error).message}
+                      <TableCell colSpan={6} className="px-4 py-6">
+                        <ErrorState
+                          dense
+                          message={t('listLoadFailed')}
+                          hint={errorMessageOr(listQ.error, tc('loadFailed'))}
+                          onRetry={() => void listQ.refetch()}
+                          retryLabel={tc('retry')}
+                        />
                       </TableCell>
                     </TableRow>
                   ) : items.length === 0 ? (

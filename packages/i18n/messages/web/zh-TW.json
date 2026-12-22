@@ -16531,7 +16531,9 @@
     "ordersLoginRequired": "請先登入後查看佣金訂單",
     "ordersLoadFailed": "佣金訂單載入失敗，請重試",
     "colProduct": "商品",
-    "colCommission": "佣金"
+    "colCommission": "佣金",
+    "checkingAuth": "正在驗證登入狀態...",
+    "listLoadFailed": "明細載入失敗"
   },
   "distributionCompany": {
     "activeMembers": "活躍成員",
@@ -16546,7 +16548,10 @@
     "title": "我的公司",
     "totalEarnings": "累計收益",
     "viewDetail": "查看詳情",
-    "withdraw": "提現"
+    "withdraw": "提現",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看分銷資料",
+    "loadFailed": "分銷資料載入失敗"
   },
   "distributionTeamDetailPage": {
     "back": "返回",
@@ -16558,7 +16563,11 @@
     "notExist": "團隊成員不存在",
     "subordinateCount": "下級人數",
     "teamLevel": "團隊層級",
-    "totalCount": "共 {count} 人"
+    "totalCount": "共 {count} 人",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看團隊成員",
+    "loadFailed": "團隊成員載入失敗",
+    "treeLoadFailed": "團隊層級載入失敗"
   },
   "docs": {
     "repositoryFiles": {

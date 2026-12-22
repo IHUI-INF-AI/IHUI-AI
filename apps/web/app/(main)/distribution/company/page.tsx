@@ -29,6 +29,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Avatar } from '@/components/data'
 import { useAuthStore } from '@/stores/auth'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { formatYuan as fmtYuan } from '@/lib/display-currency'
@@ -53,7 +54,7 @@ export default function DistributionCompanyPage() {
   const user = useAuthStore((s) => s.user)
 
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const overviewQ = useQuery({
     queryKey: ['distribution', 'company', 'overview'],
     queryFn: () => unwrapApiResult(getOverview()),
@@ -91,14 +92,14 @@ export default function DistributionCompanyPage() {
   const stats = [
     {
       label: t('dayEarnings'),
-      value: fmtYuan(dayMonthQ.data?.day ?? 0),
+      value: dayMonthQ.error ? '—' : fmtYuan(dayMonthQ.data?.day ?? 0),
       icon: TrendingUp,
       tone: 'text-emerald-600 dark:text-emerald-400',
     },
     {
       label: t('monthEarnings'),
       value:
-        dayMonthQ.data?.month === null || dayMonthQ.data?.month === undefined
+        dayMonthQ.error || dayMonthQ.data?.month === null || dayMonthQ.data?.month === undefined
           ? '—'
           : fmtYuan(dayMonthQ.data.month),
       icon: TrendingUp,
@@ -106,23 +107,37 @@ export default function DistributionCompanyPage() {
     },
     {
       label: t('totalEarnings'),
-      value: fmtYuan(overviewQ.data?.totalCommission ?? 0),
+      value: overviewQ.error ? '—' : fmtYuan(overviewQ.data?.totalCommission ?? 0),
       icon: Wallet,
       tone: 'text-primary',
     },
     {
       label: t('pendingEarnings'),
-      value: fmtYuan(overviewQ.data?.pendingCommission ?? 0),
+      value: overviewQ.error ? '—' : fmtYuan(overviewQ.data?.pendingCommission ?? 0),
       icon: Crown,
       tone: 'text-amber-600 dark:text-amber-400',
     },
   ]
 
   const teamStats = [
-    { label: t('teamSize'), value: overviewQ.data?.invitedCount ?? 0 },
-    { label: t('activeMembers'), value: overviewQ.data?.activeCount ?? 0 },
-    { label: t('myRank'), value: myRank ? `#${myRank}` : '—' },
+    {
+      label: t('teamSize'),
+      value: overviewQ.error ? '—' : (overviewQ.data?.invitedCount ?? 0),
+    },
+    {
+      label: t('activeMembers'),
+      value: overviewQ.error ? '—' : (overviewQ.data?.activeCount ?? 0),
+    },
+    { label: t('myRank'), value: rankingQ.error || !myRank ? '—' : `#${myRank}` },
   ]
+
+  const anyError = overviewQ.error ?? inviteQ.error ?? dayMonthQ.error ?? rankingQ.error
+  const retryFailed = () => {
+    if (overviewQ.error) void overviewQ.refetch()
+    if (inviteQ.error) void inviteQ.refetch()
+    if (dayMonthQ.error) void dayMonthQ.refetch()
+    if (rankingQ.error) void rankingQ.refetch()
+  }
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
@@ -143,10 +158,24 @@ export default function DistributionCompanyPage() {
       </header>
 
       {/* 2026-09-30 登录态门 */}
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看分销数据" />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} actionLabel={tc('login')} />
       ) : (
         <>
+          {anyError ? (
+            <ErrorState
+              dense
+              message={t('loadFailed')}
+              hint={(anyError as Error).message}
+              onRetry={retryFailed}
+              retryLabel={tc('retry')}
+            />
+          ) : null}
           <Card>
             <CardContent className="min-[640px]:p-3 flex flex-wrap items-center justify-between gap-4 p-3">
               <div className="flex items-center gap-3">
