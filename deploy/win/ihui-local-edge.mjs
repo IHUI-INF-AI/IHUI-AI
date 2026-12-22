@@ -4610,6 +4610,8 @@ const PUBLIC_API_PREWARM_URLS = [
   '/api/news/articles?pageSize=100',
   '/github-stars.json',
   '/downloads.json',
+  // 900KB 级权威模型榜:TTL 60s,首个访客冷压缩会堵主线程;后台刷新并预生成 br/gzip。
+  '/api/ai-world/authoritative-leaderboard',
 ]
 function prewarmPublicApis() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
