@@ -111,6 +111,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_OPENCODE_LEGACY_DIR',
     'MAGPIE_CLINE_SESSIONS_DIR',
     'MAGPIE_GROK_SESSIONS_DIR',
+    'MAGPIE_KIMI_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -123,8 +124,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       gemini: path.join(root, 'gemini'),
       cline: path.join(root, 'cline'),
       grok: path.join(root, 'grok'),
+      kimi: path.join(root, 'kimi-home', 'sessions'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
+    mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
 
     writeFileSync(
       path.join(roots.claude!, 'project-session.jsonl'),
@@ -640,6 +643,171 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     mkdirSync(grokBrokenDir, { recursive: true })
     writeFileSync(path.join(grokBrokenDir, 'updates.jsonl'), '{"params":{broken')
 
+    const kimiSessionDir = path.join(roots.kimi!, 'work-kimi', 'kimi-sess-1')
+    mkdirSync(path.join(kimiSessionDir, 'agents', 'main'), { recursive: true })
+    writeFileSync(
+      path.join(kimiSessionDir, 'state.json'),
+      JSON.stringify({
+        title: 'Kimi widget session',
+        titleKind: 'custom',
+        cwd: '/work/kimi',
+        createdAt: 1791000000000,
+      }),
+    )
+    writeFileSync(
+      path.join(kimiSessionDir, 'agents', 'main', 'wire.jsonl'),
+      jsonl(
+        {
+          type: 'turn.prompt',
+          time: 1791000001000,
+          origin: { kind: 'user' },
+          input: [{ type: 'text', text: 'Investigate the kimi widget' }],
+        },
+        {
+          type: 'turn.prompt',
+          time: 1791000001010,
+          origin: { kind: 'skill', name: 'hidden-skill' },
+          input: [{ type: 'text', text: 'skill activation hidden' }],
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1791000002000,
+          event: { type: 'content.part', part: { type: 'think', think: 'internal kimi thought' } },
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1791000003000,
+          event: {
+            type: 'tool.call',
+            toolCallId: 'call-1',
+            name: 'read_file',
+            args: '{"path":"kimi.ts"}',
+          },
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1791000004000,
+          event: {
+            type: 'tool.result',
+            toolCallId: 'call-1',
+            result: { output: 'kimi.ts:1 widget = 1' },
+          },
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1791000005000,
+          event: { type: 'content.part', part: { type: 'text', text: 'Checking the kimi widget' } },
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1791000006000,
+          event: { type: 'content.part', part: { type: 'text', text: 'All good' } },
+        },
+        {
+          type: 'context.append_message',
+          time: 1791000007000,
+          message: { role: 'user', content: [{ type: 'text', text: 'loop echo duplicate' }] },
+        },
+      ).replace(/\n/g, '\n'),
+    )
+    const kimiSubDir = path.join(kimiSessionDir, 'agents', 'agent-1')
+    mkdirSync(kimiSubDir, { recursive: true })
+    writeFileSync(
+      path.join(kimiSubDir, 'wire.jsonl'),
+      jsonl(
+        {
+          type: 'turn.prompt',
+          time: 1791000010000,
+          origin: { kind: 'system_trigger', name: 'subagent' },
+          input: [{ type: 'text', text: 'Kimi subagent secret task' }],
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1791000011000,
+          event: { type: 'content.part', part: { type: 'text', text: 'Kimi subagent done' } },
+        },
+      ),
+    )
+    const kimiLegacyDir = path.join(roots.kimi!, 'old-kimi', 'kimi-sess-old')
+    mkdirSync(path.join(kimiLegacyDir, 'agents', 'main'), { recursive: true })
+    writeFileSync(
+      path.join(kimiLegacyDir, 'state.json'),
+      JSON.stringify({ title: 'Kimi legacy session', createdAt: 1700000000000 }),
+    )
+    writeFileSync(
+      path.join(kimiLegacyDir, 'agents', 'main', 'wire.jsonl'),
+      jsonl(
+        {
+          type: 'context.append_message',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: 'Legacy kimi prompt' }],
+          },
+        },
+        {
+          type: 'context.append_message',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Legacy kimi answer' }],
+            toolCalls: [
+              { id: 'old-call-1', function: { name: 'search_files', arguments: '{"q":"widget"}' } },
+            ],
+          },
+        },
+        {
+          type: 'context.append_message',
+          message: {
+            role: 'tool',
+            toolCallId: 'old-call-1',
+            content: [{ type: 'text', text: 'legacy tool output' }],
+          },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(root, 'kimi-home', 'session_index.jsonl'),
+      jsonl({
+        sessionId: 'kimi-sess-old',
+        sessionDir: 'old-kimi/kimi-sess-old',
+        workDir: '/work/kimi-indexed',
+      }),
+    )
+    const kimiForkDir = path.join(roots.kimi!, 'work-kimi', 'kimi-sess-fork')
+    mkdirSync(path.join(kimiForkDir, 'agents', 'main'), { recursive: true })
+    writeFileSync(
+      path.join(kimiForkDir, 'state.json'),
+      JSON.stringify({
+        title: 'Kimi forked session',
+        forkedFrom: 'kimi-sess-1',
+        createdAt: 1792000005000,
+      }),
+    )
+    writeFileSync(
+      path.join(kimiForkDir, 'agents', 'main', 'wire.jsonl'),
+      jsonl(
+        {
+          type: 'turn.prompt',
+          time: 1792000001000,
+          origin: { kind: 'user' },
+          input: [{ type: 'text', text: 'source copied prompt' }],
+        },
+        { type: 'forked', agentId: 'main', time: 1792000005000 },
+        {
+          type: 'turn.prompt',
+          time: 1792000006000,
+          origin: { kind: 'user' },
+          input: [{ type: 'text', text: 'fork own prompt' }],
+        },
+        {
+          type: 'context.append_loop_event',
+          time: 1792000007000,
+          event: { type: 'content.part', part: { type: 'text', text: 'Fork answer' } },
+        },
+      ),
+    )
+    const kimiBrokenDir = path.join(roots.kimi!, 'work-kimi', 'kimi-broken')
+    mkdirSync(path.join(kimiBrokenDir, 'agents', 'main'), { recursive: true })
+    writeFileSync(path.join(kimiBrokenDir, 'agents', 'main', 'wire.jsonl'), '{"type":')
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -650,6 +818,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_OPENCODE_LEGACY_DIR = path.join(opencodeLegacyRoot, 'storage', 'message')
     process.env.MAGPIE_CLINE_SESSIONS_DIR = roots.cline
     process.env.MAGPIE_GROK_SESSIONS_DIR = roots.grok
+    process.env.MAGPIE_KIMI_SESSIONS_DIR = roots.kimi
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -1025,6 +1194,54 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(crossAgent.hits.some((h) => h.session === 'grok:grok-sub-1')).toBe(true)
   })
 
+  it('支持 Kimi Code wire.jsonl 分片事件、旧版导入记录、分叉与子代理', () => {
+    expect(normalizeSessionAgent('kimi-code')).toBe('kimi')
+    const mainSearch = searchLocalSessions({
+      query: 'kimi widget',
+      agent: 'kimi',
+      env: process.env,
+    })
+    expect(mainSearch.hits.map((h) => h.session)).toEqual(['kimi:kimi-sess-1'])
+    const mainRead = readLocalSession({ session: 'kimi:kimi-sess-1', env: process.env })
+    expect(mainRead.title).toBe('Kimi widget session')
+    expect(mainRead.cwd).toBe('/work/kimi')
+    expect(mainRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'tool',
+      'tool',
+      'assistant',
+      'assistant',
+    ])
+    expect(mainRead.turns[0]!.text).toBe('Investigate the kimi widget')
+    expect(mainRead.turns[1]!.text).toBe('[tool read_file] {"path":"kimi.ts"}')
+    expect(mainRead.turns[2]!.text).toBe('[tool result read_file] kimi.ts:1 widget = 1')
+    expect(mainRead.turns[3]!.text).toBe('Checking the kimi widget')
+    expect(mainRead.turns[4]!.text).toBe('All good')
+    expect(mainRead.text).not.toContain('skill activation hidden')
+    expect(mainRead.text).not.toContain('internal kimi thought')
+    expect(mainRead.text).not.toContain('loop echo duplicate')
+
+    const subagent = readLocalSession({ session: 'kimi:kimi-sess-1-agent-1', env: process.env })
+    expect(subagent.title).toBe('Kimi subagent secret task')
+    expect(subagent.text).toContain('Kimi subagent done')
+    const crossAgent = searchLocalSessions({ query: 'kimi subagent done', env: process.env })
+    expect(crossAgent.hits.some((h) => h.session === 'kimi:kimi-sess-1-agent-1')).toBe(true)
+
+    const legacy = readLocalSession({ session: 'kimi:kimi-sess-old', env: process.env })
+    expect(legacy.title).toBe('Kimi legacy session')
+    expect(legacy.cwd).toBe('/work/kimi-indexed')
+    expect(legacy.turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'tool', 'tool'])
+    expect(legacy.turns[2]!.text).toContain('[tool search_files] {"q":"widget"}')
+    expect(legacy.turns[3]!.text).toBe('[tool result search_files] legacy tool output')
+
+    const fork = readLocalSession({ session: 'kimi:kimi-sess-fork', env: process.env })
+    expect(fork.title).toBe('Kimi forked session')
+    expect(fork.turns.map((turn) => turn.text)).toEqual(['fork own prompt', 'Fork answer'])
+    expect(fork.text).not.toContain('source copied prompt')
+    expect(() => readLocalSession({ session: 'kimi:kimi-broken', env: process.env })).toThrow(
+      'no session',
+    )
+  })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({
       session: 'claude-code:claude-sess-1',

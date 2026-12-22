@@ -30,6 +30,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'opencode',
   'cline',
   'grok',
+  'kimi',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
 
@@ -168,6 +169,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   cline: 'cline',
   grok: 'grok',
   grokbuild: 'grok',
+  kimi: 'kimi',
+  kimicode: 'kimi',
+  kimicodes: 'kimi',
 }
 
 function expandTildePath(raw: string): string {
@@ -188,6 +192,38 @@ function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
   if (override.length > 0) return override
   const home = env.GROK_HOME ? expandTildePath(env.GROK_HOME) : join(homedir(), '.grok')
   return [join(home, 'sessions')]
+}
+
+function defaultKimiSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_KIMI_SESSIONS_DIR)
+  if (override.length > 0) return override
+  const home = env.KIMI_CODE_HOME
+    ? expandTildePath(env.KIMI_CODE_HOME)
+    : join(homedir(), '.kimi-code')
+  const roots = new Set<string>([join(home, 'sessions')])
+  const shares = new Set<string>()
+  const appData = env.APPDATA?.trim() || join(homedir(), 'AppData', 'Roaming')
+  const desktop =
+    process.platform === 'darwin'
+      ? join(homedir(), 'Library', 'Application Support', 'kimi-desktop')
+      : process.platform === 'win32'
+        ? join(appData, 'kimi-desktop')
+        : join(env.XDG_CONFIG_HOME?.trim() || join(homedir(), '.config'), 'kimi-desktop')
+  const storage = parseJsonRecord(readFileSafe(join(desktop, 'daimon-storage.json')))
+  if (typeof storage?.shareDir === 'string' && storage.shareDir.trim()) {
+    shares.add(resolve(expandTildePath(storage.shareDir)))
+  }
+  shares.add(join(desktop, 'daimon-share'))
+  shares.add(join(homedir(), '.kimi'))
+  for (const share of shares) {
+    roots.add(join(share, 'daimon', 'runtime', 'kimi-code', 'home', 'sessions'))
+  }
+  return [...roots]
 }
 
 function defaultClineSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -237,7 +273,9 @@ function resolveRoots(
           ? defaultClineSessionDirs(env)
           : agent === 'grok'
             ? defaultGrokSessionDirs(env)
-            : (defaults[agent as LocalSessionAdapter] ?? [])
+            : agent === 'kimi'
+              ? defaultKimiSessionDirs(env)
+              : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -253,6 +291,7 @@ function matchesSessionFile(agent: SupportedSessionAgent, filePath: string): boo
   if (agent === 'gemini-cli') return /^session-.*\.jsonl?$/.test(lower)
   if (agent === 'cline') return lower.endsWith('.messages.json')
   if (agent === 'grok') return lower === 'updates.jsonl'
+  if (agent === 'kimi') return lower === 'wire.jsonl'
   return lower.endsWith('.jsonl')
 }
 
@@ -908,6 +947,186 @@ export function parseGrokTranscript(
   return finalizeTranscript('grok', filePath, mtimeMs, { id, cwd, title, turns })
 }
 
+function kimiResultText(value: unknown): string {
+  if (typeof value === 'string') return value.trim().slice(0, 20_000)
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => kimiResultText(item))
+      .filter((text) => text.trim().length > 0)
+      .join('\n')
+      .slice(0, 20_000)
+  }
+  const obj = asRecord(value)
+  for (const key of ['output', 'text', 'content', 'result']) {
+    const candidate = obj[key]
+    if (typeof candidate === 'string' && candidate.trim()) return candidate.trim().slice(0, 20_000)
+  }
+  if (value && typeof value === 'object') return safeJson(value, 20_000)
+  return ''
+}
+
+function kimiStateNames(state: Record<string, unknown>): { custom: string; named: string } {
+  const title = asText(state.title, 500)
+  const titleKind = asText(state.titleKind).toLowerCase()
+  const isCustom = state.isCustomTitle
+  const customTitle = asText(state.customTitle, 500)
+  if (title && isCustom === true) return { custom: title, named: '' }
+  if (title && titleKind === 'custom' && isCustom === undefined) return { custom: title, named: '' }
+  if (title) return { custom: '', named: title }
+  return { custom: customTitle, named: '' }
+}
+
+function kimiIndexedWorkDir(filePath: string, sessionId: string): string {
+  const sessionDir = dirname(dirname(dirname(filePath)))
+  const home = dirname(dirname(dirname(sessionDir)))
+  for (const row of parseJsonLines(readFileSafe(join(home, 'session_index.jsonl')))) {
+    if (asText(row.sessionId, 200) !== sessionId) continue
+    const workDir = asText(row.workDir, 500)
+    if (workDir) return workDir
+  }
+  return ''
+}
+
+export function parseKimiTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const agentDir = dirname(filePath)
+  const agentName = basename(agentDir) || 'main'
+  const isMain = agentName === 'main'
+  const sessionDir = dirname(dirname(agentDir))
+  const sessionId = basename(sessionDir) || fallbackId(filePath)
+  const statePath = join(sessionDir, 'state.json')
+  const state = parseJsonRecord(readFileSafe(statePath)) ?? {}
+  let rows = parseJsonLines(content)
+  const lastFork = rows.reduce(
+    (last, row, index) => (asText(row.type) === 'forked' ? index : last),
+    -1,
+  )
+  if (lastFork >= 0) {
+    rows = rows.slice(lastFork + 1)
+  } else {
+    const forkedFrom = asText(state.forkedFrom, 200)
+    const createdMs = epochIso(state.createdAt)
+    if (forkedFrom && createdMs) {
+      const since = Date.parse(createdMs)
+      rows = rows.filter((row) => {
+        const time = epochIso(row.time)
+        return !time || Date.parse(time) >= since
+      })
+    }
+  }
+  const turns: SessionTurn[] = []
+  const names = new Map<string, string>()
+  const pushToolResult = (name: string, output: unknown, time: string | undefined): void => {
+    const text = kimiResultText(output)
+    if (text) turns.push(turnWithTime('tool', `[tool result ${name}] ${text}`, time))
+  }
+  for (const row of rows) {
+    const type = asText(row.type)
+    const time = epochIso(row.time)
+    if (type === 'turn.prompt' || type === 'turn.steer') {
+      const origin = asRecord(row.origin)
+      const originKind = asText(origin.kind).toLowerCase()
+      const isSubagentTask =
+        type === 'turn.prompt' &&
+        originKind === 'system_trigger' &&
+        asText(origin.name).toLowerCase() === 'subagent' &&
+        !isMain
+      if (originKind !== 'user' && !isSubagentTask) continue
+      const input = Array.isArray(row.input) ? row.input : []
+      for (const raw of input) {
+        const item = asRecord(raw)
+        if (asText(item.type).toLowerCase() !== 'text') continue
+        const text = asText(item.text)
+        if (text) turns.push(turnWithTime('user', text, time))
+      }
+      continue
+    }
+    if (type === 'context.append_loop_event') {
+      const event = asRecord(row.event)
+      const eventType = asText(event.type)
+      if (eventType === 'content.part') {
+        const part = asRecord(event.part)
+        const partType = asText(part.type).toLowerCase()
+        if (partType === 'text') {
+          const text = asText(part.text)
+          if (text) turns.push(turnWithTime('assistant', text, time))
+        }
+        continue
+      }
+      if (eventType === 'tool.call') {
+        const name = asText(event.name, 120) || 'tool'
+        const callId = asText(event.toolCallId, 200)
+        if (callId) names.set(callId, name)
+        const args = grokFormatArguments(event.args) || name
+        turns.push(turnWithTime('tool', `[tool ${name}] ${args}`, time))
+        continue
+      }
+      if (eventType === 'tool.result') {
+        const callId = asText(event.toolCallId, 200)
+        const name = names.get(callId) || asText(event.name, 120) || 'tool'
+        pushToolResult(name, asRecord(event.result).output, time)
+      }
+      continue
+    }
+    if (type === 'context.append_message') {
+      if (Number(row.time ?? 0) !== 0) continue
+      const message = asRecord(row.message)
+      const role = asText(message.role).toLowerCase()
+      const contentBlocks = Array.isArray(message.content) ? message.content : []
+      if (role === 'user' || role === 'assistant') {
+        for (const raw of contentBlocks) {
+          const block = asRecord(raw)
+          if (asText(block.type).toLowerCase() === 'text') {
+            const text = asText(block.text)
+            if (text) turns.push(turnWithTime(role, text, time))
+          }
+        }
+        const toolCalls = Array.isArray(message.toolCalls) ? message.toolCalls : []
+        for (const raw of toolCalls) {
+          const call = asRecord(raw)
+          const fn = asRecord(call.function)
+          const name = asText(call.name, 120) || asText(fn.name, 120) || 'tool'
+          const callId = asText(call.id, 200)
+          if (callId) names.set(callId, name)
+          const rawArgs = call.arguments ?? fn.arguments
+          const args = grokFormatArguments(rawArgs) || name
+          turns.push(turnWithTime('tool', `[tool ${name}] ${args}`, time))
+        }
+        continue
+      }
+      if (role === 'tool') {
+        const outputs: string[] = []
+        for (const raw of contentBlocks) {
+          const block = asRecord(raw)
+          if (asText(block.type).toLowerCase() === 'text') {
+            const text = asText(block.text, 20_000)
+            if (text) outputs.push(text)
+          }
+        }
+        const callId = asText(message.toolCallId, 200)
+        const name = names.get(callId) || asText(message.name, 120) || 'tool'
+        const text = outputs.join('\n')
+        if (text) turns.push(turnWithTime('tool', `[tool result ${name}] ${text}`, time))
+      }
+    }
+  }
+  const names2 = isMain ? kimiStateNames(state) : { custom: '', named: '' }
+  const cwd = isMain
+    ? asText(state.cwd, 500) ||
+      asText(state.workDir, 500) ||
+      kimiIndexedWorkDir(filePath, sessionId)
+    : ''
+  const id = isMain ? sessionId : `${sessionId}-${agentName}`
+  return finalizeTranscript('kimi', filePath, mtimeMs, {
+    id,
+    cwd,
+    title: names2.custom || names2.named,
+    turns,
+  })
+}
 export function parseTranscriptByAgent(
   agent: SupportedSessionAgent,
   content: string,
@@ -931,6 +1150,8 @@ export function parseTranscriptByAgent(
       return parseClineTranscript(content, filePath, mtimeMs)
     case 'grok':
       return parseGrokTranscript(content, filePath, mtimeMs)
+    case 'kimi':
+      return parseKimiTranscript(content, filePath, mtimeMs)
   }
 }
 
