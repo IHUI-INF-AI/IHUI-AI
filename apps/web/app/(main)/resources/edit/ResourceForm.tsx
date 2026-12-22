@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { Loader2, Upload, FileText, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import {
@@ -23,10 +24,22 @@ import {
   Textarea,
 } from '@ihui/ui-react'
 
-import { TiptapRichText } from '@/components/form/TiptapRichText'
 import { ImageUpload } from '@/components/form/ImageUpload'
 import { selectClass, RESOURCE_TYPES } from './helpers'
 import type { ResourceType } from './types'
+
+/** TipTap 富文本编辑器本体较重:拆出路由入口包异步加载,先画出表单骨架再挂编辑器。 */
+const TiptapRichText = dynamic(
+  () => import('@/components/form/TiptapRichText').then((m) => m.TiptapRichText),
+  {
+    loading: () => (
+      <div
+        className="min-h-[240px] rounded-md border border-line-subtle bg-muted/30"
+        aria-hidden="true"
+      />
+    ),
+  },
+)
 
 interface Props {
   title: string
