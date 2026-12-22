@@ -2,17 +2,21 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
-import { CheckCircle2, Sparkles } from 'lucide-react-native'
+import {
+  useMemo,
+} from 'react'
+import { FlatList,
+  StyleSheet,
+  Text,
+  View } from 'react-native'
+import { CheckCircle2,
+  Sparkles } from 'lucide-react-native'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnRadiusFor,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 
@@ -153,7 +157,6 @@ export function WrongQuestionsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   // 试卷号输入聚焦态:仓库普查(text-field.test.tsx)要求每个 TextInput 都有可见聚焦反馈,
   // 这里用墨档描边(与 spec 三面板同一口径),不在样式里硬编码颜色。
-  const [examIdFocused, setExamIdFocused] = useState(false)
   const showExamIdSlot = examId !== undefined && onExamIdChange !== undefined
 
   const statCards = [
@@ -197,14 +200,13 @@ export function WrongQuestionsScreen({
         </View>
         {showExamIdSlot ? (
           <Input
-            plain
-            style={[styles.examIdInput, examIdFocused && { borderColor: tk.line.focus }]}
+           
             value={examId}
             onChangeText={onExamIdChange}
-            onFocus={() => setExamIdFocused(true)}
-            onBlur={() => setExamIdFocused(false)}
+           
+           
             placeholder={examIdPlaceholder}
-            placeholderTextColor={tk.text.secondary}
+           
             autoCapitalize="none"
             autoCorrect={false}
             accessibilityLabel={examIdPlaceholder}
@@ -352,18 +354,7 @@ function createStyles(tk: AppThemeTokens) {
     // 试卷号输入:与筛选行同一条带,高度对齐 compact 控件,描边默认用浅边框、聚焦时由
     // 组件内联覆盖成 tk.text.primary(聚焦态必须可见,见 text-field.test.tsx 的普查口径)。
     // 用 minHeight 而非 height:200% 文字缩放门禁止输入框写死高度(放大字号会被裁)。
-    examIdInput: {
-      marginTop: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      minHeight: rnControlHeight.compact,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.label.size,
-      lineHeight: rnType.label.lineHeight,
-      color: tk.text.primary,
-    },
+    examIdInput: { marginTop: rnSpacing.sm },
     listBody: {
       paddingTop: rnSpacingFor.pagePadTop,
       gap: rnSpacingFor.cardGap,

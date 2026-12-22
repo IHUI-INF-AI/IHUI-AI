@@ -14,15 +14,20 @@
  *   动作失败           → 只挂动作提示,不动列表
  */
 
-import { useMemo, useState } from 'react'
+import {
+  useMemo,
+} from 'react'
 import { RefreshCw } from 'lucide-react-native'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
+import { ScrollView,
+  StyleSheet,
+  Text,
+  View } from 'react-native'
+import type { HubInboxView,
+  HubWorkItem } from '@ihui/api-client'
 import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnRadius,
   rnSpacing,
   rnType,
@@ -102,7 +107,6 @@ export function PersonalHubScreen({
   onBack,
 }: PersonalHubScreenProps) {
   const tk = getTokens(colorScheme)
-  const [composerFocused, setComposerFocused] = useState(false)
   const styles = useMemo(() => createStyles(tk), [tk])
   const canSubmit = draft.trim().length > 0 && !submitting
 
@@ -131,14 +135,13 @@ export function PersonalHubScreen({
       >
         <View style={styles.composer}>
           <Input
-            plain
-            style={[styles.input, composerFocused && styles.inputFocused]}
+           
             value={draft}
             onChangeText={onDraftChange}
-            onFocus={() => setComposerFocused(true)}
-            onBlur={() => setComposerFocused(false)}
+           
+           
             placeholder={t('hub.placeholder')}
-            placeholderTextColor={tk.text.secondary}
+           
             multiline
             maxLength={8000}
           />
@@ -277,21 +280,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       gap: rnSpacing.xs,
     },
-    input: {
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.hairline,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-      textAlignVertical: 'top',
-    },
-    inputFocused: { borderColor: tk.line.selected },
-    composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+composerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     submitButton: {
       paddingHorizontal: rnSpacing['sm-loose'],
     },

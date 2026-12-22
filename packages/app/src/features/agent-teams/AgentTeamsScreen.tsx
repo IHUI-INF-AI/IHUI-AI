@@ -12,16 +12,24 @@
  *
  * 平台无关:不 import 任何端内模块;取数 / 导航 / 二次确认全部由 props 回调注入。
  */
-import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { RefreshCw, Send, Sparkles, Users, X } from 'lucide-react-native'
+import {
+  useMemo,
+  useState } from 'react'
+import { ScrollView,
+  StyleSheet,
+  Text,
+  View } from 'react-native'
+import { RefreshCw,
+  Send,
+  Sparkles,
+  Users,
+  X } from 'lucide-react-native'
 
 import {
   STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnControlHeight,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -166,7 +174,6 @@ export function AgentTeamsScreen({
   const [dispatchTo, setDispatchTo] = useState('')
   const [addOpen, setAddOpen] = useState(false)
   // 两处裸 TextInput 的聚焦描边(G-978007 普查锁):只换边框颜色,几何不变。
-  const [focusedInput, setFocusedInput] = useState<'create' | 'dispatch' | null>(null)
 
   const selected = teams.find((team) => team.id === selectedTeamId) ?? null
   const activeTeams = teams.filter((team) => team.status === 'active')
@@ -362,17 +369,16 @@ export function AgentTeamsScreen({
                   testID="agent-teams-dispatch-bar"
                 />
                 <Input
-                  plain
                   value={dispatchText}
                   onChangeText={setDispatchText}
-                  onFocus={() => setFocusedInput('dispatch')}
-                  onBlur={() => setFocusedInput(null)}
+                 
+                 
                   placeholder={t('agentTeamBoard.dispatchPlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
+                 
                   multiline
-                  style={[styles.dispatchInput, focusedInput === 'dispatch' && styles.inputFocused]}
+                 
                   maxLength={4000}
-                />
+                 style={styles.dispatchInput} />
                 <View style={styles.actionRow}>
                   <Button
                     variant="default"
@@ -423,14 +429,13 @@ export function AgentTeamsScreen({
         >
           <View style={styles.createCard}>
             <Input
-              plain
               value={createName}
               onChangeText={setCreateName}
-              onFocus={() => setFocusedInput('create')}
-              onBlur={() => setFocusedInput(null)}
+             
+             
               placeholder={t('agentTeamBoard.namePlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-              style={[styles.createInput, focusedInput === 'create' && styles.inputFocused]}
+             
+             
               maxLength={128}
             />
             <Button
@@ -637,18 +642,7 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,
     },
-    createInput: {
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      paddingHorizontal: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
-    inputFocused: { borderColor: tk.line.selected },
-    actionRow: {
+actionRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -699,17 +693,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       marginTop: rnSpacingFor.cardGap,
     },
-    dispatchInput: {
-      minHeight: rnControlHeight.touch * 1.4,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      padding: rnSpacing.sm,
-      fontSize: rnType.bodySm.size,
-      lineHeight: rnType.bodySm.lineHeight,
-      color: tk.text.primary,
-      textAlignVertical: 'top',
-    },
+    dispatchInput: { minHeight: rnControlHeight.touch * 1.4, textAlignVertical: 'top' },
     dangerBtn: {
       flexDirection: 'row',
       alignItems: 'center',

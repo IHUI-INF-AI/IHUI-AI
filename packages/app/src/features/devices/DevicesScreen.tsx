@@ -110,7 +110,6 @@ export function DevicesScreen({
   const [convLoading, setConvLoading] = useState(false)
   const [delegating, setDelegating] = useState<string | null>(null)
   const [delegatePrompt, setDelegatePrompt] = useState('')
-  const [promptFocused, setPromptFocused] = useState(false)
   // G4:改动先审(执行端跑完把文件级 diff 推上来,逐文件收下/回退)
   const [reviewDiff, setReviewDiff] = useState(false)
   const [review, setReview] = useState<{
@@ -484,14 +483,13 @@ export function DevicesScreen({
                         <Text style={styles.hint}>{t('devices.delegateOfflineHint')}</Text>
                       ) : null}
                       <Input
-                        plain
-                        style={[styles.input, promptFocused ? styles.inputFocused : null]}
+                       
                         value={delegatePrompt}
                         onChangeText={setDelegatePrompt}
-                        onFocus={() => setPromptFocused(true)}
-                        onBlur={() => setPromptFocused(false)}
+                       
+                       
                         placeholder={t('devices.delegatePromptPlaceholder')}
-                        placeholderTextColor={tk.text.secondary}
+                       
                         autoCapitalize="none"
                         autoCorrect={false}
                       />

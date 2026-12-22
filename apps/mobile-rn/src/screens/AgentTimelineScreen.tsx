@@ -181,22 +181,13 @@ export function AgentTimelineScreen() {
         <View style={[styles.card, cardSurface(tk)]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>会话 ID</Text>
           <Input
-            plain
             value={sessionId}
             onChangeText={setSessionId}
             placeholder="session_id"
-            placeholderTextColor={tk.text.tertiary}
+           
             autoCapitalize="none"
             autoCorrect={false}
-            style={[
-              styles.input,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                borderColor: tk.line.container,
-                color: tk.text.primary,
-                backgroundColor: tk.surface.inputBg,
-              },
-            ]}
+           
           />
           <Button variant="default" size="sm" onPress={() => void load()}>
             {loading ? '加载中…' : '拉取时间线'}
@@ -331,13 +322,7 @@ const styles = StyleSheet.create({
     lineHeight: rnType.body.lineHeight,
     fontWeight: FONT_WEIGHTS.semibold,
   },
-  input: {
-    borderRadius: rnRadiusFor.control,
-    fontSize: rnType.bodySm.size,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  row: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between' },
+row: { flexDirection: 'row', gap: rnSpacing.sm, justifyContent: 'space-between' },
   headRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
   event: { borderRadius: rnRadiusFor.card, gap: rnSpacing['2xs'], padding: rnSpacing.sm },
   banner: { borderRadius: rnRadius.md, padding: rnSpacing.sm },

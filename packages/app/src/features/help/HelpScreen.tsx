@@ -3,15 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
-  rnRadiusFor,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnControlHeight,
 } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
@@ -186,36 +183,33 @@ export function HelpScreen({
                 <Text style={styles.sectionTitle}>{t('feedback.title')}</Text>
                 <Text style={styles.fieldLabel}>{t('certApply.name')}</Text>
                 <Input
-                  plain
-                  style={styles.fieldInput}
+                 
                   value={feedbackName ?? ''}
                   onChangeText={onFeedbackNameChange}
                   placeholder={t('feedback.namePlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
+                 
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
                 <Text style={styles.fieldLabel}>{t('feedback.contact')}</Text>
                 <Input
-                  plain
-                  style={styles.fieldInput}
+                 
                   value={feedbackContact ?? ''}
                   onChangeText={onFeedbackContactChange}
                   placeholder={t('feedback.contactPlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
+                 
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
                 <Text style={styles.fieldLabel}>{t('courseQAAsk.question')}</Text>
                 <Input
-                  plain
-                  style={[styles.fieldInput, styles.fieldInputMulti]}
+                 
                   value={feedbackContent ?? ''}
                   onChangeText={onFeedbackContentChange}
                   placeholder={t('feedback.contentPlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
+                 
                   multiline
-                />
+                 style={styles.fieldInputMulti} />
                 <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
                 <Button
                   variant="default"
@@ -430,18 +424,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    fieldInput: {
-      marginTop: rnSpacing.xs,
-      minHeight: rnControlHeight.medium,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-    },
-    fieldInputMulti: { height: 88, paddingTop: rnSpacing.sm, textAlignVertical: 'top' },
+fieldInputMulti: { minHeight: 88, textAlignVertical: 'top' },
     feedbackTip: {
       marginTop: rnSpacing.md,
       fontSize: rnType.label.size,

@@ -8,7 +8,8 @@
 // 只换掉 `tokens` 直取、改成 `createStyles(tk)`,数值档位逐字不动:
 // 视觉上 RN 与小程序必须是同一张脸(AGENTS.md §4 跨端样式同步)。
 
-import { StyleSheet } from 'react-native'
+import {
+  StyleSheet } from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -16,7 +17,6 @@ import {
   rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
   TYPE_TRACKING,
@@ -164,18 +164,8 @@ export function createStyles(tokens: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    input: {
-      height: rnControlHeight.regular,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.containerStrong,
-      paddingHorizontal: rnSpacing.sm,
-      fontSize: rnType.bodySm.size,
-      color: tokens.text.primary,
-    },
-    // 聚焦换色不换宽(门 212):墨档是"描边不得取墨"的唯一例外位,只在此条件形态出现
-    inputFocused: { borderColor: tokens.line.focus },
-    convRow: {
+// 聚焦换色不换宽(门 212):墨档是"描边不得取墨"的唯一例外位,只在此条件形态出现
+convRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,

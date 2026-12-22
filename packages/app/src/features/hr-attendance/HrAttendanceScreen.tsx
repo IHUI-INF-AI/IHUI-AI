@@ -3,9 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -41,7 +39,6 @@ export interface HrAttendanceScreenProps {
   employeeId: string
   departmentId: string
   /** 当前持有焦点的输入框(键入视觉反馈) */
-  focusField?: 'employeeId' | 'departmentId' | null
   onEmployeeIdChange: (v: string) => void
   onDepartmentIdChange: (v: string) => void
   onFocusField: (f: 'employeeId' | 'departmentId' | null) => void
@@ -84,7 +81,6 @@ export function HrAttendanceScreen({
   busy,
   employeeId,
   departmentId,
-  focusField = null,
   onEmployeeIdChange,
   onDepartmentIdChange,
   onFocusField,
@@ -113,23 +109,21 @@ export function HrAttendanceScreen({
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t('hrAttendance.checkIn')}</Text>
           <Input
-            plain
-            style={[styles.input, focusField === 'employeeId' && styles.inputFocused]}
+           
             placeholder={t('hrAttendance.colEmployeeNo')}
             value={employeeId}
             onChangeText={onEmployeeIdChange}
-            onFocus={() => onFocusField('employeeId')}
-            onBlur={() => onFocusField(null)}
+           
+           
             autoCapitalize="none"
           />
           <Input
-            plain
-            style={[styles.input, focusField === 'departmentId' && styles.inputFocused]}
+           
             placeholder={t('hrAttendance.colDepartment')}
             value={departmentId}
             onChangeText={onDepartmentIdChange}
-            onFocus={() => onFocusField('departmentId')}
-            onBlur={() => onFocusField(null)}
+           
+           
             autoCapitalize="none"
           />
           <Button disabled={!canCheckIn} onPress={onCheckIn} style={styles.submit}>
@@ -220,20 +214,8 @@ function createStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    input: {
-      marginTop: rnSpacing['2xs'],
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['xs-loose'],
-    },
-    // 聚焦态描边属场景例外位(输入框聚焦),用品牌色;常态描边一律走中性 border.light
-    inputFocused: { borderColor: tk.line.selected ?? tk.line.focus },
-    submit: { marginTop: rnSpacing.sm },
+// 聚焦态描边属场景例外位(输入框聚焦),用品牌色;常态描边一律走中性 border.light
+submit: { marginTop: rnSpacing.sm },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

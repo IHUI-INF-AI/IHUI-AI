@@ -158,15 +158,14 @@ export function NewsletterScreen({
             <View style={styles.card}>
               <Text style={styles.fieldLabel}>{t('newsletter.form.email')}</Text>
               <Input
-                plain
                 value={email}
                 onChangeText={setEmail}
                 placeholder="you@example.com"
-                placeholderTextColor={tk.text.medium}
+               
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
-                style={styles.input}
+               
                 accessibilityLabel={t('newsletter.form.email')}
               />
 
@@ -286,18 +285,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
       color: tk.text.primary,
     },
-    input: {
-      minHeight: rnControlHeight.touch,
-      borderRadius: rnRadiusFor.control,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      lineHeight: rnType.body.lineHeight,
-      color: tk.text.primary,
-    },
-    tagGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
+tagGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     tagChip: {
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',

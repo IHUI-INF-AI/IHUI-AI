@@ -2,18 +2,24 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
-import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { ExamQuestionItem, ExamQuestionScreenProps, TFunction } from '../../types'
+import {
+  useMemo,
+} from 'react'
+import { ScrollView,
+  StyleSheet,
+  Text,
+  View } from 'react-native'
+import { getTokens,
+  type AppThemeTokens } from '../../theme/tokens'
+import type { ExamQuestionItem,
+  ExamQuestionScreenProps,
+  TFunction } from '../../types'
 
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnRadius,
   rnSpacing,
   rnType,
-  rnControlHeight,
   rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
@@ -59,7 +65,6 @@ export function ExamQuestionScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   // 必须排在条件 return 之前:输入框聚焦态是 Hook,放到下面会变成条件调用
-  const [inputFocused, setInputFocused] = useState(false)
 
   if (loading) {
     return (
@@ -135,26 +140,21 @@ export function ExamQuestionScreen({
         <Text style={styles.qContent}>{q.content}</Text>
         {q.type === 'fill' || q.type === 'subjective' ? (
           <Input
-            plain
-            style={[
-              styles.input,
-              q.type === 'subjective' && styles.inputMultiline,
-              inputFocused && styles.inputFocused,
-            ]}
+           
             value={textValue}
             onChangeText={(v) => onAnswer?.(q.id, v)}
-            onFocus={() => setInputFocused(true)}
-            onBlur={() => setInputFocused(false)}
+           
+           
             placeholder={
               q.type === 'subjective'
                 ? t('examQuestion.subjectivePlaceholder')
                 : t('examQuestion.answerPlaceholder')
             }
-            placeholderTextColor={tk.text.secondary}
+           
             multiline={q.type === 'subjective'}
             maxLength={q.type === 'subjective' ? 1000 : undefined}
             textAlignVertical={q.type === 'subjective' ? 'top' : 'center'}
-          />
+           style={q.type === 'subjective' ? styles.inputMultiline : undefined} />
         ) : q.type === 'judgment' ? (
           <View style={styles.judgmentRow}>
             {[true, false].map((value) => {
@@ -304,21 +304,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.medium,
     },
     optionTextSelected: { color: tk.success.deepText, fontWeight: FONT_WEIGHTS.medium },
-    input: {
-      minHeight: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.containerStrong,
-      backgroundColor: tk.surface.inputBg,
-      fontSize: rnType.title.size,
-      color: tk.text.primary,
-    },
-    inputMultiline: { minHeight: 132 },
+inputMultiline: { minHeight: 132 },
     // 聚焦反馈:只换描边色,不碰几何(门 212 RN 档禁几何键)
-    inputFocused: { borderColor: tk.line.container },
-    judgmentRow: { flexDirection: 'row', gap: rnSpacing.sm },
+judgmentRow: { flexDirection: 'row', gap: rnSpacing.sm },
     judgmentOption: {
       flex: 1,
       paddingVertical: rnSpacing.md,
