@@ -1994,6 +1994,8 @@ export interface DockedBrowserContainer {
   cpuCores?: number | null
   /** 容器级设备内存 GB（navigator.deviceMemory） */
   deviceMemory?: number | null
+  /** 容器级存储配额 MB（navigator.storage.estimate().quota） */
+  storageQuotaMb?: number | null
   /** 容器级 WebGL 厂商（UNMASKED_VENDOR_WEBGL） */
   webglVendor?: string | null
   /** 容器级 WebGL 渲染器（UNMASKED_RENDERER_WEBGL） */
@@ -2086,6 +2088,7 @@ export interface DockContainerEnvironment {
   locale?: string
   cpuCores?: string
   deviceMemory?: string
+  storageQuotaMb?: string
   webglVendor?: string
   webglRenderer?: string
   screenWidth?: string
@@ -2208,6 +2211,7 @@ export function dockedBrowserContainerUpdate(
     if (env.locale !== undefined) args.locale = env.locale
     if (env.cpuCores !== undefined) args.cpuCores = env.cpuCores
     if (env.deviceMemory !== undefined) args.deviceMemory = env.deviceMemory
+    if (env.storageQuotaMb !== undefined) args.storageQuotaMb = env.storageQuotaMb
     if (env.webglVendor !== undefined) args.webglVendor = env.webglVendor
     if (env.webglRenderer !== undefined) args.webglRenderer = env.webglRenderer
     if (env.screenWidth !== undefined) args.screenWidth = env.screenWidth

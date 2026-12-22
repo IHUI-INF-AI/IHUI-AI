@@ -117,6 +117,9 @@ struct DockContainer {
     /// 容器级设备内存 GB（navigator.deviceMemory）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     device_memory: Option<u32>,
+    /// 容器级存储配额 MB（navigator.storage.estimate().quota，512/1024/2048/4096/8192）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    storage_quota_mb: Option<u32>,
     /// 容器级 WebGL 厂商字符串（UNMASKED_VENDOR_WEBGL）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     webgl_vendor: Option<String>,
@@ -265,6 +268,7 @@ fn default_container() -> DockContainer {
         locale: None,
         cpu_cores: None,
         device_memory: None,
+        storage_quota_mb: None,
         webgl_vendor: None,
         webgl_renderer: None,
         screen_width: None,
@@ -543,6 +547,20 @@ fn clean_container_device_memory(raw: &str) -> Result<Option<u32>, String> {
         .filter(|v| (1..=64).contains(v))
         .map(Some)
         .ok_or_else(|| "设备内存需为 1-64 的整数（GB）".to_string())
+}
+
+/// 规范化容器存储配额（MB）：空串清除；仅支持 512 / 1024 / 2048 / 4096 / 8192。
+fn clean_container_storage_quota_mb(raw: &str) -> Result<Option<u32>, String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return Ok(None);
+    }
+    trimmed
+        .parse::<u32>()
+        .ok()
+        .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192))
+        .map(Some)
+        .ok_or_else(|| "存储配额仅支持 512 MB / 1 GB / 2 GB / 4 GB / 8 GB".to_string())
 }
 
 /// 规范化容器 WebGL 厂商/渲染器字符串：空串清除，拒绝控制字符与超长内容。
@@ -1178,6 +1196,9 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
     let text_metrics_noise = spec.text_metrics_noise == Some(true);
     let audio_noise = spec.audio_noise == Some(true);
     let audio_sample_rate = spec.audio_sample_rate.filter(|v| matches!(*v, 44100 | 48000));
+    let storage_quota_mb = spec
+        .storage_quota_mb
+        .filter(|v| matches!(*v, 512 | 1024 | 2048 | 4096 | 8192));
     let webgl_noise = spec.webgl_noise == Some(true);
     let client_rects_noise = spec.client_rects_noise == Some(true);
     let platform = spec
@@ -1304,6 +1325,7 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
         && !text_metrics_noise
         && !audio_noise
         && audio_sample_rate.is_none()
+        && storage_quota_mb.is_none()
         && !webgl_noise
         && !client_rects_noise
         && !has_system_fp
@@ -1987,6 +2009,34 @@ fn container_fingerprint_script(spec: &DockContainer) -> Option<String> {
 "#
             .replace("__RATE__", &rate.to_string());
         js.push_str(&audio_hardware);
+    }
+    if let Some(mb) = storage_quota_mb {
+        let quota_bytes = (mb as u64) * 1024 * 1024;
+        let storage_quota = r#"(function () {
+  if (window.__ihuiStorageQuotaPatched) return;
+  try { Object.defineProperty(window, '__ihuiStorageQuotaPatched', { value: true, configurable: true }); } catch (e) {}
+  const QUOTA = __QUOTA__;
+  const SM = window.StorageManager && window.StorageManager.prototype;
+  if (!SM || typeof SM.estimate !== 'function') return;
+  const orig = SM.estimate;
+  const wrapped = function () {
+    return Promise.resolve(orig.apply(this, arguments)).then(function (est) {
+      const out = Object.assign({}, est || {});
+      out.quota = QUOTA;
+      if (typeof out.usage !== 'number' || out.usage < 0) out.usage = 0;
+      if (out.usage > QUOTA) out.usage = Math.floor(QUOTA * 0.01);
+      if (out.usageDetails && typeof out.usageDetails === 'object') {
+        out.usageDetails = Object.assign({}, out.usageDetails);
+      }
+      return out;
+    }, function () { return { quota: QUOTA, usage: 0 }; });
+  };
+  try { Object.defineProperty(wrapped, 'toString', { configurable: true, value: Function.prototype.toString.bind(orig) }); } catch (e) {}
+  try { Object.defineProperty(SM, 'estimate', { configurable: true, writable: true, value: wrapped }); } catch (e) {}
+})();
+"#
+            .replace("__QUOTA__", &quota_bytes.to_string());
+        js.push_str(&storage_quota);
     }
     if webgl_noise {
         let webgl_noise_js = r#"(function () {
@@ -3632,6 +3682,7 @@ fn containers_json(app: &AppHandle) -> Value {
                 "locale": c.locale,
                 "cpuCores": c.cpu_cores,
                 "deviceMemory": c.device_memory,
+                "storageQuotaMb": c.storage_quota_mb,
                 "webglVendor": c.webgl_vendor,
                 "webglRenderer": c.webgl_renderer,
                 "screenWidth": c.screen_width,
@@ -12769,6 +12820,7 @@ pub fn embedded_browser_dock_container_create(app: AppHandle, name: String) -> R
         locale: None,
         cpu_cores: None,
         device_memory: None,
+        storage_quota_mb: None,
         webgl_vendor: None,
         webgl_renderer: None,
         screen_width: None,
@@ -12908,6 +12960,7 @@ pub fn embedded_browser_dock_container_update(
     locale: Option<String>,
     cpu_cores: Option<String>,
     device_memory: Option<String>,
+    storage_quota_mb: Option<String>,
     webgl_vendor: Option<String>,
     webgl_renderer: Option<String>,
     screen_width: Option<String>,
@@ -12991,6 +13044,13 @@ pub fn embedded_browser_dock_container_update(
     } else {
         device_memory
             .map(|raw| clean_container_device_memory(&raw))
+            .transpose()?
+    };
+    let storage_quota_mb_patch: Option<Option<u32>> = if clear_all {
+        Some(None)
+    } else {
+        storage_quota_mb
+            .map(|raw| clean_container_storage_quota_mb(&raw))
             .transpose()?
     };
     let webgl_vendor_patch: Option<Option<String>> = if clear_all {
@@ -13395,6 +13455,9 @@ pub fn embedded_browser_dock_container_update(
         }
         if let Some(next) = memory_patch {
             target.device_memory = next;
+        }
+        if let Some(next) = storage_quota_mb_patch {
+            target.storage_quota_mb = next;
         }
         if let Some(next) = webgl_vendor_patch {
             target.webgl_vendor = next;
@@ -14203,6 +14266,16 @@ mod tests {
         assert!(clean_container_device_memory("0").is_err());
         assert!(clean_container_device_memory("65").is_err());
         assert_eq!(
+            clean_container_storage_quota_mb(" 2048 ").unwrap(),
+            Some(2048)
+        );
+        assert_eq!(
+            clean_container_storage_quota_mb("8192").unwrap(),
+            Some(8192)
+        );
+        assert_eq!(clean_container_storage_quota_mb("").unwrap(), None);
+        assert!(clean_container_storage_quota_mb("1000").is_err());
+        assert_eq!(
             clean_container_webgl_string("  IHUI GPU  ", "WebGL 厂商").unwrap().as_deref(),
             Some("IHUI GPU")
         );
@@ -14495,6 +14568,15 @@ mod tests {
         assert!(keyboard_js.contains("\"KeyY\":\"z\""));
         assert!(keyboard_js.contains("getLayoutMap"));
         assert!(keyboard_js.contains("Keyboard.prototype"));
+
+        let mut quota_only = default_container();
+        quota_only.storage_quota_mb = Some(1024);
+        let quota_js = container_fingerprint_script(&quota_only).unwrap();
+        assert!(quota_js.contains("const QUOTA = 1073741824"));
+        assert!(quota_js.contains("__ihuiStorageQuotaPatched"));
+        assert!(quota_js.contains("StorageManager"));
+        assert!(quota_js.contains("estimate"));
+        assert!(!quota_js.contains("__QUOTA__"));
 
         let mut audio_rate_only = default_container();
         audio_rate_only.audio_sample_rate = Some(44100);

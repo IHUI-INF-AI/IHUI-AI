@@ -1027,6 +1027,8 @@
     "dockContainerContrastInvalid": "Invalid contrast preference",
     "dockContainerAudioSampleRate": "Audio sample rate",
     "dockContainerAudioSampleRateInvalid": "Audio sample rate supports only 44100 or 48000 Hz",
+    "dockContainerStorageQuota": "Storage quota",
+    "dockContainerStorageQuotaInvalid": "Storage quota supports only 512 MB / 1 GB / 2 GB / 4 GB / 8 GB",
     "dockContainerNotificationPermission": "Notification permission",
     "dockContainerNotificationPermissionInvalid": "Notification permission supports granted / denied / default only",
     "dockContainerNotificationGranted": "Granted",

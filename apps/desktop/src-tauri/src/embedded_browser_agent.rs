@@ -6340,6 +6340,7 @@ async fn embedded_browser_agent_inner(
                         p_str(&params, "locale"),
                         p_str(&params, "cpuCores"),
                         p_str(&params, "deviceMemory"),
+                        p_str(&params, "storageQuotaMb"),
                         p_str(&params, "webglVendor"),
                         p_str(&params, "webglRenderer"),
                         p_str(&params, "screenWidth"),

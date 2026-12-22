@@ -1051,6 +1051,59 @@ describe('DockContainersMenu 设备与外设指纹', () => {
     })
   })
 
+  it('展示并提交存储配额，非法值拦截保存', async () => {
+    const quotaContainer: DockedBrowserContainer = {
+      ...container,
+      id: 'quota',
+      name: '配额号',
+      storageQuotaMb: 2048,
+    }
+    vi.mocked(getDockedBrowserContainers).mockResolvedValue({
+      active: 'default',
+      containers: [quotaContainer],
+    })
+    render(
+      <DockContainersMenu
+        t={t}
+        x={0}
+        y={0}
+        containers={[quotaContainer]}
+        active="default"
+        onClose={vi.fn()}
+        onChanged={vi.fn()}
+        onOpenTabIn={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 配额号' }))
+    const quota = screen.getByLabelText('dockContainerStorageQuota') as HTMLSelectElement
+    expect(quota.value).toBe('2048')
+    expect(Array.from(quota.options).map((o) => o.value)).toEqual([
+      '',
+      '512',
+      '1024',
+      '2048',
+      '4096',
+      '8192',
+    ])
+    const extra = document.createElement('option')
+    extra.value = '16384'
+    extra.textContent = '16384'
+    quota.appendChild(extra)
+    fireEvent.change(quota, { target: { value: '16384' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    expect(toast.error).toHaveBeenCalledWith('dockContainerStorageQuotaInvalid')
+    expect(dockedBrowserContainerUpdate).not.toHaveBeenCalled()
+
+    fireEvent.change(quota, { target: { value: '512' } })
+    fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnvSave' }))
+    await waitFor(() => {
+      expect(dockedBrowserContainerUpdate).toHaveBeenCalledWith(
+        'quota',
+        expect.objectContaining({ storageQuotaMb: '512' }),
+      )
+    })
+  })
+
   it('触摸点数或媒体设备数量非法时拦截提交', async () => {
     renderMenu()
     fireEvent.click(screen.getByRole('button', { name: 'dockContainerEnv: 默认身份' }))

@@ -78,6 +78,7 @@ export function DockContainersMenu({
   const [envLocale, setEnvLocale] = React.useState('')
   const [envCpu, setEnvCpu] = React.useState('')
   const [envMemory, setEnvMemory] = React.useState('')
+  const [envStorageQuota, setEnvStorageQuota] = React.useState('')
   const [envGlVendor, setEnvGlVendor] = React.useState('')
   const [envGlRenderer, setEnvGlRenderer] = React.useState('')
   const [envScreenW, setEnvScreenW] = React.useState('')
@@ -211,6 +212,7 @@ export function DockContainersMenu({
     setEnvLocale(c.locale ?? '')
     setEnvCpu(c.cpuCores ? String(c.cpuCores) : '')
     setEnvMemory(c.deviceMemory ? String(c.deviceMemory) : '')
+    setEnvStorageQuota(c.storageQuotaMb ? String(c.storageQuotaMb) : '')
     setEnvGlVendor(c.webglVendor ?? '')
     setEnvGlRenderer(c.webglRenderer ?? '')
     setEnvScreenW(c.screenWidth != null ? String(c.screenWidth) : '')
@@ -308,6 +310,7 @@ export function DockContainersMenu({
       setEnvLocale('')
       setEnvCpu('')
       setEnvMemory('')
+      setEnvStorageQuota('')
       setEnvGlVendor('')
       setEnvGlRenderer('')
       setEnvScreenW('')
@@ -464,6 +467,10 @@ export function DockContainersMenu({
       toast.error(t('dockContainerKeyboardLayoutInvalid'))
       return
     }
+    if (envStorageQuota && !['512', '1024', '2048', '4096', '8192'].includes(envStorageQuota)) {
+      toast.error(t('dockContainerStorageQuotaInvalid'))
+      return
+    }
     if (envAudioSampleRate && !['44100', '48000'].includes(envAudioSampleRate)) {
       toast.error(t('dockContainerAudioSampleRateInvalid'))
       return
@@ -567,6 +574,9 @@ export function DockContainersMenu({
     }
     if (cpuRaw || c.cpuCores != null) patch.cpuCores = cpuRaw
     if (memoryRaw || c.deviceMemory != null) patch.deviceMemory = memoryRaw
+    if (envStorageQuota || c.storageQuotaMb != null) {
+      patch.storageQuotaMb = envStorageQuota
+    }
     if (glVendorRaw || c.webglVendor) patch.webglVendor = glVendorRaw
     if (glRendererRaw || c.webglRenderer) patch.webglRenderer = glRendererRaw
     if (screenWRaw || c.screenWidth != null) patch.screenWidth = screenWRaw
@@ -922,6 +932,24 @@ export function DockContainersMenu({
                         className="h-7 min-w-0 flex-1 text-label"
                       />
                     </div>
+                    <label className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-muted-foreground">
+                        {t('dockContainerStorageQuota')}
+                      </span>
+                      <NativeSelect
+                        value={envStorageQuota}
+                        aria-label={t('dockContainerStorageQuota')}
+                        onChange={(e) => setEnvStorageQuota(e.target.value)}
+                        className="h-7 w-[132px] shrink-0 px-2 text-label"
+                      >
+                        <option value="">{t('dockContainerPlatformDefault')}</option>
+                        <option value="512">512 MB</option>
+                        <option value="1024">1 GB</option>
+                        <option value="2048">2 GB</option>
+                        <option value="4096">4 GB</option>
+                        <option value="8192">8 GB</option>
+                      </NativeSelect>
+                    </label>
                     <div className="flex items-center gap-1.5">
                       <Input
                         value={envGlVendor}

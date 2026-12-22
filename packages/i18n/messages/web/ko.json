@@ -1027,6 +1027,8 @@
     "dockContainerContrastInvalid": "대비 설정이 잘못되었습니다",
     "dockContainerAudioSampleRate": "오디오 샘플 레이트",
     "dockContainerAudioSampleRateInvalid": "오디오 샘플 레이트는 44100 또는 48000 Hz만 지원합니다",
+    "dockContainerStorageQuota": "스토리지 할당량",
+    "dockContainerStorageQuotaInvalid": "스토리지 할당량은 512 MB / 1 GB / 2 GB / 4 GB / 8 GB만 지원합니다",
     "dockContainerNotificationPermission": "알림 권한",
     "dockContainerNotificationPermissionInvalid": "알림 권한은 granted / denied / default만 지원",
     "dockContainerNotificationGranted": "허용",
