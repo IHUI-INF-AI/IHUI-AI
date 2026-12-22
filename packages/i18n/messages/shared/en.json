@@ -7867,6 +7867,66 @@
       "cancelRollbackA11y": "Cancel rollback",
       "confirmRollback": "Confirm rollback",
       "save": "Save"
+    },
+    "agentsRequests": {
+      "listSep": ", ",
+      "approvalRequired": "This rollback needs approval: tell the Master in chat, or handle it in \"Waiting for your confirmation\".",
+      "listFailed": "Could not load the agent list. Please try again later.",
+      "listNetwork": "Network error; the agent list could not be loaded.",
+      "deleteFailed": "Delete failed. Please try again later.",
+      "deleteNetwork": "Network error; delete failed.",
+      "definitionFailed": "Could not load this definition’s prompt. Please try again later.",
+      "definitionNetwork": "Network error; the prompt could not be loaded.",
+      "editSummary": "Edited agent in Master",
+      "editReason": "Edited by owner",
+      "saveApprovalRequired": "This save needs approval: tell the Master in chat, or handle it in \"Waiting for your confirmation\".",
+      "saveFailed": "Save failed. Please try again later.",
+      "saveNetwork": "Network error; save failed.",
+      "versionsFailed": "Failed to load version history. Please try again later.",
+      "versionsNetwork": "Network error; version history could not be loaded.",
+      "rollbackReason": "Rolled back in Master",
+      "rollbackFailed": "Rollback failed. Please try again later.",
+      "rollbackNetwork": "Network error; rollback failed.",
+      "createFailed": "Create failed. Please try again later.",
+      "createNetwork": "Network error; create failed.",
+      "noMachineName": "Could not read this definition’s machine name; delete was not started.",
+      "precheckFailed": "Precheck failed; delete was not started.",
+      "deleteReason": "Deleted in Master",
+      "approvalCreateFailed": "Could not create the approval request; delete was not started.",
+      "deleteConfirmReason": "Deletion confirmed by owner",
+      "approveFailed": "Approval failed; delete was not executed."
+    },
+    "org": {
+      "status": {
+        "active": "Active",
+        "disabled": "Disabled",
+        "draft": "Draft",
+        "published": "Published",
+        "deleted": "Deleted",
+        "archived": "Archived",
+        "unknown": "Unknown status"
+      },
+      "unnamedAgent": "Unnamed agent",
+      "sourceHint": {
+        "registry": "Can be dispatched; has versions and run logs",
+        "workspace": "Listed in the marketplace; joins Master dispatch once enabled",
+        "subagentRole": "Custom sub-agent role (saved long-term; editable or deletable)"
+      },
+      "stats": {
+        "never": "No work dispatched yet",
+        "dispatched": "Dispatched {count} times",
+        "recent7d": "{count} times in the last 7 days · {rate}% success"
+      },
+      "runStatus": {
+        "succeeded": "Completed",
+        "failed": "Failed",
+        "timeout": "Timed out",
+        "canceled": "Canceled",
+        "running": "Running",
+        "queued": "Queued",
+        "paused": "Paused",
+        "blocked": "Blocked"
+      }
     }
   }
 }

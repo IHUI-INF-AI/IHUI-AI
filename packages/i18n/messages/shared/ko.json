@@ -7867,6 +7867,66 @@
       "cancelRollbackA11y": "롤백 취소",
       "confirmRollback": "롤백 확인",
       "save": "저장"
+    },
+    "agentsRequests": {
+      "listSep": ", ",
+      "approvalRequired": "이 롤백은 승인이 필요합니다. 채팅에서 총괄에게 말하거나 \"확인 대기\"에서 처리하세요.",
+      "listFailed": "에이전트 목록을 가져오지 못했습니다. 잠시 후 다시 시도하세요.",
+      "listNetwork": "네트워크 오류로 에이전트 목록을 가져오지 못했습니다.",
+      "deleteFailed": "삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "deleteNetwork": "네트워크 오류로 삭제하지 못했습니다.",
+      "definitionFailed": "이 정의의 프롬프트를 가져오지 못했습니다. 잠시 후 다시 시도하세요.",
+      "definitionNetwork": "네트워크 오류로 프롬프트를 가져오지 못했습니다.",
+      "editSummary": "총괄에서 에이전트 편집",
+      "editReason": "본인 편집",
+      "saveApprovalRequired": "이 저장은 승인이 필요합니다. 채팅에서 총괄에게 말하거나 \"확인 대기\"에서 처리하세요.",
+      "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "saveNetwork": "네트워크 오류로 저장하지 못했습니다.",
+      "versionsFailed": "버전 기록을 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+      "versionsNetwork": "네트워크 오류로 버전 기록을 가져오지 못했습니다.",
+      "rollbackReason": "총괄에서 롤백",
+      "rollbackFailed": "롤백하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "rollbackNetwork": "네트워크 오류로 롤백하지 못했습니다.",
+      "createFailed": "만들지 못했습니다. 잠시 후 다시 시도하세요.",
+      "createNetwork": "네트워크 오류로 만들지 못했습니다.",
+      "noMachineName": "이 정의의 머신 이름을 읽지 못해 삭제를 시작하지 않았습니다.",
+      "precheckFailed": "사전 점검에 실패해 삭제를 시작하지 않았습니다.",
+      "deleteReason": "총괄에서 삭제",
+      "approvalCreateFailed": "승인 요청을 만들지 못해 삭제를 시작하지 않았습니다.",
+      "deleteConfirmReason": "본인이 삭제 확인",
+      "approveFailed": "승인하지 못해 삭제가 실행되지 않았습니다."
+    },
+    "org": {
+      "status": {
+        "active": "사용 중",
+        "disabled": "미사용",
+        "draft": "초안",
+        "published": "게시됨",
+        "deleted": "삭제됨",
+        "archived": "보관됨",
+        "unknown": "상태 알 수 없음"
+      },
+      "unnamedAgent": "이름 없는 에이전트",
+      "sourceHint": {
+        "registry": "파견 가능, 버전과 실행 기록 보유",
+        "workspace": "마켓에 게시됨, 파견을 켜면 총괄 관할이 됩니다",
+        "subagentRole": "사용자 정의 하위 에이전트 역할(장기 저장, 편집·삭제 가능)"
+      },
+      "stats": {
+        "never": "아직 작업을 맡기지 않았습니다",
+        "dispatched": "{count}회 파견",
+        "recent7d": "최근 7일 {count}회 · 성공률 {rate}%"
+      },
+      "runStatus": {
+        "succeeded": "완료",
+        "failed": "실패",
+        "timeout": "시간 초과",
+        "canceled": "취소됨",
+        "running": "실행 중",
+        "queued": "대기 중",
+        "paused": "일시 중지",
+        "blocked": "차단됨"
+      }
     }
   }
 }

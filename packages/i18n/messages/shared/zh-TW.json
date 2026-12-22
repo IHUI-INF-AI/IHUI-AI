@@ -7867,6 +7867,66 @@
       "cancelRollbackA11y": "取消回滾",
       "confirmRollback": "確認回滾",
       "save": "儲存"
+    },
+    "agentsRequests": {
+      "listSep": "，",
+      "approvalRequired": "這次回滾需要審批：回到對話裡跟總管說一聲，或在「待你確認」裡處理。",
+      "listFailed": "智慧體清單沒取回來,稍後再試。",
+      "listNetwork": "網路不通,智慧體清單沒取回來。",
+      "deleteFailed": "刪除沒成功,稍後再試。",
+      "deleteNetwork": "網路不通,刪除沒成功。",
+      "definitionFailed": "這條定義的提示詞沒取回來，稍後再試。",
+      "definitionNetwork": "網路不通，提示詞沒取回來。",
+      "editSummary": "在總管裡編輯智慧體",
+      "editReason": "本人編輯",
+      "saveApprovalRequired": "這次儲存需要審批：回到對話裡跟總管說一聲，或在「待你確認」裡處理。",
+      "saveFailed": "儲存沒成功，稍後再試。",
+      "saveNetwork": "網路不通，儲存沒成功。",
+      "versionsFailed": "版本歷史讀取失敗，稍後再試。",
+      "versionsNetwork": "網路不通，版本歷史沒取回來。",
+      "rollbackReason": "在總管裡回滾",
+      "rollbackFailed": "回滾沒成功，稍後再試。",
+      "rollbackNetwork": "網路不通，回滾沒成功。",
+      "createFailed": "新建沒成功，稍後再試。",
+      "createNetwork": "網路不通，新建沒成功。",
+      "noMachineName": "沒讀到這條定義的機器名，刪除沒發起。",
+      "precheckFailed": "預檢沒通過，刪除沒發起。",
+      "deleteReason": "在總管裡刪除",
+      "approvalCreateFailed": "審批單沒建起來，刪除沒發起。",
+      "deleteConfirmReason": "本人確認刪除",
+      "approveFailed": "批准沒成功，刪除沒執行。"
+    },
+    "org": {
+      "status": {
+        "active": "在用",
+        "disabled": "未啟用",
+        "draft": "草稿",
+        "published": "已上架",
+        "deleted": "已刪除",
+        "archived": "已歸檔",
+        "unknown": "狀態未知"
+      },
+      "unnamedAgent": "未命名智慧體",
+      "sourceHint": {
+        "registry": "能派單、有版本與運行帳本",
+        "workspace": "上架在市場，接進派單面後才歸總管調度",
+        "subagentRole": "自訂子智慧體角色（長期儲存，可編輯或刪除）"
+      },
+      "stats": {
+        "never": "還沒派過活",
+        "dispatched": "派過 {count} 次",
+        "recent7d": "近 7 天 {count} 次 · 成功率 {rate}%"
+      },
+      "runStatus": {
+        "succeeded": "完成",
+        "failed": "失敗",
+        "timeout": "逾時",
+        "canceled": "取消",
+        "running": "在跑",
+        "queued": "排隊",
+        "paused": "暫停",
+        "blocked": "受阻"
+      }
     }
   }
 }

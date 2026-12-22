@@ -12,6 +12,8 @@
 import { masterLastRunLabel, masterRoleLabel } from '@ihui/shared'
 import type { MasterAgentSummary } from './master-screen-types'
 import { createDateFormatter } from '@ihui/shared/utils/date-format'
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 /** 机器名是 master 的那条就是总管本人；不算进「下属」。 */
 function isMasterAgentRow(item: { name?: string | null }): boolean {
@@ -19,27 +21,33 @@ function isMasterAgentRow(item: { name?: string | null }): boolean {
 }
 
 /** 定义状态的中文名（与 Web 同一套映射；认不出的说「状态未知」，不甩英文键）。 */
-const STATUS_TEXT: Record<string, string> = {
-  active: '在用',
-  disabled: '未启用',
-  draft: '草稿',
-  published: '已上架',
-  deleted: '已删除',
-  archived: '已归档',
+const STATUS_KEYS: Record<string, string> = {
+  active: 'master.org.status.active',
+  disabled: 'master.org.status.disabled',
+  draft: 'master.org.status.draft',
+  published: 'master.org.status.published',
+  deleted: 'master.org.status.deleted',
+  archived: 'master.org.status.archived',
 }
 
-export function orgStatusText(status?: string | null): string {
-  return STATUS_TEXT[(status ?? '').trim().toLowerCase()] ?? '状态未知'
+export function orgStatusText(status?: string | null, t?: TFunction): string {
+  const tr = resolveMasterT(t)
+  const key = STATUS_KEYS[(status ?? '').trim().toLowerCase()]
+  return key ? tr(key) : tr('master.org.status.unknown')
 }
 
 /** 大标题位拆分：内置定义的名字常写成「前端开发专家:React/Next.js…」，别让技术栈顶在标题上。 */
-export function orgRowLabel(input: { name?: string | null; description?: string | null }): {
+export function orgRowLabel(
+  input: { name?: string | null; description?: string | null },
+  t?: TFunction,
+): {
   title: string
   description: string
 } {
+  const tr = resolveMasterT(t)
   const shown = (input.name ?? '').trim()
   const colon = shown.match(/^([^:：]{2,24})[:：]\s*(.*)$/)
-  const title = (colon?.[1] ?? shown).trim() || '未命名智能体'
+  const title = (colon?.[1] ?? shown).trim() || tr('master.org.unnamedAgent')
   const tail = colon ? (colon?.[2] ?? '').trim() : ''
   let description = (input.description ?? '').trim()
   if (description.startsWith(`${title}:`) || description.startsWith(`${title}：`)) {
@@ -78,14 +86,15 @@ export interface MasterOrgTree {
 }
 
 const SOURCE_ORDER = ['registry', 'workspace', 'subagent-role'] as const
-const SOURCE_HINTS: Record<string, string> = {
-  registry: '能派单、有版本与运行账本',
-  workspace: '上架在市场，接进派单面后才归总管调度',
-  'subagent-role': '自定义子智能体角色（长期保存，可编辑或删除）',
+const SOURCE_HINT_KEYS: Record<string, string> = {
+  registry: 'master.org.sourceHint.registry',
+  workspace: 'master.org.sourceHint.workspace',
+  'subagent-role': 'master.org.sourceHint.subagentRole',
 }
 
 /** 把统一清单折成 来源 → 角色 两层分组；总管本人不计入下属。 */
-export function buildMasterOrg(items: MasterAgentSummary[]): MasterOrgTree {
+export function buildMasterOrg(items: MasterAgentSummary[], t?: TFunction): MasterOrgTree {
+  const tr = resolveMasterT(t)
   const workers = items.filter((item) => !isMasterAgentRow(item))
   const bySource = new Map<string, Map<string, MasterAgentSummary[]>>()
   for (const item of workers) {
@@ -109,7 +118,7 @@ export function buildMasterOrg(items: MasterAgentSummary[]): MasterOrgTree {
     groups.push({
       source,
       label: workers.find((item) => item.source === source)?.sourceLabel ?? source,
-      hint: SOURCE_HINTS[source] ?? '',
+      hint: SOURCE_HINT_KEYS[source] ? tr(SOURCE_HINT_KEYS[source]) : '',
       count: roleGroups.reduce((sum, group) => sum + group.items.length, 0),
       roles: roleGroups,
     })
@@ -124,14 +133,20 @@ export function buildMasterOrg(items: MasterAgentSummary[]): MasterOrgTree {
 }
 
 /** 一行战绩：没跑过就说没跑过，绝不把 0 次写成功率 0%。 */
-export function orgRowStatsLine(item: MasterAgentSummary): string {
+export function orgRowStatsLine(item: MasterAgentSummary, t?: TFunction): string {
+  const tr = resolveMasterT(t)
   const stats = item.stats
   const runs = stats?.runsTotal ?? 0
-  if (runs <= 0) return '还没派过活'
-  const parts: string[] = [`派过 ${runs} 次`]
+  if (runs <= 0) return tr('master.org.stats.never')
+  const parts: string[] = [tr('master.org.stats.dispatched', { count: runs })]
   const runs7d = stats?.runs7d ?? 0
   if (runs7d > 0) {
-    parts.push(`近 7 天 ${runs7d} 次 · 成功率 ${Math.round((stats?.successRate ?? 0) * 100)}%`)
+    parts.push(
+      tr('master.org.stats.recent7d', {
+        count: runs7d,
+        rate: Math.round((stats?.successRate ?? 0) * 100),
+      }),
+    )
   }
   const last = masterLastRunLabel(stats?.lastRunStatus)
   if (last) parts.push(last)
@@ -173,23 +188,26 @@ export function parseDefinitionRuns(raw: unknown): MasterDefinitionRun[] {
 }
 
 /** 运行状态 → 人话标签（与 Web 履历抽屉同一套口径）。 */
-const RUN_STATUS_LABEL: Record<string, string> = {
-  succeeded: '完成',
-  failed: '失败',
-  timeout: '超时',
-  canceled: '取消',
-  cancelled: '取消',
-  running: '在跑',
-  queued: '排队',
-  paused: '暂停',
-  blocked: '受阻',
+const RUN_STATUS_KEYS: Record<string, string> = {
+  succeeded: 'master.org.runStatus.succeeded',
+  failed: 'master.org.runStatus.failed',
+  timeout: 'master.org.runStatus.timeout',
+  canceled: 'master.org.runStatus.canceled',
+  cancelled: 'master.org.runStatus.canceled',
+  running: 'master.org.runStatus.running',
+  queued: 'master.org.runStatus.queued',
+  paused: 'master.org.runStatus.paused',
+  blocked: 'master.org.runStatus.blocked',
 }
 
 export type RunTone = 'ok' | 'bad' | 'warn' | 'muted'
 
-export function runStatusLabel(status?: string | null): string {
+export function runStatusLabel(status?: string | null, t?: TFunction): string {
+  const tr = resolveMasterT(t)
   const key = (status ?? '').trim().toLowerCase()
-  return RUN_STATUS_LABEL[key] ?? (key || '状态未知')
+  const mapped = RUN_STATUS_KEYS[key]
+  if (mapped) return tr(mapped)
+  return key ? key : tr('master.org.status.unknown')
 }
 
 export function runStatusTone(status?: string | null): RunTone {

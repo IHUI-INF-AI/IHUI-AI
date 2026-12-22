@@ -7867,6 +7867,66 @@
       "cancelRollbackA11y": "ロールバックをキャンセル",
       "confirmRollback": "ロールバックを確認",
       "save": "保存"
+    },
+    "agentsRequests": {
+      "listSep": "、",
+      "approvalRequired": "このロールバックには承認が必要です。チャットでマスターに伝えるか、「確認待ち」で処理してください。",
+      "listFailed": "エージェント一覧を取得できませんでした。しばらくして再試行してください。",
+      "listNetwork": "ネットワークエラーのため、エージェント一覧を取得できませんでした。",
+      "deleteFailed": "削除に失敗しました。しばらくして再試行してください。",
+      "deleteNetwork": "ネットワークエラーのため、削除に失敗しました。",
+      "definitionFailed": "この定義のプロンプトを取得できませんでした。しばらくして再試行してください。",
+      "definitionNetwork": "ネットワークエラーのため、プロンプトを取得できませんでした。",
+      "editSummary": "マスターでエージェントを編集",
+      "editReason": "本人による編集",
+      "saveApprovalRequired": "この保存には承認が必要です。チャットでマスターに伝えるか、「確認待ち」で処理してください。",
+      "saveFailed": "保存に失敗しました。しばらくして再試行してください。",
+      "saveNetwork": "ネットワークエラーのため、保存に失敗しました。",
+      "versionsFailed": "バージョン履歴の読み込みに失敗しました。しばらくして再試行してください。",
+      "versionsNetwork": "ネットワークエラーのため、バージョン履歴を取得できませんでした。",
+      "rollbackReason": "マスターでロールバック",
+      "rollbackFailed": "ロールバックに失敗しました。しばらくして再試行してください。",
+      "rollbackNetwork": "ネットワークエラーのため、ロールバックに失敗しました。",
+      "createFailed": "作成に失敗しました。しばらくして再試行してください。",
+      "createNetwork": "ネットワークエラーのため、作成に失敗しました。",
+      "noMachineName": "この定義のマシン名を取得できなかったため、削除を開始しませんでした。",
+      "precheckFailed": "事前チェックに失敗したため、削除を開始しませんでした。",
+      "deleteReason": "マスターで削除",
+      "approvalCreateFailed": "承認リクエストを作成できなかったため、削除を開始しませんでした。",
+      "deleteConfirmReason": "本人が削除を確認",
+      "approveFailed": "承認に失敗したため、削除は実行されませんでした。"
+    },
+    "org": {
+      "status": {
+        "active": "使用中",
+        "disabled": "無効",
+        "draft": "下書き",
+        "published": "公開済み",
+        "deleted": "削除済み",
+        "archived": "アーカイブ済み",
+        "unknown": "状態不明"
+      },
+      "unnamedAgent": "無名のエージェント",
+      "sourceHint": {
+        "registry": "派遣可能。バージョンと実行ログあり",
+        "workspace": "マーケットに出品。派遣を有効にするとマスターの管轄になります",
+        "subagentRole": "カスタムサブエージェント役割（長期保存、編集・削除可）"
+      },
+      "stats": {
+        "never": "まだ仕事を割り当てていません",
+        "dispatched": "{count} 回派遣",
+        "recent7d": "直近 7 日 {count} 回 · 成功率 {rate}%"
+      },
+      "runStatus": {
+        "succeeded": "完了",
+        "failed": "失敗",
+        "timeout": "タイムアウト",
+        "canceled": "キャンセル",
+        "running": "実行中",
+        "queued": "待機中",
+        "paused": "一時停止",
+        "blocked": "ブロック"
+      }
     }
   }
 }
