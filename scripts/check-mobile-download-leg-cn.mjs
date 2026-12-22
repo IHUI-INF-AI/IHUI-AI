@@ -13,7 +13,7 @@
  * check-mobile-download-leg.mjs 只探站点主腿,资产为空时它照样全绿 ——
  * 这正是「门恒绿」的第二种成因:夹具与实现同错。
  *
- * 本门只回答一件事:两条腿现在是不是同一枚够大的包。
+ * 本门只回答一件事:两条腿 + 旧兼容别名现在是不是同一枚够大的包(2026-12-23 起旧别名纳入)。
  *   - 两条腿都用 `Range: bytes=0-0` 真探(不是 HEAD 猜),跟随 302 到最终实物;
  *   - Content-Range 的 `/<total>` 是权威总长,量不到就落 undetermined;
  *   - 任一腿量不到 / 非 200-206 / 网络异常 ⇒ exit 2(未判定),绝不折算成绿;
@@ -46,6 +46,42 @@ export function parseTotalFromContentRange(value) {
   if (!m) return null
   const n = Number(m[1])
   return Number.isFinite(n) && n > 0 ? n : null
+}
+
+/** 旧兼容地址(www + legacySiteLegUrlPrefix + latestKey)由单源字段拼出;缺任一字段返回空串(门判未判定)。 */
+export function legacySiteLegUrlOf(cfg) {
+  const base = String(cfg?.legacySiteLegPublicBase || '').trim().replace(/\/+$/, '')
+  const prefix = String(cfg?.legacySiteLegUrlPrefix || '').trim().replace(/^\/+|\/+$/g, '')
+  const key = String(cfg?.latestKey || '').trim()
+  if (!base || !prefix || !key) return ''
+  return `${base}/${prefix}/${key}`
+}
+
+/**
+ * 旧别名地址(Cloudflare 边缘 302 → 国内腿)也必须落回当前这枚包。
+ * 2026-12-23 真实事故:Cloudflare 动态重定向规则 apk-cn-leg-to-gitee 还指着已删除的老 Gitee 仓,
+ * 旧链接 302 到 403;当时主腿与国内腿两条探针全绿,旧别名死了没人知道。故把旧别名纳入同一道运行态门。
+ */
+export function judgeLegacyAliasParity(legacyBytes, siteBytes, minBytes) {
+  if (legacyBytes === null || siteBytes === null) {
+    return {
+      state: 'undetermined',
+      reason: `旧别名或主腿量不到总长(legacy=${legacyBytes} / site=${siteBytes})⇒ 未判定`,
+    }
+  }
+  if (legacyBytes < minBytes || siteBytes < minBytes) {
+    return {
+      state: 'fail',
+      reason: `旧别名或主腿低于体积下限 ${minBytes}B(legacy=${legacyBytes} / site=${siteBytes})`,
+    }
+  }
+  if (legacyBytes !== siteBytes) {
+    return {
+      state: 'fail',
+      reason: `旧别名不是当前这枚包(legacy=${legacyBytes}B / site=${siteBytes}B)⇒ 旧链接会拿到旧包/坏链`,
+    }
+  }
+  return { state: 'ok', reason: `三条腿同为 ${legacyBytes}B(含旧别名)` }
 }
 
 /**
@@ -109,7 +145,16 @@ function selfTest() {
   assert.equal(judgeCnLegParity(10, 10, 52428800).state, 'fail', '低于下限必须硬失败')
   assert.equal(judgeCnLegParity(87559925, 87559924, 52428800).state, 'fail', '体积不等必须硬失败')
   assert.equal(judgeCnLegParity(87559925, 87559925, 52428800).state, 'ok', '全等才绿')
-  console.log('[self-test] Content-Range 解析 / 三态判据 / 体积对账 —— 全过')
+  assert.equal(
+    legacySiteLegUrlOf({ legacySiteLegPublicBase: 'https://www.aizhs.top', legacySiteLegUrlPrefix: '/remote-images/download', latestKey: 'ihui-ai-latest.apk' }),
+    'https://www.aizhs.top/remote-images/download/ihui-ai-latest.apk',
+  )
+  assert.equal(legacySiteLegUrlOf({}), '', '单源缺旧别名字段不许猜 URL')
+  assert.equal(judgeLegacyAliasParity(null, 87559925, 52428800).state, 'undetermined', '旧别名量不到不许绿')
+  assert.equal(judgeLegacyAliasParity(10, 10, 52428800).state, 'fail', '旧别名低于下限必须硬失败')
+  assert.equal(judgeLegacyAliasParity(87559924, 87559925, 52428800).state, 'fail', '旧别名体积不等必须硬失败')
+  assert.equal(judgeLegacyAliasParity(87559925, 87559925, 52428800).state, 'ok', '旧别名与主腿全等才绿')
+  console.log('[self-test] Content-Range 解析 / 三态判据 / 体积对账 / 旧别名对账 —— 全过')
 }
 
 async function main(argv = process.argv.slice(2)) {
@@ -126,13 +171,22 @@ async function main(argv = process.argv.slice(2)) {
     return EXIT.undetermined
   }
   const { cnLegUrl, downloadUrl, minApkBytes } = cfg
-  if (!cnLegUrl || !downloadUrl || !minApkBytes) {
-    console.log('单源缺 cnLegUrl / downloadUrl / minApkBytes ⇒ 未判定')
+  const legacyUrl = legacySiteLegUrlOf(cfg)
+  if (!cnLegUrl || !downloadUrl || !minApkBytes || !legacyUrl) {
+    console.log('单源缺 cnLegUrl / downloadUrl / minApkBytes / 旧别名字段 ⇒ 未判定')
     return EXIT.undetermined
   }
-  const [cnBytes, siteBytes] = await Promise.all([probeTotal(cnLegUrl), probeTotal(downloadUrl)])
-  const verdict = judgeCnLegParity(cnBytes, siteBytes, Number(minApkBytes))
-  const out = { cnLegUrl, downloadUrl, cnBytes, siteBytes, minApkBytes, ...verdict }
+  const [cnBytes, siteBytes, legacyBytes] = await Promise.all([
+    probeTotal(cnLegUrl),
+    probeTotal(downloadUrl),
+    probeTotal(legacyUrl),
+  ])
+  const min = Number(minApkBytes)
+  const baseVerdict = judgeCnLegParity(cnBytes, siteBytes, min)
+  const verdict = baseVerdict.state === 'ok'
+    ? judgeLegacyAliasParity(legacyBytes, siteBytes, min)
+    : baseVerdict
+  const out = { cnLegUrl, downloadUrl, legacyUrl, cnBytes, siteBytes, legacyBytes, minApkBytes, ...verdict }
   if (json) console.log(JSON.stringify(out, null, 2))
   else console.log(`[cn-leg] ${verdict.state}: ${verdict.reason}`)
   return EXIT[verdict.state]
