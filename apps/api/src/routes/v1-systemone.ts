@@ -24,8 +24,10 @@ import {
   SystemOneError,
   buildDecisionsPayload,
   buildSystemOnePayload,
+  buildSystemOneToDecisionsPayload,
   callOpenAIDecisions,
   callSystemOne,
+  convertDecisionsToSystemOne,
   convertSystemOneToDecisions,
   isOpenAIDecisionsShapeRequest,
   resolveOpenAIDecisionsUrl,
@@ -150,11 +152,27 @@ async function handleSystemOne(
     let url = ''
     try {
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
+      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || resolvedModel)
+      // 仅 Decisions API 提供的模型（如 OpenAI/Azure 的 gpt-6-luna）走 Decisions 直通并转回 System One 回答。
+      if (!systemOneUrl.trim() && !detectDecisionModel(upstreamModel)) {
+        let decisionsUrl = ''
+        try {
+          decisionsUrl = resolveOpenAIDecisionsUrl(candidate.baseUrl)
+        } catch (err) {
+          if (!(err instanceof SystemOneError)) throw err
+        }
+        if (decisionsUrl) {
+          const conversion = buildSystemOneToDecisionsPayload(raw, upstreamModel)
+          const result = await callOpenAIDecisions({
+            url: decisionsUrl,
+            apiKey: candidate.apiKey,
+            body: conversion.payload,
+          })
+          return reply.send(convertDecisionsToSystemOne(result, conversion.questions))
+        }
+      }
       url = resolveSystemOneUrl(systemOneUrl, candidate.baseUrl)
-      const payload = buildSystemOnePayload(
-        raw,
-        normalizeDecisionModelAlias(candidate.upstreamModel || resolvedModel),
-      )
+      const payload = buildSystemOnePayload(raw, upstreamModel)
       const result = await callSystemOne({ url, apiKey: candidate.apiKey, body: payload })
       return reply.send(result)
     } catch (err) {

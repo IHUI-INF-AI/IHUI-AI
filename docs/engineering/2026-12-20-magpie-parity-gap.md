@@ -737,3 +737,13 @@
   - `adaptSystemOneBodyForUrl` 将 `api.perplexity.ai` 纳入只收文本主机（与 NVIDIA NIM 同口径）：对象 `state` 转 JSON 字符串，`audio` 非空时抛 400 `systemone_audio_unsupported`；空 `audio: []` 放行，其他厂商地址仍原样透传。
 - **验证读数**：`tests/relay-systemone.test.ts` 与 `tests/v1-systemone-routes.test.ts` 两文件 19/19 通过（含新增媒体抽取/归一/SSE 与适配断言）；两文件 ESLint 0 错。
 - **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 232 批（2026-12-22）：`/v1/systemone` 接入 OpenAI/Azure Decisions 直通并互转请求/回答 + 远端 magpie 兄弟 `/decisions`
+
+- **参考范围**：Magpie Decisions 文档——`/v1/systemone` 使用仅 Decisions API 提供的模型（如 `openai/gpt-6-luna`）时转发到 `/v1/decisions` 并按 System One 形状回答；System One 形状的请求打到 `/v1/decisions` 同样按 System One 回答；OpenAI Decisions API 也可发往另一台 magpie。
+- **实现**：
+  - `relay-systemone.ts` 新增 `buildSystemOneToDecisionsPayload`：`noul`→predicate、`criteria` 全数值→score（等级升序）否则 choice（values）、`state` 转 `input`（单键 `{messages}` 还原为消息数组）、保留顶层 `images`、`audio` 非空显式 400 `decisions_unsupported_field`；新增 `convertDecisionsToSystemOne`：按问题名/顺序把 Decisions 回答转回 `{ answers, usage }`（保留 reason/probabilities/输入输出 token）。
+  - `resolveOpenAIDecisionsUrl` 支持显式 `/systemone` 地址按兄弟路径 `/decisions` 直达（Remote magpie 自动写入的 `systemOneUrl` 可直接用于 Decisions 直通）。
+  - `v1-systemone.ts` 的 `/v1/systemone` 候选循环在无显式 `systemOneUrl` 且模型非决策模型、Provider 属于 OpenAI/Azure 时，转换请求走 `callOpenAIDecisions` 并把响应转回 System One 形状；其余候选维持 System One 转发与失败切换。
+- **验证读数**：`tests/relay-systemone.test.ts` 与 `tests/v1-systemone-routes.test.ts` 两文件 21/21 通过（新增转换/拒绝/路由断言）；四文件 ESLint 0 错。
+- **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地；OpenAI Decisions 的音频输入仍按现行 API 口径拒绝。

@@ -342,5 +342,88 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     expect(dec.statusCode).toBe(200)
     expect(spies.call.mock.calls[1][0].body.model).toBe('office/decision-model')
   })
+
+  it('/v1/systemone 走仅 Decisions API 提供的模型：转换为 Decisions 请求并转回 System One 回答；远端 magpie 走兄弟 /decisions', async () => {
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k-openai',
+        apiKey: 'sk-openai',
+        baseUrl: 'https://api.openai.com/v1',
+        providerCode: 'openai',
+        upstreamModel: 'gpt-6-luna',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('')
+    spies.callDecisions.mockResolvedValueOnce({
+      object: 'decisions',
+      decisions: [
+        { type: 'predicate', name: 'damaged', probability: 0.7 },
+        { type: 'choice', name: 'severity', choice: 'high' },
+      ],
+      usage: { input_tokens: 5, output_tokens: 2 },
+    })
+    const res = await server.inject({
+      method: 'POST',
+      url: '/v1/systemone',
+      headers,
+      payload: {
+        model: 'gpt-6-luna',
+        state: { messages: [{ role: 'user', content: '包裹破了' }] },
+        questions: {
+          damaged: { type: 'noul', instructions: '是否破损？' },
+          severity: { type: 'criteria', criteria: ['low', 'high'] },
+        },
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({
+      answers: {
+        damaged: { probability: 0.7 },
+        severity: { choice: 'high' },
+      },
+      usage: { input_tokens: 5, output_tokens: 2 },
+    })
+    expect(spies.call).not.toHaveBeenCalled()
+    const call = spies.callDecisions.mock.calls[0][0]
+    expect(call.url).toBe('https://api.openai.com/v1/decisions')
+    expect(call.body).toEqual({
+      model: 'gpt-6-luna',
+      input: [{ role: 'user', content: '包裹破了' }],
+      questions: [
+        { type: 'predicate', name: 'damaged', instructions: '是否破损？' },
+        { type: 'choice', name: 'severity', values: ['low', 'high'] },
+      ],
+    })
+
+    // System One 形状的请求打到 /v1/decisions 也按 System One 回答；远端 magpie 用 systemOneUrl 的兄弟 /decisions。
+    spies.candidates.mockResolvedValueOnce([
+      {
+        keyPoolId: 'k-remote',
+        apiKey: 'sk-remote',
+        baseUrl: 'http://192.168.1.20:3425/v1',
+        providerCode: 'office',
+        upstreamModel: 'office/gpt-6-luna',
+      },
+    ])
+    spies.systemOneUrl.mockResolvedValueOnce('http://192.168.1.20:3425/v1/systemone')
+    spies.callDecisions.mockResolvedValueOnce({
+      object: 'decisions',
+      decisions: [{ type: 'predicate', name: 'ok', probability: 1 }],
+    })
+    const remote = await server.inject({
+      method: 'POST',
+      url: '/v1/decisions',
+      headers,
+      payload: {
+        model: 'office/gpt-6-luna',
+        input: 'hi',
+        questions: [{ type: 'predicate', name: 'ok' }],
+      },
+    })
+    expect(remote.statusCode).toBe(200)
+    expect(spies.callDecisions.mock.calls[1][0].url).toBe(
+      'http://192.168.1.20:3425/v1/decisions',
+    )
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

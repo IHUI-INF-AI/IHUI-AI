@@ -8,9 +8,11 @@ import {
   adaptSystemOneBodyForUrl,
   buildDecisionsPayload,
   buildSystemOnePayload,
+  buildSystemOneToDecisionsPayload,
   callOpenAIDecisions,
   callSystemOne,
   collectSystemOneSse,
+  convertDecisionsToSystemOne,
   convertSystemOneToDecisions,
   extractSystemOneText,
   normalizeSystemOneResponse,
@@ -220,6 +222,89 @@ describe('System One 服务', () => {
     expect((empty.decisions as Array<Record<string, unknown>>)[0].probability).toBe(0)
   })
 
+  it('System One→Decisions 请求转换与 Decisions→System One 回答转换：criteria 数值转 score、非数值转 choice、音频拒绝', () => {
+    const converted = buildSystemOneToDecisionsPayload(
+      {
+        model: 'qwen-decision',
+        state: { messages: [{ role: 'user', content: '包裹破了' }] },
+        questions: {
+          damaged: { type: 'noul', instructions: '是否破损？' },
+          severity: { type: 'criteria', criteria: ['low', 'high'] },
+          risk: { type: 'criteria', criteria: [5, 1, 3] },
+        },
+        images: ['https://example.com/a.png'],
+      },
+      'gpt-6-luna',
+    )
+    expect(converted.payload).toEqual({
+      model: 'gpt-6-luna',
+      input: [{ role: 'user', content: '包裹破了' }],
+      questions: [
+        { type: 'predicate', name: 'damaged', instructions: '是否破损？' },
+        { type: 'choice', name: 'severity', values: ['low', 'high'] },
+        { type: 'score', name: 'risk', levels: [1, 3, 5] },
+      ],
+      images: ['https://example.com/a.png'],
+    })
+    expect(converted.questions).toEqual([
+      { name: 'damaged', type: 'predicate' },
+      { name: 'severity', type: 'choice' },
+      { name: 'risk', type: 'score' },
+    ])
+    expect(() =>
+      buildSystemOneToDecisionsPayload(
+        { model: 'm', state: 'text', questions: { a: { type: 'criteria' } } },
+        'm',
+      ),
+    ).toThrow('缺少 criteria')
+    expect(() =>
+      buildSystemOneToDecisionsPayload(
+        {
+          model: 'm',
+          state: 'text',
+          questions: { a: { type: 'noul' } },
+          audio: ['data:audio/wav;base64,AAA'],
+        },
+        'm',
+      ),
+    ).toThrow('不接受音频')
+    expect(() =>
+      buildSystemOneToDecisionsPayload(
+        { model: 'm', state: 'text', questions: { a: { type: 'weird' } } },
+        'm',
+      ),
+    ).toThrow('仅支持 noul/criteria')
+
+    expect(
+      convertDecisionsToSystemOne(
+        {
+          object: 'decisions',
+          decisions: [
+            { type: 'predicate', name: 'damaged', probability: 0.8, reason: '有裂口' },
+            { type: 'choice', name: 'severity', choice: 'high', probabilities: { low: 0.1, high: 0.9 } },
+            { type: 'score', name: 'risk', score: 4 },
+          ],
+          usage: { input_tokens: 12, output_tokens: 3 },
+        },
+        [
+          { name: 'damaged', type: 'predicate' },
+          { name: 'severity', type: 'choice' },
+          { name: 'risk', type: 'score' },
+        ],
+      ),
+    ).toEqual({
+      answers: {
+        damaged: { probability: 0.8, reason: '有裂口' },
+        severity: { choice: 'high', probabilities: { low: 0.1, high: 0.9 } },
+        risk: { score: 4 },
+      },
+      usage: { input_tokens: 12, output_tokens: 3 },
+    })
+    expect(convertDecisionsToSystemOne({ answers: { ok: true } }, [])).toEqual({
+      answers: { ok: true },
+    })
+  })
+
   it('OpenAI Decisions 地址解析与直通调用错误映射', async () => {
     expect(resolveOpenAIDecisionsUrl('https://api.openai.com/v1')).toBe(
       'https://api.openai.com/v1/decisions',
@@ -236,6 +321,9 @@ describe('System One 服务', () => {
     expect(
       resolveOpenAIDecisionsUrl('https://a.example/v1', 'https://shared.example/v1/decisions'),
     ).toBe('https://shared.example/v1/decisions')
+    expect(
+      resolveOpenAIDecisionsUrl('https://a.example/v1', 'https://remote.example/v1/systemone'),
+    ).toBe('https://remote.example/v1/decisions')
     expect(() => resolveOpenAIDecisionsUrl('https://a.example/v1')).toThrow(SystemOneError)
 
     const badStatus = vi.fn(async () => new Response('nope', { status: 429 }))
