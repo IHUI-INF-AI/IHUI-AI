@@ -16907,7 +16907,10 @@
       "statusAria": "Status filter",
       "statusPending": "Pending",
       "subtitle": "Ask and answer learning questions",
-      "title": "Q&A Center"
+      "title": "Q&A Center",
+      "checkingAuth": "Checking sign-in status...",
+      "loginRequired": "Sign in to view your questions and answers",
+      "loadFailed": "Failed to load questions and answers"
     },
     "ai": "AI Education"
   },
@@ -17477,7 +17480,9 @@
       "subtitle": "Curated AI courses, buy and learn online",
       "tabAll": "All courses",
       "tabOrders": "My orders",
-      "title": "Course Shop"
+      "title": "Course Shop",
+      "checkingAuth": "Checking sign-in status...",
+      "loginRequired": "Sign in to view your orders"
     },
     "stock": {
       "analyse": "Analyze",
@@ -17733,7 +17738,10 @@
     },
     "subtitle": "Track your learning journey",
     "title": "Learning progress",
-    "weeklyHours": "Study hours this week"
+    "weeklyHours": "Study hours this week",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view your learning progress",
+    "loadFailed": "Failed to load learning progress"
   },
   "eduSchedulePage": {
     "empty": "No classes this week",
@@ -17742,7 +17750,10 @@
     "subtitle": "This week's class schedule",
     "title": "Class Schedule",
     "today": "Today",
-    "weekdays": []
+    "weekdays": [],
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view your class schedule",
+    "loadFailed": "Failed to load schedule"
   },
   "enterprise": {
     "architecture": {
@@ -18198,13 +18209,19 @@
       "statsUnresolved": "Unresolved",
       "subtitle": "Review mistakes and reinforce weak points",
       "title": "Wrong Questions",
-      "total": "{total} items"
+      "total": "{total} items",
+      "checkingAuth": "Checking sign-in status...",
+      "loginRequired": "Sign in to view your wrong-question book",
+      "loadFailed": "Failed to load wrong questions"
     },
     "retry": "Retry",
     "questions": "Questions",
     "attempts": "Attempts",
     "start": "Start time",
-    "end": "End time"
+    "end": "End time",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view exam papers",
+    "loadFailed": "Failed to load exam papers"
   },
   "faq": {
     "categoryDeploy": "Deployment & Ops",

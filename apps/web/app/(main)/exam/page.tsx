@@ -13,6 +13,7 @@ import { FileCheck, Clock, ListChecks, Target, Loader2, ArrowRight } from 'lucid
 import { getExams } from '@ihui/api-client'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -36,12 +37,13 @@ const PAGE_SIZE = 20
 
 export default function ExamPage() {
   const t = useTranslations('exam')
+  const tc = useTranslations('common')
   const [page, setPage] = React.useState(1)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['exam', 'papers', page],
     queryFn: async (): Promise<PapersData> => {
       const r = await getExams({ page, pageSize: PAGE_SIZE })
@@ -57,17 +59,25 @@ export default function ExamPage() {
     // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
     // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileCheck} domain="edu">
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看考试试卷" />
+      {!ready ? (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="flex items-center justify-center py-8 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : papers.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
           <FileCheck className="h-8 w-8 text-muted-foreground" />
@@ -115,11 +125,13 @@ export default function ExamPage() {
       )}
 
       {/* 分页(page 此前写死 1,第 20 份以后的试卷不可见,G-978077) */}
-      {data && data.total > PAGE_SIZE && (
+      {allow && data && data.total > PAGE_SIZE && (
         <ListPager
           summary={t('pageInfo', { page, total: Math.ceil(data.total / PAGE_SIZE) })}
           page={page}
           totalPages={Math.max(1, Math.ceil(data.total / PAGE_SIZE))}
+          prevLabel={tc('prevPage')}
+          nextLabel={tc('nextPage')}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
         />

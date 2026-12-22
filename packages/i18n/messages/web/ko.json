@@ -16941,7 +16941,10 @@
       "statusAria": "상태 필터",
       "statusPending": "미답변",
       "subtitle": "학습 중인 궁금증을 질문하고 답변",
-      "title": "Q&A 센터"
+      "title": "Q&A 센터",
+      "checkingAuth": "로그인 상태 확인 중...",
+      "loginRequired": "로그인 후 질의응답을 확인할 수 있습니다",
+      "loadFailed": "질의응답을 불러오지 못했습니다"
     },
     "ai": "AI 교육"
   },
@@ -17511,7 +17514,9 @@
       "tabAll": "전체 과정",
       "tabOrders": "내 주문",
       "title": "과정 스토어",
-      "payNow": "결제하기"
+      "payNow": "결제하기",
+      "checkingAuth": "로그인 상태 확인 중...",
+      "loginRequired": "로그인 후 주문 내역을 확인할 수 있습니다"
     },
     "stock": {
       "analyse": "분석 시작",
@@ -17767,7 +17772,10 @@
     },
     "subtitle": "학습 성장 궤적 추적",
     "title": "학습 진도",
-    "weeklyHours": "이번 주 학습 시간"
+    "weeklyHours": "이번 주 학습 시간",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 학습 진행도를 확인할 수 있습니다",
+    "loadFailed": "학습 진행도를 불러오지 못했습니다"
   },
   "eduSchedulePage": {
     "empty": "이번 주 수업이 없습니다",
@@ -17776,7 +17784,10 @@
     "subtitle": "이번 주 수업 일정",
     "title": "시간표",
     "today": "오늘",
-    "weekdays": []
+    "weekdays": [],
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 시간표를 확인할 수 있습니다",
+    "loadFailed": "시간표를 불러오지 못했습니다"
   },
   "enterprise": {
     "architecture": {
@@ -18231,14 +18242,20 @@
       "subtitle": "오답을 복습하고 취약점을 보완하세요",
       "title": "오답노트",
       "total": "총 {total}개",
-      "aiExplain": "AI 해설"
+      "aiExplain": "AI 해설",
+      "checkingAuth": "로그인 상태 확인 중...",
+      "loginRequired": "로그인 후 오답노트를 확인할 수 있습니다",
+      "loadFailed": "오답 문제를 불러오지 못했습니다"
     },
     "retry": "재시도",
     "questions": "문제 수",
     "attempts": "응시 횟수",
     "start": "시작 시간",
     "end": "종료 시간",
-    "pageInfo": "제 {page} / {total} 페이지"
+    "pageInfo": "제 {page} / {total} 페이지",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 시험지를 확인할 수 있습니다",
+    "loadFailed": "시험지를 불러오지 못했습니다"
   },
   "faq": {
     "categoryDeploy": "배포 & 운영",
