@@ -14446,7 +14446,11 @@
     "resumeConfirm": "계속",
     "resumeDismiss": "나중에",
     "resumeFreeHint": "무료 할당량을 계속 사용할 수 있습니다",
-    "fallbackClose": "닫기"
+    "fallbackClose": "닫기",
+    "contextLimitLabel": "컨텍스트 창",
+    "contextLimitAuto": "자동",
+    "contextLimitUnsupported": "이 모델은 컨텍스트 창을 선언하지 않아 단계를 선택할 수 없습니다.",
+    "contextLimitOutside": "이전에 선택한 단계가 이 모델의 상한을 초과해 자동으로 되돌렸습니다."
   },
   "chatHistory": {
     "selectModeAriaLabel": "작업 다중 선택 모드 전환",
@@ -20358,7 +20362,8 @@
         "createdNextHint": "다음: ‘업스트림 모델 가져오기’를 누르고 연결 테스트",
         "balanceInline": "잔액",
         "autoModelsAdded": "모델 {count}개를 추가했습니다",
-        "autoUpstreamFallback": "업스트림 모델 목록을 가져오지 못해 플랫폼 기본 모델을 사용했습니다"
+        "autoUpstreamFallback": "업스트림 모델 목록을 가져오지 못해 플랫폼 기본 모델을 사용했습니다",
+        "contextLength": "컨텍스트 길이"
       },
       "quickStartTitle": "무료 채널과 인기 플랫폼 — 클릭해 바로 시작:",
       "quickRecommend": "추천",

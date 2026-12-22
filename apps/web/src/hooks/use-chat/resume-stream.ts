@@ -19,6 +19,7 @@ import { buildAiStyleDirective } from '@/lib/ai-style-directive'
 import { toast } from '@/components/common'
 import { fetchApi, getToken, getStreamBaseUrl, isAbortError } from '@/lib/api'
 import { getModelContextCapacity } from '@/lib/model-context-capacity'
+import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { logger } from '@/lib/logger'
 // 2026-10-28 流式观感档续:断线续接(续生成)正文泵与主链同谱升 smooth ——
 // 续接首帧是"已生成前缀之后"的增量,此前每帧整坨蹦字,与主链逐字平滑观感断裂。
@@ -320,7 +321,10 @@ async function runResumePendingMessage(
           // P1-8 Repo Wiki(2026-09-13 立):仓库名透传后端,注入该仓库最新 overview 文档到
           // system prompt;无活跃工作区时为 undefined(JSON.stringify 自动省略该 key)。
           repoName: useAiPanelStore.getState().activeWorkspace?.name,
-          contextLimit: getModelContextCapacity(store.currentModel),
+          contextLimit: resolveEffectiveContextLimit(
+            samplingParams.contextLimit,
+            getModelContextCapacity(store.currentModel),
+          ),
           metadata: {
             conversationId: p.conversationId,
             userId: useAuthStore.getState().user?.id ?? '',

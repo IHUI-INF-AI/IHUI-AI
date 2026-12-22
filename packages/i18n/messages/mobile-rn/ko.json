@@ -1123,7 +1123,11 @@
       "triggerValueCustom": "사용자 지정",
       "clearParam": "{name} 초기화",
       "useModelDefault": "모델 기본값 사용"
-    }
+    },
+    "contextLimitLabel": "컨텍스트 창",
+    "contextLimitAuto": "자동",
+    "contextLimitUnsupported": "이 모델은 컨텍스트 창을 선언하지 않아 단계를 선택할 수 없습니다.",
+    "contextLimitOutside": "이전에 선택한 단계가 이 모델의 상한을 초과해 자동으로 되돌렸습니다."
   },
   "settings": {
     "title": "설정",

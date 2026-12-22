@@ -14416,7 +14416,11 @@
     "resumeConfirm": "Resume",
     "resumeDismiss": "Later",
     "resumeFreeHint": "Free quota remains available",
-    "fallbackClose": "Close"
+    "fallbackClose": "Close",
+    "contextLimitLabel": "Context window",
+    "contextLimitAuto": "Auto",
+    "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
+    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead."
   },
   "chatHistory": {
     "moveToGroup": "Move to group",
@@ -20324,7 +20328,8 @@
         "createdNextHint": "Next: click “Fetch upstream models” and test the connection",
         "balanceInline": "Balance",
         "autoModelsAdded": "Added {count} models",
-        "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model"
+        "autoUpstreamFallback": "Upstream model list unavailable; using the platform default model",
+        "contextLength": "Context length"
       },
       "quickStartTitle": "Free channels & popular platforms — click to start:",
       "quickRecommend": "Recommended",

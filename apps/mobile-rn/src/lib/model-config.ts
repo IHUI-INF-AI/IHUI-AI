@@ -14,6 +14,8 @@ export interface ModelConfig {
   topP: number
   /** Top-K 采样；undefined = 不向上游注入该键，沿用模型默认 */
   topK?: number
+  /** 会话级上下文窗口档位(token)；undefined = 自动跟随模型容量 */
+  contextLimit?: number
   systemPrompt: string
   /** 历史字段：当前发送链恒为流式，弹窗已不渲染该开关（避免假可操作）；保留字段兼容旧持久化 */
   streamEnabled: boolean
@@ -25,7 +27,13 @@ export interface ModelConfig {
 }
 
 /** 可被用户覆盖、随请求上行的字段（streamEnabled 是端内开关，不发给上游） */
-export type ModelConfigOverrideKey = 'temperature' | 'maxTokens' | 'topP' | 'topK' | 'systemPrompt'
+export type ModelConfigOverrideKey =
+  | 'temperature'
+  | 'maxTokens'
+  | 'topP'
+  | 'topK'
+  | 'systemPrompt'
+  | 'contextLimit'
 
 /** 只保存用户显式改过的键；未出现的键回落到模型默认 */
 export type ModelConfigOverrides = Partial<Pick<ModelConfig, ModelConfigOverrideKey>>
@@ -38,12 +46,13 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   streamEnabled: true,
 }
 
-const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
+export const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
   'temperature',
   'maxTokens',
   'topP',
   'topK',
   'systemPrompt',
+  'contextLimit',
 ]
 
 /** 把全局默认 + 会话覆盖叠成弹窗要展示的完整配置 */

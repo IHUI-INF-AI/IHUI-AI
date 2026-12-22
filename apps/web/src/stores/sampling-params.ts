@@ -41,6 +41,11 @@ export interface SamplingParams {
    * (send-message.ts 已在此读 temperature/topP),另起一个 store 就是第二份真相 + 第二套快照时机。
    */
   reasoningEffort?: ReasoningEffort
+  /**
+   * 上下文窗口档位(token):undefined = 自动跟随模型容量。
+   * 与 reasoningEffort 同住会话级快照,发送时一起下发 contextLimit(见 send-message/send-answer/resume)。
+   */
+  contextLimit?: number
 }
 
 export type SamplingParamKey = keyof SamplingParams

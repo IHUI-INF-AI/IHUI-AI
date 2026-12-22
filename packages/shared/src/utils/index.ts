@@ -17,6 +17,8 @@ export * from './webview-trust'
 export * from './base64'
 // 上下文占用归因分解(按构成来源,而非只报总量)
 export * from './context-attribution'
+// 上下文窗口档位(聊天页档位选择条与请求 contextLimit 的单一真相源)
+export * from './context-window-tiers'
 // canonical JSON 序列化唯一出口(86F:审计链哈希与导出签名共用,生产面禁止第二份)
 export * from './canonical-json'
 // 流式感知 JSON 修复唯一实现(2026-11-05 立,遵循统一工程规范)

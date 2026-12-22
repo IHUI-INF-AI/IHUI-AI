@@ -1123,7 +1123,11 @@
       "triggerValueCustom": "カスタム",
       "clearParam": "{name}をリセット",
       "useModelDefault": "モデルのデフォルトを使用"
-    }
+    },
+    "contextLimitLabel": "コンテキストウィンドウ",
+    "contextLimitAuto": "自動",
+    "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
+    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。"
   },
   "settings": {
     "title": "設定",

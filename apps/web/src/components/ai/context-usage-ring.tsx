@@ -44,6 +44,8 @@ import {
   formatTokenCount,
   formatContextWindow,
 } from '@/lib/model-context-capacity'
+import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
+import { resolveSamplingParams, useSamplingParamsStore } from '@/stores/sampling-params'
 import { computeContextAttribution, formatShare } from '@ihui/shared/utils/context-attribution'
 import { useFloatingPanelTracking } from '@/hooks/use-floating-panel-tracking'
 import { ContextLedgerPanel } from './context-ledger-panel'
@@ -102,7 +104,13 @@ export function ContextUsageRing({
     setLatestLedger(null)
   }, [conversationId])
 
-  const maxTokens = React.useMemo(() => getModelContextCapacity(model), [model])
+  const samplingDefaults = useSamplingParamsStore((s) => s.defaults)
+  const samplingByConversation = useSamplingParamsStore((s) => s.byConversation)
+  const maxTokens = React.useMemo(() => {
+    const params = resolveSamplingParams(samplingDefaults, samplingByConversation, conversationId)
+    // 与发送链同一口径:用户选的上下文档位生效时,占用环的分母也同步换档
+    return resolveEffectiveContextLimit(params.contextLimit, getModelContextCapacity(model))
+  }, [samplingDefaults, samplingByConversation, conversationId, model])
 
   /**
    * 归因分解:由本地按构成来源自己算(不取 provider 估算做分解)。

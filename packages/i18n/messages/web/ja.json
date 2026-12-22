@@ -14446,7 +14446,11 @@
     "resumeConfirm": "続行",
     "resumeDismiss": "後で",
     "resumeFreeHint": "無料クォータは引き続き利用できます",
-    "fallbackClose": "閉じる"
+    "fallbackClose": "閉じる",
+    "contextLimitLabel": "コンテキストウィンドウ",
+    "contextLimitAuto": "自動",
+    "contextLimitUnsupported": "このモデルはコンテキストウィンドウを宣言していないため、段階を選択できません。",
+    "contextLimitOutside": "前回選択した段階がこのモデルの上限を超えているため、自動に戻しました。"
   },
   "chatHistory": {
     "selectModeAriaLabel": "タスクの複数選択モードを切り替え",
@@ -20358,7 +20362,8 @@
         "createdNextHint": "次へ：「上流モデルを取得」を押して接続テスト",
         "balanceInline": "残高",
         "autoModelsAdded": "{count} 個のモデルを追加しました",
-        "autoUpstreamFallback": "上流のモデル一覧を取得できなかったため、プラットフォームの既定モデルを使用しました"
+        "autoUpstreamFallback": "上流のモデル一覧を取得できなかったため、プラットフォームの既定モデルを使用しました",
+        "contextLength": "コンテキスト長"
       },
       "quickStartTitle": "無料チャネルと人気プラットフォーム — クリックして開始：",
       "quickRecommend": "おすすめ",

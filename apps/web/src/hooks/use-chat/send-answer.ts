@@ -38,6 +38,7 @@ import { logger } from '@/lib/logger'
 import { buildStreamErrorReport, reportStreamError } from './stream-error-report'
 import { writeAdmissionMeta } from './admission-meta'
 import { getModelContextCapacity } from '@/lib/model-context-capacity'
+import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { isContextAtCompactionThreshold } from '@/lib/token-estimate'
 import { getBrowserWorkspaceHandle } from '@/lib/workspace-context-loader'
 import {
@@ -277,7 +278,13 @@ export function createSendAnswer(
       return presented
     }
     try {
-      const answerContextLimit = getModelContextCapacity(effectiveModel)
+      // P1-7(2026-09-13 立):续答同样应用会话级高级参数(与 sendMessage 对称)
+      const samplingParams = getSamplingParams(store.conversationId)
+      // 2026-12-23:续答与首答同一口径,用户选的上下文档位优先
+      const answerContextLimit = resolveEffectiveContextLimit(
+        samplingParams.contextLimit,
+        getModelContextCapacity(effectiveModel),
+      )
       // 2026-09-21 修复(与 sendMessage 对称):仅当上下文占用已达后端 88% 压缩阈值,
       // 才显示"正在压缩上下文"预告;原实现无条件点亮且无兜底回收,会全站常驻。
       if (isContextAtCompactionThreshold(store.messages, answerContextLimit)) {
@@ -292,8 +299,6 @@ export function createSendAnswer(
         history.length,
       )
 
-      // P1-7(2026-09-13 立):续答同样应用会话级高级参数(与 sendMessage 对称)
-      const samplingParams = getSamplingParams(store.conversationId)
       // 2026-11-15(外观设置):追问应答与首答同一份风格指令,避免多轮语气不一致。
       const mergedSystemPrompt = [
         samplingParams.systemPrompt,

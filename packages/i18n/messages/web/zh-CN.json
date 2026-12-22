@@ -14426,7 +14426,11 @@
     "resumeConfirm": "继续",
     "resumeDismiss": "稍后再说",
     "resumeFreeHint": "免费额度仍可用",
-    "fallbackClose": "关闭"
+    "fallbackClose": "关闭",
+    "contextLimitLabel": "上下文窗口",
+    "contextLimitAuto": "自动",
+    "contextLimitUnsupported": "当前模型未声明上下文窗口，无法选择档位。",
+    "contextLimitOutside": "上次选择的档位超过当前模型上限，已按自动处理。"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -20355,7 +20359,8 @@
         "createdNextHint": "下一步：点「拉取上游模型」并测试连通",
         "balanceInline": "余额",
         "autoModelsAdded": "已添加 {count} 个模型",
-        "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型"
+        "autoUpstreamFallback": "上游模型列表未获取，已使用平台默认模型",
+        "contextLength": "上下文长度"
       },
       "quickStartTitle": "免费渠道与常用平台，点选即开始配置：",
       "quickRecommend": "推荐",

@@ -1123,7 +1123,11 @@
       "triggerValueCustom": "自訂",
       "clearParam": "重設{name}",
       "useModelDefault": "使用模型預設值"
-    }
+    },
+    "contextLimitLabel": "上下文視窗",
+    "contextLimitAuto": "自動",
+    "contextLimitUnsupported": "目前模型未宣告上下文視窗，無法選擇檔位。",
+    "contextLimitOutside": "上次選擇的檔位超過目前模型上限，已按自動處理。"
   },
   "settings": {
     "title": "設定",

@@ -84,6 +84,7 @@ import {
   reportStreamError,
 } from './stream-error-report'
 import { getModelContextCapacity } from '@/lib/model-context-capacity'
+import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { isContextAtCompactionThreshold } from '@/lib/token-estimate'
 import {
   getBrowserWorkspaceHandle,
@@ -1068,8 +1069,15 @@ export function createSendMessage(
       return presented
     }
     try {
+      // P1-7(2026-09-13 立):读取会话级高级参数(全局默认 + 会话覆盖),
+      // 发送时一次性快照,避免流式过程中用户改参数导致同一轮请求参数不一致。
+      const samplingParams = getSamplingParams(conversationId)
       // 2026-08-16 立:强制传 contextLimit,后端根据该值判断是否触发 88% 自动压缩。
-      const resolvedContextLimit = getModelContextCapacity(effectiveModel)
+      // 2026-12-23:用户在模型选择器里选的上下文档位优先,未选时回到底层模型容量。
+      const resolvedContextLimit = resolveEffectiveContextLimit(
+        samplingParams.contextLimit,
+        getModelContextCapacity(effectiveModel),
+      )
       // 2026-09-21 修复:"正在压缩上下文"预告必须与后端触发口径一致。原实现每次发送无条件
       // 点亮 compacting(与是否压缩无关),且仅靠 onResponse 清除 —— 请求在响应头之前
       // 失败/被 abort 时永久常驻。现在:① 占用率未达 88% 阈值不显示;② finally 兜底回收。
@@ -1082,10 +1090,6 @@ export function createSendMessage(
         'model=',
         effectiveModel,
       )
-
-      // P1-7(2026-09-13 立):读取会话级高级参数(全局默认 + 会话覆盖),
-      // 发送时一次性快照,避免流式过程中用户改参数导致同一轮请求参数不一致。
-      const samplingParams = getSamplingParams(conversationId)
 
       // 2026-11-15(外观设置):AI 回复风格偏好编译为风格指令,与用户自定义 systemPrompt 合并。
       // 全默认时指令为空串 ⇒ 不写该 key,请求体与接线前逐字节一致。

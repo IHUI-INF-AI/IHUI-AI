@@ -38,6 +38,7 @@ import { TaskCenterToggle, ToolsPanelToggle } from '@/components/chat/tools-pane
 // 档位就永远进不了请求(展示件、store、发送链全都还在,typecheck/lint 一路绿),
 //  apps/web/src/components/chat/__tests__/reasoning-effort-axis-mount.test.tsx 的①③正是守这一行。
 import { ReasoningEffortInputAxis } from '@/components/chat/reasoning-effort-input-axis'
+import { ContextLimitInputAxis } from '@/components/chat/context-limit-input-axis'
 import { FullAccessConfirmBridge } from '@/components/chat/full-access-confirm-bridge'
 import { HighRiskWarningBanner } from '@/components/chat/high-risk-warning-banner'
 // D117(2026-09-27):/diff 会话改动总览弹窗(全局单实例,useSessionDiffStore 驱动)
@@ -348,21 +349,29 @@ function MessageInputImpl(props: MessageInputProps) {
   // 上面 MemoModelSelector 的浅比较必被击穿,48KB 的模型菜单组件会跟着每个字符重跑。
   const modelSelectorHeader = useCallback(
     ({ refreshModels, refreshingModels }: ModelSelectorHeaderContext) => (
-      <ReasoningEffortInputAxis
-        model={model}
-        disabled={isStreaming}
-        // auto 是路由档:传宿主解析出的实际模型 ID 供卡面换可读名;
-        // 还没有信号(或信号就是 'auto')时卡面写「自动」
-        resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
-        modelName={
-          model === 'auto' && (!autoResolvedModel || autoResolvedModel === 'auto')
-            ? t('modelAuto')
-            : undefined
-        }
-        // 2026-11-21:卡片头行那枚圆钮 = 刷新模型列表(原独立菜单行已移植到此)
-        onRefreshModels={refreshModels}
-        refreshingModels={refreshingModels}
-      />
+      <>
+        <ReasoningEffortInputAxis
+          model={model}
+          disabled={isStreaming}
+          // auto 是路由档:传宿主解析出的实际模型 ID 供卡面换可读名;
+          // 还没有信号(或信号就是 'auto')时卡面写「自动」
+          resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
+          modelName={
+            model === 'auto' && (!autoResolvedModel || autoResolvedModel === 'auto')
+              ? t('modelAuto')
+              : undefined
+          }
+          // 2026-11-21:卡片头行那枚圆钮 = 刷新模型列表(原独立菜单行已移植到此)
+          onRefreshModels={refreshModels}
+          refreshingModels={refreshingModels}
+        />
+        {/* 2026-12-23:上下文档位与推理强度同住模型选择器顶部,共用会话级采样快照 */}
+        <ContextLimitInputAxis
+          model={model}
+          resolvedModel={model === 'auto' ? autoResolvedModel : undefined}
+          disabled={isStreaming}
+        />
+      </>
     ),
     [model, isStreaming, autoResolvedModel, t],
   )

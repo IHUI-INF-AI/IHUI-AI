@@ -107,6 +107,7 @@ import {
   getAgents,
   getMessages,
   getModelContextCapacity,
+  normalizeContextLength,
   getMyCreation,
   getMyCreationDetail,
   getShareFirstStatus,
@@ -165,6 +166,7 @@ import {
 import { apiFailureToText, logger, toFriendlyOr, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
 import { FALLBACK_MODELS as SHARED_FALLBACK_MODELS, toUserFriendlyMessage } from '@ihui/shared'
 // 按子路径取:RN 的 vitest 把 `@ihui/shared/utils` 父别名指向测试替身, 父入口取不到本模块
+import { resolveEffectiveContextLimit } from '@ihui/shared/utils/context-window-tiers'
 import { isMaxTokensTruncatedFinishReason } from '@ihui/shared/utils/finish-reason'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
@@ -255,6 +257,7 @@ import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
+import { ContextLimitAxis } from '../components/ContextLimitAxis'
 import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
@@ -977,6 +980,15 @@ export function ChatScreen() {
   // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
   // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
   const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
+  // 当前模型容量与生效上下文上限:上下文选择条、发送链、用量面板共用同一份计算
+  const currentModelCapacity = useMemo(() => {
+    const hit = models.find((m) => m.id === model)
+    return normalizeContextLength(hit?.context_length) ?? getModelContextCapacity(model)
+  }, [models, model])
+  const effectiveContextLimit = useMemo(
+    () => resolveEffectiveContextLimit(modelConfigOverrides.contextLimit, currentModelCapacity),
+    [modelConfigOverrides.contextLimit, currentModelCapacity],
+  )
   // 通道与来源档必须跟模型一起记:聚合行发送裸名时,不能再靠 id 回查列表。
   const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
   const [modelPoolScope, setModelPoolScope] = useState<'personal' | 'ops'>('ops')
@@ -1819,6 +1831,11 @@ export function ChatScreen() {
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
     const roundInputId = createInputId()
     const paidConsentToken = takePaidConsentToken(roundModel)
+    // 容量必须跟 roundModel 走:窗口尺寸与实际发出去的模型不同源,自动压缩阈值就会算错档。
+    // 聚合行发送裸名时本地表按 id 查不到,先用目录行的 context_length 兜住。
+    const roundContextCapacity =
+      normalizeContextLength(models.find((m) => m.id === roundModel)?.context_length) ??
+      getModelContextCapacity(roundModel)
     await streamChat({
       model: roundModel,
       // 显式声明:平台行也发 platform,服务端据此跳过按 id 的号池反查。
@@ -1875,9 +1892,10 @@ export function ChatScreen() {
       stream: true,
       // 容量必须跟 roundModel 走:窗口尺寸与实际发出去的模型不同源,自动压缩阈值就会算错档。
       // 聚合行发送裸名时本地表按 id 查不到,先用目录行的 context_length 兜住。
-      contextLimit:
-        models.find((m) => m.id === roundModel)?.context_length ??
-        getModelContextCapacity(roundModel),
+      contextLimit: resolveEffectiveContextLimit(
+        modelConfigOverrides.contextLimit,
+        roundContextCapacity,
+      ),
       onDelta: (delta) => {
         // 2026-11-13(中间态收回):首个正文 delta 到达 = 重试已成功 ⇒ 撤掉 pending 留痕。
         // 只撤我们自己标记过的那几条,不碰工具结果/处置结果等实事实行。
@@ -4099,7 +4117,7 @@ export function ChatScreen() {
         <ContextUsagePanel
           t={t}
           messages={sharedMessages}
-          maxTokens={getModelContextCapacity(model)}
+          maxTokens={effectiveContextLimit}
           colorScheme={resolvedTheme}
           cacheReadTokens={latestCacheTokens.cacheReadTokens}
           cacheWriteTokens={latestCacheTokens.cacheWriteTokens}
@@ -4661,6 +4679,12 @@ export function ChatScreen() {
             })}
           </View>
         ) : null}
+        <ContextLimitAxis
+          value={modelConfigOverrides.contextLimit}
+          capacity={currentModelCapacity}
+          disabled={isStreaming}
+          onChange={(next) => setModelConfigParam(conversationId, 'contextLimit', next)}
+        />
         <ModelPickerList
           items={modelPickerItems}
           selectedIds={[model]}

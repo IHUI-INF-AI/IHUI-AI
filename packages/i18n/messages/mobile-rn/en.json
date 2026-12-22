@@ -1123,7 +1123,11 @@
       "triggerValueCustom": "Custom",
       "clearParam": "Reset {name}",
       "useModelDefault": "Use model default"
-    }
+    },
+    "contextLimitLabel": "Context window",
+    "contextLimitAuto": "Auto",
+    "contextLimitUnsupported": "This model does not declare a context window, so tiers are unavailable.",
+    "contextLimitOutside": "The previously selected tier exceeds this model's limit; using Auto instead."
   },
   "settings": {
     "title": "Settings",
