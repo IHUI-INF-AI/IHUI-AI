@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQueryClient } from '@tanstack/react-query'
@@ -186,7 +186,7 @@ export function DispatchForm({
       void queryClient.invalidateQueries({ queryKey: swarmTopologyKey })
     } catch (e) {
       toast.error(t('toastDispatchFailed'), {
-        description: errorMessage(e),
+        description: toUserFriendlyMessage(e),
       })
     } finally {
       setIsSubmitting(false)

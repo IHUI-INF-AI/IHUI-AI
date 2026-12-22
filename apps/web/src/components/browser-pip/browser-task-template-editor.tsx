@@ -17,7 +17,7 @@
  * - 保存后刷新目录,关闭弹窗不丢已保存内容。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
 import { Loader2, Pencil, Play, Plus } from 'lucide-react'
@@ -127,7 +127,7 @@ export function BrowserTaskTemplateEditor({
       }
       setTemplates(res.data?.templates ?? [])
     } catch (error) {
-      setLoadError(errorMessage(error))
+      setLoadError(toUserFriendlyMessage(error))
     } finally {
       setLoading(false)
     }
@@ -214,7 +214,7 @@ export function BrowserTaskTemplateEditor({
       setDraft(null)
       await load()
     } catch (error) {
-      toast.error(errorMessage(error))
+      toast.error(toUserFriendlyMessage(error))
     } finally {
       setSaving(false)
     }
@@ -231,7 +231,7 @@ export function BrowserTaskTemplateEditor({
       if (draft?.id === template.id) setDraft(null)
       await load()
     } catch (error) {
-      toast.error(errorMessage(error))
+      toast.error(toUserFriendlyMessage(error))
     }
   }
 

@@ -32,7 +32,7 @@
  * 退回 200 全文,XHR 的 timeout 会直接把这条腿淘汰,不会把 85MB 拉进 JS 堆。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { DIRECT_API_BASE_URL, DIRECT_WEB_BASE_URL } from './config'
 
 export type ApkLegId = 'site' | 'cn'
@@ -394,7 +394,7 @@ export async function resolveApkDownloadUrl(
             totalBytes: null,
             receivedBytes: 0,
             elapsedMs: timeoutMs,
-            error: errorMessage(e),
+            error: toUserFriendlyMessage(e),
           } satisfies LegProbe
         }
       }),

@@ -8,7 +8,7 @@
  * 对应 Web `/orchestration`:运行状态、事件/决策统计、支柱健康、预置 playbook 与最近事件。
  * 数据经 api 的 `/api/orchestration/*` 透传 ai-service,不走 WebView。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -118,7 +118,7 @@ export function AiOrchestrationScreen() {
       setDashboard(dash)
       setEvents(Array.isArray(ev) ? ev : [])
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

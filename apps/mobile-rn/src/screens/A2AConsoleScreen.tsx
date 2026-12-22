@@ -8,7 +8,7 @@
  * 对应 Web `/a2a` 三 Tab:智能体列表 / 注册智能体 / 发送任务。
  * 数据经 api 的 `/api/a2a/*` 透传 ai-service,不走 WebView。
  */
-import { errorMessage, errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { errorMessageOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -106,7 +106,7 @@ export function A2AConsoleScreen() {
       const data = await requestJson<{ agents?: A2AAgent[] }>('/api/a2a/agents')
       setAgents(data.agents ?? [])
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -144,7 +144,7 @@ export function A2AConsoleScreen() {
       await loadAgents()
       setTab('agents')
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setSubmitting(false)
     }
@@ -178,7 +178,7 @@ export function A2AConsoleScreen() {
       setTask(data)
       setNotice('任务已提交')
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setSubmitting(false)
     }
@@ -192,7 +192,7 @@ export function A2AConsoleScreen() {
       const data = await requestJson<A2ATask>(`/api/a2a/tasks/${encodeURIComponent(id)}/status`)
       setTask((prev) => ({ ...prev, ...data, task_id: id }))
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

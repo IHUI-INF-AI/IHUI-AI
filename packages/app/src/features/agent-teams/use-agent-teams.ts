@@ -13,7 +13,7 @@
  * 平台无关：只 import React 与 `@ihui/shared/agent-teams`，不发 HTTP、不碰端内模块。
  */
 import type { TFunction } from '../../types'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   classifyInboxEntry,
@@ -90,7 +90,7 @@ function timeText(iso: string): string {
 }
 
 function describeError(err: unknown): string {
-  return errorMessage(err)
+  return toUserFriendlyMessage(err)
 }
 
 export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScreenDataProps {

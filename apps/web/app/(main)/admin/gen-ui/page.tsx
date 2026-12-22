@@ -14,7 +14,6 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
@@ -147,7 +146,7 @@ export default function GenUiConsolePage() {
       const data = await exportAllSpecEvents()
       downloadJson(`gen-ui-audit-all-${data.exportedAt.slice(0, 10)}.json`, data)
     } catch (error) {
-      setError(errorMessage(error))
+      setError(toUserFriendlyMessage(error))
     }
   }
 
@@ -166,7 +165,7 @@ export default function GenUiConsolePage() {
       await queryClient.invalidateQueries({ queryKey: ['gen-ui', 'spec-events', selected] })
       setMessage(`已补记审计事件 #${event.version}（人工确认当前生产内容）`)
     } catch (error) {
-      setError(errorMessage(error))
+      setError(toUserFriendlyMessage(error))
     } finally {
       setAuditReconciling(false)
     }
@@ -193,7 +192,7 @@ export default function GenUiConsolePage() {
     } catch (error) {
       setAuditVerify({
         status: 'invalid',
-        message: `校验请求失败：${errorMessage(error)}`,
+        message: `校验请求失败：${toUserFriendlyMessage(error)}`,
       })
     }
   }
@@ -283,7 +282,7 @@ export default function GenUiConsolePage() {
           baseVersion: result.meta?.baseVersion ?? null,
         })
       } catch (error) {
-        auditError = errorMessage(error)
+        auditError = toUserFriendlyMessage(error)
       }
       return { ...result, auditError }
     },
@@ -345,7 +344,7 @@ export default function GenUiConsolePage() {
           baseVersion: entry.version,
         })
       } catch (error) {
-        auditError = errorMessage(error)
+        auditError = toUserFriendlyMessage(error)
       }
       return { ...result, auditError }
     },

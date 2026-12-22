@@ -12,7 +12,7 @@
  * 数据懒加载:切换 tab 时加载对应列表,刷新按钮强制重载当前 tab。
  */
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
@@ -178,7 +178,7 @@ export function McpPane() {
       const data = await loadTabItems(tab)
       setItems(data)
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
       setItems([])
     } finally {
       setLoading(false)
@@ -321,7 +321,7 @@ export function McpPane() {
                     const res = await callTabItem(activeTab, selectedItem, args)
                     setResult(formatJson(res))
                   } catch (e) {
-                    setResult(formatJson({ error: errorMessage(e) }))
+                    setResult(formatJson({ error: toUserFriendlyMessage(e) }))
                   } finally {
                     setCalling(false)
                   }

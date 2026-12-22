@@ -22,7 +22,7 @@
 // 服务端同款降级哲学(app-version.ts:67-70):配错/取不到一律 fail-open 不拦,
 // 挡住全部用户比旧版本跑新契约更坏;结论带 reason,留痕不静默。
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { checkAppVersion, type VersionCheckResult } from '@ihui/api-client/endpoints/system'
 
 // ==================== 六终态机 ====================
@@ -354,7 +354,7 @@ export async function appVersionGateCheck(
     }
   } catch (e) {
     decision = failOpen(
-      `check-update 请求失败(${errorMessage(e)}) ⇒ 不拦(fail-open)`,
+      `check-update 请求失败(${toUserFriendlyMessage(e)}) ⇒ 不拦(fail-open)`,
       currentVersion,
     )
   }

@@ -17,7 +17,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Button, Textarea } from '@ihui/ui-react'
@@ -71,7 +71,7 @@ function feedbackFor(result: HubTurnResult, t: Translator): string {
 
 function actionMessage(error: unknown, t: Translator): string {
   if (hubHttpStatus(error) === 409) return t('cloudUnavailable')
-  return t('actionFailed', { message: errorMessage(error) })
+  return t('actionFailed', { message: toUserFriendlyMessage(error) })
 }
 
 export function HubInboxPanel(): React.ReactElement {

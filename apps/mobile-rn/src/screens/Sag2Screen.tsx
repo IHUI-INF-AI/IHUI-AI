@@ -12,7 +12,7 @@
  *
  * 平台边界:web 的「本地文件夹登记/扫描/监听」依赖宿主磁盘,移动端不承载(见共享屏头注)。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, StyleSheet } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -126,7 +126,7 @@ export function Sag2Screen() {
     try {
       setStatus(toStatusView(await sag2Status()))
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -141,7 +141,7 @@ export function Sag2Screen() {
     try {
       await action()
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }

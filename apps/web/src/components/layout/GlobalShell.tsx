@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { PanelLeftOpen, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -354,7 +354,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 派发语义一字未改,只把失败喊出来(与本仓"失败必须响 / 不得把没判写成判过了"同一条禁令)。
   useNativeShortcuts((id) => {
     void dispatchMenuAction(id).catch((e: unknown) => {
-      console.warn('[desktop-shortcut] dispatchMenuAction failed:', id, errorMessage(e))
+      console.warn('[desktop-shortcut] dispatchMenuAction failed:', id, toUserFriendlyMessage(e))
     })
   })
 

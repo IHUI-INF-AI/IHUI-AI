@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ListChecks, Loader2, PlayCircle, RefreshCw } from 'lucide-react'
@@ -164,7 +164,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
       setSweep(res.data)
     } catch (e) {
       setSweep(null)
-      setSweepError(errorMessage(e))
+      setSweepError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -203,7 +203,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
       setUnjudged(Boolean(data.unjudged))
       if (!data.ok && data.reason) setError(data.reason)
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     } finally {
       setBusy(null)
     }
@@ -228,7 +228,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
         // 实跑后刷一次列表:mutation 后的真实态以服务端为准,不用本地推测。
         if (mode === 'run') void loadTasks()
       } catch (e) {
-        setError(errorMessage(e))
+        setError(toUserFriendlyMessage(e))
       } finally {
         setBusy(null)
       }

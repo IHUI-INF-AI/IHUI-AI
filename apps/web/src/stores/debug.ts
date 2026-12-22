@@ -12,7 +12,7 @@
  *   避免深层嵌套树的不可变更新;expandedRefs 控制展开状态,懒加载子树
  * - breakpoints/watches 沿用 localStorage 键(ide:breakpoints / ide:watches),平滑迁移
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { create } from 'zustand'
 import {
   getScopes as getScopesApi,
@@ -233,7 +233,7 @@ export const useDebugStore = create<DebugStore>((set, get) => ({
       }))
       get().appendLog({
         level: 'error',
-        text: `[variables] ${errorMessage(e)}`,
+        text: `[variables] ${toUserFriendlyMessage(e)}`,
       })
     }
   },
@@ -261,7 +261,7 @@ export const useDebugStore = create<DebugStore>((set, get) => ({
       set((s) => ({ scopeExpanded: { ...s.scopeExpanded, [scope.name]: false } }))
       get().appendLog({
         level: 'error',
-        text: `[scopes] ${errorMessage(e)}`,
+        text: `[scopes] ${toUserFriendlyMessage(e)}`,
       })
     }
   },

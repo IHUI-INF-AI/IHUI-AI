@@ -5,7 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useTheme } from 'next-themes'
 import { useTranslations } from 'next-intl'
@@ -346,7 +346,7 @@ export function TerminalViewport({
                     })
                     .catch((e: unknown) => {
                       // 2026-08-02 修复: Bug 4 — diagnoseError rejection 设 wsError
-                      setWsError(errorMessage(e))
+                      setWsError(toUserFriendlyMessage(e))
                     })
                 }
                 lastCommandRef.current = ''
@@ -579,7 +579,7 @@ export function TerminalViewport({
       })
       .catch((e: unknown) => {
         // 2026-08-02 修复: Bug 4 — autoFix rejection 设 wsError(用户可见)
-        setWsError(errorMessage(e))
+        setWsError(toUserFriendlyMessage(e))
       })
   }, [aiDiagnoseResult, sessionId, autoFix, setAiDiagnoseOpen])
 

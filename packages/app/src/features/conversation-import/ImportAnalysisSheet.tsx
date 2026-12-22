@@ -4,7 +4,7 @@
 
 // 跨端共享 UI:不含平台 API。发起分析的**唯一出口**是 onSubmit 回调,由调用端(RN)接到既有 streamChat。
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { TextField } from '../../components/TextField'
@@ -111,7 +111,7 @@ export function ImportAnalysisSheet({
       })
       .catch((e: unknown) => {
         if (cancelled) return
-        setCatalog({ phase: 'error', message: errorMessage(e) })
+        setCatalog({ phase: 'error', message: toUserFriendlyMessage(e) })
       })
     return () => {
       cancelled = true

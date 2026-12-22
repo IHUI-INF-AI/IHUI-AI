@@ -14,7 +14,7 @@
  * 不引入 sha2/crypto 依赖,避免 web/Rust 两侧实现漂移。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { DESKTOP_COMMANDS, DESKTOP_COMMAND_VALUES, type DesktopCommand } from './desktop-commands'
 
 /** 与 Rust `NATIVE_BRIDGE_PROTOCOL_VERSION` 必须相同;不同即视为旧壳,直接禁用。 */
@@ -133,7 +133,7 @@ export async function runNativeBridgeHandshake(
       missing: [],
       extra: [],
       available: [],
-      detail: errorMessage(error),
+      detail: toUserFriendlyMessage(error),
     }
   }
 }

@@ -12,7 +12,7 @@
  * 适配器注入：生产用 store-web.ts 的 apiOrThrow 实现，单测用内存假体。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { pickItems } from './compile'
 import type { CrudSpec } from './schema'
 import { validateSpec } from './validate'
@@ -490,7 +490,7 @@ export async function publishPageSpec(
     try {
       await savePageSpecMeta(id, meta, adapter)
     } catch (error) {
-      metaError = errorMessage(error)
+      metaError = toUserFriendlyMessage(error)
     }
   }
 

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SSEEvent, SSEEventType } from '@ihui/types'
 // G-815939:切帧与"尾帧账目"的唯一出口(不在端内自己写 buffer 的收口分支 ——
@@ -559,7 +559,7 @@ export function useAgentStream(options: UseAgentStreamOptions): UseAgentStreamRe
             // 主动 stop,不报错
             return
           }
-          const msg = errorMessage(err)
+          const msg = toUserFriendlyMessage(err)
           // G-102:网络异常入账 —— Error 形状不含 code/status 白名单字段 ⇒ 瞬态,
           // 重连仍被允许(反向锁:不能把"该重试的"也一起拦死)。
           faultTrackerRef.current.record(err)

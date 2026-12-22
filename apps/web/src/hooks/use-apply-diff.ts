@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -152,7 +152,7 @@ export function useApplyDiff(): UseApplyDiffReturn {
           toast.error(tRef.current('applyFailed'), { description: result.error })
         }
       } catch (e) {
-        const msg = errorMessage(e)
+        const msg = toUserFriendlyMessage(e)
         store.setToolCallApplyStatus(messageId, toolCallId, 'error', msg)
         toast.error(tRef.current('applyFailed'), { description: msg })
       }
@@ -213,7 +213,7 @@ export function useApplyDiff(): UseApplyDiffReturn {
           toast.error(tRef.current('applyFailed'), { description: result.error })
         }
       } catch (e) {
-        const msg = errorMessage(e)
+        const msg = toUserFriendlyMessage(e)
         store.setToolCallApplyStatus(messageId, toolCallId, 'error', msg)
         toast.error(tRef.current('applyFailed'), { description: msg })
       }
@@ -267,7 +267,7 @@ export function useApplyDiff(): UseApplyDiffReturn {
             failCount++
           }
         } catch (e) {
-          const msg = errorMessage(e)
+          const msg = toUserFriendlyMessage(e)
           chatStore.getState().setToolCallApplyStatus(messageId, tc.id, 'error', msg)
           failCount++
         }

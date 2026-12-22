@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Check, Copy, ListTodo } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -381,7 +381,7 @@ function PlanStepItem({
         toast.success(t('plan.reasoningCopied'))
       } catch (err) {
         toast.error(t('plan.reasoningCopyFailed'), {
-          description: errorMessage(err),
+          description: toUserFriendlyMessage(err),
         })
       }
     },

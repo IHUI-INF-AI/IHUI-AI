@@ -20,7 +20,7 @@
  * 降级哲学同 web:失败一律不打扰用户(fail-open),只有用户**主动**检查时才如实回话。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import { createListenerSet } from './listener-set'
 import { Platform } from 'react-native'
 import { Updates } from '@/platform/updates'
@@ -148,7 +148,7 @@ async function runCheck(): Promise<OtaUpdateState> {
   } catch (e) {
     patch({
       state: 'error',
-      lastError: errorMessage(e),
+      lastError: toUserFriendlyMessage(e),
       mandatory: false,
     })
     return 'error'
@@ -179,7 +179,7 @@ export async function applyOtaUpdate(): Promise<boolean> {
     return true
   } catch (e) {
     log.warn('[ota] 原生真重启不可用:', e)
-    patch({ state: 'ready', lastError: errorMessage(e) })
+    patch({ state: 'ready', lastError: toUserFriendlyMessage(e) })
     return false
   }
 }

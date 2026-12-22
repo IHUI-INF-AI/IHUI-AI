@@ -14,7 +14,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { loadPageSpecWithFallback } from './store'
 import { webSpecStore } from './store-web'
@@ -71,7 +71,7 @@ export function usePageSpec(id: string, fallback: unknown): PageSpecState {
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        const message = errorMessage(error)
+        const message = toUserFriendlyMessage(error)
         console.warn(`[gen-ui] page spec ${id} 读取失败，已回退代码 fallback`, message)
         setState({ spec: fallback, source: 'fallback', errors: [message], loading: false })
       })

@@ -11,7 +11,7 @@
  * 浏览器里不渲染（`isDesktopHost()` 为 false）：网页端没有"本机进程"这回事。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Cpu, Loader2, Play, RefreshCw, Square, Zap } from 'lucide-react'
@@ -42,7 +42,7 @@ export function DeviceExecutorCard() {
     try {
       setStatus(await getDeviceExecutorStatus())
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
     }
   }, [])
 
@@ -57,7 +57,7 @@ export function DeviceExecutorCard() {
     try {
       setStatus(action === 'start' ? await startDeviceExecutor() : await stopDeviceExecutor())
     } catch (e) {
-      setError(errorMessage(e))
+      setError(toUserFriendlyMessage(e))
       // 失败后复读一次真实状态：错误文案已经说明原因，状态不该停在旧值
       await load()
     } finally {
@@ -99,7 +99,7 @@ export function DeviceExecutorCard() {
       setStatus(adopted)
       setStatus(await startDeviceExecutor())
     } catch (e) {
-      const msg = errorMessage(e)
+      const msg = toUserFriendlyMessage(e)
       // 用户主动取消目录选择 ≠ 失败：不弹红条，也不去复读状态（什么都不该变）；
       // 但如果刚才为了重配把进程停了，要把它原样拉起来（不能让"取消"留下停机）。
       if (msg.includes('已取消选择工作区')) {

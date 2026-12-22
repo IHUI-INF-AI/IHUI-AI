@@ -5,7 +5,7 @@
 'use client'
 
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -278,7 +278,7 @@ export function PermissionModePopover({
           }
           // 切模式失败 → 错误 toast(2026-07-25 深化,与 cyclePermissionMode 行为一致)
           // 复用 cycleError key,避免再增 1 个仅 popover 用的 key 引起 i18n 噪声
-          toast.error(t('cycleError', { error: errorMessage(err) }))
+          toast.error(t('cycleError', { error: toUserFriendlyMessage(err) }))
         },
         onSuccess: () => {
           // 2026-11-20 机主定案:模式一旦选定就固定,只有用户自己再切换才会改变。
@@ -807,7 +807,7 @@ export async function switchPermissionMode(
           // 未绑定工作区:回滚暂存模式(2026-08-31 修复)
           current.setPendingPermissionMode(previousMode ?? null)
         }
-        const error = errorMessage(e)
+        const error = toUserFriendlyMessage(e)
         return { ok: false, previousMode, error }
       }
     }

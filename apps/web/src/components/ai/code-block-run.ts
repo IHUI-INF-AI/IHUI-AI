@@ -19,7 +19,7 @@
  * 只导出纯逻辑与 hook,不在此文件写 JSX(markdown-stream.tsx 负责渲染运行按钮与输出面板)。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { executeSandbox } from '@ihui/api-client'
 import { resolveWorkspacePath } from '@/lib/workspace-path'
@@ -219,7 +219,7 @@ export function useCodeBlockRun(): UseCodeBlockRun {
         setResult({
           status: 'error',
           command: plan.command,
-          output: errorMessage(e),
+          output: toUserFriendlyMessage(e),
           exitCode: null,
         })
       }

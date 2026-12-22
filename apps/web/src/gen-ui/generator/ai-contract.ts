@@ -14,7 +14,7 @@
  * 这样同一套合同既能接「复制粘贴」，也能接后面的流式生成，不用改渲染器。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
 import type { CrudSpec } from '../spec/schema'
 import { capabilityIds } from '../spec/capabilities'
 import { validateSpec, type ValidateOptions, type ValidateResult } from '../spec/validate'
@@ -122,7 +122,7 @@ export function extractSpecJson(text: string): unknown {
   try {
     return JSON.parse(candidate) as unknown
   } catch (error) {
-    const message = errorMessage(error)
+    const message = toUserFriendlyMessage(error)
     throw new Error(`无法解析模型输出的 JSON：${message}`)
   }
 }
@@ -147,7 +147,7 @@ export function parseSpecText(
   } catch (error) {
     return {
       ok: false,
-      errors: [errorMessage(error)],
+      errors: [toUserFriendlyMessage(error)],
       warnings: [],
     }
   }
