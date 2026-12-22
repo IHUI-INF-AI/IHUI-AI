@@ -8051,6 +8051,48 @@
       "agents": "에이전트",
       "tasks": "작업",
       "approvals": "확인 대기"
+    },
+    "persona": {
+      "title": "소통 선호",
+      "closeA11y": "소통 선호 닫기",
+      "current": "현재: {summary}",
+      "styleTitle": "답변 길이",
+      "style": {
+        "brief": "간결",
+        "briefHint": "결론 먼저, 세부는 필요할 때",
+        "detailed": "상세",
+        "detailedHint": "근거와 단계를 명확히"
+      },
+      "proactivityTitle": "적극성",
+      "proactivity": {
+        "proactive": "적극적",
+        "proactiveHint": "작은 일은 바로 하고 완료 후 보고",
+        "passive": "먼저 묻기",
+        "passiveHint": "매 단계마다 승인을 기다림"
+      },
+      "nameCall": "“{name}” 호칭",
+      "defaultSummary": "기본",
+      "nameLabel": "어떻게 불러드릴까요? (비우면 기본)",
+      "namePlaceholder": "예: 이 사장님",
+      "footnote": "말투만 바뀝니다. 고정 페르소나, 도구, 승인 규칙은 영향받지 않습니다.",
+      "reset": "기본으로 복원",
+      "saving": "저장 중…",
+      "save": "저장"
+    },
+    "memory": {
+      "title": "총괄 기억",
+      "empty": "총괄이 아직 아무것도 기억하지 못했습니다. 대화에서 “기억해…”라고 말하면 여기에 모입니다.",
+      "closeA11y": "기억 닫기",
+      "refreshA11y": "기억 새로고침",
+      "searchPlaceholder": "기억 검색",
+      "searchA11y": "기억 검색",
+      "loadFailed": "읽기 실패: {error}",
+      "loading": "기억을 불러오는 중…",
+      "count": "{count}개",
+      "countFiltered": "{total} / {all}개",
+      "noMatch": "“{keyword}”와 일치하는 기억이 없습니다",
+      "groupCount": "{count}개",
+      "moreHidden": "{count}개 더 접힘"
     }
   }
 }

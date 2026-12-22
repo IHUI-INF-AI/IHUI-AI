@@ -8051,6 +8051,48 @@
       "agents": "智能体",
       "tasks": "任务",
       "approvals": "待确认"
+    },
+    "persona": {
+      "title": "沟通偏好",
+      "closeA11y": "关闭沟通偏好",
+      "current": "当前：{summary}",
+      "styleTitle": "回答长短",
+      "style": {
+        "brief": "简短",
+        "briefHint": "先给结论，细节按需展开",
+        "detailed": "详细",
+        "detailedHint": "把依据和步骤说清"
+      },
+      "proactivityTitle": "主动程度",
+      "proactivity": {
+        "proactive": "主动",
+        "proactiveHint": "小事直接做，做完回报",
+        "passive": "先问再做",
+        "passiveHint": "每一步都等你点头"
+      },
+      "nameCall": "称呼「{name}」",
+      "defaultSummary": "默认",
+      "nameLabel": "怎么称呼你（留空按默认）",
+      "namePlaceholder": "例如：李总",
+      "footnote": "只改说话方式；固定人格、工具面和审批纪律不受影响。",
+      "reset": "恢复默认",
+      "saving": "保存中…",
+      "save": "保存"
+    },
+    "memory": {
+      "title": "总管记忆",
+      "empty": "总管还没记住任何内容。在对话里说「记住…」，这条就会沉到这里。",
+      "closeA11y": "关闭记忆",
+      "refreshA11y": "刷新记忆",
+      "searchPlaceholder": "搜记忆内容",
+      "searchA11y": "搜索记忆",
+      "loadFailed": "读取失败：{error}",
+      "loading": "正在取记忆…",
+      "count": "{count} 条",
+      "countFiltered": "{total} / {all} 条",
+      "noMatch": "没有匹配「{keyword}」的记忆",
+      "groupCount": "{count} 条",
+      "moreHidden": "还有 {count} 条未展开"
     }
   }
 }

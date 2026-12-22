@@ -8051,6 +8051,48 @@
       "agents": "エージェント",
       "tasks": "タスク",
       "approvals": "確認待ち"
+    },
+    "persona": {
+      "title": "コミュニケーション好み",
+      "closeA11y": "コミュニケーション好みを閉じる",
+      "current": "現在：{summary}",
+      "styleTitle": "回答の長さ",
+      "style": {
+        "brief": "簡潔",
+        "briefHint": "結論を先に、詳細は必要に応じて",
+        "detailed": "詳細",
+        "detailedHint": "根拠と手順をはっきり説明"
+      },
+      "proactivityTitle": "積極性",
+      "proactivity": {
+        "proactive": "積極的",
+        "proactiveHint": "小さなことはすぐ実行し、終わったら報告",
+        "passive": "先に確認",
+        "passiveHint": "毎回あなたの承認を待つ"
+      },
+      "nameCall": "「{name}」と呼ぶ",
+      "defaultSummary": "既定",
+      "nameLabel": "何と呼べばいいですか（空欄なら既定）",
+      "namePlaceholder": "例：李社長",
+      "footnote": "話し方だけを変えます。固定ペルソナ・ツール・承認ルールは影響を受けません。",
+      "reset": "既定に戻す",
+      "saving": "保存中…",
+      "save": "保存"
+    },
+    "memory": {
+      "title": "マスターの記憶",
+      "empty": "マスターはまだ何も覚えていません。チャットで「覚えて…」と言うとここに溜まります。",
+      "closeA11y": "記憶を閉じる",
+      "refreshA11y": "記憶を更新",
+      "searchPlaceholder": "記憶を検索",
+      "searchA11y": "記憶を検索",
+      "loadFailed": "読み込み失敗：{error}",
+      "loading": "記憶を読み込み中…",
+      "count": "{count} 件",
+      "countFiltered": "{total} / {all} 件",
+      "noMatch": "「{keyword}」に一致する記憶はありません",
+      "groupCount": "{count} 件",
+      "moreHidden": "あと {count} 件未展開"
     }
   }
 }

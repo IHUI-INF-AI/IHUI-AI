@@ -8051,6 +8051,48 @@
       "agents": "智慧體",
       "tasks": "任務",
       "approvals": "待確認"
+    },
+    "persona": {
+      "title": "溝通偏好",
+      "closeA11y": "關閉溝通偏好",
+      "current": "目前：{summary}",
+      "styleTitle": "回答長短",
+      "style": {
+        "brief": "簡短",
+        "briefHint": "先給結論，細節按需展開",
+        "detailed": "詳細",
+        "detailedHint": "把依據和步驟說清"
+      },
+      "proactivityTitle": "主動程度",
+      "proactivity": {
+        "proactive": "主動",
+        "proactiveHint": "小事直接做，做完回報",
+        "passive": "先問再做",
+        "passiveHint": "每一步都等你點頭"
+      },
+      "nameCall": "稱呼「{name}」",
+      "defaultSummary": "預設",
+      "nameLabel": "怎麼稱呼你（留空按預設）",
+      "namePlaceholder": "例如：李總",
+      "footnote": "只改說話方式；固定人格、工具面和審批紀律不受影響。",
+      "reset": "恢復預設",
+      "saving": "儲存中…",
+      "save": "儲存"
+    },
+    "memory": {
+      "title": "總管記憶",
+      "empty": "總管還沒記住任何內容。在對話裡說「記住…」，這條就會沉到這裡。",
+      "closeA11y": "關閉記憶",
+      "refreshA11y": "重新整理記憶",
+      "searchPlaceholder": "搜尋記憶內容",
+      "searchA11y": "搜尋記憶",
+      "loadFailed": "讀取失敗：{error}",
+      "loading": "正在取記憶…",
+      "count": "{count} 條",
+      "countFiltered": "{total} / {all} 條",
+      "noMatch": "沒有符合「{keyword}」的記憶",
+      "groupCount": "{count} 條",
+      "moreHidden": "還有 {count} 條未展開"
     }
   }
 }
