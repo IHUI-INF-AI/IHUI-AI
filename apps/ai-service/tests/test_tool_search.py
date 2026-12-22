@@ -111,6 +111,44 @@ def test_sheet_intent_surfaces_workbook_tools_beyond_bm25_top12() -> None:
     assert len(hits) == 4
 
 
+def test_sheet_query_keeps_full_table_tool_group_in_visible_limit() -> None:
+    """188 工具实测：普通重排会把 workbook_open/document_tables 挤出 top8，表格意图须整组保底。"""
+    tools = [
+        FakeTool(
+            name=f"noise_tool_{i}",
+            description="订单金额汇总、客户订单号查询、表格数据核对、公司财务统计",
+            input_schema={"type": "object", "properties": {}},
+        )
+        for i in range(10)
+    ] + [
+        FakeTool(
+            name="workbook_open",
+            description="打开工作簿文件，返回会话句柄与工作表清单",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="workbook_read_range",
+            description="按 A1 区域读取工作簿单元格",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="document_tables",
+            description="提取文档中的规范化数据表格",
+            input_schema={"type": "object", "properties": {}},
+        ),
+        FakeTool(
+            name="parse_document",
+            description="解析本地文档为文本，支持 xlsx/docx/pdf",
+            input_schema={"type": "object", "properties": {}},
+        ),
+    ]
+    index = ToolSearchIndex(tools)
+    hits = index.search("核对一下 data/订单表.xlsx，丁公司的金额总和是多少？", 4)
+    names = {h.name for h in hits}
+    assert {"workbook_open", "workbook_read_range", "document_tables", "parse_document"} <= names
+    assert len(hits) == 4
+
+
 def test_examples_expand_search_document() -> None:
     from app.services.tool_search import _document
 

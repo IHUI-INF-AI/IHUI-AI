@@ -235,10 +235,24 @@ async def test_tables_with_merged_span():
         # gridSpan=2 的合并格应按 origin 值展开为两列
         assert t["rows"][0] == ["Merged A+B", "Merged A+B", "C1"]
         assert t["rows"][1] == ["X", "Y", "Z"]
+        # 行列定位信息：values 为含表头的完整网格，columns 给 A/B/C 字母与表头
+        assert t["values"] == (([t["headers"]] if t["headers"] else []) + t["rows"])
+        assert [c["letter"] for c in t["columns"]] == ["A", "B", "C"]
+        assert [c["index"] for c in t["columns"]] == [0, 1, 2]
+        assert [c["header"] for c in t["columns"]] == (
+            t["headers"] + [""] * (3 - len(t["headers"]))
+        )
         assert "| Merged A+B | Merged A+B | C1 |" in t["markdown"]
         assert "Merged A+B,Merged A+B,C1" in t["csv"]
     finally:
         target.unlink(missing_ok=True)
+
+
+def test_column_letter_maps_beyond_z() -> None:
+    assert dat._column_letter(0) == "A"
+    assert dat._column_letter(25) == "Z"
+    assert dat._column_letter(26) == "AA"
+    assert dat._column_letter(27) == "AB"
 
 
 @pytest.mark.skipif(not dt._ANYDOC_OK, reason="anydoc 未安装")

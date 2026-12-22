@@ -781,6 +781,42 @@ class ToolSearchIndex:
                 seen.add(name)
         return merged
 
+    def _ensure_intent_hits(self, query: str, ordered: list[ToolSearchHit], limit: int) -> list[ToolSearchHit]:
+        """表格/文档意图的专用工具必须进可见面：重排靠后时替换尾部普通命中。
+
+        2026-12-23 独立复验实测：完整 188 工具面下，``xlsx 订单查询`` 的 top8
+        漏掉 workbook_open/document_tables，模型拿不到完整「打开→读区域」配对，
+        只能拒答或绕 run_python。这里只占尾部名额，不改已排前面工具的次序，
+        保证 limit 足够时整组意图工具都在（limit 比候选少时仍按候选表优先序）。
+        """
+        candidates = self._intent_candidate_tools(query)
+        if limit < 1:
+            return []
+        selected = list(ordered[:limit])
+        if not candidates:
+            return selected
+        names = {h.name for h in selected}
+        missing = [n for n in candidates if n not in names]
+        if not missing:
+            return selected
+        candidate_set = set(candidates)
+        # 从尾部找非意图工具让位；让位后 missing 仍按候选表优先序补入。
+        for name in missing:
+            replacement = None
+            for pos in range(len(selected) - 1, -1, -1):
+                if selected[pos].name not in candidate_set:
+                    replacement = pos
+                    break
+            if replacement is not None:
+                selected[replacement] = next(
+                    (h for h in ordered if h.name == name), self._hit(name, 0.0)
+                )
+            elif len(selected) < limit:
+                selected.append(next((h for h in ordered if h.name == name), self._hit(name, 0.0)))
+        rank = {h.name: i for i, h in enumerate(ordered)}
+        selected.sort(key=lambda h: rank.get(h.name, len(ordered)))
+        return selected
+
     def search(self, query: str, limit: int = 5, *, cap: int = 8) -> list[ToolSearchHit]:
         # 查询侧只扩同义词，不扩中英词表：2026-12-07 实测后者会把「文件」扩成
         # file/document 等一大片英文 token，噪声压过 BM25，heldout top1 掉 6.5 点。
@@ -791,13 +827,16 @@ class ToolSearchIndex:
         wide = max(12, min(limit, 32))
         bonus = self._base_intent_bonus(query)
         hybrid = self._hybrid_search(expanded, query, wide)
+        effective_limit = max(1, min(limit, cap))
         if hybrid is not None:
             hits = self._merge_intent_hits(query, hybrid)
-            return self._rerank_signals(query, hits, bonus)[: max(1, min(limit, cap))]
+            ordered = self._rerank_signals(query, hits, bonus)
+            return self._ensure_intent_hits(query, ordered, effective_limit)
         ranked = self.bm25.rank(expanded)[:wide]
         hits = [self._hit(name, score) for name, score in ranked]
         hits = self._merge_intent_hits(query, hits)
-        return self._rerank_signals(query, hits, bonus)[: max(1, min(limit, cap))]
+        ordered = self._rerank_signals(query, hits, bonus)
+        return self._ensure_intent_hits(query, ordered, effective_limit)
 
     def search_plan(
         self,

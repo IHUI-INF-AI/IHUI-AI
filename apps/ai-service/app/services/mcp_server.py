@@ -20445,7 +20445,9 @@ _TOOLS: list[MCPTool] = [
         name="document_tables",
         description=(
             "提取文档(Word/Excel/PPT/ODF/RTF/EPUB 等)中规范化数据表格,含合并单元格 span"
-            "展开,输出二维文本数组 headers/rows 及 GFM Markdown/CSV,供结构化入库或对话引用。"
+            "展开,输出 headers/rows、含表头的完整网格 values、列字母映射 columns(A/B/C…)"
+            "及 GFM Markdown/CSV,供结构化入库或对话引用。"
+            "标准表的 headers 为第1行表头、rows 从第2行开始;单元格坐标题按列字母对齐核对。"
             "基于 Firecrawl anydoc 的文档模型;PDF 无文档模型不支持表格提取。"
             "仅限项目工作区内文件,敏感文件拒绝。"
             "同族分工:只想要全文/摘要、或要读 PDF,走 parse_document;"
@@ -21241,7 +21243,8 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="workbook_read_range",
         description=(
-            "按 A1 形态区域读工作簿单元格。**公式格不回值**:只回公式原文与 state=formula-uncomputed "
+            "按 A1 形态区域精确读工作簿单元格(单格坐标题优先用本工具,按返回的 address 逐格取值)。"
+            "**公式格不回值**:只回公式原文与 state=formula-uncomputed "
             "(本仓无计算引擎,缓存值可能已陈旧 —— 宁可明说未判定,也不给一个可能是错的数字);"
             "合并从格同样不回主格的值。普通数值/文本/日期格正常回值。"
         ),

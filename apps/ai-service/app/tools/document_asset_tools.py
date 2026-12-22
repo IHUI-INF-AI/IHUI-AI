@@ -293,12 +293,25 @@ def _to_markdown(headers: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _column_letter(index: int) -> str:
+    """0 -> A, 25 -> Z, 26 -> AA；用于把表格列与表格坐标对齐。"""
+    n = index + 1
+    letters: list[str] = []
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        letters.append(chr(ord("A") + rem))
+    return "".join(reversed(letters))
+
+
 async def document_tables(arguments: dict[str, Any]) -> dict[str, Any]:
     """提取文档内规范化数据表格（含合并单元格）为二维文本数组 + GFM/CSV。
 
     入参: path(必填)。仅支持 to_document 模型格式（不含 pdf）。
     返回 {tool, ok, table_count, tables, message}；
-    tables 每项含 index/kind/header_rows/row_count/col_count/headers/rows/markdown/csv。
+    tables 每项含 index/kind/header_rows/row_count/col_count/headers/rows/
+    values/columns/markdown/csv；values 是含表头的完整网格（标准表 values[0]
+    为第 1 行表头、values[1] 为第 2 行数据），columns 给出 A/B/C 列字母与表头，
+    供模型核对单元格坐标时避免列错位。
     """
     try:
         abs_path, err = _resolve_path(arguments.get("path"))
@@ -349,15 +362,35 @@ async def document_tables(arguments: dict[str, Any]) -> dict[str, Any]:
                         md_head, md_body = rows_out[0], rows_out[1:]
                     else:
                         md_head, md_body = [], []
+                    col_count = max(
+                        [len(md_head)] + [len(r) for r in md_body] or [0]
+                    )
+
+                    def _pad(row: list[str]) -> list[str]:
+                        return row + [""] * (col_count - len(row))
+
+                    head_row = _pad(flat_headers) if flat_headers else []
+                    body_rows = [_pad(row) for row in rows_out]
+                    values = ([head_row] if head_row else []) + body_rows
+                    columns = [
+                        {
+                            "index": col_idx,
+                            "letter": _column_letter(col_idx),
+                            "header": head_row[col_idx] if col_idx < len(head_row) else "",
+                        }
+                        for col_idx in range(col_count)
+                    ]
                     tables_found.append(
                         {
                             "index": idx,
                             "kind": str(kind),
                             "header_rows": header_rows,
                             "row_count": len(rows_out),
-                            "col_count": max([len(md_head)] + [len(r) for r in md_body] or [0]),
+                            "col_count": col_count,
                             "headers": flat_headers or [],
                             "rows": rows_out,
+                            "values": values,
+                            "columns": columns,
                             "markdown": _to_markdown(md_head, md_body),
                             "csv": _to_csv(flat_headers, rows_out),
                         }

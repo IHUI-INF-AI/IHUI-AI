@@ -939,6 +939,23 @@ def test_direct_mock_fixtures_match_hidden_suite_1000():
         runner._mock_result("document_tables", ["data/销售表.xlsx"], {"path": "data/销售表.xlsx"})
     )
     assert tables["tables"][0]["values"][1] == ["A款", "华东", "1200"]
+    assert tables["tables"][0]["columns"][2] == {
+        "index": 2,
+        "letter": "C",
+        "header": "金额",
+    }
+
+    # 2026-12-23 独立复验集：全新数据按文件名取表，不串到旧隐藏集数据
+    stock = json.loads(
+        runner._mock_result("document_tables", ["data/库存表.xlsx"], {"path": "data/库存表.xlsx"})
+    )
+    assert stock["tables"][0]["headers"] == ["商品", "仓库", "库存数量"]
+    assert stock["tables"][0]["values"][1] == ["显示器", "长春仓", "42"]
+    stock_range = json.loads(
+        runner._mock_result("workbook_read_range", ["data/库存表.xlsx"], {"range": "C2"})
+    )
+    assert stock_range["values"] == [["42"]]
+    assert "C2=42" in runner._file_content_of("data/库存表.xlsx")
 
     listing = json.loads(runner._mock_result("list_files", None, {"path": "tests"}))
     names = {e["name"] for e in listing["entries"] if e.get("type") == "file"}

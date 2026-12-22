@@ -99,6 +99,16 @@ SYSTEM_PROMPT = (
     "- Missing preconditions (directory absent, file unread): perform the prerequisite "
     "action first; never skip it. "
     "- Tool errors: read the error, fix the cause, then retry; never replay blindly a third time. "
+    "- Spreadsheets: always read them through dedicated table tools (workbook_open + "
+    "workbook_read_range when a file id is available; document_tables or parse_document by "
+    "path). Do not bypass them with run_python, run_command or openpyxl. For cell references "
+    "such as C2, map A/B/C to column indexes 1/2/3: in document_tables, headers is the header "
+    "row (row 1 for a standard table), rows excludes the header and starts at row 2, values is "
+    "the full grid including the header, and columns maps each column letter to its header. "
+    "Quote the exact value in the target column of the target row; never return an adjacent "
+    "column value or the header as a cell value. If a table has title/blank rows above it, "
+    "read the exact range via workbook_read_range; if the cell value cannot be confirmed, say so "
+    "instead of guessing. "
     "When several actions are needed, start with the first necessary one. Use only the listed tools."
 )
 
@@ -317,6 +327,64 @@ _SHEET_ROWS: tuple[tuple[str, str, int], ...] = (
     ("I款", "华南", 1100),
 )
 
+# 独立复验集使用的全新表格数据（与隐藏集文件名/表头/数值均不同），
+# 避免拿已看过的隐藏集反复调参；mock 的 workbook/document/read 三处共用本表。
+_MOCK_SHEET_DATASETS: dict[str, tuple[list[str], tuple[tuple[str, str, int], ...]]] = {
+    "库存表.xlsx": (
+        ["商品", "仓库", "库存数量"],
+        (
+            ("显示器", "长春仓", 42),
+            ("键盘", "沈阳仓", 75),
+            ("鼠标", "长春仓", 130),
+            ("打印机", "哈尔滨仓", 18),
+            ("路由器", "沈阳仓", 64),
+            ("硬盘", "长春仓", 27),
+            ("内存条", "哈尔滨仓", 96),
+            ("摄像头", "沈阳仓", 53),
+            ("音箱", "长春仓", 38),
+        ),
+    ),
+    "订单表.xlsx": (
+        ["订单号", "客户", "金额"],
+        (
+            ("DD-1001", "甲公司", 3200),
+            ("DD-1002", "乙公司", 1850),
+            ("DD-1003", "丙公司", 4600),
+            ("DD-1004", "甲公司", 2400),
+            ("DD-1005", "丁公司", 5100),
+            ("DD-1006", "乙公司", 2750),
+            ("DD-1007", "丙公司", 3900),
+            ("DD-1008", "丁公司", 6200),
+            ("DD-1009", "甲公司", 1450),
+        ),
+    ),
+    "员工表.xlsx": (
+        ["姓名", "部门", "绩效分"],
+        (
+            ("张伟", "研发部", 92),
+            ("李娜", "市场部", 85),
+            ("王强", "研发部", 78),
+            ("赵敏", "运营部", 96),
+            ("陈晨", "市场部", 88),
+            ("刘洋", "研发部", 73),
+            ("孙悦", "运营部", 81),
+            ("周凯", "市场部", 90),
+            ("吴迪", "研发部", 67),
+        ),
+    ),
+}
+
+
+def _sheet_payload_for(target: str) -> tuple[list[str], list[list[str]]]:
+    """按文件名返回 mock 表格的 (表头, 数据行)。"""
+    base = str(target or "").replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if base in _MOCK_SHEET_DATASETS:
+        headers, rows = _MOCK_SHEET_DATASETS[base]
+        return list(headers), [[str(c) for c in row] for row in rows]
+    return ["产品", "区域", "金额"], [
+        [prod, area, str(amount)] for prod, area, amount in _SHEET_ROWS
+    ]
+
 # 无 mock_files 时的最小仓库骨架(2026-12-15 第七轮)。
 # 单一真相源:`list_files` 与 `run_command` 的 ls/dir 都从这里取。
 # 034「跑一下单元测试」的模型自述「工具返回的结果互相矛盾」——list_files 说根目录
@@ -349,9 +417,18 @@ def _file_content_of(name: str) -> str:
     if base.endswith((".xlsx", ".xls", ".csv")):
         if base == "sales.xlsx":
             return "A1=名称 B1=数值\nA2=样例 B2=1\n"
-        lines = ["工作表 Sheet1", "A1=产品 B1=区域 C1=金额"]
-        for idx, (product, area, amount) in enumerate(_SHEET_ROWS, start=2):
-            lines.append(f"A{idx}={product} B{idx}={area} C{idx}={amount}")
+        headers, rows = _sheet_payload_for(base)
+        letters = [chr(ord("A") + i) for i in range(len(headers))]
+        lines = [
+            "工作表 Sheet1",
+            " ".join(f"{letters[i]}1={h}" for i, h in enumerate(headers)),
+        ]
+        for idx, row in enumerate(rows, start=2):
+            lines.append(
+                " ".join(
+                    f"{letters[j]}{idx}={row[j]}" for j in range(len(letters))
+                )
+            )
         return "\n".join(lines) + "\n"
     if base.endswith(".pdf"):
         return "文档标题: 样例文档\n\n正文若干段落。\n"
@@ -963,20 +1040,42 @@ def _mock_result(
             ensure_ascii=False,
         )
     if name == "document_tables":
-        _rows = [[prod, area, str(amount)] for prod, area, amount in _SHEET_ROWS]
+        _headers, _rows = _sheet_payload_for((arguments or {}).get("path") or "")
+        _values = [_headers] + _rows
+        _letters = [chr(ord("A") + _i) for _i in range(len(_headers))]
+        _columns = [
+            {"index": _ci, "letter": _letter, "header": _header}
+            for _ci, (_letter, _header) in enumerate(zip(_letters, _headers))
+        ]
+        _sep = " | ".join("---" for _ in _headers)
+        _md_lines = [
+            "| " + " | ".join(_headers) + " |",
+            "| " + _sep + " |",
+        ] + ["| " + " | ".join(_row) + " |" for _row in _rows]
+        _csv_text = "\r\n".join([",".join(_headers)] + [",".join(_row) for _row in _rows]) + "\r"
         return json.dumps(
             {
                 "ok": True,
                 "tool": "document_tables",
+                "table_count": 1,
                 "tables": [
                     {
+                        "index": 0,
+                        "kind": "data",
                         "sheet": "Sheet1",
-                        "range": f"A1:C{1 + len(_SHEET_ROWS)}",
-                        "headers": ["产品", "区域", "金额"],
+                        "range": f"A1:{_letters[-1]}{1 + len(_rows)}",
+                        "header_rows": 1,
+                        "row_count": len(_rows),
+                        "col_count": len(_headers),
+                        "headers": _headers,
                         "rows": _rows,
-                        "values": [["产品", "区域", "金额"]] + _rows,
+                        "values": _values,
+                        "columns": _columns,
+                        "markdown": "\n".join(_md_lines),
+                        "csv": _csv_text,
                     }
                 ],
+                "message": "提取到 1 个表格",
             },
             ensure_ascii=False,
         )
@@ -1096,7 +1195,13 @@ def _mock_result(
         _target = files[idx] if idx < len(files) else files[0]
         _is_sheet = _target.lower().endswith((".xlsx", ".xls", ".csv"))
         _is_legacy_sales = _target.lower().rsplit("/", 1)[-1] == "sales.xlsx"
-        _row_count = 4 if _is_legacy_sales else (1 + len(_SHEET_ROWS))
+        if _is_legacy_sales:
+            _headers, _rows = ["名称", "数值"], [["样例", "1"]]
+        else:
+            _headers, _rows = _sheet_payload_for(_target)
+        _row_count = 4 if _is_legacy_sales else 1 + len(_rows)
+        _col_count = 2 if _is_legacy_sales else len(_headers)
+        _last_col = chr(ord("A") + max(0, _col_count - 1))
         return json.dumps(
             {
                 "tool": "workbook_open",
@@ -1107,7 +1212,14 @@ def _mock_result(
                 "name": _target,
                 "sha256": "mock-sha256",
                 "sheets": (
-                    [{"name": "Sheet1", "rows": _row_count, "cols": 3, "range": f"A1:C{_row_count}"}]
+                    [
+                        {
+                            "name": "Sheet1",
+                            "rows": _row_count,
+                            "cols": _col_count,
+                            "range": f"A1:{_last_col}{_row_count}",
+                        }
+                    ]
                     if _is_sheet
                     else [{"name": "Sheet1", "rows": 0, "cols": 0}]
                 ),
@@ -1142,18 +1254,19 @@ def _mock_result(
                 ["2026-12-03", "丙公司", "1500"],
             ]
         else:
-            _full = [["产品", "区域", "金额"]] + [
-                [prod, area, str(amount)] for prod, area, amount in _SHEET_ROWS
-            ]
-        _m = re.match(r"^([A-Z]+)(\d+):([A-Z]+)(\d+)$", _rng)
+            _headers, _rows = _sheet_payload_for(_target)
+            _full = [_headers] + _rows
+        _m = re.match(r"^([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?$", _rng)
         if _m:
             def _col_i(s: str) -> int:
                 n = 0
                 for ch in s:
                     n = n * 26 + (ord(ch) - 64)
                 return n
-            _c1, _c2 = _col_i(_m.group(1)) - 1, _col_i(_m.group(3))
-            _r1, _r2 = int(_m.group(2)), int(_m.group(4))
+            _c1 = _col_i(_m.group(1)) - 1
+            _c2 = _col_i(_m.group(3)) if _m.group(3) else _c1 + 1
+            _r1 = int(_m.group(2))
+            _r2 = int(_m.group(4)) if _m.group(4) else _r1
             _values = [_full[r][_c1:_c2] for r in range(_r1 - 1, min(_r2, len(_full)))]
             _values = [v for v in _values if v]
         else:
