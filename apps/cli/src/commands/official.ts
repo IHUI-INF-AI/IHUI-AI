@@ -88,6 +88,10 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
+function wantsJson(program: Command, local: boolean | undefined): boolean {
+  return Boolean(local) || Boolean((program.opts() as { json?: boolean }).json)
+}
+
 async function createClient(program: Command): Promise<{
   baseUrl: string
   apiKey: string
@@ -242,7 +246,7 @@ export function registerOfficialCommand(program: Command): void {
         const client = await createClient(program)
         const resp = await client.request('/unit/official/session')
         const data = extractData(resp) as OfficialSessionData
-        if (opts.json) {
+        if (wantsJson(program, opts.json)) {
           printJson(data)
           return
         }
@@ -274,7 +278,7 @@ export function registerOfficialCommand(program: Command): void {
         const client = await createClient(program)
         const resp = await client.request('/unit/official/session/keepalive', { method: 'POST' })
         const data = extractData(resp)
-        if (opts.json) {
+        if (wantsJson(program, opts.json)) {
           printJson(data)
           return
         }
@@ -295,6 +299,7 @@ export function registerOfficialCommand(program: Command): void {
       try {
         const client = await createClient(program)
         const timeoutSec = parseTimeoutSec(opts.timeout)
+        const json = wantsJson(program, opts.json)
         const normalized = channel.trim().toLowerCase()
         if (normalized === 'medical') {
           const resp = await client.request('/unit/official/login/medical/qr', { method: 'POST' })
@@ -303,8 +308,8 @@ export function registerOfficialCommand(program: Command): void {
             throw new Error('后端未返回医保登录二维码')
           }
           const qrPath = saveQrImage(start.imageDataUrl, opts.qr)
-          printMedicalLoginStart(start, qrPath, Boolean(opts.json))
-          await waitMedicalQrResult(client, start.loginId, timeoutSec, Boolean(opts.json))
+          printMedicalLoginStart(start, qrPath, json)
+          await waitMedicalQrResult(client, start.loginId, timeoutSec, json)
           return
         }
         if (normalized === 'hrss' || normalized === 'tax') {
@@ -312,7 +317,7 @@ export function registerOfficialCommand(program: Command): void {
             method: 'POST',
           })
           const opened = extractData(resp) as { opened?: boolean; message?: string; url?: string }
-          if (opts.json) {
+          if (json) {
             printJson(opened)
           } else if (opened?.opened) {
             console.info(chalk.green(`✓ ${opened.message || '已打开官方登录页'}`))
@@ -323,7 +328,7 @@ export function registerOfficialCommand(program: Command): void {
             process.exitCode = 1
             return
           }
-          await waitChannelLoggedIn(client, normalized, timeoutSec, Boolean(opts.json))
+          await waitChannelLoggedIn(client, normalized, timeoutSec, json)
           return
         }
         throw new Error(`不支持的官方渠道：${channel}（可选 medical/hrss/tax）`)
@@ -344,7 +349,7 @@ export function registerOfficialCommand(program: Command): void {
           client,
           loginId,
           parseTimeoutSec(opts.timeout),
-          Boolean(opts.json),
+          wantsJson(program, opts.json),
         )
       } catch (err) {
         handleError('official poll', err)
