@@ -23,6 +23,12 @@ import {
   type MagpieGatewayCaller,
 } from './relay-magpie-remote-serving.js'
 import { loadExtraUsageRows } from './relay-magpie-usage-extras.js'
+import {
+  readUsageFeed,
+  syncUsageFeedTombstones,
+  usageFeedFilePath,
+  usageFeedToken,
+} from './relay-magpie-usage-feed.js'
 
 type JsonRecord = Record<string, unknown>
 
@@ -121,6 +127,11 @@ export interface UsageCursorPayload {
   i: string
   at: number
   snap: string
+  /** 绑定 feed 的令牌（第 215 批）；旧游标可缺省 */
+  k?: string
+  /** 已下发到的最后一条删除指令（按 deletedAt + id 排序） */
+  dt?: number
+  di?: string
 }
 
 function asRecord(value: unknown): JsonRecord {
@@ -565,7 +576,17 @@ export function decodeUsageCursor(raw: string): UsageCursorPayload {
       }
       throw new Error('bad shape')
     }
-    return { v: p.v, f: p.f, t: p.t, i: p.i, at: p.at, snap: p.snap }
+    return {
+      v: p.v,
+      f: p.f,
+      t: p.t,
+      i: p.i,
+      at: p.at,
+      snap: p.snap,
+      ...(typeof p.k === 'string' && p.k ? { k: p.k } : {}),
+      ...(typeof p.dt === 'number' && Number.isFinite(p.dt) ? { dt: p.dt } : {}),
+      ...(typeof p.di === 'string' && p.di ? { di: p.di } : {}),
+    }
   } catch (err) {
     if (err instanceof MagpieGatewayApiError) throw err
     throw new MagpieGatewayApiError('账本游标无效', 400, 'cursor_invalid')
@@ -579,20 +600,27 @@ export interface ResolvedCursor {
   snap: string
   fingerprint: string
   at: number
+  /** 当前 feed 的绑定令牌（用于写入下一枚游标） */
+  feedToken?: string
+  /** 已下发到的最后一条删除指令位置 */
+  deletedAfter?: { time: number; id: string }
 }
 
 export function resolveUsageCursor(
   rawCursor: string,
   filters: UsageFilters,
   now = Date.now(),
+  feedId?: string,
 ): ResolvedCursor {
   const fingerprint = usageFilterFingerprint(filters)
   const cursor = rawCursor.trim()
+  const feedToken = feedId ? usageFeedToken(feedId) : undefined
+  const feedFields = feedToken ? { feedToken } : {}
   if (cursor === 'start') {
-    return { mode: 'start', snap: new Date(now).toISOString(), fingerprint, at: now }
+    return { mode: 'start', snap: new Date(now).toISOString(), fingerprint, at: now, ...feedFields }
   }
   if (cursor === 'now') {
-    return { mode: 'now', snap: new Date(now).toISOString(), fingerprint, at: now }
+    return { mode: 'now', snap: new Date(now).toISOString(), fingerprint, at: now, ...feedFields }
   }
   const payload = decodeUsageCursor(cursor)
   if (payload.f !== fingerprint) {
@@ -601,6 +629,9 @@ export function resolveUsageCursor(
       400,
       'cursor_filter_changed',
     )
+  }
+  if (feedToken && payload.k && payload.k !== feedToken) {
+    throw new MagpieGatewayApiError('账本 feed 已重置，请用 cursor=start 重新读取', 410, 'cursor_reset')
   }
   if (now - payload.at > USAGE_CURSOR_MAX_AGE_MS) {
     throw new MagpieGatewayApiError('游标已过期，请用 cursor=start 重新读取', 410, 'cursor_expired')
@@ -612,6 +643,10 @@ export function resolveUsageCursor(
     snap: payload.snap,
     fingerprint,
     at: payload.at,
+    ...feedFields,
+    ...(payload.dt !== undefined && payload.di
+      ? { deletedAfter: { time: payload.dt, id: payload.di } }
+      : {}),
   }
 }
 
@@ -797,19 +832,34 @@ export async function getMagpieUsageRequestsForCaller(
   const held = await callerHeld(caller)
   const filters = toFilters(query)
   const rawCursor = typeof query.cursor === 'string' ? query.cursor.trim() : ''
-  const cursor = rawCursor ? resolveUsageCursor(rawCursor, filters, now) : null
+  const feedPath = usageFeedFilePath()
+  const feedBefore = await readUsageFeed(feedPath, now).catch(() => null)
+  const cursor = rawCursor
+    ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId)
+    : null
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
   const since = cursor ? null : usagePeriodSince(period, now)
   const loadedRows = await loadAllCallerUsageRows(caller, held, since)
   const ledger = dedupeServedSessionRows(loadedRows)
   const allRows = ledger.rows
+  const feedState = await syncUsageFeedTombstones(
+    feedPath,
+    ledger.shadowRows.map((r) => ({ id: r.id, seq: r.seq })),
+    now,
+  ).catch(() => ({ ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }) }))
+  let cursorDeletedLast: { time: number; id: string } | undefined
   const cursorDeleted = (() => {
     if (!cursor || cursor.mode === 'start' || cursor.mode === 'now') return []
-    const key = { time: cursor.afterTime ?? '', id: cursor.afterId ?? '' }
-    return ledger.shadowRows
-      .filter((r) => compareUsageKey(r, key) > 0 && r.time <= cursor.snap)
-      .map((r) => ({ id: r.id, seq: r.seq }))
+    const after = cursor.deletedAfter
+    const delivered = feedState.tombstones.filter((t) =>
+      after
+        ? t.deletedAt > after.time || (t.deletedAt === after.time && t.id > after.id)
+        : t.deletedAt > cursor.at,
+    )
+    const last = delivered[delivered.length - 1]
+    if (last) cursorDeletedLast = { time: last.deletedAt, id: last.id }
+    return delivered.map((t) => ({ id: t.id, seq: t.seq }))
   })()
   const scoped = cursor
     ? filterUsageRows(allRows, { ...filters, day: undefined })
@@ -837,6 +887,12 @@ export async function getMagpieUsageRequestsForCaller(
       i: last ? last.id : (cursor.afterId ?? ''),
       at: cursor.at,
       snap: cursor.snap,
+      ...(cursor.feedToken ? { k: cursor.feedToken } : {}),
+      ...(cursorDeletedLast
+        ? { dt: cursorDeletedLast.time, di: cursorDeletedLast.id }
+        : cursor.deletedAfter
+          ? { dt: cursor.deletedAfter.time, di: cursor.deletedAfter.id }
+          : {}),
     }
     const summary = summarizeUsageRows(pageRows)
     const split = usageThroughAndDirect(scoped)
@@ -860,7 +916,7 @@ export async function getMagpieUsageRequestsForCaller(
   const pageSummary = summarizeUsageRows(pageRows)
   return {
     rows: pageRows,
-    deleted: ledger.deleted,
+    deleted: feedState.tombstones.map((t) => ({ id: t.id, seq: t.seq })),
     total: scoped.length,
     by: pageSummary.by,
     through: split.through,

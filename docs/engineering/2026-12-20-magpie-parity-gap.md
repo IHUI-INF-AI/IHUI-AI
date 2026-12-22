@@ -614,3 +614,10 @@
 - **实现**：`relay-magpie-usage.ts` 新增导出 `dedupeServedSessionRows`：只按强请求级原始 ID（`request_id/response_id/client_response_id/message_id`）把 `origin=session` 行与 `origin=gateway` 行匹配，移除影子行并产出删除指令；明确不使用 `session_id/native_session_id`，防止误删同会话其它独立调用。网关行从 metadata 提取四类原始 ID；`getMagpieUsageRequestsForCaller` 在普通账本返回全部删除指令，游标 `start/now` 返回空，游标 `after` 仅返回游标时间之后且不晚于快照的删除指令。`relay-magpie-usage-extras.ts` 的会话/上报行补齐 `response_id/client_response_id/message_id` 原始 ID。
 - **验证读数**：`relay-magpie-usage.test.ts` 与 `relay-magpie-usage-extras.test.ts` 共 18 条通过；3 文件 ESLint 0 错 0 告警。
 - **边界说明**：删除指令由当前账本即时推导，尚未落独立 30 天保留期的 feed 文件，跨重启历史删除回放与 `cursor_reset` 的 feed 替换语义仍待补；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 215 批（2026-12-22）：用量删除指令 feed 持久化与游标绑定
+
+- **参考范围**：Magpie 用量账本 `usage-feed.jsonl`：删除指令保留 30 天；游标与 feed、过滤器、Key 绑定；feed 丢失/替换返回 `410 cursor_reset`，游标过期返回 `410 cursor_expired`。
+- **实现**：新增 `relay-magpie-usage-feed.ts`：默认落 `usage-feed.jsonl`（可由 `RELAY_MAGPIE_USAGE_FEED_FILE` 覆盖），元信息文件保存稳定 feed id；读取时过滤 30 天外记录、按 id 去重保留最大 seq 与最早删除时间、跳过损坏行；同步只追加新 id 或 seq 增大的更新，可幂等重复调用；`compactUsageFeed` 原子重写只保留窗口内记录。`relay-magpie-usage.ts` 游标新增可选 `k/dt/di` 字段：`start/now` 游标绑定 feed 令牌；`after` 游标校验 feed 令牌不一致返回 `cursor_reset`；按 `(deletedAt,id)` 位置增量下发删除指令并推进游标，不再重复下发；普通账本返回保留窗口内全部删除指令。
+- **验证读数**：新增 `relay-magpie-usage-feed.test.ts` 5 条，加用量与扩展测试共 3 文件 23 条通过；3 文件 ESLint 0 错 0 告警。
+- **边界说明**：游标过期仍以 30 天最大年龄为主，尚未按 feed 内最早删除时间做二次判定；feed 压缩未做定时清理任务；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
