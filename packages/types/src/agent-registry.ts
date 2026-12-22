@@ -103,97 +103,6 @@ export type ErrorCode =
   | 'FEATURE_DISABLED'
 
 // ---------------------------------------------------------------------------
-// 定义（Definition）
-// ---------------------------------------------------------------------------
-
-/** 清单统计（GET /definitions 的 stats）。 */
-interface DefinitionStats {
-  /** 近 7 天运行数。 */
-  runs7d: number
-  /** 近 7 天成功率（0–1）。 */
-  successRate: number
-  /** 近 7 天消耗积分。 */
-  costPoints7d: number
-}
-
-/** 定义摘要（列表项 / 创建响应）。 */
-interface DefinitionSummary {
-  id: string
-  name: string
-  displayName: string
-  description: string
-  scope: Scope
-  role: AgentRole
-  status: DefinitionStatus
-  version: number
-  isBuiltin: boolean
-  isDispatchable: boolean
-  ownerUserId: string | null
-  teamId: string | null
-  updatedAt: string
-  stats?: DefinitionStats
-}
-
-/** 权限授予档（对齐 01 §4.2 create 示例）。 */
-type PermissionGrant = 'allow' | 'read' | 'write' | 'deny'
-
-/** 定义级权限（filesystem/network/shell 为已知键，允许扩展）。 */
-interface DefinitionPermissions {
-  filesystem?: PermissionGrant
-  network?: PermissionGrant
-  shell?: PermissionGrant
-  [key: string]: PermissionGrant | undefined
-}
-
-/** 记忆访问档。 */
-type MemoryAccess = 'none' | 'read' | 'write'
-
-/** 三层记忆策略。 */
-interface MemoryPolicy {
-  global?: MemoryAccess
-  project?: MemoryAccess
-  agent?: MemoryAccess
-}
-
-/** 定义预算（01 §4.2 / §5.3 两处示例的并集）。 */
-interface DefinitionBudget {
-  dailyTokens?: number
-  perRunTokens?: number
-  maxPoints?: number
-  maxTokens?: number
-}
-
-/** 定义元数据（自由 JSON，不含提示词/密钥）。 */
-type DefinitionMetadata = Record<string, unknown>
-
-/** 定义详情（GET /definitions/:id）。systemPrompt 仅 owner/team_admin/admin 可见。 */
-export interface DefinitionDetail extends DefinitionSummary {
-  /** 完整提示词；无权限时缺省（同时给 promptHash + promptLength）。 */
-  systemPrompt?: string
-  /** sha256(systemPrompt + model + tools)。 */
-  promptHash: string
-  promptLength: number
-  promptVersion: number
-  model: string | null
-  temperature: number
-  maxTokens: number | null
-  maxIterations: number
-  tools: readonly string[]
-  skills: readonly string[]
-  permissions: DefinitionPermissions
-  memoryPolicy: MemoryPolicy
-  budget: DefinitionBudget
-  concurrencyLimit: number
-  marketAgentId: string | null
-  metadata: DefinitionMetadata
-  createdAt: string
-  createdBy: string | null
-  updatedBy: string | null
-  deletedAt: string | null
-  purgeAfter: string | null
-}
-
-// ---------------------------------------------------------------------------
 // 运行（Run）
 // ---------------------------------------------------------------------------
 
@@ -251,22 +160,6 @@ export interface ApprovalSummary {
   consumedAt: string | null
   expiresAt: string
   errorMessage: string | null
-}
-
-/** 预检阻断项（12 域之一）。 */
-interface PrecheckBlockingItem {
-  domain: string
-  count: number
-  ids: readonly string[]
-}
-
-/** 审批影响快照（预检报告；审批卡展示）。 */
-export interface ApprovalImpactSnapshot {
-  definitionId: string
-  blocking: readonly PrecheckBlockingItem[]
-  warnings: readonly PrecheckBlockingItem[]
-  precheckTokenHash?: string
-  generatedAt?: string
 }
 
 // ---------------------------------------------------------------------------

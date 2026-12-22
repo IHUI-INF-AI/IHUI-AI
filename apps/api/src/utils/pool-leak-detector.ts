@@ -1,38 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { logger } from './logger.js';
 
-/**
- * 数据库连接池泄漏检测器。
- *
- * 迁移自旧架构 app/utils/pool_leak_detector.py 和 bug152_pool_monitor.py。
- *
- * 设计：
- * - 跟踪每次 checkout / checkin（WeakMap 记录 stack trace）
- * - 超 N 秒未归还视为泄漏
- * - 提供 forceRelease 接口（后端 worker 自动回收）
- * - 超时未归还告警
- *
- * 使用：
- *   const connId = poolLeakDetector.checkout('writer', 'SELECT users');
- *   try {
- *     // ... 使用连接 ...
- *   } finally {
- *     poolLeakDetector.checkin(connId);
- *   }
- *
- *   // 定时扫描泄漏
- *   const leaks = poolLeakDetector.scanLeaks();
- */
-
-import { logger } from './logger.js'
-
-// =============================================================================
-// 类型定义
-// =============================================================================
-
-/** 借用状态。 */
-type BorrowState = 'OK' | 'TIMEOUT' | 'POOL_EXHAUSTED'
 
 /** 连接借用记录。 */
 export interface CheckOutRecord {
@@ -68,17 +35,6 @@ export interface PoolLeakStats {
   leakRate: number
   /** 历史保留记录数 */
   keptHistory: number
-}
-
-/** 借用操作记录（用于 stats 分析）。 */
-export interface BorrowRecord {
-  state: BorrowState
-  /** 等待耗时（毫秒） */
-  waitMs: number
-  /** 使用耗时（毫秒） */
-  usedMs: number
-  /** 时间戳（Unix 毫秒） */
-  ts: number
 }
 
 // =============================================================================

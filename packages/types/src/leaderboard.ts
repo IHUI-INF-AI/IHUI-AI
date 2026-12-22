@@ -15,13 +15,6 @@ export type ModelCategory =
   | 'multimodal' // 多模态模型
   | 'audio' // 语音模型
   | 'embedding' // 嵌入模型
-  | 'agent' // Agent 智能体
-
-/** LLM 子分类 */
-type LlmSubcategory =
-  | 'general' // 通用对话
-  | 'coding' // 代码编程
-  | 'reasoning' // 推理思考
   | 'agent' // Agent 智能体(LLM 类)
 
 /** 能力雷达图 5 维评分(0-100)。
@@ -70,18 +63,5 @@ export interface LeaderboardResult {
   subcategory: string | null
   total: number
   list: LeaderboardEntry[]
-}
-
-/** 分类 Tab 配置 */
-export interface CategoryTab {
-  key: ModelCategory | 'overall'
-  label: string
-  icon: string
-}
-
-/** LLM 子分类 Tab 配置 */
-export interface LlmSubcategoryTab {
-  key: LlmSubcategory
-  label: string
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

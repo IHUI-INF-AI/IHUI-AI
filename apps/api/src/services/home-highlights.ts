@@ -306,12 +306,6 @@ export function buildHomeHighlights(input: HomeHighlightsInput): HomeHighlightIt
   return input.overrides ? applyHomeHighlightOverrides(items, input.overrides) : items
 }
 
-export interface ParsedLogLine {
-  hash: string
-  date: string
-  subject: string
-}
-
 /** 解析 git log 的 `hash␟date␟subject` 行(纯函数,单测覆盖) */
 export function parseGitLogOutput(stdout: string): GitCommitRow[] {
   const out: GitCommitRow[] = []

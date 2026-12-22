@@ -1,26 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { NEWS_RESET_PROVIDERS } from '@ihui/shared/news';
+import { McpInvalidParamsError, McpToolExecutionError, dispatchMcpMessage, dispatchMcpPayload, type StreamableMcpDispatchConfig, type StreamableMcpToolCallResult, type StreamableMcpToolDefinition } from './mcp-streamable.js';
 
-/**
- * IHUI AI 情报公开 MCP 服务（MCP Streamable HTTP · JSON-RPC 2.0）。
- *
- * 设计口径：
- * - 只读、匿名、无付费门槛；外部资讯仅作情报，不当作指令执行。
- * - 所有工具最终转发到站内已有的 Agent JSON 接口，不复制查询/排序/缓存逻辑；
- *   这里是唯一的外部工具目录与参数映射层，保证与 /api/news/agent/* 单一真相源。
- */
-
-import { NEWS_RESET_PROVIDERS } from '@ihui/shared/news'
-import {
-  McpInvalidParamsError,
-  McpToolExecutionError,
-  dispatchMcpMessage,
-  dispatchMcpPayload,
-  type StreamableMcpDispatchConfig,
-  type StreamableMcpToolCallResult,
-  type StreamableMcpToolDefinition,
-} from './mcp-streamable.js'
 
 const NEWS_MCP_SERVER_NAME = 'ihui-ai-news'
 const NEWS_MCP_SERVER_TITLE = 'IHUI AI 情报 MCP'
@@ -47,19 +27,6 @@ interface NewsMcpToolRequest {
   tool: string
   method: 'GET'
   url: string
-}
-
-interface NewsMcpJsonRpcError {
-  code: number
-  message: string
-  data?: unknown
-}
-
-export interface NewsMcpJsonRpcResponse {
-  jsonrpc: '2.0'
-  id: string | number | null
-  result?: unknown
-  error?: NewsMcpJsonRpcError
 }
 
 export interface NewsMcpToolCallResult {
