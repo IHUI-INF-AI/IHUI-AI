@@ -12,7 +12,7 @@ import {
 } from '@ihui/shared/utils/context-window-tiers'
 import { formatContextWindow } from '@ihui/shared/utils/format'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Button, cardSurface } from '@ihui/ui-native'
+import { badgeBox, badgeTextStyle, Button, cardSurface } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { tokens } from '../theme/active-tokens'
@@ -164,9 +164,8 @@ const styles = StyleSheet.create({
     color: tokens.text.primary,
   },
   badge: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.xs,
-    paddingVertical: rnSpacing['2xs'],
+    ...badgeBox,
+    alignSelf: 'center',
   },
   badgeActive: {
     backgroundColor: tokens.aiInputGlow.soft,
@@ -175,9 +174,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
   },
   badgeText: {
-    fontSize: rnType.label.size,
-    lineHeight: rnType.label.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
+    ...badgeTextStyle,
   },
   badgeTextActive: {
     color: tokens.aiInputGlow.DEFAULT,
