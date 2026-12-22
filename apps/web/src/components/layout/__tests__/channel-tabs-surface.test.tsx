@@ -32,7 +32,8 @@ describe('频道分类栏背景条与单源回归锁', () => {
   })
 
   it('资讯频道页签条：6 个栏目、选中态正确、无分割线无下划线', () => {
-    mockPathname.value = '/news/ai-news'
+    // 2026-12-22 同步:资讯主页与各资讯子台已带统一 NewsDeskNav,只有四个独立内容频道保留页签条
+    mockPathname.value = '/news/articles'
     const { container } = render(<NewsChannelTabs />)
     const nav = container.querySelector('nav')
     expect(nav).not.toBeNull()
@@ -49,11 +50,17 @@ describe('频道分类栏背景条与单源回归锁', () => {
     expect(links).toHaveLength(6)
     expect(container.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
     const active = container.querySelector('[aria-current="page"]')
-    expect(active?.textContent).toBe('aiNewsDesk')
+    expect(active?.textContent).toBe('aiArticles')
     expect(active?.className).toContain('bg-card')
     for (const link of links) {
       expect(link.className).not.toMatch(/\bborder|\bunderline\b|divide-/)
     }
+
+    // 已自带 NewsDeskNav 的资讯子台不再叠第二条频道页签
+    cleanup()
+    mockPathname.value = '/news/ai-news'
+    const dup = render(<NewsChannelTabs />)
+    expect(dup.container.querySelector('nav')).toBeNull()
   })
 
   it('社区频道页签条：4 个栏目、选中态正确、无分割线无下划线', () => {
@@ -115,7 +122,6 @@ describe('频道分类栏背景条与单源回归锁', () => {
       'app/(main)/assets/page.tsx',
       'src/components/layout/FamilyNavBar.tsx',
       'src/components/common/page-index-switcher.tsx',
-      'src/components/shared-ai-world-page.tsx',
       'src/components/company/department-detail.tsx',
     ]
     for (const rel of categoryConsumers) {
