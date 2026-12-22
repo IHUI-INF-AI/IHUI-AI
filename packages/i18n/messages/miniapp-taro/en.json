@@ -2986,7 +2986,8 @@
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Separate tags with commas",
     "submit": "Post",
-    "titleLabel": "Title"
+    "titleLabel": "Title",
+    "addImage": "Add image"
   },
   "liveCalendar": {
     "d1": "Watch now",
@@ -8224,5 +8225,9 @@
     "fans": "Followers",
     "followed": "Following",
     "followAdd": "+ Follow"
+  },
+  "banner": {
+    "carouselLabel": "Carousel",
+    "carouselItemLabel": "Carousel slide {index}"
   }
 }

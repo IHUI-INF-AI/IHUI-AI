@@ -1895,7 +1895,8 @@
     "tagsPlaceholder": "Separate tags with commas",
     "submit": "Post",
     "saveFailed": "Failed to save",
-    "titleRequired": "Please enter a title"
+    "titleRequired": "Please enter a title",
+    "addImage": "Add image"
   },
   "bankCard": {
     "title": "Bank Cards",
@@ -10327,5 +10328,9 @@
     "fans": "Followers",
     "followed": "Following",
     "followAdd": "+ Follow"
+  },
+  "banner": {
+    "carouselLabel": "Carousel",
+    "carouselItemLabel": "Carousel slide {index}"
   }
 }

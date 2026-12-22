@@ -184,7 +184,7 @@ export function MoreCourseScreen({
           onEndReached={onEndReached}
           onEndReachedThreshold={0.3}
           ListHeaderComponent={
-            bannerImages?.length ? <BannerCarousel images={bannerImages} /> : null
+            bannerImages?.length ? <BannerCarousel t={t} images={bannerImages} /> : null
           }
           ListEmptyComponent={
             error ? (
