@@ -14245,7 +14245,10 @@
       "triggerValueDefault": "默认",
       "triggerValueCustom": "自定义",
       "clearParam": "重置{name}",
-      "useModelDefault": "使用模型默认值"
+      "useModelDefault": "使用模型默认值",
+      "triggerActive": "采样参数 · {count} 项已覆盖",
+      "triggerAria": "打开采样参数设置",
+      "personalityCustom": "自定义"
     },
     "editComingSoon": "消息编辑即将上线，敬请期待",
     "personalityPresets": {
@@ -19609,7 +19612,7 @@
     "expiresAt": "过期时间",
     "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 智汇值",
     "title": "邀请有奖",
-    "subtitle": "邀请好友，双方均可获得奖励",
+    "subtitle": "把邀请链接发给好友，好友注册并填写邀请码后，双方获得智汇值奖励",
     "generate": "生成邀请码",
     "myCodes": "我的邀请码",
     "loading": "加载中...",
@@ -22530,7 +22533,7 @@
     "memberRefunds": "退款",
     "memberSettings": "会员设置",
     "memberSubscription": "我的订阅",
-    "members": "会员列表",
+    "members": "会员管理",
     "memory": "记忆系统",
     "messages": "站内消息",
     "myPendingDecisions": "待我决策",
