@@ -978,4 +978,120 @@ async def test_master_precheck_delete_auto_runs_precheck_after_list(
     }
 
 
+def test_tool_receipt_summary_formats_schema_without_raw_json() -> None:
+    from app.services.conversation import _tool_receipt_summary
+
+    call = ToolCallRecord(
+        tool="tool_pack",
+        arguments={"action": "schema", "tool": "agent_registry"},
+        result={
+            "ok": True,
+            "tool": {
+                "name": "agent_registry",
+                "description": "管理智能体定义：list/inspect/create/update/delete。",
+                "input_schema": {
+                    "required": ["action"],
+                    "properties": {
+                        "action": {
+                            "type": "string",
+                            "enum": ["list", "create", "update", "delete"],
+                            "description": "动作名",
+                        },
+                        "ifVersion": {
+                            "type": "integer",
+                            "description": "乐观锁版本号（delete 必填）",
+                        },
+                        "precheckToken": {
+                            "type": "string",
+                            "description": "删除预检令牌（delete 必填）",
+                        },
+                    },
+                },
+            },
+        },
+        ok=True,
+    )
+    text = _tool_receipt_summary([call])
+    assert "工具说明：管理智能体定义" in text
+    assert "支持动作：list、create、update、delete" in text
+    assert "ifVersion（integer）：乐观锁版本号" in text
+    assert "precheckToken（string）：删除预检令牌" in text
+    assert '"input_schema"' not in text
+    assert "末轮模型总结不可用" not in text
+
+
+def test_tool_receipt_summary_formats_precheck_findings() -> None:
+    from app.services.conversation import _tool_receipt_summary
+
+    call = ToolCallRecord(
+        tool="agent_registry",
+        arguments={"action": "precheck_delete", "displayName": "数据助手-通用"},
+        result={
+            "ok": True,
+            "action": "precheck_delete",
+            "data": {
+                "definitionId": "agent-unique",
+                "version": 2,
+                "blocking": [{"domain": "runs", "count": 2, "hint": "先停止运行"}],
+                "warnings": [{"domain": "cron", "count": 1, "hint": "将停用关联定时任务"}],
+                "unverified": [{"domain": "a2a", "reason": "本仓暂无卡片表"}],
+            },
+        },
+        ok=True,
+    )
+    text = _tool_receipt_summary([call])
+    assert "数据助手-通用" in text
+    assert "阻断项 1 项：运行（2 项）：先停止运行" in text
+    assert "提醒项 1 项：定时任务（1 项）：将停用关联定时任务" in text
+    assert "无法校验 1 项：智能体互调：本仓暂无卡片表" in text
+    assert "没有发起删除或审批" in text
+    assert '"blocking"' not in text
+
+
+def test_tool_receipt_summary_formats_inventory_in_chinese() -> None:
+    from app.services.conversation import _tool_receipt_summary
+
+    calls = [
+        ToolCallRecord(
+            tool="agent_registry",
+            arguments={"action": "list"},
+            result={
+                "ok": True,
+                "action": "list",
+                "data": {
+                    "total": 27,
+                    "count": 20,
+                    "items": [
+                        {
+                            "displayName": "数据助手-通用",
+                            "statusLabel": "能用",
+                            "sourceLabel": "我创建的",
+                        },
+                        {
+                            "displayName": "周报助手",
+                            "statusLabel": "停用",
+                            "sourceLabel": "我创建的",
+                        },
+                    ],
+                },
+            },
+            ok=True,
+        ),
+        ToolCallRecord(
+            tool="workspace_agents",
+            arguments={"action": "list"},
+            result={"ok": True, "action": "list", "data": {"total": 0, "items": []}},
+            ok=True,
+        ),
+    ]
+    text = _tool_receipt_summary(calls)
+    assert "智能体清单共 27 个（本页返回 2 条）" in text
+    assert "能用 1 个、停用 1 个" in text
+    assert "我创建的 2 个" in text
+    assert "数据助手-通用、周报助手" in text
+    assert "另有 25 个未在本页展开" in text
+    assert "当前没有总管工作区智能体记录" in text
+    assert '"items"' not in text
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

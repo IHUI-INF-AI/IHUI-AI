@@ -1329,28 +1329,345 @@ def _tool_result_char_limit(tool_name: str, arguments: dict[str, Any] | None) ->
     return _TOOL_RESULT_DEFAULT_CHARS
 
 
+_READ_ONLY_TOOL_ACTIONS: dict[str, frozenset[str]] = {
+    "tool_pack": frozenset({"list", "schema"}),
+    "agent_registry": frozenset({"list", "inspect", "precheck_delete"}),
+    "agent_ops": frozenset(
+        {"health", "chat_list", "run_summary", "run_list", "run_get", "run_history"}
+    ),
+    "workspace_agents": frozenset({"list"}),
+    "subagent_roles": frozenset({"list"}),
+    "master_schedule": frozenset({"list"}),
+    "master_memory": frozenset({"memory_search", "project_brief"}),
+}
+
+
+def _is_read_only_tool_call(record: Any) -> bool:
+    """只读查询类工具：回执已足够回答时，末轮模型总结只给短预算，卡住不拖满整链。"""
+    tool = str(getattr(record, "tool", "") or "").strip()
+    allowed = _READ_ONLY_TOOL_ACTIONS.get(tool)
+    if not allowed:
+        return False
+    args = getattr(record, "arguments", None)
+    action = str((args or {}).get("action") or "").strip() if isinstance(args, dict) else ""
+    return action in allowed
+
+
+_PRECHECK_DOMAIN_LABELS = {
+    "runs": "运行",
+    "dispatch": "派单",
+    "jobs": "任务",
+    "sessions": "会话",
+    "cron": "定时任务",
+    "workflow": "工作流",
+    "team": "团队",
+    "market": "市场",
+    "a2a": "智能体互调",
+    "memory": "记忆",
+    "audit": "审计",
+    "external": "外部引用",
+}
+
+
+def _clip_fallback_text(text: str, limit: int) -> str:
+    text = str(text or "").strip()
+    if len(text) <= limit:
+        return text
+    return text[: max(0, limit - 1)].rstrip() + "…"
+
+
+def _tool_result_data(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict):
+        return {}
+    data = raw.get("data")
+    if isinstance(data, dict):
+        return data
+    return raw
+
+
+def _fallback_finding_text(item: Any) -> str:
+    if not isinstance(item, dict):
+        return str(item or "").strip()
+    domain = str(item.get("domain") or item.get("name") or "").strip()
+    label = _PRECHECK_DOMAIN_LABELS.get(domain, domain or "未命名项")
+    try:
+        count = int(item.get("count") or 0)
+    except (TypeError, ValueError):
+        count = 0
+    hint = str(
+        item.get("hint")
+        or item.get("reason")
+        or item.get("message")
+        or item.get("detail")
+        or ""
+    ).strip()
+    text = f"{label}（{count} 项）" if count > 0 else label
+    if hint:
+        text += f"：{hint}"
+    return text
+
+
+def _describe_precheck_fallback(
+    tool: str, args: dict[str, Any], raw: dict[str, Any], data: dict[str, Any]
+) -> str:
+    if str(args.get("action") or raw.get("action") or "") != "precheck_delete":
+        return ""
+    target = str(
+        args.get("displayName")
+        or args.get("name")
+        or data.get("displayName")
+        or args.get("id")
+        or ""
+    ).strip()
+
+    def _bucket(key: str) -> list[Any]:
+        value = data.get(key)
+        if value is None:
+            value = raw.get(key)
+        return value if isinstance(value, list) else []
+
+    blocking = _bucket("blocking")
+    warnings = _bucket("warnings")
+    unverified = _bucket("unverified")
+    lines = [
+        f"已完成删除前预检（只检查，未真正删除）{('，目标：' + target) if target else ''}。"
+    ]
+    if blocking:
+        lines.append(
+            f"- 阻断项 {len(blocking)} 项："
+            + "；".join(filter(None, (_fallback_finding_text(x) for x in blocking)))
+        )
+    else:
+        lines.append("- 阻断项：无，当前可以继续进入删除确认流程。")
+    if warnings:
+        lines.append(
+            f"- 提醒项 {len(warnings)} 项："
+            + "；".join(filter(None, (_fallback_finding_text(x) for x in warnings)))
+        )
+    else:
+        lines.append("- 提醒项：无。")
+    if unverified:
+        lines.append(
+            f"- 无法校验 {len(unverified)} 项："
+            + "；".join(filter(None, (_fallback_finding_text(x) for x in unverified)))
+        )
+    else:
+        lines.append("- 无法校验：无。")
+    lines.append("- 本次只做了预检，没有发起删除或审批，也没有停用、修改任何智能体。")
+    return _clip_fallback_text("\n".join(lines), 1500)
+
+
+def _describe_tool_pack_fallback(
+    args: dict[str, Any], raw: dict[str, Any]
+) -> str:
+    action = str(args.get("action") or "").strip()
+    if action == "schema":
+        info = raw.get("tool")
+        if not isinstance(info, dict):
+            return ""
+        name = str(info.get("name") or args.get("tool") or "该工具").strip()
+        desc = str(info.get("description") or "").strip()
+        schema = info.get("input_schema")
+        if not isinstance(schema, dict):
+            schema = info.get("parameters") if isinstance(info.get("parameters"), dict) else {}
+        props = schema.get("properties") if isinstance(schema.get("properties"), dict) else {}
+        required = {
+            str(x) for x in (schema.get("required") or []) if str(x).strip()
+        }
+        lines = [f"「{name}」工具说明：{desc}" if desc else f"「{name}」工具参数如下："]
+        action_spec = props.get("action") if isinstance(props.get("action"), dict) else {}
+        action_enum = action_spec.get("enum")
+        if isinstance(action_enum, list) and action_enum:
+            lines.append("支持动作：" + "、".join(str(x) for x in action_enum))
+        if props:
+            lines.append("可填参数：")
+            for key, spec in props.items():
+                if not isinstance(spec, dict):
+                    continue
+                meta: list[str] = []
+                if key == "action" or key in required:
+                    meta.append("必填" if key in required else "必传")
+                typ = str(spec.get("type") or "").strip()
+                if typ:
+                    meta.append(typ)
+                enum = spec.get("enum")
+                if isinstance(enum, list) and enum and key != "action":
+                    meta.append("可选值：" + "/".join(str(x) for x in enum))
+                line = f"- {key}" + (f"（{'，'.join(meta)}）" if meta else "")
+                field_desc = str(spec.get("description") or "").strip()
+                if field_desc:
+                    line += f"：{field_desc}"
+                lines.append(line)
+        return _clip_fallback_text("\n".join(lines), 1900)
+    if action == "list":
+        packs = raw.get("packs")
+        if isinstance(packs, dict):
+            parts = []
+            for pack_name, info in packs.items():
+                if isinstance(info, dict):
+                    count = info.get("count")
+                    parts.append(
+                        f"{pack_name}（{count} 个）" if count is not None else str(pack_name)
+                    )
+            if parts:
+                return f"总管工具包共 {len(parts)} 个：" + "、".join(parts) + "。"
+        tools = raw.get("tools")
+        if isinstance(tools, list) and tools:
+            pack = str(raw.get("pack") or "该工具包").strip()
+            return _clip_fallback_text(
+                f"工具包 {pack} 包含 {len(tools)} 个工具：" + "、".join(str(x) for x in tools),
+                1500,
+            )
+    return ""
+
+
+def _describe_list_fallback(
+    tool: str, args: dict[str, Any], data: dict[str, Any]
+) -> str:
+    action = str(args.get("action") or "").strip()
+    if action and action != "list":
+        return ""
+    items: list[Any] = []
+    for key in ("items", "list", "records", "rows", "roles", "agents", "schedules", "tasks"):
+        value = data.get(key)
+        if isinstance(value, list):
+            items = value
+            break
+    total = data.get("total")
+    if total is None:
+        total = data.get("count")
+    if not isinstance(total, (int, float)):
+        total = len(items)
+    total = int(total)
+    labels = {
+        "agent_registry": "智能体",
+        "workspace_agents": "总管工作区智能体",
+        "subagent_roles": "下属角色",
+        "master_schedule": "定时任务",
+        "agent_ops": "运行记录",
+    }
+    label = labels.get(tool)
+    if not label:
+        return ""
+    if not items and total <= 0:
+        return f"当前没有{label}记录（共 0 条）。"
+    if tool == "agent_registry" and items:
+        names: list[str] = []
+        status_counts: dict[str, int] = {}
+        source_counts: dict[str, int] = {}
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            name = str(
+                item.get("displayName") or item.get("inspectName") or item.get("name") or ""
+            ).strip()
+            if name:
+                names.append(name)
+            status = str(item.get("statusLabel") or "能用").strip()
+            status_counts[status] = status_counts.get(status, 0) + 1
+            source = str(item.get("sourceLabel") or "未知来源").strip()
+            source_counts[source] = source_counts.get(source, 0) + 1
+        summary = [f"智能体清单共 {total} 个（本页返回 {len(items)} 条）"]
+        if status_counts:
+            summary.append(
+                "状态："
+                + "、".join(f"{k} {v} 个" for k, v in status_counts.items())
+            )
+        if source_counts:
+            summary.append(
+                "来源："
+                + "、".join(f"{k} {v} 个" for k, v in source_counts.items())
+            )
+        first = "、".join(names[:12])
+        if first:
+            summary.append(f"名称：{first}" + (" 等" if len(names) > 12 else ""))
+        if total > len(items):
+            summary.append(f"另有 {total - len(items)} 个未在本页展开")
+        return _clip_fallback_text("；".join(summary) + "。", 1500)
+    names = []
+    for item in items:
+        if isinstance(item, dict):
+            name = str(
+                item.get("displayName")
+                or item.get("title")
+                or item.get("name")
+                or item.get("id")
+                or ""
+            ).strip()
+        else:
+            name = str(item or "").strip()
+        if name:
+            names.append(name)
+    prefix = f"{label}共 {total} 条"
+    if names:
+        prefix += "：" + "、".join(names[:12])
+        if len(names) > 12:
+            prefix += " 等"
+    return _clip_fallback_text(prefix + "。", 1500)
+
+
+def _describe_ok_tool_call(record: Any) -> str:
+    tool = str(getattr(record, "tool", "") or "").strip()
+    args = getattr(record, "arguments", None) or {}
+    if not isinstance(args, dict):
+        args = {}
+    raw = getattr(record, "result", None)
+    raw_dict = raw if isinstance(raw, dict) else {}
+    data = _tool_result_data(raw)
+    for builder in (
+        lambda: _describe_tool_pack_fallback(args, raw_dict),
+        lambda: _describe_precheck_fallback(tool, args, raw_dict, data),
+        lambda: _describe_list_fallback(tool, args, data),
+    ):
+        text = builder()
+        if text:
+            return text
+    label = {
+        "tool_pack": "工具包",
+        "agent_registry": "智能体管理",
+        "agent_ops": "智能体调度",
+        "workspace_agents": "总管工作区智能体",
+        "subagent_roles": "下属角色",
+        "master_schedule": "定时任务",
+        "master_memory": "总管记忆",
+    }.get(tool, tool or "工具")
+    scalar_bits: list[str] = []
+    if isinstance(data, dict):
+        for key, value in data.items():
+            if len(scalar_bits) >= 6:
+                break
+            if isinstance(value, (str, int, float, bool)) and str(value).strip():
+                scalar_bits.append(f"{key}={str(value)[:120]}")
+    if scalar_bits:
+        text = f"已完成{label}调用，结果：" + "；".join(scalar_bits)
+    else:
+        try:
+            receipt = json.dumps(raw, ensure_ascii=False)
+        except (TypeError, ValueError):
+            receipt = str(raw or "")
+        text = f"已完成{label}调用，回执摘要：{receipt[:500]}"
+    return _clip_fallback_text(text, 700)
+
+
 def _tool_receipt_summary(tool_calls: list[Any]) -> str:
-    """工具已成功执行但末轮模型失败/空回复时,用成功工具回执收口文本。"""
+    """工具已成功执行但末轮模型失败/空回复时，把回执整理成用户能直接看的结论。"""
     ok_calls = [tc for tc in tool_calls if getattr(tc, "ok", False)]
     if not ok_calls:
         return ""
-    names = list(
+    parts = list(
         dict.fromkeys(
-            str(getattr(tc, "tool", "") or "").strip()
-            for tc in ok_calls
-            if str(getattr(tc, "tool", "") or "").strip()
+            text
+            for text in (_describe_ok_tool_call(tc) for tc in ok_calls)
+            if text
         )
     )
-    raw = getattr(ok_calls[-1], "result", None)
-    try:
-        receipt = json.dumps(raw, ensure_ascii=False)
-    except (TypeError, ValueError):
-        receipt = str(raw or "")
-    return (
-        f"已完成工具调用：{'、'.join(names)[:300]}\n"
-        "（末轮模型总结不可用，以下为工具执行回执）\n\n"
-        f"{receipt[:1200]}"
-    ).strip()
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        body = parts[0]
+    else:
+        body = "\n".join(f"- {part}" for part in parts)
+    return _clip_fallback_text("已按实际工具回执为你整理结果：\n\n" + body, 2200)
 
 
 def _artifact_payload_from_result(result: Any) -> dict[str, Any]:
@@ -2384,18 +2701,29 @@ class ConversationService:
                     call_kwargs["tools"] = tools
                     call_kwargs["tool_choice"] = forced_tool_choice or "auto"
                 if on_token is None:
+                    # 交付物已落盘 / 删除预检已自动完成 / 只读查询已成功：末轮只是
+                    # 总结，给短预算；模型通道卡住时尽快用确定性中文摘要收口，不拖满 220 秒。
+                    deadline_override: float | None = None
+                    if artifact_completed_call is not None:
+                        deadline_override = time.monotonic() + 20.0
+                    elif precheck_delete_auto_done:
+                        deadline_override = time.monotonic() + 30.0
+                    elif (
+                        strict_tool_use
+                        and not artifact_delivery
+                        and tool_calls
+                        and all(
+                            getattr(tc, "ok", False) and _is_read_only_tool_call(tc)
+                            for tc in tool_calls
+                        )
+                    ):
+                        deadline_override = (
+                            time.monotonic() + _model_fallback_attempt_timeout_seconds()
+                        )
                     result = await _complete_with_auto(
                         messages,
                         call_kwargs,
-                        deadline_override=(
-                            time.monotonic() + 20.0
-                            if artifact_completed_call is not None
-                            else (
-                                time.monotonic() + 30.0
-                                if precheck_delete_auto_done
-                                else None
-                            )
-                        ),
+                        deadline_override=deadline_override,
                     )
                 else:
                     # 2026-12-03 流式打磨:逐字通道下每轮都走 astream —— 模型这一轮
