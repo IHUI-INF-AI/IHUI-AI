@@ -670,3 +670,10 @@
 - **实现**：`relay-otel-export-service.ts` 生成尝试子 span 时，把账号匿名引用从错误的 `magpie.gateway_key.name` 改为独立属性 `magpie.attempt.account_ref`，避免把账号池 `acct-…` 引用误标成网关 Key 名称，也不再覆盖同一 span 上真正的 Key 名称语义。
 - **验证读数**：`relay-otel-export-service.test.ts` 15 条通过；2 文件 ESLint 0 错 0 告警。
 - **边界说明**：`gateway_key_name` 仍依赖计费 metadata 透传；非流式/账号池/Anthropic 原生事件仍未产出 `first_text_ms` / `first_reasoning_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 223 批（2026-12-22）：首文本 / 首推理耗时扩展至 Anthropic 原生与 Responses 事件
+
+- **参考范围**：Magpie 对多协议流式回复统一采集 `first_text_ms` / `first_reasoning_ms`，不限于 OpenAI Chat Completions 的 `choices[0].delta`。
+- **实现**：`pipeChannelStream` 解析 SSE 增量的分支扩展：Anthropic 原生 `content_block_delta` 的 `thinking_delta` / `text_delta` 与 `content_block_start` 首块文本，OpenAI Responses API 的 `response.output_text.delta` / `response.reasoning_summary_text.delta` / `response.reasoning_text.delta`，以及 legacy completions 的 `choices[0].text`，都纳入首推理耗时、首文本耗时与 `responseText` 聚合；原有 OpenAI Chat 逻辑不变。
+- **验证读数**：`relay-stream-first-token-timing.test.ts` 新增 2 条并共 5 条通过；2 文件 ESLint 0 错（转发器仅 3 条既有 console 告警）。
+- **边界说明**：仅流式解析层覆盖多协议；非流式仍无法判定首文本到达时刻；账号池复用同一流解析器已自动受益；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
