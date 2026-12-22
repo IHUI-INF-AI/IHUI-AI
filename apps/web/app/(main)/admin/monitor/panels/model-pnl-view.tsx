@@ -19,6 +19,7 @@ import {
   Coins,
   Image as ImageIcon,
   Loader2,
+  MessageSquare,
   RefreshCw,
   Server,
   TrendingUp,
@@ -81,6 +82,11 @@ interface LiveProfitReport {
     mediaRevenueCents: number
     mediaCostCents: number
     mediaProfitCents: number
+    consumerCalls: number
+    consumerRevenueCents: number
+    consumerCostCents: number
+    consumerProfitCents: number
+    consumerUnknownCostCalls: number
     negativeModels: number
   }
   rows: LiveProfitModelRow[]
@@ -355,7 +361,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </div>
         ) : data && s ? (
           <>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
               <KpiCard
                 label="对外实收"
                 value={fmtYuan(s.revenueCents)}
@@ -401,6 +407,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 hint={`实收 ${fmtYuan(s.mediaRevenueCents)} / 成本 ${fmtYuan(s.mediaCostCents)} · ${s.mediaCalls} 次`}
                 icon={<ImageIcon className="h-3.5 w-3.5" />}
                 tone={s.mediaProfitCents < 0 ? 'bad' : 'ok'}
+              />
+              <KpiCard
+                label="消费端 AI 积分毛利"
+                value={fmtYuan(s.consumerProfitCents)}
+                hint={`消耗 ${fmtYuan(s.consumerRevenueCents)} / 成本 ${fmtYuan(s.consumerCostCents)} · ${s.consumerCalls} 次${s.consumerUnknownCostCalls > 0 ? ` · ${s.consumerUnknownCostCalls} 笔成本未知` : ''}`}
+                icon={<MessageSquare className="h-3.5 w-3.5" />}
+                tone={s.consumerProfitCents < 0 ? 'bad' : 'ok'}
               />
             </div>
 
@@ -533,7 +546,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             <p className="text-size-badge leading-relaxed text-muted-foreground">
               口径说明：中转计费统计 Node 中转成功调用，实收 = 对客扣费，成本 = metadata.providerCostCents；
               平台自用统计 ai-service 网关上游成本（cost_cents），单列成本中心不参与毛利；
-              媒体生成来自 ai_cost_records 的 media_* 行，实收取智汇值消耗、成本取落账成本。
+              媒体生成来自 ai_cost_records 的 media_* 行，实收取智汇值消耗、成本取落账成本；
+              消费端 AI 单列展示智汇值支出（排除已计媒体口径）与 ai_cost_records 非媒体成本，同引用成本自动去重，不混入中转/媒体的对外毛利合计。
               成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示（零收入自用调用不拉低经营覆盖率）。
             </p>
           </>

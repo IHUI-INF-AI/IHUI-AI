@@ -29,6 +29,11 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           media_revenue_cents: '80',
           media_costed_revenue_cents: '50',
           media_cost_cents: '30',
+          consumer_rev_calls: 2,
+          consumer_revenue_cents: '30',
+          consumer_cost_calls: 2,
+          consumer_costed_calls: 2,
+          consumer_cost_cents: '10',
         },
       ])
       .mockResolvedValueOnce([
@@ -95,6 +100,11 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       mediaRevenueCents: 80,
       mediaCostCents: 30,
       mediaProfitCents: 20,
+      consumerCalls: 2,
+      consumerRevenueCents: 30,
+      consumerCostCents: 10,
+      consumerProfitCents: 20,
+      consumerUnknownCostCalls: 0,
       negativeModels: 1,
     })
     expect(report.summary.costCoverage).toBeCloseTo(0.6, 6)
@@ -122,6 +132,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       .map(([arg]) => JSON.stringify(arg))
       .join('\n')
     expect(sqlText).toContain('ai-service.llm_gateway')
+    expect(sqlText).toContain('zhihui_value_transactions')
+    expect(sqlText).toContain("request_type not like 'media_%'")
   })
 
   it('非法窗口回落到今日,空数据时汇总全为 0', async () => {
