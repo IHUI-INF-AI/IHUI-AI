@@ -112,6 +112,7 @@ export function PaidConsentDialog() {
     setSearch('')
     setShowAllChannels(false)
     setSaveError(null)
+    if (!request) initializedSig.current = ''
   }, [request])
 
   React.useEffect(() => {
