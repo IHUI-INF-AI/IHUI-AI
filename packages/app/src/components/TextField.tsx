@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { TextInput, type StyleProp, type TextStyle } from 'react-native'
-import { STROKE_WIDTH, rnRadius } from '@ihui/design-tokens'
+import { STROKE_WIDTH, rnRadius, rnType } from '@ihui/design-tokens'
 import { INPUT_HEIGHT_PX, INPUT_PADDING_X_PX, INPUT_RADIUS_TIER } from '@ihui/shared/ui/input-spec'
 import { getTokens, type AppThemeMode } from '../theme/tokens'
 
@@ -119,8 +119,14 @@ export function TextField({
       placeholderTextColor={placeholderTextColor ?? tk.text.secondary}
       style={[
         RESTING_BORDER,
-        // 静止描边与输入底色走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
-        { borderColor: tk.line.container, backgroundColor: tk.surface.inputBg },
+        // 静止描边、输入底与正文排版走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
+        {
+          borderColor: tk.line.container,
+          backgroundColor: tk.surface.inputBg,
+          color: tk.text.primary,
+          fontSize: rnType.body.size,
+          lineHeight: rnType.body.lineHeight,
+        },
         style,
         // 处于输入壳内时最后清零边框，外层壳独占唯一描边，阻止任何调用方样式把内圈描边带回来。
         inShell ? { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' } : null,
