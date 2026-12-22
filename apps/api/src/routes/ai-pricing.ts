@@ -26,6 +26,10 @@ import {
 import { resolvePointsMultiplierWithOverride } from '../services/points-multiplier.js'
 import { getActivePointsPromotions } from '../services/points-promotion-resolver.js'
 import {
+  loadMediaModelPricingMap,
+  lookupMediaModelPricing,
+} from '../services/media-model-pricing.js'
+import {
   applyPromotionToMultiplier,
   applyPromotionToUnitPrice,
   selectActivePointsPromotion,
@@ -50,16 +54,22 @@ async function withMultiplierPricing<
   },
 >(items: T[]): Promise<T[]> {
   if (items.length === 0) return items
-  const [overrides, promotions] = await Promise.all([
+  const [overrides, promotions, mediaPricing] = await Promise.all([
     loadPointsMultiplierOverrides(),
     getActivePointsPromotions(),
+    loadMediaModelPricingMap(),
   ])
   return items.map((item) => {
     const promo = selectActivePointsPromotion(promotions, item.modelId)
     // 非 token 的媒体模型按单位价展示活动价,与 media-billing 实际扣费同源。
     if (item.billingMode && item.billingMode !== 'token') {
       if (typeof item.perUnitPrice !== 'number' || !promo) return item
-      const discounted = applyPromotionToUnitPrice(item.perUnitPrice, promo.discountMultiplier)
+      const mediaCost = lookupMediaModelPricing(mediaPricing, item.modelId)?.costUnitPrice ?? null
+      const discounted = applyPromotionToUnitPrice(
+        item.perUnitPrice,
+        promo.discountMultiplier,
+        mediaCost,
+      )
       if (discounted === item.perUnitPrice) return item
       return {
         ...item,

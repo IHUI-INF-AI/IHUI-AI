@@ -521,6 +521,9 @@ export async function seedPlatformPointsMultiplier(): Promise<void> {
   // 的 swiftapi_image），目标 = ceil(max(0.10, 成本×3, 零售价) × 100) / 100。
   // 先跑自动校准，再由下方人工核定 ENTRIES 收口：免费额度/低价档以人工值为准，
   // 避免被上游参考成本价反推回 1x 以上。
+  // 2026-12-22：只升不降会保留旧口径脏值（如 sao10k 8B 30x、gpt-5-nano 30x），
+  // 一次性下调已由迁移 20261222210000_pricing_integrity_fixes.sql 清理；后续如再发现
+  // 未锁定行倍率 > 成本×3 目标 2 倍，应走同口径迁移修正，不在种子同步里自动降价。
   const costCalibrationResult = await db.execute(sql`
     UPDATE ai_model_config_models m
        SET points_multiplier = CEIL(

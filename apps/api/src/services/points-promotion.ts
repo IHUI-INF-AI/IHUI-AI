@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍‌​​‌‌‌​‍‍‌​​‌‌‌‍‍‌​​​‌​‌‍‍​​‌​‌‌​‌‌‌‍‍​​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 限时活动价纯函数(2026-12-21 立)。
@@ -96,10 +96,7 @@ export function toActivePointsPromotion(
   }
 }
 
-function matchesPromotion(
-  promo: ActivePointsPromotion,
-  targetKeys: ReadonlySet<string>,
-): boolean {
+function matchesPromotion(promo: ActivePointsPromotion, targetKeys: ReadonlySet<string>): boolean {
   if (!promo.modelId) return true
   return promo.matchKeys.some((key) => targetKeys.has(key))
 }
@@ -161,13 +158,31 @@ export function applyPromotionToMultiplier(
   return Number((baseMultiplier * discountMultiplier).toFixed(2))
 }
 
-/** 对媒体单位价(分/张、分/秒、分/次)应用同一活动折扣,保留两位小数。 */
+/**
+ * 对媒体单位价(分/张、分/秒、分/次)应用同一活动折扣,保留两位小数。
+ *
+ * 2026-12-22 加固:活动折后价不得低于成本×1.8(与折扣下限 0.60 同一口径)。
+ * 传入 costUnitPrice 时:
+ *   · 日常价本身就是成本×3 的,折后正好成本×1.8,照常打折;
+ *   · 日常价低于成本×3 的历史行,折后不得跌破成本×1.8,跌破时退回日常价(不借活动亏钱);
+ *   · 成本缺失(0/null)不猜,沿用原折扣。
+ */
+export const MIN_PROMOTION_COST_MARKUP = 1.8
+
 export function applyPromotionToUnitPrice(
   baseUnitPrice: number,
   discountMultiplier?: number | null,
+  costUnitPrice?: number | null,
 ): number {
   if (!Number.isFinite(baseUnitPrice) || baseUnitPrice <= 0) return baseUnitPrice
   if (discountMultiplier === null || discountMultiplier === undefined) return baseUnitPrice
   if (discountMultiplier >= 1) return baseUnitPrice
-  return Number((baseUnitPrice * discountMultiplier).toFixed(2))
+  const discounted = Number((baseUnitPrice * discountMultiplier).toFixed(2))
+  const cost =
+    typeof costUnitPrice === 'number' && Number.isFinite(costUnitPrice) ? costUnitPrice : 0
+  if (cost <= 0) return discounted
+  const floor = Number((cost * MIN_PROMOTION_COST_MARKUP).toFixed(2))
+  // 日常价已低于保底线时最多退回日常价,不允许活动价高于日常价。
+  return Math.max(discounted, Math.min(baseUnitPrice, floor))
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

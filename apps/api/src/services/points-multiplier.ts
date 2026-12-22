@@ -65,12 +65,17 @@ export interface PointsMultiplierOverrideRow {
   isRelayPublic?: boolean | null
 }
 
-/** 逻辑模型归一:忽略大小写、空格、连字符与点号,保留中文,便于跨通道对齐同一模型。 */
+/**
+ * 逻辑模型归一:忽略大小写、空格、连字符与点号,保留中文,便于跨通道对齐同一模型。
+ * 加号必须先转成 `plus` 再剥离符号:否则 `Command R+` / `Command A+` 的背景名
+ * 会被归一成 `Command R` / `Command A`,把不同型号并进同一倍率组(实测 1.3x 被抬到 21.6x)。
+ */
 function compactPointsModelKey(value: string): string {
   return (value || '')
     .normalize('NFKC')
     .trim()
     .toLowerCase()
+    .replace(/\+/g, ' plus ')
     .replace(/[^a-z0-9\u4e00-\u9fff]/g, '')
 }
 
@@ -236,10 +241,7 @@ export function buildPointsMultiplierOverrideMap(
 }
 
 /** 某模型可用于逻辑归组/活动匹配的全部键（与覆盖表 build 端同源）。 */
-export function pointsMultiplierLookupKeys(
-  modelId: string,
-  displayName?: string | null,
-): string[] {
+export function pointsMultiplierLookupKeys(modelId: string, displayName?: string | null): string[] {
   return pointsMultiplierRowKeys({ modelId, displayName, pointsMultiplier: 0 })
 }
 
