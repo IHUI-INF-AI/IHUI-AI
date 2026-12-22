@@ -1466,6 +1466,7 @@ function translateSseResponse(
   ctx: AdapterAccountContext,
   stop: string | string[] | undefined,
   terminal: StreamTerminal,
+  clientModel?: string,
 ): Response {
   const encoder = new TextEncoder()
   const state: StreamState = {}
@@ -1492,6 +1493,11 @@ function translateSseResponse(
           const translated = adapter.translateStreamChunk(ctx, line, state)
           if (!translated) continue
           const chunk = translated.openaiChunk
+          // 对外流式帧统一回显客户端请求的模型名(OpenAI 兼容):适配器内部只拿到剥前缀后的
+          // 上游模型名,不能让它把内部名漏给客户端;与末尾 usage 帧(路由层用同一模型名)保持一致。
+          if (clientModel && asRecord(chunk) && Array.isArray(chunk.choices)) {
+            chunk.model = clientModel
+          }
           lastChunk = chunk
           if (asRecord(chunk) && Object.prototype.hasOwnProperty.call(chunk, 'error'))
             sawErrorFrame = true
@@ -2382,7 +2388,10 @@ async function consumeUpstreamResponse(
     }
     // 流式:成功记账交回收尾句柄,不在这里落(半包/断流曾被这一格洗成 healthy)
     const terminal = newStreamTerminal()
-    return finish(translateSseResponse(streamBody, adapter, ctx, req.stop, terminal), terminal)
+    return finish(
+      translateSseResponse(streamBody, adapter, ctx, req.stop, terminal, rawModel),
+      terminal,
+    )
   }
   if (ct.includes('text/event-stream')) {
     // 上游拒绝非流式(WorkBuddy/豆包):网关侧聚合成 chat.completion(带正文硬时限,防挂死不还额度)

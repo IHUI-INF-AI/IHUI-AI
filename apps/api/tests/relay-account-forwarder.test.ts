@@ -358,6 +358,30 @@ describe('forwardToAccountPool', () => {
     expect(text).toContain('[DONE]')
   })
 
+  it('通用流式路径:对外 chunk.model 统一回显请求模型(不泄露适配器内部模型名)', async () => {
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    accountRows = [accountRow('acct-stream-model')]
+    registerRelayAdapter(fakeAdapter({ providerCode: 'trae' }))
+    const upstream =
+      'data: {"id":"s2","model":"internal-bare","choices":[{"delta":{"content":"OK"}}]}\n\ndata: [DONE]\n\n'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async () =>
+          new Response(upstream, { status: 200, headers: { 'Content-Type': 'text/event-stream' } }),
+      ),
+    )
+    const res = await forwardToAccountPool(
+      baseReq('doubao/person-qwen4-max'),
+      'doubao/person-qwen4-max',
+    )
+    expect(res && res.ok).toBe(true)
+    if (!res || !res.ok) return
+    const text = await res.response.text()
+    expect(text).toContain('"model":"doubao/person-qwen4-max"')
+    expect(text).not.toContain('internal-bare')
+  })
+
   it('401 自愈:isAuthFailure → refreshToken → 重试一次成功', async () => {
     providerRows = [{ providerCode: 'trae', configId: 7 }]
     accountRows = [accountRow('acct-401', { refreshTokenEnc: 'enc:rt-1' })]
