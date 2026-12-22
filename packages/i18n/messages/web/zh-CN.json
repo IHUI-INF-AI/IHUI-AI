@@ -15835,6 +15835,9 @@
     "webhooks": "Webhook",
     "whCreateSuccess": "Webhook 创建成功",
     "relayKeys": {
+        "copyKeyAria": "复制 API 密钥",
+        "copySecretAria": "复制 Secret",
+        "copyCredentialAria": "复制完整接入凭证",
       "scopeChat": "对话补全",
       "scopeModels": "模型列表",
       "scopeEmbeddings": "向量",
@@ -18953,6 +18956,8 @@
       "groupRenamed": "已重命名"
     },
     "diffReview": {
+        "prevFile": "上一个文件",
+        "nextFile": "下一个文件",
       "copyGitApply": "复制 git apply",
       "copyGitApplyToast": "git apply 命令已复制到剪贴板",
       "copyGitApplyFailed": "git apply 命令复制失败",
@@ -19434,6 +19439,7 @@
     "emptyInvitees": "暂无已邀请用户"
   },
   "kbArticleForm": {
+      "removeTagAria": "移除标签 {tag}",
     "articleInfo": "文章信息",
     "cancel": "取消",
     "categoryLabel": "分类",
@@ -30516,6 +30522,7 @@
     "examCountStat": "考试次数: {count}"
   },
   "eduParent": {
+      "backAria": "返回",
     "relationshipFather": "父亲",
     "relationshipMother": "母亲",
     "relationshipGuardian": "监护人",
@@ -30600,8 +30607,7 @@
     "confirmDelete": "确认删除",
     "confirmDeleteContent": "确定要解除该绑定关系吗？此操作不可撤销。",
     "cancel": "取消",
-    "needLogin": "请先登录后查看家长端",
-    "submitBindFailed": "提交绑定失败"
+    "needLogin": "请先登录后查看家长端"
   },
   "eduSchedule": {
     "title": "课程表管理",
@@ -30724,6 +30730,17 @@
     "aiAdopt": "采纳并保存"
   },
   "eduMeal": {
+    "aria": {
+      "prevDay": "前一天",
+      "nextDay": "后一天",
+      "prevWeek": "上一周",
+      "nextWeek": "下一周",
+      "prevMonth": "上个月",
+      "nextMonth": "下个月",
+      "addMealType": "{type} 添加餐食",
+      "addMealDate": "{date} 添加餐食",
+      "deleteTemplate": "删除模板 {name}"
+    },
     "mealTypes": {
       "breakfast": "早餐",
       "lunch": "午餐",
@@ -30861,7 +30878,6 @@
       "query": "查询",
       "confirm": "确认",
       "loading": "加载中…",
-      "retry": "重试",
       "cancel": "取消",
       "save": "保存",
       "notes": "备注",
@@ -30921,7 +30937,6 @@
       "noItems": "未识别到明细，请在台账编辑中手工补录"
     },
     "detail": {
-      "loadFailed": "采购单详情加载失败",
       "supplierLabel": "供应商:",
       "dateLabel": "采购日期:",
       "receiptNoLabel": "单号:",
@@ -31197,6 +31212,8 @@
     "view": "查看"
   },
   "eduStudyPlan": {
+      "prevWeek": "上一周",
+      "nextWeek": "下一周",
     "add": "添加",
     "addFirstItem": "添加第一个条目",
     "addItem": "添加条目",

@@ -15844,6 +15844,9 @@
     "webhooks": "Webhook",
     "whCreateSuccess": "Webhook を作成しました",
     "relayKeys": {
+        "copyKeyAria": "APIキーをコピー",
+        "copySecretAria": "Secretをコピー",
+        "copyCredentialAria": "接続情報をまとめてコピー",
       "scopeChat": "チャット補完",
       "scopeModels": "モデル一覧",
       "scopeEmbeddings": "ベクトル",
@@ -19276,6 +19279,8 @@
       "searchPlaceholder": "ビューを検索..."
     },
     "diffReview": {
+        "prevFile": "前のファイル",
+        "nextFile": "次のファイル",
       "copyGitApplyUnreadable": "内容を読み込めなかった {count} 件のファイルをスキップしました",
       "copyGitApply": "git apply をコピー",
       "copyGitApplyToast": "git apply コマンドをクリップボードにコピーしました",
@@ -19443,6 +19448,7 @@
     "emptyInvitees": "招待したユーザーがいません"
   },
   "kbArticleForm": {
+      "removeTagAria": "タグ {tag} を削除",
     "articleInfo": "記事情報",
     "cancel": "キャンセル",
     "categoryLabel": "カテゴリー",
@@ -30315,6 +30321,7 @@
     "examCountStat": "試験回数: {count}"
   },
   "eduParent": {
+      "backAria": "戻る",
     "relationshipFather": "父",
     "relationshipMother": "母",
     "relationshipGuardian": "保護者",
@@ -30399,8 +30406,7 @@
     "totalFeeLabel": "納付予定合計",
     "paidLabel": "納付済み合計",
     "overdueLabel": "期限超過",
-    "needLogin": "保護者画面を見るにはログインしてください",
-    "submitBindFailed": "紐付けの送信に失敗しました"
+    "needLogin": "保護者画面を見るにはログインしてください"
   },
   "eduSchedule": {
     "title": "時間割管理",
@@ -30523,6 +30529,17 @@
     "aiAdopt": "採択して保存"
   },
   "eduMeal": {
+    "aria": {
+      "prevDay": "前日",
+      "nextDay": "翌日",
+      "prevWeek": "前の週",
+      "nextWeek": "次の週",
+      "prevMonth": "前の月",
+      "nextMonth": "次の月",
+      "addMealType": "{type}の食事を追加",
+      "addMealDate": "{date}の食事を追加",
+      "deleteTemplate": "テンプレート「{name}」を削除"
+    },
     "mealTypes": {
       "breakfast": "朝食",
       "lunch": "昼食",
@@ -30660,7 +30677,6 @@
       "query": "検索",
       "confirm": "確認",
       "loading": "読み込み中…",
-      "retry": "再試行",
       "cancel": "キャンセル",
       "save": "保存",
       "notes": "備考",
@@ -30720,7 +30736,6 @@
       "noItems": "明細が認識されませんでした。台帳編集で手入力してください"
     },
     "detail": {
-      "loadFailed": "仕入れ伝票の詳細の読み込みに失敗しました",
       "supplierLabel": "仕入先:",
       "dateLabel": "購入日:",
       "receiptNoLabel": "伝票番号:",
@@ -30996,6 +31011,8 @@
     "view": "表示"
   },
   "eduStudyPlan": {
+      "prevWeek": "前の週",
+      "nextWeek": "次の週",
     "add": "追加",
     "addFirstItem": "最初の項目を追加",
     "addItem": "項目を追加",

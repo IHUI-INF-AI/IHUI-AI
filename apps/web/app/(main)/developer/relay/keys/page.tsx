@@ -756,7 +756,7 @@ export default function RelayKeysPage() {
                   {created?.apiKey.key}
                 </code>
                 <Button
-                  aria-label="复制 API 密钥"
+                  aria-label={t('copyKeyAria')}
                   size="sm"
                   variant="outline"
                   onClick={() => created && copyKey(created.apiKey.key)}
@@ -783,7 +783,7 @@ export default function RelayKeysPage() {
                   )}
                 </button>
                 <Button
-                  aria-label="复制 Secret"
+                  aria-label={t('copySecretAria')}
                   size="sm"
                   variant="outline"
                   onClick={() => created && copyKey(created.secret)}
@@ -801,7 +801,7 @@ export default function RelayKeysPage() {
                   {created ? `${created.apiKey.key}.${created.secret}` : ''}
                 </code>
                 <Button
-                  aria-label="复制完整接入凭证"
+                  aria-label={t('copyCredentialAria')}
                   size="sm"
                   variant="outline"
                   onClick={() => created && copyKey(`${created.apiKey.key}.${created.secret}`)}

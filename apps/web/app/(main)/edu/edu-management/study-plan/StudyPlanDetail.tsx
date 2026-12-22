@@ -283,7 +283,7 @@ export function StudyPlanDetail({
               </div>
               <div className="flex items-center gap-1">
                 <Button
-                  aria-label="上一周"
+                  aria-label={t('prevWeek')}
                   variant="ghost"
                   size="sm"
                   onClick={() => onWeekOffset((o) => o - 1)}
@@ -299,7 +299,7 @@ export function StudyPlanDetail({
                   {t('thisWeek')}
                 </Button>
                 <Button
-                  aria-label="下一周"
+                  aria-label={t('nextWeek')}
                   variant="ghost"
                   size="sm"
                   onClick={() => onWeekOffset((o) => o + 1)}

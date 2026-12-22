@@ -15810,6 +15810,9 @@
     "webhooks": "Webhooks",
     "whCreateSuccess": "Webhook created successfully",
     "relayKeys": {
+        "copyKeyAria": "Copy API key",
+        "copySecretAria": "Copy Secret",
+        "copyCredentialAria": "Copy full credential",
       "scopeChat": "Chat Completions",
       "scopeModels": "Model List",
       "scopeEmbeddings": "Embeddings",
@@ -18928,6 +18931,8 @@
       "groupRenamed": "Renamed"
     },
     "diffReview": {
+        "prevFile": "Previous file",
+        "nextFile": "Next file",
       "copyGitApplyUnreadable": "Skipped {count} file(s) whose content could not be read",
       "copyGitApply": "Copy git apply",
       "copyGitApplyToast": "git apply command copied to clipboard",
@@ -19409,6 +19414,7 @@
     "emptyInvitees": "No invitees yet"
   },
   "kbArticleForm": {
+      "removeTagAria": "Remove tag {tag}",
     "articleInfo": "Article info",
     "cancel": "Cancel",
     "categoryLabel": "Category",
@@ -30491,6 +30497,7 @@
     "examCountStat": "Exam count: {count}"
   },
   "eduParent": {
+      "backAria": "Back",
     "relationshipFather": "Father",
     "relationshipMother": "Mother",
     "relationshipGuardian": "Guardian",
@@ -30575,8 +30582,7 @@
     "totalFeeLabel": "Total due",
     "paidLabel": "Total paid",
     "overdueLabel": "Overdue by",
-    "needLogin": "Please sign in to view the parent portal",
-    "submitBindFailed": "Failed to submit binding"
+    "needLogin": "Please sign in to view the parent portal"
   },
   "eduSchedule": {
     "title": "Class Schedule",
@@ -30699,6 +30705,17 @@
     "aiAdopt": "Adopt & save"
   },
   "eduMeal": {
+    "aria": {
+      "prevDay": "Previous day",
+      "nextDay": "Next day",
+      "prevWeek": "Previous week",
+      "nextWeek": "Next week",
+      "prevMonth": "Previous month",
+      "nextMonth": "Next month",
+      "addMealType": "Add meal for {type}",
+      "addMealDate": "Add meal for {date}",
+      "deleteTemplate": "Delete template {name}"
+    },
     "mealTypes": {
       "breakfast": "Breakfast",
       "lunch": "Lunch",
@@ -30836,7 +30853,6 @@
       "query": "Search",
       "confirm": "Confirm",
       "loading": "Loading…",
-      "retry": "Retry",
       "cancel": "Cancel",
       "save": "Save",
       "notes": "Notes",
@@ -30896,7 +30912,6 @@
       "noItems": "No line items recognized; add them manually in the ledger editor"
     },
     "detail": {
-      "loadFailed": "Failed to load procurement detail",
       "supplierLabel": "Supplier:",
       "dateLabel": "Purchase Date:",
       "receiptNoLabel": "Receipt No.:",
@@ -31172,6 +31187,8 @@
     "view": "View"
   },
   "eduStudyPlan": {
+      "prevWeek": "Previous week",
+      "nextWeek": "Next week",
     "add": "Add",
     "addFirstItem": "Add First Item",
     "addItem": "Add Item",

@@ -384,7 +384,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                   }}
                 />
                 <RowDeleteButton
-                  aria-label="删除任务节点"
+                  aria-label={t('dagRemoveNode')}
                   type="button"
                   variant="ghost"
                   size="sm"
@@ -442,7 +442,7 @@ export function DispatchForm({ onSubmit, isSubmitting, error }: DispatchFormProp
                   }}
                 />
                 <RowDeleteButton
-                  aria-label="删除依赖连线"
+                  aria-label={t('dagRemoveEdge')}
                   type="button"
                   variant="ghost"
                   size="sm"

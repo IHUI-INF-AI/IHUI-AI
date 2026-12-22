@@ -593,7 +593,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
             {activeDiff && (
               <div className="flex items-center gap-0.5">
                 <TapTarget
-                  aria-label="上一个文件"
+                  aria-label={t('diffReview.prevFile')}
                   onClick={goPrev}
                   disabled={activeIdx <= 0}
                   className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
@@ -601,7 +601,7 @@ export function DiffViewerPane({ pullRequestUrl, pullRequestNumber }: DiffViewer
                   <ChevronUp className="h-3 w-3" />
                 </TapTarget>
                 <TapTarget
-                  aria-label="下一个文件"
+                  aria-label={t('diffReview.nextFile')}
                   onClick={goNext}
                   disabled={activeIdx >= diffFiles.length - 1}
                   className="rounded-md p-0.5 text-muted-foreground hover:bg-muted/50 hover:text-foreground disabled:opacity-30"
