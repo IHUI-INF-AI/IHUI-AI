@@ -28,8 +28,16 @@ export function useSmartPoll(
     active,
     activeMs = 2500,
     idleMs = 12000,
+    initialDelayMs = 0,
     resetKey,
-  }: { active: boolean; activeMs?: number; idleMs?: number; resetKey?: string | number },
+  }: {
+    active: boolean
+    activeMs?: number
+    idleMs?: number
+    /** 首拍延后毫秒数：全站常驻的轻通知轮询可让出首屏水合窗口，页面可见时仍会按时补拍。 */
+    initialDelayMs?: number
+    resetKey?: string | number
+  },
 ): void {
   const taskRef = useRef(task)
   taskRef.current = task
@@ -78,13 +86,20 @@ export function useSmartPoll(
     // 挂载/活跃度变化都立即补一拍：面板一打开就能看到列表，
     // 刚派出去的单也不必等下一个空闲周期（曾经这里只有 active 才先跑，
     // 静止态打开面板要空等 12 秒）。
-    void tick()
+    // initialDelayMs > 0 时把首拍让到首屏水合后，避免常驻轮询抢主线程/并发槽。
+    if (initialDelayMs > 0) {
+      if (document.visibilityState === 'visible') {
+        timer = window.setTimeout(tick, initialDelayMs)
+      }
+    } else {
+      void tick()
+    }
 
     return () => {
       stopped = true
       window.clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [active, activeMs, idleMs, resetKey])
+  }, [active, activeMs, idleMs, initialDelayMs, resetKey])
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

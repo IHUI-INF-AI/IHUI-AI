@@ -105,7 +105,13 @@ export function MasterGlobalNotifier() {
   )
   // 空闲页面不再每 15 秒拉 37KB 运行账本：无活跃任务时降到 60 秒兜底，
   // 有活跃任务时 4 秒跟手；真实终态通知仍由全局通知/可见时补拍保证及时。
-  useSmartPoll(load, { active: hasActiveRun, activeMs: 4000, idleMs: 60000 })
+  useSmartPoll(load, {
+    active: hasActiveRun,
+    activeMs: 4000,
+    idleMs: 60000,
+    // 全站常驻：首拍让出首屏水合，避免 37KB 运行账本和整批首屏请求一起抢并发。
+    initialDelayMs: 1200,
+  })
 
   // 任务终态播报:每拍只播最新一条,水位推进到它的 endedAt。
   React.useEffect(() => {
