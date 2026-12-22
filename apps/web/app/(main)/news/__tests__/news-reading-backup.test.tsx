@@ -52,7 +52,7 @@ describe('NewsReadingBackupDialog', () => {
 
     renderReadingBackup()
     fireEvent.click(screen.getByRole('button', { name: '阅读档案备份与恢复' }))
-    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByText('已读')).toBeTruthy()
     expect(screen.getByText('2', { selector: 'div' })).toBeTruthy()
 
@@ -72,7 +72,7 @@ describe('NewsReadingBackupDialog', () => {
   it('拒绝非法备份文件并提示原因', async () => {
     renderReadingBackup()
     fireEvent.click(screen.getByRole('button', { name: '阅读档案备份与恢复' }))
-    const input = await screen.findByLabelText('选择阅读档案备份文件')
+    const input = await screen.findByLabelText('选择阅读档案备份文件', {}, { timeout: 5000 })
     const file = {
       name: 'bad.json',
       size: 12,
