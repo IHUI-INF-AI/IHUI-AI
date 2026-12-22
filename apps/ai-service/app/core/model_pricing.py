@@ -175,6 +175,11 @@ def _normalize(model: str) -> str:
     return str(model or "").strip().lower()
 
 
+def _is_free_model(model: str) -> bool:
+    """`:free` 后缀是聚合商明示的免费路由，不能落入厂商/全局兜底价。"""
+    return _normalize(model).endswith(":free")
+
+
 def _model_candidates(model: str) -> list[str]:
     """候选匹配名:完整名 + LiteLLM 风格 'provider/model' 的斜杠后缀。"""
     normalized = _normalize(model)
@@ -192,7 +197,10 @@ def resolve_model_pricing_per_1m(model: str, provider: str | None = None) -> dic
     """解析某模型单价(USD per 1M tokens)。
 
     优先级: 运行时覆盖 > 模型级前缀匹配 > 厂商级兜底 > 全局默认。
+    `:free` 免费路由优先返回 0，防止未命中模型级价目时被 openrouter 等厂商兜底价误计成本。
     """
+    if _is_free_model(model):
+        return {"input": 0.0, "output": 0.0}
     for candidate in _model_candidates(model):
         with _LOCK:
             override = _OVERRIDES.get(candidate)
@@ -209,7 +217,9 @@ def resolve_model_pricing_per_1m(model: str, provider: str | None = None) -> dic
 
 
 def is_model_price_known(model: str) -> bool:
-    """模型是否命中运行时覆盖或模型级价目(未命中=走了兜底价)。"""
+    """模型是否命中免费路由、运行时覆盖或模型级价目(未命中=走了兜底价)。"""
+    if _is_free_model(model):
+        return True
     for candidate in _model_candidates(model):
         with _LOCK:
             if candidate in _OVERRIDES:

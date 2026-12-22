@@ -7,6 +7,7 @@ vi.mock('../src/db/index.js', () => ({
 }))
 
 import { getLiveProfitReport } from '../src/services/model-pricing-admin.js'
+import { usdToCny } from '../src/services/model-price-resolver.js'
 
 describe('getLiveProfitReport 模型经营实时大屏口径', () => {
   beforeEach(() => {
@@ -25,6 +26,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           relay_costed_revenue_cents: '60',
           relay_cost_cents: '20',
           gateway_calls: 4,
+          gateway_costed_calls: 3,
           gateway_cost_cents: '7',
           media_calls: 2,
           media_costed_calls: 1,
@@ -89,6 +91,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       ])
 
     const report = await getLiveProfitReport({ window: 'today' })
+    const fx = usdToCny()
+    const gatewayCny = Math.round(7 * fx * 1e6) / 1e6
 
     expect(report.summary).toMatchObject({
       calls: 5,
@@ -101,7 +105,9 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       profitCents: 60,
       gapRevenueCents: 70,
       gatewayCalls: 4,
-      gatewayCostCents: 7,
+      gatewayCostedCalls: 3,
+      gatewayUnknownCostCalls: 1,
+      gatewayCostCents: gatewayCny,
       mediaCalls: 2,
       mediaRevenueCents: 80,
       mediaCostCents: 30,
@@ -120,6 +126,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     const gatewayRow = report.rows.find((r) => r.source === 'gateway')
     expect(gatewayRow?.profitCents).toBeNull()
     expect(gatewayRow?.margin).toBeNull()
+    expect(gatewayRow?.costCents).toBe(gatewayCny)
     const lossRow = report.rows.find((r) => r.model === 'relay-loss')
     expect(lossRow?.profitCents).toBe(-5)
     expect(lossRow?.margin).toBeCloseTo(-5 / 40, 6)
@@ -130,7 +137,7 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
       costedRevenueCents: 60,
       costCents: 20,
       profitCents: 40,
-      gatewayCostCents: 7,
+      gatewayCostCents: gatewayCny,
     })
     expect(report.trend.length).toBeGreaterThan(1)
 

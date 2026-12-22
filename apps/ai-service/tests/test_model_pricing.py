@@ -82,6 +82,25 @@ def test_is_model_price_known():
     assert model_pricing.is_model_price_known("no-such-model") is False
 
 
+def test_free_model_suffix_is_known_zero_price():
+    """`:free` 路由是明确零价，不得落入 openrouter 等厂商兜底价。"""
+    for model in (
+        "openrouter/nemotron-3.5-lightning:free",
+        "openrouter/nvidia/nemotron-3.5-lightning:free",
+        "routeway/llama-3.3-70b:free",
+    ):
+        assert model_pricing.resolve_model_pricing_per_1m(model, provider="openrouter") == {
+            "input": 0.0,
+            "output": 0.0,
+        }
+        assert model_pricing.is_model_price_known(model) is True
+        est = model_pricing.estimate_cost_usd(
+            model, tokens_in=1_000_000, tokens_out=1_000_000, provider="openrouter"
+        )
+        assert est["cost_usd"] == 0.0
+        assert est["estimated"] is False
+
+
 def test_estimate_cost_usd_exact_vs_estimated():
     exact = model_pricing.estimate_cost_usd("gpt-4o", tokens_in=1_000_000, tokens_out=1_000_000)
     assert exact["cost_usd"] == pytest.approx(12.50)

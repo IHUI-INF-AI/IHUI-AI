@@ -36,8 +36,15 @@ const fmtYuan = (cents: number) => {
   if (!cents || Number.isNaN(cents)) return '¥0.00'
   const yuan = cents / 100
   // 模型采购成本常低于 1 分钱，沿用两位小数会把真实成本四舍五入成 ¥0.00，
-  // 与正实收并列时看起来像“没有成本/算错了”；小额自适应保留 6 位小数。
-  if (Math.abs(yuan) < 0.01) return `¥${yuan.toFixed(6)}`
+  // 与正实收并列时看起来像“没有成本/算错了”；1 元以下统一保留最多 6 位并去尾零，
+  // 保证实收 / 成本 / 毛利三张卡在页面上能直接勾稽。
+  if (Math.abs(yuan) < 1) {
+    const text = yuan
+      .toFixed(6)
+      .replace(/(\.\d*?[1-9])0+$/, '$1')
+      .replace(/\.0+$/, '')
+    return `¥${text}`
+  }
   return `¥${formatPrice(cents)}`
 }
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`
@@ -86,6 +93,8 @@ interface LiveProfitReport {
     revenueCostCoverage: number
     gapRevenueCents: number
     gatewayCalls: number
+    gatewayCostedCalls: number
+    gatewayUnknownCostCalls: number
     gatewayCostCents: number
     mediaCalls: number
     mediaRevenueCents: number
@@ -382,7 +391,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <KpiCard
                 label="对外实收"
                 value={fmtYuan(s.revenueCents)}
-                hint={`${s.calls} 次成功调用`}
+                hint={`${s.revenueCalls} 次计费调用`}
                 icon={<Wallet className="h-3.5 w-3.5" />}
                 tone="default"
               />
@@ -414,9 +423,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <KpiCard
                 label="平台网关上游成本"
                 value={fmtYuan(s.gatewayCostCents)}
-                hint={`${s.gatewayCalls} 次自用调用 · 成本中心`}
+                hint={`${s.gatewayCalls} 次自用调用 · 已留痕 ${s.gatewayCostedCalls} 次${s.gatewayUnknownCostCalls > 0 ? ` · ${s.gatewayUnknownCostCalls} 次待补` : ''}`}
                 icon={<Server className="h-3.5 w-3.5" />}
-                tone="default"
+                tone={s.gatewayUnknownCostCalls > 0 ? 'warn' : 'default'}
               />
               <KpiCard
                 label="媒体生成毛利"
@@ -485,7 +494,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         <th className="px-3 py-2 text-right font-normal">成本</th>
                         <th className="px-3 py-2 text-right font-normal">毛利</th>
                         <th className="px-3 py-2 text-right font-normal">毛利率</th>
-                        <th className="px-3 py-2 text-right font-normal">收入成本覆盖</th>
+                        <th className="px-3 py-2 text-right font-normal">成本覆盖</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -493,9 +502,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         const isGateway = r.source === 'gateway'
                         const isLoss = !isGateway && r.profitCents !== null && r.profitCents < 0
                         const costUnknown =
-                          !isGateway &&
-                          ((r.calls > 0 && r.costedCalls <= 0) ||
-                            (r.revenueCents > 0 && r.costedRevenueCents <= 0))
+                          (r.calls > 0 && r.costedCalls <= 0) ||
+                          (!isGateway && r.revenueCents > 0 && r.costedRevenueCents <= 0)
                         return (
                           <tr
                             key={`${r.source}:${r.model}`}
@@ -527,7 +535,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                 'px-3 py-2 text-right tabular-nums',
                                 costUnknown && 'text-warning-text',
                               )}
-                              title={costUnknown ? '缺成本价，未计入毛利' : undefined}
+                              title={
+                                costUnknown
+                                  ? isGateway
+                                    ? '缺上游成本留痕，未计入平台成本合计'
+                                    : '缺成本价，未计入毛利'
+                                  : undefined
+                              }
                             >
                               {costUnknown ? '待补' : fmtYuan(r.costCents)}
                             </td>
@@ -557,7 +571,15 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                                 : fmtPct(r.margin)}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">
-                              {isGateway || r.revenueCents <= 0 ? (
+                              {isGateway ? (
+                                <span
+                                  className={cn(
+                                    r.costCoverage < 1 && 'text-warning-text',
+                                  )}
+                                >
+                                  {fmtPct(r.costCoverage)}
+                                </span>
+                              ) : r.revenueCents <= 0 ? (
                                 <span className="text-muted-foreground">—</span>
                               ) : (
                                 <span

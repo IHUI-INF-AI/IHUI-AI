@@ -352,6 +352,8 @@ def test_local_runtime_price_is_not_invented() -> None:
     assert _estimate_cost_usd("ollama/llama3.3:70b", usage) is None
     assert _estimate_cost_usd("lmstudio/llama-3.3-70b", usage) is None
     assert _estimate_cost_usd("stub/stub-model", usage) is None
+    # `:free` 聚合路由是明确的 0 元，必须留下 0.0 而不是 None（防止大屏伪装待补）
+    assert _estimate_cost_usd("openrouter/nemotron-3.5-lightning:free", usage) == 0.0
     # 付费厂商同形状下必须估出正数(证明上面三条是"价目真为 0",不是整条链没跑)
     assert _estimate_cost_usd("stepfun/step-3.7-flash", usage) is not None
     assert _estimate_cost_usd("agnes/gpt-4o", usage) is not None

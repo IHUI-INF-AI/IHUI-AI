@@ -24,6 +24,7 @@ import { db } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import {
   repricePlaceholderModels,
+  usdToCny,
   PROFIT_FACTOR,
   type ApplyPricingArgs,
 } from './model-price-resolver.js'
@@ -584,7 +585,8 @@ export async function getProfitReport(args: {
 // 三个口径分开算,绝不混账:
 // - relay:Node 中转计费行,实收 = cost_cents,成本 = metadata.providerCostCents
 //   (成本未知行只计收入、不计毛利,用 costCoverage 与 gapRevenueCents 明示缺口);
-// - gateway:ai-service.llm_gateway 行,cost_cents 是上游采购成本,单列为平台自用成本;
+// - gateway:ai-service.llm_gateway 行,cost_cents 单位是上游成本“美元分”,
+//   汇总/明细都必须先按统一汇率折成“人民币分”再单列为平台自用成本(不能直接相加);
 // - media:ai_cost_records 的 media_* 行,实收 = metadata.userPricePoints(智汇值),
 //   成本 = cost,成本未定(unknown/null)行同样只计收入不算毛利;
 // - consumer:消费端 AI 的智汇值支出(zhihui_value_transactions,排除已计媒体口径的 ai_media)
@@ -640,6 +642,9 @@ export interface LiveProfitReport {
     revenueCostCoverage: number
     gapRevenueCents: number
     gatewayCalls: number
+    gatewayCostedCalls: number
+    gatewayUnknownCostCalls: number
+    /** 平台自用上游成本(已按 USD→CNY 折算为人民币分) */
     gatewayCostCents: number
     mediaCalls: number
     mediaRevenueCents: number
@@ -734,7 +739,10 @@ export async function getLiveProfitReport(
         where ${relayWhere}
       ),
       gateway as (
-        select count(*)::int as calls, coalesce(sum(cost_cents), 0)::numeric as cost_cents
+        select
+          count(*)::int as calls,
+          count(cost_cents)::int as costed_calls,
+          coalesce(sum(cost_cents), 0)::numeric as cost_cents
         from llm_call_logs
         where ${gatewayWhere}
       ),
@@ -792,6 +800,7 @@ export async function getLiveProfitReport(
         relay.costed_revenue_cents as relay_costed_revenue_cents,
         relay.cost_cents as relay_cost_cents,
         gateway.calls as gateway_calls,
+        gateway.costed_calls as gateway_costed_calls,
         gateway.cost_cents as gateway_cost_cents,
         media.calls as media_calls,
         media.costed_calls as media_costed_calls,
@@ -825,7 +834,7 @@ export async function getLiveProfitReport(
           'gateway' as source,
           coalesce(model, 'unknown') as model,
           count(*)::int as calls,
-          count(*)::int as costed_calls,
+          count(cost_cents)::int as costed_calls,
           0::numeric as revenue_cents,
           0::numeric as costed_revenue_cents,
           coalesce(sum(cost_cents), 0)::numeric as cost_cents
@@ -897,7 +906,14 @@ export async function getLiveProfitReport(
   const relayCostedRevenue = asNum(t.relay_costed_revenue_cents)
   const relayCost = asNum(t.relay_cost_cents)
   const gatewayCalls = asNum(t.gateway_calls)
-  const gatewayCost = asNum(t.gateway_cost_cents)
+  const gatewayCostedCalls = asNum(t.gateway_costed_calls)
+  // ai-service 网关日志的 cost_cents 单位是“美元分”，这里统一按价格解析同源汇率折成
+  // “人民币分”，与 relay/media 的 costCents 同单位；未知(NULL)不参与成本合计。
+  const gatewayFx = usdToCny()
+  const gatewayToCnyCents = (usdCents: number) =>
+    Math.round(usdCents * gatewayFx * 1e6) / 1e6
+  const gatewayCost = gatewayToCnyCents(asNum(t.gateway_cost_cents))
+  const gatewayUnknownCostCalls = Math.max(0, gatewayCalls - gatewayCostedCalls)
   const mediaCalls = asNum(t.media_calls)
   const mediaCostedCalls = asNum(t.media_costed_calls)
   const mediaRevenueCalls = asNum(t.media_revenue_calls)
@@ -934,13 +950,13 @@ export async function getLiveProfitReport(
         source,
         model: String(r.model ?? 'unknown'),
         calls: rowCalls,
-        costedCalls: rowCalls,
+        costedCalls: costed,
         revenueCents: 0,
         costedRevenueCents: 0,
-        costCents: cost,
+        costCents: gatewayToCnyCents(cost),
         profitCents: null,
         margin: null,
-        costCoverage: rowCalls > 0 ? 1 : 0,
+        costCoverage: rowCalls > 0 ? costed / rowCalls : 0,
         revenueCostCoverage: 1,
       }
     }
@@ -1006,7 +1022,7 @@ export async function getLiveProfitReport(
       costedRevenueCents: costedRevenue,
       costCents: cost,
       profitCents: costedRevenue - cost,
-      gatewayCostCents: acc?.gatewayCostCents ?? 0,
+      gatewayCostCents: gatewayToCnyCents(acc?.gatewayCostCents ?? 0),
     })
   }
   if (window === '7d') {
@@ -1043,6 +1059,8 @@ export async function getLiveProfitReport(
       revenueCostCoverage: revenueCents > 0 ? costedRevenueCents / revenueCents : 0,
       gapRevenueCents: Math.max(0, revenueCents - costedRevenueCents),
       gatewayCalls,
+      gatewayCostedCalls,
+      gatewayUnknownCostCalls,
       gatewayCostCents: gatewayCost,
       mediaCalls,
       mediaRevenueCents: mediaRevenue,

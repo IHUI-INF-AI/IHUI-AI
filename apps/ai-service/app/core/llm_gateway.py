@@ -933,8 +933,8 @@ def _estimate_cost_usd(model: str, usage: dict[str, Any] | None) -> float | None
 
     provider 必须显式传:价目解析的第三档是厂商级兜底,不传 provider 就退到
     全局默认价(1.0/3.0 per 1M),把 ollama/lmstudio 这类零价本地运行时算出
-    根本不存在的成本。零价估出 0.0 → 返回 None,调用方的 cost_usd > 0 闸门
-    照旧把它挡在计数之外(宁缺毋假)。
+    根本不存在的成本。已确认的免费路由(`:free`)或模型级零价返回 0.0,让调用
+    日志留下“明确 0 元”痕迹;无法确认价格仍返回 None(宁缺毋假)。
 
     第四道闸门同向:模型级价目没命中、厂商又认不出来(_metrics_provider 归
     unknown)时,价目源只能落到全局默认价 —— 那是给一个来路不明的厂商编单价,
@@ -955,7 +955,13 @@ def _estimate_cost_usd(model: str, usage: dict[str, Any] | None) -> float | None
         logger.warning("成本估算失败(忽略): %s", e)
         return None
     value = float(cost.get("cost_usd") or 0.0)
-    return value if value > 0 else None
+    if value > 0:
+        return value
+    # 免费路由/已知零价模型是“已留痕的 0 元”，返回 0.0 让调用日志写 0 而非 NULL；
+    # 未知厂商/无法确认的价格仍返回 None（调用方按未知处理，不伪装成零成本）。
+    if is_model_price_known(model):
+        return 0.0
+    return None
 
 
 # ============================================================================
