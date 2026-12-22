@@ -17,7 +17,7 @@ import { toMediaImageUrl } from '@/lib/media-proxy'
 /** 层栈 id(见 @/lib/overlay-stack):图片缩放浮层的 Esc 只在栈顶时被消费 */
 const MESSAGE_BUBBLE_ZOOM_OVERLAY_ID = 'message-bubble-image-zoom'
 
-export type MessageType = 'text' | 'image' | 'system'
+type MessageType = 'text' | 'image' | 'system'
 
 export interface CsMessage {
   id: string

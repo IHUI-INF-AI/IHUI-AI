@@ -330,7 +330,7 @@ interface VipOverlayPlan {
  * 统一弹层(权益/介绍/确认/须知/支付方式/成功/支付确认)。
  * 只声明数据与回调,渲染由共享屏完成;未传则不渲染。
  */
-export interface VipOverlay {
+interface VipOverlay {
   kind: 'intro' | 'confirm' | 'notice' | 'method' | 'success' | 'benefits' | 'payConfirm'
   title: string
   /** 正文行(intro/notice/success) */

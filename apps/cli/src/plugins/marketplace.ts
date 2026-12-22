@@ -200,7 +200,7 @@ export function isGitSource(s: MarketplaceSource): s is { source: 'url'; url: st
 const MARKETPLACE_REGISTRY_FILENAME = 'marketplaces.json';
 
 /** 市场登记台账的绝对路径(取值序交给 `paths.ts::getInstalledPluginsDir`,这里不另算 home) */
-export function getMarketplaceRegistryPath(): string {
+function getMarketplaceRegistryPath(): string {
   return path.join(getInstalledPluginsDir(), MARKETPLACE_REGISTRY_FILENAME);
 }
 
@@ -215,7 +215,7 @@ interface RegisteredMarketplace {
 }
 
 /** 市场登记面的读取结论(三态:读到 / 读不到 / 显式注入) */
-export interface RegisteredMarketplacesOutcome {
+interface RegisteredMarketplacesOutcome {
   ok: boolean;
   /** 读不到时恒为 `[]`(不用"半份清单"冒充清单;半份 = 少枚举的那几枚会被读成"没登记") */
   marketplaces: RegisteredMarketplace[];

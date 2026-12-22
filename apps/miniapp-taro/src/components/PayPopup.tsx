@@ -21,7 +21,7 @@ import './PayPopup.css'
  * - subscription 订阅 - 品牌主色(对齐 brand token,黑/白自适应)
  * - gift     礼物 - 粉色(对齐 chart-6 #ec4899)
  */
-export type PayButtonType = 'default' | 'vip' | 'discount' | 'subscription' | 'gift'
+type PayButtonType = 'default' | 'vip' | 'discount' | 'subscription' | 'gift'
 
 export interface PayInfo {
   payType?: number

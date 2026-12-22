@@ -28,7 +28,7 @@ function platformLabel(platform: string): string {
   return PLATFORM_LABELS[platform] ?? platform
 }
 
-export interface PlatformCredentials {
+interface PlatformCredentials {
   appId: string
   appSecret: string
   /** 平台附加字段；不含密钥 */

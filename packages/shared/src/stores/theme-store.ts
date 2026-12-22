@@ -42,8 +42,8 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import type { PersistTransport } from './transport'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
-export type AccentColor = 'green' | 'blue' | 'purple' | 'orange' | 'red'
-export type FontSize = 'small' | 'medium' | 'large'
+type AccentColor = 'green' | 'blue' | 'purple' | 'orange' | 'red'
+type FontSize = 'small' | 'medium' | 'large'
 
 interface ThemeStoreState {
   theme: ThemeMode

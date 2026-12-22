@@ -40,7 +40,7 @@ export type WorktreeState = (typeof WORKTREE_STATES)[number]
 
 /** 语义色档(判定层只给语义,具体样式由渲染件决定) */
 const WORKTREE_TONES = ['neutral', 'success', 'warning', 'danger'] as const
-export type WorktreeTone = (typeof WORKTREE_TONES)[number]
+type WorktreeTone = (typeof WORKTREE_TONES)[number]
 
 /** 生命周期事件(数据面接入前由调用方构造;`at` 为 ISO 时间串,可选) */
 export interface WorktreeLifecycleEvent {
@@ -63,7 +63,7 @@ export const TERMINAL_WORKTREE_STATES = ['cleaned', 'restored', 'restoreFailed']
 
 /** 恢复 / 回收入口动作族(渲染件按 view 的开关取用) */
 export const WORKTREE_ACTIONS = ['restore', 'retryRestore', 'reclaimDisk', 'dismiss'] as const
-export type WorktreeAction = (typeof WORKTREE_ACTIONS)[number]
+type WorktreeAction = (typeof WORKTREE_ACTIONS)[number]
 
 /** 提示三类:超时检查仓库 / 已清理 / 单写者约束 */
 export const WORKTREE_HINTS = ['timeout', 'cleaned', 'singleWriter'] as const

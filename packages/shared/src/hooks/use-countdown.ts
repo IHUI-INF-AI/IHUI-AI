@@ -5,7 +5,7 @@
 import * as React from 'react'
 import { useDeadlineTicker } from './deadline-ticker'
 
-export interface UseCountdownReturn {
+interface UseCountdownReturn {
   count: number
   isRunning: boolean
   start: () => void

@@ -136,7 +136,7 @@ export const ANNOTATION_ANCHOR_LABEL_IDS = [
   'xlsxSheet',
   'xlsxSelected',
 ] as const
-export type AnnotationAnchorLabelId = (typeof ANNOTATION_ANCHOR_LABEL_IDS)[number]
+type AnnotationAnchorLabelId = (typeof ANNOTATION_ANCHOR_LABEL_IDS)[number]
 
 type AnchorLabelI18nKey = `label.${AnnotationAnchorLabelId}`
 

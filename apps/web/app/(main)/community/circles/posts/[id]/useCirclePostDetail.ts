@@ -18,7 +18,7 @@ import { fetchPost, fetchPostComments } from '../../../_shared/api'
 import { normalizeImages, totalPagesOf } from '../../../_shared/format'
 import type { CommunityComment } from '../../../_shared/types'
 
-export const COMMENTS_PAGE_SIZE = 20
+const COMMENTS_PAGE_SIZE = 20
 
 export function useCirclePostDetail(postId: string) {
   const t = useTranslations('circlePostDetail')

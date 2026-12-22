@@ -11,7 +11,7 @@ import { EventEmitter } from 'node:events'
 import { logger } from './logger.js'
 import type { ChannelMessage } from './channels.js'
 
-export type MessageIntent =
+type MessageIntent =
   | 'chat'
   | 'question'
   | 'command'
