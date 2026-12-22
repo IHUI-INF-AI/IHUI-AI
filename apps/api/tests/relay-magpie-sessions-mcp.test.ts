@@ -80,6 +80,7 @@ vi.mock('../src/services/relay-billing-service.js', () => ({
 
 import magpieSessionsMcpRoutes from '../src/routes/magpie-sessions-mcp.js'
 import {
+  __test__ as sessionContentTest,
   formatSessionSearchText,
   normalizeSessionAgent,
   parseClaudeCodeTranscript,
@@ -7172,5 +7173,31 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     })
     expect(limited.truncated).toBe(true)
     expect(limited.hits).toHaveLength(1)
+  })
+})
+
+describe('dsh zstd 解压边界', () => {
+  const decompress = sessionContentTest.decompressZstdFrames
+
+  it('合法多帧正常拼接，超限帧与超总上限直接丢弃', () => {
+    const frameA = zstdCompressSync(Buffer.from('{"type":"user/message"}\n'))
+    const frameB = zstdCompressSync(Buffer.from('{"type":"assistant/message"}\n'))
+    expect(decompress(Buffer.concat([frameA, frameB])).toString('utf8')).toBe(
+      '{"type":"user/message"}\n{"type":"assistant/message"}\n',
+    )
+
+    const singleTooLarge = zstdCompressSync(Buffer.alloc(32 * 1024 * 1024 + 1, 0x61))
+    expect(singleTooLarge.length).toBeLessThan(32 * 1024 * 1024)
+    expect(decompress(singleTooLarge)).toHaveLength(0)
+
+    const halfA = zstdCompressSync(Buffer.alloc(17 * 1024 * 1024, 0x61))
+    const halfB = zstdCompressSync(Buffer.alloc(17 * 1024 * 1024, 0x62))
+    expect(decompress(Buffer.concat([halfA, halfB]))).toHaveLength(0)
+  })
+
+  it('帧数超过上限直接丢弃，避免空帧放大 CPU', () => {
+    const tiny = zstdCompressSync(Buffer.from('a'))
+    const manyFrames = Buffer.concat(Array.from({ length: 4097 }, () => tiny))
+    expect(decompress(manyFrames)).toHaveLength(0)
   })
 })
