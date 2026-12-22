@@ -482,6 +482,19 @@ describe('doubao translateStreamChunk(2026-11-10 实证:三通道增量)', () =>
     expect(doubaoAdapter.translateStreamChunk(ctx, ': keep-alive', s)).toBeNull()
   })
 
+  it('流式 chunk.model 回显请求模型(OpenAI 兼容;未绑定上下文时才回退 doubao)', () => {
+    const localCtx = makeCtx()
+    doubaoAdapter.buildChatRequest(localCtx, {
+      model: 'doubao/person-qwen4-max',
+      messages: [{ role: 'user', content: 'hi' }],
+      stream: true,
+    })
+    const translated = doubaoAdapter.translateStreamChunk(localCtx, 'data: {"text":"OK"}', mk())
+    expect((translated?.openaiChunk as any)?.model).toBe('doubao/person-qwen4-max')
+    const unbound = doubaoAdapter.translateStreamChunk(makeCtx(), 'data: {"text":"OK"}', mk())
+    expect((unbound?.openaiChunk as any)?.model).toBe('doubao')
+  })
+
   it('非流式:JSON 对象透传;非对象 ⇒ 抛错(形状不符)', () => {
     const body = { id: 'x', choices: [{ message: { content: 'hi' } }] }
     expect(doubaoAdapter.translateNonStream(ctx, body)).toEqual(body)

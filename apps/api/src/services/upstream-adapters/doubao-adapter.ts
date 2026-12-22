@@ -322,6 +322,7 @@ function buildDoubaoDeltaChunk(
   state: StreamState,
   content: string,
   finishReason: 'stop' | null,
+  model = 'doubao',
 ): Record<string, unknown> {
   if (typeof state['doubaoChunkId'] !== 'string') {
     state['doubaoChunkId'] = `chatcmpl-doubao-${Date.now().toString(36)}`
@@ -331,7 +332,7 @@ function buildDoubaoDeltaChunk(
     id: state['doubaoChunkId'],
     object: 'chat.completion.chunk',
     created: state['doubaoCreated'],
-    model: 'doubao',
+    model,
     choices: [
       {
         index: 0,
@@ -362,6 +363,7 @@ function buildDoubaoDeltaChunk(
 function buildDoubaoToolCallsChunk(
   state: StreamState,
   calls: Array<{ name: string; arguments: Record<string, unknown> }>,
+  model = 'doubao',
 ): Record<string, unknown> {
   if (typeof state['doubaoChunkId'] !== 'string') {
     state['doubaoChunkId'] = `chatcmpl-doubao-${Date.now().toString(36)}`
@@ -371,7 +373,7 @@ function buildDoubaoToolCallsChunk(
     id: state['doubaoChunkId'],
     object: 'chat.completion.chunk',
     created: state['doubaoCreated'],
-    model: 'doubao',
+    model,
     choices: [
       {
         index: 0,
@@ -397,6 +399,7 @@ function buildDoubaoToolCallsChunk(
  */
 function prepareDoubaoChatBody(ctx: AdapterAccountContext, req: NormalizedChatRequest): string {
   bindDoubaoSessionKey(ctx, req)
+  doubaoModelByCtx.set(ctx, req.model)
   const text = flattenMessagesForDoubao(req.messages)
   const tools = Array.isArray(req.tools) ? req.tools : []
   const protocol = tools.length > 0 ? buildToolProtocolText(tools) : ''
@@ -667,6 +670,12 @@ const sessionKeyByCtx = new WeakMap<AdapterAccountContext, string>()
  * 这条 WeakMap 是"本轮该不该按工具协议收尾"的唯一判据。ctx 回收即自动清理。
  */
 const toolsAllowedByCtx = new WeakMap<AdapterAccountContext, Set<string>>()
+/** 本轮请求的对外模型名(OpenAI 兼容:响应 chunk.model 回显请求模型,缺省回退 doubao) */
+const doubaoModelByCtx = new WeakMap<AdapterAccountContext, string>()
+function doubaoModelForCtx(ctx: AdapterAccountContext): string {
+  const m = doubaoModelByCtx.get(ctx)
+  return m && m.trim() ? m : 'doubao'
+}
 
 /** 请求入口调用:把本轮会话键记到 ctx 上(供流式翻译端回写缓存) */
 function bindDoubaoSessionKey(ctx: AdapterAccountContext, req: NormalizedChatRequest): void {
@@ -998,12 +1007,18 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
         const answer = typeof state['doubaoAnswer'] === 'string' ? state['doubaoAnswer'] : ''
         const { text: cleaned, calls } = parseDoubaoTextToolCalls(answer, allowed)
         if (calls.length > 0) {
-          return { openaiChunk: buildDoubaoToolCallsChunk(state, calls), done: true }
+          return {
+            openaiChunk: buildDoubaoToolCallsChunk(state, calls, doubaoModelForCtx(ctx)),
+            done: true,
+          }
         }
-        return { openaiChunk: buildDoubaoDeltaChunk(state, cleaned, 'stop'), done: true }
+        return {
+          openaiChunk: buildDoubaoDeltaChunk(state, cleaned, 'stop', doubaoModelForCtx(ctx)),
+          done: true,
+        }
       }
       return {
-        openaiChunk: buildDoubaoDeltaChunk(state, '', 'stop'),
+        openaiChunk: buildDoubaoDeltaChunk(state, '', 'stop', doubaoModelForCtx(ctx)),
         done: true,
       }
     }
@@ -1070,7 +1085,7 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
     // 文本工具桥缓冲:带 tools 时正文可能在 [[TOOL_CALL]] 块里,提前透出会污染正文,
     // 因此流内只累积、不发送增量;收尾帧统一判定(见 end_type 分支)。
     if (toolsAllowedByCtx.has(ctx)) return null
-    return { openaiChunk: buildDoubaoDeltaChunk(state, piece, null) }
+    return { openaiChunk: buildDoubaoDeltaChunk(state, piece, null, doubaoModelForCtx(ctx)) }
   },
 
   /** 非流式整体透传(推断层;不做字段翻译,§0.6) */
