@@ -54,9 +54,9 @@ export function TopupSuccessScreen({
 
   // 缺省仍是充值结果三行;调用方传 rows 时整卡由其驱动(如 VIP 开通成功的多字段订单卡)
   const detailRows = rows ?? [
-    { label: '充值金额', value: `¥${amount.toFixed(2)}` },
-    { label: '订单编号', value: orderId },
-    { label: '充值时间', value: time ?? '' },
+    { label: t('topupSuccess.amount'), value: `¥${amount.toFixed(2)}` },
+    { label: t('topupSuccess.orderNo'), value: orderId },
+    { label: t('topupSuccess.time'), value: time ?? '' },
   ]
 
   return (
@@ -64,7 +64,7 @@ export function TopupSuccessScreen({
       style={styles.container}
       onBack={onBack}
       backLabel={t('common.back')}
-      title={title ?? '充值结果'}
+      title={title ?? t('topupSuccess.title')}
       colorScheme={colorScheme}
       hideHeader={!showBack}
     >
@@ -91,14 +91,14 @@ export function TopupSuccessScreen({
         </View>
         <View style={styles.actions}>
           <Button variant="secondary" size="touch" accessibilityRole="button" onPress={onViewOrder}>
-            {secondaryLabel ?? '查看订单'}
+            {secondaryLabel ?? t('topupSuccess.viewOrder')}
           </Button>
           <Button variant="default" size="touch" onPress={onGoHome}>
-            {primaryLabel ?? '返回首页'}
+            {primaryLabel ?? t('topupSuccess.goHome')}
           </Button>
           {faqItems && faqItems.length > 0 && onFaqVisibleChange && (
             <Button variant="ghost" size="sm" onPress={() => onFaqVisibleChange(true)}>
-              常见问题 ?
+              {t('topupSuccess.faq')} ?
             </Button>
           )}
         </View>

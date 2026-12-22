@@ -118,9 +118,9 @@ export interface AgentTeamsScreenProps {
   onCoordinateMaster?: () => void
 }
 
-const STATUS_LABEL: Record<AgentTeamsTeamRow['status'], string> = {
-  active: '进行中',
-  dissolved: '已解散',
+const STATUS_KEYS: Record<AgentTeamsTeamRow['status'], string> = {
+  active: 'agentTeams.statusActive',
+  dissolved: 'agentTeams.statusDissolved',
 }
 
 export function AgentTeamsScreen({
@@ -261,7 +261,7 @@ export function AgentTeamsScreen({
 
           {members.map((member) => (
             <View key={`${member.memberKind}-${member.memberId}`} style={styles.memberRow}>
-              <UserDot tk={tk} agent={member.memberKind === 'agent'} />
+              <UserDot tk={tk} t={t} agent={member.memberKind === 'agent'} />
               <View style={styles.memberMeta}>
                 <Text style={styles.memberName} numberOfLines={1}>
                   {member.label}
@@ -497,7 +497,7 @@ export function AgentTeamsScreen({
                       team.status === 'active' ? styles.statusActive : styles.statusMuted,
                     ]}
                   >
-                    {STATUS_LABEL[team.status]}
+                    {t(STATUS_KEYS[team.status])}
                   </Text>
                 </View>
                 <Text style={styles.metaText}>
@@ -518,7 +518,7 @@ export function AgentTeamsScreen({
   )
 }
 
-function UserDot({ tk, agent }: { tk: AppThemeTokens; agent: boolean }) {
+function UserDot({ tk, t, agent }: { tk: AppThemeTokens; t: TFunction; agent: boolean }) {
   return (
     <View
       style={{
@@ -538,7 +538,7 @@ function UserDot({ tk, agent }: { tk: AppThemeTokens; agent: boolean }) {
           color: tk.text.medium,
         }}
       >
-        {agent ? 'A' : '人'}
+        {agent ? 'A' : t('agentTeams.memberBadge')}
       </Text>
     </View>
   )

@@ -39,7 +39,7 @@ export function SubPackageIndexScreen({
   return (
     <PageShell
       style={styles.container}
-      title="更多功能"
+      title={t('subPackageIndex.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}

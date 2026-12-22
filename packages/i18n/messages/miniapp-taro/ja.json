@@ -1355,7 +1355,8 @@
     "treeLevelLabel": "第 {level} 階層",
     "treeLoadFailed": "ツリーの読み込みに失敗しました",
     "treeRetry": "再試行",
-    "treeCollapseHint": "ノードをタップして詳細を表示"
+    "treeCollapseHint": "ノードをタップして詳細を表示",
+    "qrPrompt": "招待 QR コードがまだ生成されていません。招待リンクの取得方法と取得できない理由を確認してください。"
   },
   "about": {
     "ctaDesc": "登録で 1,000 クレジットを獲得、全モデル無料体験、クレジットカート不要。",
@@ -4983,7 +4984,8 @@
     "serviceRating": "サービス評価",
     "ratingCommentPlaceholder": "評価コメント（任意）",
     "submitRating": "評価を送信",
-    "ratingFailed": "評価の送信に失敗しました"
+    "ratingFailed": "評価の送信に失敗しました",
+    "rateStars": "評価 {n} つ星"
   },
   "tagsPage": {
     "title": "タグ",
@@ -5713,7 +5715,14 @@
     "feeHint": "出金手数料 {fee}%",
     "submit": "送信",
     "submitting": "送信中...",
-    "title": "出金"
+    "title": "出金",
+    "fillAll": "全額出金",
+    "methodLabel": "出金方法",
+    "bankCardLabel": "銀行カードを選択",
+    "defaultSuffix": "デフォルト",
+    "manualInput": "手動入力",
+    "accountLabel": "受取口座",
+    "accountPlaceholder": "受取口座を入力してください"
   },
   "agentDetail": {
     "creator": "作成者",
@@ -7883,7 +7892,24 @@
     "reasonLabel": "理由コード",
     "disclaimer": "公開検証は権威あるタイムスタンプや一度きり書き込みの証拠の代わりにはなりません。対応する秘密鍵で署名した内容と一致することだけを示します。",
     "offlineTitle": "オフライン確認",
-    "offlineDesc": "本サイトを信頼しない場合は同じ公開鍵でローカルに CLI を実行してください。API・DB・サーバー鍵は不要です。"
+    "offlineDesc": "本サイトを信頼しない場合は同じ公開鍵でローカルに CLI を実行してください。API・DB・サーバー鍵は不要です。",
+    "reasonOk": "ハッシュ、署名、エクスポートパッケージ構造がすべて合格しました",
+    "reasonPackageInvalid": "有効なエクスポートパッケージオブジェクトではありません",
+    "reasonExportedAtInvalid": "exportedAt フィールドが無効です",
+    "reasonTotalEventsInvalid": "totalEvents フィールドが無効です",
+    "reasonPagesInvalid": "pages フィールドが無効です",
+    "reasonPageInvalid": "ページに specId / total / events がありません",
+    "reasonPageTotalMismatch": "ページの total と events 件数が一致しません",
+    "reasonTotalMismatch": "totalEvents と pages のイベント総数が一致しません",
+    "reasonHashMismatch": "安定シリアライズで再計算した sha256 が exportHash と一致しません",
+    "reasonSignatureMissing": "HMAC または Ed25519 署名がありません",
+    "reasonHmacSignatureMissing": "HMAC 署名がありません",
+    "reasonHmacSignatureInvalid": "HMAC 署名の検証に失敗しました",
+    "reasonPublicSignatureMissing": "Ed25519 公開鍵署名がありません",
+    "reasonPublicKeyMismatch": "publicKeyId が現在の公開鍵と一致しません",
+    "reasonPublicSignatureInvalid": "Ed25519 公開鍵署名の検証に失敗しました",
+    "reasonStructureInvalid": "エクスポートパッケージの構造が無効です",
+    "unknownReason": "不明な検証失敗：{reason}"
   },
   "repoWiki": {
     "needRepoName": "リポジトリ名を入力してください",
@@ -8076,5 +8102,50 @@
   "aiNewsFeed": {
     "collapseCoverage": "マルチソース報道を折りたたむ",
     "expandCoverage": "マルチソース報道を展開"
+  },
+  "health": {
+    "fasciaCat": {
+      "chain": "筋膜チェーン",
+      "fascia": "筋膜",
+      "tendon": "腱",
+      "ligament": "靭帯",
+      "aponeurosis": "腱膜",
+      "retinaculum": "支帯"
+    },
+    "model3d": "3D モデル",
+    "structureList": "構造リスト",
+    "fasciaSummary": "筋膜チェーン {lines} 本 · 筋膜/腱/靭帯/腱膜/支帯 {structures} 個"
+  },
+  "topupSuccess": {
+    "title": "チャージ結果",
+    "amount": "チャージ金額",
+    "orderNo": "注文番号",
+    "time": "チャージ日時",
+    "viewOrder": "注文を見る",
+    "goHome": "ホームに戻る",
+    "faq": "よくある質問"
+  },
+  "topupFail": {
+    "title": "チャージ結果",
+    "defaultReason": "チャージが完了していません。しばらくしてから再試行してください。"
+  },
+  "devEnterCover": {
+    "title": "開発者登録",
+    "desc": "プラットフォーム開発者になり、エージェントやコース、サービスを公開して報酬を得ましょう。",
+    "choosePlan": "登録プランを選択",
+    "monthlyPlan": "月額プラン",
+    "monthPrice": "¥99/月",
+    "yearlyPlan": "年額プラン",
+    "yearPrice": "¥999/年",
+    "loading": "読み込み中...",
+    "next": "次へ"
+  },
+  "agentTeams": {
+    "statusActive": "進行中",
+    "statusDissolved": "解散済み",
+    "memberBadge": "人"
+  },
+  "subPackageIndex": {
+    "title": "その他の機能"
   }
 }

@@ -30,7 +30,7 @@ export type { TopupFailScreenProps }
  */
 export function TopupFailScreen({
   t,
-  reason = '充值未完成，请稍后重试',
+  reason,
   onRetry,
   onContactService,
   onBack,
@@ -38,11 +38,12 @@ export function TopupFailScreen({
 }: TopupFailScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const reasonText = reason || t('topupFail.defaultReason')
 
   return (
     <PageShell
       style={styles.container}
-      title="充值结果"
+      title={t('topupFail.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -51,7 +52,7 @@ export function TopupFailScreen({
         <XCircle size={DISPLAY_GLYPH_SIZES.lg} color={tk.danger.deepText} />
         <Text style={styles.titleText}>{t('wallet.rechargeFail')}</Text>
         <View style={styles.card}>
-          <Text style={styles.reason}>{reason}</Text>
+          <Text style={styles.reason}>{reasonText}</Text>
         </View>
         <View style={styles.actions}>
           <Button variant="default" onPress={onRetry}>

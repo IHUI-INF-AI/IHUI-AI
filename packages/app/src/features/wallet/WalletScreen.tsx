@@ -115,7 +115,7 @@ export function WalletScreen({
                     <Text style={styles.overviewLabel}>{c.label}</Text>
                     <Text style={styles.overviewValue}>
                       {c.value !== null && c.value !== undefined
-                        ? `${fenToYuan(c.value)} 智汇值`
+                        ? `${fenToYuan(c.value)} ${t('wallet.points')}`
                         : '—'}
                     </Text>
                   </View>
@@ -264,7 +264,7 @@ function FlowRow({ item, t, styles }: FlowRowProps) {
         <Text style={styles.flowType}>{item.sourceLabel}</Text>
         <Text style={[styles.flowAmount, tone]}>
           {positive ? '+' : '-'}
-          {fenToYuan(Math.abs(item.amountCents))} 智汇值
+          {fenToYuan(Math.abs(item.amountCents))} {t('wallet.points')}
         </Text>
       </View>
       <Text style={styles.flowMeta} numberOfLines={1}>
@@ -274,7 +274,7 @@ function FlowRow({ item, t, styles }: FlowRowProps) {
       </Text>
       <Text style={styles.flowMeta}>{item.createdAtText}</Text>
       <Text style={styles.flowMeta}>
-        {t('wallet.balanceAfter')}: {fenToYuan(item.balanceAfterCents)} 智汇值
+        {t('wallet.balanceAfter')}: {fenToYuan(item.balanceAfterCents)} {t('wallet.points')}
       </Text>
     </View>
   )
