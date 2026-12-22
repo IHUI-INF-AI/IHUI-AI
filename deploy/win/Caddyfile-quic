@@ -1,9 +1,17 @@
 {
-    admin off
-    auto_https off
+	admin off
+	auto_https off
 }
 
 https://:8444 {
-    tls C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.crt C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.key
-    reverse_proxy http://127.0.0.1:8445
+	tls C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.crt C:/DevEnv/ihui-prod/deploy/win/public-edge/lego/certificates/fast.aizhs.top.key
+	reverse_proxy http://127.0.0.1:8445 {
+		# 上游 Node 内部边缘 keepAliveTimeout=65s；Caddy 侧显式 30s 先收掉空闲连接，
+		# 避免复用刚被上游关闭的连接产生 400/重试抖动；128 个空闲连接覆盖并发峰值。
+		transport http {
+			keepalive 30s
+			keepalive_idle_conns 128
+			keepalive_idle_conns_per_host 128
+		}
+	}
 }
