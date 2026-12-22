@@ -86,7 +86,7 @@ function apiError(reply: FastifyReply, e: unknown) {
     .send(JSON.stringify({ error: { code, message, ...extra } }))
 }
 
-async function openRuntime(
+export async function openRuntime(
   request: FastifyRequest,
   refSeg: string,
   token: string,

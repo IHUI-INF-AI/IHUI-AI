@@ -37,6 +37,7 @@ import {
   serveArtifactBlob,
   serveArtifactEvents,
 } from '../services/relay-magpie-artifacts-runtime-api.js'
+import { attachArtifactRoomSocket } from '../services/relay-magpie-artifacts-room.js'
 
 export const ARTIFACT_PAGE_CSP = [
   'sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads',
@@ -311,6 +312,11 @@ const magpieArtifactsPageRoutes: FastifyPluginAsync = async (server) => {
   })
   server.get('/_blob/:id', serveArtifactBlob)
   server.get('/a/:ref/_api/events', serveArtifactEvents)
+  if (server.websocketServer) {
+    server.get('/a/:ref/_api/live', { websocket: true }, (socket: unknown, request: unknown) => {
+      void attachArtifactRoomSocket(socket as never, request as never)
+    })
+  }
   server.get('/a/:ref/_api/app.webmanifest', (request, reply) =>
     serveArtifactPwa(request, reply, 'manifest'),
   )
