@@ -271,7 +271,7 @@ export default function MediaTasksPage() {
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换个性化数据区 */}
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看媒体任务" />
+        <AuthGatePrompt />
       ) : (
         <>
           {/* 2026-09-09 F8:统计概览卡片(总数/在途/已完成/失败/已取消);第五轮:卡片可点击直达对应状态过滤 */}

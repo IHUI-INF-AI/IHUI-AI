@@ -75,7 +75,7 @@ export default function QrCodePage() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看二维码" />
+        <AuthGatePrompt />
       ) : q.isLoading ? (
         <div className="flex items-center justify-center py-12 text-muted-foreground">
           <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />

@@ -213,7 +213,7 @@ export default function BankCardsPage() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后管理银行卡" />
+        <AuthGatePrompt />
       ) : (
         <>
           {error ? (

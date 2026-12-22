@@ -179,7 +179,6 @@ function SearchContent() {
             }}
           />
           <AuthGatePrompt
-            message="登录后可搜索用户、项目和文件"
             actionLabel={tc('login')}
             className="py-10"
           />

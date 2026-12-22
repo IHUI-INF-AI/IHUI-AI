@@ -133,7 +133,7 @@ export default function EduCourseLearnPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToDetail')}
         </Link>
-        <AuthGatePrompt message="请先登录后继续学习" />
+        <AuthGatePrompt />
       </div>
     )
 

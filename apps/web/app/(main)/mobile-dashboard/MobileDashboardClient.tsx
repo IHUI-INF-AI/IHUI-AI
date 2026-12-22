@@ -84,7 +84,7 @@ export function MobileDashboardClient() {
       </header>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看移动端运营数据" />
+        <AuthGatePrompt />
       ) : isLoading ? (
         <div className="space-y-4">
           <Skeleton variant="card" count={4} />

@@ -98,7 +98,7 @@ export default function ArtifactProjectPage() {
         padded={false}
         className="fixed inset-0 z-[80] overflow-auto bg-background p-6"
       >
-        <AuthGatePrompt message="登录后才能打开这个页面" />
+        <AuthGatePrompt />
       </PageContainer>
     )
   }

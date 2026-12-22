@@ -121,7 +121,7 @@ export default function DeveloperHomePageClient() {
   if (!allow) {
     return (
       <PageShell className="space-y-4">
-        <AuthGatePrompt message="请先登录后查看开发者控制台" />
+        <AuthGatePrompt />
       </PageShell>
     )
   }

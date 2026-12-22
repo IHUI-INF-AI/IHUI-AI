@@ -50,7 +50,7 @@ export function PointsSignInTab({ active }: { active: boolean }) {
   const signMut = useSignInMutation()
 
   if (!allow) {
-    return <AuthGatePrompt message="请先登录后签到并查看记录" />
+    return <AuthGatePrompt />
   }
 
   const fmtFull = (v?: string) =>

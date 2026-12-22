@@ -10,7 +10,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { fetchProvidersV2 } from '../../settings/llm/helpers-v2'
-import { toast } from '@/components/common/Toaster'
+import { toast } from 'sonner'
 import { ArrowLeft, Loader2, Settings } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -123,7 +123,7 @@ export default function ChatSettingsPage() {
       </div>
 
       {!allow ? (
-        <AuthGatePrompt message="请先登录后配置对话设置" />
+        <AuthGatePrompt />
       ) : (
         <form onSubmit={submit} className="space-y-4">
           <Card>

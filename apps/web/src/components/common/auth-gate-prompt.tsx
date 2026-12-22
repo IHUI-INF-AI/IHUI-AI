@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
-import { useAuthGate } from '@/hooks/use-auth-gate'
 
 /**
  * 登录图标(内联矢量)。
@@ -48,8 +47,8 @@ export function AuthGatePrompt({
   className,
   actionLabel,
 }: {
-  /** 提示文案(各页面按自己的 i18n/文案风格传入,如「请先登录后查看收藏」) */
-  message: string
+  /** 提示文案;缺省用公共「请先登录后查看」,各页面无需硬编码中文 */
+  message?: string
   /** 登录成功后的回跳目标;缺省取当前路径+查询串 */
   returnTo?: string
   className?: string
@@ -57,41 +56,12 @@ export function AuthGatePrompt({
   actionLabel?: string
 }) {
   const t = useTranslations('common')
-  // 登录态尚未恢复时先显示加载占位，避免已登录用户首帧误闪登录引导（各页面无需再逐个区分 ready/allow）。
-  const { ready } = useAuthGate()
   const handleClick = React.useCallback(() => {
     const target =
       returnTo ??
       (typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search)
     openLoginDialogOnce(target)
   }, [returnTo])
-  if (!ready) {
-    return (
-      <div
-        className={
-          'flex flex-col items-center justify-center gap-3 py-10 text-center text-muted-foreground' +
-          (className ? ` ${className}` : '')
-        }
-        role="status"
-        aria-live="polite"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          className="h-6 w-6 animate-spin opacity-60"
-          aria-hidden="true"
-        >
-          <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-        </svg>
-        <p className="text-body">{t('loading')}</p>
-      </div>
-    )
-  }
-
   return (
     <div
       className={
@@ -100,7 +70,7 @@ export function AuthGatePrompt({
       }
     >
       <LoginGlyph />
-      <p className="text-body">{message}</p>
+      <p className="text-body">{message ?? t('loginRequired')}</p>
       <Button size="sm" onClick={handleClick}>
         {actionLabel ?? t('login')}
       </Button>

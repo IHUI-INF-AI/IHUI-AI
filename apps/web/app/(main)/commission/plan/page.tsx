@@ -209,7 +209,7 @@ export default function CommissionPlanPage() {
           </Card>
         </>
       ) : (
-        <AuthGatePrompt message="请先登录后查看我的分销数据" />
+        <AuthGatePrompt />
       )}
 
       <Card>

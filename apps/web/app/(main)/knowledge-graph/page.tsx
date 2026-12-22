@@ -243,7 +243,7 @@ export default function KnowledgeGraphPage() {
 
       {/* 2026-09-30 登录态门:未登录时用登录引导替换图谱数据区 */}
       {!allow ? (
-        <AuthGatePrompt message="请先登录后查看个人知识图谱" />
+        <AuthGatePrompt />
       ) : (
         <Card>
           <CardHeader>
