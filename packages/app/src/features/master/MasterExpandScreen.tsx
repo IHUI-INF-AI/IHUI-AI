@@ -41,6 +41,7 @@ import { ErrorToast } from '../../components/ErrorToast'
 import { TextField } from '../../components/TextField'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
+import { useMasterT } from './master-i18n'
 
 export interface MasterExpandScreenProps {
   colorScheme: 'light' | 'dark'
@@ -70,6 +71,7 @@ export function MasterExpandScreen({
   onAskMaster,
   testID,
 }: MasterExpandScreenProps) {
+  const t = useMasterT()
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createMasterOpsStyles(tk), [tk])
   const { staff, settled, staffAvailable } = ledger
@@ -117,10 +119,10 @@ export function MasterExpandScreen({
           createdMembers.push({ name: item.displayName, duty: item.summary })
         } else {
           if (!firstError && res.error) firstError = res.error
-          failed.push({ name: item.displayName, reason: res.error || '没建成' })
+          failed.push({ name: item.displayName, reason: res.error || t('master.expand.failedReason') })
         }
       } catch {
-        failed.push({ name: item.displayName, reason: '没建成' })
+        failed.push({ name: item.displayName, reason: t('master.expand.failedReason') })
       }
     }
     setBusyKit(null)
@@ -143,9 +145,9 @@ export function MasterExpandScreen({
       const raw = await onProposeTeam(text)
       const list = teamProposalsOf(raw)
       setProposals(list)
-      if (list.length === 0) setProposeError('这次没拆出岗位，换个说法再试，或直接让总管定制班子。')
+      if (list.length === 0) setProposeError(t('master.expand.proposeEmpty'))
     } catch {
-      setProposeError('自动拆岗位没成功，稍后再试，或直接让总管定制班子。')
+      setProposeError(t('master.expand.proposeFailed'))
     } finally {
       setProposing(false)
     }
@@ -166,10 +168,10 @@ export function MasterExpandScreen({
           created.push(item.displayName)
           createdMembers.push({ name: item.displayName, duty: item.goal || item.displayName })
         } else {
-          failed.push({ name: item.displayName, reason: res.error || '没建成' })
+          failed.push({ name: item.displayName, reason: res.error || t('master.expand.failedReason') })
         }
       } catch {
-        failed.push({ name: item.displayName, reason: '没建成' })
+        failed.push({ name: item.displayName, reason: t('master.expand.failedReason') })
       }
     }
     setHiringTeam(false)
@@ -177,7 +179,7 @@ export function MasterExpandScreen({
     addCreated(created)
     if (created.length > 0) {
       setLastBatch({
-        teamName: '按目标拆出的新班子',
+        teamName: t('master.expand.teamNameAuto'),
         goal: goal.trim(),
         members: createdMembers,
       })
@@ -194,7 +196,7 @@ export function MasterExpandScreen({
       members: lastBatch.members,
     })
     if (!payload) {
-      setAlwaysOnMsg({ tone: 'error', text: '这批岗位里没有可开启常驻运转的岗位' })
+      setAlwaysOnMsg({ tone: 'error', text: t('master.expand.noAlwaysOn') })
       return
     }
     setAlwaysOnBusy(true)
@@ -204,16 +206,19 @@ export function MasterExpandScreen({
       if (res.ok) {
         setAlwaysOnMsg({
           tone: 'ok',
-          text: `已开启 7×24 常驻运转（${lastBatch.members.length} 个新岗位）：现在先跑第一轮，之后约每 ${ALWAYS_ON_INTERVAL_MINUTES} 分钟接一轮，全天候不停；产出会回报到总管对话，可在「待办」里暂停或撤销。`,
+          text: t('master.expand.alwaysOnStarted', {
+            count: lastBatch.members.length,
+            minutes: ALWAYS_ON_INTERVAL_MINUTES,
+          }),
         })
       } else {
         setAlwaysOnMsg({
           tone: 'error',
-          text: res.error || '常驻运转没开启成功，可以到「待办」里手动建',
+          text: res.error || t('master.expand.alwaysOnFailed'),
         })
       }
     } catch {
-      setAlwaysOnMsg({ tone: 'error', text: '常驻运转没开启成功，可以到「待办」里手动建' })
+      setAlwaysOnMsg({ tone: 'error', text: t('master.expand.alwaysOnFailed') })
     } finally {
       setAlwaysOnBusy(false)
     }
@@ -222,25 +227,30 @@ export function MasterExpandScreen({
   const hireText = (result: ExpandHireResult | undefined): string | null => {
     if (!result) return null
     const parts: string[] = []
-    if (result.created.length > 0)
-      parts.push(`建好了 ${result.created.join('、')}，已进你的在编清单`)
-    if (result.failed.length > 0) {
-      parts.push(`没建成 ${result.failed.map((f) => `${f.name}（${f.reason}）`).join('、')}`)
+    const listSep = t('master.expand.listSep')
+    if (result.created.length > 0) {
+      parts.push(t('master.expand.hireCreated', { names: result.created.join(listSep) }))
     }
-    return parts.join('；') || null
+    if (result.failed.length > 0) {
+      const failedItems = result.failed
+        .map((f) => t('master.expand.failedItem', { name: f.name, reason: f.reason }))
+        .join(listSep)
+      parts.push(t('master.expand.hireFailed', { items: failedItems }))
+    }
+    return parts.join(t('master.expand.partsSep')) || null
   }
 
   return (
     <PageShell
       colorScheme={colorScheme}
-      title="扩编"
+      title={t('master.expand.title')}
       onBack={onBack}
       actions={
         onRefresh ? (
           <HeaderIconButton
             icon={RefreshCw}
             onPress={onRefresh}
-            accessibilityLabel="刷新扩编清单"
+            accessibilityLabel={t('master.expand.refreshA11y')}
             colorScheme={colorScheme}
           />
         ) : undefined
@@ -256,33 +266,30 @@ export function MasterExpandScreen({
           }
         >
           <Text style={styles.note}>
-            {MASTER_EXPAND_KITS.length} 套现成班组 · 也可一句话说目标自动拆岗位。
-            {settled && !staffBlocked
-              ? ` 当前在编 ${staff.length} 个（不含总管）；同名岗位算已在位，不重复建。`
-              : ''}
+            {t('master.expand.noteBase', { count: MASTER_EXPAND_KITS.length })}
+            {settled && !staffBlocked ? t('master.expand.noteCurrent', { count: staff.length }) : ''}
           </Text>
 
           {!settled ? (
             <View style={styles.section}>
-              <Text style={styles.sectionText}>正在读在编花名册…</Text>
+              <Text style={styles.sectionText}>{t('master.expand.loadingRoster')}</Text>
             </View>
           ) : null}
 
           {staffBlocked ? (
             <ErrorState
-              message="在编花名册暂时读不到，先别建岗，免得重复建。"
+              message={t('master.expand.rosterError')}
               onRetry={onRefresh}
-              retryLabel="再试一次"
+              retryLabel={t('master.expand.retry')}
               colorScheme={colorScheme}
               dense
             />
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>一句话说目标：自动拆出一支新班子</Text>
+            <Text style={styles.sectionTitle}>{t('master.expand.goalTitle')}</Text>
             <Text style={styles.sectionText}>
-              说清要办成什么事，总管会拆出最多 {TEAM_MAX_AGENTS}{' '}
-              个岗位；看过再决定录用，不会自动建。
+              {t('master.expand.goalText', { max: TEAM_MAX_AGENTS })}
             </Text>
             <TextField
               colorScheme={colorScheme}
@@ -291,9 +298,9 @@ export function MasterExpandScreen({
               value={goal}
               onChangeText={setGoal}
               maxLength={300}
-              placeholder="比如：帮我把一个 AI 工具账号从 0 做到能接单"
+              placeholder={t('master.expand.goalPlaceholder')}
               placeholderTextColor={tk.text.secondary}
-              accessibilityLabel="扩编目标"
+              accessibilityLabel={t('master.expand.goalA11y')}
             />
             <View style={styles.actions}>
               <Button
@@ -302,20 +309,23 @@ export function MasterExpandScreen({
                 disabled={!goal.trim() || proposing}
                 onPress={() => void proposeTeam()}
               >
-                {proposing ? '正在拆岗位…' : '自动拆岗位'}
+                {proposing ? t('master.expand.proposing') : t('master.expand.propose')}
               </Button>
-              <Text style={styles.subNote}>约 15 秒 · 最多 {TEAM_MAX_AGENTS} 个岗位</Text>
+              <Text style={styles.subNote}>
+                {t('master.expand.proposeHint', { max: TEAM_MAX_AGENTS })}
+              </Text>
             </View>
             {proposing ? (
-              <Text style={styles.sectionText}>
-                总管正在按你的目标想岗位和职责，一般 15 秒左右，请稍等…
-              </Text>
+              <Text style={styles.sectionText}>{t('master.expand.proposeLoading')}</Text>
             ) : null}
             {proposeError ? <ErrorToast message={proposeError} /> : null}
             {proposals.length > 0 ? (
               <View style={styles.mutedBox}>
                 <Text style={styles.sectionTitle}>
-                  拆出 {proposals.length} 个岗位 · 缺 {teamMissing.length} 个
+                  {t('master.expand.proposalsSummary', {
+                    total: proposals.length,
+                    missing: teamMissing.length,
+                  })}
                 </Text>
                 {proposals.map((item, index) => {
                   const onDuty = existing.has(item.displayName)
@@ -330,7 +340,7 @@ export function MasterExpandScreen({
                       </View>
                       <View style={onDuty ? styles.badgeOk : styles.badgeWarn}>
                         <Text style={onDuty ? styles.badgeOkText : styles.badgeWarnText}>
-                          {onDuty ? '已在位' : '新岗位'}
+                          {onDuty ? t('master.expand.onDuty') : t('master.expand.newRole')}
                         </Text>
                       </View>
                     </View>
@@ -344,10 +354,12 @@ export function MasterExpandScreen({
                       disabled={hiringTeam}
                       onPress={() => void hireTeam()}
                     >
-                      {hiringTeam ? '正在建岗…' : `全部录用（建 ${teamMissing.length} 个岗）`}
+                      {hiringTeam
+                        ? t('master.expand.hiring')
+                        : t('master.expand.hireAll', { count: teamMissing.length })}
                     </Button>
                   ) : (
-                    <Text style={styles.sectionText}>这些岗位都已在位</Text>
+                    <Text style={styles.sectionText}>{t('master.expand.allOnDuty')}</Text>
                   )}
                 </View>
                 {teamResult && hireText(teamResult) ? (
@@ -378,7 +390,7 @@ export function MasterExpandScreen({
                       </View>
                       <View style={onDuty ? styles.badgeOk : styles.badgeWarn}>
                         <Text style={onDuty ? styles.badgeOkText : styles.badgeWarnText}>
-                          {onDuty ? '已在位' : '缺岗'}
+                          {onDuty ? t('master.expand.onDuty') : t('master.expand.missingRole')}
                         </Text>
                       </View>
                     </View>
@@ -389,7 +401,10 @@ export function MasterExpandScreen({
                 ) : null}
                 <View style={styles.actions}>
                   <Text style={styles.subNote}>
-                    已配 {kit.roles.length - missing.length} / {kit.roles.length} 个岗
+                    {t('master.expand.kitProgress', {
+                      done: kit.roles.length - missing.length,
+                      total: kit.roles.length,
+                    })}
                   </Text>
                   {missing.length > 0 ? (
                     <Button
@@ -398,10 +413,12 @@ export function MasterExpandScreen({
                       disabled={busyKit !== null}
                       onPress={() => void hire(kit)}
                     >
-                      {busy ? '正在建岗…' : `补齐缺的 ${missing.length} 个岗位`}
+                      {busy
+                        ? t('master.expand.hiring')
+                        : t('master.expand.fillMissing', { count: missing.length })}
                     </Button>
                   ) : (
-                    <Text style={styles.sectionText}>这套已齐</Text>
+                    <Text style={styles.sectionText}>{t('master.expand.kitComplete')}</Text>
                   )}
                 </View>
               </View>
@@ -409,7 +426,7 @@ export function MasterExpandScreen({
           })}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>下一步</Text>
+            <Text style={styles.sectionTitle}>{t('master.expand.nextTitle')}</Text>
             <View style={styles.actions}>
               {createdAll.length > 0 && onAskMaster ? (
                 <Button
@@ -417,7 +434,7 @@ export function MasterExpandScreen({
                   size="sm"
                   onPress={() => onAskMaster(firstOrderPrompt(createdAll))}
                 >
-                  让总管给刚建好的 {createdAll.length} 个新岗位派第一单
+                  {t('master.expand.firstOrder', { count: createdAll.length })}
                 </Button>
               ) : null}
               {lastBatch && lastBatch.members.length > 0 && onStartAlwaysOn ? (
@@ -428,15 +445,15 @@ export function MasterExpandScreen({
                   onPress={() => void startAlwaysOn()}
                 >
                   {alwaysOnBusy
-                    ? '正在开启 7×24 常驻运转…'
+                    ? t('master.expand.alwaysOnBusy')
                     : alwaysOnMsg?.tone === 'ok'
-                      ? '7×24 常驻运转已开启'
-                      : `7×24 常驻开工（${lastBatch.members.length} 个新岗位）`}
+                      ? t('master.expand.alwaysOnDone')
+                      : t('master.expand.alwaysOnStart', { count: lastBatch.members.length })}
                 </Button>
               ) : null}
               {onAskMaster ? (
                 <Button variant="tertiary" size="sm" onPress={() => onAskMaster(EXPAND_PROMPT)}>
-                  不套模板：让总管按我的目标定制班子
+                  {t('master.expand.customTeam')}
                 </Button>
               ) : null}
             </View>
