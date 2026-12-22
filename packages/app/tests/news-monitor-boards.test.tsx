@@ -9,6 +9,16 @@ import { NEWS_RESET_PROVIDERS, NEWS_RESET_STATUS_LABELS } from '@ihui/shared/new
 import { openExternal } from '@ihui/ui-native'
 import { NewsEngineBoard } from '../src/features/news/NewsEngineBoard'
 import { NewsResetsBoard } from '../src/features/news/NewsResetsBoard'
+import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
+
+const dict = zhCN as Record<string, unknown>
+const t = (key: string, params?: Record<string, string | number>): string => {
+  let cur: unknown = dict
+  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  const raw = typeof cur === 'string' ? cur : key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 
 const engine = {
   generatedAt: '2026-12-21T08:00:00Z',
@@ -223,7 +233,7 @@ vi.mock('react-native', () => ({
 
 describe('RN 信源雷达与额度重置日历', () => {
   it('信源雷达展示统计、聚簇、最新入库与信源，并可打开原文', () => {
-    const { container } = render(createElement(NewsEngineBoard))
+    const { container } = render(createElement(NewsEngineBoard, { t }))
     const text = container.textContent || ''
     expect(text).toContain('AI 信源雷达')
     expect(text).toContain('30/30')
@@ -233,7 +243,7 @@ describe('RN 信源雷达与额度重置日历', () => {
     expect(text).toContain('已入库 12 条')
 
     const clusterBtn = Array.from(container.querySelectorAll('button')).find(
-      (btn) => btn.textContent === '查看代表报道',
+      (btn) => btn.textContent === '阅读代表报道',
     )
     expect(clusterBtn).toBeTruthy()
     fireEvent.click(clusterBtn as Element)
@@ -242,7 +252,7 @@ describe('RN 信源雷达与额度重置日历', () => {
 
   it('额度重置日历展示统计预测、事件帖文与跨服务时间线', () => {
     const onOpenLink = vi.fn()
-    const { container } = render(createElement(NewsResetsBoard, { onOpenLink }))
+    const { container } = render(createElement(NewsResetsBoard, { onOpenLink, t }))
     const text = container.textContent || ''
     expect(text).toContain('AI 额度重置日历')
     expect(text).toContain('Codex 周度重置')

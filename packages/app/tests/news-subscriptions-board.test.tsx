@@ -7,6 +7,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import { normalizeNewsFeedsDirectory } from '@ihui/shared/news'
 import { NewsSubscriptionsBoard } from '../src/features/news/NewsSubscriptionsBoard'
+import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
+
+const dict = zhCN as Record<string, unknown>
+const t = (key: string, params?: Record<string, string | number>): string => {
+  let cur: unknown = dict
+  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  const raw = typeof cur === 'string' ? cur : key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 
 const directory = normalizeNewsFeedsDirectory({
   type: 'feeds',
@@ -95,7 +105,7 @@ describe('RN 订阅中心', () => {
     const onCopy = vi.fn(() => true)
     const onOpenLink = vi.fn()
     const { container } = render(
-      createElement(NewsSubscriptionsBoard, { onCopy, onOpenLink }),
+      createElement(NewsSubscriptionsBoard, { onCopy, onOpenLink, t }),
     )
     const text = container.textContent || ''
     expect(text).toContain('精选情报')

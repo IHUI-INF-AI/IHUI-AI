@@ -7,6 +7,16 @@ import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render } from '@testing-library/react'
 import { NewsAgentBoard } from '../src/features/news/NewsAgentBoard'
 import { NewsLeaderboardBoard } from '../src/features/news/NewsLeaderboardBoard'
+import zhCN from '../../i18n/messages/mobile-rn/zh-CN.json'
+
+const dict = zhCN as Record<string, unknown>
+const t = (key: string, params?: Record<string, string | number>): string => {
+  let cur: unknown = dict
+  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  const raw = typeof cur === 'string' ? cur : key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 
 const boardEntry = {
   id: 'entry-1',
@@ -102,7 +112,7 @@ vi.mock('react-native', () => ({
 describe('RN Agent 接入中心与 AI 模型榜', () => {
   it('Agent 接入中心展示版本与 MCP 工具数，切换面板并复制命令', () => {
     const onCopy = vi.fn(() => true)
-    const { container } = render(createElement(NewsAgentBoard, { onCopy }))
+    const { container } = render(createElement(NewsAgentBoard, { onCopy, t }))
     const text = container.textContent || ''
     expect(text).toContain('Agent 接入中心')
     expect(text).toContain('API v3.6.0')
@@ -117,7 +127,7 @@ describe('RN Agent 接入中心与 AI 模型榜', () => {
     expect(String(onCopy.mock.calls[0]?.[0])).toContain('/news/agent/install.sh')
 
     const mcpTab = Array.from(container.querySelectorAll('button')).find(
-      (btn) => btn.textContent === 'MCP 服务',
+      (btn) => btn.textContent === 'MCP',
     )
     expect(mcpTab).toBeTruthy()
     fireEvent.click(mcpTab as Element)
@@ -127,9 +137,9 @@ describe('RN Agent 接入中心与 AI 模型榜', () => {
   })
 
   it('AI 模型榜展示综合榜、能力画像与九源权威榜', () => {
-    const { container } = render(createElement(NewsLeaderboardBoard))
+    const { container } = render(createElement(NewsLeaderboardBoard, { t }))
     let text = container.textContent || ''
-    expect(text).toContain('AI 模型榜')
+    expect(text).toContain('模型榜')
     expect(text).toContain('Claude 4.5')
     expect(text).toContain('#1')
     expect(text).toContain('Anthropic')
@@ -144,17 +154,17 @@ describe('RN Agent 接入中心与 AI 模型榜', () => {
     expect(text).toContain('95')
 
     const authTab = Array.from(container.querySelectorAll('button')).find(
-      (btn) => btn.textContent === '九源权威榜',
+      (btn) => btn.textContent === '全球权威榜',
     )
     expect(authTab).toBeTruthy()
     fireEvent.click(authTab as Element)
     text = container.textContent || ''
-    expect(text).toContain('九源全球权威模型榜')
+    expect(text).toContain('全球模型榜')
     expect(text).toContain('GPT-5')
     expect(text).toContain('98.5')
 
     const boardTab = Array.from(container.querySelectorAll('button')).find(
-      (btn) => btn.textContent === '平台榜',
+      (btn) => btn.textContent === '更多分榜',
     )
     expect(boardTab).toBeTruthy()
     fireEvent.click(boardTab as Element)
