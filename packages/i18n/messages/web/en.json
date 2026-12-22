@@ -20280,7 +20280,8 @@
       "platformModels": "{count} models",
       "emptyPersonalTitle": "No personal API configuration under your account",
       "emptyPersonalDesc": "Shared platform channels are shown above. Add your own key below if needed. No platform fees."
-    }
+    },
+    "loginRequired": "Sign in to manage model providers and API keys"
   },
   "market": {
     "allCapabilities": "All Capabilities",
@@ -24919,7 +24920,11 @@
         "judge": "Judge Model (fusion strategy)",
         "name": "Chain Name",
         "strategy": "Strategy",
-        "loginPrompt": "Please log in first to view my gateway Combo chain"
+        "loginPrompt": "Please log in first to view my gateway Combo chain",
+        "unknownError": "Operation failed, please try again later",
+        "strategyPriority": "Priority",
+        "strategyCheapest": "Lowest cost",
+        "strategyFusion": "Fusion judge"
       },
       "compaction": {
         "compressed": "Compacted Tokens",
@@ -25040,7 +25045,8 @@
         "compaction": "Token Compaction",
         "providers": "Provider Health"
       },
-      "title": "AI Gateway Dashboard"
+      "title": "AI Gateway Dashboard",
+      "loginRequired": "Sign in to manage gateway providers, combo chains, and context compaction"
     },
     "history": {
       "empty": "No login records",
@@ -25377,7 +25383,10 @@
     "authorizationsLoginRequired": "Please sign in to view sign-in sessions",
     "securityLogLoginRequired": "Please sign in to view the security log",
     "loginSecurityLoginRequired": "Please sign in to manage sign-in security",
-    "dataExportLoginRequired": "Please sign in to export your personal data"
+    "dataExportLoginRequired": "Please sign in to export your personal data",
+    "billing": {
+      "loginRequired": "Sign in to view billing rules, usage, and invoices"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",

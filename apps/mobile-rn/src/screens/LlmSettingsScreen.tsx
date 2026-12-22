@@ -24,10 +24,10 @@ import {
 import { BYOK_PROVIDERS } from '@ihui/rn-app/features/llm-settings/byok-providers'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
-
 
 interface UserLlmProvider {
   id: number
@@ -38,6 +38,7 @@ interface UserLlmProvider {
 
 function LlmSettingsScreen() {
   const { t } = useI18n()
+  const { ready, user } = useAuth()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp<RootStackParamList>>()
 
@@ -54,6 +55,12 @@ function LlmSettingsScreen() {
   const [actionPending, setActionPending] = useState(false)
 
   const load = useCallback(async () => {
+    if (!user) {
+      setProviders([])
+      setError(t('llmSettings.loginRequired'))
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError(null)
     try {
@@ -71,13 +78,15 @@ function LlmSettingsScreen() {
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [t, user])
 
   useEffect(() => {
+    if (!ready) return
     void load()
-  }, [load])
+  }, [ready, load])
 
   const onVerify = useCallback(async () => {
+    if (!user) return
     if (step === 0) {
       setStep(1)
       return
@@ -111,9 +120,10 @@ function LlmSettingsScreen() {
     } finally {
       setActionPending(false)
     }
-  }, [step, selectedCode, apiKey])
+  }, [step, selectedCode, apiKey, user])
 
   const onActivate = useCallback(async () => {
+    if (!user) return
     const selected = BYOK_PROVIDERS.find((p) => p.code === selectedCode)
     if (!selected) return
     setActionPending(true)
@@ -135,7 +145,7 @@ function LlmSettingsScreen() {
     } finally {
       setActionPending(false)
     }
-  }, [selectedCode, apiKey, load, t])
+  }, [selectedCode, apiKey, load, t, user])
 
   const closeWizard = useCallback(() => {
     setWizardOpen(false)
@@ -160,7 +170,7 @@ function LlmSettingsScreen() {
         baseUrl,
         defaultModelId,
       }))}
-      wizardOpen={wizardOpen}
+      wizardOpen={wizardOpen && Boolean(user)}
       wizardStep={step}
       selectedCode={selectedCode}
       apiKey={apiKey}
@@ -169,7 +179,13 @@ function LlmSettingsScreen() {
       actionPending={actionPending}
       onRetry={() => void load()}
       onNext={() => setStep(1)}
-      onWizardOpen={() => setWizardOpen(true)}
+      onWizardOpen={() => {
+        if (!user) {
+          setError(t('llmSettings.loginRequired'))
+          return
+        }
+        setWizardOpen(true)
+      }}
       onWizardClose={closeWizard}
       onSelectProvider={setSelectedCode}
       onApiKeyChange={setApiKey}

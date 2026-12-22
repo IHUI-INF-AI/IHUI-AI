@@ -6042,7 +6042,8 @@
     "empty": "No providers configured",
     "emptyDesc": "Tap the wizard to set up an API key in 4 steps",
     "enabled": "Enabled",
-    "disabled": "Disabled"
+    "disabled": "Disabled",
+    "loginRequired": "Sign in to manage model providers and API keys"
   },
   "byok": {
     "fab": "Quick setup",

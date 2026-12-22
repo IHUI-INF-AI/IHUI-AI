@@ -9,7 +9,6 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { fetchCombos, createCombo, deleteCombo } from '@ihui/api-client'
 import {
   Button,
@@ -34,10 +33,17 @@ import {
 import { Loader2, Plus } from 'lucide-react'
 
 import type { ComboChain, ComboStrategy } from './types'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 const STRATEGIES: ComboStrategy[] = ['priority', 'cheapest', 'fusion']
+
+const STRATEGY_LABEL_KEY: Record<ComboStrategy, string> = {
+  priority: 'strategyPriority',
+  cheapest: 'strategyCheapest',
+  fusion: 'strategyFusion',
+}
 
 const STRATEGY_BADGE: Record<ComboStrategy, string> = {
   priority: 'border-transparent bg-violet-500/15 text-violet-600 dark:text-violet-500',
@@ -47,12 +53,13 @@ const STRATEGY_BADGE: Record<ComboStrategy, string> = {
 
 export function CombosTab() {
   const t = useTranslations('settings.gateway.combos')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['gateway-combos'],
     queryFn: fetchCombos,
     enabled: allow,
@@ -69,7 +76,7 @@ export function CombosTab() {
       qc.invalidateQueries({ queryKey: ['gateway-combos'] })
       setCreateOpen(false)
     },
-    onError: (e: unknown) => toast.error(errorMessageOr(e, 'Error')),
+    onError: (e: unknown) => toast.error(errorMessageOr(e, t('unknownError'))),
   })
 
   const deleteMut = useMutation({
@@ -79,72 +86,92 @@ export function CombosTab() {
       qc.invalidateQueries({ queryKey: ['gateway-combos'] })
       setDeleteTarget(null)
     },
-    onError: (e: unknown) => toast.error(errorMessageOr(e, 'Error')),
+    onError: (e: unknown) => toast.error(errorMessageOr(e, t('unknownError'))),
   })
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
-        <Button size="sm" onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-1 h-4 w-4" />
-          {t('create')}
-        </Button>
-      </div>
-
-      {!allow ? (
+      {!ready ? (
+        <div className="empty-state-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span>{tc('loading')}</span>
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={t('loginPrompt')} />
       ) : (
         <>
-          {isLoading && (
-            <div className="empty-state-center">
-              <Loader2 className="h-4 w-4 animate-spin" />
-            </div>
-          )}
-
-          {!isLoading && combos.length === 0 && (
-            <p className="py-8 text-center text-label text-muted-foreground">{t('empty')}</p>
-          )}
-
-          <div className="space-y-2">
-            {combos.map((c) => (
-              <Card key={c.name}>
-                <CardContent className="min-[640px]:p-3 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2">
-                        <p className="text-body font-medium">{c.name}</p>
-                        <Badge className={STRATEGY_BADGE[c.strategy]}>{c.strategy}</Badge>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {c.chain.map((m) => (
-                          <Badge key={m} variant="secondary" className="text-size-caption">
-                            {m}
-                          </Badge>
-                        ))}
-                      </div>
-                      {c.strategy === 'fusion' && c.judge && (
-                        <p className="text-size-caption text-muted-foreground">
-                          judge: <span className="text-foreground">{c.judge}</span>
-                        </p>
-                      )}
-                      {c.description && (
-                        <p className="text-size-caption text-muted-foreground">{c.description}</p>
-                      )}
-                    </div>
-                    <RowDeleteButton
-                      aria-label={`删除组合套餐 ${c.name}`}
-                      size="xs"
-                      variant="ghost"
-                      className="shrink-0 px-2 text-label text-muted-foreground hover:text-red-600"
-                      onClick={() => setDeleteTarget(c)}
-                      tone="default"
-                      iconClassName="h-3.5 w-3.5"
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+          <div className="flex justify-end">
+            <Button size="sm" onClick={() => setCreateOpen(true)}>
+              <Plus className="mr-1 h-4 w-4" />
+              {t('create')}
+            </Button>
           </div>
+
+          {isError ? (
+            <ErrorState
+              message={tc('loadFailed')}
+              hint={errorMessageOr(error, t('unknownError'))}
+              onRetry={() => void refetch()}
+              retryLabel={tc('retry')}
+            />
+          ) : (
+            <>
+              {isLoading && (
+                <div className="empty-state-center">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                </div>
+              )}
+
+              {!isLoading && combos.length === 0 && (
+                <p className="py-8 text-center text-label text-muted-foreground">{t('empty')}</p>
+              )}
+
+              <div className="space-y-2">
+                {combos.map((c) => (
+                  <Card key={c.name}>
+                    <CardContent className="min-[640px]:p-3 p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2">
+                            <p className="text-body font-medium">{c.name}</p>
+                            <Badge className={STRATEGY_BADGE[c.strategy]}>
+                              {t(STRATEGY_LABEL_KEY[c.strategy])}
+                            </Badge>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {c.chain.map((m) => (
+                              <Badge key={m} variant="secondary" className="text-size-caption">
+                                {m}
+                              </Badge>
+                            ))}
+                          </div>
+                          {c.strategy === 'fusion' && c.judge && (
+                            <p className="text-size-caption text-muted-foreground">
+                              judge: <span className="text-foreground">{c.judge}</span>
+                            </p>
+                          )}
+                          {c.description && (
+                            <p className="text-size-caption text-muted-foreground">
+                              {c.description}
+                            </p>
+                          )}
+                        </div>
+                        <RowDeleteButton
+                          aria-label={`${t('delete')} ${c.name}`}
+                          size="xs"
+                          variant="ghost"
+                          className="shrink-0 px-2 text-label text-muted-foreground hover:text-red-600"
+                          onClick={() => setDeleteTarget(c)}
+                          tone="default"
+                          iconClassName="h-3.5 w-3.5"
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -165,7 +192,7 @@ export function CombosTab() {
           </DialogHeader>
           <DialogFooter>
             <Button variant="tertiary" size="sm" onClick={() => setDeleteTarget(null)}>
-              Cancel
+              {tc('cancel')}
             </Button>
             <Button
               variant="destructive"
@@ -202,6 +229,7 @@ function CreateComboDialog({
   onSubmit: (v: FormValues) => void
 }) {
   const t = useTranslations('settings.gateway.combos')
+  const tc = useTranslations('common')
 
   const [name, setName] = React.useState('')
   const [strategy, setStrategy] = React.useState<ComboStrategy>('priority')
@@ -260,7 +288,7 @@ function CreateComboDialog({
               <SelectContent>
                 {STRATEGIES.map((s) => (
                   <SelectItem key={s} value={s}>
-                    {s}
+                    {t(STRATEGY_LABEL_KEY[s])}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -293,7 +321,7 @@ function CreateComboDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="tertiary" size="sm" onClick={() => onOpenChange(false)}>
-              Cancel
+              {tc('cancel')}
             </Button>
             <Button type="submit" size="sm" disabled={submitting}>
               {submitting && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}

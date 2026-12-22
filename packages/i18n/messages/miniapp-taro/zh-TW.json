@@ -3333,7 +3333,8 @@
     "empty": "還沒有配置服務商",
     "emptyDesc": "點擊右上角嚮導,4 步配置 API Key",
     "enabled": "已啟用",
-    "disabled": "已停用"
+    "disabled": "已停用",
+    "loginRequired": "登入後管理模型供應商與密鑰"
   },
   "byok": {
     "fab": "快速配置",

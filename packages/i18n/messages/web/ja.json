@@ -20314,7 +20314,8 @@
       "platformModels": "モデル {count} 件",
       "emptyPersonalTitle": "このアカウントに個人 API 設定はまだありません",
       "emptyPersonalDesc": "プラットフォーム共通チャネルは上に表示されています。必要に応じて下から個人キーを追加できます。プラットフォーム手数料はかかりません。"
-    }
+    },
+    "loginRequired": "ログインするとモデルプロバイダーと API キーを管理できます"
   },
   "market": {
     "allCapabilities": "すべての機能",
@@ -24743,7 +24744,11 @@
         "judge": "Judgeモデル(fusion戦略)",
         "name": "チェーン名",
         "strategy": "戦略",
-        "loginPrompt": "ゲートウェイ コンボ チェーンを表示するには、まずログインしてください"
+        "loginPrompt": "ゲートウェイ コンボ チェーンを表示するには、まずログインしてください",
+        "unknownError": "操作に失敗しました。しばらくしてから再度お試しください",
+        "strategyPriority": "優先順位",
+        "strategyCheapest": "最安コスト",
+        "strategyFusion": "融合判定"
       },
       "compaction": {
         "compressed": "圧縮後Token",
@@ -24864,7 +24869,8 @@
         "compaction": "Token圧縮",
         "providers": "Provider状態"
       },
-      "title": "AIゲートウェイダッシュボード"
+      "title": "AIゲートウェイダッシュボード",
+      "loginRequired": "ログインするとゲートウェイプロバイダー、組み合わせチェーン、コンテキスト圧縮を管理できます"
     },
     "history": {
       "empty": "ログインはありません",
@@ -25201,7 +25207,10 @@
     "authorizationsLoginRequired": "ログインセッションを表示するにはログインしてください",
     "securityLogLoginRequired": "セキュリティログを表示するにはログインしてください",
     "loginSecurityLoginRequired": "ログインセキュリティを管理するにはログインしてください",
-    "dataExportLoginRequired": "個人データをエクスポートするにはログインしてください"
+    "dataExportLoginRequired": "個人データをエクスポートするにはログインしてください",
+    "billing": {
+      "loginRequired": "ログインすると料金ルール、利用量、請求書を確認できます"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",

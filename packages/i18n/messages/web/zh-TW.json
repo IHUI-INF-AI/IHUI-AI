@@ -20295,7 +20295,8 @@
       "platformModels": "{count} 個模型",
       "emptyPersonalTitle": "你名下還沒有個人 API 設定",
       "emptyPersonalDesc": "平臺公共通道已在上方顯示；下方可繼續新增自己的金鑰，平臺不收手續費。"
-    }
+    },
+    "loginRequired": "登入後管理模型供應商與密鑰"
   },
   "market": {
     "allCapabilities": "全部能力",
@@ -24934,7 +24935,11 @@
         "judge": "Judge 模型(fusion 策略)",
         "name": "鏈名",
         "strategy": "策略",
-        "loginPrompt": "請先登入後查看我的閘道 Combo 鏈"
+        "loginPrompt": "請先登入後查看我的閘道 Combo 鏈",
+        "unknownError": "操作失敗，請稍後重試",
+        "strategyPriority": "優先級",
+        "strategyCheapest": "最低成本",
+        "strategyFusion": "融合裁決"
       },
       "compaction": {
         "compressed": "壓縮後 Token",
@@ -25055,7 +25060,8 @@
         "compaction": "Token 壓縮",
         "providers": "Provider 健康"
       },
-      "title": "AI 網關"
+      "title": "AI 網關",
+      "loginRequired": "登入後管理閘道供應商、組合套餐與上下文壓縮設定"
     },
     "history": {
       "empty": "暫無登錄記錄",
@@ -25392,7 +25398,10 @@
     "authorizationsLoginRequired": "請先登入後查看登入會話",
     "securityLogLoginRequired": "請先登入後查看安全日誌",
     "loginSecurityLoginRequired": "請先登入後管理登入安全",
-    "dataExportLoginRequired": "請先登入後匯出個人資料"
+    "dataExportLoginRequired": "請先登入後匯出個人資料",
+    "billing": {
+      "loginRequired": "登入後查看計費規則、用量與發票記錄"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",

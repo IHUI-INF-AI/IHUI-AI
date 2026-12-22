@@ -28,7 +28,7 @@ import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { BarChart3, Receipt, ScrollText } from 'lucide-react'
+import { BarChart3, Loader2, Receipt, ScrollText } from 'lucide-react'
 
 import {
   Badge,
@@ -58,7 +58,7 @@ import { CreditsHeatmapCard } from '@/components/billing/credits-heatmap-card'
 import { InvoicesTab } from './InvoicesTab'
 import { PAGE_SIZE } from './helpers'
 import type { InvoiceApplication } from './types'
-import { PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createCurrencyFormatter, createNumberFormatter } from '@/lib/format'
 import { createDateFormatter } from '@/lib/date-format'
@@ -103,8 +103,9 @@ function formatFactor(n: number): string {
 
 export default function BillingPage() {
   const t = useTranslations('settings')
-  // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的挂载请求
+  const { ready, allow } = useAuthGate()
   const locale = useLocale()
   const [invoicePage, setInvoicePage] = React.useState(1)
 
@@ -189,6 +190,25 @@ export default function BillingPage() {
     [aiUsageQuery.data],
   )
 
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {t('billingLoading')}
+        </p>
+      </PageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <PageShell className="space-y-4">
+        <AuthGatePrompt message={t('billing.loginRequired')} />
+      </PageShell>
+    )
+  }
+
   return (
     <PageShell className="space-y-4">
       {/* ===== 计费规则区(价格公示透明面) ===== */}
@@ -217,7 +237,7 @@ export default function BillingPage() {
               message={t('billing.loadFailed')}
               hint={errorMessageOr(rulesQuery.error, undefined)}
               onRetry={() => void rulesQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
             />
           ) : (rulesQuery.data?.length ?? 0) === 0 ? (
             /* 空态 = 存量默认口径提示(没有自定义规则不代表不计费) */
@@ -336,7 +356,7 @@ export default function BillingPage() {
               message={t('billing.usageLoadFailed')}
               hint={errorMessageOr(aiUsageQuery.error, undefined)}
               onRetry={() => void aiUsageQuery.refetch()}
-              retryLabel="重试"
+              retryLabel={tc('retry')}
             />
           ) : null}
 
@@ -453,6 +473,8 @@ export default function BillingPage() {
             currencyFmt={currencyFmt}
             dateFmt={dateFmt}
             onPageChange={setInvoicePage}
+            onRetry={() => void invoicesQuery.refetch()}
+            retryLabel={tc('retry')}
           />
         </CardContent>
       </Card>

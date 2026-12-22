@@ -28,6 +28,7 @@ import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { PortalPanel } from '@/components/feedback/portal-panel'
+import { AuthGatePrompt } from '@/components/common'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -88,8 +89,8 @@ export default function UserLlmConfigsPage() {
   const tV2 = useTranslations('llmSettings.v2')
   const tc = useTranslations('common')
   const qc = useQueryClient()
-  // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的挂载请求
+  const { ready, allow } = useAuthGate()
 
   // 选中的 group('__all__' | '__ungrouped__' | groupCode)
   const [activeGroup, setActiveGroup] = React.useState('__all__')
@@ -145,6 +146,7 @@ export default function UserLlmConfigsPage() {
   const searchParams = useSearchParams()
   const prefilledRef = React.useRef(false)
   React.useEffect(() => {
+    if (!allow) return
     const encoded = searchParams.get('prefill')
     if (!encoded || prefilledRef.current) return
     prefilledRef.current = true
@@ -157,7 +159,7 @@ export default function UserLlmConfigsPage() {
     } catch {
       // 解码失败,忽略
     }
-  }, [searchParams])
+  }, [searchParams, allow])
 
   // 加载 provider 列表
   const { data, isLoading, isError, refetch } = useQuery({
@@ -313,6 +315,28 @@ export default function UserLlmConfigsPage() {
     qc.invalidateQueries({ queryKey: ['v2-providers'] })
     qc.invalidateQueries({ queryKey: ['v2-models'] })
     qc.invalidateQueries({ queryKey: ['v2-provider-balance'] })
+  }
+
+  if (!ready || !allow) {
+    return (
+      <Container maxWidth="xl" padding={false} className="px-4 py-4 space-y-5">
+        <header className="space-y-1">
+          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+            <KeyRound className="h-6 w-6 shrink-0 text-primary" />
+            <span className="truncate">{t('title')}</span>
+          </h1>
+          <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+        </header>
+        {!ready ? (
+          <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {tc('loading')}
+          </p>
+        ) : (
+          <AuthGatePrompt message={t('loginRequired')} />
+        )}
+      </Container>
+    )
   }
 
   return (

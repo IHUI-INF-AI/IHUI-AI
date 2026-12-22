@@ -8,8 +8,8 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { useTranslations, useLocale } from 'next-intl'
+import { toast } from '@/components/common'
 import {
   cleanupSyncHistory,
   fetchModelSyncHealth,
@@ -121,15 +121,17 @@ export function SyncHealthPanel() {
 // F4.4 同步历史时间轴(默认折叠,展开时拉取最近 10 条)
 export function SyncHistoryTimeline() {
   const tm = useTranslations('settings.gateway.modelSync')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   const [open, setOpen] = React.useState(false)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['model-sync-history'],
     queryFn: () => fetchModelSyncHistory(10),
     enabled: open,
     staleTime: 30_000,
   })
 
-  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTimeSeconds'), [])
+  const timeFmt = React.useMemo(() => createDateFormatter(locale, 'monthDayTimeSeconds'), [locale])
 
   return (
     <div>
@@ -153,9 +155,14 @@ export function SyncHistoryTimeline() {
               {tm('loading')}
             </div>
           ) : error ? (
-            <p className="py-2 text-label text-red-600 dark:text-red-500">
-              {errorMessageOr(error, tm('loadFailed'))}
-            </p>
+            <div className="flex items-center gap-2 py-2">
+              <p className="text-label text-red-600 dark:text-red-500">
+                {errorMessageOr(error, tm('loadFailed'))}
+              </p>
+              <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                {tc('retry')}
+              </Button>
+            </div>
           ) : data && data.length > 0 ? (
             data.map((rec) => <SyncHistoryItem key={rec.id} rec={rec} timeFmt={timeFmt} />)
           ) : (
@@ -250,13 +257,7 @@ export function SummaryCard({
 
 // v4 3.1:重新启用按钮(用于 SyncHealthPanel 中永久禁用的 provider)
 // 点击 → 确认 Dialog → 调 resetProviderSync → toast + invalidate health query
-function ResetProviderButton({
-  provider,
-  disabled,
-}: {
-  provider: string
-  disabled?: boolean
-}) {
+function ResetProviderButton({ provider, disabled }: { provider: string; disabled?: boolean }) {
   const tm = useTranslations('settings.gateway.modelSync')
   const queryClient = useQueryClient()
   const [open, setOpen] = React.useState(false)
@@ -407,10 +408,12 @@ export function SyncConfigPanel() {
 // v4 3.3:聚合统计卡片(7/30/90 天切换 + 指标网格 + by_provider 表)
 export function SyncStatsCard() {
   const tm = useTranslations('settings.gateway.modelSync')
+  const tc = useTranslations('common')
+  const locale = useLocale()
   // 登录态门:未登录不发注定 401 的挂载请求
   const { allow } = useAuthGate()
   const [days, setDays] = React.useState<7 | 30 | 90>(7)
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['model-sync-stats', days],
     queryFn: () => fetchSyncStats(days),
     staleTime: 60_000,
@@ -423,7 +426,7 @@ export function SyncStatsCard() {
     { value: 90, label: tm('last90days') },
   ]
 
-  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTime'), [])
+  const timeFmt = React.useMemo(() => createDateFormatter(locale, 'monthDayTime'), [locale])
 
   return (
     <Card>
@@ -450,9 +453,14 @@ export function SyncStatsCard() {
             {tm('loading')}
           </div>
         ) : error ? (
-          <p className="py-2 text-label text-red-600 dark:text-red-500">
-            {errorMessageOr(error, tm('loadFailed'))}
-          </p>
+          <div className="flex items-center gap-2 py-2">
+            <p className="text-label text-red-600 dark:text-red-500">
+              {errorMessageOr(error, tm('loadFailed'))}
+            </p>
+            <Button size="sm" variant="outline" onClick={() => void refetch()}>
+              {tc('retry')}
+            </Button>
+          </div>
         ) : data ? (
           <SyncStatsGrid data={data} timeFmt={timeFmt} />
         ) : null}
@@ -461,13 +469,7 @@ export function SyncStatsCard() {
   )
 }
 
-function SyncStatsGrid({
-  data,
-  timeFmt,
-}: {
-  data: SyncStatsResult
-  timeFmt: Intl.DateTimeFormat
-}) {
+function SyncStatsGrid({ data, timeFmt }: { data: SyncStatsResult; timeFmt: Intl.DateTimeFormat }) {
   const tm = useTranslations('settings.gateway.modelSync')
   const successRatePct = (data.success_rate * 100).toFixed(1)
   const rateTone = data.success_rate > 0.9 ? 'emerald' : data.success_rate > 0.7 ? 'amber' : 'red'

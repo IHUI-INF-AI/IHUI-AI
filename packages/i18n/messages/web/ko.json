@@ -20314,7 +20314,8 @@
       "platformModels": "모델 {count}개",
       "emptyPersonalTitle": "이 계정에 아직 개인 API 설정이 없습니다",
       "emptyPersonalDesc": "플랫폼 공용 채널은 위에 표시됩니다. 아래에서 개인 키를 추가할 수 있으며 플랫폼 수수료는 없습니다."
-    }
+    },
+    "loginRequired": "로그인 후 모델 공급자와 API 키를 관리할 수 있습니다"
   },
   "market": {
     "allCapabilities": "모든 기능",
@@ -24743,7 +24744,11 @@
         "judge": "Judge 모델 (fusion 전략)",
         "name": "체인 이름",
         "strategy": "전략",
-        "loginPrompt": "내 게이트웨이 콤보 체인을 보려면 먼저 로그인하세요."
+        "loginPrompt": "내 게이트웨이 콤보 체인을 보려면 먼저 로그인하세요.",
+        "unknownError": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요",
+        "strategyPriority": "우선순위",
+        "strategyCheapest": "최저 비용",
+        "strategyFusion": "융합 판정"
       },
       "compaction": {
         "compressed": "압축 후 Token",
@@ -24864,7 +24869,8 @@
         "compaction": "Token 압축",
         "providers": "Provider 상태"
       },
-      "title": "AI 게이트웨이 대시보드"
+      "title": "AI 게이트웨이 대시보드",
+      "loginRequired": "로그인 후 게이트웨이 공급자, 조합 체인 및 컨텍스트 압축을 관리할 수 있습니다"
     },
     "history": {
       "empty": "로그인 기록이 없습니다",
@@ -25201,7 +25207,10 @@
     "authorizationsLoginRequired": "로그인 세션을 보려면 로그인하세요",
     "securityLogLoginRequired": "보안 로그를 보려면 로그인하세요",
     "loginSecurityLoginRequired": "로그인 보안을 관리하려면 로그인하세요",
-    "dataExportLoginRequired": "개인 데이터를 내보내려면 로그인하세요"
+    "dataExportLoginRequired": "개인 데이터를 내보내려면 로그인하세요",
+    "billing": {
+      "loginRequired": "로그인 후 요금 규칙, 사용량 및 청구서를 확인할 수 있습니다"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 생성",

@@ -19,8 +19,8 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { useTranslations, useLocale } from 'next-intl'
+import { toast } from '@/components/common'
 import {
   ArrowLeftRight,
   Activity,
@@ -119,6 +119,7 @@ export function ProviderCardV2({
   onDeleted,
 }: Props) {
   const t = useTranslations('llmSettings.v2')
+  const locale = useLocale()
   const qc = useQueryClient()
   const [showUpstream, setShowUpstream] = React.useState(false)
   const [upstreamModels, setUpstreamModels] = React.useState<UpstreamModel[]>([])
@@ -347,11 +348,11 @@ export function ProviderCardV2({
             {testOk
               ? t('testSuccessWithTime', {
                   ms: provider.lastTestResponseMs ?? 0,
-                  date: provider.lastTestedAt ? formatDate(provider.lastTestedAt) : '—',
+                  date: provider.lastTestedAt ? formatDate(provider.lastTestedAt, locale) : '—',
                 })
               : provider.lastTestedAt
                 ? t('testFailedWithTime', {
-                    date: provider.lastTestedAt ? formatDate(provider.lastTestedAt) : '—',
+                    date: provider.lastTestedAt ? formatDate(provider.lastTestedAt, locale) : '—',
                   })
                 : t('untested')}
           </span>

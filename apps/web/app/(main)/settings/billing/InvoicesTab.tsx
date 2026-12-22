@@ -5,6 +5,8 @@
 'use client'
 
 import { Loader2 } from 'lucide-react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import type { useTranslations } from 'next-intl'
@@ -35,6 +37,8 @@ interface Props {
   currencyFmt: Intl.NumberFormat
   dateFmt: Intl.DateTimeFormat
   onPageChange: (p: number) => void
+  onRetry: () => void
+  retryLabel: string
 }
 
 export function InvoicesTab({
@@ -48,6 +52,8 @@ export function InvoicesTab({
   currencyFmt,
   dateFmt,
   onPageChange,
+  onRetry,
+  retryLabel,
 }: Props) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
@@ -73,8 +79,13 @@ export function InvoicesTab({
             </tr>
           ) : error ? (
             <tr>
-              <td colSpan={5} className="px-4 py-10 text-center text-destructive">
-                {error.message}
+              <td colSpan={5} className="px-4 py-8 text-center">
+                <p className="text-body text-destructive">
+                  {errorMessageOr(error, t('billing.loadFailed'))}
+                </p>
+                <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>
+                  {retryLabel}
+                </Button>
               </td>
             </tr>
           ) : list.length === 0 ? (

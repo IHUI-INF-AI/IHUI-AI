@@ -3330,7 +3330,8 @@
     "empty": "还没有配置服务商",
     "emptyDesc": "点击右上角向导，4 步配置接口密钥",
     "enabled": "已启用",
-    "disabled": "已停用"
+    "disabled": "已停用",
+    "loginRequired": "登录后管理模型供应商与密钥"
   },
   "byok": {
     "fab": "快速配置",

@@ -20305,7 +20305,8 @@
       "platformModels": "{count} 个模型",
       "emptyPersonalTitle": "你名下还没有个人 API 配置",
       "emptyPersonalDesc": "平台公共通道已在上方展示；下面可继续添加自己的密钥，平台不收手续费。"
-    }
+    },
+    "loginRequired": "登录后管理模型供应商与密钥"
   },
   "market": {
     "allCapabilities": "全部能力",
@@ -24944,7 +24945,11 @@
         "judge": "Judge 模型(fusion 策略)",
         "name": "链名",
         "strategy": "策略",
-        "loginPrompt": "请先登录后查看我的网关 Combo 链"
+        "loginPrompt": "请先登录后查看我的网关 Combo 链",
+        "unknownError": "操作失败，请稍后重试",
+        "strategyPriority": "优先级",
+        "strategyCheapest": "最低成本",
+        "strategyFusion": "融合裁决"
       },
       "compaction": {
         "compressed": "压缩后 Token",
@@ -25065,7 +25070,8 @@
         "compaction": "Token 压缩",
         "providers": "Provider 健康"
       },
-      "title": "AI 网关"
+      "title": "AI 网关",
+      "loginRequired": "登录后管理网关供应商、组合套餐与上下文压缩配置"
     },
     "history": {
       "empty": "暂无登录记录",
@@ -25402,7 +25408,10 @@
     "authorizationsLoginRequired": "请先登录后查看登录会话",
     "securityLogLoginRequired": "请先登录后查看安全日志",
     "loginSecurityLoginRequired": "请先登录后管理登录安全",
-    "dataExportLoginRequired": "请先登录后导出个人数据"
+    "dataExportLoginRequired": "请先登录后导出个人数据",
+    "billing": {
+      "loginRequired": "登录后查看计费规则、用量与发票记录"
+    }
   },
   "shareContentPage": {
     "aiGenerated": "智汇 AI 生成",

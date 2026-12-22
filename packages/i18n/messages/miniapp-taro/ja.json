@@ -3333,7 +3333,8 @@
     "empty": "プロバイダー未設定",
     "emptyDesc": "右上のウィザードで 4 ステップ設定",
     "enabled": "有効",
-    "disabled": "無効"
+    "disabled": "無効",
+    "loginRequired": "ログインするとモデルプロバイダーと API キーを管理できます"
   },
   "byok": {
     "fab": "クイック設定",

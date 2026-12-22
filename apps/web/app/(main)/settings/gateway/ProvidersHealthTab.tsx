@@ -7,7 +7,7 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import { fetchModelSyncStatus, triggerModelSync } from '@ihui/api-client'
 import {
   Card,
@@ -64,6 +64,7 @@ import { createDateFormatter } from '@/lib/date-format'
 export function ProvidersHealthTab() {
   const t = useTranslations('settings.gateway.providers')
   const tm = useTranslations('settings.gateway.modelSync')
+  const locale = useLocale()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
   const { allow } = useAuthGate()
 
@@ -168,7 +169,7 @@ export function ProvidersHealthTab() {
     return filter === 'all' ? list : list.filter((p) => p.status === filter)
   }, [data, filter])
 
-  const timeFmt = React.useMemo(() => createDateFormatter('zh-CN', 'monthDayTimeSeconds'), [])
+  const timeFmt = React.useMemo(() => createDateFormatter(locale, 'monthDayTimeSeconds'), [locale])
 
   return (
     <div className="space-y-3">
@@ -188,7 +189,7 @@ export function ProvidersHealthTab() {
       {data?.checked_at && (
         <div className="flex items-center gap-1.5 text-size-caption text-muted-foreground">
           <Clock className="h-3 w-3" />
-          <span>最后检测:{timeFmt.format(new Date(data.checked_at))}</span>
+          <span>{t('lastChecked', { time: timeFmt.format(new Date(data.checked_at)) })}</span>
         </div>
       )}
 
@@ -330,12 +331,17 @@ export function ProvidersHealthTab() {
 
       {/* Error */}
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
-          variant="danger"
-          title="加载失败"
-          description={errorMessageOr(error, '请稍后重试')}
-        />
+        <div className="space-y-2">
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
+            variant="danger"
+            title={t('loadFailed')}
+            description={errorMessageOr(error, t('retryHint'))}
+          />
+          <Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
+            {t('retry')}
+          </Button>
+        </div>
       )}
 
       {/* Provider list(F4.2 每行加单 provider 同步按钮) */}
