@@ -42,6 +42,7 @@ const BASE = process.env.IHUI_EDGE_BUILD_BASE || 'http://127.0.0.1:8801'
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
 const BASE_ROUTES = [
   '/',
+  '/en',
   '/pricing',
   '/plugins',
   '/agents',
