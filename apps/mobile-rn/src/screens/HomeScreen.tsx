@@ -46,6 +46,7 @@ import {
   Radio,
   Clapperboard,
   Paperclip,
+  PenLine,
   HelpCircle,
   Gift,
   CheckCircle2,
@@ -105,6 +106,8 @@ const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, ChatModelType } from '@ihui/types'
 import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
+import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
+import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
@@ -167,6 +170,7 @@ import {
   KeyboardAware,
   Loading,
   log,
+  OptionChip,
   Refreshable,
   Tappable,
 } from '@ihui/ui-native'
@@ -1210,6 +1214,7 @@ export function HomeScreen() {
   // 结果以「[图片]/[文件] url」拼入输入框,随提交跳 Chat 发送,真实可消费不伪造。
   const [plusPanelVisible, setPlusPanelVisible] = useState(false)
   const [plusUploading, setPlusUploading] = useState(false)
+  const [quickMarkingBusy, setQuickMarkingBusy] = useState(false)
   /** 「+」切换:展开时收起键盘,避免软键盘遮挡底部滑出面板 */
   const handlePlusToggle = (): void => {
     if (!plusPanelVisible) Keyboard.dismiss()
@@ -1250,6 +1255,45 @@ export function HomeScreen() {
       showToast('warning', t('home.imgPickRetry'))
     } finally {
       setPlusUploading(false)
+    }
+  }
+  /**
+   * 快捷批改:对齐 ChatScreen 输入框上方快捷按钮；首页无附件区，点击先选作业图并上传，
+   * 再跳 Chat 把「帮我批改这份作业 + 作业图」交给既有主对话批改链路（个人号池算力、不扣智汇值）。
+   */
+  const handleQuickMarkingPrompt = async (): Promise<void> => {
+    if (quickMarkingBusy || plusUploading) return
+    setPlusPanelVisible(false)
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsMultipleSelection: false,
+        quality: 0.8,
+      })
+      if (result.canceled) return
+      const asset = result.assets?.[0]
+      if (!asset?.uri) return
+      setQuickMarkingBusy(true)
+      const up = await uploadFileMultipart({
+        uri: asset.uri,
+        type: asset.mimeType ?? 'image/jpeg',
+        name: asset.fileName ?? `homework-${Date.now()}.jpg`,
+      })
+      if (up.success && up.data?.path) {
+        const imageUrl = resolveFileUrl(up.data.path)
+        setInputValue('')
+        rootNav?.navigate('Chat', {
+          autoSendPrompt: `${AI_MARKING_QUICK_PROMPT}\n![作业图](${imageUrl})`,
+          modelName: selectedModel?.name,
+          modelId: selectedModel?.id,
+        })
+      } else {
+        showToast('warning', t('home.imgUploadFailed'))
+      }
+    } catch {
+      showToast('warning', t('home.imgPickRetry'))
+    } finally {
+      setQuickMarkingBusy(false)
     }
   }
   /** 本地文件 / 微信文件选择 → 上传 → 拼入输入框(对齐 ChatScreen handleFileUpload:
@@ -2070,6 +2114,23 @@ export function HomeScreen() {
             </ScrollView>
           </View>
         ) : null}
+        {!plusUploading ? (
+          <View style={shellStyles.quickPromptRow}>
+            <OptionChip
+              role="button"
+              variant="outline"
+              selected={false}
+              onPress={() => void handleQuickMarkingPrompt()}
+              disabled={quickMarkingBusy}
+              leading={<PenLine size={ICON_SIZES.md} color={tokens.text.secondary} />}
+              label={t('eduMarking.chatQuickPrompt')}
+              accessibilityLabel={`${t('eduMarking.chatQuickPrompt')} · ${t('eduMarking.chatQuickPromptHint')}`}
+              testID="ai-marking-quick-prompt"
+              style={shellStyles.quickPromptChip}
+              textStyle={shellStyles.quickPromptChipText}
+            />
+          </View>
+        ) : null}
         {/* InputArea 底部输入区(对齐 Uniapp BottomActionBar 输入部分)
          *  常驻输入栏(2026-09-22 用户明令去掉折叠 FAB 加号球:collapsible/defaultCollapsed 均不传,
          *  组件默认 collapsible=false → 永久展开,无「×」回折按钮)。
@@ -2173,6 +2234,19 @@ const shellStyles = {
   // ── creationEntry 我的创作入口样式已随入口移除(2026-10-27:入口收进 AddPanel heroItem,
   //  与 ChatScreen 同源;原样式挂在 ScrollView 之后的普通流位置,会落到屏幕最底边) ──
   // ── 素材卡片行(对齐 Uniapp material-cards-wrap:卡片带标题 + 右上 × 移除,compact 风格) ──
+  quickPromptRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: rnSpacing.md,
+    paddingBottom: rnSpacing.sm,
+  } as const,
+  quickPromptChip: {
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+  } as const,
+  quickPromptChipText: {
+    fontSize: BOTTOM_ACTION_BAR_CHIP_FONT_PX,
+  } as const,
   materialCardsWrap: {
     paddingHorizontal: rnSpacing.md,
     paddingBottom: rnSpacing.xs,
