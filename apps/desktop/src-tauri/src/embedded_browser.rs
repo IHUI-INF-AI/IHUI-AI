@@ -305,6 +305,18 @@ pub fn browser_args_with_extensions() -> String {
     browser_args().replace("--disable-extensions ", "")
 }
 
+/// 隐藏保活 WebView 专用参数：独立 profile 运行，不占用停靠浏览器的本机调试口。
+///
+/// 保活页不是用户界面，不能被本机 CDP 发现或驱动（`Page.bringToFront` 等命令
+/// 会让隐藏宿主窗意外露脸成为独立窗口），因此去掉 `--remote-debugging-port`。
+pub fn browser_args_for_keepalive() -> String {
+    browser_args_with_extensions()
+        .split_whitespace()
+        .filter(|arg| !arg.starts_with("--remote-debugging-port="))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// 代理绕过表:loopback 之外,把**国内政务/税务/社保/银行**整域直连。
 ///
 /// 这些站点全在国内,走代理只会把链路拉长;更关键的是税局 SSO 的授权码

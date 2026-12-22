@@ -65,7 +65,8 @@ export function discoverCdpPorts(): number[] {
   const ports: number[] = []
   const add = (value: unknown) => {
     const port = Number(value)
-    if (Number.isInteger(port) && port > 0 && port < 65536 && !ports.includes(port)) ports.push(port)
+    if (Number.isInteger(port) && port > 0 && port < 65536 && !ports.includes(port))
+      ports.push(port)
   }
   for (const part of String(process.env.IHUI_CDP_PORT ?? '').split(/[,\s]+/)) add(part)
   try {
@@ -129,105 +130,29 @@ export async function listAllCdpTargets(): Promise<CdpTarget[]> {
   return listCdpTargets()
 }
 
-async function fetchBrowserWebSocketUrl(port: number): Promise<string | null> {
+/**
+ * 只查已有页面，绝不通过 CDP 新建：WebView2 的 `Target.createTarget` / `/json/new`
+ * 会创建一个不受停靠标签栏管理的独立顶层浏览器窗口（2026-12-22 复发的
+ * “独立浏览器窗口”根因之一）。页面只能由桌面端右侧停靠标签栏打开；
+ * 这里查不到就返回 null，由上层按未登录处理或引导在停靠浏览器打开。
+ */
+export async function openCdpTarget(url: string, port?: number): Promise<CdpTarget | null> {
+  const targets = await listCdpTargets(typeof port === 'number' ? port : undefined).catch(() => [])
+  if (targets.length === 0) return null
   try {
-    const response = await fetch(`http://127.0.0.1:${port}/json/version`, {
-      signal: AbortSignal.timeout(3000),
-    })
-    if (!response.ok) return null
-    const data = (await response.json()) as { webSocketDebuggerUrl?: unknown }
-    return typeof data.webSocketDebuggerUrl === 'string' ? data.webSocketDebuggerUrl : null
+    const wanted = new URL(url)
+    return (
+      targets.find((target) => {
+        try {
+          return new URL(target.url).origin === wanted.origin
+        } catch {
+          return false
+        }
+      }) ?? null
+    )
   } catch {
     return null
   }
-}
-
-/** 选取右侧停靠浏览器的端口：优先有主站/官网页面 target 的进程，避开只有税局登录页的隐藏保活窗 */
-async function resolveDockCdpPort(): Promise<number> {
-  const ports = discoverCdpPorts()
-  const scored = await Promise.all(
-    ports.map(async (port) => {
-      const targets = await fetchJsonTargets(port)
-      if (targets.length === 0) return { port, score: -1 }
-      let score = 0
-      for (const target of targets) {
-        try {
-          const host = new URL(target.url).hostname.toLowerCase()
-          if (host === 'aizhs.top' || host.endsWith('.aizhs.top')) score = Math.max(score, 100)
-          else if (/chinatax\.gov\.cn|jlsi\.jl\.gov\.cn|ybj\.jl\.gov\.cn/.test(host)) {
-            score = Math.max(score, 10)
-          }
-        } catch {
-          // 非 http(s) 的 target 不参与评分
-        }
-      }
-      return { port, score: score > 0 ? score : 1 }
-    }),
-  )
-  scored.sort((a, b) => b.score - a.score || a.port - b.port)
-  return scored[0]?.port ?? DEFAULT_CDP_PORT
-}
-
-async function openCdpTargetOnPort(url: string, port: number): Promise<CdpTarget | null> {
-  let targetId: string | null = null
-  const browserWsUrl = await fetchBrowserWebSocketUrl(port)
-  if (browserWsUrl) {
-    let browser: CdpSession | null = null
-    try {
-      browser = await CdpSession.open({
-        id: 'browser',
-        type: 'browser',
-        url: '',
-        title: '',
-        webSocketDebuggerUrl: browserWsUrl,
-        port,
-      })
-      const created = await browser.send<{ targetId?: string }>('Target.createTarget', { url })
-      targetId = typeof created?.targetId === 'string' ? created.targetId : null
-    } catch {
-      targetId = null
-    } finally {
-      browser?.close()
-    }
-  }
-  if (!targetId) {
-    try {
-      const response = await fetch(`http://127.0.0.1:${port}/json/new?${encodeURIComponent(url)}`, {
-        method: 'PUT',
-        signal: AbortSignal.timeout(4000),
-      })
-      if (response.ok) {
-        const created = (await response.json()) as Partial<CdpTarget>
-        if (typeof created.id === 'string' && typeof created.webSocketDebuggerUrl === 'string') {
-          return {
-            id: created.id,
-            type: created.type ?? 'page',
-            url: created.url ?? url,
-            title: created.title ?? '',
-            webSocketDebuggerUrl: created.webSocketDebuggerUrl,
-            port,
-          }
-        }
-      }
-    } catch {
-      // 调试口不支持新建时返回空,由调用方回退为“请先打开页面”
-    }
-    return null
-  }
-  for (let i = 0; i < 20; i += 1) {
-    const targets = await listCdpTargets(port)
-    const found = targets.find((target) => target.id === targetId)
-    if (found) return found
-    await new Promise((resolve) => setTimeout(resolve, 150))
-  }
-  const targets = await listCdpTargets(port)
-  return targets.find((target) => target.id === targetId) ?? null
-}
-
-export async function openCdpTarget(url: string, port?: number): Promise<CdpTarget | null> {
-  if (typeof port === 'number' && Number.isInteger(port)) return openCdpTargetOnPort(url, port)
-  const resolved = await resolveDockCdpPort()
-  return openCdpTargetOnPort(url, resolved)
 }
 
 export class CdpSession {
@@ -361,8 +286,11 @@ export class CdpSession {
    *
    * 停靠浏览器每个标签是一个独立 WebView2;切到别的标签后,后台 WebView 会被系统
    * 休眠,CDP Runtime.evaluate 随之超时(之前表现成“医保/人社页面明明已登录,接口
-   * 却报未登录”或状态接口卡 40 秒)。这里用 CDP 把生命周期拉回 active 并标记到
-   * 前台;只改页面可见状态,不会切换停靠标签条上的当前标签,也不抢用户焦点。
+   * 却报未登录”或状态接口卡 40 秒)。这里只把 WebView 生命周期拉回 active 并做
+   * 不抢焦点的焦点仿真。
+   *
+   * 绝不能发 `Page.bringToFront`:它会把隐藏的税局保活宿主窗/后台页拉成前台独立
+   * 窗口,违反“禁止独立浏览器窗口”红线(2026-12-22 实报复发)。
    */
   async wakePage(): Promise<void> {
     const bestEffort = async (method: string, params: Record<string, unknown> = {}) => {
@@ -372,7 +300,7 @@ export class CdpSession {
       ])
     }
     await bestEffort('Page.setWebLifecycleState', { state: 'active' })
-    await bestEffort('Page.bringToFront')
+    await bestEffort('Emulation.setFocusEmulationEnabled', { enabled: true })
   }
 
   /** 在页面里求值,返回值而非 RemoteObject;后台标签超时自动唤醒后重试一次 */
