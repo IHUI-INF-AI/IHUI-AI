@@ -2120,6 +2120,7 @@ function flushHtmlCachesForManifestReload(reason) {
   try { loginInflight.clear() } catch {}
   try { rscPrefetchCache.clear() } catch {}
   try { dynamicHtmlCache.clear() } catch {}
+  try { clearNotFoundCache() } catch {}
   try { flightCache.clear() } catch {}
   try { flightLiveCache.clear() } catch {}
   try { i18nCache.clear() } catch {}
@@ -2167,6 +2168,7 @@ function syncActiveWebBuild(force = false) {
     activeWebBuildMtimeMs = info.mtimeMs
     if (syncEdgeManifestFiles()) {
       try { dynamicHtmlCache.clear() } catch {}
+      try { clearNotFoundCache() } catch {}
     }
     return false
   }
@@ -2178,6 +2180,7 @@ function syncActiveWebBuild(force = false) {
   loginInflight.clear()
   rscPrefetchCache.clear()
   dynamicHtmlCache.clear()
+  clearNotFoundCache()
   staticCache.clear()
   staticInflight.clear()
   staticCacheBytes = 0
@@ -2328,10 +2331,174 @@ function canCompress(req, headers) {
   return pickEncoding(req.headers['accept-encoding'])
 }
 
+// 未知路径 404 边缘短缓存：Next 的 404 页面由整站布局渲染（未压缩约 554KB），
+// 旧链接/爬虫反复扫同一未知路径时，若每次都回源渲染+现压 Brotli 会持续占 CPU 并让 TTFB 停在 50ms 级。
+// 只缓存匿名 GET、无任何登录态/RSC 头的 HTML 404；按活跃构建代次清空，条目/总字节均设上限防止被随机路径打爆内存。
+const NOT_FOUND_CACHE_MAX_ENTRIES = 96
+const NOT_FOUND_CACHE_MAX_BYTES = 32 * 1024 * 1024
+const NOT_FOUND_CACHE_TTL_MS = 180000
+const NOT_FOUND_CACHE_MAX_BODY_BYTES = 4 * 1024 * 1024
+const notFoundCache = new Map()
+let notFoundCacheBytes = 0
+let notFoundCacheEpoch = 0
+function clearNotFoundCache() {
+  notFoundCacheEpoch += 1
+  notFoundCache.clear()
+  notFoundCacheBytes = 0
+}
+function notFoundCacheKey(req) {
+  if (String(req.method || '') !== 'GET') return ''
+  const url = String(req.url || '')
+  if (!url || url.length > 2048) return ''
+  if (req.headers.cookie || req.headers.authorization) return ''
+  if (req.headers.rsc || req.headers['next-router-prefetch'] || req.headers['next-router-state-tree'] || req.headers['next-url']) return ''
+  return `${requestHost(req)}|${url}`
+}
+function readNotFoundCache(key) {
+  const entry = notFoundCache.get(key)
+  if (!entry) return null
+  if (entry.expiresAt <= Date.now()) {
+    notFoundCache.delete(key)
+    notFoundCacheBytes -= entry.bytes
+    return null
+  }
+  notFoundCache.delete(key)
+  notFoundCache.set(key, entry)
+  return entry
+}
+function storeNotFoundCache(key, status, headers, body, epoch, firstVariant) {
+  if (epoch !== notFoundCacheEpoch) return
+  const existing = notFoundCache.get(key)
+  if (existing) {
+    notFoundCache.delete(key)
+    notFoundCacheBytes -= existing.bytes
+  }
+  const now = Date.now()
+  const entry = {
+    status,
+    headers,
+    body,
+    bytes: body.length,
+    createdAt: now,
+    expiresAt: now + NOT_FOUND_CACHE_TTL_MS,
+    variants: new Map(),
+  }
+  if (firstVariant) for (const [k, v] of Object.entries(firstVariant)) entry.variants.set(k, v)
+  notFoundCache.set(key, entry)
+  notFoundCacheBytes += entry.bytes
+  while (notFoundCache.size > NOT_FOUND_CACHE_MAX_ENTRIES || notFoundCacheBytes > NOT_FOUND_CACHE_MAX_BYTES) {
+    const oldest = notFoundCache.entries().next().value
+    if (!oldest) break
+    notFoundCache.delete(oldest[0])
+    notFoundCacheBytes -= oldest[1].bytes
+  }
+}
+function serveNotFoundCacheHit(req, res, entry, started) {
+  const enc = pickEncoding(req.headers['accept-encoding'])
+  const variantKey = enc || 'identity'
+  const send = (body, encoding) => {
+    if (res.headersSent || res.writableEnded || res.destroyed) return
+    const out = { ...entry.headers }
+    delete out['content-length']
+    delete out.etag
+    if (encoding) {
+      out['content-encoding'] = encoding
+      out['x-ihui-edge-encoding'] = encoding
+      appendVary(out, 'Accept-Encoding')
+    }
+    out['content-length'] = String(body.length)
+    out['x-ihui-edge-cache'] = 'NOTFOUND-HIT'
+    applyAltSvc(out)
+    res.writeHead(entry.status, out)
+    res.end(body)
+    if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+      console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${entry.status} ${Date.now() - started}ms${encoding ? ` ${encoding}` : ''} notfound-hit ${body.length}`)
+    }
+  }
+  const cached = entry.variants.get(variantKey)
+  if (cached) {
+    send(cached, enc)
+    return
+  }
+  if (!enc) {
+    entry.variants.set('identity', entry.body)
+    send(entry.body, null)
+    return
+  }
+  compressBuffer(entry.body, enc, 4)
+    .then((buf) => {
+      entry.variants.set(variantKey, buf)
+      send(buf, enc)
+    })
+    .catch(() => send(entry.body, null))
+}
+
 function proxyResponse(req, res, up, started) {
   const headers = applyAltSvc(responseHeaders(up))
   const enc = canCompress(req, headers)
   const status = up.statusCode || 502
+  const nfKey = status === 404 ? notFoundCacheKey(req) : ''
+  if (nfKey) {
+    const hit = readNotFoundCache(nfKey)
+    if (hit) {
+      up.resume()
+      serveNotFoundCacheHit(req, res, hit, started)
+      return
+    }
+  }
+  if (
+    nfKey &&
+    /^text\/html\b/i.test(String(headers['content-type'] || '')) &&
+    !headers['content-encoding'] &&
+    !headers['set-cookie']
+  ) {
+    const epoch = notFoundCacheEpoch
+    const chunks = []
+    let total = 0
+    let overflow = false
+    up.on('data', (chunk) => {
+      total += chunk.length
+      if (!overflow && total <= NOT_FOUND_CACHE_MAX_BODY_BYTES) chunks.push(chunk)
+      else { overflow = true; chunks.length = 0 }
+    })
+    up.on('error', () => { if (!res.headersSent) sendBadGateway(res, new Error('upstream 404 error')); else if (!res.writableEnded) res.destroy() })
+    up.on('end', () => {
+      if (res.headersSent || res.writableEnded || res.destroyed) return
+      if (overflow) {
+        sendBadGateway(res, new Error('404 response too large'))
+        return
+      }
+      const raw = Buffer.concat(chunks)
+      const finish = (buf, encoding) => {
+        const out = { ...headers }
+        delete out['content-length']
+        delete out.etag
+        if (encoding) {
+          out['content-encoding'] = encoding
+          out['x-ihui-edge-encoding'] = encoding
+          appendVary(out, 'Accept-Encoding')
+        }
+        out['content-length'] = String(buf.length)
+        out['x-ihui-edge-cache'] = 'NOTFOUND-MISS'
+        applyAltSvc(out)
+        res.writeHead(status, out)
+        res.end(buf)
+        const stored = { ...headers }
+        delete stored['content-length']
+        delete stored.etag
+        delete stored.date
+        delete stored['x-ihui-edge-encoding']
+        delete stored['x-ihui-edge-cache']
+        storeNotFoundCache(nfKey, status, stored, raw, epoch, encoding ? { [encoding]: buf } : null)
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms${encoding ? ` ${encoding}` : ''} notfound-miss ${buf.length}`)
+        }
+      }
+      if (enc) compressBuffer(raw, enc, 4).then((buf) => finish(buf, enc)).catch((err) => sendBadGateway(res, err))
+      else finish(raw, null)
+    })
+    return
+  }
   // R63：RSC 导航（非预取路径）同样改写 chunk 地址，否则核心 chunk 会被重新拉一遍。
   if (
     status === 200 &&

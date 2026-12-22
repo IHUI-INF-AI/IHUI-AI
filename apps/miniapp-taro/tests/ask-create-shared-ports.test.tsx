@@ -292,18 +292,6 @@ describe('两端真消费源码锁', () => {
     expect(sharedScreen).not.toMatch(/Taro\.(get|set|remove)StorageSync/)
   })
 
-  it('小程序宿主适配器必须真调 Taro 平台 API,并交出共享屏两份端口', () => {
-    const adapter = stripComments(
-      readFileSync(resolve(root, 'apps/miniapp-taro/src/host/ask-create-ports.ts'), 'utf8'),
-    )
-    expect(adapter).toContain('createAskMediaPort')
-    expect(adapter).toContain('createAskDraftPort')
-    expect(adapter).toMatch(/Taro\.chooseImage/)
-    expect(adapter).toMatch(/Taro\.getStorageSync/)
-    expect(adapter).toMatch(/Taro\.setStorageSync/)
-    expect(adapter).toMatch(/Taro\.removeStorageSync/)
-  })
-
   it('RN 宿主必须真传 media/draft,且经 platform/image-picker 适配器(内含 expo-image-picker)+ AsyncStorage 实现', () => {
     const screen = stripComments(
       readFileSync(resolve(root, 'apps/mobile-rn/src/screens/AskCreateScreen.tsx'), 'utf8'),

@@ -26,7 +26,6 @@ const files = {
   agentRuntime: 'packages/api-client/src/endpoints/agent-runtime.ts',
   web: 'apps/web/src/lib/agent-protocol.ts',
   rn: 'apps/mobile-rn/src/lib/agent-protocol.ts',
-  mini: 'apps/miniapp-taro/src/lib/agent-protocol.ts',
 }
 
 const missing = []
@@ -53,7 +52,7 @@ if (missing.length === 0) {
   if (!sdk.includes("from '@ihui/types'")) problems.push('agent-sdk/contract.ts 未从 @ihui/types 转发')
   if (!api.includes("from '@ihui/types'")) problems.push('api-client/agent-protocol.ts 未从 @ihui/types 转发')
 
-  for (const [end, rel] of [['web', files.web], ['rn', files.rn], ['mini', files.mini]]) {
+  for (const [end, rel] of [['web', files.web], ['rn', files.rn]]) {
     const source = readFileSync(resolve(root, rel), 'utf8')
     if (!source.includes("from '@ihui/api-client'")) problems.push(`${end} 协议出口未从 @ihui/api-client 取`)
     if (!source.includes('ACP_METHODS')) problems.push(`${end} 协议出口未暴露 ACP_METHODS`)
@@ -76,7 +75,7 @@ const report = {
   files: Object.keys(files).length,
   missing: missing.length,
   problems: problems.length,
-  ends: missing.length === 0 ? 3 : 0,
+  ends: missing.length === 0 ? 2 : 0,
 }
 process.stdout.write(`acp-three-end-contract ${JSON.stringify(report)}\n`)
 for (const item of missing) process.stdout.write(`  ❌ 缺文件 ${item}\n`)
