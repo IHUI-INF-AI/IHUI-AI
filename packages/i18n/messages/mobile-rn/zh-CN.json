@@ -8668,7 +8668,8 @@
     "answerFollowUp": "继续追问",
     "answerFollowUpAria": "继续追问：{label}",
     "answerFootnote": "仅引用站内已发布标题与摘要，请点来源核对原文",
-    "answerRefresh": "刷新直答"
+    "answerRefresh": "刷新直答",
+    "readMinutes": "约 {count} 分钟读完"
   },
   "aiDraft": {
     "toneLabel": "语气"

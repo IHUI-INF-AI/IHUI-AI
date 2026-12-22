@@ -8692,7 +8692,8 @@
     "answerFollowUp": "繼續追問",
     "answerFollowUpAria": "繼續追問：{label}",
     "answerFootnote": "僅引用站內已發布標題與摘要，請點選來源核對原文",
-    "answerRefresh": "重新整理直答"
+    "answerRefresh": "重新整理直答",
+    "readMinutes": "約 {count} 分鐘讀完"
   },
   "aiNews": {
     "newsStories": {

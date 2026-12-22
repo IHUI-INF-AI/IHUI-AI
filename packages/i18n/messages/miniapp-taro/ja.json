@@ -1163,7 +1163,8 @@
     "hot": "人気コース",
     "beginner": "初心者おすすめ",
     "selected": "厳選コース",
-    "empty": "コースがありません"
+    "empty": "コースがありません",
+    "course": "コース"
   },
   "following": {
     "cancel": "フォロー解除",

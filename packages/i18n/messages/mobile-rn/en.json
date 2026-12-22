@@ -8668,7 +8668,8 @@
     "answerFollowUp": "Ask a follow-up",
     "answerFollowUpAria": "Ask a follow-up: {label}",
     "answerFootnote": "Only published titles and summaries from this site are cited. Open a source to verify the original.",
-    "answerRefresh": "Refresh answer"
+    "answerRefresh": "Refresh answer",
+    "readMinutes": "About {count} min read"
   },
   "newsChannels": {
     "aria": "News channels",

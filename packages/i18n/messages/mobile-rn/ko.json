@@ -8692,7 +8692,8 @@
     "answerFollowUp": "추가 질문",
     "answerFollowUpAria": "추가 질문: {label}",
     "answerFootnote": "사이트 내 게시된 제목과 요약만 인용합니다. 원문은 출처를 열어 확인하세요.",
-    "answerRefresh": "직답 새로고침"
+    "answerRefresh": "직답 새로고침",
+    "readMinutes": "약 {count}분 소요"
   },
   "aiNews": {
     "newsStories": {

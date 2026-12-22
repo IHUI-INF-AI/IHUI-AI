@@ -1163,7 +1163,8 @@
     "hot": "인기 코스",
     "beginner": "초보 추천",
     "selected": "엄선 코스",
-    "empty": "아직 코스가 없습니다"
+    "empty": "아직 코스가 없습니다",
+    "course": "강좌"
   },
   "following": {
     "cancel": "팔로우 취소",

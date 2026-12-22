@@ -8692,7 +8692,8 @@
     "answerFollowUp": "追加で質問",
     "answerFollowUpAria": "追加質問：{label}",
     "answerFootnote": "サイト内の公開済みタイトルと要約のみを引用しています。原文はソースを開いて確認してください。",
-    "answerRefresh": "直答を更新"
+    "answerRefresh": "直答を更新",
+    "readMinutes": "約 {count} 分で読了"
   },
   "aiNews": {
     "newsStories": {

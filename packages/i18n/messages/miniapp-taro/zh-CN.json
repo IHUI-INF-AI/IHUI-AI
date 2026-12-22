@@ -1160,7 +1160,8 @@
     "hot": "热门课程",
     "beginner": "新手推荐",
     "selected": "精选课程",
-    "empty": "暂无课程"
+    "empty": "暂无课程",
+    "course": "课程"
   },
   "following": {
     "cancel": "取消关注",
