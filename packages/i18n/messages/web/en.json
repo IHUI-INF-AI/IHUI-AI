@@ -11278,7 +11278,7 @@
       "openapi": "OpenAPI spec",
       "openapiDesc": "Machine-readable full API definition",
       "mcp": "MCP server",
-      "mcpDesc": "Anonymous read-only · 20 tools",
+      "mcpDesc": "Anonymous read-only · 16 tools",
       "skill": "Agent Skill package",
       "skillDesc": "Complete integration notes you can save as SKILL.md",
       "legacy": "Legacy single Atom feed",
