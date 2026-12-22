@@ -8,6 +8,7 @@
  * 2026-11-30 运行时实测：生成配置的 SecuritySettings='settings' 与 Settings='settings'
  * 冲突；本用例把整份 linking 配置展开后逐一比对 path 与 alias。
  */
+import { getStateFromPath } from '@react-navigation/native'
 import { describe, expect, it } from 'vitest'
 import { linking } from '../src/navigation/linking'
 
@@ -56,6 +57,11 @@ describe('linking patterns', () => {
     type ScreenConfig = { screens?: Record<string, unknown> }
     const screens = linking.config?.screens as Record<string, ScreenConfig>
     expect(screens.Main?.screens?.NewsMain).toBe('news')
+  })
+
+  it('总管「我的任务」深链 master/tasks 直达 MasterTasks 屏', () => {
+    const state = getStateFromPath('master/tasks', linking.config)
+    expect(state?.routes[state.routes.length - 1]?.name).toBe('MasterTasks')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
