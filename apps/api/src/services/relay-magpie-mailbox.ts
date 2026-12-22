@@ -4,11 +4,13 @@
  * 每个频道一个 JSON 文件，写入临时文件后 rename 原子替换；消息 id 是频道历史发帖序号，
  * 作为读取游标持续递增。频道上限 64、单频道保留最近 500 条/1MB；单条文本上限 16KB；
  * 频道名只允许小写字母、数字、-、_，首字符必须为字母或数字，并拒绝 Windows 设备保留名。
+ * 2026-12-23 第 306 批：写入/读取加跨进程 `.lock` 文件锁，多进程并发发帖不丢消息。
  */
 import { promises as fs } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { libraryConfigPath } from './relay-library-paths.js'
+import { acquireFileLock } from './relay-magpie-file-lock.js'
 
 export const MAILBOX_TEXT_MOST = 16 * 1024
 export const MAILBOX_NAME_MOST = 48
@@ -62,8 +64,17 @@ export function mailboxDir(env: NodeJS.ProcessEnv = process.env): string {
   return join(dirname(libraryConfigPath()), 'mailbox')
 }
 
-function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const next = chain.then(fn, fn)
+/** 进程内串行 + 跨进程 `.lock` 文件锁，保证多个进程同时 post/read 不丢消息。 */
+function withLock<T>(dir: string, fn: () => Promise<T>): Promise<T> {
+  const run = async () => {
+    const lock = await acquireFileLock(join(dir, '.lock'))
+    try {
+      return await fn()
+    } finally {
+      await lock.release()
+    }
+  }
+  const next = chain.then(run, run)
   chain = next.catch(() => {})
   return next
 }
@@ -210,7 +221,7 @@ export async function listMailboxChannels(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MailboxChannel[]> {
   const dir = mailboxDir(env)
-  return withLock(async () => {
+  return withLock(dir, async () => {
     const out: MailboxChannel[] = []
     for (const n of await listNames(dir)) {
       const { file, exists } = await load(dir, n)
@@ -265,7 +276,7 @@ export async function postMailboxMessage(
   if (input.replyTo !== undefined && (!Number.isInteger(input.replyTo) || input.replyTo < 0)) {
     throw new Error("reply_to is a message's id in this channel")
   }
-  const msg = await withLock(async () => {
+  const msg = await withLock(dir, async () => {
     const { file, exists } = await load(dir, name)
     if (!exists) await makeRoom(dir)
     if (input.replyTo && input.replyTo > file.seq) {
@@ -339,7 +350,7 @@ export async function readMailboxChannel(
   const dir = mailboxDir(env)
   const name = mailboxName(channel)
   const lim = clampLimit(limit)
-  return withLock(async () => {
+  return withLock(dir, async () => {
     const { file, exists } = await load(dir, name)
     if (!exists)
       throw new Error(`no such channel: ${name}; list_channels lists them, and a post begins one`)
@@ -364,7 +375,7 @@ export async function waitMailboxChannel(
   const deadline = Date.now() + seconds * 1000
   let cursor = since
   for (;;) {
-    const res = await withLock(async () => {
+    const res = await withLock(dir, async () => {
       const { file } = await load(dir, name)
       if (cursor < 0) cursor = file.seq
       return buildPage(file, cursor, lim)

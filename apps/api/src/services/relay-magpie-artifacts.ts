@@ -18,6 +18,10 @@ import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } 
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
 import { emitArtifactPaths, emitArtifactVersion } from './relay-magpie-artifacts-events.js'
+import {
+  acquireFileLock as acquireSharedFileLock,
+  FileLockError,
+} from './relay-magpie-file-lock.js'
 
 export const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26
@@ -139,10 +143,6 @@ interface ArtifactDataFile {
   collections: string[]
   docs: Record<string, Record<string, unknown>>
   docMeta?: Record<string, ArtifactDocMeta>
-}
-
-interface FileLockHandle {
-  release: () => Promise<void>
 }
 
 let artifactChain: Promise<unknown> = Promise.resolve()
@@ -381,35 +381,14 @@ export async function listArtifactMetas(env: NodeJS.ProcessEnv = process.env): P
   return { artifacts, broken }
 }
 
-async function acquireFileLock(lockPath: string): Promise<FileLockHandle> {
-  await fs.mkdir(dirname(lockPath), { recursive: true, mode: 0o700 })
-  const start = Date.now()
-  for (;;) {
-    try {
-      const fh = await fs.open(lockPath, 'wx', 0o600)
-      await fh.writeFile(`${process.pid} ${new Date().toISOString()}\n`)
-      await fh.close()
-      return {
-        release: async () => {
-          await fs.unlink(lockPath).catch(() => {})
-        },
-      }
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e
-      try {
-        const st = await fs.stat(lockPath)
-        if (Date.now() - st.mtimeMs > 30_000) {
-          await fs.unlink(lockPath).catch(() => {})
-          continue
-        }
-      } catch {
-        continue
-      }
-      if (Date.now() - start > 10_000) {
-        throw new ArtifactError('busy', 'artifacts store is busy, try again')
-      }
-      await new Promise((r) => setTimeout(r, 25))
+async function acquireFileLock(lockPath: string) {
+  try {
+    return await acquireSharedFileLock(lockPath)
+  } catch (e) {
+    if (e instanceof FileLockError) {
+      throw new ArtifactError('busy', 'artifacts store is busy, try again')
     }
+    throw e
   }
 }
 

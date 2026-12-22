@@ -4,11 +4,13 @@
  * 单一 JSON 文件、临时文件 + rename 原子落盘、进程内串行写；记录全局/项目/Agent 三种范围，
  * 支持七类 kind、标签清洗、同范围同文本合并、编辑、遗忘（归档保留）、按词频与整句命中的搜索。
  * 默认文件在 Library 配置同级的 memory/memory.json，可用 RELAY_MAGPIE_MEMORY_FILE 覆盖。
+ * 2026-12-23 第 306 批：读写加跨进程 `<file>.lock` 文件锁，多进程同时保存不互相覆盖。
  */
 import { promises as fs, existsSync, statSync, readFileSync } from 'node:fs'
 import { dirname, join, basename, isAbsolute, resolve, sep } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { libraryConfigPath } from './relay-library-paths.js'
+import { acquireFileLock } from './relay-magpie-file-lock.js'
 
 export const MEMORY_KINDS = [
   'profile',
@@ -102,8 +104,17 @@ export function memoryFilePath(env: NodeJS.ProcessEnv = process.env): string {
   return join(dirname(libraryConfigPath()), 'memory', 'memory.json')
 }
 
-function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const next = chain.then(fn, fn)
+/** 进程内串行 + 跨进程 `<file>.lock` 文件锁，避免多个进程同时保存记忆互相覆盖。 */
+function withLock<T>(file: string, fn: () => Promise<T>): Promise<T> {
+  const run = async () => {
+    const lock = await acquireFileLock(`${file}.lock`)
+    try {
+      return await fn()
+    } finally {
+      await lock.release()
+    }
+  }
+  const next = chain.then(run, run)
   chain = next.catch(() => {})
   return next
 }
@@ -408,7 +419,7 @@ export async function listMemoryProjects(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<Record<string, MemoryProject>> {
   const file = memoryFilePath(env)
-  return withLock(async () => (await loadFile(file)).projects ?? {})
+  return withLock(file, async () => (await loadFile(file)).projects ?? {})
 }
 
 export async function noteMemoryProject(
@@ -417,7 +428,7 @@ export async function noteMemoryProject(
 ): Promise<void> {
   if (!project?.key) return
   const file = memoryFilePath(env)
-  await withLock(async () => {
+  await withLock(file, async () => {
     const data = await loadFile(file)
     noteProject(data, project)
     await saveFile(file, data)
@@ -513,7 +524,7 @@ export async function searchMemoryRecords(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MemoryHit[]> {
   const file = memoryFilePath(env)
-  return withLock(async () => {
+  return withLock(file, async () => {
     const data = await loadFile(file)
     const hits = rankMemoryHits(data.memories, query)
     if (opts.markUsed && query.text.trim() && hits.length > 0) {
@@ -537,7 +548,7 @@ export async function saveMemoryRecord(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MemorySaveResult> {
   const file = memoryFilePath(env)
-  return withLock(async () => {
+  return withLock(file, async () => {
     const data = await loadFile(file)
     const t = nowIso()
     const m: MemoryRecord = {
@@ -591,7 +602,7 @@ export async function editMemoryRecord(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MemoryRecord> {
   const file = memoryFilePath(env)
-  return withLock(async () => {
+  return withLock(file, async () => {
     const data = await loadFile(file)
     const idx = data.memories.findIndex((m) => m.id === id)
     if (idx < 0) throw new Error(`memory ${JSON.stringify(id)} was not found`)
@@ -618,5 +629,5 @@ export async function allMemoryRecords(
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<MemoryRecord[]> {
   const file = memoryFilePath(env)
-  return withLock(async () => (await loadFile(file)).memories)
+  return withLock(file, async () => (await loadFile(file)).memories)
 }
