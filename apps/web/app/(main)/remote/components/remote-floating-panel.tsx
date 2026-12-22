@@ -116,7 +116,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
       {hint && (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-3 z-[90] -translate-x-1/2 whitespace-nowrap rounded-xl bg-[#171b24]/95 px-3.5 py-1.5 text-xs font-medium text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
+          className="pointer-events-none absolute left-1/2 top-3 z-[90] -translate-x-1/2 whitespace-nowrap rounded-xl bg-[#171b24] px-3.5 py-1.5 text-xs font-medium text-white shadow-2xl ring-1 ring-line-inverse dark:ring-line-container-strong"
         >
           {hint}
         </div>
@@ -147,7 +147,7 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
           role="dialog"
           aria-label={t('controlCenter')}
           data-testid="remote-mobile-panel"
-          className="pointer-events-auto absolute bottom-0 right-14 top-0 z-[81] flex w-[min(20rem,42%)] flex-col overflow-hidden rounded-l-2xl bg-[#171b24]/95 text-white shadow-2xl"
+          className="pointer-events-auto absolute bottom-0 right-14 top-0 z-[81] flex w-[min(16rem,34%)] flex-col overflow-hidden rounded-l-2xl bg-[#171b24] text-white shadow-2xl"
         >
           <div className="flex h-12 shrink-0 items-center gap-2 pl-4 pr-3">
             <span className={`h-2 w-2 shrink-0 rounded-full ${dotClass}`} />
