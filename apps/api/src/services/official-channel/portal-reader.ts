@@ -1068,13 +1068,23 @@ async function collectMedicalPaymentTable(
   }
 }
 
-async function openMedicalInsuranceList(session: CdpSession): Promise<void> {
+/**
+ * 医保扫码登录后会先停在 hallEnter/#/Index 欢迎页,必须点一次“进入个人网厅”才会换发
+ * hallPersonal 业务会话并写入新 Cookie;保活服务在探活前也复用这一入口,避免把欢迎页
+ * 误当未登录、又拿旧 Cookie 去刷新。
+ */
+export async function enterMedicalPersonalHallIfNeeded(session: CdpSession): Promise<PageSnapshot> {
   let snapshot = await readPageSnapshot(session)
-  if (/进入个人网厅/.test(snapshot.text)) {
+  if (/进入个人网厅/.test(snapshot.text) && !/hallPersonal\//i.test(snapshot.url)) {
     await clickExactVisibleText(session, '进入个人网厅')
     await wait(1500)
     snapshot = await readPageSnapshot(session)
   }
+  return snapshot
+}
+
+async function openMedicalInsuranceList(session: CdpSession): Promise<void> {
+  let snapshot = await enterMedicalPersonalHallIfNeeded(session)
   if (!/InsuranceHisList/i.test(snapshot.url)) {
     if (!(await hasVisibleLink(session, 'InsuranceHisList'))) {
       await clickContainsVisibleText(session, '我要查', 20)
