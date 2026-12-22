@@ -4394,12 +4394,19 @@ function prewarmPublicPages() {
   publicPrewarmPromise = (async () => {
     try {
       const hotRoutes = await discoverHotDynamicPrewarmRoutes()
+      const hotZh = []
+      const hotEn = []
       for (const route of hotRoutes) {
-        for (const lang of ['zh', 'en']) {
+        for (const [lang, bucket] of [['zh', hotZh], ['en', hotEn]]) {
           const key = `${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|${lang}|${PREWARM_HOST_TAG}`
-          if (!keys.includes(key)) keys.push(key)
+          if (!keys.includes(key) && !hotZh.includes(key) && !hotEn.includes(key)) bucket.push(key)
         }
       }
+      // 热门动态页插在静态中文桶之后、英文与多语言长尾之前：边缘重启后先保首页/核心静态页，
+      // 随即预热最可能被点的热门详情，不再排在 48 个多语言桶之后等几十秒。
+      const routeCount = PUBLIC_PREWARM_ROUTES.length
+      if (hotZh.length) keys.splice(routeCount, 0, ...hotZh)
+      if (hotEn.length) keys.splice(routeCount * 2 + hotZh.length, 0, ...hotEn)
     } catch {}
     let cursor = 0
     const worker = async () => {
