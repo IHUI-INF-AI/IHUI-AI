@@ -18,7 +18,7 @@ export interface MagpieRouteTry {
   tier_served?: string
 }
 
-export interface MagpieSessionRoute {
+interface MagpieSessionRoute {
   seq: number
   asked: string
   group: string | null
@@ -31,7 +31,7 @@ export interface MagpieSessionRoute {
   served: string | null
 }
 
-export interface MagpieSessionRoutePatch {
+interface MagpieSessionRoutePatch {
   callerId?: string
   asked?: string
   group?: string | null
