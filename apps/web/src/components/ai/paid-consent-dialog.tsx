@@ -95,6 +95,7 @@ export function PaidConsentDialog() {
 
   const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [search, setSearch] = React.useState('')
+  const [showAllChannels, setShowAllChannels] = React.useState(false)
   const [saveError, setSaveError] = React.useState<string | null>(null)
   const initializedSig = React.useRef('')
 
@@ -108,6 +109,7 @@ export function PaidConsentDialog() {
 
   React.useEffect(() => {
     setSearch('')
+    setShowAllChannels(false)
     setSaveError(null)
   }, [request])
 
@@ -191,7 +193,10 @@ export function PaidConsentDialog() {
   if (!request) return null
 
   const keyword = search.trim().toLowerCase()
-  const channels = (data?.channels ?? [])
+  const scopeToRequested = Boolean(requestedEntry && !showAllChannels && !keyword)
+  const sourceChannels =
+    scopeToRequested && requestedEntry ? [requestedEntry.channel] : (data?.channels ?? [])
+  const channels = sourceChannels
     .map((channel) => {
       const models = keyword
         ? channel.models.filter(
@@ -286,6 +291,32 @@ export function PaidConsentDialog() {
                   已勾选 {selectedCount} 个
                 </span>
               </div>
+
+              {data && requestedEntry && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/40 px-2.5 py-1.5 text-size-caption text-muted-foreground">
+                  <span>
+                    {keyword
+                      ? '正在全部付费渠道中搜索'
+                      : showAllChannels
+                        ? `显示全部付费渠道（${data.channels.length} 个）`
+                        : `只显示本次请求的渠道（${requestedEntry.channel.name}，${requestedEntry.channel.models.length} 个模型）`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (keyword || showAllChannels) {
+                        setSearch('')
+                        setShowAllChannels(false)
+                      } else {
+                        setShowAllChannels(true)
+                      }
+                    }}
+                    className="text-foreground underline underline-offset-2 hover:no-underline"
+                  >
+                    {keyword || showAllChannels ? '只看本次渠道' : '查看全部付费渠道'}
+                  </button>
+                </div>
+              )}
 
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {channels.length === 0 ? (

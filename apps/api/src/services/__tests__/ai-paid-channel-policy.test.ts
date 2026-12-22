@@ -11,6 +11,10 @@ import {
   isPaidChannelCandidateAllowed,
   parsePaidChannelPolicy,
 } from '../ai-paid-channel-policy.js'
+import {
+  mintPaidChannelConsentToken,
+  verifyPaidChannelConsentToken,
+} from '../ai-paid-channel-consent-token.js'
 
 describe('ai paid channel policy', () => {
   it('缺失或损坏配置时一律默认拒绝', () => {
@@ -63,6 +67,31 @@ describe('ai paid channel policy', () => {
     expect(isAutomationFreeModel('workbuddy/deepseek-v3')).toBe(true)
     expect(isAutomationFreeModel('glm-5.4')).toBe(false)
     expect(isAutomationFreeModel('swiftapi/glm-5.4')).toBe(false)
+  })
+})
+
+describe('paid channel runtime consent token', () => {
+  it('只对签发的用户、渠道与模型生效', async () => {
+    const { token, expiresIn } = await mintPaidChannelConsentToken({
+      userId: 'user-a',
+      allowedModels: [{ providerCode: 'swiftapi_image', modelId: 'gpt-image-2' }],
+    })
+    expect(expiresIn).toBe(120)
+    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'gpt-image-2')).toBe(true)
+    expect(
+      await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'swiftapi_image/gpt-image-2'),
+    ).toBe(true)
+    expect(await verifyPaidChannelConsentToken(token, 'user-b', 'swiftapi_image', 'gpt-image-2')).toBe(false)
+    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi', 'gpt-image-2')).toBe(false)
+    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'gpt-image-2.5')).toBe(false)
+    expect(await verifyPaidChannelConsentToken(undefined, 'user-a', 'swiftapi_image', 'gpt-image-2')).toBe(false)
+    expect(await verifyPaidChannelConsentToken(`${token}x`, 'user-a', 'swiftapi_image', 'gpt-image-2')).toBe(false)
+  })
+
+  it('至少选择一个模型才签发', async () => {
+    await expect(
+      mintPaidChannelConsentToken({ userId: 'user-a', allowedModels: [] }),
+    ).rejects.toThrow('至少选择一个允许使用的付费模型')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
