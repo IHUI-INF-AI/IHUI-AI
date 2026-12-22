@@ -5,6 +5,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Activity, CheckCircle2, Cpu, Save, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react'
@@ -108,7 +109,7 @@ export function NewsEnginePipelineDialog({
       setTone('ok')
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errLoad'))
+      setMessage(toFriendlyOr(err, t('errLoad')))
     } finally {
       setLoading(false)
     }
@@ -135,7 +136,7 @@ export function NewsEnginePipelineDialog({
       setMessage(t('saved'))
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errSave'))
+      setMessage(toFriendlyOr(err, t('errSave')))
     } finally {
       setBusy('')
     }
@@ -161,7 +162,7 @@ export function NewsEnginePipelineDialog({
       onDone?.()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errRun'))
+      setMessage(toFriendlyOr(err, t('errRun')))
     } finally {
       setBusy('')
     }
@@ -177,7 +178,7 @@ export function NewsEnginePipelineDialog({
       setMessage(t('benchDone', { total: res.data.report.total }))
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errBench'))
+      setMessage(toFriendlyOr(err, t('errBench')))
     } finally {
       setBusy('')
     }
@@ -204,7 +205,7 @@ export function NewsEnginePipelineDialog({
       onDone?.()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errFeedback'))
+      setMessage(toFriendlyOr(err, t('errFeedback')))
     } finally {
       setBusy('')
     }
