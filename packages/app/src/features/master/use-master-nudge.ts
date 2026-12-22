@@ -21,6 +21,8 @@ import {
 } from '@ihui/shared'
 
 import type { MasterChatStorage, MasterRequest } from './master-chat-types'
+import type { TFunction } from '../../types'
+import { useMasterT } from './master-i18n'
 
 interface MasterNudgeRun extends NudgeRunLike {
   goal?: string | null
@@ -59,8 +61,8 @@ const ACTIVE_SET: ReadonlySet<string> = new Set(ACTIVE_RUN_STATUSES)
 /** 有顶层任务在跑时加快到 3 秒一拍（对齐 Web 的 useSmartPoll），空闲仍按 pollMs 慢拍省电。 */
 const ACTIVE_POLL_MS = 3000
 
-function titleOf(run: MasterNudgeRun): string {
-  return stripInternalIds(run.goal || run.definitionName || '').trim() || '刚才那件'
+function titleOf(run: MasterNudgeRun, t: TFunction): string {
+  return stripInternalIds(run.goal || run.definitionName || '').trim() || t('master.nudge.untitled')
 }
 
 function reasonOf(run: MasterNudgeRun): string {
@@ -69,36 +71,50 @@ function reasonOf(run: MasterNudgeRun): string {
   return oneLine.length > 48 ? `${oneLine.slice(0, 48)}…` : oneLine
 }
 
-function durationText(start: string | null | undefined, end: string | null | undefined): string {
+function durationText(
+  start: string | null | undefined,
+  end: string | null | undefined,
+  t: TFunction,
+): string {
   if (!start || !end) return ''
   const from = Date.parse(start)
   const to = Date.parse(end)
   if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return ''
   const seconds = Math.round((to - from) / 1000)
-  if (seconds < 60) return `${seconds} 秒`
+  if (seconds < 60) return t('master.nudge.seconds', { seconds })
   const minutes = Math.floor(seconds / 60)
   const rest = seconds % 60
-  return rest > 0 ? `${minutes} 分 ${rest} 秒` : `${minutes} 分`
+  return rest > 0
+    ? t('master.nudge.minutesSeconds', { minutes, seconds: rest })
+    : t('master.nudge.minutes', { minutes })
 }
 
-function buildReport(run: MasterNudgeRun): MasterNudgeView {
-  const title = titleOf(run)
+function buildReport(run: MasterNudgeRun, t: TFunction): MasterNudgeView {
+  const title = titleOf(run, t)
   if (run.status === 'succeeded') {
     const parts: string[] = []
-    if ((run.artifactCount ?? 0) > 0) parts.push(`产物 ${run.artifactCount} 个`)
-    const spent = durationText(run.startedAt ?? run.createdAt, run.endedAt)
-    if (spent) parts.push(`耗时 ${spent}`)
+    if ((run.artifactCount ?? 0) > 0) {
+      parts.push(t('master.nudge.artifacts', { count: run.artifactCount }))
+    }
+    const spent = durationText(run.startedAt ?? run.createdAt, run.endedAt, t)
+    if (spent) parts.push(t('master.nudge.spent', { spent }))
     return {
       tone: 'green',
-      title: '你让我做的事有结果了',
-      detail: `「${title}」做完了${parts.length > 0 ? `，${parts.join('，')}` : ''}。`,
+      title: t('master.nudge.reportTitle'),
+      detail: t(
+        parts.length > 0 ? 'master.nudge.reportDetailWithParts' : 'master.nudge.reportDetail',
+        { title, parts: parts.join(t('master.nudge.listSep')) },
+      ),
     }
   }
   const reason = reasonOf(run)
   return {
     tone: 'red',
-    title: '有一件没跑成',
-    detail: `「${title}」没跑成${reason ? `：${reason}` : ''}。要我换个做法就说一声。`,
+    title: t('master.nudge.failTitle'),
+    detail: t(reason ? 'master.nudge.failDetailWithReason' : 'master.nudge.failDetail', {
+      title,
+      reason,
+    }),
   }
 }
 
@@ -138,6 +154,7 @@ export function useMasterNudge({
   pollMs = 12_000,
   enabled = true,
 }: UseMasterNudgeOptions) {
+  const t = useMasterT()
   const [runs, setRuns] = useState<MasterNudgeRun[] | null>(null)
   const [report, setReport] = useState<MasterNudgeView | null>(null)
   const [dismissed, setDismissed] = useState(false)
@@ -189,13 +206,13 @@ export function useMasterNudge({
         /* 水位落盘失败：下一轮可能重播，可接受 */
       }
       if (!alive) return
-      setReport(buildReport(latest))
+      setReport(buildReport(latest, t))
       setDismissed(false)
     })()
     return () => {
       alive = false
     }
-  }, [sessionId, runs, storage])
+  }, [sessionId, runs, storage, t])
 
   const pendingCount = pending ?? 0
   const nudge = useMemo<MasterNudgeView | null>(() => {
@@ -204,22 +221,25 @@ export function useMasterNudge({
     if (pendingCount > 0) {
       return {
         tone: 'gold',
-        title: '有件事卡在我这了',
-        detail: `压着 ${pendingCount} 件删除申请，你不点头我不能动手。去「更多 → 待你确认」处理一下。`,
+        title: t('master.nudge.pendingTitle'),
+        detail: t('master.nudge.pendingDetail', { count: pendingCount }),
       }
     }
     const recentFailure = runs ? pickRecentFailedRun(runs) : null
     if (recentFailure) {
-      const title = titleOf(recentFailure)
+      const title = titleOf(recentFailure, t)
       const reason = reasonOf(recentFailure)
       return {
         tone: 'red',
-        title: '刚才那件没跑成',
-        detail: `「${title}」没跑成${reason ? `：${reason}` : ''}。细节在「我的任务」里，要我换个做法也可以直接说。`,
+        title: t('master.nudge.recentFailTitle'),
+        detail: t(reason ? 'master.nudge.recentFailDetailWithReason' : 'master.nudge.recentFailDetail', {
+          title,
+          reason,
+        }),
       }
     }
     return null
-  }, [dismissed, report, pendingCount, runs])
+  }, [dismissed, report, pendingCount, runs, t])
 
   const taskDock = useMemo<MasterSessionTaskDock | null>(() => {
     if (!runs) return null

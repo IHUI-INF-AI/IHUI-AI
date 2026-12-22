@@ -8024,6 +8024,33 @@
       "speak": "朗读",
       "stopSpeak": "停止朗读",
       "moreA11y": "更多"
+    },
+    "nudge": {
+      "untitled": "刚才那件",
+      "seconds": "{seconds} 秒",
+      "minutes": "{minutes} 分",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒",
+      "artifacts": "产物 {count} 个",
+      "spent": "耗时 {spent}",
+      "listSep": "，",
+      "reportTitle": "你让我做的事有结果了",
+      "reportDetailWithParts": "「{title}」做完了，{parts}。",
+      "reportDetail": "「{title}」做完了。",
+      "failTitle": "有一件没跑成",
+      "failDetailWithReason": "「{title}」没跑成：{reason}。要我换个做法就说一声。",
+      "failDetail": "「{title}」没跑成。要我换个做法就说一声。",
+      "pendingTitle": "有件事卡在我这了",
+      "pendingDetail": "压着 {count} 件删除申请，你不点头我不能动手。去「更多 → 待你确认」处理一下。",
+      "recentFailTitle": "刚才那件没跑成",
+      "recentFailDetailWithReason": "「{title}」没跑成：{reason}。细节在「我的任务」里，要我换个做法也可以直接说。",
+      "recentFailDetail": "「{title}」没跑成。细节在「我的任务」里，要我换个做法也可以直接说。"
+    },
+    "overlays": {
+      "history": "历史",
+      "create": "新建",
+      "agents": "智能体",
+      "tasks": "任务",
+      "approvals": "待确认"
     }
   }
 }

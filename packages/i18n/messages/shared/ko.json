@@ -8024,6 +8024,33 @@
       "speak": "읽어 주기",
       "stopSpeak": "읽기 중지",
       "moreA11y": "더보기"
+    },
+    "nudge": {
+      "untitled": "방금 그 일",
+      "seconds": "{seconds}초",
+      "minutes": "{minutes}분",
+      "minutesSeconds": "{minutes}분 {seconds}초",
+      "artifacts": "산출물 {count}개",
+      "spent": "소요 {spent}",
+      "listSep": ", ",
+      "reportTitle": "부탁하신 일에 결과가 나왔습니다",
+      "reportDetailWithParts": "“{title}” 완료: {parts}.",
+      "reportDetail": "“{title}” 완료.",
+      "failTitle": "하나가 잘되지 않았습니다",
+      "failDetailWithReason": "“{title}” 실패: {reason}. 다른 방법을 원하시면 말씀해 주세요.",
+      "failDetail": "“{title}” 실패. 다른 방법을 원하시면 말씀해 주세요.",
+      "pendingTitle": "저에게 막혀 있는 일이 있습니다",
+      "pendingDetail": "삭제 요청 {count}건이 밀려 있습니다. 승인 없이는 진행할 수 없습니다. “더보기 → 확인 대기”에서 처리하세요.",
+      "recentFailTitle": "방금 그 일이 실패했습니다",
+      "recentFailDetailWithReason": "“{title}” 실패: {reason}. 자세한 내용은 “내 작업”에 있습니다. 다른 방법을 직접 말씀해도 됩니다.",
+      "recentFailDetail": "“{title}” 실패. 자세한 내용은 “내 작업”에 있습니다. 다른 방법을 직접 말씀해도 됩니다."
+    },
+    "overlays": {
+      "history": "기록",
+      "create": "새로 만들기",
+      "agents": "에이전트",
+      "tasks": "작업",
+      "approvals": "확인 대기"
     }
   }
 }

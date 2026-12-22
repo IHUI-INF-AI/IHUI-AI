@@ -23,6 +23,7 @@ import type { SharedMasterScreenProps } from './master-screen-types'
 import type { MasterScreenUi } from './use-master-screen-ui'
 import type { createMasterStyles } from './master-styles'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { useMasterT } from './master-i18n'
 
 type ScreenStyles = ReturnType<typeof createMasterStyles> & {
   [key: string]: unknown
@@ -43,14 +44,14 @@ export function MasterScreenOverlays({
 }) {
   const {
     request,
-    operationLogLabel = '操作记录',
+    operationLogLabel: operationLogLabelProp,
     sessions,
     sessionsLoading = false,
     currentSessionId = null,
     onOpenSession,
     onDeleteSession,
     emptySessionsLabel,
-    historyLabel = '历史',
+    historyLabel: historyLabelProp,
     agents,
     agentsLoading = false,
     agentDeleteBusyId = null,
@@ -68,40 +69,58 @@ export function MasterScreenOverlays({
     onCreateAgent,
     agentCreating = false,
     agentCreateError = '',
-    createAgentLabel = '新建',
-    agentsLabel = '智能体',
+    createAgentLabel: createAgentLabelProp,
+    agentsLabel: agentsLabelProp,
     onOpenTasks,
-    tasksLabel = '任务',
+    tasksLabel: tasksLabelProp,
     onOpenSchedule,
-    scheduleLabel = '定时任务',
+    scheduleLabel: scheduleLabelProp,
     todaySchedule = null,
     onOpenApprovals,
-    approvalsLabel = '待确认',
+    approvalsLabel: approvalsLabelProp,
     // 宿主已注入三态脉冲时直接复用同一份 pending 数，免得宿主忘了单独传 approvalsCount
     // 导致菜单里明明有待确认却不显示数字；显式传了 approvalsCount 仍优先。
     approvalsCount = screen.pulse?.pending ?? 0,
     onOpenHealth,
-    healthLabel = '体检',
+    healthLabel: healthLabelProp,
     healthCriticalCount = null,
     onOpenOrg,
-    orgLabel = '组织',
+    orgLabel: orgLabelProp,
     onOpenLedger,
-    ledgerLabel = '经营账本',
+    ledgerLabel: ledgerLabelProp,
     onOpenExpand,
-    expandLabel = '扩编',
+    expandLabel: expandLabelProp,
     onOpenMonetize,
-    monetizeLabel = '变现',
+    monetizeLabel: monetizeLabelProp,
     onOpenTeams,
-    teamsLabel = '协作团队',
-    opsGroupLabel = '一人公司',
+    teamsLabel: teamsLabelProp,
+    opsGroupLabel: opsGroupLabelProp,
     onOpenAgentChat,
     memory,
-    memoryLabel = '记忆',
+    memoryLabel: memoryLabelProp,
     persona,
-    personaLabel = '沟通偏好',
+    personaLabel: personaLabelProp,
     reports,
-    reportsLabel = '值班汇报',
+    reportsLabel: reportsLabelProp,
   } = screen
+  const t = useMasterT()
+  const operationLogLabel = operationLogLabelProp ?? t('master.more.operationLog')
+  const historyLabel = historyLabelProp ?? t('master.overlays.history')
+  const createAgentLabel = createAgentLabelProp ?? t('master.overlays.create')
+  const agentsLabel = agentsLabelProp ?? t('master.overlays.agents')
+  const tasksLabel = tasksLabelProp ?? t('master.overlays.tasks')
+  const scheduleLabel = scheduleLabelProp ?? t('master.more.schedule')
+  const approvalsLabel = approvalsLabelProp ?? t('master.overlays.approvals')
+  const healthLabel = healthLabelProp ?? t('master.more.health')
+  const orgLabel = orgLabelProp ?? t('master.more.org')
+  const ledgerLabel = ledgerLabelProp ?? t('master.more.ledger')
+  const expandLabel = expandLabelProp ?? t('master.more.expand')
+  const monetizeLabel = monetizeLabelProp ?? t('master.more.monetize')
+  const teamsLabel = teamsLabelProp ?? t('master.more.teams')
+  const opsGroupLabel = opsGroupLabelProp ?? t('master.more.groupOps')
+  const memoryLabel = memoryLabelProp ?? t('master.more.memory')
+  const personaLabel = personaLabelProp ?? t('master.more.persona')
+  const reportsLabel = reportsLabelProp ?? t('master.more.reports')
   const {
     moreOpen,
     setMoreOpen,

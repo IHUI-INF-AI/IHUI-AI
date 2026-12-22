@@ -8024,6 +8024,33 @@
       "speak": "読み上げ",
       "stopSpeak": "読み上げ停止",
       "moreA11y": "その他"
+    },
+    "nudge": {
+      "untitled": "さっきの件",
+      "seconds": "{seconds} 秒",
+      "minutes": "{minutes} 分",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒",
+      "artifacts": "成果物 {count} 個",
+      "spent": "所要 {spent}",
+      "listSep": "、",
+      "reportTitle": "頼まれた仕事に結果が出ました",
+      "reportDetailWithParts": "「{title}」が終わりました：{parts}。",
+      "reportDetail": "「{title}」が終わりました。",
+      "failTitle": "1 件うまくいきませんでした",
+      "failDetailWithReason": "「{title}」は失敗しました：{reason}。別のやり方にしてほしければ言ってください。",
+      "failDetail": "「{title}」は失敗しました。別のやり方にしてほしければ言ってください。",
+      "pendingTitle": "こちらで止まっている件があります",
+      "pendingDetail": "削除申請が {count} 件溜まっています。あなたの承認がないと動けません。「その他 → 確認待ち」で処理してください。",
+      "recentFailTitle": "さっきの件がうまくいきませんでした",
+      "recentFailDetailWithReason": "「{title}」は失敗しました：{reason}。詳細は「マイタスク」にあります。別のやり方も直接言ってください。",
+      "recentFailDetail": "「{title}」は失敗しました。詳細は「マイタスク」にあります。別のやり方も直接言ってください。"
+    },
+    "overlays": {
+      "history": "履歴",
+      "create": "新規",
+      "agents": "エージェント",
+      "tasks": "タスク",
+      "approvals": "確認待ち"
     }
   }
 }

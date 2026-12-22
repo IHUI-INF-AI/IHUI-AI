@@ -8024,6 +8024,33 @@
       "speak": "Read aloud",
       "stopSpeak": "Stop reading",
       "moreA11y": "More"
+    },
+    "nudge": {
+      "untitled": "That task",
+      "seconds": "{seconds}s",
+      "minutes": "{minutes} min",
+      "minutesSeconds": "{minutes} min {seconds}s",
+      "artifacts": "{count} artifacts",
+      "spent": "took {spent}",
+      "listSep": ", ",
+      "reportTitle": "The task you gave me has a result",
+      "reportDetailWithParts": "“{title}” is done: {parts}.",
+      "reportDetail": "“{title}” is done.",
+      "failTitle": "One task didn’t make it",
+      "failDetailWithReason": "“{title}” failed: {reason}. Tell me if you want a different approach.",
+      "failDetail": "“{title}” failed. Tell me if you want a different approach.",
+      "pendingTitle": "Something is stuck with me",
+      "pendingDetail": "{count} deletion requests are waiting. I can’t act without your OK. Go to “More → Waiting for you”.",
+      "recentFailTitle": "That recent task failed",
+      "recentFailDetailWithReason": "“{title}” failed: {reason}. Details are in “My Tasks”; you can also tell me to try another way.",
+      "recentFailDetail": "“{title}” failed. Details are in “My Tasks”; you can also tell me to try another way."
+    },
+    "overlays": {
+      "history": "History",
+      "create": "New",
+      "agents": "Agents",
+      "tasks": "Tasks",
+      "approvals": "To confirm"
     }
   }
 }
