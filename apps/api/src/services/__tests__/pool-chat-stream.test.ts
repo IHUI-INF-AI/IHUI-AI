@@ -314,9 +314,9 @@ describe('streamPoolChat', () => {
     const { reply, chunks } = makeReply()
     await streamPoolChat(
       {
-        ...(request as Record<string, unknown>),
-        headers: { 'x-ihui-paid-consent': 'ticket-1' },
-      } as typeof request,
+        ...request,
+        headers: { ...request.headers, 'x-ihui-paid-consent': 'ticket-1' },
+      } as unknown as typeof request,
       reply,
       { model: 'swiftapi/glm-5.4', messages: [] },
     )
