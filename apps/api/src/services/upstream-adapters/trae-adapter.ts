@@ -624,6 +624,10 @@ async function* translateUpstreamEvents(
   const sseIdleTimeoutMs = Number.isFinite(sseIdleOverride) && sseIdleOverride >= 5_000
     ? sseIdleOverride
     : SSE_IDLE_TIMEOUT_MS
+  const sseTotalOverride = Number(process.env.IHUI_TRAE_SSE_TOTAL_TIMEOUT_MS || '')
+  const sseTotalTimeoutMs = Number.isFinite(sseTotalOverride) && sseTotalOverride >= 5_000
+    ? sseTotalOverride
+    : undefined
   // 流在 done / 早收 / 异常处 break 时同样要 stop;只有读端自然 EOF(未 break)
   // 才不会触发 beforeCancel,此时上游已经结束,无需额外 stop。
   const stopFilter = createStopSequenceFilter(stops)
@@ -647,6 +651,7 @@ async function* translateUpstreamEvents(
   }
   const terminalDrain = {
     idleTimeoutMsOf: () => (hasTerminal() ? 400 : sseIdleTimeoutMs),
+    totalTimeoutMs: sseTotalTimeoutMs,
     finishOnIdle: hasTerminal,
     beforeCancel: async () => {
       await onBeforeCancel?.()
