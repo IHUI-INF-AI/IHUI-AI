@@ -12,7 +12,7 @@
 
 import { StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
-import { AppImage, Button } from '@ihui/ui-native'
+import { AppImage, Button, cardSurface } from '@ihui/ui-native'
 import { tokens } from '../theme/active-tokens'
 
 export interface GenAppBlockView {
@@ -132,7 +132,7 @@ export function GenAppBlocks({
                 {array(props.items).map((item, i) => (
                   <View
                     key={`${key}-item-${i}`}
-                    style={[styles.card, { backgroundColor: tk.surface.card }]}
+                    style={[cardSurface(tk), styles.card]}
                   >
                     <Text style={[styles.itemTitle, { color: tk.text.primary }]}>
                       {text(item.title, `条目 ${i + 1}`)}
@@ -148,7 +148,7 @@ export function GenAppBlocks({
             )
           case 'stat':
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+              <View key={key} style={[cardSurface(tk), styles.card]}>
                 <Text style={[styles.subtitle, { color: tk.text.secondary }]}>
                   {text(props.title, '记录总数')}
                 </Text>
@@ -207,7 +207,7 @@ export function GenAppBlocks({
           case 'custom_html':
           case 'custom_react':
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+              <View key={key} style={[cardSurface(tk), styles.card]}>
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   {block.type === 'form' || block.type === 'record_list'
                     ? '表单与记录区块的数据管理请从应用的数据页进入。'
@@ -217,7 +217,7 @@ export function GenAppBlocks({
             )
           default:
             return (
-              <View key={key} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+              <View key={key} style={[cardSurface(tk), styles.card]}>
                 <Text style={[styles.body, { color: tk.text.secondary }]}>
                   未知区块类型：{block.type}
                 </Text>

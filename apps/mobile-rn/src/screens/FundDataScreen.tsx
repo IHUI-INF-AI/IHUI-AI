@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Tappable } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -116,7 +116,7 @@ export function FundDataScreen() {
         />
 
         {selected ? (
-          <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
+          <View style={[cardSurface(tk), styles.card]}>
             <View style={styles.cardHead}>
               <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                 {selected.name}
@@ -165,7 +165,7 @@ export function FundDataScreen() {
               key={row.id}
               accessibilityRole="button"
               onPress={() => void openDetail(row)}
-              style={[styles.card, { backgroundColor: tk.surface.card }]}
+              style={[cardSurface(tk), styles.card]}
             >
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>

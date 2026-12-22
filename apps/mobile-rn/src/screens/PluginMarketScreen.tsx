@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { ErrorState, getTokens, PageShell, SearchInput, SegmentedTabs } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Button, openExternal } from '@ihui/ui-native'
+import { Button, cardSurface, openExternal } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -134,7 +134,7 @@ export function PluginMarketScreen() {
           />
         ) : (
           rows.map((p) => (
-            <View key={p.id} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+            <View key={p.id} style={[cardSurface(tk), styles.card]}>
               <View style={styles.cardHead}>
                 <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                   {p.name}

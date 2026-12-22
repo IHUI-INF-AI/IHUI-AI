@@ -9,7 +9,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
-import { Button } from '@ihui/ui-native'
+import { Button, cardSurface } from '@ihui/ui-native'
 import { formatPrice } from '@ihui/shared/utils/format'
 
 import { useI18n } from '../i18n'
@@ -94,7 +94,7 @@ export function SkillEarningsScreen() {
           </Button>
         ) : (
           <>
-            <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
+            <View style={[cardSurface(tk), styles.card]}>
               <Text style={[styles.meta, { color: tk.text.secondary }]}>
                 {t('earningsScreen.net')}
               </Text>
@@ -115,7 +115,7 @@ export function SkillEarningsScreen() {
             </View>
             {earnings?.items?.length ? (
               earnings.items.map((item) => (
-                <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+                <View key={item.id} style={[cardSurface(tk), styles.card]}>
                   <Text style={[styles.cardTitle, { color: tk.text.primary }]} numberOfLines={1}>
                     {item.skillName}
                   </Text>

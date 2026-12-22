@@ -15,6 +15,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { PageShell, getTokens } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnSpacing, rnType, rnRadiusFor, rnSpacingFor } from '@ihui/design-tokens'
+import { cardSurface } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -72,7 +73,7 @@ export function VipLicenseScreen() {
         <Text style={[styles.meta, { color: tk.text.secondary }]}>最后更新：2026-12-14</Text>
 
         {SECTIONS.map((section) => (
-          <View key={section.title} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+          <View key={section.title} style={[cardSurface(tk), styles.card]}>
             <Text style={[styles.cardTitle, { color: tk.text.primary }]}>{section.title}</Text>
             {section.bullets.map((line) => (
               <Text key={line} style={[styles.bullet, { color: tk.text.secondary }]}>
@@ -82,7 +83,7 @@ export function VipLicenseScreen() {
           </View>
         ))}
 
-        <View style={[styles.card, { backgroundColor: tk.surface.card }]}>
+        <View style={[cardSurface(tk), styles.card]}>
           <Text style={[styles.cardTitle, { color: tk.text.primary }]}>退款与发票</Text>
           <Text style={[styles.bullet, { color: tk.text.secondary }]}>
             退款规则见「退款说明」；需要发票请用下单手机号联系客服，按实付金额开具。

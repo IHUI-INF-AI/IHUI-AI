@@ -17,7 +17,7 @@ import {
   rnSpacingFor,
   rnCssLight,
 } from '@ihui/design-tokens'
-import { Button, Tappable, openExternal } from '@ihui/ui-native'
+import { Button, cardSurface, openExternal, Tappable } from '@ihui/ui-native'
 
 import { formatCompactCount } from '@ihui/shared/utils/format'
 import { formatDateTime } from '../lib/format-date'
@@ -263,7 +263,7 @@ export function DouyinWorkspaceScreen() {
           </Text>
         ) : (
           items.map((item) => (
-            <View key={item.itemId} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+            <View key={item.itemId} style={[cardSurface(tk), styles.card]}>
               <Text style={[styles.title, { color: tk.text.primary }]} numberOfLines={2}>
                 {item.title || item.desc || item.itemId}
               </Text>

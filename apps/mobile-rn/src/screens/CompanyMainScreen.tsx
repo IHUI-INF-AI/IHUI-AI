@@ -17,7 +17,7 @@ import {
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
 import { PageShell, SectionHeader } from '@ihui/rn-app'
-import { Button, Tappable } from '@ihui/ui-native'
+import { Button, cardSurface, Tappable } from '@ihui/ui-native'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { navigateTabBar } from '../navigation/tab-utils'
@@ -98,7 +98,7 @@ export function CompanyMainScreen(): React.JSX.Element {
                 onPress={() => navigation.navigate('CompanyDepartment', { deptId: department.id })}
                 accessibilityRole="button"
                 accessibilityLabel={`${department.name}：查看部门能力与页面`}
-                style={[styles.card, { backgroundColor: tk.surface.card }]}
+                style={[cardSurface(tk), styles.card]}
               >
                 <Text style={[styles.cardIndex, { color: tk.text.tertiary }]}>
                   {String(index + 1).padStart(2, '0')}

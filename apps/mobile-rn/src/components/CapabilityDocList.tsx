@@ -13,6 +13,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { CapabilityDocItem } from '@ihui/shared'
 import { CategoryMenu, getTokens, SearchInput } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import { cardSurface } from '@ihui/ui-native'
 
 interface Props {
   colorScheme: 'light' | 'dark'
@@ -83,7 +84,7 @@ export function CapabilityDocList({ colorScheme, items, categoryLabel, sourceLab
               ? tk.warning.amberText
               : tk.text.tertiary
         return (
-          <View key={item.id} style={[styles.card, { backgroundColor: tk.surface.card }]}>
+          <View key={item.id} style={[cardSurface(tk), styles.card]}>
             <View style={styles.headRow}>
               <Text
                 style={{
