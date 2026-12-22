@@ -152,10 +152,8 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   knowledgeRag: 'nav.knowledgeRag',
   saasTenants: 'nav.saasTenants',
   saasCertificates: 'nav.saasCertificates',
-  pluginsStats: 'nav.pluginsStats',
   aiCost: 'nav.aiCost',
   pricing: 'nav.pricing',
-  orgGovernance: 'nav.orgGovernance',
   adminRelayOverview: 'nav.adminRelayOverview',
   adminRelayModels: 'nav.adminRelayModels',
   adminRelayKeyPool: 'nav.adminRelayKeyPool',
@@ -177,11 +175,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   adminRelayUserAttributes: 'nav.adminRelayUserAttributes',
   adminRelayDataManagement: 'nav.adminRelayDataManagement',
   adminBackupJobs: 'nav.adminBackupJobs',
-  adminSkills: 'nav.adminSkills',
-  adminSkillCategories: 'nav.adminSkillCategories',
-  adminSkillStats: 'nav.adminSkillStats',
-  adminSkillVersions: 'nav.adminSkillVersions',
-  adminSkillBatch: 'nav.adminSkillBatch',
 }
 
 /** i18n 静态映射表 — 指向既有 nav.adminGroup.*(五语齐备,不新造第二份组名) */
