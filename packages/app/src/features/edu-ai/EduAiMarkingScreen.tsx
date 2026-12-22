@@ -17,7 +17,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ImagePlus, Sparkles } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { Tappable } from '@ihui/ui-native'
+import { SegmentedTabs } from '../../components/common/SegmentedTabs'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -175,30 +175,6 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     photoHintBox: { gap: rnSpacing['2xs'] },
-    tabRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: rnSpacing.xs,
-      padding: rnSpacing['2xs'],
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.inputBg,
-    },
-    tabItem: {
-      flexGrow: 1,
-      alignItems: 'center',
-      paddingVertical: rnSpacing.xs,
-      paddingHorizontal: rnSpacing.sm,
-      borderRadius: rnRadiusFor.chip,
-    },
-    tabItemActive: { backgroundColor: tk.brand.cta },
-    tabLabel: {
-      fontSize: rnType.label.size,
-      color: tk.text.secondary,
-    },
-    tabLabelActive: {
-      color: tk.brand.ctaForeground,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
   })
 }
 
@@ -259,24 +235,15 @@ export function EduAiMarkingScreen({
         contentContainerStyle={[styles.scroll, { paddingBottom: rnSpacing['3xl'] + bottomInset }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.tabRow}>
-          {(['grade', 'history', 'analysis', 'report'] as const).map((key) => {
-            const active = tab === key
-            return (
-              <Tappable
-                key={key}
-                style={[styles.tabItem, active ? styles.tabItemActive : null]}
-                onPress={() => onTabChange?.(key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.tabLabel, active ? styles.tabLabelActive : null]}>
-                  {t(`eduMarking.tab${key.charAt(0).toUpperCase()}${key.slice(1)}`)}
-                </Text>
-              </Tappable>
-            )
-          })}
-        </View>
+        <SegmentedTabs
+          colorScheme={colorScheme}
+          value={tab}
+          onChange={(id) => onTabChange?.(id as EduAiMarkingTab)}
+          items={(['grade', 'history', 'analysis', 'report'] as const).map((key) => ({
+            id: key,
+            label: t(`eduMarking.tab${key.charAt(0).toUpperCase()}${key.slice(1)}`),
+          }))}
+        />
 
         {tab !== 'grade' ? (
           extraContent
