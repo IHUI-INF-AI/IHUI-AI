@@ -32,13 +32,11 @@
 import { t as tStatic } from '../i18n'
 import { scaleText } from '@ihui/rn-app'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { X } from 'lucide-react-native'
 import BottomPops from './BottomPops'
 import { BenefitItem } from './common/BenefitItem'
 import { tokens } from '../theme/active-tokens'
 
 import {
-  ICON_SIZES,
   STROKE_WIDTH,
   rnType,
   FONT_WEIGHTS,
@@ -47,7 +45,7 @@ import {
   rnCssLight,
 } from '@ihui/design-tokens'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
-import { badgeTextStyle, badgeBox, Button } from '@ihui/ui-native'
+import { badgeTextStyle, badgeBox, Button, CloseButton } from '@ihui/ui-native'
 
 type IntroducePopupVariant = 'index' | 'indexs' | 'levelIndex' | 'privateAdvisory'
 
@@ -236,16 +234,12 @@ export function IntroducePopup({
           <Text style={styles.title} numberOfLines={2}>
             {title ?? tStatic(`introducePopup.${config.seg}.title`)}
           </Text>
-          <Button
-            variant="ghost"
-            size="mini"
-            style={styles.closeButton}
+          <CloseButton
+            size="sm"
             hitSlop={8}
             onPress={requestClose}
             accessibilityLabel={tStatic('common.close')}
-          >
-            <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-          </Button>
+          />
         </View>
 
         {content ? <Text style={styles.subtitle}>{content}</Text> : null}
@@ -286,12 +280,6 @@ const styles = StyleSheet.create({
   closeSpacer: {
     width: CLOSE_HIT_SIZE,
     height: CLOSE_HIT_SIZE,
-  } as ViewStyle,
-  closeButton: {
-    width: CLOSE_HIT_SIZE,
-    height: CLOSE_HIT_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
   } as ViewStyle,
   title: {
     flex: 1,

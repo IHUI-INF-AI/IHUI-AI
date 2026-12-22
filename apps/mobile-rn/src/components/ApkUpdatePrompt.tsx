@@ -15,7 +15,7 @@
 
 import * as React from 'react'
 import { Animated, StyleSheet, Text, View } from 'react-native'
-import { Download, X } from 'lucide-react-native'
+import { Download } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   ICON_SIZES,
@@ -26,7 +26,7 @@ import {
 } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
-import { Button, Loading, ProgressBar } from '@ihui/ui-native'
+import { Button, CloseButton, Loading, ProgressBar } from '@ihui/ui-native'
 import {
   applyApkUpdate,
   cancelApkDownload,
@@ -181,17 +181,12 @@ export function ApkUpdatePromptView({
                 </Text>
                 {/* 下载读条期间不给关闭;installing 必须给 —— 安装器无结果时必须留出口。 */}
                 {downloading ? null : (
-                  <Button
-                    variant="ghost"
-                    size="mini"
-                    className="px-0"
+                  <CloseButton
+                    size="2xs"
                     onPress={dismissApkPrompt}
                     hitSlop={10}
-                    style={UPDATE_CARD_STYLES.closeBtn}
                     accessibilityLabel={t('appUpdate.close')}
-                  >
-                    <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                  </Button>
+                  />
                 )}
               </View>
               <View style={UPDATE_CARD_STYLES.infoRow}>

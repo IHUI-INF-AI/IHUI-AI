@@ -92,10 +92,6 @@ export const UPDATE_CARD_STYLES = StyleSheet.create({
     fontSize: rnType.caption.size,
     lineHeight: rnType.bodySm.lineHeight,
   },
-  closeBtn: {
-    width: UPDATE_PROMPT.close.size,
-    height: UPDATE_PROMPT.close.size,
-  },
   laterText: {
     color: tokens.text.medium,
     fontSize: UPDATE_PROMPT.later.fontSize,

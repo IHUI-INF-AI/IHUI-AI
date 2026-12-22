@@ -16,7 +16,7 @@
 
 import * as React from 'react'
 import { Animated, AppState, StyleSheet, Text, View } from 'react-native'
-import { RefreshCw, Sparkles, X } from 'lucide-react-native'
+import { RefreshCw, Sparkles } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ICON_SIZES, FONT_WEIGHTS, UPDATE_PROMPT, rnSpacing, rnType } from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
@@ -40,7 +40,7 @@ import { ApkUpdatePromptView, isApkPromptVisible } from './ApkUpdatePrompt'
 import { UPDATE_CARD_STYLES } from './update-card-styles'
 import { UpdateCardGlow } from './update-card-glow'
 import { hideUpdateMini, showUpdateMini } from '@ihui/shared/stores'
-import { Button, Loading, ProgressBar, cardSurfaceRaised } from '@ihui/ui-native'
+import { Button, CloseButton, Loading, ProgressBar, cardSurfaceRaised } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 /** 挂载后延迟检查的毫秒数:首屏资源/请求优先,更新检查让路。 */
@@ -302,17 +302,12 @@ export function UpdatePrompt(): React.JSX.Element | null {
                 <Text style={UPDATE_CARD_STYLES.title} numberOfLines={1}>
                   {t('appUpdate.title')}
                 </Text>
-                <Button
-                  variant="ghost"
-                  size="mini"
-                  className="px-0"
+                <CloseButton
+                  size="2xs"
                   onPress={dismissOtaPrompt}
                   hitSlop={4}
-                  style={UPDATE_CARD_STYLES.closeBtn}
                   accessibilityLabel={t('appUpdate.close')}
-                >
-                  <X size={ICON_SIZES.sm} color={tokens.text.secondary} />
-                </Button>
+                />
               </View>
               <View style={UPDATE_CARD_STYLES.infoRow}>
                 <Text style={UPDATE_CARD_STYLES.body} numberOfLines={2}>
