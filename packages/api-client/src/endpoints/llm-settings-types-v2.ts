@@ -265,17 +265,6 @@ export const EMPTY_MODEL_FORM: ModelFormState = {
   sortOrder: 0,
 }
 
-/** Model 默认参数默认值(创建空表单时填充) */
-export const DEFAULT_MODEL_PARAMS: Required<
-  Omit<ModelDefaultParamsStructured, 'systemPrompt' | 'stop' | 'responseFormat' | 'extra'>
-> = {
-  temperature: 0.7,
-  maxTokens: 4096,
-  topP: 1,
-  frequencyPenalty: 0,
-  presencePenalty: 0,
-}
-
 /** 上游剩余额度（只读查询；平台不支持或查询失败时 supported:false / ok:false） */
 export interface ProviderBalanceInfo {
   supported: boolean
