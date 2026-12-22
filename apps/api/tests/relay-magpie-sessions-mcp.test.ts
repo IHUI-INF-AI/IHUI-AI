@@ -99,6 +99,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
   let app: FastifyInstance
   let root: string
   let roots: Record<string, string>
+  const cpT = Date.parse('2026-12-22T15:00:00.000Z')
   let opencodeDb: string
   let opencodeLegacyRoot: string
   const envBackup: Record<string, string | undefined> = {}
@@ -128,6 +129,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_STEPCODE_SESSIONS_DIR',
     'MAGPIE_ALMA_DB_PATH',
     'MAGPIE_CINDY_DATA_DIRS',
+    'MAGPIE_CATPAW_DB_PATH',
+    'MAGPIE_CATPAW_DATA_DIR',
     'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
@@ -164,6 +167,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       cindy: path.join(root, 'cindy-data', 'Cindy', 'pi-agent-home', 'sessions'),
       cindyGlobal: path.join(root, 'cindy-data', 'CindyGlobal', 'pi-agent-home', 'sessions'),
       cindyAppData: path.join(root, 'cindy-appdata'),
+      catpawData: path.join(root, 'catpaw-data'),
+      catpawEnvDir: path.join(root, 'catpaw-env-data'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -1246,6 +1251,217 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       }
       db.close()
     }
+    const catpawSchema = `
+      CREATE TABLE t_conversations (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        conversation_id TEXT NOT NULL,
+        parent_conversation_id TEXT,
+        title TEXT,
+        workspace_id TEXT,
+        create_time INTEGER,
+        update_time INTEGER
+      );
+      CREATE TABLE t_ui_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        conversation_id TEXT NOT NULL,
+        message_id TEXT,
+        message_type TEXT NOT NULL,
+        content TEXT,
+        create_time INTEGER,
+        update_time INTEGER
+      );
+    `
+    const createCatpawDb = (dbFile: string) => {
+      mkdirSync(path.dirname(dbFile), { recursive: true })
+      const db = new almaSqlite.DatabaseSync(dbFile)
+      db.exec(catpawSchema)
+      return db
+    }
+    const catpawDb = createCatpawDb(path.join(roots.catpawData!, 'globalCache.sqlite'))
+    const addCatpawConv = catpawDb.prepare(
+      'INSERT INTO t_conversations (conversation_id, parent_conversation_id, title, workspace_id, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    const addCatpawMsg = catpawDb.prepare(
+      'INSERT INTO t_ui_messages (conversation_id, message_id, message_type, content, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?)',
+    )
+    addCatpawConv.run('cp-main', '', 'Fix catpaw build', '/work/catpaw', cpT, cpT + 30_000)
+    addCatpawMsg.run(
+      'cp-main',
+      'm1',
+      'user_prompt',
+      JSON.stringify({ content: 'catpaw alpha prompt' }),
+      cpT,
+      0,
+    )
+    addCatpawMsg.run(
+      'cp-main',
+      'm2',
+      'text',
+      JSON.stringify({
+        content: 'catpaw alpha answer',
+        responseId: 'r1',
+        actualUseModelName: 'catpaw-model',
+        tokenUsage: { prompt_tokens: 10, completion_tokens: 4 },
+      }),
+      cpT + 1_000,
+      0,
+    )
+    addCatpawMsg.run(
+      'cp-main',
+      'm3',
+      'thinking',
+      JSON.stringify({ thinkingData: { content: 'catpaw hidden thinking' } }),
+      cpT + 1_500,
+      0,
+    )
+    addCatpawMsg.run(
+      'cp-main',
+      'm4',
+      'tool',
+      JSON.stringify({
+        tooluseName: 'read',
+        blockData: { name: 'read', params: { path: 'catpaw.ts' } },
+        toolResultData: [{ type: 'text', text: 'catpaw tool ok' }, { type: 'image' }],
+      }),
+      cpT + 2_000,
+      0,
+    )
+    addCatpawMsg.run(
+      'cp-main',
+      'm5',
+      'error',
+      JSON.stringify({ content: 'catpaw error secret' }),
+      cpT + 2_500,
+      0,
+    )
+    addCatpawMsg.run('cp-main', 'm6', 'user_prompt', '{bad-json', cpT + 2_600, 0)
+    addCatpawConv.run(
+      'cp-child',
+      'cp-main',
+      'catpaw child title',
+      'defaultWorkspace',
+      cpT + 40_000,
+      cpT + 30_000,
+    )
+    addCatpawMsg.run(
+      'cp-child',
+      'c1',
+      'user_prompt',
+      JSON.stringify({ content: 'catpaw child secret prompt' }),
+      cpT + 40_000,
+      cpT + 40_000,
+    )
+    addCatpawMsg.run(
+      'cp-child',
+      'c2',
+      'tool',
+      JSON.stringify({
+        blockData: { name: 'write', params: { file: 'child.ts' } },
+        toolResultData: 'catpaw child tool secret',
+      }),
+      cpT + 50_000,
+      cpT + 60_000,
+    )
+    addCatpawConv.run(
+      'cp-untitled',
+      '',
+      '新对话',
+      '/work/catpaw/ws/x.code-workspace',
+      cpT + 70_000,
+      cpT + 70_000,
+    )
+    addCatpawMsg.run(
+      'cp-untitled',
+      'u1',
+      'user_prompt',
+      JSON.stringify({ content: '', submitEditorState: { contentText: 'catpaw editor prompt' } }),
+      cpT + 70_000,
+      cpT + 70_000,
+    )
+    addCatpawMsg.run(
+      'cp-untitled',
+      'u2',
+      'text',
+      JSON.stringify({ content: 'catpaw editor answer' }),
+      cpT + 71_000,
+      cpT + 71_000,
+    )
+    addCatpawConv.run(
+      'cp-profile',
+      '',
+      `${'x'.repeat(47)}...`,
+      'defaultWorkspace',
+      cpT + 80_000,
+      cpT + 80_000,
+    )
+    addCatpawMsg.run(
+      'cp-profile',
+      'p1',
+      'user_prompt',
+      JSON.stringify({ content: 'catpaw long title prompt' }),
+      cpT + 80_000,
+      cpT + 80_000,
+    )
+    addCatpawMsg.run(
+      'cp-profile',
+      'p2',
+      'text',
+      JSON.stringify({ content: 'catpaw long title answer' }),
+      cpT + 81_000,
+      cpT + 81_000,
+    )
+    addCatpawConv.run('cp-empty', '', 'Empty catpaw', '/work/empty', cpT + 90_000, cpT + 90_000)
+    addCatpawConv.run(
+      'cp-no-own-prompt',
+      '',
+      'Only replies',
+      '/work/no-prompt',
+      cpT + 90_000,
+      cpT + 90_000,
+    )
+    addCatpawMsg.run(
+      'cp-no-own-prompt',
+      'n1',
+      'text',
+      JSON.stringify({ content: 'catpaw reply without prompt' }),
+      cpT + 90_000,
+      cpT + 90_000,
+    )
+    catpawDb.close()
+    const catpawEnvDb = createCatpawDb(path.join(roots.catpawEnvDir!, 'globalCache.sqlite'))
+    catpawEnvDb
+      .prepare(
+        'INSERT INTO t_conversations (conversation_id, parent_conversation_id, title, workspace_id, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run('cp-env', '', 'CatPaw env title', '/work/catpaw-env', cpT + 100_000, cpT + 100_000)
+    catpawEnvDb
+      .prepare(
+        'INSERT INTO t_ui_messages (conversation_id, message_id, message_type, content, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        'cp-env',
+        'e1',
+        'user_prompt',
+        JSON.stringify({ content: 'catpaw env prompt' }),
+        cpT + 100_000,
+        cpT + 100_000,
+      )
+    catpawEnvDb
+      .prepare(
+        'INSERT INTO t_ui_messages (conversation_id, message_id, message_type, content, create_time, update_time) VALUES (?, ?, ?, ?, ?, ?)',
+      )
+      .run(
+        'cp-env',
+        'e2',
+        'text',
+        JSON.stringify({ content: 'catpaw env answer' }),
+        cpT + 101_000,
+        cpT + 101_000,
+      )
+    catpawEnvDb.close()
+    const catpawBadDb = createCatpawDb(path.join(root, 'catpaw-bad.sqlite'))
+    catpawBadDb.exec('CREATE TABLE unrelated_catpaw (x TEXT);')
+    catpawBadDb.close()
     writeFileSync(
       path.join(roots.kirocrew!, 'crew-alpha.jsonl'),
       jsonl(
@@ -2610,6 +2826,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       path.join(root, 'cindy-data', 'Cindy'),
       path.join(root, 'cindy-data', 'CindyGlobal'),
     ].join(';')
+    process.env.MAGPIE_CATPAW_DB_PATH = path.join(roots.catpawData!, 'globalCache.sqlite')
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -3696,6 +3913,75 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       })
       expect(appDataSearch.hits.map((hit) => hit.session)).toEqual(['cindy:cindy-app'])
     }
+  })
+  it('支持 CatPaw globalCache.sqlite 的主对话解析、子代理统计边界、标题与工作目录规则及数据目录发现', () => {
+    expect(normalizeSessionAgent('catpaw')).toBe('catpaw')
+    expect(normalizeSessionAgent('cat-paw')).toBe('catpaw')
+    expect(normalizeSessionAgent('catpaw-ide')).toBe('catpaw')
+    const found = searchLocalSessions({
+      query: 'catpaw alpha answer',
+      agent: 'catpaw',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['catpaw:cp-main'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    for (const skipped of [
+      'catpaw hidden thinking',
+      'catpaw error secret',
+      'catpaw child secret prompt',
+      'catpaw child tool secret',
+      'catpaw reply without prompt',
+    ]) {
+      expect(
+        searchLocalSessions({ query: skipped, agent: 'catpaw', env: process.env }).hits,
+      ).toEqual([])
+    }
+    const main = readLocalSession({ session: 'catpaw:cp-main', env: process.env })
+    expect(main.title).toBe('Fix catpaw build')
+    expect(main.cwd).toBe('/work/catpaw')
+    expect(main.updatedAt).toBe(new Date(cpT + 60_000).toISOString())
+    expect(main.turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'tool', 'tool'])
+    expect(main.turns.map((turn) => turn.text)).toEqual([
+      'catpaw alpha prompt',
+      'catpaw alpha answer',
+      '[tool read] {"path":"catpaw.ts"}',
+      '[tool result read] catpaw tool ok\n[image]',
+    ])
+    const untitled = readLocalSession({ session: 'catpaw:cp-untitled', env: process.env })
+    expect(untitled.title).toBe('catpaw editor prompt')
+    expect(untitled.cwd).toBe('/work/catpaw/ws')
+    expect(untitled.turns.map((turn) => turn.text)).toEqual([
+      'catpaw editor prompt',
+      'catpaw editor answer',
+    ])
+    const profile = readLocalSession({ session: 'catpaw:cp-profile', env: process.env })
+    expect(profile.title).toBe('catpaw long title prompt')
+    expect(profile.cwd).toBeUndefined()
+    expect(profile.turns.map((turn) => turn.text)).toEqual([
+      'catpaw long title prompt',
+      'catpaw long title answer',
+    ])
+    expect(() => readLocalSession({ session: 'catpaw:cp-empty', env: process.env })).toThrow()
+    const envSearch = searchLocalSessions({
+      query: 'catpaw env answer',
+      agent: 'catpaw',
+      env: { MAGPIE_CATPAW_DATA_DIR: roots.catpawEnvDir } as NodeJS.ProcessEnv,
+    })
+    expect(envSearch.hits.map((hit) => hit.session)).toEqual(['catpaw:cp-env'])
+    const envRead = readLocalSession({
+      session: 'catpaw:cp-env',
+      env: { MAGPIE_CATPAW_DATA_DIR: roots.catpawEnvDir } as NodeJS.ProcessEnv,
+    })
+    expect(envRead.title).toBe('CatPaw env title')
+    expect(envRead.cwd).toBe('/work/catpaw-env')
+    const badSearch = searchLocalSessions({
+      query: 'catpaw alpha answer',
+      agent: 'catpaw',
+      env: {
+        MAGPIE_CATPAW_DB_PATH: path.join(roots.catpawData!, '..', 'catpaw-bad.sqlite'),
+      } as NodeJS.ProcessEnv,
+    })
+    expect(badSearch.hits).toEqual([])
   })
   it('支持 Alma chat_threads.db 的 thread/message 解析、子代理与压缩注记过滤、工作目录与数据目录发现', () => {
     expect(normalizeSessionAgent('alma')).toBe('alma')

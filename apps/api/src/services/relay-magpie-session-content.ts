@@ -51,6 +51,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'stepcode',
   'alma',
   'cindy',
+  'catpaw',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -231,6 +232,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   almachat: 'alma',
   cindy: 'cindy',
   cindydesktop: 'cindy',
+  catpaw: 'catpaw',
+  catpawide: 'catpaw',
+  catpawai: 'catpaw',
 }
 
 function expandTildePath(raw: string): string {
@@ -402,6 +406,18 @@ function defaultAlmaDbPath(env: NodeJS.ProcessEnv): string {
 
 function defaultAlmaSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultAlmaDbPath(env)]
+}
+
+function defaultCatPawDbPath(env: NodeJS.ProcessEnv): string {
+  const override = String(env.MAGPIE_CATPAW_DB_PATH ?? '').trim()
+  if (override) return resolve(expandTildePath(override))
+  const dataDir = String(env.MAGPIE_CATPAW_DATA_DIR ?? '').trim()
+  if (dataDir) return join(resolve(expandTildePath(dataDir)), 'globalCache.sqlite')
+  return join(homedir(), '.sankuai', 'CatPawAI', 'sqliteDB', 'globalCache.sqlite')
+}
+
+function defaultCatPawSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return [defaultCatPawDbPath(env)]
 }
 
 function defaultCindyDataDirs(env: NodeJS.ProcessEnv): string[] {
@@ -606,7 +622,9 @@ function resolveRoots(
                                   ? defaultAlmaSessionDirs(env)
                                   : agent === 'cindy'
                                     ? defaultCindySessionDirs(env)
-                                    : (defaults[agent as LocalSessionAdapter] ?? [])
+                                    : agent === 'catpaw'
+                                      ? defaultCatPawSessionDirs(env)
+                                      : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1853,6 +1871,209 @@ function loadCindyTranscripts(
   return { transcripts, truncated: all.length > selected.length }
 }
 
+function catpawTitle(value: string): string {
+  const trimmed = value.trim()
+  if (
+    trimmed === '新对话' ||
+    trimmed.startsWith('对话 ') ||
+    (trimmed.length === 50 && trimmed.endsWith('...'))
+  ) {
+    return ''
+  }
+  return trimmed
+}
+
+function catpawCwd(workspace: string): string {
+  const ws = workspace.trim()
+  if (!ws || ws === 'defaultWorkspace') return ''
+  if (ws.toLowerCase().endsWith('.code-workspace')) {
+    const slash = Math.max(ws.lastIndexOf('/'), ws.lastIndexOf('\\'))
+    if (slash > 0) return ws.slice(0, slash)
+  }
+  return ws
+}
+
+function catpawResultText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    const parts: string[] = []
+    for (const item of value) {
+      if (typeof item === 'string') {
+        parts.push(item)
+        continue
+      }
+      const block = asRecord(item)
+      const type = asText(block.type).toLowerCase()
+      if (type === 'text') {
+        const text = asText(block.text)
+        if (text) parts.push(text)
+      } else if (type === 'image') {
+        parts.push('[image]')
+      }
+    }
+    return parts.join('\n')
+  }
+  if (value === null || value === undefined) return ''
+  return safeJson(value, 40_000)
+}
+
+function catpawMsIso(value: unknown): string | undefined {
+  const ms = Number(value ?? 0)
+  if (!Number.isFinite(ms) || ms <= 0) return undefined
+  return new Date(ms).toISOString()
+}
+
+function loadCatPawTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxSessions: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const override = (rootsOverride ?? [])
+    .filter((p) => p.toLowerCase().endsWith('.db') || p.toLowerCase().endsWith('.sqlite'))
+    .map((p) => resolve(expandTildePath(p)))
+  const dbPaths = override.length > 0 ? override : [resolve(defaultCatPawDbPath(env))]
+  const limit = Math.max(1, Math.floor(maxSessions))
+  const transcripts: LocalTranscript[] = []
+  let truncated = false
+  for (const dbPath of [...new Set(dbPaths)]) {
+    if (!existsSync(dbPath)) continue
+    const opened = openCursorSqliteCopy(dbPath, 'ihui-catpaw-', 'globalCache.sqlite', true)
+    if (!opened) continue
+    try {
+      const db = opened.db
+      const convCols = tableColumns(db, 't_conversations')
+      const msgCols = tableColumns(db, 't_ui_messages')
+      if (
+        !convCols.has('conversation_id') ||
+        !convCols.has('parent_conversation_id') ||
+        !convCols.has('title') ||
+        !convCols.has('workspace_id') ||
+        !msgCols.has('conversation_id') ||
+        !msgCols.has('message_type') ||
+        !msgCols.has('content') ||
+        !msgCols.has('create_time')
+      ) {
+        continue
+      }
+      const msgUpExpr = msgCols.has('update_time') ? 'COALESCE(m.update_time, 0)' : '0'
+      const convUpdatedExpr = convCols.has('update_time') ? 'COALESCE(c.update_time, 0)' : '0'
+      const convRows = querySqliteRows(
+        db,
+        `WITH m AS (
+          SELECT COALESCE(NULLIF(c.parent_conversation_id, ''), m.conversation_id) AS root,
+            CASE WHEN m.conversation_id = COALESCE(NULLIF(c.parent_conversation_id, ''), m.conversation_id) THEN 1 ELSE 0 END AS own,
+            m.message_type AS type, COALESCE(m.create_time, 0) AS at, ${msgUpExpr} AS up,
+            COALESCE(length(CAST(COALESCE(m.content, '') AS BLOB)), 0) AS size
+          FROM t_ui_messages m LEFT JOIN t_conversations c ON c.conversation_id = m.conversation_id
+        ),
+        g AS (
+          SELECT root, COUNT(*) AS n, MAX(MAX(at), MAX(up)) AS last, SUM(size) AS size,
+            SUM(CASE WHEN own = 1 AND type = 'user_prompt' THEN 1 ELSE 0 END) AS prompts
+          FROM m GROUP BY root
+        )
+        SELECT g.root AS root, g.last AS last, COALESCE(c.title, '') AS title,
+          COALESCE(c.workspace_id, '') AS workspace, ${convUpdatedExpr} AS updated
+        FROM g LEFT JOIN t_conversations c ON c.conversation_id = g.root
+        WHERE g.prompts > 0 AND COALESCE(c.parent_conversation_id, '') = ''
+        ORDER BY g.last DESC LIMIT ${limit + 1}`,
+      )
+      if (convRows.length > limit) truncated = true
+      let dbMtimeMs = Date.now()
+      try {
+        dbMtimeMs = statSync(dbPath).mtimeMs
+      } catch {
+        // 使用当前时间兜底
+      }
+      const msgOrder = msgCols.has('id')
+        ? 'COALESCE(create_time, 0), id, rowid'
+        : 'COALESCE(create_time, 0), rowid'
+      for (const row of convRows.slice(0, limit)) {
+        const sid = asText(row.root, 300)
+        if (!sid) continue
+        const turns: SessionTurn[] = []
+        const stamps: number[] = []
+        for (const candidate of [row.last, row.updated]) {
+          const ms = Number(candidate ?? 0)
+          if (Number.isFinite(ms) && ms > 0) stamps.push(ms)
+        }
+        const messages = querySqliteRows(
+          db,
+          `SELECT message_type, COALESCE(content, '') AS content, COALESCE(create_time, 0) AS at FROM t_ui_messages WHERE conversation_id = ? ORDER BY ${msgOrder}`,
+          sid,
+        )
+        for (const msgRow of messages) {
+          const doc = parseJsonRecord(sqliteUtf8(msgRow.content))
+          if (!doc) continue
+          const atMs = Number(msgRow.at ?? 0)
+          if (Number.isFinite(atMs) && atMs > 0) stamps.push(atMs)
+          const time = catpawMsIso(atMs)
+          const type = asText(msgRow.message_type, 60)
+          if (type === 'user_prompt') {
+            const editor = asRecord(doc.submitEditorState)
+            const content = asText(doc.content)
+            const prompt =
+              content.trim() !== '' ? content : editor ? asText(editor.contentText) : ''
+            if (prompt.trim()) turns.push(turnWithTime('user', prompt, time))
+          } else if (type === 'text') {
+            const content = asText(doc.content)
+            if (content.trim()) turns.push(turnWithTime('assistant', content, time))
+          } else if (type === 'tool') {
+            const block = asRecord(doc.blockData)
+            const name =
+              asText(block.name, 120) ||
+              asText(doc.originalToolName, 120) ||
+              asText(doc.tooluseName, 120)
+            if (!name) continue
+            let input = ''
+            if (doc.blockData && typeof doc.blockData === 'object') {
+              const params = block.params
+              input = params === undefined || params === null ? '' : safeJson(params, 40_000)
+            }
+            if (!input.trim() || input === 'null') input = name
+            turns.push(turnWithTime('tool', `[tool ${name}] ${input}`, time))
+            let result: unknown
+            if (doc.toolResultData !== undefined && doc.toolResultData !== null) {
+              result = doc.toolResultData
+            } else if (doc.toolResultPretty !== undefined && doc.toolResultPretty !== null) {
+              result = doc.toolResultPretty
+            } else {
+              result = asText(doc.expandContent)
+            }
+            const output = catpawResultText(result)
+            if (output.trim()) {
+              turns.push(turnWithTime('tool', `[tool result ${name}] ${output}`, time))
+            }
+          }
+        }
+        if (turns.length === 0) continue
+        const transcript = finalizeTranscript('catpaw', dbPath, dbMtimeMs, {
+          id: sid,
+          cwd: catpawCwd(asText(row.workspace, 500)),
+          title: catpawTitle(asText(row.title, 500)),
+          turns,
+        })
+        if (stamps.length > 0) {
+          transcript.updatedAt = new Date(Math.max(...stamps)).toISOString()
+        }
+        transcripts.push(transcript)
+      }
+    } catch {
+      // 损坏或版本不兼容的数据库跳过
+    } finally {
+      opened.cleanup()
+    }
+  }
+  const seen = new Set<string>()
+  const unique = transcripts
+    .filter((t) => {
+      if (seen.has(t.id)) return false
+      seen.add(t.id)
+      return true
+    })
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts: unique, truncated }
+}
+
 function almaMessageTurns(doc: Record<string, unknown>, time: string | undefined): SessionTurn[] {
   const role = asText(doc.role, 40).toLowerCase()
   if (role !== 'user' && role !== 'assistant') return []
@@ -2884,6 +3105,8 @@ export function parseTranscriptByAgent(
       throw new Error('Alma chats live in chat_threads.db; use the Alma loader')
     case 'cindy':
       throw new Error('Cindy sessions live in Pi-format JSONL; use the Cindy loader')
+    case 'catpaw':
+      throw new Error('CatPaw sessions live in globalCache.sqlite; use the CatPaw loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -4574,6 +4797,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'catpaw') {
+      const loaded = loadCatPawTranscripts(env, options.roots?.catpaw, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'cindy') {
       const loaded = loadCindyTranscripts(env, options.roots?.cindy, maxFiles)
       if (loaded.truncated) truncated = true
@@ -4768,6 +5009,14 @@ export function findLocalTranscript(
     const loaded = loadAlmaTranscripts(
       env,
       options.roots?.alma,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'catpaw') {
+    const loaded = loadCatPawTranscripts(
+      env,
+      options.roots?.catpaw,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
