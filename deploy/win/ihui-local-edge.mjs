@@ -590,25 +590,48 @@ function earlyHintFontFacesFor(req, bundleKey) {
   return publicFontManifest.faces
 }
 
+function writeEarlyHintsLinks(res, links) {
+  if (!res || !Array.isArray(links) || !links.length || typeof res.writeEarlyHints !== 'function' || res.headersSent || res.writableEnded || res.destroyed) return false
+  const sent = res._ihuiEarlyHintHrefs || (res._ihuiEarlyHintHrefs = new Set())
+  const fresh = []
+  for (const line of links) {
+    if (!line) continue
+    const m = /^<([^>]+)>/.exec(line)
+    const key = m ? m[1] : line
+    if (sent.has(key)) continue
+    sent.add(key)
+    fresh.push(line)
+  }
+  if (!fresh.length) return false
+  res._ihuiEarlyHintsSent = true
+  try { res.writeEarlyHints({ link: fresh }); return true } catch { return false }
+}
+
+function routeEarlyHintLinks(req, bundleKey) {
+  const links = []
+  if (!bundleKey) return links
+  const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[bundleKey]
+  if (!route || !route.head || !route.tail) return links
+  const css = cssBundleManifest && cssBundleManifest.routes && cssBundleManifest.routes[bundleKey]
+  if (css && css.bundle && CSS_BUNDLE_RE.test(css.bundle)) {
+    links.push(`<${CSS_BUNDLE_PREFIX}${css.bundle}>; rel=preload; as=style`)
+  }
+  for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
+    links.push(`<${JS_BUNDLE_PREFIX}${name}>; rel=preload; as=script`)
+  }
+  const fontFaces = earlyHintFontFacesFor(req, bundleKey)
+  if (fontFaces) {
+    for (const weight of PUBLIC_FONT_WEIGHTS) {
+      const face = fontFaces[weight]
+      if (face && face.url) links.push(`<${face.url}>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"`)
+    }
+  }
+  return links
+}
+
 function sendBundleEarlyHints(req, res, bundleKey) {
   try {
-    const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[bundleKey]
-    if (!route || !route.head || !route.tail || typeof res.writeEarlyHints !== 'function' || res.headersSent || res._ihuiEarlyHintsSent) return
-    const links = []
-    for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
-      links.push(`<${JS_BUNDLE_PREFIX}${name}>; rel=preload; as=script`)
-    }
-    const fontFaces = earlyHintFontFacesFor(req, bundleKey)
-    if (fontFaces) {
-      for (const weight of PUBLIC_FONT_WEIGHTS) {
-        const face = fontFaces[weight]
-        if (face && face.url) links.push(`<${face.url}>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"`)
-      }
-    }
-    if (links.length) {
-      res._ihuiEarlyHintsSent = true
-      res.writeEarlyHints({ link: links })
-    }
+    writeEarlyHintsLinks(res, routeEarlyHintLinks(req, bundleKey))
   } catch {}
 }
 
@@ -3331,9 +3354,9 @@ function sendLoginEntry(req, res, entry, cacheState, started) {
     }
   }
   // 103 只为冷启动回源争取并行下载时间；HIT/STALE 时 HTML 已在内存，直接发最终响应可少一轮头开销。
-  if (cacheState === 'MISS' && entry.earlyHints && entry.earlyHints.length && !res._ihuiEarlyHintsSent && typeof res.writeEarlyHints === 'function' && !res.headersSent) {
-    res._ihuiEarlyHintsSent = true
-    try { res.writeEarlyHints({ link: entry.earlyHints }) } catch {}
+  // MISS 时若回源前已发过路由静态资源 103，这里只补发与 HTML 精确匹配的增量项（flight/未登记 CSS 等）。
+  if (cacheState === 'MISS' && entry.earlyHints && entry.earlyHints.length) {
+    writeEarlyHintsLinks(res, entry.earlyHints)
   }
   res.writeHead(entry.status, applyAltSvc({ ...headersOut, 'x-ihui-edge-cache': cacheState }))
   res.end(variant.body)
@@ -3342,22 +3365,13 @@ function sendLoginEntry(req, res, entry, cacheState, started) {
   }
 }
 
-function sendCachedFamilyEarlyHints(res, key) {
-  if (typeof res.writeEarlyHints !== 'function' || res.headersSent || res.writableEnded) return
-  let prefix = ''
-  if (isHomeCacheKey(key)) prefix = HOME_CACHE_PREFIX
-  else if (isLoginCacheKey(key)) prefix = LOGIN_CACHE_PREFIX
-  else {
-    const publicEntry = publicPageRouteOfKey(key)
-    if (publicEntry) prefix = `${PUBLIC_PAGE_CACHE_PREFIX}${publicEntry.path}|`
-  }
-  if (!prefix) return
-  for (const [k, v] of loginCache) {
-    if (!k.startsWith(prefix) || !v.earlyHints || !v.earlyHints.length) continue
-    res._ihuiEarlyHintsSent = true
-    try { res.writeEarlyHints({ link: v.earlyHints }) } catch {}
-    return
-  }
+function earlyHintsBundleKeyForCacheKey(key) {
+  if (isHomeCacheKey(key)) return '/'
+  if (isLoginCacheKey(key)) return '/login'
+  const publicEntry = publicPageRouteOfKey(key)
+  if (!publicEntry) return null
+  const pathname = publicEntry.path.split('?')[0]
+  return resolveBundleRouteKey(pathname) || pathname
 }
 
 function serveLogin(req, res, key, started) {
@@ -3378,15 +3392,10 @@ function serveLogin(req, res, key, started) {
     refreshLogin(key, prewarmHeadersForKey(key)).catch(() => {})
     return
   }
-  // 冷桶（如首次访问的外语/外币）回源可能要等数秒：先用同族已缓存 HTML 的静态资源清单发 103，
-  // 让浏览器在等待 SSR 时就开始下载已在边缘命中缓存的 JS/CSS/字体，HTML 到达后直接出首屏。
-  sendCachedFamilyEarlyHints(res, key)
-  // 动态公开详情首次访问还没有任何同族缓存可借用时，用模板 key 直接发 JS/字体 103，SSR 回来即可直接出首屏。
-  if (isDynamicPublicCacheKey(key)) {
-    const dynamicEntry = publicPageRouteOfKey(key)
-    const dynamicBundleKey = dynamicEntry ? resolveBundleRouteKey(dynamicEntry.path) : null
-    if (dynamicBundleKey) sendBundleEarlyHints(req, res, dynamicBundleKey)
-  }
+  // 冷桶（如首次访问的外语/外币）回源可能要等数秒：直接按请求路由/语言发本路由精确的 JS/CSS/字体 103，
+  // 不再借用同路由其他 locale 的缓存头（它们的字体子集与 flight 哈希不同，预载错误资源会白下并发且漏掉正确资源）。
+  const earlyBundleKey = earlyHintsBundleKeyForCacheKey(key)
+  if (earlyBundleKey) sendBundleEarlyHints(req, res, earlyBundleKey)
   refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
     .then((result) => {
       if (result.cacheable) {
