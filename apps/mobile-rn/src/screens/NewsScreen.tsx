@@ -390,6 +390,15 @@ export default function NewsScreenWrapper() {
   const list = usePaginatedList<ArticleListItem>(fetcher, NEWS_PAGE_SIZE, {
     dedupeBy: (item) => item.id,
   })
+  /** 只看未读：与 Web 资讯页同一口径（客户端过滤当前已加载页，不额外打接口） */
+  const unreadCount = useMemo(
+    () => list.items.filter((item) => !readIds.includes(item.id)).length,
+    [list.items, readIds],
+  )
+  const visibleItems = useMemo(
+    () => (feed.onlyUnread ? list.items.filter((item) => !readIds.includes(item.id)) : list.items),
+    [list.items, feed.onlyUnread, readIds],
+  )
 
   /**
    * 分类 chips 取源头(GET /api/news/categories → news_categories 表,按 sort 升序),走 api-client 统一端点。
@@ -507,6 +516,9 @@ export default function NewsScreenWrapper() {
         onToggleSort={() => feed.setSort(feed.sort === 'score' ? 'latest' : 'score')}
         topic={feed.topic || null}
         onSelectTopic={handleSelectTopic}
+        onlyUnread={feed.onlyUnread}
+        onToggleOnlyUnread={() => feed.setOnlyUnread(!feed.onlyUnread)}
+        unreadCount={unreadCount}
       />
     </>
   )
@@ -562,7 +574,7 @@ export default function NewsScreenWrapper() {
             }}
             onToast={(msg) => showFloat(msg, 'error')}
             colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-            items={list.items}
+            items={visibleItems}
             loading={list.loading}
             refreshing={list.refreshing}
             error={list.error}
@@ -601,6 +613,8 @@ export default function NewsScreenWrapper() {
             contentTopPadding={NAV_CHROME_OVERLAY_HEIGHT}
             contentBottomPadding={tabBarScrollReserve(insets.bottom)}
             noMore={!list.hasMore}
+            emptyTitle={feed.onlyUnread ? t('newsDesk.unreadEmptyTitle') : undefined}
+            emptyDesc={feed.onlyUnread ? t('newsDesk.unreadEmptyHint') : undefined}
             listHeader={feedListHeader}
           />
         ) : deskView === 'favorites' ? (

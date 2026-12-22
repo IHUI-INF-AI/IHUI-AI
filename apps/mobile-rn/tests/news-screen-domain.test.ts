@@ -295,5 +295,33 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
       ).toBeTruthy()
     }
   })
+
+  it('只看未读与 Web 同口径：RN 共用 useNewsFeed 状态并按已读过滤当前页，五语空态文案齐备', () => {
+    const screen = read(SCREEN)
+    expect(screen, '只看未读必须消费共享 useNewsFeed 状态').toContain('feed.onlyUnread')
+    expect(screen, '切换必须走共享 setOnlyUnread，端内不得另养一份状态').toContain(
+      'feed.setOnlyUnread',
+    )
+    expect(screen, '按已读过滤后的可见列表要传给共享列表').toContain('visibleItems')
+    expect(screen, '筛选钮需要未读数提示').toContain('unreadCount')
+    expect(screen, '空态走新闻台文案键').toContain("t('newsDesk.unreadEmptyTitle')")
+    const header = read('packages/app/src/features/news/NewsDeskHeader.tsx')
+    expect(header).toContain('onToggleOnlyUnread')
+    expect(header).toContain('unreadCount')
+    for (const locale of ['zh-CN', 'en', 'ja', 'ko', 'zh-TW']) {
+      const messages = JSON.parse(read(`packages/i18n/messages/mobile-rn/${locale}.json`)) as {
+        newsDesk?: Record<string, string>
+      }
+      expect(messages.newsDesk?.onlyUnread, `${locale} 缺 newsDesk.onlyUnread`).toBeTruthy()
+      expect(
+        messages.newsDesk?.unreadEmptyTitle,
+        `${locale} 缺 newsDesk.unreadEmptyTitle`,
+      ).toBeTruthy()
+      expect(
+        messages.newsDesk?.unreadEmptyHint,
+        `${locale} 缺 newsDesk.unreadEmptyHint`,
+      ).toBeTruthy()
+    }
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
