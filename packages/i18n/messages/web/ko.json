@@ -20363,7 +20363,14 @@
         "balanceInline": "잔액",
         "autoModelsAdded": "모델 {count}개를 추가했습니다",
         "autoUpstreamFallback": "업스트림 모델 목록을 가져오지 못해 플랫폼 기본 모델을 사용했습니다",
+<<<<<<< 3a7f45938a75f17a91703581c7efac98e6cfdc8e
         "contextLength": "컨텍스트 길이"
+=======
+        "autoFilledTitle": "{name} 템플릿 설정을 자동 입력했습니다",
+        "defaultModel": "기본 모델",
+        "contextLength": "컨텍스트 길이",
+        "autoFilledHint": "아래 설정은 템플릿에서 자동 입력되었으며 계속 조정할 수 있습니다."
+>>>>>>> 7d07a61a257633e99761b21a11f69b83b1072b08
       },
       "quickStartTitle": "무료 채널과 인기 플랫폼 — 클릭해 바로 시작:",
       "quickRecommend": "추천",
