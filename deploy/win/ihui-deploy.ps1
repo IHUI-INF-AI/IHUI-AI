@@ -3101,6 +3101,9 @@ function Build-Web {
     $prevSkipCleanDist = $env:IHUI_SKIP_CLEAN_DIST
     $prevPrebuildExtOnly = $env:IHUI_PREBUILD_EXT_ONLY
     $prevExtBuildStamp = $env:IHUI_EXT_BUILD_STAMP
+    $prevApkUrl = $env:NEXT_PUBLIC_DOWNLOAD_APK_URL
+    $prevApkVer = $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION
+    $prevApkDate = $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE
     if (-not $env:IHUI_TURBOPACK_ROOT) { $env:IHUI_TURBOPACK_ROOT = [System.IO.Path]::GetPathRoot($bwd) }
     # 2026-12-18 持久缓存取舍(三轮真机实测矩阵,净面同一台机同一 env):
     #   · 源码面完全相同:compile 15.2s / next build 31.6s(明显更快)
@@ -3110,6 +3113,26 @@ function Build-Web {
     # 期望值只是打平、尾部还更差 ⇒ **默认关闭**,换成确定性口径;跨轮保活代码保留,
     # 需要连续重发同一 sha 时设 IHUI_TURBO_FS_CACHE=1 即可吃到 15s 热构建。
     if (-not $env:IHUI_TURBO_FS_CACHE) { $env:IHUI_TURBO_FS_CACHE = '0' }
+    # 2026-12-23:安卓下载地址/版本从唯一真源注入(next build 编译期静态内联,同 deploy/local-prod/build-web-safely.ps1)。
+    # 生产 apps/web/.env.production 由人工维护,曾长期残留已删实体 /apk/ihui-ai-latest.apk ⇒ 官网构建产物写死死链 404;
+    # 进程级 env 优先于 .env.production 文件,构建前覆写这一组键即可,不改生产 env 文件。
+    $__apkLegFile = Join-Path $Root 'scripts\data\mobile-download-leg.json'
+    if (Test-Path -LiteralPath $__apkLegFile) {
+        try {
+            $__apkLeg = Get-Content -LiteralPath $__apkLegFile -Raw | ConvertFrom-Json
+            if ($__apkLeg.downloadUrl) { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = [string]$__apkLeg.downloadUrl }
+        } catch { Log "[CLEAN-BUILD] WARN 下载单源读取失败(本轮不覆盖 APK 地址):$_" }
+    }
+    $__apkPtrFile = Join-Path $Root 'deploy\server-root\downloads\mobile\ihui-ai-latest.apk.redirect.json'
+    if (Test-Path -LiteralPath $__apkPtrFile) {
+        try {
+            $__apkPtr = Get-Content -LiteralPath $__apkPtrFile -Raw | ConvertFrom-Json
+            if ($__apkPtr.version) { $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION = [string]$__apkPtr.version }
+            if ($__apkPtr.publishedAt) {
+                $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE = ([DateTime]$__apkPtr.publishedAt).ToLocalTime().ToString('yyyy-MM-dd')
+            }
+        } catch { Log "[CLEAN-BUILD] WARN 下载指针读取失败(本轮不覆盖 APK 版本):$_" }
+    }
     $env:IHUI_SKIP_TS_CHECK = '1'
     $env:IHUI_SKIP_CLEAN_DIST = '1'
     $env:IHUI_PREBUILD_EXT_ONLY = '1'
@@ -3730,6 +3753,9 @@ function Build-Web {
         if ($null -eq $prevPrebuildExtOnly) { Remove-Item Env:\IHUI_PREBUILD_EXT_ONLY -ErrorAction SilentlyContinue } else { $env:IHUI_PREBUILD_EXT_ONLY = $prevPrebuildExtOnly }
         if ($null -eq $prevExtBuildStamp) { Remove-Item Env:\IHUI_EXT_BUILD_STAMP -ErrorAction SilentlyContinue } else { $env:IHUI_EXT_BUILD_STAMP = $prevExtBuildStamp }
         if ($null -eq $prevTurboFsCache) { Remove-Item Env:\IHUI_TURBO_FS_CACHE -ErrorAction SilentlyContinue } else { $env:IHUI_TURBO_FS_CACHE = $prevTurboFsCache }
+        if ($null -eq $prevApkUrl) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_URL -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_URL = $prevApkUrl }
+        if ($null -eq $prevApkVer) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_VERSION -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_VERSION = $prevApkVer }
+        if ($null -eq $prevApkDate) { Remove-Item Env:\NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE -ErrorAction SilentlyContinue } else { $env:NEXT_PUBLIC_DOWNLOAD_APK_RELEASE_DATE = $prevApkDate }
         if ($distBgProc) {
             try {
                 if (-not $distBgProc.HasExited) {
