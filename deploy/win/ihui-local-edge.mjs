@@ -954,9 +954,9 @@ function fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, cb) {
           }
           let body = Buffer.concat(chunks)
           const ct = String(outHeaders['content-type'] || '')
-          const compressible = status === 200 && /^text\/html/i.test(ct) && !outHeaders['content-encoding']
+          const compressible = /^text\/html/i.test(ct) && !outHeaders['content-encoding']
           let rewrote = false
-          if (compressible) {
+          if (compressible && status === 200) {
             body = injectDirectRouteBootHtml(body)
             body = shrinkAppPageMessagesHtml(body, bundleKey)
             const next = rewriteBundleScriptsHtml(body, bundleKey)
@@ -2263,13 +2263,11 @@ const HOME_LOCALES = new Set(['zh-CN', 'zh-TW', 'en', 'ja', 'ko'])
 // /login?* 动态形态与 /settings/model-record 等可能读取登录态的页面不在名单内。
 const PUBLIC_PAGE_ROUTES = new Map([
   ['/plugins', '/plugins'],
-  ['/self-media/automation', '/self-media/automation'],
   ['/artifacts', '/artifacts'],
   ['/company', '/company'],
   ['/agents', '/agents'],
   ['/community', '/community'],
   ['/news', '/news'],
-  ['/ecosystem', '/ecosystem'],
   ['/all', '/all'],
   ['/pricing', '/pricing'],
   ['/vip/enterprise?intent=content', '/vip/enterprise?intent=content'],
@@ -2279,7 +2277,6 @@ const PUBLIC_PAGE_ROUTES = new Map([
   ['/vip/license', '/vip/license'],
   ['/vip/referral', '/vip/referral'],
   ['/vip/refund', '/vip/refund'],
-  ['/agreement', '/agreement'],
   ['/agreement/user-agreement', '/agreement/user-agreement'],
   ['/agreement/privacy-policy', '/agreement/privacy-policy'],
   ['/models-pricing', '/models-pricing'],
@@ -2343,7 +2340,6 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/about', true],
   ['/vip', true],
   ['/models-pricing', true],
-  ['/agreement', true],
   ['/tags', true],
   ['/help', true],
   ['/docs', true],
@@ -2356,9 +2352,7 @@ const PUBLIC_PREWARM_ROUTES = [
   ['/contact', false],
   ['/agreement/user-agreement', true],
   ['/agreement/privacy-policy', true],
-  ['/self-media/automation', false],
   ['/company', false],
-  ['/ecosystem', false],
   ['/all', false],
   ['/vip/enterprise?intent=content', false],
   ['/vip/enterprise', false],
@@ -3406,14 +3400,22 @@ function serveLogin(req, res, key, started) {
         sendBadGateway(res, new Error('login response too large'))
         return
       }
-      const headers = { ...result.headers }
-      for (const hop of HOP_BY_HOP) delete headers[hop]
-      delete headers['etag']
-      delete headers['content-encoding']
-      headers['content-length'] = String(result.raw.length)
-      applyAltSvc(headers)
-      res.writeHead(result.status, headers)
-      res.end(result.raw)
+      const baseHeaders = { ...result.headers }
+      for (const hop of HOP_BY_HOP) delete baseHeaders[hop]
+      delete baseHeaders['etag']
+      delete baseHeaders['content-encoding']
+      const fallbackStatus = result.status || 502
+      const fallbackEnc = /^text\/html/i.test(String(baseHeaders['content-type'] || '')) ? pickEncoding(req.headers['accept-encoding']) : null
+      const sendFallback = (payload, usedEnc) => {
+        if (res.headersSent || res.writableEnded || res.destroyed) return
+        const headers = usedEnc ? compressionHeaders(baseHeaders, usedEnc) : baseHeaders
+        headers['content-length'] = String(payload.length)
+        applyAltSvc(headers)
+        res.writeHead(fallbackStatus, headers)
+        res.end(req.method === 'HEAD' ? undefined : payload)
+      }
+      if (fallbackEnc) compressBuffer(result.raw, fallbackEnc, 6).then((buf) => sendFallback(buf, fallbackEnc), () => sendFallback(result.raw, null))
+      else sendFallback(result.raw, null)
     })
     .catch((err) => sendBadGateway(res, err))
 }
@@ -3468,7 +3470,7 @@ function prewarmHome() {
 
 // 公开营销页按 8 分钟节流预热：默认中文桶与英文 Accept-Language 桶全部预热；外语常用页再预热
 // en/ja/ko/zh-TW 两个语言桶，覆盖海外访客首访。其余语言/币种首次访问时再按需缓存。
-const PREWARM_TOP_ROUTES = new Set(['/pricing', '/plugins', '/vip', '/about', '/agreement', '/models-pricing'])
+const PREWARM_TOP_ROUTES = new Set(['/pricing', '/plugins', '/vip', '/about', '/models-pricing'])
 let lastPublicPrewarmAt = 0
 let publicPrewarmPromise = null
 function prewarmPublicPages() {

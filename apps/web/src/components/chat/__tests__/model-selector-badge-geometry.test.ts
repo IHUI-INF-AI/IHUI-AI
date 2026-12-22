@@ -87,12 +87,15 @@ describe('模型行徽章单一出口', () => {
     expect(priceBlock).not.toContain('flex-col items-end gap-0.5')
   })
 
-  it('详情面板不向用户暴露内部模型 ID，仅保留管理范围与通道数', () => {
+  it('详情面板不暴露内部模型 ID 与冗余模型池标签，仅保留多通道计数', () => {
     expect(PARTS_SRC).not.toContain('ID: {opt.value}')
     const start = PARTS_SRC.indexOf('export function ModelDetailPanel')
     const end = PARTS_SRC.indexOf('\n}\n', start)
     const panel = PARTS_SRC.slice(start, end)
     expect(panel).not.toContain('opt.value')
+    expect(panel).not.toContain('modelPoolPersonal')
+    expect(panel).not.toContain('modelPoolOps')
+    expect(panel).not.toContain('showScope')
     expect(panel).toContain('routeCount > 1')
   })
 })
