@@ -7977,6 +7977,53 @@
       "groupObserve": "観察と設定",
       "rowA11yUnread": "{label}、未読 {count} 件",
       "rowA11yPending": "{label}、未処理 {count} 件"
+    },
+    "origin": {
+      "page": {
+        "editProfile": "プロフィール編集",
+        "attendance": "勤怠",
+        "circle": "サークル",
+        "forgotPassword": "パスワード再設定",
+        "memberCenter": "会員センター",
+        "register": "登録",
+        "study": "学習",
+        "mine": "マイページ",
+        "promote": "プロモーション",
+        "selfMedia": "セルフメディア",
+        "taskCenter": "タスクセンター"
+      }
+    },
+    "chrome": {
+      "unsynced": "未同期",
+      "idle": "待機中",
+      "active": "{count} 件実行中",
+      "pending": "{count} 件確認待ち",
+      "failed": "{count} 件失敗",
+      "loading": "マスター状態を読み込み中…",
+      "refreshing": "マスター状態を更新中…",
+      "errorWithReason": "未同期：{reason} · タップして再試行",
+      "errorUnavailable": "未同期：サービス利用不可 · タップして再試行",
+      "missingRuns": "実行データ未取得",
+      "missingPending": "確認待ち未取得",
+      "missingPartial": "一部データ未取得",
+      "partial": "一部未同期：{missing} · タップして再試行",
+      "unsyncedRetry": "未同期 · タップして再試行",
+      "statusPrefix": "マスター状態：{summary}",
+      "welcome1": "あなたは仕事に集中してください。進展や判断が必要なことがあれば、こちらから戻ってきます。",
+      "welcome2": "こう話しかけられます：一人会社のサンプルを、役割分解・仕事の割り当て・出品下書きまで通して走らせて。",
+      "welcome3": "「今どのエージェントがいるか見せて」や「Xiaohongshu 用のコピーを書くエージェントを作って」も言えます。"
+    },
+    "screen": {
+      "masterName": "マスター",
+      "placeholder": "マスターに何か話しかける…",
+      "send": "送信",
+      "newSession": "新しい会話",
+      "artifacts": "成果物",
+      "voiceInput": "音声入力",
+      "voiceHandsFree": "連続会話",
+      "speak": "読み上げ",
+      "stopSpeak": "読み上げ停止",
+      "moreA11y": "その他"
     }
   }
 }

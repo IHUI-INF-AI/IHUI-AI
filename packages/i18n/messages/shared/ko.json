@@ -7977,6 +7977,53 @@
       "groupObserve": "관찰 및 설정",
       "rowA11yUnread": "{label}, 읽지 않음 {count}개",
       "rowA11yPending": "{label}, 처리 대기 {count}개"
+    },
+    "origin": {
+      "page": {
+        "editProfile": "프로필 편집",
+        "attendance": "출석",
+        "circle": "서클",
+        "forgotPassword": "비밀번호 찾기",
+        "memberCenter": "멤버 센터",
+        "register": "회원가입",
+        "study": "학습",
+        "mine": "내 정보",
+        "promote": "홍보",
+        "selfMedia": "셀프 미디어",
+        "taskCenter": "작업 센터"
+      }
+    },
+    "chrome": {
+      "unsynced": "동기화 안 됨",
+      "idle": "대기 중",
+      "active": "{count}개 실행 중",
+      "pending": "{count}개 확인 대기",
+      "failed": "{count}개 실패",
+      "loading": "총괄 상태를 읽는 중…",
+      "refreshing": "총괄 상태를 새로고침하는 중…",
+      "errorWithReason": "동기화 안 됨: {reason} · 눌러서 다시 시도",
+      "errorUnavailable": "동기화 안 됨: 서비스 일시 불가 · 눌러서 다시 시도",
+      "missingRuns": "실행 데이터를 가져오지 못함",
+      "missingPending": "확인 대기 데이터를 가져오지 못함",
+      "missingPartial": "일부 데이터를 가져오지 못함",
+      "partial": "일부 동기화 안 됨: {missing} · 눌러서 다시 시도",
+      "unsyncedRetry": "동기화 안 됨 · 눌러서 다시 시도",
+      "statusPrefix": "총괄 상태: {summary}",
+      "welcome1": "당신은 하던 일에 집중하세요. 진행 상황이나 결정이 필요할 때 제가 다시 찾아옵니다.",
+      "welcome2": "이렇게 말해 보세요: 1인 기업 샘플을 역할 분담부터 일 배분, 게시 초안까지 한 번에 돌려줘.",
+      "welcome3": "또는 \"지금 어떤 에이전트가 있는지 보여줘\" 또는 \"샤오홍슈 문구를 쓰는 에이전트를 만들어줘\"라고 말할 수 있어요."
+    },
+    "screen": {
+      "masterName": "총괄",
+      "placeholder": "총괄에게 말해 보세요…",
+      "send": "보내기",
+      "newSession": "새 대화",
+      "artifacts": "산출물",
+      "voiceInput": "음성 입력",
+      "voiceHandsFree": "연속 대화",
+      "speak": "읽어 주기",
+      "stopSpeak": "읽기 중지",
+      "moreA11y": "더보기"
     }
   }
 }

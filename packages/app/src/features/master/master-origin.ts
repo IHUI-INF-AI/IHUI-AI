@@ -17,12 +17,14 @@
  * 带参数的路由(详情页)把 id 作为 entityId 传出去,AI 才能直接查这一条记录。
  */
 import { knownPageNameFromPath } from '@ihui/shared/chat/page-names'
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 interface MasterOriginRouteEntry {
   /** 该路由在 Web 端对应的 pathname;能命中的会由共享字典翻成中文 */
   pathname: string
-  /** 字典未收录的端专属页中文名;字典能命中的路径不得写(测试对账) */
-  pageName?: string
+  /** 字典未收录的端专属页词条键;字典能命中的路径不得写(测试对账) */
+  pageNameKey?: string
   /** 从路由参数里取哪个键当记录号(详情页) */
   entityParam?: string
 }
@@ -43,11 +45,11 @@ export const RN_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   MessageCenter: { pathname: '/notifications' },
   // 2026-12-14:原写 `/profile`(`/user/profile` 才是 web 真页,`/profile` 无此路由),
   // 字典查不到 ⇒ 总管来源条解析不出页名(测试红)。改真路径并显式给名。
-  ProfileEdit: { pathname: '/user/profile', pageName: '编辑资料' },
+  ProfileEdit: { pathname: '/user/profile', pageNameKey: 'master.origin.page.editProfile' },
   Exam: { pathname: '/exam' },
   LiveList: { pathname: '/live' },
   LiveDetail: { pathname: '/live', entityParam: 'id' },
-  HrAttendance: { pathname: '/hr', pageName: '考勤' },
+  HrAttendance: { pathname: '/hr', pageNameKey: 'master.origin.page.attendance' },
   Workflows: { pathname: '/workflows' },
   Automations: { pathname: '/automations', entityParam: 'id' },
   Dashboard: { pathname: '/dashboard' },
@@ -72,9 +74,9 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/ask/create': { pathname: '/community/asks' },
   'pages/ask/detail': { pathname: '/community/asks' },
   'pages/ask/list': { pathname: '/community/asks' },
-  'pages/circle/create': { pathname: '/circle', pageName: '圈子' },
-  'pages/circle/detail': { pathname: '/circle', pageName: '圈子' },
-  'pages/circle/index': { pathname: '/circle', pageName: '圈子' },
+  'pages/circle/create': { pathname: '/circle', pageNameKey: 'master.origin.page.circle' },
+  'pages/circle/detail': { pathname: '/circle', pageNameKey: 'master.origin.page.circle' },
+  'pages/circle/index': { pathname: '/circle', pageNameKey: 'master.origin.page.circle' },
   'pages/community/index': { pathname: '/community' },
   'pages/distribution/company/index': { pathname: '/distribution' },
   'pages/distribution/index': { pathname: '/distribution' },
@@ -92,14 +94,14 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/exam/list': { pathname: '/exam' },
   'pages/exam/result': { pathname: '/exam', entityParam: 'id' },
   'pages/exam/wrong-list/index': { pathname: '/exam' },
-  'pages/forgot-password/index': { pathname: '/forgot-password', pageName: '找回密码' },
+  'pages/forgot-password/index': { pathname: '/forgot-password', pageNameKey: 'master.origin.page.forgotPassword' },
   'pages/index/index': { pathname: '/' },
-  'pages/member/benefits': { pathname: '/member/dashboard', pageName: '会员中心' },
-  'pages/member/coupon': { pathname: '/member/dashboard', pageName: '会员中心' },
-  'pages/member/coupon-list': { pathname: '/member/dashboard', pageName: '会员中心' },
+  'pages/member/benefits': { pathname: '/member/dashboard', pageNameKey: 'master.origin.page.memberCenter' },
+  'pages/member/coupon': { pathname: '/member/dashboard', pageNameKey: 'master.origin.page.memberCenter' },
+  'pages/member/coupon-list': { pathname: '/member/dashboard', pageNameKey: 'master.origin.page.memberCenter' },
   'pages/news/index': { pathname: '/news' },
   'pages/plaza/index/index': { pathname: '/community/plaza' },
-  'pages/register/index': { pathname: '/register', pageName: '注册' },
+  'pages/register/index': { pathname: '/register', pageNameKey: 'master.origin.page.register' },
   'pages/setting/cache': { pathname: '/settings' },
   'pages/setting/index': { pathname: '/settings' },
   'pages/setting/language': { pathname: '/settings' },
@@ -107,15 +109,15 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pages/setting/notification-list/index': { pathname: '/settings' },
   'pages/setting/privacy': { pathname: '/settings' },
   'pages/setting/theme': { pathname: '/settings' },
-  'pages/study/ai-tutor/index': { pathname: '/study', pageName: '学习' },
-  'pages/study/index': { pathname: '/study', pageName: '学习' },
-  'pages/study/my-study/index': { pathname: '/study', pageName: '学习' },
+  'pages/study/ai-tutor/index': { pathname: '/study', pageNameKey: 'master.origin.page.study' },
+  'pages/study/index': { pathname: '/study', pageNameKey: 'master.origin.page.study' },
+  'pages/study/my-study/index': { pathname: '/study', pageNameKey: 'master.origin.page.study' },
   'pages/study/plan': { pathname: '/plan' },
   'pages/study/publish/index': { pathname: '/publish/history' },
-  'pages/study/rank': { pathname: '/study', pageName: '学习' },
-  'pages/study/record': { pathname: '/study', pageName: '学习' },
-  'pages/study/video-detail/index': { pathname: '/study', pageName: '学习', entityParam: 'id' },
-  'pages/user/index': { pathname: '/user', pageName: '我的' },
+  'pages/study/rank': { pathname: '/study', pageNameKey: 'master.origin.page.study' },
+  'pages/study/record': { pathname: '/study', pageNameKey: 'master.origin.page.study' },
+  'pages/study/video-detail/index': { pathname: '/study', pageNameKey: 'master.origin.page.study', entityParam: 'id' },
+  'pages/user/index': { pathname: '/user', pageNameKey: 'master.origin.page.mine' },
   'pkg-about/about/agreement/index': { pathname: '/agreement' },
   'pkg-about/about/business-license/index': { pathname: '/business-license' },
   'pkg-about/about/contact': { pathname: '/contact' },
@@ -155,8 +157,8 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-mirror2/memory/index': { pathname: '/memory' },
   'pkg-mirror3/payment/index': { pathname: '/vip/details' },
   'pkg-mirror3/points/index': { pathname: '/assets' },
-  'pkg-mirror3/promote/index': { pathname: '/promote', pageName: '推广' },
-  'pkg-mirror3/self-media/index': { pathname: '/self-media', pageName: '自媒体' },
+  'pkg-mirror3/promote/index': { pathname: '/promote', pageNameKey: 'master.origin.page.promote' },
+  'pkg-mirror3/self-media/index': { pathname: '/self-media', pageNameKey: 'master.origin.page.selfMedia' },
   'pkg-mirror3/spec/index': { pathname: '/spec' },
   // 2026-12-17:设置里的用量页已并入「模型用量」。
   'pkg-mirror3/usage/index': { pathname: '/models/usage' },
@@ -177,7 +179,7 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-user/ai-world/index': { pathname: '/news/ai-world' },
   'pkg-user/automations/index': { pathname: '/automations' },
   'pkg-user/certificate/index': { pathname: '/certificate/verify' },
-  'pkg-user/circle-detail/index': { pathname: '/circle', pageName: '圈子', entityParam: 'id' },
+  'pkg-user/circle-detail/index': { pathname: '/circle', pageNameKey: 'master.origin.page.circle', entityParam: 'id' },
   'pkg-user/connectors/index': { pathname: '/connectors' },
   'pkg-user/context/index': { pathname: '/context' },
   'pkg-user/devices/index': { pathname: '/settings/devices' },
@@ -189,12 +191,12 @@ export const TARO_ORIGIN_ROUTES: Record<string, MasterOriginRouteEntry> = {
   'pkg-user/subscriptions/index': { pathname: '/subscriptions' },
   'pkg-user/support/index': { pathname: '/support' },
   'pkg-user/tags/index': { pathname: '/tags' },
-  'pkg-user/task-center/index': { pathname: '/task-center', pageName: '任务中心' },
+  'pkg-user/task-center/index': { pathname: '/task-center', pageNameKey: 'master.origin.page.taskCenter' },
   'pkg-user/teams/index': { pathname: '/teams' },
   'pkg-user/tools/index': { pathname: '/tools' },
   'pkg-user/user/feedback': { pathname: '/feedback' },
   'pkg-user/user/orders': { pathname: '/orders' },
-  'pkg-user/user/profile': { pathname: '/user/profile', pageName: '编辑资料' },
+  'pkg-user/user/profile': { pathname: '/user/profile', pageNameKey: 'master.origin.page.editProfile' },
   'pkg-user/user/settings': { pathname: '/settings' },
 }
 
@@ -215,11 +217,14 @@ export function originFromRoute(
   table: Record<string, MasterOriginRouteEntry>,
   routeName: string,
   params?: Record<string, unknown>,
+  t?: TFunction,
 ): MasterOrigin | null {
   const normalized = routeName.replace(/^\/+/, '')
   const entry = table[normalized]
   if (!entry) return null
-  const pageName = knownPageNameFromPath(entry.pathname) ?? entry.pageName ?? null
+  const pageName =
+    knownPageNameFromPath(entry.pathname) ??
+    (entry.pageNameKey ? resolveMasterT(t)(entry.pageNameKey) : null)
   if (!pageName) return null
   const rawId = entry.entityParam ? params?.[entry.entityParam] : undefined
   const entityId = typeof rawId === 'string' && rawId.length > 0 ? rawId : undefined

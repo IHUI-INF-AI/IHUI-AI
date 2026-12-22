@@ -7977,6 +7977,53 @@
       "groupObserve": "Observe & settings",
       "rowA11yUnread": "{label}, {count} unread",
       "rowA11yPending": "{label}, {count} pending"
+    },
+    "origin": {
+      "page": {
+        "editProfile": "Edit profile",
+        "attendance": "Attendance",
+        "circle": "Circle",
+        "forgotPassword": "Reset password",
+        "memberCenter": "Member center",
+        "register": "Sign up",
+        "study": "Study",
+        "mine": "Me",
+        "promote": "Promote",
+        "selfMedia": "Self-media",
+        "taskCenter": "Task center"
+      }
+    },
+    "chrome": {
+      "unsynced": "Not synced",
+      "idle": "Idle",
+      "active": "{count} running",
+      "pending": "{count} to confirm",
+      "failed": "{count} failed",
+      "loading": "Loading Master status…",
+      "refreshing": "Refreshing Master status…",
+      "errorWithReason": "Not synced: {reason} · Tap to retry",
+      "errorUnavailable": "Not synced: service unavailable · Tap to retry",
+      "missingRuns": "run data unavailable",
+      "missingPending": "pending confirmations unavailable",
+      "missingPartial": "some data unavailable",
+      "partial": "Partially synced: {missing} · Tap to retry",
+      "unsyncedRetry": "Not synced · Tap to retry",
+      "statusPrefix": "Master status: {summary}",
+      "welcome1": "Focus on your work. I’ll come back when there’s progress or a decision needs you.",
+      "welcome2": "Try saying: run the one-person company demo, from breaking down roles and dispatching work to drafting a listing.",
+      "welcome3": "You can also say: show my current agents, or create one that writes Xiaohongshu copy."
+    },
+    "screen": {
+      "masterName": "Master",
+      "placeholder": "Say something to the Master…",
+      "send": "Send",
+      "newSession": "New chat",
+      "artifacts": "Artifacts",
+      "voiceInput": "Voice input",
+      "voiceHandsFree": "Hands-free chat",
+      "speak": "Read aloud",
+      "stopSpeak": "Stop reading",
+      "moreA11y": "More"
     }
   }
 }

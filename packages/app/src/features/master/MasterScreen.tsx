@@ -24,7 +24,8 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { PageShell } from '../../components/PageShell'
 import { createMasterStyles } from './master-styles'
-import { DEFAULT_WELCOME } from './master-screen-chrome'
+import { defaultWelcomeLines } from './master-screen-chrome'
+import { useMasterT } from './master-i18n'
 import { MasterPulseStatusRow } from './master-pulse-status-row'
 import { MasterMessageRow } from './master-screen-items'
 import { MasterComposer, MasterEmptyState, MasterNoticeBars } from './master-screen-body'
@@ -45,7 +46,7 @@ export type {
 export function MasterScreen(props: SharedMasterScreenProps) {
   const {
     colorScheme,
-    masterName = '总管',
+    masterName: masterNameProp,
     messages,
     sending,
     errorText,
@@ -53,16 +54,16 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onInterruptAndSend,
     onNewSession,
     onBack,
-    welcomeLines = DEFAULT_WELCOME,
+    welcomeLines: welcomeLinesProp,
     starterPrompts,
-    placeholder = '跟总管说点什么…',
-    sendLabel = '发送',
+    placeholder: placeholderProp,
+    sendLabel: sendLabelProp,
     renderComposer,
-    newSessionLabel = '新对话',
+    newSessionLabel: newSessionLabelProp,
     listBottomInset = 0,
     restoring = false,
     artifactsCount = 0,
-    artifactsLabel = '产物',
+    artifactsLabel: artifactsLabelProp,
     onOpenArtifacts,
     memoryNotice = null,
     onDismissMemoryNotice,
@@ -70,17 +71,17 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     onVoiceToggle,
     voiceBusy = false,
     voiceRecording = false,
-    voiceLabel = '语音输入',
+    voiceLabel: voiceLabelProp,
     voiceErrorText = '',
     onVoiceHandsFreeToggle,
     voiceHandsFree = false,
-    voiceHandsFreeLabel = '连续对话',
+    voiceHandsFreeLabel: voiceHandsFreeLabelProp,
     voiceStatusText = '',
     onSpeakMessage,
     speakingMessageId = null,
     onStopSpeak,
-    speakLabel = '朗读',
-    stopSpeakLabel = '停止朗读',
+    speakLabel: speakLabelProp,
+    stopSpeakLabel: stopSpeakLabelProp,
     pulse,
     todaySchedule,
     todayScheduleLoading,
@@ -96,6 +97,17 @@ export function MasterScreen(props: SharedMasterScreenProps) {
     delegateLabel,
   } = props
 
+  const t = useMasterT()
+  const masterName = masterNameProp ?? t('master.screen.masterName')
+  const welcomeLines = welcomeLinesProp ?? defaultWelcomeLines(t)
+  const placeholder = placeholderProp ?? t('master.screen.placeholder')
+  const sendLabel = sendLabelProp ?? t('master.screen.send')
+  const newSessionLabel = newSessionLabelProp ?? t('master.screen.newSession')
+  const artifactsLabel = artifactsLabelProp ?? t('master.screen.artifacts')
+  const voiceLabel = voiceLabelProp ?? t('master.screen.voiceInput')
+  const voiceHandsFreeLabel = voiceHandsFreeLabelProp ?? t('master.screen.voiceHandsFree')
+  const speakLabel = speakLabelProp ?? t('master.screen.speak')
+  const stopSpeakLabel = stopSpeakLabelProp ?? t('master.screen.stopSpeak')
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
@@ -115,7 +127,7 @@ export function MasterScreen(props: SharedMasterScreenProps) {
         <HeaderIconButton
           icon={MoreHorizontal}
           onPress={() => ui.setMoreOpen(true)}
-          accessibilityLabel="更多"
+          accessibilityLabel={t('master.screen.moreA11y')}
           colorScheme={mode}
         />,
       ]}

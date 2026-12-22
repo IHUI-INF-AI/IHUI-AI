@@ -7977,6 +7977,53 @@
       "groupObserve": "觀察與設定",
       "rowA11yUnread": "{label}，{count} 條未讀",
       "rowA11yPending": "{label}，{count} 條待處理"
+    },
+    "origin": {
+      "page": {
+        "editProfile": "編輯資料",
+        "attendance": "考勤",
+        "circle": "圈子",
+        "forgotPassword": "找回密碼",
+        "memberCenter": "會員中心",
+        "register": "註冊",
+        "study": "學習",
+        "mine": "我的",
+        "promote": "推廣",
+        "selfMedia": "自媒體",
+        "taskCenter": "任務中心"
+      }
+    },
+    "chrome": {
+      "unsynced": "未同步",
+      "idle": "空閒",
+      "active": "{count} 在跑",
+      "pending": "{count} 待確認",
+      "failed": "{count} 失敗",
+      "loading": "總管狀態讀取中…",
+      "refreshing": "正在刷新總管狀態…",
+      "errorWithReason": "未同步：{reason} · 點按重試",
+      "errorUnavailable": "未同步：服務暫不可用 · 點按重試",
+      "missingRuns": "運行資料未取到",
+      "missingPending": "待確認未取到",
+      "missingPartial": "部分資料未取到",
+      "partial": "部分未同步：{missing} · 點按重試",
+      "unsyncedRetry": "未同步 · 點按重試",
+      "statusPrefix": "總管狀態：{summary}",
+      "welcome1": "你專心做你的，有進展或需要你拿主意的事，我會回來找你。",
+      "welcome2": "可以這樣開口：跑一遍一人公司樣板，從拆崗位、派活到上架草案走通一遍。",
+      "welcome3": "也可以說：看看我現在有哪些智慧體，或建一個專寫小紅書文案的智慧體。"
+    },
+    "screen": {
+      "masterName": "總管",
+      "placeholder": "跟總管說點什麼…",
+      "send": "傳送",
+      "newSession": "新對話",
+      "artifacts": "產物",
+      "voiceInput": "語音輸入",
+      "voiceHandsFree": "連續對話",
+      "speak": "朗讀",
+      "stopSpeak": "停止朗讀",
+      "moreA11y": "更多"
     }
   }
 }

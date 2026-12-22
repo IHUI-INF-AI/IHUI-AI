@@ -7977,6 +7977,53 @@
       "groupObserve": "观察与设置",
       "rowA11yUnread": "{label}，{count} 条未读",
       "rowA11yPending": "{label}，{count} 条待处理"
+    },
+    "origin": {
+      "page": {
+        "editProfile": "编辑资料",
+        "attendance": "考勤",
+        "circle": "圈子",
+        "forgotPassword": "找回密码",
+        "memberCenter": "会员中心",
+        "register": "注册",
+        "study": "学习",
+        "mine": "我的",
+        "promote": "推广",
+        "selfMedia": "自媒体",
+        "taskCenter": "任务中心"
+      }
+    },
+    "chrome": {
+      "unsynced": "未同步",
+      "idle": "空闲",
+      "active": "{count} 在跑",
+      "pending": "{count} 待确认",
+      "failed": "{count} 失败",
+      "loading": "总管状态读取中…",
+      "refreshing": "正在刷新总管状态…",
+      "errorWithReason": "未同步：{reason} · 点按重试",
+      "errorUnavailable": "未同步：服务暂不可用 · 点按重试",
+      "missingRuns": "运行数据未取到",
+      "missingPending": "待确认未取到",
+      "missingPartial": "部分数据未取到",
+      "partial": "部分未同步：{missing} · 点按重试",
+      "unsyncedRetry": "未同步 · 点按重试",
+      "statusPrefix": "总管状态：{summary}",
+      "welcome1": "你专心做你的，有进展或需要你拿主意的事，我会回来找你。",
+      "welcome2": "可以这样开口：跑一遍一人公司样板，从拆岗位、派活到上架草案走通一遍。",
+      "welcome3": "也可以说：看看我现在有哪些智能体，或建一个专写小红书文案的智能体。"
+    },
+    "screen": {
+      "masterName": "总管",
+      "placeholder": "跟总管说点什么…",
+      "send": "发送",
+      "newSession": "新对话",
+      "artifacts": "产物",
+      "voiceInput": "语音输入",
+      "voiceHandsFree": "连续对话",
+      "speak": "朗读",
+      "stopSpeak": "停止朗读",
+      "moreA11y": "更多"
     }
   }
 }
