@@ -114,6 +114,13 @@ export const CAPABILITY_PIN_CHECKS = Object.freeze([
     path: 'apps/desktop/tests/capabilities-store-scope.test.mjs',
     timeoutMs: 60 * 1000,
   },
+  {
+    // 2026-12-22 补接:号池「程序发布」分类必须与自媒体内容发布平台分名分池,
+    // 防止再次被写成含混的「发布平台」或平台码撞名。
+    name: 'store-platforms-parity',
+    path: 'apps/desktop/tests/store-platforms-parity.test.mjs',
+    timeoutMs: 60 * 1000,
+  },
 ])
 
 /** 把能力回归钉转成与既有步骤同形的命令串(供 `--print-steps` 与执行面对账)。 */
