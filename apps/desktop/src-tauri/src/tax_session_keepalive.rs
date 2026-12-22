@@ -248,6 +248,10 @@ fn ensure_keeper(app: &AppHandle) {
         return;
     }
     if let Some(wv) = app.get_webview(KEEPER_WEBVIEW_LABEL) {
+        // 即使保活宿主窗已存在，也每轮强制压回工具窗 + 隐藏，防止被任何外部消息重新显示。
+        if let Some(host) = app.get_window(KEEPER_HOST_LABEL) {
+            harden_keeper_host(&host);
+        }
         if KEEPER_LOADED.load(Ordering::SeqCst) {
             return;
         }
