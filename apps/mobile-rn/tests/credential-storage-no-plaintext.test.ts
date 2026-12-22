@@ -19,6 +19,9 @@
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 
+// 动态 import 在 4 worker 全量并发下冷转译可能超过 20s 默认上限；只放宽本文件等待时间，断言不改。
+vi.setConfig({ testTimeout: 60_000 })
+
 const { kv, secure, calls } = vi.hoisted(() => ({
   /** AsyncStorage 的内容(键 → 值)与写入调用序列 */
   kv: { store: new Map<string, string>(), writes: [] as Array<[string, string]> },

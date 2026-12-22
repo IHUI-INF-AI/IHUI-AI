@@ -2102,7 +2102,13 @@
     "colVersion": "バージョン",
     "colCreated": "作成日時",
     "colSession": "セッション",
-    "colActions": "操作"
+    "colActions": "操作",
+    "kindHtmlReport": "HTMLレポート",
+    "kindSlides": "スライド",
+    "kindSheet": "スプレッドシート",
+    "kindDoc": "ドキュメント",
+    "kindVideoRef": "動画参照",
+    "kindUnknown": "不明な種類"
   },
   "distribution": {
     "plan": {
@@ -4177,6 +4183,7 @@
     "retry": "再試行",
     "signFailed": "チェックイン失敗",
     "signSuccess": "チェックイン成功",
+    "streak": "連続出席",
     "title": "毎日チェックイン",
     "totalDays": "累計日数"
   },

@@ -2102,7 +2102,13 @@
     "colVersion": "版本",
     "colCreated": "建立時間",
     "colSession": "工作階段",
-    "colActions": "操作"
+    "colActions": "操作",
+    "kindHtmlReport": "網頁報告",
+    "kindSlides": "簡報",
+    "kindSheet": "試算表",
+    "kindDoc": "文件",
+    "kindVideoRef": "影片引用",
+    "kindUnknown": "未知類型"
   },
   "distribution": {
     "plan": {
@@ -4177,6 +4183,7 @@
     "retry": "重試",
     "signFailed": "簽到失敗",
     "signSuccess": "簽到成功",
+    "streak": "連續簽到",
     "title": "每日簽到",
     "totalDays": "累計簽到"
   },

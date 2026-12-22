@@ -2102,7 +2102,13 @@
     "colVersion": "Version",
     "colCreated": "Created",
     "colSession": "Session",
-    "colActions": "Actions"
+    "colActions": "Actions",
+    "kindHtmlReport": "HTML report",
+    "kindSlides": "Slides",
+    "kindSheet": "Spreadsheet",
+    "kindDoc": "Document",
+    "kindVideoRef": "Video reference",
+    "kindUnknown": "Unknown type"
   },
   "distribution": {
     "plan": {
@@ -4177,6 +4183,7 @@
     "retry": "Retry",
     "signFailed": "Check-in failed",
     "signSuccess": "Check-in successful",
+    "streak": "Day streak",
     "title": "Daily Check-in",
     "totalDays": "Total days"
   },

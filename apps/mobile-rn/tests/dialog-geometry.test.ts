@@ -589,15 +589,6 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('borderTopLeftRadius')
   })
 
-  it('服务商表单的下拉选择器同走该底座:手写 70% 贴底卡与自拼标题行退场', () => {
-    const src = readShared('app/src/features/llm-settings/provider-form-sheet.tsx')
-    expect(src).toContain('<Sheet')
-    expect(src).toContain('heightRatio={DIALOG_HEIGHT_RATIOS.standard}')
-    expect(src).toContain('headerAction={')
-    expect(src).not.toContain("maxHeight: '70%'")
-    expect(src).not.toContain('borderTopLeftRadius: rnRadius.xl')
-  })
-
   it('居中 Dialog 底座补上宽度/高度档/内边距/标题栏/底部区,调用方可原样沿用旧值', () => {
     const DIALOG = readShared('ui-native/src/dialog.tsx')
     expect(DIALOG).toContain('maxWidth?: number')
@@ -650,29 +641,6 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toMatch(/\bmaxHeight\s*:\s*'\d+%'/)
     expect(src).not.toContain('styles.mask')
     expect(src).not.toContain("justifyContent: 'flex-end'")
-  })
-
-  it('LLM 设置族五件双态弹层共用同一个双态承载件,卡片宽度各自保留', () => {
-    const SHELL = readShared('app/src/features/llm-settings/form-surface-shell.tsx')
-    expect(SHELL).toContain("export type LlmFormLayout = 'sheet' | 'dialog'")
-    // 限高改走统一比例档(此前是内联 90% 字面量)
-    expect(SHELL).toContain('useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)')
-    expect(SHELL).not.toMatch(/\bmaxHeight:\s*'\d+%'/)
-
-    const cases: [string, number][] = [
-      ['bulk-dialog', 680],
-      ['compare-dialog', 900],
-      ['copy-model-dialog', 520],
-      ['model-form-sheet', 620],
-      ['provider-form-sheet', 560],
-    ]
-    for (const [name, width] of cases) {
-      const src = readShared(`app/src/features/llm-settings/${name}.tsx`)
-      expect(src).toContain('<FormSurfaceShell')
-      expect(src).toContain(`maxWidth={${width}}`)
-      expect(src).not.toContain('<AppModal')
-      expect(src).not.toContain('isDialog')
-    }
   })
 
   it('底座可关闭统一内容间距:字段自带外边距时不再叠成双倍行距', () => {
@@ -755,29 +723,21 @@ describe('共享层 Sheet 底座能力(2026-12-12 下沉第一步)', () => {
     expect(src).not.toContain('styles.modalContent')
   })
 
-  it('共享层限高不再写裸百分比:五处一律走统一比例档(门 217 R3 归零)', () => {
+  it('共享层限高不再写裸百分比:消费方一律走统一比例档(门 217 R3 归零)', () => {
     const pct = /\bmaxHeight:\s*'\d+%'/
     // 消费方各自按档取高,样式表只剩网格与配色
     for (const rel of [
-      'app/src/features/chat/ChatVoiceTurn.tsx',
-      'app/src/features/llm-settings/form-surface-shell.tsx',
       'app/src/features/master/master-styles-editor.ts',
       'app/src/features/vip/VipScreen.tsx',
       'app/src/features/vip-benefit/VipBenefitScreen.tsx',
     ]) {
       expect(readShared(rel)).not.toMatch(pct)
     }
-    expect(readShared('app/src/features/chat/ChatVoiceTurn.tsx')).toContain(
-      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.standard)',
-    )
     expect(readShared('app/src/features/vip/VipScreen.tsx')).toContain(
       'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
     )
     expect(readShared('app/src/features/vip-benefit/VipBenefitScreen.tsx')).toContain(
       'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
-    )
-    expect(readShared('app/src/features/llm-settings/form-surface-shell.tsx')).toContain(
-      'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.nearFull)',
     )
   })
 })

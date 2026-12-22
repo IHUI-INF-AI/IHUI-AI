@@ -2102,7 +2102,13 @@
     "colVersion": "버전",
     "colCreated": "생성일",
     "colSession": "세션",
-    "colActions": "동작"
+    "colActions": "동작",
+    "kindHtmlReport": "HTML 보고서",
+    "kindSlides": "슬라이드",
+    "kindSheet": "스프레드시트",
+    "kindDoc": "문서",
+    "kindVideoRef": "동영상 참조",
+    "kindUnknown": "알 수 없는 유형"
   },
   "distribution": {
     "plan": {
@@ -4177,6 +4183,7 @@
     "retry": "재시도",
     "signFailed": "출석 실패",
     "signSuccess": "출석 완료",
+    "streak": "연속 출석",
     "title": "매일 출석",
     "totalDays": "누적 일수"
   },
