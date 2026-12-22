@@ -586,7 +586,9 @@ export async function getProfitReport(args: {
 //   (成本未知行只计收入、不计毛利,用 costCoverage 与 gapRevenueCents 明示缺口);
 // - gateway:ai-service.llm_gateway 行,cost_cents 是上游采购成本,单列为平台自用成本;
 // - media:ai_cost_records 的 media_* 行,实收 = metadata.userPricePoints(智汇值),
-//   成本 = cost,成本未定(unknown/null)行同样只计收入不算毛利。
+//   成本 = cost,成本未定(unknown/null)行同样只计收入不算毛利;
+// - consumer:消费端 AI 的智汇值支出(zhihui_value_transactions,排除已计媒体口径的 ai_media)
+//   与 ai_cost_records 非媒体成本,按引用去重后单列积分口径,不混入中转/媒体对外毛利合计。
 // 对外经营毛利 = relay 已留痕毛利 + media 已留痕毛利;gateway 是成本中心不参与毛利。
 
 export type LiveProfitWindow = 'today' | '24h' | '7d'
@@ -639,6 +641,11 @@ export interface LiveProfitReport {
     mediaRevenueCents: number
     mediaCostCents: number
     mediaProfitCents: number
+    consumerCalls: number
+    consumerRevenueCents: number
+    consumerCostCents: number
+    consumerProfitCents: number
+    consumerUnknownCostCalls: number
     negativeModels: number
   }
   rows: LiveProfitModelRow[]
@@ -735,6 +742,39 @@ export async function getLiveProfitReport(
           coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
         from ai_cost_records
         where ${mediaWhere}
+      ),
+      consumer_rev as (
+        select count(*)::int as calls, coalesce(sum(abs(amount_cents)), 0)::numeric as revenue_cents
+        from zhihui_value_transactions
+        where created_at >= ${sinceIso}::timestamptz
+          and created_at <= ${untilIso}::timestamptz
+          and type = 'spend'
+          and coalesce(source, '') <> 'ai_media'
+      ),
+      consumer_cost_rows as (
+        select distinct on (ref_key) id, cost, cost_status, created_at
+        from (
+          select
+            coalesce(
+              nullif(metadata::jsonb->>'billingReferenceId', ''),
+              nullif(metadata::jsonb->>'referenceId', ''),
+              nullif(regexp_replace(coalesce(metadata::jsonb->>'idempotencyKey', ''), '^llm_cost:', ''), ''),
+              id::text
+            ) as ref_key,
+            id, cost, cost_status, created_at
+          from ai_cost_records
+          where created_at >= ${sinceIso}::timestamptz
+            and created_at <= ${untilIso}::timestamptz
+            and request_type not like 'media_%'
+        ) x
+        order by ref_key, created_at desc
+      ),
+      consumer_cost as (
+        select
+          count(*)::int as calls,
+          count(*) filter (where cost is not null and coalesce(cost_status, '') <> 'unknown')::int as costed_calls,
+          coalesce(sum(case when cost is not null and coalesce(cost_status, '') <> 'unknown' then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
+        from consumer_cost_rows
       )
       select
         relay.calls as relay_calls,
@@ -748,8 +788,13 @@ export async function getLiveProfitReport(
         media.costed_calls as media_costed_calls,
         media.revenue_cents as media_revenue_cents,
         media.costed_revenue_cents as media_costed_revenue_cents,
-        media.cost_cents as media_cost_cents
-      from relay, gateway, media
+        media.cost_cents as media_cost_cents,
+        consumer_rev.calls as consumer_rev_calls,
+        consumer_rev.revenue_cents as consumer_revenue_cents,
+        consumer_cost.calls as consumer_cost_calls,
+        consumer_cost.costed_calls as consumer_costed_calls,
+        consumer_cost.cost_cents as consumer_cost_cents
+      from relay, gateway, media, consumer_rev, consumer_cost
     `),
     db.execute(sql`
       select * from (
@@ -845,6 +890,11 @@ export async function getLiveProfitReport(
   const mediaRevenue = asNum(t.media_revenue_cents)
   const mediaCostedRevenue = asNum(t.media_costed_revenue_cents)
   const mediaCost = asNum(t.media_cost_cents)
+  const consumerRevCalls = asNum(t.consumer_rev_calls)
+  const consumerRevenue = asNum(t.consumer_revenue_cents)
+  const consumerCostCalls = asNum(t.consumer_cost_calls)
+  const consumerCostedCalls = asNum(t.consumer_costed_calls)
+  const consumerCost = asNum(t.consumer_cost_cents)
 
   const calls = relayCalls + mediaCalls
   const costedCalls = relayCostedCalls + mediaCostedCalls
@@ -852,6 +902,8 @@ export async function getLiveProfitReport(
   const costedRevenueCents = relayCostedRevenue + mediaCostedRevenue
   const costCents = relayCost + mediaCost
   const profitCents = costedRevenueCents - costCents
+  const consumerCalls = Math.max(consumerRevCalls, consumerCostCalls)
+  const consumerUnknownCostCalls = Math.max(0, consumerCostCalls - consumerCostedCalls)
 
   const rows: LiveProfitModelRow[] = rowsOf<Record<string, unknown>>(modelRes).map((r) => {
     const source = String(r.source) as LiveProfitSource
@@ -977,6 +1029,11 @@ export async function getLiveProfitReport(
       mediaRevenueCents: mediaRevenue,
       mediaCostCents: mediaCost,
       mediaProfitCents: mediaCostedRevenue - mediaCost,
+      consumerCalls,
+      consumerRevenueCents: consumerRevenue,
+      consumerCostCents: consumerCost,
+      consumerProfitCents: consumerRevenue - consumerCost,
+      consumerUnknownCostCalls,
       negativeModels,
     },
     rows,
