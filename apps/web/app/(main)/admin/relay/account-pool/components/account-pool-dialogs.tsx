@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -72,7 +73,7 @@ export function CompletePhoneDialog({
       onOpenChange(false)
       onDone()
     },
-    onError: (e: Error) => toast.error(e.message || '补全手机号失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '补全手机号失败'),
   })
 
   const submit = (e: React.FormEvent) => {
@@ -157,7 +158,7 @@ export function MatchPhoneDialog({
       onOpenChange(false)
       onDone()
     },
-    onError: (e: Error) => toast.error(e.message || '批量归位失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '批量归位失败'),
   })
 
   const submit = (e: React.FormEvent) => {
@@ -309,7 +310,7 @@ export function ClaimDialog({
       onOpenChange(false)
       onDone()
     },
-    onError: (e: Error) => toast.error(e.message || '操作失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '操作失败'),
   })
 
   return (

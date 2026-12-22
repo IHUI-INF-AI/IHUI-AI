@@ -12,6 +12,7 @@
  * 红冲(错账留痕冲正)、软删除(录错撤回)、改摘要与凭证日期、批量过账(月末一次过)、
  * 复核汇总(看还欠多少张没审)、余额重算(结账前把科目余额刷成真账)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -95,7 +96,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify({ ids: selected }),
       }),
     onSuccess: () => done(),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const reverseMut = useMutation({
@@ -105,13 +106,13 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify(eff ? { period: eff } : {}),
       }),
     onSuccess: () => done(t('reverseDone')),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
     mutationFn: (id: string) => api(`${FIN_RESOURCE}/vouchers/${id}`, { method: 'DELETE' }),
     onSuccess: () => done(t('deleteDone')),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const saveMut = useMutation({
@@ -124,7 +125,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         }),
       }),
     onSuccess: () => done(t('saveDone')),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const refreshBal = useMutation({
@@ -134,7 +135,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
         body: JSON.stringify({ period: eff }),
       }),
     onSuccess: () => done(t('balanceRefreshed')),
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const countable = vouchers.filter((v) => v.status !== 'posted')

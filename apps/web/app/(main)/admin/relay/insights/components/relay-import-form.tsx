@@ -8,7 +8,7 @@ import { Loader2, PlusCircle, Search } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Input, Label } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { RelayImportCommitView, RelayImportPreview } from './relay-import-preview'
 import type { RelayImportCommitResult, RelayImportPreviewData } from './relay-import-types'
 
@@ -52,7 +52,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
       setPreview(r.data)
     } catch (e) {
       setPreview(null)
-      toast.error(e instanceof Error ? e.message : '解析导入链接失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '解析导入链接失败')
     } finally {
       setParsing(false)
     }
@@ -74,7 +74,7 @@ export function RelayImportForm({ initialLink = '', onConsumeInitialLink }: Prop
       setResult(r.data)
       toast.success(`已添加 provider：${r.data.provider.name}`)
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '添加 provider 失败')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '添加 provider 失败')
     } finally {
       setCommitting(false)
     }

@@ -12,6 +12,7 @@
  *   生成草稿(从申报任务取计税依据/应纳税额) → 提审 → 通过/驳回(驳回必写理由)。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Button, NativeSelect, Input } from '@ihui/ui-react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -116,7 +117,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       setFormCode('')
       refresh()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const submitMut = useMutation({
@@ -126,7 +127,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       toast.success(t('filingSubmittedOk'))
       refresh()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const reviewMut = useMutation({
@@ -141,7 +142,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       setRemark('')
       refresh()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const columns: Column<ReturnRow>[] = [

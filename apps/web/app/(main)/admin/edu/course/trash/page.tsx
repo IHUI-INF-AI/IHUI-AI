@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { confirmDialog } from '@/components/feedback'
@@ -56,7 +57,7 @@ export default function EduCourseTrashPage() {
       toast.success(t('restoreSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course', 'trash'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const destroyMut = useMutation({
@@ -65,7 +66,7 @@ export default function EduCourseTrashPage() {
       toast.success(t('destroySuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course', 'trash'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const total = data?.total ?? 0

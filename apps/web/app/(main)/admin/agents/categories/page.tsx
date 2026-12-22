@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeCloseFormHandler,
   makeOpenFormHandler,
@@ -80,7 +81,7 @@ export default function AdminCategoriesPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin', 'agents', 'categories'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -89,7 +90,7 @@ export default function AdminCategoriesPage() {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['admin', 'agents', 'categories'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setErr, setOpen })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
@@ -84,7 +85,7 @@ export function BatchDetail({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['hr-data', 'batch', batchId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const rows = data?.rows ?? []
@@ -229,7 +230,7 @@ export function SettleTab({
       toast.success(t('dailyDone', { days: d.employeeDays, inserted: d.inserted }))
       qc.invalidateQueries({ queryKey: ['hr-data', 'monthly'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const monthlyMut = useMutation({
@@ -242,7 +243,7 @@ export function SettleTab({
       toast.success(t('monthlyDone', { employees: d.employees, inserted: d.inserted }))
       qc.invalidateQueries({ queryKey: ['hr-data', 'monthly'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const monthlyQuery = useQuery({
@@ -340,7 +341,7 @@ export function PayrollTab({
       )
       qc.invalidateQueries({ queryKey: ['hr-data', 'payroll'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const itemsQuery = useQuery({

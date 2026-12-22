@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -73,7 +74,7 @@ export function StoreAddDialog({
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '新增程序发布账号失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '新增程序发布账号失败'),
   })
 
   const close = () => {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -70,7 +71,7 @@ export default function AuthUserVipPage() {
       toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       close()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => api(`${RESOURCE}/${id}`, { method: 'DELETE' }),
@@ -79,7 +80,7 @@ export default function AuthUserVipPage() {
       toast.success(t('deleteSuccess'))
       setDelId(null)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY_FORM, setOpen })

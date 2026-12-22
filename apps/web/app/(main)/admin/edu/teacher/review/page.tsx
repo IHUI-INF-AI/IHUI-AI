@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -54,7 +55,7 @@ export default function EduTeacherReviewPage() {
       toast.success(vars.approved ? t('approveSuccess') : t('rejectSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'teacher', 'review'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const total = data?.total ?? 0

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -105,7 +106,7 @@ export function ProxyPoolPanel() {
       setForm({ proxyUrl: '', providerCode: '', boundAccountId: '' })
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '新增代理失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '新增代理失败'),
   })
 
   const statusMut = useMutation({
@@ -121,7 +122,7 @@ export function ProxyPoolPanel() {
       toast.success('代理状态已更新')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '更新代理状态失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '更新代理状态失败'),
   })
 
   const deleteMut = useMutation({
@@ -133,7 +134,7 @@ export function ProxyPoolPanel() {
       toast.success('代理已删除')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '删除代理失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除代理失败'),
   })
 
   const checkMut = useMutation({
@@ -149,7 +150,7 @@ export function ProxyPoolPanel() {
       toast.success(vars.alive ? '已标记为存活' : '已标记为失效')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '活性标记失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '活性标记失败'),
   })
 
   const submitCreate = (e: React.FormEvent) => {
@@ -451,7 +452,7 @@ export function ModelCatalogPanel() {
       setForm({ providerCode: '', alias: '', upstreamModel: '', displayName: '' })
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '新增模型别名失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '新增模型别名失败'),
   })
 
   const deleteMut = useMutation({
@@ -465,7 +466,7 @@ export function ModelCatalogPanel() {
       toast.success('已删除模型别名')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message || '删除模型别名失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '删除模型别名失败'),
   })
 
   const submitCreate = (e: React.FormEvent) => {

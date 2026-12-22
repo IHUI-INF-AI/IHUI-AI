@@ -17,6 +17,7 @@
  * 空列表不渲染(面板头部保持安静);文案走 `collab` 命名空间 —— 设计稿 §7
  * 「零新增 i18n」只覆盖评论切片,另批管理 UI 有新增词表(五语齐)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -73,7 +74,7 @@ export function CollabInvitationInbox() {
       toast.success(t('invitationAcceptDone'))
       void qc.invalidateQueries({ queryKey: INVITATIONS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error(e.message || t('invitationAcceptFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('invitationAcceptFailed')),
   })
 
   const invitations = invitationsQuery.data ?? []

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { selectClassCompactAuto } from '@/lib/form-styles'
 
 import { unwrapApiResult } from '@/lib/api-result'
@@ -237,7 +238,7 @@ export default function AdminRelayDiscoveryPage() {
       setScanForm(EMPTY_SCAN)
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'discovery'] })
     },
-    onError: (e: Error) => toast.error(e.message || '扫描失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '扫描失败'),
   })
 
   const approveMutation = useMutation({
@@ -255,7 +256,7 @@ export default function AdminRelayDiscoveryPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'models'] })
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'stats'] })
     },
-    onError: (e: Error) => toast.error(e.message || '审批失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '审批失败'),
   })
 
   const rejectMutation = useMutation({
@@ -273,7 +274,7 @@ export default function AdminRelayDiscoveryPage() {
       setRejectNote('')
       qc.invalidateQueries({ queryKey: ['admin', 'relay', 'discovery'] })
     },
-    onError: (e: Error) => toast.error(e.message || '驳回失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '驳回失败'),
   })
 
   const submitScan = (e: React.FormEvent) => {

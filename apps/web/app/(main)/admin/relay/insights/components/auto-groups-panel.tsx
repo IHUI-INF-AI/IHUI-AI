@@ -14,7 +14,7 @@ import { Eye, EyeOff, Loader2, Plus } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent, Input } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 interface AutoGroupsView {
   available: string[]
@@ -52,7 +52,7 @@ export function AutoGroupsPanel() {
       setManual('')
       void qc.invalidateQueries({ queryKey: AUTO_GROUPS_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '操作失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '操作失败'),
   })
 
   const busy = mutate.isPending

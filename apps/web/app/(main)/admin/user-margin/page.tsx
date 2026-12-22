@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import {
   makeOpenEditFormHandler,
   makeCloseFormHandler,
@@ -75,7 +76,7 @@ export default function UserMarginPage() {
         updatedText: '更新成功',
         createdText: '创建成功',
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const delMut = useMutation({
     mutationFn: (id: string) => api(`${RESOURCE}/${id}`, { method: 'DELETE' }),
@@ -85,7 +86,7 @@ export default function UserMarginPage() {
         clearSelection: () => setDelId(null),
         toast,
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })

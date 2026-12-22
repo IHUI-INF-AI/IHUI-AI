@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -99,7 +100,7 @@ export function CompTab() {
       toast.success('已排班')
       qc.invalidateQueries({ queryKey: ['hr', 'calendar'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const socialSubmitMut = useMutation({
@@ -113,7 +114,7 @@ export function CompTab() {
       setPlatformRef('')
       qc.invalidateQueries({ queryKey: ['hr', 'social'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const bonusMut = useMutation({
@@ -130,7 +131,7 @@ export function CompTab() {
       setLastBonus(r)
       toast.success('年终奖已登记并单独计税')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const severanceMut = useMutation({
@@ -149,7 +150,7 @@ export function CompTab() {
       setLastSeverance(r.calc)
       toast.success('经济补偿已测算并留痕')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const reviewMut = useMutation({
@@ -162,7 +163,7 @@ export function CompTab() {
       toast.success('复核完成')
       qc.invalidateQueries({ queryKey: ['hr', 'periods'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const submitMut = useMutation({
@@ -172,7 +173,7 @@ export function CompTab() {
       toast.success('已提交复核')
       qc.invalidateQueries({ queryKey: ['hr', 'periods'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const shiftRows = calendarToRows(calendar)

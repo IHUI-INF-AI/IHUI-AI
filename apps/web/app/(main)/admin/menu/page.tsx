@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { openEditFormDialog, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -57,7 +58,7 @@ export default function MenuPage() {
       close()
       toast.success(t('saveSuccess'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const delMut = useMutation({

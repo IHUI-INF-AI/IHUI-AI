@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -80,7 +81,7 @@ export function DoubaoLoginDialog({
     },
     onError: (e: Error) => {
       setPhase('idle')
-      toast.error(e.message || '导入失败')
+      toast.error(toUserFriendlyMessage(e) || '导入失败')
     },
   })
 
@@ -150,7 +151,7 @@ export function DoubaoLoginDialog({
           stopped = true
           endDock()
           setPhase('idle')
-          toast.error(probe.message)
+          toast.error(toUserFriendlyMessage(probe))
         }
       } catch {
         // 瞬态(窗口未建好/IPC 注入竞态):下一轮再试

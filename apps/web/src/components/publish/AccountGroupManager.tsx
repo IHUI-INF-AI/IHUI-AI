@@ -18,6 +18,7 @@
  * AGENTS.md §3:禁 any,精确类型
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { Plus, Pencil, Loader2, Users, ChevronRight, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -88,7 +89,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         setGroups(withCounts)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -115,7 +116,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         setMemberIds(r.data.account_ids)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -162,7 +163,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         }
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setSaving(false)
     }
@@ -180,7 +181,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         toast.error(r.error || t('groups.deleteFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setDeleteTarget(null)
     }
@@ -208,7 +209,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         toast.error(r.error || t('groups.addFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -225,7 +226,7 @@ export function AccountGroupManager({ accounts, onGroupsChanged }: AccountGroupM
         toast.error(r.error || t('groups.removeFailed'))
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 

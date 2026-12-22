@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -41,7 +42,7 @@ export default function AnomaliesPage() {
   })
 
   React.useEffect(() => {
-    if (error) toast.error((error as Error).message)
+    if (error) toast.error(toUserFriendlyMessage(error))
   }, [error])
 
   const list = data?.list ?? []

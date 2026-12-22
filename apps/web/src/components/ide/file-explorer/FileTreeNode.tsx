@@ -5,6 +5,7 @@
 'use client'
 // 2026-09-09 0-6 组件拆分:file-tree-node.tsx 移入 file-explorer/ 文件夹,
 // 重复实现的 getRenamedPath/validateFileName/isPathInWorkspace 收敛到 ./model(与主组件同源)
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -134,7 +135,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         toast.error(result.error)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 
@@ -156,7 +157,7 @@ export function FileTreeNode({ node, depth, searchTerm = '' }: FileTreeNodeProps
         toast.error(result.error)
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     }
   }
 

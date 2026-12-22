@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -97,7 +98,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       setNewName('')
       qc.invalidateQueries({ queryKey: ['fin', 'accounts', ledgerId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 期初余额 ----------
@@ -128,7 +129,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('openingSaved'))
       qc.invalidateQueries({ queryKey: ['fin', 'opening', ledgerId, period] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 快速凭证 ----------
@@ -169,7 +170,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       setCreditLine({ code: '', amount: '' })
       qc.invalidateQueries({ queryKey: ['fin', 'vouchers'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // ---------- 批量导入凭证 ----------
@@ -209,7 +210,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
       setRawJson('')
       qc.invalidateQueries({ queryKey: ['fin', 'vouchers'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const canPost =

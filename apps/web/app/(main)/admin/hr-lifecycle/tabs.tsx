@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -142,7 +143,7 @@ export function ContractsTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const renew = useMutation({
@@ -155,7 +156,7 @@ export function ContractsTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const review = useMutation({
@@ -173,7 +174,7 @@ export function ContractsTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const contractColumns: Column<HrContract>[] = [
@@ -416,7 +417,7 @@ export function RecruitTab() {
       setTitle('')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const createCand = useMutation({
@@ -430,7 +431,7 @@ export function RecruitTab() {
       setCandName('')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const advance = useMutation({
@@ -443,7 +444,7 @@ export function RecruitTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const hire = useMutation({
@@ -458,7 +459,7 @@ export function RecruitTab() {
       setHireNo('')
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openingColumns: Column<HrOpening>[] = [

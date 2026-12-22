@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
@@ -44,7 +45,7 @@ export function VideoGenVeo() {
       setTaskId(data.taskId)
       toast.success(t('taskSubmitted'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const { data: task } = useAiTask(taskId, { intervalMs: 5000 })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -158,7 +159,7 @@ export default function RelayKeysPage() {
       setSecretVisible(false)
       setTestState({ status: 'idle' })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   // 2026-09-16 升级:改用专用吊销端点 POST /keys/:id/revoke(软操作/幂等/单向迁移,
   // 服务端保留 Key 记录与调用日志);恢复仍走 PATCH status='active'。
@@ -169,7 +170,7 @@ export default function RelayKeysPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       toast.success(t('revokedToast'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   // 2026-09-13 新增:误吊销可恢复,避免一次性不可逆操作
   const restoreMut = useMutation({
@@ -182,7 +183,7 @@ export default function RelayKeysPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       toast.success(t('enabledToast'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   // 2026-09-13 修复:原 /api/developer/keys/:id/reset 不是网关端点;
   // 改为 relay 侧新增的 reset 端点,新 secret 仅此一次返回,复用创建成功弹窗展示
@@ -199,7 +200,7 @@ export default function RelayKeysPage() {
       setTestState({ status: 'idle' })
       toast.success(t('resetToast'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   // 2026-09-16 新增:重置当前 Key 的限流窗口用量计数(清空窗口统计,非重置 secret)
   const resetWindowsMut = useMutation({
@@ -211,7 +212,7 @@ export default function RelayKeysPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       toast.success(t('windowsCleared', { count: data.cleared }))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 2026-12-05 新增:彻底删除 Key(与吊销不同——吊销可恢复,删除不可恢复;
@@ -222,7 +223,7 @@ export default function RelayKeysPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       toast.success(t('deletedToast'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 钱包余额(打开充值弹窗时拉一次)
@@ -263,7 +264,7 @@ export default function RelayKeysPage() {
       setRechargeTarget(null)
       setRechargeAmount('')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   async function copyKey(k: string) {

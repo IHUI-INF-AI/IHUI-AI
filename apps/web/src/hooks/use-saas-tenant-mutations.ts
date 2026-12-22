@@ -5,6 +5,7 @@
 /**
  * P1-2.2: SaaS 租户管理 — React Query 变更钩子
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
@@ -46,7 +47,7 @@ export function useCreateTenant(): UseMutationResult<TenantCreateResult, Error, 
       toast.success(t('created', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(t('createFailed', { message: e.message })),
+    onError: (e) => toast.error(t('createFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 
@@ -63,7 +64,7 @@ export function usePauseTenant(): UseMutationResult<TenantActionResult, Error, s
       toast.success(t('paused', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(t('pauseFailed', { message: e.message })),
+    onError: (e) => toast.error(t('pauseFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 
@@ -80,7 +81,7 @@ export function useResumeTenant(): UseMutationResult<TenantActionResult, Error, 
       toast.success(t('resumed', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(t('resumeFailed', { message: e.message })),
+    onError: (e) => toast.error(t('resumeFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 
@@ -97,7 +98,7 @@ export function useBackupTenant(): UseMutationResult<TenantActionResult, Error, 
       toast.success(t('backupCreated', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(t('backupFailed', { message: e.message })),
+    onError: (e) => toast.error(t('backupFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 
@@ -118,7 +119,7 @@ export function useRestoreTenant(): UseMutationResult<
       toast.success(t('restored', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(t('restoreFailed', { message: e.message })),
+    onError: (e) => toast.error(t('restoreFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 
@@ -135,7 +136,7 @@ export function useDeleteTenant(): UseMutationResult<TenantActionResult, Error, 
       toast.success(t('deleted', { slug: data.slug }))
       invalidateAll(qc)
     },
-    onError: (e) => toast.error(t('deleteFailed', { message: e.message })),
+    onError: (e) => toast.error(t('deleteFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 
@@ -160,7 +161,7 @@ export function useDeleteBackup(): UseMutationResult<
         queryKey: ['admin', 'saas', 'tenants', 'backups', data.slug],
       })
     },
-    onError: (e) => toast.error(t('backupDeleteFailed', { message: e.message })),
+    onError: (e) => toast.error(t('backupDeleteFailed', { message: toUserFriendlyMessage(e) })),
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

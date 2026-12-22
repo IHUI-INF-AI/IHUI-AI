@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -59,7 +60,7 @@ export function SupplierTab() {
       qc.invalidateQueries({ queryKey: [SUP_KEY] })
       qc.invalidateQueries({ queryKey: [OPT_KEY] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const data = listQuery.data

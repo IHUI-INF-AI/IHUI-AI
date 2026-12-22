@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -79,7 +80,7 @@ export function MemberCard() {
           toast.info(tSignIn('alreadySigned'))
           return
         }
-        toast.error(t('checkInFailed'), { description: e.message })
+        toast.error(t('checkInFailed'), { description: toUserFriendlyMessage(e) })
       },
     })
   }

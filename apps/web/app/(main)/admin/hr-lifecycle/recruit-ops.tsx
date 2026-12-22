@@ -8,6 +8,7 @@
  * 招聘作业(2026-11-23 补):招聘汇总口径与职位状态机此前没有界面 ——
  * 职位只能建、不能暂停/关闭,缺口(Gap)也看不见。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -52,7 +53,7 @@ export function RecruitOps() {
       toast.success(t('done'))
       qc.invalidateQueries({ queryKey: ['hrl'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const s = sumQ.data

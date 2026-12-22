@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import Link from 'next/link'
@@ -85,7 +86,7 @@ export default function AccountPoolPage() {
       setAdding(false)
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const toggleMut = useMutation({
@@ -95,7 +96,7 @@ export default function AccountPoolPage() {
       return r.data
     },
     onSuccess: invalidate,
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const checkinMut = useMutation({
@@ -108,7 +109,7 @@ export default function AccountPoolPage() {
       toast.success(t('checkinSuccess'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const deleteMut = useMutation({
@@ -121,7 +122,7 @@ export default function AccountPoolPage() {
       setConfirmId(null)
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('actionFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const busyId =

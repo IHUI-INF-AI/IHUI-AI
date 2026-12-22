@@ -15,6 +15,7 @@
  * 匹配口径:关键字**子串**匹配(大小写不敏感,刻意不支持正则以规避 ReDoS);
  * action:log 仅记录 / warn 告警不阻断 / block 直接拒绝本次调用。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
@@ -167,7 +168,7 @@ export default function PromptAuditPage() {
         updatedText: '规则已更新',
         createdText: '规则已创建',
       }),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -179,7 +180,7 @@ export default function PromptAuditPage() {
       invalidate()
       toast.success('规则已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleMut = useMutation({
@@ -191,7 +192,7 @@ export default function PromptAuditPage() {
       return unwrapApiResult(r)
     },
     onSuccess: () => invalidate(),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: emptyForm, setOpen: setDialogOpen })

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellRing, Check, Clock, Loader2, Moon } from 'lucide-react'
@@ -88,7 +89,7 @@ export default function MasterReportingCard({
       toast.success('总管汇报设置已保存')
     },
     onError: (error) => {
-      toast.error(error instanceof Error ? error.message : '保存总管汇报设置失败')
+      toast.error(error instanceof Error ? toUserFriendlyMessage(error) : '保存总管汇报设置失败')
     },
   })
 

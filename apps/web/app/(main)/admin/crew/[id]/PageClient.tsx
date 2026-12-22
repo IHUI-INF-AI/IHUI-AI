@@ -1,5 +1,6 @@
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { AdminPageHeading } from '@/components/admin/admin-page-heading'
 import { ErrorState } from '@/components/common/ErrorState'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
@@ -102,7 +103,7 @@ export default function CrewSessionDetailPage() {
         }
       }
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setStreaming(false)
       abortRef.current = null

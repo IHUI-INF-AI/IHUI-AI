@@ -71,7 +71,7 @@ import { CountdownTimer } from '@/components/publish/CountdownTimer'
 
 import { PlatformIcon } from '@/components/publish/platform-icon'
 
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 
 import { useScanLoginImports } from './use-scan-login-imports'
 
@@ -226,7 +226,7 @@ export function ScanLoginDialog({
           setPlatforms([])
         }
       } catch (e) {
-        toast.error((e as Error).message)
+        toast.error(toUserFriendlyMessage(e))
       }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps

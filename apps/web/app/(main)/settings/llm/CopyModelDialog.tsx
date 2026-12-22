@@ -13,6 +13,7 @@
  *  - 下方:要复制的字段勾选(displayName / contextLength / 价格 / 默认参数)
  *  - 确认后调用 createModelV2,modelId 自动加 "-copy" 后缀避免冲突
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -113,7 +114,7 @@ export function CopyModelDialog({
       onSaved()
       onClose()
     },
-    onError: (e: Error) => toast.error(t('failed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('failed'), { description: toUserFriendlyMessage(e) }),
   })
 
   function handleConfirm() {

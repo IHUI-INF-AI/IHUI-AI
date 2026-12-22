@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -55,7 +56,7 @@ export default function ContextOverviewPage() {
       updates: Array<{ type: ContextType; enabled?: boolean; budgetPercent?: number }>,
     ) => updateSources(updates),
     onError: (e: Error) => {
-      toast.error(t('saveFailed'), { description: e.message })
+      toast.error(t('saveFailed'), { description: toUserFriendlyMessage(e) })
       void qc.invalidateQueries({ queryKey: ['context', 'sources'] })
     },
   })

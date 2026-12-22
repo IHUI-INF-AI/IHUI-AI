@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { AI_IMAGE_SIZES_STAR } from '@ihui/shared'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -52,7 +53,7 @@ export function ImageGenGemini() {
       setImages(urls)
       toast.success(t('generateSuccess'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const onSubmit = () => {

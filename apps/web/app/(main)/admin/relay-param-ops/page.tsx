@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { openEditFormDialog } from '@/lib/form-dialog'
 import { unwrapApiResult } from '@/lib/api-result'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
@@ -138,7 +139,7 @@ export default function AdminRelayParamOpsPage() {
       setEditOpen(false)
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -155,7 +156,7 @@ export default function AdminRelayParamOpsPage() {
       toast.success(t('deleted'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const dryRunMut = useMutation({
@@ -178,7 +179,7 @@ export default function AdminRelayParamOpsPage() {
       return unwrapApiResult(r)
     },
     onSuccess: setDryRunResult,
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = () => {

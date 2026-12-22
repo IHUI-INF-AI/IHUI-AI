@@ -8,6 +8,7 @@
  * 作品库状态机 — 授权状态、列表分页、扫码登录、按需取官方文本。
  * 与 UI 解耦:页面只消费返回值,不在渲染层堆 async 链。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -79,7 +80,7 @@ export function useDouyinWorkspace() {
         setCursor(page.nextCursor)
         setHasMore(page.hasMore)
       } catch (err) {
-        toast.error((err as Error).message || t('errLoad'))
+        toast.error(toUserFriendlyMessage(err) || t('errLoad'))
         if (!append) setItems([])
       } finally {
         setListLoading(false)
@@ -147,7 +148,7 @@ export function useDouyinWorkspace() {
       setQr(null)
       toast.success(t('logoutDone'))
     } catch (err) {
-      toast.error((err as Error).message || t('logoutFailed'))
+      toast.error(toUserFriendlyMessage(err) || t('logoutFailed'))
     } finally {
       setLoggingOut(false)
     }
@@ -203,7 +204,7 @@ export function useDouyinWorkspace() {
           }
         } catch (err) {
           setLoginPhase('expired')
-          toast.error((err as Error).message)
+          toast.error(toUserFriendlyMessage(err))
           return
         }
         pollRef.current = window.setTimeout(() => void tick(), POLL_INTERVAL_MS)
@@ -211,7 +212,7 @@ export function useDouyinWorkspace() {
       pollRef.current = window.setTimeout(() => void tick(), POLL_INTERVAL_MS)
     } catch (err) {
       setLoginPhase('idle')
-      toast.error((err as Error).message || t('errCliMissing'))
+      toast.error(toUserFriendlyMessage(err) || t('errCliMissing'))
     }
   }
 
@@ -231,7 +232,7 @@ export function useDouyinWorkspace() {
         delete next[itemId]
         return next
       })
-      toast.error((err as Error).message)
+      toast.error(toUserFriendlyMessage(err))
     }
   }
 

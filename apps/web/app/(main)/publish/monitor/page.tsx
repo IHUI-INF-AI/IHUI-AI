@@ -11,6 +11,7 @@
  *
  * AGENTS.md §4:< 200 行 / rounded-md / 无分割线 / 无渐变遮罩
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
@@ -37,7 +38,7 @@ export default function MonitorPage() {
       )
       setItems(data.items ?? [])
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setLoading(false)
     }
@@ -68,7 +69,7 @@ export default function MonitorPage() {
       )
       await load()
     } catch (e) {
-      toast.error((e as Error).message)
+      toast.error(toUserFriendlyMessage(e))
     } finally {
       setRetrying(false)
     }

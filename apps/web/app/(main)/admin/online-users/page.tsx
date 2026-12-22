@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { LogOut, Monitor, Smartphone, Users } from 'lucide-react'
@@ -70,7 +71,7 @@ export default function OnlineUsersPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'online-users'] })
       toast.success('已强制下线')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const list = data?.list ?? []

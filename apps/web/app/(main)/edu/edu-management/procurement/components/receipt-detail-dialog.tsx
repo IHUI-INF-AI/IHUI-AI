@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useTranslations } from 'next-intl'
@@ -70,7 +71,7 @@ export function ReceiptDetailDialog({
       )
       qc.invalidateQueries({ queryKey: [PROC_KEY] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const arbitrateMut = useMutation({
@@ -85,7 +86,7 @@ export function ReceiptDetailDialog({
       )
       qc.invalidateQueries({ queryKey: [PROC_KEY] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const p = detail.data?.procurement

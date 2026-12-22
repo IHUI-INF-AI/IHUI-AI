@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
@@ -57,7 +58,7 @@ export default function TeamPage() {
       closeDialog()
       toast.success(t('inviteSent'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const updateRoleMut = useMutation({
@@ -71,7 +72,7 @@ export default function TeamPage() {
       closeDialog()
       toast.success(t('roleUpdated'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const removeMut = useMutation({
@@ -80,7 +81,7 @@ export default function TeamPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'team'] })
       toast.success(t('memberRemoved'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function closeDialog() {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast } from '@/components/common'
@@ -92,7 +93,7 @@ export function useBatchMutation(options: UseBatchMutationOptions): UseBatchMuta
     },
     onError: (e: Error) => {
       if (errorMessage) toast.error(errorMessage)
-      else toast.error(e.message)
+      else toast.error(toUserFriendlyMessage(e))
       onError?.(e)
     },
   })

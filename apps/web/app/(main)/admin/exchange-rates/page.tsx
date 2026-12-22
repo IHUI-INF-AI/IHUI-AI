@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -59,7 +60,7 @@ export default function ExchangeRatesPage() {
       toast.success(editing ? t('updateSuccess') : t('createSuccess'))
       close()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -69,7 +70,7 @@ export default function ExchangeRatesPage() {
       qc.invalidateQueries({ queryKey: ['admin', 'exchange-rates'] })
       toast.success(t('deleteSuccess'))
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const openCreate = makeOpenFormHandler({ setEditing, setForm, form: EMPTY, setOpen })

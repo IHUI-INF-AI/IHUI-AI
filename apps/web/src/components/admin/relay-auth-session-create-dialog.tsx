@@ -15,6 +15,7 @@
  *
  * PAT 输入:一次性凭证,提交后立即清空本地状态,不写 localStorage、不进 URL、不回显。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
@@ -117,7 +118,7 @@ export function RelayAuthSessionCreateDialog({
       if (s.status === 'pending') toast.success(t('sessionCreated'))
       else if (s.status === 'imported') toast.success(t('imported'))
     },
-    onError: (e: Error) => toast.error(e.message || t('startFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('startFailed')),
   })
 
   const selected = caps.find((c) => c.providerCode === provider && c.kind === kind) ?? null

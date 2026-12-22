@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -99,7 +100,7 @@ export default function SkillsMarketPage() {
       toast.success(t('installSuccess'))
       qc.invalidateQueries({ queryKey: ['skills', 'market'] })
     },
-    onError: (e: Error) => toast.error(t('installFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('installFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const items = data?.items ?? []
@@ -529,7 +530,7 @@ function PublishDialog({ open, onClose }: { open: boolean; onClose: () => void }
       qc.invalidateQueries({ queryKey: ['skills', 'market'] })
       onClose()
     },
-    onError: (e: Error) => toast.error(t('publishFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('publishFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const canSubmit = name.trim() && description.trim() && content.trim() && !publishMut.isPending

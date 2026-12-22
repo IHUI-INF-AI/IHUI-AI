@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { makeToggleAllHandler, makeToggleOneHandler } from '@/lib/list-selection-handlers'
 import {
   makeCloseFormHandler,
@@ -76,7 +77,7 @@ export default function EduCoursePage() {
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'course'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const batchDeleteMut = useBatchMutation({
     endpoint: API,

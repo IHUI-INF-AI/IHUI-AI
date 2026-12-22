@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -58,7 +59,7 @@ export default function EduClassMembersPage() {
       toast.success(t('removeSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'class', 'members', classId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function closeDialog() {

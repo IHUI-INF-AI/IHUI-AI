@@ -98,11 +98,6 @@
       "import": "./src/features/distribution-order-list/distribution-order-status.ts",
       "default": "./src/features/distribution-order-list/distribution-order-status.ts"
     },
-    "./features/patrol/patrol-types": {
-      "types": "./src/features/patrol/patrol-types.ts",
-      "import": "./src/features/patrol/patrol-types.ts",
-      "default": "./src/features/patrol/patrol-types.ts"
-    },
     "./features/devices/device-task-status": {
       "types": "./src/features/devices/device-task-status.ts",
       "import": "./src/features/devices/device-task-status.ts",

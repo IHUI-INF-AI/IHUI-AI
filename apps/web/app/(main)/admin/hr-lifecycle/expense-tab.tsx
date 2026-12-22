@@ -9,6 +9,7 @@
  * 提单在员工自助端(/my/submit),此处不代提;权限与流转判定在后端服务层,
  * 前端只展示动作,被 403/409 拒时如实弹原因。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { NativeSelect, Input } from '@ihui/ui-react'
 
@@ -49,7 +50,7 @@ export function ExpenseTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const pay = useMutation({
     mutationFn: (input: { id: string; method: string }) =>
@@ -61,7 +62,7 @@ export function ExpenseTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const link = useMutation({
     mutationFn: (id: string) =>
@@ -73,7 +74,7 @@ export function ExpenseTab() {
       toast.success(r?.voucherNo ?? t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const voidOne = useMutation({
     mutationFn: (id: string) =>
@@ -82,7 +83,7 @@ export function ExpenseTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const chainOf = (r: Row) => {

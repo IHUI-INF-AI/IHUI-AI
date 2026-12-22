@@ -7,6 +7,7 @@
 /**
  * 培训 tab(2026-11-24 九波):课程/计划/报名/完成。走 /api/hr-training。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -80,7 +81,7 @@ export function TrainingTab() {
       invalidate()
       coursesQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const createPlan = useMutation({
     mutationFn: () =>
@@ -98,7 +99,7 @@ export function TrainingTab() {
       invalidate()
       plansQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const planStatus = useMutation({
     mutationFn: (input: { id: string; status: 'open' | 'closed' }) =>
@@ -110,7 +111,7 @@ export function TrainingTab() {
       toast.success(t('done'))
       plansQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const enroll = useMutation({
     mutationFn: () =>
@@ -125,7 +126,7 @@ export function TrainingTab() {
       invalidate()
       enrQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const act = useMutation({
     mutationFn: (input: { id: string; what: 'complete' | 'drop' | 'reopen' }) =>
@@ -138,7 +139,7 @@ export function TrainingTab() {
       invalidate()
       enrQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const courseColumns: Column<Row>[] = [

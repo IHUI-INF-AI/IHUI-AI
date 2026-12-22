@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -54,7 +55,7 @@ export const ImageEditQwen = React.memo(function ImageEditQwen() {
       return unwrapApiResult(res)
     },
     onSuccess: () => toast.success(t('generateSuccess')),
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const images = mutation.data ? extractMediaUrls(mutation.data) : []

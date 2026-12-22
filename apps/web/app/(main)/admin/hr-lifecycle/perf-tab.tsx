@@ -7,6 +7,7 @@
 /**
  * 绩效 tab(2026-11-24 九波):周期管理 + 发起评估 + 评分动作 + 等级分布。走 /api/hr-perf。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -75,7 +76,7 @@ export function PerfTab() {
       invalidate()
       cyclesQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const cycleStatus = useMutation({
     mutationFn: (input: { id: string; status: 'open' | 'closed' }) =>
@@ -88,7 +89,7 @@ export function PerfTab() {
       invalidate()
       cyclesQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const launch = useMutation({
     mutationFn: () =>
@@ -103,7 +104,7 @@ export function PerfTab() {
       invalidate()
       reviewsQ.refetch()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
   const score = useMutation({
     mutationFn: (id: string) =>
@@ -118,7 +119,7 @@ export function PerfTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const cycleColumns: Column<Row>[] = [

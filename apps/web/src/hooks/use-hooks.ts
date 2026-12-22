@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -172,7 +173,7 @@ export function useHooks(event?: string) {
       toast.success(t('created'))
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error(t('createFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('createFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const updateMut = useMutation({
@@ -181,7 +182,7 @@ export function useHooks(event?: string) {
       toast.success(t('updated'))
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error(t('updateFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('updateFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const deleteMut = useMutation({
@@ -190,7 +191,7 @@ export function useHooks(event?: string) {
       toast.success(t('deleted'))
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const toggleMut = useMutation({
@@ -198,12 +199,12 @@ export function useHooks(event?: string) {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error(t('toggleFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('toggleFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const testMut = useMutation({
     mutationFn: ({ id, input }: { id: string; input: TestHookInput }) => testHookApi(id, input),
-    onError: (e: Error) => toast.error(t('testFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('testFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const batchToggleMut = useMutation({
@@ -217,7 +218,7 @@ export function useHooks(event?: string) {
       }
       void qc.invalidateQueries({ queryKey: HOOKS_QUERY_KEY })
     },
-    onError: (e: Error) => toast.error(t('batchFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('batchFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   return {

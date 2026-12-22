@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -92,7 +93,7 @@ export function PayoutTab() {
       toast.success(t('slipsGenerated'))
       qc.invalidateQueries({ queryKey: ['hrl', 'payslips', periodMonth] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const pushSlips = useMutation({
@@ -105,7 +106,7 @@ export function PayoutTab() {
       toast.success(t('slipsPushed'))
       qc.invalidateQueries({ queryKey: ['hrl', 'payslips', periodMonth] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const ackSlip = useMutation({
@@ -118,7 +119,7 @@ export function PayoutTab() {
       toast.success(t('slipAcknowledged'))
       qc.invalidateQueries({ queryKey: ['hrl', 'payslips', periodMonth] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const build = useMutation({
@@ -128,7 +129,7 @@ export function PayoutTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const exportFile = useMutation({
@@ -139,7 +140,7 @@ export function PayoutTab() {
       toast.success(t('exported'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const mark = useMutation({
@@ -149,7 +150,7 @@ export function PayoutTab() {
       toast.success(t('done'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const batchColumns: Column<PayoutBatch>[] = [

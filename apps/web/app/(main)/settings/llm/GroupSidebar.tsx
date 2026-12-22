@@ -14,6 +14,7 @@
  *
  * 也支持添加新分组。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
@@ -70,7 +71,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       setShowAddInput(false)
       qc.invalidateQueries({ queryKey: ['v2-providers'] })
     },
-    onError: (e: Error) => toast.error(t('createFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('createFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   const deleteGroupMut = useMutation({
@@ -80,7 +81,7 @@ export function GroupSidebar({ groups, activeGroup, onChange }: Props) {
       void qc.invalidateQueries({ queryKey: ['v2-providers'] })
       void qc.invalidateQueries({ queryKey: ['v2-groups'] })
     },
-    onError: (e: Error) => toast.error(t('deleteFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('deleteFailed'), { description: toUserFriendlyMessage(e) }),
   })
 
   function handleAddGroup(e: React.FormEvent) {

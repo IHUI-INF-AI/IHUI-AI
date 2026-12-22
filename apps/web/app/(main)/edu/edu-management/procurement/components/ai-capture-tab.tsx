@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -73,7 +74,7 @@ export function AiCaptureTab({ onGoLedger }: { onGoLedger: (id: string) => void 
       )
       qc.invalidateQueries({ queryKey: [PROC_KEY] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const onFile = (file: File | undefined) => {

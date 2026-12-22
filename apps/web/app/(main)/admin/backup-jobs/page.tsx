@@ -13,6 +13,7 @@
  * 数据源 /api/admin/backup-jobs*(列表 / 立即备份 / 删除 / 读配置 / 改配置)。
  * 注意:立即备份为**同步执行** pg_dump + gzip,大库可能耗时数十秒到数分钟(请求超时放宽到 10 分钟)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatDate } from '@/lib/date-utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -144,7 +145,7 @@ export default function BackupJobsPage() {
         toast.error(job.error ? `备份失败:${job.error}` : '备份失败(见服务日志)')
       }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -156,7 +157,7 @@ export default function BackupJobsPage() {
       invalidate()
       toast.success('备份记录与产物已删除')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const settingsMut = useMutation({
@@ -192,7 +193,7 @@ export default function BackupJobsPage() {
       setSettingsLoaded(true)
       toast.success('备份配置已保存,定时调度已重载')
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const jobs = jobsQ.data ?? []

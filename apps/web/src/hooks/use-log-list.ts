@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -120,7 +121,7 @@ export function useLogList<T>(options: UseLogListOptions): LogListResult<T> {
       qc.invalidateQueries({ queryKey })
       toast.success(messages.cleanSuccess)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const toggleAll = React.useCallback(() => {

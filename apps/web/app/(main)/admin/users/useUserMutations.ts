@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
 import { api } from './helpers'
@@ -26,7 +27,7 @@ export function useUserMutations() {
       toast.success('操作成功')
       invalidateUsers()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const createMut = useMutation({
@@ -36,7 +37,7 @@ export function useUserMutations() {
       toast.success('用户创建成功')
       invalidateUsers()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -45,7 +46,7 @@ export function useUserMutations() {
       toast.success('用户已删除')
       invalidateUsers()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const resetPwdMut = useMutation({
@@ -55,7 +56,7 @@ export function useUserMutations() {
         body: JSON.stringify(p),
       }),
     onSuccess: () => toast.success('密码已重置'),
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 2026-08-30 教师角色入口:教师走 RBAC(user_roles 关联),不改 users.roleId,避免提权
@@ -72,7 +73,7 @@ export function useUserMutations() {
       toast.success('已设为教师')
       invalidateUserRoles()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   // 2026-08-30 教师角色入口:移除用户的 teacher 角色关联(DELETE /api/admin/user-roles/:id)
@@ -82,7 +83,7 @@ export function useUserMutations() {
       toast.success('已取消教师角色')
       invalidateUserRoles()
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   return {

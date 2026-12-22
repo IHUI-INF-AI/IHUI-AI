@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -104,7 +105,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('yearEndDone'))
       qc.invalidateQueries({ queryKey: ['fin'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const uploadMut = useMutation({
@@ -133,7 +134,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('attached'))
       qc.invalidateQueries({ queryKey: ['fin', 'attachments', voucherId] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const deriveMut = useMutation({
@@ -143,7 +144,7 @@ export function GapTab({ ledgers }: { ledgers: FinLedger[] }) {
       toast.success(t('derived'))
       qc.invalidateQueries({ queryKey: ['fin', 'filing'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const filingQ = useQuery({

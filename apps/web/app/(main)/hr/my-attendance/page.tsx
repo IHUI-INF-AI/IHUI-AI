@@ -10,6 +10,7 @@
  * 与 admin/hr-attendance 的全员管理面(HR_VIEW/HR_MANAGE)彻底分离。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { CalendarCheck, Loader2, LogIn, LogOut } from 'lucide-react'
@@ -138,7 +139,7 @@ export default function MyAttendancePage() {
       toast.success(kind === 'in' ? t('checkInOk') : t('checkOutOk'))
       void qc.invalidateQueries({ queryKey: ['hr', 'self'] })
     },
-    onError: (e) => toast.error((e as Error).message || t('actionFailed')),
+    onError: (e) => toast.error(toUserFriendlyMessage(e) || t('actionFailed')),
   })
 
   const rows = recordsQuery.data?.list ?? []

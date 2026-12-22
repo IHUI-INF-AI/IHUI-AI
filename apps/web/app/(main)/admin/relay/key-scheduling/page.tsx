@@ -15,6 +15,7 @@
  * 语义:PATCH 传 undefined = 不改;传 null = **清除覆盖恢复全局**;页面用「恢复全局」按钮显式传 null。
  * 排队中的 key 不上架任何明文,列表只给 keyPrefix 前缀。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common'
@@ -238,7 +239,7 @@ export default function KeySchedulingPage() {
       invalidate()
       toast.success(text)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const patchBusy = patchMut.isPending

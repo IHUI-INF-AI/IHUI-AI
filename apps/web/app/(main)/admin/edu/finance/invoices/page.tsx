@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
@@ -87,7 +88,7 @@ export default function EduFinanceInvoicesPage() {
       toast.success(t('issueSuccess'))
       qc.invalidateQueries({ queryKey: ['edu', 'finance', 'invoices'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const total = data?.total ?? 0

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
 import * as React from 'react'
@@ -102,7 +103,7 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
         undefined,
         err.payload ? () => mutation.mutate(err.payload!) : undefined,
       )
-      if (!opened) toast.error(err.message)
+      if (!opened) toast.error(toUserFriendlyMessage(err))
     },
   })
 

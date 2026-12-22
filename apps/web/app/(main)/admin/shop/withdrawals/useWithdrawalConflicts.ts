@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from '@/components/common/Toaster'
@@ -60,7 +61,7 @@ export function useWithdrawalConflicts(
       toast.success(t('withdrawals.conflict.resolvedToast'))
       qc.invalidateQueries({ queryKey: ['admin', 'shop', 'withdrawal-conflicts'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   async function handleResolve(item: WithdrawalConflictItem) {

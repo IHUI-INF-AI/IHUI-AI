@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
@@ -95,7 +96,7 @@ export default function MemberExamSignUpPage() {
         toast.error(r.error || t('cancelFailed'))
       }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const submitMut = useMutation({
@@ -108,7 +109,7 @@ export default function MemberExamSignUpPage() {
         toast.error(r.error || t('submitFailed'))
       }
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const rows = data?.list ?? []

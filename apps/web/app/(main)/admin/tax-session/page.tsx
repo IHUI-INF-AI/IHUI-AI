@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { formatLocalYmdHm } from '@ihui/shared/utils/date-utils'
 
 /**
@@ -106,7 +107,7 @@ export default function TaxSessionPage() {
       const list = await api<TaxSessionView[]>(BASE)
       setRows(Array.isArray(list) ? list : [])
     } catch (e) {
-      toast.error(`读取号码池失败：${(e as Error).message}`)
+      toast.error(`读取号码池失败：${toUserFriendlyMessage(e)}`)
     } finally {
       setLoading(false)
     }
@@ -127,7 +128,7 @@ export default function TaxSessionPage() {
       else toast.warning(r.reason)
       await load()
     } catch (e) {
-      toast.error(`检查失败：${(e as Error).message}`)
+      toast.error(`检查失败：${toUserFriendlyMessage(e)}`)
     } finally {
       setProbing(false)
     }
@@ -167,7 +168,7 @@ export default function TaxSessionPage() {
       else toast.warning(r.reason)
       await load()
     } catch (e) {
-      toast.error(`同步失败：${(e as Error).message}`)
+      toast.error(`同步失败：${toUserFriendlyMessage(e)}`)
     } finally {
       setSyncing(false)
     }
@@ -199,7 +200,7 @@ export default function TaxSessionPage() {
       setToken('')
       await load()
     } catch (e) {
-      toast.error(`保存失败：${(e as Error).message}`)
+      toast.error(`保存失败：${toUserFriendlyMessage(e)}`)
     } finally {
       setSaving(false)
     }

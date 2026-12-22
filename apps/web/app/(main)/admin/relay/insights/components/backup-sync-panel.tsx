@@ -15,7 +15,7 @@ import { FileKey, Loader2 } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
 import { Button, Card, CardContent, Input, Label, Switch } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useConfirm } from '@/hooks/use-confirm'
 import { BackupActionButtons } from './backup-action-buttons'
 import { BackupConfigFields } from './backup-config-fields'
@@ -74,7 +74,7 @@ export function BackupSyncPanel() {
       toast.success('同步设置已保存')
       void qc.invalidateQueries({ queryKey: BACKUP_SETTINGS_KEY })
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '保存失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '保存失败'),
   })
 
   const actionMut = useMutation({
@@ -122,7 +122,7 @@ export function BackupSyncPanel() {
         )
       }
     },
-    onError: (e) => toast.error(e instanceof Error ? e.message : '操作失败'),
+    onError: (e) => toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '操作失败'),
   })
 
   const importFile = async (file: File) => {
@@ -146,7 +146,7 @@ export function BackupSyncPanel() {
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'routing-groups-view'] })
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'routing-groups-admin'] })
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : '导入失败（文件不是有效的加密备份）')
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : '导入失败（文件不是有效的加密备份）')
     }
   }
 

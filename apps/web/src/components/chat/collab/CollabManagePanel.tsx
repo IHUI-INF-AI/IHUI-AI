@@ -14,6 +14,7 @@
  * 实时面订阅 `collab:invitation`(名单变)与 `collab:lock`(麦变)帧,invalidate 重取(拉取制)。
  * 缺省折叠:评论面板头部保持安静,管理面点开才挂查询与订阅。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -112,7 +113,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
       toast.success(t('tierUpdated'))
       void qc.invalidateQueries({ queryKey: collaboratorsKey })
     },
-    onError: (e: Error) => toast.error(e.message || t('tierUpdateFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('tierUpdateFailed')),
   })
 
   const revokeMutation = useMutation({
@@ -126,7 +127,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
       // 撤销在服务端顺带夺回被撤销人持有的麦(幽灵锁收口),麦实况跟着重取
       void qc.invalidateQueries({ queryKey: lockKey })
     },
-    onError: (e: Error) => toast.error(e.message || t('revokeFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('revokeFailed')),
   })
 
   const acquireMutation = useMutation({
@@ -138,7 +139,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
       toast.success(takenFrom ? t('lockTaken') : t('lockAcquired'))
       void qc.invalidateQueries({ queryKey: lockKey })
     },
-    onError: (e: Error) => toast.error(e.message || t('lockFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('lockFailed')),
   })
 
   const releaseMutation = useMutation({
@@ -150,7 +151,7 @@ export function CollabManagePanel({ conversationId }: CollabManagePanelProps) {
       toast.success(t('lockReleased'))
       void qc.invalidateQueries({ queryKey: lockKey })
     },
-    onError: (e: Error) => toast.error(e.message || t('lockFailed')),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || t('lockFailed')),
   })
 
   const collaborators = collaboratorsQuery.data ?? []

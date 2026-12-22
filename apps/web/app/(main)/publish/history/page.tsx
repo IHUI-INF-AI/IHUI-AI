@@ -9,6 +9,7 @@
  * AGENTS.md §4:< 200 行 / rounded-md / 无分割线 / 无渐变遮罩
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, BarChart3 } from 'lucide-react'
@@ -96,7 +97,7 @@ export default function HistoryPage() {
         setStats(statsRes)
       } catch (e) {
         // 后台轮询失败不弹 toast:网络抖动时不要让用户每隔 20 秒被打断一次。
-        if (!silent) toast.error((e as Error).message)
+        if (!silent) toast.error(toUserFriendlyMessage(e))
       } finally {
         if (!silent) setLoading(false)
       }

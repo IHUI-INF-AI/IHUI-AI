@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -98,7 +99,7 @@ export default function SubscriptionsPage() {
       void qc.invalidateQueries({ queryKey: ['subscriptions'] })
     },
     onError: (e) => {
-      toast.error(e instanceof Error ? e.message : t('cancelFailed'))
+      toast.error(e instanceof Error ? toUserFriendlyMessage(e) : t('cancelFailed'))
     },
   })
 

@@ -15,6 +15,7 @@
  *
  * 刷新只重读会话列表(数据在库里,蓝绿切流与重启都不丢),页面自身不持任何凭证。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, QrCode, RadioTower, RefreshCw, ShieldAlert, XCircle } from 'lucide-react'
@@ -127,7 +128,7 @@ export default function RelayAuthSessionsPage() {
       if (s.status === 'imported') toast.success('已入池(默认停用,请核对通路后启用)')
       else if (s.status === 'pending') toast.message('上游还在等授权')
     },
-    onError: (e: Error) => toast.error(e.message || '轮询失败(会话状态已如实记录)'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '轮询失败(会话状态已如实记录)'),
   })
 
   const cancel = useMutation({
@@ -137,7 +138,7 @@ export default function RelayAuthSessionsPage() {
       toast.success('会话已撤销,把手已销毁')
       void qc.invalidateQueries({ queryKey: ['relay-auth-sessions'] })
     },
-    onError: (e: Error) => toast.error(e.message || '撤销失败'),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e) || '撤销失败'),
   })
 
   const copy = async (text: string) => {

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import { useAiTask } from '@/lib/ai-task-query'
 import { AI_GENERATION_STYLE_OPTIONS } from '@ihui/shared'
@@ -42,7 +43,7 @@ export function VideoGenOneClick() {
       setTaskId(data.taskId)
       toast.success(t('taskSubmitted'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (err: Error) => toast.error(toUserFriendlyMessage(err)),
   })
 
   const { data: task } = useAiTask(taskId)

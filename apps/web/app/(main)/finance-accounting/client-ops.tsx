@@ -10,6 +10,7 @@
  * 三件事:改资料(PATCH /clients/:id)、归档(POST /clients/:id/archive,停账不停数据)、
  * 绑账套(POST /clients/:id/bind-ledger,让申报任务能追到账)。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -73,13 +74,13 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
       })
     },
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const archiveMut = useMutation({
     mutationFn: () => api(`${FIN_RESOURCE}/clients/${clientId}/archive`, { method: 'POST' }),
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   const bindMut = useMutation({
@@ -89,7 +90,7 @@ export function ClientOps({ clients, ledgers }: { clients: FinClient[]; ledgers:
         body: JSON.stringify({ ledgerId: ledgerToBind }),
       }),
     onSuccess: done,
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error(toUserFriendlyMessage(e)),
   })
 
   if (clients.length === 0) return <Empty text={t('noClients')} />
