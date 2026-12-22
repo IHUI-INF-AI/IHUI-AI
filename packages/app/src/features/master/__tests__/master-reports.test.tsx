@@ -10,6 +10,8 @@ import { createMasterStyles } from '../master-styles'
 import { MasterMoreSheet } from '../master-screen-more-sheet'
 import { MasterReportsSheet } from '../master-screen-reports-sheet'
 
+const lightScheme: 'light' = 'light'
+
 afterEach(cleanup)
 
 const tk = getTokens('light')
@@ -135,6 +137,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const reports = makeReports()
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -163,6 +166,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onClose = vi.fn()
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={onClose}
         styles={styles}
@@ -189,6 +193,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -225,6 +230,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onExecute = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -272,6 +278,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -295,6 +302,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onExecute = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -332,6 +340,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onExecute = vi.fn(async () => ({ ok: true, message: '已交给总管执行' }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -378,6 +387,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
   it('跟进建议展开后显示历次执行时间线、状态与耗时', async () => {
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -432,6 +442,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const now = new Date().toISOString()
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -564,6 +575,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -641,6 +653,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -719,6 +732,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onRequestFollowup = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -774,6 +788,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onRequestFollowup = vi.fn(async () => ({ ok: true, message: '不该被调用' }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -843,6 +858,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -891,6 +907,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onCopyBriefing = vi.fn((_text: string) => true)
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -919,6 +936,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onCopyReport = vi.fn((_text: string) => true)
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -960,6 +978,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onCopyBriefing = vi.fn((_text: string) => true)
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -983,6 +1002,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     const onCopyReport = vi.fn((_text: string) => true)
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}
@@ -1018,6 +1038,7 @@ describe('MasterReportsSheet 值班汇报抽屉', () => {
     }))
     render(
       <MasterReportsSheet
+        colorScheme={lightScheme}
         open
         onClose={() => {}}
         styles={styles}

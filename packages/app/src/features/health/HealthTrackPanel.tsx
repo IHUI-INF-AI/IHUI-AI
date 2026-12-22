@@ -13,6 +13,7 @@ import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
 import type { OnToast } from '@ihui/types'
 import { ErrorToast } from '../../components/ErrorToast'
 import { FieldError } from '../../components/FieldError'
+import { useAppColorScheme } from '../../theme/color-scheme'
 import type { DeviceHealthNative } from './health-device-sync'
 import { HealthDeviceSyncPanel } from './HealthDeviceSyncPanel'
 import type { HealthStyles } from './health-styles'
@@ -49,6 +50,7 @@ export function HealthTrackPanel({
   onToast,
   onConfirm,
 }: HealthTrackPanelProps) {
+  const colorScheme = useAppColorScheme()
   const [metric, setMetric] = useState<HealthMetricKey>('weight')
   const [value, setValue] = useState('')
   const [saving, setSaving] = useState(false)
@@ -198,7 +200,7 @@ export function HealthTrackPanel({
         autoCapitalize="none"
         autoCorrect={false}
       />
-      <FieldError message={fieldError} />
+      <FieldError colorScheme={colorScheme} message={fieldError} />
       <OptionChip
         label={saving ? t('health.saving') : t('health.save')}
         selected

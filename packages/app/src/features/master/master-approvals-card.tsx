@@ -13,6 +13,7 @@ import { impactLine, shortWhen, type MasterApprovalSummary } from './master-appr
 import type { createApprovalStyles } from './master-approvals-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { FieldError } from '../../components/FieldError'
+import { useAppColorScheme } from '../../theme/color-scheme'
 
 export function MasterApprovalItemCard({
   item,
@@ -48,6 +49,7 @@ export function MasterApprovalItemCard({
   submit: (kind: 'approve' | 'reject', item: MasterApprovalSummary) => Promise<void>
 }) {
   const open = openId === item.id
+  const colorScheme = useAppColorScheme()
   const matched = typedName.trim() === item.definitionName
   const when = shortWhen(item.expiresAt, locale)
   const impact = impactLine(item.impactFindings ?? [])
@@ -69,7 +71,7 @@ export function MasterApprovalItemCard({
         </Text>
       ) : null}
 
-      {failure?.id === item.id ? <FieldError message={failure.message} /> : null}
+      {failure?.id === item.id ? <FieldError colorScheme={colorScheme} message={failure.message} /> : null}
 
       {open ? (
         <View style={styles.confirmBox}>

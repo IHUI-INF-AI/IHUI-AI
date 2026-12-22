@@ -218,7 +218,7 @@ export default function MemoryNewScreen() {
             />
           </View>
 
-          {error ? <FieldError message={error} /> : null}
+          {error ? <FieldError colorScheme={resolvedTheme} message={error} /> : null}
 
           <Button
             variant="default"

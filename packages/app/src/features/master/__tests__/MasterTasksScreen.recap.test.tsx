@@ -9,6 +9,8 @@ import type { MasterRunView } from '@ihui/shared'
 
 import { MasterTasksScreen } from '../MasterTasksScreen'
 
+const lightScheme: 'light' = 'light'
+
 const TEXTS: Record<string, string> = {
   'masterTasks.title': '我的任务',
   'masterTasks.refresh': '刷新',
@@ -46,7 +48,7 @@ describe('MasterTasksScreen 复盘入口（RN）', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={lightScheme}
         runs={[run('succeeded')]}
         onFollowupRun={onFollowupRun}
         showStats={false}
@@ -60,7 +62,7 @@ describe('MasterTasksScreen 复盘入口（RN）', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={lightScheme}
         runs={[run('running')]}
         onFollowupRun={vi.fn()}
         showStats={false}
@@ -74,7 +76,7 @@ describe('MasterTasksScreen 复盘入口（RN）', () => {
     render(
       <MasterTasksScreen
         t={t}
-        colorScheme="light"
+        colorScheme={lightScheme}
         runs={[run('failed')]}
         onFollowupRun={onFollowupRun}
         showStats={false}

@@ -309,6 +309,7 @@ export function NavBar({
       center={
         showTitleSwitch ? (
           <SegmentedTabs
+            colorScheme={currentRnTheme()}
             items={[
               { id: '0', label: t('NavBar.text1') },
               { id: '1', label: t('ranking.title') },

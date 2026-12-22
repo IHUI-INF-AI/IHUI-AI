@@ -166,7 +166,7 @@ export function MasterHealthScreen({
                   </View>
                   <Text style={styles.reason}>{row.reason}</Text>
                   <Text style={styles.meta}>{stats}</Text>
-                  {row.lastErrorMessage ? <FieldError message={row.lastErrorMessage} /> : null}
+                  {row.lastErrorMessage ? <FieldError colorScheme={colorScheme} message={row.lastErrorMessage} /> : null}
                 </View>
               )
             })}

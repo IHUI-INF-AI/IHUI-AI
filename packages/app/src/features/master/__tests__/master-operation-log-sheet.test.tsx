@@ -8,6 +8,8 @@ import { createMasterStyles } from '../master-styles'
 import { MasterMoreSheet } from '../master-screen-more-sheet'
 import { MasterOperationLogSheet } from '../MasterOperationLogSheet'
 
+const lightScheme: 'light' = 'light'
+
 afterEach(cleanup)
 
 const ENTRY = {
@@ -54,6 +56,7 @@ describe('RN 总管操作记录', () => {
     }))
     render(
       <MasterOperationLogSheet
+        colorScheme={lightScheme}
         open
         onClose={vi.fn()}
         styles={createMasterStyles(tk) as never}
@@ -95,6 +98,7 @@ describe('RN 总管操作记录', () => {
     })
     render(
       <MasterOperationLogSheet
+        colorScheme={lightScheme}
         open
         onClose={vi.fn()}
         styles={createMasterStyles(tk) as never}

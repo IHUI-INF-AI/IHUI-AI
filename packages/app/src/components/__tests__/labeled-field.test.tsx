@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LabeledField } from '../LabeledField'
 import { getTokens } from '../../theme/tokens'
 
+const lightScheme: 'light' = 'light'
+const darkScheme: 'dark' = 'dark'
+
 afterEach(cleanup)
 
 describe('LabeledField 共享带标签字段', () => {
@@ -14,7 +17,7 @@ describe('LabeledField 共享带标签字段', () => {
     render(
       <LabeledField
         label="名称"
-        colorScheme="light"
+        colorScheme={lightScheme}
         value=""
         onChangeText={onChangeText}
         placeholder="请输入名称"
@@ -30,7 +33,7 @@ describe('LabeledField 共享带标签字段', () => {
     render(
       <LabeledField
         label="描述"
-        colorScheme="dark"
+        colorScheme={darkScheme}
         value=""
         onChangeText={() => {}}
         placeholder="请输入描述"

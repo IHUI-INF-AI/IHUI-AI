@@ -16,6 +16,7 @@ import { useMasterT } from './master-i18n'
 
 import { Button, Input, OptionChip } from '@ihui/ui-native'
 import { FieldError } from '../../components/FieldError'
+import { useAppColorScheme } from '../../theme/color-scheme'
 import {
   MasterAgentFormScroll,
   MasterAgentInputField,
@@ -52,6 +53,7 @@ export function MasterAgentCreateFields({
 }) {
   const t = useMasterT()
   const chipPalette = masterAgentChipPalette(tk)
+  const colorScheme = useAppColorScheme()
   return (
     <MasterAgentFormScroll styles={styles}>
       <View style={styles.seedPanel}>
@@ -187,7 +189,7 @@ export function MasterAgentCreateFields({
         accessibilityLabel={t('master.agentForm.skillsA11y')}
       />
 
-      {fieldError ? <FieldError message={fieldError} /> : null}
+      {fieldError ? <FieldError colorScheme={colorScheme} message={fieldError} /> : null}
     </MasterAgentFormScroll>
   )
 }

@@ -28,6 +28,7 @@ import { fmtDuration, runAgentName, shortTime, toneBg, toneColor } from './maste
 import type { createTaskStyles } from './master-tasks-styles'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { FieldError } from '../../components/FieldError'
+import { useAppColorScheme } from '../../theme/color-scheme'
 
 export function MasterTaskCard({
   run,
@@ -72,6 +73,7 @@ export function MasterTaskCard({
   onControl: (runId: string, action: 'pause' | 'resume' | 'stop') => void
 }) {
   const [talking, setTalking] = useState(false)
+  const colorScheme = useAppColorScheme()
   const [talkText, setTalkText] = useState('')
   const tone = masterStatusTone(run.status)
   const expanded = expandedId === run.id
@@ -115,9 +117,9 @@ export function MasterTaskCard({
         ) : null}
       </View>
 
-      {run.errorMessage ? <FieldError message={cleanRunErrorText(run.errorMessage)} /> : null}
-      {controlError?.runId === run.id ? <FieldError message={controlError.message} /> : null}
-      {talkError?.runId === run.id ? <FieldError message={talkError.message} /> : null}
+      {run.errorMessage ? <FieldError colorScheme={colorScheme} message={cleanRunErrorText(run.errorMessage)} /> : null}
+      {controlError?.runId === run.id ? <FieldError colorScheme={colorScheme} message={controlError.message} /> : null}
+      {talkError?.runId === run.id ? <FieldError colorScheme={colorScheme} message={talkError.message} /> : null}
       {active && onTalk && talking ? (
         <View style={styles.talkRow}>
           <Input

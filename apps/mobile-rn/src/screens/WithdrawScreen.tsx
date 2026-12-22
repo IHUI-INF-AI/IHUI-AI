@@ -304,7 +304,7 @@ export function WithdrawScreen() {
             returnKeyType="done"
             onSubmitEditing={() => void submitStepUp()}
           />
-          {stepUpFieldError ? <FieldError message={stepUpFieldError} /> : null}
+          {stepUpFieldError ? <FieldError colorScheme={resolvedTheme} message={stepUpFieldError} /> : null}
           {stepUpToastError ? <ErrorToast message={stepUpToastError} /> : null}
           <View style={styles.btnRow}>
             <Button

@@ -146,7 +146,7 @@ export function MasterLedgerScreen({
 
           {settled && unavailable ? (
             <View style={styles.section}>
-              <FieldError message={t('master.ledger.unavailable')} />
+              <FieldError colorScheme={colorScheme} message={t('master.ledger.unavailable')} />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>
