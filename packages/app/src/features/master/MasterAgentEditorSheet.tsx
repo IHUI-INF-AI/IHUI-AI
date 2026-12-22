@@ -27,6 +27,7 @@ import type {
   MasterAgentVersionsResult,
 } from './use-master-agents'
 import { MasterAgentEditorFields } from './master-agent-editor-fields'
+import { useMasterT } from './master-i18n'
 import { ErrorToast } from '../../components/ErrorToast'
 
 import {
@@ -92,6 +93,7 @@ export function MasterAgentEditorSheet({
   loadVersions,
   rollbackDraft,
 }: MasterAgentEditorSheetProps) {
+  const t = useMasterT()
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(
@@ -135,14 +137,14 @@ export function MasterAgentEditorSheet({
         setExtras(snapshot.extras)
         setVersion(snapshot.version)
       } else {
-        setError('这条定义没读出来，关掉重开再试。')
+        setError(t('master.agentEditor.loadFailed'))
       }
       setLoading(false)
     })()
     return () => {
       alive = false
     }
-  }, [visible, definitionId, loadDraft])
+  }, [visible, definitionId, loadDraft, t])
 
   if (!visible) return null
 
@@ -155,7 +157,7 @@ export function MasterAgentEditorSheet({
     setError('')
     const result = await loadVersions(definitionId)
     if (result.ok) setVersions(result.items)
-    else setError(result.message || '版本历史读取失败，稍后再试。')
+    else setError(result.message || t('master.agentEditor.versionsFailed'))
     setVersionsLoading(false)
   }
 
@@ -177,7 +179,7 @@ export function MasterAgentEditorSheet({
       onSaved()
       onClose()
     } else {
-      setError('保存没成功。若刚在别处改过，关掉重开再试。')
+      setError(t('master.agentEditor.saveFailed'))
     }
   }
 
@@ -193,23 +195,23 @@ export function MasterAgentEditorSheet({
       return
     }
     setRollbackTarget(null)
-    setError(result.message || '回滚没成功，稍后再试。')
+    setError(result.message || t('master.agentEditor.rollbackFailed'))
   }
 
   return (
     <View style={styles.editorMask}>
       <View style={[styles.editorCard, cardMaxStyle]}>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>编辑智能体</Text>
-          <CloseButton onPress={onClose} accessibilityLabel="关闭编辑" />
+          <Text style={styles.sheetTitle}>{t('master.agentEditor.title')}</Text>
+          <CloseButton onPress={onClose} accessibilityLabel={t('master.agentEditor.closeA11y')} />
         </View>
 
         {!loading ? (
           <SegmentedTabs
             testID="master-agent-editor-tabs"
             items={[
-              { id: 'edit', label: '编辑' },
-              { id: 'versions', label: '版本' },
+              { id: 'edit', label: t('master.agentEditor.tabEdit') },
+              { id: 'versions', label: t('master.agentEditor.tabVersions') },
             ]}
             value={tab}
             onChange={(id) => selectTab(id as 'edit' | 'versions')}
@@ -221,7 +223,7 @@ export function MasterAgentEditorSheet({
         {loading ? (
           <View style={styles.editorLoading}>
             <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-            <Text style={styles.sheetHint}>正在读这条定义…</Text>
+            <Text style={styles.sheetHint}>{t('master.agentEditor.loading')}</Text>
           </View>
         ) : tab === 'edit' ? (
           <MasterAgentEditorFields
@@ -237,20 +239,25 @@ export function MasterAgentEditorSheet({
             {rollbackTarget ? (
               <View style={styles.versionRow}>
                 <View style={styles.versionBody}>
-                  <Text style={styles.versionTitle}>回到 v{rollbackTarget.version}？</Text>
-                  <Text style={styles.versionMeta}>
-                    会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
+                  <Text style={styles.versionTitle}>
+                    {t('master.agentEditor.rollbackConfirmTitle', { version: rollbackTarget.version })}
                   </Text>
+                  <Text style={styles.versionMeta}>{t('master.agentEditor.rollbackConfirmDesc')}</Text>
                 </View>
               </View>
             ) : null}
             {versionsLoading ? (
               <View style={styles.editorLoading}>
                 <Loading size={ICON_SIZES.xl} color={tk.text.secondary} />
-                <Text style={styles.sheetHint}>正在读取版本…</Text>
+                <Text style={styles.sheetHint}>{t('master.agentEditor.versionsLoading')}</Text>
               </View>
             ) : versions.length === 0 ? (
-              <EmptyState bare title="还没有历史版本。" colorScheme={mode} barePadding="sm" />
+              <EmptyState
+                bare
+                title={t('master.agentEditor.versionsEmpty')}
+                colorScheme={mode}
+                barePadding="sm"
+              />
             ) : (
               versions.map((item) => {
                 const current = item.version === version
@@ -259,9 +266,11 @@ export function MasterAgentEditorSheet({
                     <View style={styles.versionBody}>
                       <Text style={styles.versionTitle}>
                         v{item.version}
-                        {current ? ' · 当前' : ''}
+                        {current ? t('master.agentEditor.currentSuffix') : ''}
                       </Text>
-                      <Text style={styles.versionMeta}>{item.changeSummary || '无变更说明'}</Text>
+                      <Text style={styles.versionMeta}>
+                        {item.changeSummary || t('master.agentEditor.noChangeSummary')}
+                      </Text>
                       <Text style={styles.versionMeta}>{formatVersionTime(item.createdAt)}</Text>
                     </View>
                     {!current && rollbackDraft ? (
@@ -269,9 +278,11 @@ export function MasterAgentEditorSheet({
                         variant="outline"
                         size="mini"
                         onPress={() => setRollbackTarget(item)}
-                        accessibilityLabel={`回到 v${item.version}`}
+                        accessibilityLabel={t('master.agentEditor.rollbackVersionA11y', {
+                          version: item.version,
+                        })}
                       >
-                        回到这版
+                        {t('master.agentEditor.rollbackVersion')}
                       </Button>
                     ) : null}
                   </View>
@@ -290,19 +301,19 @@ export function MasterAgentEditorSheet({
                 size="regular"
                 style={styles.confirmButton}
                 onPress={() => setRollbackTarget(null)}
-                accessibilityLabel="取消回滚"
+                accessibilityLabel={t('master.agentEditor.cancelRollbackA11y')}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 onPress={() => void confirmRollback()}
                 disabled={rollingBack}
-                accessibilityLabel="确认回滚"
+                accessibilityLabel={t('master.agentEditor.confirmRollback')}
               >
                 {rollingBack ? (
                   <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
                 ) : (
-                  '确认回滚'
+                  t('master.agentEditor.confirmRollback')
                 )}
               </Button>
             </>
@@ -313,21 +324,25 @@ export function MasterAgentEditorSheet({
                 size="regular"
                 style={styles.confirmButton}
                 onPress={onClose}
-                accessibilityLabel="取消"
+                accessibilityLabel={t('common.cancel')}
               >
-                取消
+                {t('common.cancel')}
               </Button>
               <Button
                 onPress={() => void submit()}
                 disabled={loading || saving}
-                accessibilityLabel="保存"
+                accessibilityLabel={t('master.agentEditor.save')}
               >
-                {saving ? <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} /> : '保存'}
+                {saving ? (
+                  <Loading size={ICON_SIZES.md} color={tk.brand.ctaForeground} />
+                ) : (
+                  t('master.agentEditor.save')
+                )}
               </Button>
             </>
           ) : (
-            <Button onPress={onClose} accessibilityLabel="关闭">
-              关闭
+            <Button onPress={onClose} accessibilityLabel={t('common.close')}>
+              {t('common.close')}
             </Button>
           )}
         </View>
