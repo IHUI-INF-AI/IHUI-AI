@@ -3821,7 +3821,8 @@
       "privateBenefit3": "업계 전문가와의 비공개 교류",
       "privateBenefit4": "하이엔드 리소스 매칭",
       "privateBenefit5": "맞춤형 솔루션"
-    }
+    },
+    "viewAllBenefits": "모든 혜택 보기"
   },
   "vipBenefit": {
     "title": "멤버십 혜택"
@@ -5419,6 +5420,9 @@
       "branch": {
         "ariaLabel": "대화 분기"
       }
+    },
+    "historyPage": {
+      "title": "대화 기록"
     }
   },
   "selectionAnnotations": {

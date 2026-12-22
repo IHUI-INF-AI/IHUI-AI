@@ -702,7 +702,8 @@
       "refreshSuccess": "更新成功",
       "searchPlaceholder": "チャット履歴を検索",
       "startNew": "新しい会話を開始",
-      "unpinFailed": "固定の解除に失敗しました。もう一度お試しください"
+      "unpinFailed": "固定の解除に失敗しました。もう一度お試しください",
+      "title": "会話履歴"
     },
     "image": {
       "download": "ダウンロード",
@@ -2502,7 +2503,8 @@
       "points": "年額プランとシート料金はチーム規模により算定、プライベートデプロイ対応",
       "action": "エンタープライズプランを見る"
     },
-    "balancePay": "残高払い"
+    "balancePay": "残高払い",
+    "viewAllBenefits": "すべての特典を見る"
   },
   "learnDevelop": {
     "title": "学習・開発",

@@ -3821,7 +3821,8 @@
       "privateBenefit3": "Private talks with industry experts",
       "privateBenefit4": "Premium resource matching",
       "privateBenefit5": "Customized solutions"
-    }
+    },
+    "viewAllBenefits": "View all benefits"
   },
   "vipBenefit": {
     "title": "Membership Benefits"
@@ -5419,6 +5420,9 @@
       "branch": {
         "ariaLabel": "Chat branch"
       }
+    },
+    "historyPage": {
+      "title": "Conversation history"
     }
   },
   "selectionAnnotations": {

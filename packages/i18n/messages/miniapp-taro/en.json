@@ -702,7 +702,8 @@
       "refreshSuccess": "Refreshed successfully",
       "searchPlaceholder": "Search chat history",
       "startNew": "Start new conversation",
-      "unpinFailed": "Failed to unpin, please try again"
+      "unpinFailed": "Failed to unpin, please try again",
+      "title": "Conversation history"
     },
     "image": {
       "download": "Download",
@@ -2502,7 +2503,8 @@
       "points": "Annual and seat pricing depend on team size; private deployment supported",
       "action": "Explore enterprise plans"
     },
-    "balancePay": "Balance"
+    "balancePay": "Balance",
+    "viewAllBenefits": "View all benefits"
   },
   "learnDevelop": {
     "title": "Learning & development",

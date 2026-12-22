@@ -702,7 +702,8 @@
       "refreshSuccess": "새로고침 성공",
       "searchPlaceholder": "대화 기록 검색",
       "startNew": "새 대화 시작",
-      "unpinFailed": "고정 해제에 실패했습니다. 다시 시도해 주세요"
+      "unpinFailed": "고정 해제에 실패했습니다. 다시 시도해 주세요",
+      "title": "대화 기록"
     },
     "image": {
       "download": "다운로드",
@@ -2502,7 +2503,8 @@
       "points": "연간 플랜과 시트 가격은 팀 규모에 따라 산정되며, 프라이빗 배포를 지원합니다",
       "action": "기업 플랜 살펴보기"
     },
-    "balancePay": "잔액 결제"
+    "balancePay": "잔액 결제",
+    "viewAllBenefits": "모든 혜택 보기"
   },
   "learnDevelop": {
     "title": "학습 및 개발",

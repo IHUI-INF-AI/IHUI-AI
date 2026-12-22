@@ -702,7 +702,8 @@
       "refreshSuccess": "重新整理成功",
       "searchPlaceholder": "搜尋對話歷史",
       "startNew": "開始新對話",
-      "unpinFailed": "取消置頂失敗,請重試"
+      "unpinFailed": "取消置頂失敗,請重試",
+      "title": "會話歷史"
     },
     "image": {
       "download": "下載",
@@ -2502,7 +2503,8 @@
       "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
       "action": "瞭解企業方案"
     },
-    "balancePay": "餘額支付"
+    "balancePay": "餘額支付",
+    "viewAllBenefits": "查看全部權益"
   },
   "learnDevelop": {
     "title": "學習發展",

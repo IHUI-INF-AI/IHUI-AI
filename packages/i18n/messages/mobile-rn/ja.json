@@ -3821,7 +3821,8 @@
       "privateBenefit3": "業界専門家との非公開交流",
       "privateBenefit4": "ハイエンドリソースマッチング",
       "privateBenefit5": "カスタマイズソリューション"
-    }
+    },
+    "viewAllBenefits": "すべての特典を見る"
   },
   "vipBenefit": {
     "title": "会員権益"
@@ -5419,6 +5420,9 @@
       "branch": {
         "ariaLabel": "会話ブランチ"
       }
+    },
+    "historyPage": {
+      "title": "会話履歴"
     }
   },
   "selectionAnnotations": {

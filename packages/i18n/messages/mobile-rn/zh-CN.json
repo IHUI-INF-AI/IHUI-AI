@@ -3821,7 +3821,8 @@
       "privateBenefit3": "行业大咖私密交流",
       "privateBenefit4": "高端资源对接",
       "privateBenefit5": "定制化解决方案"
-    }
+    },
+    "viewAllBenefits": "查看全部权益"
   },
   "vipBenefit": {
     "title": "会员权益"
@@ -5419,6 +5420,9 @@
       "branch": {
         "ariaLabel": "对话分支"
       }
+    },
+    "historyPage": {
+      "title": "会话历史"
     }
   },
   "selectionAnnotations": {
