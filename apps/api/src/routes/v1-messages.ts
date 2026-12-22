@@ -80,6 +80,7 @@ import {
 interface ApiKeyContext {
   id: string
   userId: string
+  name?: string
   key: string
   permissions: string[]
   rateLimit: number
@@ -635,6 +636,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
 
       // P0-5 网关计费:调用前检查 API Key 余额
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
+      if (apiKey?.name) magpieUsageMeta.gateway_key_name = apiKey.name
       // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
       const sw = startStopwatch()
       const promptText = body.messages

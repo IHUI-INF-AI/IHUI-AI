@@ -922,6 +922,7 @@ async function authenticateShareToken(
   const ctx: AuthenticatedApiKey = {
     id: share.sourceApiKeyId,
     userId: share.sourceKey.userId,
+    ...(share.sourceKey.name ? { name: share.sourceKey.name } : {}),
     shareId: share.id,
     key: share.sourceKey.key,
     permissions: narrowSharePermissions(
@@ -1061,6 +1062,7 @@ export async function authenticateApiKey(request: FastifyRequest): Promise<Authe
   const ctx: AuthenticatedApiKey = {
     id: row.id,
     userId: row.userId,
+    ...(row.name ? { name: row.name } : {}),
     key: row.key,
     permissions: row.permissions as ApiKeyPermission[],
     rateLimit: row.rateLimit,

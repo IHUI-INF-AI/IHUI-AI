@@ -698,3 +698,10 @@
 - **实现**：`v1-public.ts` 的 Chat 主链路在生成 `magpieUsageMeta` 后，用与流式转发同一套 `normalizeReasoningEffort(deriveModelSpec(model).thinking.levels)` 归一请求的 `reasoning_effort`，归一成功即写入 `magpieUsageMeta.effort`（自动回填实际生效档位）；非流式成功响应从 `usage.completion_tokens_details.reasoning_tokens`、`usage.output_tokens_details.reasoning_tokens` 或扁平 `usage.reasoning_tokens` 提取正数写入 metadata `reasoning_tokens`，当响应的 `message` 不含非空 `reasoning_content`/`reasoning`/`thinking` 时同时标记 `reasoning_hidden: true`。
 - **验证读数**：`v1-public.ts` ESLint 0 错；`relay-magpie-usage.test.ts`、`relay-stream-first-token-timing.test.ts`、`relay-otel-export-service.test.ts` 三文件 30 条通过。
 - **边界说明**：非流式无逐块到达样本，仍不产出 `flow_ms`/`first_text_ms`（不拿总延迟冒充首文本耗时）；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 227 批（2026-12-22）：`gateway_key_name` 从 API Key 记录自动解析并写入三协议用量元数据
+
+- **参考范围**：Magpie OTLP span 属性 `magpie.gateway_key.name`，对应网关调用方密钥名称。
+- **实现**：`AuthenticatedApiKey` 增加可选 `name`；`api-key-auth.ts` 主 Key 与分享 Key 两条鉴权分支从 `developer_api_keys.name` 写入上下文 `name`（分享走源 Key 名称）；`v1-public.ts`、`v1-responses.ts`、`v1-messages.ts` 的 Key 上下文接口补 `name?`，拿到 Key 后立即写入 `magpieUsageMeta.gateway_key_name`，经既有计费链路映射为 OTLP 的 `gatewayKeyName`，无需调用方在 metadata 手动透传。
+- **验证读数**：鉴权插件与三条协议路由 4 文件 ESLint 0 错；相关用量/流式计时/OTLP 测试 30 条通过（随后复跑）。
+- **边界说明**：`gateway_key_name` 仅来自 `developer_api_keys.name`，匿名/无名称 Key 不写该属性；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
