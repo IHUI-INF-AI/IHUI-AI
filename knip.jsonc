@@ -875,12 +875,9 @@
         // 这一族与「判据面盲区」不同:它们是**真没接线**,不是 knip 看不见装载机制。
         // 到期复核 2027-01-31:要么接进 pages/子包并从这里删掉,要么按 §7 三问删除文件。
         "src/components/CountdownTimer.tsx",
-        "src/components/DistributionStats.tsx",
-        "src/components/LevelBadge.tsx",
         "src/components/LoadingSpinner.tsx",
         "src/components/ProgressBar.tsx",
         "src/components/TagInput.tsx",
-        "src/components/VipUpgradeToast.tsx",
         "src/pages/exam/host-overlays.tsx",
         "src/pages/register/agreement-row.tsx",
         "src/pkg-user/patrol/index.tsx",

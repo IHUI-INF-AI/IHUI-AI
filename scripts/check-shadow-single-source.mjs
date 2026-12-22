@@ -142,12 +142,6 @@ export const ALLOWLIST = Object.freeze([
     reason: 'AI 输入框 focus-within 的科技紫双层辉光:令牌无可用紫色,2026-11-11 用户定档单点字面量',
   },
   {
-    file: 'apps/miniapp-taro/src/components/VipBenefitsPopup.tsx',
-    line: 413,
-    category: 'inset-glow',
-    reason: 'elevation-lg 之上叠两条 inset 高光(白色 70%),是拟物高光不是第二套投影',
-  },
-  {
     file: 'apps/web/src/components/ai/overflow-shadow.tsx',
     line: 116,
     category: 'inset-glow',
