@@ -691,3 +691,10 @@
 - **实现**：`mapCallLogToUsageRow` 解析 `retried` 时，除原有 metadata `retried/retry` 显式标记外，新增「`otel_attempts` / `otelAttempts` 数组长度 > 1」判据；单次尝试不标，多次尝试自动为真（覆盖信封层重试与账号池换号/候选 failover）。
 - **验证读数**：`relay-magpie-usage.test.ts` 新增 2 条断言并保持 8 条通过；2 文件 ESLint 0 错。
 - **边界说明**：`effort` 仍依赖 metadata 显式提供；非流式仍不产出 `flow_ms`/`first_text_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 226 批（2026-12-22）：网关实际生效 effort 自动回填 + 非流式推理 token/隐藏推理判定
+
+- **参考范围**：Magpie 用量行 `effort`（实际生效档位，区别于 `asked_effort`）与 `reasoning`（推理 token 数）/ `reasoning_hidden`（上游用掉推理 token 却未回传可见推理正文）。
+- **实现**：`v1-public.ts` 的 Chat 主链路在生成 `magpieUsageMeta` 后，用与流式转发同一套 `normalizeReasoningEffort(deriveModelSpec(model).thinking.levels)` 归一请求的 `reasoning_effort`，归一成功即写入 `magpieUsageMeta.effort`（自动回填实际生效档位）；非流式成功响应从 `usage.completion_tokens_details.reasoning_tokens`、`usage.output_tokens_details.reasoning_tokens` 或扁平 `usage.reasoning_tokens` 提取正数写入 metadata `reasoning_tokens`，当响应的 `message` 不含非空 `reasoning_content`/`reasoning`/`thinking` 时同时标记 `reasoning_hidden: true`。
+- **验证读数**：`v1-public.ts` ESLint 0 错；`relay-magpie-usage.test.ts`、`relay-stream-first-token-timing.test.ts`、`relay-otel-export-service.test.ts` 三文件 30 条通过。
+- **边界说明**：非流式无逐块到达样本，仍不产出 `flow_ms`/`first_text_ms`（不拿总延迟冒充首文本耗时）；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
