@@ -142,6 +142,7 @@ export function HomeScreen({
               accessibilityLabel={connected ? 'connected' : 'disconnected'}
             />
             <Button
+              accessibilityLabel={t('notificationList.title')}
               variant="icon-muted"
               size="icon-sm"
               onPress={onOpenNotifications}

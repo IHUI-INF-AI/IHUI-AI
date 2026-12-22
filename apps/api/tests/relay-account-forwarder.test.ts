@@ -163,6 +163,9 @@ import {
 import {
   __test__ as sharedState,
   clearAccountCooldown,
+  clearAccountCreditCooldown,
+  getAccountsCooldownUntil,
+  getAccountsCreditCooldownUntil,
   getAccountsInCooldown,
   getSessionAffinity,
   setAccountCooldown,
@@ -420,12 +423,66 @@ describe('forwardToAccountPool', () => {
     if (!res || res.ok) return
     expect(res.lastHttpStatus).toBe(402)
     await vi.waitFor(async () => {
-      expect((await getAccountsInCooldown([row.id])).has(row.id)).toBe(true)
+      expect((await getAccountsCreditCooldownUntil([row.id])).has(row.id)).toBe(true)
     })
+    // 额度耗尽是模型级/付费额度问题：不得写通用冷却,否则免费档也会被连坐。
+    expect((await getAccountsCooldownUntil([row.id])).has(row.id)).toBe(false)
+    expect((await getAccountsInCooldown([row.id])).has(row.id)).toBe(true)
     // 额度耗尽只该冷却当前号(到期自动恢复),不能把号永久摘除或降健康度卡死。
     expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
     expect(updateCalls.some((s) => s.healthStatus === 'degraded')).toBe(false)
     await clearAccountCooldown(row.id)
+    await clearAccountCreditCooldown(row.id)
+  })
+
+  it('额度冷却只拦付费模型:付费额度用尽后 hy4flash-free 仍可调度同一账号,且免费成功不洗白付费冷却', async () => {
+    providerRows = [{ providerCode: 'workbuddy', configId: 58 }]
+    const row = accountRow('acct-credit-free', { providerCode: 'workbuddy' }) as { id: string }
+    accountRows = [row]
+    registerRelayAdapter(
+      fakeAdapter({
+        providerCode: 'workbuddy',
+        classifyUpstreamFailure: (status) =>
+          status === 429 ? { kind: 'credit' as const } : { kind: 'client' as const },
+      }),
+    )
+    let creditFail = true
+    const fetchMock = vi.fn(async () => {
+      if (creditFail) {
+        return new Response('{"error":{"data":{"code":14018,"msg":"额度已用尽"}}}', {
+          status: 429,
+        })
+      }
+      return new Response(
+        JSON.stringify({ id: 'cm-free', object: 'chat.completion', choices: [] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )
+    })
+    vi.stubGlobal('fetch', fetchMock)
+
+    const paidReq = { ...baseReq('workbuddy/hy4flash'), stream: false }
+    const paidFail = await forwardToAccountPool(paidReq, 'workbuddy/hy4flash')
+    expect(paidFail && paidFail.ok).toBe(false)
+    await vi.waitFor(async () => {
+      expect((await getAccountsCreditCooldownUntil([row.id])).has(row.id)).toBe(true)
+    })
+
+    creditFail = false
+    const freeReq = { ...baseReq('workbuddy/hy4flash-free'), stream: false }
+    const freeRes = await forwardToAccountPool(freeReq, 'workbuddy/hy4flash-free')
+    expect(freeRes && freeRes.ok).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    // 免费成功只清通用冷却，付费额度冷却仍在，付费模型继续被挡住。
+    expect((await getAccountsCreditCooldownUntil([row.id])).has(row.id)).toBe(true)
+    const paidBlocked = await forwardToAccountPool(paidReq, 'workbuddy/hy4flash')
+    expect(paidBlocked && paidBlocked.ok).toBe(false)
+    if (paidBlocked && 'reason' in paidBlocked) {
+      expect(paidBlocked.reason).toContain('都在冷却/额度用尽中')
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+
+    await clearAccountCooldown(row.id)
+    await clearAccountCreditCooldown(row.id)
   })
 
   it('credit 换号:前 7 个号额度耗尽,同一请求继续切到第 8 个可用号成功(候选不设上限)', async () => {
@@ -463,7 +520,10 @@ describe('forwardToAccountPool', () => {
     expect(res && res.ok).toBe(true)
     expect(fetchMock).toHaveBeenCalledTimes(8)
     expect(updateCalls.some((s) => s.tempUnschedulable === true)).toBe(false)
-    for (const row of rows as Array<{ id: string }>) await clearAccountCooldown(row.id)
+    for (const row of rows as Array<{ id: string }>) {
+      await clearAccountCooldown(row.id)
+      await clearAccountCreditCooldown(row.id)
+    }
   })
 
   it('非流式请求 + 上游强制流式:网关侧聚合成 chat.completion', async () => {

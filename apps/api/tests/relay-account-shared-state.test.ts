@@ -105,9 +105,13 @@ vi.mock('../src/config/index.js', () => ({
 import {
   __test__ as sharedState,
   clearAccountCooldown,
+  clearAccountCreditCooldown,
+  getAccountsCooldownUntil,
+  getAccountsCreditCooldownUntil,
   getAccountsInCooldown,
   getSessionAffinity,
   setAccountCooldown,
+  setAccountCreditCooldown,
   setSessionAffinity,
   tryAcquireSharedLock,
 } from '../src/services/relay-account-shared-state.js'
@@ -140,6 +144,17 @@ describe('relay-account-shared-state — 账号冷却', () => {
     await setAccountCooldown('acct-c', Date.now() + 60_000)
     await setAccountCooldown('acct-c', Date.now() - 1)
     expect((await getAccountsInCooldown(['acct-c'])).has('acct-c')).toBe(false)
+  })
+
+  it('额度冷却独立成键:通用冷却读不到它,清通用冷却也不会误清额度冷却', async () => {
+    await setAccountCreditCooldown('acct-credit', Date.now() + 60_000)
+    expect((await getAccountsCreditCooldownUntil(['acct-credit'])).has('acct-credit')).toBe(true)
+    expect((await getAccountsCooldownUntil(['acct-credit'])).has('acct-credit')).toBe(false)
+    expect((await getAccountsInCooldown(['acct-credit'])).has('acct-credit')).toBe(true)
+    await clearAccountCooldown('acct-credit')
+    expect((await getAccountsCreditCooldownUntil(['acct-credit'])).has('acct-credit')).toBe(true)
+    await clearAccountCreditCooldown('acct-credit')
+    expect((await getAccountsInCooldown(['acct-credit'])).has('acct-credit')).toBe(false)
   })
 
   it('Redis 故障 ⇒ 内存兜底,行为一致且不抛错', async () => {
