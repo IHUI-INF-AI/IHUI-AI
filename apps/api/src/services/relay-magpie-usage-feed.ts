@@ -134,6 +134,8 @@ export async function syncUsageFeedTombstones(
   } catch {
     return state
   }
+  // 有记录滑出 30 天窗口时顺手压缩，避免 feed 无限增长
+  if (state.expiredCount > 0) await compactUsageFeed(feedPath, now)
   const merged = new Map(existing)
   for (const t of appended) merged.set(t.id, t)
   const tombstones = [...merged.values()].sort(

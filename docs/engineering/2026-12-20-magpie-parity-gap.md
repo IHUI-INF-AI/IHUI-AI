@@ -635,3 +635,10 @@
 - **实现**：`v1-public` 流式渠道成功调用在「非流式错误、`reasoningTokens > 0`、`firstReasoningMs === null`」时自动向计费 metadata 写入 `reasoning_hidden: true`，由既有计费链路透传为 OTLP span 属性 `magpie.reasoning_hidden=1`。
 - **验证读数**：`relay-stream-first-token-timing.test.ts` 新增 1 条（有 reasoning_tokens 但无推理增量时 `firstReasoningMs` 保持 null），单文件 3 条通过；ESLint 0 错。
 - **边界说明**：仅覆盖流式渠道路径；非流式与账号池/Anthropic 原生事件尚未产出该标记；会话 trace/span 导出、feed 定时压缩、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 218 批（2026-12-22）：删除 feed 自动压缩
+
+- **参考范围**：Magpie `usage-feed.jsonl` 只长期保留 30 天内删除指令，避免无限增长。
+- **实现**：`syncUsageFeedTombstones` 追加新删除记录后，如读取阶段发现已有记录滑出 30 天窗口（`expiredCount > 0`），立即调用 `compactUsageFeed` 原子重写 feed，只保留窗口内去重记录。无过期记录时不做额外 IO。
+- **验证读数**：`relay-magpie-usage-feed.test.ts` 新增 1 条并共 6 条通过；2 文件 ESLint 0 错 0 告警。
+- **边界说明**：压缩在同步写路径顺手执行，未加独立定时任务；游标过期的「早于保留窗口内最早删除记录」二次判定仍未实现（当前仍以 30 天最大年龄为准）；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

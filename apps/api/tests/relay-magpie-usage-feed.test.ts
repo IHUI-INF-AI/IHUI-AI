@@ -56,6 +56,18 @@ describe('Magpie 用量 feed 删除指令', () => {
     expect(after.expiredCount).toBe(0)
   })
 
+  it('同步新增删除指令时若存在过期记录会自动压缩 feed', async () => {
+    const feed = await tempFeed()
+    const now = Date.UTC(2026, 11, 22, 10, 0, 0)
+    await syncUsageFeedTombstones(feed, [{ id: 'u_old', seq: 1 }], now - USAGE_FEED_RETENTION_MS - 1)
+    const before = await readUsageFeed(feed, now)
+    expect(before.expiredCount).toBe(1)
+    await syncUsageFeedTombstones(feed, [{ id: 'u_new', seq: 2 }], now)
+    const after = await readUsageFeed(feed, now)
+    expect(after.expiredCount).toBe(0)
+    expect(after.tombstones.map((t) => t.id)).toEqual(['u_new'])
+  })
+
   it('损坏行跳过且 feed 缺失时自动重建 id', async () => {
     const feed = await tempFeed()
     const now = Date.UTC(2026, 11, 22, 10, 0, 0)
