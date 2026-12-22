@@ -48,7 +48,7 @@ export function StoreAccountsTab(props: StoreAccountsTabProps) {
           </div>
 
           <p className="max-w-3xl text-label text-muted-foreground">
-            这里只存各发布平台后台的账号标识与登录入口,不存密码。桌面端用工作区内置浏览器标签打开后台,登录态保存在本机浏览器配置中;打开后每
+            这里只存程序发布平台后台(应用商店、小程序、浏览器商店等)的账号标识与登录入口,不存密码。桌面端用工作区内置浏览器标签打开后台,登录态保存在本机浏览器配置中;打开后每
             10 分钟自动发起一次同源保活请求并续期登录
             Cookie。平台侧会话过期、风控或要求重新扫码时仍需人工重登一次。
           </p>

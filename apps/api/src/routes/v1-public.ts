@@ -2455,6 +2455,14 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     const maxTokens = maxTokensCamel ?? max_tokens ?? max_completion_tokens
     // Magpie 用量行请求侧附加字段(asked_effort / request_type),供 llm_call_logs.metadata 持久化
     const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, { stream: stream === true })
+    // 网关实际采用的推理档位（归一后），与请求侧的 asked_effort 区分；供 Magpie 用量行 effort 字段
+    if (reasoning_effort !== undefined) {
+      const normalizedEffort = normalizeReasoningEffort(
+        reasoning_effort,
+        deriveModelSpec(model, MODEL_SPEC_OVERRIDES).thinking.levels,
+      )
+      if (normalizedEffort !== undefined) magpieUsageMeta.effort = String(normalizedEffort)
+    }
     // 本次用户请求跨信封层重试/失败回退的候选尝试汇总（供 OTLP 父/子 span 瀑布）
     const routeForwardAttempts: RelayForwardAttempt[] = []
     // fast mode(2026-12-20 立,2026-12-21 扩档对标 Magpie priority/fast/ultrafast):
@@ -3202,6 +3210,17 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         (typeof rawUsage?.['cost'] === 'number' ? rawUsage['cost'] : null) ??
         (typeof rawUsage?.['total_cost'] === 'number' ? rawUsage['total_cost'] : null) ??
         (typeof rawJson['x_upstream_cost_usd'] === 'number' ? rawJson['x_upstream_cost_usd'] : null)
+      // 非流式推理 token 明细：OpenAI Chat(completion_tokens_details)/Responses(output_tokens_details) 与扁平字段
+      const nonStreamCompletionDetails = (rawUsage?.['completion_tokens_details'] ??
+        rawUsage?.['output_tokens_details']) as Record<string, unknown> | undefined
+      const rawNonStreamReasoning =
+        nonStreamCompletionDetails?.['reasoning_tokens'] ?? rawUsage?.['reasoning_tokens']
+      const nonStreamReasoningTokens =
+        typeof rawNonStreamReasoning === 'number' &&
+        Number.isFinite(rawNonStreamReasoning) &&
+        rawNonStreamReasoning > 0
+          ? Math.floor(rawNonStreamReasoning)
+          : 0
       // F-673: 渠道直连返回 OpenAI 原生响应;此前重建为 {role,content} 极简结构,丢掉
       // tool_calls / reasoning_content 并把 finish_reason 写死 'stop',工具调用链断裂。
       // usedChannel 时透传上游 message 原对象与真实 finish_reason,并优先沿用上游 id/created;
@@ -3213,6 +3232,15 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       const channelChoice = (rawJson['choices'] as Array<Record<string, unknown>> | undefined)?.[0]
       const channelMessage = channelChoice?.['message'] as Record<string, unknown> | undefined
       const channelFinishReason = channelChoice?.['finish_reason']
+      const nonStreamVisibleReasoning =
+        typeof channelMessage?.['reasoning_content'] === 'string' &&
+        channelMessage['reasoning_content'].trim().length > 0
+          ? true
+          : typeof channelMessage?.['reasoning'] === 'string' &&
+              channelMessage['reasoning'].trim().length > 0
+            ? true
+            : typeof channelMessage?.['thinking'] === 'string' &&
+              channelMessage['thinking'].trim().length > 0
       const result: V1ChatCompletionResponse = {
         id: typeof rawJson['id'] === 'string' ? rawJson['id'] : `chatcmpl-${randomUUID()}`,
         object: 'chat.completion',
@@ -3287,6 +3315,12 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           // 同样落映射元信息,否则同一请求在 stream/缓存/非流式三处无法按模型对账。
           metadata: {
             ...magpieUsageMeta,
+            ...(nonStreamReasoningTokens > 0
+              ? { reasoning_tokens: nonStreamReasoningTokens }
+              : {}),
+            ...(nonStreamReasoningTokens > 0 && !nonStreamVisibleReasoning
+              ? { reasoning_hidden: true }
+              : {}),
             ...(usedChannel
               ? {
                   upstream_status: resp.status,

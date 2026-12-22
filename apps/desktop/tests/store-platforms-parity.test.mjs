@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-// 发布平台注册表一致性回归:共享 TS 表是唯一真相源,桌面端 Rust 的登录主机白名
+// 程序发布平台注册表一致性回归:共享 TS 表是唯一真相源,桌面端 Rust 的登录主机白名
 // 单与开机自动保活标签必须逐一跟齐,避免新增平台只改了界面而桌面端拒绝打开/不保活。
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -13,6 +13,23 @@ const SHARED = fileURLToPath(
   new URL('../../../packages/shared/src/constants/store-platforms.ts', import.meta.url),
 )
 const RUST = fileURLToPath(new URL('../src-tauri/src/store_browser.rs', import.meta.url))
+const STORE_UI_FILES = [
+  fileURLToPath(
+    new URL('../../web/app/(main)/admin/relay/account-pool/store-accounts-tab.tsx', import.meta.url),
+  ),
+  fileURLToPath(
+    new URL(
+      '../../web/app/(main)/admin/relay/account-pool/components/store-account-dialogs.tsx',
+      import.meta.url,
+    ),
+  ),
+  fileURLToPath(
+    new URL('../../web/app/(main)/admin/relay/account-pool/page.tsx', import.meta.url),
+  ),
+]
+const PUBLISH_COOKIE_RULES = fileURLToPath(
+  new URL('../../ai-service/app/services/publish/platform_cookie_domains.py', import.meta.url),
+)
 
 function readSharedPlatforms() {
   const source = readFileSync(SHARED, 'utf8')
@@ -36,7 +53,7 @@ function section(source, declaration) {
   return source.slice(start, end)
 }
 
-test('共享发布平台表覆盖全部现有发布渠道', () => {
+test('共享程序发布平台表覆盖全部现有发布渠道', () => {
   const platforms = readSharedPlatforms()
   const codes = platforms.map((p) => p.code)
   assert.equal(new Set(codes).size, codes.length, '平台码不得重复')
@@ -56,7 +73,7 @@ test('共享发布平台表覆盖全部现有发布渠道', () => {
     'app-store-connect',
     'chrome-web-store',
   ]) {
-    assert.equal(codes.includes(code), true, `缺少发布平台 ${code}`)
+    assert.equal(codes.includes(code), true, `缺少程序发布平台 ${code}`)
   }
 })
 
@@ -91,7 +108,40 @@ test('桌面端开机保活标签与共享表逐项一致', () => {
   assert.deepEqual(
     [...autoOpen].sort(),
     platforms.map((p) => p.code).sort(),
-    '每个发布平台都必须纳入桌面端自动打开与保活',
+    '每个程序发布平台都必须纳入桌面端自动打开与保活',
   )
+})
+
+test('程序发布分类必须与内容发布平台分名，禁止再用含混的「发布平台」', () => {
+  const shared = readFileSync(SHARED, 'utf8')
+  const label = shared.match(/export const STORE_CATEGORY_LABEL\s*=\s*'([^']+)'/)?.[1]
+  assert.equal(label, '程序发布', '号池程序发布分类名必须固定为「程序发布」')
+  assert.doesNotMatch(label, /发布平台|媒体/, '分类名不得与内容/媒体发布平台混淆')
+
+  for (const file of [...STORE_UI_FILES, RUST]) {
+    const source = readFileSync(file, 'utf8')
+    const ambiguous = source.match(/(?<!程序)(?<!内容)发布平台/g)
+    assert.equal(
+      ambiguous,
+      null,
+      `${file} 出现含混的「发布平台」,应写成「程序发布平台」或「内容发布平台」`,
+    )
+  }
+})
+
+test('程序发布平台码不得与内容发布平台账号码重叠', () => {
+  const storeCodes = new Set(readSharedPlatforms().map((p) => p.code))
+  const publishSource = readFileSync(PUBLISH_COOKIE_RULES, 'utf8')
+  const publishCodes = [
+    ...publishSource.matchAll(/^\s{4}"([a-z0-9_-]+)":\s*_rule\(/gm),
+  ].map((m) => m[1])
+  assert.ok(publishCodes.length > 0, '必须能读到内容发布平台的账号码')
+  for (const code of storeCodes) {
+    assert.equal(
+      publishCodes.includes(code),
+      false,
+      `程序发布平台码 ${code} 与内容发布平台账号码撞名，必须分池命名`,
+    )
+  }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
