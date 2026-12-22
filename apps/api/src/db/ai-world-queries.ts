@@ -375,6 +375,7 @@ interface AiWorldFavoriteItem {
   slug: string | null
   title: string
   coverImage: string | null
+  kind: string
   viewCount: number
   createdAt: Date
 }
@@ -387,11 +388,12 @@ export async function findAiWorldFavorites(userId: string): Promise<AiWorldFavor
         slug: aiWorldItems.slug,
         title: aiWorldItems.title,
         coverImage: aiWorldItems.coverImage,
+        kind: aiWorldItems.kind,
         viewCount: aiWorldItems.viewCount,
         createdAt: aiWorldItems.createdAt,
       })
       .from(userFavorites)
-      .innerJoin(aiWorldItems, eq(aiWorldItems.id, userFavorites.resourceId))
+      .innerJoin(aiWorldItems, eq(aiWorldItems.id, sql`${userFavorites.resourceId}::uuid`))
       .where(and(eq(userFavorites.userId, userId), eq(userFavorites.resourceType, 'aiworld')))
       .orderBy(desc(userFavorites.createdAt))
     return rows

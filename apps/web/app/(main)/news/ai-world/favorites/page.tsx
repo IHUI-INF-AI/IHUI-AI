@@ -24,6 +24,7 @@ interface AiWorldItem {
   id: string
   title: string
   coverImage: string | null
+  kind: string
   viewCount: number
   createdAt: string
 }
@@ -85,8 +86,8 @@ export default function AiWorldFavoritesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-          {items.map((item) => {
-            const cover = resolveAiWorldCover(item.coverImage, undefined, item.id)
+          {items.map((item, index) => {
+            const cover = resolveAiWorldCover(item.coverImage, item.kind, item.id)
             return (
               <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
                 <Card className="h-full transition-colors hover:bg-accent/40">
@@ -98,7 +99,8 @@ export default function AiWorldFavoritesPage() {
                         fill
                         sizes="64px"
                         unoptimized
-                        className={item.coverImage ? 'object-contain p-2' : 'object-cover'}
+                        priority={index < 4}
+                        className={item.kind === 'tool' ? 'object-contain p-2' : 'object-cover'}
                       />
                     </div>
                     <div className="min-w-0 flex-1 space-y-1.5">
