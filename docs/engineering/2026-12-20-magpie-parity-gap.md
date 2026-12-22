@@ -1153,3 +1153,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：旧 Cursor CLI/IDE 用例改用 `grok-build` 规范名与 `grok-build:` 会话前缀并验证旧别名 `cursor` / `cursor-cli` / `Cursor` 仍归一；新增「支持 Grok Build Desktop agent-host-daemon 原生会话并优先于旧 Cursor 副本」用例，用真实 `node:sqlite` 构造 `session.sqlite` 的 `cursorDiskKV` 提示/哈希 blob 引用、带时区时间戳的 `<user_query>`、assistant 文本/工具调用/思考分片、tool 结果分片、纯上下文提问、纯文本追问，并构造 schema 不符、导入来源、sessionId 不符目录与同 id 过期 Cursor 松散副本，覆盖搜索、读取、时间解析、轮次角色、隐藏内容过滤、桌面优先去重与坏目录跳过。
 - **验证读数**：隔离 Vitest 2 文件 **26/26 通过**（会话 MCP 15/15、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 5 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；`grok-build` 规范名对旧调用方属于兼容性改名，旧 `cursor`/`cursor-cli` 别名继续可用，搜索命中与 `read_session` 会话前缀统一显示为 `grok-build:`；新桌面会话读取仅只读访问 `session.sqlite`（只读直读或临时副本），不写原库；子代理列表 `agent-host-daemon/data.sqlite` 与导入/跨产品折叠未纳入本批；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 273 批（2026-12-22）：会话 MCP 支持 Qoder / Qoder CN 的 Claude 兼容项目会话
+
+- **缺口与目标**：上游 Magpie 已把 Qoder CLI（`qoder` / `qoder-cli`）与国内版 `qodercli`（`qoder-cn`）作为 Claude Code 兼容的 `projects/*/<id>.jsonl` 会话读取，包含 `<id>/subagents/` 下子代理转录但排除工作流 `journal.jsonl`。我们的会话 MCP 尚未支持这两类目录，Qoder 用户的历史对话搜不到。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`SUPPORTED_SESSION_AGENTS` 新增 `qoder`、`qoder-cn`；别名新增 `qoder` / `qoder-cli` → `qoder`，`qoder-cn` / `qoderclicn` → `qoder-cn`；新增 `defaultQoderSessionDirs`：`MAGPIE_QODER_SESSIONS_DIR` / `MAGPIE_QODER_CN_SESSIONS_DIR` 直接覆盖项目根目录，否则取 `QODER_CONFIG_DIR`（`~/.qoder`）或 `QODERCN_CONFIG_DIR`（`~/.qoder-cn`）下 `projects`；Qoder/Qoder CN 文件过滤允许项目内及子代理 `.jsonl`，排除 `journal.jsonl` 工作日志；把原 Claude Code 解析逻辑抽成共享 `parseClaudeCompatibleTranscript(agent, ...)`，`parseClaudeCodeTranscript` 保持原导出行为，同时兼容 `type: "ai-title"` 标题行（`aiTitle` / `title`）与 `summary` 标题行，按 `sessionId` / `cwd` / `<user_query>` 兼容消息内容读取用户、助手与工具结果轮次。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 Qoder / Qoder CN（`qoder / qoder-cli / qoder-cn`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Qoder 与 Qoder CN 的 Claude 兼容 projects 会话及子代理过滤」用例，用隔离目录构造 Qoder 主会话（`summary` 标题、工具调用/结果）、子代理转录、`journal.jsonl` 噪音与 Qoder CN `ai-title` 会话，覆盖别名归一、搜索/读取、标题/工作目录、子代理读取、journal 忽略与跨 Agent 检索。
+- **验证读数**：隔离 Vitest 2 文件 **27/27 通过**（会话 MCP 16/16、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 5 条均为既有项）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Qoder 会话沿用 Claude 兼容 JSONL 解析，不读取 Qoder 私有数据库或配额数据；读取范围限定项目目录与子代理转录，`journal.jsonl` 等非会话日志不纳入；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。

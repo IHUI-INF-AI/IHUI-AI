@@ -326,10 +326,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </span>
           <Button
             variant="bare"
-            size="sm"
             type="button"
             onClick={() => void query.refetch()}
-            className="gap-1 px-2 text-label text-muted-foreground"
+            className="h-8 gap-1 px-2 text-label text-muted-foreground"
           >
             <RefreshCw className={cn('h-3.5 w-3.5', query.isFetching && 'animate-spin')} />
             刷新

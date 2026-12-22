@@ -52,7 +52,7 @@ export const MAGPIE_SESSIONS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] =
     name: 'search_sessions',
     title: '搜索本机会话',
     description:
-      '搜索本机所有 Coding Agent（Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、OpenCode、Cline、Grok Build（CLI 与桌面端，桌面端含原 Cursor 的代理宿主、IDE 与 CLI 会话）、Kimi Code、WorkBuddy / WorkBuddy AI / CodeBuddy Code）的历史会话：用户提问、Agent 回复以及工具调用与输出。用来找回之前的对话、决定或修复记录。一条消息或工具调用同时包含全部关键词才算命中；引号内短语必须连续出现。最新的会话排在前面，可用 read_session 读取完整会话。',
+      '搜索本机所有 Coding Agent（Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、OpenCode、Cline、Qoder / Qoder CN、Grok Build（CLI 与桌面端，桌面端含原 Cursor 的代理宿主、IDE 与 CLI 会话）、Kimi Code、WorkBuddy / WorkBuddy AI / CodeBuddy Code）的历史会话：用户提问、Agent 回复以及工具调用与输出。用来找回之前的对话、决定或修复记录。一条消息或工具调用同时包含全部关键词才算命中；引号内短语必须连续出现。最新的会话排在前面，可用 read_session 读取完整会话。',
     inputSchema: objectSchema(
       {
         query: {
@@ -63,7 +63,7 @@ export const MAGPIE_SESSIONS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] =
         agent: {
           type: 'string',
           description:
-            '只搜这个 Agent 的会话（id 或常用名：claude-code / claude、codex、pi、oh-my-pi / omp、gemini-cli / gemini、opencode、cline、grok / grok-cli、grok-build / grok-desktop / cursor / cursor-cli、kimi / kimi-code、workbuddy / workbuddy-ai / codebuddy）',
+            '只搜这个 Agent 的会话（id 或常用名：claude-code / claude、codex、pi、oh-my-pi / omp、gemini-cli / gemini、opencode、cline、qoder / qoder-cli / qoder-cn、grok / grok-cli、grok-build / grok-desktop / cursor / cursor-cli、kimi / kimi-code、workbuddy / workbuddy-ai / codebuddy）',
         },
         days: {
           type: 'integer',
@@ -232,7 +232,7 @@ export function buildMagpieSessionsMcpServerCard(): Record<string, unknown> {
     title: MAGPIE_SESSIONS_SERVER_TITLE,
     version: SERVER_VERSION,
     description:
-      'IHUI AI 会话 MCP：只读检索本机 Coding Agent 的历史会话正文（search_sessions / read_session），支持 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、OpenCode、Cline、Grok Build（CLI 与桌面端，桌面端含原 Cursor 的代理宿主、IDE 与 CLI 会话）、Kimi Code、WorkBuddy（含 WorkBuddy AI 与 CodeBuddy Code）。',
+      'IHUI AI 会话 MCP：只读检索本机 Coding Agent 的历史会话正文（search_sessions / read_session），支持 Claude Code、Codex、Pi、Oh My Pi、Gemini CLI、OpenCode、Cline、Qoder / Qoder CN、Grok Build（CLI 与桌面端，桌面端含原 Cursor 的代理宿主、IDE 与 CLI 会话）、Kimi Code、WorkBuddy（含 WorkBuddy AI 与 CodeBuddy Code）。',
     protocol: 'MCP Streamable HTTP（JSON-RPC 2.0，单响应 application/json）',
     transport: { type: 'streamable-http', method: 'POST', endpoint: MAGPIE_SESSIONS_ENDPOINT },
     auth: '仅本机回环请求；Authorization: Bearer <完整权限网关 API Key> + X-Api-Secret',

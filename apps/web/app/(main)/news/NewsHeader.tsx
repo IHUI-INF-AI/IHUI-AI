@@ -69,12 +69,12 @@ export function NewsHeader({
           <Button
             type="button"
             variant="tertiary"
-            size="icon-lg"
+            size="default"
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label={tf('refresh')}
             title={tf('refresh')}
-            className="shrink-0 rounded-xl"
+            className="h-9 w-9 shrink-0 rounded-xl p-0"
           >
             <RefreshCw className={'h-3.5 w-3.5' + (isRefreshing ? ' animate-spin' : '')} />
           </Button>

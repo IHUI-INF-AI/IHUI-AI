@@ -118,6 +118,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_CURSOR_EDITOR_DB',
     'MAGPIE_CURSOR_PROJECTS_DIR',
     'MAGPIE_GROK_DESKTOP_SESSIONS_DIR',
+    'MAGPIE_QODER_SESSIONS_DIR',
+    'MAGPIE_QODER_CN_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -134,9 +136,106 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       workbuddy: path.join(root, 'workbuddy-projects'),
       workbuddyAi: path.join(root, 'workbuddy-ai-projects'),
       cursor: path.join(root, 'cursor-chats'),
+      qoder: path.join(root, 'qoder-projects'),
+      qoderCn: path.join(root, 'qoder-cn-projects'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
+    const qoderProject = path.join(roots.qoder!, 'proj-qoder')
+    mkdirSync(path.join(qoderProject, 'qoder-sess-1', 'subagents'), { recursive: true })
+    writeFileSync(
+      path.join(qoderProject, 'qoder-sess-1.jsonl'),
+      jsonl(
+        {
+          type: 'summary',
+          summary: 'Qoder summary title',
+          sessionId: 'qoder-sess-1',
+          cwd: '/work/qoder',
+        },
+        {
+          type: 'user',
+          message: { role: 'user', content: 'Investigate qoder widget' },
+          timestamp: '2026-12-20T08:00:00.000Z',
+        },
+        {
+          type: 'assistant',
+          message: {
+            role: 'assistant',
+            content: [
+              { type: 'tool_use', name: 'read_file', input: { path: 'qoder.ts' } },
+              { type: 'text', text: 'Qoder assistant answer' },
+            ],
+          },
+          timestamp: '2026-12-20T08:00:01.000Z',
+        },
+        {
+          type: 'user',
+          message: {
+            role: 'user',
+            content: [{ type: 'tool_result', content: 'qoder.ts:1 widget = 1' }],
+          },
+          timestamp: '2026-12-20T08:00:02.000Z',
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(qoderProject, 'qoder-sess-1', 'subagents', 'agent-sub-qoder.jsonl'),
+      jsonl(
+        {
+          type: 'user',
+          sessionId: 'qoder-sub-1',
+          cwd: '/work/qoder-sub',
+          message: { role: 'user', content: 'Subagent qoder question' },
+        },
+        {
+          type: 'assistant',
+          sessionId: 'qoder-sub-1',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Subagent qoder answer' }],
+          },
+        },
+      ),
+    )
+    const qoderWorkflowDir = path.join(
+      qoderProject,
+      'qoder-sess-1',
+      'subagents',
+      'workflows',
+      'run-1',
+    )
+    mkdirSync(qoderWorkflowDir, { recursive: true })
+    writeFileSync(
+      path.join(qoderWorkflowDir, 'journal.jsonl'),
+      jsonl({
+        type: 'user',
+        sessionId: 'qoder-journal',
+        message: { role: 'user', content: 'Qoder workflow journal noise' },
+      }),
+    )
+    const qoderCnProject = path.join(roots.qoderCn!, 'proj-cn')
+    mkdirSync(qoderCnProject, { recursive: true })
+    writeFileSync(
+      path.join(qoderCnProject, 'qoder-cn-sess-1.jsonl'),
+      jsonl(
+        {
+          type: 'ai-title',
+          aiTitle: 'Qoder CN custom title',
+          sessionId: 'qoder-cn-sess-1',
+          cwd: '/work/qoder-cn',
+        },
+        {
+          type: 'user',
+          message: { role: 'user', content: 'Investigate qoder cn widget' },
+          timestamp: '2026-12-21T09:00:00.000Z',
+        },
+        {
+          type: 'assistant',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Qoder CN answer' }] },
+          timestamp: '2026-12-21T09:00:01.000Z',
+        },
+      ),
+    )
 
     writeFileSync(
       path.join(roots.claude!, 'project-session.jsonl'),
@@ -1294,6 +1393,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_CURSOR_EDITOR_DB = cursorEditorDb
     process.env.MAGPIE_CURSOR_PROJECTS_DIR = cursorProjectsRoot
     process.env.MAGPIE_GROK_DESKTOP_SESSIONS_DIR = grokDesktopRoot
+    process.env.MAGPIE_QODER_SESSIONS_DIR = roots.qoder
+    process.env.MAGPIE_QODER_CN_SESSIONS_DIR = roots.qoderCn
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -1921,6 +2022,59 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         'no session',
       )
     }
+  })
+  it('支持 Qoder 与 Qoder CN 的 Claude 兼容 projects 会话及子代理过滤', () => {
+    expect(normalizeSessionAgent('qoder-cli')).toBe('qoder')
+    expect(normalizeSessionAgent('Qoder CN')).toBe('qoder-cn')
+    const qoderSearch = searchLocalSessions({
+      query: 'investigate qoder widget',
+      agent: 'qoder',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(qoderSearch.hits.map((hit) => hit.session)).toEqual(['qoder:qoder-sess-1'])
+    expect(qoderSearch.hits[0]!.role).toBe('user')
+
+    const qoderRead = readLocalSession({ session: 'qoder:qoder-sess-1', env: process.env })
+    expect(qoderRead.title).toBe('Qoder summary title')
+    expect(qoderRead.cwd).toBe('/work/qoder')
+    expect(qoderRead.turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'tool'])
+    expect(qoderRead.turns.map((turn) => turn.text)).toEqual([
+      'Investigate qoder widget',
+      '[tool read_file] {"path":"qoder.ts"}\nQoder assistant answer',
+      '[tool result] qoder.ts:1 widget = 1',
+    ])
+    const subRead = readLocalSession({ session: 'qoder:qoder-sub-1', env: process.env })
+    expect(subRead.cwd).toBe('/work/qoder-sub')
+    expect(subRead.text).toContain('Subagent qoder answer')
+    expect(() => readLocalSession({ session: 'qoder:qoder-journal', env: process.env })).toThrow(
+      'no session',
+    )
+    const noisySearch = searchLocalSessions({
+      query: 'journal noise',
+      agent: 'qoder',
+      env: process.env,
+    })
+    expect(noisySearch.hits).toEqual([])
+
+    const cnSearch = searchLocalSessions({
+      query: 'investigate qoder cn widget',
+      agent: 'qoder-cn',
+      env: process.env,
+    })
+    expect(cnSearch.hits.map((hit) => hit.session)).toEqual(['qoder-cn:qoder-cn-sess-1'])
+    const cnRead = readLocalSession({
+      session: 'qoder-cn:qoder-cn-sess-1',
+      env: process.env,
+    })
+    expect(cnRead.title).toBe('Qoder CN custom title')
+    expect(cnRead.cwd).toBe('/work/qoder-cn')
+    expect(cnRead.turns.map((turn) => turn.text)).toEqual([
+      'Investigate qoder cn widget',
+      'Qoder CN answer',
+    ])
+    const crossAgent = searchLocalSessions({ query: 'qoder cn answer', env: process.env })
+    expect(crossAgent.hits.some((hit) => hit.session === 'qoder-cn:qoder-cn-sess-1')).toBe(true)
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

@@ -40,6 +40,8 @@ export const SUPPORTED_SESSION_AGENTS = [
   'grok',
   'kimi',
   'workbuddy',
+  'qoder',
+  'qoder-cn',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -193,6 +195,10 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   workbuddyai: 'workbuddy',
   codebuddy: 'workbuddy',
   codebuddycode: 'workbuddy',
+  qoder: 'qoder',
+  qodercli: 'qoder',
+  qodercn: 'qoder-cn',
+  qoderclicn: 'qoder-cn',
 }
 
 function expandTildePath(raw: string): string {
@@ -201,6 +207,26 @@ function expandTildePath(raw: string): string {
   if (trimmed.startsWith('~/') || trimmed.startsWith('~\\'))
     return join(homedir(), trimmed.slice(2))
   return trimmed
+}
+
+function defaultQoderSessionDirs(env: NodeJS.ProcessEnv, agent: 'qoder' | 'qoder-cn'): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(
+    agent === 'qoder-cn' ? env.MAGPIE_QODER_CN_SESSIONS_DIR : env.MAGPIE_QODER_SESSIONS_DIR,
+  )
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  const baseRaw =
+    agent === 'qoder-cn'
+      ? String(env.QODERCN_CONFIG_DIR ?? '').trim()
+      : String(env.QODER_CONFIG_DIR ?? '').trim()
+  const base = baseRaw
+    ? expandTildePath(baseRaw)
+    : join(homedir(), agent === 'qoder-cn' ? '.qoder-cn' : '.qoder')
+  return [join(base, 'projects')]
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -339,7 +365,9 @@ function resolveRoots(
                 ? defaultWorkBuddySessionDirs(env)
                 : agent === 'grok-build'
                   ? defaultCursorSessionDirs(env)
-                  : (defaults[agent as LocalSessionAdapter] ?? [])
+                  : agent === 'qoder' || agent === 'qoder-cn'
+                    ? defaultQoderSessionDirs(env, agent)
+                    : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -356,6 +384,9 @@ function matchesSessionFile(agent: SupportedSessionAgent, filePath: string): boo
   if (agent === 'cline') return lower.endsWith('.messages.json')
   if (agent === 'grok') return lower === 'updates.jsonl'
   if (agent === 'kimi') return lower === 'wire.jsonl'
+  if (agent === 'qoder' || agent === 'qoder-cn') {
+    return lower.endsWith('.jsonl') && lower !== 'journal.jsonl'
+  }
   return lower.endsWith('.jsonl')
 }
 
@@ -526,6 +557,15 @@ export function parseClaudeCodeTranscript(
   filePath: string,
   mtimeMs = Date.now(),
 ): LocalTranscript {
+  return parseClaudeCompatibleTranscript('claude-code', content, filePath, mtimeMs)
+}
+
+function parseClaudeCompatibleTranscript(
+  agent: 'claude-code' | 'qoder' | 'qoder-cn',
+  content: string,
+  filePath: string,
+  mtimeMs: number,
+): LocalTranscript {
   const rows = parseJsonLines(content)
   let id = ''
   let cwd = ''
@@ -535,6 +575,9 @@ export function parseClaudeCodeTranscript(
     if (!id && asText(row.sessionId)) id = asText(row.sessionId, 200)
     if (!cwd && asText(row.cwd)) cwd = asText(row.cwd, 500)
     if (!title && asText(row.type) === 'summary') title = asText(row.summary, 500)
+    if (!title && asText(row.type) === 'ai-title') {
+      title = asText(row.aiTitle ?? row.title, 500)
+    }
     const msg = asRecord(row.message)
     const roleRaw = (asText(msg.role) || asText(row.type)).toLowerCase()
     const contentValue = msg.content ?? row.content
@@ -545,7 +588,7 @@ export function parseClaudeCodeTranscript(
       roleRaw === 'assistant' ? 'assistant' : isOnlyToolResult(contentValue) ? 'tool' : 'user'
     turns.push(turnWithTime(role, text, isoTime(row.timestamp ?? msg.timestamp)))
   }
-  return finalizeTranscript('claude-code', filePath, mtimeMs, { id, cwd, title, turns })
+  return finalizeTranscript(agent, filePath, mtimeMs, { id, cwd, title, turns })
 }
 
 export function parseCodexTranscript(
@@ -1364,6 +1407,9 @@ export function parseTranscriptByAgent(
       return parseKimiTranscript(content, filePath, mtimeMs)
     case 'workbuddy':
       return parseWorkBuddyTranscript(content, filePath, mtimeMs)
+    case 'qoder':
+    case 'qoder-cn':
+      return parseClaudeCompatibleTranscript(agent, content, filePath, mtimeMs)
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }

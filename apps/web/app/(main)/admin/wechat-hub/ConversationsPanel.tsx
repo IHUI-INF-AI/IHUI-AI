@@ -197,8 +197,9 @@ export default function ConversationsPanel({
               </div>
               <Button
                 aria-label="刷新会话列表"
-                size="icon-sm"
+                size="sm"
                 variant="ghost"
+                className="h-8 w-8 px-0"
                 onClick={() => void conversationsQuery.refetch()}
                 disabled={conversationsQuery.isFetching}
               >
@@ -341,9 +342,9 @@ export default function ConversationsPanel({
               </div>
               <Button
                 aria-label="刷新会话列表"
-                size="icon-sm"
+                size="sm"
                 variant="ghost"
-                className="shrink-0"
+                className="h-8 w-8 shrink-0 px-0"
                 onClick={() => void conversationsQuery.refetch()}
                 disabled={conversationsQuery.isFetching}
               >
@@ -388,8 +389,9 @@ export default function ConversationsPanel({
                   ) : null}
                   <Button
                     aria-label="刷新消息列表"
-                    size="icon-sm"
+                    size="sm"
                     variant="ghost"
+                    className="h-8 w-8 px-0"
                     onClick={() => void messagesQuery.refetch()}
                     disabled={messagesQuery.isFetching}
                   >
