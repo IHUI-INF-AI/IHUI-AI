@@ -26,18 +26,7 @@
  */
 
 import { padNumber } from '@ihui/shared/utils/pad'
-import type { AttendanceProvider, PlatformCredentials, SyncKind, SyncRow } from './types.js'
-import { eq } from 'drizzle-orm'
-import { db } from '../../db/index.js'
-import { systemConfigs } from '@ihui/database'
-import { AppError } from '../../errors/AppError.js'
-
-const TOKEN_URL = 'https://oapi.dingtalk.com/gettoken'
-const ATTENDANCE_LIST_URL = 'https://oapi.dingtalk.com/attendance/list'
-const ATT_COLUMNS_URL = 'https://oapi.dingtalk.com/topapi/attendance/getattcolumns'
-const COLUMN_VAL_URL = 'https://oapi.dingtalk.com/topapi/attendance/getcolumnval'
-const LEAVE_STATUS_URL = 'https://oapi.dingtalk.com/topapi/attendance/getleavestatus'
-const VACATION_TYPE_URL = 'https://oapi.dingtalk.com/topapi/attendance/vacation/type/list'
+import type { SyncRow } from './types.js'
 
 /** 报表列 alias(2026-11-17 实测本企业 getattcolumns 返回的 47 列中的相关列) */
 export const APPROVAL_COLUMN_ALIAS = {
@@ -49,103 +38,14 @@ export const APPROVAL_COLUMN_ALIAS = {
 } as const
 
 /** 列 id 兜底值:getattcolumns 取不到 alias 时使用(本企业实测值) */
-const FALLBACK_COLUMN_IDS: Record<string, number> = {
-  [APPROVAL_COLUMN_ALIAS.overtimeWorkday]: 1220189021,
-  [APPROVAL_COLUMN_ALIAS.overtimeRestday]: 1220189022,
-  [APPROVAL_COLUMN_ALIAS.overtimeHoliday]: 1220189023,
-  [APPROVAL_COLUMN_ALIAS.businessTrip]: 1220189017,
-  [APPROVAL_COLUMN_ALIAS.out]: 1220189018,
-}
 
 /** 钉钉 access_token 内存缓存(7200s,提前 5min 刷新;按 appId 区分) */
-const tokenCache = new Map<string, { token: string; expireAt: number }>()
-
-async function getAccessToken(creds: PlatformCredentials): Promise<string> {
-  const now = Date.now()
-  const cached = tokenCache.get(creds.appId)
-  if (cached && cached.expireAt > now) return cached.token
-
-  const url = new URL(TOKEN_URL)
-  url.searchParams.set('appkey', creds.appId)
-  url.searchParams.set('appsecret', creds.appSecret)
-  const res = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(15_000) })
-  if (!res.ok) {
-    throw new AppError(
-      `钉钉 access_token 获取失败:HTTP ${res.status}`,
-      502,
-      'SYNC_DINGTALK_TOKEN_HTTP',
-    )
-  }
-  const data = (await res.json()) as {
-    errcode: number
-    errmsg?: string
-    access_token?: string
-    expires_in?: number
-  }
-  if (data.errcode !== 0 || !data.access_token) {
-    throw new AppError(
-      `钉钉 access_token 获取失败:${data.errmsg ?? `errcode ${data.errcode}`}`,
-      502,
-      'SYNC_DINGTALK_TOKEN_API',
-    )
-  }
-  const ttlMs = Math.max(60, (data.expires_in ?? 7200) - 300) * 1000
-  tokenCache.set(creds.appId, { token: data.access_token, expireAt: now + ttlMs })
-  return data.access_token
-}
 
 /** 工号→userid 映射键(system_configs,人工维护 JSON:{"工号":"userid"}) */
-function useridMapKey(userId: string): string {
-  return `sync:dingtalk:userid-map:${userId}`
-}
 
 /** 读人工维护的工号→userid 映射;未配置 → 空表(返回 0 行,不报错) */
-async function loadUseridMap(userId: string): Promise<Record<string, string>> {
-  const [row] = await db
-    .select({ value: systemConfigs.value })
-    .from(systemConfigs)
-    .where(eq(systemConfigs.key, useridMapKey(userId)))
-    .limit(1)
-  if (!row?.value) return {}
-  try {
-    const parsed = JSON.parse(row.value) as unknown
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, string>
-    }
-  } catch {
-    // 配置非法 → 视为空(诊断由 cron 侧记日志),不静默崩溃
-  }
-  return {}
-}
 
 /** 统一 POST topapi:非 HTTP 200 与非 errcode 0 都按 502 抛出(错误码后缀区分来源) */
-type TopapiEnvelope = { errcode?: number; errmsg?: string }
-
-async function postTopapi<T>(
-  url: string,
-  token: string,
-  body: unknown,
-  code: string,
-): Promise<T & TopapiEnvelope> {
-  const res = await fetch(`${url}?access_token=${token}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) {
-    throw new AppError(`钉钉接口请求失败:HTTP ${res.status}`, 502, `${code}_HTTP`)
-  }
-  const data = (await res.json()) as T & TopapiEnvelope
-  if (data.errcode !== 0) {
-    throw new AppError(
-      `钉钉接口返回失败:${data.errmsg ?? `errcode ${data.errcode}`}`,
-      502,
-      `${code}_API`,
-    )
-  }
-  return data
-}
 
 /**
  * 整月(YYYY-MM)按 ≤7 天切片 → [from,to](yyyy-MM-dd HH:mm:ss)序列。
@@ -212,103 +112,17 @@ export function msToDate(value: unknown): string | null {
   return `${d.getFullYear()}-${padNumber(d.getMonth() + 1)}-${padNumber(d.getDate())}`
 }
 
-interface DingRecord {
-  checkType?: string
-  userCheckTime?: number
-  workDate?: number
-  userId?: string
-}
-interface DingListResp {
-  errcode: number
-  errmsg?: string
-  recordresult?: DingRecord[]
-  hasMore?: boolean
-}
-
 /**
  * 拉取钉钉打卡结果(attendance kind)。
  *
  * 钉钉只认 userid:employeeNoToUserid 把工号转 userid 再查 attendance/list。
  * 映射未配置 → 0 行(空批次,不报错)。同一天同一人 OnDuty/OffDuty 归并为一行。
  */
-async function fetchAttendance(
-  token: string,
-  employeeNoToUserid: Record<string, string>,
-  periodMonth: string,
-): Promise<SyncRow[]> {
-  const entries = Object.entries(employeeNoToUserid)
-  if (entries.length === 0) return []
-
-  const byKey = new Map<
-    string,
-    { employeeNo: string; date: string; on: string | null; off: string | null }
-  >()
-  const useridToEmployeeNo = new Map(entries.map(([no, uid]) => [uid, no]))
-
-  for (const slice of monthSlices(periodMonth)) {
-    const res = await fetch(`${ATTENDANCE_LIST_URL}?access_token=${token}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        workDateFrom: slice.from,
-        workDateTo: slice.to,
-        userIdList: entries.map(([, uid]) => uid),
-        offset: 0,
-        limit: 50,
-      }),
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!res.ok) {
-      throw new AppError(`钉钉打卡结果查询失败:HTTP ${res.status}`, 502, 'SYNC_DINGTALK_ATT_HTTP')
-    }
-    const data = (await res.json()) as DingListResp
-    if (data.errcode !== 0) {
-      throw new AppError(
-        `钉钉打卡结果查询失败:${data.errmsg ?? `errcode ${data.errcode}`}`,
-        502,
-        'SYNC_DINGTALK_ATT_API',
-      )
-    }
-    for (const rec of data.recordresult ?? []) {
-      if (!rec.workDate || !rec.userId) continue
-      const employeeNo = useridToEmployeeNo.get(rec.userId)
-      if (!employeeNo) continue
-      const wd = String(rec.workDate)
-      const date = `${wd.slice(0, 4)}-${wd.slice(4, 6)}-${wd.slice(6, 8)}`
-      const key = `${employeeNo}|${date}`
-      const existing = byKey.get(key) ?? { employeeNo, date, on: null, off: null }
-      const hhmm = msToHHmm(rec.userCheckTime)
-      if (rec.checkType === 'OnDuty' && hhmm && !existing.on) existing.on = hhmm
-      if (rec.checkType === 'OffDuty' && hhmm && !existing.off) existing.off = hhmm
-      byKey.set(key, existing)
-    }
-  }
-
-  return Array.from(byKey.values()).map((v) => ({
-    employeeNo: v.employeeNo,
-    employeeName: null,
-    date: v.date,
-    startDate: null,
-    endDate: null,
-    checkInTime: v.on,
-    checkOutTime: v.off,
-    typeText: null,
-    durationText: null,
-    totalDays: null,
-    destination: null,
-    reason: null,
-    statusText: null,
-    externalId: null,
-  }))
-}
 
 interface AttColumn {
   id?: number
   name?: string
   alias?: string
-}
-interface AttColumnsResp {
-  result?: { columns?: AttColumn[] }
 }
 
 /** 审批类 alias 值集合(alias → 是否本层关心的列) */
@@ -331,16 +145,6 @@ export function pickApprovalColumns(
 }
 
 /** 取审批类列 id 映射:优先按 alias 解析;解析不到 → 兜底常量 */
-async function resolveApprovalColumns(
-  token: string,
-): Promise<Map<string, { id: number; name: string }>> {
-  const data = await postTopapi<AttColumnsResp>(ATT_COLUMNS_URL, token, {}, 'SYNC_DINGTALK_COLUMNS')
-  const picked = pickApprovalColumns(data.result?.columns ?? [])
-  for (const [alias, fallbackId] of Object.entries(FALLBACK_COLUMN_IDS)) {
-    if (!picked.has(alias)) picked.set(alias, { id: fallbackId, name: alias })
-  }
-  return picked
-}
 
 interface ColumnValItem {
   date?: string
@@ -349,9 +153,6 @@ interface ColumnValItem {
 interface ColumnValGroup {
   column_vals?: ColumnValItem[]
   column_vo?: { id?: number; name?: string; fixed_value?: string }
-}
-interface ColumnValResp {
-  result?: { column_vals?: ColumnValGroup[] }
 }
 
 /** 数值化:空串/非数字 → null */
@@ -412,53 +213,6 @@ export function mapColumnValuesToRows(
  *
  * 映射未配置 → 0 行。列 id 由调用方解析后传入(alias → id)。
  */
-async function fetchColumnRows(
-  token: string,
-  employeeNoToUserid: Record<string, string>,
-  periodMonth: string,
-  kind: 'overtime' | 'outgoing',
-  columns: Map<string, { id: number; name: string }>,
-): Promise<SyncRow[]> {
-  const aliasList =
-    kind === 'overtime'
-      ? [
-          APPROVAL_COLUMN_ALIAS.overtimeWorkday,
-          APPROVAL_COLUMN_ALIAS.overtimeRestday,
-          APPROVAL_COLUMN_ALIAS.overtimeHoliday,
-        ]
-      : [APPROVAL_COLUMN_ALIAS.businessTrip, APPROVAL_COLUMN_ALIAS.out]
-  const picked = aliasList
-    .map((alias) => columns.get(alias))
-    .filter((v): v is { id: number; name: string } => Boolean(v))
-  if (picked.length === 0) return []
-
-  const entries = Object.entries(employeeNoToUserid)
-  if (entries.length === 0) return []
-
-  const rows: SyncRow[] = []
-  for (const [employeeNo, userid] of entries) {
-    for (const slice of columnDateSlices(periodMonth)) {
-      const data = await postTopapi<ColumnValResp>(
-        COLUMN_VAL_URL,
-        token,
-        {
-          userid,
-          column_id_list: picked.map((c) => c.id).join(','),
-          from_date: slice.from,
-          to_date: slice.to,
-        },
-        'SYNC_DINGTALK_COLUMNVAL',
-      )
-      for (const group of data.result?.column_vals ?? []) {
-        const colId = group.column_vo?.id
-        const col = picked.find((c) => c.id === colId)
-        if (!col) continue
-        rows.push(...mapColumnValuesToRows(kind, employeeNo, group, col))
-      }
-    }
-  }
-  return rows
-}
 
 interface LeaveStatusItem {
   userid?: string
@@ -467,16 +221,6 @@ interface LeaveStatusItem {
   duration_percent?: number
   duration_unit?: string
   leave_code?: string
-}
-interface LeaveStatusResp {
-  result?: { has_more?: boolean; leave_status?: LeaveStatusItem[] }
-}
-interface VacationTypeItem {
-  leave_code?: string
-  leave_name?: string
-}
-interface VacationTypeResp {
-  result?: VacationTypeItem[]
 }
 
 /**
@@ -524,55 +268,6 @@ export function mapLeaveStatusToRows(
 }
 
 /** 拉请假状态(getleavestatus):userid 分批 ≤100,每批 offset 翻页 size ≤20 */
-async function fetchLeaveRows(
-  token: string,
-  employeeNoToUserid: Record<string, string>,
-  periodMonth: string,
-): Promise<SyncRow[]> {
-  const entries = Object.entries(employeeNoToUserid)
-  if (entries.length === 0) return []
-  const useridToEmployeeNo = new Map(entries.map(([no, uid]) => [uid, no]))
-  const { startMs, endMs } = monthRangeMs(periodMonth)
-
-  // 假别映射:vacation/type/list 需 op_userid(取首个映射 userid);失败 → 空表不阻断
-  const leaveNameByCode = new Map<string, string>()
-  const opUserid = entries[0]?.[1]
-  if (opUserid) {
-    try {
-      const types = await postTopapi<VacationTypeResp>(
-        VACATION_TYPE_URL,
-        token,
-        { op_userid: opUserid },
-        'SYNC_DINGTALK_VACATION_TYPE',
-      )
-      for (const t of types.result ?? []) {
-        if (t.leave_code && t.leave_name) leaveNameByCode.set(t.leave_code, t.leave_name)
-      }
-    } catch {
-      // 假别映射失败不阻断取数:typeText 留 null,由 normalizeLeaveType 兜底
-    }
-  }
-
-  const rows: SyncRow[] = []
-  const userids = entries.map(([, uid]) => uid)
-  for (let i = 0; i < userids.length; i += 100) {
-    const chunk = userids.slice(i, i + 100)
-    let offset = 0
-    for (let guard = 0; guard < 200; guard += 1) {
-      const data = await postTopapi<LeaveStatusResp>(
-        LEAVE_STATUS_URL,
-        token,
-        { userid_list: chunk.join(','), start_time: startMs, end_time: endMs, offset, size: 20 },
-        'SYNC_DINGTALK_LEAVE',
-      )
-      const items = data.result?.leave_status ?? []
-      rows.push(...mapLeaveStatusToRows(items, useridToEmployeeNo, leaveNameByCode))
-      if (!data.result?.has_more || items.length === 0) break
-      offset += items.length
-    }
-  }
-  return rows
-}
 
 /**
  * 钉钉考勤同步 provider。
@@ -580,36 +275,5 @@ async function fetchLeaveRows(
  * attendance:打卡结果;leave:请假状态;overtime/outgoing:考勤报表列值。
  * 审批实例接口不带业务字段(§7.4),故不再走审批通道。
  */
-export const dingtalkProvider: AttendanceProvider = {
-  source: 'dingtalk',
 
-  async fetchBatch(params: {
-    userId: string
-    creds: PlatformCredentials
-    importKind: SyncKind
-    cursor: string | null
-    periodMonth: string
-  }): Promise<{ rows: SyncRow[]; nextCursor: string | null }> {
-    const { userId, creds, importKind, cursor, periodMonth } = params
-
-    const token = await getAccessToken(creds)
-    const employeeNoToUserid = await loadUseridMap(userId)
-
-    if (importKind === 'attendance') {
-      const rows = await fetchAttendance(token, employeeNoToUserid, periodMonth)
-      return { rows, nextCursor: cursor }
-    }
-
-    if (importKind === 'leave') {
-      const rows = await fetchLeaveRows(token, employeeNoToUserid, periodMonth)
-      return { rows, nextCursor: cursor }
-    }
-
-    // overtime / outgoing:走考勤报表列值
-    if (Object.keys(employeeNoToUserid).length === 0) return { rows: [], nextCursor: cursor }
-    const columns = await resolveApprovalColumns(token)
-    const rows = await fetchColumnRows(token, employeeNoToUserid, periodMonth, importKind, columns)
-    return { rows, nextCursor: cursor }
-  },
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

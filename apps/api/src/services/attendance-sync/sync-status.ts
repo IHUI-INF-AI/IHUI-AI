@@ -22,7 +22,7 @@ import type { AttendanceSyncJobResult } from '../attendance-sync-job.js'
 export const LAST_RUN_KEY = 'sync:attendance:last-run'
 
 /** 最近一次同步运行的运维快照(字段可能随版本增减,读取侧按需取) */
-export type SyncLastRunStatus = Partial<AttendanceSyncJobResult> & { finishedAt: string }
+type SyncLastRunStatus = Partial<AttendanceSyncJobResult> & { finishedAt: string }
 
 /** 读最近一次运行状态;从未跑过 → null */
 export async function readLastRunStatus(): Promise<SyncLastRunStatus | null> {

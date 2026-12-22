@@ -21,7 +21,7 @@ import { db } from '../../db/index.js'
 import { userProfiles, systemConfigs } from '@ihui/database'
 
 /** 白名单 KV 键(system_configs,JSON 字符串数组如 ["E001","E002"]) */
-export function feishuEmployeeNosKey(userId: string): string {
+function feishuEmployeeNosKey(userId: string): string {
   return `sync:feishu:employee-nos:${userId}`
 }
 
