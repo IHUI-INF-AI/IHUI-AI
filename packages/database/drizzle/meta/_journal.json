@@ -3931,6 +3931,13 @@
       "when": 1797958800000,
       "tag": "20261223010000_ai_marking_record",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 564,
+      "when": 1797962400000,
+      "tag": "20261222221000_openrouter_free_zero_cost",
+      "breakpoints": true
     }
   ]
 }
