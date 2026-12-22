@@ -94,6 +94,22 @@ while read -r _old _new ref; do
       # 符号引用(HEAD -> ref:refs/heads/x)不是提交,不在此判
       case "$_new" in ref:*) continue ;; esac
       [ ${#_new} -ge 40 ] || continue        # 非完整 oid,不判
+      # ── app-version-shape-guard(2026-12-22 立)────────────────────────────
+      # 版本真源 app-version.json 必须是两点三段、末位 0-9 一位(如 1.35.0);
+      # 非法形态(如 1.34.10 / 1.34)会让移动端 versionCode 无法换算、构建直接失败。
+      # 挂在引用事务层:--no-verify 跳不过,对象空间 commit-tree + update-ref 也绕不开。
+      if git cat-file -e "$_new:app-version.json" 2>/dev/null; then
+        if ! git grep -qE '"version"[[:space:]]*:[[:space:]]*"[0-9]{1,2}\.[0-9]{1,3}\.[0-9]"' "$_new" -- app-version.json 2>/dev/null; then
+          {
+            printf '\n'
+            printf '✋ app-version-shape-guard:已拦截非法版本真源(%s)\n' "$ref"
+            printf '   app-version.json 必须是两点三段、末位 0-9 一位(如 1.35.0);\n'
+            printf '   严禁 1.34.10 这类三位末位或 1.34 两段形态(移动端版本号无法换算)。\n'
+            printf '   修复:先改 app-version.json,再运行 node scripts/sync-app-version.mjs 并随提交同步。\n'
+          } >&2
+          exit 1
+        fi
+      fi
       # 关键:git update-ref / branch -f 在**不校验旧值**时传给钩子的 old 是 0000,
       # 与"真正新建分支"无法从入参区分(2026-12-04 临时仓实测)。prepared 阶段该 ref
       # 尚未写入,于是自己查一次现值:查得到 = 老分支被移动,查不到 = 真新建。
