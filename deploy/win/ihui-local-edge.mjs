@@ -1907,7 +1907,8 @@ function loadCssBundleManifest(manifestName = 'manifest.json') {
 function rewriteCssBundleHtml(raw, routePath) {
   if (!cssBundleManifest || !publicFontManifest) return raw
   const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
-  const meta = cssBundleManifest.routes[route]
+  const resolved = resolveBundleRouteKey(route)
+  const meta = cssBundleManifest.routes[route] || (resolved ? cssBundleManifest.routes[resolved] : null)
   if (!meta || !meta.bundle || !Array.isArray(meta.links) || !meta.links.length) return raw
   const html = raw.toString('utf8')
   if (!/\bdata-ihui-public-font\b/i.test(html)) return raw
@@ -2093,7 +2094,8 @@ function serveCssBundle(req, res, started) {
 
 function appendBundleLinkHeader(headers, routePath, html) {
   const hrefs = []
-  const route = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
+  const routeRaw = routePath === '/' ? '/' : String(routePath || '').split('?')[0]
+  const route = resolveBundleRouteKey(routeRaw) || routeRaw
   if (jsBundleManifest && jsBundleManifest.routes[route]) {
     const r = jsBundleManifest.routes[route]
     if (r.head && r.tail) {
