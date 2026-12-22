@@ -417,7 +417,7 @@ export function GoalCard(props: GoalCardProps) {
                         setBlockerDraft('')
                       }}
                     >
-                      <Plus size={ICON_SIZES.xs} color={tokens.text.primary} />
+                      <Plus size={ICON_SIZES.sm} color={tokens.text.primary} />
                       {t('goalCard.blockerAdd')}
                     </Button>
                   </View>

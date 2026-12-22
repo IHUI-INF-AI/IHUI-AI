@@ -203,7 +203,7 @@ export function ArticleDetailScreen() {
             accessibilityState={{ selected: liked }}
           >
             <Heart
-              size={ICON_SIZES.lg}
+              size={ICON_SIZES.md}
               color={liked ? tokens.danger.deepText : tokens.text.secondary}
               fill={liked ? tokens.danger.bright : 'transparent'}
             />
@@ -216,7 +216,7 @@ export function ArticleDetailScreen() {
             onPress={handleComment}
             accessibilityLabel={tStatic('tagsPage.groupComment')}
           >
-            <MessageCircle size={ICON_SIZES.lg} color={tokens.text.secondary} />
+            <MessageCircle size={ICON_SIZES.md} color={tokens.text.secondary} />
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
           </Button>
