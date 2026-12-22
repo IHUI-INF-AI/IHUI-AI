@@ -4,9 +4,10 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
@@ -76,9 +77,22 @@ import {
   childDisplayName,
   codeLabel,
 } from './parent-shared'
-import { StudyPlansView, GradesView, AttendanceView } from './parent-learning-views'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
 import { useParentBindingForm } from './use-parent-binding-form'
+
+/** 学习计划 / 成绩 / 考勤仅在打开子女详情对应子标签后加载，首屏不再携带。 */
+const StudyPlansView = dynamic(
+  () => import('./parent-learning-views').then((m) => m.StudyPlansView),
+  { ssr: false, loading: () => <div className="min-h-32" aria-busy="true" /> },
+)
+const GradesView = dynamic(
+  () => import('./parent-learning-views').then((m) => m.GradesView),
+  { ssr: false, loading: () => <div className="min-h-32" aria-busy="true" /> },
+)
+const AttendanceView = dynamic(
+  () => import('./parent-learning-views').then((m) => m.AttendanceView),
+  { ssr: false, loading: () => <div className="min-h-32" aria-busy="true" /> },
+)
 
 export function ChildrenListView({
   items,
@@ -618,7 +632,7 @@ export function BindingsManagement() {
               <AiAlert
                 ctx={{ channel: 'list', errorCode: 'page.edu.parent.error' }}
                 variant="danger"
-                description={(createMutation.error as Error).message || t('submitFailed')}
+                description={toFriendlyOr(createMutation.error, t('submitFailed'))}
               />
             )}
             {createMutation.isSuccess && (
