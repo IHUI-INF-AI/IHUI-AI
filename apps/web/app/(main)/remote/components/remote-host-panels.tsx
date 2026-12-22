@@ -77,12 +77,17 @@ interface RemoteMessageBannerProps {
 
 export function RemoteMessageBanner(props: RemoteMessageBannerProps) {
   const { message, phase, connect, setDevices, setDevicesKnown, tr } = props
+  // 无消息时不渲染空容器：空 div 仍带 bg-amber-50 + py-2，横屏沉浸模式下会在
+  // 画面顶部露出一条空白黄色横条并把视频整体往下挤。
+  if (!message && phase !== 'error') return null
   return (
     <>
   <div className="space-y-2">
-    <div className="font-[weight:inherit] rounded-md bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-      {message}
-    </div>
+    {message ? (
+      <div className="font-[weight:inherit] rounded-md bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+        {message}
+      </div>
+    ) : null}
     {phase === 'error' && (
       <AiDiagnosisCard
         ctx={{ channel: 'generic', errorCode: 'remote.connect_failed', errorText: message }}
