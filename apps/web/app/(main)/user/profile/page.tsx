@@ -6,9 +6,8 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
 import { Bell, Loader2, ReceiptText, Settings, Wallet } from 'lucide-react'
@@ -24,13 +23,13 @@ import { VoiceRecord } from '@/components/chat/voice-record'
 import { ProfileAvatar } from './ProfileAvatar'
 import { ProfileStatsCards } from './ProfileStatsCards'
 import { ProfileAccountInfo } from './ProfileAccountInfo'
-import { ProfileEditForm } from './ProfileEditForm'
-import {
-  profileSchema,
-  type ProfileForm,
-  type ProfileResponse,
-  type ChatHistoryData,
-} from './types'
+import type { ProfileForm, ProfileResponse, ChatHistoryData } from './types'
+
+/** 编辑表单(react-hook-form + zod)按需加载,个人中心首屏不再下载整包表单校验栈。 */
+const ProfileEditSection = dynamic(
+  () => import('./ProfileEditSection').then((m) => m.ProfileEditSection),
+  { loading: () => null },
+)
 
 export default function ProfilePage() {
   const t = useTranslations('user.profile')
@@ -41,22 +40,9 @@ export default function ProfilePage() {
   // 2026-10-15 登录态门:/api/users/:id(本人) 与 /api/ai/history = 当前用户私有态,
   // 未就绪/未登录不发注定 401 的查询
   const { allow, ready } = useAuthGate()
-  const [saved, setSaved] = React.useState(false)
   const [errorMsg, setErrorMsg] = React.useState('')
   const [avatarUploading, setAvatarUploading] = React.useState(false)
   const fileInputRef = React.useRef<HTMLInputElement>(null)
-
-  const form = useForm<ProfileForm>({
-    resolver: zodResolver(profileSchema as never),
-    defaultValues: {
-      nickname: user?.nickname ?? '',
-      email: '',
-      phone: '',
-      bio: '',
-      gender: 0,
-    },
-  })
-  const { reset } = form
 
   const { data, isError, refetch } = useQuery({
     queryKey: ['user', 'profile', user?.id],
@@ -90,30 +76,18 @@ export default function ProfilePage() {
     }
   }, [usageData])
 
-  React.useEffect(() => {
-    if (!data?.user) return
-    reset({
-      nickname: data.user.nickname ?? '',
-      email: data.user.email ?? '',
-      phone: data.user.phone ?? '',
-      bio: data.user.bio ?? '',
-      gender: data.user.gender ?? 0,
-    })
-  }, [data, reset])
-
-  const onSubmit = async (values: ProfileForm) => {
-    setSaved(false)
+  const handleSaveProfile = async (values: ProfileForm) => {
     setErrorMsg('')
-    const res = await fetchApi(`/api/users/${user?.id}`, {
+    if (!user?.id) return { ok: false, error: t('profileLoadFailed') }
+    const res = await fetchApi(`/api/users/${user.id}`, {
       method: 'PATCH',
       body: JSON.stringify(values),
     })
     if (res.success) {
-      setUser({ ...user!, ...values })
-      setSaved(true)
-    } else {
-      setErrorMsg(res.error)
+      setUser({ ...user, ...values })
+      return { ok: true }
     }
+    return { ok: false, error: res.error }
   }
 
   const handleCroppedAvatar = async (file: File) => {
@@ -228,12 +202,11 @@ export default function ProfilePage() {
         <VoiceRecord />
       </div>
 
-      <ProfileEditForm
-        form={form}
-        onSubmit={onSubmit}
-        isSubmitting={form.formState.isSubmitting}
-        saved={saved}
-        errorMsg={errorMsg}
+      <ProfileEditSection
+        profile={data?.user}
+        fallbackNickname={user?.nickname}
+        externalError={errorMsg}
+        onSave={handleSaveProfile}
       />
     </PageShell>
   )
