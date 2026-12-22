@@ -96,8 +96,6 @@ export * from './memory.js'
 // Webhook 触发器跨端契约(2026-07-22 立,Wave 3 W3-3 遵循统一工程规范)
 export * from './webhook-trigger.js'
 
-// Webhook 唤醒机制跨端契约(2026-07-22 立,Wave 3 W3-3 简化唤醒 Bearer token)
-export * from './webhook.js'
 
 // 多通道消息总线跨端契约(2026-07-22 立,Wave 3 W3-2 遵循统一工程规范)
 export * from './message-bus.js'
@@ -153,7 +151,6 @@ export * from './pay.js'
 export * from './share.js'
 
 // Skill 市场「启停」(用户级启用/停用)跨端共享类型(2026-09 立,第三梯队 #14)
-export * from './skill-market.js'
 
 // 跨端同名组件共享 props 类型(2026-07-28 立,mobile-rn + miniapp-taro 14 对组件类型去重)
 export * from './ui-native-components.js'

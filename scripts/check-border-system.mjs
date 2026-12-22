@@ -1468,7 +1468,6 @@ const R11_FILE_ALLOW = new Set([
   'apps/mobile-rn/src/components/update-card-styles.ts',
   'apps/mobile-rn/src/components/canvas/CanvasNodeCard.tsx',
   'packages/app/src/components/category/CategoryMenu.tsx',
-  'packages/app/src/features/llm-settings/provider-form-sheet.tsx',
   'packages/ui-native/src/button-appearance.ts',
   'packages/ui-native/src/modal-panel.tsx',
 ])

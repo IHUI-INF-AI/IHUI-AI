@@ -361,7 +361,6 @@ export type {
 
 export * from './endpoints/admin.js'
 export * from './endpoints/admin-auth.js'
-export * from './endpoints/admin-business.js'
 export * from './endpoints/admin-content.js'
 export * from './endpoints/admin-member.js'
 export * from './endpoints/admin-monitor.js'
@@ -490,7 +489,6 @@ export * from './endpoints/memory.js'
 export * from './endpoints/longterm-memory.js'
 // 实时语音流式会话客户端(2026-12-01):对应主 API /ws/voice/stream(音频帧上行/分句 TTS 逐段下发)
 export * from './endpoints/voice-stream.js'
-export * from './endpoints/misc.js'
 // MCP 商店端点(2026-09-01 立,directory/register/external-servers)
 export * from './endpoints/mcp.js'
 // Artifact 预览端点(2026-09-01 立,对话生成图表 iframe 渲染)
@@ -499,8 +497,6 @@ export * from './endpoints/artifacts.js'
 export * from './endpoints/agent-plan.js'
 // Best-of-N 同任务多副本自动择优端点(2026-09-07 立)
 export * from './endpoints/best-of-n.js'
-// Self-healing 验证自愈引擎端点(2026-09-11 立,2-3 产品化 web 驾驶舱接线)
-export * from './endpoints/self-healing.js'
 // 2026-12-05:通知中心消息列表已改名 getNotificationMessages。原先与 chat 的
 // getMessages 同名,`export *` 与下面的显式导出形成歧义,Web 打包器曾把聊天页
 // 的会话消息读取绑到通知接口,发出 `/api/messages?0=...` 并 500。
@@ -559,7 +555,6 @@ export * from './endpoints/chat-skills.js'
 // AI Skills TOP 19 个 skill 端点(2026-07-23 新增,跨端共享)
 export * from './endpoints/skills-market.js'
 export * from './endpoints/ai-skills.js'
-export * from './endpoints/exam-marking.js'
 export * from './endpoints/mail.js'
 export * from './endpoints/private-letters.js'
 export * from './endpoints/wrong-questions.js'

@@ -216,12 +216,11 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     const csPage = stripComments(
       read('../../../apps/web/app/(main)/admin/customer-service/page.tsx'),
     )
-    const adminBusiness = stripComments(
-      read('../../../packages/api-client/src/endpoints/admin-business.ts'),
-    )
     expect(csPage).toContain("'/api/admin/customer-service/sessions'")
     expect(csPage).toContain("'/api/admin/customer-service/stats'")
-    expect(adminBusiness).toContain('/api/admin/customer-service/tickets')
+    expect(
+      stripComments(read('../../../apps/api/src/routes/customer-service.ts')),
+    ).toContain("'/tickets'")
     expect(
       stripComments(read('../../../apps/web/app/(main)/mcp-projects/PageClient.tsx')),
     ).toContain("'/api/ai/mcp/resources'")
@@ -319,11 +318,8 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
   })
 
   it('零消费方死导出已摘除,旧路径不回潮', () => {
-    const adminBusiness = stripComments(
-      read('../../../packages/api-client/src/endpoints/admin-business.ts'),
-    )
-    expect(adminBusiness).not.toContain('getAdminArticle')
-    expect(adminBusiness).not.toContain('auditAdminRefund')
+    const apiClientIndex = stripComments(read('../../../packages/api-client/src/index.ts'))
+    expect(() => read('../../../packages/api-client/src/endpoints/admin-business.ts')).toThrow()
     const adminSystem = stripComments(
       read('../../../packages/api-client/src/endpoints/admin-system.ts'),
     )
@@ -336,9 +332,13 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     expect(business).toContain('/api/trader/${id}/follow')
     expect(business).toContain('/api/miniprogram/${id}')
     expect(business).toContain('/api/product-identity/verify')
-    const misc = stripComments(read('../../../packages/api-client/src/endpoints/misc.ts'))
-    expect(misc).toContain('/api/tbox')
-    expect(misc).not.toContain('/api/openclaw')
+    expect(() => read('../../../packages/api-client/src/endpoints/misc.ts')).toThrow()
+    const routeIndex = stripComments(read('../../../apps/api/src/routes/index.ts'))
+    expect(routeIndex).toContain("prefix: '/api/tbox'")
+    expect(apiClientIndex).not.toContain('./endpoints/admin-business.js')
+    expect(apiClientIndex).not.toContain('./endpoints/misc.js')
+    expect(apiClientIndex).not.toContain('./endpoints/self-healing.js')
+    expect(apiClientIndex).not.toContain('./endpoints/exam-marking.js')
     const devEndpoints = stripComments(
       read('../../../packages/api-client/src/endpoints/developer.ts'),
     )
@@ -363,9 +363,6 @@ describe('G-962 批6 台账 AJ3 十条了结 + 客户端真路径不回潮', () 
     read('../../../scripts/data/api-routes-assumption-adjudications.json'),
   ) as { items: Array<{ leg: string; method: string; path: string }> }
   const keys = ledger.items.map((i) => `${i.leg}|${i.method}|${i.path}`)
-  const adminBusiness = stripComments(
-    read('../../../packages/api-client/src/endpoints/admin-business.ts'),
-  )
   const adminSystem = stripComments(
     read('../../../packages/api-client/src/endpoints/admin-system.ts'),
   )
@@ -391,10 +388,12 @@ describe('G-962 批6 台账 AJ3 十条了结 + 客户端真路径不回潮', () 
   })
 
   it('客户端真路径在位且旧路径不回潮', () => {
-    expect(adminBusiness).toContain('/api/members/by-id')
-    expect(adminBusiness).not.toContain('/api/admin/members/by-id')
-    expect(adminBusiness).toContain('/api/live/statistics')
-    expect(adminBusiness).not.toContain('/api/admin/live/statistics')
+    const memberRoutes = stripComments(read('../../../apps/api/src/routes/member.ts'))
+    expect(memberRoutes).toContain("'/members/by-id'")
+    expect(memberRoutes).not.toContain("'/api/admin/members/by-id'")
+    const liveRoutes = stripComments(read('../../../apps/api/src/routes/live.ts'))
+    expect(liveRoutes).toContain("'/live/statistics'")
+    expect(liveRoutes).not.toContain("'/api/admin/live/statistics'")
     expect(adminSystem).toContain('/api/users/${userId}/avatar')
     expect(adminSystem).not.toContain('/api/users/avatar')
     expect(business).toContain('/api/groups/${id}/members')

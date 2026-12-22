@@ -115,7 +115,6 @@ export * from './artifact'
 // 能力矩阵文字数据(由 scripts/gen-capability-docs.mjs 从 Web 端唯一源派生,供 RN 原生屏只读)
 export * from './data/capability-docs'
 export * from './constants'
-export * from './navigation/sidebar-nav'
 export * from './navigation/primary-nav'
 export * from './navigation/drawer-ui-contract'
 export * from './pay'

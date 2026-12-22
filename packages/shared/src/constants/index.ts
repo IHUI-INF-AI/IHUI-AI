@@ -11,7 +11,6 @@ export * from './error-codes'
 export * from './storage-keys'
 export * from './agent-platform'
 export * from './payment-codes'
-export * from './external-urls'
 export * from './default-avatar'
 // 圈子封面兜底唯一源（2026-12-22：社区广场/圈子广场/RN 同读，空封面回落站内默认图）
 export * from './circle-cover'

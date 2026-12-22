@@ -17,6 +17,9 @@
 // 该测试逐字解析本文件的 policy 矩阵与只读清单,与 Python 常量做集合相等断言,
 // 任一侧漂移即测试红。
 
+import type { ChatMode } from './spec.js';
+
+
 /**
  * 单个 ChatMode 的工具可用策略。
  * - 'all':      全工具开放(正常 tool loop)
@@ -24,6 +27,13 @@
  *               白名单外工具被幻觉调用时返回 errorCode=CHAT_MODE_TOOL_BLOCKED)
  * - 'none':     禁用全部工具(纯问答,不进 tool loop)
  */
+type ChatModeToolPolicy = 'all' | 'readonly' | 'none'
+
+interface ChatModeToolPolicyEntry {
+  allow: ChatModeToolPolicy
+  /** 中文语义说明(跨端文案/审计共用口径) */
+  description: string
+}
 
 /**
  * ChatMode → 工具策略矩阵(5 态全覆盖,新增 ChatMode 必须在此显式定档)。
@@ -35,14 +45,96 @@
  * - review: 只读审查,仅只读工具
  * - spec:   规格生成,产出文档型产物,全工具开放(既有语义未收窄)
  */
+export const CHAT_MODE_TOOL_POLICY: Record<ChatMode, ChatModeToolPolicyEntry> = {
+  ask: { allow: 'all', description: '问答:全工具开放,需要时调用工具作答' },
+  build: { allow: 'all', description: '构建执行:全工具开放' },
+  plan: { allow: 'readonly', description: '计划模式:仅只读工具,写/执行类拦截' },
+  review: { allow: 'readonly', description: '只读审查:仅只读工具,写/执行类拦截' },
+  spec: { allow: 'all', description: '规格生成:全工具开放' },
+}
 
 /**
  * 只读工具白名单快照(逐字镜像 apps/ai-service/app/services/plan_mode.py 的
  * READONLY_TOOLS,由 test_chat_mode_tool_gate.py 跨语言快照测试对账)。
  * 语义:仅读取/查询/分析/观察,不改写仓库、系统状态或产生副作用。
  */
+export const CHAT_MODE_READONLY_TOOLS: readonly string[] = [
+  // 内置元工具:查询上下文剩余 token,纯只读
+  'get_context_remaining',
+  // 文件读
+  'read_file',
+  // 工具输出工件续读(批次 2):只读本进程落盘的输出分页,无副作用
+  'read_tool_output',
+  'list_files',
+  'file_search',
+  // 代码分析
+  'search_codebase',
+  'analyze_code',
+  // 网络检索
+  'search_web',
+  'web_search',
+  'fetch_url',
+  // Firecrawl 网络抓取只读
+  'fetch_readable',
+  'map_site',
+  'crawl_site',
+  'extract_web',
+  // 知识/记忆
+  'knowledge_lookup',
+  'current_memory',
+  'available_skills',
+  // 压缩回捞(只读)
+  'context_recall',
+  // 文档/产物
+  'parse_document',
+  'generate_chart',
+  'summarize_artifacts',
+  // 视觉/截图
+  'screenshot_url',
+  'vision_analyze',
+  // 本地屏幕只读观察(2026-12-06,与 Python 侧同批对齐):截屏 + 活动窗口标题,
+  // 纯观察不改本地状态;剪贴板读取(clipboard_get)刻意不进(能读到密码类明文)。
+  'computer_screenshot_screen',
+  'computer_active_window',
+  // 浏览器观察类(只读)
+  'browser_screenshot',
+  'browser_scroll',
+  'browser_extract_dom',
+  'browser_navigate',
+  'browser_wait_for_element',
+  'browser_get_attribute',
+  'browser_hover',
+  'browser_select_option',
+  'browser_switch_tab',
+  'browser_close_tab',
+  // 运行时可观测 + 语言诊断(2026-11-08,均为只读)
+  'browser_console_messages',
+  'browser_network_requests',
+  'get_diagnostics',
+  // 连接器只读能力(2026-11-25):枚举 + list/search/fetch,handler 恒 confirm=False
+  'connector_capabilities',
+  'connector_call_read',
+  // Office/飞书只读工具(2026-12-04 与 Python READONLY_TOOLS 对齐):
+  // 读文档/读表格/查多维表/读 Excel/读 Word/读 PDF,全部只读、无写副作用。
+  'feishu_doc_read',
+  'feishu_sheet_info',
+  'feishu_sheet_read',
+  'feishu_bitable_query',
+  'excel_read',
+  'excel_aggregate',
+  'word_read',
+  'pdf_read',
+  'pdf_batch_read',
+  // 财务纯计算(2026-12-06,与 Python 侧同批对齐):只读入参、输出明细到工件目录,
+  // 不改业务状态;同族的 ai_tax_filing / finance_ledger_ops 是写面,不在此表。
+  'social_insurance_calc',
+  'special_deduction_calc',
+]
+
+
 
 /** 未知 mode(如历史入参脏值)按 build 全开放处理,与 llm.py _resolve_chat_mode 返回 None 的兜底一致。 */
+
 
 /**
  * 按 ChatMode 过滤工具名列表(前端 UI 可用性判定 / 契约展示用)。
@@ -50,4 +142,3 @@
  */
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-export {};

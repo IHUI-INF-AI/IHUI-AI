@@ -27,7 +27,6 @@ export * from './tool-call-args'
 export * from './content-equal'
 // G-11 a 格(2026-10-26 立)「一条正文是否就是控制命令」判定本体唯一实现:判据在这份、
 // 名单由各端注入(同 app-control-intent 的工厂/DI 纪律)。端内不得再抄第二份形态判定。
-export * from './control-command-text'
 // G-1113920(2026-10-11 立)在线/离线判据的唯一真相源:档位、阈值语义与横幅映射只许这一份,
 // 各端只注入 adapter(怎么探)。端内再抄一份 `if (失败) 离线` 就是把"服务器没答"读成"设备没网"。
 export * from './connectivity'

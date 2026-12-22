@@ -69,7 +69,6 @@ export * from './refund-audit.js'
 export * from './customer-service.js'
 export * from './tenant.js'
 export * from './tenant-platform-apps.js'
-export * from './connector-instances.js'
 export * from './ai-cost.js'
 export * from './ai-feed.js'
 export * from './ai-education.js'
@@ -116,7 +115,6 @@ export * from './zhs-full.js'
 export * from './live-extended.js'
 export * from './relation-tables.js'
 export * from './upload-sessions.js'
-export * from './auth-identity.js'
 export * from './education-platform.js'
 export * from './demand-square.js'
 export * from './faq.js'
@@ -178,7 +176,6 @@ export * from './llm-call-logs.js'
 export * from './wechat-pay-contracts.js'
 export * from './knowledge-rag.js'
 // 知识图谱(2026-07-21 新增,G5 任务:LLM NER 抽取 + 关系存储 + 前端可视化)
-export * from './knowledge-graph.js'
 export * from './crew.js'
 export * from './oauth-private-keys.js'
 export * from './search-contents.js'
@@ -189,7 +186,6 @@ export * from './agent-billings.js'
 // 27 张 D 盘表补迁移（2026-07-19）
 // 5 个 supplement 文件，共 17 张新表 + 10 张已在其他文件迁移（live-extended.ts 3 / learn-extended.ts 1 / learn-extra-extended.ts 1 / relation-tables.ts 5）
 export * from './social-supplement.js'
-export * from './live-supplement.js'
 export * from './resource-download.js'
 export * from './admin-extended.js'
 export * from './workspace-permissions.js'
@@ -212,9 +208,6 @@ export * from './plugin-events.js'
 //   题库知识点 1 表(t_knowledge_point;其余 5 表已等价于 examQuestions/examChapters/examChapterSections/examRecords)
 //   课程推荐 2 表(t_course_recommend/t_course_recommend_log)
 //   课程核心三表(t_lesson/t_lesson_chapter/t_lesson_chapter_section)已等价于 learn.ts 的 lessons/lessonChapters/lessonChapterSections,无需补建
-export * from './school-org-supplement.js'
-export * from './question-bank-supplement.js'
-export * from './course-recommend-supplement.js'
 // 四层记忆 + Dream 梦境系统(2026-07-22 立,遵循统一工程规范)
 export * from './memory.js'
 // 代码库语义索引(2026-07-22 新增,AST 切片 + pgvector 向量检索)
@@ -262,7 +255,6 @@ export * from './api-key-shares.js'
 // 网关用户会话历史(2026-08-01 立,P0-32 conversation_id 关联 + 消息列表 + 归属隔离)
 export * from './relay-conversations.js'
 // AI 模型同步日志表(2026-07-31 立,P0 ModelSyncService 持久化:每次同步结果入库,供 admin 历史查询)
-export * from './ai-model-sync-log.js'
 // IM 多平台远程连接控制(2026-07-31 立,P0 16 平台适配器配置 + 消息历史)
 export * from './im-adapters.js'
 // 微信智联(2026-11-23 立):账号/会话/消息/分析/动作审计五表
@@ -310,7 +302,6 @@ export * from './backup-jobs.js'
 // 这些表由 apps/ai-service(Python)或 apps/api(TS)以 raw SQL 读写,属项目自有表
 export * from './ab-tests.js'
 export * from './agent-state.js'
-export * from './test-verify-code-bypass.js'
 export * from './patrol.js'
 // 运营控制台模块(2026-09-17 立,4-4-12):lottery/points-mall/promotion-rules/tax
 export * from './admin-console.js'
@@ -339,7 +330,6 @@ export * from './chat-voice-notes.js'
 export * from './play-testers.js'
 // D77 对话流业务表单应答落库(2026-10-20):request_id 主键即幂等锚点;
 // 归属判定排在写入之前的结算闸门里,本表不再抄一份身份列。
-export * from './chat-form-responses.js'
 // D125 多用户协作会话(2026-10-23,设计稿 docs/d125-session-collab-design.md):
 // 邀请/协作关系(tier 取 workspace-permissions 四档 wire)+ 逐消息评论。
 export * from './chat-collab.js'
@@ -404,11 +394,8 @@ export * from './gen-app.js'
 // 个人中枢(2026-11-30 立,个人智能体批次 0):work_items 用户面投影 / cloud_machines 云工作机登记 /
 // hub_subscriptions 订阅规则。三张表只落结构与词表,判定仍在 super-agent 引擎,不在此另立真相源。
 export * from './work-items.js'
-export * from './cloud-machines.js'
-export * from './hub-subscriptions.js'
 // 批次 0.5(2026-11-30):把 Python 侧裸 DDL 建出来的 work_admission_tickets 收编进账本。
 // 形状以 apps/ai-service/app/services/work_admission.py 的 _CREATE_TICKETS 为准,两边必须一致。
-export * from './work-admission-tickets.js'
 // 免费额度雷达(2026-11-30):信源/线索/上架条目/领取记录/收集册
 export * from './free-tokens.js'
 // 抖音本人账号每日快照(2026-12-05):作品数/互动数按天留一行,供发布平台画趋势
