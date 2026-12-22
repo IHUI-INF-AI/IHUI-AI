@@ -28,6 +28,7 @@ import type {
   MasterReportSuggesting,
 } from '@ihui/shared/master'
 import type { MasterRequest } from './master-chat-types'
+import { useMasterT } from './master-i18n'
 
 interface MasterReportExecuteResult {
   ok: boolean
@@ -81,6 +82,7 @@ export function useMasterReports({
   enabled = true,
   pollMs = 60_000,
 }: UseMasterReportsOptions): MasterReportsState {
+  const t = useMasterT()
   const [total, setTotal] = useState(0)
   const [unread, setUnread] = useState(0)
   const [execution, setExecution] = useState<MasterReportExecutionBudget | null>(null)
@@ -130,7 +132,7 @@ export function useMasterReports({
         `/api/master/chat/reports?limit=${reportLimitRef.current}`,
       )
       if (!res.success || !res.data) {
-        return { success: false, error: res.message || '值班汇报暂时读不出来' }
+        return { success: false, error: res.message || t('master.reports.hook.readFailed') }
       }
       const payload = res.data
       if (aliveRef.current) {
@@ -145,10 +147,10 @@ export function useMasterReports({
     } catch (err) {
       return {
         success: false,
-        error: err instanceof Error && err.message ? err.message : '值班汇报暂时读不出来',
+        error: err instanceof Error && err.message ? err.message : t('master.reports.hook.readFailed'),
       }
     }
-  }, [])
+  }, [t])
 
   const paged = usePaginatedList<MasterReportItem>(fetchReports, REPORT_PAGE_SIZE, {
     dedupeBy: (item) => item.id,
@@ -185,7 +187,7 @@ export function useMasterReports({
         method: 'POST',
       })
       if (!res.success) {
-        if (aliveRef.current) setActionError(res.message || '没标成已读，稍后再试一次')
+        if (aliveRef.current) setActionError(res.message || t('master.reports.hook.markReadFailed'))
         return false
       }
       if (aliveRef.current) setUnread(0)
@@ -194,19 +196,19 @@ export function useMasterReports({
     } catch (err) {
       if (aliveRef.current) {
         setActionError(
-          err instanceof Error && err.message ? err.message : '没标成已读，稍后再试一次',
+          err instanceof Error && err.message ? err.message : t('master.reports.hook.markReadFailed'),
         )
       }
       return false
     } finally {
       if (aliveRef.current) setMarking(false)
     }
-  }, [marking, refresh])
+  }, [marking, refresh, t])
 
   const executeReport = useCallback(
     async (reportId: string): Promise<MasterReportExecuteResult> => {
       const req = requestRef.current
-      if (!req || executingId) return { ok: false, message: '总管手头还有一条在排队，稍等一下' }
+      if (!req || executingId) return { ok: false, message: t('master.reports.hook.executeBusy') }
       setExecutingId(reportId)
       try {
         const res = await req<{ queued?: boolean; reason?: string; remaining?: number }>(
@@ -218,41 +220,41 @@ export function useMasterReports({
           },
         )
         if (!res.success) {
-          return { ok: false, message: res.message || '没交给总管执行，稍后再试一次' }
+          return { ok: false, message: res.message || t('master.reports.hook.executeFailed') }
         }
         refresh()
         const remaining = Number.isFinite(Number(res.data?.remaining))
           ? Math.max(0, Number(res.data?.remaining))
           : 0
         if (res.data?.queued === false && res.data?.reason === 'running') {
-          return { ok: true, message: '总管正在执行这条建议，完成后结果会出现在值班汇报里' }
+          return { ok: true, message: t('master.reports.hook.executeRunning') }
         }
         return {
           ok: true,
-          message: `已交给总管执行，完成后结果会出现在值班汇报里（今天还能执行 ${remaining} 次）`,
+          message: t('master.reports.hook.executeQueued', { remaining }),
         }
       } catch (err) {
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : '没交给总管执行，稍后再试一次',
+            err instanceof Error && err.message ? err.message : t('master.reports.hook.executeFailed'),
         }
       } finally {
         if (aliveRef.current) setExecutingId(null)
       }
     },
-    [executingId, refresh],
+    [executingId, refresh, t],
   )
 
   const executeReports = useCallback(
     async (reportIds: string[]): Promise<MasterReportBatchExecuteOutcome> => {
       const req = requestRef.current
       if (!req || batchExecuting) {
-        return { ok: false, message: '总管手头还有一批在排队，稍等一下', result: null }
+        return { ok: false, message: t('master.reports.hook.batchExecuteBusy'), result: null }
       }
       const ids = Array.from(new Set(reportIds.map((id) => id.trim()).filter(Boolean)))
       if (ids.length === 0) {
-        return { ok: false, message: '没有待执行的总管跟进建议', result: null }
+        return { ok: false, message: t('master.reports.hook.batchExecuteEmpty'), result: null }
       }
       setBatchExecuting(true)
       try {
@@ -267,7 +269,7 @@ export function useMasterReports({
         if (!res.success || !res.data) {
           return {
             ok: false,
-            message: res.message || '没交给总管执行，稍后再试一次',
+            message: res.message || t('master.reports.hook.executeFailed'),
             result: null,
           }
         }
@@ -281,25 +283,25 @@ export function useMasterReports({
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : '没交给总管执行，稍后再试一次',
+            err instanceof Error && err.message ? err.message : t('master.reports.hook.executeFailed'),
           result: null,
         }
       } finally {
         if (aliveRef.current) setBatchExecuting(false)
       }
     },
-    [batchExecuting, refresh],
+    [batchExecuting, refresh, t],
   )
 
   const requestFollowups = useCallback(
     async (reportIds: string[]): Promise<MasterReportBatchFollowupOutcome> => {
       const req = requestRef.current
       if (!req || batchFollowupExecuting) {
-        return { ok: false, message: '总管手头还有一批在支招，稍等一下', result: null }
+        return { ok: false, message: t('master.reports.hook.batchFollowupBusy'), result: null }
       }
       const ids = Array.from(new Set(reportIds.map((id) => id.trim()).filter(Boolean)))
       if (ids.length === 0) {
-        return { ok: false, message: '没有需要请总管支招的值班汇报', result: null }
+        return { ok: false, message: t('master.reports.hook.batchFollowupEmpty'), result: null }
       }
       setBatchFollowupExecuting(true)
       try {
@@ -314,7 +316,7 @@ export function useMasterReports({
         if (!res.success || !res.data) {
           return {
             ok: false,
-            message: res.message || '没请到总管支招，稍后再试一次',
+            message: res.message || t('master.reports.hook.followupFailed'),
             result: null,
           }
         }
@@ -328,20 +330,20 @@ export function useMasterReports({
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : '没请到总管支招，稍后再试一次',
+            err instanceof Error && err.message ? err.message : t('master.reports.hook.followupFailed'),
           result: null,
         }
       } finally {
         if (aliveRef.current) setBatchFollowupExecuting(false)
       }
     },
-    [batchFollowupExecuting, refresh],
+    [batchFollowupExecuting, refresh, t],
   )
 
   const requestFollowup = useCallback(
     async (reportId: string): Promise<MasterReportExecuteResult> => {
       const req = requestRef.current
-      if (!req || followupId) return { ok: false, message: '总管正在给上一条支招，稍等一下' }
+      if (!req || followupId) return { ok: false, message: t('master.reports.hook.followupBusy') }
       setFollowupId(reportId)
       try {
         const res = await req<{ queued?: boolean; reason?: string }>(
@@ -353,27 +355,27 @@ export function useMasterReports({
           },
         )
         if (!res.success) {
-          return { ok: false, message: res.message || '没请到总管支招，稍后再试一次' }
+          return { ok: false, message: res.message || t('master.reports.hook.followupFailed') }
         }
         refresh()
         if (res.data?.queued === false && res.data?.reason === 'running') {
-          return { ok: true, message: '总管正在为这条汇报支招，稍等片刻看新的值班汇报' }
+          return { ok: true, message: t('master.reports.hook.followupRunning') }
         }
         return {
           ok: true,
-          message: '已请总管支招，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行',
+          message: t('master.reports.hook.followupQueued'),
         }
       } catch (err) {
         return {
           ok: false,
           message:
-            err instanceof Error && err.message ? err.message : '没请到总管支招，稍后再试一次',
+            err instanceof Error && err.message ? err.message : t('master.reports.hook.followupFailed'),
         }
       } finally {
         if (aliveRef.current) setFollowupId(null)
       }
     },
-    [followupId, refresh],
+    [followupId, refresh, t],
   )
 
   return {

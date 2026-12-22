@@ -17,7 +17,6 @@ import {
   REPORT_FILTERS,
   REPORT_FOLLOWUP_BATCH_LIMIT,
   REPORT_GROUP_PAGE_SIZE,
-  REPORT_INBOX_TITLE,
   buildReportBriefing,
   buildReportDigest,
   buildReportShareText,
@@ -62,6 +61,7 @@ import type {
 import { formatRunTime } from './master-org-meta'
 import { ErrorState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
+import { useMasterT } from './master-i18n'
 
 interface BatchReceiptState {
   summary: string
@@ -126,7 +126,7 @@ export function MasterReportsSheet({
   colorScheme = 'light',
   onLoadMore,
   onOpenHistory,
-  titleLabel = REPORT_INBOX_TITLE,
+  titleLabel,
 }: {
   open: boolean
   onClose: () => void
@@ -161,6 +161,7 @@ export function MasterReportsSheet({
   onOpenHistory?: () => void
   titleLabel?: string
 }) {
+  const t = useMasterT()
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
   const [expandedLimit, setExpandedLimit] = useState(REPORT_GROUP_PAGE_SIZE)
   const [filter, setFilter] = useState<ReportFilter>('all')
@@ -366,11 +367,11 @@ export function MasterReportsSheet({
       const ok = await onCopyBriefing(text)
       setExecuteNotice(
         ok
-          ? { ok: true, text: '今日简报已复制，可以直接粘贴到微信、飞书或日报里。' }
-          : { ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' },
+          ? { ok: true, text: t('master.reports.copiedBriefing') }
+          : { ok: false, text: t('master.reports.copyFailed') },
       )
     } catch {
-      setExecuteNotice({ ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' })
+      setExecuteNotice({ ok: false, text: t('master.reports.copyFailed') })
     }
   }
 
@@ -381,11 +382,11 @@ export function MasterReportsSheet({
       const ok = await onCopyReport(text)
       setExecuteNotice(
         ok
-          ? { ok: true, text: '这条汇报已复制，可以直接粘贴发给同事或贴进工单里。' }
-          : { ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' },
+          ? { ok: true, text: t('master.reports.copiedReport') }
+          : { ok: false, text: t('master.reports.copyFailed') },
       )
     } catch {
-      setExecuteNotice({ ok: false, text: '没复制成，请稍后再试或打开完整记录手动复制。' })
+      setExecuteNotice({ ok: false, text: t('master.reports.copyFailed') })
     }
   }
 
@@ -401,7 +402,7 @@ export function MasterReportsSheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭值班汇报"
+        accessibilityLabel={t('master.reports.closeSheetA11y')}
       />
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
@@ -414,7 +415,7 @@ export function MasterReportsSheet({
             }}
           >
             <Inbox size={ICON_SIZES.md} color={tk.text.secondary} />
-            <Text style={styles.sheetTitle}>{titleLabel}</Text>
+            <Text style={styles.sheetTitle}>{titleLabel ?? t('master.reports.title')}</Text>
             {unread > 0 ? (
               <View style={styles.moreRowBadge}>
                 <Text style={styles.moreRowBadgeText}>{unread > 99 ? '99+' : String(unread)}</Text>
@@ -426,10 +427,10 @@ export function MasterReportsSheet({
               style={styles.headerAction}
               onPress={() => void handleCopyBriefing()}
               accessibilityRole="button"
-              accessibilityLabel="复制简报"
+              accessibilityLabel={t('master.reports.copyBriefingA11y')}
             >
               <Copy size={ICON_SIZES.md} color={tk.text.secondary} />
-              <Text style={styles.headerActionText}>复制</Text>
+              <Text style={styles.headerActionText}>{t('master.reports.copy')}</Text>
             </Tappable>
           ) : null}
           {onRefresh ? (
@@ -438,22 +439,22 @@ export function MasterReportsSheet({
               size="icon-sm"
               onPress={onRefresh}
               disabled={loading || refreshing}
-              accessibilityLabel="刷新值班汇报"
+              accessibilityLabel={t('master.reports.refreshA11y')}
             >
               <RefreshCw size={ICON_SIZES.md} color={tk.text.secondary} />
             </Button>
           ) : null}
-          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
+          <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
 
         {errorText ? (
           hasItems ? (
-            <ErrorToast message={`读取失败：${errorText}`} />
+            <ErrorToast message={t('master.reports.loadFailed', { error: errorText })} />
           ) : (
             <ErrorState
-              message={`读取失败：${errorText}`}
+              message={t('master.reports.loadFailed', { error: errorText })}
               onRetry={onRefresh}
-              retryLabel="重试"
+              retryLabel={t('common.retry')}
               colorScheme={colorScheme}
               dense
             />
@@ -466,12 +467,10 @@ export function MasterReportsSheet({
         ) : null}
         {executeNotice && !executeNotice.ok ? <ErrorToast message={executeNotice.text} /> : null}
         {!errorText && loading && !hasItems ? (
-          <Text style={styles.reportBodyHint}>正在读取…</Text>
+          <Text style={styles.reportBodyHint}>{t('master.reports.loading')}</Text>
         ) : null}
         {!errorText && !loading && !hasItems ? (
-          <Text style={styles.reportBodyHint}>
-            还没有值班回报。开启 7×24 常驻或定时任务后，每一轮结果都会记在这里。
-          </Text>
+          <Text style={styles.reportBodyHint}>{t('master.reports.empty')}</Text>
         ) : null}
 
         {hasItems ? (
@@ -479,22 +478,22 @@ export function MasterReportsSheet({
             <View style={styles.reportSummary}>
               <Text style={styles.reportSummaryStrong}>
                 {partial
-                  ? `最近 ${fullDigest.total} 条里今日 ${fullDigest.todayTotal} 轮`
-                  : `今日 ${fullDigest.todayTotal} 轮`}
+                  ? t('master.reports.summaryPartialRecent', { shown: fullDigest.total, today: fullDigest.todayTotal })
+                  : t('master.reports.summaryToday', { today: fullDigest.todayTotal })}
               </Text>
-              <Text style={styles.reportSummaryText}>{`成功 ${fullDigest.todayOk}`}</Text>
+              <Text style={styles.reportSummaryText}>{t('master.reports.summarySuccess', { ok: fullDigest.todayOk })}</Text>
               {/* error-presentation-exempt: 报告摘要中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
               <Text
                 style={
                   fullDigest.todayFailed > 0 ? styles.reportSummaryDanger : styles.reportSummaryText
                 }
               >
-                {`没跑成 ${fullDigest.todayFailed}`}
+                {t('master.reports.summaryFailed', { failed: fullDigest.todayFailed })}
               </Text>
-              <Text style={styles.reportSummaryText}>{`累计 ${totalCount} 条`}</Text>
+              <Text style={styles.reportSummaryText}>{t('master.reports.summaryCumulative', { total: totalCount })}</Text>
               {execution ? (
                 <Text style={styles.reportSummaryText}>
-                  {`今日执行剩余 ${execution.remaining}/${execution.dailyLimit}`}
+                  {t('master.reports.summaryRemaining', { remaining: execution.remaining, limit: execution.dailyLimit })}
                 </Text>
               ) : null}
             </View>
@@ -503,8 +502,8 @@ export function MasterReportsSheet({
               <SearchInput
                 value={search}
                 onChangeText={setSearch}
-                placeholder="搜索汇报，多个关键词用空格分隔"
-                accessibilityLabel="搜索值班汇报"
+                placeholder={t('master.reports.searchPlaceholder')}
+                accessibilityLabel={t('master.reports.searchA11y')}
                 voiceEnabled={false}
                 colorScheme={colorScheme}
               />
@@ -513,6 +512,7 @@ export function MasterReportsSheet({
             <View style={styles.reportFilterRow}>
               {REPORT_FILTERS.map((option) => {
                 const count = filterCounts[option.value]
+                const optionLabel = t(`master.reports.filter.${option.value}`)
                 return (
                   <OptionChip
                     key={option.value}
@@ -522,8 +522,8 @@ export function MasterReportsSheet({
                       setFilter(option.value)
                       setExpandedKey(null)
                     }}
-                    accessibilityLabel={`${option.label}，${count} 条`}
-                    label={`${option.label} ${count}`}
+                    accessibilityLabel={t('master.reports.filterChipA11y', { label: optionLabel, count })}
+                    label={`${optionLabel} ${count}`}
                     variant="outline"
                     palette={chipPalette}
                   />
@@ -543,11 +543,11 @@ export function MasterReportsSheet({
                     !onRequestFollowups
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`一键处理待办 ${batchTargets.length + batchFollowupTargets.length} 条`}
+                  accessibilityLabel={t('master.reports.handleAllA11y', { count: batchTargets.length + batchFollowupTargets.length })}
                 >
                   {autoHandling
-                    ? '正在一键处理…'
-                    : `一键处理待办 ${batchTargets.length + batchFollowupTargets.length}`}
+                    ? t('master.reports.handleAllBusy')
+                    : t('master.reports.handleAll', { count: batchTargets.length + batchFollowupTargets.length })}
                 </Button>
               ) : null}
               {batchTargets.length > 0 ? (
@@ -557,9 +557,11 @@ export function MasterReportsSheet({
                                     onPress={() => void handleExecuteBatch()}
                   disabled={batchExecuting || autoHandling || !onExecuteBatch}
                   accessibilityRole="button"
-                  accessibilityLabel={`批量交给总管 ${batchTargets.length} 条`}
+                  accessibilityLabel={t('master.reports.executeBatchA11y', { count: batchTargets.length })}
                 >
-                  {batchExecuting ? '正在批量交给总管…' : `批量交给总管 ${batchTargets.length}`}
+                  {batchExecuting
+                    ? t('master.reports.executeBatchBusy')
+                    : t('master.reports.executeBatch', { count: batchTargets.length })}
                 </Button>
               ) : null}
               {batchFollowupTargets.length > 0 ? (
@@ -574,11 +576,11 @@ export function MasterReportsSheet({
                     !onRequestFollowups
                   }
                   accessibilityRole="button"
-                  accessibilityLabel={`批量支招 ${batchFollowupTargets.length} 条`}
+                  accessibilityLabel={t('master.reports.followupBatchA11y', { count: batchFollowupTargets.length })}
                 >
                   {batchFollowupExecuting
-                    ? '正在批量支招…'
-                    : `批量支招 ${batchFollowupTargets.length}`}
+                    ? t('master.reports.followupBatchBusy')
+                    : t('master.reports.followupBatch', { count: batchFollowupTargets.length })}
                 </Button>
               ) : null}
             </View>
@@ -586,7 +588,7 @@ export function MasterReportsSheet({
             {suggestingByReport.size > 0 ? (
               <View style={styles.reportSuggestingNotice}>
                 <Text style={styles.reportSuggestingText} accessibilityRole="text">
-                  {`总管正在为 ${suggestingByReport.size} 条汇报支招，想好后会自动刷新并生成「总管跟进」建议。`}
+                  {t('master.reports.suggestingNotice', { count: suggestingByReport.size })}
                 </Text>
               </View>
             ) : null}
@@ -595,15 +597,15 @@ export function MasterReportsSheet({
               <View style={styles.reportBatchNotice}>
                 <View style={styles.reportBatchNoticeHead}>
                   <Text style={styles.reportBatchNoticeTitle}>
-                    {`批量回执 · ${batchReceipt.summary}`}
+                    {t('master.reports.batchReceiptTitle', { summary: batchReceipt.summary })}
                   </Text>
                   <Tappable
                     style={styles.reportBatchNoticeClose}
                     onPress={() => setBatchReceipt(null)}
                     accessibilityRole="button"
-                    accessibilityLabel="收起批量回执"
+                    accessibilityLabel={t('master.reports.collapseBatchA11y')}
                   >
-                    <Text style={styles.reportBatchNoticeCloseText}>收起</Text>
+                    <Text style={styles.reportBatchNoticeCloseText}>{t('master.reports.collapse')}</Text>
                   </Tappable>
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
@@ -614,11 +616,11 @@ export function MasterReportsSheet({
                           line.queued ? styles.reportItemStatusOk : styles.reportItemStatusDanger
                         }
                       >
-                        {line.queued ? '已排队' : '跳过'}
+                        {line.queued ? t('master.reports.queued') : t('master.reports.skipped')}
                       </Text>
                       {line.queued
                         ? ` ${line.title}`
-                        : ` ${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                        : ` ${t('master.reports.skipLineReason', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason) })}`}
                     </Text>
                   ))}
                 </ScrollView>
@@ -629,15 +631,15 @@ export function MasterReportsSheet({
               <View style={styles.reportBatchNotice}>
                 <View style={styles.reportBatchNoticeHead}>
                   <Text style={styles.reportBatchNoticeTitle}>
-                    {`支招回执 · ${followupReceipt.summary}`}
+                    {t('master.reports.followupReceiptTitle', { summary: followupReceipt.summary })}
                   </Text>
                   <Tappable
                     style={styles.reportBatchNoticeClose}
                     onPress={() => setFollowupReceipt(null)}
                     accessibilityRole="button"
-                    accessibilityLabel="收起支招回执"
+                    accessibilityLabel={t('master.reports.collapseFollowupA11y')}
                   >
-                    <Text style={styles.reportBatchNoticeCloseText}>收起</Text>
+                    <Text style={styles.reportBatchNoticeCloseText}>{t('master.reports.collapse')}</Text>
                   </Tappable>
                 </View>
                 <ScrollView style={styles.reportBatchReceiptScroll}>
@@ -648,11 +650,11 @@ export function MasterReportsSheet({
                           line.queued ? styles.reportItemStatusOk : styles.reportItemStatusDanger
                         }
                       >
-                        {line.queued ? '已排队' : '跳过'}
+                        {line.queued ? t('master.reports.queued') : t('master.reports.skipped')}
                       </Text>
                       {line.queued
                         ? ` ${line.title}`
-                        : ` ${line.title}：${reportBatchSkipReasonLabel(line.reason)}`}
+                        : ` ${t('master.reports.skipLineReason', { title: line.title, reason: reportBatchSkipReasonLabel(line.reason) })}`}
                     </Text>
                   ))}
                 </ScrollView>
@@ -663,8 +665,8 @@ export function MasterReportsSheet({
               <View style={styles.reportFilterEmptyBox}>
                 <Text style={styles.reportFilterEmpty}>
                   {trimmedSearch
-                    ? `没有找到匹配「${trimmedSearch}」的值班汇报，换个关键词，或加载更早的历史再找找。`
-                    : '这个筛选下没有值班汇报，切回「全部」看看。'}
+                    ? t('master.reports.emptySearch', { query: trimmedSearch })
+                    : t('master.reports.emptyFilter')}
                 </Text>
                 {trimmedSearch ? (
                   <Button
@@ -675,9 +677,9 @@ export function MasterReportsSheet({
                       setExpandedKey(null)
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel="清空搜索"
+                    accessibilityLabel={t('master.reports.clearSearch')}
                   >
-                    清空搜索
+                    {t('master.reports.clearSearch')}
                   </Button>
                 ) : filter !== 'all' ? (
                   <Button
@@ -688,9 +690,9 @@ export function MasterReportsSheet({
                       setExpandedKey(null)
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel="切回全部"
+                    accessibilityLabel={t('master.reports.backToAllA11y')}
                   >
-                    切回「全部」
+                    {t('master.reports.backToAll')}
                   </Button>
                 ) : null}
               </View>
@@ -735,9 +737,13 @@ export function MasterReportsSheet({
                         </View>
                         {/* error-presentation-exempt: 报告分组中的今日未跑成轮数统计，属于统计数值而非请求提示 */}
                         <Text style={styles.reportGroupMeta}>
-                          {`今日 ${group.todayTotal} 轮${
-                            group.todayFailed > 0 ? ` · 没跑成 ${group.todayFailed}` : ''
-                          } · 累计 ${group.total} 轮`}
+                          {group.todayFailed > 0
+                            ? t('master.reports.groupMetaWithFailed', {
+                                today: group.todayTotal,
+                                failed: group.todayFailed,
+                                total: group.total,
+                              })
+                            : t('master.reports.groupMeta', { today: group.todayTotal, total: group.total })}
                         </Text>
                         <View style={styles.reportLatestRow}>
                           <View
@@ -811,7 +817,7 @@ export function MasterReportsSheet({
                                 </Text>
                                 {resolvedIds.has(item.id) ? (
                                   <Text style={styles.reportItemSummary}>
-                                    总管跟进建议已执行成功，这条已跟进解决。
+                                    {t('master.reports.resolved')}
                                   </Text>
                                 ) : null}
                                 {showsReportDetail(item) && item.detail ? (
@@ -832,34 +838,36 @@ export function MasterReportsSheet({
                                     accessibilityRole="button"
                                     accessibilityLabel={
                                       running
-                                        ? `总管执行中：${item.title}`
+                                        ? t('master.reports.execRunningA11y', { title: item.title })
                                         : executed
-                                          ? `总管已执行：${item.title}`
+                                          ? t('master.reports.execDoneA11y', { title: item.title })
                                           : failedReason
-                                            ? `再让总管试一次：${item.title}`
-                                            : `交给总管执行：${item.title}`
+                                            ? t('master.reports.execRetryA11y', { title: item.title })
+                                            : t('master.reports.execA11y', { title: item.title })
                                     }
                                   >
                                     {executingId === item.id
-                                      ? '正在交给总管…'
+                                      ? t('master.reports.execSending')
                                       : liveRunning
-                                        ? '总管执行中…'
+                                        ? t('master.reports.execRunning')
                                         : executed
-                                          ? '总管已执行'
+                                          ? t('master.reports.execDone')
                                           : failedReason
-                                            ? '再让总管试一次'
-                                            : '交给总管执行'}
+                                            ? t('master.reports.execRetry')
+                                            : t('master.reports.exec')}
                                   </Button>
                                 ) : null}
                                 {isExecutableReport(item) && liveRunning ? (
                                   <Text style={styles.reportItemSummary}>
-                                    {`总管正在后台执行这条建议${elapsed ? `（${elapsed}）` : ''}，完成后结果会自动出现在这里。`}
+                                    {t('master.reports.runningNotice', {
+                                      elapsed: elapsed ? t('master.reports.elapsedParen', { elapsed }) : '',
+                                    })}
                                   </Text>
                                 ) : null}
                                 {isExecutableReport(item) && failedReason ? (
                                   /* error-presentation-exempt: 总管报告单条执行记录里的历史失败原因，属于运行记录详情数据 */
                                   <Text style={styles.reportItemIssueText}>
-                                    {`上次执行没跑成：${failedReason}`}
+                                    {t('master.reports.lastFailed', { reason: failedReason })}
                                   </Text>
                                 ) : null}
                                 {isExecutableReport(item) && attempts.length > 0 ? (
@@ -874,8 +882,8 @@ export function MasterReportsSheet({
                                                 ? styles.reportItemStatusOk
                                                 : styles.reportItemStatusDanger
                                             }
-                                          >{`第 ${index + 1} 次 ${reportStatusLabel(attempt.ok)}`}</Text>
-                                          {`${duration ? ` · 用时 ${duration}` : ''}${
+                                          >{t('master.reports.attemptIndex', { index: index + 1, status: reportStatusLabel(attempt.ok) })}</Text>
+                                          {`${duration ? t('master.reports.attemptDuration', { duration }) : ''}${
                                             attempt.createdAt
                                               ? ` · ${formatRunTime(attempt.createdAt)}`
                                               : ''
@@ -894,22 +902,26 @@ export function MasterReportsSheet({
                                     accessibilityRole="button"
                                     accessibilityLabel={
                                       followupId === item.id || liveSuggestingRunning
-                                        ? `总管支招中：${item.title}`
+                                        ? t('master.reports.followupRunningA11y', { title: item.title })
                                         : suggested
-                                          ? `总管已支招：${item.title}`
-                                          : `请总管支招：${item.title}`
+                                          ? t('master.reports.followupDoneA11y', { title: item.title })
+                                          : t('master.reports.followupAskA11y', { title: item.title })
                                     }
                                   >
                                     {followupId === item.id || liveSuggestingRunning
-                                      ? '总管支招中…'
+                                      ? t('master.reports.followupRunning')
                                       : suggested
-                                        ? '总管已支招'
-                                        : '请总管支招'}
+                                        ? t('master.reports.followupDone')
+                                        : t('master.reports.followupAsk')}
                                   </Button>
                                 ) : null}
                                 {canRequestReportFollowup(item) && liveSuggestingRunning ? (
                                   <Text style={styles.reportItemSummary}>
-                                    {`总管正在为这条汇报支招${suggestionElapsed ? `（${suggestionElapsed}）` : ''}，想好后会生成新的「总管跟进」建议。`}
+                                    {t('master.reports.suggestingItemNotice', {
+                                      elapsed: suggestionElapsed
+                                        ? t('master.reports.elapsedParen', { elapsed: suggestionElapsed })
+                                        : '',
+                                    })}
                                   </Text>
                                 ) : null}
                                 {onCopyReport ? (
@@ -918,9 +930,9 @@ export function MasterReportsSheet({
                                     size="mini"
                                     onPress={() => void handleCopyReport(item)}
                                     accessibilityRole="button"
-                                    accessibilityLabel={`复制这条汇报：${item.title}`}
+                                    accessibilityLabel={t('master.reports.copyReportA11y', { title: item.title })}
                                   >
-                                    复制这条
+                                    {t('master.reports.copyThis')}
                                   </Button>
                                 ) : null}
                               </View>
@@ -939,9 +951,9 @@ export function MasterReportsSheet({
                               )
                             }
                             accessibilityRole="button"
-                            accessibilityLabel={`再显示更多，还有 ${group.items.length - recent.length} 条`}
+                            accessibilityLabel={t('master.reports.moreA11y', { count: group.items.length - recent.length })}
                           >
-                            {`再显示更多（还有 ${group.items.length - recent.length} 条）`}
+                            {t('master.reports.more', { count: group.items.length - recent.length })}
                           </Button>
                         </View>
                       ) : null}
@@ -954,10 +966,10 @@ export function MasterReportsSheet({
             <View style={styles.reportFooter}>
               <Text style={styles.reportFooterHint}>
                 {hasMore
-                  ? `已展示最近 ${items.length} 条 / 共 ${total} 条`
+                  ? t('master.reports.footerHasMore', { shown: items.length, total })
                   : filter === 'all'
-                    ? `只展示最近 ${items.length} 条`
-                    : `当前筛选 ${filteredItems.length} 条 · 共最近 ${items.length} 条`}
+                    ? t('master.reports.footerOnlyRecent', { shown: items.length })
+                    : t('master.reports.footerFiltered', { shown: filteredItems.length, total: items.length })}
               </Text>
               <View style={styles.reportActionRow}>
                 {hasMore && onLoadMore ? (
@@ -969,14 +981,14 @@ export function MasterReportsSheet({
                     accessibilityRole="button"
                     accessibilityLabel={
                       loadingMore
-                        ? '正在加载更早的汇报'
-                        : `加载更早的汇报，还有 ${Math.max(0, total - items.length)} 条`
+                        ? t('master.reports.loadingEarlierA11y')
+                        : t('master.reports.loadEarlierA11y', { count: Math.max(0, total - items.length) })
                     }
                   >
                     <Text style={styles.reportActionText}>
                       {loadingMore
-                        ? '正在加载更早…'
-                        : `加载更早（还有 ${Math.max(0, total - items.length)} 条）`}
+                        ? t('master.reports.loadingEarlier')
+                        : t('master.reports.loadEarlier', { count: Math.max(0, total - items.length) })}
                     </Text>
                   </Button>
                 ) : null}
@@ -986,11 +998,11 @@ export function MasterReportsSheet({
                                     onPress={() => void onMarkAllRead?.()}
                   disabled={marking || unread <= 0 || !onMarkAllRead}
                   accessibilityRole="button"
-                  accessibilityLabel="全部已读"
+                  accessibilityLabel={t('master.reports.markAllRead')}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs }}>
                     <CheckCheck size={ICON_SIZES.sm} color={tk.text.secondary} />
-                    <Text style={styles.reportActionText}>全部已读</Text>
+                    <Text style={styles.reportActionText}>{t('master.reports.markAllRead')}</Text>
                   </View>
                 </Button>
                 <Button
@@ -998,9 +1010,9 @@ export function MasterReportsSheet({
                   size="mini"
                   onPress={openHistory}
                   accessibilityRole="button"
-                  accessibilityLabel="打开完整记录"
+                  accessibilityLabel={t('master.reports.openHistory')}
                 >
-                  <Text style={styles.reportActionText}>打开完整记录</Text>
+                  <Text style={styles.reportActionText}>{t('master.reports.openHistory')}</Text>
                 </Button>
               </View>
             </View>
