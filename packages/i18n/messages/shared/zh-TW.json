@@ -8129,6 +8129,56 @@
       "milliseconds": "{count} 毫秒",
       "seconds": "{count} 秒",
       "minutesSeconds": "{minutes} 分 {seconds} 秒"
+    },
+    "confirm": {
+      "workspaceTitle": "刪除這個智慧體?",
+      "workspaceBody": "刪除後不可恢復;它名下的排程定義會一併停用,總管不會再派活給它。",
+      "cancelWorkspace": "取消刪除",
+      "confirmWorkspace": "確認刪除",
+      "definitionTitle": "刪除這個智慧體定義?",
+      "definitionBody": "刪後它會從總管派活清單裡消失,30 天內可在回收桶恢復;市場裡的智慧體本體不受影響。",
+      "cancelDefinition": "取消刪除定義",
+      "confirmDefinition": "確認刪除定義",
+      "delete": "刪除"
+    },
+    "items": {
+      "openSessionA11y": "打開對話:{title}",
+      "deleteSessionA11y": "刪除對話:{title}",
+      "dispatchable": "已接調度",
+      "disabled": "已停用",
+      "chatA11y": "單聊:{name}",
+      "chat": "單聊",
+      "detailA11y": "看詳情:{name}",
+      "detail": "看詳情",
+      "editPromptA11y": "改提示詞:{name}",
+      "editPrompt": "改提示詞",
+      "deleteAgentA11y": "刪除智慧體:{name}"
+    },
+    "today": {
+      "active": "在跑",
+      "pending": "待確認",
+      "schedule": "今日定時",
+      "failed": "近 24 小時失敗",
+      "title": "今日總帳",
+      "hint": "現讀運行帳本、待確認與定時任務，取不到顯示「—」",
+      "refreshA11y": "重新整理今日總帳"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "顯示名稱不能為空。",
+      "noVersion": "版本號沒讀到，關掉重開再試。",
+      "nameRequired": "先給智慧體起個名字。"
+    },
+    "chatHook": {
+      "emptyReply": "這次沒有拿到回覆內容。",
+      "noUndoItems": "這條記憶沒有可撤銷的新增項",
+      "undoFailed": "撤銷沒成功，稍後再試",
+      "undoNetwork": "網路不通，撤銷沒成功"
+    },
+    "personaHook": {
+      "loadFailed": "偏好沒取回來，稍後再試。",
+      "loadNetwork": "網路不通，偏好沒取回來。",
+      "saveFailed": "儲存沒成功，稍後再試。",
+      "saveNetwork": "網路不通，儲存沒成功。"
     }
   }
 }

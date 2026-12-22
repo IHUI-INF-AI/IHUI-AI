@@ -15,6 +15,7 @@ import type { MasterPulseCounts } from '@ihui/shared'
 import { FONT_WEIGHTS, ICON_SIZES, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Button, cardSurface } from '@ihui/ui-native'
 import type { AppThemeTokens } from '../../theme/tokens'
+import { useMasterT } from './master-i18n'
 
 export interface MasterTodayBoardProps {
   tk: AppThemeTokens
@@ -34,10 +35,11 @@ export function MasterTodayBoard({
   onRefresh,
   refreshing = false,
 }: MasterTodayBoardProps) {
+  const t = useMasterT()
   const tiles = [
     {
       key: 'active',
-      label: '在跑',
+      label: t('master.today.active'),
       value: pulse?.active ?? null,
       loading: false,
       color: tk.success.deepText,
@@ -45,7 +47,7 @@ export function MasterTodayBoard({
     },
     {
       key: 'pending',
-      label: '待确认',
+      label: t('master.today.pending'),
       value: pulse?.pending ?? null,
       loading: false,
       color: tk.warning.amberText,
@@ -53,7 +55,7 @@ export function MasterTodayBoard({
     },
     {
       key: 'schedule',
-      label: '今日定时',
+      label: t('master.today.schedule'),
       value: todaySchedule,
       loading: todayScheduleLoading,
       color: tk.text.primary,
@@ -61,7 +63,7 @@ export function MasterTodayBoard({
     },
     {
       key: 'failed',
-      label: '近 24 小时失败',
+      label: t('master.today.failed'),
       value: pulse?.failed ?? null,
       loading: false,
       color: tk.danger.deepText,
@@ -70,11 +72,11 @@ export function MasterTodayBoard({
   ] as const
   const styles = createStyles(tk)
   return (
-    <View style={styles.board} accessibilityLabel="今日总账">
+    <View style={styles.board} accessibilityLabel={t('master.today.title')}>
       <View style={styles.headRow}>
         <View style={styles.head}>
-          <Text style={styles.title}>今日总账</Text>
-          <Text style={styles.hint}>现读运行账本、待确认与定时任务，取不到显示「—」</Text>
+          <Text style={styles.title}>{t('master.today.title')}</Text>
+          <Text style={styles.hint}>{t('master.today.hint')}</Text>
         </View>
         {onRefresh ? (
           <Button
@@ -84,7 +86,7 @@ export function MasterTodayBoard({
               if (!refreshing) onRefresh()
             }}
             hitSlop={8}
-            accessibilityLabel="刷新今日总账"
+            accessibilityLabel={t('master.today.refreshA11y')}
           >
             <RefreshCw size={ICON_SIZES.sm} color={tk.text.secondary} />
           </Button>

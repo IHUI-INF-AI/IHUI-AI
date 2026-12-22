@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { MasterRequest } from './master-chat-types'
 import type { MasterPersonaValue } from './master-screen-types'
+import { useMasterT } from './master-i18n'
 
 export const EMPTY_PERSONA: MasterPersonaValue = {
   style: null,
@@ -44,6 +45,7 @@ export function pickPersona(raw: ProfileResponse | undefined): MasterPersonaValu
 }
 
 export function useMasterPersona(request?: MasterRequest) {
+  const t = useMasterT()
   const [value, setValue] = useState<MasterPersonaValue>(EMPTY_PERSONA)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -54,14 +56,14 @@ export function useMasterPersona(request?: MasterRequest) {
     try {
       const res = await request<ProfileResponse>('/api/master/profile', { method: 'GET' })
       if (!res.success || !res.data) {
-        setError(res.message || '偏好没取回来，稍后再试。')
+        setError(res.message || t('master.personaHook.loadFailed'))
         return
       }
       setValue(pickPersona(res.data))
     } catch {
-      setError('网络不通，偏好没取回来。')
+      setError(t('master.personaHook.loadNetwork'))
     }
-  }, [request])
+  }, [request, t])
 
   useEffect(() => {
     void reload()
@@ -85,19 +87,19 @@ export function useMasterPersona(request?: MasterRequest) {
           }),
         })
         if (!res.success) {
-          setError(res.message || '保存没成功，稍后再试。')
+          setError(res.message || t('master.personaHook.saveFailed'))
           return false
         }
         setValue(res.data ? pickPersona(res.data) : next)
         return true
       } catch {
-        setError('网络不通，保存没成功。')
+        setError(t('master.personaHook.saveNetwork'))
         return false
       } finally {
         setSaving(false)
       }
     },
-    [request],
+    [request, t],
   )
 
   return { value, saving, error, save, reload }

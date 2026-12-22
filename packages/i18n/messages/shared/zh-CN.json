@@ -8129,6 +8129,56 @@
       "milliseconds": "{count} 毫秒",
       "seconds": "{count} 秒",
       "minutesSeconds": "{minutes} 分 {seconds} 秒"
+    },
+    "confirm": {
+      "workspaceTitle": "删除这个智能体?",
+      "workspaceBody": "删除后不可恢复;它名下的调度定义会一并停用,总管不会再派活给它。",
+      "cancelWorkspace": "取消删除",
+      "confirmWorkspace": "确认删除",
+      "definitionTitle": "删除这个智能体定义?",
+      "definitionBody": "删后它会从总管派活清单里消失,30 天内可在回收站恢复;市场里的智能体本体不受影响。",
+      "cancelDefinition": "取消删除定义",
+      "confirmDefinition": "确认删除定义",
+      "delete": "删除"
+    },
+    "items": {
+      "openSessionA11y": "打开对话:{title}",
+      "deleteSessionA11y": "删除对话:{title}",
+      "dispatchable": "已接调度",
+      "disabled": "已停用",
+      "chatA11y": "单聊:{name}",
+      "chat": "单聊",
+      "detailA11y": "看详情:{name}",
+      "detail": "看详情",
+      "editPromptA11y": "改提示词:{name}",
+      "editPrompt": "改提示词",
+      "deleteAgentA11y": "删除智能体:{name}"
+    },
+    "today": {
+      "active": "在跑",
+      "pending": "待确认",
+      "schedule": "今日定时",
+      "failed": "近 24 小时失败",
+      "title": "今日总账",
+      "hint": "现读运行账本、待确认与定时任务，取不到显示「—」",
+      "refreshA11y": "刷新今日总账"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "显示名不能为空。",
+      "noVersion": "版本号没读到，关掉重开再试。",
+      "nameRequired": "先给智能体起个名字。"
+    },
+    "chatHook": {
+      "emptyReply": "这次没有拿到回复内容。",
+      "noUndoItems": "这条记忆没有可撤销的新增项",
+      "undoFailed": "撤销没成功，稍后再试",
+      "undoNetwork": "网络不通，撤销没成功"
+    },
+    "personaHook": {
+      "loadFailed": "偏好没取回来，稍后再试。",
+      "loadNetwork": "网络不通，偏好没取回来。",
+      "saveFailed": "保存没成功，稍后再试。",
+      "saveNetwork": "网络不通，保存没成功。"
     }
   }
 }

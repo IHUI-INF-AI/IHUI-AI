@@ -10,22 +10,23 @@
  */
 import { Text, View } from 'react-native'
 import type { createMasterStyles } from './master-styles'
+import { useMasterT } from './master-i18n'
 
 import { Button } from '@ihui/ui-native'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
-const COPY = {
+const COPY_KEYS = {
   workspace: {
-    title: '删除这个智能体?',
-    body: '删除后不可恢复;它名下的调度定义会一并停用,总管不会再派活给它。',
-    cancelLabel: '取消删除',
-    confirmLabel: '确认删除',
+    title: 'master.confirm.workspaceTitle',
+    body: 'master.confirm.workspaceBody',
+    cancelLabel: 'master.confirm.cancelWorkspace',
+    confirmLabel: 'master.confirm.confirmWorkspace',
   },
   definition: {
-    title: '删除这个智能体定义?',
-    body: '删后它会从总管派活清单里消失,30 天内可在回收站恢复;市场里的智能体本体不受影响。',
-    cancelLabel: '取消删除定义',
-    confirmLabel: '确认删除定义',
+    title: 'master.confirm.definitionTitle',
+    body: 'master.confirm.definitionBody',
+    cancelLabel: 'master.confirm.cancelDefinition',
+    confirmLabel: 'master.confirm.confirmDefinition',
   },
 } as const
 
@@ -42,31 +43,32 @@ export function MasterAgentDeleteConfirm({
   onCancel: () => void
   onConfirm: () => void
 }) {
-  const copy = COPY[kind]
+  const t = useMasterT()
+  const copy = COPY_KEYS[kind]
   return (
     <View style={styles.confirmMask}>
       <View style={styles.confirmCard}>
-        <Text style={styles.confirmTitle}>{copy.title}</Text>
+        <Text style={styles.confirmTitle}>{t(copy.title)}</Text>
         <Text style={styles.confirmName}>{name}</Text>
-        <Text style={styles.confirmText}>{copy.body}</Text>
+        <Text style={styles.confirmText}>{t(copy.body)}</Text>
         <View style={styles.confirmRow}>
           <Button
             variant="secondary"
             size="regular"
             style={styles.confirmButton}
             onPress={onCancel}
-            accessibilityLabel={copy.cancelLabel}
+            accessibilityLabel={t(copy.cancelLabel)}
           >
-            <Text style={styles.confirmButtonText}>取消</Text>
+            <Text style={styles.confirmButtonText}>{t('common.cancel')}</Text>
           </Button>
           <Button
             variant="destructive"
             size="regular"
             style={[styles.confirmButton, styles.confirmButtonDanger]}
             onPress={onConfirm}
-            accessibilityLabel={copy.confirmLabel}
+            accessibilityLabel={t(copy.confirmLabel)}
           >
-            <Text style={styles.confirmButtonDangerText}>删除</Text>
+            <Text style={styles.confirmButtonDangerText}>{t('master.confirm.delete')}</Text>
           </Button>
         </View>
       </View>

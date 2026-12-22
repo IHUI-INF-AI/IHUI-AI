@@ -8129,6 +8129,56 @@
       "milliseconds": "{count} ミリ秒",
       "seconds": "{count} 秒",
       "minutesSeconds": "{minutes} 分 {seconds} 秒"
+    },
+    "confirm": {
+      "workspaceTitle": "このエージェントを削除しますか？",
+      "workspaceBody": "削除すると元に戻せません。そのスケジュール定義も無効になり、マスターは仕事を割り当てなくなります。",
+      "cancelWorkspace": "削除をキャンセル",
+      "confirmWorkspace": "削除を確認",
+      "definitionTitle": "このエージェント定義を削除しますか？",
+      "definitionBody": "マスターの派遣リストから消え、30 日以内ならごみ箱から復元できます。マーケットのエージェント本体は影響を受けません。",
+      "cancelDefinition": "定義の削除をキャンセル",
+      "confirmDefinition": "定義の削除を確認",
+      "delete": "削除"
+    },
+    "items": {
+      "openSessionA11y": "会話を開く:{title}",
+      "deleteSessionA11y": "会話を削除:{title}",
+      "dispatchable": "派遣有効",
+      "disabled": "無効",
+      "chatA11y": "個別チャット:{name}",
+      "chat": "個別チャット",
+      "detailA11y": "詳細を見る:{name}",
+      "detail": "詳細を見る",
+      "editPromptA11y": "プロンプトを編集:{name}",
+      "editPrompt": "プロンプトを編集",
+      "deleteAgentA11y": "エージェントを削除:{name}"
+    },
+    "today": {
+      "active": "実行中",
+      "pending": "確認待ち",
+      "schedule": "今日の予定",
+      "failed": "24 時間以内の失敗",
+      "title": "今日のサマリー",
+      "hint": "実行台帳・確認待ち・予定タスクを現読。取れない場合は「—」を表示",
+      "refreshA11y": "今日のサマリーを更新"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "表示名は空にできません。",
+      "noVersion": "バージョン番号を取得できませんでした。閉じて開き直してください。",
+      "nameRequired": "先にエージェントの名前を付けてください。"
+    },
+    "chatHook": {
+      "emptyReply": "今回返信内容を取得できませんでした。",
+      "noUndoItems": "この記憶には取り消せる追加項目がありません",
+      "undoFailed": "取り消しに失敗しました。しばらくして再試行してください。",
+      "undoNetwork": "ネットワークエラーのため取り消せませんでした"
+    },
+    "personaHook": {
+      "loadFailed": "好みを取得できませんでした。しばらくして再試行してください。",
+      "loadNetwork": "ネットワークエラーのため好みを取得できませんでした。",
+      "saveFailed": "保存に失敗しました。しばらくして再試行してください。",
+      "saveNetwork": "ネットワークエラーのため保存に失敗しました。"
     }
   }
 }

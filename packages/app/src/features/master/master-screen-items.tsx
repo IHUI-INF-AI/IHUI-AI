@@ -19,6 +19,7 @@ import type {
 } from './master-screen-types'
 import { AGENT_DELETE_COLOR, formatSessionTime } from './master-screen-chrome'
 import type { createMasterStyles } from './master-styles'
+import { useMasterT } from './master-i18n'
 
 import { Button, Tappable, FadeSlideIn } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
@@ -101,6 +102,7 @@ export function MasterSessionRow({
   onDelete?: (sessionId: string) => void
   onClose: () => void
 }) {
+  const t = useMasterT()
   const stamp = formatSessionTime(item.updatedAt)
 
   return (
@@ -111,7 +113,7 @@ export function MasterSessionRow({
         onClose()
       }}
       accessibilityRole="button"
-      accessibilityLabel={`打开对话:${item.title}`}
+      accessibilityLabel={t('master.items.openSessionA11y', { title: item.title })}
     >
       <View style={styles.sessionBody}>
         <Text style={styles.sessionTitle} numberOfLines={1}>
@@ -131,7 +133,7 @@ export function MasterSessionRow({
 
           onPress={() => onDelete?.(item.sessionId)}
 
-          accessibilityLabel={`删除对话:${item.title}`}
+          accessibilityLabel={t('master.items.deleteSessionA11y', { title: item.title })}
         >
           <Trash2 size={ICON_SIZES.sm} color={tk.text.secondary} />
         </Button>
@@ -175,6 +177,7 @@ export function MasterAgentRow({
   // - 注册表条目：删定义本身，走预检 → 审批单 → 批准，进回收站 30 天可恢复；
   // - 子智能体角色：只活在服务进程的 Map 里，没有回收站，移动端不提供删除。
   // 上轮曾按 actions 一刀切，角色条目也会出垃圾桶、点了打到 /api/agents/<角色id>，这里修正。
+  const t = useMasterT()
   const canDeleteWorkspace =
     item.actions.includes('delete') && item.source === 'workspace' && !!onDeleteAgent
   const canDeleteDefinition =
@@ -204,12 +207,12 @@ export function MasterAgentRow({
           <Text style={styles.agentMeta}>{item.sourceLabel}</Text>
           {item.dispatchable ? (
             <View style={styles.agentBadge}>
-              <Text style={styles.agentBadgeText}>已接调度</Text>
+              <Text style={styles.agentBadgeText}>{t('master.items.dispatchable')}</Text>
             </View>
           ) : null}
           {item.status !== 'active' ? (
             <Text style={styles.agentMeta}>
-              {item.status === 'disabled' ? '已停用' : item.status}
+              {item.status === 'disabled' ? t('master.items.disabled') : item.status}
             </Text>
           ) : null}
         </View>
@@ -225,10 +228,10 @@ export function MasterAgentRow({
                 style={styles.agentActionButton}
                 onPress={() => onOpenAgentChat?.(item.definitionId ?? '', item.name)}
                 accessibilityRole="button"
-                accessibilityLabel={`单聊:${item.name}`}
+                accessibilityLabel={t('master.items.chatA11y', { name: item.name })}
               >
                 <MessageSquare size={ICON_SIZES.xs} color={tk.text.secondary} />
-                <Text style={styles.agentActionText}>单聊</Text>
+                <Text style={styles.agentActionText}>{t('master.items.chat')}</Text>
               </Tappable>
             ) : null}
             {canOpen ? (
@@ -237,9 +240,9 @@ export function MasterAgentRow({
                 size="mini"
                 style={styles.agentActionButton}
                 onPress={() => onOpenAgent?.(item.id)}
-                accessibilityLabel={`看详情:${item.name}`}
+                accessibilityLabel={t('master.items.detailA11y', { name: item.name })}
               >
-                <Text style={styles.agentActionText}>看详情</Text>
+                <Text style={styles.agentActionText}>{t('master.items.detail')}</Text>
               </Button>
             ) : null}
             {canEdit ? (
@@ -248,10 +251,10 @@ export function MasterAgentRow({
                 size="mini"
                 style={styles.agentActionButton}
                 onPress={() => onEditDefinition(item.definitionId ?? '')}
-                accessibilityLabel={`改提示词:${item.name}`}
+                accessibilityLabel={t('master.items.editPromptA11y', { name: item.name })}
               >
                 <Pencil size={ICON_SIZES.sm} color={tk.text.secondary} />
-                <Text style={styles.agentActionText}>改提示词</Text>
+                <Text style={styles.agentActionText}>{t('master.items.editPrompt')}</Text>
               </Button>
             ) : null}
           </View>
@@ -266,7 +269,7 @@ export function MasterAgentRow({
             else onConfirmDefinition(item.id)
           }}
           disabled={busy}
-          accessibilityLabel={`删除智能体:${item.name}`}
+          accessibilityLabel={t('master.items.deleteAgentA11y', { name: item.name })}
         >
           {busy ? (
             <LoaderCircle size={ICON_SIZES.md} color={tk.text.secondary} />

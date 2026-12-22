@@ -8129,6 +8129,56 @@
       "milliseconds": "{count}ms",
       "seconds": "{count}s",
       "minutesSeconds": "{minutes}m {seconds}s"
+    },
+    "confirm": {
+      "workspaceTitle": "Delete this agent?",
+      "workspaceBody": "This cannot be undone. Its scheduled definitions will be disabled and the Master will no longer dispatch work to it.",
+      "cancelWorkspace": "Cancel deletion",
+      "confirmWorkspace": "Confirm deletion",
+      "definitionTitle": "Delete this agent definition?",
+      "definitionBody": "It will disappear from the Master’s dispatch list and can be restored from the recycle bin within 30 days. The marketplace agent itself is unaffected.",
+      "cancelDefinition": "Cancel definition deletion",
+      "confirmDefinition": "Confirm definition deletion",
+      "delete": "Delete"
+    },
+    "items": {
+      "openSessionA11y": "Open chat: {title}",
+      "deleteSessionA11y": "Delete chat: {title}",
+      "dispatchable": "Dispatch enabled",
+      "disabled": "Disabled",
+      "chatA11y": "Chat: {name}",
+      "chat": "Chat",
+      "detailA11y": "View details: {name}",
+      "detail": "View details",
+      "editPromptA11y": "Edit prompt: {name}",
+      "editPrompt": "Edit prompt",
+      "deleteAgentA11y": "Delete agent: {name}"
+    },
+    "today": {
+      "active": "Running",
+      "pending": "To confirm",
+      "schedule": "Today’s schedules",
+      "failed": "Failed in 24h",
+      "title": "Today at a glance",
+      "hint": "Reads live run ledger, confirmations and schedules; shows “—” when unavailable",
+      "refreshA11y": "Refresh today at a glance"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "Display name cannot be empty.",
+      "noVersion": "Could not read the version number. Close and reopen to try again.",
+      "nameRequired": "Give the agent a name first."
+    },
+    "chatHook": {
+      "emptyReply": "No reply content was received this time.",
+      "noUndoItems": "This memory has no newly added items to undo",
+      "undoFailed": "Undo failed. Please try again later.",
+      "undoNetwork": "Network error; undo failed"
+    },
+    "personaHook": {
+      "loadFailed": "Could not load preferences. Please try again later.",
+      "loadNetwork": "Network error; preferences could not be loaded.",
+      "saveFailed": "Save failed. Please try again later.",
+      "saveNetwork": "Network error; save failed."
     }
   }
 }
