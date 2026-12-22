@@ -693,8 +693,7 @@ export async function getLiveProfitReport(
   const sinceIso = since.toISOString()
   const untilIso = until.toISOString()
   const bucketTrunc = window === '7d' ? 'day' : 'hour'
-  const bucketFmt =
-    window === '7d' ? 'MM-DD' : window === '24h' ? 'MM-DD HH24:00' : 'HH24:00'
+  const bucketFmt = window === '7d' ? 'MM-DD' : window === '24h' ? 'MM-DD HH24:00' : 'HH24:00'
 
   const relayWhere = sql`
     created_at >= ${sinceIso}::timestamptz
@@ -1896,6 +1895,9 @@ export async function getUnpricedAlerts(days = 30): Promise<UnpricedAlertReport>
 // 事故背景:实际计费走 ai_pricing(pricingSource=ai_pricing),但 ai_model_config_models
 // 的 input/output_price_per_1k 长期为 0 ⇒ 价目/看板/巡检看到「零价模型」,与真实计费不符。
 // 本函数把 ai_pricing 的权威价同步回配置行,**只填零价行,不覆盖手工价**。
+// ai_pricing 存的是对客公示售价(与人工调价、backfillCostPrices 同口径),
+// 因此配置售价直接取公示价,采购成本按 公示价 ÷ PROFIT_FACTOR 反推;
+// 若配置行已有更高采购成本,则按 成本 × PROFIT_FACTOR 保底售价,避免倒挂。
 //
 // 不瞎定的三条硬规则:
 //   1) 只认 ai_pricing 里的非零价(平台真实计费依据),不做任何插值/中位数/猜测;
@@ -1943,10 +1945,28 @@ export async function syncConfigPricesFromPricing(): Promise<ConfigPriceSyncResu
       order by lower(model_id), effective_at desc nulls last
     )
     update ai_model_config_models m
-    set cost_input_price_per_1k = greatest(coalesce(m.cost_input_price_per_1k, 0), s.pin),
-        cost_output_price_per_1k = greatest(coalesce(m.cost_output_price_per_1k, 0), s.pout),
-        input_price_per_1k = round((greatest(coalesce(m.cost_input_price_per_1k, 0), s.pin) * ${PROFIT_FACTOR})::numeric, 6),
-        output_price_per_1k = round((greatest(coalesce(m.cost_output_price_per_1k, 0), s.pout) * ${PROFIT_FACTOR})::numeric, 6),
+    set cost_input_price_per_1k = greatest(
+          coalesce(m.cost_input_price_per_1k, 0),
+          round(s.pin::numeric / ${PROFIT_FACTOR}, 6)
+        ),
+        cost_output_price_per_1k = greatest(
+          coalesce(m.cost_output_price_per_1k, 0),
+          round(s.pout::numeric / ${PROFIT_FACTOR}, 6)
+        ),
+        input_price_per_1k = greatest(
+          s.pin,
+          round(greatest(
+            coalesce(m.cost_input_price_per_1k, 0),
+            round(s.pin::numeric / ${PROFIT_FACTOR}, 6)
+          ) * ${PROFIT_FACTOR}, 6)
+        ),
+        output_price_per_1k = greatest(
+          s.pout,
+          round(greatest(
+            coalesce(m.cost_output_price_per_1k, 0),
+            round(s.pout::numeric / ${PROFIT_FACTOR}, 6)
+          ) * ${PROFIT_FACTOR}, 6)
+        ),
         updated_at = now()
     from src s
     where lower(m.model_id) = s.mid
