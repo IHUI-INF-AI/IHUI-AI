@@ -11,11 +11,13 @@ import {
   NEWS_AGENT_TABS,
   type NewsAgentTab,
 } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsHubStyles } from './news-hub-styles'
 import { NewsAgentPanel, NewsAgentPlayground } from './NewsAgentPanels'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onCopy?: (text: string) => boolean | void
@@ -27,7 +29,7 @@ interface Props {
  * 与 Web 共用同一份共享目录与命令构造，覆盖 Skill / MCP / 订阅流 / REST API
  * 四块原生接入面板和在线试跑。
  */
-export function NewsAgentBoard({ colorScheme = 'light', header, onCopy, onOpenLink }: Props) {
+export function NewsAgentBoard({ t, colorScheme = 'light', header, onCopy, onOpenLink }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsHubStyles(tk), [tk])
   const [tab, setTab] = useState<NewsAgentTab>('skill')
@@ -59,26 +61,33 @@ export function NewsAgentBoard({ colorScheme = 'light', header, onCopy, onOpenLi
     [onCopy],
   )
 
-  const ctx = { colorScheme, styles, copiedKey, onCopy: handleCopy, onOpenLink: openUrl }
+  const TAB_LABEL_KEYS: Record<string, string> = {
+    skill: 'tabSkill',
+    mcp: 'tabMcp',
+    rss: 'tabRss',
+    api: 'tabApi',
+  }
+  const ctx = { t, colorScheme, styles, copiedKey, onCopy: handleCopy, onOpenLink: openUrl }
 
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       {header}
       <View style={styles.hero}>
-        <Text style={styles.title}>Agent 接入中心</Text>
-        <Text style={styles.desc}>
-          把 IHUI AI 资讯接进任意智能体：Skill 一条命令安装、MCP 只读工具、订阅流与匿名 REST
-          接口，并可在手机上直接试跑。
-        </Text>
+        <Text style={styles.title}>{t('newsAgentHub.rnTitle')}</Text>
+        <Text style={styles.desc}>{t('newsAgentHub.rnDesc')}</Text>
         <View style={styles.chipRow}>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>API v{NEWS_AGENT_API_VERSION}</Text>
+            <Text style={styles.badgeText}>
+              {t('newsAgentHub.rnApiBadge', { version: NEWS_AGENT_API_VERSION })}
+            </Text>
           </View>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>MCP {NEWS_AGENT_MCP_TOOL_COUNT} 工具</Text>
+            <Text style={styles.badgeText}>
+              {t('newsAgentHub.rnMcpToolsBadge', { count: NEWS_AGENT_MCP_TOOL_COUNT })}
+            </Text>
           </View>
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>匿名只读</Text>
+            <Text style={styles.badgeText}>{t('newsAgentHub.badgeReadOnly')}</Text>
           </View>
         </View>
         <View style={styles.chipRow}>
@@ -88,7 +97,7 @@ export function NewsAgentBoard({ colorScheme = 'light', header, onCopy, onOpenLi
               selected={tab === item.id}
               role="tab"
               variant="soft"
-              label={item.label}
+              label={TAB_LABEL_KEYS[item.id] ? t(`newsAgentHub.${TAB_LABEL_KEYS[item.id]}`) : item.label}
               onPress={() => setTab(item.id)}
             />
           ))}

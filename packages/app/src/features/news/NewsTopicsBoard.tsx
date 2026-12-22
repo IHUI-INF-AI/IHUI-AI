@@ -208,6 +208,7 @@ export function NewsTopicsBoard({ t, colorScheme = 'light', header, onOpenArticl
         </Text>
       </ScrollView>
       <NewsTopicChronicleModal
+        t={t}
         topic={chronicleTopic}
         days={rangeDays as NewsTopicChronicleDays}
         colorScheme={colorScheme}
