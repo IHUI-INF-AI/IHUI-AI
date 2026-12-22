@@ -22,18 +22,19 @@ interface ImageTemplate extends TemplateGalleryItem {
 
 export default function ImageGenTemplatesPage() {
   const router = useRouter()
-  const tGate = useTranslations('chatHistory')
+  const t = useTranslations('imageGenPage')
+  const tc = useTranslations('common')
 
   return (
     <TemplateGalleryPage<ImageTemplate>
-      title="提示词模板"
-      description="选择模板快速生成图片"
+      title={t('templatesTitle')}
+      description={t('templatesSubtitle')}
       backHref="/image-gen"
-      backLabel="返回"
+      backLabel={tc('back')}
       queryKey={['image-gen', 'templates']}
       fetchData={async () => {
         const res = await getImageTemplates<ImageTemplate>()
-        if (!res.success) throw new Error(res.error || '加载失败')
+        if (!res.success) throw new Error(res.error || t('loadFailed'))
         return res.data as TemplateGalleryData<ImageTemplate>
       }}
       content={(tpl) => tpl.prompt}
@@ -41,13 +42,18 @@ export default function ImageGenTemplatesPage() {
         sessionStorage.setItem('image-gen-draft', prompt)
         router.push('/image-gen')
       }}
-      authMessage={tGate('loginRequired')}
+      authMessage={t('loginRequiredTemplates')}
       emptyErrorCode="image_gen.templates_empty"
       gridClassName="grid-cols-1 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3"
       preview={(tpl) =>
         tpl.previewUrl ? (
           <div className="relative h-32 w-full bg-muted">
-            <Image fill src={tpl.previewUrl} alt={tpl.title} className="h-full w-full object-cover" />
+            <Image
+              fill
+              src={tpl.previewUrl}
+              alt={tpl.title}
+              className="h-full w-full object-cover"
+            />
           </div>
         ) : null
       }

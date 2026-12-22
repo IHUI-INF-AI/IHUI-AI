@@ -13,6 +13,7 @@ import Image from 'next/image'
 
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { getImageGallery } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AiAssistButton } from '@/components/ai/ai-assist'
@@ -32,19 +33,19 @@ interface ListData {
 
 export default function ImageGenGalleryPage() {
   const locale = useLocale()
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const t = useTranslations('imageGenGallery')
+  const tc = useTranslations('common')
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['image-gen', 'gallery'],
     queryFn: async (): Promise<ListData> => {
       const res = await getImageGallery<GalleryItem>()
-      if (!res.success) throw new Error(res.error || '加载失败')
+      if (!res.success) throw new Error(res.error || t('loadFailed'))
       return res.data
     },
     enabled: allow,
   })
-
 
   const items = data?.list ?? []
   const columns: GalleryItem[][] = [[], [], []]
@@ -60,30 +61,40 @@ export default function ImageGenGalleryPage() {
         className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
       >
         <ArrowLeft className="h-4 w-4" />
-        返回
+        {tc('back')}
       </Link>
 
       <div>
         <h1 className="flex items-center gap-2 page-title">
           <Images className="h-6 w-6 text-primary" />
-          公开画廊
+          {t('title')}
         </h1>
-        <p className="page-subtitle">社区创作的图片作品</p>
+        <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      {!allow ? (
-        <AuthGatePrompt message={tGate('loginRequired')} />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
         <Empty
           icon={Images}
-          title="暂无作品"
+          title={t('empty')}
           action={
             <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.gallery_empty' }} />
           }
@@ -110,7 +121,7 @@ export default function ImageGenGalleryPage() {
                   <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                     <p className="line-clamp-2 text-label font-medium">{item.prompt}</p>
                     <div className="flex items-center justify-between text-label text-muted-foreground">
-                      <span className="truncate">{item.authorName ?? '匿名'}</span>
+                      <span className="truncate">{item.authorName ?? t('anonymous')}</span>
                       <span>{formatDateYmd(item.createdAt, locale)}</span>
                     </div>
                   </CardContent>

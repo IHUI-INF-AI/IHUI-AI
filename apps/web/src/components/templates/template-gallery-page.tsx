@@ -7,7 +7,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, LayoutTemplate, Loader2, Sparkles } from 'lucide-react'
 
 import { Card, CardContent, TapTarget } from '@ihui/ui-react'
@@ -15,6 +15,7 @@ import { formatDateTimeFields } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 import { AuthGatePrompt, Empty } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 export interface TemplateGalleryItem {
@@ -73,10 +74,12 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
   gridClassName = 'grid-cols-1 min-[640px]:grid-cols-2',
 }: TemplateGalleryPageProps<T>) {
   const locale = useLocale()
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  const tg = useTranslations('templateGallery')
+  const { ready, allow } = useAuthGate()
   const [activeCat, setActiveCat] = React.useState('all')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey,
     queryFn: fetchData,
     enabled: allow,
@@ -123,7 +126,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
                 : 'bg-muted text-muted-foreground hover:bg-accent',
             )}
           >
-            全部
+            {tc('all')}
           </TapTarget>
           {categories.map((c) => (
             <TapTarget
@@ -142,19 +145,29 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
         </div>
       )}
 
-      {!allow ? (
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tg('checkingAuth')}
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={authMessage} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
+          {tc('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={tg('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : templates.length === 0 ? (
         <Empty
           icon={LayoutTemplate}
-          title="暂无模板"
+          title={tg('emptyTemplates')}
           action={<AiAssistButton ctx={{ channel: 'list', errorCode: emptyErrorCode }} />}
           className="rounded-lg border border-line-container border-dashed"
         />
@@ -179,7 +192,7 @@ export function TemplateGalleryPage<T extends TemplateGalleryItem>({
                   {content(tpl)}
                 </p>
                 <div className="flex items-center justify-between text-label text-muted-foreground">
-                  <span>点击使用</span>
+                  <span>{tg('clickToUse')}</span>
                   <span>{fmt(tpl.createdAt)}</span>
                 </div>
               </CardContent>

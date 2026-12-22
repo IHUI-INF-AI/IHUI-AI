@@ -19563,7 +19563,11 @@
     "favoritesEmpty": "暂无收藏",
     "loginRequiredHistory": "请先登录后查看生成历史",
     "loginRequiredFavorites": "请先登录后查看收藏的图片",
-    "loadFailed": "记录加载失败"
+    "loadFailed": "记录加载失败",
+    "generateFailed": "生成失败，请稍后重试",
+    "templatesTitle": "提示词模板",
+    "templatesSubtitle": "选择模板快速生成图片",
+    "loginRequiredTemplates": "请先登录后查看提示词模板"
   },
   "inlineEdit": {
     "closeAriaLabel": "关闭编辑",
@@ -26707,7 +26711,10 @@
     "message": "消息",
     "noVideoUrlExtracted": "任务标记为完成但未提取到视频 URL",
     "syncingStatus": "同步状态中...",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看视频任务",
+    "detailLoadFailed": "任务详情加载失败"
   },
   "vip": {
     "active": "生效中",
@@ -39159,5 +39166,25 @@
     "contractsTitle": "企业合同",
     "contractsEmpty": "暂无合同；认证通过后可联系我们签署企业合同。",
     "signConfirm": "确认签署"
+  },
+  "templateGallery": {
+    "checkingAuth": "正在校验登录状态...",
+    "loadFailed": "模板加载失败",
+    "emptyTemplates": "暂无模板",
+    "clickToUse": "点击使用"
+  },
+  "imageGenGallery": {
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看公开画廊",
+    "loadFailed": "画廊加载失败",
+    "title": "公开画廊",
+    "subtitle": "社区创作的图片作品",
+    "empty": "暂无作品",
+    "anonymous": "匿名"
+  },
+  "chatTemplatesPage": {
+    "title": "对话模板",
+    "subtitle": "选择模板快速开始对话",
+    "loginRequired": "请先登录后查看对话模板"
   }
 }
