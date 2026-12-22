@@ -27,7 +27,7 @@ export interface DesktopFeedV2Payload {
 
 export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "schema": 2,
-  "version": "1.34.10",
+  "version": "1.35.0",
   "channel": "stable",
   "rollout": {
     "percent": 100
@@ -35,14 +35,15 @@ export const DESKTOP_FEED_V2: DesktopFeedV2Payload = {
   "minSupported": null,
   "revoked": [],
   "rollbackTo": null,
-  "notes": "桌面端 1.34.10：任务栏未读角标与侧边栏头像统一——满 16px 红色圆角方块、取消深色描边，改用系统字体白字，1–999 逐位显示真实数字。",
+  "notes": "桌面端 1.35.0：修复双击关联文件与外部登录授权链接唤起时主窗未置前、未自动打开统一办公预览或内置浏览器对应网页的问题。",
   "payload": {
-    "url": "https://www.aizhs.top/dl/update?file=ihui-1.34.10-windows-x86_64.zip",
-    "size": 51773228,
-    "sha256": "d1ea0b850b177e2a263c01d6543107ed5b2484e8cf312f36ff21eeae7d43a7d1",
-    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcEd0K3ZJQjZhT3BVallkaHZUZVpaa0hKaTR1Q3NJSFZCcnVFK2J2WnhFbUQ1V3Y2eW1iR0FsRnltcUJjT1EzdHZaNDBrL2ZKck5neTFTMmYydGovaWcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTI4MzcyCWZpbGU6aWh1aS0xLjM0LjEwLXdpbmRvd3MteDg2XzY0LnppcApJZDFuWE1DdGErTGppTjBsOXRLZVEzMHViUzZXMjg0OUJIYjhnY3ZBM0k1NXYzbXRNOG80bmZXYU5NSDZYS1NEc1VVblhNR0U4NjFRbGwvb2Q5eVRDZz09Cg==",
+    "url": "https://www.aizhs.top/dl/update?file=ihui-1.35.0-windows-x86_64.zip",
+    "size": 51828116,
+    "sha256": "984fdbd069c42567316997254ade1956bcacbf9985b78e5b9f7262cf8db24d93",
+    "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVSaGVaMTIzUVVPcExuTVNmT0V5NWQ0SzdpQS9LbE4vRTJOamFNKzR1MkxYNi9qVWNEOTNwR3MvM1JSK1B2U0F5UUJ3bHRXMDQ3UGo0NVNqOXpQRzd0WEJzZlB4SDUxUEFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTYxMDgyCWZpbGU6aWh1aS0xLjM1LjAtd2luZG93cy14ODZfNjQuemlwCmRXdE9xUVYzVCtTSXdRUnRVL2VRbm12ZEZFYlIzMy9hV05uK2NXOXBDWG9sWTJIVjBYZ0EzYy9hK0VST1QxTTVjdWpHMEwxRXpVWWUvTE40ME1Fb0N3PT0K",
     "format": "zip",
     "platform": "windows-x86_64",
     "minLauncher": "0.1.0"
   }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
