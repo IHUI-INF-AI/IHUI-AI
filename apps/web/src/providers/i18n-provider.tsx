@@ -269,9 +269,9 @@ export function I18nProvider({
     const run = async () => {
       if (cancelled || started) return
       started = true
-      // 延迟壳词库一次性整批取回(接口上限已放到 80,当前 61 个命名空间通常只要 1 个请求),
-      // 全部到齐后只 setMessages 一次:旧实现每 12 个命名空间一批、每批各触发一次全树重渲染,
-      // 首页空闲期实测 6 批≈2 秒长任务,用户刚加载完就点导航会被整段阻塞。
+      // 延迟壳词库一次性整批取回(接口上限已放到 80,当前 61 个命名空间只要 1 个请求):
+      // 旧实现每 12 个一批、每批各触发一次全树重渲染,首页空闲期实测 6 批≈2 秒长任务,
+      // 用户刚加载完就点导航会被整段阻塞。
       const missing = deferred.filter(
         (ns) => !(ns in (messagesRef.current as Record<string, unknown>)),
       )
@@ -293,9 +293,13 @@ export function I18nProvider({
         }
       }
       if (cancelled || Object.keys(patchAll).length === 0) return
-      setMessages((prev) => mergeNsPatch(prev, patchAll))
-      // 同步刷新引用：补丁落地时若刚好切页，切页切片不必再为这些命名空间发补丁。
-      messagesRef.current = mergeNsPatch(messagesRef.current, patchAll)
+      // 延迟壳词库只服务尚未挂载的 next/dynamic 面板，当前页面组件并不使用这些命名空间。
+      // 直接并入当前词库对象(不 setMessages)：首页空闲期整树重渲染实测单次也要 1.4 秒长任务；
+      // 面板稍后挂载时读到的就是已补齐的词库，仍未命中由 MISSING_MESSAGE 自愈兜底。
+      const base = messagesRef.current
+      for (const [k, v] of Object.entries(patchAll)) {
+        base[k] = mergeNamespace(base[k], v) as AbstractIntlMessages[keyof AbstractIntlMessages]
+      }
     }
     const schedule = () => {
       if (cancelled) return
