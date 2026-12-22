@@ -97,6 +97,10 @@ const RN_ONLY_KEYS = [
   'apkBrowserOpening',
   'apkCancel',
   'apkHint',
+  // APK 下载收尾统计:完成提示展示本次平均速度、耗时与下载源(RN 独占,五语言齐备)。
+  'apkFinalSpeed',
+  'apkFinalElapsed',
+  'apkFinalSource',
   // 「一会再说」:RN 更新卡的非强更分支有这只按钮(UpdatePrompt.tsx 渲染 t('appUpdate.later')),
   // web 的 PWA 卡没有这个出口,属 RN 独占。补登记是修测试漏项,不是放宽判据。
   'later',
