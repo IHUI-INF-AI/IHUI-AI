@@ -8179,7 +8179,25 @@
   "agentTeams": {
     "statusActive": "進行中",
     "statusDissolved": "解散済み",
-    "memberBadge": "人"
+    "memberBadge": "人",
+    "createNotice": "「{name}」を作成しました。",
+    "confirmDissolve": "もう一度タップすると解散を確定します。",
+    "dissolved": "チームを解散しました。",
+    "dispatchFailed": "依頼を届けられませんでした：{reason}",
+    "unknownReason": "原因不明",
+    "dispatchSkipped": "今回はエージェントに依頼されませんでした：{reason}",
+    "reasonUnspecified": "理由の記載なし",
+    "dispatchNotice": "このエージェントに渡しました。返信はチームチャットに表示されます。",
+    "discussFailed": "チーム全体の討議を開始できませんでした：{reason}",
+    "discussSkippedFallback": "今回はチーム全体の討議を開始しませんでした。",
+    "discussNoticeAll": "チーム全員に渡しました。返信は自動的にチームチャットに表示されます。",
+    "discussNoticeRounds": "チーム全員に渡し、自動で {rounds} 回の討議を行います。返信は自動的にチームチャットに表示されます。",
+    "discussNoticeAgents": "チームの {count} 体のエージェントに渡しました。返信は自動的にチームチャットに表示されます。",
+    "discussNoticeAgentsRounds": "チームの {count} 体のエージェントに渡し、自動で {rounds} 回の討議を行います。返信は自動的にチームチャットに表示されます。",
+    "markedRead": "{count} 件を既読にしました。",
+    "nothingUnread": "既読にする未読はありません。",
+    "me": "自分",
+    "discussionSummary": "チーム討議のまとめ"
   },
   "subPackageIndex": {
     "title": "その他の機能"

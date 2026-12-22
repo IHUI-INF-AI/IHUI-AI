@@ -6,10 +6,36 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { AgentTeamInboxEntry, AgentTeamListRow, AgentTeamView } from '@ihui/shared/agent-teams'
+import type { TFunction } from '../../../types'
 import type { AgentTeamsApi } from '../use-agent-teams'
 import { INBOX_POLL_MS, useAgentTeams } from '../use-agent-teams'
 
 const NOW = '2026-12-17T10:00:00+08:00'
+
+const TEST_TEXT: Record<string, string> = {
+  'agentTeams.createNotice': '已建好「{name}」。',
+  'agentTeams.confirmDissolve': '再点一次确认解散。',
+  'agentTeams.dissolved': '团队已解散。',
+  'agentTeams.dispatchFailed': '派单没有送达：{reason}',
+  'agentTeams.unknownReason': '未知原因',
+  'agentTeams.dispatchSkipped': '这次没有派给智能体：{reason}',
+  'agentTeams.reasonUnspecified': '原因未说明',
+  'agentTeams.dispatchNotice': '已交给这个智能体，它的回复会出现在团队通讯里。',
+  'agentTeams.discussFailed': '全队研讨没有启动：{reason}',
+  'agentTeams.discussSkippedFallback': '这次没有启动全队研讨。',
+  'agentTeams.discussNoticeAll': '已交给全队智能体，回复会自动出现在团队通讯里。',
+  'agentTeams.discussNoticeRounds': '已交给全队智能体，自动 {rounds} 轮研讨，回复会自动出现在团队通讯里。',
+  'agentTeams.discussNoticeAgents': '已交给全队 {count} 个智能体，回复会自动出现在团队通讯里。',
+  'agentTeams.discussNoticeAgentsRounds':
+    '已交给全队 {count} 个智能体，自动 {rounds} 轮研讨，回复会自动出现在团队通讯里。',
+  'agentTeams.markedRead': '已把 {count} 条标成已读。',
+  'agentTeams.nothingUnread': '没有需要标的未读。',
+  'agentTeams.me': '我',
+  'agentTeams.discussionSummary': '全队研讨汇总',
+}
+
+const testT: TFunction = (key, values) =>
+  (TEST_TEXT[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(values?.[name] ?? ''))
 
 const TEAM_VIEW: AgentTeamView = {
   team: {
@@ -87,7 +113,7 @@ function makeApi(overrides: Partial<AgentTeamsApi> = {}): AgentTeamsApi {
 describe('useAgentTeams 共享状态层', () => {
   it('加载团队与候选智能体，选中后打开团队详情和通讯并归属未读', async () => {
     const api = makeApi()
-    const { result } = renderHook(() => useAgentTeams(api))
+    const { result } = renderHook(() => useAgentTeams(api, testT))
 
     await waitFor(() => expect(result.current.teams).toHaveLength(1))
     expect(result.current.teams[0]).toMatchObject({
@@ -116,7 +142,7 @@ describe('useAgentTeams 共享状态层', () => {
 
   it('派单会带幂等键并要求服务端真的执行，已读后重拉通讯', async () => {
     const api = makeApi()
-    const { result } = renderHook(() => useAgentTeams(api))
+    const { result } = renderHook(() => useAgentTeams(api, testT))
 
     await waitFor(() => expect(result.current.teams).toHaveLength(1))
     act(() => {
@@ -138,7 +164,7 @@ describe('useAgentTeams 共享状态层', () => {
     })
     expect(call?.[1]?.idempotencyKey).toContain('team-')
     await waitFor(() =>
-      expect(result.current.notice).toBe('已交给这个智能体,它的回复会出现在团队通讯里。'),
+      expect(result.current.notice).toBe('已交给这个智能体，它的回复会出现在团队通讯里。'),
     )
 
     act(() => {
@@ -150,7 +176,7 @@ describe('useAgentTeams 共享状态层', () => {
 
   it('全队研讨带上幂等键启动两轮接力，被跳过时直说原因', async () => {
     const api = makeApi()
-    const { result } = renderHook(() => useAgentTeams(api))
+    const { result } = renderHook(() => useAgentTeams(api, testT))
 
     await waitFor(() => expect(result.current.teams).toHaveLength(1))
     act(() => {
@@ -189,7 +215,7 @@ describe('useAgentTeams 共享状态层', () => {
 
   it('选中团队后定时自动刷新通讯，后台回复不用手点刷新就会出现', async () => {
     const api = makeApi()
-    const { result, unmount } = renderHook(() => useAgentTeams(api))
+    const { result, unmount } = renderHook(() => useAgentTeams(api, testT))
     await waitFor(() => expect(result.current.teams).toHaveLength(1))
 
     // 只在选队之后接管定时器：避免影响 waitFor 自己的轮询。
@@ -259,7 +285,7 @@ describe('useAgentTeams 共享状态层', () => {
 
   it('解散需要二次确认，第一次只提示、第二次才真正调用接口', async () => {
     const api = makeApi()
-    const { result } = renderHook(() => useAgentTeams(api))
+    const { result } = renderHook(() => useAgentTeams(api, testT))
 
     await waitFor(() => expect(result.current.teams).toHaveLength(1))
     act(() => {

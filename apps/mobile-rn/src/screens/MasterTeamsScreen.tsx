@@ -136,11 +136,13 @@ export function MasterTeamsScreen() {
   const navigation = useNavigation()
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
-  const dataProps = useAgentTeams(rnAgentTeamsApi)
+  const tt = (key: string, values?: Record<string, string | number>) =>
+    t(key, values as Record<string, string | number> | undefined)
+  const dataProps = useAgentTeams(rnAgentTeamsApi, tt)
 
   return (
     <AgentTeamsScreen
-      t={(key, values) => t(key, values as Record<string, string | number> | undefined)}
+      t={tt}
       colorScheme={resolvedTheme}
       onBack={() => navigation.goBack()}
       {...dataProps}

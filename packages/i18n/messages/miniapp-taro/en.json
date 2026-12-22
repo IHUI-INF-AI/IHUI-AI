@@ -8179,7 +8179,25 @@
   "agentTeams": {
     "statusActive": "Active",
     "statusDissolved": "Dissolved",
-    "memberBadge": "P"
+    "memberBadge": "P",
+    "createNotice": "Created “{name}”.",
+    "confirmDissolve": "Tap again to confirm dissolution.",
+    "dissolved": "The team has been dissolved.",
+    "dispatchFailed": "Dispatch was not delivered: {reason}",
+    "unknownReason": "unknown reason",
+    "dispatchSkipped": "This time nothing was dispatched to the agent: {reason}",
+    "reasonUnspecified": "no reason given",
+    "dispatchNotice": "Sent to this agent. Its reply will appear in team chat.",
+    "discussFailed": "The team discussion did not start: {reason}",
+    "discussSkippedFallback": "The team discussion was not started this time.",
+    "discussNoticeAll": "Sent to the whole team. Replies will appear in team chat automatically.",
+    "discussNoticeRounds": "Sent to the whole team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
+    "discussNoticeAgents": "Sent to all {count} agents on the team. Replies will appear in team chat automatically.",
+    "discussNoticeAgentsRounds": "Sent to all {count} agents on the team with {rounds} automatic discussion rounds. Replies will appear in team chat automatically.",
+    "markedRead": "Marked {count} messages as read.",
+    "nothingUnread": "Nothing is unread.",
+    "me": "Me",
+    "discussionSummary": "Team discussion summary"
   },
   "subPackageIndex": {
     "title": "More features"

@@ -8179,7 +8179,25 @@
   "agentTeams": {
     "statusActive": "진행 중",
     "statusDissolved": "해체됨",
-    "memberBadge": "사람"
+    "memberBadge": "사람",
+    "createNotice": "“{name}” 팀을 만들었습니다.",
+    "confirmDissolve": "한 번 더 탭하면 해산을 확정합니다.",
+    "dissolved": "팀이 해산되었습니다.",
+    "dispatchFailed": "배정이 전달되지 않았습니다: {reason}",
+    "unknownReason": "알 수 없는 이유",
+    "dispatchSkipped": "이번에는 에이전트에게 배정되지 않았습니다: {reason}",
+    "reasonUnspecified": "이유가 설명되지 않음",
+    "dispatchNotice": "이 에이전트에게 전달했습니다. 답변은 팀 대화에 표시됩니다.",
+    "discussFailed": "팀 전체 토론이 시작되지 않았습니다: {reason}",
+    "discussSkippedFallback": "이번에는 팀 전체 토론이 시작되지 않았습니다.",
+    "discussNoticeAll": "팀 전체에 전달했습니다. 답변은 팀 대화에 자동으로 표시됩니다.",
+    "discussNoticeRounds": "팀 전체에 전달했으며 자동으로 {rounds}라운드 토론합니다. 답변은 팀 대화에 자동으로 표시됩니다.",
+    "discussNoticeAgents": "팀의 에이전트 {count}명에게 전달했습니다. 답변은 팀 대화에 자동으로 표시됩니다.",
+    "discussNoticeAgentsRounds": "팀의 에이전트 {count}명에게 전달했으며 자동으로 {rounds}라운드 토론합니다. 답변은 팀 대화에 자동으로 표시됩니다.",
+    "markedRead": "{count}개를 읽음으로 표시했습니다.",
+    "nothingUnread": "읽음으로 표시할 항목이 없습니다.",
+    "me": "나",
+    "discussionSummary": "팀 토론 요약"
   },
   "subPackageIndex": {
     "title": "더 많은 기능"
