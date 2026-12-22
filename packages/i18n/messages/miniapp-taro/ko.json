@@ -8026,5 +8026,20 @@
     "marketGrab": "시장을 선점하세요!",
     "publish": "요청 등록",
     "loadingMore": "더 불러오는 중..."
+  },
+  "chatRoom": {
+    "defaultFriend": "친구",
+    "imagePreview": "이미지 메시지, 눌러서 미리보기",
+    "videoMessage": "동영상 메시지, 눌러서 재생",
+    "audioMessage": "오디오 메시지, 눌러서 재생",
+    "fileMessage": "파일 메시지, 눌러서 보기",
+    "aiGenerated": "AI 생성 콘텐츠",
+    "read": "읽음",
+    "back": "뒤로",
+    "closePreview": "이미지 미리보기 닫기",
+    "messagesTitle": "메시지",
+    "searchPlaceholder": "채팅 기록/연락처/서비스 계정 검색",
+    "noMessages": "메시지가 없습니다",
+    "noResults": "검색 결과가 없습니다"
   }
 }

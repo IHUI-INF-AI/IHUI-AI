@@ -699,7 +699,20 @@
   "chatRoom": {
     "incompleteUserInfo": "先にユーザー情報を完了してください",
     "wechatOnly": "このリンクは WeChat 内でのみ開けます",
-    "cannotOpenLink": "リンクを開けません"
+    "cannotOpenLink": "リンクを開けません",
+    "defaultFriend": "友",
+    "imagePreview": "画像メッセージ、タップしてプレビュー",
+    "videoMessage": "動画メッセージ、タップして再生",
+    "audioMessage": "音声メッセージ、タップして再生",
+    "fileMessage": "ファイルメッセージ、タップして表示",
+    "aiGenerated": "AI 生成コンテンツ",
+    "read": "既読",
+    "back": "戻る",
+    "closePreview": "画像プレビューを閉じる",
+    "messagesTitle": "メッセージ",
+    "searchPlaceholder": "チャット履歴/連絡先/サービスアカウントを検索",
+    "noMessages": "メッセージはありません",
+    "noResults": "一致する結果がありません"
   },
   "chat": {
     "searchMessages": "メッセージを検索",

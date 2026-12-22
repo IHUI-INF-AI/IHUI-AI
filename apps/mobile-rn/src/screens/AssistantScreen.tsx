@@ -264,6 +264,7 @@ export default function AssistantScreen() {
   const chat = mode === 'chat' && activeRoom !== null
   const content = (
     <ChatRoomScreen
+      t={t}
       mode={mode}
       rooms={rooms}
       activeRoom={activeRoom}

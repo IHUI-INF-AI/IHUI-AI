@@ -8026,5 +8026,20 @@
     "marketGrab": "Claim your market share now!",
     "publish": "Post a request",
     "loadingMore": "Loading more..."
+  },
+  "chatRoom": {
+    "defaultFriend": "Friend",
+    "imagePreview": "Image message, tap to preview",
+    "videoMessage": "Video message, tap to play",
+    "audioMessage": "Audio message, tap to play",
+    "fileMessage": "File message, tap to view",
+    "aiGenerated": "AI-generated content",
+    "read": "Read",
+    "back": "Back",
+    "closePreview": "Close image preview",
+    "messagesTitle": "Messages",
+    "searchPlaceholder": "Search chats, contacts and services",
+    "noMessages": "No messages yet",
+    "noResults": "No matching results"
   }
 }
