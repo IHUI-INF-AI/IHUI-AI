@@ -106,14 +106,17 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
     height: number
   } | null>(null)
 
-  // workspace 形态只铺在主工作区内容容器内(不侵占左侧 AI 面板)；
-  // 面板收合/窗口缩放时跟随实际工作区矩形更新。
+  // workspace 形态铺在主工作区卡片（[data-workspace-card]）内：
+  // 保留卡片四周 8px 外边距、圆角与 bg-shell-panel 底色，而不是覆盖整个 work-area 容器。
+  // 面板收合/窗口缩放时跟随实际工作区卡片矩形更新。
   React.useEffect(() => {
     if (!isWorkspace) return
+    const findHost = () =>
+      document.querySelector<HTMLElement>('[data-workspace-card]') ??
+      document.querySelector<HTMLElement>('[data-work-area-content]') ??
+      document.getElementById('work-area-portal-root')
     const measure = () => {
-      const host =
-        document.querySelector<HTMLElement>('[data-work-area-content]') ??
-        document.getElementById('work-area-portal-root')
+      const host = findHost()
       if (!host) return
       const r = host.getBoundingClientRect()
       if (r.width < 1 || r.height < 1) return
@@ -128,11 +131,11 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       )
     }
     measure()
-    const host =
-      document.querySelector<HTMLElement>('[data-work-area-content]') ??
-      document.getElementById('work-area-portal-root')
+    const host = findHost()
     const ro = host ? new ResizeObserver(measure) : null
     if (host && ro) ro.observe(host)
+    const content = document.querySelector<HTMLElement>('[data-work-area-content]')
+    if (content && ro && content !== host) ro.observe(content)
     const root = document.getElementById('work-area-portal-root')
     if (root && ro) ro.observe(root)
     window.addEventListener('resize', measure)
@@ -262,7 +265,6 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 display: 'grid',
                 gridTemplateRows: 'auto minmax(0, 1fr)',
                 gap: 0,
-                borderRadius: 0,
                 border: 'none',
                 padding: 0,
                 boxShadow: 'none',
@@ -272,7 +274,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
         }
         className={cn(
           isWorkspace
-            ? '!z-[70] !gap-0 !rounded-none !border-0 !bg-background !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
+            ? '!z-[70] !gap-0 !rounded-xl !border-0 !bg-shell-panel !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-xl'
             : panel === 'revision'
               ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
               : expanded
@@ -433,11 +435,11 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           <div
             className={cn(
               'min-h-0 overflow-y-auto',
-              isWorkspace && 'px-4 py-3',
+              isWorkspace && 'px-4 pt-3 pb-6',
               panel === 'ai' && 'grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]',
             )}
           >
-            <div className={cn('min-w-0', isWorkspace ? 'min-h-full' : 'min-h-[300px]')}>
+            <div className={cn('min-w-0', isWorkspace ? 'min-h-0' : 'min-h-[300px]')}>
               {annotations?.error ? (
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md bg-destructive/5 px-3 py-2 text-label text-destructive">
                   <span className="min-w-0 break-words">批注加载失败：{annotations.error}</span>
@@ -468,7 +470,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                   name={target.name}
                   className={
                     isWorkspace
-                      ? 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[calc(100vh-10rem)] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-sm'
+                      ? 'mx-auto w-full max-w-4xl [&_[data-testid=docx-body]]:!max-h-none [&_[data-testid=docx-body]]:!min-h-[560px] [&_[data-testid=docx-body]]:!overflow-visible [&_[data-testid=docx-body]]:!p-8 [&_[data-testid=docx-body]]:!text-base [&_[data-testid=docx-body]]:!leading-7 [&_[data-testid=docx-body]]:shadow-sm'
                       : expanded
                         ? 'max-h-[72vh]'
                         : 'max-h-[60vh]'
