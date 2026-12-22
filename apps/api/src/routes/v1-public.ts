@@ -475,6 +475,9 @@ const MODEL_SPEC_OVERRIDES = (() => {
  */
 function toLiteLLMModelId(modelId: string, providerCode: string, baseUrl: string): string {
   if (providerCode === 'stepfun') return `stepfun/${modelId}`
+  // 豆包账号池(2026-12-22):对外用 doubao/ 前缀与上游裸 model_item_key 区分,
+  // 避免 0/3 这类裸数字模型名与其他平台撞名;转发层会按平台前缀还原并选豆包号池。
+  if (providerCode === 'doubao') return `doubao/${modelId}`
   // 2026-10-10:同时匹配国内域名 api.agnes-ai.cn(该厂商两域按账号成对:api.agnes-ai.cn 只认新 key,
   // apihub.agnes-ai.{cn,com} 只认旧 key —— 2026-10-30 四组合直连实测,两域并存而非一死一活)
   if (baseUrl && (baseUrl.includes('agnes-ai.com') || baseUrl.includes('agnes-ai.cn')))

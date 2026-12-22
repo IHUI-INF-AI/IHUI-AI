@@ -1303,6 +1303,7 @@ export function modelToProviderCode(model: string): string {
     'byok/': 'byok',
     'siliconflow-byok/': 'siliconflow-byok',
     'stepfun/': 'stepfun',
+    'doubao/': 'doubao',
     'agnes/': 'agnes',
     'deepseek-': 'deepseek',
     'glm-': 'zhipu',

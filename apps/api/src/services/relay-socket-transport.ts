@@ -483,6 +483,19 @@ async function openSseSocket(
     })
   }
 
+  // 2026-12-22:HTTP 200 不等于 SSE。豆包登录过期/限流会回 200 application/json 业务错误体
+  // ({"code":710012001,...}),旧实现把 JSON 当 SSE 按行喂给翻译器,零帧结束被聚合成功，
+  // 产出空 completion 且不罚号。非 SSE content-type 一律按建连失败上交,由转发层回落 HTTP
+  // 路径做 JSON 错误分类(401/429 罚号、换号)。
+  const contentType = (resp.headers.get('content-type') ?? '').toLowerCase()
+  if (contentType && !contentType.includes('text/event-stream')) {
+    const bodyText = await resp.text().catch(() => '')
+    throw new UpstreamSocketOpenError(
+      `上游 ${resp.status} 非 SSE 响应(${contentType}): ${bodyText.slice(0, 200)}`,
+      { status: resp.status, bodyText },
+    )
+  }
+
   // SSE 是单向流:客户端不能再往上游写帧。send 显式报错比静默吞掉更好排查,
   // 但也不能抛到调用方(那会把"适配器误用"变成"请求失败"),故只记录 lastError。
   channel.attachSender(() => {

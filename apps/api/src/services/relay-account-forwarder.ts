@@ -2237,6 +2237,90 @@ async function attemptWithAccount(
   return consumeUpstreamResponse(resp, adapter, ctx, req, rawModel, finish, fail)
 }
 
+/**
+ * 豆包流式前置校验(2026-12-22 立)。
+ *
+ * 豆包 chat/completion 对限流/登录失效也回 HTTP 200 text/event-stream,但第一帧就带
+ * `STREAM_ERROR`。若直接把 Response 交回上层,客户端已收到 200 SSE 头,后续只能看到
+ * 空回答或半截断流,转发层也无法在同一次请求内换号。这里先读上游 SSE 直到出现
+ * `SSE_ACK`/`STREAM_CHUNK`(确认上游接单)或错误帧(抛给分类器罚号/换号):
+ * 读到的原始字节完整回放给 translateSseResponse,协议与输出不变。
+ */
+const DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS = 20_000
+async function preflightDoubaoStream(
+  upstream: ReadableStream<Uint8Array>,
+  adapter: RelayUpstreamAdapter,
+  ctx: AdapterAccountContext,
+): Promise<{ ok: true; body: ReadableStream<Uint8Array> } | { ok: false; error: unknown }> {
+  const reader = upstream.getReader()
+  const decoder = new TextDecoder()
+  const chunks: Uint8Array[] = []
+  const state: StreamState = {}
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS)
+    timer.unref?.()
+  })
+  let text = ''
+  let scanPos = 0
+  let sawTranslatedChunk = false
+  try {
+    while (true) {
+      const read = await Promise.race([reader.read(), timeout])
+      if (read === 'timeout') {
+        await reader.cancel().catch(() => {})
+        return { ok: false, error: new Error(`豆包上游首帧超时(${DOUBAO_STREAM_PREFLIGHT_TIMEOUT_MS}ms)`) }
+      }
+      if (read.done) {
+        return { ok: false, error: new Error('豆包上游流未返回有效帧即结束(首帧前断流)') }
+      }
+      chunks.push(read.value)
+      text += decoder.decode(read.value, { stream: true })
+      // 逐条完整 data 行先过适配器:错误帧在此抛 DoubaoUpstreamError(401/429/502);
+      // 同时记录是否已产出首个可翻译帧(socket 桥会剥掉 event 名,只余 data 行)。
+      while (true) {
+        const nl = text.indexOf('\n', scanPos)
+        if (nl < 0) break
+        const line = text.slice(scanPos, nl).trim()
+        scanPos = nl + 1
+        if (line.startsWith('data:')) {
+          const translated = adapter.translateStreamChunk(ctx, line, state)
+          if (translated) sawTranslatedChunk = true
+        }
+      }
+      // 出现接单/正文事件即认为上游已正常开始,回放已读字节并继续透传
+      if (
+        sawTranslatedChunk ||
+        /(^|\n)event:\s*(SSE_ACK|STREAM_CHUNK|STREAM_MSG_NOTIFY|SSE_REPLY_END)\b/.test(text)
+      ) {
+        const replay = new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const c of chunks) controller.enqueue(c)
+          },
+          async pull(controller) {
+            try {
+              const r = await reader.read()
+              if (r.done) controller.close()
+              else controller.enqueue(r.value)
+            } catch (err) {
+              controller.error(err)
+            }
+          },
+          cancel(reason) {
+            return reader.cancel(reason)
+          },
+        })
+        return { ok: true, body: replay }
+      }
+    }
+  } catch (err) {
+    await reader.cancel().catch(() => {})
+    return { ok: false, error: err }
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 /** 2xx 响应消费:流式逐帧翻译 / 非流式 JSON 或强制流式聚合 */
 async function consumeUpstreamResponse(
   resp: Response,
@@ -2255,14 +2339,53 @@ async function consumeUpstreamResponse(
   const body = resp.body
   // 2xx 但不可消费/不可解析 = 上游服务异常,必须罚号(否则坏上游永远健康)
   if (!body) return fail('server', '上游响应无 body', resp.status)
+  const ct = resp.headers.get('content-type') ?? ''
   if (req.stream) {
+    if (!ct.includes('text/event-stream')) {
+      // 2026-12-22:豆包登录过期/限流会回 HTTP 200 + application/json 业务错误体。
+      // 按 JSON 读出并过适配器翻译:业务错误抛出后按 auth/rate/server 分类换号,
+      // 不能把错误 JSON 当 SSE 流(此前产出空回答且不罚号)。
+      const rawText = await safeText(resp)
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(rawText)
+      } catch {
+        return fail(
+          'server',
+          `上游流式请求返回非 SSE 非 JSON 响应(${ct || '无 content-type'}): ${rawText.slice(0, 160)}`,
+          resp.status,
+        )
+      }
+      try {
+        adapter.translateNonStream(ctx, parsed)
+      } catch (err) {
+        const kind = classifyThrownError(adapter, err)
+        const msg = err instanceof Error ? err.message : String(err)
+        return fail(
+          kind,
+          `上游以 JSON 拒绝流式请求: ${msg}`,
+          resp.status === 200 ? undefined : resp.status,
+          rateBackoffFor(kind, resp.headers),
+        )
+      }
+      return fail('server', `上游流式请求返回非 SSE JSON 响应(${ct || '未知'})`, resp.status)
+    }
+    let streamBody = body
+    if (adapter.providerCode === 'doubao') {
+      const pre = await preflightDoubaoStream(body, adapter, ctx)
+      if (!pre.ok) {
+        const kind = classifyThrownError(adapter, pre.error)
+        const msg = pre.error instanceof Error ? pre.error.message : String(pre.error)
+        return fail(kind, `豆包流前置校验失败: ${msg}`, undefined, rateBackoffFor(kind, resp.headers))
+      }
+      streamBody = pre.body
+    }
     // 流式:成功记账交回收尾句柄,不在这里落(半包/断流曾被这一格洗成 healthy)
     const terminal = newStreamTerminal()
-    return finish(translateSseResponse(body, adapter, ctx, req.stop, terminal), terminal)
+    return finish(translateSseResponse(streamBody, adapter, ctx, req.stop, terminal), terminal)
   }
-  const ct = resp.headers.get('content-type') ?? ''
   if (ct.includes('text/event-stream')) {
-    // 上游拒绝非流式(WorkBuddy):网关侧聚合成 chat.completion(带正文硬时限,防挂死不还额度)
+    // 上游拒绝非流式(WorkBuddy/豆包):网关侧聚合成 chat.completion(带正文硬时限,防挂死不还额度)
     try {
       const completion = await aggregateSseToCompletionWithDeadline(
         body,
@@ -2276,10 +2399,12 @@ async function consumeUpstreamResponse(
       if (err instanceof UpstreamBodyTimeoutError) {
         return fail('network', err.message, resp.status)
       }
+      const kind = classifyThrownError(adapter, err)
       return fail(
-        'server',
+        kind,
         `上游流聚合失败: ${err instanceof Error ? err.message : String(err)}`,
         resp.status,
+        rateBackoffFor(kind, resp.headers),
       )
     }
   }
@@ -2298,10 +2423,12 @@ async function consumeUpstreamResponse(
     applyStopToCompletion(completion, req.stop)
     return finish(Response.json(completion))
   } catch (err) {
+    const kind = classifyThrownError(adapter, err)
     return fail(
-      'server',
+      kind,
       `响应翻译失败: ${err instanceof Error ? err.message : String(err)}`,
-      resp.status,
+      resp.status === 200 ? undefined : resp.status,
+      rateBackoffFor(kind, resp.headers),
     )
   }
 }

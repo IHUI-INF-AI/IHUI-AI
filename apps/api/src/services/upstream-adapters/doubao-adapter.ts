@@ -978,8 +978,11 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
     if (typeof errCode === 'number') {
       const msg = typeof obj['error_msg'] === 'string' ? obj['error_msg'] : ''
       // 710022004 = 风控限流(可冷却自愈)⇒ 用 429 让转发层按限流退避;其余归 502
+      // 登录类业务码在流式错误帧里同样归 401,让转发层当场淘汰死票/换号。
+      const isAuth = DOUBAO_AUTH_CODES.has(errCode) || errCode === 13 || isAuthFailure(0, msg)
+      const isRate = errCode === 710022004 || /rate\s*limit|too many requests/i.test(msg)
       throw new DoubaoUpstreamError(
-        String(errCode) === '710022004' ? 429 : 502,
+        isAuth ? 401 : isRate ? 429 : 502,
         `豆包流错误 ${errCode}${msg ? `: ${msg}` : ''}`,
       )
     }
@@ -1076,6 +1079,39 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
       throw new DoubaoUpstreamError(502, '豆包上游响应非 JSON 对象(形状未实证 ⇒ 未判定)')
     }
     const body = responseBody as Record<string, unknown>
+    // 2026-12-22 实证:登录过期时豆包仍回 HTTP 200 + application/json 业务错误体
+    // ({"code":710012001,"msg":"登录已过期..."} / {"error_code":710022004,"error_msg":"rate limited"}),
+    // 不是 OpenAI completion。此前原样当 completion 透传 ⇒ 上层产出 choices=[] 空答、
+    // 转发层还以为成功,既不换号也不摘死票。这里按业务码抛出结构化错误交给分类器。
+    const rawCode =
+      body['error_code'] ??
+      body['code'] ??
+      (body['error'] && typeof body['error'] === 'object'
+        ? (body['error'] as Record<string, unknown>)['code']
+        : undefined)
+    const codeNum =
+      typeof rawCode === 'number'
+        ? rawCode
+        : typeof rawCode === 'string' && rawCode.trim() !== ''
+          ? Number(rawCode)
+          : 0
+    if (codeNum !== 0 && Number.isFinite(codeNum)) {
+      const msgCandidates = [
+        body['error_msg'],
+        body['msg'],
+        body['message'],
+        body['error'] && typeof body['error'] === 'object'
+          ? (body['error'] as Record<string, unknown>)['message']
+          : undefined,
+      ]
+      const msg = msgCandidates.find((v): v is string => typeof v === 'string' && v.trim() !== '') ?? ''
+      const isAuth = DOUBAO_AUTH_CODES.has(codeNum) || codeNum === 13 || isAuthFailure(0, msg)
+      const isRate = codeNum === 710022004 || /rate\s*limit|too many requests/i.test(msg)
+      throw new DoubaoUpstreamError(
+        isAuth ? 401 : isRate ? 429 : 502,
+        `豆包上游错误 ${codeNum}${msg ? `: ${msg}` : ''}`,
+      )
+    }
     const allowed = toolsAllowedByCtx.get(ctx)
     if (!allowed) return body
     // 文本工具桥(2026-12-12):非流式响应与流式收尾同源,同一标记解析成 tool_calls。
@@ -1352,13 +1388,18 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
    */
   classifyUpstreamFailure(statusCode: number, bodyText: string) {
     if (statusCode === 401 || statusCode === 403) return { kind: 'auth' as const }
+    if (isAuthFailure(0, bodyText) || /710012001|712012001|login invalid/i.test(bodyText)) {
+      return { kind: 'auth' as const }
+    }
+    if (statusCode === 429 || /710022004|rate limited|too many requests/i.test(bodyText)) {
+      return { kind: 'rate' as const }
+    }
     if (
       statusCode === 402 ||
       /(积分|算力|points|credit).{0,20}(不足|用尽|耗尽|exhausted|insufficient)/i.test(bodyText)
     ) {
       return { kind: 'credit' as const }
     }
-    if (statusCode === 429) return { kind: 'rate' as const }
     if (statusCode === 404) return { kind: 'not_found' as const }
     if (statusCode >= 500) return { kind: 'server' as const }
     if (statusCode === 400 || statusCode === 422) return { kind: 'request' as const }

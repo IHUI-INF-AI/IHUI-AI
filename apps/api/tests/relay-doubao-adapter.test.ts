@@ -487,6 +487,32 @@ describe('doubao translateStreamChunk(2026-11-10 实证:三通道增量)', () =>
     expect(doubaoAdapter.translateNonStream(ctx, body)).toEqual(body)
     expect(() => doubaoAdapter.translateNonStream(ctx, 'not-object')).toThrow(/非 JSON 对象/)
   })
+
+  it('非流式 HTTP200 业务错误体:登录过期归 401,限流归 429,不冒充空 completion', () => {
+    let authErr: unknown
+    try {
+      doubaoAdapter.translateNonStream(ctx, {
+        code: 710012001,
+        msg: '登录已过期,请重新登录',
+        message: 'login invalid',
+      })
+    } catch (e) {
+      authErr = e
+    }
+    expect(authErr).toBeInstanceOf(DoubaoUpstreamError)
+    expect((authErr as DoubaoUpstreamError).statusCode).toBe(401)
+
+    let rateErr: unknown
+    try {
+      doubaoAdapter.translateNonStream(ctx, { error_code: 710022004, error_msg: 'rate limited' })
+    } catch (e) {
+      rateErr = e
+    }
+    expect(rateErr).toBeInstanceOf(DoubaoUpstreamError)
+    expect((rateErr as DoubaoUpstreamError).statusCode).toBe(429)
+
+    expect(() => doubaoAdapter.translateNonStream(ctx, { code: 0, choices: [] })).not.toThrow()
+  })
 })
 
 describe('doubao isAuthFailure / isAuthError', () => {
