@@ -121,6 +121,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_QODER_SESSIONS_DIR',
     'MAGPIE_QODER_CN_SESSIONS_DIR',
     'MAGPIE_DROID_SESSIONS_DIR',
+    'MAGPIE_DEVIN_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -140,6 +141,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       qoder: path.join(root, 'qoder-projects'),
       qoderCn: path.join(root, 'qoder-cn-projects'),
       droid: path.join(root, 'droid-sessions'),
+      devin: path.join(root, 'devin-cli'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -297,6 +299,161 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         },
       ),
     )
+    const devinFileDir = path.join(roots.devin!, 'sessions', 'devin-file-1')
+    mkdirSync(devinFileDir, { recursive: true })
+    writeFileSync(
+      path.join(devinFileDir, 'meta.json'),
+      JSON.stringify({ working_directory: '/work/devin-file', title: 'Devin file session' }),
+    )
+    const devinNode = (message: Record<string, unknown>) => ({
+      kind: 'node',
+      node: { message },
+    })
+    writeFileSync(
+      path.join(devinFileDir, 'log.jsonl'),
+      jsonl(
+        devinNode({
+          message_id: 'df-u1',
+          role: 'user',
+          content: 'Investigate devin file widget',
+          metadata: { is_user_input: true, created_at: '2026-12-20T12:00:00.000Z' },
+        }),
+        devinNode({
+          message_id: 'df-u1',
+          role: 'user',
+          content: 'Investigate devin file widget',
+          metadata: { is_user_input: true, created_at: '2026-12-20T12:00:00.000Z' },
+        }),
+        devinNode({
+          message_id: 'df-ctx',
+          role: 'user',
+          content: 'Devin file context noise',
+          metadata: { is_user_input: false, created_at: '2026-12-20T12:00:00.500Z' },
+        }),
+        { kind: 'heartbeat' },
+        devinNode({
+          message_id: 'df-a1',
+          role: 'assistant',
+          content: 'Checking devin file widget',
+          tool_calls: [{ name: 'read_file', arguments: { path: 'devin.ts' } }],
+          metadata: {
+            created_at: '2026-12-20T12:00:01.000Z',
+            generation_model: 'swe-2-high',
+          },
+        }),
+        devinNode({
+          message_id: 'df-a1',
+          role: 'assistant',
+          content: 'Checking devin file widget',
+          tool_calls: [{ name: 'read_file', arguments: { path: 'devin.ts' } }],
+          metadata: {
+            created_at: '2026-12-20T12:00:01.000Z',
+            generation_model: 'swe-2-high',
+          },
+        }),
+        devinNode({
+          message_id: 'df-a2',
+          role: 'assistant',
+          content: 'Devin file answer',
+          metadata: { created_at: '2026-12-20T12:00:02.000Z' },
+        }),
+      ),
+    )
+    const devinDupFileDir = path.join(roots.devin!, 'sessions', 'devin-dup-1')
+    mkdirSync(devinDupFileDir, { recursive: true })
+    writeFileSync(
+      path.join(devinDupFileDir, 'meta.json'),
+      JSON.stringify({ working_directory: '/work/devin-dup-file', title: 'Devin dup file' }),
+    )
+    writeFileSync(
+      path.join(devinDupFileDir, 'log.jsonl'),
+      jsonl(
+        devinNode({
+          message_id: 'dup-old',
+          role: 'user',
+          content: 'Devin duplicate old file prompt',
+          metadata: { is_user_input: true },
+        }),
+      ),
+    )
+    const devinSqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    const devinDb = new devinSqlite.DatabaseSync(path.join(roots.devin!, 'sessions.db'))
+    devinDb.exec(
+      'CREATE TABLE sessions (id TEXT PRIMARY KEY, working_directory TEXT, title TEXT, last_activity_at INTEGER); CREATE TABLE message_nodes (row_id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, chat_message TEXT);',
+    )
+    const insertDevinSession = devinDb.prepare(
+      'INSERT INTO sessions (id, working_directory, title, last_activity_at) VALUES (?, ?, ?, ?)',
+    )
+    insertDevinSession.run('devin-db-1', '/work/devin-db', 'Devin db session', 1797840000)
+    insertDevinSession.run('devin-dup-1', '/work/devin-dup-db', 'Devin db wins', 2000000000)
+    const insertDevinNode = devinDb.prepare(
+      'INSERT INTO message_nodes (session_id, chat_message) VALUES (?, ?)',
+    )
+    const addDevinDbNode = (sessionId: string, message: Record<string, unknown>) =>
+      insertDevinNode.run(sessionId, JSON.stringify(message))
+    addDevinDbNode('devin-db-1', {
+      message_id: 'dd-u1',
+      role: 'user',
+      content: 'Investigate devin db widget',
+      metadata: { is_user_input: true, created_at: '2026-12-21T09:00:00.000Z' },
+    })
+    addDevinDbNode('devin-db-1', {
+      message_id: 'dd-u1',
+      role: 'user',
+      content: 'Investigate devin db widget',
+      metadata: { is_user_input: true, created_at: '2026-12-21T09:00:00.000Z' },
+    })
+    addDevinDbNode('devin-db-1', {
+      message_id: 'dd-ctx',
+      role: 'user',
+      content: 'Devin db context noise',
+      metadata: { is_user_input: false },
+    })
+    addDevinDbNode('devin-db-1', {
+      message_id: 'dd-a1',
+      role: 'assistant',
+      content: 'Checking devin db widget',
+      tool_calls: [{ name: 'run_command', arguments: '{"cmd":"npm test"}' }],
+      metadata: {
+        created_at: '2026-12-21T09:00:01.000Z',
+        generation_model: 'swe-2-high',
+      },
+    })
+    addDevinDbNode('devin-db-1', {
+      message_id: 'dd-a1',
+      role: 'assistant',
+      content: 'Checking devin db widget',
+      tool_calls: [{ name: 'run_command', arguments: '{"cmd":"npm test"}' }],
+      metadata: {
+        created_at: '2026-12-21T09:00:01.000Z',
+        generation_model: 'swe-2-high',
+      },
+    })
+    addDevinDbNode('devin-db-1', {
+      message_id: 'dd-a2',
+      role: 'assistant',
+      content: 'Devin db answer',
+      metadata: { created_at: '2026-12-21T09:00:02.000Z' },
+    })
+    addDevinDbNode('devin-dup-1', {
+      message_id: 'dup-db-u1',
+      role: 'user',
+      content: 'Devin duplicate db prompt',
+      metadata: { is_user_input: true, created_at: '2026-12-21T10:00:00.000Z' },
+    })
+    addDevinDbNode('devin-dup-1', {
+      message_id: 'dup-db-a1',
+      role: 'assistant',
+      content: 'Devin duplicate db answer',
+      metadata: { created_at: '2026-12-21T10:00:01.000Z' },
+    })
+    devinDb.close()
     const qoderCnProject = path.join(roots.qoderCn!, 'proj-cn')
     mkdirSync(qoderCnProject, { recursive: true })
     writeFileSync(
@@ -1480,6 +1637,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_QODER_SESSIONS_DIR = roots.qoder
     process.env.MAGPIE_QODER_CN_SESSIONS_DIR = roots.qoderCn
     process.env.MAGPIE_DROID_SESSIONS_DIR = roots.droid
+    process.env.MAGPIE_DEVIN_SESSIONS_DIR = roots.devin
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -2199,6 +2357,77 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(staleSearch.hits).toEqual([])
     const crossAgent = searchLocalSessions({ query: 'droid fork answer', env: process.env })
     expect(crossAgent.hits.some((hit) => hit.session === 'droid:droid-fork-1')).toBe(true)
+  })
+  it('支持 Devin CLI 文件存储 log.jsonl 与 sessions.db 数据库会话', () => {
+    expect(normalizeSessionAgent('Devin CLI')).toBe('devin')
+    expect(normalizeSessionAgent('devin-cli')).toBe('devin')
+    const fileSearch = searchLocalSessions({
+      query: 'investigate devin file widget',
+      agent: 'devin',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(fileSearch.hits.map((hit) => hit.session)).toEqual(['devin:devin-file-1'])
+    expect(fileSearch.hits[0]!.role).toBe('user')
+    const fileRead = readLocalSession({ session: 'devin:devin-file-1', env: process.env })
+    expect(fileRead.title).toBe('Devin file session')
+    expect(fileRead.cwd).toBe('/work/devin-file')
+    expect(fileRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+    ])
+    expect(fileRead.turns.map((turn) => turn.text)).toEqual([
+      'Investigate devin file widget',
+      'Checking devin file widget',
+      '[tool read_file] {"path":"devin.ts"}',
+      'Devin file answer',
+    ])
+    expect(fileRead.text).not.toContain('context noise')
+    expect(fileRead.text.match(/Investigate devin file widget/g)).toHaveLength(1)
+    expect(fileRead.text.match(/Devin file answer/g)).toHaveLength(1)
+
+    const dbSearch = searchLocalSessions({
+      query: 'investigate devin db widget',
+      agent: 'devin',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(dbSearch.hits.map((hit) => hit.session)).toEqual(['devin:devin-db-1'])
+    const dbRead = readLocalSession({ session: 'devin:devin-db-1', env: process.env })
+    expect(dbRead.title).toBe('Devin db session')
+    expect(dbRead.cwd).toBe('/work/devin-db')
+    expect(dbRead.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'assistant',
+    ])
+    expect(dbRead.turns.map((turn) => turn.text)).toEqual([
+      'Investigate devin db widget',
+      'Checking devin db widget',
+      '[tool run_command] {"cmd":"npm test"}',
+      'Devin db answer',
+    ])
+    expect(dbRead.text).not.toContain('context noise')
+    expect(dbRead.text.match(/Devin db answer/g)).toHaveLength(1)
+
+    const dupRead = readLocalSession({ session: 'devin:devin-dup-1', env: process.env })
+    expect(dupRead.title).toBe('Devin db wins')
+    expect(dupRead.cwd).toBe('/work/devin-dup-db')
+    expect(dupRead.turns.map((turn) => turn.text)).toEqual([
+      'Devin duplicate db prompt',
+      'Devin duplicate db answer',
+    ])
+    const oldSearch = searchLocalSessions({
+      query: 'devin duplicate old file',
+      agent: 'devin',
+      env: process.env,
+    })
+    expect(oldSearch.hits).toEqual([])
+    const crossAgent = searchLocalSessions({ query: 'devin db answer', env: process.env })
+    expect(crossAgent.hits.some((hit) => hit.session === 'devin:devin-db-1')).toBe(true)
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

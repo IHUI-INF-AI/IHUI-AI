@@ -43,6 +43,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'qoder',
   'qoder-cn',
   'droid',
+  'devin',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -203,6 +204,8 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   droid: 'droid',
   factory: 'droid',
   factorydroid: 'droid',
+  devin: 'devin',
+  devincli: 'devin',
 }
 
 function expandTildePath(raw: string): string {
@@ -244,6 +247,28 @@ function defaultDroidSessionDirs(env: NodeJS.ProcessEnv): string[] {
   const factoryHome = String(env.FACTORY_HOME_OVERRIDE ?? '').trim()
   const base = factoryHome ? expandTildePath(factoryHome) : homedir()
   return [join(base, '.factory', 'sessions')]
+}
+
+function defaultDevinSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_DEVIN_SESSIONS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  const out: string[] = []
+  const explicit = String(env.DEVIN_SESSIONS_DIR ?? '').trim()
+  if (explicit) out.push(join(expandTildePath(explicit), 'cli'))
+  const platformBase =
+    process.platform === 'win32'
+      ? expandTildePath(String(env.APPDATA ?? '').trim() || join(homedir(), 'AppData', 'Roaming'))
+      : expandTildePath(
+          String(env.XDG_DATA_HOME ?? '').trim() || join(homedir(), '.local', 'share'),
+        )
+  const fallback = join(platformBase, 'devin', 'cli')
+  if (!out.includes(fallback)) out.push(fallback)
+  return out
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -386,7 +411,9 @@ function resolveRoots(
                     ? defaultQoderSessionDirs(env, agent)
                     : agent === 'droid'
                       ? defaultDroidSessionDirs(env)
-                      : (defaults[agent as LocalSessionAdapter] ?? [])
+                      : agent === 'devin'
+                        ? defaultDevinSessionDirs(env)
+                        : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -668,6 +695,288 @@ export function parseDroidTranscript(
     turns.push(turnWithTime(role, text, time))
   }
   return finalizeTranscript('droid', filePath, mtimeMs, { id, cwd, title, turns })
+}
+
+interface DevinChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  toolCalls: { name: string; arguments: string }[]
+  userInput: boolean
+  createdAt?: string
+}
+
+function parseDevinChatMessage(raw: unknown): DevinChatMessage | null {
+  let rec: Record<string, unknown>
+  if (typeof raw === 'string') {
+    try {
+      rec = asRecord(JSON.parse(raw))
+    } catch {
+      return null
+    }
+  } else {
+    rec = asRecord(raw)
+  }
+  const roleRaw = asText(rec.role, 40).toLowerCase()
+  if (roleRaw !== 'user' && roleRaw !== 'assistant') return null
+  const content = rec.content
+  const text =
+    typeof content === 'string' ? content : content === undefined ? '' : flattenBlocks(content)
+  const meta = asRecord(rec.metadata)
+  const rawCalls = Array.isArray(rec.tool_calls) ? rec.tool_calls : []
+  const toolCalls: { name: string; arguments: string }[] = []
+  for (const item of rawCalls) {
+    const call = asRecord(item)
+    const fn = asRecord(call.function)
+    const name = asText(call.name ?? fn.name, 300)
+    const argsRaw = call.arguments ?? fn.arguments
+    let args = ''
+    if (typeof argsRaw === 'string') {
+      const trimmed = argsRaw.trim()
+      if (trimmed && trimmed !== 'null') {
+        try {
+          args = JSON.stringify(JSON.parse(trimmed) as unknown).slice(0, 10_000)
+        } catch {
+          args = trimmed.slice(0, 10_000)
+        }
+      }
+    } else if (argsRaw !== undefined && argsRaw !== null) {
+      args = safeJson(argsRaw, 10_000)
+    }
+    if (name || args) toolCalls.push({ name: name || 'tool', arguments: args })
+  }
+  return {
+    id: asText(rec.message_id, 300),
+    role: roleRaw,
+    text,
+    toolCalls,
+    userInput: meta.is_user_input === true,
+    createdAt: isoTime(meta.created_at),
+  }
+}
+
+function buildDevinTurns(rawMessages: unknown[]): SessionTurn[] {
+  const turns: SessionTurn[] = []
+  const seen = new Set<string>()
+  for (const raw of rawMessages) {
+    const msg = parseDevinChatMessage(raw)
+    if (!msg) continue
+    if (msg.id) {
+      if (seen.has(msg.id)) continue
+      seen.add(msg.id)
+    }
+    if (msg.role === 'user') {
+      // Devin 会在重建上下文时再次写入提示词（compact/prior_node_ids）；只有用户真正输入的才算。
+      if (!msg.userInput || !msg.text.trim()) continue
+      turns.push(turnWithTime('user', msg.text, msg.createdAt))
+      continue
+    }
+    if (msg.text.trim()) turns.push(turnWithTime('assistant', msg.text, msg.createdAt))
+    for (const call of msg.toolCalls) {
+      const text = call.arguments ? `[tool ${call.name}] ${call.arguments}` : `[tool ${call.name}]`
+      turns.push(turnWithTime('tool', text, msg.createdAt))
+    }
+  }
+  return turns
+}
+
+function devinLogNodeMessages(content: string): unknown[] {
+  const out: unknown[] = []
+  for (const row of parseJsonLines(content)) {
+    if (asText(row.kind) !== 'node') continue
+    const node = asRecord(row.node)
+    if (node.message === undefined || node.message === null) continue
+    out.push(node.message)
+  }
+  return out
+}
+
+function buildDevinTranscript(
+  id: string,
+  sourcePath: string,
+  mtimeMs: number,
+  cwd: string,
+  title: string,
+  rawMessages: unknown[],
+): LocalTranscript {
+  return finalizeTranscript('devin', sourcePath, mtimeMs, {
+    id,
+    cwd,
+    title,
+    turns: buildDevinTurns(rawMessages),
+  })
+}
+
+export function parseDevinLogTranscript(
+  content: string,
+  logPath: string,
+  mtimeMs = Date.now(),
+  meta?: { cwd?: string; title?: string },
+): LocalTranscript {
+  const id = basename(dirname(logPath))
+  return buildDevinTranscript(
+    id,
+    logPath,
+    mtimeMs,
+    meta?.cwd ?? '',
+    meta?.title ?? '',
+    devinLogNodeMessages(content),
+  )
+}
+
+type DevinSource =
+  | { kind: 'file'; id: string; path: string; mtimeMs: number }
+  | {
+      kind: 'db'
+      id: string
+      dbPath: string
+      mtimeMs: number
+      cwd: string
+      title: string
+    }
+
+/**
+ * 读取 Devin CLI 的本地会话：
+ * - 文件存储（DEVIN_SESSION_STORE=files）：<cli>/sessions/<id>/{log.jsonl,meta.json}；
+ * - 默认数据库：<cli>/sessions.db 的 sessions + message_nodes 表；
+ * - 同一会话同时存在于两种存储时按上游口径只取写入时间更新的一份；
+ * - 同一 message_id 的重复节点（上下文重建/双节点回复）只保留一次，非用户输入的提示词跳过。
+ */
+function loadDevinTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const dirs =
+    rootsOverride && rootsOverride.length > 0 ? rootsOverride : defaultDevinSessionDirs(env)
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const sources = new Map<string, DevinSource>()
+  const dbCache = new Map<string, { db: OpenCodeSqliteDatabase; cleanup: () => void } | null>()
+  const put = (source: DevinSource) => {
+    const existing = sources.get(source.id)
+    if (existing && existing.mtimeMs >= source.mtimeMs) return
+    sources.set(source.id, source)
+  }
+  try {
+    for (const cliDir of dirs) {
+      const sessionsDir = join(cliDir, 'sessions')
+      let entries: import('node:fs').Dirent[] = []
+      try {
+        entries = readdirSync(sessionsDir, { withFileTypes: true })
+      } catch {
+        entries = []
+      }
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue
+        const logPath = join(sessionsDir, entry.name, 'log.jsonl')
+        try {
+          const st = statSync(logPath)
+          if (!st.isFile()) continue
+          put({ kind: 'file', id: entry.name, path: logPath, mtimeMs: st.mtimeMs })
+        } catch {
+          // 跳过损坏/缺失的目录
+        }
+      }
+      const dbPath = join(cliDir, 'sessions.db')
+      let dbStat: ReturnType<typeof statSync> | null = null
+      try {
+        const st = statSync(dbPath)
+        if (st.isFile()) dbStat = st
+      } catch {
+        dbStat = null
+      }
+      if (!dbStat) continue
+      const opened = openCursorSqliteCopy(dbPath, 'ihui-devin-', 'sessions.db', true)
+      dbCache.set(dbPath, opened)
+      if (!opened) continue
+      let rows = querySqliteRows(
+        opened.db,
+        `SELECT id, COALESCE(working_directory, '') AS working_directory, COALESCE(title, '') AS title, last_activity_at FROM sessions`,
+      )
+      if (rows.length === 0) {
+        // 兼容早期/裁剪版 schema：至少保留 id 与最后活跃时间，标题回退首条用户提问。
+        rows = querySqliteRows(opened.db, 'SELECT id, last_activity_at FROM sessions')
+      }
+      for (const row of rows) {
+        const id = asText(row.id, 300)
+        if (!id) continue
+        const activity = Number(row.last_activity_at ?? 0)
+        const mtimeMs = Number.isFinite(activity) && activity > 0 ? activity * 1000 : dbStat.mtimeMs
+        put({
+          kind: 'db',
+          id,
+          dbPath,
+          mtimeMs,
+          cwd: asText(row.working_directory, 500),
+          title: asText(row.title, 500),
+        })
+      }
+    }
+    const all = [...sources.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+    const selected = all.slice(0, limit)
+    const transcripts: LocalTranscript[] = []
+    for (const source of selected) {
+      if (source.kind === 'file') {
+        try {
+          const st = statSync(source.path)
+          if (!st.isFile() || st.size > MAX_SESSION_FILE_BYTES) continue
+          const content = readFileSync(source.path, 'utf8')
+          let meta: Record<string, unknown> = {}
+          try {
+            meta = asRecord(
+              JSON.parse(readFileSync(join(dirname(source.path), 'meta.json'), 'utf8')),
+            )
+          } catch {
+            meta = {}
+          }
+          const cwd = asText(meta.working_directory ?? meta.cwd, 500)
+          const title = asText(meta.title, 500)
+          transcripts.push(
+            buildDevinTranscript(
+              source.id,
+              source.path,
+              st.mtimeMs,
+              cwd,
+              title,
+              devinLogNodeMessages(content),
+            ),
+          )
+        } catch {
+          // 损坏文件跳过
+        }
+        continue
+      }
+      const opened = dbCache.get(source.dbPath)
+      if (!opened) continue
+      const rows = querySqliteRows(
+        opened.db,
+        'SELECT chat_message FROM message_nodes WHERE session_id = ? ORDER BY row_id',
+        source.id,
+      )
+      const rawMessages: unknown[] = []
+      let totalBytes = 0
+      for (const row of rows) {
+        const raw = sqliteUtf8(row.chat_message)
+        if (!raw) continue
+        totalBytes += Buffer.byteLength(raw, 'utf8')
+        if (totalBytes > MAX_SESSION_FILE_BYTES) break
+        rawMessages.push(raw)
+      }
+      transcripts.push(
+        buildDevinTranscript(
+          source.id,
+          `${source.dbPath}#${source.id}`,
+          source.mtimeMs,
+          source.cwd,
+          source.title,
+          rawMessages,
+        ),
+      )
+    }
+    return { transcripts, truncated: all.length > selected.length }
+  } finally {
+    for (const opened of dbCache.values()) opened?.cleanup()
+  }
 }
 
 export function parseCodexTranscript(
@@ -1491,6 +1800,8 @@ export function parseTranscriptByAgent(
       return parseClaudeCompatibleTranscript(agent, content, filePath, mtimeMs)
     case 'droid':
       return parseDroidTranscript(content, filePath, mtimeMs)
+    case 'devin':
+      throw new Error('Devin CLI sessions live in log.jsonl or SQLite; use the Devin loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -3127,6 +3438,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'devin') {
+      const loaded = loadDevinTranscripts(env, options.roots?.devin, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     const files = listTranscriptFiles(currentAgent, roots[currentAgent], maxFiles)
     for (const file of files) {
       if (budget <= 0) {
@@ -3225,6 +3554,14 @@ export function findLocalTranscript(
     const loaded = loadCursorTranscripts(
       env,
       options.roots?.['grok-build'],
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'devin') {
+    const loaded = loadDevinTranscripts(
+      env,
+      options.roots?.devin,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null

@@ -1173,3 +1173,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Droid 会话与 fork 复制前缀跳过」用例，用隔离目录构造嵌套工作目录主会话（`session_start` + 用户/助手文本与 `tool_use` + context 用户块 + 末尾回答）与根目录 fork 会话（`New Session` 标题、`forkedAtMessageId` 复制前缀、后续新提问/回答），覆盖别名归一、搜索/读取、标题/工作目录、工具调用合并、context 过滤、fork 前缀跳过、旧前缀检索不命中与跨 Agent 检索。
 - **验证读数**：隔离 Vitest 2 文件 **28/28 通过**（会话 MCP 17/17、设置 MCP 11/11 回归）；修复隔离 TypeScript 检查脚本路径口径后，对第 274 批隔离源码复跑 **新增/改动服务 0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Droid 会话读取覆盖直接与按工作目录两层的 `.jsonl` 转录，不读取 `.settings.json` 的费用/令牌统计；子代理转录按独立 Droid 会话列出，不折叠进父会话；`forkedAtMessageId` 只跳过复制前缀，不改变来源会话本身；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 275 批（2026-12-22）：会话 MCP 支持 Devin CLI 文件存储与 sessions.db 数据库会话
+
+- **缺口与目标**：上游 Magpie 已读取 Devin CLI 的本地会话：数据目录位于 `$DEVIN_SESSIONS_DIR/cli`，否则 Windows 为 `%APPDATA%/devin/cli`、其他平台为 `$XDG_DATA_HOME` 或 `~/.local/share` 下的 `devin/cli`；文件存储（`DEVIN_SESSION_STORE=files`）为 `sessions/<id>/{log.jsonl,meta.json}`，默认数据库为 `sessions.db` 的 `sessions` 与 `message_nodes` 表。Devin 会把同一提示词在重建上下文时重复写节点、把回复写成多个同 `message_id` 节点，且非用户输入的 user 节点只是上下文。会话 MCP 尚未读取 Devin 存储。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`SUPPORTED_SESSION_AGENTS` 新增 `devin`，别名 `devin` / `devin-cli` → `devin`；新增 `defaultDevinSessionDirs`（`MAGPIE_DEVIN_SESSIONS_DIR` 直接覆盖；否则 `DEVIN_SESSIONS_DIR/cli` 与平台默认 `devin/cli`，Windows 取 `APPDATA`，其他取 `XDG_DATA_HOME` 或 `~/.local/share`）；新增 `parseDevinChatMessage` / `buildDevinTurns` / `parseDevinLogTranscript` 与 `loadDevinTranscripts`：文件存储读取 `kind:"node"` 行的 `node.message` 与 `meta.json`（`working_directory` / `title`），数据库只读打开（实时 WAL 直读、否则临时副本）后按 `sessions` 与 `message_nodes.row_id` 读取；同一 `message_id` 去重，跳过 `metadata.is_user_input` 非真的上下文提示与空白消息；助手文本与 `tool_calls`（name + arguments 规范 JSON）按 `[tool 名称] 参数` 轮次输出；同一会话同时存在文件与数据库时取 `last_activity_at`（或文件 mtime）更新的一份；缺 `working_directory`/`title` 列的旧库回退基础查询，损坏日志/缺失 meta 跳过。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 Devin CLI（`devin / devin-cli`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Devin CLI 文件存储 log.jsonl 与 sessions.db 数据库会话」用例，用真实 `node:sqlite` 构造 `sessions` / `message_nodes`，覆盖文件 log.jsonl 与 meta.json、数据库会话、重复 `message_id` 去重、非用户输入上下文过滤、批量工具参数规范化、同 id 文件/数据库按更新时间取数据库版本、旧文件版本检索不命中与跨 Agent 检索。
+- **验证读数**：隔离 Vitest 2 文件 **29/29 通过**（会话 MCP 18/18、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Devin 会话只读文件与 SQLite，不写原库；只读取 `user` / `assistant` 角色与 `tool_calls`，未对未观测角色做猜测；不解析令牌/费用统计；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
