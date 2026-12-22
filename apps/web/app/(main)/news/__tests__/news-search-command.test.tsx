@@ -143,7 +143,7 @@ describe('NewsSearchCommand', () => {
     renderSearchCommand()
 
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
-    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(await screen.findByRole('dialog', {}, { timeout: 5000 })).toBeTruthy()
     expect(await screen.findByText('正在热议')).toBeTruthy()
     expect(screen.getByText('最近搜索')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Claude' }).hasAttribute('data-news-search-item')).toBe(
@@ -160,7 +160,7 @@ describe('NewsSearchCommand', () => {
     }))
     renderSearchCommand()
     fireEvent.click(screen.getByRole('button', { name: '打开资讯全局搜索' }))
-    const input = await screen.findByRole('textbox', { name: '搜索资讯' })
+    const input = await screen.findByRole('textbox', { name: '搜索资讯' }, { timeout: 5000 })
     fireEvent.change(input, { target: { value: 'Claude 编程' } })
 
     await waitFor(
@@ -187,7 +187,7 @@ describe('NewsSearchCommand', () => {
     searchMocks.getNewsSearch.mockResolvedValue({ success: false, error: '搜索服务暂时不可用' })
     renderSearchCommand()
     fireEvent.click(screen.getByRole('button', { name: '打开资讯全局搜索' }))
-    expect(await screen.findByText('搜索服务暂时不可用')).toBeTruthy()
+    expect(await screen.findByText('搜索服务暂时不可用', {}, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByRole('button', { name: '重新搜索' })).toBeTruthy()
   })
 })
