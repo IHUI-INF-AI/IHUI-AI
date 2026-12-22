@@ -31,7 +31,7 @@ import { tokenStore } from '../lib/token'
 import { File, Paths } from '@/platform/fs'
 
 // 全局单例 store(自动持久化到 AsyncStorage,默认 key = 'ihui-theme',与 web/miniapp-taro/extension 一致)
-export const themeStore = createThemeStore({
+export const themeStore: ReturnType<typeof createThemeStore> = createThemeStore({
   transport: createAsyncStorageTransport(),
   initialTheme: 'system',
 })
