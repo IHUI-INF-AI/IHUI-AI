@@ -515,7 +515,11 @@ export function ScanLoginDialog({
         // 记录最近状态:取消/倒计时路径要用它区分"还没扫上"与"绑定进行中"
         lastStatusRef.current = d.status
         // 后端进度如实转述(「正在打开 X 登录页…」),用户不用对着一个转圈猜
-        if (d.message) setTaskMessage((prev) => (prev === d.message ? prev : d.message))
+        if (d.message)
+          setTaskMessage((prev) => {
+            const next = toUserFriendlyMessage(d.message)
+            return prev === next ? prev : next
+          })
         // 进度阶梯:亮到哪一级完全由后端说了算(前端不编动画进度)
         // 注:先落成局部量再进 updater —— d.stage 是可选字段,闭包里的收窄不作数
         const nextStage = d.stage

@@ -397,7 +397,7 @@ export default function CheckinPage() {
       await loadAll()
       if (record && record.ok === false) {
         // 200 + ok=false(挑战页熔断/平台拒绝等):当场可见,不静默
-        if (record.message) setActionError(record.message)
+        if (record.message) setActionError(toUserFriendlyMessage(record.message))
         return
       }
       // 签到成功即查官方余额,变化实时可见

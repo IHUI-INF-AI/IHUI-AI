@@ -446,8 +446,8 @@ export function WallboardGridPrimary() {
                           {t('resolvedAgo', { ago: fmtAgo(a.resolvedAt) })}
                         </span>
                       ) : a.message ? (
-                        <Tooltip content={a.message}>
-                          <span className="truncate">{a.message}</span>
+                        <Tooltip content={toUserFriendlyMessage(a.message)}>
+                          <span className="truncate">{toUserFriendlyMessage(a.message)}</span>
                         </Tooltip>
                       ) : null}
                     </div>

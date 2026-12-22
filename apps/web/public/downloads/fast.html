@@ -238,7 +238,7 @@
       running = false
       btn.disabled = false
       btn.textContent = '重试极速下载'
-      setMsg('下载中断：' + (e && e.message ? e.message : '未知原因') + '。可以重试，或改用普通下载。', 'err')
+      setMsg('下载中断：请检查网络或浏览器下载限制后重试，也可以改用普通下载。', 'err')
       fallbackLink.hidden = false
     }
   }

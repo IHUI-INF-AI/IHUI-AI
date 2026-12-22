@@ -21,7 +21,7 @@
  * - 右键菜单:Back/Forward/Reload/Copy URL/Open External(对齐 Chrome 右键菜单)
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { errorMessageOr, toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -350,7 +350,7 @@ export function CdpBrowserView({
           ws.removeEventListener('message', onResult)
           window.clearTimeout(fallback)
         } else if (m.type === 'error' && m.event === 'execute') {
-          setJsResult(t('jsExecFailed', { message: m.message ?? ta('unknownError') }))
+          setJsResult(t('jsExecFailed', { message: toFriendlyOr(m, ta('unknownError')) }))
           ws.removeEventListener('message', onResult)
           window.clearTimeout(fallback)
         }

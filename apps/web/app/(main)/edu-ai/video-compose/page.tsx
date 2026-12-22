@@ -5,6 +5,7 @@
 'use client'
 
 import { EDU_VIDEO_COMPOSE_STEPS, type EduVideoComposeStep } from '@ihui/types'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { extractUrlsFromResult as extractUrls } from '@ihui/shared/utils/extract-urls'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -261,7 +262,7 @@ export default function EduAiVideoComposePage() {
           },
         )
       }
-      setCreateError(failure.message)
+      setCreateError(toUserFriendlyMessage(failure))
     } finally {
       setCreating(false)
     }
@@ -294,7 +295,7 @@ export default function EduAiVideoComposePage() {
           },
         )
       }
-      setRegenerateError(failure.message)
+      setRegenerateError(toUserFriendlyMessage(failure))
     } finally {
       setRegenerating(null)
     }
