@@ -8,20 +8,59 @@ import * as React from 'react'
 import { ShieldCheck, Zap } from 'lucide-react'
 import { Marquee } from '@/components/marketing/Marquee'
 import { GithubStarBanner } from '@/components/marketing/GithubStarBanner'
-import { HomeFeatureGrid } from '@/components/marketing/HomeFeatureGrid'
-import { HomeScenarios } from '@/components/marketing/HomeScenarios'
-import { HomeCapabilityAtlas } from '@/components/marketing/HomeCapabilityAtlas'
-import { HomePersonas } from '@/components/marketing/HomePersonas'
-import { HomeRoi } from '@/components/marketing/HomeRoi'
-import { HomeComparison } from '@/components/marketing/HomeComparison'
-import { HomePage3Magazine } from '@/components/marketing/HomePage3Magazine'
-import { HomePage4Pricing } from '@/components/marketing/HomePage4Pricing'
 import { TypewriterHeroSection } from '@/components/marketing/TypewriterHero'
-import { SiteFooter } from '@/components/marketing/SiteFooter'
 import { useTranslations } from 'next-intl'
 import { formatCny } from '@/lib/display-currency'
 import { getHomeEntryPlan } from '@/lib/home-pricing'
 import type { HomeSchema, SectionComponentType } from '@/components/marketing/home-schema'
+
+// 首页非首屏区块全部按需拆包，并延迟到接近视口才挂载/水合：
+// ① 首屏 HTML/组件树只保留首屏 Hero，大幅缩减 SSR 负载与水合节点；
+// ② 每个区块在自己的动态 chunk 中，首屏路由脚本不再携带 96 项能力数据、定价卡、资讯等代码；
+// ③ 后台预加载 chunk，翻页/滚动到该屏时无需等待网络。
+const LazyHomeCapabilityAtlas = React.lazy(() =>
+  import('@/components/marketing/HomeCapabilityAtlas').then((m) => ({
+    default: m.HomeCapabilityAtlas,
+  })),
+)
+const LazyHomePersonas = React.lazy(() =>
+  import('@/components/marketing/HomePersonas').then((m) => ({ default: m.HomePersonas })),
+)
+const LazyHomeFeatureGrid = React.lazy(() =>
+  import('@/components/marketing/HomeFeatureGrid').then((m) => ({ default: m.HomeFeatureGrid })),
+)
+const LazyHomeScenarios = React.lazy(() =>
+  import('@/components/marketing/HomeScenarios').then((m) => ({ default: m.HomeScenarios })),
+)
+const LazyHomeRoi = React.lazy(() =>
+  import('@/components/marketing/HomeRoi').then((m) => ({ default: m.HomeRoi })),
+)
+const LazyHomeComparison = React.lazy(() =>
+  import('@/components/marketing/HomeComparison').then((m) => ({ default: m.HomeComparison })),
+)
+const LazyHomePage4Pricing = React.lazy(() =>
+  import('@/components/marketing/HomePage4Pricing').then((m) => ({ default: m.HomePage4Pricing })),
+)
+const LazyHomePage3Magazine = React.lazy(() =>
+  import('@/components/marketing/HomePage3Magazine').then((m) => ({
+    default: m.HomePage3Magazine,
+  })),
+)
+const LazySiteFooter = React.lazy(() =>
+  import('@/components/marketing/SiteFooter').then((m) => ({ default: m.SiteFooter })),
+)
+
+const DEFERRED_PRELOADERS: readonly (() => Promise<unknown>)[] = [
+  () => import('@/components/marketing/HomeCapabilityAtlas'),
+  () => import('@/components/marketing/HomePersonas'),
+  () => import('@/components/marketing/HomeFeatureGrid'),
+  () => import('@/components/marketing/HomeScenarios'),
+  () => import('@/components/marketing/HomeRoi'),
+  () => import('@/components/marketing/HomeComparison'),
+  () => import('@/components/marketing/HomePage4Pricing'),
+  () => import('@/components/marketing/HomePage3Magazine'),
+  () => import('@/components/marketing/SiteFooter'),
+]
 
 /**
  * Server-Driven UI 渲染器(P3-4.3)。
@@ -110,7 +149,7 @@ function HeroSection({ pageIndex }: SectionProps) {
 
 /** Page 2-5: 单组件 section 工厂(HomeFeatureGrid / HomeScenarios / HomeRoi / HomeComparison) */
 function createSingleComponentSection(
-  Component: React.ComponentType,
+  Component: React.ElementType,
   labelKey: string,
   fallbackLabel: string,
 ): React.ComponentType<SectionProps> {
@@ -120,7 +159,9 @@ function createSingleComponentSection(
       <HomeSectionFrame page={pageIndex} ariaLabel={t(labelKey, { fallback: fallbackLabel })}>
         <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-4 py-4 min-[768px]:px-8 min-[768px]:py-6">
           <div className="w-full">
-            <Component />
+            <React.Suspense fallback={null}>
+              <Component />
+            </React.Suspense>
           </div>
         </div>
       </HomeSectionFrame>
@@ -153,7 +194,9 @@ function AtlasSection({ pageIndex }: SectionProps) {
         />
       </div>
       <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-4 py-2.5 min-[768px]:px-6">
-        <HomeCapabilityAtlas />
+        <React.Suspense fallback={null}>
+          <LazyHomeCapabilityAtlas />
+        </React.Suspense>
       </div>
     </HomeSectionFrame>
   )
@@ -171,7 +214,9 @@ function PricingSection({ pageIndex }: SectionProps) {
     <HomeSectionFrame page={pageIndex} ariaLabel={t('pricing.title', { fallback: 'Pricing' })}>
       <div className="relative z-10 flex h-full w-full flex-1 flex-col items-center justify-center overflow-hidden">
         <div className="w-full">
-          <HomePage4Pricing />
+          <React.Suspense fallback={null}>
+            <LazyHomePage4Pricing />
+          </React.Suspense>
         </div>
       </div>
     </HomeSectionFrame>
@@ -212,9 +257,15 @@ function MagazineSection({ showFooter, pageIndex }: SectionProps) {
       aria-label={t('magazine.title', { fallback: 'News' })}
     >
       <div className="flex min-h-0 flex-1 flex-col px-4 pt-4 pb-2 min-[768px]:px-8 min-[768px]:pt-5 min-[768px]:pb-2">
-        <HomePage3Magazine />
+        <React.Suspense fallback={null}>
+          <LazyHomePage3Magazine />
+        </React.Suspense>
       </div>
-      {showFooter && <SiteFooter className="mt-0" />}
+      {showFooter && (
+        <React.Suspense fallback={null}>
+          <LazySiteFooter className="mt-0" />
+        </React.Suspense>
+      )}
     </section>
   )
 }
@@ -223,13 +274,81 @@ function MagazineSection({ showFooter, pageIndex }: SectionProps) {
 const sectionRegistry: Record<SectionComponentType, React.ComponentType<SectionProps>> = {
   hero: HeroSection,
   capabilityAtlas: AtlasSection,
-  personas: createSingleComponentSection(HomePersonas, 'personas.title', 'Personas'),
-  featureGrid: createSingleComponentSection(HomeFeatureGrid, 'features.title', 'Features'),
-  scenarios: createSingleComponentSection(HomeScenarios, 'scenarios.title', 'Scenarios'),
-  roi: createSingleComponentSection(HomeRoi, 'roi.title', 'ROI'),
-  comparison: createSingleComponentSection(HomeComparison, 'comparison.title', 'Comparison'),
+  personas: createSingleComponentSection(LazyHomePersonas, 'personas.title', 'Personas'),
+  featureGrid: createSingleComponentSection(LazyHomeFeatureGrid, 'features.title', 'Features'),
+  scenarios: createSingleComponentSection(LazyHomeScenarios, 'scenarios.title', 'Scenarios'),
+  roi: createSingleComponentSection(LazyHomeRoi, 'roi.title', 'ROI'),
+  comparison: createSingleComponentSection(LazyHomeComparison, 'comparison.title', 'Comparison'),
   pricing: PricingSection,
   magazine: MagazineSection,
+}
+
+/** 非首屏区块的 section 标题(占位态 aria-label 用;与各区块自身标题键同源) */
+const SECTION_LABEL: Record<SectionComponentType, { labelKey: string; fallback: string }> = {
+  hero: { labelKey: 'indicator.page1', fallback: 'Hero' },
+  capabilityAtlas: { labelKey: 'atlas.title', fallback: 'Capabilities' },
+  personas: { labelKey: 'personas.title', fallback: 'Personas' },
+  featureGrid: { labelKey: 'features.title', fallback: 'Features' },
+  scenarios: { labelKey: 'scenarios.title', fallback: 'Scenarios' },
+  roi: { labelKey: 'roi.title', fallback: 'ROI' },
+  comparison: { labelKey: 'comparison.title', fallback: 'Comparison' },
+  pricing: { labelKey: 'pricing.title', fallback: 'Pricing' },
+  magazine: { labelKey: 'magazine.title', fallback: 'News' },
+}
+
+/**
+ * 非首屏区块闸门(2026-12-22 性能):
+ * 首屏只水合 Hero；其余区块先输出同尺寸占位屏，进入视口附近才渲染并触发 React 树/懒加载 chunk。
+ * 占位屏保留 id=home-page-N 与 minHeight，分页指示器/scrollIntoView 的目标位置不受影响。
+ */
+function DeferredSectionGate({
+  pageIndex,
+  component,
+  children,
+}: {
+  pageIndex: number
+  component: SectionComponentType
+  children: React.ReactNode
+}) {
+  const t = useTranslations('marketing')
+  const [visible, setVisible] = React.useState(false)
+  const holderRef = React.useRef<HTMLElement>(null)
+
+  React.useEffect(() => {
+    if (visible) return
+    const el = holderRef.current
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisible(true)
+          observer.disconnect()
+        }
+      },
+      // 底部收进 10%：首屏水合时不会被下一屏立即触发，避免刚水合完又起一轮大渲染；
+      // 滚动到接近该屏前 10% 即开始挂载，配合空闲预加载 chunk，翻页时内容已就绪。
+      { rootMargin: '10% 0px -10% 0px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [visible])
+
+  if (visible) return <>{children}</>
+
+  const { labelKey, fallback } = SECTION_LABEL[component]
+  return (
+    <section
+      ref={holderRef}
+      id={`home-page-${pageIndex}`}
+      className="relative flex snap-start flex-col overflow-hidden"
+      style={{ minHeight: 'calc(100vh - 58px)' }}
+      aria-label={t(labelKey, { fallback })}
+    />
+  )
 }
 
 interface SchemaDrivenSectionsProps {
@@ -247,6 +366,31 @@ export const SchemaDrivenSections = React.memo(function SchemaDrivenSections({
   schema,
   showFooter = true,
 }: SchemaDrivenSectionsProps) {
+  // 首屏水合提交后，趁浏览器空闲把非首屏区块的 chunk 预热好；真正翻到该屏时只做渲染不等网络。
+  React.useEffect(() => {
+    let cancelled = false
+    const preload = () => {
+      if (cancelled) return
+      for (const load of DEFERRED_PRELOADERS) void load().catch(() => undefined)
+    }
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    let idleId: number | undefined
+    let timer: number | undefined
+    if (typeof w.requestIdleCallback === 'function') {
+      idleId = w.requestIdleCallback(preload, { timeout: 1500 })
+    } else {
+      timer = window.setTimeout(preload, 600)
+    }
+    return () => {
+      cancelled = true
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId)
+      if (timer !== undefined) window.clearTimeout(timer)
+    }
+  }, [])
+
   let pageIndex = 0
   return (
     <>
@@ -255,7 +399,14 @@ export const SchemaDrivenSections = React.memo(function SchemaDrivenSections({
         pageIndex += 1
         const SectionComponent = sectionRegistry[section.component]
         if (!SectionComponent) return null
-        return <SectionComponent key={section.id} showFooter={showFooter} pageIndex={pageIndex} />
+        if (section.component === 'hero') {
+          return <SectionComponent key={section.id} showFooter={showFooter} pageIndex={pageIndex} />
+        }
+        return (
+          <DeferredSectionGate key={section.id} pageIndex={pageIndex} component={section.component}>
+            <SectionComponent showFooter={showFooter} pageIndex={pageIndex} />
+          </DeferredSectionGate>
+        )
       })}
     </>
   )

@@ -111,7 +111,8 @@ import { useFileHandoffStore } from '@/stores/file-handoff'
 import { useChatDocRevisionStore } from '@/stores/chat-doc-revision'
 
 import { getMessages } from '@ihui/api-client'
-import { MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration } from '@ihui/shared/plugins-data'
+// 插件目录(约 100KB 静态数据)只用于还原已选工具的名称/连接器标记,首屏未选工具时不需要;
+// 改为选中工具后再按需加载,避免整套目录进入全站首屏核心包。
 // 连接器能力的虚拟 pluginId(2026-11-25 立,同日扩写):与 use-chat/tool-config.ts 的
 // PLUGIN_ID_TO_TOOLS['connectors-readonly'] 一一对应;挂载后 mergeAgentTools 会并入
 // connector_capabilities/connector_call_read(只读)+ connector_write_capabilities/
@@ -878,21 +879,42 @@ export function useMessageInputController(props: MessageInputProps) {
 
   const [skillInvokeError, setSkillInvokeError] = React.useState<string | null>(null)
 
+  const [pluginCatalog, setPluginCatalog] = React.useState<
+    ReadonlyMap<string, { name: string; integration: boolean }>
+  >(() => new Map())
+  const hasSelectedTools = selectedToolsIds.length > 0
+
+  React.useEffect(() => {
+    if (!hasSelectedTools) return
+    let cancelled = false
+    void import('@ihui/shared/plugins-data')
+      .then(({ MARKET_PLUGINS, PROJECT_PLUGINS, getPluginIntegration }) => {
+        if (cancelled) return
+        const map = new Map<string, { name: string; integration: boolean }>()
+        for (const plugin of [...PROJECT_PLUGINS, ...MARKET_PLUGINS]) {
+          map.set(plugin.id, { name: plugin.name, integration: getPluginIntegration(plugin.id) })
+        }
+        setPluginCatalog((prev) => (prev.size === map.size ? prev : map))
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [hasSelectedTools])
+
   const selectedToolItems: SelectedToolItem[] = React.useMemo(() => {
-    const all = [...PROJECT_PLUGINS, ...MARKET_PLUGINS]
-    const byId = new Map(all.map((p) => [p.id, p]))
     return selectedToolsIds.map((id) => {
-      const p = byId.get(id)
+      const plugin = pluginCatalog.get(id)
       // 连接器能力是虚拟 pluginId,不在插件目录里 —— 用导航词包的名字。
       // 2026-11-25 扩写:含写操作(执行前弹审批),不再标"只读"以免误导。
-      const name = id === CONNECTORS_TOOL_ID ? tNav('connectors') : (p?.name ?? id)
+      const name = id === CONNECTORS_TOOL_ID ? tNav('connectors') : (plugin?.name ?? id)
       return {
         id,
         name,
-        integration: id === CONNECTORS_TOOL_ID ? true : getPluginIntegration(id),
+        integration: id === CONNECTORS_TOOL_ID ? true : (plugin?.integration ?? false),
       }
     })
-  }, [selectedToolsIds, tNav])
+  }, [selectedToolsIds, pluginCatalog, tNav])
 
   React.useEffect(() => {
     if (draftInput) {
