@@ -25,6 +25,7 @@ import {
   type NewsReportKind,
 } from '@ihui/shared/news'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
+import { makeDateTimePartTextReader } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 const KINDS: NewsReportKind[] = [...NEWS_REPORT_KINDS]
@@ -42,7 +43,7 @@ function formatWindowPoint(value?: string | null): string {
       minute: '2-digit',
       hour12: false,
     }).formatToParts(date)
-    const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+    const pick = makeDateTimePartTextReader(parts)
     return `${pick('month')}-${pick('day')} ${pick('hour')}:${pick('minute')}`
   } catch {
     return ''
@@ -108,10 +109,8 @@ export function NewsDailyBoard({
   const { data, isLoading, error } = useNewsReport(kind, period)
   const report = data.report
   const archive = data.archive ?? []
-  const reportIndex = report
-    ? archive.findIndex((entry) => entry.period === report.period)
-    : -1
-  const olderEntry = reportIndex >= 0 ? archive[reportIndex + 1] ?? null : null
+  const reportIndex = report ? archive.findIndex((entry) => entry.period === report.period) : -1
+  const olderEntry = reportIndex >= 0 ? (archive[reportIndex + 1] ?? null) : null
   const newerEntry = reportIndex > 0 ? archive[reportIndex - 1] : null
 
   // 日报归档按自然月分组（与 Web 日报台共用同一分组实现）；周报/月报保持平铺列表
@@ -228,9 +227,7 @@ export function NewsDailyBoard({
                     <Tappable
                       accessibilityRole="button"
                       accessibilityState={{ expanded: open }}
-                      onPress={() =>
-                        setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))
-                      }
+                      onPress={() => setOpenMonths((prev) => ({ ...prev, [group.key]: !open }))}
                       style={styles.monthHeader}
                     >
                       <View style={styles.monthHeaderLeft}>
@@ -359,9 +356,7 @@ export function NewsDailyBoard({
                     setCopied(false)
                   }}
                 >
-                  <Text style={[styles.navLabel, styles.navLabelRight]}>
-                    {newerEntry.period} →
-                  </Text>
+                  <Text style={[styles.navLabel, styles.navLabelRight]}>{newerEntry.period} →</Text>
                   {newerEntry.title ? (
                     <Text style={[styles.navTitle, styles.navLabelRight]} numberOfLines={1}>
                       {newerEntry.title}

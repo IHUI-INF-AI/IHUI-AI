@@ -8,6 +8,8 @@
  */
 import PDFKit from 'pdfkit'
 
+import { makeDateTimePartTextReader } from '@ihui/shared/utils/date-utils'
+
 import { pdfBodyFontName, pdfBoldFontName, registerPdfChineseFonts } from '../pdf-service.js'
 
 /** 各类停保事项官方要求的参保材料上限（服务端唯一口径）。 */
@@ -20,7 +22,10 @@ export function stopMaterialLimit(jobType: string): number {
 }
 
 /** 该事项是否应由系统自动生成首份参保材料（需要材料且任务上还没有材料）。 */
-export function shouldAutoGenerateStopMaterial(jobType: string, existingMaterialCount: number): boolean {
+export function shouldAutoGenerateStopMaterial(
+  jobType: string,
+  existingMaterialCount: number,
+): boolean {
   return stopMaterialLimit(jobType) > 0 && existingMaterialCount === 0
 }
 
@@ -72,7 +77,12 @@ function insuredTypeText(input: StopApplicationMaterialInput): string {
 }
 
 function safeFilenamePart(value: string): string {
-  return value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim().slice(0, 30) || '参保人'
+  return (
+    value
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, '')
+      .trim()
+      .slice(0, 30) || '参保人'
+  )
 }
 
 export function stopApplicationMaterialFilename(input: StopApplicationMaterialInput): string {
@@ -86,7 +96,7 @@ function formatDate(date: Date): string {
     month: '2-digit',
     day: '2-digit',
   }).formatToParts(date)
-  const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+  const pick = makeDateTimePartTextReader(parts)
   return `${pick('year')}-${pick('month')}-${pick('day')}`
 }
 
@@ -122,7 +132,12 @@ function renderStopMaterialPdf(input: StopApplicationMaterialInput): Promise<Buf
       align: 'center',
       width,
     })
-  doc.moveTo(left, 122).lineTo(left + width, 122).lineWidth(1).strokeColor(lineColor).stroke()
+  doc
+    .moveTo(left, 122)
+    .lineTo(left + width, 122)
+    .lineWidth(1)
+    .strokeColor(lineColor)
+    .stroke()
 
   let y = 142
   const section = (heading: string) => {
@@ -137,10 +152,14 @@ function renderStopMaterialPdf(input: StopApplicationMaterialInput): Promise<Buf
       .fontSize(11)
       .fillColor(textColor)
       .heightOfString(display, { width: width - 100, lineGap: 4 })
-    doc.font(bodyFont).fontSize(11).fillColor(textColor).text(display, left + 100, y, {
-      width: width - 100,
-      lineGap: 4,
-    })
+    doc
+      .font(bodyFont)
+      .fontSize(11)
+      .fillColor(textColor)
+      .text(display, left + 100, y, {
+        width: width - 100,
+        lineGap: 4,
+      })
     y += Math.max(24, valueHeight + 11)
   }
 
@@ -167,7 +186,11 @@ function renderStopMaterialPdf(input: StopApplicationMaterialInput): Promise<Buf
     lineGap: 5,
   })
   y += doc.heightOfString(commitment, { width, lineGap: 5 }) + 26
-  doc.font(bodyFont).fontSize(11).fillColor(textColor).text(`申请人（签名）：${input.subjectName}`, left, y)
+  doc
+    .font(bodyFont)
+    .fontSize(11)
+    .fillColor(textColor)
+    .text(`申请人（签名）：${input.subjectName}`, left, y)
   doc.text(`申请日期：${input.stopDate || formatDate(generatedAt)}`, left + 260, y)
   y += 36
   doc

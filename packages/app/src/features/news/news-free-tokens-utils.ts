@@ -8,6 +8,7 @@ import type {
   FreeTokenCardLevel,
   FreeTokenOffer,
 } from '@ihui/api-client'
+import { makeDateTimePartTextReader } from '@ihui/shared/utils/date-utils'
 
 export type FreeTokenFilter = 'all' | FreeTokenCadence
 
@@ -55,7 +56,7 @@ export function formatFreeTokenDay(value: string | null | undefined): string {
       month: '2-digit',
       day: '2-digit',
     }).formatToParts(date)
-    const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? ''
+    const pick = makeDateTimePartTextReader(parts)
     return `${pick('year')}-${pick('month')}-${pick('day')}`
   } catch {
     return ''
