@@ -10,7 +10,7 @@
  * - 只画"薄行",但行操作(重命名/收藏/置顶/归档/删除)与 history 页**同一份 mutation 出口**
  *   (useConversationRowActions,片A 抽自 conversation-list);菜单词汇沿用同一组词键
  *   (aiChat.actions.* / renameDialog.* / confirmDeleteConversation…),不留第二份语义。
- * - 搜索过滤与日期分桶连线侧栏历史同一把尺(sidebar-chat-history 的
+ * - 搜索过滤与日期分桶连线侧栏历史同一把尺(sidebar-chat-history-model 的
  *   filterConversationsByKeyword / groupByDate 出口),两处分桶语义永不漂移(§0.6)。
  * - 行 draggable:把会话拖进分屏空叶由 PaneSplitContainer 承接(payload 键与容器
  *   re-export 的 PANE_DROP_CONVERSATION_TYPE 同源自 '@ihui/shared/chat/multi-pane')。
@@ -36,7 +36,7 @@ import {
   DEFAULT_CONVERSATION_TITLE,
   plainTitleText,
 } from '@ihui/shared/utils/conversation-title-text'
-import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history'
+import { filterConversationsByKeyword, groupByDate } from '@/components/sidebar-chat-history-model'
 import {
   Button,
   Dialog,
