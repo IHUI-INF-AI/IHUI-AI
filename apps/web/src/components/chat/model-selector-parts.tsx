@@ -276,7 +276,7 @@ export function ModelOptionRow({
       onSelect={unusable ? undefined : onSelect}
       disabled={unusable !== null}
       className={cn(
-        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1.5 text-title outline-none',
+        'flex cursor-pointer select-none flex-col items-stretch gap-0 rounded-lg px-2.5 py-1 text-title outline-none',
         'focus:bg-accent focus:text-accent-foreground',
         active && 'bg-accent/50',
         // 已判死的行:降权 + 不再随 hover 提亮(它本来就不该被点)
@@ -545,10 +545,15 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           完整“智汇值”口径放在悬停提示里;其余模型显示倍率 */}
       {mediaUnitPrice ? (
         <span
-          className="flex shrink-0 flex-col items-end gap-0.5"
+          className="flex shrink-0 items-baseline gap-1.5"
           title={promoTitle ?? mediaUnitPriceLabel ?? undefined}
           aria-label={mediaUnitPriceLabel ?? undefined}
         >
+          {hasMediaPromo && mediaBasePrice ? (
+            <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
+              {mediaBasePrice}
+            </span>
+          ) : null}
           <span
             className={cn(
               'text-title tabular-nums',
@@ -557,14 +562,14 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           >
             {mediaUnitPrice}
           </span>
-          {hasMediaPromo && mediaBasePrice ? (
-            <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
-              {mediaBasePrice}
-            </span>
-          ) : null}
         </span>
       ) : value !== undefined ? (
-        <span className="flex shrink-0 flex-col items-end gap-0.5" title={promoTitle ?? undefined}>
+        <span className="flex shrink-0 items-baseline gap-1.5" title={promoTitle ?? undefined}>
+          {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
+            <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
+              {formatMultiplier(opt.basePointsMultiplier)}x
+            </span>
+          ) : null}
           <span
             className={cn(
               'text-title tabular-nums',
@@ -577,11 +582,6 @@ export function ModelTierTags({ opt }: { opt: ModelOption }) {
           >
             {value === 0 ? t('modelFree') : `${formatMultiplier(value)}x`}
           </span>
-          {hasMultiplierPromo && opt.basePointsMultiplier !== undefined ? (
-            <span className="text-strong font-normal tabular-nums text-muted-foreground line-through">
-              {formatMultiplier(opt.basePointsMultiplier)}x
-            </span>
-          ) : null}
         </span>
       ) : null}
     </div>
