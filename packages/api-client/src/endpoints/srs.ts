@@ -116,7 +116,7 @@ export async function getSrsStreams(
 }
 
 /** 流详情(按 streamKey 查询)— GET /srs/streams/:key */
-async function getSrsStreamByKey(key: string): Promise<ApiResult<SrsStream>> {
+export async function getSrsStreamByKey(key: string): Promise<ApiResult<SrsStream>> {
   return fetchApi<SrsStream>(`/srs/streams/${encodeURIComponent(key)}`)
 }
 
@@ -157,7 +157,7 @@ export async function kickSrsStream(
 }
 
 /** 查询 SRS 实时流状态 — GET /srs/streams/:key/status */
-async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
+export async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
   return fetchApi<SrsStreamStatus>(`/srs/streams/${encodeURIComponent(key)}/status`)
 }
 

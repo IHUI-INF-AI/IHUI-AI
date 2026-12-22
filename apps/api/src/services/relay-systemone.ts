@@ -23,7 +23,7 @@ export class SystemOneError extends Error {
   }
 }
 
-export interface SystemOneCallOptions {
+interface SystemOneCallOptions {
   url: string
   apiKey: string
   body: Record<string, unknown>
@@ -189,12 +189,12 @@ function sortScoreLevels(levels: unknown[]): unknown[] {
     .map((item) => item.v)
 }
 
-export interface DecisionsQuestionMeta {
+interface DecisionsQuestionMeta {
   name: string
   type: 'predicate' | 'choice' | 'score'
 }
 
-export interface DecisionsConversion {
+interface DecisionsConversion {
   payload: Record<string, unknown>
   questions: DecisionsQuestionMeta[]
 }

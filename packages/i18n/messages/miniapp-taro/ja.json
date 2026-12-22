@@ -111,7 +111,8 @@
     "user": "ユーザー",
     "more": "もっと見る",
     "discountAmount": "割引",
-    "loadFailed": "読み込みに失敗しました"
+    "loadFailed": "読み込みに失敗しました",
+    "viewDetail": "詳細を見る"
   },
   "login": {
     "loginSuccess": "ログイン成功",
@@ -5256,7 +5257,9 @@
     "invitedCount": "招待人数",
     "rules": "コミッション規則",
     "rateTitle": "コミッション比率",
-    "openVip": "VIP 会員を開通してコミッションプランに参加"
+    "openVip": "VIP 会員を開通してコミッションプランに参加",
+    "rateEmpty": "分佣率はまだありません",
+    "aiAskPrompt": "分佣率のデータがまだありません。報酬の発生方法と率の計算方法を教えてください。"
   },
   "examQuestion": {
     "loadFailed": "試験問題の読み込みに失敗しました",
@@ -7278,5 +7281,46 @@
     "agentPlaceholder": "エージェントを検索",
     "remarkLabel": "固定コメント",
     "remarkPlaceholder": "固定コメントを入力"
+  },
+  "distributionOrders": {
+    "title": "分譲注文リスト",
+    "searchPlaceholder": "注文番号または購入者を検索",
+    "tabAll": "すべて",
+    "tabPending": "精算待ち",
+    "tabRefund": "返金",
+    "tabCompleted": "完了",
+    "orderNo": "注文番号: {orderId}",
+    "buyer": "購入者: {name}",
+    "rate": "報酬 {rate}%",
+    "commission": "この注文の報酬",
+    "orderedAt": "注文日時: {time}",
+    "empty": "注文データがありません",
+    "statusUnknown": "不明"
+  },
+  "plazaCover": {
+    "title": "AI 依頼広場",
+    "featureMatch": "ぴったりマッチ",
+    "featureMatchDesc": "開発者を賢く推薦",
+    "featureBudget": "透明な予算",
+    "featureBudgetDesc": "予算範囲を双方で選択",
+    "featureFast": "迅速な対応",
+    "featureFastDesc": "24 時間以内に接続",
+    "featureGuarantee": "プラットフォーム保証",
+    "featureGuaranteeDesc": "資金の安全を確保",
+    "enter": "広場へ",
+    "publish": "依頼を投稿 ＋",
+    "footnote": "1,000+ の開発者が参加、500+ の依頼がマッチング済み"
+  },
+  "moreCourse": {
+    "title": "その他のコース",
+    "total": "全 {total} コース",
+    "instructor": "講師：{name}",
+    "anonymous": "匿名",
+    "lessons": "{count} コース",
+    "students": "{count} 人が受講",
+    "empty": "コースはまだありません。お楽しみに",
+    "loadingMore": "さらに読み込む...",
+    "planetTitle": "ナレッジプラネット",
+    "enterPlanet": "プラネットに入る"
   }
 }

@@ -395,7 +395,7 @@ export interface UiNavigateParams {
   path: string
 }
 
-export interface UiTargetParams {
+interface UiTargetParams {
   /**
    * 动作定位符:优先用 web_ui_describe 返回的 actionId(形如 'el:btn#7'),
    * 也可用可见文本(如 '保存')或 CSS 选择器。前端按此顺序解析。

@@ -111,7 +111,8 @@
     "user": "用户",
     "more": "更多",
     "discountAmount": "优惠",
-    "loadFailed": "加载失败"
+    "loadFailed": "加载失败",
+    "viewDetail": "查看详情"
   },
   "login": {
     "loginSuccess": "登录成功",
@@ -5256,7 +5257,9 @@
     "invitedCount": "邀请人数",
     "rules": "分佣规则",
     "rateTitle": "分佣比例",
-    "openVip": "开通 VIP 会员参与分佣计划"
+    "openVip": "开通 VIP 会员参与分佣计划",
+    "rateEmpty": "暂无分佣比例",
+    "aiAskPrompt": "分佣比例还没有数据,帮我看看佣金怎么产生、比例怎么算"
   },
   "examQuestion": {
     "loadFailed": "加载试卷失败",
@@ -7278,5 +7281,46 @@
     "agentPlaceholder": "搜索智能体",
     "remarkLabel": "置顶评论",
     "remarkPlaceholder": "请输入置顶评论"
+  },
+  "distributionOrders": {
+    "title": "分销订单列表",
+    "searchPlaceholder": "搜索订单号或买家",
+    "tabAll": "全部",
+    "tabPending": "待结算",
+    "tabRefund": "退单",
+    "tabCompleted": "已完成",
+    "orderNo": "订单号:{orderId}",
+    "buyer": "买家:{name}",
+    "rate": "佣金 {rate}%",
+    "commission": "本单佣金",
+    "orderedAt": "下单时间:{time}",
+    "empty": "暂无订单数据",
+    "statusUnknown": "未知"
+  },
+  "plazaCover": {
+    "title": "AI 需求广场",
+    "featureMatch": "精准匹配",
+    "featureMatchDesc": "智能推荐开发者",
+    "featureBudget": "透明预算",
+    "featureBudgetDesc": "预算区间双向选择",
+    "featureFast": "快速响应",
+    "featureFastDesc": "24h 内对接",
+    "featureGuarantee": "平台担保",
+    "featureGuaranteeDesc": "资金安全保障",
+    "enter": "进入广场",
+    "publish": "发布需求 ＋",
+    "footnote": "已入驻 1000+ 开发者,500+ 需求成功对接"
+  },
+  "moreCourse": {
+    "title": "更多课程",
+    "total": "共{total}门",
+    "instructor": "讲师：{name}",
+    "anonymous": "匿名",
+    "lessons": "{count} 课时",
+    "students": "{count} 人学过",
+    "empty": "暂无课程，敬请期待",
+    "loadingMore": "加载更多...",
+    "planetTitle": "知识星球",
+    "enterPlanet": "进入星球"
   }
 }

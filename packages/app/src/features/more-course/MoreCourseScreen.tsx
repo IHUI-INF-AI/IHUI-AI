@@ -99,16 +99,22 @@ export function MoreCourseScreen({
           </Text>
           <View style={styles.metaRow}>
             <Text style={styles.instructor} numberOfLines={1}>
-              {'讲师：' + (item.instructor || '匿名')}
+              {t('moreCourse.instructor', {
+                name: item.instructor || t('moreCourse.anonymous'),
+              })}
             </Text>
-            <Text style={styles.lessonCount}>{item.lessonCount ?? 0} 课时</Text>
+            <Text style={styles.lessonCount}>
+              {t('moreCourse.lessons', { count: item.lessonCount ?? 0 })}
+            </Text>
           </View>
           <View style={styles.metaRow}>
             <Text style={styles.price}>
               {formatYuanOrFree(item.price, item.isFree, t('common.free'))}
             </Text>
             <Text style={styles.studentCount}>
-              {(item.studentCount ?? 0) > 0 ? `${item.studentCount} 人学过` : ''}
+              {(item.studentCount ?? 0) > 0
+                ? t('moreCourse.students', { count: item.studentCount })
+                : ''}
             </Text>
           </View>
         </View>
@@ -158,8 +164,12 @@ export function MoreCourseScreen({
       style={styles.container}
       onBack={onBack}
       backLabel={t('common.back')}
-      title={'更多课程'}
-      subtitle={total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}
+      title={t('moreCourse.title')}
+      subtitle={
+        total > 0 ? (
+          <Text style={styles.countText}>{t('moreCourse.total', { total })}</Text>
+        ) : null
+      }
       colorScheme={colorScheme}
     >
       {initialLoading ? (
@@ -185,28 +195,28 @@ export function MoreCourseScreen({
                 colorScheme={colorScheme}
               />
             ) : (
-              <EmptyState title="暂无课程，敬请期待" colorScheme={colorScheme} />
+              <EmptyState title={t('moreCourse.empty')} colorScheme={colorScheme} />
             )
           }
           ListFooterComponent={
             <>
               {loadingMore ? (
                 <View style={styles.footerLoading}>
-                  <Text style={styles.footerText}>加载更多...</Text>
+                  <Text style={styles.footerText}>{t('moreCourse.loadingMore')}</Text>
                 </View>
               ) : null}
               {planet ? (
                 <View style={styles.planetSection}>
                   <View style={styles.planetHeader}>
-                    <Text style={styles.planetTitle}>知识星球</Text>
+                    <Text style={styles.planetTitle}>{t('moreCourse.planetTitle')}</Text>
                     {planet.onEnter ? (
                       <Button
                         variant="ghost"
                         size="mini"
                         onPress={planet.onEnter}
-                        accessibilityLabel="进入星球"
+                        accessibilityLabel={t('moreCourse.enterPlanet')}
                       >
-                        进入星球
+                        {t('moreCourse.enterPlanet')}
                       </Button>
                     ) : null}
                   </View>

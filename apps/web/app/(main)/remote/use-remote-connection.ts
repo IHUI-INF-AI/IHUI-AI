@@ -9,7 +9,7 @@ import { fetchApi } from '@/lib/api'
 import { friendlyError, wsBaseUrl, type Phase } from './remote-shared'
 import type { SetStateLike } from './use-remote-control-handler'
 
-export interface RemoteConnectionContext {
+interface RemoteConnectionContext {
   connectModeRef: { current: 'ticket' | 'pair' }
   connectRef: { current: (targetDeviceId?: string) => Promise<void> }
   lastFrameAtRef: { current: number }

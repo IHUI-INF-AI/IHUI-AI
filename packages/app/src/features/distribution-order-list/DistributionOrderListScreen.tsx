@@ -8,7 +8,7 @@ import { View, Text, FlatList, StyleSheet, type ListRenderItem, type ViewStyle }
 import { SearchInput } from '../../components/SearchInput'
 import { ClipboardList } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import type { DistributionOrderListScreenProps } from '../../types'
+import type { DistributionOrderListScreenProps, TFunction } from '../../types'
 
 import {
   ICON_SIZES,
@@ -30,11 +30,27 @@ import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 export type { DistributionOrderListScreenProps }
 
 const TABS = [
-  { key: 'all', label: '全部' },
-  { key: '0', label: '待结算' },
-  { key: '1', label: '退单' },
-  { key: '2', label: '已完成' },
+  { key: 'all', labelKey: 'distributionOrders.tabAll' },
+  { key: '0', labelKey: 'distributionOrders.tabPending' },
+  { key: '1', labelKey: 'distributionOrders.tabRefund' },
+  { key: '2', labelKey: 'distributionOrders.tabCompleted' },
 ] as const
+
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  '0': 'distributionOrders.tabPending',
+  pending: 'distributionOrders.tabPending',
+  '1': 'distributionOrders.tabRefund',
+  refunded: 'distributionOrders.tabRefund',
+  '2': 'distributionOrders.tabCompleted',
+  settled: 'distributionOrders.tabCompleted',
+  finished: 'distributionOrders.tabCompleted',
+}
+
+function orderStatusLabel(status: string, t: TFunction): string {
+  const key = STATUS_LABEL_KEYS[status]
+  if (key) return t(key)
+  return status ? statusText(status) : t('distributionOrders.statusUnknown')
+}
 
 function statusColor(status: string, tk: AppThemeTokens): string {
   if (status === '1' || status === 'refunded') return tk.danger.DEFAULT
@@ -74,26 +90,32 @@ export function DistributionOrderListScreen({
     <View style={styles.orderCard}>
       <View style={styles.orderHeader}>
         <Text style={styles.orderLabel} numberOfLines={1}>
-          {'订单号:' + item.orderId}
+          {t('distributionOrders.orderNo', { orderId: item.orderId })}
         </Text>
         <View style={[styles.statusTag, { backgroundColor: statusColor(item.status, tk) }]}>
-          <Text style={styles.statusText}>{statusText(item.status)}</Text>
+          <Text style={styles.statusText}>{orderStatusLabel(item.status, t)}</Text>
         </View>
       </View>
-      <Text style={styles.buyerText}>{'买家:' + item.userNickname}</Text>
+      <Text style={styles.buyerText}>
+        {t('distributionOrders.buyer', { name: item.userNickname })}
+      </Text>
       <View style={styles.orderFooter}>
         <View style={styles.footerLeft}>
           <Text style={styles.amountText}>{'¥' + formatPrice(item.orderAmount)}</Text>
           <View style={styles.rateTag}>
-            <Text style={styles.rateText}>{'佣金 ' + item.rate + '%'}</Text>
+            <Text style={styles.rateText}>
+              {t('distributionOrders.rate', { rate: item.rate })}
+            </Text>
           </View>
         </View>
         <View style={styles.footerRight}>
-          <Text style={styles.commissionLabel}>本单佣金</Text>
+          <Text style={styles.commissionLabel}>{t('distributionOrders.commission')}</Text>
           <Text style={styles.commissionValue}>{'¥' + formatPrice(item.commissionAmount)}</Text>
         </View>
       </View>
-      <Text style={styles.timeText}>{'下单时间:' + item.createdAt}</Text>
+      <Text style={styles.timeText}>
+        {t('distributionOrders.orderedAt', { time: item.createdAt })}
+      </Text>
     </View>
   )
 
@@ -113,7 +135,7 @@ export function DistributionOrderListScreen({
   return (
     <PageShell
       style={styles.container}
-      title="分销订单列表"
+      title={t('distributionOrders.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -122,7 +144,7 @@ export function DistributionOrderListScreen({
         <SearchInput
           value={keyword}
           onChangeText={onKeywordChange}
-          placeholder="搜索订单号或买家"
+          placeholder={t('distributionOrders.searchPlaceholder')}
           onSubmit={onSearch}
           colorScheme={colorScheme}
         />
@@ -134,7 +156,7 @@ export function DistributionOrderListScreen({
         value={activeTab}
         onChange={(id) => onTabChange(id)}
         style={styles.tabsSwitch}
-        items={TABS.map((tab) => ({ id: tab.key, label: tab.label }))}
+        items={TABS.map((tab) => ({ id: tab.key, label: t(tab.labelKey) }))}
       />
       <FlatList
         data={filtered}
@@ -157,7 +179,7 @@ export function DistributionOrderListScreen({
           ) : (
             <EmptyState
               icon={<ClipboardList size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
-              title="暂无订单数据"
+              title={t('distributionOrders.empty')}
               colorScheme={colorScheme}
             />
           )

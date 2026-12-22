@@ -1386,7 +1386,8 @@
     "cannotOpenSettings": "設定を開けませんでした。手動で設定から権限を有効にしてください。",
     "mcp": {
       "title": "MCP プロジェクト"
-    }
+    },
+    "viewDetail": "詳細を見る"
   },
   "network": {
     "offline": "ネットワークが切断されました。一部の機能は利用できません",
@@ -2062,7 +2063,11 @@
       "openVipTitle": "VIP会員を開通",
       "openVipContent": "VIP会員を開通して分潤プランに参加しますか?",
       "confirm": "確認",
-      "cancel": "キャンセル"
+      "cancel": "キャンセル",
+      "rule1": "VIP会員になるとコミッションプランに参加できます",
+      "rule2": "友達を招待して会員にすると、会員費の20%をコミッションとして獲得できます",
+      "rule3": "コミッションは友達の支払い成功後24時間以内に自動的にアカウントへ精算されます",
+      "rule4": "残高が100元に達するとWeChatまたはAlipayに引き出し申請できます"
     },
     "title": "販売センター",
     "subtitle": "商品を宣伝してコミッションを獲得",
@@ -2120,7 +2125,9 @@
     "invitedCount": "招待人数",
     "rules": "コミッション規則",
     "rateTitle": "コミッション比率",
-    "openVip": "VIP 会員を開通してコミッションプランに参加"
+    "openVip": "VIP 会員を開通してコミッションプランに参加",
+    "rateEmpty": "分佣率はまだありません",
+    "aiAskPrompt": "分佣率のデータがまだありません。報酬の発生方法と率の計算方法を教えてください。"
   },
   "exam": {
     "detail": {
@@ -9855,5 +9862,46 @@
     "agentPlaceholder": "エージェントを検索",
     "remarkLabel": "固定コメント",
     "remarkPlaceholder": "固定コメントを入力"
+  },
+  "distributionOrders": {
+    "title": "分譲注文リスト",
+    "searchPlaceholder": "注文番号または購入者を検索",
+    "tabAll": "すべて",
+    "tabPending": "精算待ち",
+    "tabRefund": "返金",
+    "tabCompleted": "完了",
+    "orderNo": "注文番号: {orderId}",
+    "buyer": "購入者: {name}",
+    "rate": "報酬 {rate}%",
+    "commission": "この注文の報酬",
+    "orderedAt": "注文日時: {time}",
+    "empty": "注文データがありません",
+    "statusUnknown": "不明"
+  },
+  "plazaCover": {
+    "title": "AI 依頼広場",
+    "featureMatch": "ぴったりマッチ",
+    "featureMatchDesc": "開発者を賢く推薦",
+    "featureBudget": "透明な予算",
+    "featureBudgetDesc": "予算範囲を双方で選択",
+    "featureFast": "迅速な対応",
+    "featureFastDesc": "24 時間以内に接続",
+    "featureGuarantee": "プラットフォーム保証",
+    "featureGuaranteeDesc": "資金の安全を確保",
+    "enter": "広場へ",
+    "publish": "依頼を投稿 ＋",
+    "footnote": "1,000+ の開発者が参加、500+ の依頼がマッチング済み"
+  },
+  "moreCourse": {
+    "title": "その他のコース",
+    "total": "全 {total} コース",
+    "instructor": "講師：{name}",
+    "anonymous": "匿名",
+    "lessons": "{count} コース",
+    "students": "{count} 人が受講",
+    "empty": "コースはまだありません。お楽しみに",
+    "loadingMore": "さらに読み込む...",
+    "planetTitle": "ナレッジプラネット",
+    "enterPlanet": "プラネットに入る"
   }
 }

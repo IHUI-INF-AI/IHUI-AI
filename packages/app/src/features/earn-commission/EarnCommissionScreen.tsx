@@ -71,7 +71,7 @@ export function EarnCommissionScreen({
   return (
     <PageShell
       style={styles.root}
-      title={t('earnCommission.title') || '分佣计划'}
+      title={t('earnCommission.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -89,29 +89,28 @@ export function EarnCommissionScreen({
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
           <View style={styles.introCard}>
             <Text style={styles.introTitle}>
-              {t('earnCommission.introTitle') || '邀请好友，赚取佣金'}
+              {t('earnCommission.introTitle')}
             </Text>
             <Text style={styles.introDesc}>
-              {t('earnCommission.introDesc') ||
-                '加入我们的分佣计划，邀请好友注册成为会员，您将获得会员费 20% 的佣金收益'}
+              {t('earnCommission.introDesc')}
             </Text>
             <View style={styles.statsArea}>
               <View style={styles.statsItem}>
                 <Text style={styles.statsValue}>{'¥' + formatPrice(totalEarnings)}</Text>
                 <Text style={styles.statsLabel}>
-                  {t('earnCommission.totalEarnings') || '累计收益'}
+                  {t('earnCommission.totalEarnings')}
                 </Text>
               </View>
               <View style={styles.statsItem}>
                 <Text style={styles.statsValue}>{String(invitedCount)}</Text>
                 <Text style={styles.statsLabel}>
-                  {t('earnCommission.invitedCount') || '邀请人数'}
+                  {t('earnCommission.invitedCount')}
                 </Text>
               </View>
               <View style={styles.statsItem}>
                 <Text style={styles.statsValue}>{'¥' + formatPrice(pendingSettlement)}</Text>
                 <Text style={styles.statsLabel}>
-                  {t('earnCommission.pendingSettlement') || '待结算'}
+                  {t('earnCommission.pendingSettlement')}
                 </Text>
               </View>
             </View>
@@ -120,27 +119,25 @@ export function EarnCommissionScreen({
             <View style={styles.inviteCard}>
               <View style={styles.inviteHead}>
                 <Text style={styles.inviteTitle}>
-                  {t('earnCommission.inviteTitle') || '邀请码'}
+                  {t('earnCommission.inviteTitle')}
                 </Text>
                 <Text style={styles.inviteCode}>
-                  {t('earnCommission.inviteCode') || '邀请码'}: {inviteCode}
+                  {t('earnCommission.inviteCode')}: {inviteCode}
                 </Text>
               </View>
               <View style={styles.inviteRow}>
                 <Text style={styles.inviteUrl} numberOfLines={1}>
-                  {inviteUrl || t('earnCommission.inviteLinkPlaceholder') || '正在生成邀请链接...'}
+                  {inviteUrl || t('earnCommission.inviteLinkPlaceholder')}
                 </Text>
                 {onCopyInvite ? (
                   <Button
                     variant="default"
-                    accessibilityLabel={t('earnCommission.copy') || '复制'}
+                    accessibilityLabel={t('earnCommission.copy')}
                     onPress={handleCopy}
                     disabled={!inviteUrl}
                   >
                     <Text style={styles.copyBtnText}>
-                      {copied
-                        ? t('earnCommission.copied') || '已复制'
-                        : t('earnCommission.copy') || '复制'}
+                      {copied ? t('earnCommission.copied') : t('earnCommission.copy')}
                     </Text>
                   </Button>
                 ) : null}
@@ -148,7 +145,7 @@ export function EarnCommissionScreen({
             </View>
           ) : null}
           <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{t('earnCommission.rules') || '分佣规则'}</Text>
+            <Text style={styles.sectionTitle}>{t('earnCommission.rules')}</Text>
             {RULE_KEYS.map((key, index) => (
               <View key={key} style={styles.ruleItem}>
                 <View style={styles.ruleNum}>
@@ -159,14 +156,14 @@ export function EarnCommissionScreen({
             ))}
           </View>
           <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle') || '分佣比例'}</Text>
+            <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle')}</Text>
             {rates.length === 0 ? (
               <>
                 <Text style={styles.rateEmpty}>
-                  {t('earnCommission.rateEmpty') || '暂无分佣比例'}
+                  {t('earnCommission.rateEmpty')}
                 </Text>
                 <InlineAiAsk
-                  prompt="分佣比例还没有数据,帮我看看佣金怎么产生、比例怎么算"
+                  prompt={t('earnCommission.aiAskPrompt')}
                   colorScheme={colorScheme}
                 />
               </>
@@ -184,10 +181,10 @@ export function EarnCommissionScreen({
           </View>
           <Button
             onPress={onOpenVip}
-            accessibilityLabel={t('earnCommission.openVip') || '开通VIP会员参与分佣计划'}
+            accessibilityLabel={t('earnCommission.openVip')}
             style={styles.bottomBtnBox}
           >
-            {t('earnCommission.openVip') || '开通VIP会员 参与分佣计划'}
+            {t('earnCommission.openVip')}
           </Button>
         </ScrollView>
       )}
