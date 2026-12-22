@@ -5348,7 +5348,21 @@ const PUBLIC_API_CACHE_PREFIXES = [
   '/api/home/overview',
   '/api/exchange-rates',
 ]
+// 源站 withPublicEdgeCache 因公共 CDN 缓存键不含 Origin 而统一发 private max-age=60（F-289）。
+// 本机边缘的缓存键已拼入 Origin 隔离 CORS 回显，因此这里只对已逐条确认「匿名只读、handler 不消费身份」
+// 的精确路径放开 private 档；其余 private/no-store 响应仍不缓存。
+const PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS = new Set([
+  '/api/news/feed',
+  '/api/models/market',
+  '/api/carousels',
+  '/api/agents/stats',
+  '/api/articles',
+  '/api/model-leaderboard',
+  '/api/model-leaderboard/insights',
+  '/api/configs',
+])
 function isPublicApiCachePath(pathname) {
+  if (PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname)) return true
   for (const prefix of PUBLIC_API_CACHE_PREFIXES) {
     if (pathname === prefix || pathname.startsWith(prefix + '/')) return true
   }
@@ -5360,7 +5374,9 @@ function publicApiCacheKey(req) {
   const url = String(req.url || '')
   const isApi = url.startsWith('/api/')
   if ((!isApi && !API_CACHE_EXTRA_JSON_RE.test(url)) || url.length > 1024) return null
-  if (isApi && !isPublicApiCachePath(url.split('?')[0])) return null
+  const pathname = url.split('?')[0]
+  if (isApi && !isPublicApiCachePath(pathname)) return null
+  if (PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname) && req.headers.authorization) return null
   // 登录态 / 管理端 / 计费 / AI / 实时推送接口一律不碰
   if (isApi && /^\/api\/(?:auth|admin|user|account|billing|pay|orders|chat|ai|ws)(?:\/|$)/i.test(url)) return null
   // 公开 JSON 接口不读 Accept-Language（实测 7 种语言头返回字节完全一致），
@@ -5369,15 +5385,21 @@ function publicApiCacheKey(req) {
   return `${url}${API_CACHE_SEP}${origin}`
 }
 
-function apiCacheTtlOf(cacheControl) {
+function apiCacheTtlOf(cacheControl, allowPrivate = false) {
   const cc = String(cacheControl || '')
-  if (!/\bpublic\b/i.test(cc) || /\b(?:private|no-store)\b/i.test(cc)) return null
+  if (/\bno-store\b/i.test(cc)) return null
+  if (/\bprivate\b/i.test(cc)) {
+    if (!allowPrivate) return null
+  } else if (!/\bpublic\b/i.test(cc)) {
+    return null
+  }
   const m = /\bs-maxage=(\d+)/i.exec(cc) || /\bmax-age=(\d+)/i.exec(cc)
   if (!m) return null
-  const ttl = Math.min(Number(m[1]) * 1000, API_CACHE_MAX_TTL_MS)
+  const maxTtl = allowPrivate ? Math.min(API_CACHE_MAX_TTL_MS, 60000) : API_CACHE_MAX_TTL_MS
+  const ttl = Math.min(Number(m[1]) * 1000, maxTtl)
   if (!(ttl >= 1000)) return null
   const sw = /\bstale-while-revalidate=(\d+)/i.exec(cc)
-  const stale = sw ? Math.min(Number(sw[1]) * 1000, API_CACHE_MAX_TTL_MS) : 0
+  const stale = sw ? Math.min(Number(sw[1]) * 1000, maxTtl) : 0
   return { ttl, stale }
 }
 
@@ -5420,7 +5442,11 @@ function requestApiEntry(key, req) {
         up.on('end', () => {
           const resHeaders = responseHeaders(up)
           const raw = overflow ? null : Buffer.concat(chunks)
-          const ttlInfo = apiCacheTtlOf(up.headers['cache-control'])
+          const pathname = url.split('?')[0]
+          const ttlInfo = apiCacheTtlOf(
+            up.headers['cache-control'],
+            PUBLIC_ANONYMOUS_PRIVATE_CACHE_PATHS.has(pathname),
+          )
           const cacheable = Boolean(
             raw && up.statusCode === 200 && !up.headers['set-cookie'] &&
             !up.headers['content-encoding'] &&
@@ -5578,6 +5604,15 @@ const PUBLIC_API_PREWARM_URLS = [
   '/api/news/articles?pageSize=20',
   '/github-stars.json',
   '/downloads.json',
+  // withPublicEdgeCache 匿名只读接口：源站发 private 档，本机边缘按 Origin 键安全缓存 60s。
+  '/api/news/feed?limit=6',
+  '/api/models/market',
+  '/api/carousels',
+  '/api/agents/stats',
+  '/api/articles?page=1&pageSize=6',
+  '/api/model-leaderboard',
+  '/api/model-leaderboard/insights',
+  '/api/configs',
   // 900KB 级权威模型榜:TTL 60s,首个访客冷压缩会堵主线程;后台刷新并预生成 br/gzip。
   '/api/ai-world/authoritative-leaderboard',
 ]
