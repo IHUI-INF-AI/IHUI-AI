@@ -17,7 +17,9 @@ import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { resolveCircleCover } from '@ihui/shared'
 import { CircleIndexScreen as SharedCircleIndexScreen, type CircleListItem } from '@ihui/rn-app'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { useI18n } from '../i18n'
@@ -56,11 +58,16 @@ export function CircleIndexScreen() {
 
   const list = useMemo<CircleListItem[]>(
     () =>
-      items.map((item) => ({
-        ...item,
-        description: item.description ?? '',
-        createdAt: item.createdAt ?? '',
-      })),
+      items.map((item) => {
+        const cover = resolveCircleCover(item.coverImage)
+        return {
+          ...item,
+          // 圈子无封面回落站内默认图；站内相对路径拼 Web 底座，RN <Image> 不能吃相对路径
+          coverImage: resolveWebAssetUrl(cover) ?? cover,
+          description: item.description ?? '',
+          createdAt: item.createdAt ?? '',
+        }
+      }),
     [items],
   )
 
