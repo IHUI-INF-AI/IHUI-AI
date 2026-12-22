@@ -101,6 +101,7 @@ import { recordUsage } from '../services/channel-quota-service.js'
 import { recordChannelResult, type SelectedChannelKey } from '../services/relay-channel-router.js'
 // pi 插件 Provider 目录（2026-12-20，对标 Magpie 插件 Provider）：/v1/models 附带 pi/<provider>/<model>
 import { listPiGatewayModels } from '../services/relay-pi-plugin-service.js'
+import { buildCodexModelCatalog } from '../services/relay-codex-catalog.js'
 // /v1 网关专用:ai-service 调用注入系统 access token(2026-09-13 修 jwt_auth 401)
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import {
@@ -3597,6 +3598,51 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
         (item) => typeof item.id === 'string' && !existingIds.has(item.id),
       )
       return reply.send({ ...body, data: [...(body.data ?? []), ...appended] })
+    },
+  )
+
+  // ===== 5b. GET /codex/models — 模型目录的 Codex 形状(2026-12-22,第 255 批) =====
+  // Magpie 参考 GET /v1/codex/models:供 Codex 的 model_catalog_url 读取,
+  // 只含当前 key 可见且可用的对话模型,形状与 scripts/ops/sync-codex-catalog.py 对齐。
+  server.get(
+    '/codex/models',
+    {
+      schema: {
+        description: 'Codex 模型目录(model_catalog_json 形状,复用 /v1/models 取数口径)',
+        tags: ['Models'],
+        response: {
+          200: {
+            type: 'object',
+            properties: {
+              models: {
+                type: 'array',
+                items: { type: 'object', additionalProperties: true },
+              },
+            },
+            required: ['models'],
+          },
+          401: errorResponseSchema,
+        },
+      },
+      preHandler: [requireApiKeyAuth, requireCapability('models:read'), requireApiKeyQuota()],
+    },
+    async (request, reply) => {
+      const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
+      const { body } = await fetchModels(apiKey?.userId, false, 'chat')
+      const piModels = await listPiGatewayModels()
+      const entries: unknown[] = [...(body.data ?? [])]
+      const existingIds = new Set(
+        (body.data ?? [])
+          .map((item) => item.id)
+          .filter((id): id is string => typeof id === 'string'),
+      )
+      for (const item of piModels) {
+        if (typeof item.id === 'string' && !existingIds.has(item.id)) entries.push(item)
+      }
+      const { catalog, leftOut } = buildCodexModelCatalog(entries)
+      reply.header('X-Model-Source', 'catalog')
+      if (leftOut > 0) reply.header('X-Magpie-Left-Out', String(leftOut))
+      return reply.send(catalog)
     },
   )
 

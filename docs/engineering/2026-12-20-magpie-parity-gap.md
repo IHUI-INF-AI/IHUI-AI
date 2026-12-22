@@ -973,3 +973,12 @@
   - `apps/api/src/routes/v1-messages.ts` 在既有插件内新增 `POST /messages/count_tokens`（实际对外路径 `/v1/anthropic/messages/count_tokens`），鉴权走 `requireApiKeyAuth + requireCapability('chat:write')`，Zod 校验 `model` 与 `messages` 必填，返回 `{ input_tokens }`，不调用上游、不扣费、不记调用日志。
 - **验证读数**：新增 `anthropic-count-tokens.test.ts` 2 个纯函数用例；`v1-messages.test.ts` 新增 2 个路由集成用例（成功返回且 fetch 未被调用、缺 model 返回 400）；隔离 Vitest 共 26/27 通过，唯一失败为既有「路由归属」用例按隔离文件位置读取 `routes/index.ts` 的路径型失败，与本次改动无关；隔离 TypeScript 本次两文件 0 新增诊断；Prettier 通过。
 - **路径边界**：Magpie 原文的裸 `/v1/messages/count_tokens` 与平台 `/v1/messages` 发布消息路由冲突，沿用平台既有 `ANTHROPIC_BASE_URL=/v1/anthropic` 约定，不抢占裸路径。
+
+### 第 255 批（2026-12-22）：Codex 模型目录端点 `GET /v1/codex/models`
+
+- **缺口与目标**：Magpie 参考文档提供 `GET /v1/codex/models`，让另一台电脑上的 Codex 通过 `model_catalog_url` 读取网关可见模型（Codex 形状，不是 OpenAI `/v1/models` 形状）；平台此前只有 `/v1/models`。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-codex-catalog.ts`：`buildCodexModelCatalog` 消费平台 `/v1/models` 已算好的条目，映射为 Codex `model_catalog_json` 形状（`models[]`：slug/display_name/context_window/effective_context_window_percent/思考档位/工具与图片能力/truncation_policy 等），字段口径与 `scripts/ops/sync-codex-catalog.py` 的 `build_entry` 对齐；不另查库、不复制可用性判据。超过 1 MiB 时按 Magpie 语义保留靠前条目并返回 `leftOut`。
+  - `apps/api/src/routes/v1-public.ts` 新增 `GET /codex/models`（实际路径 `/v1/codex/models`），鉴权 `requireApiKeyAuth + requireCapability('models:read') + requireApiKeyQuota()`，复用 `fetchModels(userId, false, 'chat')` 与 `listPiGatewayModels()` 合并去重；超限时写 `X-Magpie-Left-Out` 响应头。
+- **验证读数**：新增 `relay-codex-catalog.test.ts` 3 个纯函数用例（映射/去重/能力/裁剪/空输入）隔离 Vitest **3/3 通过**；新增服务 0 条 TS 诊断，新增路由行无新增诊断（存量 v1-public 诊断来自本机旧依赖，隔离检查仅报基线项）；Prettier 通过。
+- **边界说明**：目录键粒度（组合键/路由组只展示可用成员）由平台 API Key 模型范围决定，本批复用现有鉴权与目录可见性；`base_instructions` 与平台本机目录一致保持空串，由 Codex 使用自带默认指令，避免存储约 21KB 重复文案。
