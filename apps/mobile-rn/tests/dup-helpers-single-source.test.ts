@@ -10,6 +10,13 @@ import { statusText } from '../../../packages/app/src/features/distribution-orde
 import { formatDetailValue, mapMyCreationItem, strField } from '../src/lib/creation-item'
 import { formatPercent } from '../src/lib/percent'
 import { readNumber } from '../src/lib/read-number'
+import zhCN from '../../../packages/i18n/messages/mobile-rn/zh-CN.json'
+const zhDict = zhCN as Record<string, unknown>
+const t = ((key: string) => {
+  let cur: unknown = zhDict
+  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  return typeof cur === 'string' ? cur : key
+}) as unknown as Parameters<typeof statusText>[1]
 
 /** 仓根:apps/mobile-rn/tests → 上三层 */
 const ROOT = path.resolve(__dirname, '../../..')
@@ -153,18 +160,18 @@ describe('我的创作三件套单一实现', () => {
 
 describe('分佣订单状态文案单一实现', () => {
   it('数字码与英文枚举都认', () => {
-    expect(statusText('0')).toBe('待结算')
-    expect(statusText('pending')).toBe('待结算')
-    expect(statusText('1')).toBe('退单')
-    expect(statusText('refunded')).toBe('退单')
-    expect(statusText('2')).toBe('已完成')
-    expect(statusText('settled')).toBe('已完成')
-    expect(statusText('finished')).toBe('已完成')
+    expect(statusText('0', t)).toBe('待结算')
+    expect(statusText('pending', t)).toBe('待结算')
+    expect(statusText('1', t)).toBe('退单')
+    expect(statusText('refunded', t)).toBe('退单')
+    expect(statusText('2', t)).toBe('已完成')
+    expect(statusText('settled', t)).toBe('已完成')
+    expect(statusText('finished', t)).toBe('已完成')
   })
 
   it('认不出的原样回显、空值给未知', () => {
-    expect(statusText('weird')).toBe('weird')
-    expect(statusText('')).toBe('未知')
+    expect(statusText('weird', t)).toBe('weird')
+    expect(statusText('', t)).toBe('未知')
   })
 
   it('共享屏与端内屏都不得再各自定义', () => {
