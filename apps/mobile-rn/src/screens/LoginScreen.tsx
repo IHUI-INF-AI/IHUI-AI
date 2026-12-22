@@ -132,9 +132,9 @@ import { CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 
 // logo 取源:项目统一纯图标 assets/images/logo.png(黑底蝴蝶 + IHUI INF 弧形,
 // 无底部“智汇 AI”/右侧“智汇AI社区”文字)。带文字组合锁已废弃并删除,禁止回潮。
-// ⚠️ assets/images/logo.png 与 logo-dark.png **不得删除** —— 前者是
+// ⚠️ assets/images/logo.png **不得删除** —— 它是
 // scripts/regen-app-icons.py 的 SRC(App 图标与开屏源资源由它生成),删它等于断掉图标流水线。
-// logo-dark.png 仍供 Drawer 深色主题使用。
+// 横版品牌字标统一使用 logo-wordmark(-dark).svg,旧 PNG 多倍图已移除。
 
 // welcome 品牌文字图(对齐 web AuthShell /images/welcome.svg + /images/baiwelcome.svg)
 // 像素艺术 "IHUI INF.AI" 文字,浅色主题用黑字(welcome),深色主题用白字(baiwelcome)
