@@ -7,6 +7,7 @@
 import { selectClassNarrow } from '@/lib/form-styles'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -17,6 +18,7 @@ import { BookOpen, FileText, Loader2, Eye, Download } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { FeaturePageShell } from '@/components/layout'
 import { ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import {
   Card,
   CardContent,
@@ -64,6 +66,7 @@ function fetchResources(params: {
 
 export default function ResourcesPage() {
   const t = useTranslations('resources')
+  const tc = useTranslations('common')
 
   const [search, setSearch] = React.useState('')
   const [categoryId, setCategoryId] = React.useState('all')
@@ -76,7 +79,7 @@ export default function ResourcesPage() {
       apiOrThrow<{ list: Category[] }>(`/api/resources/categories`).then((d) => d.list ?? []),
   })
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['resources', debounced, categoryId, page],
     queryFn: () => fetchResources({ page, categoryId, search: debounced }),
   })
@@ -124,7 +127,12 @@ export default function ResourcesPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <FileText className="h-8 w-8 text-muted-foreground" />
@@ -139,7 +147,6 @@ export default function ResourcesPage() {
                   {item.coverImage ? (
                     <Image
                       fill
-                      loading="eager"
                       src={item.coverImage}
                       alt={item.title}
                       className="h-full w-full object-cover"

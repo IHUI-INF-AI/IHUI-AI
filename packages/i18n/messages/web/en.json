@@ -24620,7 +24620,8 @@
       "approved": "Approved",
       "rejected": "Rejected",
       "completed": "Completed"
-    }
+    },
+    "degradedNotice": "Limited data: the refund detail service is temporarily unavailable. The information below comes from the refund list, and audit records are not available."
   },
   "resourceFormPage": {
     "cardTitle": "Resource Info",

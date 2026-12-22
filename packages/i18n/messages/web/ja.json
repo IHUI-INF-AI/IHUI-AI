@@ -24444,7 +24444,8 @@
       "approved": "承認済み",
       "rejected": "却下済み",
       "completed": "完了"
-    }
+    },
+    "degradedNotice": "データ制限中：返金詳細APIが一時的に利用できないため、以下の情報は返金一覧から取得しています。監査記録は表示できません。"
   },
   "resourceFormPage": {
     "cardTitle": "リソース情報",

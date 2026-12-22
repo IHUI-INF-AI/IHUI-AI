@@ -5,6 +5,7 @@
 'use client'
 
 import { formatDateYmd } from '@/lib/format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -17,9 +18,11 @@ import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { excerptFromContent } from '@/lib/content'
 import { TruncatedText, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 export default function HelpPage() {
   const t = useTranslations('help')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const [active, setActive] = useState<string>('all')
   const [q, setQ] = useState('')
@@ -37,6 +40,7 @@ export default function HelpPage() {
     data: articles = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['help-articles'],
     queryFn: () =>
@@ -45,7 +49,6 @@ export default function HelpPage() {
         return r.data.list ?? []
       }),
   })
-
 
   const kw = q.trim().toLowerCase()
   const filtered = articles.filter((a) => {
@@ -117,7 +120,12 @@ export default function HelpPage() {
               {t('loading')}
             </div>
           ) : error ? (
-            <div className="form-error-box">{(error as Error).message}</div>
+            <ErrorState
+              message={tc('loadFailed')}
+              hint={errorMessageOr(error, undefined)}
+              onRetry={() => void refetch()}
+              retryLabel={tc('retry')}
+            />
           ) : filtered.length > 0 ? (
             <div className="space-y-2">
               {filtered.map((a) => (

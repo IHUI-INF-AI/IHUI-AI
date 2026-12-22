@@ -24635,7 +24635,8 @@
       "approved": "已核准",
       "rejected": "已拒絕",
       "completed": "已完成"
-    }
+    },
+    "degradedNotice": "資料降級：退款詳情介面暫時無法使用，以下資訊來自退款列表，審核紀錄暫時不可見。"
   },
   "resourceFormPage": {
     "cardTitle": "資源信息",

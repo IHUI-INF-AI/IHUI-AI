@@ -24444,7 +24444,8 @@
       "approved": "승인됨",
       "rejected": "거절됨",
       "completed": "완료"
-    }
+    },
+    "degradedNotice": "데이터 제한: 환불 상세 API를 일시적으로 사용할 수 없어 아래 정보는 환불 목록에서 가져왔으며, 감사 기록은 표시할 수 없습니다."
   },
   "resourceFormPage": {
     "cardTitle": "리소스 정보",

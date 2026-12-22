@@ -5,6 +5,7 @@
 'use client'
 
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -12,11 +13,13 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowLeft, RotateCcw, Clock, CheckCircle, XCircle, Wallet } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { createCurrencyFormatter } from '@/lib/format'
 import { loadRefundDetail, REFUND_FALLBACK_PAGE_SIZE } from '@/lib/refund-detail'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface RefundDetail {
   id: string
@@ -88,11 +91,12 @@ export default function RefundDetailPage() {
   const params = useParams<{ id: string }>()
   const locale = useLocale()
   const t = useTranslations('refundDetailPage')
+  const tc = useTranslations('common')
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['refund', params.id],
     queryFn: async (): Promise<RefundFullData> => {
       // W-03:仅详情 404 才允许列表降级;5xx/401/网络错误原样抛出,不再静默兜底
@@ -132,11 +136,21 @@ export default function RefundDetailPage() {
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDayTime')
   const fmt = makeDateFormatter(dateFmt)
+  const currencyFmt = createCurrencyFormatter()
 
   const refund = data?.refund
   const auditRecords = data?.auditRecords ?? []
   const statusKey = refund ? (STATUS_CONFIG[refund.status] ?? STATUS_CONFIG.pending) : null
   const StatusIcon = statusKey?.icon
+
+  if (!ready) {
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tc('loading')}
+      </div>
+    )
+  }
 
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />
@@ -161,7 +175,12 @@ export default function RefundDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('back')}
         </Link>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        <ErrorState
+          message={error ? tc('loadFailed') : t('notFound')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={error ? () => void refetch() : undefined}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
   }
@@ -198,7 +217,7 @@ export default function RefundDetailPage() {
 
       {data?.degraded && (
         <div className="rounded-lg bg-amber-500/10 p-3 text-body text-amber-700 dark:text-amber-500">
-          数据降级：退款详情接口暂不可用，以下信息来自退款列表，审核记录暂不可见。
+          {t('degradedNotice')}
         </div>
       )}
 
@@ -212,7 +231,7 @@ export default function RefundDetailPage() {
               label={t('fields.refundAmount')}
               value={
                 <span className="font-semibold text-primary">
-                  ¥{Number(refund.refundAmount).toFixed(2)}
+                  {currencyFmt.format(Number(refund.refundAmount))}
                 </span>
               }
             />

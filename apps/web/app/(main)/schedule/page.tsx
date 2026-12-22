@@ -5,11 +5,13 @@
 'use client'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { Clock, CalendarClock, Loader2, PlayCircle, CheckCircle2, XCircle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -42,15 +44,16 @@ const PAGE_SIZE = 20
 
 export default function SchedulePage() {
   const t = useTranslations('schedule')
+  const tc = useTranslations('common')
   // 2026-10-15 登录态门(与 settings/notifications 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const [search, setSearch] = React.useState('')
   const [page, setPage] = React.useState(1)
 
   const debounced = useDebouncedSearch(search, () => setPage(1))
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['schedule', 'tasks', debounced, page],
     queryFn: () => {
       const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
@@ -92,7 +95,12 @@ export default function SchedulePage() {
         />
       </div>
 
-      {!allow ? (
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tc('loading')}
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
@@ -100,7 +108,12 @@ export default function SchedulePage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : tasks.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <CalendarClock className="h-8 w-8 text-muted-foreground" />

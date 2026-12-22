@@ -55,14 +55,16 @@ const STATUS_CONFIG: Record<RefundStatus, { icon: typeof Clock; cls: string; lab
 
 export default function RefundPage() {
   const t = useTranslations('refund')
+  const tc = useTranslations('common')
+  const tGate = useTranslations('chatHistory')
   const locale = useLocale()
   // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['refund'],
     queryFn: async () => {
       const r = await fetchApi<{ list: RefundItem[] }>('/api/refunds/me')
-      if (!r.success) throw new Error(r.error || '加载失败')
+      if (!r.success) throw new Error(r.error || tc('loadFailed'))
       return r.data?.list ?? []
     },
     enabled: allow,
@@ -89,8 +91,13 @@ export default function RefundPage() {
         </Button>
       </header>
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看退款记录" />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {tc('loading')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={tGate('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
@@ -98,10 +105,10 @@ export default function RefundPage() {
         </div>
       ) : error ? (
         <ErrorState
-          message="退款记录加载失败"
+          message={tc('loadFailed')}
           hint={errorMessageOr(error, undefined)}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       ) : items.length === 0 ? (
         <Empty icon={Wallet} title={t('listEmpty')} />

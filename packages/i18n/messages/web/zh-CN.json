@@ -24645,7 +24645,8 @@
       "approved": "已批准",
       "rejected": "已拒绝",
       "completed": "已完成"
-    }
+    },
+    "degradedNotice": "数据降级：退款详情接口暂不可用，以下信息来自退款列表，审核记录暂不可见。"
   },
   "resourceFormPage": {
     "cardTitle": "资源信息",
