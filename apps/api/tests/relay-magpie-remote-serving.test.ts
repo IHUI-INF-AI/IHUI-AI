@@ -187,6 +187,28 @@ describe('Magpie 远端只读服务纯构造', () => {
     })
   })
 
+  it('quotas 与 cards 透传 Key 余额趋势，不影响没有趋势的条目', () => {
+    const trend = {
+      points: [
+        { at: '2026-12-21T00:00:00Z', amount: 12.5 },
+        { at: '2026-12-22T00:00:00Z', amount: 10 },
+      ],
+    }
+    const trends = new Map([['acme|k1', trend]])
+    const entries = buildQuotaEntries([provider], { balanceTrends: trends })
+    expect(entries[1]).toMatchObject({ kind: 'key', balance: 12.5, balanceTrend: trend })
+    expect(entries[0]).not.toHaveProperty('balanceTrend')
+    const cards = buildQuotaCards([provider], { balanceTrends: trends })
+    expect(cards[1]).toMatchObject({
+      id: 'acme/k1',
+      kind: 'key',
+      balance: 12.5,
+      note: '余额 12.5',
+      balanceTrend: trend,
+    })
+    expect(cards[0]).not.toHaveProperty('balanceTrend')
+  })
+
   it('受限 Key 配额范围：只保留允许模型或点名路由组可用的 Provider 与账号', () => {
     const beta = {
       id: 'beta',
