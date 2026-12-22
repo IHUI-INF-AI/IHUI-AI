@@ -696,6 +696,9 @@ def test_master_model_chain_timeouts_cover_free_pool_latency(
     assert conv_mod._model_fallback_attempt_timeout_seconds() >= 35.0
     assert conv_mod._model_chain_budget_seconds() >= 150.0
     assert conv_mod._model_chain_budget_seconds() > conv_mod._model_attempt_timeout_seconds()
+    # 整链预算必须落在 180 秒客户端等待上限之内：否则主模型 140 秒超时后，降级候选
+    # 还要再跑一分钟，总耗时 198 秒被客户端掐断记 INFRA（2026-12-22 22:06 实测）。
+    assert conv_mod._model_chain_budget_seconds() < 180.0
 
 
 @pytest.mark.asyncio

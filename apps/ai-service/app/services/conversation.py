@@ -71,14 +71,16 @@ def _auto_fallback_timeout_seconds() -> float:
 # 总管默认档 Doubao-Seed-2.1-Turbo 走免费账号池，带完整系统提示词与精简工具清单
 # 时：常规清单/文档响应 15–40 秒，要求一次生成完整 html_report 时实测 80–140 秒
 # 才返回 tool_calls。主模型给 140 秒（覆盖长内容生成与账号池排队抖动）、每次降级
-# 候选 60 秒、整链共享 220 秒：主模型卡死时仍能切 deepseek/qwen/豆包 Pro 等候选，
-# 并保证总管外层 240 秒总超时前一定收口（留 20 秒给落库/收尾），不会让挂起任务叠加。
+# 候选 60 秒、整链共享 170 秒：主模型卡死时 140 秒超时后只剩约 28 秒原地重试/降级
+# 窗口，用尽即按工具回执如实收口——整链落在 180 秒客户端等待上限之内（22:06 实测
+# 220 秒预算曾出现「主模型 140 秒超时后降级候选又跑 58 秒才成功」，总耗时 198 秒
+# 被 180 秒客户端掐断记 INFRA）。外层 240 秒仍作最后保险，留 70 秒给落库/收尾。
 _MODEL_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_ATTEMPT_TIMEOUT_SECONDS"
 _MODEL_ATTEMPT_TIMEOUT_DEFAULT = 140.0
 _MODEL_FALLBACK_ATTEMPT_TIMEOUT_ENV = "CONVERSATION_MODEL_FALLBACK_TIMEOUT_SECONDS"
 _MODEL_FALLBACK_ATTEMPT_TIMEOUT_DEFAULT = 60.0
 _MODEL_CHAIN_BUDGET_ENV = "CONVERSATION_MODEL_CHAIN_BUDGET_SECONDS"
-_MODEL_CHAIN_BUDGET_DEFAULT = 220.0
+_MODEL_CHAIN_BUDGET_DEFAULT = 170.0
 
 
 def _float_timeout_env(name: str, default: float) -> float:
