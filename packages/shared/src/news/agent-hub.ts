@@ -48,6 +48,8 @@ export const NEWS_AGENT_API_ROWS: readonly { path: string; key: string; label: s
   { path: '/api/news/agent/topics', key: 'topics', label: '主题目录' },
   { path: '/api/news/agent/reports', key: 'archive', label: '报告归档目录' },
   { path: '/api/news/agent/resets · /resets/{provider}', key: 'resets', label: '五家额度重置监控（含 format=json）' },
+  { path: '/api/news/free-tokens · /api/news/agent/free-tokens', key: 'freeTokens', label: 'Token 羊毛公开数据与 Markdown' },
+  { path: '/api/model-leaderboard/markdown · /prices/markdown · /category/{category}/markdown', key: 'leaderboardMd', label: '模型榜、价格对比与分类榜 Markdown' },
   { path: '/api/news/agent/snapshot · /ledger · /selected/snapshot · /changes', key: 'sync', label: '镜像同步、精选兼容入口与变更账本' },
   { path: '/api/news/engine/issues', key: 'issues', label: '自有引擎自动成刊' },
 ]
@@ -61,6 +63,9 @@ export const NEWS_AGENT_MD_LINKS = [
   '/news/agent.md',
   '/news/reset.md',
   '/news/leaderboard.md',
+  '/news/leaderboard/prices.md',
+  '/news/leaderboard/category/coding.md',
+  '/news/free-tokens.md',
 ] as const
 
 export type NewsAgentTab = 'skill' | 'mcp' | 'rss' | 'api'
@@ -100,6 +105,9 @@ export const NEWS_AGENT_RESOURCE_LINKS: readonly { path: string; title: string; 
   { path: '/api/news/agent/skill', title: 'Agent Skill', desc: '标准 SKILL.md 文件' },
   { path: '/news/subscriptions', title: '订阅中心', desc: 'Atom / RSS / JSON / OPML' },
   { path: '/news/latest.md', title: 'Markdown 短地址', desc: '最新资讯纯文本版' },
+  { path: '/news/free-tokens.md', title: 'Token 羊毛', desc: '在架免费额度、折价门槛与领取链接' },
+  { path: '/news/leaderboard/prices.md', title: '价格对比', desc: '输入/输出标价、美元折算与倍数' },
+  { path: '/news/leaderboard/category/coding.md', title: '分类榜', desc: '编程/通用/推理等分类排名' },
 ]
 
 export function newsAgentSiteUrl(path: string, origin = NEWS_AGENT_DEFAULT_ORIGIN): string {

@@ -12,6 +12,21 @@
 - [工作流编排](/workflows):节点式节点画布,触发器+LLM+工具+条件分支
 - [团队协作](/teams):多人协作、权限分级、智汇值共享、操作审计
 
+## AI 资讯与情报接口
+
+- [AI 资讯首页](/news):实时 AI 行业资讯、精选、日报/周报/月报、热点事件、主题与 26 个主题流
+- [Agent 接入中心](/news/agent):Skill / MCP / RSS / API 四种接入方式，匿名只读、无需 API Key
+- [Agent 使用指南](/api/news/agent):默认 Markdown，`format=json` 返回结构化数据，支持 ETag 304
+- [OpenAPI 3.1 规范](/api/news/agent/openapi):44 条路径，覆盖快照/增量镜像、订阅矩阵、MCP、自动成刊与模型榜 Markdown
+- [模型榜 Markdown](/news/leaderboard.md):总榜、开源、国产、低价档、高性价比与厂商索引
+- [价格对比 Markdown](/news/leaderboard/prices.md):输入/输出标价、美元折算、输出输入倍数、档位分布与厂商最低输入价
+- [分类榜 Markdown](/news/leaderboard/category/coding.md):编程/通用/推理/图像/视频/多模态/音频/向量/智能体分类完整排名
+- [Token 羊毛 Markdown](/news/free-tokens.md):每天/每周/每月/一次性免费额度，含折价、门槛、截止与领取链接
+- [AI 额度重置监控](/news/reset):Codex / Antigravity / Claude / Grok Bot / MiniMax 五家重置节奏与近 7 天动态
+- [公开 MCP 服务](/api/news/mcp):JSON-RPC 2.0、20 个匿名只读工具
+- [Agent Skill](/news/agent/skill.md):可直接安装的情报接口技能说明
+- [多流订阅中心](/api/news/feeds):Atom 1.0 / RSS 2.0 / JSON Feed 1.1 与 OPML 2.0 一键导入
+
 ## 差异化优势
 
 - **六端同源**:Web + Tauri 桌面 + 微信小程序 + 浏览器插件 + React Native + CLI 同步发布,无需重写
