@@ -19878,7 +19878,8 @@
       "easeFactor": "难度因子",
       "nextQuestion": "下一题",
       "progressLine": "复习进度:{done} / {total}"
-    }
+    },
+    "signUpFailed": "报名失败，请稍后重试"
   },
   "learnBuyConfirmPage": {
     "actualPay": "实付",
@@ -19898,7 +19899,8 @@
     "payMethod": "支付方式",
     "productInfo": "商品信息",
     "title": "确认订单",
-    "wechatPay": "微信支付"
+    "wechatPay": "微信支付",
+    "submitFailed": "提交订单失败，请稍后重试"
   },
   "learnHomeworkPage": {
     "backToCourse": "返回课程",
@@ -19964,7 +19966,8 @@
     "ratingValue": "{rating} / 5",
     "starAriaLabel": "{n}星",
     "submit": "提交评价",
-    "title": "课程评价"
+    "title": "课程评价",
+    "submitFailed": "提交评价失败，请稍后重试"
   },
   "learnTopicPage": {
     "backToList": "返回专题列表",

@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -14,6 +15,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Input } from '@/components/form'
 import { cn } from '@/lib/utils'
+import { ErrorState } from '@/components/common/ErrorState'
 
 interface CourseDetail {
   id: string
@@ -46,7 +48,7 @@ function BuyConfirmContent() {
   const [payMethod, setPayMethod] = React.useState<PayMethod>('wechat')
   const [formError, setFormError] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['learn', 'course', 'buy', courseId],
     queryFn: () =>
       apiOrThrow<{ course: CourseDetail } | CourseDetail>(`/api/learn/lessons/${courseId}`),
@@ -95,7 +97,7 @@ function BuyConfirmContent() {
     },
     onSuccess: (d) =>
       router.push(`/learn/payment/confirm?orderNo=${encodeURIComponent(d.orderNo)}`),
-    onError: (e: Error) => setFormError(e.message),
+    onError: (e: Error) => setFormError(errorMessageOr(e, t('submitFailed'))),
   })
 
   if (!courseId)
@@ -109,7 +111,7 @@ function BuyConfirmContent() {
           <ArrowLeft className="h-4 w-4" />
           {tc('back')}
         </button>
-        <div className="form-error-box">{t('missingCourseParam')}</div>
+        <ErrorState message={t('missingCourseParam')} />
       </div>
     )
 
@@ -134,7 +136,12 @@ function BuyConfirmContent() {
           {tLearn('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       ) : !course ? (
         <div className="rounded-lg py-10 text-center text-body text-muted-foreground">
           {t('courseNotFound')}

@@ -19887,7 +19887,8 @@
       "progressLine": "復習の進捗：{done} / {total}"
     },
     "startLearning": "学習を開始",
-    "buyNow": "今すぐ購入"
+    "buyNow": "今すぐ購入",
+    "signUpFailed": "申し込みに失敗しました。しばらくしてから再度お試しください。"
   },
   "learnBuyConfirmPage": {
     "actualPay": "支払額",
@@ -19907,7 +19908,8 @@
     "payMethod": "支払い方法",
     "productInfo": "商品情報",
     "title": "注文確認",
-    "wechatPay": "WeChat Pay"
+    "wechatPay": "WeChat Pay",
+    "submitFailed": "注文の送信に失敗しました。しばらくしてから再度お試しください。"
   },
   "learnHomeworkPage": {
     "backToCourse": "コースに戻る",
@@ -19973,7 +19975,8 @@
     "ratingValue": "{rating} / 5",
     "starAriaLabel": "{n}つ星",
     "submit": "レビューを提出",
-    "title": "コースレビュー"
+    "title": "コースレビュー",
+    "submitFailed": "評価の送信に失敗しました。しばらくしてから再度お試しください。"
   },
   "learnTopicPage": {
     "backToList": "トピック一覧に戻る",

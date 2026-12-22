@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -31,12 +32,15 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { fetchPremiumLessons, loadTopic, type TopicLesson } from '../helpers'
+import { ErrorState } from '@/components/common/ErrorState'
+import { formatCny } from '@/lib/display-currency'
 
 export default function LearnTopicDetailPage() {
   const t = useTranslations('learnTopicPage')
+  const tc = useTranslations('common')
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['learn', 'topic', id],
     queryFn: () => loadTopic(id),
   })
@@ -78,7 +82,12 @@ export default function LearnTopicDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToList')}
         </button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notExists')}</div>
+        <ErrorState
+          message={error ? tc('loadFailed') : t('notExists')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={error ? () => void refetch() : undefined}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
 
@@ -149,7 +158,7 @@ export default function LearnTopicDetailPage() {
               )}
               {typeof priceNum === 'number' && (
                 <span className={priceNum > 0 ? 'font-medium text-primary' : 'text-emerald-600'}>
-                  {priceNum > 0 ? `￥${priceNum}` : t('free')}
+                  {priceNum > 0 ? formatCny(priceNum) : t('free')}
                 </span>
               )}
             </div>
@@ -195,7 +204,7 @@ export default function LearnTopicDetailPage() {
                             lesson.price > 0 ? 'font-medium text-primary' : 'text-emerald-600'
                           }
                         >
-                          {lesson.price > 0 ? `￥${lesson.price}` : t('free')}
+                          {lesson.price > 0 ? formatCny(lesson.price) : t('free')}
                         </span>
                       )}
                     </CardContent>
