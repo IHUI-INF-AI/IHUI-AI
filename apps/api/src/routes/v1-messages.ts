@@ -58,11 +58,16 @@ import {
   runEventMiddleware,
 } from '../services/relay-plugin-middleware.js'
 import { forwardToPiProvider } from '../services/relay-pi-provider-forward.js'
-import { resolveFastModePlan } from '../services/relay-fast-mode.js'
+import { normalizeServedServiceTier, resolveFastModePlan } from '../services/relay-fast-mode.js'
 import { recordContextRequest } from '../services/relay-context-breakdown.js'
 import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
 import type { UpstreamForwardRequest } from '../services/relay-upstream-forwarder.js'
-import { callerFromHeaders } from '../utils/relay-caller-context.js'
+import { callerFromHeaders, routeSessionOf } from '../utils/relay-caller-context.js'
+import {
+  completeMagpieSessionRoute,
+  setMagpieSessionRouteTryTierServed,
+  touchMagpieSessionRoute,
+} from '../services/relay-magpie-route-state.js'
 import {
   anthropicRequestToOpenAI,
   openAIResponseToAnthropic,
@@ -203,7 +208,7 @@ function toPiForwardRequest(
     stream,
     ...(userId ? { userId } : {}),
     ...(caller ? { caller } : {}),
-    messages: (Array.isArray(openaiBody['messages']) ? openaiBody['messages'] : []),
+    messages: Array.isArray(openaiBody['messages']) ? openaiBody['messages'] : [],
     bodyOverride: openaiBody,
   } as unknown as UpstreamForwardRequest
 }
@@ -233,6 +238,9 @@ async function streamAnthropicMessages(
     piForward?: UpstreamForwardRequest
     /** Magpie 用量行附加字段(请求侧 asked_effort / request_type),写入调用日志 metadata */
     magpieUsageMeta?: Record<string, unknown>
+    /** Magpie 会话路由状态:session 标识与受限调用者 key */
+    routeSession?: string
+    routeCallerId?: string
   },
 ): Promise<void> {
   reply.hijack()
@@ -279,6 +287,19 @@ async function streamAnthropicMessages(
   /** 格②(2026-09-26):首 token 时刻再取一次样本(不再拿两个墙钟读数相减) */
   let ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
+  /** 上游流内声明的实际服务档位（service_tier/serviceTier，已忽略空值/auto/default） */
+  let relayTierServed: string | null = null
+  const captureTierFromLine = (line: string): void => {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) return
+    try {
+      const raw = JSON.parse(trimmed.slice(5).trim()) as Record<string, unknown>
+      const tier = normalizeServedServiceTier(raw['service_tier'] ?? raw['serviceTier'])
+      if (tier) relayTierServed = tier
+    } catch {
+      /* 非 JSON 行忽略 */
+    }
+  }
 
   const writeEvents = (
     events: ReturnType<typeof openAIStreamChunkToAnthropicEvents>,
@@ -395,6 +416,7 @@ async function streamAnthropicMessages(
       while ((nl = buffer.indexOf('\n')) !== -1) {
         const line = buffer.slice(0, nl).replace(/\r$/, '')
         buffer = buffer.slice(nl + 1)
+        captureTierFromLine(line)
         let chunk = parseUpstreamLineToOpenAIChunk(
           privacyStream ? privacyStream.unmaskLine(line) : line,
           opts.model,
@@ -402,14 +424,13 @@ async function streamAnthropicMessages(
         // 插件 onEvent(2026-12-20,对标 Magpie 网关中间件):总开关打开时逐帧过插件链,
         // 返回 null 丢弃该帧、返回新对象替换;插件内部失败保留原帧继续。
         if (chunk && isRelayPluginMiddlewareEnabled()) {
-          const mw = await runEventMiddleware(
-            chunk as unknown as Record<string, unknown>,
-            {
-              model: opts.model,
-              endpoint: 'anthropic-messages',
-              ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
-            },
-          )
+          const mw = await runEventMiddleware(chunk as unknown as Record<string, unknown>, {
+            model: opts.model,
+            endpoint: 'anthropic-messages',
+            ...(callerFromHeaders(request.headers)
+              ? { caller: callerFromHeaders(request.headers) }
+              : {}),
+          })
           chunk = mw.event as unknown as typeof chunk | null
         }
         if (chunk)
@@ -421,19 +442,19 @@ async function streamAnthropicMessages(
       }
     }
     if (buffer.trim()) {
+      captureTierFromLine(buffer)
       let chunk = parseUpstreamLineToOpenAIChunk(
         privacyStream ? privacyStream.unmaskLine(buffer) : buffer,
         opts.model,
       )
       if (chunk && isRelayPluginMiddlewareEnabled()) {
-        const mw = await runEventMiddleware(
-          chunk as unknown as Record<string, unknown>,
-          {
-            model: opts.model,
-            endpoint: 'anthropic-messages',
-            ...(callerFromHeaders(request.headers) ? { caller: callerFromHeaders(request.headers) } : {}),
-          },
-        )
+        const mw = await runEventMiddleware(chunk as unknown as Record<string, unknown>, {
+          model: opts.model,
+          endpoint: 'anthropic-messages',
+          ...(callerFromHeaders(request.headers)
+            ? { caller: callerFromHeaders(request.headers) }
+            : {}),
+        })
         chunk = mw.event as unknown as typeof chunk | null
       }
       if (chunk)
@@ -491,6 +512,17 @@ async function streamAnthropicMessages(
     request.raw.off('close', onClose)
     raw.end()
 
+    if (opts.routeSession) {
+      completeMagpieSessionRoute(opts.routeSession, {
+        done: true,
+        status: streamError ? (billableCompletionChars > 0 ? 'partial' : 'error') : 'success',
+        served: null,
+      })
+      if (relayTierServed) {
+        setMagpieSessionRouteTryTierServed(opts.routeSession, relayTierServed)
+      }
+    }
+
     // P0-5 网关计费:流式结束后聚合 token 用量写入计费
     if (opts.apiKeyId && opts.userId) {
       // F-726(2026-11-15):优先用上游真 usage(prompt/completion),缺失字段才回退"字符 ÷ 4"估算。
@@ -544,7 +576,10 @@ async function streamAnthropicMessages(
           stream: true,
           protocol: 'anthropic-messages',
           ...(opts.magpieUsageMeta ?? {}),
-          ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
+          ...(relayTierServed ? { tier_served: relayTierServed } : {}),
+          ...(typeof upstreamHttpStatus === 'number'
+            ? { upstream_status: upstreamHttpStatus }
+            : {}),
           ...(status === 'success' &&
           typeof upstreamUsage.prompt_tokens !== 'number' &&
           typeof upstreamUsage.completion_tokens !== 'number'
@@ -632,11 +667,29 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
       const body = parsed.data as AnthropicMessagesRequest
-      const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, { stream: body.stream === true })
+      const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, {
+        stream: body.stream === true,
+      })
 
       // P0-5 网关计费:调用前检查 API Key 余额
       const apiKey = (request as FastifyRequest & { apiKey?: ApiKeyContext }).apiKey
       if (apiKey?.name) magpieUsageMeta.gateway_key_name = apiKey.name
+      const routeSession = routeSessionOf(request.headers)
+      const routeCallerId = apiKey?.id
+      if (routeSession) {
+        touchMagpieSessionRoute(routeSession, {
+          ...(routeCallerId ? { callerId: routeCallerId } : {}),
+          asked: body.model,
+          group: null,
+          rule: null,
+          model: null,
+          effort: null,
+          tries: [],
+          done: false,
+          status: 'routing',
+          served: null,
+        })
+      }
       // 格②(2026-09-26):原 `const startTime = Date.now()` 是墙钟 epoch,换成单调钟表
       const sw = startStopwatch()
       const promptText = body.messages
@@ -694,6 +747,9 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         envValue: process.env['RELAY_FAST_MODE'],
         model: body.model,
       })
+      if (fastModePlan.serviceTier !== undefined && !magpieUsageMeta.tier_sent) {
+        magpieUsageMeta.tier_sent = fastModePlan.serviceTier
+      }
       // 用量›上下文拆解(2026-12-21,对标 Magpie):Anthropic 原生形态同样采集(仅内存最近 10 条)。
       const anthropicCaller = callerFromHeaders(request.headers)
       recordContextRequest({
@@ -717,7 +773,12 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           if (session.blocked) {
             return reply
               .status(503)
-              .send(error(503, `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`))
+              .send(
+                error(
+                  503,
+                  `请求包含禁止外发的敏感信息（${session.blockedLabels().join('、')}），已按隐私脱敏策略拦截`,
+                ),
+              )
           }
           if (session.active) {
             privacySession = session
@@ -773,8 +834,18 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           clientIp: request.ip,
           privacySession: privacySession ?? undefined,
           magpieUsageMeta,
+          routeSession,
+          routeCallerId,
           ...(body.model.startsWith('pi/')
-            ? { piForward: toPiForwardRequest(modifiedOpenaiBody, body.model, true, apiKey?.userId, callerFromHeaders(request.headers)) }
+            ? {
+                piForward: toPiForwardRequest(
+                  modifiedOpenaiBody,
+                  body.model,
+                  true,
+                  apiKey?.userId,
+                  callerFromHeaders(request.headers),
+                ),
+              }
             : {}),
         })
       }
@@ -784,10 +855,17 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         let resp: Response
         if (body.model.startsWith('pi/')) {
           const piResult = await forwardToPiProvider(
-            toPiForwardRequest(modifiedOpenaiBody, body.model, false, apiKey?.userId, callerFromHeaders(request.headers)),
+            toPiForwardRequest(
+              modifiedOpenaiBody,
+              body.model,
+              false,
+              apiKey?.userId,
+              callerFromHeaders(request.headers),
+            ),
           )
           if (!piResult || !piResult.ok) {
-            const reason = piResult && !piResult.ok ? piResult.reason : `pi 转发器未接受模型 ${body.model}`
+            const reason =
+              piResult && !piResult.ok ? piResult.reason : `pi 转发器未接受模型 ${body.model}`
             return reply.status(502).send(error(502, reason))
           }
           const raw = (await piResult.response.json()) as {
@@ -827,6 +905,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
 
         if (!resp.ok) {
+          completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           if (apiKey) {
             const latency = persistableLatency(sw.stop())
             void recordCall({
@@ -871,9 +950,12 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           /** 上游若给出结束原因(ai-service 摊平形状 / OpenAI 形状两形都收),必须如实带走 */
           finish_reason?: string | null
           choices?: Array<{ finish_reason?: string | null }>
+          service_tier?: unknown
+          serviceTier?: unknown
         }
 
         if (data.error) {
+          completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
           if (apiKey) {
             const latency = persistableLatency(sw.stop())
             void recordCall({
@@ -903,9 +985,13 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
           return reply.status(502).send(error(502, data.error_message ?? 'AI service error'))
         }
 
+        const nonStreamTierServed = normalizeServedServiceTier(
+          data.service_tier ?? data.serviceTier,
+        )
         // 隐私脱敏还原(2026-12-20):占位符还原成原文后再构造对客响应
         if (privacySession) {
-          if (typeof data.content === 'string') data.content = privacySession.unmaskText(data.content)
+          if (typeof data.content === 'string')
+            data.content = privacySession.unmaskText(data.content)
           if (Array.isArray(data.tool_calls)) {
             for (const tc of data.tool_calls) {
               if (tc?.function && typeof tc.function.arguments === 'string') {
@@ -992,6 +1078,11 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
         }
         const anthropicResp = openAIResponseToAnthropic(openaiResp, body.model)
 
+        completeMagpieSessionRoute(routeSession, { done: true, status: 'success', served: null })
+        if (nonStreamTierServed) {
+          setMagpieSessionRouteTryTierServed(routeSession, nonStreamTierServed)
+        }
+
         // P0-5 网关计费:调用成功,记录流水 + 扣减余额
         if (apiKey) {
           const latency = persistableLatency(sw.stop())
@@ -1009,6 +1100,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
             metadata: {
               protocol: 'anthropic-messages',
               ...magpieUsageMeta,
+              ...(nonStreamTierServed ? { tier_served: nonStreamTierServed } : {}),
               upstream_status: resp.status,
               ...(typeof data.usage?.prompt_tokens !== 'number' &&
               typeof data.usage?.completion_tokens !== 'number'
@@ -1028,6 +1120,7 @@ const v1MessagesRoutes: FastifyPluginAsync = async (server) => {
 
         return reply.send(anthropicResp)
       } catch (e) {
+        completeMagpieSessionRoute(routeSession, { done: true, status: 'error', served: null })
         if (apiKey) {
           const latency = persistableLatency(sw.stop())
           void recordCall({
