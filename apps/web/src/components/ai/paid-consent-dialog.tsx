@@ -308,6 +308,7 @@ export function PaidConsentDialog() {
     .map((entry) => entry.channel)
     .filter((channel, index, list) => list.findIndex((item) => item.id === channel.id) === index)
   const scopeToRequested = Boolean(requiredEntries.length > 0 && !showAllChannels && !keyword)
+  const requiredKeySet = new Set(requiredEntries.map((entry) => entry.key))
   const sourceChannels = scopeToRequested ? scopedChannels : allChannels
   const channels = sourceChannels
     .map((channel) => {
@@ -318,7 +319,11 @@ export function PaidConsentDialog() {
               (model.displayName ?? '').toLowerCase().includes(keyword) ||
               channel.name.toLowerCase().includes(keyword),
           )
-        : channel.models
+        : scopeToRequested
+          ? channel.models.filter((model) =>
+              requiredKeySet.has(entryKey(channel.providerCode, model.modelId)),
+            )
+          : channel.models
       return { ...channel, models }
     })
     .filter((channel) => channel.models.length > 0)
@@ -421,7 +426,7 @@ export function PaidConsentDialog() {
                       ? '正在全部付费渠道中搜索'
                       : showAllChannels
                         ? `显示全部付费渠道（${data.channels.length} 个）`
-                        : `只显示本次请求的渠道（${requestedEntry.channel.name}，${requestedEntry.channel.models.length} 个模型）`}
+                        : `只显示本次请求需要的模型（${requiredEntries.length} 个）`}
                   </span>
                   <button
                     type="button"
@@ -435,7 +440,7 @@ export function PaidConsentDialog() {
                     }}
                     className="text-foreground underline underline-offset-2 hover:no-underline"
                   >
-                    {keyword || showAllChannels ? '只看本次渠道' : '查看全部付费渠道'}
+                    {keyword || showAllChannels ? '只看本次模型' : '查看全部付费渠道'}
                   </button>
                 </div>
               )}

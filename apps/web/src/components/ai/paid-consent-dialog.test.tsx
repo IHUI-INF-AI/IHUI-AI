@@ -92,10 +92,10 @@ describe('PaidConsentDialog', () => {
     renderDialog()
 
     expect(
-      await screen.findByText('只显示本次请求的渠道（SwiftAPI 生图，6 个模型）'),
+      await screen.findByText('只显示本次请求需要的模型（1 个）'),
     ).toBeTruthy()
     let checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
-    expect(checks).toHaveLength(6)
+    expect(checks).toHaveLength(1)
     expect(checks.filter((c) => c.checked)).toHaveLength(1)
     expect(checks[0].checked).toBe(true)
     expect(screen.queryByText('DeepSeek 直连')).toBeNull()
@@ -115,11 +115,11 @@ describe('PaidConsentDialog', () => {
     expect(checks).toHaveLength(1)
     expect(screen.getByText('deepseek-reasoner')).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('button', { name: '只看本次渠道' }))
+    fireEvent.click(screen.getByRole('button', { name: '只看本次模型' }))
     expect(
-      await screen.findByText('只显示本次请求的渠道（SwiftAPI 生图，6 个模型）'),
+      await screen.findByText('只显示本次请求需要的模型（1 个）'),
     ).toBeTruthy()
-    expect(screen.getAllByRole('checkbox')).toHaveLength(6)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1)
   })
 
   it('勾满 64 个后禁用其余模型并提示上限', async () => {
@@ -144,7 +144,9 @@ describe('PaidConsentDialog', () => {
     })
     renderDialog()
 
-    await screen.findByText('只显示本次请求的渠道（大渠道，65 个模型）')
+    await screen.findByText('只显示本次请求需要的模型（1 个）')
+    fireEvent.click(screen.getByRole('button', { name: '查看全部付费渠道' }))
+    await screen.findByText('显示全部付费渠道（1 个）')
     let checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     expect(checks).toHaveLength(65)
     for (let i = 1; i < 64; i += 1) fireEvent.click(checks[i])
@@ -170,8 +172,12 @@ describe('PaidConsentDialog', () => {
       messageId: 'msg-4',
     })
     renderDialog()
-    await screen.findByText('只显示本次请求的渠道（SwiftAPI 生图，6 个模型）')
+    await screen.findByText('只显示本次请求需要的模型（1 个）')
     let checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    expect(checks).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: '查看全部付费渠道' }))
+    await screen.findByText('显示全部付费渠道（2 个）')
+    checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
     fireEvent.click(checks[1])
     expect(checks.filter((c) => c.checked)).toHaveLength(2)
 
@@ -182,8 +188,9 @@ describe('PaidConsentDialog', () => {
       modelId: 'gpt-image-2',
       messageId: 'msg-4',
     })
-    await waitFor(() => expect(screen.getAllByRole('checkbox')).toHaveLength(6))
+    await screen.findByText('只显示本次请求需要的模型（1 个）')
     checks = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    expect(checks).toHaveLength(1)
     expect(checks.filter((c) => c.checked)).toHaveLength(1)
   })
 
@@ -197,7 +204,7 @@ describe('PaidConsentDialog', () => {
     })
     renderDialog()
 
-    await screen.findByText('只显示本次请求的渠道（SwiftAPI 生图，6 个模型）')
+    await screen.findByText('只显示本次请求需要的模型（1 个）')
     fireEvent.click(screen.getByRole('button', { name: '同意并继续' }))
 
     await waitFor(() => {
