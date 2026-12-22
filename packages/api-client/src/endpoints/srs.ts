@@ -2,10 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs } from '../utils.js';
+
 
 /**
  * SRS 媒体服务器相关 API(对接后端 apps/api/src/routes/srs.ts)。
@@ -68,12 +71,7 @@ export interface SrsServer {
   updatedAt?: string
 }
 
-interface SrsServerHealth {
-  healthy: boolean
-  serverId: string
-  status: 'online' | 'offline'
-  [key: string]: unknown
-}
+
 
 type SrsStreamListQuery = {
   status?: string
@@ -92,19 +90,9 @@ type SrsUpdateStreamInput = Partial<{
   channelId: string
 }>
 
-type SrsCreateServerInput = {
-  name: string
-  host: string
-  rtmpPort?: number
-  httpPort?: number
-  webrtcPort?: number
-  apiPort?: number
-  apiSecret?: string
-  maxStreams?: number
-  healthCheckUrl?: string
-}
 
-type SrsUpdateServerInput = Partial<SrsCreateServerInput>
+
+
 
 // ===== 流管理 =====
 
@@ -140,21 +128,10 @@ export async function updateSrsStream(
 }
 
 /** 删除直播流 — DELETE /srs/streams/:id */
-export async function deleteSrsStream(id: string): Promise<ApiResult<{ deleted: boolean }>> {
-  return fetchApi<{ deleted: boolean }>(`/srs/streams/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  })
-}
+
 
 /** 踢出推流 — POST /srs/streams/:key/kick */
-export async function kickSrsStream(
-  key: string,
-): Promise<ApiResult<{ kicked: boolean; streamKey: string }>> {
-  return fetchApi<{ kicked: boolean; streamKey: string }>(
-    `/srs/streams/${encodeURIComponent(key)}/kick`,
-    { method: 'POST' },
-  )
-}
+
 
 /** 查询 SRS 实时流状态 — GET /srs/streams/:key/status */
 export async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStreamStatus>> {
@@ -164,40 +141,19 @@ export async function getSrsStreamStatus(key: string): Promise<ApiResult<SrsStre
 // ===== SRS 服务器管理 =====
 
 /** SRS 服务器列表 — GET /srs/servers */
-export async function getSrsServers(): Promise<ApiResult<SrsServer[]>> {
-  return fetchApi<SrsServer[]>('/srs/servers')
-}
+
 
 /** 添加 SRS 服务器 — POST /srs/servers */
-export async function createSrsServer(data: SrsCreateServerInput): Promise<ApiResult<SrsServer>> {
-  return fetchApi<SrsServer>('/srs/servers', {
-    method: 'POST',
-    body: JSON.stringify(data),
-  })
-}
+
 
 /** 更新 SRS 服务器 — PUT /srs/servers/:id */
-export async function updateSrsServer(
-  id: string,
-  data: SrsUpdateServerInput,
-): Promise<ApiResult<SrsServer>> {
-  return fetchApi<SrsServer>(`/srs/servers/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
-}
+
 
 /** 删除 SRS 服务器 — DELETE /srs/servers/:id */
-export async function deleteSrsServer(id: string): Promise<ApiResult<{ deleted: boolean }>> {
-  return fetchApi<{ deleted: boolean }>(`/srs/servers/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  })
-}
+
 
 /** SRS 服务器健康检查 — GET /srs/servers/:id/health */
-export async function checkSrsServerHealth(id: string): Promise<ApiResult<SrsServerHealth>> {
-  return fetchApi<SrsServerHealth>(`/srs/servers/${encodeURIComponent(id)}/health`)
-}
+
 
 // ===== 间隔复习(SRS-review 业务域,apps/api `routes/srs-review.ts`)=====
 //

@@ -7,33 +7,44 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages';
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import * as React from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  CircleAlert,
+  Clock3,
+  ExternalLink,
+  FileText,
+  Image as ImageIcon,
+  Loader2,
+  Mail,
+  Phone,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  UserRound,
+} from 'lucide-react'
 
-import * as React from 'react';
-
-import { useRouter } from 'next/navigation';
-
-import { ArrowRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, ExternalLink, FileText, Image as ImageIcon, Loader2, Mail, Phone, RefreshCw, Send, ShieldCheck } from 'lucide-react';
-
-
-import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app';
-
-import { toast } from 'sonner';
-
-import { usePrompt } from '@/hooks/use-confirm';
-
-import { cn } from '@/lib/utils';
-
-import { formatDateTimeWithSeconds } from '@/lib/format';
-
-import { useGenAppRender } from './render-context';
-
-import type { GenAppApiRecord } from './types';
-
-import { asNumber, asString, asStringArray, blockProp, fieldLabel, statusLabel, statusTone } from './spec';
-
-import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react';
-
+import type { GenAppBlock, GenAppField } from '@ihui/shared/gen-app'
+import { toast } from 'sonner'
+import { usePrompt } from '@/hooks/use-confirm'
+import { cn } from '@/lib/utils'
+import { formatDateTimeWithSeconds } from '@/lib/format'
+import { useGenAppRender } from './render-context'
+import type { GenAppApiRecord } from './types'
+import {
+  asNumber,
+  asString,
+  asStringArray,
+  blockProp,
+  fieldLabel,
+  statusLabel,
+  statusTone,
+} from './spec'
+import { TapTarget, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 
 function PrimaryButton({
   children,
@@ -1335,7 +1346,25 @@ export function PageNav({
   )
 }
 
-
+export function iconForField(field: GenAppField): React.ReactNode {
+  switch (field.type) {
+    case 'phone':
+      return <Phone className="h-4 w-4" />
+    case 'email':
+      return <Mail className="h-4 w-4" />
+    case 'date':
+    case 'datetime':
+      return <CalendarDays className="h-4 w-4" />
+    case 'image':
+    case 'file':
+      return <ImageIcon className="h-4 w-4" />
+    case 'long_text':
+    case 'json':
+      return <FileText className="h-4 w-4" />
+    default:
+      return <UserRound className="h-4 w-4" />
+  }
+}
 
 export function EmptyAppState({ message = '这个页面还没有内容' }: { message?: string }) {
   return (

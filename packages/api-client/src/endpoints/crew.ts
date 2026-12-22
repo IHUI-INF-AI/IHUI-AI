@@ -2,7 +2,8 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi, fetchWithAuthRefresh, normalizeUrlPublic } from '../client.js'
+import { fetchApi, fetchWithAuthRefresh, normalizeUrlPublic } from '../client.js';
+
 
 /** 智能体角色配置 */
 export interface CrewAgentRole {
@@ -98,71 +99,24 @@ export interface CrewStreamEvent {
 }
 
 /** 健康检查 */
-export async function checkCrewHealth(): Promise<{ status: string; service: string }> {
-  const res = await fetchApi<{ status: string; service: string }>('/api/crew/health')
-  if (!res.success) throw new Error(res.error || 'Crew 健康检查失败')
-  return res.data
-}
+
 
 /** 角色列表 */
-export async function listCrewAgents(): Promise<CrewAgentRole[]> {
-  const res = await fetchApi<CrewAgentRole[]>('/api/crew/agents')
-  if (!res.success) throw new Error(res.error || '查询角色失败')
-  return res.data
-}
+
 
 /** 可用模型(代理 ai-service /api/llm/models) */
-interface CrewModelItem {
-  id: string
-  name: string
-  provider?: string
-  context_length?: number
-}
 
-interface CrewModelsResponse {
-  models: CrewModelItem[]
-  default: string
-  stubMode: boolean
-  error?: string
-}
+
+
 
 /** 可用模型列表 */
-export async function listCrewModels(): Promise<CrewModelsResponse> {
-  const res = await fetchApi<CrewModelsResponse>('/api/crew/models')
-  if (!res.success) throw new Error(res.error || '查询模型失败')
-  return res.data
-}
+
 
 /** 创建会话 */
-export async function createCrewSession(opts: {
-  userId: string
-  inputMessage: string
-  title?: string
-  config?: CrewSessionConfig
-}): Promise<{ sessionId: string }> {
-  const res = await fetchApi<{ sessionId: string }>('/api/crew/sessions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(opts),
-  })
-  if (!res.success) throw new Error(res.error || '创建会话失败')
-  return res.data
-}
+
 
 /** 会话列表 */
-export async function listCrewSessions(
-  userId?: string,
-  limit?: number,
-): Promise<CrewSessionDetail[]> {
-  const q = new URLSearchParams()
-  if (userId) q.append('userId', userId)
-  if (limit !== undefined) q.append('limit', String(limit))
-  const qs = q.toString()
-  const url = qs ? `/api/crew/sessions?${qs}` : '/api/crew/sessions'
-  const res = await fetchApi<CrewSessionDetail[]>(url)
-  if (!res.success) throw new Error(res.error || '查询会话列表失败')
-  return res.data
-}
+
 
 /** 会话详情 */
 export async function getCrewSession(id: string): Promise<CrewSessionDetail> {
@@ -186,24 +140,10 @@ export async function listCrewSessionMessages(id: string): Promise<CrewMessageIt
 }
 
 /** 触发同步执行 */
-export async function runCrewSession(id: string): Promise<{ runId: string; result: string }> {
-  const res = await fetchApi<{ runId: string; result: string }>(`/api/crew/sessions/${id}/runs`, {
-    method: 'POST',
-  })
-  if (!res.success) throw new Error(res.error || '执行失败')
-  return res.data
-}
+
 
 /** 获取运行状态 */
-export async function getCrewRun(
-  id: string,
-): Promise<{ runId: string; status: string; session: CrewSessionDetail }> {
-  const res = await fetchApi<{ runId: string; status: string; session: CrewSessionDetail }>(
-    `/api/crew/runs/${id}`,
-  )
-  if (!res.success) throw new Error(res.error || '查询运行失败')
-  return res.data
-}
+
 
 /**
  * 流式执行 (SSE)
@@ -232,20 +172,5 @@ export async function listCrewRunArtifacts(id: string): Promise<CrewArtifactItem
 }
 
 /** 手动添加产物 */
-export async function addCrewRunArtifact(opts: {
-  runId: string
-  name: string
-  type?: string
-  content: string
-  metadata?: Record<string, unknown>
-}): Promise<{ saved: boolean }> {
-  const { runId, ...body } = opts
-  const res = await fetchApi<{ saved: boolean }>(`/api/crew/runs/${runId}/artifacts`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.success) throw new Error(res.error || '保存产物失败')
-  return res.data
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

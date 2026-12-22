@@ -4387,7 +4387,11 @@
       "system": "系統"
     },
     "unreadOnly": "只看未讀",
-    "allRead": "全部已讀"
+    "allRead": "全部已讀",
+    "markAllReadFailed": "全部標為已讀失敗，請重試",
+    "all": "全部",
+    "viewList": "列表",
+    "viewTimeline": "時間軸"
   },
   "orderDetail": {
     "actionFailed": "操作失敗，請重試",

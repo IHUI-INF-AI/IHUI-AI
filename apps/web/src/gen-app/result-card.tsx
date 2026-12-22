@@ -6,23 +6,228 @@
 
 'use client'
 
+import * as React from 'react'
+import Link from 'next/link'
+import {
+  ArrowUpRight,
+  Check,
+  Copy,
+  Database,
+  ExternalLink,
+  LayoutGrid,
+  Layers3,
+  Sparkles,
+} from 'lucide-react'
+import { Button } from '@ihui/ui-react'
+import { copyTextToClipboard } from '@/lib/clipboard'
+import { SITE_ORIGIN } from '@/lib/site-origin'
+import { useCopyFeedback } from '@/hooks/use-copy-feedback'
 
+type GenAppPlanPage = {
+  title?: string
+  path?: string
+  kind?: string
+  blocks?: string[]
+}
 
+type GenAppPlanCollection = {
+  key?: string
+  name?: string
+  fields?: Array<{ key?: string; name?: string; type?: string; required?: boolean }>
+}
 
+type GenAppToolResult = {
+  ok?: boolean
+  tool?: string
+  app?: {
+    id?: string
+    name?: string
+    shortCode?: string
+    status?: string
+    pageCount?: number
+    collectionCount?: number
+  }
+  plan?: {
+    summary?: string
+    pages?: GenAppPlanPage[]
+    collections?: GenAppPlanCollection[]
+    appName?: string
+  }
+  workspacePath?: string
+  publicPath?: string
+  publishWarning?: string
+  message?: string
+}
 
+function asResult(value: unknown): GenAppToolResult | null {
+  if (!value || typeof value !== 'object') return null
+  return value as GenAppToolResult
+}
 
+export function GenAppResultCard({ result }: { result: unknown }) {
+  const data = asResult(result)
+  const { copied, markCopied } = useCopyFeedback(1600)
+  // 剪贴板被策略禁用(非 https 环境、无权限、WebView 拦截)时的兜底:
+  // 不弹原生 prompt(门 47 禁 alert/confirm/prompt,且在 Electron/WebView 里还会被拦),
+  // 改成露出一只只读输入框,用户点一下即全选、自己按 Ctrl+C。
+  const [copyFallback, setCopyFallback] = React.useState('')
 
+  if (!data || data.ok === false) return null
+  const app = data.app
+  const plan = data.plan
+  if (!app?.id && !plan?.pages?.length) return null
 
+  const title = app?.name || plan?.appName || 'AI 应用'
+  const pages = plan?.pages ?? []
+  const collections = plan?.collections ?? []
+  const workspacePath = data.workspacePath || (app?.id ? `/apps/${app.id}` : '')
+  const publicPath = data.publicPath || (app?.shortCode ? `/s/${app.shortCode}` : '')
 
+  const copyPublic = async () => {
+    if (!publicPath) return
+    const absolute = publicPath.startsWith('http')
+      ? publicPath
+      : `${SITE_ORIGIN}${publicPath.startsWith('/') ? '' : '/'}${publicPath}`
+    const ok = await copyTextToClipboard(absolute)
+    if (ok) {
+      markCopied()
+      setCopyFallback('')
+    } else {
+      setCopyFallback(absolute)
+    }
+  }
 
+  return (
+    <section className="mt-2 overflow-hidden rounded-lg bg-gradient-to-br from-white via-emerald-50/40 to-white shadow-elevation-sm">
+      <header className="flex items-start gap-3 border-b px-4 py-3.5">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-elevation-sm">
+          <Sparkles className="h-4.5 w-4.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="truncate section-title-sm text-slate-900">{title}</h3>
+            <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-badge font-medium text-emerald-700">
+              {app?.status === 'published' ? '已发布' : '方案'}
+            </span>
+          </div>
+          <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label leading-5 text-slate-500">
+            {plan?.summary || data.message || 'AI 已按需求规划页面与数据结构。'}
+          </p>
+        </div>
+      </header>
 
+      <div className="space-y-3 px-4 py-3.5">
+        {pages.length > 0 && (
+          <div>
+            <div className="mb-1.5 flex items-center gap-1.5 text-caption font-medium text-slate-500">
+              <Layers3 className="h-3.5 w-3.5 text-emerald-600" />
+              {pages.length} 个页面
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {pages.slice(0, 8).map((page, index) => (
+                <span
+                  key={`${page.path ?? page.title ?? index}`}
+                  className="inline-flex items-center gap-1 rounded-lg border border-line-container bg-white px-2 py-1 text-caption text-slate-600"
+                >
+                  <LayoutGrid className="h-3 w-3 text-slate-400" />
+                  {page.title || page.path || `页面 ${index + 1}`}
+                </span>
+              ))}
+              {pages.length > 8 && (
+                <span className="px-1 py-1 text-caption text-slate-400">+{pages.length - 8}</span>
+              )}
+            </div>
+          </div>
+        )}
 
+        {collections.length > 0 && (
+          <div>
+            <div className="mb-1.5 flex items-center gap-1.5 text-caption font-medium text-slate-500">
+              <Database className="h-3.5 w-3.5 text-emerald-600" />
+              数据集合
+            </div>
+            <div className="space-y-1.5">
+              {collections.map((collection) => (
+                <div
+                  key={collection.key ?? collection.name}
+                  className="flex flex-wrap items-center gap-1.5 rounded-lg bg-white px-2.5 py-2"
+                >
+                  <span className="text-caption font-medium text-slate-700">
+                    {collection.name || collection.key}
+                  </span>
+                  {(collection.fields ?? []).slice(0, 6).map((field) => (
+                    <span
+                      key={field.key ?? field.name}
+                      className="rounded bg-slate-50 px-1.5 py-0.5 text-badge text-slate-500"
+                    >
+                      {field.name || field.key}
+                      {field.required ? ' *' : ''}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
+        {data.publishWarning && (
+          <p className="rounded-lg bg-amber-50 px-2.5 py-2 text-caption leading-5 text-amber-700">
+            发布未完成：{data.publishWarning}。应用已保存，可在工作区设置里重试发布。
+          </p>
+        )}
 
-
-
-
-
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          {workspacePath && (
+            <Link
+              href={workspacePath}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-label font-medium text-white shadow-elevation-sm transition hover:bg-emerald-700"
+            >
+              打开工作区
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          {publicPath && (
+            <>
+              <Link
+                href={publicPath}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line-container bg-white px-3 py-2 text-label font-medium text-slate-700 transition hover:text-emerald-700"
+              >
+                打开公开页
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+              <Button
+                variant="bare"
+                type="button"
+                onClick={() => void copyPublic()}
+                className="h-auto inline-flex items-center gap-1.5 rounded-xl border border-line-container bg-white px-3 py-2 text-label font-medium text-slate-500 transition hover:text-emerald-700"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                {copied ? '已复制' : '复制链接'}
+              </Button>
+            </>
+          )}
+        </div>
+        {copyFallback && (
+          <input
+            readOnly
+            aria-label="公开链接（手动复制）"
+            value={copyFallback}
+            onFocus={(event) => event.currentTarget.select()}
+            onClick={(event) => event.currentTarget.select()}
+            className="w-full rounded-md bg-amber-50 px-2.5 py-2 text-caption text-amber-800"
+          />
+        )}
+        {!app?.id && (
+          <p className="text-caption text-slate-400">
+            这是方案预览；回复“按这个方案生成”后创建真实应用。
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-export {};

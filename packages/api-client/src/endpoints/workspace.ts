@@ -2,12 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult, ChangeRequestSnapshot, GitStatusSnapshot } from '@ihui/types'
-// 权限档 wire 拼写的唯一来源是共享类型(本包不再自抄一份,见 528 行附近)
-import type { PermissionModeWire as WorkspacePermissionMode } from '@ihui/types/permission-mode'
+import type { ApiResult, ChangeRequestSnapshot, GitStatusSnapshot } from '@ihui/types';
 
-import { fetchApi, fetchRaw } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
+// 权限档 wire 拼写的唯一来源是共享类型(本包不再自抄一份,见 528 行附近)
+import type { PermissionModeWire as WorkspacePermissionMode } from '@ihui/types/permission-mode';
+
+
+import { fetchApi, fetchRaw } from '../client.js';
+
+import { buildQs, type PageData } from '../utils.js';
+
 
 export interface Workspace {
   id: string
@@ -66,20 +70,9 @@ interface WorkspaceInput {
   isShared?: boolean
 }
 
-interface SwarmInput {
-  name: string
-  description?: string
-  agents?: { id: string; role: string }[]
-  config?: Record<string, unknown>
-}
 
-type FileListQuery = {
-  page?: number
-  pageSize?: number
-  parentId?: string
-  type?: string
-  keyword?: string
-}
+
+
 
 /**
  * GET /api/workspace/projects 的线上形状是 `{ projects: [...] }`（见 apps/api/src/routes/workspace.ts
@@ -137,19 +130,9 @@ export async function createWorkspace(input: WorkspaceInput): Promise<ApiResult<
   })
 }
 
-export async function getWorkspaceById(id: string): Promise<ApiResult<Workspace>> {
-  return fetchApi<Workspace>(`/api/workspace/projects/${encodeURIComponent(id)}`)
-}
 
-export async function updateWorkspace(
-  id: string,
-  input: Partial<WorkspaceInput>,
-): Promise<ApiResult<Workspace>> {
-  return fetchApi<Workspace>(`/api/workspace/projects/${encodeURIComponent(id)}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
+
 
 export async function deleteWorkspace(id: string): Promise<ApiResult<{ success: boolean }>> {
   return fetchApi<{ success: boolean }>(`/api/workspace/projects/${encodeURIComponent(id)}`, {
@@ -157,31 +140,11 @@ export async function deleteWorkspace(id: string): Promise<ApiResult<{ success: 
   })
 }
 
-export async function getSwarm(
-  workspaceId: string,
-  query: { page?: number; pageSize?: number; status?: string } = {},
-): Promise<ApiResult<PageData<Swarm>>> {
-  return fetchApi<PageData<Swarm>>(`/api/workspace/swarms${buildQs({ ...query, workspaceId })}`)
-}
 
-export async function createSwarm(
-  workspaceId: string,
-  input: SwarmInput,
-): Promise<ApiResult<Swarm>> {
-  return fetchApi<Swarm>('/api/workspace/swarms', {
-    method: 'POST',
-    body: JSON.stringify({ ...input, workspaceId }),
-  })
-}
 
-export async function getFiles(
-  workspaceId: string,
-  query: FileListQuery = {},
-): Promise<ApiResult<PageData<WorkspaceFile>>> {
-  return fetchApi<PageData<WorkspaceFile>>(
-    `/api/workspace/projects/${encodeURIComponent(workspaceId)}/files${buildQs(query)}`,
-  )
-}
+
+
+
 
 export async function uploadFile(
   workspaceId: string,
@@ -228,11 +191,7 @@ export async function getRecentFilesForMention(
  * 按关键字搜索当前用户的文件(支持按文件名/mimeType 等匹配)。
  * 用于 @ 提及面板输入关键字时的实时筛选。
  */
-export async function searchFilesForMention(
-  q: string,
-): Promise<ApiResult<{ files: RecentFile[] }>> {
-  return fetchApi<{ files: RecentFile[] }>(`/api/files/search?q=${encodeURIComponent(q)}`)
-}
+
 
 // =============================================================================
 // FS Bridge — 本地文件系统桥接
@@ -352,17 +311,7 @@ export async function writeFile(params: {
 }
 
 /** 编辑文件(基于 oldText/newText 替换) */
-export async function editFile(params: {
-  path: string
-  workspacePath: string
-  oldText: string
-  newText: string
-}): Promise<ApiResult<{ path: string; occurrences: number }>> {
-  return fetchApi<{ path: string; occurrences: number }>('/api/workspace/fs/edit', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /** 删除文件 */
 export async function deleteFile(params: {
@@ -431,14 +380,7 @@ export async function globFiles(params: {
 // 路径仍由服务端 FSBridge.resolvePath 收口;监听是有界注册表,读事件后必须 remove。
 // =============================================================================
 
-interface WorkspaceFsStat {
-  path: string
-  isDir: boolean
-  isSymlink: boolean
-  size: number
-  modified: number
-  created: number
-}
+
 
 interface WorkspaceFsWatchEvent {
   seq: number
@@ -447,79 +389,17 @@ interface WorkspaceFsWatchEvent {
   at: number
 }
 
-export async function createWorkspaceDirectory(params: {
-  workspacePath: string
-  path: string
-  recursive?: boolean
-}): Promise<ApiResult<{ path: string; created: boolean }>> {
-  return fetchApi<{ path: string; created: boolean }>('/api/workspace/fs/mkdir', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
 
-export async function moveWorkspacePath(params: {
-  workspacePath: string
-  from: string
-  to: string
-  overwrite?: boolean
-}): Promise<ApiResult<{ from: string; to: string; moved: boolean }>> {
-  return fetchApi<{ from: string; to: string; moved: boolean }>('/api/workspace/fs/move', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
 
-export async function getWorkspacePathStat(params: {
-  workspacePath: string
-  path: string
-}): Promise<ApiResult<WorkspaceFsStat>> {
-  return fetchApi<WorkspaceFsStat>('/api/workspace/fs/stat', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
 
-interface WorkspaceLocateResult {
-  paths: string[]
-  total: number
-  /** 达到 maxFiles 后仍继续扫描数出的省略数;exact=false 时表示只到扫描上限,该值为下界。 */
-  omitted: number
-  totalMatches: number
-  exact: boolean
-  truncated: boolean
-}
 
-export async function locateWorkspaceFiles(params: {
-  workspacePath: string
-  query: string
-  path?: string
-  maxFiles?: number
-}): Promise<ApiResult<WorkspaceLocateResult>> {
-  return fetchApi<WorkspaceLocateResult>('/api/workspace/fs/locate', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
 
-export async function locateWorkspaceFilesBatch(params: {
-  workspacePath: string
-  queries: string[]
-  path?: string
-  maxFilesPerQuery?: number
-}): Promise<
-  ApiResult<{
-    results: Array<WorkspaceLocateResult & { query: string }>
-  }>
-> {
-  return fetchApi<{ results: Array<WorkspaceLocateResult & { query: string }> }>(
-    '/api/workspace/fs/locate-batch',
-    {
-      method: 'POST',
-      body: JSON.stringify(params),
-    },
-  )
-}
+
+
+
+
+
+
 
 export async function createWorkspaceWatcher(params: {
   workspacePath: string
@@ -561,13 +441,7 @@ export async function removeWorkspaceWatcher(params: {
 }
 
 /** 列出当前用户存活的监听器(仅 id/root/createdAt,不含事件正文)。 */
-export async function listWorkspaceWatchers(): Promise<
-  ApiResult<{ watchers: Array<{ watcherId: string; root: string; createdAt: number }> }>
-> {
-  return fetchApi<{ watchers: Array<{ watcherId: string; root: string; createdAt: number }> }>(
-    '/api/workspace/fs/watchers',
-  )
-}
+
 
 /** 执行命令(走 sandboxExecutor 白名单) */
 interface WorkspaceCommandRunResult {
@@ -669,15 +543,7 @@ export async function unstageGitPaths(params: {
 }
 
 /** 丢弃工作区改动(只作用于已跟踪文件);paths 为空 = 全部。 */
-export async function discardGitPaths(params: {
-  workspacePath: string
-  paths?: string[]
-}): Promise<ApiResult<GitCommandOutput>> {
-  return fetchApi<GitCommandOutput>('/api/workspace/git/discard', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /** 提交;paths 为空 = 提交暂存区全部内容。 */
 export async function commitGit(params: {
@@ -712,16 +578,7 @@ export async function getWorkspaceGitBranches(params: {
 }
 
 /** 新建分支;checkout=true 时同时切过去。 */
-export async function createWorkspaceGitBranch(params: {
-  workspacePath: string
-  name: string
-  checkout?: boolean
-}): Promise<ApiResult<GitCommandOutput>> {
-  return fetchApi<GitCommandOutput>('/api/workspace/git/branch/create', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /** 切换分支。 */
 export async function switchWorkspaceGitBranch(params: {
@@ -770,28 +627,10 @@ export async function pullWorkspaceGit(params: {
 }
 
 /** 统一 diff;staged=true 看暂存区,paths 为空看全仓。 */
-export async function getWorkspaceGitDiff(params: {
-  workspacePath: string
-  staged?: boolean
-  paths?: string[]
-  contextLines?: number
-}): Promise<ApiResult<{ diff: string; staged: boolean }>> {
-  return fetchApi<{ diff: string; staged: boolean }>('/api/workspace/git/diff', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /** 查哪些路径被 .gitignore 忽略(无命中返回空数组,不当作失败)。 */
-export async function checkWorkspaceGitIgnore(params: {
-  workspacePath: string
-  paths: string[]
-}): Promise<ApiResult<{ ignored: string[] }>> {
-  return fetchApi<{ ignored: string[] }>('/api/workspace/git/check-ignore', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /**
  * D115(2026-10-23,G-229):/review 审查对象采集结果。
@@ -799,32 +638,10 @@ export async function checkWorkspaceGitIgnore(params: {
  * uncommitted = 工作区+暂存相对 HEAD;branch = 相对基线分支的三点 diff;
  * commit = 指定 commit 的补丁。diff 超 maxChars 被截断时 truncated=true。
  */
-interface ReviewDiffTarget {
-  target: 'uncommitted' | 'branch' | 'commit'
-  /** 人读的审查对象描述(uncommitted / branch:<base> / commit:<sha 前 12 位>) */
-  range: string
-  diff: string
-  truncated: boolean
-  totalChars: number
-  fileCount: number
-  /** 受影响文件(最多 200 条,供卡片头部展示) */
-  files: string[]
-  lineStats: { additions: number; deletions: number }
-}
+
 
 /** 拉取审查对象 diff(只读;参数不合法或不是 git 仓库时 success=false 并带后端说明)。 */
-export async function getReviewDiff(params: {
-  workspacePath: string
-  target: ReviewDiffTarget['target']
-  base?: string
-  commit?: string
-  maxChars?: number
-}): Promise<ApiResult<ReviewDiffTarget>> {
-  return fetchApi<ReviewDiffTarget>('/api/workspace/git/review-diff', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /**
  * GitHub 集成(2026-08-17 立,用户需求"GitHub 仓库配置"):
@@ -987,14 +804,7 @@ export async function executeSandbox(params: {
 // =============================================================================
 
 /** 代码库符号索引 */
-export async function indexCodebase(params: {
-  workspacePath: string
-}): Promise<ApiResult<{ indexed: boolean; symbols: number }>> {
-  return fetchApi<{ indexed: boolean; symbols: number }>('/api/workspace/codebase/index', {
-    method: 'POST',
-    body: JSON.stringify(params),
-  })
-}
+
 
 /** 符号搜索(GET,query 参数) */
 export async function searchCodebase(params: {
@@ -1033,14 +843,7 @@ export async function rollbackCheckpoint(params: {
 }
 
 /** 撤销最近一次操作 */
-export async function undoCheckpoint(params: {
-  workspacePath: string
-}): Promise<ApiResult<{ undone: boolean }>> {
-  return fetchApi<{ undone: boolean }>('/api/workspace/checkpoints/undo', {
-    method: 'POST',
-    body: JSON.stringify({ workspacePath: params.workspacePath }),
-  })
-}
+
 
 // =============================================================================
 // Workspace Permissions — 工作区权限治理
@@ -1185,20 +988,7 @@ export async function addPermissionRule(input: {
 }
 
 /** 更新规则 */
-export async function updatePermissionRule(
-  id: string,
-  patch: Partial<{
-    ruleType: PermissionRuleType
-    pattern: string
-    operation: PermissionOperation | null
-    decision: PermissionDecision
-  }>,
-): Promise<ApiResult<{ rule: WorkspacePermissionRule }>> {
-  return fetchApi<{ rule: WorkspacePermissionRule }>(
-    `/api/workspace/permissions/rules/${encodeURIComponent(id)}`,
-    { method: 'PATCH', body: JSON.stringify(patch) },
-  )
-}
+
 
 /** 删除规则 */
 export async function deletePermissionRule(id: string): Promise<ApiResult<{ deleted: boolean }>> {
@@ -1219,19 +1009,10 @@ export async function resetPermissionRules(
 }
 
 /** 审计日志 */
-export async function getPermissionAuditLog(
-  path: string,
-  limit = 50,
-): Promise<ApiResult<{ logs: WorkspacePermissionAuditLog[] }>> {
-  return fetchApi<{ logs: WorkspacePermissionAuditLog[] }>(
-    `/api/workspace/permissions/audit-log?workspacePath=${encodeURIComponent(path)}&limit=${limit}`,
-  )
-}
+
 
 /** 获取预置安全模板(只读) */
-export async function getPermissionTemplates(): Promise<ApiResult<{ templates: RuleTemplate[] }>> {
-  return fetchApi<{ templates: RuleTemplate[] }>('/api/workspace/templates')
-}
+
 
 // =============================================================================
 // Workspace Permission Audit — 人工审计确认(default / accept-edits 无匹配模式)

@@ -9,20 +9,16 @@
 // 轮询比工单面板慢一档(20s):中枢读的是库里投影后的工作项,不是引擎内存快照,
 // 没必要跟引擎同频;人手动提交后会 invalidate,即时性靠动作兜,不靠高频轮询。
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-
-import { getHubInbox, markHubItemRead, sendHubTurn, syncHubInbox } from '@ihui/api-client';
-
-import type { HubTurnInput, HubTurnResult } from '@ihui/api-client';
-
-import { classifyReadFailure } from '@/lib/read-failure';
-
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getHubInbox, markHubItemRead, sendHubTurn, syncHubInbox } from '@ihui/api-client'
+import type { HubTurnInput, HubTurnResult } from '@ihui/api-client'
+import { classifyReadFailure, type ReadFailure } from '@/lib/read-failure'
 
 const HUB_INBOX_POLL_MS = 20_000
 
 export { httpStatusOf as hubHttpStatus } from '@/lib/read-failure'
 
-
+export type HubReadFailure = ReadFailure
 
 export function useHubInbox() {
   const query = useQuery({

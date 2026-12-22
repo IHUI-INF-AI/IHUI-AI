@@ -6,7 +6,6 @@ import { describe, expect, it } from 'vitest'
 import {
   USAGE_CURSOR_MAX_AGE_MS,
   buildUsageSummary,
-  channelProviderKeyMeta,
   decodeUsageCursor,
   dedupeServedSessionRows,
   deriveGatewayUsageMetadata,
@@ -377,72 +376,3 @@ describe('Magpie 在途并发快照', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-describe('用量行扩展归因与重试信息（第 237 批）', () => {
-  it('映射 tries/handed_on/tier_*/upstream_stop/sent_model/providerKey*', () => {
-    const row = mapCallLogToUsageRow(
-      log('attrib-1', '2026-12-22T02:00:00.000Z', {
-        model: 'claude-sonnet-4.6',
-        metadata: {
-          agent: 'codex',
-          tries: 3,
-          handed_on: true,
-          tier_asked: 'fast',
-          tier_sent: 'priority',
-          tier_served: 'priority',
-          upstream_stop: 'end_turn',
-          sent_model: 'claude-sonnet-4-6-20260101',
-          provider_key_id: 'kp-1',
-          provider_key_name: 'Claude 主账号 #1',
-          otel_attempts: [
-            { provider_code: 'anthropic', model: 'claude-sonnet-4.6', status: 'failed', latency_ms: 10 },
-            { provider_code: 'anthropic', model: 'claude-sonnet-4.6', status: 'success', latency_ms: 20 },
-          ],
-        },
-      }),
-    )
-    expect(row.tries).toBe(3)
-    expect(row.handed_on).toBe(true)
-    expect(row.tier_asked).toBe('fast')
-    expect(row.tier_sent).toBe('priority')
-    expect(row.tier_served).toBe('priority')
-    expect(row.upstream_stop).toBe('end_turn')
-    expect(row.sent_model).toBe('claude-sonnet-4-6-20260101')
-    expect(row.providerKeyId).toBe('kp-1')
-    expect(row.providerKeyName).toBe('Claude 主账号 #1')
-  })
-
-  it('单次尝试/同名模型/缺省字段不输出多余键', () => {
-    const row = mapCallLogToUsageRow(log('single-1', '2026-12-22T02:01:00.000Z'))
-    expect(row.tries).toBeUndefined()
-    expect(row.handed_on).toBeUndefined()
-    expect(row.tier_asked).toBeUndefined()
-    expect(row.sent_model).toBeUndefined()
-    expect(row.providerKeyId).toBeUndefined()
-    expect(row.providerKeyName).toBeUndefined()
-    const sameModel = mapCallLogToUsageRow(
-      log('same-1', '2026-12-22T02:02:00.000Z', { metadata: { sent_model: 'claude-sonnet' } }),
-    )
-    expect(sameModel.sent_model).toBeUndefined()
-  })
-
-  it('请求侧服务档位写入 tier_asked：service_tier 优先，fast speed 记 fast', () => {
-    expect(deriveGatewayUsageMetadata({ service_tier: 'flex' })).toMatchObject({
-      tier_asked: 'flex',
-    })
-    expect(deriveGatewayUsageMetadata({ speed: 'fast' })).toMatchObject({ tier_asked: 'fast' })
-    expect(deriveGatewayUsageMetadata({ speed: 'ultrafast' })).toMatchObject({
-      tier_asked: 'ultrafast',
-    })
-    expect(deriveGatewayUsageMetadata({ speed: 'normal' }).tier_asked).toBeUndefined()
-  })
-
-  it('channelProviderKeyMeta 只带 id 与名称、空值不输出', () => {
-    expect(channelProviderKeyMeta({ keyPoolId: 'kp-9', keyName: 'Key A' })).toEqual({
-      provider_key_id: 'kp-9',
-      provider_key_name: 'Key A',
-    })
-    expect(channelProviderKeyMeta(null)).toEqual({})
-    expect(channelProviderKeyMeta({ keyPoolId: '  ', keyName: '' })).toEqual({})
-  })
-})

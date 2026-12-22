@@ -75,8 +75,7 @@
  * 按并发纪律不代改,在此登记:由其持有者收口时一并更正,勿再照旧注释重做一遍。
  */
 
-import type { FrameGapKind, FrameWatermark, FrameWatermarkCursor } from './frame-watermark.js';
-
+import type { FrameGapKind, FrameWatermark, FrameWatermarkCursor } from './frame-watermark.js'
 
 /**
  * snapshot 的 fromSeq。与 `sse_contract.WATERMARK_SNAPSHOT_SEQ` 同一约定：
@@ -218,7 +217,12 @@ export function carriesPayloadWatermark(frame: unknown): boolean {
 }
 
 /** 断档事实的紧凑读法(进遥测/错误上报用;不含任何用户可见文案)。 */
-
+export interface FrameSeqGapFact {
+  readonly expected: number
+  readonly actual: number
+  /** 本次流内累计断档帧数(含本帧) */
+  readonly dropped: number
+}
 
 /**
  * 上报给 `onFrameWatermarkFacts` 的帧水位事实(`StreamChatOptions` 的公开契约)。

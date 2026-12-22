@@ -16,7 +16,8 @@
 // 不在这里重复实现格式 —— 两处算同一件事必漂移,本仓记过最多次的那一型。
 // api-client 的 dependencies 是空的,而 @ihui/types 已是它的运行时依赖
 // (见 client.ts 的 GOAL_WIRE_STATUSES),所以这里取用不需要新增 workspace 依赖。
-import { readTraceIdFromResponse, withTraceparentHeader } from '@ihui/types'
+import { readTraceIdFromResponse, withTraceparentHeader } from '@ihui/types';
+
 
 /** 传输响应 — 兼容 fetch Response 子集 */
 export interface TransportResponse {

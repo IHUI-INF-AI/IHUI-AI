@@ -418,7 +418,7 @@ export interface CsStats {
 }
 
 /** 客服会话列表响应(admin/customer-service SessionsData) */
-
+export type CsSessionsData = { list: CsSessionBase[] } | CsSessionBase[]
 
 // ===================== 发票抬头(invoices/titles) =====================
 

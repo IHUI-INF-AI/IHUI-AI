@@ -87,15 +87,7 @@ export interface UsageRow {
   status: number | string | null
   origin: 'gateway' | 'session' | 'reported'
   source?: 'reported'
-  providerKeyId?: string
   providerKeyName?: string
-  tries?: number
-  handed_on?: true
-  tier_asked?: string
-  tier_sent?: string
-  tier_served?: string
-  upstream_stop?: string
-  sent_model?: string
   cache_write_1h?: number
   reasoning?: number
   first_text_ms?: number
@@ -254,30 +246,12 @@ export function deriveGatewayUsageMetadata(
   const out: Record<string, unknown> = {}
   const asked = metaAskedEffort(probe)
   if (asked) out.asked_effort = asked
-  // 请求侧服务档位（Magpie 用量行 tier_asked）：显式 service_tier 优先，其次 Claude fast speed。
-  const directTier = metaText(probe, ['service_tier', 'serviceTier'])
-  const speedRaw = metaText(probe, ['speed']).toLowerCase()
-  const tierAsked =
-    directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
-  if (tierAsked) out.tier_asked = tierAsked
   const requestType =
     opts.stream !== undefined ? (opts.stream ? 'stream' : 'sync') : metaRequestType(probe, undefined)
   if (requestType) out.request_type = requestType
   const up = opts.upstreamStatus
   if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599) out.upstream_status = up
   if (opts.usageUnknown === true) out.usage_unknown = true
-  return out
-}
-
-/** 上游凭据归因元数据：只写 Key 池行 id 与保存的名称，绝不写 Key 密文/明文。 */
-export function channelProviderKeyMeta(
-  channel?: { keyPoolId?: unknown; keyName?: unknown } | null,
-): Record<string, string> {
-  const out: Record<string, string> = {}
-  const id = typeof channel?.keyPoolId === 'string' ? channel.keyPoolId.trim() : ''
-  const name = typeof channel?.keyName === 'string' ? channel.keyName.trim() : ''
-  if (id) out.provider_key_id = id
-  if (name) out.provider_key_name = name
   return out
 }
 
@@ -318,23 +292,6 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     meta.retried === true ||
     meta.retry === true ||
     (Array.isArray(otelAttempts) && otelAttempts.length > 1)
-  const rawTries = metaNumber(meta, ['tries', 'attempt_count', 'attemptCount'])
-  const tries = Math.max(Array.isArray(otelAttempts) ? otelAttempts.length : 0, rawTries ?? 0)
-  const handedOn = meta.handed_on === true || meta.handedOn === true
-  const tierAsked = metaText(meta, ['tier_asked', 'tierAsked'])
-  const tierSent = metaText(meta, ['tier_sent', 'tierSent'])
-  const tierServed = metaText(meta, ['tier_served', 'tierServed'])
-  const upstreamStop = metaText(meta, [
-    'upstream_stop',
-    'upstreamStop',
-    'upstream_stop_reason',
-    'stop_reason',
-    'finish_reason',
-  ])
-  const sentModelRaw = metaText(meta, ['sent_model', 'sentModel', 'served_model', 'upstream_model'])
-  const sentModel = sentModelRaw && sentModelRaw !== (log.model ?? '').trim() ? sentModelRaw : ''
-  const providerKeyId = metaText(meta, ['provider_key_id', 'providerKeyId'])
-  const providerKeyName = metaText(meta, ['provider_key_name', 'providerKeyName'])
   const upstreamStatusRaw = metaNumber(meta, [
     'upstream_status',
     'upstreamStatus',
@@ -380,15 +337,6 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     ...(servedEffort ? { effort: servedEffort } : {}),
     ...(upstreamStatus !== undefined ? { upstream_status: upstreamStatus } : {}),
     ...(requestType ? { request_type: requestType } : {}),
-    ...(providerKeyId ? { providerKeyId } : {}),
-    ...(providerKeyName ? { providerKeyName } : {}),
-    ...(tries > 1 ? { tries } : {}),
-    ...(handedOn ? { handed_on: true as const } : {}),
-    ...(tierAsked ? { tier_asked: tierAsked } : {}),
-    ...(tierSent ? { tier_sent: tierSent } : {}),
-    ...(tierServed ? { tier_served: tierServed } : {}),
-    ...(upstreamStop ? { upstream_stop: upstreamStop } : {}),
-    ...(sentModel ? { sent_model: sentModel } : {}),
     seq: 1,
     conversationId,
     original_ids: originalIds,

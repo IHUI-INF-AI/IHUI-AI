@@ -26,7 +26,8 @@
  *   两者的声明面在 api 侧路由层(apps/api/src/routes/subagent-dispatch.ts),后端记录上还没有的
  *   字段载荷里就不会有 ⇒ 消费方按「未判定」渲染,不得用常量顶替。
  */
-import { fetchApi } from '../client.js'
+import { fetchApi } from '../client.js';
+
 
 /**
  * Agent 角色(对齐 API Zod agentRole enum)。
@@ -256,11 +257,7 @@ export function cancelSubagentDispatch(id: string): Promise<{ cancelled: boolean
 }
 
 /** 恢复调度(POST /api/subagents/:id/resume) */
-export function resumeSubagentDispatch(id: string): Promise<SubagentResumeResult> {
-  return api<SubagentResumeResult>(`/api/subagents/${encodeURIComponent(id)}/resume`, {
-    method: 'POST',
-  })
-}
+
 
 /** 拓扑(GET /api/subagents/topology) */
 export function getSubagentTopology(): Promise<{ topology: SwarmTopology }> {

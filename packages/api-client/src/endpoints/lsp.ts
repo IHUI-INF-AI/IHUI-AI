@@ -12,10 +12,8 @@
  *  - POST /lsp/hover
  */
 
-import type { ApiResult } from '@ihui/types';
-
-import { fetchApi } from '../client.js';
-
+import type { ApiResult } from '@ihui/types'
+import { fetchApi } from '../client.js'
 
 interface LspPositionInput {
   workspacePath: string
@@ -33,7 +31,12 @@ interface LspReferencesInput extends LspPositionInput {
   includeDeclaration?: boolean
 }
 
-
+export interface LspRange {
+  startLine: number
+  startColumn: number
+  endLine: number
+  endColumn: number
+}
 
 export interface LspLocation {
   file: string

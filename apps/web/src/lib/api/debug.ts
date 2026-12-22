@@ -6,8 +6,7 @@
  * DAP Debug API client. 端点经 /api/debug/* 代理到 ai-service。
  * 复用 @ihui/web 的 fetchApi 封装,统一返回 {code, message, data} 中的 data 字段。
  */
-import { apiOrThrow } from '@/lib/api';
-
+import { apiOrThrow } from '@/lib/api'
 
 export interface LaunchParams {
   language: string
@@ -17,7 +16,11 @@ export interface LaunchParams {
   env?: Record<string, string>
 }
 
-
+interface AttachParams {
+  language: string
+  port: number
+  host?: string
+}
 
 interface BreakpointLine {
   line: number
@@ -62,7 +65,11 @@ export interface DebugScope {
   [key: string]: unknown
 }
 
-
+interface DebugThread {
+  id: number
+  name: string
+  [key: string]: unknown
+}
 
 export interface DebugSessionInfo {
   sessionId: string
@@ -92,7 +99,9 @@ interface StackResult {
 interface VariablesResult {
   variables: DebugVariable[]
 }
-
+interface ThreadsResult {
+  threads: DebugThread[]
+}
 interface ScopesResult {
   scopes: DebugScope[]
 }
@@ -103,7 +112,9 @@ interface EvalResult {
 interface DisconnectResult {
   disconnected: boolean
 }
-
+interface ListSessionsResult {
+  sessions: DebugSessionInfo[]
+}
 
 function postJson<T>(url: string, body: unknown): Promise<T> {
   return apiOrThrow<T>(url, {
@@ -121,7 +132,9 @@ export function launchDebugSession(params: LaunchParams): Promise<LaunchResult> 
   return postJson<LaunchResult>('/api/debug/launch', params)
 }
 
-
+export function attachDebugSession(params: AttachParams): Promise<AttachResult> {
+  return postJson<AttachResult>('/api/debug/attach', params)
+}
 
 export function setBreakpoints(
   sessionId: string,
@@ -147,7 +160,9 @@ export function getStackTrace(sessionId: string): Promise<StackResult> {
   return apiOrThrow<StackResult>(`/api/debug/sessions/${encodeURIComponent(sessionId)}/stack`)
 }
 
-
+export function getThreads(sessionId: string): Promise<ThreadsResult> {
+  return apiOrThrow<ThreadsResult>(`/api/debug/sessions/${encodeURIComponent(sessionId)}/threads`)
+}
 
 export function getScopes(sessionId: string, frameId: number): Promise<ScopesResult> {
   return apiOrThrow<ScopesResult>(
@@ -185,5 +200,7 @@ export function disconnectSession(sessionId: string): Promise<DisconnectResult> 
   return apiOrThrow<DisconnectResult>(`/api/debug/sessions/${encodeURIComponent(sessionId)}`, { method: 'DELETE' })
 }
 
-
+export function listDebugSessions(): Promise<ListSessionsResult> {
+  return apiOrThrow<ListSessionsResult>('/api/debug/sessions')
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

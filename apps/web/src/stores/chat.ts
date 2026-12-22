@@ -2,67 +2,74 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { create } from 'zustand';
+import { create } from 'zustand'
+import type { StateCreator } from 'zustand'
+import { persist } from 'zustand/middleware'
 
-import type { StateCreator } from 'zustand';
-
-import { persist } from 'zustand/middleware';
-
-
-import { createCoalescedPersistStorage, ssrStorage } from './persist-helpers';
-
-import { createChatPersistStorage } from '@/lib/chat-persist-crypto';
-
-import type { SubAgentActivity, InlineDiffInfo } from '@/components/ai/types';
-
+import { createCoalescedPersistStorage, ssrStorage } from './persist-helpers'
+import { createChatPersistStorage } from '@/lib/chat-persist-crypto'
+import type { SubAgentActivity, InlineDiffInfo } from '@/components/ai/types'
 // D130(2026-09-30 立):推理强度档位回落通知的呈现形状。类型只从**消费者那一份**取
 // (reasoning-effort-axis 是本通知在 web 的唯一读者);不引 @ihui/api-client 的那个同名接口 ——
 // 本包入口是显式命名清单,ReasoningEffortNotice 尚未递出(两侧结构逐字同形,赋值安全),
 // 引一个入口里没有的名字就是守门 149 记过的那一型运行时 undefined。
-import type { ReasoningEffortFallbackNotice as ReasoningEffortNotice } from '@/components/chat/reasoning-effort-axis';
-
+import type { ReasoningEffortFallbackNotice as ReasoningEffortNotice } from '@/components/chat/reasoning-effort-axis'
 // D115(2026-10-24):review 结论帧的端内投影,store 只持引用不复制 schema。
-import type { ReviewFinding } from '@/components/chat/message-list/review-findings-card';
-
-import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace';
-
-import type { WorkspaceContextSnapshot } from '@/lib/workspace-context';
-
-import type { ExpertAutoRouteMode } from '@ihui/api-client';
-
-import type { SubagentSpawnEvent, SubagentEndEvent, SubagentProgressEvent, FallbackEvent } from '@ihui/api-client';
-
-import type { ChatMessage as BaseChatMessage, ToolCall as BaseToolCall } from '@ihui/shared';
-
-import { markStreamError } from '@ihui/shared/chat';
-
-import { settleSubagentOnParentTurnEnd } from '@ihui/shared/subagents/parent-turn-settle';
-
+import type { ReviewFinding } from '@/components/chat/message-list/review-findings-card'
+import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
+import type { WorkspaceContextSnapshot } from '@/lib/workspace-context'
+import type { ExpertAutoRouteMode } from '@ihui/api-client'
+import type {
+  SubagentSpawnEvent,
+  SubagentEndEvent,
+  SubagentProgressEvent,
+  FallbackEvent,
+} from '@ihui/api-client'
+import type { ChatMessage as BaseChatMessage, ToolCall as BaseToolCall } from '@ihui/shared'
+import { markStreamError } from '@ihui/shared/chat'
+import { settleSubagentOnParentTurnEnd } from '@ihui/shared/subagents/parent-turn-settle'
 // G-704(2026-09-29 立):值等价比较器只能有共享层那一份实现(端内不得再抄一份近似品)
-import { areRecordValuesEqual } from '@ihui/shared/utils/deep-equal-records';
-
-import { admitCapacityQueueOp, type CapacityQueueOp, type CapacityQueuePlan, type FollowUpMode } from '@ihui/shared/chat/queue-interactions';
-
-import type { QueueSendOutcome } from '@ihui/shared/chat/input-notices';
-
+import { areRecordValuesEqual } from '@ihui/shared/utils/deep-equal-records'
+import {
+  admitCapacityQueueOp,
+  type CapacityQueueOp,
+  type CapacityQueuePlan,
+  type FollowUpMode,
+} from '@ihui/shared/chat/queue-interactions'
+import type { QueueSendOutcome } from '@ihui/shared/chat/input-notices'
 // D75 侧任务生命周期最小真实腿(2026-11-01 装腿):四态 / 运行位置 / 过期与批量清理判定
 // **一律取共享模块这一份**,端内不得再写 `Date.now() - createdAt > 24h` 这类第二套过期算式
 // (保留窗口 = 共享的 DEFAULT_SIDE_TASK_TTL_MS,由 isSideTaskExpired 内部取值)。
-import { collectExpiredSideTasks, type CleanedSideTaskEntry, type SideTaskRunLocation, type SideTaskState } from '@ihui/shared/chat/side-task-lifecycle';
-
+import {
+  collectExpiredSideTasks,
+  type CleanedSideTaskEntry,
+  type SideTaskRunLocation,
+  type SideTaskState,
+} from '@ihui/shared/chat/side-task-lifecycle'
 // 条目 → 任务投影与「是否待答」判据的单一出处(住在 lib:组件测试 mock 掉 store 也 mock 不掉判据)
-import { SIDE_QUESTION_RUN_LOCATION, isPendingSideQueueItem, sideTaskFromQueueItem } from '@/lib/side-task-projection';
-
-import type { InterjectionDeclaration } from '@/hooks/use-chat/runtime-capabilities';
-
-import type { ToolCallSummary, PlanStep, TerminalTask, CitationEntry } from '@ihui/types/ai';
-
+import {
+  SIDE_QUESTION_RUN_LOCATION,
+  isPendingSideQueueItem,
+  sideTaskFromQueueItem,
+} from '@/lib/side-task-projection'
+import type { InterjectionDeclaration } from '@/hooks/use-chat/runtime-capabilities'
+import type { ToolCallSummary, PlanStep, TerminalTask, CitationEntry } from '@ihui/types/ai'
 // 票71(V2 #23)第二切片(2026-10-24):chat 多端同步 —— 裁定的唯一实现是契约内核,
 // 端内不得再抄一份去重(AGENTS §0.6:第二份必然漂移)。
-import { CHAT_SYNC_PROTOCOL_VERSION, EMPTY_CHAT_SYNC_STATE, applyChatSyncEvent, isChatSyncTerminalReason, type ChatSyncApplyResult, type ChatSyncMessageSnapshot, type ChatSyncState, type ChatSyncTerminalState, type MessageCreatedEvent, type MessagePatchedEvent, type MessageTerminalEvent } from '@ihui/types';
-
-import { createSecureClientId as genId, createPrefixedClientId } from '@/lib/client-id';
-
+import {
+  CHAT_SYNC_PROTOCOL_VERSION,
+  EMPTY_CHAT_SYNC_STATE,
+  applyChatSyncEvent,
+  isChatSyncTerminalReason,
+  type ChatSyncApplyResult,
+  type ChatSyncMessageSnapshot,
+  type ChatSyncState,
+  type ChatSyncTerminalState,
+  type MessageCreatedEvent,
+  type MessagePatchedEvent,
+  type MessageTerminalEvent,
+} from '@ihui/types'
+import { createSecureClientId as genId, createPrefixedClientId } from '@/lib/client-id'
 
 export type { ChatRole } from '@ihui/shared'
 
@@ -2792,24 +2799,108 @@ export function createChatStore(persistName: string = 'ihui-chat') {
 /** 默认单例:既有全部消费面的入口,行为与工厂化前分毫不变 */
 export const useChatStore = createChatStore()
 
+type ColdStartTitleMode = 'auto' | 'user'
 
+type ColdStartItem = {
+  id: string
+  title: string
+  titleMode: ColdStartTitleMode
+  spaceName: string
+}
 
+type ColdStartPlan = {
+  disposition: 'restore' | 'list-only' | 'unjudged'
+  reason:
+    | 'restore'
+    | 'route-unmeasured'
+    | 'route-invalid'
+    | 'route-absent'
+    | 'route-clock-unmeasured'
+    | 'route-clock-ahead'
+    | 'snapshot-unmeasured'
+    | 'clock-unmeasured'
+    | 'clock-ahead'
+    | 'items-unmeasured'
+    | 'item-unreadable'
+    | 'version-unrecognized'
+    | 'now-unmeasured'
+  items: ColdStartItem[] | null
+  routeId: string | null
+}
 
+const COLD_START_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/
+const COLD_START_ROUTE = /^\/conversation\/([A-Za-z0-9][A-Za-z0-9_-]{0,80})$/
+const COLD_START_FUTURE_MS = 5 * 60 * 1000
 
+function coldStartClock(value: unknown, now: number): 'ok' | 'missing' | 'ahead' | 'bad' {
+  let ms: number
+  if (typeof value === 'number' && Number.isFinite(value)) ms = value
+  else if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Date.parse(value))) {
+    ms = Date.parse(value)
+  } else if (value === null || value === undefined) return 'missing'
+  else return 'bad'
+  if (ms > now + COLD_START_FUTURE_MS) return 'ahead'
+  return 'ok'
+}
 
-
-
-
-
-
-
-
-
+function readColdStartItem(value: unknown): ColdStartItem | null {
+  if (value === null || typeof value !== 'object') return null
+  const row = value as Record<string, unknown>
+  if (typeof row.id !== 'string' || !COLD_START_ID.test(row.id)) return null
+  if (typeof row.title !== 'string') return null
+  if (row.titleMode !== 'auto' && row.titleMode !== 'user') return null
+  if (typeof row.spaceName !== 'string' || row.spaceName.trim() === '') return null
+  return { id: row.id, title: row.title, titleMode: row.titleMode, spaceName: row.spaceName }
+}
 
 /**
  * 冷启动分两段:列表快照可以先显示,深链必须指向这份快照里的会话。
  * 标题档只认 auto/user,数字或布尔不折成用户标题。
  * 快照或当前时刻没量到就不恢复。本函数不写盘、不导航。
  */
-
+export function planColdStartRestore(input: {
+  now: unknown
+  snapshot: unknown
+  route: unknown
+}): ColdStartPlan {
+  const blank = (reason: ColdStartPlan['reason']): ColdStartPlan => ({
+    disposition: 'unjudged',
+    reason,
+    items: null,
+    routeId: null,
+  })
+  if (typeof input.now !== 'number' || !Number.isFinite(input.now)) return blank('now-unmeasured')
+  if (input.snapshot === null || input.snapshot === undefined) return blank('snapshot-unmeasured')
+  if (typeof input.snapshot !== 'object') return blank('snapshot-unmeasured')
+  const snapshot = input.snapshot as Record<string, unknown>
+  if (snapshot.version !== 1) return blank('version-unrecognized')
+  const saved = coldStartClock(snapshot.savedAt, input.now)
+  if (saved === 'missing' || saved === 'bad') return blank('clock-unmeasured')
+  if (saved === 'ahead') return blank('clock-ahead')
+  if (!Array.isArray(snapshot.items)) return blank('items-unmeasured')
+  const items: ColdStartItem[] = []
+  for (const row of snapshot.items) {
+    const item = readColdStartItem(row)
+    if (!item) return blank('item-unreadable')
+    items.push(item)
+  }
+  const listOnly = (reason: ColdStartPlan['reason']): ColdStartPlan => ({
+    disposition: 'list-only',
+    reason,
+    items,
+    routeId: null,
+  })
+  if (input.route === null || input.route === undefined) return listOnly('route-unmeasured')
+  if (typeof input.route !== 'object') return listOnly('route-invalid')
+  const route = input.route as Record<string, unknown>
+  const routeClock = coldStartClock(route.savedAt, input.now)
+  if (routeClock === 'missing' || routeClock === 'bad') return listOnly('route-clock-unmeasured')
+  if (routeClock === 'ahead') return listOnly('route-clock-ahead')
+  if (typeof route.path !== 'string') return listOnly('route-invalid')
+  const match = COLD_START_ROUTE.exec(route.path)
+  if (!match) return listOnly('route-invalid')
+  const routeId = match[1]
+  if (!routeId || !items.some((item) => item.id === routeId)) return listOnly('route-absent')
+  return { disposition: 'restore', reason: 'restore', items, routeId }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

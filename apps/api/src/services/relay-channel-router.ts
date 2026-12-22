@@ -93,8 +93,6 @@ export interface SelectedChannelKey {
    * 转发时必须换成这条,否则渠道命中但上游仍 404/400。
    */
   upstreamModel?: string
-  /** 上游 Key 的保存名称（用量归因用，不含任何凭据）。 */
-  keyName?: string
 }
 
 interface GroupRow {
@@ -117,7 +115,6 @@ interface KeyPoolRow {
   providerCode: string
   weight: number
   extraMetadata: unknown
-  name?: string
 }
 
 interface WeightedItem {
@@ -823,7 +820,6 @@ export async function selectChannelCandidates(
   const keys = await dbRead
     .select({
       id: aiRelayKeyPool.id,
-      name: aiRelayKeyPool.name,
       apiKeyEnc: aiRelayKeyPool.apiKeyEnc,
       providerCode: aiRelayKeyPool.providerCode,
       weight: aiRelayKeyPool.weight,
@@ -948,7 +944,6 @@ export async function selectChannelCandidates(
         // 404 NOT_FOUND「Model "pollinations/openai-fast" isn't on the Classic API」。
         // 对不带前缀的模型同名,带上它零影响(转发层见同名直接复用原 body)。
         upstreamModel: target.upstreamModel,
-        ...(keyData.name ? { keyName: keyData.name } : {}),
       },
     })
   }

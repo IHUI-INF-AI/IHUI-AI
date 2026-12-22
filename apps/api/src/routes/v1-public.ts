@@ -136,7 +136,7 @@ import {
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
 import { resolveFastModePlan } from '../services/relay-fast-mode.js'
-import { channelProviderKeyMeta, deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
+import { deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
 import { recordContextRequest } from '../services/relay-context-breakdown.js'
 // 插件 JS 中间件 onResponse(2026-12-20 立,对标 Magpie 网关中间件)
 import {
@@ -1330,7 +1330,6 @@ async function streamChatCompletion(
         ...(hasOutput ? { partialBilling: true } : {}),
         ...(params.clientDisconnected ? { clientDisconnected: true } : {}),
         ...(params.channel ? { channel: params.channel.groupName } : {}),
-        ...channelProviderKeyMeta(params.channel),
         ...(typeof partial?.httpStatus === 'number' ? { upstream_status: partial.httpStatus } : {}),
         ...(opts.magpieUsageMeta ?? {}),
         ...(opts.modelMappingMeta ?? {}),
@@ -1589,7 +1588,6 @@ async function streamChatCompletion(
             metadata: {
               stream: true,
               channel: fwd.channel.groupName,
-              ...channelProviderKeyMeta(fwd.channel),
               ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
@@ -3356,7 +3354,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               : {}),
             ...(usedChannel
               ? {
-                  ...channelProviderKeyMeta(usedChannel),
                   upstream_status: resp.status,
                   ...(rawUsage ? {} : { usage_unknown: true }),
                   ...(routeForwardAttempts.length > 0

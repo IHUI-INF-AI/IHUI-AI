@@ -4,12 +4,10 @@
 
 'use client'
 
-import { useCallback, useMemo } from 'react';
-
+import { useCallback, useMemo } from 'react'
 // 2026-08-01:改用 @/components/common 的 toastProxy(而非 sonner 直接),统一走
 // window event 总线,由 Toaster.tsx 接收渲染。error/warning 会被自动中文化。
-import { toast } from '@/components/common';
-
+import { toast } from '@/components/common'
 
 interface UseToastReturn {
   toast: typeof toast
@@ -57,8 +55,29 @@ export function useToast(): UseToastReturn {
 }
 
 // 加载状态管理
+let loadingCount = 0
+const loadingListeners: Set<(loading: boolean) => void> = new Set()
 
+export function useLoading() {
+  const setLoading = (loading: boolean) => {
+    if (loading) {
+      loadingCount++
+    } else {
+      loadingCount = Math.max(0, loadingCount - 1)
+    }
+    const isLoading = loadingCount > 0
+    loadingListeners.forEach((fn) => fn(isLoading))
+  }
 
+  const withLoading = async <T>(fn: () => Promise<T>): Promise<T> => {
+    setLoading(true)
+    try {
+      return await fn()
+    } finally {
+      setLoading(false)
+    }
+  }
 
-
+  return { setLoading, withLoading }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

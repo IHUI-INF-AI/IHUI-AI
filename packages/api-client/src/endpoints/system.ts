@@ -6,10 +6,13 @@
  * 系统相关 API
  * 合并迁移自旧架构：app-version, behavior, category, monitor, settings, statistics, visit
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs, type PageData, type PageQuery } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs, type PageData, type PageQuery } from '../utils.js';
+
 
 // ===================== 类型定义 =====================
 
@@ -73,7 +76,18 @@ export interface VersionCheckResult {
 }
 
 /** 行为记录 */
-
+export interface BehaviorRecord {
+  id: string
+  userId?: string
+  action: string
+  targetType?: string
+  targetId?: string
+  metadata?: Record<string, unknown>
+  ip?: string
+  userAgent?: string
+  createTime: string
+  [key: string]: unknown
+}
 
 /** 分类 */
 export interface Category {
@@ -90,7 +104,14 @@ export interface Category {
 }
 
 /** 监控指标 */
-
+export interface MonitorMetric {
+  name: string
+  value: number
+  unit?: string
+  status?: 'normal' | 'warning' | 'critical'
+  timestamp?: string
+  [key: string]: unknown
+}
 
 /** 监控状*/
 export interface MonitorStatus {
@@ -129,18 +150,7 @@ export interface UserSettings {
 }
 
 /** 登录设备 */
-interface LoginDevice {
-  id: string
-  deviceName: string
-  deviceType: string
-  browser: string
-  os: string
-  ip: string
-  location: string
-  lastActive: string
-  isCurrent: boolean
-  [key: string]: unknown
-}
+
 
 /**
  * 安全日志(GET /api/settings/security-logs)。
@@ -170,17 +180,7 @@ export interface StatisticsData {
 }
 
 /** 访问记录 */
-interface VisitRecord {
-  id: string
-  userId?: string
-  page: string
-  referrer?: string
-  ip?: string
-  userAgent?: string
-  duration?: number
-  visitTime: string
-  [key: string]: unknown
-}
+
 
 // ===================== app-version（应用版本） =====================
 
@@ -221,28 +221,13 @@ export async function getLatestVersion(
 }
 
 /** 创建应用版本 */
-export async function createAppVersion(input: Partial<AppVersion>): Promise<ApiResult<AppVersion>> {
-  return fetchApi<AppVersion>('/api/app-version', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新应用版本 */
-export async function updateAppVersion(
-  id: string,
-  input: Partial<AppVersion>,
-): Promise<ApiResult<AppVersion>> {
-  return fetchApi<AppVersion>(`/api/app-version/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除应用版本 */
-export async function deleteAppVersion(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/app-version/${id}`, { method: 'DELETE' })
-}
+
 
 // ===================== behavior（行为记录） =====================
 
@@ -263,9 +248,7 @@ export async function getCategories(
 }
 
 /** 获取分类*/
-export async function getCategoryTree(type?: string): Promise<ApiResult<Category[]>> {
-  return fetchApi<Category[]>(`/api/categories/tree${buildQs(type ? { type } : {})}`)
-}
+
 
 /** 获取分类详情 */
 export async function getCategoryDetail(id: string | number): Promise<ApiResult<Category>> {
@@ -302,24 +285,15 @@ export async function deleteCategory(
 // 两引擎零注册,全仓零消费方。
 
 /** 获取服务健康状*/
-export async function getServicesHealth(): Promise<ApiResult<MonitorStatus['services']>> {
-  return fetchApi<MonitorStatus['services']>('/api/admin/monitor/services')
-}
+
 
 // ===================== settings（设置） =====================
 
 /** 获取用户设置 */
-export async function getUserSettings(): Promise<ApiResult<UserSettings>> {
-  return fetchApi<UserSettings>('/api/settings')
-}
+
 
 /** 更新用户设置 */
-export async function updateUserSettings(data: Partial<UserSettings>): Promise<ApiResult<void>> {
-  return fetchApi<void>('/api/settings', {
-    method: 'PUT',
-    body: JSON.stringify(data),
-  })
-}
+
 
 /** 更新通知设置 */
 export async function updateNotificationSettings(
@@ -388,20 +362,14 @@ export async function updateSidebarNavPreference(
 }
 
 /** 获取登录设备列表 */
-export async function getLoginDevices(): Promise<ApiResult<LoginDevice[]>> {
-  return fetchApi<LoginDevice[]>('/api/settings/devices')
-}
+
 
 /** 移除登录设备 —— 2026-09-28 门 8 死调用清账:删除。
  * DELETE /api/settings/devices/:id 从未注册(设备面只有 GET /settings/devices;撤会话的真面是
  * DELETE /settings/authorizations/:id);本仓零消费方。将来接"撤设备"时按真形状重加,不留假可用。 */
 
 /** 获取安全日志 */
-export async function getSecurityLogs(
-  query: PageQuery & { type?: string; startDate?: string; endDate?: string } = {},
-): Promise<ApiResult<PageData<SecurityLog>>> {
-  return fetchApi<PageData<SecurityLog>>(`/api/settings/security-logs${buildQs(query)}`)
-}
+
 
 /** 安全评分(GET /api/user/security-score;后端按密码/邮箱/第三方绑定启发式计算,无分项明细)。 */
 export interface SecurityScore {
@@ -483,18 +451,10 @@ export async function disableTwoFactor(
 }
 
 /** 导出用户数据 */
-export async function exportUserData(): Promise<
-  ApiResult<{ url: string; filename: string; expiresAt: string }>
-> {
-  return fetchApi<{ url: string; filename: string; expiresAt: string }>('/api/settings/export', {
-    method: 'POST',
-  })
-}
+
 
 /** 清除所有数*/
-export async function clearAllData(): Promise<ApiResult<void>> {
-  return fetchApi<void>('/api/settings/clear-data', { method: 'POST' })
-}
+
 
 /** 删除账户 */
 export async function deleteAccount(password: string, reason?: string): Promise<ApiResult<void>> {
@@ -518,24 +478,10 @@ export async function deleteAccountWithCode(code: string): Promise<ApiResult<voi
 }
 
 /** 获取账户删除状*/
-export async function getAccountDeletionStatus(): Promise<
-  ApiResult<{
-    isScheduled: boolean
-    scheduledDate?: string
-    canCancel: boolean
-  }>
-> {
-  return fetchApi<{
-    isScheduled: boolean
-    scheduledDate?: string
-    canCancel: boolean
-  }>('/api/settings/delete-account/status')
-}
+
 
 /** 取消账户删除 */
-export async function cancelAccountDeletion(): Promise<ApiResult<void>> {
-  return fetchApi<void>('/api/settings/delete-account/cancel', { method: 'POST' })
-}
+
 
 // ===================== statistics（统计） =====================
 
@@ -567,11 +513,7 @@ export async function recordVisit(input: {
 }
 
 /** 获取访问记录列表 */
-export async function getVisits(
-  query: PageQuery & { userId?: string; page_path?: string } = {},
-): Promise<ApiResult<PageData<VisitRecord>>> {
-  return fetchApi<PageData<VisitRecord>>(`/api/visit-tracking/page/record${buildQs(query)}`)
-}
+
 
 // 2026-10-30 g35-s8 死端点簇清账:删除 getVisitStats —— GET /api/visit-tracking/stats
 // 两引擎零注册,全仓零消费方。
