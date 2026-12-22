@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessage } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import * as React from 'react'
 import { executeAgentRuntimeStream } from '@ihui/api-client'
 import type { AgentRuntimeStatus, AgentRuntimePermissionEvent } from '@ihui/types'
@@ -82,7 +82,7 @@ export function useAgentRuntime(initialSessionId?: string): UseAgentRuntimeRetur
           },
           onError: (data) => {
             if (!isCurrent()) return
-            setError(data.message)
+            setError(toFriendlyOr(data.message, '执行失败'))
             setStatus('failed')
           },
         },
@@ -94,7 +94,7 @@ export function useAgentRuntime(initialSessionId?: string): UseAgentRuntimeRetur
       if (controller.signal.aborted) {
         setStatus('idle')
       } else {
-        setError(errorMessage(err))
+        setError(toFriendlyOr(err, '执行失败'))
         setStatus('failed')
       }
     } finally {

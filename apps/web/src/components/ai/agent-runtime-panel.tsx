@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import * as React from 'react'
 import {
   Bot,
@@ -107,7 +107,7 @@ export function AgentRuntimePanel({ className }: AgentRuntimePanelProps) {
           setStatus((prev) => (prev === 'cancelled' ? 'idle' : prev))
         }, 8000)
       } else {
-        setError(String(err))
+        setError(toFriendlyOr(err, '执行失败'))
         setStatus('failed')
       }
     } finally {

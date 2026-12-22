@@ -58,7 +58,7 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
       // 2026-12-04 修: Tauri invoke 的 reject 是字符串不是 Error,原写法一律落到兜底文案,
       // 真实原因(如 ws 连不上 / 票据过期)被吞掉,联调时无法定位。
       if (silent) return
-      const detail = typeof e === 'string' ? e : toFriendlyOr(e, String(e))
+      const detail = typeof e === 'string' ? e : toFriendlyOr(e, '加载失败')
       setMessage(detail || tr('hostOnlineFailed'))
     }
   }, [])

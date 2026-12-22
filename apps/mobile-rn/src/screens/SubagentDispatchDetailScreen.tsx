@@ -94,7 +94,7 @@ export function SubagentDispatchDetailScreen() {
         setMessages(msg.messages ?? [])
       } catch (e) {
         if (!aliveRef.current) return
-        if (!silent) setError(toFriendlyOr(e, String(e)))
+        if (!silent) setError(toFriendlyOr(e, t('common.loadFailed')))
       } finally {
         if (aliveRef.current) {
           setLoading(false)
@@ -102,7 +102,7 @@ export function SubagentDispatchDetailScreen() {
         }
       }
     },
-    [id],
+    [id, t],
   )
 
   useEffect(() => {

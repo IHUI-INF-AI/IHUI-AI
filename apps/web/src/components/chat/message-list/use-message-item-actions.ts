@@ -345,7 +345,7 @@ export function useMessageItemActions({
         )
       } catch (err) {
         toast.error(t('toast.feedbackFailed'), {
-          description: toFriendlyOr(err, String(err)),
+          description: toFriendlyOr(err, '操作失败，请稍后重试'),
         })
       }
     },

@@ -200,7 +200,7 @@ export default function GenUiAiPage() {
       } catch (error) {
         setLoadedTable(null)
         setLoadedPayload(null)
-        const reason = toFriendlyOr(error, String(error))
+        const reason = toFriendlyOr(error, '操作失败，请稍后重试')
         setLoadStatus(
           `已加载${variantLabel} spec ${id}（表 ${tableName} 回读失败，字典候选可能不完整）`,
         )
@@ -209,7 +209,7 @@ export default function GenUiAiPage() {
         )
       }
     } catch (error) {
-      setMessage(`加载 ${variantLabel} spec 失败：${toFriendlyOr(error, String(error))}`)
+      setMessage(`加载 ${variantLabel} spec 失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
     } finally {
       setLoadingExisting(false)
     }
@@ -256,7 +256,7 @@ export default function GenUiAiPage() {
       )
     } catch (error) {
       setLoadedTable(null)
-      setMessage(`读取表结构失败：${toFriendlyOr(error, String(error))}`)
+      setMessage(`读取表结构失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
     } finally {
       setLoadingTable(false)
     }
@@ -314,7 +314,7 @@ export default function GenUiAiPage() {
           note: result.meta?.note ?? null,
         })
       } catch (error) {
-        auditError = toFriendlyOr(error, String(error))
+        auditError = toFriendlyOr(error, '操作失败，请稍后重试')
       }
       setPendingDiff(null)
       setConfirmOverwrite(false)
@@ -329,7 +329,7 @@ export default function GenUiAiPage() {
           : `已发布 ${result.key}（${result.created ? '新建' : '覆盖'}），可直接打开页面。`,
       )
     } catch (error) {
-      setMessage(`发布失败：${toFriendlyOr(error, String(error))}`)
+      setMessage(`发布失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
     } finally {
       setBusy(false)
     }
@@ -407,7 +407,7 @@ export default function GenUiAiPage() {
       if (controller.signal.aborted) {
         setMessage('已停止生成（已收到的内容保留在编辑框）')
       } else {
-        setMessage(`生成失败：${toFriendlyOr(error, String(error))}`)
+        setMessage(`生成失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
       }
     } finally {
       abortRef.current = null
@@ -481,7 +481,7 @@ export default function GenUiAiPage() {
       if (controller.signal.aborted) {
         setMessage('已停止修订（已收到的内容保留在编辑框）')
       } else {
-        setMessage(`修订失败：${toFriendlyOr(error, String(error))}`)
+        setMessage(`修订失败：${toFriendlyOr(error, '操作失败，请稍后重试')}`)
       }
     } finally {
       abortRef.current = null
@@ -498,7 +498,7 @@ export default function GenUiAiPage() {
       const result = await savePageSpec(spec.id, spec, webSpecStore, 'draft')
       setMessage(`草稿已保存：${result.key}（${result.created ? '新建' : '覆盖'}）`)
     } catch (error) {
-      setMessage(toFriendlyOr(error, String(error)))
+      setMessage(toFriendlyOr(error, '操作失败，请稍后重试'))
     } finally {
       setBusy(false)
     }
