@@ -3,6 +3,7 @@ import type { NotificationPartition } from '@ihui/types';
 import { db } from './index.js';
 import { notifications, messages, users, comments, eduOrders, eduPointRecords, lessons, liveChannels, resources, examPapers, type Notification, type Message } from '@ihui/database';
 import { logger } from '../utils/logger.js';
+import { asContainsTerm } from '../utils/like-escape.js'
 
 
 // =============================================================================
@@ -64,9 +65,8 @@ export async function findNotificationsByUser(
   if (opts.unreadOnly) conds.push(eq(notifications.isRead, false))
   const keyword = opts.q?.trim()
   if (keyword) {
-    // 用户输入的 % / _ / \ 必须按字面量查,不能让关键词变成通配符扫全表。
-    const escaped = keyword.replace(/[\\%_]/g, '\\$&')
-    const pattern = `%${escaped}%`
+    // 通配符转义统一走全仓唯一出口 like-escape,避免在本文件再维护一份转义规则。
+    const pattern = asContainsTerm(keyword)
     conds.push(
       sql`(${notifications.title} ILIKE ${pattern} ESCAPE '\\' OR COALESCE(${notifications.content}, '') ILIKE ${pattern} ESCAPE '\\')`,
     )

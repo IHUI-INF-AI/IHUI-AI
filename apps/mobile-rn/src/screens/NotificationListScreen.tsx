@@ -25,6 +25,7 @@ import {
   NoticeDetailSheet,
 } from '@ihui/rn-app'
 import type { NotificationListItem, NotificationRowStatus } from '@ihui/rn-app'
+import { useDebounce } from '../hooks'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -73,7 +74,7 @@ export function NotificationListScreen() {
   const [view, setView] = useState<'list' | 'timeline'>('list')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [searchInput, setSearchInput] = useState('')
-  const [searchQuery, setSearchQuery] = useState('')
+  const searchQuery = useDebounce(searchInput.trim().slice(0, 100), 300)
   const [page, setPage] = useState(1)
   const [rawTotal, setRawTotal] = useState(0)
   const [rawUnread, setRawUnread] = useState(0)
@@ -82,14 +83,6 @@ export function NotificationListScreen() {
   const [rowStatus, setRowStatus] = useState<Record<string, NotificationRowStatus | undefined>>({})
   /** 2026-11-27 三端统一:点通知行 = 打开全文抽屉(与消息中心/Web 同一份 NoticeDetailSheet) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
-
-  // 输入即搜但防抖 300ms:避免每个字符都打一次接口。
-  useEffect(() => {
-    const next = searchInput.trim().slice(0, 100)
-    if (next === searchQuery) return
-    const timer = setTimeout(() => setSearchQuery(next), 300)
-    return () => clearTimeout(timer)
-  }, [searchInput, searchQuery])
 
   const load = useCallback(
     async (targetPage: number, append: boolean) => {

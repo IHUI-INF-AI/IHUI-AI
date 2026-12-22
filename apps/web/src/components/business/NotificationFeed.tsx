@@ -122,7 +122,6 @@ export function NotificationFeed({
 }: NotificationFeedProps) {
   const t = useTranslations('user.notifications')
   const tc = useTranslations('common')
-  const tn = useTranslations('notifications')
   const tm = useTranslations('messageDetail')
   const qc = useQueryClient()
   const [rowStates, setRowStates] = React.useState<Record<string, RowState>>({})
@@ -422,7 +421,7 @@ export function NotificationFeed({
               id: n.id,
               title: n.title,
               description: n.content ?? undefined,
-              time: relativeTime(n.createdAt, tn),
+              time: relativeTime(n.createdAt, t),
               icon: TYPE_ICON[n.type] ?? AlertCircle,
               color: n.isRead ? 'var(--muted-foreground)' : 'var(--primary)',
               action: actionOf(n),
@@ -451,7 +450,7 @@ export function NotificationFeed({
         }
         title={n.title}
         content={n.content ?? undefined}
-        time={relativeTime(n.createdAt, tn)}
+        time={relativeTime(n.createdAt, t)}
         read={n.isRead}
         onClick={() => openDetail(n)}
         action={actionOf(n)}

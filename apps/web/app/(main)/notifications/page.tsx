@@ -7,23 +7,14 @@
 import * as React from 'react'
 import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  Archive,
-  ArrowUp,
-  Bell,
-  CheckCheck,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  Search,
-  X,
-} from 'lucide-react'
+import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw } from 'lucide-react'
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
-import { Button, Input, InputShell } from '@ihui/ui-react'
+import { Button, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useDebounce } from '@/hooks/use-debounce'
 import {
   NotificationFeed,
   type NotificationTabType,
@@ -80,6 +71,7 @@ export default function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = React.useState(false)
   const [searchInput, setSearchInput] = React.useState('')
   const [q, setQ] = React.useState('')
+  const debouncedSearch = useDebounce(searchInput.trim().slice(0, 100), 300)
   const [readAllFailed, setReadAllFailed] = React.useState(false)
   const [filtersReady, setFiltersReady] = React.useState(false)
   const [showBackTop, setShowBackTop] = React.useState(false)
@@ -103,15 +95,14 @@ export default function NotificationsPage() {
     setFiltersReady(true)
   }, [])
 
-  // 输入即搜但防抖 300ms:避免每个字符都打一次接口,也避免清空时闪一帧旧结果。
+  // 输入即搜但防抖 300ms:复用共享 useDebounce,不在页面里再手写定时器。
+  // 清空/重置筛选时 searchInput 与 q 已同时归零,这里跳过滞后一拍的空防抖值。
   React.useEffect(
-    function debounceSearch() {
-      const next = searchInput.trim().slice(0, 100)
-      if (next === q) return
-      const timer = window.setTimeout(() => setQ(next), 300)
-      return () => window.clearTimeout(timer)
+    function commitDebouncedSearch() {
+      if (searchInput.trim().slice(0, 100) === q) return
+      if (debouncedSearch !== q) setQ(debouncedSearch)
     },
-    [searchInput, q],
+    [debouncedSearch, q, searchInput],
   )
 
   // 筛选态 → URL:默认态不写多余参数,保持链接干净;其余就地 replaceState 不堆历史记录。
@@ -260,32 +251,21 @@ export default function NotificationsPage() {
 
       {allow && (
         <div className="flex flex-wrap items-center gap-1.5">
-          <InputShell className="flex h-9 w-full items-center gap-1.5 px-3 sm:w-72">
-            <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-            <Input
-              data-testid="notification-search"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              placeholder={t('searchPlaceholder')}
-              aria-label={t('searchPlaceholder')}
-              maxLength={100}
-              className="h-8 min-w-0 border-0 px-0 text-body shadow-none"
-            />
-            {searchInput && (
-              <Button
-                variant="ghost"
-                size="icon-3xs"
-                onClick={() => {
-                  setSearchInput('')
-                  setQ('')
-                }}
-                aria-label={tc('clear')}
-                className="shrink-0"
-              >
-                <X />
-              </Button>
-            )}
-          </InputShell>
+          <SearchInput
+            data-testid="notification-search"
+            value={searchInput}
+            onChange={(event) => {
+              const value = event.target.value
+              setSearchInput(value)
+              if (!value.trim()) setQ('')
+            }}
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('searchPlaceholder')}
+            clearAriaLabel={tc('clear')}
+            clearTestId="notification-search-clear"
+            maxLength={100}
+            wrapperClassName="w-full sm:w-72"
+          />
           {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
           <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
             {(['active', 'archived'] as const).map((p) => (
