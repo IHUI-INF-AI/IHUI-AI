@@ -32,14 +32,14 @@ interface NewsAlertStatus {
   text: string
 }
 
-export function useNewsAlertCenter() {
+export function useNewsAlertCenter(initialOpen = false) {
   const t = useTranslations('newsAlert')
   const channelLabels: Record<string, string> = {
     in_app: t('channelInApp'),
     feishu: t('channelFeishu'),
     dingtalk: t('channelDingtalk'),
   }
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(initialOpen)
   const [overview, setOverview] = React.useState<NewsAlertOverview>(emptyNewsAlertOverview)
   const [loading, setLoading] = React.useState(false)
   const [busy, setBusy] = React.useState(false)
@@ -79,6 +79,11 @@ export function useNewsAlertCenter() {
       void loadOverview()
     }
   }
+
+  React.useEffect(() => {
+    if (!initialOpen) return
+    void loadOverview()
+  }, [initialOpen, loadOverview])
 
   const openCreateForm = () => {
     setEditingId(null)
@@ -131,7 +136,8 @@ export function useNewsAlertCenter() {
         ...alertRuleToDraft(rule),
         enabled: !rule.enabled,
       })
-      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('updateError')))
+      if (!result.success || !result.data)
+        throw new Error(localizeApiError(result.error, t('updateError')))
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       setStatus({
         tone: 'success',
@@ -151,7 +157,8 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await deleteNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('deleteError')))
+      if (!result.success || !result.data)
+        throw new Error(localizeApiError(result.error, t('deleteError')))
       setOverview(extractNewsAlertOverview(result.data) ?? overview)
       if (editingId === rule.id) {
         setFormOpen(false)
@@ -170,7 +177,8 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await runNewsAlerts(ruleId)
-      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('scanError')))
+      if (!result.success || !result.data)
+        throw new Error(localizeApiError(result.error, t('scanError')))
       const data = result.data as Record<string, unknown>
       const summary =
         data.summary && typeof data.summary === 'object'
@@ -210,7 +218,8 @@ export function useNewsAlertCenter() {
     setStatus(null)
     try {
       const result = await testNewsAlertRule(rule.id)
-      if (!result.success || !result.data) throw new Error(localizeApiError(result.error, t('testError')))
+      if (!result.success || !result.data)
+        throw new Error(localizeApiError(result.error, t('testError')))
       const data = result.data as Record<string, unknown>
       const next = extractNewsAlertOverview(data)
       if (next) setOverview(next)
