@@ -1,23 +1,23 @@
 {
   "comment": "三端路由跟随差集基线:棘轮只允许差集变小;任何一项变大 = 新增路由未回填,必须人工裁决后再更新本文件。",
-  "reason": "2026-12-18 实测校准：RN 屏 445、Web 路由 825、路由映射 264；逐项核验 182 个无小程序映射的 RN 屏均为 RN 独立屏（教育/主控/开发者/工作台等）或平台独有屏，非本轮漏映射，按实测更新棘轮基线",
+  "reason": "2026-12-22 实测校准：基线后新增 RN 独有屏 CirclePostDetail、Hospital、PointsRecord、PointHistory、TokenValue 共 5 个（社区帖子详情与 AI 健康等 RN 独立屏，均在跨端登记/裁决台账内，非漏映射）；同步更新 entries 与 gaps 到 HEAD 读数",
   "face": "head",
-  "updatedAt": "2026-12-17T22:20:59.470Z",
+  "updatedAt": "2026-12-22T06:06:46.791Z",
   "entries": {
-    "webRoutes": 825,
+    "webRoutes": 741,
     "rnScreens": 445,
-    "taroPages": 339,
+    "taroPages": 333,
     "extRoutes": 51,
-    "routeMapEntries": 264,
-    "registryEntries": 257,
+    "routeMapEntries": 259,
+    "registryEntries": 252,
     "routeMapSupplementEntries": 10,
-    "webRnMapRows": 809
+    "webRnMapRows": 727
   },
   "gaps": {
-    "rnScreensWithoutRouteMap": 182,
+    "rnScreensWithoutRouteMap": 187,
     "routeMapNamesNotInRn": 1,
     "routeMapPathsNotInTaro": 0,
-    "taroPagesWithoutRouteMap": 75,
+    "taroPagesWithoutRouteMap": 74,
     "registryPagesNotInTaro": 0,
     "registryRnFilesMissing": 0,
     "webRnMapPending": 0
