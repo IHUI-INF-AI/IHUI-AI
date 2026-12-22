@@ -300,6 +300,34 @@ describe('streamPoolChat', () => {
     )
   })
 
+  it('付费通道未授权:透传机器可读错误码、渠道/模型与本次同意短票', async () => {
+    hoisted.forwardResults = [
+      {
+        ok: false,
+        reason: '平台付费通道未授权：模型「swiftapi/glm-5.4」未在管理员指定名单内，已拦截',
+        lastHttpStatus: 403,
+        errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+        providerCode: 'swiftapi',
+        modelId: 'swiftapi/glm-5.4',
+      },
+    ]
+    const { reply, chunks } = makeReply()
+    await streamPoolChat(
+      {
+        ...(request as Record<string, unknown>),
+        headers: { 'x-ihui-paid-consent': 'ticket-1' },
+      } as typeof request,
+      reply,
+      { model: 'swiftapi/glm-5.4', messages: [] },
+    )
+    const errors = frame(chunks, 'error')
+    expect(errors).toHaveLength(1)
+    expect(errors[0]?.errorCode).toBe('PAID_CHANNEL_NOT_AUTHORIZED')
+    expect(errors[0]?.providerCode).toBe('swiftapi')
+    expect(errors[0]?.modelId).toBe('swiftapi/glm-5.4')
+    expect(hoisted.forwardArgs[0]?.paidConsentToken).toBe('ticket-1')
+  })
+
   it('无可用账号:发 type:error,不假装正常收尾', async () => {
     hoisted.forwardResults = [null]
     const { reply, chunks } = makeReply()

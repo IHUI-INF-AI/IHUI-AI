@@ -41,10 +41,7 @@ import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-eg
 import { isRelayOutboundProxyInstalled } from './relay-outbound-proxy.js'
 import { detectEnvelopeError, type EnvelopeError } from './upstream-envelope-error.js'
 import { beginGatewayRequest, endGatewayRequest } from './relay-magpie-concurrency.js'
-import {
-  touchMagpieSessionRoute,
-  type MagpieRouteTry,
-} from './relay-magpie-route-state.js'
+import { touchMagpieSessionRoute, type MagpieRouteTry } from './relay-magpie-route-state.js'
 // 连接期守卫(守卫②)必须走包 undici 的 fetch:内置 globalThis.fetch 用自己那份 undici 实例,
 // npm undici 的 Agent 递进 dispatcher 会被拒(见 relay-account-forwarder.ts 同款注释)。
 import { fetch as undiciFetch } from 'undici'
@@ -85,6 +82,7 @@ import {
 } from './relay-plugin-middleware.js'
 import { forwardToPiProvider } from './relay-pi-provider-forward.js'
 import { isPaidChannelCandidateAllowed, loadPaidChannelPolicy } from './ai-paid-channel-policy.js'
+import { verifyPaidChannelConsentToken } from './ai-paid-channel-consent-token.js'
 
 // =============================================================================
 // 类型
@@ -140,6 +138,8 @@ export interface UpstreamForwardRequest {
   /** stop 序列(OpenAI string | string[];账号池由适配器本地截断) */
   stop?: string | string[]
   userId?: string
+  /** 管理员在确认弹窗同意后签发的一次性付费模型短票（仅本次请求有效）。 */
+  paidConsentToken?: string
   /**
    * 号池归属档(2026-12-03 立):personal=只在我的号池选号;ops=只在平台+运营池选号。
    * 缺省=旧行为(本人池 ∪ 运营池 ∪ 他人共享)。只对 channel='pool' 的请求生效。
@@ -216,6 +216,10 @@ interface ForwardFailure {
   retryAfter?: string
   /** 最后一次上游非 2xx 响应体原文片段（上限 2000 字，供检索端点把上游拒绝原话交还客户端） */
   upstreamError?: string
+  /** 平台付费通道未授权时返回机器可读错误码，供聊天端弹出授权确认弹窗。 */
+  errorCode?: string
+  providerCode?: string
+  modelId?: string
 }
 
 /**
@@ -815,18 +819,41 @@ async function forwardToChannelInner(
     )
     return null // 渠道查询异常 → 回退 ai-service
   }
-  // 付费通道授权门（2026-12-22）：平台 key 池里的付费渠道必须命中管理员白名单；
-  // 未命中的候选直接剔除，后续仍可走免费账号池；若免费路径也不可用则显式 403。
+  // 付费通道授权门（2026-12-22）：平台 key 池里的付费渠道必须命中管理员白名单，
+  // 或携带绑定当前用户且覆盖该渠道+模型的一次性同意短票；未命中候选剔除，
+  // 后续仍可走免费账号池；若免费路径也不可用则显式 403 并点名渠道/模型。
   let policyBlockedCount = 0
+  let blockedProviderCode: string | undefined
   if (!retrievalEndpoint && candidates.length > 0) {
     const policy = await loadPaidChannelPolicy()
-    const filtered = candidates.filter((candidate) => {
+    const filtered: typeof candidates = []
+    for (const candidate of candidates) {
       const targetModel = candidate.upstreamModel || rawModel
-      return (
+      let allowed =
         isPaidChannelCandidateAllowed(policy, candidate.providerCode, targetModel) ||
         isPaidChannelCandidateAllowed(policy, candidate.providerCode, rawModel)
-      )
-    })
+      if (!allowed && req.paidConsentToken && req.userId) {
+        allowed = await verifyPaidChannelConsentToken(
+          req.paidConsentToken,
+          req.userId,
+          candidate.providerCode,
+          targetModel,
+        )
+        if (!allowed && rawModel !== targetModel) {
+          allowed = await verifyPaidChannelConsentToken(
+            req.paidConsentToken,
+            req.userId,
+            candidate.providerCode,
+            rawModel,
+          )
+        }
+      }
+      if (allowed) {
+        filtered.push(candidate)
+      } else {
+        blockedProviderCode = blockedProviderCode ?? candidate.providerCode
+      }
+    }
     policyBlockedCount = candidates.length - filtered.length
     if (policyBlockedCount > 0) {
       logger.warn('[relay-upstream-forwarder] 付费通道未授权，已剔除候选', {
@@ -969,8 +996,11 @@ async function forwardToChannelInner(
     if (policyBlockedCount > 0) {
       return {
         ok: false,
-        reason: `平台付费通道未授权：模型 ${rawModel} 未在管理员指定名单内，已拦截`,
+        reason: `平台付费通道未授权：模型「${rawModel}」未在管理员指定名单内，已拦截`,
         lastHttpStatus: 403,
+        errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+        providerCode: blockedProviderCode,
+        modelId: rawModel,
       }
     }
     return null

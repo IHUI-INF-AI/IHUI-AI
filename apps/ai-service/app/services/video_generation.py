@@ -188,10 +188,13 @@ async def generate_video(
     duration: int = 5,
     image: str | None = None,
     provider: str | None = None,
+    allowed_providers: set[str] | None = None,
 ) -> dict[str, Any]:
     """按策略挑一家已配置视频厂商生成视频,失败自动降级下一家。
 
     返回统一的 {provider, model, task_id, video_url, duration}。
+    allowed_providers 仅允许调用方已过付费授权门的厂商；未传时在循环内
+    对每个候选再走一次 paid_channel_policy（未授权付费厂商一律不调用）。
     """
     providers = _configured_providers()
     if not providers:
@@ -200,11 +203,27 @@ async def generate_video(
             "DASHSCOPE_API_KEY/TENCENT_* 之一。",
             503,
         )
+    if allowed_providers is not None:
+        providers = [item for item in providers if item[0] in allowed_providers]
+        if not providers:
+            raise ProviderError("平台付费视频通道未授权，且没有可用的免费视频厂商", 403)
     if provider:
         providers = [item for item in providers if item[0] == provider] or providers
 
+    from app.core.paid_channel_policy import PaidChannelNotAuthorizedError, assert_paid_model_allowed
+
     errors: list[str] = []
+    blocked_by_policy = False
+    non_policy_error = False
     for name, inst in providers:
+        if allowed_providers is None:
+            try:
+                await assert_paid_model_allowed(name, name)
+            except PaidChannelNotAuthorizedError as e:
+                blocked_by_policy = True
+                errors.append(f"{name}: {e}")
+                logger.warning("[video] %s 付费通道未授权,跳过: %s", name, e)
+                continue
         try:
             kwargs: dict[str, Any] = {"duration": int(duration)}
             if image:
@@ -214,11 +233,15 @@ async def generate_video(
                         name, result.get("task_id"), result.get("video_url"))
             return result
         except ProviderError as e:
+            non_policy_error = True
             errors.append(f"{name}: {e}")
             logger.warning("[video] %s 出片失败,尝试下一家: %s", name, e)
         except Exception as e:  # noqa: BLE001
+            non_policy_error = True
             errors.append(f"{name}: {type(e).__name__}: {e}")
             logger.warning("[video] %s 出片异常,尝试下一家: %s", name, e)
+    if blocked_by_policy and not non_policy_error:
+        raise ProviderError("平台付费视频通道未授权: " + " | ".join(errors), 403)
     raise ProviderError("所有视频厂商均失败: " + " | ".join(errors), 502)
 
 

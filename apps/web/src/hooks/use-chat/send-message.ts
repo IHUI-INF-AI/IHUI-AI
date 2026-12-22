@@ -1469,7 +1469,8 @@ export function createSendMessage(
             void persistUserOnce()
           }
           // Qoder 第 9 项:任意正文增量 = 上游已在产出(隐式证据,与 send-answer 同谱)。
-          if (admission.noteEvidence('delta').changed) writeAdmissionMeta(chatStore, assistantId, admission)
+          if (admission.noteEvidence('delta').changed)
+            writeAdmissionMeta(chatStore, assistantId, admission)
           contentBatcher.batch(delta)
         },
         onAgentDelta: (_agentId, delta) => {
@@ -1488,7 +1489,8 @@ export function createSendMessage(
             // 保留 timeout60s(防止 reasoning 模型长时间只产 reasoning 不产 content)。
             clearTimeout(timeout15sId)
             // 推理增量 = 上游已在执行这一轮(与正文增量同一档证据)。
-            if (admission.noteEvidence('delta').changed) writeAdmissionMeta(chatStore, assistantId, admission)
+            if (admission.noteEvidence('delta').changed)
+              writeAdmissionMeta(chatStore, assistantId, admission)
             // 推理先到、正文还没到:用户消息同样要抢在助手回调之前落库。
             void persistUserOnce()
           }
@@ -1504,11 +1506,43 @@ export function createSendMessage(
             firstContentTokenReceived = true
             clearTimeout(timeout15sId)
             clearTimeout(timeout60sId)
-            if (admission.noteEvidence('delta').changed) writeAdmissionMeta(chatStore, assistantId, admission)
+            if (admission.noteEvidence('delta').changed)
+              writeAdmissionMeta(chatStore, assistantId, admission)
             // 工具先于正文到达:同样先把用户消息落库。
             void persistUserOnce()
           }
           createToolCallHandler(assistantId, chatStore)(event)
+          // 付费媒体工具被授权门拦截时，同样弹模型选择确认框；同意后重试本轮，
+          // 短票会随请求头带到 ai-service 的工具执行层。
+          if (event.type === 'tool-result' && event.result && typeof event.result === 'object') {
+            const result = event.result as Record<string, unknown>
+            if (result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+              const providerCode =
+                typeof result.providerCode === 'string'
+                  ? result.providerCode
+                  : typeof result.provider === 'string'
+                    ? result.provider
+                    : undefined
+              const modelId =
+                typeof result.modelId === 'string'
+                  ? result.modelId
+                  : typeof result.model === 'string'
+                    ? result.model
+                    : undefined
+              const message =
+                typeof result.message === 'string'
+                  ? result.message
+                  : typeof result.error === 'string'
+                    ? result.error
+                    : undefined
+              openPaidConsentFromError(
+                'PAID_CHANNEL_NOT_AUTHORIZED',
+                { providerCode, modelId },
+                message,
+                assistantId,
+              )
+            }
+          }
           // 画布 AI 实时可见:工具一开始就通知画布宿主进入 0.4 秒级同步并展示「AI 正在做什么」,
           // 工具结束立刻拉取最终结果;不再等整轮对话结束才刷新一次。
           if (event.toolName.includes('canvas_ops') && typeof window !== 'undefined') {

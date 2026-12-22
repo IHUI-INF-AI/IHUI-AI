@@ -12883,6 +12883,60 @@ async def _persist_image_to_disk(
         return False, "", 0, "WRITE_FAILED"
 
 
+def _image_provider_model_hint(provider: str, arguments: dict[str, Any]) -> str:
+    """生图付费授权门用的模型名：显式入参优先，否则取该 provider 默认模型。"""
+    explicit = str(arguments.get("model") or "").strip()
+    if explicit:
+        return explicit
+    if provider == "agnes":
+        return os.environ.get("AGNES_IMAGE_MODEL", "agnes-image-2.5-flash")
+    try:
+        _, default_model = _resolve_native_provider(provider)
+        return str(default_model or provider)
+    except Exception:  # noqa: BLE001
+        return provider
+
+
+def _video_provider_model_hint(provider: str, arguments: dict[str, Any]) -> str:
+    """视频付费授权门用的模型名：显式入参优先，否则取各厂商默认模型。"""
+    explicit = str(arguments.get("model") or "").strip()
+    if explicit:
+        return explicit
+    defaults = {
+        "agnes": "agnes-video-2.5-flash",
+        "magi2": os.environ.get("MAGI2_MODEL", "").strip() or "magi-2",
+        "kling": "kling-video",
+        "jimeng": "seedance",
+        "wan": "wan2.5-t2v-plus",
+        "hunyuan": "hunyuan-video",
+    }
+    return defaults.get(provider, provider)
+
+
+async def _paid_media_block(
+    tool: str, provider: str, model: str, **extra: Any
+) -> dict[str, Any] | None:
+    """付费媒体 provider 未授权时的结构化拒绝体；免费/已授权返回 None。"""
+    from ..core.paid_channel_policy import PaidChannelNotAuthorizedError, assert_paid_model_allowed
+
+    try:
+        await assert_paid_model_allowed(provider, model)
+    except PaidChannelNotAuthorizedError as exc:
+        return {
+            "tool": tool,
+            "ok": False,
+            "provider": provider,
+            "providerCode": provider,
+            "model": model,
+            "modelId": model,
+            "errorCode": exc.code,
+            "error": str(exc),
+            "message": str(exc),
+            **extra,
+        }
+    return None
+
+
 def _image_provider_chain(explicit: str | None) -> list[str]:
     """图片 provider 自动切换链(2026-09-08 全模态自动切换,对齐 video 编排)。
 
@@ -13125,6 +13179,31 @@ async def _tool_image_generation(arguments: dict[str, Any]) -> dict[str, Any]:
             "message": "未配置任何图片生成 provider,请在 .env 的 LLM_PROVIDERS JSON 配置 "
                        "agnes 的 api_key,或 KLING_*/ARK_* 凭据",
         }
+
+    # 付费图片 provider 授权门：未获管理员长期白名单或本次短票同意的付费厂商
+    # 直接从候选链剔除；若链上只剩被拦截的付费厂商，返回可弹确认框的结构化错误。
+    allowed_chain: list[str] = []
+    blocked_image: dict[str, Any] | None = None
+    for name in chain:
+        block = await _paid_media_block(
+            "image_generation",
+            name,
+            _image_provider_model_hint(name, arguments),
+            prompt=prompt,
+            saved_path=None,
+        )
+        if block is None:
+            allowed_chain.append(name)
+        elif blocked_image is None:
+            blocked_image = block
+    if not allowed_chain:
+        return blocked_image or {
+            "tool": "image_generation", "ok": False, "prompt": prompt,
+            "provider": provider or "auto", "saved_path": None,
+            "errorCode": "PROVIDER_NOT_CONFIGURED",
+            "message": "未配置任何可用图片生成 provider",
+        }
+    chain = allowed_chain
 
     attempts: list[dict[str, str]] = []
     for name in chain:
@@ -13620,11 +13699,33 @@ async def _tool_video_generation(arguments: dict[str, Any]) -> dict[str, Any]:
             "message": f"视频仍在生成中(status={st.get('status')}),请稍后再问一次(带同一 task_id)",
         }
 
+    # 显式指定付费视频厂商时先过授权门；自动模式则在各分支按候选过滤，
+    # 免费 agnes 失败后也绝不自动回退到未授权的付费厂商。
+    if provider and provider != "agnes":
+        _explicit_block = await _paid_media_block(
+            "video_generation",
+            provider,
+            _video_provider_model_hint(provider, arguments),
+            prompt=prompt,
+            video_url=None,
+        )
+        if _explicit_block is not None:
+            return _explicit_block
+
     # ---- magi2 专用路径:提交 + 限时窗口轮询 ----
     # 4~30s 1080p 长片,同步等完会挂死工具调用;窗口内出片直接给成片,
     # 超时把 task_id 交回,用户稍后带 task_id(建议同时带 provider=magi2)取件。
     _magi2 = _video_instantiate("magi2") if provider in (None, "magi2") else None
     if _magi2 is not None:
+        _magi2_block = await _paid_media_block(
+            "video_generation",
+            "magi2",
+            _video_provider_model_hint("magi2", arguments),
+            prompt=prompt,
+            video_url=None,
+        )
+        if _magi2_block is not None:
+            _magi2 = None
         try:
             _m_sub = await _magi2.generate_video(
                 prompt,
@@ -13789,7 +13890,27 @@ async def _tool_video_generation(arguments: dict[str, Any]) -> dict[str, Any]:
             ),
         }
 
-    from .video_generation import generate_video
+    from .video_generation import _configured_providers, generate_video
+
+    allowed_video: list[str] = []
+    blocked_video: dict[str, Any] | None = None
+    for _name, _ in _configured_providers():
+        if _name == "agnes":
+            allowed_video.append(_name)
+            continue
+        _block = await _paid_media_block(
+            "video_generation",
+            _name,
+            _video_provider_model_hint(_name, arguments),
+            prompt=prompt,
+            video_url=None,
+        )
+        if _block is None:
+            allowed_video.append(_name)
+        elif blocked_video is None:
+            blocked_video = _block
+    if not allowed_video and blocked_video is not None:
+        return blocked_video
 
     try:
         result = await generate_video(
@@ -13797,6 +13918,7 @@ async def _tool_video_generation(arguments: dict[str, Any]) -> dict[str, Any]:
             duration=duration,
             image=arguments.get("image"),
             provider=provider,
+            allowed_providers=set(allowed_video),
         )
     except ProviderError as e:
         return {

@@ -14,6 +14,7 @@ import { toast } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { extractMediaUrls } from '@/lib/ai-media'
 import { bareMediaModelId } from '@ihui/shared'
+import { openPaidConsentFromError, takePaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 import { ModelSelect, NumImagesSelect, usePublicImageModels } from './vendor-models'
 import {
   AiGenerateButton,
@@ -59,20 +60,50 @@ export const ImageGenAgnes = React.memo(function ImageGenAgnes() {
       n?: number
     }) => {
       // 2026-12-14:GPT Image 走 SwiftAPI 通道,Agnes 仍走原端点。
-      const endpoint = bareMediaModelId(payload.model).startsWith('gpt-image-')
+      const bareModel = bareMediaModelId(payload.model)
+      const endpoint = bareModel.startsWith('gpt-image-')
         ? '/api/ai/swiftapi/image'
         : '/api/ai/agnes/image'
+      const paidConsent =
+        endpoint === '/api/ai/swiftapi/image' ? takePaidConsentToken(bareModel) : undefined
       const res = await fetchApi<{ taskId: string; status: string }>(endpoint, {
         method: 'POST',
+        headers: paidConsent ? { 'x-ihui-paid-consent': paidConsent } : undefined,
         body: JSON.stringify(payload),
       })
+      if (!res.success && res.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED') {
+        const err = new Error(res.error) as Error & {
+          errorCode?: string
+          payload?: typeof payload
+          modelId?: string
+        }
+        err.errorCode = res.errorCode
+        err.payload = payload
+        err.modelId = bareModel
+        throw err
+      }
       return unwrapApiResult(res)
     },
     onSuccess: (data) => {
       setTaskId(data.taskId)
       toast.success(t('taskSubmitted'))
     },
-    onError: (err: Error) => toast.error(err.message),
+    onError: (
+      err: Error & {
+        errorCode?: string
+        payload?: { prompt: string; model: string; size: string; ratio: string; n?: number }
+        modelId?: string
+      },
+    ) => {
+      const opened = openPaidConsentFromError(
+        err.errorCode,
+        { providerCode: 'swiftapi_image', modelId: err.modelId },
+        err.message,
+        undefined,
+        err.payload ? () => mutation.mutate(err.payload!) : undefined,
+      )
+      if (!opened) toast.error(err.message)
+    },
   })
 
   const { data: task } = useAiTask(taskId)

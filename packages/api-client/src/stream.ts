@@ -1821,18 +1821,10 @@ export function parseStreamLineReasoning(line: string): string | null {
     // (实测症状:带 error 的 hook-failed 帧 100% 触发重连,去掉该字段就正常。)
     if (json?.type === 'hook-failed') return null
     if (json?.type === 'error' && typeof json?.message === 'string') {
-      const e = new Error(json.message)
-      e.name = 'SSEError'
-      // 2026-11-04(sse-event-parity):契约 error 声明 errorCode;读取并挂到错误对象
-      if (typeof json.errorCode === 'string') {
-        ;(e as Error & { errorCode?: string }).errorCode = json.errorCode
-      }
-      throw e
+      throw attachErrorMeta(new Error(json.message), json)
     }
     if (json?.error === true && typeof json?.error_message === 'string') {
-      const e = new Error(json.error_message)
-      e.name = 'SSEError'
-      throw e
+      throw attachErrorMeta(new Error(json.error_message), json)
     }
     if (json?.type === 'reasoning' && typeof json?.content === 'string') return json.content
     const choice = json?.choices?.[0]

@@ -493,12 +493,15 @@ export async function streamPoolChat(
 
   try {
     for (let round = 0; round < maxRounds; round += 1) {
+      const consentHeader = request.headers['x-ihui-paid-consent']
+      const paidConsentToken = Array.isArray(consentHeader) ? consentHeader[0] : consentHeader
       const forwardOnce = () =>
         forwardToChannel({
           model: input.model,
           messages: messages as Array<{ role: string; content?: unknown; [key: string]: unknown }>,
           stream: true,
           userId: request.userId,
+          paidConsentToken: typeof paidConsentToken === 'string' ? paidConsentToken : undefined,
           poolScope: input.poolScope,
           affinityKey: input.conversationId,
           temperature: input.temperature,
@@ -515,10 +518,7 @@ export async function streamPoolChat(
       // 是安全的;不重发会把整班长会话(CLI 无头工具回路)判死,一次瞬时占用顶掉一张票。
       for (
         let retry = 0;
-        retry < 2 &&
-        result &&
-        !result.ok &&
-        /并发会话数已达上限|TM\.00001041/.test(result.reason);
+        retry < 2 && result && !result.ok && /并发会话数已达上限|TM\.00001041/.test(result.reason);
         retry += 1
       ) {
         request.log.warn(
@@ -542,10 +542,18 @@ export async function streamPoolChat(
       }
       if (!result.ok) {
         finalContent = roundContentParts.filter(Boolean).join('\n\n')
+        const paidBlocked = result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
         writeSse(reply, {
           type: 'error',
-          message: `号池上游失败:${result.reason}`,
-          code: 'POOL_UPSTREAM_FAILED',
+          message: paidBlocked ? result.reason : `号池上游失败:${result.reason}`,
+          code: paidBlocked ? 'PAID_CHANNEL_NOT_AUTHORIZED' : 'POOL_UPSTREAM_FAILED',
+          ...(paidBlocked
+            ? {
+                errorCode: result.errorCode,
+                providerCode: result.providerCode,
+                modelId: result.modelId,
+              }
+            : {}),
         })
         await persistPartial()
         return
