@@ -76,7 +76,8 @@
   },
   "search": {
     "placeholder": "コース・講師・コンテンツを検索",
-    "empty": "関連コンテンツが見つかりません"
+    "empty": "関連コンテンツが見つかりません",
+    "startTyping": "キーワードを入力して検索"
   },
   "taskCenter": {
     "title": "ミッションセンター",
@@ -112,7 +113,13 @@
     "more": "もっと見る",
     "discountAmount": "割引",
     "loadFailed": "読み込みに失敗しました",
-    "viewDetail": "詳細を見る"
+    "viewDetail": "詳細を見る",
+    "submitting": "送信中...",
+    "hide": "非表示",
+    "show": "表示",
+    "myCreation": "マイクリエーション",
+    "loadMore": "さらに読み込む",
+    "ok": "OK"
   },
   "login": {
     "loginSuccess": "ログイン成功",
@@ -192,7 +199,10 @@
     "learningProgress": "学習進捗",
     "progressLessons": "{completed}/{total} 節修了",
     "progressEmpty": "まだ学習を始めていません。コースを選びましょう",
-    "recommend": "おすすめ"
+    "recommend": "おすすめ",
+    "announcement": {
+      "close": "お知らせを閉じる"
+    }
   },
   "course": {
     "teacher": "講師",
@@ -273,7 +283,8 @@
     "lecturer": "講師",
     "startAt": "開始時間",
     "ongoing": "配信中",
-    "upcoming": "予定"
+    "upcoming": "予定",
+    "startTime": "開始時間"
   },
   "liveHost": {
     "statusIdle": "未開始",
@@ -329,7 +340,10 @@
     "tab": {
       "cancelled": "キャンセル済み",
       "refunded": "返金済み"
-    }
+    },
+    "searchPlaceholder": "注文を検索",
+    "pay": "い",
+    "noMore": "これ以上ありません"
   },
   "wallet": {
     "recharge": {
@@ -352,7 +366,27 @@
     "totalRecharge": "累計チャージ",
     "totalWithdraw": "累計出金",
     "withdraw": "出金",
-    "points": "トークン"
+    "points": "トークン",
+    "rechargeFail": "チャージ",
+    "retryRecharge": "再チャージ",
+    "contactSupport": "サポートに連絡",
+    "rechargeSuccess": "チャージ",
+    "loginRequiredHint": "ログインして資金履歴を表示",
+    "overviewTitle": "アカウント概要",
+    "withdrawable": "出金可能",
+    "withdrawalPending": "出金処理中",
+    "commissionTotal": "累計報酬",
+    "withdrawn": "出金済み",
+    "incomeDetail": "収益明細",
+    "flowsTitle": "資金履歴",
+    "goLogin": "ログイン",
+    "flowsRetry": "再試行",
+    "flowsEmpty": "履歴がありません",
+    "flowsLoadMore": "さらに読み込む",
+    "loading": "読み込み中...",
+    "flowRemarkEmpty": "メモなし",
+    "withdrawAmount": "出金金額",
+    "methodBank": "カード"
   },
   "community": {
     "posts": "投稿",
@@ -392,7 +426,12 @@
   "agent": {
     "title": "エージェント",
     "empty": "エージェントはまだありません",
-    "uses": "回"
+    "uses": "回",
+    "createTitle": "エージェント",
+    "fieldName": "名称",
+    "fieldCategory": "カテゴリ",
+    "fieldDescription": "説明",
+    "fieldPrice": "価格"
   },
   "setting": {
     "hint": "ヒント",
@@ -1179,6 +1218,9 @@
       "rulesTitle": "試験規則",
       "totalScore": "合計点",
       "totalScoreValue": "{n} 点"
+    },
+    "wrongQuestions": {
+      "colTime": "追加日時"
     }
   },
   "favorites": {
@@ -1291,7 +1333,18 @@
     "pending": "決済待ち",
     "withdrawMin": "¥{amount} 以上で出金できます",
     "products": "販売商品",
-    "sales": "{count} 件販売"
+    "sales": "{count} 件販売",
+    "title": "販売センター",
+    "withdrawBtn": "出金申請",
+    "commission": "コミッション",
+    "teamTitle": "マイチーム",
+    "colJoinedAt": "参加日時",
+    "colLevel": "レベル",
+    "treeTitle": "紹介ツリー",
+    "treeLevelLabel": "第 {level} 階層",
+    "treeLoadFailed": "ツリーの読み込みに失敗しました",
+    "treeRetry": "再試行",
+    "treeCollapseHint": "ノードをタップして詳細を表示"
   },
   "about": {
     "ctaDesc": "登録で 1,000 クレジットを獲得、全モデル無料体験、クレジットカート不要。",
@@ -1517,7 +1570,8 @@
     "apiSettings": {
       "savedTip": "保存しました",
       "title": "API 設定"
-    }
+    },
+    "marketingTitle": "公式サイト"
   },
   "businessCardEditor": {
     "title": "マイ名刺",
@@ -1695,11 +1749,21 @@
       "editBtn": "設定",
       "noMore": "これ以上ありません"
     },
-    "becomeDeveloper": "開発者になる"
+    "becomeDeveloper": "開発者になる",
+    "settings": {
+      "infoName": "名称",
+      "infoTitle": "開発者情報"
+    }
   },
   "modelPlaza": {
     "title": "モデル広場",
-    "tabImage": "画像"
+    "tabImage": "画像",
+    "allProviders": "すべてのプロバイダー",
+    "searchPlaceholder": "モデル名または説明を検索",
+    "allTotal": "全 {count} モデル",
+    "emptySearch": "「{query}」に一致するモデルはありません",
+    "emptySearchHint": "別のキーワードを試すか、検索をクリアしてこのプロバイダーの全モデルを表示してください",
+    "clearSearch": "検索をクリア"
   },
   "news": {
     "search": "ニュース検索",
@@ -1726,7 +1790,9 @@
     "categorySubtitle": "最新情報とお知らせ",
     "categoryTotal": "全 {total} 件",
     "categoryPublishedAt": "{date} 公開",
-    "categoryViewCount": "{count} 回閲覧"
+    "categoryViewCount": "{count} 回閲覧",
+    "prev": "前のページ",
+    "next": "次のページ"
   },
   "plaza": {
     "setNeed": {
@@ -1809,13 +1875,27 @@
   "aiSkill": {
     "title": "AI スキル",
     "retry": "再試行",
-    "empty": "スキルがありません"
+    "empty": "スキルがありません",
+    "importing": "インポート中...",
+    "importButton": "インポート"
   },
   "aiSkillDetail": {
     "retry": "再試行",
     "prompt": "プロンプトテンプレート",
     "noPrompt": "テンプレートなし",
-    "source": "出典"
+    "source": "出典",
+    "exporting": "エクスポート中...",
+    "export": "エクスポート",
+    "invokeVariables": "変数",
+    "invokeRequired": "必須変数を入力してください",
+    "invoking": "実行中...",
+    "invoke": "実行",
+    "invokeResult": "実行結果",
+    "rateTitle": "評価",
+    "ratingSubmitted": "評価を送信しました",
+    "commentPlaceholder": "コメントを入力（任意）",
+    "rateSubmit": "評価を送信",
+    "ratingLoginHint": "ログイン後に評価できます"
   },
   "ranking": {
     "empty": "データなし",
@@ -1872,7 +1952,8 @@
     "sendCodeFailed": "認証コードの送信に失敗しました",
     "registering": "登録中...",
     "confirmPassword": "パスワードを確認",
-    "confirmPasswordPlaceholder": "パスワードを再入力"
+    "confirmPasswordPlaceholder": "パスワードを再入力",
+    "sendCode": "コード送信"
   },
   "message": {
     "tabs": {
@@ -2065,7 +2146,8 @@
     "record": "学習記録"
   },
   "subscriptions": {
-    "empty": "サブスクなし"
+    "empty": "サブスクなし",
+    "title": "マイサブスクリプション"
   },
   "teacher": {
     "list": {
@@ -2239,7 +2321,15 @@
       "nicknamePlaceholder": "ユーザー名を入力してください",
       "other": "その他",
       "phone": "携帯電話番号",
-      "security": "セキュリティ設定"
+      "security": "セキュリティ設定",
+      "oldPhone": "現在の電話番号",
+      "oldCode": "旧電話番号認証コード",
+      "codePlaceholder": "6桁の認証コードを入力",
+      "resend": "{seconds}秒後に再試行",
+      "sendOldCode": "旧コード取得",
+      "newPhonePlaceholder": "新しい電話番号を入力",
+      "sendNewCode": "新コード取得",
+      "confirmChange": "変更確認"
     },
     "member": "会員",
     "operator": "オペレーター",
@@ -2254,7 +2344,13 @@
       "code": "認証コード",
       "sendCode": "コード取得"
     },
-    "bindPhone": "電話番号を連携"
+    "bindPhone": "電話番号を連携",
+    "realname": {
+      "form": {
+        "idCard": "身分証番号",
+        "idCardPlaceholder": "身分証番号を入力してください"
+      }
+    }
   },
   "vipScreen": {
     "qr": {
@@ -2399,7 +2495,14 @@
     "permanentOnce": "一度の購入で永久に有効",
     "benefitsCount": "{count} 個の専用権益",
     "purchase": "会員になる",
-    "title": "会員センター"
+    "title": "会員センター",
+    "enterprise": {
+      "title": "エンタープライズ · チーム／シートプラン",
+      "desc": "無料のエンタープライズ診断（オンライン 30 分）｜プライベートナレッジベース＋専用納品",
+      "points": "年額プランとシート料金はチーム規模により算定、プライベートデプロイ対応",
+      "action": "エンタープライズプランを見る"
+    },
+    "balancePay": "残高払い"
   },
   "learnDevelop": {
     "title": "学習・開発",
@@ -2445,7 +2548,11 @@
     "contentPlaceholder": "フィードバックの詳細を入力してください",
     "submit": "フィードバックを送信",
     "type": "タイプ",
-    "success": "送信しました"
+    "success": "送信しました",
+    "imagePickFailed": "画像の選択に失敗しました",
+    "field_contact": "連絡先",
+    "imagesLabel": "問題のスクリーンショットをアップロード(最大9枚)",
+    "pickImages": "画像を選択"
   },
   "comment": {
     "loading": "読み込み中...",
@@ -2545,7 +2652,8 @@
     "voiceHint": "長押しで話す",
     "addFile": "添付ファイルを追加",
     "document": "ドキュメント",
-    "video": "動画"
+    "video": "動画",
+    "compactButton": "コンテキストを圧縮"
   },
   "toolbar": {
     "ai": "AIチャット"
@@ -2626,7 +2734,28 @@
     },
     "questionNoSession": "セッションを特定できないため回答できません",
     "questionFailed": "送信に失敗しました。再試行してください",
-    "hookFailureTitle": "Hook の実行に失敗:{name}"
+    "hookFailureTitle": "Hook の実行に失敗:{name}",
+    "voice": "音声",
+    "connectorAuth": {
+      "connected": "接続済み",
+      "declined": "{connectorName} への接続を拒否しました。この会話には影響しません",
+      "title": "{connectorName} に接続",
+      "connecting": "接続中…",
+      "connect": "接続",
+      "reconnect": "{connectorName} を再接続",
+      "decline": "今はしない",
+      "moreInfo": "詳細情報"
+    },
+    "contextUsage": {
+      "segSystemPrompt": "システムプロンプト（全文）",
+      "unnamedItem": "名前未設定の項目",
+      "resultSuffix": "結果",
+      "title": "コンテキスト使用状況",
+      "unobservedServerOnly": "この部分はサーバー側で組み立てられるため、クライアント側では正確な使用量を取得できません",
+      "unobservedNotSupplied": "このターンでは該当するシステム区間が配信されませんでした",
+      "detailsTruncated": "ほか {count} 件は折りたたまれています",
+      "residualLabel": "未分類のオーバーヘッド"
+    }
   },
   "tabBar": {
     "market": "AIアプリ",
@@ -2827,7 +2956,8 @@
     "contentPlaceholder": "質問を詳しく説明してください",
     "tagsLabel": "タグ",
     "tagsPlaceholder": "複数のタグはカンマで区切ります",
-    "submit": "投稿"
+    "submit": "投稿",
+    "titleLabel": "タイトル"
   },
   "liveCalendar": {
     "d1": "今すぐ視聴",
@@ -2842,7 +2972,12 @@
     "subtitle": "注文を選択して返金を申請します",
     "retry": "再試行",
     "empty": "返金可能な注文はありません",
-    "reasonPlaceholder": "返金理由を入力してください"
+    "reasonPlaceholder": "返金理由を入力してください",
+    "title": "返金申請",
+    "orderNo": "注文番号",
+    "reasonLabel": "返金理由",
+    "submit": "申請を送信",
+    "applyRefund": "返金申請"
   },
   "settingTheme": {
     "d1": "システム設定に応じてライト/ダークを自動切替",
@@ -3198,7 +3333,9 @@
     "logout": "ログアウト",
     "myFavorites": "お気に入り",
     "myOrders": "マイ注文",
-    "editProfile": "プロフィール編集"
+    "editProfile": "プロフィール編集",
+    "avatarA11y": "プロフィール画像",
+    "clickRetry": "タップして再試行"
   },
   "VoiceInput": {
     "p1": "録音を開始できませんでした"
@@ -3310,7 +3447,11 @@
     "uid": "アカウント ID",
     "checkinSuccess": "チェックインしました",
     "adding": "追加中…",
-    "summary": "アカウント {total} 件 · 有効 {enabled}"
+    "summary": "アカウント {total} 件 · 有効 {enabled}",
+    "backToCheckin": "チェックインアシスタントへ戻る",
+    "askAi": "AI に聞く",
+    "add": "アカウントを追加",
+    "calls": "呼び出し回数"
   },
   "checkinAssistant": {
     "title": "チェックインアシスタント",
@@ -3414,7 +3555,9 @@
     "verifying": "検証中…",
     "verifySuccess": "検証成功",
     "verifyFailed": "検証失敗",
-    "doneDesc": "プロバイダーを作成しました。キーですぐにモデルを呼び出せます（プラットフォーム手数料無料）。"
+    "doneDesc": "プロバイダーを作成しました。キーですぐにモデルを呼び出せます（プラットフォーム手数料無料）。",
+    "verifyIdle": "検証待ち",
+    "doneTitle": "設定完了"
   },
   "eduParent": {
     "title": "保護者センター",
@@ -3529,7 +3672,8 @@
     "empty": "コネクターはありません",
     "items": "ドキュメント数",
     "enable": "有効化",
-    "disable": "無効化"
+    "disable": "無効化",
+    "lastSyncAt": "最終同期"
   },
   "mcpStore": {
     "title": "MCPストア",
@@ -3546,7 +3690,8 @@
   "agentChat": {
     "empty": "まだメッセージはありません。最初の投稿をしましょう",
     "placeholder": "メッセージを入力...",
-    "send": "送信"
+    "send": "送信",
+    "stop": "停止"
   },
   "agentCreate": {
     "namePlaceholder": "エージェントの名前を入力",
@@ -3557,7 +3702,9 @@
     "isPublic": "公開するか",
     "public": "公開",
     "private": "非公開",
-    "submit": "作成"
+    "submit": "作成",
+    "fieldModel": "モデル",
+    "modelDefault": "デフォルトモデルを使用"
   },
   "agentMarket": {
     "empty": "エージェントがありません",
@@ -3566,7 +3713,8 @@
     "paid": "有料",
     "searchPlaceholder": "エージェントを検索",
     "title": "エージェント市場",
-    "uses": "使用回数"
+    "uses": "使用回数",
+    "listTitle": "すべてのエージェント"
   },
   "agentReviewList": {
     "author": "著者",
@@ -3579,14 +3727,20 @@
     "model": "モデル",
     "temperature": "温度",
     "enabled": "有効",
-    "save": "保存"
+    "save": "保存",
+    "loadFailed": "設定の読み込みに失敗"
   },
   "agentStat": {
     "title": "エージェント統計",
     "conversations": "会話数",
     "messages": "メッセージ数",
     "tokens": "トークン消費",
-    "avgRating": "平均評価"
+    "avgRating": "平均評価",
+    "totalAgents": "エージェント総数",
+    "totalUsers": "作成者数",
+    "totalCalls": "呼び出し回数",
+    "publishedCount": "公開済み",
+    "pendingCount": "審査待ち"
   },
   "aiMultimodal": {
     "clear": "クリア",
@@ -3628,7 +3782,8 @@
     "noResult": "実行結果はまだありません",
     "rrule": "スケジュール (RRULE)",
     "timezone": "タイムゾーン",
-    "schedule": "実行タイミング"
+    "schedule": "実行タイミング",
+    "lastRunAt": "前回実行"
   },
   "bankCard": {
     "title": "銀行カード",
@@ -3700,7 +3855,15 @@
     "status": {
       "expired": "期限切れ"
     },
-    "title": "マイ証明書"
+    "title": "マイ証明書",
+    "detail": {
+      "statusValid": "有効",
+      "statusRevoked": "取り消し",
+      "issueDate": "発行日"
+    },
+    "download": {
+      "noCertificates": "証明書がありません"
+    }
   },
   "circleChat": {
     "empty": "メッセージがありません",
@@ -3888,7 +4051,14 @@
     "tableOfContents": "目次",
     "updatedAt": "更新日時",
     "viewCount": "{count} 回閲覧",
-    "allCategories": "すべて"
+    "allCategories": "すべて",
+    "selectionDone": "完了",
+    "selectionStart": "選択",
+    "selectionClearAll": "選択を解除",
+    "selectionAll": "すべて選択",
+    "selectionCount": "{count} 件選択中",
+    "batchDelete": "一括削除",
+    "batchDeleting": "削除中..."
   },
   "knowledgeCreate": {
     "title": "新規文書",
@@ -3952,7 +4122,16 @@
     "categoryPlaceholder": "分類(例: UI の好み)",
     "typeLabel": "タイプ",
     "scopeLabel": "スコープ",
-    "save": "保存"
+    "save": "保存",
+    "longTerm": {
+      "upgrade": "重要としてマーク",
+      "empty": "長期記憶はまだありません",
+      "emptyHint": "AI が会話から覚えておくべきことを自動抽出し、ここに保存します"
+    },
+    "tab": {
+      "interactive": "インタラクティブ記憶",
+      "longterm": "長期記憶"
+    }
   },
   "messageChat": {
     "empty": "メッセージはありません",
@@ -4019,7 +4198,8 @@
       "order": "注文",
       "social": "ソーシャル",
       "system": "システム"
-    }
+    },
+    "unreadOnly": "未読のみ"
   },
   "orderLog": {
     "title": "注文動向",
@@ -4073,14 +4253,24 @@
       "notSignedIn": "本日未チェックイン",
       "todayReward": "本日の報酬",
       "signInBtn": "チェックインする",
-      "signing": "チェックイン中..."
+      "signing": "チェックイン中...",
+      "consecutiveDays": "{days}サインイン",
+      "history": "チェックイン履歴",
+      "historyLoadFailed": "チェックイン履歴の読み込みに失敗しました",
+      "empty": "コンテンツはまだありません。おしみに",
+      "historyConsecutive": "{days} 日連続"
     },
     "ruleLink": "ポイントルール",
     "txTitle": "ポイント履歴",
     "empty": "ポイント記録がありません",
     "loadFailed": "ポイントの読み込みに失敗しました",
     "balance": "残高",
-    "loadMore": "さらに読み込む"
+    "loadMore": "さらに読み込む",
+    "levelLabel": "レベル",
+    "dailyCreditHint": "毎日{granted}ポイント贈呈中（本日の残り{remaining}）。今夜24:00に失効、残り{hours}時間{minutes}分",
+    "tasks": {
+      "title": "タスクセンター"
+    }
   },
   "profileEdit": {
     "avatarTip": "タップでアバターを変更",
@@ -4125,7 +4315,9 @@
     "from": "送信元:{name}",
     "generating": "QRコード生成中",
     "savedAlbum": "アルバムに保存済み",
-    "saveFailed": "保存失敗"
+    "saveFailed": "保存失敗",
+    "inviteCode": "招待コード",
+    "copyCode": "招待コードをコピー"
   },
   "realNameAuth": {
     "title": "実名認証",
@@ -4152,7 +4344,9 @@
     "desc": "紹介者を設定すると、双方とも報酬を獲得できます",
     "codeLabel": "紹介コード",
     "codePlaceholder": "紹介コードを入力してください",
-    "submitting": "設定中..."
+    "submitting": "設定中...",
+    "noReferrer": "紹介者は未登録です",
+    "bindBtn": "登録"
   },
   "refundDetail": {
     "amount": "返金額",
@@ -4182,7 +4376,9 @@
     "invoking": "生成中…",
     "duration": "所要 {{ms}} ms",
     "share": "共有",
-    "empty": "生成/公開の記録がありません"
+    "empty": "生成/公開の記録がありません",
+    "tabSkills": "スキル",
+    "tabRecords": "履歴"
   },
   "spec": {
     "empty": "テンプレートがありません",
@@ -4452,7 +4648,10 @@
     "empty": "ワークフローはまだありません"
   },
   "menu": {
-    "sectionDiscover": "発見"
+    "sectionDiscover": "発見",
+    "about": "私たちについて",
+    "settings": "設定",
+    "messageCenter": "メッセージ"
   },
   "agentScreen": {
     "title": "エージェント",
@@ -4649,7 +4848,10 @@
     "emptyTitle": "プランがありません",
     "emptyDesc": "最初の目標主導プランを作成しましょう",
     "filterEmptyTitle": "条件に合うプランがありません",
-    "filterEmptyDesc": "別のフィルターをお試しください"
+    "filterEmptyDesc": "別のフィルターをお試しください",
+    "compareFrom": "比較元",
+    "compareTo": "比較先",
+    "compareSameVersion": "同じ版が選択されています。異なる版を選択してください"
   },
   "myCommentsPage": {
     "title": "マイコメント",
@@ -4680,7 +4882,10 @@
     "avgScore": "平均点",
     "certificates": "証明書統計",
     "totalCerts": "証明書総数",
-    "quickLinks": "クイックアクセス"
+    "quickLinks": "クイックアクセス",
+    "prev": "前へ",
+    "pageInfo": "{page} / {total} ページ",
+    "next": "次へ"
   },
   "myLessonsPage": {
     "title": "マイコース",
@@ -4914,7 +5119,8 @@
     "statusPartial": "部分成功",
     "statusRunning": "実行中",
     "statusPending": "待処理",
-    "statusSkipped": "スキップ"
+    "statusSkipped": "スキップ",
+    "statsRate": "成功率"
   },
   "legal": {
     "title": "法律信息",
@@ -5012,7 +5218,8 @@
     "avgScoreStat": "平均点 {score}",
     "scoreRateStat": "得点率 {percentage}%",
     "examCountStat": "{count} 回の試験",
-    "title": "成績トレンド"
+    "title": "成績トレンド",
+    "subtitleAnon": "生徒の成績推移と弱点"
   },
   "eduTeacherStudyPlan": {
     "termLabel": "学期",
@@ -5106,7 +5313,30 @@
     "count": "全 {count} 件のスキル",
     "pageIndicator": "{page}/{total} ページ",
     "title": "スキルマーケット",
-    "subtitle": "コミュニティスキルを探索・インストール"
+    "subtitle": "コミュニティスキルを探索・インストール",
+    "myPurchases": "購入履歴",
+    "refundPending": "審査中",
+    "refundApproved": "返金済み",
+    "refundRejected": "却下済み",
+    "refundCancelled": "キャンセル済み",
+    "myPurchasesTitle": "購入履歴",
+    "purchaseCount": "全 {count} 件",
+    "myPurchasesEmpty": "購入履歴はまだありません",
+    "myPurchasesEmptyHint": "スキルマーケットでスキルを選んでみましょう",
+    "purchaseStatusRefunded": "返金済み",
+    "purchaseStatusPaid": "購入済み",
+    "price": "価格",
+    "purchasedAt": "購入日時",
+    "refundAmount": "返金額",
+    "refundRequest": "返金申請",
+    "reviewNote": "審査メモ",
+    "refundReasonPlaceholder": "返金理由を入力してください（5文字以上）",
+    "refundReasonHint": "運営の審査後、承認されると元の支払い方法へ返金されます",
+    "cancel": "キャンセル",
+    "submitting": "送信中...",
+    "submitRefund": "申請を送信",
+    "requestAgain": "再申請",
+    "requestRefund": "返金を申請"
   },
   "scanLogin": {
     "menuTitle": "スキャン",
@@ -5176,7 +5406,10 @@
     "unarchive": "アーカイブ解除",
     "archived": "アーカイブ済み",
     "showArchived": "アーカイブを表示",
-    "empty": "ノートはまだありません"
+    "empty": "ノートはまだありません",
+    "titlePlaceholder": "タイトル",
+    "contentPlaceholder": "本文",
+    "groupPlaceholder": "グループ(任意)"
   },
   "cloudRuns": {
     "title": "クラウドエージェント実行",
@@ -5419,7 +5652,13 @@
     "accountDeletionConsequence4": "連携中の電話番号とメールは解除され、このアカウントではログインできません",
     "accountDeletionConsequence5": "有効中の会員・コースなどの特典は直ちに終了し、返金はありません",
     "accountDeletionConsequence6": "同じ電話番号で再登録できますが、過去のデータは復元できません",
-    "accountDeletionConsequence7": "未精算の取引や違反記録があるアカウントは、申請が拒否される場合があります"
+    "accountDeletionConsequence7": "未精算の取引や違反記録があるアカウントは、申請が拒否される場合があります",
+    "accountDeletionSendCode": "コード",
+    "accountDeletionConfirmLabel": "アカウント削除を確認",
+    "accountDeletionConfirmTitle": "アカウント削除を確認",
+    "aiAnswerLanguage": "AI の回答言語",
+    "aiAnswerLanguageAuto": "自動（アプリの言語に合わせる）",
+    "usageRules": "利用規範"
   },
   "liveList": {
     "subtitle": "素晴らしいライブをお見逃しなく",
@@ -5608,7 +5847,9 @@
     "title": "会員比較"
   },
   "coupon": {
-    "useHint": "商品ページでご利用ください"
+    "useHint": "商品ページでご利用ください",
+    "use": "今すぐ使う",
+    "couponCenter": "クーポン受付"
   },
   "eduChildBills": {
     "arrears": "未納",
@@ -5653,23 +5894,34 @@
     "batchUnarchive": "アーカイブ解除",
     "batchDelete": "削除",
     "cancelSelection": "選択解除",
-    "claimFree": "無料資料を受け取る"
+    "claimFree": "無料資料を受け取る",
+    "history": "会話履歴",
+    "newChat": "新しいタスク",
+    "noHistory": "会話履歴がありません",
+    "collected": "お気に入り済み",
+    "collect": "お気に入り",
+    "delete": "削除",
+    "handoffToDevice": "別のデバイスで続ける"
   },
   "career": {
     "exportingReport": "エクスポート中...",
     "exportEmptyHint": "レポート生成後にエクスポートできます"
   },
   "activities": {
-    "join": "今すぐ参加"
+    "join": "今すぐ参加",
+    "notFound": "つかりません",
+    "cancelJoin": "参加をキャンセル"
   },
   "chatSettingsPage": {
     "model": "モデル"
   },
   "eduProgressPage": {
-    "weeklyHours": "今週の学習時間"
+    "weeklyHours": "今週の学習時間",
+    "noData": "データがありません"
   },
   "learn": {
-    "signedUp": "申込済み"
+    "signedUp": "申込済み",
+    "signUp": "立即申込"
   },
   "learnMapPage": {
     "completed": "完了",
@@ -5679,7 +5931,8 @@
     "cancelSubscription": "サブスクリプションをキャンセル"
   },
   "student": {
-    "myCertsTitle": "証明書一覧"
+    "myCertsTitle": "証明書一覧",
+    "wrongBookTitle": "間違いノート"
   },
   "edu": {
     "qa": {
@@ -5742,7 +5995,27 @@
   },
   "eduAi": {
     "groups": {
-      "title": "マイグループ"
+      "title": "マイグループ",
+      "groupNameRequired": "グループ名を入力してください",
+      "error": "操作に失敗しました。もう一度お試しください。",
+      "deleteTitle": "グループを削除",
+      "confirmDelete": "このグループを削除しますか？元に戻せません。",
+      "createGroup": "グループを作成",
+      "groupName": "グループ名",
+      "description": "グループの説明（任意）",
+      "edit": "編集",
+      "save": "保存",
+      "allGroups": "すべてのグループ",
+      "empty": "グループはまだありません",
+      "custom": "カスタム",
+      "members": "メンバー",
+      "createdAt": "作成日時",
+      "owner": "オーナー",
+      "membersUnavailable": "メンバー情報を取得できません",
+      "userId": "ユーザー ID",
+      "addMember": "メンバーを追加",
+      "memberList": "メンバー一覧",
+      "delete": "削除"
     }
   },
   "sag2Lexical": {
@@ -5926,7 +6199,10 @@
     "deleteFail": "削除に失敗しました",
     "unfavoriteFail": "お気に入り解除に失敗しました",
     "shareLinkCopied": "共有リンクをコピーしました",
-    "shareFail": "共有に失敗しました"
+    "shareFail": "共有に失敗しました",
+    "screenTitle": "名刺管理",
+    "aiAskCreate": "まだ名刺がありません。名刺の作成と共有の方法を教えてください",
+    "aiAskFavorite": "まだお気に入りの名刺がありません。お気に入りの使い方と、保存する価値のある名刺の見つけ方を教えてください"
   },
   "sourceWeb": "Web",
   "sourceApp": "手机",
@@ -7396,5 +7672,307 @@
     "deal": "{amount} 成約",
     "loadFailed": "紹介データを取得できません。しばらくしてからもう一度お試しください。",
     "networkError": "ネットワークエラーです。しばらくしてからもう一度お試しください。"
+  },
+  "activity": {
+    "joining": "送信中…"
+  },
+  "agentReviewDetail": {
+    "title": "評価詳細",
+    "empty": "評価が見つからないか、削除されました",
+    "author": "著者"
+  },
+  "apiKeys": {
+    "nameRequired": "キー名を入力してください",
+    "rotateTitle": "キーをローテーション",
+    "rotateConfirm": "「{name}」をローテーションしますか？旧キーは即座に失効します。",
+    "deleteTitle": "キーを削除",
+    "deleteConfirm": "「{name}」を削除しますか？削除するとこのキーを使うアプリは即座に利用できなくなります。",
+    "usageFailed": "使用量の取得に失敗しました",
+    "rotateSecretTitle": "キーをローテーションしました",
+    "secretTitle": "キーを作成しました",
+    "secretHint": "このキーは一度しか表示されません。すぐにコピーして保存してください。",
+    "copySecret": "コピー",
+    "secretDone": "保存しました",
+    "createTitle": "キーを作成",
+    "nameLabel": "名前",
+    "namePlaceholder": "例：本番環境",
+    "permissionsLabel": "権限",
+    "createButton": "作成",
+    "listTitle": "マイキー",
+    "retry": "再試行",
+    "emptyTitle": "API キーがありません",
+    "emptyHint": "作成するとサードパーティアプリで利用できます",
+    "statusActive": "有効",
+    "statusRevoked": "失効済み",
+    "createdAt": "作成日時",
+    "lastUsedAt": "最終使用",
+    "lastUsedNever": "未使用",
+    "usage": "使用量",
+    "rotate": "ローテーション",
+    "delete": "削除",
+    "usageLoading": "使用量を取得中...",
+    "topEndpoints": "上位エンドポイント",
+    "noTopEndpoints": "エンドポイントの記録なし"
+  },
+  "artifacts": {
+    "justNow": "たった今",
+    "secondsAgo": "{n}秒前",
+    "minutesAgo": "{n}分前",
+    "hoursAgo": "{n}時間前",
+    "daysAgo": "{n}日前",
+    "title": "成果物センター",
+    "viewSession": "セッションを表示",
+    "download": "ダウンロード",
+    "preview": "プレビュー",
+    "desc": "生成された成果物を表示・管理",
+    "loading": "読み込み中",
+    "empty": "成果物はありません",
+    "countSummary": "読み込み {loaded}/{total}",
+    "refresh": "更新"
+  },
+  "bab": {
+    "modelConfig": "モデル設定",
+    "enlarge": "拡大",
+    "camera": "カメラ"
+  },
+  "chatAlert": {
+    "compaction": {
+      "title": "コンテキストを自動圧縮しました",
+      "message": "{before} → {after}({removed} 件の履歴を削除)"
+    }
+  },
+  "voice": {
+    "holdToTalk": "長押しで話しかけて"
+  },
+  "company": {
+    "capabilities": "全社ケイパビリティ",
+    "allDepartments": "すべての部門",
+    "searchPlaceholder": "ケイパビリティ・概要・ページ名・パスで検索",
+    "emptyTitle": "該当するケイパビリティがありません",
+    "emptyHint": "別のキーワードを試すか、部門フィルターを解除してください。",
+    "resetFilters": "フィルターを解除",
+    "viewDepartment": "部門のケイパビリティとページを見る",
+    "capabilityCount": "{n} 件",
+    "openInBrowser": "ページを開く",
+    "otherPages": "他に {n} ページ、タップで開く",
+    "footnote": "全 {n} 件のケイパビリティを部門別に整理しています。タップすると残しているページを確認でき、ページはすべてアプリ内でネイティブに開きます。",
+    "department": "部門",
+    "notFoundTitle": "部門が見つかりません",
+    "notFoundHint": "この部門 ID は変更された可能性があります。会社ディレクトリに戻って選び直してください。",
+    "backToHub": "ディレクトリに戻る",
+    "lead": "責任者：",
+    "capabilitiesUnit": "ケイパビリティ",
+    "pagesUnit": "ページ",
+    "allPages": "すべてのページ {n}",
+    "departmentFootnote": "ケイパビリティカードとページ一覧はアプリ内でネイティブに開きます。スマホで表示できないという理由でページが消えることもありません。"
+  },
+  "comparePage": {
+    "supported": "対応",
+    "unsupported": "非対応",
+    "title": "製品比較",
+    "covered": "{count}/{total} 項目対応",
+    "competitorStatLimited": "{count}/{total} 項目完全対応 + {limited} 項目一部対応",
+    "competitorStat": "{count}/{total} 項目完全対応",
+    "footnote": "比較情報は各製品の公開情報に基づきます（2026-12）。機能・価格・規約は公式の最新情報をご確認ください。",
+    "verdict": "結論",
+    "pickOther": "他の比較を見る",
+    "intro": "他の AI プラットフォームと項目ごとに比較します（公開情報に基づく、2026-12）。"
+  },
+  "eduMarking": {
+    "title": "AI 宿題採点",
+    "subject": "教科",
+    "subjectPlaceholder": "例:数学",
+    "maxScore": "満点",
+    "photoHint": "下の「+」から撮影またはアルバムから選択(最大6枚)。点数はAIが算出し、手入力はできません",
+    "failed": "採点に失敗しました",
+    "noComment": "今回は総評がありません",
+    "modelUsed": "採点モデル",
+    "modelAuto": "自動",
+    "modelFallback": "選択したモデルが使えないため自動で切り替えました",
+    "itemsTitle": "設問ごとの採点",
+    "itemIndex": "第",
+    "scoreUnit": "点",
+    "itemStudent": "生徒の解答",
+    "itemCorrect": "模範解答",
+    "itemErrorType": "誤りの種類",
+    "strengths": "良かった点",
+    "weaknesses": "課題",
+    "suggestions": "改善提案",
+    "emptyHint": "撮影して送信すると、点数・講評・設問別の解説がまとめて返ります",
+    "tipOne": "ページ全体を明るく均一に、反射なく撮影してください",
+    "tipTwo": "複数ページは順番に撮影すると、同じ設問番号を自動で統合します"
+  },
+  "functionCatalog": {
+    "title": "すべての機能",
+    "searchPlaceholder": "機能を検索",
+    "empty": "該当する機能がありません"
+  },
+  "genUiVerify": {
+    "error": "検証リクエストに失敗しました",
+    "notJson": "ファイルが正しい JSON ではありません",
+    "rootNotObject": "エクスポートのルートはオブジェクトである必要があります",
+    "requestFailed": "検証 API の呼び出しに失敗しました",
+    "title": "生成 UI 監査エクスポート · 公開検証",
+    "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
+    "subtitle": "ログインもサーバー鍵も不要です。管理画面から書き出した JSON を選ぶと、本サイトの公開検証 API に送られ、Ed25519 公開鍵でハッシュを再計算し署名を検証します。",
+    "step1": "1. エクスポートを選択",
+    "step1Desc": "管理画面の「すべて書き出す」で取得した .json をそのまま選んでください（編集しない）。",
+    "pickFile": "JSON エクスポートを選択",
+    "picking": "検証中…",
+    "picked": "選択済み",
+    "publicKey": "公開鍵を見る",
+    "busy": "ファイルを読み込み、公開検証 API を呼び出しています…",
+    "hidePublicKey": "公開鍵を閉じる",
+    "reset": "選び直す",
+    "step2": "2. 検証結果",
+    "empty": "まだファイルがありません。結果には合否・失敗理由・再計算 sha256・署名種別・鍵 ID が表示されます。",
+    "pass": "検証成功",
+    "fail": "検証失敗",
+    "hashLabel": "再計算 sha256",
+    "sigLabel": "署名種別",
+    "reasonLabel": "理由コード",
+    "disclaimer": "公開検証は権威あるタイムスタンプや一度きり書き込みの証拠の代わりにはなりません。対応する秘密鍵で署名した内容と一致することだけを示します。",
+    "offlineTitle": "オフライン確認",
+    "offlineDesc": "本サイトを信頼しない場合は同じ公開鍵でローカルに CLI を実行してください。API・DB・サーバー鍵は不要です。"
+  },
+  "repoWiki": {
+    "needRepoName": "リポジトリ名を入力してください",
+    "loadFailed": "文書一覧の読み込みに失敗しました",
+    "deleteConfirm": "このドキュメントを削除しますか?",
+    "backToList": "一覧へ戻る",
+    "description": "ローカルリポジトリから構成・モジュール文書を自動生成",
+    "repoNamePlaceholder": "リポジトリ名を入力",
+    "searchBtn": "検索",
+    "emptyList": "文書がありません。先に Web で生成してください",
+    "listTitle": "ドキュメント一覧",
+    "generatedAt": "{time} に生成",
+    "fileCount": "{count} ファイル",
+    "view": "表示",
+    "delete": "削除"
+  },
+  "resourceEdit": {
+    "loadFailed": "読み込みに失敗しました",
+    "uploadFailed": "アップロードに失敗しました",
+    "errTitle": "タイトルを入力してください",
+    "errType": "種類を選択してください",
+    "errProductId": "製品 ID を入力してください",
+    "errIntroduction": "詳細説明を入力してください",
+    "errCategory": "カテゴリ ID を入力してください",
+    "saveFailed": "保存に失敗しました",
+    "editTitle": "リソースを編集",
+    "createTitle": "リソースを新規作成",
+    "backToList": "リソースセンターへ戻る",
+    "fields": {
+      "title": "タイトル",
+      "titlePh": "例：2026年版 製品ハンドブック",
+      "intro": "概要",
+      "introPh": "この資料の内容を一文で",
+      "category": "カテゴリ",
+      "categoryPh": "カテゴリを選択",
+      "extraCid": "追加カテゴリ ID",
+      "extraCidPh": "任意。複数はカンマ区切り",
+      "type": "種類",
+      "typePh": "種類を選択",
+      "productId": "製品 ID",
+      "productIdPh": "必須",
+      "tags": "タグ ID",
+      "tagsPh": "任意。複数はカンマ区切り",
+      "image": "カバー画像 URL",
+      "imagePh": "任意。画像の完全な URL",
+      "introduction": "詳細説明",
+      "introductionPh": "複数段落のテキスト。プレーンテキスト形式に対応",
+      "file": "リソースファイル"
+    },
+    "emptyCategories": "カテゴリを取得できません。カテゴリ ID を入力して保存してください",
+    "removeFile": "削除",
+    "pickFile": "ファイルを選択",
+    "uploading": "アップロード中…",
+    "fileHint": "選択後すぐアップロードし、保存時は URL のみ送信します",
+    "save": "保存",
+    "saving": "保存中…",
+    "cancel": "キャンセル"
+  },
+  "settingsHub": {
+    "title": "設定"
+  },
+  "siteCoverage": {
+    "title": "各ページの提供先",
+    "intro": "Web 側のすべてのページにはアプリ内のネイティブ画面があります。デスクトップ専用の形でしか成り立たない少数のページだけを、以下に分類して並べます。",
+    "summary": "Web 側は全 {total} ページ：{native} ページはアプリにネイティブ画面があり、{desktop} ページはデスクトップ専用です。",
+    "summaryHint": "以下はデスクトップ専用の機能だけです。説明のみで、ブラウザへ飛ぶボタンはありません。",
+    "openA11y": "デスクトップ専用：{path}",
+    "footnote": "この一覧はリポジトリの台帳と一対一で対応しています。片方だけ変えると同期ゲートが通りません。"
+  },
+  "teamKnowledge": {
+    "role": {
+      "owner": "所有者",
+      "editor": "エディター",
+      "viewer": "ビューアー"
+    },
+    "kind": {
+      "wiki": "Wiki",
+      "card": "ナレッジカード",
+      "memory": "チームメモ"
+    },
+    "status": {
+      "published": "公開済み",
+      "archived": "アーカイブ済み",
+      "draft": "下書き"
+    },
+    "kindAll": "すべてのタイプ",
+    "needTeam": "先にチーム ID を入力してください",
+    "saveFailed": "保存に失敗しました",
+    "needSpaceName": "スペース名は必須です",
+    "needTitle": "タイトルは必須です",
+    "publishBtn": "公開",
+    "archiveBtn": "アーカイブ",
+    "teamPlaceholder": "チーム ID を入力",
+    "searchBtn": "検索",
+    "newSpaceBtn": "新規スペース",
+    "newSpaceTitle": "新規ナレッジスペース",
+    "spaceNamePlaceholder": "ナレッジスペースの名前を入力",
+    "teamVisible": "チーム全体に公開",
+    "restricted": "限定公開",
+    "saveBtn": "保存",
+    "cancelBtn": "キャンセル",
+    "spaceListTitle": "ナレッジスペース",
+    "emptySpaces": "このチームに参照可能なナレッジスペースはありません",
+    "membersTitle": "スペースメンバー",
+    "emptyMembers": "明示的に権限を付与されたメンバーはいません",
+    "itemsTitle": "ナレッジアイテム",
+    "newItemBtn": "新規アイテム",
+    "titlePlaceholder": "この知識を一言で表す",
+    "contentPlaceholder": "背景・結論・注意事項",
+    "emptyItems": "このスペースにアイテムはありません"
+  },
+  "trader": {
+    "title": "トレーダー",
+    "subtitle": "トレーダーに応募して、より多くのユーザーに見つけてもらいましょう",
+    "apply": "トレーダーに応募",
+    "commissionRate": "手数料率（%）",
+    "specialties": "専門分野",
+    "specialtiesHint": "複数の専門分野はカンマで区切ってください",
+    "intro": "自己紹介",
+    "applySuccess": "応募を送信しました。審査をお待ちください。",
+    "submitting": "送信中…",
+    "submit": "応募を送信",
+    "listTitle": "トレーダー一覧",
+    "noTraders": "トレーダーはまだいません",
+    "empty": "なし",
+    "viewDetail": "詳細を見る",
+    "commission": "手数料",
+    "detailTitle": "トレーダー詳細",
+    "joinedAt": "参加日"
+  },
+  "useCase": {
+    "title": "AIユースケース",
+    "intro": "AIを実務で使う4つの場面:カスタマーサポート、企業ナレッジベース、コードアシスタント、コンテンツ制作。課題・解決策・効果をご覧いただけます。",
+    "howItWorks": "導入ステップ",
+    "benefits": "主な効果",
+    "allUseCases": "すべてのユースケース",
+    "capabilities": "つの主要機能",
+    "steps": "ステップ導入",
+    "cases": "導入事例",
+    "toolchain": "技術スタック"
   }
 }

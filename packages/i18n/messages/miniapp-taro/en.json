@@ -76,7 +76,8 @@
   },
   "search": {
     "placeholder": "Search courses, instructors, content",
-    "empty": "No results found"
+    "empty": "No results found",
+    "startTyping": "Type a keyword to start searching"
   },
   "taskCenter": {
     "title": "Task Center",
@@ -112,7 +113,13 @@
     "more": "More",
     "discountAmount": "Discount",
     "loadFailed": "Failed to load",
-    "viewDetail": "View Details"
+    "viewDetail": "View Details",
+    "submitting": "Submitting...",
+    "hide": "Hide",
+    "show": "Show",
+    "myCreation": "My Creation",
+    "loadMore": "Load more",
+    "ok": "OK"
   },
   "login": {
     "loginSuccess": "Login successful",
@@ -192,7 +199,10 @@
     "learningProgress": "Learning Progress",
     "progressLessons": "{completed}/{total} lessons completed",
     "progressEmpty": "Not started yet. Pick a course!",
-    "recommend": "Recommended for You"
+    "recommend": "Recommended for You",
+    "announcement": {
+      "close": "Dismiss announcement"
+    }
   },
   "course": {
     "teacher": "Instructor",
@@ -273,7 +283,8 @@
     "lecturer": "Lecturer",
     "startAt": "Starts at",
     "ongoing": "Live",
-    "upcoming": "Upcoming"
+    "upcoming": "Upcoming",
+    "startTime": "Start Time"
   },
   "liveHost": {
     "statusIdle": "Not Started",
@@ -329,7 +340,10 @@
     "tab": {
       "cancelled": "Cancelled",
       "refunded": "Refunded"
-    }
+    },
+    "searchPlaceholder": "Search my orders",
+    "pay": "Pay Now",
+    "noMore": "No more"
   },
   "wallet": {
     "recharge": {
@@ -352,7 +366,27 @@
     "totalRecharge": "Total recharge",
     "totalWithdraw": "Total withdrawal",
     "withdraw": "Withdraw",
-    "points": "Points"
+    "points": "Points",
+    "rechargeFail": "Recharge Failed",
+    "retryRecharge": "Retry Recharge",
+    "contactSupport": "Contact Support",
+    "rechargeSuccess": "Recharge Successful",
+    "loginRequiredHint": "Sign in to view fund flows",
+    "overviewTitle": "Account overview",
+    "withdrawable": "Withdrawable",
+    "withdrawalPending": "Pending withdrawal",
+    "commissionTotal": "Total commission",
+    "withdrawn": "Withdrawn",
+    "incomeDetail": "Income details",
+    "flowsTitle": "Fund flows",
+    "goLogin": "Sign in",
+    "flowsRetry": "Retry",
+    "flowsEmpty": "No transactions yet",
+    "flowsLoadMore": "Load more",
+    "loading": "Loading...",
+    "flowRemarkEmpty": "No remark",
+    "withdrawAmount": "Amount",
+    "methodBank": "Bank Card"
   },
   "community": {
     "posts": "Posts",
@@ -392,7 +426,12 @@
   "agent": {
     "title": "Agents",
     "empty": "No agents yet",
-    "uses": "Times"
+    "uses": "Times",
+    "createTitle": "Create agent",
+    "fieldName": "Name",
+    "fieldCategory": "Category",
+    "fieldDescription": "Description",
+    "fieldPrice": "Price"
   },
   "setting": {
     "hint": "Hint",
@@ -1179,6 +1218,9 @@
       "rulesTitle": "Exam Rules",
       "totalScore": "Total Score",
       "totalScoreValue": "{n} points"
+    },
+    "wrongQuestions": {
+      "colTime": "Added"
     }
   },
   "favorites": {
@@ -1291,7 +1333,18 @@
     "pending": "Pending",
     "withdrawMin": "Minimum ¥{amount} to withdraw",
     "products": "Products",
-    "sales": "{count} sold"
+    "sales": "{count} sold",
+    "title": "Distribution Center",
+    "withdrawBtn": "Withdraw",
+    "commission": "Commission",
+    "teamTitle": "My team",
+    "colJoinedAt": "Joined at",
+    "colLevel": "Level",
+    "treeTitle": "Distribution tree",
+    "treeLevelLabel": "Level {level}",
+    "treeLoadFailed": "Failed to load tree",
+    "treeRetry": "Retry",
+    "treeCollapseHint": "Tap a node for details"
   },
   "about": {
     "ctaDesc": "Sign up and get 1,000 credits, free trial of all models, no credit card required.",
@@ -1517,7 +1570,8 @@
     "apiSettings": {
       "savedTip": "Saved successfully",
       "title": "API Settings"
-    }
+    },
+    "marketingTitle": "Official site"
   },
   "businessCardEditor": {
     "title": "My card",
@@ -1695,11 +1749,21 @@
       "editBtn": "Settings",
       "noMore": "No more"
     },
-    "becomeDeveloper": "Become a Developer"
+    "becomeDeveloper": "Become a Developer",
+    "settings": {
+      "infoName": "Name",
+      "infoTitle": "Developer Info"
+    }
   },
   "modelPlaza": {
     "title": "Model plaza",
-    "tabImage": "Image"
+    "tabImage": "Image",
+    "allProviders": "All providers",
+    "searchPlaceholder": "Search model name or description",
+    "allTotal": "{count} models in total",
+    "emptySearch": "No models match \"{query}\"",
+    "emptySearchHint": "Try another keyword, or clear the search to see every model from this provider",
+    "clearSearch": "Clear search"
   },
   "news": {
     "search": "Search news",
@@ -1726,7 +1790,9 @@
     "categorySubtitle": "Latest updates and announcements",
     "categoryTotal": "{total} articles",
     "categoryPublishedAt": "Published {date}",
-    "categoryViewCount": "{count} views"
+    "categoryViewCount": "{count} views",
+    "prev": "Previous",
+    "next": "Next"
   },
   "plaza": {
     "setNeed": {
@@ -1809,13 +1875,27 @@
   "aiSkill": {
     "title": "AI Skills",
     "retry": "Retry",
-    "empty": "No skills"
+    "empty": "No skills",
+    "importing": "Importing...",
+    "importButton": "Import"
   },
   "aiSkillDetail": {
     "retry": "Retry",
     "prompt": "Prompt template",
     "noPrompt": "No template",
-    "source": "Source"
+    "source": "Source",
+    "exporting": "Exporting...",
+    "export": "Export",
+    "invokeVariables": "Variables",
+    "invokeRequired": "Fill in the required variables",
+    "invoking": "Running...",
+    "invoke": "Run",
+    "invokeResult": "Result",
+    "rateTitle": "Rating",
+    "ratingSubmitted": "Rating submitted",
+    "commentPlaceholder": "Leave a comment (optional)",
+    "rateSubmit": "Submit rating",
+    "ratingLoginHint": "Sign in to rate"
   },
   "ranking": {
     "empty": "No ranking data",
@@ -1872,7 +1952,8 @@
     "sendCodeFailed": "Failed to send code, please retry",
     "registering": "Signing up...",
     "confirmPassword": "Confirm password",
-    "confirmPasswordPlaceholder": "Confirm your password"
+    "confirmPasswordPlaceholder": "Confirm your password",
+    "sendCode": "Send code"
   },
   "message": {
     "tabs": {
@@ -2065,7 +2146,8 @@
     "record": "Learning records"
   },
   "subscriptions": {
-    "empty": "No subscriptions"
+    "empty": "No subscriptions",
+    "title": "My Subscriptions"
   },
   "teacher": {
     "list": {
@@ -2239,7 +2321,15 @@
       "nicknamePlaceholder": "Please enter your username",
       "other": "Other",
       "phone": "Phone Number",
-      "security": "Security Settings"
+      "security": "Security Settings",
+      "oldPhone": "Current Phone",
+      "oldCode": "Old Phone Code",
+      "codePlaceholder": "Enter 6-digit code",
+      "resend": "Retry in {seconds}s",
+      "sendOldCode": "Get Old Code",
+      "newPhonePlaceholder": "Enter new phone number",
+      "sendNewCode": "Get New Code",
+      "confirmChange": "Confirm Change"
     },
     "member": "Member",
     "operator": "Operator",
@@ -2254,7 +2344,13 @@
       "code": "Verification code",
       "sendCode": "Send Code"
     },
-    "bindPhone": "Bind phone"
+    "bindPhone": "Bind phone",
+    "realname": {
+      "form": {
+        "idCard": "ID Card Number",
+        "idCardPlaceholder": "Enter your ID number"
+      }
+    }
   },
   "vipScreen": {
     "qr": {
@@ -2399,7 +2495,14 @@
     "permanentOnce": "One-time purchase, lifetime access",
     "benefitsCount": "{count} exclusive benefits",
     "purchase": "Become VIP",
-    "title": "VIP Center"
+    "title": "VIP Center",
+    "enterprise": {
+      "title": "Enterprise · Team & Seat Plans",
+      "desc": "Free enterprise diagnosis (30-min online) | Private knowledge base + dedicated delivery",
+      "points": "Annual and seat pricing depend on team size; private deployment supported",
+      "action": "Explore enterprise plans"
+    },
+    "balancePay": "Balance"
   },
   "learnDevelop": {
     "title": "Learning & development",
@@ -2445,7 +2548,11 @@
     "contentPlaceholder": "Please enter feedback details",
     "submit": "Submit Feedback",
     "type": "Type",
-    "success": "Submitted successfully"
+    "success": "Submitted successfully",
+    "imagePickFailed": "Failed to pick images, please retry",
+    "field_contact": "Contact",
+    "imagesLabel": "Upload screenshots of the issue (max 9)",
+    "pickImages": "Pick images"
   },
   "comment": {
     "loading": "Loading...",
@@ -2545,7 +2652,8 @@
     "voiceHint": "Long press to speak",
     "addFile": "Add file",
     "document": "Document",
-    "video": "Video"
+    "video": "Video",
+    "compactButton": "Compact context"
   },
   "toolbar": {
     "ai": "AI Chat"
@@ -2626,7 +2734,28 @@
     },
     "questionNoSession": "Cannot locate the session — this question cannot be answered",
     "questionFailed": "Submit failed, please retry",
-    "hookFailureTitle": "Hook execution failed: {name}"
+    "hookFailureTitle": "Hook execution failed: {name}",
+    "voice": "Voice",
+    "connectorAuth": {
+      "connected": "Connected",
+      "declined": "Declined to connect {connectorName}. This conversation is unaffected.",
+      "title": "Connect to {connectorName}",
+      "connecting": "Connecting…",
+      "connect": "Connect",
+      "reconnect": "Reconnect {connectorName}",
+      "decline": "Not now",
+      "moreInfo": "More info"
+    },
+    "contextUsage": {
+      "segSystemPrompt": "System prompt (whole)",
+      "unnamedItem": "Unnamed item",
+      "resultSuffix": "result",
+      "title": "Context Usage",
+      "unobservedServerOnly": "Assembled on the server, so exact usage is not observable from this client",
+      "unobservedNotSupplied": "No system segment was supplied for this turn",
+      "detailsTruncated": "{count} more items not shown",
+      "residualLabel": "Unclassified overhead"
+    }
   },
   "tabBar": {
     "market": "AI Apps",
@@ -2827,7 +2956,8 @@
     "contentPlaceholder": "Describe your question in detail",
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Separate tags with commas",
-    "submit": "Post"
+    "submit": "Post",
+    "titleLabel": "Title"
   },
   "liveCalendar": {
     "d1": "Watch now",
@@ -2842,7 +2972,12 @@
     "subtitle": "Select an order and submit your request",
     "retry": "Retry",
     "empty": "No refundable orders",
-    "reasonPlaceholder": "Tell us why you want a refund"
+    "reasonPlaceholder": "Tell us why you want a refund",
+    "title": "Request a Refund",
+    "orderNo": "Order No.",
+    "reasonLabel": "Reason",
+    "submit": "Submit",
+    "applyRefund": "Request Refund"
   },
   "settingTheme": {
     "d1": "Auto switch between light and dark based on system settings",
@@ -3198,7 +3333,9 @@
     "logout": "Log Out",
     "myFavorites": "My favorites",
     "myOrders": "My Orders",
-    "editProfile": "Edit Profile"
+    "editProfile": "Edit Profile",
+    "avatarA11y": "Profile avatar",
+    "clickRetry": "Tap to retry"
   },
   "VoiceInput": {
     "p1": "Failed to start recording"
@@ -3310,7 +3447,11 @@
     "uid": "Account ID",
     "checkinSuccess": "Checked in",
     "adding": "Adding…",
-    "summary": "{total} accounts · {enabled} enabled"
+    "summary": "{total} accounts · {enabled} enabled",
+    "backToCheckin": "Back to Check-in Assistant",
+    "askAi": "Ask AI",
+    "add": "Add account",
+    "calls": "Calls"
   },
   "checkinAssistant": {
     "title": "Check-in Assistant",
@@ -3414,7 +3555,9 @@
     "verifying": "Verifying…",
     "verifySuccess": "Verified",
     "verifyFailed": "Verification failed",
-    "doneDesc": "Provider created — your key is ready to use (no platform fee)."
+    "doneDesc": "Provider created — your key is ready to use (no platform fee).",
+    "verifyIdle": "Pending verification",
+    "doneTitle": "All set"
   },
   "eduParent": {
     "title": "Parent Center",
@@ -3529,7 +3672,8 @@
     "empty": "No connectors",
     "items": "Docs",
     "enable": "Enable",
-    "disable": "Disable"
+    "disable": "Disable",
+    "lastSyncAt": "Last synced"
   },
   "mcpStore": {
     "title": "MCP Store",
@@ -3546,7 +3690,8 @@
   "agentChat": {
     "empty": "No messages yet. Send the first one to start",
     "placeholder": "Type a message...",
-    "send": "Send"
+    "send": "Send",
+    "stop": "Stop"
   },
   "agentCreate": {
     "namePlaceholder": "Name your agent",
@@ -3557,7 +3702,9 @@
     "isPublic": "Public",
     "public": "Public",
     "private": "Private",
-    "submit": "Create"
+    "submit": "Create",
+    "fieldModel": "Model",
+    "modelDefault": "Use default model"
   },
   "agentMarket": {
     "empty": "No agents",
@@ -3566,7 +3713,8 @@
     "paid": "Paid",
     "searchPlaceholder": "Search agents",
     "title": "Agent Market",
-    "uses": "Uses"
+    "uses": "Uses",
+    "listTitle": "All agents"
   },
   "agentReviewList": {
     "author": "Author",
@@ -3579,14 +3727,20 @@
     "model": "Model",
     "temperature": "Temperature",
     "enabled": "Enabled",
-    "save": "Save"
+    "save": "Save",
+    "loadFailed": "Failed to load settings"
   },
   "agentStat": {
     "title": "Agent Stats",
     "conversations": "Conversations",
     "messages": "Messages",
     "tokens": "Tokens Used",
-    "avgRating": "Avg. Rating"
+    "avgRating": "Avg. Rating",
+    "totalAgents": "Total Agents",
+    "totalUsers": "Creators",
+    "totalCalls": "Total Calls",
+    "publishedCount": "Published",
+    "pendingCount": "Pending"
   },
   "aiMultimodal": {
     "clear": "Clear",
@@ -3628,7 +3782,8 @@
     "noResult": "No run result yet",
     "rrule": "Schedule (RRULE)",
     "timezone": "Timezone",
-    "schedule": "Schedule"
+    "schedule": "Schedule",
+    "lastRunAt": "Last run"
   },
   "bankCard": {
     "title": "Bank Cards",
@@ -3700,7 +3855,15 @@
     "status": {
       "expired": "Expired"
     },
-    "title": "My Certificates"
+    "title": "My Certificates",
+    "detail": {
+      "statusValid": "Valid",
+      "statusRevoked": "Revoked",
+      "issueDate": "Issue Date"
+    },
+    "download": {
+      "noCertificates": "No certificates"
+    }
   },
   "circleChat": {
     "empty": "No messages",
@@ -3888,7 +4051,14 @@
     "tableOfContents": "Contents",
     "updatedAt": "Updated",
     "viewCount": "{count} views",
-    "allCategories": "All"
+    "allCategories": "All",
+    "selectionDone": "Done",
+    "selectionStart": "Select",
+    "selectionClearAll": "Clear selection",
+    "selectionAll": "Select all",
+    "selectionCount": "{count} selected",
+    "batchDelete": "Delete selected",
+    "batchDeleting": "Deleting..."
   },
   "knowledgeCreate": {
     "title": "New Document",
@@ -3952,7 +4122,16 @@
     "categoryPlaceholder": "Category (e.g. UI preference)",
     "typeLabel": "Type",
     "scopeLabel": "Scope",
-    "save": "Save"
+    "save": "Save",
+    "longTerm": {
+      "upgrade": "Mark important",
+      "empty": "No long-term memories",
+      "emptyHint": "AI extracts noteworthy facts from conversations and stores them here"
+    },
+    "tab": {
+      "interactive": "Interactive",
+      "longterm": "Long-term"
+    }
   },
   "messageChat": {
     "empty": "No messages yet",
@@ -4019,7 +4198,8 @@
       "order": "Order",
       "social": "Social",
       "system": "System"
-    }
+    },
+    "unreadOnly": "Unread only"
   },
   "orderLog": {
     "title": "Order Activity",
@@ -4073,14 +4253,24 @@
       "notSignedIn": "Not checked in today",
       "todayReward": "Today's reward",
       "signInBtn": "Check in",
-      "signing": "Checking in..."
+      "signing": "Checking in...",
+      "consecutiveDays": "{days} day streak",
+      "history": "Sign-in History",
+      "historyLoadFailed": "Failed to load check-in history",
+      "empty": "No sign-in records",
+      "historyConsecutive": "{days}-day streak"
     },
     "ruleLink": "Points rules",
     "txTitle": "Points history",
     "empty": "No points records",
     "loadFailed": "Failed to load points",
     "balance": "Balance",
-    "loadMore": "Load more"
+    "loadMore": "Load more",
+    "levelLabel": "Level",
+    "dailyCreditHint": "Daily grant {granted} points, {remaining} left today; expires tonight at 24:00, {hours}h {minutes}m remaining",
+    "tasks": {
+      "title": "Task Center"
+    }
   },
   "profileEdit": {
     "avatarTip": "Tap to change avatar",
@@ -4125,7 +4315,9 @@
     "from": "From: {name}",
     "generating": "QR Code Generating",
     "savedAlbum": "Saved to Album",
-    "saveFailed": "Save Failed"
+    "saveFailed": "Save Failed",
+    "inviteCode": "Invite code",
+    "copyCode": "Copy invite code"
   },
   "realNameAuth": {
     "title": "Real-Name Verification",
@@ -4152,7 +4344,9 @@
     "desc": "Both of you will get rewards after binding",
     "codeLabel": "Referral Code",
     "codePlaceholder": "Enter a referral code",
-    "submitting": "Binding..."
+    "submitting": "Binding...",
+    "noReferrer": "No referrer bound",
+    "bindBtn": "Bind"
   },
   "refundDetail": {
     "amount": "Refund amount",
@@ -4182,7 +4376,9 @@
     "invoking": "Generating…",
     "duration": "Took {{ms}} ms",
     "share": "Share",
-    "empty": "No generation/publish records"
+    "empty": "No generation/publish records",
+    "tabSkills": "Skills",
+    "tabRecords": "Records"
   },
   "spec": {
     "empty": "No templates",
@@ -4452,7 +4648,10 @@
     "empty": "No workflows yet"
   },
   "menu": {
-    "sectionDiscover": "Discover"
+    "sectionDiscover": "Discover",
+    "about": "About us",
+    "settings": "Settings",
+    "messageCenter": "Messages"
   },
   "agentScreen": {
     "title": "Agent",
@@ -4649,7 +4848,10 @@
     "emptyTitle": "No plans yet",
     "emptyDesc": "Create your first goal-driven plan",
     "filterEmptyTitle": "No matching plans",
-    "filterEmptyDesc": "Try another filter"
+    "filterEmptyDesc": "Try another filter",
+    "compareFrom": "From version",
+    "compareTo": "To version",
+    "compareSameVersion": "Same version selected; choose two different versions"
   },
   "myCommentsPage": {
     "title": "My Comments",
@@ -4680,7 +4882,10 @@
     "avgScore": "Avg. score",
     "certificates": "Certificates",
     "totalCerts": "Total certificates",
-    "quickLinks": "Quick Access"
+    "quickLinks": "Quick Access",
+    "prev": "Previous",
+    "pageInfo": "Page {page} / {total}",
+    "next": "Next"
   },
   "myLessonsPage": {
     "title": "My Lessons",
@@ -4914,7 +5119,8 @@
     "statusPartial": "Partial",
     "statusRunning": "Running",
     "statusPending": "Pending",
-    "statusSkipped": "Skipped"
+    "statusSkipped": "Skipped",
+    "statsRate": "Success rate"
   },
   "legal": {
     "title": "Legal Information",
@@ -5012,7 +5218,8 @@
     "avgScoreStat": "Avg {score}",
     "scoreRateStat": "Score rate {percentage}%",
     "examCountStat": "{count} exams",
-    "title": "Grade Trends"
+    "title": "Grade Trends",
+    "subtitleAnon": "Student score trend and weak areas"
   },
   "eduTeacherStudyPlan": {
     "termLabel": "Term",
@@ -5106,7 +5313,30 @@
     "count": "{count} skills",
     "pageIndicator": "Page {page} of {total}",
     "title": "Skill Market",
-    "subtitle": "Browse and install community skills"
+    "subtitle": "Browse and install community skills",
+    "myPurchases": "My purchases",
+    "refundPending": "Under review",
+    "refundApproved": "Refunded",
+    "refundRejected": "Declined",
+    "refundCancelled": "Cancelled",
+    "myPurchasesTitle": "My purchases",
+    "purchaseCount": "{count} purchases",
+    "myPurchasesEmpty": "No purchases yet",
+    "myPurchasesEmptyHint": "Browse the skill market and pick a skill",
+    "purchaseStatusRefunded": "Refunded",
+    "purchaseStatusPaid": "Purchased",
+    "price": "Price",
+    "purchasedAt": "Purchased",
+    "refundAmount": "Refunded amount",
+    "refundRequest": "Refund request",
+    "reviewNote": "Review note",
+    "refundReasonPlaceholder": "Tell us why (at least 5 characters)",
+    "refundReasonHint": "Our team reviews it, then refunds to the original payment method",
+    "cancel": "Cancel",
+    "submitting": "Submitting...",
+    "submitRefund": "Submit request",
+    "requestAgain": "Request again",
+    "requestRefund": "Request refund"
   },
   "scanLogin": {
     "menuTitle": "Scan",
@@ -5176,7 +5406,10 @@
     "unarchive": "Unarchive",
     "archived": "Archived",
     "showArchived": "Show archived",
-    "empty": "No notes yet"
+    "empty": "No notes yet",
+    "titlePlaceholder": "Title",
+    "contentPlaceholder": "Body",
+    "groupPlaceholder": "Group (optional)"
   },
   "cloudRuns": {
     "title": "Cloud Agent Runs",
@@ -5419,7 +5652,13 @@
     "accountDeletionConsequence4": "Bound phone and email will be unlinked and this account can no longer sign in",
     "accountDeletionConsequence5": "Active memberships and courses will end immediately with no refund",
     "accountDeletionConsequence6": "The same phone number can register again, but historical data cannot be recovered",
-    "accountDeletionConsequence7": "Accounts with unsettled transactions or violations may have requests rejected"
+    "accountDeletionConsequence7": "Accounts with unsettled transactions or violations may have requests rejected",
+    "accountDeletionSendCode": "Send Code",
+    "accountDeletionConfirmLabel": "Confirm Deletion",
+    "accountDeletionConfirmTitle": "Confirm Deletion",
+    "aiAnswerLanguage": "AI answer language",
+    "aiAnswerLanguageAuto": "Auto (follow app language)",
+    "usageRules": "Usage Rules"
   },
   "liveList": {
     "subtitle": "Great streams you won't want to miss",
@@ -5608,7 +5847,9 @@
     "title": "VIP Compare"
   },
   "coupon": {
-    "useHint": "Please use it on the product page"
+    "useHint": "Please use it on the product page",
+    "use": "Use now",
+    "couponCenter": "Coupon Center"
   },
   "eduChildBills": {
     "arrears": "Arrears",
@@ -5653,23 +5894,34 @@
     "batchUnarchive": "Unarchive",
     "batchDelete": "Delete",
     "cancelSelection": "Cancel selection",
-    "claimFree": "Claim Free Materials"
+    "claimFree": "Claim Free Materials",
+    "history": "History",
+    "newChat": "New Task",
+    "noHistory": "No conversations yet",
+    "collected": "Favorited",
+    "collect": "Favorite",
+    "delete": "Delete",
+    "handoffToDevice": "Continue on another device"
   },
   "career": {
     "exportingReport": "Exporting...",
     "exportEmptyHint": "Generate a report to export"
   },
   "activities": {
-    "join": "Join Now"
+    "join": "Join Now",
+    "notFound": "Activity not found or offline",
+    "cancelJoin": "Cancel registration"
   },
   "chatSettingsPage": {
     "model": "Model"
   },
   "eduProgressPage": {
-    "weeklyHours": "Study hours this week"
+    "weeklyHours": "Study hours this week",
+    "noData": "No data"
   },
   "learn": {
-    "signedUp": "Enrolled"
+    "signedUp": "Enrolled",
+    "signUp": "Enroll Now"
   },
   "learnMapPage": {
     "completed": "Completed",
@@ -5679,7 +5931,8 @@
     "cancelSubscription": "Cancel Subscription"
   },
   "student": {
-    "myCertsTitle": "My Certificates"
+    "myCertsTitle": "My Certificates",
+    "wrongBookTitle": "Wrong Book"
   },
   "edu": {
     "qa": {
@@ -5742,7 +5995,27 @@
   },
   "eduAi": {
     "groups": {
-      "title": "My Groups"
+      "title": "My Groups",
+      "groupNameRequired": "Enter a group name",
+      "error": "Something went wrong. Try again.",
+      "deleteTitle": "Delete group",
+      "confirmDelete": "Delete this group? This cannot be undone.",
+      "createGroup": "Create group",
+      "groupName": "Group name",
+      "description": "Description (optional)",
+      "edit": "Edit",
+      "save": "Save",
+      "allGroups": "All groups",
+      "empty": "No groups yet",
+      "custom": "Custom",
+      "members": "Members",
+      "createdAt": "Created",
+      "owner": "Owner",
+      "membersUnavailable": "Member info unavailable",
+      "userId": "User ID",
+      "addMember": "Add member",
+      "memberList": "Member list",
+      "delete": "Delete"
     }
   },
   "sag2Lexical": {
@@ -5926,7 +6199,10 @@
     "deleteFail": "Delete failed",
     "unfavoriteFail": "Failed to remove favorite",
     "shareLinkCopied": "Share link copied",
-    "shareFail": "Share failed"
+    "shareFail": "Share failed",
+    "screenTitle": "Business Cards",
+    "aiAskCreate": "I don't have a business card yet — help me create one and share it",
+    "aiAskFavorite": "I haven't saved any business cards yet — show me how favorites work and where to find cards worth saving"
   },
   "sourceWeb": "Web",
   "sourceApp": "Mobile",
@@ -7396,5 +7672,307 @@
     "deal": "{amount} deal",
     "loadFailed": "Unable to load referral data. Please try again later.",
     "networkError": "Network error. Please try again later."
+  },
+  "activity": {
+    "joining": "Submitting…"
+  },
+  "agentReviewDetail": {
+    "title": "Review Details",
+    "empty": "Review not found or deleted",
+    "author": "Author"
+  },
+  "apiKeys": {
+    "nameRequired": "Enter a key name",
+    "rotateTitle": "Rotate key",
+    "rotateConfirm": "Rotate \"{name}\"? The old secret will stop working immediately.",
+    "deleteTitle": "Delete key",
+    "deleteConfirm": "Delete \"{name}\"? Apps using this key will stop working immediately.",
+    "usageFailed": "Failed to load usage",
+    "rotateSecretTitle": "Key rotated",
+    "secretTitle": "Key created",
+    "secretHint": "Copy and save it now. This secret is shown only once.",
+    "copySecret": "Copy",
+    "secretDone": "I saved it",
+    "createTitle": "Create key",
+    "nameLabel": "Name",
+    "namePlaceholder": "e.g. Production",
+    "permissionsLabel": "Permissions",
+    "createButton": "Create",
+    "listTitle": "My keys",
+    "retry": "Retry",
+    "emptyTitle": "No API keys yet",
+    "emptyHint": "Create one to use it in third-party apps",
+    "statusActive": "Active",
+    "statusRevoked": "Revoked",
+    "createdAt": "Created",
+    "lastUsedAt": "Last used",
+    "lastUsedNever": "Never used",
+    "usage": "Usage",
+    "rotate": "Rotate",
+    "delete": "Delete",
+    "usageLoading": "Loading usage...",
+    "topEndpoints": "Top endpoints",
+    "noTopEndpoints": "No endpoint records"
+  },
+  "artifacts": {
+    "justNow": "Just now",
+    "secondsAgo": "{n}s ago",
+    "minutesAgo": "{n}m ago",
+    "hoursAgo": "{n}h ago",
+    "daysAgo": "{n}d ago",
+    "title": "Artifacts",
+    "viewSession": "View session",
+    "download": "Download",
+    "preview": "Preview",
+    "desc": "View and manage generated artifacts",
+    "loading": "Loading",
+    "empty": "No artifacts",
+    "countSummary": "{loaded} of {total} loaded",
+    "refresh": "Refresh"
+  },
+  "bab": {
+    "modelConfig": "Model settings",
+    "enlarge": "Enlarge",
+    "camera": "Camera"
+  },
+  "chatAlert": {
+    "compaction": {
+      "title": "Context Auto-Compacted",
+      "message": "{before} → {after} (removed {removed} messages)"
+    }
+  },
+  "voice": {
+    "holdToTalk": "Hold to talk"
+  },
+  "company": {
+    "capabilities": "Capability library",
+    "allDepartments": "All departments",
+    "searchPlaceholder": "Search capability, summary, page name or path",
+    "emptyTitle": "No matching capability",
+    "emptyHint": "Try another keyword, or clear the department filter.",
+    "resetFilters": "Clear filters",
+    "viewDepartment": "View department capabilities and pages",
+    "capabilityCount": "{n} items",
+    "openInBrowser": "Open page",
+    "otherPages": "{n} more pages, tap to open",
+    "footnote": "{n} capabilities grouped by department; tap one to see its pages. Every page opens natively inside the app.",
+    "department": "Department",
+    "notFoundTitle": "Department not found",
+    "notFoundHint": "This department id may have changed. Go back to the company directory and pick one.",
+    "backToHub": "Back to directory",
+    "lead": "Owner: ",
+    "capabilitiesUnit": "capabilities",
+    "pagesUnit": "pages",
+    "allPages": "All pages {n}",
+    "departmentFootnote": "Capability cards and page lists open natively inside the app. No page is dropped just because the screen is small."
+  },
+  "comparePage": {
+    "supported": "Supported",
+    "unsupported": "Not supported",
+    "title": "Product comparison",
+    "covered": "{count}/{total} covered",
+    "competitorStatLimited": "{count}/{total} fully supported + {limited} limited",
+    "competitorStat": "{count}/{total} fully supported",
+    "footnote": "Comparison data is compiled from public product information (2026-12); capabilities, pricing and terms are subject to the official latest documentation.",
+    "verdict": "Verdict",
+    "pickOther": "See other comparisons",
+    "intro": "Compare with other AI platforms dimension by dimension, based on public sources (2026-12)."
+  },
+  "eduMarking": {
+    "title": "AI Homework Grading",
+    "subject": "Subject",
+    "subjectPlaceholder": "e.g. Math",
+    "maxScore": "Full score",
+    "photoHint": "Tap + below to take photos or pick from the album (up to 6). Scores come from AI only, no manual grading",
+    "failed": "Grading failed",
+    "noComment": "No overall comment this time",
+    "modelUsed": "Model",
+    "modelAuto": "Auto",
+    "modelFallback": "Selected model unavailable; switched automatically",
+    "itemsTitle": "Per-question results",
+    "itemIndex": "Q",
+    "scoreUnit": "pts",
+    "itemStudent": "Student answer",
+    "itemCorrect": "Reference answer",
+    "itemErrorType": "Error type",
+    "strengths": "Strengths",
+    "weaknesses": "Weaknesses",
+    "suggestions": "Suggestions",
+    "emptyHint": "Take a photo and tap send; AI returns scores, comments and per-question analysis",
+    "tipOne": "Capture the whole page with even light and no glare",
+    "tipTwo": "Shoot multiple pages in order; AI merges the same question numbers"
+  },
+  "functionCatalog": {
+    "title": "All features",
+    "searchPlaceholder": "Search features",
+    "empty": "No matching feature"
+  },
+  "genUiVerify": {
+    "error": "Verification request failed",
+    "notJson": "The file is not valid JSON",
+    "rootNotObject": "The export root must be an object",
+    "requestFailed": "Verify endpoint call failed",
+    "title": "Gen-UI audit export · public verification",
+    "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
+    "subtitle": "No sign-in, no server key. Pick a JSON exported from the admin console; the app sends it to this site’s public verify endpoint, which recomputes the hash and checks the Ed25519 signature.",
+    "step1": "1. Pick the export",
+    "step1Desc": "Choose the .json exactly as downloaded from “Export all” — do not edit it.",
+    "pickFile": "Choose a JSON export",
+    "picking": "Verifying…",
+    "picked": "Selected",
+    "publicKey": "View public key",
+    "busy": "Reading the file and calling the public verify endpoint…",
+    "hidePublicKey": "Hide public key",
+    "reset": "Choose another",
+    "step2": "2. Result",
+    "empty": "No file yet. The result shows pass/fail, the failure reason, the recomputed sha256, the signature type and the key id.",
+    "pass": "Verified",
+    "fail": "Verification failed",
+    "hashLabel": "Recomputed sha256",
+    "sigLabel": "Signature type",
+    "reasonLabel": "Reason code",
+    "disclaimer": "Public verification is not a trusted timestamp or write-once evidence; it only proves the export matches what the matching private key signed.",
+    "offlineTitle": "Offline check",
+    "offlineDesc": "If you do not trust this site, run the CLI locally with the same public key — no API, database or server key needed."
+  },
+  "repoWiki": {
+    "needRepoName": "Please enter a repository name",
+    "loadFailed": "Failed to load documents",
+    "deleteConfirm": "Delete this document?",
+    "backToList": "Back to list",
+    "description": "Auto-generate architecture & module docs from your local repo",
+    "repoNamePlaceholder": "Enter repository name",
+    "searchBtn": "Search",
+    "emptyList": "No documents yet, generate them on the Web first",
+    "listTitle": "Documents",
+    "generatedAt": "Generated at {time}",
+    "fileCount": "{count} files",
+    "view": "View",
+    "delete": "Delete"
+  },
+  "resourceEdit": {
+    "loadFailed": "Failed to load",
+    "uploadFailed": "Upload failed",
+    "errTitle": "Title is required",
+    "errType": "Type is required",
+    "errProductId": "Product ID is required",
+    "errIntroduction": "Full description is required",
+    "errCategory": "Category ID is required",
+    "saveFailed": "Save failed",
+    "editTitle": "Edit resource",
+    "createTitle": "New resource",
+    "backToList": "Back to resource center",
+    "fields": {
+      "title": "Title",
+      "titlePh": "e.g. 2026 product handbook",
+      "intro": "Summary",
+      "introPh": "One line on what this resource covers",
+      "category": "Category",
+      "categoryPh": "Pick a category",
+      "extraCid": "Extra category IDs",
+      "extraCidPh": "Optional; separate with commas",
+      "type": "Type",
+      "typePh": "Pick a type",
+      "productId": "Product ID",
+      "productIdPh": "Required",
+      "tags": "Tag IDs",
+      "tagsPh": "Optional; separate with commas",
+      "image": "Cover image URL",
+      "imagePh": "Optional; full image address",
+      "introduction": "Full description",
+      "introductionPh": "Multiple paragraphs; plain-text formatting supported",
+      "file": "Resource file"
+    },
+    "emptyCategories": "Categories unavailable — type a category ID before saving",
+    "removeFile": "Remove",
+    "pickFile": "Choose file",
+    "uploading": "Uploading…",
+    "fileHint": "Picked files upload right away; saving only submits the URL",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel"
+  },
+  "settingsHub": {
+    "title": "Settings"
+  },
+  "siteCoverage": {
+    "title": "Where each page lives",
+    "intro": "Every page on the website has a matching native screen in the app. Only a few pages make sense solely on desktop. They are listed below by category.",
+    "summary": "The website has {total} pages: {native} have a native app screen, {desktop} are desktop only.",
+    "summaryHint": "Only desktop-only surfaces remain below. This list is for reference and no longer offers browser jump buttons.",
+    "openA11y": "Desktop only: {path}",
+    "footnote": "This list mirrors the repository ledger one to one; change either side without the other and the sync gate fails."
+  },
+  "teamKnowledge": {
+    "role": {
+      "owner": "Owner",
+      "editor": "Editor",
+      "viewer": "Viewer"
+    },
+    "kind": {
+      "wiki": "Wiki",
+      "card": "Knowledge Card",
+      "memory": "Team Memory"
+    },
+    "status": {
+      "published": "Published",
+      "archived": "Archived",
+      "draft": "Draft"
+    },
+    "kindAll": "All types",
+    "needTeam": "Please enter a team ID first",
+    "saveFailed": "Failed to save",
+    "needSpaceName": "Space name is required",
+    "needTitle": "Title is required",
+    "publishBtn": "Publish",
+    "archiveBtn": "Archive",
+    "teamPlaceholder": "Enter team ID",
+    "searchBtn": "Search",
+    "newSpaceBtn": "New Space",
+    "newSpaceTitle": "New Knowledge Space",
+    "spaceNamePlaceholder": "Name this knowledge space",
+    "teamVisible": "Visible to team",
+    "restricted": "Restricted",
+    "saveBtn": "Save",
+    "cancelBtn": "Cancel",
+    "spaceListTitle": "Knowledge Spaces",
+    "emptySpaces": "No visible knowledge spaces in this team",
+    "membersTitle": "Space Members",
+    "emptyMembers": "No explicitly granted members",
+    "itemsTitle": "Knowledge Items",
+    "newItemBtn": "New Item",
+    "titlePlaceholder": "Summarize this knowledge item in one line",
+    "contentPlaceholder": "Context, conclusion, caveats",
+    "emptyItems": "No items in this space"
+  },
+  "trader": {
+    "title": "Traders",
+    "subtitle": "Apply to become a trader and get discovered by more users",
+    "apply": "Apply to become a trader",
+    "commissionRate": "Commission rate (%)",
+    "specialties": "Specialties",
+    "specialtiesHint": "Separate multiple specialties with commas",
+    "intro": "Introduction",
+    "applySuccess": "Application submitted. Waiting for review.",
+    "submitting": "Submitting…",
+    "submit": "Submit application",
+    "listTitle": "Trader list",
+    "noTraders": "No traders yet",
+    "empty": "None",
+    "viewDetail": "View details",
+    "commission": "Commission",
+    "detailTitle": "Trader details",
+    "joinedAt": "Joined"
+  },
+  "useCase": {
+    "title": "AI Use Cases",
+    "intro": "Four scenarios that put AI to real work: support, knowledge base, coding assistant and content creation. Open one to see the problem, the plan and the results.",
+    "howItWorks": "How it works",
+    "benefits": "Key benefits",
+    "allUseCases": "View all use cases",
+    "capabilities": "core capabilities",
+    "steps": "rollout steps",
+    "cases": "Customer cases",
+    "toolchain": "Tech stack"
   }
 }
