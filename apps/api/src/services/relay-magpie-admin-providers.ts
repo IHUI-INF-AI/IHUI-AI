@@ -694,6 +694,163 @@ export async function getRemoteMagpieConnection(
   return { rootUrl, apiKey, providerId: snap.code }
 }
 
+export interface MagpieProviderNativeTarget {
+  providerId: string
+  providerName: string
+  baseUrl: string
+  apiFormat: string
+  apiKey: string
+  protocol: 'openai' | 'anthropic' | 'gemini'
+  configId: number
+  keyPoolId: string | null
+  keyName: string
+  noModels: boolean
+  isArk: boolean
+  disabledModels: string[]
+}
+
+/**
+ * 原生透传（`/v1/magpie/native/<provider>/<path>`）的目标解析：
+ * 只服务已启用、以 API Key 接入的供应商（默认 Key 或启用的 Key 池条目），
+ * 账号登录 / OAuth / 远程 Magpie 一律拒绝。返回值仅供服务端转发使用，密钥绝不回显。
+ */
+export async function getMagpieProviderNativeTarget(
+  idRaw: unknown,
+): Promise<MagpieProviderNativeTarget> {
+  const { snap } = await snapshotForId(idRaw)
+  const config = snap.config
+  if (!config) {
+    if (snap.accounts.length > 0) {
+      throw new MagpieAdminError(
+        `供应商 ${snap.code} 只有登录账号，没有可用 API Key，不支持原生透传`,
+        403,
+        'native_key_required',
+      )
+    }
+    throw new MagpieAdminError(`供应商不存在或未配置：${snap.code}`, 404, 'provider_not_found')
+  }
+  if (config.enabled === false) {
+    throw new MagpieAdminError(`供应商 ${snap.code} 未启用`, 404, 'provider_not_found')
+  }
+  const admin = readAdminSettings(config.extraConfig)
+  if (admin.remoteMagpie) {
+    throw new MagpieAdminError(
+      `供应商 ${snap.code} 是远程 Magpie，不支持原生透传`,
+      403,
+      'native_remote_unsupported',
+    )
+  }
+  const baseUrl = String(config.baseUrl ?? '').trim()
+  let parsedBase: URL
+  try {
+    parsedBase = new URL(baseUrl)
+  } catch {
+    throw new MagpieAdminError(
+      `供应商 ${snap.code} 的 Base URL 无效`,
+      400,
+      'provider_base_url_invalid',
+    )
+  }
+  if ((parsedBase.protocol !== 'http:' && parsedBase.protocol !== 'https:') || !parsedBase.host) {
+    throw new MagpieAdminError(
+      `供应商 ${snap.code} 的 Base URL 无效`,
+      400,
+      'provider_base_url_invalid',
+    )
+  }
+
+  const defaultMeta = admin.defaultKey
+  const defaultOff =
+    Boolean(defaultMeta?.clear) ||
+    (typeof defaultMeta?.offUntil === 'string' && isFuture(defaultMeta.offUntil))
+  let apiKey: string | null = null
+  let protocolRaw = ''
+  let keyPoolId: string | null = null
+  let keyName = '默认 Key'
+  if (config.apiKeyEnc && !defaultOff) {
+    const plain = decryptStored(config.apiKeyEnc)
+    if (plain) {
+      apiKey = plain
+      protocolRaw = typeof defaultMeta?.protocol === 'string' ? defaultMeta.protocol : ''
+      keyName = defaultMeta?.name || keyName
+    }
+  }
+  if (!apiKey) {
+    const sorted = [...snap.keys].sort((a, b) => a.priority - b.priority)
+    for (const row of sorted) {
+      if (!row.isEnabled || row.tempUnschedulable) continue
+      const meta = extraOfKey(row)
+      if (typeof meta.offUntil === 'string' && isFuture(meta.offUntil)) continue
+      const plain = decryptStored(row.apiKeyEnc)
+      if (!plain) continue
+      apiKey = plain
+      protocolRaw = typeof meta.protocol === 'string' ? meta.protocol : ''
+      keyPoolId = row.id
+      keyName = row.name || 'Key 池'
+      break
+    }
+  }
+  if (!apiKey) {
+    if (snap.accounts.length > 0) {
+      throw new MagpieAdminError(
+        `供应商 ${snap.code} 只有登录账号，没有可用 API Key，不支持原生透传`,
+        403,
+        'native_key_required',
+      )
+    }
+    throw new MagpieAdminError(
+      `供应商 ${snap.code} 没有可用 API Key，无法原生透传`,
+      403,
+      'native_key_required',
+    )
+  }
+
+  const apiFormat = String(config.apiFormat ?? 'openai_chat')
+  const protoText = protocolRaw.toLowerCase()
+  const hostLower = parsedBase.host.toLowerCase()
+  let protocol: 'openai' | 'anthropic' | 'gemini' = 'openai'
+  if (hostLower === 'generativelanguage.googleapis.com') {
+    protocol = 'gemini'
+  } else if (protoText.includes('anthropic')) {
+    protocol = 'anthropic'
+  } else if (protoText.includes('gemini') || protoText.includes('google')) {
+    protocol = 'gemini'
+  } else if (protoText.includes('openai')) {
+    protocol = 'openai'
+  } else if (apiFormat === 'anthropic_messages') {
+    protocol = 'anthropic'
+  } else if (apiFormat === 'gemini' || apiFormat === 'google' || apiFormat.includes('gemini')) {
+    protocol = 'gemini'
+  }
+
+  const codeLower = snap.code.toLowerCase()
+  const isArk =
+    hostLower.endsWith('volces.com') ||
+    codeLower === 'ark' ||
+    codeLower.startsWith('ark-') ||
+    codeLower.includes('volcengine')
+
+  const disabledModels: string[] = []
+  for (const row of snap.models) {
+    if (row.enabled === false && row.modelId) disabledModels.push(row.modelId)
+  }
+
+  return {
+    providerId: snap.code,
+    providerName: config.name || snap.code,
+    baseUrl,
+    apiFormat,
+    apiKey,
+    protocol,
+    configId: config.id,
+    keyPoolId,
+    keyName,
+    noModels: Boolean(admin.noModels),
+    isArk,
+    disabledModels,
+  }
+}
+
 interface RemoteMagpieRediscoverResult {
   provider: MagpieProviderView
   state: MagpieProvidersState
