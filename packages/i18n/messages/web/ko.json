@@ -15288,29 +15288,6 @@
     "title": "저희에게 연락해 주세요"
   },
   "contractManager": {
-    "actions": {
-      "cancel": "해지"
-    },
-    "cancelDialog": {
-      "cancelText": "취소",
-      "confirmText": "해지 확인",
-      "content": "해지 후 자동 결제되지 않으며, 현재 VIP 혜택은 만료까지 유지됩니다. 해지하시겠습니까?",
-      "title": "자동 갱신 해지"
-    },
-    "chargeStatus": {
-      "failed": "실패",
-      "processing": "처리 중",
-      "success": "성공"
-    },
-    "empty": "자동 갱신 계약 없음",
-    "fields": {
-      "chargeStatus": "결제 상태",
-      "lastCharge": "이전 결제",
-      "nextCharge": "다음 결제",
-      "signedAt": "계약 시간"
-    },
-    "planName": "월간 구독",
-    "title": "계약 관리",
     "status": {
       "active": "활성",
       "pending": "계약 중",
@@ -15844,9 +15821,9 @@
     "webhooks": "Webhook",
     "whCreateSuccess": "Webhook 생성됨",
     "relayKeys": {
-        "copyKeyAria": "API 키 복사",
-        "copySecretAria": "Secret 복사",
-        "copyCredentialAria": "전체 접속 정보 복사",
+      "copyKeyAria": "API 키 복사",
+      "copySecretAria": "Secret 복사",
+      "copyCredentialAria": "전체 접속 정보 복사",
       "scopeChat": "채팅 완료",
       "scopeModels": "모델 목록",
       "scopeEmbeddings": "임베딩",
@@ -16704,21 +16681,7 @@
     "title": "명령 허용 규칙",
     "description": "승인 시 생성되는 명령 접두사 및 네트워크 대상 승인 규칙입니다. 만료 시 자동 해제되며 언제든 취소할 수 있습니다",
     "empty": "허용 규칙이 없습니다",
-    "prefixHeader": "명령 접두사",
-    "createdAtHeader": "생성 시각",
-    "expiresAtHeader": "만료 시각",
-    "neverExpires": "만료 없음",
-    "revoke": "철회",
-    "revokeConfirmTitle": "이 규칙을 철회하시겠습니까?",
-    "revokeConfirmContent": "철회하면 접두사 \"{prefix}\" 명령은 다시 수동 승인이 필요합니다.",
-    "revokeFailed": "철회에 실패했습니다. 다시 시도해 주세요",
-    "loadFailed": "허용 규칙을 불러오지 못했습니다",
-    "refresh": "새로 고침",
-    "scopeAlways": "장기 유효",
-    "scopeSession": "이 세션",
-    "sectionCommands": "명령 접두사",
-    "sectionNetwork": "네트워크 대상",
-    "revokeConfirmContentNetwork": "취소하면 대상 \"{target}\" 접근이 다시 수동 승인을 요구합니다."
+    "revokeConfirmTitle": "이 규칙을 철회하시겠습니까?"
   },
   "editor": {
     "toolApproval": {
@@ -19279,8 +19242,8 @@
       "searchPlaceholder": "보기 검색..."
     },
     "diffReview": {
-        "prevFile": "이전 파일",
-        "nextFile": "다음 파일",
+      "prevFile": "이전 파일",
+      "nextFile": "다음 파일",
       "copyGitApplyUnreadable": "내용을 읽지 못한 파일 {count}개를 건너뛰었습니다",
       "copyGitApply": "git apply 복사",
       "copyGitApplyToast": "git apply 명령을 클립보드에 복사했습니다",
@@ -19448,7 +19411,7 @@
     "emptyInvitees": "초대한 사용자가 없습니다"
   },
   "kbArticleForm": {
-      "removeTagAria": "태그 {tag} 제거",
+    "removeTagAria": "태그 {tag} 제거",
     "articleInfo": "문서 정보",
     "cancel": "취소",
     "categoryLabel": "분류",
@@ -21810,27 +21773,7 @@
   },
   "memoryManager": {
     "title": "장기 기억 관리",
-    "extract": "이 세션에서 추출",
-    "add": "기억 추가",
-    "subtitle": "세션에 걸쳐 축적된 사용자 선호 / 프로젝트 규칙 / 교훈을 지원하며, 유형·중요도 필터링, 수동 추가, 삭제, 중요도 상향을 제공합니다.",
-    "type": "유형",
-    "importance": "중요도",
-    "all": "전체",
-    "totalCount": "총 {count}건",
-    "contentPlaceholder": "기억 내용을 입력하세요. 예: 사용자는 깔끔하고 심플한 다크 테마를 선호함",
-    "cancel": "취소",
-    "save": "저장",
-    "needLogin": "장기 기억을 관리하려면 먼저 로그인하세요(로그인 사용자만 이용 가능)",
-    "extractDone": "추출 완료: {imported}건 가져옴(신규 {added} / 병합 {merged})",
-    "empty": "장기 기억이 없습니다. 우측 상단의 '이 세션에서 추출' 또는 수동 추가를 이용하세요.",
-    "importanceValue": "중요도 {value}",
-    "boostImportance": "중요도 상향",
-    "delete": "삭제",
-    "loading": "로드 중…",
-    "extractFailed": "추출 실패",
-    "addFailed": "추가 실패",
-    "opFailed": "작업 실패",
-    "loadFailed": "장기 기억을 불러오지 못했습니다"
+    "empty": "장기 기억이 없습니다. 우측 상단의 '이 세션에서 추출' 또는 수동 추가를 이용하세요."
   },
   "computerUse": {
     "title": "컴퓨터 사용 콕핏",
@@ -22582,12 +22525,6 @@
     "subtitle": "포괄적인의개발문서및API참조",
     "title": "AI인마음페이스테스트",
     "titleField": "제목"
-  },
-  "notifications": {
-    "daysAgo": "{day}일 전",
-    "hoursAgo": "{hr}시간 전",
-    "justNow": "방금",
-    "minutesAgo": "{min}분 전"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "AI에게 맡기기",
@@ -26032,11 +25969,11 @@
       "showingCount": "{shown} / {total}개 표시 중",
       "refresh": "새로고침",
       "backToTop": "맨 위로",
-      "resetFilters": "필터 초기화"
-    ,
+      "resetFilters": "필터 초기화",
       "searchNoResults": "일치하는 알림이 없습니다",
       "readTitle": "읽음",
-      "searchPlaceholder": "알림 제목이나 내용 검색"},
+      "searchPlaceholder": "알림 제목이나 내용 검색"
+    },
     "profile": {
       "accountInfo": "계정 정보",
       "aiUsage": "AI 사용량 통계",
@@ -27047,11 +26984,6 @@
     "failed": "실패 {n}",
     "title": "하위 에이전트"
   },
-  "chargeStatus": {
-    "success": "성공",
-    "failed": "실패",
-    "processing": "처리 중"
-  },
   "commandArg": {
     "goalFixTs": {
       "label": "테스트 수정",
@@ -27729,7 +27661,6 @@
     "instructor": "강사",
     "rating": "평점",
     "free": "무료",
-    "enrolled": "신청 완료",
     "enroll": "신청",
     "pay": "¥{amount} 구매",
     "lessons": "레슨",
@@ -27960,12 +27891,6 @@
     "cancelled": "취소됨",
     "preempted": "선점됨",
     "quota_exceeded": "할당량 초과"
-  },
-  "cancelDialog": {
-    "title": "자동 갱신 해지",
-    "content": "해지 후에는 더 이상 자동 결제가 이루어지지 않으며, 현재 VIP 혜택은 만료일까지 지속됩니다. 해지하시겠습니까?",
-    "confirmText": "해지 확인",
-    "cancelText": "취소"
   },
   "skillLibrary": {
     "title": "스킬 라이브러리"
@@ -28521,7 +28446,6 @@
     "creator": "만든이",
     "uses": "사용 횟수",
     "rating": "평점",
-    "price": "가격",
     "free": "무료",
     "startChat": "대화 시작"
   },
@@ -28825,12 +28749,7 @@
   },
   "knowledgePlanet": {
     "title": "지식 플래닛",
-    "memberCount": "{count}명의 멤버",
-    "latestNews": "최신 뉴스",
-    "loading": "로딩 중...",
-    "loadFailed": "뉴스 로드 실패",
-    "retry": "재시도",
-    "empty": "뉴스가 없습니다"
+    "retry": "재시도"
   },
   "businessLicense": {
     "title": "회사 정보",
@@ -30321,7 +30240,7 @@
     "examCountStat": "시험 횟수: {count}"
   },
   "eduParent": {
-      "backAria": "뒤로",
+    "backAria": "뒤로",
     "relationshipFather": "아버지",
     "relationshipMother": "어머니",
     "relationshipGuardian": "보호자",
@@ -31011,8 +30930,8 @@
     "view": "보기"
   },
   "eduStudyPlan": {
-      "prevWeek": "이전 주",
-      "nextWeek": "다음 주",
+    "prevWeek": "이전 주",
+    "nextWeek": "다음 주",
     "add": "추가",
     "addFirstItem": "첫 항목 추가",
     "addItem": "항목 추가",
@@ -31242,12 +31161,6 @@
     "retry": "재시도",
     "openExternal": "외부 브라우저에서 열기",
     "idlePlaceholder": "URL을 입력하거나 AI 메시지의 링크를 클릭하여 여세요"
-  },
-  "conversationDetailMode": {
-    "label": "표시 수준",
-    "steps": "단계",
-    "commands": "명령",
-    "narrative": "서술"
   },
   "ambientSuggestions": {
     "title": "다음 단계 제안",
@@ -33917,9 +33830,6 @@
     "loginTitle": "로그인 후 게시",
     "loginHint": "게시하려면 먼저 계정에 로그인하세요"
   },
-  "settingsHub": {
-    "title": "설정"
-  },
   "memberSettings": {
     "title": "환경 설정",
     "saving": "저장 중…",
@@ -34101,36 +34011,7 @@
     "view": "보기"
   },
   "modelsPricing": {
-    "title": "모델 가격",
-    "subtitle": "대화 모델은 입력/출력 토큰 기준(위안 / 백만 토큰)으로 과금되고, 이미지 생성은 장당, 영상은 회당 또는 초당, 회당 대화는 컨텍스트 길이 구간별로 과금됩니다. 벤더별로 묶여 있으며 키워드 검색을 지원합니다.",
-    "searchPlaceholder": "모델 ID 검색 (예: gpt-4, claude-3, deepseek-chat)",
-    "loading": "불러오는 중...",
-    "retry": "다시 시도",
-    "loadError": "모델 가격을 불러오지 못했습니다",
-    "noMatch": "“{keyword}”와 일치하는 모델이 없습니다",
-    "empty": "가격 데이터가 없습니다",
-    "resultsSummary": "가격 항목 {total}개 · 표시 {shown}개",
-    "searchSummary": "“{keyword}” 일치 {total}개 · 표시 {shown}개",
-    "loadMore": "더 불러오기",
-    "shownOfTotal": "{shown} / {total}개 표시",
-    "modelCount": "모델 {count}개",
-    "colModel": "모델 ID",
-    "colInput": "입력가",
-    "colOutput": "출력가",
-    "colCurrency": "통화",
-    "colRegion": "지역 계수",
-    "modePerCall": "회당",
-    "modePerImage": "장당",
-    "modePerVideo": "영상당",
-    "perCallSuffix": "/ 회",
-    "perImageSuffix": "/ 장",
-    "videoSecond": "초",
-    "videoTime": "회",
-    "vendorOther": "기타",
-    "vendorQwen": "Alibaba Qwen",
-    "vendorDoubao": "ByteDance Doubao",
-    "vendorKimi": "Moonshot Kimi",
-    "vendorZhipu": "Zhipu"
+    "retry": "다시 시도"
   },
   "contextHub": {
     "overviewTitle": "컨텍스트",

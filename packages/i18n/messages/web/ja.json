@@ -15288,29 +15288,6 @@
     "title": "お問い合わせ"
   },
   "contractManager": {
-    "actions": {
-      "cancel": "解約"
-    },
-    "cancelDialog": {
-      "cancelText": "キャンセル",
-      "confirmText": "解約を確認",
-      "content": "解約後は自動引き落としされません。現在の VIP 権益は期限まで有効です。解約しますか?",
-      "title": "自動継続を解約"
-    },
-    "chargeStatus": {
-      "failed": "失敗",
-      "processing": "処理中",
-      "success": "成功"
-    },
-    "empty": "自動継続契約なし",
-    "fields": {
-      "chargeStatus": "引き落とし状態",
-      "lastCharge": "前回引き落とし",
-      "nextCharge": "次回引き落とし",
-      "signedAt": "契約日時"
-    },
-    "planName": "月額サブスクリプション",
-    "title": "契約管理",
     "status": {
       "active": "有効",
       "pending": "契約中",
@@ -15844,9 +15821,9 @@
     "webhooks": "Webhook",
     "whCreateSuccess": "Webhook を作成しました",
     "relayKeys": {
-        "copyKeyAria": "APIキーをコピー",
-        "copySecretAria": "Secretをコピー",
-        "copyCredentialAria": "接続情報をまとめてコピー",
+      "copyKeyAria": "APIキーをコピー",
+      "copySecretAria": "Secretをコピー",
+      "copyCredentialAria": "接続情報をまとめてコピー",
       "scopeChat": "チャット補完",
       "scopeModels": "モデル一覧",
       "scopeEmbeddings": "ベクトル",
@@ -16704,21 +16681,7 @@
     "title": "コマンド許可ルール",
     "description": "承認時に生成されるコマンド接頭辞とネットワーク先の許可ルール。期限で自動失効し、いつでも取り消せます",
     "empty": "許可ルールはありません",
-    "prefixHeader": "コマンドプレフィックス",
-    "createdAtHeader": "作成日時",
-    "expiresAtHeader": "失効日時",
-    "neverExpires": "無期限",
-    "revoke": "取り消す",
-    "revokeConfirmTitle": "このルールを取り消しますか?",
-    "revokeConfirmContent": "取り消すと、プレフィックス「{prefix}」のコマンドは再度手動承認が必要になります。",
-    "revokeFailed": "取り消しに失敗しました。再試行してください",
-    "loadFailed": "許可ルールの読み込みに失敗しました",
-    "refresh": "更新",
-    "scopeAlways": "長期有効",
-    "scopeSession": "このセッション",
-    "sectionCommands": "コマンド接頭辞",
-    "sectionNetwork": "ネットワーク先",
-    "revokeConfirmContentNetwork": "取り消すと、「{target}」へのアクセスは再び手動承認が必要になります。"
+    "revokeConfirmTitle": "このルールを取り消しますか?"
   },
   "editor": {
     "toolApproval": {
@@ -19279,8 +19242,8 @@
       "searchPlaceholder": "ビューを検索..."
     },
     "diffReview": {
-        "prevFile": "前のファイル",
-        "nextFile": "次のファイル",
+      "prevFile": "前のファイル",
+      "nextFile": "次のファイル",
       "copyGitApplyUnreadable": "内容を読み込めなかった {count} 件のファイルをスキップしました",
       "copyGitApply": "git apply をコピー",
       "copyGitApplyToast": "git apply コマンドをクリップボードにコピーしました",
@@ -19448,7 +19411,7 @@
     "emptyInvitees": "招待したユーザーがいません"
   },
   "kbArticleForm": {
-      "removeTagAria": "タグ {tag} を削除",
+    "removeTagAria": "タグ {tag} を削除",
     "articleInfo": "記事情報",
     "cancel": "キャンセル",
     "categoryLabel": "カテゴリー",
@@ -21810,27 +21773,7 @@
   },
   "memoryManager": {
     "title": "長期記憶管理",
-    "extract": "このセッションを抽出",
-    "add": "記憶を追加",
-    "subtitle": "セッションをまたいで蓄積するユーザー好み・プロジェクト規約・失敗の教訓。タイプと重要度でフィルタ、手動追加・削除・重要度アップに対応。",
-    "type": "タイプ",
-    "importance": "重要度",
-    "all": "すべて",
-    "totalCount": "全 {count} 件",
-    "contentPlaceholder": "記憶内容を入力してください(例:ユーザーはシンプルで最小限のダークテーマを好む)",
-    "cancel": "キャンセル",
-    "save": "保存",
-    "needLogin": "長期記憶を管理するにはログインしてください(ログイン時のみ)",
-    "extractDone": "抽出完了: {imported} 件をインポート(追加 {added} / 統合 {merged})",
-    "empty": "長期記憶はまだありません。右上の「このセッションを抽出」か手動追加をお試しください",
-    "importanceValue": "重要度 {value}",
-    "boostImportance": "重要度アップ",
-    "delete": "削除",
-    "loading": "読み込み中…",
-    "extractFailed": "抽出に失敗",
-    "addFailed": "追加に失敗",
-    "opFailed": "操作に失敗",
-    "loadFailed": "長期記憶の読み込みに失敗"
+    "empty": "長期記憶はまだありません。右上の「このセッションを抽出」か手動追加をお試しください"
   },
   "computerUse": {
     "title": "Computer Use 可視化コックピット",
@@ -22582,12 +22525,6 @@
     "subtitle": "のなドキュメントとAPIリファレンス",
     "title": "APIテスト",
     "titleField": "タイトル"
-  },
-  "notifications": {
-    "daysAgo": "{day}",
-    "hoursAgo": "{hr}",
-    "justNow": "たった",
-    "minutesAgo": "{min}"
   },
   "oAuthCallbackPage": {
     "aiAssistAction": "AI に任せる",
@@ -26032,11 +25969,11 @@
       "showingCount": "{shown} / {total} 件を表示",
       "refresh": "更新",
       "backToTop": "一番上へ",
-      "resetFilters": "フィルターをリセット"
-    ,
+      "resetFilters": "フィルターをリセット",
       "searchNoResults": "一致する通知はありません",
       "readTitle": "既読",
-      "searchPlaceholder": "通知のタイトルや内容を検索"},
+      "searchPlaceholder": "通知のタイトルや内容を検索"
+    },
     "profile": {
       "accountInfo": "アカウント",
       "aiUsage": "ai せる",
@@ -27047,11 +26984,6 @@
     "failed": "失敗 {n}",
     "title": "サブエージェント"
   },
-  "chargeStatus": {
-    "success": "成功",
-    "failed": "失敗",
-    "processing": "処理中"
-  },
   "commandArg": {
     "goalFixTs": {
       "label": "テスト修正",
@@ -27729,7 +27661,6 @@
     "instructor": "講師",
     "rating": "評価",
     "free": "無料",
-    "enrolled": "登録済み",
     "enroll": "登録",
     "pay": "¥{amount} で購入",
     "lessons": "レッスン",
@@ -27960,12 +27891,6 @@
     "cancelled": "キャンセル済み",
     "preempted": "プリエンプト済み",
     "quota_exceeded": "上限超過"
-  },
-  "cancelDialog": {
-    "title": "自動更新を解約",
-    "content": "解約後は自動引落が停止しますが、現在の VIP 特典は有効期限まで継続されます。解約しますか？",
-    "confirmText": "解約する",
-    "cancelText": "キャンセル"
   },
   "skillLibrary": {
     "title": "スキルライブラリ"
@@ -28521,7 +28446,6 @@
     "creator": "作成者",
     "uses": "利用回数",
     "rating": "評価",
-    "price": "価格",
     "free": "無料",
     "startChat": "会話を開始"
   },
@@ -28825,12 +28749,7 @@
   },
   "knowledgePlanet": {
     "title": "ナレッジプラネット",
-    "memberCount": "{count} 人のメンバー",
-    "latestNews": "最新ニュース",
-    "loading": "読み込み中...",
-    "loadFailed": "ニュースの読み込みに失敗しました",
-    "retry": "再試行",
-    "empty": "ニュースはありません"
+    "retry": "再試行"
   },
   "businessLicense": {
     "title": "会社情報",
@@ -30321,7 +30240,7 @@
     "examCountStat": "試験回数: {count}"
   },
   "eduParent": {
-      "backAria": "戻る",
+    "backAria": "戻る",
     "relationshipFather": "父",
     "relationshipMother": "母",
     "relationshipGuardian": "保護者",
@@ -31011,8 +30930,8 @@
     "view": "表示"
   },
   "eduStudyPlan": {
-      "prevWeek": "前の週",
-      "nextWeek": "次の週",
+    "prevWeek": "前の週",
+    "nextWeek": "次の週",
     "add": "追加",
     "addFirstItem": "最初の項目を追加",
     "addItem": "項目を追加",
@@ -31242,12 +31161,6 @@
     "retry": "再試行",
     "openExternal": "外部ブラウザで開く",
     "idlePlaceholder": "URL を入力するか、AI メッセージ内のリンクをクリックして開いてください"
-  },
-  "conversationDetailMode": {
-    "label": "表示レベル",
-    "steps": "ステップ",
-    "commands": "コマンド",
-    "narrative": "説明文"
   },
   "ambientSuggestions": {
     "title": "次のアクションの候補",
@@ -33917,9 +33830,6 @@
     "loginTitle": "ログインして投稿",
     "loginHint": "投稿する前にアカウントへログインしてください"
   },
-  "settingsHub": {
-    "title": "設定"
-  },
   "memberSettings": {
     "title": "環境設定",
     "saving": "保存中…",
@@ -34101,36 +34011,7 @@
     "view": "見る"
   },
   "modelsPricing": {
-    "title": "モデル料金",
-    "subtitle": "会話モデルは入力/出力トークンで課金（元 / 100万トークン）。画像生成は1枚ごと、動画は1回または1秒ごと、回数課金の会話はコンテキスト長で段階的に課金します。ベンダー別にまとめ、キーワード検索に対応しています。",
-    "searchPlaceholder": "モデル ID を検索（例: gpt-4、claude-3、deepseek-chat）",
-    "loading": "読み込み中...",
-    "retry": "再読み込み",
-    "loadError": "モデル料金の読み込みに失敗しました",
-    "noMatch": "「{keyword}」に一致するモデルはありません",
-    "empty": "料金データがありません",
-    "resultsSummary": "価格項目 {total} 件・表示中 {shown} 件",
-    "searchSummary": "「{keyword}」の一致 {total} 件・表示中 {shown} 件",
-    "loadMore": "さらに読み込む",
-    "shownOfTotal": "{shown} / {total} 件を表示",
-    "modelCount": "{count} 件のモデル",
-    "colModel": "モデル ID",
-    "colInput": "入力料金",
-    "colOutput": "出力料金",
-    "colCurrency": "通貨",
-    "colRegion": "地域係数",
-    "modePerCall": "1回ごと",
-    "modePerImage": "1枚ごと",
-    "modePerVideo": "動画ごと",
-    "perCallSuffix": "/ 回",
-    "perImageSuffix": "/ 枚",
-    "videoSecond": "秒",
-    "videoTime": "回",
-    "vendorOther": "その他",
-    "vendorQwen": "Alibaba Qwen",
-    "vendorDoubao": "ByteDance Doubao",
-    "vendorKimi": "Moonshot Kimi",
-    "vendorZhipu": "Zhipu"
+    "retry": "再読み込み"
   },
   "contextHub": {
     "overviewTitle": "コンテキスト",
