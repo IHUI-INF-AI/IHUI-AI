@@ -6,11 +6,13 @@ import { useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { Button, Tappable } from '@ihui/ui-native'
 import { useNewsAsk } from '@ihui/shared/hooks/use-news-ask'
+import type { TFunction } from '../types'
 import { ErrorState } from '../components/ScreenStates'
 import { getTokens } from '../theme/tokens'
 import { createNewsAnswerCardStyles } from './news/news-answer-card-styles'
 
 interface Props {
+  t: TFunction
   /** 已生效搜索词(与 Web 共用同一份 useNewsAsk) */
   query: string
   colorScheme?: 'light' | 'dark'
@@ -24,24 +26,24 @@ interface Props {
  * 搜索态出现在资讯流头部;取数/综述/引用/追问全部来自共享 useNewsAsk → GET /news/ask,
  * 与 Web NewsAnswerCard 同一真相源,端内只负责原生呈现。
  */
-export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, onAsk }: Props) {
+export function NewsAnswerCard({ t, query, colorScheme = 'light', onOpenArticle, onAsk }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsAnswerCardStyles(tk), [tk])
   const { data, isLoading, error, retry } = useNewsAsk(query)
 
   return (
-    <View style={styles.card} accessibilityLabel="情报直答">
+    <View style={styles.card} accessibilityLabel={t('newsDesk.answerTitle')}>
       <View style={styles.headRow}>
-        <Text style={styles.badge}>情报直答</Text>
-        <Text style={styles.hint}>站内资讯自动汇总 · 附原文</Text>
+        <Text style={styles.badge}>{t('newsDesk.answerTitle')}</Text>
+        <Text style={styles.hint}>{t('newsDesk.answerHint')}</Text>
       </View>
 
       {isLoading ? (
-        <Text style={styles.loading}>正在检索站内资讯…</Text>
+        <Text style={styles.loading}>{t('newsDesk.answerLoading')}</Text>
       ) : error ? (
         <ErrorState
           dense
-          message="情报直答暂时不可用，下方普通结果仍可查看。"
+          message={t('newsDesk.answerError')}
           onRetry={retry}
           colorScheme={colorScheme}
         />
@@ -62,12 +64,12 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, on
           {data.bullets.length > 0 ? (
             <>
               <View style={styles.topicRow}>
-                <Text style={styles.topicChip}>覆盖 {data.stats.sourceCount} 个信源</Text>
+                <Text style={styles.topicChip}>{t('newsDesk.answerSources', { count: data.stats.sourceCount })}</Text>
                 {data.stats.topicCount > 0 ? (
-                  <Text style={styles.topicChip}>{data.stats.topicCount} 个主题</Text>
+                  <Text style={styles.topicChip}>{t('newsDesk.answerTopics', { count: data.stats.topicCount })}</Text>
                 ) : null}
                 {data.stats.avgScore !== null ? (
-                  <Text style={styles.topicChip}>平均 AI 评分 {data.stats.avgScore}</Text>
+                  <Text style={styles.topicChip}>{t('newsDesk.answerAvgScore', { score: data.stats.avgScore })}</Text>
                 ) : null}
               </View>
               <View style={styles.bullets}>
@@ -75,7 +77,7 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, on
                   <Tappable
                     key={bullet.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`查看来源：${bullet.title}`}
+                    accessibilityLabel={t('newsDesk.answerViewSource', { title: bullet.title })}
                     onPress={() => onOpenArticle?.(bullet.id)}
                     style={styles.bullet}
                   >
@@ -92,7 +94,7 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, on
                       <Text style={styles.bulletMeta} numberOfLines={1}>
                         {[
                           bullet.sourceName,
-                          bullet.aiScore !== null ? `AI 评分 ${bullet.aiScore}` : null,
+                          bullet.aiScore !== null ? t('newsDesk.answerAiScore', { score: bullet.aiScore }) : null,
                         ]
                           .filter(Boolean)
                           .join(' · ')}
@@ -104,19 +106,19 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, on
             </>
           ) : (
             <Text style={styles.emptyHint}>
-              换个更短的公司名、模型名或事件关键词试试，例如「OpenAI」「Gemini」「智能体」。
+              {t('newsDesk.answerEmptyHint')}
             </Text>
           )}
 
           {data.followUps.length > 0 ? (
             <View style={styles.topicRow}>
-              <Text style={styles.hint}>继续追问</Text>
+              <Text style={styles.hint}>{t('newsDesk.answerFollowUp')}</Text>
               {data.followUps.map((followUp) => (
                 <Tappable
                   key={followUp.query}
                   disabled={!onAsk}
                   accessibilityRole="button"
-                  accessibilityLabel={`继续追问：${followUp.label}`}
+                  accessibilityLabel={t('newsDesk.answerFollowUpAria', { label: followUp.label })}
                   onPress={() => onAsk?.(followUp.query)}
                   style={styles.followUpChip}
                 >
@@ -127,9 +129,9 @@ export function NewsAnswerCard({ query, colorScheme = 'light', onOpenArticle, on
           ) : null}
 
           <View style={styles.footerRow}>
-            <Text style={styles.footnote}>仅引用站内已发布标题与摘要，请点来源核对原文</Text>
+            <Text style={styles.footnote}>{t('newsDesk.answerFootnote')}</Text>
             <Button variant="tertiary" size="mini" onPress={retry}>
-              <Text style={styles.actionText}>刷新直答</Text>
+              <Text style={styles.actionText}>{t('newsDesk.answerRefresh')}</Text>
             </Button>
           </View>
         </>

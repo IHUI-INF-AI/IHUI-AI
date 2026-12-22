@@ -537,6 +537,7 @@ export default function NewsScreenWrapper() {
       {!feed.search.trim() ? (
         <View style={styles.trendWrap}>
           <NewsTrendPanel
+            t={t}
             colorScheme={resolvedTheme}
             onSelectTopic={(slug) => {
               setDeskView('feed')
@@ -548,6 +549,7 @@ export default function NewsScreenWrapper() {
       {feed.search.trim() ? (
         <View style={styles.answerCardWrap}>
           <NewsAnswerCard
+            t={t}
             query={feed.search}
             colorScheme={resolvedTheme}
             onOpenArticle={handleOpenArticle}
@@ -655,6 +657,7 @@ export default function NewsScreenWrapper() {
             ]}
           >
             <NewsStoriesBoard
+              t={t}
               colorScheme={resolvedTheme}
               header={deskHeader}
               onOpenArticle={handleOpenArticle}

@@ -7,10 +7,12 @@ import { Text, View } from 'react-native'
 import { OptionChip } from '@ihui/ui-native'
 import { useNewsTrends } from '@ihui/shared/hooks/use-news-trends'
 import { NEWS_TREND_RANGES, type NewsTrendRange } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsTrendPanelStyles } from './news-trend-panel-styles'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   /** 点击升温主题直接筛选资讯流（与 Web NewsTrendCard 同口径） */
   onSelectTopic?: (slug: string) => void
@@ -20,7 +22,7 @@ interface Props {
  * RN 版「7 日情报脉搏」（2026-12-20）：
  * 与 Web NewsTrendCard 共用 useNewsTrends → GET /news/trends，只负责原生呈现。
  */
-export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) {
+export function NewsTrendPanel({ t, colorScheme = 'light', onSelectTopic }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsTrendPanelStyles(tk), [tk])
   const [days, setDays] = useState<NewsTrendRange>(7)
@@ -29,9 +31,9 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
   if (error) return null
   if (isLoading && data.total === 0) {
     return (
-      <View style={styles.card} accessibilityLabel={`${days} 日情报脉搏`}>
-        <Text style={styles.title}>{days} 日情报脉搏</Text>
-        <Text style={styles.muted}>正在汇总近 {days} 日趋势…</Text>
+      <View style={styles.card} accessibilityLabel={t('newsTrend.title', { days })}>
+        <Text style={styles.title}>{t('newsTrend.title', { days })}</Text>
+        <Text style={styles.muted}>{t('newsTrend.loading', { days })}</Text>
       </View>
     )
   }
@@ -43,11 +45,11 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
   const changeText =
     change === null
       ? data.previousTotal === 0
-        ? `${days} 日前期暂无对比数据`
-        : `较前 ${days} 日持平`
+        ? t('newsTrend.compareNone', { days })
+        : t('newsTrend.compareFlat', { days })
       : change === 0
-        ? `较前 ${days} 日持平`
-        : `较前 ${days} 日 ${change > 0 ? '+' : ''}${change}%`
+        ? t('newsTrend.compareFlat', { days })
+        : t('newsTrend.compareDelta', { days, delta: `${change > 0 ? '+' : ''}${change}` })
   const sourcesText = data.topSources
     .slice(0, 3)
     .map((source) => `${source.name} ${source.count}`)
@@ -55,9 +57,9 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
   const labelStep = days === 7 ? 1 : days === 14 ? 2 : 5
 
   return (
-    <View style={styles.card} accessibilityLabel={`${days} 日情报脉搏`}>
+    <View style={styles.card} accessibilityLabel={t('newsTrend.title', { days })}>
       <View style={styles.headRow}>
-        <Text style={styles.title}>{days} 日情报脉搏</Text>
+        <Text style={styles.title}>{t('newsTrend.title', { days })}</Text>
         <View style={styles.rangeRow} accessibilityRole="tablist">
           {NEWS_TREND_RANGES.map((range) => {
             const active = days === range
@@ -67,8 +69,8 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
                 selected={active}
                 role="tab"
                 variant="soft"
-                label={`${range} 日`}
-                accessibilityLabel={`${range} 日趋势`}
+                label={t('newsTrend.rangeDays', { days: range })}
+                accessibilityLabel={t('newsTrend.title', { days: range })}
                 onPress={() => setDays(range)}
               />
             )
@@ -88,8 +90,14 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
         </Text>
       </View>
       <Text style={styles.muted}>
-        近 {days} 日入库 {data.total} 条 · {data.activeSources} 个活跃信源
-        {data.avgScore !== null ? ` · 平均 AI 评分 ${data.avgScore}` : ''}
+        {data.avgScore !== null
+          ? t('newsTrend.summaryWithScore', {
+              days,
+              total: data.total,
+              sources: data.activeSources,
+              score: data.avgScore,
+            })
+          : t('newsTrend.summary', { days, total: data.total, sources: data.activeSources })}
       </Text>
 
       <View style={styles.chart}>
@@ -101,7 +109,7 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
             <View
               key={day.date}
               style={styles.dayCol}
-              accessibilityLabel={`${day.date} 入库 ${day.total} 条`}
+              accessibilityLabel={t('newsTrend.tooltip', { date: day.date, total: day.total })}
             >
               <Text style={styles.dayCount}>
                 {showCount && day.total > 0 ? day.total : '\u00a0'}
@@ -121,7 +129,7 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
 
       {data.topTopics.length > 0 ? (
         <View style={styles.topics}>
-          <Text style={styles.sectionLabel}>{hasBaseline ? '升温主题' : '热门主题'}</Text>
+          <Text style={styles.sectionLabel}>{hasBaseline ? t('newsTrend.risingTopics') : t('newsTrend.hotTopics')}</Text>
           <View style={styles.topicRow}>
             {data.topTopics.slice(0, 6).map((topic) => (
               <OptionChip
@@ -131,7 +139,7 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
                 variant="soft"
                 inactiveSurface="muted"
                 label={`${topic.label} ${topic.count}${hasBaseline && topic.delta > 0 ? ` ↑${topic.delta}` : ''}`}
-                accessibilityLabel={`筛选主题：${topic.label}`}
+                accessibilityLabel={t('newsTrend.filterTopicAria', { topic: topic.label })}
                 onPress={() => onSelectTopic?.(topic.slug)}
               />
             ))}
@@ -140,7 +148,10 @@ export function NewsTrendPanel({ colorScheme = 'light', onSelectTopic }: Props) 
       ) : null}
 
       <Text style={styles.muted} numberOfLines={1}>
-        {sourcesText ? `活跃信源：${sourcesText}` : '暂无信源数据'} · 精选 {data.selectedCount} 条
+        {sourcesText
+          ? t('newsTrend.activeSourcesList', { list: sourcesText })
+          : t('newsTrend.noSources')}{' '}
+        · {t('newsTrend.selectedCount', { count: data.selectedCount })}
       </Text>
     </View>
   )
