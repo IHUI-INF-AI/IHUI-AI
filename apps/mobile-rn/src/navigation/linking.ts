@@ -143,6 +143,9 @@ export const linking: LinkingOptions<RootStackParamList> = {
       AgreementByType: 'agreement/:type',
       // 个人号池:路径与 web 端 /account-pool 逐字一致(三端同一组用户态端点,URL 也对齐)
       AccountPool: 'account-pool',
+      // 总管「我的任务」:RN 独有屏(Web 侧是 /master?view=tasks),补一条深链让外部/QA 一步直达。
+      // 必须写进手写段:该屏不在 Web 路由契约里,生成器不会产出它。
+      MasterTasks: 'master/tasks',
       // 登录/注册
       Login: 'login',
       Register: 'register',
