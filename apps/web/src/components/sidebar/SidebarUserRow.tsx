@@ -486,9 +486,9 @@ export function SidebarUserRow({
     CONTENT_WIDTH_OPTIONS.find((o) => o.value === appearance.contentWidth)?.labelKey ??
     'widthStandard'
 
-  // 未读数字角标文案单源(2026-12-22 李总定档:头像右上角显示真实未读数,最多 99+ 封顶):
+  // 未读数字角标文案单源(2026-12-22 李总定档:头像右上角显示真实未读数,超过 999 显示 999+):
   // 头像角标与站内消息菜单项 trailing 共用,避免两处封顶口径漂移。
-  const unreadBadgeText = unreadCount > 99 ? '99+' : unreadCount
+  const unreadBadgeText = unreadCount > 999 ? '999+' : unreadCount
   // 工具项(2026-09-21 迁入):站内消息(未读徽标 + 二级菜单预览)/ 显示货币 / 下载客户端。
   // 2026-11-27 用户要求按分组式头像菜单整理:语言/明暗不再单列,统一收进「外观」子菜单。
   const messagesItem: DropdownItem = {
@@ -946,7 +946,7 @@ export function SidebarUserRow({
           size="xs"
         />
         {/* 未读数字角标(2026-12-22 李总定档):把原来的无数字红点换成真实未读消息数,
-            最多 99+ 封顶;通知入口统一收口头像菜单后,这里是全局唯一常驻未读提示 */}
+            超过 999 显示 999+;通知入口统一收口头像菜单后,这里是全局唯一常驻未读提示 */}
         {unreadCount > 0 && (
           <span
             aria-hidden="true"

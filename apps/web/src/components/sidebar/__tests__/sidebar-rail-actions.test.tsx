@@ -91,11 +91,11 @@ describe('SidebarRailActions', () => {
     expect(screen.getByText('14')).toBeTruthy()
   })
 
-  it('⑥ 通知入口收敛到头像菜单:保留服务端真未读数字并 99+ 封顶,折叠条不再挂无数字小红点', () => {
+  it('⑥ 通知入口收敛到头像菜单:保留服务端真未读数字并超过 999 显示 999+,折叠条不再挂无数字小红点', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('const messagesItem: DropdownItem = {')
     expect(src).toContain("key: 'messages'")
-    expect(src).toContain("const unreadBadgeText = unreadCount > 99 ? '99+' : unreadCount")
+    expect(src).toContain("const unreadBadgeText = unreadCount > 999 ? '999+' : unreadCount")
     expect(src).toContain('messagesViewAll')
     expect(src).not.toContain('h-1.5 w-1.5 rounded-full bg-red-500')
   })
@@ -106,7 +106,7 @@ describe('SidebarRailActions', () => {
     expect(topbar).not.toContain('topbar-notification-bell')
   })
 
-  it('⑧ 头像右上角显示真实未读消息数,最多 99+ 封顶(不再是无数字红点)', () => {
+  it('⑧ 头像右上角显示真实未读消息数,超过 999 显示 999+(不再是无数字红点)', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('data-testid="sidebar-avatar-unread-badge"')
     expect(src).toContain('{unreadBadgeText}')
