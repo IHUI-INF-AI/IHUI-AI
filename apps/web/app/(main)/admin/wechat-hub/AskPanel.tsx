@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, MessageCircleQuestion, Search } from 'lucide-react'
@@ -77,7 +77,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
     onError: (e) => {
       setResult(null)
       setSqlResult(null)
-      setError(errorMessageOr(e, '问聊天记录失败'))
+      setError(toFriendlyOr(e, '问聊天记录失败'))
       setRowsOpen(false)
       setCopiedKey(null)
       setCopyError(null)
@@ -98,7 +98,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
     onError: (e) => {
       setSqlResult(null)
       setResult(null)
-      setError(errorMessageOr(e, '生成查询失败'))
+      setError(toFriendlyOr(e, '生成查询失败'))
       setRowsOpen(false)
       setCopiedKey(null)
       setCopyError(null)

@@ -4,7 +4,6 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
@@ -105,7 +104,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
 import type { AiModelData, ChatModelType } from '@ihui/types'
-import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES, toFriendlyOr } from '@ihui/shared/utils'
 import { AI_MARKING_QUICK_PROMPT } from '@ihui/shared/constants/edu-marking-quick-prompt'
 import { BOTTOM_ACTION_BAR_CHIP_FONT_PX } from '@ihui/shared/ui/bottom-action-bar-spec'
 import { formatZhihui } from '@ihui/shared/utils/format'
@@ -1375,7 +1374,7 @@ export function HomeScreen() {
         showToast('info', res.error ?? t('home.firstRewardDup'))
       }
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       showToast('error', detail.trim() ? toUserFriendlyMessage(e) : t('home.claimRetry'))
     }
   }

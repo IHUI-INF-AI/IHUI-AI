@@ -11,7 +11,7 @@
  * 因为这些情况的修法完全不同——端口没开、密钥不对、账号没配桥地址。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { wechatHubApi } from './wechat-hub-api'
@@ -87,7 +87,7 @@ export default function BridgeStatusCard({ accountId }: { accountId: string }) {
         ) : null}
         {query.isError ? (
           <p className="font-[weight:inherit] text-label text-red-600 dark:text-red-400">
-            {errorMessageOr(query.error, '探测失败')}
+            {toFriendlyOr(query.error, '探测失败')}
           </p>
         ) : null}
       </CardContent>

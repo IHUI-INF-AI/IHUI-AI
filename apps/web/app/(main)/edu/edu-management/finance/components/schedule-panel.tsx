@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -139,7 +139,7 @@ export function SchedulePanel({ enrollments }: { enrollments: SchedulePanelRoste
         }),
       )
     } catch (err) {
-      toast.error(errorMessageOr(err, t('scheduleGenerateFailed')))
+      toast.error(toFriendlyOr(err, t('scheduleGenerateFailed')))
     } finally {
       setBusy(false)
     }

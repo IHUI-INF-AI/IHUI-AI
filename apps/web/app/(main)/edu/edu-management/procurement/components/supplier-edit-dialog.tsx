@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -119,7 +119,7 @@ export function SupplierEditDialog({
       qc.invalidateQueries({ queryKey: [OPT_KEY] })
       onOpenChange(false)
     } catch (e) {
-      toast.error(errorMessageOr(e, t('toast.saveFailed')))
+      toast.error(toFriendlyOr(e, t('toast.saveFailed')))
     } finally {
       setSaving(false)
     }

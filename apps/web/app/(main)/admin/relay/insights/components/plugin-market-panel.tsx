@@ -3,13 +3,12 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Store } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { PluginInstalledRow, type InstalledPluginItem } from './plugin-installed-row'
 
 interface MarketItem {
@@ -81,7 +80,7 @@ export function PluginMarketPanel() {
       if (!r.success) throw apiFailureToError(r)
       return true
     } catch (e) {
-      setErr(errorMessageOr(e, String(e)))
+      setErr(toFriendlyOr(e, String(e)))
       return false
     } finally {
       setBusy('')
@@ -129,7 +128,7 @@ export function PluginMarketPanel() {
       setNotice(`已刷新社区插件列表（${r.data.items.length} 个）`)
       await market.refetch()
     } catch (e) {
-      setErr(errorMessageOr(e, String(e)))
+      setErr(toFriendlyOr(e, String(e)))
     } finally {
       setBusy('')
     }

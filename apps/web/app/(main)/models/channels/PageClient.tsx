@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -228,7 +228,7 @@ export default function PageClient() {
             </div>
           ) : isError ? (
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
-              <p className="text-body text-destructive">{errorMessageOr(error, '加载失败')}</p>
+              <p className="text-body text-destructive">{toFriendlyOr(error, '加载失败')}</p>
               <Button variant="outline" size="sm" onClick={() => refetch()}>
                 重试
               </Button>

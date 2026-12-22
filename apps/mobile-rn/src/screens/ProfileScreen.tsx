@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { toDrawerConversationItem } from '../lib/conversation-drawer-item'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -80,13 +79,7 @@ import {
   type AuthUser,
   type UserStatistics,
 } from '@ihui/api-client'
-import {
-  apiFailureToText,
-  toUserFriendlyMessage,
-  toFriendlyOr,
-  plainTitleText,
-  DEFAULT_CONVERSATION_TITLE,
-} from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr, plainTitleText, DEFAULT_CONVERSATION_TITLE } from '@ihui/shared/utils'
 import { formatDate } from '@ihui/shared/utils/date-utils'
 import { useAuth } from '../context/AuthContext'
 import { rnAuthStore } from '../stores/auth-store'
@@ -614,7 +607,7 @@ export function ProfileScreen() {
         showFloat(t('profile.subNoneNow'), 'info')
       }
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       showFloat(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'), 'warning')
     }
   }
@@ -1113,7 +1106,7 @@ function EditProfileModal({
       }
       setAvatarHint(t('profile.avatarUpdated'))
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       setAvatarHint(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setAvatarUpdating(false)
@@ -1137,7 +1130,7 @@ function EditProfileModal({
       }
       onSaved()
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       setSaveError(detail.trim() ? toUserFriendlyMessage(e) : t('profile.netRetry'))
     } finally {
       setSaving(false)

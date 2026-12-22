@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /** 教务相关 9 个后台页的原生实现（答题卡 / 在线考试 / 编程题 / 班级成员 / 章节 / 付费配置 / 题库 / 学生与教师详情）。 */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages';
+;
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { apiJson } from './admin-api-json.js';
 
 import { useCallback, useEffect, useState } from 'react';
@@ -20,7 +21,6 @@ import { rnSpacing } from '@ihui/design-tokens';
 import { OptionChip } from '@ihui/ui-native';
 
 import { ActionButton, ActionRow, CardBox, FieldLine, InputInline, LabeledInput, LoadingLine, Notice, PageTitle, SegChips, asList, fmtDate, str, useAdminUi, type AdminPageProps } from './admin-extra-ui';
-
 
 type Row = Record<string, unknown>
 
@@ -51,7 +51,7 @@ export function AdminAnswerCard({ colorScheme }: AdminPageProps) {
       setTotal(data?.total ?? data?.list?.length ?? 0)
       setPage(nextPage)
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
       setRows([])
     } finally {
       setLoading(false)
@@ -197,7 +197,7 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
       setExams(list)
       setSelectedId((prev) => prev || list[0]?.id || '')
     } catch (e) {
-      setError(errorMessageOr(e, '加载试卷失败'))
+      setError(toFriendlyOr(e, '加载试卷失败'))
       setExams([])
     } finally {
       setLoading(false)
@@ -226,7 +226,7 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
         setRemaining(null)
         if (auto) setError('答题时间已到，系统已自动交卷')
       } catch (e) {
-        setError(errorMessageOr(e, '交卷失败'))
+        setError(toFriendlyOr(e, '交卷失败'))
       } finally {
         setBusy('')
       }
@@ -272,7 +272,7 @@ export function AdminAnswerOnline({ colorScheme }: AdminPageProps) {
       const mins = Number(paper?.duration)
       setRemaining(Number.isFinite(mins) && mins > 0 ? Math.round(mins * 60) : null)
     } catch (e) {
-      setError(errorMessageOr(e, '开始考试失败'))
+      setError(toFriendlyOr(e, '开始考试失败'))
     } finally {
       setBusy('')
     }
@@ -438,7 +438,7 @@ export function AdminAnswerProgramming({ colorScheme }: AdminPageProps) {
       setExams(list)
       setSelectedId((prev) => prev || list[0]?.id || '')
     } catch (e) {
-      setError(errorMessageOr(e, '加载试卷失败'))
+      setError(toFriendlyOr(e, '加载试卷失败'))
     } finally {
       setLoading(false)
     }
@@ -466,7 +466,7 @@ export function AdminAnswerProgramming({ colorScheme }: AdminPageProps) {
       if (!sid) throw new Error('未拿到答题记录 ID')
       setRecordId(sid)
     } catch (e) {
-      setError(errorMessageOr(e, '开始失败'))
+      setError(toFriendlyOr(e, '开始失败'))
     } finally {
       setBusy('')
     }
@@ -484,7 +484,7 @@ export function AdminAnswerProgramming({ colorScheme }: AdminPageProps) {
       setPassed(Boolean(data.pass))
       setOutput(str(data.output ?? ''))
     } catch (e) {
-      setError(errorMessageOr(e, '运行失败'))
+      setError(toFriendlyOr(e, '运行失败'))
     } finally {
       setBusy('')
     }
@@ -501,7 +501,7 @@ export function AdminAnswerProgramming({ colorScheme }: AdminPageProps) {
       if (!res.success) throw new Error(res.error || '交卷失败')
       setOutput('提交成功')
     } catch (e) {
-      setError(errorMessageOr(e, '交卷失败'))
+      setError(toFriendlyOr(e, '交卷失败'))
     } finally {
       setBusy('')
     }
@@ -596,7 +596,7 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
       )
       setMembers(taskBox(data))
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
       setMembers([])
     } finally {
       setLoading(false)
@@ -618,7 +618,7 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
       setOkText('成员已添加')
       await load()
     } catch (e) {
-      setError(errorMessageOr(e, '添加失败'))
+      setError(toFriendlyOr(e, '添加失败'))
     } finally {
       setBusy('')
     }
@@ -636,7 +636,7 @@ export function AdminClassMembers({ colorScheme, params, query }: AdminPageProps
       setOkText('成员已移除')
       await load()
     } catch (e) {
-      setError(errorMessageOr(e, '移除失败'))
+      setError(toFriendlyOr(e, '移除失败'))
     } finally {
       setBusy('')
     }
@@ -750,7 +750,7 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
       setLessons(list.filter((l) => l.id))
       setLessonId((prev) => prev || list[0]?.id || '')
     } catch (e) {
-      setError(errorMessageOr(e, '加载课程失败'))
+      setError(toFriendlyOr(e, '加载课程失败'))
     } finally {
       setLoadingLessons(false)
     }
@@ -766,7 +766,7 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
       const box = data as { chapters?: unknown } | null
       setChapters((asList(box?.chapters ?? data) as ChapterRow[]) ?? [])
     } catch (e) {
-      setError(errorMessageOr(e, '加载章节失败'))
+      setError(toFriendlyOr(e, '加载章节失败'))
       setChapters([])
     } finally {
       setLoading(false)
@@ -804,7 +804,7 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
       resetForm()
       await loadChapters()
     } catch (e) {
-      setError(errorMessageOr(e, '保存失败'))
+      setError(toFriendlyOr(e, '保存失败'))
     } finally {
       setBusy('')
     }
@@ -821,7 +821,7 @@ export function AdminCourseChapters({ colorScheme, params, query }: AdminPagePro
       setOkText('章节已删除')
       await loadChapters()
     } catch (e) {
-      setError(errorMessageOr(e, '删除失败'))
+      setError(toFriendlyOr(e, '删除失败'))
     } finally {
       setBusy('')
     }
@@ -957,7 +957,7 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
         setTotal(box?.total ?? list.length)
         setPage(nextPage)
       } catch (e) {
-        setError(errorMessageOr(e, '加载失败'))
+        setError(toFriendlyOr(e, '加载失败'))
         setRows([])
       } finally {
         setLoading(false)
@@ -1003,7 +1003,7 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
       resetForm()
       await load(1)
     } catch (e) {
-      setError(errorMessageOr(e, '保存失败'))
+      setError(toFriendlyOr(e, '保存失败'))
     } finally {
       setBusy('')
     }
@@ -1017,7 +1017,7 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
       setOkText('已删除')
       await load(page)
     } catch (e) {
-      setError(errorMessageOr(e, '删除失败'))
+      setError(toFriendlyOr(e, '删除失败'))
     } finally {
       setBusy('')
     }
@@ -1142,10 +1142,6 @@ export function AdminCoursePay({ colorScheme }: AdminPageProps) {
 
 /* ==================== 题库管理 ==================== */
 
-
-
-
-
 /* ==================== 学生 / 教师详情 ==================== */
 
 function AdminUserDetail({
@@ -1170,7 +1166,7 @@ function AdminUserDetail({
       const box = data as { user?: Row } | null
       setUser(box?.user ?? (data as Row))
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
       setUser(null)
     } finally {
       setLoading(false)

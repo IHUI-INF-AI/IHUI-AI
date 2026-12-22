@@ -12,13 +12,13 @@
  * 以 AdminConsoleScreen 的 page 段内嵌面板形态呈现（不新开路由、不内嵌网页）；
  * 读/写端点、请求体与 Web 详情页逐项同源。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens } from '@ihui/rn-app'
 import { STROKE_WIDTH, FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
-import { formatMoney } from '@ihui/shared/utils'
+import { formatMoney, toFriendlyOr } from '@ihui/shared/utils'
 import { fmtYuan } from '../utils/format-yuan'
 import { Button, Input, cardSurfaceRaised } from '@ihui/ui-native'
 import { AdminApprovalDetail } from './AdminApprovalDetail'
@@ -147,7 +147,7 @@ function LegacyAdminActionDetail({
         setRecords(res.data.auditRecords ?? [])
       }
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
       setRow(null)
     } finally {
       setLoading(false)
@@ -175,7 +175,7 @@ function LegacyAdminActionDetail({
         await load()
         onChanged?.()
       } catch (e) {
-        setActionError(errorMessageOr(e, '操作失败'))
+        setActionError(toFriendlyOr(e, '操作失败'))
       } finally {
         setBusy('')
       }
@@ -196,7 +196,7 @@ function LegacyAdminActionDetail({
       onChanged?.()
       onBack()
     } catch (e) {
-      setActionError(errorMessageOr(e, '删除失败'))
+      setActionError(toFriendlyOr(e, '删除失败'))
     } finally {
       setBusy('')
     }

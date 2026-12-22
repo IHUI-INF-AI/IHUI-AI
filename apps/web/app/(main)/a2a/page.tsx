@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import { TASK_EXECUTION_STATUSES, type TaskExecutionStatus } from '@ihui/types'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -119,7 +119,7 @@ function parseTaskInput(raw: string): Record<string, unknown> | undefined {
   try {
     parsed = JSON.parse(trimmed)
   } catch (e) {
-    throw new Error(errorMessageOr(e, 'JSON 解析失败'))
+    throw new Error(toFriendlyOr(e, 'JSON 解析失败'))
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new Error('JSON 必须为对象')

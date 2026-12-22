@@ -4,7 +4,6 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -17,7 +16,7 @@ import { ConfirmDialog, Tooltip } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { formatLetterTime } from './helpers'
 import type { LetterListData, PrivateLetter } from './types'
-import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { ErrorState } from '@/components/common/ErrorState'
 import { Empty } from '@/components/common'
 import { IconDeleteButton } from '@/components/common/row-delete-button'
@@ -93,7 +92,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'list', memberId] })
       await queryClient.invalidateQueries({ queryKey: ['private-letters', 'members'] })
     } catch (e) {
-      setSendError(errorMessageOr(e, t('sendFailed')))
+      setSendError(toFriendlyOr(e, t('sendFailed')))
     } finally {
       setSending(false)
     }
@@ -118,7 +117,7 @@ export function ChatWindow({ memberId, memberName, onBack }: ChatWindowProps) {
       setDeleteTarget(null)
       toast.success(t('deleteSuccess'))
     } catch (e) {
-      toast.error(errorMessageOr(e, t('deleteFailed')))
+      toast.error(toFriendlyOr(e, t('deleteFailed')))
       setDeleteTarget(null)
     } finally {
       setDeletingId(null)

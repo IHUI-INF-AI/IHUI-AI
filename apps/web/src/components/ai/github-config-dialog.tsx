@@ -4,7 +4,6 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -13,7 +12,7 @@ import { toast } from '@/components/common'
 import { Modal } from '@/components/feedback'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useAiPanelStore } from '@/stores/ai-panel'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toFriendlyOr } from '@ihui/shared/utils'
 import { copyTextToClipboard } from '@/lib/clipboard'
 import { PasswordInput } from '@/components/ui/password-input'
 import {
@@ -107,7 +106,7 @@ export function GithubConfigDialog() {
       setPhase('auth')
       setPolling(true)
     } catch (e) {
-      toast.error(errorMessageOr(e, t('authFail')))
+      toast.error(toFriendlyOr(e, t('authFail')))
     } finally {
       setBusy(null)
     }
@@ -165,7 +164,7 @@ export function GithubConfigDialog() {
         }
       } catch (e) {
         if (cancelled) return
-        toast.error(errorMessageOr(e, t('authFail')))
+        toast.error(toFriendlyOr(e, t('authFail')))
         stopAuth()
       }
     }
@@ -213,7 +212,7 @@ export function GithubConfigDialog() {
       closeGithubConfig()
       refresh()
     } catch (e) {
-      toast.error(errorMessageOr(e, t('tokenSaveFailed')))
+      toast.error(toFriendlyOr(e, t('tokenSaveFailed')))
     } finally {
       setBusy(null)
     }
@@ -228,7 +227,7 @@ export function GithubConfigDialog() {
       toast.success(t('tokenCleared'))
       refresh()
     } catch (e) {
-      toast.error(errorMessageOr(e, t('tokenCleared')))
+      toast.error(toFriendlyOr(e, t('tokenCleared')))
     } finally {
       setBusy(null)
     }

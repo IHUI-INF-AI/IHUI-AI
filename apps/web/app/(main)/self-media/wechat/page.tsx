@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -154,7 +154,7 @@ export default function WechatPage() {
         setResult({ ok: false, error: r.error || 'request failed' })
       }
     } catch (e) {
-      setResult({ ok: false, error: errorMessageOr(e, 'network error') })
+      setResult({ ok: false, error: toFriendlyOr(e, 'network error') })
     } finally {
       setRunning(null)
     }
@@ -200,7 +200,7 @@ export default function WechatPage() {
       setResult(r3.success ? r3.data : { ok: false, error: r3.error })
       if (r3.success && r3.data.ok) void loadHistory()
     } catch (e) {
-      setResult({ ok: false, error: errorMessageOr(e, 'network error') })
+      setResult({ ok: false, error: toFriendlyOr(e, 'network error') })
     } finally {
       setRunning(null)
     }

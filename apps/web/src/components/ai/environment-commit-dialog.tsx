@@ -4,7 +4,6 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea } from '@ihui/ui-react'
 import { useTranslations } from 'next-intl'
@@ -14,7 +13,7 @@ import { Modal } from '@/components/feedback'
 import { useEnvironmentInfoStore } from '@/stores/environment-info'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { runCommand } from '@ihui/api-client'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { apiFailureToError, toFriendlyOr } from '@ihui/shared/utils'
 
 /**
  * EnvironmentCommitDialog — "提交或推送"弹窗(2026-08-17 Phase4,对齐 Cursor 弹窗交互)。
@@ -91,7 +90,7 @@ export function EnvironmentCommitDialog() {
       closeCommitDialog()
       void fetchStatus(workspacePath)
     } catch (e) {
-      toast.error(errorMessageOr(e, t('commitFail')))
+      toast.error(toFriendlyOr(e, t('commitFail')))
     } finally {
       setBusy(null)
     }

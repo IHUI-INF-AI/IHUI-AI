@@ -8,7 +8,8 @@
  * 后端失败形状 { code, message, errorCode }；面板优先按稳定错误码分流中文标题，
  * 原始 message 只作副文案；未知错误码不编造结论，直接回退原始 message。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { ApiError } from '@ihui/api-client'
 
 /** 群写动作错误码中文标题，与后端 WECHAT_GROUP_* / WECHAT_ACCOUNT_NOT_FOUND 取值一一对应。 */
@@ -30,7 +31,7 @@ export interface GroupActionErrorView {
 /** 从异常提取错误码与文案；errorCode 无对应中文时回退到原始 message。 */
 export function describeGroupActionError(e: unknown): GroupActionErrorView {
   const errorCode = e instanceof ApiError ? e.errorCode : undefined
-  const rawMessage = errorMessageOr(e, '')
+  const rawMessage = toFriendlyOr(e, '')
   const mappedTitle = errorCode ? GROUP_ACTION_ERROR_TITLES[errorCode] : undefined
   if (mappedTitle) {
     return {

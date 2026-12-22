@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -192,7 +193,7 @@ export default function KnowledgeRagManagePage() {
           ) : error ? (
             <ErrorState
               message={tCommon('loadFailed')}
-              hint={errorMessageOr(error, undefined)}
+              hint={toFriendlyOr(error, undefined)}
               onRetry={() => void refetch()}
               retryLabel={tCommon('retry')}
             />

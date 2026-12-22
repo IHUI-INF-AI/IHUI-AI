@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import type { RouteProp } from '@react-navigation/native'
@@ -106,7 +106,7 @@ export function WorkflowDetailScreen() {
       await loadInstances(instPage)
       return null
     } catch (e) {
-      return fail(errorMessageOr(e, undefined))
+      return fail(toFriendlyOr(e, undefined))
     }
   }, [id, instPage, loadInstances, fail])
 
@@ -118,7 +118,7 @@ export function WorkflowDetailScreen() {
         await loadWorkflow()
         return null
       } catch (e) {
-        return fail(errorMessageOr(e, undefined))
+        return fail(toFriendlyOr(e, undefined))
       }
     },
     [id, loadWorkflow, fail],
@@ -132,7 +132,7 @@ export function WorkflowDetailScreen() {
         await loadWorkflow()
         return null
       } catch (e) {
-        return fail(errorMessageOr(e, undefined))
+        return fail(toFriendlyOr(e, undefined))
       }
     },
     [id, loadWorkflow, fail],
@@ -146,7 +146,7 @@ export function WorkflowDetailScreen() {
         await loadWorkflow()
         return null
       } catch (e) {
-        return fail(errorMessageOr(e, undefined))
+        return fail(toFriendlyOr(e, undefined))
       }
     },
     [id, loadWorkflow, fail],
@@ -159,7 +159,7 @@ export function WorkflowDetailScreen() {
       navigation.goBack()
       return null
     } catch (e) {
-      return fail(errorMessageOr(e, undefined))
+      return fail(toFriendlyOr(e, undefined))
     }
   }, [id, navigation, fail])
 
@@ -171,7 +171,7 @@ export function WorkflowDetailScreen() {
         await loadInstances(instPage)
         return null
       } catch (e) {
-        return fail(errorMessageOr(e, undefined))
+        return fail(toFriendlyOr(e, undefined))
       }
     },
     [instPage, loadInstances, fail],
@@ -185,7 +185,7 @@ export function WorkflowDetailScreen() {
         await loadInstances(instPage)
         return null
       } catch (e) {
-        return fail(errorMessageOr(e, undefined))
+        return fail(toFriendlyOr(e, undefined))
       }
     },
     [instPage, loadInstances, fail],

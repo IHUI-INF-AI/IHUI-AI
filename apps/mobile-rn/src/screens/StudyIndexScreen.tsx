@@ -13,7 +13,7 @@
  * 路由与入口：RootNavigator.tsx:680/1247（默认导出），drawer-nav.ts:244/903-904。
  * 端口口径：共享屏全部 props 逐项真实接线；不回落空函数，不造 noop。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -21,7 +21,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Search, X } from 'lucide-react-native'
 import { fetchApi, fetchChatModels, type LlmModel } from '@ihui/api-client'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
-import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { publicModelLabel } from '@ihui/shared/model-vendor'
 import {
   StudyIndexScreen as SharedStudyIndexScreen,
@@ -89,7 +89,7 @@ export function StudyIndexScreen() {
           data: { list: res.data.list ?? [], total: res.data.total ?? 0 },
         }
       } catch (e: unknown) {
-        const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+        const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
         return {
           success: false as const,
           error: detail.trim() ? toUserFriendlyMessage(e) : t('studyIndex.loadFailed'),

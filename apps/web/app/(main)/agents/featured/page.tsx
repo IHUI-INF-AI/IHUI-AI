@@ -1,7 +1,8 @@
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateYmd } from '@/lib/format'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
@@ -81,7 +82,7 @@ export default function FeaturedAgentsPage() {
       ) : error ? (
         <ErrorState
           message={tc('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

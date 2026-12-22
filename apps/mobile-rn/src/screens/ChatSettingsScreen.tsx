@@ -8,7 +8,8 @@
  * 与 Web `/chat/settings` 同取 GET/PUT /api/chat/settings：
  * 模型、温度、最大 token、系统提示词，保存后聊天按同一份后端配置执行。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { ICON_SIZES, FONT_WEIGHTS, rnType, rnRadiusFor, rnSpacing, rnSpacingFor } from '@ihui/design-tokens'
 import { Button, Loading, Input } from '@ihui/ui-native'
@@ -61,7 +62,7 @@ export function ChatSettingsScreen() {
         systemPrompt: data.systemPrompt ?? '',
       })
     } catch (e) {
-      setToastError(errorMessageOr(e, '聊天设置加载失败'))
+      setToastError(toFriendlyOr(e, '聊天设置加载失败'))
     } finally {
       setLoading(false)
     }
@@ -100,7 +101,7 @@ export function ChatSettingsScreen() {
       setSaved(true)
       navigation.goBack()
     } catch (e) {
-      setToastError(errorMessageOr(e, '保存失败'))
+      setToastError(toFriendlyOr(e, '保存失败'))
     } finally {
       setSaving(false)
     }

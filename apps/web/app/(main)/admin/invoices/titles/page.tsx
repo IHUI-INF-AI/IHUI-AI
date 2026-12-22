@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import { makeCloseFormHandler, makeOpenFormHandler, openEditFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
@@ -212,7 +212,7 @@ export default function AdminInvoiceTitlesPage() {
             <ErrorState
               dense
               message="发票抬头加载失败"
-              hint={errorMessageOr(error, undefined)}
+              hint={toFriendlyOr(error, undefined)}
               onRetry={() => void refetch()}
               retryLabel="重试"
             />

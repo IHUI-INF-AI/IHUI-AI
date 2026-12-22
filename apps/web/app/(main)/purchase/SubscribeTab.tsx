@@ -14,9 +14,9 @@
  *
  * 窗口额度口径见 apps/api 的 subscription-window-service(UTC+8 日/周/月)。
  */
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -193,7 +193,7 @@ export function SubscribeTab() {
       toast.success(t('orderCreated', { orderNo: res.orderNo }))
       router.push(res.checkoutUrl)
     },
-    onError: (e: Error) => toast.error(errorMessageOr(e, t('subscribeFailed'))),
+    onError: (e: Error) => toast.error(toFriendlyOr(e, t('subscribeFailed'))),
   })
 
   const plans: PlanInfo[] = data?.plans ?? []

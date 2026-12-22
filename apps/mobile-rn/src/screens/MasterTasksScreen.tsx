@@ -12,7 +12,8 @@
  * traceId 这些记账字段，移动端列表不展示它们；在宿主这一层收敛成视图契约，
  * 屏里就不会散落"取这个字段、忽略那个字段"的判断。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -100,7 +101,7 @@ export function MasterTasksScreen() {
                 return {
                   run,
                   steps: [],
-                  stepsError: errorMessageOr(err, undefined),
+                  stepsError: toFriendlyOr(err, undefined),
                 }
               }
             }),

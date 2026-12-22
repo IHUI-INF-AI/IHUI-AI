@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -134,7 +134,7 @@ export default function MemberAddressesPage() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={t('retry')}
         />

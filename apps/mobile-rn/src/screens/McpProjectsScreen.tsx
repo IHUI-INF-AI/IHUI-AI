@@ -9,7 +9,8 @@
  * 同源端点 `/api/ai/mcp/servers`、`/servers/:id/tools`、`/prompts`;
  * 连接/断开走 `/servers/:id/connect|disconnect`。不内嵌 WebView。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -84,7 +85,7 @@ export function McpProjectsScreen() {
       setServers(list)
       setActiveServer((prev) => prev ?? list[0] ?? null)
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -103,7 +104,7 @@ export function McpProjectsScreen() {
       setTools(Array.isArray(res.data) ? res.data : [])
     } catch (e) {
       setTools([])
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -118,7 +119,7 @@ export function McpProjectsScreen() {
       setPrompts(Array.isArray(res.data) ? res.data : [])
     } catch (e) {
       setPrompts([])
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -141,7 +142,7 @@ export function McpProjectsScreen() {
         if (!res.success) throw new Error(res.error || '操作失败')
         await loadServers()
       } catch (e) {
-        setError(errorMessageOr(e, '操作失败'))
+        setError(toFriendlyOr(e, '操作失败'))
       } finally {
         setBusy(null)
       }

@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { Loader2 } from 'lucide-react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
@@ -81,7 +82,7 @@ export function InvoicesTab({
             <tr>
               <td colSpan={5} className="px-4 py-8 text-center">
                 <p className="text-body text-destructive">
-                  {errorMessageOr(error, t('billing.loadFailed'))}
+                  {toFriendlyOr(error, t('billing.loadFailed'))}
                 </p>
                 <Button size="sm" variant="outline" className="mt-3" onClick={onRetry}>
                   {retryLabel}

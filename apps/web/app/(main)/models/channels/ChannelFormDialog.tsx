@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 
@@ -124,7 +124,7 @@ export default function ChannelFormDialog({
       onOpenChange(false)
       onSuccess()
     } catch (err) {
-      toast.error(errorMessageOr(err, '操作失败'))
+      toast.error(toFriendlyOr(err, '操作失败'))
     } finally {
       setSubmitting(false)
     }

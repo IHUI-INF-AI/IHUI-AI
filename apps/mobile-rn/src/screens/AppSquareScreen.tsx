@@ -9,7 +9,7 @@
  * 不打开 Web 工作区、不使用通用 WebView。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -81,7 +81,7 @@ export function AppSquareScreen() {
         setTotal(res.data.total ?? res.data.items.length)
         setPage(targetPage)
       } catch (e) {
-        setError(errorMessageOr(e, '应用广场加载失败'))
+        setError(toFriendlyOr(e, '应用广场加载失败'))
         if (replace) setItems([])
       } finally {
         setLoading(false)

@@ -9,7 +9,7 @@
  * 支持分页、状态、结果链接；不再走 WebView。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ICON_SIZES,
@@ -85,7 +85,7 @@ export function VideoTasksScreen() {
       setTotal(res.data?.total ?? 0)
       setPage(targetPage)
     } catch (e) {
-      setError(errorMessageOr(e, '视频任务加载失败'))
+      setError(toFriendlyOr(e, '视频任务加载失败'))
     } finally {
       setLoading(false)
     }

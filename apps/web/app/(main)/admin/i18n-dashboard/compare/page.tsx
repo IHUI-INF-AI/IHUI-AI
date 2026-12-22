@@ -4,10 +4,11 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { selectClassNarrow } from '@/lib/form-styles'
 
 import * as React from 'react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -145,7 +146,7 @@ export default function I18nComparePage() {
         ) : error ? (
           <ErrorState
             message={tc('loadFailed')}
-            hint={errorMessageOr(error, undefined)}
+            hint={toFriendlyOr(error, undefined)}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />

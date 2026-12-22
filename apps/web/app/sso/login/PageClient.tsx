@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -236,7 +236,7 @@ export default function SsoLoginPage() {
         toast.error(!r.success && r.error ? r.error : tSso('sessionExpired'))
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, tSso('generateCodeFailed')))
+      toast.error(toFriendlyOr(err, tSso('generateCodeFailed')))
     } finally {
       setExchanging(false)
     }

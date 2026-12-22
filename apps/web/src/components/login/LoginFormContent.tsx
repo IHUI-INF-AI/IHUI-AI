@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Image from 'next/image'
 import { Smartphone } from 'lucide-react'
@@ -202,7 +202,7 @@ function useWebLoginApiClient(
           // 一路冒到表单 catch,用户只看到「登录失败,请重试」,真因不可见。这里把
           // 异常转成可读错误上屏,并留一条 console 供现场定位。
           console.error('[login] loginByAccount failed:', err)
-          return { success: false, error: errorMessageOr(err, '登录请求失败') }
+          return { success: false, error: toFriendlyOr(err, '登录请求失败') }
         }
       },
       loginByEmailCode: async (email, code) => {

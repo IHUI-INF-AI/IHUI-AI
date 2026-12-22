@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -145,7 +145,7 @@ export default function PageClient() {
       {accountsQuery.isError ? (
         <ErrorState
           message="加载微信账号失败"
-          hint={errorMessageOr(accountsQuery.error, '未知错误')}
+          hint={toFriendlyOr(accountsQuery.error, '未知错误')}
           onRetry={() => void accountsQuery.refetch()}
           retryLabel="重试"
           dense

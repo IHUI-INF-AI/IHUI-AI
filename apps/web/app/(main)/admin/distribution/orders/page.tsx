@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
@@ -39,7 +39,6 @@ export default function AdminDistributionOrdersPage() {
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
 
-
   return (
     <AdminPageContainer>
       <Link
@@ -54,7 +53,7 @@ export default function AdminDistributionOrdersPage() {
       {listQ.isError && (
         <ErrorState
           message="分销订单加载失败"
-          hint={errorMessageOr(listQ.error, undefined)}
+          hint={toFriendlyOr(listQ.error, undefined)}
           onRetry={() => void listQ.refetch()}
           retryLabel="重试"
         />

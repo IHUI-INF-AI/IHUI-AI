@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateYmd } from '@/lib/format'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -122,7 +123,7 @@ export default function HelpPage() {
           ) : error ? (
             <ErrorState
               message={tc('loadFailed')}
-              hint={errorMessageOr(error, undefined)}
+              hint={toFriendlyOr(error, undefined)}
               onRetry={() => void refetch()}
               retryLabel={tc('retry')}
             />

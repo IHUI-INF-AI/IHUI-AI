@@ -9,14 +9,14 @@
  * 2026-08-21:真实 API 接入(getTeamMemberDetail,后端 /api/distribution/team/members/:id),
  * 替代原 buildMockMember mock 数据(对齐 Uniapp distribution_personnel_list/detail.vue)。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getTeamMemberDetail, type TeamMemberDetail } from '@ihui/api-client'
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { TeamDetailScreen, type TeamDetailScreenProps } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -53,7 +53,7 @@ export default function TeamDetailScreenWrapper() {
       }
       setMember(res.data)
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       setError(detail.trim() ? toUserFriendlyMessage(e) : t('teamDetail.loadFail'))
       setMember(null)
     } finally {

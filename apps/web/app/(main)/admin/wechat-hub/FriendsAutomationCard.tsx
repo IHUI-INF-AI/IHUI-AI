@@ -11,7 +11,7 @@
  * 扫描是只读路径；通过是写动作，会点微信客户端，策略关闭时前端先拦一道，后端再拦一道。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, ShieldCheck, UserPlus } from 'lucide-react'
@@ -49,7 +49,7 @@ interface FriendErrorView {
 
 function describeFriendError(e: unknown): FriendErrorView {
   const errorCode = e instanceof ApiError ? e.errorCode : undefined
-  const rawMessage = errorMessageOr(e, '')
+  const rawMessage = toFriendlyOr(e, '')
   const mappedTitle = errorCode ? FRIEND_ERROR_TITLES[errorCode] : undefined
   if (mappedTitle) {
     return {
@@ -166,7 +166,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
       const stamp = new Date().toISOString().slice(0, 10)
       downloadBlob(blob, `friends-audit-${stamp}.csv`)
     } catch (e) {
-      setExportError(errorMessageOr(e, '导出审计失败'))
+      setExportError(toFriendlyOr(e, '导出审计失败'))
     } finally {
       setExporting(false)
     }
@@ -453,7 +453,7 @@ export default function FriendsAutomationCard({ accountId }: { accountId: string
             ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
             variant="danger"
             title="读取新朋友数据失败"
-            description={errorMessageOr(overviewQuery.error, undefined)}
+            description={toFriendlyOr(overviewQuery.error, undefined)}
           />
         ) : null}
         {/* useConfirm 的弹窗必须挂进组件树，否则二次确认点了没反应 */}

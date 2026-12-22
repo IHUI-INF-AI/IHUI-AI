@@ -10,7 +10,7 @@
  * 只做只读浏览与外部文档/下载跳转，不内嵌 Web 页。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ICON_SIZES,
@@ -74,7 +74,7 @@ export function FeatureCenterListScreen() {
       if (!res.success) throw new Error(res.error || '列表加载失败')
       setItems(Array.isArray(res.data) ? res.data : [])
     } catch (e) {
-      setError(errorMessageOr(e, '列表加载失败'))
+      setError(toFriendlyOr(e, '列表加载失败'))
     } finally {
       setLoading(false)
     }

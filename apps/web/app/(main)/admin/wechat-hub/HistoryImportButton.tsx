@@ -9,7 +9,7 @@
  * 只写本地库，不触发出站 webhook / 自动回复。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Upload } from 'lucide-react'
@@ -43,7 +43,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
       setTimeout(() => setNotice(null), 8_000)
     },
     onError: (error) => {
-      setNotice(errorMessageOr(error, '导入失败'))
+      setNotice(toFriendlyOr(error, '导入失败'))
       setTimeout(() => setNotice(null), 8_000)
     },
   })
@@ -56,7 +56,7 @@ export default function HistoryImportButton({ accountId }: { accountId: string }
     try {
       importMutation.mutate(parseHistoryRows(await file.text()))
     } catch (error) {
-      setNotice(errorMessageOr(error, '文件解析失败'))
+      setNotice(toFriendlyOr(error, '文件解析失败'))
     }
   }
 

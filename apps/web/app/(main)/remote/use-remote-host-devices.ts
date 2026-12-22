@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { fetchApi } from '@/lib/api'
@@ -58,7 +58,7 @@ export function useRemoteHostDevices(ctx: RemoteHostContext) {
       // 2026-12-04 修: Tauri invoke 的 reject 是字符串不是 Error,原写法一律落到兜底文案,
       // 真实原因(如 ws 连不上 / 票据过期)被吞掉,联调时无法定位。
       if (silent) return
-      const detail = typeof e === 'string' ? e : errorMessageOr(e, String(e))
+      const detail = typeof e === 'string' ? e : toFriendlyOr(e, String(e))
       setMessage(detail || tr('hostOnlineFailed'))
     }
   }, [])

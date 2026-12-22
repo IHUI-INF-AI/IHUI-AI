@@ -4,7 +4,7 @@
 /** 注册台动作层（一）：改名、重置、新会话、新建开关、查看版本、启停、删除与审批。 */
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import type { RegistryT } from './registry-console-meta'
 import type { ApprovalView, DefinitionView, MasterProfileView } from './registry-console-shared'
 import { describeMasterError } from './master-error-text'
@@ -137,7 +137,7 @@ export function createRegistryActions(src: RegistryConsoleSource, t: RegistryT) 
     } catch (err) {
       // 分支判断先看原始码（describeMasterError 会把码翻成人话，翻完就认不出了）；
       // 上屏的那句才走统一人话。
-      const raw = errorMessageOr(err, '')
+      const raw = toFriendlyOr(err, '')
       if (raw.includes('APPROVAL_EXPIRED')) {
         refreshMasterPendingCount()
         setApproval(null)

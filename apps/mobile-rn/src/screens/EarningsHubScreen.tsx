@@ -9,7 +9,7 @@
  * 四张概览卡 + BYOK 30 日趋势 + 引流渠道 + 转化漏斗；不内嵌 WebView。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -98,7 +98,7 @@ export function EarningsHubScreen() {
       setReferral(r.success && Array.isArray(r.data) ? r.data : [])
       setFunnel(f.success && Array.isArray(f.data) ? f.data : [])
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }

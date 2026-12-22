@@ -13,7 +13,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { Button, TapTarget, Input } from '@ihui/ui-react'
@@ -113,7 +113,7 @@ export default function AgentPlanProgressPage() {
       setDetail(null)
       setTasksData(null)
       setVersionsData(null)
-      setError(errorMessageOr(e, '加载计划失败'))
+      setError(toFriendlyOr(e, '加载计划失败'))
     } finally {
       setLoading(false)
     }
@@ -145,7 +145,7 @@ export default function AgentPlanProgressPage() {
       setDiff(d.diff || '(两版本内容一致)')
     } catch (e) {
       setDiff('')
-      setDiffError(errorMessageOr(e, '加载版本差异失败'))
+      setDiffError(toFriendlyOr(e, '加载版本差异失败'))
     } finally {
       setDiffLoading(false)
     }

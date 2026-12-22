@@ -9,7 +9,7 @@
  * 原生渲染常用区块，不再缺屏也不把页面塞进 WebView。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
 import {
   ICON_SIZES,
@@ -86,7 +86,7 @@ export function CapabilityAppViewScreen() {
         if (!cancelled) setApp(record as unknown as CapabilityAppRecord)
       })
       .catch((e: unknown) => {
-        if (!cancelled) setError(errorMessageOr(e, '应用加载失败'))
+        if (!cancelled) setError(toFriendlyOr(e, '应用加载失败'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

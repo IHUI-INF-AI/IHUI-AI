@@ -7,7 +7,8 @@
  * 审批段不再只读一张空表：这里按审批类型汇总入口，页面类审批跳到后台页复用通用列表，
  * 多标签页里的审批（考勤请假单、补卡审批、报销审批）在审批中心内直接列队列并点开处置。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -63,7 +64,7 @@ export function AdminApprovalCenter({ userId, colorScheme, onOpenPage }: AdminAp
         const box = res.data as { total?: number } | null
         setTotal(typeof box?.total === 'number' ? box.total : list.length)
       } catch (e) {
-        setError(errorMessageOr(e, '加载失败'))
+        setError(toFriendlyOr(e, '加载失败'))
         setRows([])
         setTotal(null)
       } finally {

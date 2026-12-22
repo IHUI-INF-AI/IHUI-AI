@@ -4,10 +4,11 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { selectClassNarrow } from '@/lib/form-styles'
 
 import * as React from 'react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -129,7 +130,7 @@ export default function ResourcesPage() {
       ) : error ? (
         <ErrorState
           message={tc('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -296,8 +296,8 @@ export function ProvidersHealthTab() {
           {(syncMutation.isError || dryRunMutation.isError) && (
             <p className="text-size-caption text-red-600 dark:text-red-500">
               {syncMutation.isError
-                ? `${tm('syncFailed')}: ${errorMessageOr(syncMutation.error, tm('unknownError'))}`
-                : `${tm('previewFailed')}: ${errorMessageOr(dryRunMutation.error, tm('unknownError'))}`}
+                ? `${tm('syncFailed')}: ${toFriendlyOr(syncMutation.error, tm('unknownError'))}`
+                : `${tm('previewFailed')}: ${toFriendlyOr(dryRunMutation.error, tm('unknownError'))}`}
             </p>
           )}
           {/* F4.1 同步详情可展开(每个 provider 一行,点击展开看 new_model_ids/removed_model_ids) */}
@@ -337,7 +337,7 @@ export function ProvidersHealthTab() {
             ctx={{ channel: 'list', errorCode: 'page.settings.gateway.error' }}
             variant="danger"
             title={t('loadFailed')}
-            description={errorMessageOr(error, t('retryHint'))}
+            description={toFriendlyOr(error, t('retryHint'))}
           />
           <Button size="sm" variant="outline" onClick={() => void refetch()} disabled={isFetching}>
             {t('retry')}

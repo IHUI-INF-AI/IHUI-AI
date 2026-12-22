@@ -11,7 +11,7 @@
  * 点了也会被 429 挡回来。列表只取最近 5 条，够看趋势又不占版面。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Card, CardContent } from '@ihui/ui-react'
 import { formatWechatMonthDayTime } from './format-time'
@@ -75,7 +75,7 @@ export default function GroupWriteAuditCard({ accountId }: { accountId: string }
         )}
         {query.isError ? (
           <p className="font-[weight:inherit] text-label text-red-600 dark:text-red-400">
-            {errorMessageOr(query.error, '读取审计失败')}
+            {toFriendlyOr(query.error, '读取审计失败')}
           </p>
         ) : null}
       </CardContent>

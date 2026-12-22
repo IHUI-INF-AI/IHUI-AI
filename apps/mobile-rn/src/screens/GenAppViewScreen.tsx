@@ -10,7 +10,7 @@
  * 不再把 Web 工作区塞进 WebView。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -113,7 +113,7 @@ export function GenAppViewScreen() {
         throw new Error('缺少应用标识')
       }
     } catch (e) {
-      setError(errorMessageOr(e, '应用加载失败'))
+      setError(toFriendlyOr(e, '应用加载失败'))
     } finally {
       setLoading(false)
     }

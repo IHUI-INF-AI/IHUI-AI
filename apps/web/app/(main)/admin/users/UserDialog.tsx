@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Camera, Loader2 } from 'lucide-react'
@@ -76,7 +76,7 @@ export function UserDialog({
       })
       onAvatarUploaded({ ...detailUser, avatar: resp.user.avatar ?? detailUser.avatar })
     } catch (err) {
-      toast.error(errorMessageOr(err, '上传失败'))
+      toast.error(toFriendlyOr(err, '上传失败'))
     } finally {
       setUploading(false)
       if (fileRef.current) fileRef.current.value = ''

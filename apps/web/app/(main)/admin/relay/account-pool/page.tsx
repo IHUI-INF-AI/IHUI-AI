@@ -4,7 +4,6 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -12,7 +11,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
 import { fetchApi } from '@/lib/api'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
 import { ListPager, AdminPageContainer } from '@/components/common'
 import { DataTable } from '@/components/data/DataTable'
@@ -698,7 +697,7 @@ export default function AdminRelayAccountPoolPage() {
       report = await storeAccountProbe(storeProfileKey(row))
     } catch (e) {
       toast.error('接口分析命令不可用,桌面端可能还是旧版本', {
-        description: `${errorMessageOr(e, String(e))};重新构建/更新桌面端后再试`,
+        description: `${toFriendlyOr(e, String(e))};重新构建/更新桌面端后再试`,
       })
       return
     }
@@ -871,7 +870,7 @@ export default function AdminRelayAccountPoolPage() {
           />
           {isError ? (
             <div className="rounded-md px-3 py-8 text-center text-red-500">
-              加载失败:{errorMessageOr(error, '未知错误')}
+              加载失败:{toFriendlyOr(error, '未知错误')}
             </div>
           ) : (
             <DataTable

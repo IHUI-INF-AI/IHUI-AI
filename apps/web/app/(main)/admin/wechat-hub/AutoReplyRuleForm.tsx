@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation } from '@tanstack/react-query'
@@ -239,7 +239,7 @@ export default function AutoReplyRuleForm({ accountId, rule, visible, onSaved, o
                 ctx={{ channel: 'list', errorCode: 'page.admin.wechat-hub.error' }}
                 variant="danger"
                 title="保存失败"
-                description={errorMessageOr(saveMutation.error, '未知错误')}
+                description={toFriendlyOr(saveMutation.error, '未知错误')}
               />
             ) : null}
             <div className="flex items-center gap-2">

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { useTranslations } from 'next-intl'
@@ -269,7 +269,7 @@ export function createWebSocketHook<TMessage>(options: WebSocketHookOptions<TMes
       try {
         ws = new WebSocket(urlBuilder(token))
       } catch (e) {
-        setError(errorMessageOr(e, tRef.current('connectFailed')))
+        setError(toFriendlyOr(e, tRef.current('connectFailed')))
         // 2026-09-17:构造失败也纳入重连调度(现与 onclose 同一条有界阶梯)
         scheduleReconnect()
         return

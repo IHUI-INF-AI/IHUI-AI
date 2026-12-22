@@ -16,8 +16,8 @@
  * 本页只做管理,不代替发布。
  */
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
@@ -180,7 +180,7 @@ export default function AccountPoolPage() {
       if (!r.success) throw new Error(r.error || t('loadFailed'))
       setPools(r.data?.items ?? [])
     } catch (e) {
-      toast.error(errorMessageOr(e, t('loadFailed')))
+      toast.error(toFriendlyOr(e, t('loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -201,7 +201,7 @@ export default function AccountPoolPage() {
       setPools(r.data?.items ?? [])
       toast.success(t('bootstrapDone'))
     } catch (e) {
-      toast.error(errorMessageOr(e, t('bootstrapFailed')))
+      toast.error(toFriendlyOr(e, t('bootstrapFailed')))
     } finally {
       setBusy(null)
     }
@@ -217,7 +217,7 @@ export default function AccountPoolPage() {
       if (!r.success) throw new Error(r.error || t('loadGenericFailed'))
       setExpanded((prev) => ({ ...prev, [pool.poolId]: r.data ?? null }))
     } catch (e) {
-      toast.error(errorMessageOr(e, t('loadGenericFailed')))
+      toast.error(toFriendlyOr(e, t('loadGenericFailed')))
     }
   }
 
@@ -237,7 +237,7 @@ export default function AccountPoolPage() {
         if (d.success) setExpanded((prev) => ({ ...prev, [pool.poolId]: d.data ?? null }))
       }
     } catch (e) {
-      toast.error(errorMessageOr(e, t('probeFailed')))
+      toast.error(toFriendlyOr(e, t('probeFailed')))
     } finally {
       setBusy(null)
     }
@@ -253,7 +253,7 @@ export default function AccountPoolPage() {
       else toast.error(`${member.displayName}:${toUserFriendlyMessage(data) || t('expired')}`)
       await load()
     } catch (e) {
-      toast.error(errorMessageOr(e, t('probeFailed')))
+      toast.error(toFriendlyOr(e, t('probeFailed')))
     } finally {
       setBusy(null)
     }

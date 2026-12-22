@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
@@ -167,7 +168,7 @@ export default function LearnTopicPage() {
       ) : error ? (
         <ErrorState
           message={tc('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => {
             if (lessonQ.isError) void lessonQ.refetch()
             if (allow && premiumQ.isError) void premiumQ.refetch()

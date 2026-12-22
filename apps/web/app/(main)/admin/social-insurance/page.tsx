@@ -15,7 +15,7 @@
  * 真实申报/缴款仍走电子税务局,本页不代缴、不伪造凭证。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 import {
@@ -197,7 +197,7 @@ export default function SocialInsurancePage() {
       setSummary(nextSummary)
       if (entryData) setEntry(entryData)
     } catch (err) {
-      toast.error(errorMessageOr(err, '社保医保数据加载失败'))
+      toast.error(toFriendlyOr(err, '社保医保数据加载失败'))
     } finally {
       setLoading(false)
     }
@@ -241,7 +241,7 @@ export default function SocialInsurancePage() {
       toast.success('已从实名认证信息自动获取参保人姓名、身份证号和手机号')
       await load()
     } catch (err) {
-      toast.error(errorMessageOr(err, '自动获取失败'))
+      toast.error(toFriendlyOr(err, '自动获取失败'))
     } finally {
       setAutoFilling(false)
     }
@@ -267,7 +267,7 @@ export default function SocialInsurancePage() {
           toast.success(res.message || '官方网厅已核对，当前没有需要更新的参保信息')
         }
       } catch (err) {
-        if (!silent) toast.error(errorMessageOr(err, '同步官方参保信息失败'))
+        if (!silent) toast.error(toFriendlyOr(err, '同步官方参保信息失败'))
       } finally {
         syncingOfficialRef.current = false
         if (!silent) setSyncingOfficial(false)
@@ -301,7 +301,7 @@ export default function SocialInsurancePage() {
           toast.warning(`官方记录显示有 ${res.arrears.length} 个月欠费，请查看清欠提示`)
         }
       } catch (err) {
-        if (!silent) toast.error(errorMessageOr(err, '同步官方缴费记录失败'))
+        if (!silent) toast.error(toFriendlyOr(err, '同步官方缴费记录失败'))
       } finally {
         syncingPaymentsRef.current = false
         if (!silent) setSyncingPayments(false)
@@ -345,7 +345,7 @@ export default function SocialInsurancePage() {
       toast.success('参保信息已保存')
       await load()
     } catch (err) {
-      toast.error(errorMessageOr(err, '保存失败'))
+      toast.error(toFriendlyOr(err, '保存失败'))
     } finally {
       setSaving(false)
     }
@@ -374,7 +374,7 @@ export default function SocialInsurancePage() {
       setPay((s) => ({ ...s, voucherNo: '', note: '' }))
       await load()
     } catch (err) {
-      toast.error(errorMessageOr(err, '落账失败'))
+      toast.error(toFriendlyOr(err, '落账失败'))
     } finally {
       setSaving(false)
     }
@@ -386,7 +386,7 @@ export default function SocialInsurancePage() {
       toast.success('已删除')
       await load()
     } catch (err) {
-      toast.error(errorMessageOr(err, '删除失败'))
+      toast.error(toFriendlyOr(err, '删除失败'))
     }
   }
 
@@ -396,7 +396,7 @@ export default function SocialInsurancePage() {
       await api(`${BASE}/launch-client`, { method: 'POST' })
       toast.success('社保费管理客户端已启动')
     } catch (err) {
-      toast.error(errorMessageOr(err, '客户端启动失败'))
+      toast.error(toFriendlyOr(err, '客户端启动失败'))
     } finally {
       setLaunching(false)
     }

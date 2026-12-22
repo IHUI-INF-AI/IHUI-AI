@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -84,7 +85,7 @@ export default function LearnTopicDetailPage() {
         </button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notExists')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={error ? () => void refetch() : undefined}
           retryLabel={tc('retry')}
         />

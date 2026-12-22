@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { confirmDialog } from '@/components/feedback'
@@ -215,7 +215,7 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
       await onSave({ name: name.trim(), description: description.trim() || undefined })
       onOpenChange(false)
     } catch (err) {
-      setError(errorMessageOr(err, String(err)))
+      setError(toFriendlyOr(err, String(err)))
     } finally {
       setSaving(false)
     }

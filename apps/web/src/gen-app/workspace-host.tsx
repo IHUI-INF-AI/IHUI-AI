@@ -12,7 +12,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { usePathname, useRouter } from 'next/navigation'
@@ -175,7 +175,7 @@ export function GenAppWorkspaceHost() {
       }
     } catch (err) {
       setApp(null)
-      setError(errorMessageOr(err, t('appLoadFailed')))
+      setError(toFriendlyOr(err, t('appLoadFailed')))
       setCollections([])
     } finally {
       setLoading(false)

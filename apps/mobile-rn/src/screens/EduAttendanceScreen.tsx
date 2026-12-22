@@ -23,7 +23,7 @@
  * 三屏(教师/本人/孩子)共用的 attendanceBizDay / attendanceStatusTone / attendanceStatusLabel
  * 单源在 ../components/attendance-status(本文件 re-export 保持既有 import 路径不变)。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { settleIfCurrent } from '@ihui/shared/utils/async-settle'
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useDialogMaxHeightStyle } from '../lib/use-dialog-height'
@@ -155,7 +155,7 @@ function EduAttendanceScreen() {
         }
         settleIfCurrent(statsSeq.current, seq, res.data ?? null, '', setStats, setStatsError, setStatsLoading)
       } catch (e) {
-        settleIfCurrent(statsSeq.current, seq, null, `${t('eduAttendance.loadStatsFailed')}:${errorMessageOr(e, '-')}`, setStats, setStatsError, setStatsLoading)
+        settleIfCurrent(statsSeq.current, seq, null, `${t('eduAttendance.loadStatsFailed')}:${toFriendlyOr(e, '-')}`, setStats, setStatsError, setStatsLoading)
       }
     },
     [t],
@@ -259,7 +259,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.title'),
-          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
+          `${t('eduAttendance.actionFailed')}:${toFriendlyOr(e, '-')}`,
         )
       } finally {
         setBusy(false)
@@ -314,7 +314,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.batchTitle'),
-          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
+          `${t('eduAttendance.actionFailed')}:${toFriendlyOr(e, '-')}`,
         )
       } finally {
         setBusy(false)
@@ -359,7 +359,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.exportTitle'),
-          `${t('eduAttendance.exportFailed')}:${errorMessageOr(e, '-')}`,
+          `${t('eduAttendance.exportFailed')}:${toFriendlyOr(e, '-')}`,
         )
       }
     },
@@ -391,7 +391,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.ruleTitle'),
-          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
+          `${t('eduAttendance.actionFailed')}:${toFriendlyOr(e, '-')}`,
         )
       }
     },
@@ -424,7 +424,7 @@ function EduAttendanceScreen() {
     } catch (e) {
       appAlert(
         t('eduAttendance.ruleSaveFailed'),
-        errorMessageOr(e, t('eduAttendance.ruleSaveFailed')),
+        toFriendlyOr(e, t('eduAttendance.ruleSaveFailed')),
       )
     } finally {
       setRuleSaving(false)
@@ -504,7 +504,7 @@ function EduAttendanceScreen() {
       } catch (e) {
         appAlert(
           t('eduAttendance.ruleTitle'),
-          `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
+          `${t('eduAttendance.actionFailed')}:${toFriendlyOr(e, '-')}`,
         )
       }
     },

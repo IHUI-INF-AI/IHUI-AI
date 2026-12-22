@@ -10,7 +10,7 @@
  */
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useMemo, useState } from 'react'
 import { Button } from '@ihui/ui-react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -352,14 +352,14 @@ export default function GenUiDriftPage() {
 
         {runPatrol.isError && (
           <p className="font-[weight:inherit] mt-3 rounded-md border border-line-danger bg-red-50 px-3 py-2 text-label text-red-700">
-            手动巡检失败：{errorMessageOr(runPatrol.error, '未知错误')}
+            手动巡检失败：{toFriendlyOr(runPatrol.error, '未知错误')}
           </p>
         )}
       </section>
 
       {patrolQuery.isError && (
         <div className="font-[weight:inherit] rounded-lg border border-line-danger bg-red-50 px-4 py-6 text-body text-red-700">
-          读取失败：{errorMessageOr(patrolQuery.error, '未知错误')}
+          读取失败：{toFriendlyOr(patrolQuery.error, '未知错误')}
         </div>
       )}
 

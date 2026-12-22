@@ -11,7 +11,7 @@
  * - 自媒体定时任务：原 /self-media/automation 并入的公众号/口播稿内置调度任务管理。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -117,7 +117,7 @@ export default function AutomationsPage() {
       const res = await listAutomations({ limit: 100 })
       setItems(res.items)
     } catch (err) {
-      setLoadError(errorMessageOr(err, t('toast.loadFailed')))
+      setLoadError(toFriendlyOr(err, t('toast.loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -134,7 +134,7 @@ export default function AutomationsPage() {
       toast.success(t('toast.runDone'), res.summary.slice(0, 120))
       await load()
     } catch (err) {
-      toast.error(t('toast.runFailed'), errorMessageOr(err, undefined))
+      toast.error(t('toast.runFailed'), toFriendlyOr(err, undefined))
     } finally {
       setRunningId(null)
     }
@@ -147,7 +147,7 @@ export default function AutomationsPage() {
       toast.success(next === 'active' ? t('toast.resumed') : t('toast.paused'))
       await load()
     } catch (err) {
-      toast.error(t('toast.updateFailed'), errorMessageOr(err, undefined))
+      toast.error(t('toast.updateFailed'), toFriendlyOr(err, undefined))
     }
   }
 
@@ -160,7 +160,7 @@ export default function AutomationsPage() {
       setDeleting(null)
       await load()
     } catch (err) {
-      toast.error(t('toast.deleteFailed'), errorMessageOr(err, undefined))
+      toast.error(t('toast.deleteFailed'), toFriendlyOr(err, undefined))
     } finally {
       setDeletePending(false)
     }

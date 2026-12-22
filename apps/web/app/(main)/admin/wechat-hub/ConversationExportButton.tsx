@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Download, Loader2 } from 'lucide-react'
@@ -64,7 +64,7 @@ export default function ConversationExportButton({
       setTimeout(() => setNotice(null), 4_000)
     },
     onError: (error) => {
-      setNotice(errorMessageOr(error, '导出失败'))
+      setNotice(toFriendlyOr(error, '导出失败'))
       setTimeout(() => setNotice(null), 4_000)
     },
   })

@@ -10,7 +10,7 @@
  *   /channel-status     → GET /relay/monitor/status
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ICON_SIZES,
@@ -99,7 +99,7 @@ export function RelayChannelsScreen({ mode }: { mode: Mode }) {
         setStatus(res.data.channels)
       }
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }

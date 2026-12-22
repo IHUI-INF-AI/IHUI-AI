@@ -30,7 +30,7 @@
  *
  * 平台独占:仅 mobile-rn 端,不涉及其他端。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useTheme } from '../context/ThemeContext'
@@ -2724,7 +2724,7 @@ export function ChatScreen() {
       setRealtimeVoiceState('live')
     } catch (e) {
       setRealtimeVoiceState('error')
-      setRealtimeErrorText(errorMessageOr(e, t('chat.connectFailRetry')))
+      setRealtimeErrorText(toFriendlyOr(e, t('chat.connectFailRetry')))
     }
   }, [realtimeVoiceState, t])
   const handleRealtimeTalkPress = useCallback(
@@ -3112,7 +3112,7 @@ export function ChatScreen() {
         showToast('info', res.error ?? t('chat.shareClaimedOnce'))
       }
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       showToast('error', detail.trim() ? toUserFriendlyMessage(e) : t('chat.shareClaimFailed'))
     }
   }

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, LogIn, LogOut, MessageSquare, QrCode, Settings } from 'lucide-react'
@@ -77,12 +77,12 @@ export default function AccountsPanel({
       if (account?.backend === 'ilink') setQrAccountId(id)
       invalidate()
     },
-    onError: (e) => setError(errorMessageOr(e, '连接失败')),
+    onError: (e) => setError(toFriendlyOr(e, '连接失败')),
   })
   const disconnectMutation = useMutation({
     mutationFn: (id: string) => wechatHubApi.disconnect(id),
     onSuccess: invalidate,
-    onError: (e) => setError(errorMessageOr(e, '断开失败')),
+    onError: (e) => setError(toFriendlyOr(e, '断开失败')),
   })
 
   const busy = connectMutation.isPending || disconnectMutation.isPending

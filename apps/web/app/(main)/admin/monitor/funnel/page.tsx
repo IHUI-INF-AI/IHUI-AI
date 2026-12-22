@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, Filter, TrendingDown } from 'lucide-react'
 
@@ -162,7 +162,7 @@ export default function AdminMonitorFunnelPage() {
           {isError ? (
             <ErrorState
               message="漏斗数据加载失败"
-              hint={errorMessageOr(error, undefined)}
+              hint={toFriendlyOr(error, undefined)}
               onRetry={() => void refetch()}
               retryLabel="重试"
             />

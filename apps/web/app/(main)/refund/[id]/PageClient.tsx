@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { createDateFormatter, makeDateFormatter } from '@/lib/date-format'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -177,7 +178,7 @@ export default function RefundDetailPage() {
         </Link>
         <ErrorState
           message={error ? tc('loadFailed') : t('notFound')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={error ? () => void refetch() : undefined}
           retryLabel={tc('retry')}
         />

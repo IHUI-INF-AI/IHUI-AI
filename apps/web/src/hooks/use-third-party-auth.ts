@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { recordOAuthConsent, type OAuthPlatform } from '@ihui/api-client'
@@ -545,7 +545,7 @@ export function useThirdPartyAuth(): UseThirdPartyAuthReturn {
   const handleLoginError = React.useCallback(
     (platform: ThirdPartyPlatform, error: unknown) => {
       const displayName = PLATFORM_DISPLAY_NAMES[platform] ?? platform
-      const msg = errorMessageOr(error, String(error) || '登录失败')
+      const msg = toFriendlyOr(error, String(error) || '登录失败')
       // 2026-08-02 修复: 闭包陷阱 - retryCountExceeds 判断基于 prev (函数式更新内), 避免读到旧闭包值
       let exceeded = false
       setLoginStates((prev) => {

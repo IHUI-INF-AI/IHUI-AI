@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Loader2, ArrowRightCircle } from 'lucide-react'
@@ -202,7 +202,7 @@ export function TaskDetailDialog({
       onTaskChanged()
       onOpenChange(false)
     } catch (e) {
-      error(errorMessageOr(e, tc('unknownError')))
+      error(toFriendlyOr(e, tc('unknownError')))
     } finally {
       setDeleting(false)
     }

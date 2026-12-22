@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -182,7 +182,7 @@ export default function CommissionPlanPage() {
                 </div>
               ) : invitedQ.isError ? (
                 <p className="text-label text-destructive">
-                  {errorMessageOr(invitedQ.error, ti('empty'))}
+                  {toFriendlyOr(invitedQ.error, ti('empty'))}
                 </p>
               ) : invitedRows.length === 0 ? (
                 <p className="text-label text-muted-foreground">{ti('empty')}</p>
@@ -244,7 +244,7 @@ export default function CommissionPlanPage() {
           <CardContent className="pt-0">
             {ratesQ.isError ? (
               <p className="text-label text-destructive">
-                {errorMessageOr(ratesQ.error, te('rateEmpty'))}
+                {toFriendlyOr(ratesQ.error, te('rateEmpty'))}
               </p>
             ) : ratesQ.isLoading ? null : rateRows.length === 0 ? (
               <p className="text-label text-muted-foreground">{te('rateEmpty')}</p>

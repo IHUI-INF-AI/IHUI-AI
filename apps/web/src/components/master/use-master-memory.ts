@@ -11,7 +11,7 @@
  * 负责加载、搜索、逐组展开、单条忘记、空话清理、评测来源清理。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -111,7 +111,7 @@ export function useMasterMemory(autoLoad: boolean) {
 
       if (!pgRes.success) setError(pgRes.error || tRef.current('loadFailedFallback'))
     } catch (reason) {
-      setError(errorMessageOr(reason, tRef.current('loadFailedFallback')))
+      setError(toFriendlyOr(reason, tRef.current('loadFailedFallback')))
     } finally {
       setLoading(false)
     }
@@ -178,7 +178,7 @@ export function useMasterMemory(autoLoad: boolean) {
         tone: 'danger',
       })
     } catch (reason) {
-      setForgetError(errorMessageOr(reason, tRef.current('deleteFailedFallback')))
+      setForgetError(toFriendlyOr(reason, tRef.current('deleteFailedFallback')))
     } finally {
       setForgetBusy(false)
     }
@@ -230,7 +230,7 @@ export function useMasterMemory(autoLoad: boolean) {
         setEditTarget(null)
         logMasterOperation({ action: '改写记忆', detail: text, tone: 'default' })
       } catch (reason) {
-        setEditError(errorMessageOr(reason, tRef.current('editFailedFallback')))
+        setEditError(toFriendlyOr(reason, tRef.current('editFailedFallback')))
       } finally {
         setEditBusy(false)
       }
@@ -271,7 +271,7 @@ export function useMasterMemory(autoLoad: boolean) {
       })
       if (failed > 0) setSweepError(tRef.current('sweepPartialFailed', { failed }))
     } catch (reason) {
-      setSweepError(errorMessageOr(reason, tRef.current('clearFailedFallback')))
+      setSweepError(toFriendlyOr(reason, tRef.current('clearFailedFallback')))
     } finally {
       setSweepBusy(false)
     }
@@ -291,7 +291,7 @@ export function useMasterMemory(autoLoad: boolean) {
       await load()
       logMasterOperation({ action: '清理评测来源记忆', tone: 'danger' })
     } catch (reason) {
-      setPurgeError(errorMessageOr(reason, tRef.current('clearFailedFallback')))
+      setPurgeError(toFriendlyOr(reason, tRef.current('clearFailedFallback')))
     } finally {
       setPurgeBusy(false)
     }

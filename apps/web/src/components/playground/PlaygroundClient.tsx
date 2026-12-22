@@ -9,7 +9,7 @@
  * 用当前用户 API Key 走 /v1/chat/completions 调用,stream 模式 SSE 实时渲染。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -95,7 +95,7 @@ export function PlaygroundClient() {
         response: result,
       })
     } catch (e) {
-      setError(errorMessageOr(e, t('callFailed')))
+      setError(toFriendlyOr(e, t('callFailed')))
     } finally {
       setIsStreaming(false)
     }

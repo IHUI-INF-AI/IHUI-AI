@@ -19,7 +19,7 @@
  * 判定只认模型 id 的分隔 token,不做模糊匹配:`vision`/`-vl` 这类对话档不会被误吞。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { generateImage } from '@ihui/api-client'
 import { sleep } from '@ihui/shared/utils/async'
 import { fetchApi } from '@/lib/api'
@@ -220,7 +220,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
         audioUrl = await uploadSpeechAudio(blob)
       }
     } catch (e) {
-      failure = errorMessageOr(e, '语音合成失败')
+      failure = toFriendlyOr(e, '语音合成失败')
     }
     if (audioUrl) {
       deps.updateToolCall(assistantId, toolCallId, {
@@ -258,7 +258,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
         }
         if (!imageUrl && !failure) failure = '图像生成失败: 服务端未返回图片地址'
       } catch (e) {
-        failure = errorMessageOr(e, '图像生成失败')
+        failure = toFriendlyOr(e, '图像生成失败')
       }
       if (imageUrl) {
         deps.updateToolCall(assistantId, toolCallId, {
@@ -311,7 +311,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
     else taskId = create.data?.taskId ?? ''
     if (!taskId && !failure) failure = '视频任务创建失败: 未返回 taskId'
   } catch (e) {
-    failure = errorMessageOr(e, '视频任务创建失败')
+    failure = toFriendlyOr(e, '视频任务创建失败')
   }
   if (!taskId) {
     deps.updateToolCall(assistantId, toolCallId, {
@@ -354,7 +354,7 @@ export async function handleMediaModelSend(params: MediaSendParams): Promise<boo
         result: { task_id: taskId, status: r.data?.status ?? 'running' },
       })
     } catch (e) {
-      failure = errorMessageOr(e, '视频任务查询失败')
+      failure = toFriendlyOr(e, '视频任务查询失败')
       break
     }
   }

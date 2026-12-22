@@ -4,7 +4,7 @@
 
 // 通知可达性自检：把"能不能收到"拆成可验证的四项，而不是让用户猜。
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { cardSurface, Button, Loading } from '@ihui/ui-native'
@@ -89,7 +89,7 @@ export function NotificationDiagnosticsScreen() {
       setMessage('已发送本机测试通知；若锁屏没看到，请检查通知渠道与免打扰。')
       await load()
     } catch (err) {
-      setMessage(errorMessageOr(err, '发送测试通知失败'))
+      setMessage(toFriendlyOr(err, '发送测试通知失败'))
     } finally {
       setSending(false)
     }

@@ -4,13 +4,13 @@
 'use client'
 
 import { formatDate } from '@/lib/date-utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, RefreshCw, Route } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
-import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToError, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 
 interface QuotaOverview {
   generatedAt: string
@@ -147,7 +147,7 @@ export function RelayInsightsPanel() {
       if (!r.success) throw apiFailureToError(r)
       setPlan(r.data)
     } catch (e) {
-      setPlanErr(errorMessageOr(e, String(e)))
+      setPlanErr(toFriendlyOr(e, String(e)))
     } finally {
       setPlanBusy('')
     }

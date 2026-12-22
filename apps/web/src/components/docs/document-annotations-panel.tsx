@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import {
@@ -98,7 +98,7 @@ export function DocumentAnnotationsPanel({
       const list = await fetchDocumentAnnotations(documentId)
       setItems(list)
     } catch (e) {
-      setError(errorMessageOr(e, '批注加载失败'))
+      setError(toFriendlyOr(e, '批注加载失败'))
     } finally {
       setLoading(false)
     }
@@ -154,7 +154,7 @@ export function DocumentAnnotationsPanel({
       setComposer('')
       onMutated?.()
     } catch (e) {
-      setError(errorMessageOr(e, '批注保存失败'))
+      setError(toFriendlyOr(e, '批注保存失败'))
     } finally {
       setSubmitting(false)
     }
@@ -171,7 +171,7 @@ export function DocumentAnnotationsPanel({
       setReplyBody('')
       setReplyTarget(null)
     } catch (e) {
-      setError(errorMessageOr(e, '回复失败'))
+      setError(toFriendlyOr(e, '回复失败'))
     } finally {
       setReplyBusy(false)
     }
@@ -191,7 +191,7 @@ export function DocumentAnnotationsPanel({
       )
       onMutated?.()
     } catch (e) {
-      setError(errorMessageOr(e, '状态更新失败'))
+      setError(toFriendlyOr(e, '状态更新失败'))
     }
   }
 
@@ -211,7 +211,7 @@ export function DocumentAnnotationsPanel({
       )
       onMutated?.()
     } catch (e) {
-      setError(errorMessageOr(e, '删除失败'))
+      setError(toFriendlyOr(e, '删除失败'))
     }
   }
 

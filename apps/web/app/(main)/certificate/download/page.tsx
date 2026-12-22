@@ -6,7 +6,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Award } from 'lucide-react'
@@ -62,7 +62,7 @@ export default function CertificateDownloadPage() {
       URL.revokeObjectURL(blobUrl)
       toast.success(t('download.downloadSuccess'))
     } catch (err) {
-      toast.error(errorMessageOr(err, t('download.error')))
+      toast.error(toFriendlyOr(err, t('download.error')))
     } finally {
       setDownloadingId(null)
     }
@@ -134,7 +134,7 @@ export default function CertificateDownloadPage() {
         printWindow.print()
       }, 300)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('download.printError')))
+      toast.error(toFriendlyOr(err, t('download.printError')))
     } finally {
       setPrintingId(null)
     }

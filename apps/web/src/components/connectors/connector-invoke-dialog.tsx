@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Play, ShieldAlert } from 'lucide-react'
 import { toast } from '@/components/common/Toaster'
@@ -105,7 +105,7 @@ export function ConnectorInvokeDialog({ entry, open, onOpenChange }: Props) {
         toast.error(response.error ?? t('invokeFailed'))
       }
     } catch (err) {
-      const message = errorMessageOr(err, t('invokeFailed'))
+      const message = toFriendlyOr(err, t('invokeFailed'))
       setError(message)
       toast.error(message)
     } finally {

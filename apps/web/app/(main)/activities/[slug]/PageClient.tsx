@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateTimeYmdHm } from '@/lib/format'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
@@ -108,7 +109,7 @@ export default function ActivityDetailPage() {
         </button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notFound')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={error ? () => void refetch() : undefined}
           retryLabel={tc('retry')}
         />

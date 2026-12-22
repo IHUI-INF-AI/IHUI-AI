@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
@@ -155,7 +155,7 @@ export function PDFViewer({
         toast.success(`AI 预审发现 ${saved.created.length} 条新意见`)
       }
     } catch (error) {
-      toast.error(errorMessageOr(error, 'AI 预审失败，请稍后重试'))
+      toast.error(toFriendlyOr(error, 'AI 预审失败，请稍后重试'))
     } finally {
       setAiReviewBusy(false)
     }
@@ -220,7 +220,7 @@ export function PDFViewer({
           : `AI 已通读 ${blocks.length} 页：同一位置的意见已存在`,
       )
     } catch (error) {
-      toast.error(errorMessageOr(error, 'AI 全文预审失败，请稍后重试'))
+      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiFullReviewBusy(false)
     }

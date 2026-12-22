@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, Send } from 'lucide-react'
@@ -97,7 +97,7 @@ export default function SendPanel({ accountId }: { accountId: string }) {
     onSuccess: (data) => setResult(data),
     onError: (e) => {
       setResult(null)
-      setError(errorMessageOr(e, '发送失败'))
+      setError(toFriendlyOr(e, '发送失败'))
     },
   })
 

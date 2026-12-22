@@ -8,7 +8,7 @@
  * 对应 Web `/a2a` 三 Tab:智能体列表 / 注册智能体 / 发送任务。
  * 数据经 api 的 `/api/a2a/*` 透传 ai-service,不走 WebView。
  */
-import { errorMessageOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -163,7 +163,7 @@ export function A2AConsoleScreen() {
       }
       input = parsed as Record<string, unknown>
     } catch (e) {
-      setError(errorMessageOr(e, 'JSON 解析失败'))
+      setError(toFriendlyOr(e, 'JSON 解析失败'))
       return
     }
     setSubmitting(true)

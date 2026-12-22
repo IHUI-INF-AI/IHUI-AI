@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -157,7 +157,7 @@ export function SyncHistoryTimeline() {
           ) : error ? (
             <div className="flex items-center gap-2 py-2">
               <p className="text-label text-red-600 dark:text-red-500">
-                {errorMessageOr(error, tm('loadFailed'))}
+                {toFriendlyOr(error, tm('loadFailed'))}
               </p>
               <Button size="sm" variant="outline" onClick={() => void refetch()}>
                 {tc('retry')}
@@ -268,7 +268,7 @@ function ResetProviderButton({ provider, disabled }: { provider: string; disable
       queryClient.invalidateQueries({ queryKey: ['model-sync-health'] })
       setOpen(false)
     },
-    onError: (e: unknown) => toast.error(errorMessageOr(e, tm('unknownError'))),
+    onError: (e: unknown) => toast.error(toFriendlyOr(e, tm('unknownError'))),
   })
   return (
     <>
@@ -344,7 +344,7 @@ export function SyncConfigPanel() {
       queryClient.invalidateQueries({ queryKey: ['model-sync-status'] })
     },
     onError: (e: unknown) => {
-      const msg = errorMessageOr(e, tm('unknownError'))
+      const msg = toFriendlyOr(e, tm('unknownError'))
       setValidationError(msg)
       toast.error(msg)
     },
@@ -455,7 +455,7 @@ export function SyncStatsCard() {
         ) : error ? (
           <div className="flex items-center gap-2 py-2">
             <p className="text-label text-red-600 dark:text-red-500">
-              {errorMessageOr(error, tm('loadFailed'))}
+              {toFriendlyOr(error, tm('loadFailed'))}
             </p>
             <Button size="sm" variant="outline" onClick={() => void refetch()}>
               {tc('retry')}
@@ -578,7 +578,7 @@ function CleanupHistoryButton() {
       queryClient.invalidateQueries({ queryKey: ['model-sync-history'] })
       setOpen(false)
     },
-    onError: (e: unknown) => toast.error(errorMessageOr(e, tm('unknownError'))),
+    onError: (e: unknown) => toast.error(toFriendlyOr(e, tm('unknownError'))),
   })
 
   return (

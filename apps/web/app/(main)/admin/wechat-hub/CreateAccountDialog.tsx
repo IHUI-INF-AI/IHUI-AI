@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import {
@@ -75,7 +75,7 @@ export default function CreateAccountDialog({ onCreated }: { onCreated: () => vo
       reset()
       onCreated()
     } catch (e) {
-      setError(errorMessageOr(e, '创建失败'))
+      setError(toFriendlyOr(e, '创建失败'))
     } finally {
       setPending(false)
     }

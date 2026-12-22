@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -116,7 +116,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
       refresh()
     },
     onError: (e) => {
-      setError(errorMessageOr(e, '保存定时任务失败'))
+      setError(toFriendlyOr(e, '保存定时任务失败'))
       setMessage(null)
     },
   })
@@ -124,13 +124,13 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
   const toggleMutation = useMutation({
     mutationFn: (job: WechatJobView) => wechatHubApi.toggleJob(accountId, job.id, !job.enabled),
     onSuccess: () => refresh(),
-    onError: (e) => setError(errorMessageOr(e, '切换失败')),
+    onError: (e) => setError(toFriendlyOr(e, '切换失败')),
   })
 
   const deleteMutation = useMutation({
     mutationFn: (jobId: string) => wechatHubApi.deleteJob(accountId, jobId),
     onSuccess: () => refresh(),
-    onError: (e) => setError(errorMessageOr(e, '删除失败')),
+    onError: (e) => setError(toFriendlyOr(e, '删除失败')),
   })
 
   const runNowMutation = useMutation({
@@ -146,7 +146,7 @@ export default function JobsPanel({ accountId }: { accountId: string }) {
       setError(null)
       refresh()
     },
-    onError: (e) => setError(errorMessageOr(e, '执行失败')),
+    onError: (e) => setError(toFriendlyOr(e, '执行失败')),
   })
 
   return (

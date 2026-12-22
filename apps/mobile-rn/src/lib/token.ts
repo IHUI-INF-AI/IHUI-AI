@@ -15,7 +15,8 @@
  * 调用方:`setToken` / `setRefreshToken` / `clearToken` / `getToken` / `getRefreshToken`。
  * `getToken` / `getRefreshToken` 返回同步缓存值(避免每次 HTTP 都 await SecureStore)。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import {
   fetchApi,
   refreshAccessTokenOnce,
@@ -161,7 +162,7 @@ async function writeLogoutMarker(epoch: number): Promise<void> {
   } catch (e) {
     log.warn(
       `[rn-auth] failed to persist logout marker (in-memory bit is already set, so auto-login ` +
-        `stays suppressed for this process; a cold restart may lose it): ${errorMessageOr(
+        `stays suppressed for this process; a cold restart may lose it): ${toFriendlyOr(
           e,
           'unknown error',
         )}`,
@@ -175,7 +176,7 @@ async function eraseLogoutMarker(): Promise<void> {
   } catch (e) {
     log.warn(
       `[rn-auth] failed to clear logout marker (new session is active in memory, but a cold ` +
-        `restart may still suppress auto-login): ${errorMessageOr(e, 'unknown error')}`,
+        `restart may still suppress auto-login): ${toFriendlyOr(e, 'unknown error')}`,
     )
   }
 }
@@ -191,7 +192,7 @@ async function readLogoutMarker(): Promise<boolean> {
   } catch (e) {
     log.warn(
       `[rn-auth] failed to read logout marker, treating session as NOT logged out ` +
-        `(auto-login stays enabled): ${errorMessageOr(e, 'unknown error')}`,
+        `(auto-login stays enabled): ${toFriendlyOr(e, 'unknown error')}`,
     )
     return false
   }
@@ -346,7 +347,7 @@ export async function initApi(): Promise<void> {
     log.error(
       `[rn-auth] initApi: credential storage is unreadable, continuing startup as "no credentials" ` +
         `(tokens on disk are NOT touched — a read failure is not a credential invalidation; ` +
-        `the next cold start may read fine): ${errorMessageOr(e, 'unknown error')}`,
+        `the next cold start may read fine): ${toFriendlyOr(e, 'unknown error')}`,
     )
     stored = null
     storedRefresh = null
@@ -366,7 +367,7 @@ export async function initApi(): Promise<void> {
     // 也不能让用户停在启动页;原因必须喊出来,不得静默降级(§0.3)。
     log.error(
       `[rn-auth] initApi: api-client binding failed, startup continues without proactive ` +
-        `token refresh scheduling: ${errorMessageOr(e, 'unknown error')}`,
+        `token refresh scheduling: ${toFriendlyOr(e, 'unknown error')}`,
     )
   }
 }
@@ -408,7 +409,7 @@ async function refreshOnceLoudly(): Promise<string | null> {
   } catch (e) {
     log.warn(
       `[rn-auth] token refresh threw, proceeding with the current token (credentials untouched): ` +
-        `${errorMessageOr(e, 'unknown error')}`,
+        `${toFriendlyOr(e, 'unknown error')}`,
     )
     return null
   }

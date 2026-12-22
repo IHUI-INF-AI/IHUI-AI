@@ -11,8 +11,8 @@
  */
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 
 import { fetchApi } from '@/lib/api'
@@ -62,7 +62,7 @@ export function useSuperAgentPanel() {
       }
     } catch (e) {
       // Y-93: void refresh()/setInterval 两处均无 catch,reject 即 unhandled;落 error 供 UI 展示。
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     }
   }, [])
 

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -76,7 +76,7 @@ export function CombosTab() {
       qc.invalidateQueries({ queryKey: ['gateway-combos'] })
       setCreateOpen(false)
     },
-    onError: (e: unknown) => toast.error(errorMessageOr(e, t('unknownError'))),
+    onError: (e: unknown) => toast.error(toFriendlyOr(e, t('unknownError'))),
   })
 
   const deleteMut = useMutation({
@@ -86,7 +86,7 @@ export function CombosTab() {
       qc.invalidateQueries({ queryKey: ['gateway-combos'] })
       setDeleteTarget(null)
     },
-    onError: (e: unknown) => toast.error(errorMessageOr(e, t('unknownError'))),
+    onError: (e: unknown) => toast.error(toFriendlyOr(e, t('unknownError'))),
   })
 
   return (
@@ -110,7 +110,7 @@ export function CombosTab() {
           {isError ? (
             <ErrorState
               message={tc('loadFailed')}
-              hint={errorMessageOr(error, t('unknownError'))}
+              hint={toFriendlyOr(error, t('unknownError'))}
               onRetry={() => void refetch()}
               retryLabel={tc('retry')}
             />

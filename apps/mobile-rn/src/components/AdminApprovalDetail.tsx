@@ -9,7 +9,8 @@
  * 考勤请假单、补卡审批、报销审批。
  * 请求方法 / 路径 / 请求体与 Web 对应页面逐项同源，列表点一行即可在手机端批完。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -387,7 +388,7 @@ export function AdminApprovalDetail({
         setRow(found)
       } catch (e) {
         setRow(null)
-        setLoadError(errorMessageOr(e, '加载失败'))
+        setLoadError(toFriendlyOr(e, '加载失败'))
       } finally {
         setLoading(false)
       }
@@ -849,7 +850,7 @@ export function AdminApprovalDetail({
       setExtra('')
       onChanged?.()
     } catch (e) {
-      setActionError(errorMessageOr(e, '操作失败'))
+      setActionError(toFriendlyOr(e, '操作失败'))
     } finally {
       setBusy('')
     }

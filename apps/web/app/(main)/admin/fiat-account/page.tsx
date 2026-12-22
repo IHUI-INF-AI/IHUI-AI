@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
@@ -144,7 +144,7 @@ export default function AdminFiatAccountPage() {
       }
     }
     run()
-      .catch((e) => toast.error(errorMessageOr(e, '加载失败')))
+      .catch((e) => toast.error(toFriendlyOr(e, '加载失败')))
       .finally(() => setLoading(false))
   }, [tab, appliedKeyword, refreshToken, loadOverview, toast])
 
@@ -182,7 +182,7 @@ export default function AdminFiatAccountPage() {
       setAdjustReason('')
       await loadOverview().catch(() => undefined)
     } catch (e) {
-      toast.error(errorMessageOr(e, '调账失败'))
+      toast.error(toFriendlyOr(e, '调账失败'))
     } finally {
       setAdjustBusy(false)
     }

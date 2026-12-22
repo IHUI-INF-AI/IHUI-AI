@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useId, useState, type FormEvent } from 'react'
 import { Button, Input, Textarea, NativeSelect } from '@ihui/ui-react'
 import { Loader2 } from 'lucide-react'
@@ -57,7 +57,7 @@ export function MemoryForm({ initial, onSubmit, submitLabel = '保存' }: Memory
         projectKey: projectKey.trim() || undefined,
       })
     } catch (err) {
-      setError(errorMessageOr(err, '保存失败'))
+      setError(toFriendlyOr(err, '保存失败'))
     } finally {
       setSubmitting(false)
     }

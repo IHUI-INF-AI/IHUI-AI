@@ -4,9 +4,9 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { formatDateTimeYmdHm } from '@/lib/format'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
@@ -138,7 +138,7 @@ export default function DistributionTeamDetailPage() {
         {backLink}
         <ErrorState
           message={t('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

@@ -6,7 +6,7 @@
 
 // 健康板块 · 结构解读 + 健康智能体对话：点选 3D 结构后带上下文提问（/api/health/chat）。
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -129,7 +129,7 @@ export function StructureChat({
         onSaved?.()
       }
     } catch (e) {
-      const raw = errorMessageOr(e, '')
+      const raw = toFriendlyOr(e, '')
       if (isTransientHealthChatError(raw)) {
         setMessages((prev) => [
           ...prev,

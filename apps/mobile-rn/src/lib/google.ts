@@ -22,7 +22,7 @@
  * - loginWithGoogleNative 拿 serverAuthCode 后,调 oauth-redirect.ts 的 callOAuthCallback 换 JWT
  */
 
-import { errorMessageOr, toUserFriendlyMessage } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { Platform } from 'react-native'
 import { recordOAuthConsent } from '@ihui/api-client'
 import {
@@ -132,7 +132,7 @@ export async function loginWithGoogleNative(): Promise<GoogleNativeResult> {
     } catch (e) {
       return {
         success: false,
-        error: errorMessageOr(e, 'Google Play Services 检查失败'),
+        error: toFriendlyOr(e, 'Google Play Services 检查失败'),
       }
     }
   }
@@ -187,7 +187,7 @@ export async function exchangeGoogleCodeForJwt(
   } catch (e) {
     return {
       success: false,
-      error: errorMessageOr(e, '记录第三方登录协议同意失败'),
+      error: toFriendlyOr(e, '记录第三方登录协议同意失败'),
     }
   }
   return callOAuthCallback('google', serverAuthCode, state)

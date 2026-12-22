@@ -10,7 +10,8 @@
  * 发起新锻造走 `POST /api/forge/runs` + `POST /api/forge/runs/{id}/execute`（与 Web 同参）。
  * 手机端可看总量、看运行列表与阶段明细、发起新锻造并继续未完成运行。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -101,7 +102,7 @@ export function ForgeScreen() {
       setMetrics(metricsRes.data ?? null)
       setRuns(runsRes.success && Array.isArray(runsRes.data) ? runsRes.data : [])
     } catch (e) {
-      setError(errorMessageOr(e, '加载失败'))
+      setError(toFriendlyOr(e, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -120,7 +121,7 @@ export function ForgeScreen() {
       if (!res.success) throw new Error(res.error || '运行详情返回失败')
       setDetail(res.data ?? null)
     } catch (e) {
-      setError(errorMessageOr(e, '详情加载失败'))
+      setError(toFriendlyOr(e, '详情加载失败'))
     }
   }, [])
 
@@ -158,7 +159,7 @@ export function ForgeScreen() {
       await load()
       await openRun(runId)
     } catch (e) {
-      setError(errorMessageOr(e, '发起锻造失败'))
+      setError(toFriendlyOr(e, '发起锻造失败'))
     } finally {
       setSubmitting(false)
     }
@@ -177,7 +178,7 @@ export function ForgeScreen() {
       await load()
       await openRun(selectedId)
     } catch (e) {
-      setError(errorMessageOr(e, '继续运行失败'))
+      setError(toFriendlyOr(e, '继续运行失败'))
     } finally {
       setSubmitting(false)
     }

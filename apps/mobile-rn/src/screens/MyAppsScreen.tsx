@@ -9,7 +9,7 @@
  * 本屏改接同一 `/api/gen-apps` 列表端点，点开走原生 GenAppView 渲染，不再内嵌 Web 工作区。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { Store } from 'lucide-react-native'
 import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -89,7 +89,7 @@ export function MyAppsScreen() {
       setTotal(res.data.total ?? res.data.items.length)
       setPage(targetPage)
     } catch (e) {
-      setError(errorMessageOr(e, '应用列表加载失败'))
+      setError(toFriendlyOr(e, '应用列表加载失败'))
       if (replace) setItems([])
     } finally {
       setLoading(false)

@@ -9,7 +9,7 @@
  * 数据管理员可在 App 内直接审核通过/驳回；不打开 Web 数据工作台。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -100,7 +100,7 @@ export function GenAppDataScreen() {
         setCanManage(Boolean(res.data.canManage))
         setPage(targetPage)
       } catch (e) {
-        setError(errorMessageOr(e, '记录加载失败'))
+        setError(toFriendlyOr(e, '记录加载失败'))
         if (replace) setItems([])
       } finally {
         setLoading(false)
@@ -125,7 +125,7 @@ export function GenAppDataScreen() {
         if (!res.success) throw new Error(res.error ?? '审核失败')
         await load(1, true)
       } catch (e) {
-        setError(errorMessageOr(e, '审核失败'))
+        setError(toFriendlyOr(e, '审核失败'))
       } finally {
         setActing('')
       }

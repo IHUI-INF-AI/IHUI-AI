@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useState } from 'react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import Image from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -105,7 +106,7 @@ export default function CourseDetailPage() {
         </button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notFound')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={error ? () => void refetch() : undefined}
           retryLabel={tc('retry')}
         />

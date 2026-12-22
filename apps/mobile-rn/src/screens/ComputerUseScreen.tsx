@@ -8,7 +8,8 @@
  * 对应 Web `/computer-use`:经 ai-service 的 `/api/computer-use/*` 驱动服务端无头浏览器,
  * 打开网址、看截图、列可点元素、点一下、抓正文、关掉。端点经 api 透传(RN 只认 8802)。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -67,7 +68,7 @@ export function ComputerUseScreen() {
     try {
       await fn()
     } catch (e) {
-      setError(errorMessageOr(e, '操作失败'))
+      setError(toFriendlyOr(e, '操作失败'))
     } finally {
       setBusy(false)
     }

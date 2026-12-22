@@ -5,7 +5,6 @@
 // tauri 桥接依赖:运行时由 Tauri WebView 注入,构建时 next.config.ts transpilePackages 解析。
 // pnpm workspace 已将 @tauri-apps/api 与 @tauri-apps/plugin-dialog 链接到 web node_modules。
 import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages';
 
 import { invoke } from '@tauri-apps/api/core';
 
@@ -2833,7 +2832,7 @@ export async function querySystemNotificationPermission(): Promise<SystemNotific
     const raw: unknown = await invoke(DESKTOP_COMMANDS.queryNotificationPermission)
     return normalizeSystemNotificationPermission(raw)
   } catch (err) {
-    const detail = errorMessageOr(err, String(err))
+    const detail = toFriendlyOr(err, String(err))
     return { state: 'unjudged', reason: `bridge-invoke-failed:${detail}`, source: 'bridge' }
   }
 }

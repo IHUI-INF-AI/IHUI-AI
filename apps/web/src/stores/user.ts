@@ -18,7 +18,7 @@
  *   useUserStore((s) => s.profile) / useUserStore((s) => s.fetchProfile) 等均可用。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { createUserStore, type UserStoreState } from '@ihui/shared/stores'
 import type { UseBoundStore } from 'zustand/react'
 import type { StoreApi } from 'zustand/vanilla'
@@ -85,7 +85,7 @@ setExtended({
       // Y-90: 网络层 reject 时复位 loading(否则永 true 卡死 UI),并落 error 供 UI 展示。
       createdStore.setState({
         loading: false,
-        error: errorMessageOr(e, '加载用户信息失败'),
+        error: toFriendlyOr(e, '加载用户信息失败'),
       })
     }
   },

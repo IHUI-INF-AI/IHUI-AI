@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { History, Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -206,7 +206,7 @@ export function AgentCreator({ open, onOpenChange, onCreated }: Props) {
       onOpenChange(false)
       onCreated()
     } catch (e) {
-      setErr(errorMessageOr(e, t('networkError')))
+      setErr(toFriendlyOr(e, t('networkError')))
     } finally {
       setSubmitting(false)
     }

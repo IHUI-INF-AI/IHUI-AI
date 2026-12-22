@@ -4,7 +4,6 @@
 
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -28,7 +27,7 @@ import {
   scaleText,
 } from '@ihui/rn-app'
 import { resolveVipIndexFeatures } from '@ihui/rn-app/features/vip/view-model'
-import { apiFailureToText } from '@ihui/shared/utils'
+import { apiFailureToText, toFriendlyOr } from '@ihui/shared/utils'
 import { vipBenefitLabel } from '@ihui/shared/constants'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import { BottomPopup } from '../components/BottomPopup'
@@ -539,7 +538,7 @@ export function VipScreen() {
                 // 取消/未确认支付留在本页,仅提示,不产生跳转
                 navigateAfterVipPay(orderNo, onNavigate)
               } catch (err) {
-                const errMsg = errorMessageOr(err, String(err))
+                const errMsg = toFriendlyOr(err, String(err))
                 if (errMsg === 'WECHAT_NOT_INSTALLED') {
                   setToast(t('payment.wechatNotInstalled'))
                 } else if (errMsg === 'WECHAT_NATIVE_UNAVAILABLE') {

@@ -4,8 +4,9 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -97,7 +98,7 @@ function BuyConfirmContent() {
     },
     onSuccess: (d) =>
       router.push(`/learn/payment/confirm?orderNo=${encodeURIComponent(d.orderNo)}`),
-    onError: (e: Error) => setFormError(errorMessageOr(e, t('submitFailed'))),
+    onError: (e: Error) => setFormError(toFriendlyOr(e, t('submitFailed'))),
   })
 
   if (!courseId)
@@ -138,7 +139,7 @@ function BuyConfirmContent() {
       ) : error ? (
         <ErrorState
           message={t('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

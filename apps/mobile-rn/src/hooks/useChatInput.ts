@@ -16,7 +16,7 @@
  *
  * 2026-12-17:收口为 ChatScreen 实际消费的最小面(全屏编辑由 InputArea 自带;旧 MessageInput 专属字段已无消费方)。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import * as ImagePicker from '@/platform/image-picker'
@@ -27,9 +27,8 @@ import {
   useAudioRecorder,
 } from '@/platform/audio'
 import type { MessageInputFile, MessageInputFileType } from '@ihui/types'
-import { uploadKindOfName } from '@ihui/shared/utils'
+import { uploadKindOfName, toFriendlyOr } from '@ihui/shared/utils'
 import { nextFileId } from '@ihui/shared/utils/file-id'
-
 
 type AssetLike = {
   uri?: string | null
@@ -169,7 +168,7 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
       setInputFiles((prev) => [...prev, file])
       return file
     } catch (err: unknown) {
-      const msg = errorMessageOr(err, 'unknown')
+      const msg = toFriendlyOr(err, 'unknown')
       appAlert('image picker error', msg)
       return null
     }
@@ -238,7 +237,7 @@ export function useChatInput(options?: UseChatInputOptions): UseChatInputResult 
       recordingRef.current = false
       setIsRecording(false)
       clearDurationTimer()
-      const msg = errorMessageOr(err, 'unknown')
+      const msg = toFriendlyOr(err, 'unknown')
       if (onVoiceUnavailableRef.current) {
         onVoiceUnavailableRef.current('record-failed', msg || '录音启动失败,请重试')
         return

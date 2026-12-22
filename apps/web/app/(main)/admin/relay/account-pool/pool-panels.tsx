@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import { unwrapApiResult } from '@/lib/api-result'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import * as React from 'react'
@@ -82,7 +82,7 @@ export function ProxyPoolPanel() {
 
   React.useEffect(() => {
     if (isError && error) {
-      toast.error(`代理池加载失败:${errorMessageOr(error, '未知错误')}`)
+      toast.error(`代理池加载失败:${toFriendlyOr(error, '未知错误')}`)
     }
   }, [isError, error])
 
@@ -330,7 +330,7 @@ export function ProxyPoolPanel() {
         data={rows}
         rowKey={(p) => p.id}
         loading={isLoading}
-        errorState={isError ? `加载失败:${errorMessageOr(error, '未知错误')}` : undefined}
+        errorState={isError ? `加载失败:${toFriendlyOr(error, '未知错误')}` : undefined}
         emptyState="暂无代理"
         pagination={{ page, pageSize: PAGE_SIZE, total }}
         onPageChange={(p) => setPage(p)}
@@ -429,7 +429,7 @@ export function ModelCatalogPanel() {
 
   React.useEffect(() => {
     if (isError && error) {
-      toast.error(`模型目录加载失败:${errorMessageOr(error, '未知错误')}`)
+      toast.error(`模型目录加载失败:${toFriendlyOr(error, '未知错误')}`)
     }
   }, [isError, error])
 
@@ -614,7 +614,7 @@ export function ModelCatalogPanel() {
         data={rows}
         rowKey={(m) => m.id}
         loading={isLoading}
-        errorState={isError ? `加载失败:${errorMessageOr(error, '未知错误')}` : undefined}
+        errorState={isError ? `加载失败:${toFriendlyOr(error, '未知错误')}` : undefined}
         emptyState="暂无模型别名"
       />
 

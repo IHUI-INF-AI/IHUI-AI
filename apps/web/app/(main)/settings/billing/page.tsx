@@ -23,7 +23,7 @@
  * 历史扣费可按当时结算的规则版本回查(后端软下线纪律保证 ruleId 永远可回查)。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -235,7 +235,7 @@ export default function BillingPage() {
           ) : rulesQuery.error ? (
             <ErrorState
               message={t('billing.loadFailed')}
-              hint={errorMessageOr(rulesQuery.error, undefined)}
+              hint={toFriendlyOr(rulesQuery.error, undefined)}
               onRetry={() => void rulesQuery.refetch()}
               retryLabel={tc('retry')}
             />
@@ -354,7 +354,7 @@ export default function BillingPage() {
             <ErrorState
               dense
               message={t('billing.usageLoadFailed')}
-              hint={errorMessageOr(aiUsageQuery.error, undefined)}
+              hint={toFriendlyOr(aiUsageQuery.error, undefined)}
               onRetry={() => void aiUsageQuery.refetch()}
               retryLabel={tc('retry')}
             />

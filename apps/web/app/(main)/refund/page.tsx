@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import Link from 'next/link'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useQuery } from '@tanstack/react-query'
@@ -106,7 +106,7 @@ export default function RefundPage() {
       ) : error ? (
         <ErrorState
           message={tc('loadFailed')}
-          hint={errorMessageOr(error, undefined)}
+          hint={toFriendlyOr(error, undefined)}
           onRetry={() => void refetch()}
           retryLabel={tc('retry')}
         />

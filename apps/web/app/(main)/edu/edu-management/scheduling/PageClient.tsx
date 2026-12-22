@@ -4,7 +4,7 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
@@ -40,7 +40,7 @@ import {
   eduTeacherScheduleList,
   eduTeacherScheduleUpdate,
 } from '@ihui/api-client'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { AuthGatePrompt, TruncatedText, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { FeaturePageShell } from '@/components/layout'
@@ -289,7 +289,7 @@ export default function SchedulingPage() {
         await createRule.mutateAsync(data)
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, t('saveFailed')))
+      toast.error(toFriendlyOr(err, t('saveFailed')))
       throw err
     }
   }
@@ -299,7 +299,7 @@ export default function SchedulingPage() {
     try {
       await deleteRule.mutateAsync(editingRule.id)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('deleteFailed')))
+      toast.error(toFriendlyOr(err, t('deleteFailed')))
       throw err
     }
   }
@@ -308,7 +308,7 @@ export default function SchedulingPage() {
     try {
       await deleteRule.mutateAsync(id)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('deleteFailed')))
+      toast.error(toFriendlyOr(err, t('deleteFailed')))
     }
   }
 
@@ -320,7 +320,7 @@ export default function SchedulingPage() {
         await createTeacherSchedule.mutateAsync(data)
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, t('saveFailed')))
+      toast.error(toFriendlyOr(err, t('saveFailed')))
       throw err
     }
   }
@@ -330,7 +330,7 @@ export default function SchedulingPage() {
     try {
       await deleteTeacherSchedule.mutateAsync(editingTeacherSchedule.id)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('deleteFailed')))
+      toast.error(toFriendlyOr(err, t('deleteFailed')))
       throw err
     }
   }
@@ -339,7 +339,7 @@ export default function SchedulingPage() {
     try {
       await deleteTeacherSchedule.mutateAsync(id)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('deleteFailed')))
+      toast.error(toFriendlyOr(err, t('deleteFailed')))
     }
   }
 
@@ -348,7 +348,7 @@ export default function SchedulingPage() {
       const result = await autoGenerate.mutateAsync()
       if (result?.message) toast.success(result.message)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('autoScheduleFailed')))
+      toast.error(toFriendlyOr(err, t('autoScheduleFailed')))
     }
   }
 
@@ -356,7 +356,7 @@ export default function SchedulingPage() {
     try {
       await checkConflicts.mutateAsync()
     } catch (err) {
-      toast.error(errorMessageOr(err, t('checkConflictsFailed')))
+      toast.error(toFriendlyOr(err, t('checkConflictsFailed')))
     }
   }
 
@@ -364,7 +364,7 @@ export default function SchedulingPage() {
     try {
       await approveChange.mutateAsync({ id, action })
     } catch (err) {
-      toast.error(errorMessageOr(err, t('approveFailed')))
+      toast.error(toFriendlyOr(err, t('approveFailed')))
     }
   }
 

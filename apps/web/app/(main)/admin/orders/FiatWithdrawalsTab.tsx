@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -74,7 +74,7 @@ export function FiatWithdrawalsTab() {
   React.useEffect(() => {
     setLoading(true)
     load(status, appliedKeyword)
-      .catch((e) => toast.error(errorMessageOr(e, '加载真钱提现申请失败')))
+      .catch((e) => toast.error(toFriendlyOr(e, '加载真钱提现申请失败')))
       .finally(() => setLoading(false))
   }, [status, appliedKeyword, load])
 
@@ -114,7 +114,7 @@ export function FiatWithdrawalsTab() {
       )
       await load(status, appliedKeyword)
     } catch (e) {
-      toast.error(errorMessageOr(e, '操作失败'))
+      toast.error(toFriendlyOr(e, '操作失败'))
     } finally {
       setBusyId('')
     }

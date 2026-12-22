@@ -4,7 +4,8 @@
 
 // 远程控制台共享契约:阶段/设备/画质/监视器类型,画质档位与纯工具函数。
 // 从 remote/page.tsx 抽出,供页面、设备选择器与后续拆出的面板共用。
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { isFastDirectWindow } from '@/lib/direct-route'
 
 export type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
@@ -133,7 +134,7 @@ export const WOL_CACHE_KEY = 'ihui.remote.wol.devices'
  * 连不上时人只需要知道「现在连不上，等会儿自动重试」。
  */
 export function friendlyError(raw: unknown): string {
-  const text = errorMessageOr(raw, String(raw ?? ''))
+  const text = toFriendlyOr(raw, String(raw ?? ''))
   const t = text.trim()
   if (!t) return '连接失败，请稍后重试'
   if (

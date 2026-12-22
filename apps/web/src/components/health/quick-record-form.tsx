@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateTimeLocalInput } from '@/lib/format'
 
 // 健康板块 · 快速录入一条健康指标（手动记录，写入 /api/health/records）。
@@ -69,7 +69,7 @@ export function QuickRecordForm({ onCreated }: QuickRecordFormProps) {
       setNote('')
       onCreated()
     } catch (e) {
-      setError(errorMessageOr(e, t('recordFailed')))
+      setError(toFriendlyOr(e, t('recordFailed')))
     } finally {
       setSaving(false)
     }

@@ -4,10 +4,10 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -236,7 +236,7 @@ export default function SchedulePage() {
       invalidate()
       toast.success(t('copiedCourses', { count: result.count }))
     } catch (e: unknown) {
-      toast.error(errorMessageOr(e, t('copyFailed')))
+      toast.error(toFriendlyOr(e, t('copyFailed')))
     } finally {
       setCopyingLastWeek(false)
     }
@@ -266,7 +266,7 @@ export default function SchedulePage() {
       a.click()
       URL.revokeObjectURL(url)
     } catch (e: unknown) {
-      toast.error(errorMessageOr(e, t('exportFailed')))
+      toast.error(toFriendlyOr(e, t('exportFailed')))
     } finally {
       setExporting(false)
     }
@@ -347,7 +347,7 @@ export default function SchedulePage() {
         await createSchedule.mutateAsync(data)
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, t('saveFailed')))
+      toast.error(toFriendlyOr(err, t('saveFailed')))
       throw err
     }
   }
@@ -357,7 +357,7 @@ export default function SchedulePage() {
     try {
       await deleteSchedule.mutateAsync(editingSchedule.id)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('deleteFailed')))
+      toast.error(toFriendlyOr(err, t('deleteFailed')))
       throw err
     }
   }
@@ -366,7 +366,7 @@ export default function SchedulePage() {
     try {
       await saveTerm.mutateAsync(data)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('saveTermFailed')))
+      toast.error(toFriendlyOr(err, t('saveTermFailed')))
       throw err
     }
   }
@@ -375,7 +375,7 @@ export default function SchedulePage() {
     try {
       await saveClass.mutateAsync(data)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('saveClassFailed')))
+      toast.error(toFriendlyOr(err, t('saveClassFailed')))
       throw err
     }
   }

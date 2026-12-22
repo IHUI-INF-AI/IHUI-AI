@@ -18,7 +18,7 @@
  *   台账 `/resources/edit` 已 aligned；本屏只做浏览/搜索/详情/下载 + 两个跳转入口，
  *   表单、上传与保存的契约全在编辑屏里，不在本屏重复实现。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ScrollView, Text, View } from 'react-native'
 import { rnSpacingFor } from '@ihui/design-tokens'
@@ -179,7 +179,7 @@ export function ResourcesScreen() {
         if (!url) throw new Error(t('resources.noDownloadUrl'))
         if (!(await openExternal(url))) throw new Error(t('resources.downloadFailed'))
       } catch (e) {
-        appAlert(t('common.loadFailed'), errorMessageOr(e, t('resources.downloadFailed')))
+        appAlert(t('common.loadFailed'), toFriendlyOr(e, t('resources.downloadFailed')))
       } finally {
         setDownloading(false)
       }

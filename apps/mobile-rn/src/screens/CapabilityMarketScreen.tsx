@@ -9,7 +9,7 @@
  * App 内不再内嵌该页，用同一接口做原生列表与开关。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -79,7 +79,7 @@ export function CapabilityMarketScreen() {
       setCategories(data.categories ?? [])
       setTotal(data.total ?? data.items?.length ?? 0)
     } catch (e) {
-      setError(errorMessageOr(e, '能力列表加载失败'))
+      setError(toFriendlyOr(e, '能力列表加载失败'))
       setItems([])
     } finally {
       setLoading(false)
@@ -101,7 +101,7 @@ export function CapabilityMarketScreen() {
         if (!res.success) throw new Error(res.error ?? '操作失败')
         await load(query, category)
       } catch (e) {
-        setError(errorMessageOr(e, '操作失败'))
+        setError(toFriendlyOr(e, '操作失败'))
       } finally {
         setActing('')
       }

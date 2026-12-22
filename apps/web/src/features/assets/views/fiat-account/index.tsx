@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
@@ -171,7 +171,7 @@ export default function FiatAccountView() {
   React.useEffect(() => {
     setLoading(true)
     load()
-      .catch((e) => toast.error(errorMessageOr(e, '加载真钱账户失败')))
+      .catch((e) => toast.error(toFriendlyOr(e, '加载真钱账户失败')))
       .finally(() => setLoading(false))
   }, [load])
 
@@ -179,7 +179,7 @@ export default function FiatAccountView() {
     try {
       await load()
     } catch (e) {
-      toast.error(errorMessageOr(e, '刷新失败'))
+      toast.error(toFriendlyOr(e, '刷新失败'))
     }
   }
 
@@ -216,7 +216,7 @@ export default function FiatAccountView() {
       )
       toast.success(`已导出 ${r.data.list.length} 条流水`)
     } catch (e) {
-      toast.error(errorMessageOr(e, '导出账单失败'))
+      toast.error(toFriendlyOr(e, '导出账单失败'))
     } finally {
       setExportBusy(false)
     }
@@ -314,7 +314,7 @@ export default function FiatAccountView() {
         `/assets/recharge/success?orderNo=${encodeURIComponent(r.data.outTradeNo)}&scene=fiat`,
       )
     } catch (e) {
-      toast.error(errorMessageOr(e, '创建充值订单失败'))
+      toast.error(toFriendlyOr(e, '创建充值订单失败'))
     } finally {
       setBusy('')
     }
@@ -340,7 +340,7 @@ export default function FiatAccountView() {
       setExchangeYuan('')
       await refresh()
     } catch (e) {
-      toast.error(errorMessageOr(e, '兑换失败'))
+      toast.error(toFriendlyOr(e, '兑换失败'))
     } finally {
       setBusy('')
     }
@@ -379,7 +379,7 @@ export default function FiatAccountView() {
       setWithdrawYuan('')
       await refresh()
     } catch (e) {
-      toast.error(errorMessageOr(e, '提交提现申请失败'))
+      toast.error(toFriendlyOr(e, '提交提现申请失败'))
     } finally {
       setBusy('')
     }

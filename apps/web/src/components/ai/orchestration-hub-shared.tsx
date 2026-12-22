@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { AlertCircle, AlertTriangle, Loader2 } from 'lucide-react'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
@@ -227,7 +227,7 @@ export function useOrchFetch<T>(url: string | null, intervalMs?: number): FetchS
       } catch (e) {
         // Y-89: async 回调 reject 无处 go ⇒ unhandled rejection + loading 永 true。
         if (cancelled) return
-        setError(errorMessageOr(e, '加载失败'))
+        setError(toFriendlyOr(e, '加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }

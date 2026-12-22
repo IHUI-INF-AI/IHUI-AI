@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
@@ -57,7 +57,6 @@ const STATUS_LABEL: Record<string, string> = {
   rejected: '已拒绝',
 }
 
-
 export default function AdminDistributionSettlementsPage() {
   const locale = useLocale()
   const [page, setPage] = React.useState(1)
@@ -73,7 +72,6 @@ export default function AdminDistributionSettlementsPage() {
 
   const items = listQ.data?.items ?? listQ.data?.list ?? []
   const total = listQ.data?.total ?? 0
-
 
   const fmtPeriod = (it: Settlement) => {
     if (it.period) return it.period
@@ -146,7 +144,7 @@ export default function AdminDistributionSettlementsPage() {
       {listQ.isError && (
         <ErrorState
           message="结算记录加载失败"
-          hint={errorMessageOr(listQ.error, undefined)}
+          hint={toFriendlyOr(listQ.error, undefined)}
           onRetry={() => void listQ.refetch()}
           retryLabel="重试"
         />

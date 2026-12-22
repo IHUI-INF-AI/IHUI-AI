@@ -9,7 +9,8 @@
  * 同源端点 `/api/agents/kanban/tasks`(GET 列表 / POST :id/transition 流转),
  * 触屏不做 HTML5 拖拽,以「选目标状态」替代拖放,判定仍由服务端 transition 规则给出。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -89,7 +90,7 @@ export function AgentKanbanScreen() {
       if (!res.success) throw new Error(res.error || '任务加载失败')
       setTasks(Array.isArray(res.data) ? res.data : [])
     } catch (e) {
-      setError(errorMessageOr(e, '任务加载失败'))
+      setError(toFriendlyOr(e, '任务加载失败'))
     } finally {
       setLoading(false)
     }
@@ -115,7 +116,7 @@ export function AgentKanbanScreen() {
         setMovingId(null)
         await load()
       } catch (e) {
-        setError(errorMessageOr(e, '流转失败'))
+        setError(toFriendlyOr(e, '流转失败'))
       } finally {
         setBusyId(null)
       }

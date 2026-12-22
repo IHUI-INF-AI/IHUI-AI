@@ -12,7 +12,7 @@
  *   ② 评论(icon-comment + count → 原跳 /pagesA/news/comment?id=,该页未实现,点击提示)
  *   ③ 分享(icon-share → RN Share API,对齐 handleShare)
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { DIALOG_HEIGHT_RATIOS } from '../lib/dialog-geometry'
 import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -22,7 +22,7 @@ import { BottomPops } from '../components/BottomPops'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { createComment, getComments, getPublicArticle, type CommentItem } from '@ihui/api-client'
-import { apiFailureToText, toUserFriendlyMessage } from '@ihui/shared/utils'
+import { apiFailureToText, toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { buildSiteShareUrl } from '@ihui/shared/share'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -154,7 +154,7 @@ export function ArticleDetailScreen() {
         setCommentError(apiFailureToText(res, t('article.commentFail')))
       }
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       setCommentError(detail.trim() ? toUserFriendlyMessage(e) : t('article.commentFailRetry'))
     } finally {
       setCommentSubmitting(false)

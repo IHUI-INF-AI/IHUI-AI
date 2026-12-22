@@ -6,7 +6,7 @@
 
 // 健康板块 · 健康档案编辑（身高/出生年/性别/血型/过敏史/慢性病/用药/家族史）。
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { Loader2, Save } from 'lucide-react'
@@ -75,7 +75,7 @@ export function ProfileForm({ profile, records, onSaved }: ProfileFormProps) {
       toast.success(t('profileSaved'))
       onSaved()
     } catch (e) {
-      toast.error(errorMessageOr(e, t('profileFailed')))
+      toast.error(toFriendlyOr(e, t('profileFailed')))
     } finally {
       setSaving(false)
     }

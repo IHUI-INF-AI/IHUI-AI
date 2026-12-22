@@ -13,12 +13,12 @@
  * 端口口径：共享屏全部 props 逐项真实接线；`onRetry` 单独绑定真实 reload，
  * 不用 `onRetry ?? onRefresh` 之类的别名，也不回落空函数。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
 import { CoursePlanetScreen as SharedCoursePlanetScreen } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -65,7 +65,7 @@ export function CoursePlanetScreen() {
         setError(t('common.loadFailPullRetry'))
       }
     } catch (e: unknown) {
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = toFriendlyOr(e, typeof e === 'string' ? e : '')
       setError(detail.trim() ? toUserFriendlyMessage(e) : t('common.loadFailPullRetry'))
     } finally {
       setLoading(false)

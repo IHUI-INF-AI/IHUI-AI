@@ -5,7 +5,7 @@
 /** 总管 · 单条派单详情（DAG / 配额 / 消息）（2026-12-10 O76 第十六刀），从抽屉原样抽出。 */
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import { Clock, Gauge, GitBranch, Loader2, MessagesSquare } from 'lucide-react'
 
@@ -59,13 +59,13 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       fetchDispatchMessages(dispatch.id),
     ])
     if (dagResult.status === 'fulfilled') setDag(dagResult.value)
-    else setError(errorMessageOr(dagResult.reason, 'DAG 读取失败'))
+    else setError(toFriendlyOr(dagResult.reason, 'DAG 读取失败'))
     if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
-    else setQuotaError(errorMessageOr(quotaResult.reason, '配额读取失败'))
+    else setQuotaError(toFriendlyOr(quotaResult.reason, '配额读取失败'))
     if (msgResult.status === 'fulfilled') {
       setMessages(msgResult.value.messages ?? [])
     } else {
-      setMsgsError(errorMessageOr(msgResult.reason, '消息读取失败'))
+      setMsgsError(toFriendlyOr(msgResult.reason, '消息读取失败'))
     }
     setLoading(false)
   }, [dispatch.id])
@@ -121,7 +121,7 @@ export function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
       const result = await fetchDispatchMessages(dispatch.id)
       setMessages(result.messages ?? [])
     } catch (err) {
-      setMsgsError(errorMessageOr(err, '消息读取失败'))
+      setMsgsError(toFriendlyOr(err, '消息读取失败'))
     }
   }, [dispatch.id])
 

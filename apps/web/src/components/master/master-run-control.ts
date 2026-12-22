@@ -9,7 +9,7 @@
  */
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { fetchApi } from '@ihui/api-client'
 
 export interface RunControlResult {
@@ -85,7 +85,7 @@ export function describeRunControlError(
   error: unknown,
   t: RunControlT,
 ): { code: string; text: string } {
-  const raw = errorMessageOr(error, String(error ?? ''))
+  const raw = toFriendlyOr(error, String(error ?? ''))
   const matched = /^([A-Z][A-Z0-9_]+):\s*([\s\S]*)$/.exec(raw)
   const code = matched?.[1] ?? ''
   const detail = (matched?.[2] ?? raw).trim()

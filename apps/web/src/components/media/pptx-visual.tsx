@@ -7,7 +7,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Loader2, MessageSquare, Sparkles } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -494,7 +494,7 @@ export function PptxPreview({
           created > 0 ? `AI 预审发现 ${created} 条新意见` : 'AI 预审没有新增意见（同一位置已去重）',
         )
       } catch (error) {
-        toast.error(errorMessageOr(error, 'AI 预审失败，请稍后重试'))
+        toast.error(toFriendlyOr(error, 'AI 预审失败，请稍后重试'))
       } finally {
         setAiReviewSlide(null)
       }
@@ -579,7 +579,7 @@ export function PptxPreview({
           : `AI 已通读 ${blocks.length} 张幻灯片：同一位置的意见已存在`,
       )
     } catch (error) {
-      toast.error(errorMessageOr(error, 'AI 全文预审失败，请稍后重试'))
+      toast.error(toFriendlyOr(error, 'AI 全文预审失败，请稍后重试'))
     } finally {
       setAiFullReviewBusy(false)
     }

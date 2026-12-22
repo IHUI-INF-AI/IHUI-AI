@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { formatDateTimeYmdHm } from '@/lib/format'
 import * as React from 'react'
 import Link from 'next/link'
@@ -12,7 +13,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { DollarSign, Loader2, ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import {
   Card,
   CardContent,
@@ -157,7 +158,7 @@ export default function MyCommissionPage() {
           {statError ? (
             <ErrorState
               message={tc('loadFailed')}
-              hint={errorMessageOr(statError, tc('loadFailed'))}
+              hint={toFriendlyOr(statError, tc('loadFailed'))}
               onRetry={retryStats}
               retryLabel={tc('retry')}
             />
@@ -205,7 +206,7 @@ export default function MyCommissionPage() {
                         <ErrorState
                           dense
                           message={t('listLoadFailed')}
-                          hint={errorMessageOr(listQ.error, tc('loadFailed'))}
+                          hint={toFriendlyOr(listQ.error, tc('loadFailed'))}
                           onRetry={() => void listQ.refetch()}
                           retryLabel={tc('retry')}
                         />

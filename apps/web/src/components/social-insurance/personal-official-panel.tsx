@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 import { AlertTriangle, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
@@ -220,7 +220,7 @@ export function PersonalOfficialPanel({
       })
     } catch (err) {
       if (id !== requestId.current) return
-      setError(errorMessageOr(err, '读取官方停保代办状态失败'))
+      setError(toFriendlyOr(err, '读取官方停保代办状态失败'))
     } finally {
       if (id === requestId.current) setLoading(false)
     }
@@ -480,7 +480,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(errorMessageOr(err, '停保没有完成'))
+      toast.error(toFriendlyOr(err, '停保没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -589,7 +589,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(errorMessageOr(err, '一键停保没有完成'))
+      toast.error(toFriendlyOr(err, '一键停保没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -638,7 +638,7 @@ export function PersonalOfficialPanel({
           return
         }
       }
-      toast.error(errorMessageOr(err, '代办没有完成'))
+      toast.error(toFriendlyOr(err, '代办没有完成'))
       await load()
       await onChanged?.()
     } finally {
@@ -674,7 +674,7 @@ export function PersonalOfficialPanel({
       await load()
       await onChanged?.()
     } catch (err) {
-      if (!silent) toast.error(errorMessageOr(err, '回查办理结果失败'))
+      if (!silent) toast.error(toFriendlyOr(err, '回查办理结果失败'))
     } finally {
       setBusyKey(null)
     }

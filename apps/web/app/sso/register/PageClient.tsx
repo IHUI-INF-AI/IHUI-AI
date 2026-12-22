@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -76,7 +76,7 @@ export default function SsoRegisterPage() {
       if (r.success) toast.success(t('inviteBound'))
       else if (!/已绑定|already/i.test(r.error || '')) toast.error(r.error || t('inviteBindFailed'))
     } catch (err) {
-      toast.error(errorMessageOr(err, t('inviteBindFailed')))
+      toast.error(toFriendlyOr(err, t('inviteBindFailed')))
     }
   }, [inviteCode, t])
 
@@ -121,7 +121,7 @@ export default function SsoRegisterPage() {
         toast.error(!r.success ? r.error : t('sendCodeFailed'))
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, t('sendCodeFailed')))
+      toast.error(toFriendlyOr(err, t('sendCodeFailed')))
     } finally {
       setSendingCode(false)
     }
@@ -175,7 +175,7 @@ export default function SsoRegisterPage() {
         toast.error(!r.success ? r.error : t('registerFailed'))
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, t('registerFailed')))
+      toast.error(toFriendlyOr(err, t('registerFailed')))
     } finally {
       setLoading(false)
     }
@@ -216,7 +216,7 @@ export default function SsoRegisterPage() {
         toast.error(!r.success ? r.error : t('generateCodeFailed'))
       }
     } catch (err) {
-      toast.error(errorMessageOr(err, t('generateCodeFailed')))
+      toast.error(toFriendlyOr(err, t('generateCodeFailed')))
     } finally {
       setExchanging(false)
     }

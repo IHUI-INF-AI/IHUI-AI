@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea, NativeSelect, Input } from '@ihui/ui-react'
 import Link from 'next/link'
@@ -125,7 +125,7 @@ export function AppsClient() {
     try {
       specRaw = JSON.parse(json)
     } catch (err) {
-      setIssues([`${t('invalidJson')}: ${errorMessageOr(err, '')}`])
+      setIssues([`${t('invalidJson')}: ${toFriendlyOr(err, '')}`])
       return
     }
     const draft = {
@@ -154,7 +154,7 @@ export function AppsClient() {
       setCreating(false)
       resetForm()
     } catch (err) {
-      setIssues([errorMessageOr(err, t('saveFailed'))])
+      setIssues([toFriendlyOr(err, t('saveFailed'))])
     } finally {
       setSaving(false)
     }

@@ -8,7 +8,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
@@ -79,7 +79,7 @@ export default function MomentCard({
     },
     onError: (e) => {
       setResult(null)
-      setError(errorMessageOr(e, '发布朋友圈失败'))
+      setError(toFriendlyOr(e, '发布朋友圈失败'))
     },
   })
 
@@ -98,7 +98,7 @@ export default function MomentCard({
     },
     onError: (e) => {
       setFetchResult(null)
-      setFetchError(errorMessageOr(e, '遍历朋友圈失败'))
+      setFetchError(toFriendlyOr(e, '遍历朋友圈失败'))
     },
   })
 

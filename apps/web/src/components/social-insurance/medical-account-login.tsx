@@ -4,12 +4,12 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 
 import { Button, Input } from '@ihui/ui-react'
 import { apiOrThrow as api } from '@/lib/api'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 
 const LOGIN_URL = '/api/social-insurance/unit/official/login/medical/account'
 
@@ -56,7 +56,7 @@ export function MedicalAccountLogin({ onSuccess }: { onSuccess: () => void | Pro
       toast.success('医保账号登录成功，登录会话已自动入池并同步内置浏览器')
       await onSuccess()
     } catch (err) {
-      toast.error(errorMessageOr(err, '医保账号登录失败，请核对账号和密码'))
+      toast.error(toFriendlyOr(err, '医保账号登录失败，请核对账号和密码'))
     } finally {
       setBusy(false)
     }

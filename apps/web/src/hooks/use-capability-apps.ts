@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 
 import { deleteCapabilityApp, listCapabilityApps, saveCapabilityApp } from '@ihui/api-client'
@@ -42,7 +42,7 @@ export function useCapabilityApps(): UseCapabilityAppsReturn {
     } catch (err) {
       setApps([])
       setAuthenticated(false)
-      setError(errorMessageOr(err, '加载失败'))
+      setError(toFriendlyOr(err, '加载失败'))
     } finally {
       setLoading(false)
     }

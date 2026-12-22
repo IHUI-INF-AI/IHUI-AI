@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { formatLocalDateTime } from '@/lib/date-utils'
@@ -241,7 +241,7 @@ export default function AgentDetailPage() {
             : t('linkToMasterAlready', { name }),
       )
     } catch (err) {
-      const detail = errorMessageOr(err, '')
+      const detail = toFriendlyOr(err, '')
       toast.error(detail ? t('linkToMasterFailedWithDetail', { detail }) : t('linkToMasterFailed'))
     } finally {
       setLinking(false)

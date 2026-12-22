@@ -28,7 +28,7 @@
  *   与"token/refreshToken 一律不落 localStorage"的审计结论不冲突。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { SESSION_LOGGED_OUT_STORAGE_KEY } from '@ihui/shared/auth/auto-login-policy'
 
 /**
@@ -58,7 +58,7 @@ export function markSessionLoggedOut(): void {
     console.warn(
       `[web-auth] failed to persist logout marker (in-memory bit is set, so auto-login stays ` +
         `suppressed for this tab; a cold restart may lose it): ` +
-        `${errorMessageOr(e, 'unknown error')}`,
+        `${toFriendlyOr(e, 'unknown error')}`,
     )
   }
 }
@@ -72,7 +72,7 @@ export function clearSessionLoggedOutMarker(): void {
   } catch (e) {
     console.warn(
       `[web-auth] failed to clear logout marker (new session is active in memory, but a cold ` +
-        `restart may still suppress auto-login): ${errorMessageOr(e, 'unknown error')}`,
+        `restart may still suppress auto-login): ${toFriendlyOr(e, 'unknown error')}`,
     )
   }
 }
@@ -86,7 +86,7 @@ export function isSessionLoggedOut(): boolean {
   } catch (e) {
     console.warn(
       `[web-auth] failed to read logout marker, treating session as NOT logged out ` +
-        `(auto-login stays enabled): ${errorMessageOr(e, 'unknown error')}`,
+        `(auto-login stays enabled): ${toFriendlyOr(e, 'unknown error')}`,
     )
     loggedOutMirror = false
   }
@@ -131,7 +131,7 @@ export function markSessionEstablished(): void {
   } catch (e) {
     console.warn(
       `[web-auth] failed to persist session-established marker (kept in memory for this tab): ` +
-        `${errorMessageOr(e, 'unknown error')}`,
+        `${toFriendlyOr(e, 'unknown error')}`,
     )
   }
 }
@@ -145,7 +145,7 @@ export function clearSessionEstablished(): void {
   } catch (e) {
     console.warn(
       `[web-auth] failed to clear session-established marker: ` +
-        `${errorMessageOr(e, 'unknown error')}`,
+        `${toFriendlyOr(e, 'unknown error')}`,
     )
   }
 }
@@ -161,7 +161,7 @@ export function hasSessionEstablished(): boolean {
     // 而谎报"有"会让匿名首访也发请求 —— 两种情况都不改变用户可见行为,故不喊红。
     console.warn(
       `[web-auth] failed to read session-established marker, treating as no prior session: ` +
-        `${errorMessageOr(e, 'unknown error')}`,
+        `${toFriendlyOr(e, 'unknown error')}`,
     )
     establishedMirror = false
   }

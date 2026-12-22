@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -50,7 +50,7 @@ export default function SpecDetailPage() {
       const result = await diffSpec(spec.id, spec.markdown)
       setDiff(result)
     } catch (e) {
-      setDiffError(errorMessageOr(e, '对比失败'))
+      setDiffError(toFriendlyOr(e, '对比失败'))
     } finally {
       setDiffLoading(false)
     }

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
@@ -42,7 +42,7 @@ export default function AppDetailClient() {
         if (!cancelled) setApp(record)
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(errorMessageOr(err, '应用不存在或加载失败'))
+        if (!cancelled) setError(toFriendlyOr(err, '应用不存在或加载失败'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

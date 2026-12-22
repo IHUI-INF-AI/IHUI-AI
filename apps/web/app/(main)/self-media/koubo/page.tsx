@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
@@ -118,7 +118,7 @@ export default function KouboPage() {
         setResult({ ok: false, error: r.error || t('requestFailed') })
       }
     } catch (e) {
-      setResult({ ok: false, error: errorMessageOr(e, t('networkError')) })
+      setResult({ ok: false, error: toFriendlyOr(e, t('networkError')) })
     } finally {
       setRunning(null)
     }
@@ -170,7 +170,7 @@ export default function KouboPage() {
       }
       void loadHistory()
     } catch (e) {
-      setResult({ ok: false, error: errorMessageOr(e, t('networkError')) })
+      setResult({ ok: false, error: toFriendlyOr(e, t('networkError')) })
     } finally {
       setRunning(null)
     }

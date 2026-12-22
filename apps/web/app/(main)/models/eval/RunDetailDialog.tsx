@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { BarChart3, Clock, Loader2 } from 'lucide-react'
@@ -62,7 +62,7 @@ export function RunDetailDialog({ run, onClose }: RunDetailDialogProps) {
       .catch((e: unknown) => {
         if (cancelled) return
         setDetail(null)
-        setLoadError(errorMessageOr(e, fallback))
+        setLoadError(toFriendlyOr(e, fallback))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)

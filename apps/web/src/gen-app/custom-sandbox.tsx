@@ -6,7 +6,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { AlertTriangle, Loader2, RefreshCw, Shield } from 'lucide-react'
@@ -272,7 +272,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
         }
         throw new Error(tRef.current('unknownBridge', { type: data.type ?? '' }))
       } catch (err) {
-        reply(id, false, null, errorMessageOr(err, tRef.current('bridgeFailed')))
+        reply(id, false, null, toFriendlyOr(err, tRef.current('bridgeFailed')))
       }
     }
     window.addEventListener('message', handler)

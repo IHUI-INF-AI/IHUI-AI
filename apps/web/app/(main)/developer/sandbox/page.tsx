@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { toast } from '@/components/common/Toaster'
 import { useTranslations } from 'next-intl'
@@ -85,7 +85,7 @@ export default function SandboxPage() {
       })
       if (!r.success) toast.error(r.error ?? t('requestFailed'))
     } catch (e) {
-      setError(errorMessageOr(e, t('requestError')))
+      setError(toFriendlyOr(e, t('requestError')))
     } finally {
       setLoading(false)
     }

@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common/Toaster'
@@ -68,7 +68,7 @@ export function CreateRunDialog({ open, onOpenChange, onSuccess, datasets }: Cre
       onOpenChange(false)
       onSuccess()
     } catch (err) {
-      toast.error(errorMessageOr(err, t('eval.runs.messages.createFailed')))
+      toast.error(toFriendlyOr(err, t('eval.runs.messages.createFailed')))
     } finally {
       setSubmitting(false)
     }

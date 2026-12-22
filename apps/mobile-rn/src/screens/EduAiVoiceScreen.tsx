@@ -9,7 +9,8 @@
  * `POST /api/webrtc-voice/session|offer|ice-candidate|end`。
  * 媒体面走 `react-native-webrtc` 的原生 RTCPeerConnection，不再用 WebView 冒充。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 import { Button, Input, cardSurface } from '@ihui/ui-native'
@@ -122,7 +123,7 @@ export function EduAiVoiceScreen() {
     } catch (e) {
       cleanup()
       setStatus('idle')
-      setError(errorMessageOr(e, '呼叫失败'))
+      setError(toFriendlyOr(e, '呼叫失败'))
     } finally {
       setStarting(false)
     }

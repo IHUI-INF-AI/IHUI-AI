@@ -4,7 +4,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
@@ -90,7 +90,7 @@ export default function AgentRuntimePage() {
         if (list.length > 0 && !agentId) setAgentId(list[0]?.id ?? '')
       })
       .catch((e: unknown) => {
-        if (!cancelled) setAgentsError(errorMessageOr(e, '加载 Agent 列表失败'))
+        if (!cancelled) setAgentsError(toFriendlyOr(e, '加载 Agent 列表失败'))
       })
     return () => {
       cancelled = true

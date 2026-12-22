@@ -4,9 +4,10 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { eduTermListQueryOptions, eduClassListQueryOptions } from '../edu-queries'
 import { unwrapApiResult } from '@/lib/api-result'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -373,7 +374,7 @@ export default function StudyPlanPage() {
     try {
       await saveClass.mutateAsync(data)
     } catch (err) {
-      toast.error(errorMessageOr(err, t('saveClassFailed')))
+      toast.error(toFriendlyOr(err, t('saveClassFailed')))
       throw err
     }
   }

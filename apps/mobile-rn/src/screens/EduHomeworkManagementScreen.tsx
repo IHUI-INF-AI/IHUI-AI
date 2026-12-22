@@ -10,7 +10,7 @@
  * App 侧聚焦任课老师查看：学期 → 班级 → 提交统计 → 提交清单（状态筛选）。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ICON_SIZES,
@@ -142,7 +142,7 @@ export function EduHomeworkManagementScreen() {
         ),
       )
     } catch (e) {
-      setError(errorMessageOr(e, '作业数据加载失败'))
+      setError(toFriendlyOr(e, '作业数据加载失败'))
     } finally {
       setLoading(false)
     }

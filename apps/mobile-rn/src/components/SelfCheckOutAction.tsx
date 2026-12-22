@@ -10,7 +10,7 @@
  * 状态词表复用 teacher 屏同一出口(attendance-status),本组件不另立判据。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useState } from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
@@ -59,7 +59,7 @@ export function SelfCheckOutAction({
     } catch (e) {
       appAlert(
         t('eduMyAttendance.title'),
-        `${t('eduAttendance.actionFailed')}:${errorMessageOr(e, '-')}`,
+        `${t('eduAttendance.actionFailed')}:${toFriendlyOr(e, '-')}`,
       )
     } finally {
       setBusy(false)

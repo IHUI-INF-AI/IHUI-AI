@@ -9,7 +9,7 @@
  * 点数据表进原生 GenAppDataScreen；复杂编辑仍走 Web 工作台。
  */
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useEffect, useState } from 'react'
 import {
   ICON_SIZES,
@@ -84,7 +84,7 @@ export function GenAppSettingsScreen() {
           setCollections(Array.isArray(colRes.data) ? colRes.data : (colRes.data?.items ?? []))
         }
       } catch (e) {
-        if (!cancelled) setError(errorMessageOr(e, '应用加载失败'))
+        if (!cancelled) setError(toFriendlyOr(e, '应用加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }

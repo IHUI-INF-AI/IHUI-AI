@@ -9,7 +9,7 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button, Textarea, Input } from '@ihui/ui-react'
 import {
@@ -71,7 +71,7 @@ export default function ComputerUsePage() {
     try {
       await fn()
     } catch (e) {
-      setError(errorMessageOr(e, t('opFailed')))
+      setError(toFriendlyOr(e, t('opFailed')))
     } finally {
       setBusy(false)
     }

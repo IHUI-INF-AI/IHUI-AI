@@ -4,8 +4,8 @@
 
 'use client'
 
-import { toUserFriendlyMessage } from '@ihui/shared/utils'
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+import { toUserFriendlyMessage, toFriendlyOr } from '@ihui/shared/utils'
+
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import type { useTranslations } from 'next-intl'
@@ -109,7 +109,7 @@ export function TodosTab({ t }: { t: ReturnType<typeof useTranslations> }) {
         setTodos(list.list ?? [])
       } catch (e) {
         if (cancelled) return
-        setLoadError(errorMessageOr(e, '加载失败'))
+        setLoadError(toFriendlyOr(e, '加载失败'))
       } finally {
         if (!cancelled) setLoading(false)
       }

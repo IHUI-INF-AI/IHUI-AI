@@ -9,7 +9,8 @@
  * Web 端默认流式;RN 的 fetch 读不了 SSE 响应流,本屏固定走非流式(一次返回),
  * 结果、用量与耗时照常呈现 —— 这是平台能力差异,不是功能降级。
  */
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
+
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -105,12 +106,11 @@ export function PlaygroundScreen() {
       setUsage(res.data?.usage ?? null)
     } catch (e) {
       setLatencyMs(Date.now() - startedAt)
-      setError(errorMessageOr(e, '调用失败'))
+      setError(toFriendlyOr(e, '调用失败'))
     } finally {
       setBusy(false)
     }
   }, [apiKey, model, systemPrompt, userMessage, temperature, maxTokens])
-
 
   return (
     <PageShell
