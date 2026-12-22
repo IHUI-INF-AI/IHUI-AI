@@ -47,6 +47,7 @@ interface LiveProfitModelRow {
   profitCents: number | null
   margin: number | null
   costCoverage: number
+  revenueCostCoverage: number
 }
 
 interface LiveProfitTrendPoint {
@@ -72,6 +73,7 @@ interface LiveProfitReport {
     profitCents: number
     margin: number
     costCoverage: number
+    revenueCostCoverage: number
     gapRevenueCents: number
     gatewayCalls: number
     gatewayCostCents: number
@@ -270,7 +272,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
   const s = data?.summary
   const negative = s ? s.profitCents < 0 : false
   const coverageTone: 'ok' | 'warn' | 'bad' =
-    !s || s.calls === 0 ? 'ok' : s.costCoverage >= 0.8 ? 'ok' : s.costCoverage >= 0.3 ? 'warn' : 'bad'
+    !s || s.revenueCents <= 0
+      ? 'ok'
+      : s.revenueCostCoverage >= 0.95
+        ? 'ok'
+        : s.revenueCostCoverage >= 0.7
+          ? 'warn'
+          : 'bad'
 
   return (
     <div className="flex min-h-full flex-col">
@@ -370,12 +378,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                 tone={negative ? 'bad' : 'ok'}
               />
               <KpiCard
-                label="成本覆盖率"
-                value={s.calls === 0 ? '—' : fmtPct(s.costCoverage)}
+                label="收入成本覆盖率"
+                value={s.revenueCents <= 0 ? '—' : fmtPct(s.revenueCostCoverage)}
                 hint={
                   s.gapRevenueCents > 0
                     ? `缺口收入 ${fmtYuan(s.gapRevenueCents)} 未计毛利`
-                    : '全部计费调用均有成本'
+                    : '全部实收均有成本留痕'
                 }
                 icon={<AlertTriangle className="h-3.5 w-3.5" />}
                 tone={coverageTone}
@@ -396,12 +404,12 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               />
             </div>
 
-            {s.calls > 0 && s.costCoverage < 1 ? (
+            {s.revenueCents > 0 && s.revenueCostCoverage < 1 ? (
               <div className="flex flex-wrap items-center gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-size-caption text-warning-text">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 <span>
-                  成本覆盖率 {fmtPct(s.costCoverage)}：有 {fmtYuan(s.gapRevenueCents)}{' '}
-                  收入对应的调用缺成本价，未计入毛利（不会把未知成本当零成本虚增利润）。
+                  收入成本覆盖率 {fmtPct(s.revenueCostCoverage)}：有 {fmtYuan(s.gapRevenueCents)}{' '}
+                  实收对应的调用缺成本价，未计入毛利（不会把未知成本当零成本虚增利润）。
                 </span>
                 <Link
                   href="/admin/model-pricing/console"
@@ -447,7 +455,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                         <th className="px-3 py-2 text-right font-normal">成本</th>
                         <th className="px-3 py-2 text-right font-normal">毛利</th>
                         <th className="px-3 py-2 text-right font-normal">毛利率</th>
-                        <th className="px-3 py-2 text-right font-normal">成本覆盖</th>
+                        <th className="px-3 py-2 text-right font-normal">收入成本覆盖</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -501,13 +509,17 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                               {isGateway || r.margin === null ? '—' : fmtPct(r.margin)}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">
-                              <span
-                                className={cn(
-                                  r.costCoverage < 1 && r.source !== 'gateway' && 'text-warning-text',
-                                )}
-                              >
-                                {fmtPct(r.costCoverage)}
-                              </span>
+                              {isGateway || r.revenueCents <= 0 ? (
+                                <span className="text-muted-foreground">—</span>
+                              ) : (
+                                <span
+                                  className={cn(
+                                    r.revenueCostCoverage < 1 && 'text-warning-text',
+                                  )}
+                                >
+                                  {fmtPct(r.revenueCostCoverage)}
+                                </span>
+                              )}
                             </td>
                           </tr>
                         )
@@ -522,7 +534,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               口径说明：中转计费统计 Node 中转成功调用，实收 = 对客扣费，成本 = metadata.providerCostCents；
               平台自用统计 ai-service 网关上游成本（cost_cents），单列成本中心不参与毛利；
               媒体生成来自 ai_cost_records 的 media_* 行，实收取智汇值消耗、成本取落账成本。
-              成本未知的调用只计收入、不计毛利，缺口在成本覆盖率中明示。
+              成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示（零收入自用调用不拉低经营覆盖率）。
             </p>
           </>
         ) : null}
