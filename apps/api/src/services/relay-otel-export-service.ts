@@ -64,6 +64,10 @@ export interface RelayOtelCapture {
   cacheCreationTokens?: number
   reasoningTokens?: number
   ttftMs?: number
+  /** 首个可见文本 / 首个推理 token 的毫秒耗时，以及推理是否被上游隐藏 */
+  firstTextMs?: number
+  firstReasoningMs?: number
+  reasoningHidden?: boolean
   /** 路由 ID（同一次用户请求的多次尝试共享） */
   routeId?: number
   /** 改写前客户端请求模型 / 原始推理强度 */
@@ -447,6 +451,17 @@ export function parseW3cTraceparent(
   return { traceId, parentSpanId }
 }
 
+/** 从入站 HTTP 请求头取合法 W3C traceparent；非法/缺失返回 undefined（不阻断请求）。 */
+export function inboundTraceparentFromHeaders(
+  headers: Record<string, unknown> | undefined,
+): string | undefined {
+  if (!headers) return undefined
+  const raw = headers['traceparent']
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string') return undefined
+  return parseW3cTraceparent(value) ? value.trim().toLowerCase() : undefined
+}
+
 const REGISTERED_OTEL_AGENTS = new Set([
   'claude-code',
   'codex',
@@ -601,6 +616,21 @@ function spanAttributes(
   if (typeof record.ttftMs === 'number' && Number.isFinite(record.ttftMs) && record.ttftMs > 0) {
     attrs.push(kv('magpie.ttft_ms', Math.round(record.ttftMs)))
   }
+  if (
+    typeof record.firstTextMs === 'number' &&
+    Number.isFinite(record.firstTextMs) &&
+    record.firstTextMs > 0
+  ) {
+    attrs.push(kv('magpie.first_text_ms', Math.round(record.firstTextMs)))
+  }
+  if (
+    typeof record.firstReasoningMs === 'number' &&
+    Number.isFinite(record.firstReasoningMs) &&
+    record.firstReasoningMs > 0
+  ) {
+    attrs.push(kv('magpie.first_reasoning_ms', Math.round(record.firstReasoningMs)))
+  }
+  if (record.reasoningHidden) attrs.push(kv('magpie.reasoning_hidden', 1))
   if (record.costDetails) {
     const { input, output, total } = record.costDetails
     if ([input, output, total].every((n) => typeof n === 'number' && Number.isFinite(n))) {

@@ -579,3 +579,10 @@
 - **实现**：`relay-otel-export-service.ts` 的 `buildOtlpMetricsPayload` 保留既有 4 个 `ihui.relay.*` 指标（兼容旧仪表盘）并追加 `gen_ai.client.operation.duration` 与 `gen_ai.client.token.usage` 两个直方图；`metricBaseAttrs` 与 `histogramDataPoint` 统一属性与桶计数构造，`k` 同组记录聚合为单个数据点，失败记录 `error.type` 在 HTTP 状态 ≥400 时写状态码字符串否则 `stream_error`，token 直方图在每个分组上拆 `gen_ai.token.type=input` 与 `output` 两个数据点。
 - **验证读数**：`relay-otel-export-service.test.ts` 既有 metrics 用例补充 6 个指标名断言、`unit=s/{token}`、duration 成功组 `count=2/sum≈60.12`、失败组 `error.type=stream_error`、explicitBounds 与 token input 组 `count=2/sum=24` 及 output 点存在；单文件 13 条通过；2 文件 ESLint 0 错 0 告警。
 - **边界说明**：自定义 `ihui.relay.*` 指标保留用于兼容，尚未移除；duration 直方图按记录 `latencyMs/1000` 聚合，未把 TTFT 拆为独立直方图；父/子尝试 span、Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 210 批（2026-12-22）：入站 traceparent 自动接入与首文本/首推理耗时属性
+
+- **参考范围**：参考文档第 5300–5308 行与 Magpie `internal/otlp/otel_wire.go`：合法入站 W3C version-00 `traceparent` 将网关 span 接到调用方 trace；magpie 记录首个文本/首个推理耗时与推理隐藏标记，对应 `magpie.first_text_ms`、`magpie.first_reasoning_ms`、`magpie.reasoning_hidden`。
+- **实现**：`relay-otel-export-service.ts` 新增导出 `inboundTraceparentFromHeaders`（支持单值/数组请求头，校验 version-00 与非零 trace/span，非法直接忽略），`RelayOtelCapture` 增加 `firstTextMs/firstReasoningMs/reasoningHidden`，span 属性补 `magpie.first_text_ms`、`magpie.first_reasoning_ms`（>0 时写入，取整）与 `magpie.reasoning_hidden=1`。`relay-billing-service.ts` 的 `recordCall` 捕获块在 metadata 未显式给 `traceparent` 时，自动从当前请求 ALS 的 `request.headers.traceparent` 取合法值；同时从 metadata 透传 `first_text_ms/firstTextMs`、`first_reasoning_ms/firstReasoningMs`、`reasoning_hidden/reasoningHidden`。
+- **验证读数**：`relay-otel-export-service.test.ts` 既有 trace 用例补充 `inboundTraceparentFromHeaders`（合法/非法/缺失）与三个新属性断言；单文件 13 条通过；OTLP service/test 2 文件 ESLint 0 错 0 告警；干净重建的计费 blob 过 ESLint `--stdin` 校验。
+- **边界说明**：`first_text_ms/first_reasoning_ms/reasoning_hidden` 依赖上游调用方在 metadata 写入，三协议路由尚未逐点产出首文本/首推理时间；父/子尝试 span、Langfuse 预设 Web 管理端控件、会话 trace/span 导出与 `deleted` 去重下发、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

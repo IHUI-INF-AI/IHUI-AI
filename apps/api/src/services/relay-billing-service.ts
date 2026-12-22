@@ -25,7 +25,7 @@ import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
-import { captureRelayOtelCall, type RelayOtelCostDetails } from './relay-otel-export-service.js'
+import { captureRelayOtelCall, inboundTraceparentFromHeaders, type RelayOtelCostDetails } from './relay-otel-export-service.js'
 import { isFreeProviderModel } from './free-provider-prefixes.js'
 import {
   developerApiKeys,
@@ -1381,6 +1381,11 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
         }
         return undefined
       }
+      const metaBool = (...keys: string[]): boolean => keys.some((key) => meta[key] === true)
+      const requestHeaders = currentPrincipalScope()?.request?.headers as
+        | Record<string, unknown>
+        | undefined
+      const incomingTraceparent = metaStr('traceparent') ?? inboundTraceparentFromHeaders(requestHeaders)
       const metaProvider = metaStr('provider_code')
       captureRelayOtelCall({
         apiKeyId: input.apiKeyId,
@@ -1404,12 +1409,15 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
         costDetails: result.otelCostDetails,
         httpStatus: input.httpStatus,
         traceId: input.traceId ?? undefined,
-        traceparent: metaStr('traceparent'),
+        traceparent: incomingTraceparent,
         callType: input.callType,
         cacheReadTokens: input.cacheReadTokens,
         cacheCreationTokens: input.cacheCreationTokens,
         reasoningTokens: metaNum('reasoning_tokens', 'reasoningTokens'),
         ttftMs: input.ttftMs,
+        firstTextMs: metaNum('first_text_ms', 'firstTextMs'),
+        firstReasoningMs: metaNum('first_reasoning_ms', 'firstReasoningMs'),
+        reasoningHidden: metaBool('reasoning_hidden', 'reasoningHidden'),
         routeId: metaNum('route_id', 'routeId'),
         requestedModel: metaStr('requested_model', 'requestedModel', 'origin_model'),
         requestedEffort: metaStr('reasoning_effort', 'requested_effort', 'asked_effort', 'effort'),

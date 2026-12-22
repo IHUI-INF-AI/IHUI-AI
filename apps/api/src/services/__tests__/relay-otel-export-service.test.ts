@@ -13,6 +13,7 @@ import {
   extractOtelReplyText,
   flushRelayOtelQueue,
   getRelayOtelStatus,
+  inboundTraceparentFromHeaders,
   normalizeOtelSettings,
   otelEndpointUrls,
   parseOtelHeaders,
@@ -436,6 +437,13 @@ describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
     })
     expect(parseW3cTraceparent('00-00000000000000000000000000000000-0123456789abcdef-01')).toBeNull()
     expect(parseW3cTraceparent('01-0123456789abcdef0123456789abcdef-0123456789abcdef-01')).toBeNull()
+    expect(
+      inboundTraceparentFromHeaders({
+        traceparent: '00-0123456789ABCDEF0123456789abcdef-0123456789abcdef-01',
+      }),
+    ).toBe('00-0123456789abcdef0123456789abcdef-0123456789abcdef-01')
+    expect(inboundTraceparentFromHeaders({ traceparent: 'bad' })).toBeUndefined()
+    expect(inboundTraceparentFromHeaders({})).toBeUndefined()
     const payload = buildOtlpTracePayload(
       [
         record({
@@ -449,6 +457,9 @@ describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
           cacheCreationTokens: 20,
           reasoningTokens: 5,
           ttftMs: 88.6,
+          firstTextMs: 12.4,
+          firstReasoningMs: 30,
+          reasoningHidden: true,
           status: 'error',
           httpStatus: 503,
           traceparent: '00-0123456789abcdef0123456789abcdef-abcdef0123456789-01',
@@ -476,6 +487,9 @@ describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
     expect(attrs['gen_ai.usage.cache_creation.input_tokens']).toBe('20')
     expect(attrs['gen_ai.usage.reasoning.output_tokens']).toBe('5')
     expect(attrs['magpie.ttft_ms']).toBe('89')
+    expect(attrs['magpie.first_text_ms']).toBe('12')
+    expect(attrs['magpie.first_reasoning_ms']).toBe('30')
+    expect(attrs['magpie.reasoning_hidden']).toBe('1')
     expect(attrs['error.type']).toBe('503')
     expect(attrs['http.response.status_code']).toBe('503')
     expect(JSON.parse(String(attrs['langfuse.observation.cost_details']))).toEqual({
