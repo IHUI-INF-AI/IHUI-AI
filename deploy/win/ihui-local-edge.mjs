@@ -720,6 +720,10 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
   const headers = { ...outHeaders }
   delete headers.etag
   delete headers['content-length']
+  // 动态页外壳是匿名共享缓存（键已剥离登录态与个人 cookie）：允许浏览器保存副本并在每次
+  // 导航时带 ETag 回来校验，命中 304 零正文；仍为 no-cache，切流/重建后 ETag 变化会立刻拿新页。
+  headers['cache-control'] = 'private, no-cache'
+  appendVary(headers, 'Accept-Encoding')
   const now = Date.now()
   const entry = {
     status,
@@ -727,6 +731,7 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
     body,
     compressible,
     rewrote,
+    etag: `W/"${body.length.toString(16)}-${crypto.createHash('sha1').update(body).digest('hex').slice(0, 16)}"`,
     flightName,
     flightAsset: flightName ? flightLiveCache.get(flightName) || null : null,
     encoded: Object.create(null),
@@ -744,13 +749,26 @@ function storeDynamicHtmlCache(key, status, outHeaders, body, compressible, rewr
   dynamicHtmlFlightOf(entry)
 }
 
-function finishDynamicHtml(req, res, started, status, outHeaders, body, compressible, rewrote, cacheEncoded) {
+function etagMatchesIfNoneMatch(inm, etag) {
+  if (!inm || !etag) return false
+  const normalize = (tag) => tag.trim().replace(/^W\//i, '')
+  const target = normalize(etag)
+  return String(inm).split(',').some((part) => {
+    const tag = part.trim()
+    if (!tag) return false
+    if (tag === '*') return true
+    return normalize(tag) === target
+  })
+}
+
+function finishDynamicHtml(req, res, started, status, outHeaders, body, compressible, rewrote, cacheEncoded, etag) {
   const enc = compressible ? pickEncoding(req.headers['accept-encoding']) : null
   const finish = (finalBody, usedEnc) => {
     if (res.headersSent || res.writableEnded || res.destroyed) return
     const headers = { ...outHeaders }
     const outBuf = Buffer.isBuffer(finalBody) ? finalBody : Buffer.from(String(finalBody), 'utf8')
     if (usedEnc) Object.assign(headers, compressionHeaders(headers, usedEnc))
+    if (etag) headers.etag = etag
     if (rewrote) headers['x-ihui-edge-jsbundle'] = '1'
     headers['content-length'] = String(outBuf.length)
     res.writeHead(status, headers)
@@ -1058,19 +1076,36 @@ function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
 
 function serveDynamicBundleHtml(req, res, started, match) {
   const bundleKey = match.key
-  // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
-  sendBundleEarlyHints(req, res, bundleKey)
   const cacheKey = dynamicHtmlCacheKey(req)
   if (cacheKey) {
     const hit = readDynamicHtmlCache(cacheKey)
     if (hit) {
       const fresh = hit.expiresAt > Date.now()
-      const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE' }
-      finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded)
+      const cacheState = fresh ? 'DYNAMIC-HTML-HIT' : 'DYNAMIC-HTML-STALE'
+      if (etagMatchesIfNoneMatch(req.headers['if-none-match'], hit.etag)) {
+        const notModified = {
+          'cache-control': hit.headers['cache-control'] || 'private, no-cache',
+          etag: hit.etag,
+          'x-ihui-edge-cache': cacheState,
+        }
+        if (hit.headers.vary) notModified.vary = hit.headers.vary
+        res.writeHead(304, applyAltSvc(notModified))
+        res.end()
+        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+          console.log(`${new Date().toISOString()} ${req.method} ${req.url} 304 ${Date.now() - started}ms ${cacheState}`)
+        }
+        if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
+        return
+      }
+      const hitHeaders = { ...hit.headers, 'x-ihui-edge-cache': cacheState }
+      finishDynamicHtml(req, res, started, hit.status, hitHeaders, hit.body, hit.compressible, hit.rewrote, hit.encoded, hit.etag)
       if (!fresh) refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, hit)
       return
     }
   }
+  // 冷回源才发 103 让浏览器并行预加载；HIT/STALE 时 HTML 已在内存，直接发最终响应可少一轮头开销。
+  // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
+  sendBundleEarlyHints(req, res, bundleKey)
   fetchDynamicHtmlTransformed(req, bundleKey, cacheKey, (result) => {
     if (res.headersSent || res.writableEnded || res.destroyed) return
     if (result.error) {
@@ -1083,7 +1118,8 @@ function serveDynamicBundleHtml(req, res, started, match) {
       return
     }
     const stored = result.stored
-    finishDynamicHtml(req, res, started, result.status, result.outHeaders, result.body, result.compressible, result.rewrote, stored ? stored.encoded : null)
+    if (stored) result.outHeaders.etag = stored.etag
+    finishDynamicHtml(req, res, started, result.status, result.outHeaders, result.body, result.compressible, result.rewrote, stored ? stored.encoded : null, stored ? stored.etag : null)
   })
 }
 
