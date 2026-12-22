@@ -1581,3 +1581,12 @@
   - 修改 `apps/api/tests/relay-magpie-artifacts-room.test.ts`：新增 2 条，验证删除制品时房间连接收到 4001 与原因、5 次连续 presence patch 只广播 1 次且值为最后一次。
 - **验证读数**：隔离 Vitest 共 **37/37 通过**（7 个测试文件，新增 2 条）；隔离 TypeScript 目标文件 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端与页面运行时边界，无 Web/RN 管理页改动、无页面截图；删除事件只在同一 API 进程内广播，其他进程或机器上的房间连接仍依赖运行时的 4001 分支；房间仍未跨进程同步；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。
+
+### 第 309 批（2026-12-23）：Artifacts 页面 SSE 在制品删除时结束连接
+
+- **缺口与目标**：第 308 批让删除事件进入页面事件总线并关闭 WebSocket 房间，但 SSE `/a/:ref/_api/events` 收到 `deleted` 时只落回普通重读分支，未结束响应，无 `db` 能力的页面连接会继续悬挂等待轮询。
+- **实现**：
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：`serveArtifactEvents` 订阅回调命中 `event.deleted` 时，有 `db` 能力的页面先收到一次 `{}` 触发全量重读，随后标记关闭并 `raw.end()` 结束 SSE；原有 `close` 清理仍负责退订与清理定时器。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-runtime.test.ts`：扩展既有 SSE 测试，在路径事件之后删除制品，断言收到 `data: {}` 且响应流正常结束。
+- **验证读数**：隔离 Vitest 共 **37/37 通过**（7 个测试文件）；隔离 TypeScript 目标文件 **0 新增诊断**（`TOTAL_DIAGS 21 MY_DIAGS 0`）；Prettier 通过。
+- **边界说明**：纯后端事件流边界，无 Web/RN 管理页改动、无页面截图；删除事件仍只在同进程广播，跨进程删除依赖 SSE 每 2 秒轮询与页面后续请求发现；sample/comments/downloads/tts/dictation/mcp/files 仍未实现；不写生产库、不外发网络。

@@ -463,6 +463,16 @@ export async function serveArtifactEvents(request: FastifyRequest, reply: Fastif
         if (follow) send({ version: event.version })
         return
       }
+      if (event.deleted) {
+        if (hasDb) send({})
+        closed = true
+        try {
+          raw.end()
+        } catch {
+          // 连接已断开
+        }
+        return
+      }
       if (!hasDb) return
       if (event.paths) send({ paths: event.paths })
       else send({})
