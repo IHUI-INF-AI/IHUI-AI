@@ -21,7 +21,7 @@
  * 注意:这里不猜仓库根。`import.meta.url` 推导在 tsx/打包两种形态下不一致,
  * 猜错会把文件写到代码目录里;宁可要求部署侧显式给绝对路径(见 .env 与 .env.example)。
  */
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 
 /** uploads 根目录(UPLOAD_DIR 的语义就是这个,不是 public 目录) */
 export function uploadsRoot(): string {
@@ -41,5 +41,41 @@ export function privateUploadsDir(): string {
 }
 
 /** 分片上传中转目录 */
+export function chunksUploadsDir(): string {
+  return join(uploadsRoot(), 'chunks')
+}
 
+/**
+ * 把公开上传 URL(相对 `/uploads/<name>` 或任意域名下的同路径)还原成本地
+ * `uploads/public` 内的磁盘路径;非该前缀、目录穿越或非法编码一律返回 null。
+ * 供服务端内部消费上传图片时直读本地文件,避免绕公网 CDN 取图(开发机与
+ * CDN 异机时必然 404)。
+ */
+export function publicUploadPathForUrl(url: string): string | null {
+  if (!url) return null
+  let pathname: string
+  try {
+    if (url.startsWith('/')) {
+      pathname = new URL(url, 'http://local').pathname
+    } else if (/^https?:\/\//i.test(url)) {
+      pathname = new URL(url).pathname
+    } else {
+      return null
+    }
+  } catch {
+    return null
+  }
+  if (!pathname.startsWith('/uploads/')) return null
+  let rel: string
+  try {
+    rel = decodeURIComponent(pathname.slice('/uploads/'.length))
+  } catch {
+    return null
+  }
+  if (!rel || rel.includes('\0')) return null
+  const root = resolve(publicUploadsDir())
+  const full = resolve(root, rel)
+  if (full === root || !full.startsWith(root + sep)) return null
+  return full
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
