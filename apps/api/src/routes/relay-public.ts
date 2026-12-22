@@ -32,6 +32,8 @@ import { success } from '../utils/response.js'
 import { resolvePeakMultiplier, listPublicPeakWindows } from '../services/peak-pricing-service.js'
 import {
   pickModelConfigRow,
+  pickPricingRowForCallType,
+  pricingLookupKey,
   resolvePublicDisplayBasePrices,
   resolveRelayPriceMultiplier,
 } from '../services/relay-pricing-consistency.js'
@@ -186,10 +188,18 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           ),
         )
         .orderBy(desc(aiPricing.effectiveAt))
-      const pricingMap = new Map<string, (typeof pricingRows)[number]>()
+      const pricingRowsByKey = new Map<string, typeof pricingRows>()
       for (const p of pricingRows) {
-        const k = normalizeModelId(p.modelId)
-        if (!pricingMap.has(k)) pricingMap.set(k, p)
+        const k = pricingLookupKey(p.modelId)
+        const bucket = pricingRowsByKey.get(k)
+        if (bucket) bucket.push(p)
+        else pricingRowsByKey.set(k, [p])
+      }
+      // 与计费同一选行器(chat 默认):多计费模式并存时不会把按张/按次/视频行错当聊天价展示
+      const pricingMap = new Map<string, (typeof pricingRows)[number]>()
+      for (const [k, group] of pricingRowsByKey) {
+        const picked = pickPricingRowForCallType(group, 'chat')
+        if (picked) pricingMap.set(k, picked)
       }
 
       // 订阅专享映射(2026-09-16 立):套餐 modelWhitelist 非空时,白名单内模型
@@ -204,7 +214,7 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
           const list = Array.isArray(p.modelWhitelist) ? (p.modelWhitelist as unknown[]) : []
           for (const raw of list) {
             if (typeof raw !== 'string' || raw.length === 0) continue
-            const key = normalizeModelId(raw)
+            const key = pricingLookupKey(raw)
             const bucket = subscriptionPlanMap.get(key) ?? []
             if (!bucket.includes(p.name)) bucket.push(p.name)
             subscriptionPlanMap.set(key, bucket)
@@ -218,7 +228,7 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
       // 基础价优先取 ai_pricing 生效价，保证「页面看到的价格 × 倍率」与实际扣费完全一致。
       const rowsByModel = new Map<string, typeof rows>()
       for (const row of rows) {
-        const key = normalizeModelId(row.modelId)
+        const key = pricingLookupKey(row.modelId)
         const bucket = rowsByModel.get(key)
         if (bucket) bucket.push(row)
         else rowsByModel.set(key, [row])
