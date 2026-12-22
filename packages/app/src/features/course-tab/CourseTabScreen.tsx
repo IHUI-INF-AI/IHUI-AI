@@ -78,6 +78,13 @@ const COURSE_CATEGORIES: readonly CourseCategory[] = [
   { id: 'data', name: '数据分析', icon: BarChart3 },
 ]
 
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  douyin: 'courseTab.categoryDouyin',
+  private: 'courseTab.categoryPrivate',
+  content: 'courseTab.categoryContent',
+  data: 'courseTab.categoryData',
+}
+
 export function CourseTabScreen({
   t,
   progress,
@@ -122,23 +129,23 @@ export function CourseTabScreen({
         <View style={styles.progressOverview}>
           <View style={styles.progressItem}>
             <Text style={styles.progressNum}>{progress?.totalCourses ?? 0}</Text>
-            <Text style={styles.progressLabel}>{'总课程数'}</Text>
+            <Text style={styles.progressLabel}>{t('courseTab.totalCourses')}</Text>
           </View>
           <View style={styles.progressItem}>
             <Text style={styles.progressNum}>{progress?.completedCourses ?? 0}</Text>
-            <Text style={styles.progressLabel}>{'已完成'}</Text>
+            <Text style={styles.progressLabel}>{t('courseTab.completed')}</Text>
           </View>
           <View style={styles.progressItem}>
             <Text style={styles.progressNum}>{progress?.learningHours ?? 0}</Text>
-            <Text style={styles.progressLabel}>{'学习时长(小时)'}</Text>
+            <Text style={styles.progressLabel}>{t('courseTab.learningHours')}</Text>
           </View>
         </View>
 
         {/* 学习路径 */}
         <View style={styles.section}>
-          {renderSectionHeader('学习路径', onPressMoreCourses)}
+          {renderSectionHeader(t('courseTab.pathsTitle'), onPressMoreCourses)}
           {paths.length === 0 ? (
-            <EmptyState title="暂无学习路径" colorScheme={colorScheme} />
+            <EmptyState title={t('courseTab.emptyPaths')} colorScheme={colorScheme} />
           ) : (
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.horizontalList}>
@@ -172,7 +179,7 @@ export function CourseTabScreen({
 
         {/* 课程分类 */}
         <View style={styles.section}>
-          {renderSectionHeader('课程分类', onPressMoreCourses)}
+          {renderSectionHeader(t('courseTab.categoriesTitle'), onPressMoreCourses)}
           <View style={styles.categoryGrid}>
             {COURSE_CATEGORIES.map((cat) => (
               <Tappable
@@ -186,7 +193,9 @@ export function CourseTabScreen({
                 ) : (
                   <cat.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
                 )}
-                <Text style={styles.categoryName}>{cat.name}</Text>
+                <Text style={styles.categoryName}>
+                  {CATEGORY_LABEL_KEYS[cat.id] ? t(CATEGORY_LABEL_KEYS[cat.id]) : cat.name}
+                </Text>
               </Tappable>
             ))}
           </View>
@@ -194,7 +203,7 @@ export function CourseTabScreen({
 
         {/* 热门课程 */}
         <View style={styles.popularWrap}>
-          {renderSectionHeader('热门课程', undefined)}
+          {renderSectionHeader(t('courseTab.popularTitle'), undefined)}
           <View style={styles.popularGrid}>
             {popularItems.map((item) => (
               <Tappable
@@ -216,14 +225,14 @@ export function CourseTabScreen({
                     {item.title}
                   </Text>
                   <Text style={styles.popularMeta}>
-                    {item.instructor} · {item.lessons}课时
+                    {item.instructor} · {t('courseTab.lessons', { count: item.lessons })}
                   </Text>
                   <View style={styles.popularFooter}>
                     <Text style={styles.popularPrice}>
                       {formatYuanOrFree(item.price, item.isFree, t('common.free'))}
                     </Text>
                     <Text style={styles.popularStudents}>
-                      {item.studentCount > 0 ? `${item.studentCount} 人学过` : ''}
+                      {item.studentCount > 0 ? t('courseTab.students', { count: item.studentCount }) : ''}
                     </Text>
                   </View>
                 </View>
@@ -234,11 +243,11 @@ export function CourseTabScreen({
 
         {/* 全部课程 */}
         <View style={styles.section}>
-          {renderSectionHeader('全部课程', onPressMoreCourses)}
+          {renderSectionHeader(t('courseTab.allCourses'), onPressMoreCourses)}
           <SearchInput
             value={keyword}
             onChangeText={onKeywordChange}
-            placeholder="搜索课程"
+            placeholder={t('courseTab.searchPlaceholder')}
             colorScheme={colorScheme}
           />
           {error ? (
@@ -246,7 +255,7 @@ export function CourseTabScreen({
           ) : loading ? (
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : courses.length === 0 ? (
-            <EmptyState title="暂无课程" colorScheme={colorScheme} />
+            <EmptyState title={t('courseTab.emptyCourses')} colorScheme={colorScheme} />
           ) : (
             <View style={styles.courseList}>
               {courses.map((c) => (
@@ -313,7 +322,7 @@ export function CourseTabScreen({
                     onPress={() => onPageChange(Math.min(totalPages, page + 1))}
                     disabled={page >= totalPages}
                   >
-                    下一页
+                    {t('courseTab.nextPage')}
                   </Button>
                 </View>
               ) : null}

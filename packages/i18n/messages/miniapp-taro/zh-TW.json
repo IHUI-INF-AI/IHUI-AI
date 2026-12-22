@@ -7322,5 +7322,39 @@
     "loadingMore": "載入更多...",
     "planetTitle": "知識星球",
     "enterPlanet": "進入星球"
+  },
+  "courseTab": {
+    "totalCourses": "總課程數",
+    "completed": "已完成",
+    "learningHours": "學習時長(小時)",
+    "pathsTitle": "學習路徑",
+    "emptyPaths": "暫無學習路徑",
+    "categoriesTitle": "課程分類",
+    "categoryDouyin": "抖音實戰",
+    "categoryPrivate": "私域運營",
+    "categoryContent": "內容創作",
+    "categoryData": "資料分析",
+    "popularTitle": "熱門課程",
+    "lessons": "{count}課時",
+    "students": "{count} 人學過",
+    "allCourses": "全部課程",
+    "searchPlaceholder": "搜尋課程",
+    "emptyCourses": "暫無課程",
+    "nextPage": "下一頁"
+  },
+  "learnScreen": {
+    "pageTitle": "學習",
+    "difficultyBeginner": "入門",
+    "difficultyIntermediate": "進階",
+    "difficultyAdvanced": "高級",
+    "minutes": "{count}分鐘",
+    "hours": "{count}小時",
+    "hoursMinutes": "{hours}小時{minutes}分鐘",
+    "totalCourses": "總課程數",
+    "learningHours": "學習時長(小時)",
+    "pathsTitle": "學習路徑",
+    "categoriesTitle": "課程分類",
+    "recommendedTitle": "推薦課程",
+    "emptyRecommended": "暫無推薦"
   }
 }

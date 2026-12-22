@@ -9903,5 +9903,39 @@
     "loadingMore": "Loading more...",
     "planetTitle": "Knowledge Planet",
     "enterPlanet": "Enter planet"
+  },
+  "courseTab": {
+    "totalCourses": "Total courses",
+    "completed": "Completed",
+    "learningHours": "Learning hours",
+    "pathsTitle": "Learning paths",
+    "emptyPaths": "No learning paths yet",
+    "categoriesTitle": "Categories",
+    "categoryDouyin": "Douyin growth",
+    "categoryPrivate": "Private traffic",
+    "categoryContent": "Content creation",
+    "categoryData": "Data analysis",
+    "popularTitle": "Popular courses",
+    "lessons": "{count} lessons",
+    "students": "{count} students",
+    "allCourses": "All courses",
+    "searchPlaceholder": "Search courses",
+    "emptyCourses": "No courses yet",
+    "nextPage": "Next"
+  },
+  "learnScreen": {
+    "pageTitle": "Learn",
+    "difficultyBeginner": "Beginner",
+    "difficultyIntermediate": "Intermediate",
+    "difficultyAdvanced": "Advanced",
+    "minutes": "{count} min",
+    "hours": "{count} h",
+    "hoursMinutes": "{hours} h {minutes} min",
+    "totalCourses": "Total courses",
+    "learningHours": "Learning hours",
+    "pathsTitle": "Learning paths",
+    "categoriesTitle": "Categories",
+    "recommendedTitle": "Recommended courses",
+    "emptyRecommended": "No recommendations yet"
   }
 }
