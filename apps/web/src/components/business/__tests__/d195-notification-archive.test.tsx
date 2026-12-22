@@ -217,7 +217,9 @@ describe('D195 通知归档流', () => {
     cleanup()
     h.getNotifications.mockClear()
     render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <NotificationFeed tab="all" partition="active" view="list" q="系统" />
       </QueryClientProvider>,
     )

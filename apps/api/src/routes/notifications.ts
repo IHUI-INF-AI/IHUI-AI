@@ -88,7 +88,10 @@ export const listNotificationsQuery = z
     // 关键词:去首尾空白,空串按未传;上限 100 字避免超长模式拖慢模糊匹配。
     q: z.preprocess(
       (v) => (typeof v === 'string' ? v.trim() : ''),
-      z.string().max(100).transform((v) => (v ? v : undefined)),
+      z
+        .string()
+        .max(100)
+        .transform((v) => (v ? v : undefined)),
     ),
     // 断点续读复合水位。refine 成对校验:半截参数(只给时间或只给 id)直接 400,
     // 绝不静默 strip 后退回普通分页——那会让调用方误以为"按水位对齐过了"。

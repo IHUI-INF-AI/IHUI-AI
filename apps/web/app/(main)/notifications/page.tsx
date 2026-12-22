@@ -7,7 +7,17 @@
 import * as React from 'react'
 import { useIsFetching, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Archive, ArrowUp, Bell, CheckCheck, Loader2, RefreshCw, RotateCcw, Search, X } from 'lucide-react'
+import {
+  Archive,
+  ArrowUp,
+  Bell,
+  CheckCheck,
+  Loader2,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react'
 import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
 import type { NotificationPartition } from '@ihui/types'
 import { Button, Input, InputShell } from '@ihui/ui-react'

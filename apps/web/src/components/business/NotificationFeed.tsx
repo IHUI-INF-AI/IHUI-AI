@@ -330,11 +330,7 @@ export function NotificationFeed({
             onClick={() => void fetchNextPage()}
             disabled={isFetchingNextPage}
           >
-            {isFetchingNextPage ? (
-              <Loader2 className="animate-spin" />
-            ) : (
-              <ChevronDown />
-            )}
+            {isFetchingNextPage ? <Loader2 className="animate-spin" /> : <ChevronDown />}
             {isFetchingNextPage ? t('loading') : t('loadMore')}
           </Button>
         )}
