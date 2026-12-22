@@ -111,6 +111,60 @@ export interface UsageRow {
   seq: number
   conversationId: string
   original_ids: Record<string, string>
+  attempts?: UsageAttempt[]
+}
+
+/** 单次候选尝试（脱敏：只保留匿名账号引用、模型、状态、耗时与错误摘要）。 */
+export interface UsageAttempt {
+  provider_code: string
+  account_ref?: string
+  model?: string
+  status: 'success' | 'failed' | 'skipped' | 'unknown'
+  http_status?: number
+  latency_ms: number
+  wait_ms?: number
+  error?: string
+}
+
+const USAGE_ATTEMPTS_CAP = 50
+const USAGE_ATTEMPT_ERROR_CAP = 500
+const USAGE_ATTEMPT_STATUSES = new Set(['success', 'failed', 'skipped'])
+
+/** 把调用日志 metadata 的 otel_attempts 归一成稳定尝试数组，丢弃非对象/超量项。 */
+export function sanitizeUsageAttempts(value: unknown): UsageAttempt[] {
+  if (!Array.isArray(value)) return []
+  const out: UsageAttempt[] = []
+  for (const item of value.slice(0, USAGE_ATTEMPTS_CAP)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue
+    const rec = asRecord(item)
+    const rawStatus = metaText(rec, ['status']).toLowerCase()
+    const status = USAGE_ATTEMPT_STATUSES.has(rawStatus)
+      ? (rawStatus as UsageAttempt['status'])
+      : 'unknown'
+    const httpRaw = metaNumber(rec, ['http_status', 'httpStatus'])
+    const httpStatus =
+      httpRaw !== null && Number.isInteger(httpRaw) && httpRaw >= 100 && httpRaw <= 599
+        ? httpRaw
+        : undefined
+    const latency = Math.max(0, metaNumber(rec, ['latency_ms', 'latencyMs']) ?? 0)
+    const waitRaw = metaNumber(rec, ['wait_ms', 'waitMs'])
+    const wait = waitRaw !== null && waitRaw >= 0 ? waitRaw : undefined
+    const provider = metaText(rec, ['provider_code', 'providerCode', 'provider'])
+    const account = metaText(rec, ['account_ref', 'accountRef'])
+    const model = metaText(rec, ['model'])
+    const error = metaText(rec, ['error', 'reason']).slice(0, USAGE_ATTEMPT_ERROR_CAP)
+    out.push({
+      provider_code: provider,
+      ...(account ? { account_ref: account } : {}),
+      ...(model ? { model } : {}),
+      status,
+      ...(httpStatus !== undefined ? { http_status: httpStatus } : {}),
+      latency_ms: latency,
+      ...(wait !== undefined ? { wait_ms: wait } : {}),
+      ...(error ? { error } : {}),
+    })
+  }
+  return out
 }
 
 interface UsageFilters {
@@ -257,14 +311,18 @@ export function deriveGatewayUsageMetadata(
   // 请求侧服务档位（Magpie 用量行 tier_asked）：显式 service_tier 优先，其次 Claude fast speed。
   const directTier = metaText(probe, ['service_tier', 'serviceTier'])
   const speedRaw = metaText(probe, ['speed']).toLowerCase()
-  const tierAsked =
-    directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
+  const tierAsked = directTier || (speedRaw === 'fast' || speedRaw === 'ultrafast' ? speedRaw : '')
   if (tierAsked) out.tier_asked = tierAsked
   const requestType =
-    opts.stream !== undefined ? (opts.stream ? 'stream' : 'sync') : metaRequestType(probe, undefined)
+    opts.stream !== undefined
+      ? opts.stream
+        ? 'stream'
+        : 'sync'
+      : metaRequestType(probe, undefined)
   if (requestType) out.request_type = requestType
   const up = opts.upstreamStatus
-  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599) out.upstream_status = up
+  if (typeof up === 'number' && Number.isInteger(up) && up >= 100 && up <= 599)
+    out.upstream_status = up
   if (opts.usageUnknown === true) out.usage_unknown = true
   return out
 }
@@ -314,10 +372,8 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
   const flowMs = metaNumber(meta, ['flow_ms', 'flowMs'])
   const servedEffort = metaText(meta, ['effort', 'served_effort', 'servedEffort'])
   const otelAttempts = meta.otel_attempts ?? meta.otelAttempts
-  const retried =
-    meta.retried === true ||
-    meta.retry === true ||
-    (Array.isArray(otelAttempts) && otelAttempts.length > 1)
+  const attempts = sanitizeUsageAttempts(otelAttempts)
+  const retried = meta.retried === true || meta.retry === true || attempts.length > 1
   const rawTries = metaNumber(meta, ['tries', 'attempt_count', 'attemptCount'])
   const tries = Math.max(Array.isArray(otelAttempts) ? otelAttempts.length : 0, rawTries ?? 0)
   const handedOn = meta.handed_on === true || meta.handedOn === true
@@ -382,6 +438,7 @@ export function mapCallLogToUsageRow(log: UsageLogLike): UsageRow {
     ...(requestType ? { request_type: requestType } : {}),
     ...(providerKeyId ? { providerKeyId } : {}),
     ...(providerKeyName ? { providerKeyName } : {}),
+    ...(attempts.length > 0 ? { attempts } : {}),
     ...(tries > 1 ? { tries } : {}),
     ...(handedOn ? { handed_on: true as const } : {}),
     ...(tierAsked ? { tier_asked: tierAsked } : {}),
@@ -696,7 +753,11 @@ export function resolveUsageCursor(
     )
   }
   if (feedToken && payload.k && payload.k !== feedToken) {
-    throw new MagpieGatewayApiError('账本 feed 已重置，请用 cursor=start 重新读取', 410, 'cursor_reset')
+    throw new MagpieGatewayApiError(
+      '账本 feed 已重置，请用 cursor=start 重新读取',
+      410,
+      'cursor_reset',
+    )
   }
   if (now - payload.at > USAGE_CURSOR_MAX_AGE_MS) {
     throw new MagpieGatewayApiError('游标已过期，请用 cursor=start 重新读取', 410, 'cursor_expired')
@@ -730,10 +791,7 @@ export function assertUsageCursorFeedWindow(
   }
 }
 
-function compareUsageKey(
-  a: { time: string; id: string },
-  b: { time: string; id: string },
-): number {
+function compareUsageKey(a: { time: string; id: string }, b: { time: string; id: string }): number {
   return a.time.localeCompare(b.time) || a.id.localeCompare(b.id)
 }
 
@@ -855,9 +913,9 @@ async function loadAllCallerUsageRows(
 
 export async function getMagpieUsageSummaryForCaller(
   caller: MagpieGatewayCaller,
-  opts: { period?: unknown; now?: number } = {},
+  opts: { period?: unknown; now?: number; fullAccess?: boolean } = {},
 ): Promise<JsonRecord> {
-  const held = await callerHeld(caller)
+  const held = opts.fullAccess === true ? false : await callerHeld(caller)
   if (held) {
     throw new MagpieGatewayApiError(
       '该网关 Key 受限，无法读取网关整体用量',
@@ -904,19 +962,27 @@ function clampOffset(raw: unknown): number {
   return Math.floor(n)
 }
 
+export function buildAdminUsageCaller(userId: string): MagpieGatewayCaller {
+  return {
+    id: `admin-ui:${userId}`,
+    userId,
+    key: '',
+    permissions: ['magpie:admin:local'],
+  }
+}
+
 export async function getMagpieUsageRequestsForCaller(
   caller: MagpieGatewayCaller,
   query: UsageRequestQuery = {},
   now = Date.now(),
+  opts: { fullAccess?: boolean } = {},
 ): Promise<UsageRequestsPage> {
-  const held = await callerHeld(caller)
+  const held = opts.fullAccess === true ? false : await callerHeld(caller)
   const filters = toFilters(query)
   const rawCursor = typeof query.cursor === 'string' ? query.cursor.trim() : ''
   const feedPath = usageFeedFilePath()
   const feedBefore = await readUsageFeed(feedPath, now).catch(() => null)
-  const cursor = rawCursor
-    ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId)
-    : null
+  const cursor = rawCursor ? resolveUsageCursor(rawCursor, filters, now, feedBefore?.feedId) : null
   if (cursor) assertUsageCursorFeedWindow(cursor, feedBefore?.prunedBefore ?? null)
   // 游标增量模式不按 period/day 截断（迟到的旧时间记录也要下发），过滤条件仍生效。
   const period = parseUsagePeriod(query.period)
@@ -928,7 +994,9 @@ export async function getMagpieUsageRequestsForCaller(
     feedPath,
     ledger.shadowRows.map((r) => ({ id: r.id, seq: r.seq })),
     now,
-  ).catch(() => ({ ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }) }))
+  ).catch(() => ({
+    ...(feedBefore ?? { feedId: '', tombstones: [], expiredCount: 0, oldestDeletedAt: null }),
+  }))
   let cursorDeletedLast: { time: number; id: string } | undefined
   const cursorDeleted = (() => {
     if (!cursor || cursor.mode === 'start' || cursor.mode === 'now') return []

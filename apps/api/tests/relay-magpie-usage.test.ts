@@ -15,6 +15,7 @@ import {
   mapCallLogToUsageRow,
   parseUsagePeriod,
   resolveUsageCursor,
+  sanitizeUsageAttempts,
   summarizeUsageRows,
   usagePeriodSince,
   usageRowId,
@@ -135,6 +136,40 @@ describe('Magpie 用量账本纯函数', () => {
       }),
     )
     expect(retriedRow.retried).toBe(true)
+    expect(retriedRow.attempts).toEqual([
+      { provider_code: '', status: 'failed', latency_ms: 10 },
+      { provider_code: '', status: 'success', latency_ms: 20 },
+    ])
+    expect(sanitizeUsageAttempts(null)).toEqual([])
+    expect(sanitizeUsageAttempts('bad')).toEqual([])
+    expect(
+      sanitizeUsageAttempts([
+        {
+          provider_code: 'pool-a',
+          account_ref: 'acct_anon',
+          model: 'm-1',
+          status: 'weird',
+          http_status: 429,
+          latency_ms: '12',
+          wait_ms: 3,
+          error: 'x'.repeat(700),
+        },
+        'not-object',
+        { status: 'FAILED', http_status: 999, latency_ms: -5, error: 'boom' },
+      ]),
+    ).toEqual([
+      {
+        provider_code: 'pool-a',
+        account_ref: 'acct_anon',
+        model: 'm-1',
+        status: 'unknown',
+        http_status: 429,
+        latency_ms: 12,
+        wait_ms: 3,
+        error: 'x'.repeat(500),
+      },
+      { provider_code: '', status: 'failed', latency_ms: 0, error: 'boom' },
+    ])
     const singleAttemptRow = mapCallLogToUsageRow(
       log('single-attempt', '2026-12-22T01:32:45.000Z', {
         metadata: { otel_attempts: [{ status: 'success', latency_ms: 20 }] },
@@ -265,12 +300,13 @@ describe('Magpie 用量账本纯函数', () => {
 
 describe('网关调用日志 Magpie 四附加字段写入来源', () => {
   it('从请求体提取 asked_effort 与 request_type，并校验响应侧结果字段', () => {
-    expect(
-      deriveGatewayUsageMetadata({ reasoning_effort: 'high' }, { stream: true }),
-    ).toEqual({ asked_effort: 'high', request_type: 'stream' })
-    expect(
-      deriveGatewayUsageMetadata({ reasoning: { effort: 'low' } }, { stream: false }),
-    ).toEqual({ asked_effort: 'low', request_type: 'sync' })
+    expect(deriveGatewayUsageMetadata({ reasoning_effort: 'high' }, { stream: true })).toEqual({
+      asked_effort: 'high',
+      request_type: 'stream',
+    })
+    expect(deriveGatewayUsageMetadata({ reasoning: { effort: 'low' } }, { stream: false })).toEqual(
+      { asked_effort: 'low', request_type: 'sync' },
+    )
     expect(
       deriveGatewayUsageMetadata({ thinking: { type: 'enabled', budget_tokens: 4096 } }, {}),
     ).toEqual({ asked_effort: 'medium' })
@@ -326,23 +362,21 @@ describe('Magpie 在途并发快照', () => {
         metadata: { agent: 'claude-code', message_id: 'msg-1', response_id: 'resp-1' },
       }),
     )
-    const servedSession =
-      storedExtraRecordToUsageRow(
-        { model: 'claude-sonnet', t: '2026-12-22T03:00:01.000Z', message_id: 'msg-1' },
-        'session',
-        'f1',
-      )!
-    const siblingSession =
-      storedExtraRecordToUsageRow(
-        {
-          model: 'claude-sonnet',
-          t: '2026-12-22T03:05:00.000Z',
-          message_id: 'msg-2',
-          native_session_id: 'native-1',
-        },
-        'session',
-        'f1',
-      )!
+    const servedSession = storedExtraRecordToUsageRow(
+      { model: 'claude-sonnet', t: '2026-12-22T03:00:01.000Z', message_id: 'msg-1' },
+      'session',
+      'f1',
+    )!
+    const siblingSession = storedExtraRecordToUsageRow(
+      {
+        model: 'claude-sonnet',
+        t: '2026-12-22T03:05:00.000Z',
+        message_id: 'msg-2',
+        native_session_id: 'native-1',
+      },
+      'session',
+      'f1',
+    )!
     const gatewaySameNative = mapCallLogToUsageRow(
       log('gw-2', '2026-12-22T03:04:00.000Z', {
         metadata: { native_session_id: 'native-1', message_id: 'msg-3' },
@@ -395,8 +429,18 @@ describe('用量行扩展归因与重试信息（第 237 批）', () => {
           provider_key_id: 'kp-1',
           provider_key_name: 'Claude 主账号 #1',
           otel_attempts: [
-            { provider_code: 'anthropic', model: 'claude-sonnet-4.6', status: 'failed', latency_ms: 10 },
-            { provider_code: 'anthropic', model: 'claude-sonnet-4.6', status: 'success', latency_ms: 20 },
+            {
+              provider_code: 'anthropic',
+              model: 'claude-sonnet-4.6',
+              status: 'failed',
+              latency_ms: 10,
+            },
+            {
+              provider_code: 'anthropic',
+              model: 'claude-sonnet-4.6',
+              status: 'success',
+              latency_ms: 20,
+            },
           ],
         },
       }),

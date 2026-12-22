@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { RelayInsightsPanel } from './components/relay-insights-panel'
 import { RoutingGroupsAdminPanel } from './components/routing-groups-admin-panel'
 import { ContextBreakdownPanel } from './components/context-breakdown-panel'
+import { MagpieUsagePanel } from './components/magpie-usage-panel'
 import { AutoGroupsPanel } from './components/auto-groups-panel'
 import { BackupSyncPanel } from './components/backup-sync-panel'
 import { PrivacyMaskPanel } from './components/privacy-mask-panel'
@@ -176,6 +177,7 @@ export default function InsightsPage() {
       <RelayInsightsPanel />
       <RoutingGroupsAdminPanel />
       <ContextBreakdownPanel />
+      <MagpieUsagePanel />
       <AutoGroupsPanel />
       <BackupSyncPanel />
       <RelayImportPanel />
