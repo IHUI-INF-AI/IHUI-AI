@@ -319,23 +319,51 @@ function DeferredSectionGate({
     if (visible) return
     const el = holderRef.current
     if (!el) return
-    if (typeof IntersectionObserver === 'undefined') {
+    let done = false
+    let raf = 0
+    let observer: IntersectionObserver | undefined
+    let timer = 0
+    const reveal = () => {
+      if (done) return
+      done = true
       setVisible(true)
-      return
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setVisible(true)
-          observer.disconnect()
-        }
-      },
-      // 底部收进 10%：首屏水合时不会被下一屏立即触发，避免刚水合完又起一轮大渲染；
-      // 滚动到接近该屏前 10% 即开始挂载，配合空闲预加载 chunk，翻页时内容已就绪。
-      { rootMargin: '10% 0px -10% 0px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
+    const check = () => {
+      if (done) return
+      const rect = el.getBoundingClientRect()
+      const viewport = window.innerHeight || document.documentElement.clientHeight
+      if (rect.height > 0 && rect.bottom > viewport * 0.1 && rect.top < viewport * 0.9) reveal()
+    }
+    const schedule = () => {
+      if (done || raf) return
+      raf = window.requestAnimationFrame(() => {
+        raf = 0
+        check()
+      })
+    }
+    if (typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) reveal()
+        },
+        { rootMargin: '10% 0px -10% 0px' },
+      )
+      observer.observe(el)
+    }
+    // 兜底：部分内嵌浏览器/后台标签不派发 IntersectionObserver 回调，滚动与布局变化时直接按几何位置判定，
+    // 避免占位屏一直空白；正常浏览器仍由上面的观察器即时触发。
+    document.addEventListener('scroll', check, { capture: true, passive: true })
+    window.addEventListener('resize', schedule, { passive: true })
+    timer = window.setTimeout(check, 120)
+    schedule()
+    return () => {
+      done = true
+      if (raf) window.cancelAnimationFrame(raf)
+      window.clearTimeout(timer)
+      observer?.disconnect()
+      document.removeEventListener('scroll', check, true)
+      window.removeEventListener('resize', schedule)
+    }
   }, [visible])
 
   if (visible) return <>{children}</>
