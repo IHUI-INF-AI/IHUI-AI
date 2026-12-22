@@ -152,15 +152,20 @@ function matchBrace(src, open) {
   return matchPair(src, open)
 }
 
-/** 从表达式体起点扫描完整单行/跨行表达式,按顶层分号或换行收束,避免把 `new Promise(() => {` 之类前缀误当完整函数体。 */
+const EXPR_CONT_END = new Set(['?', ':', '+', '-', '*', '/', '%', '=', '&', '|', '^', '!', '~', ',', '.', '<', '>'])
+const EXPR_CONT_START = new Set(['?', ':', '.', '+', '-', '*', '/', '%', '&', '|', '^', '='])
+
+/** 从表达式体起点扫描完整单行/跨行表达式,按顶层分号或换行收束;多行三元/链式调用等续行不截断。 */
 function findExpressionEnd(src, start) {
   let depth = 0
+  let lastCode = ''
   for (let i = start; i < src.length; i += 1) {
     const ch = src[i]
     const next = src[i + 1]
     if (ch === '/' && next === '/') {
       i += 2
       while (i < src.length && src[i] !== '\n') i += 1
+      i -= 1
       continue
     }
     if (ch === '/' && next === '*') {
@@ -177,6 +182,7 @@ function findExpressionEnd(src, start) {
         else if (src[i] === quote) break
         i += 1
       }
+      lastCode = quote
       continue
     }
     if (ch === '/' && looksLikeRegexStart(src, i)) {
@@ -194,13 +200,27 @@ function findExpressionEnd(src, start) {
         }
         i += 1
       }
+      lastCode = '/'
       continue
     }
-    if (ch === '(' || ch === '[' || ch === '{') depth += 1
-    else if (ch === ')' || ch === ']' || ch === '}') {
-      if (depth > 0) depth -= 1
+    if (ch === '(' || ch === '[' || ch === '{') {
+      depth += 1
+      lastCode = ch
+      continue
     }
-    if (depth === 0 && (ch === '\n' || ch === ';')) return i - 1
+    if (ch === ')' || ch === ']' || ch === '}') {
+      if (depth > 0) depth -= 1
+      lastCode = ch
+      continue
+    }
+    if (depth === 0 && ch === ';') return i - 1
+    if (depth === 0 && ch === '\n') {
+      let j = i + 1
+      while (j < src.length && /\s/.test(src[j])) j += 1
+      if (EXPR_CONT_END.has(lastCode) || EXPR_CONT_START.has(src[j] || '')) continue
+      return i - 1
+    }
+    if (!/\s/.test(ch)) lastCode = ch
   }
   return src.length - 1
 }
@@ -404,7 +424,42 @@ function selfTest() {
   )
   const typedFmt = typed.find((fn) => fn.name === 'fmt')
   assert(typedFmt && typedFmt.body.includes('padStart'), '带参数/返回类型注解的箭头函数应被提取')
-  console.log('✅ 自检通过:5 个函数、注释与空白不影响比较、TS 类型注解不截断函数体')
+  const multiline = extractFunctions(`
+    const labelA = (status: string) =>
+      status === 'normal'
+        ? 'ok'
+        : 'bad'
+    const labelB = (status: string) =>
+      status === 'normal'
+        ? 'ok'
+        : 'bad'
+    const labelC = (status: string) =>
+      status === 'normal'
+        ? 'OK'
+        : 'bad'
+    const labelD = (status: string) => status
+    // 注释行不吞掉下一条语句
+    const afterComment = (x: number) => 1
+  `)
+  const ml = (name) => multiline.find((fn) => fn.name === name)
+  const labelA = ml('labelA')
+  assert(labelA && labelA.body.includes("'bad'"), '多行三元表达式应被完整提取')
+  assert(
+    labelA && ml('labelB') && NORMALIZE(labelA.body) === NORMALIZE(ml('labelB').body),
+    '多行三元表达式相同应被归一化匹配',
+  )
+  assert(
+    labelA && ml('labelC') && NORMALIZE(labelA.body) !== NORMALIZE(ml('labelC').body),
+    '多行三元表达式仅末行不同也不应误判相同',
+  )
+  assert(ml('labelD') && !ml('labelD').body.includes('afterComment'), '单行表达式不应吞下一条语句')
+  assert(
+    ml('afterComment') && NORMALIZE(ml('afterComment').body) === '1',
+    '行尾注释不应吞掉下一条语句',
+  )
+  console.log(
+    '✅ 自检通过:10 个函数、注释与空白不影响比较、TS 类型注解不截断函数体、多行表达式完整提取',
+  )
   return 0
 }
 

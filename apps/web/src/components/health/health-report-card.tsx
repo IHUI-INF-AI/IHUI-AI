@@ -25,6 +25,7 @@ import {
   type HealthMetricStatus,
   type HealthReport,
 } from '@ihui/shared/health'
+import { healthStatusLabel } from '@/lib/health-status'
 
 interface HealthReportCardProps {
   reports: HealthReport[]
@@ -66,14 +67,6 @@ function ReportSection({ title, children }: { title: string; children: React.Rea
 
 export function HealthReportCard({ reports }: HealthReportCardProps) {
   const t = useTranslations('healthPage')
-  const statusLabel = (status: string) =>
-    status === 'normal'
-      ? t('status.normal')
-      : status === 'low'
-        ? t('status.low')
-        : status === 'high'
-          ? t('status.high')
-          : t('status.unknown')
   const [selectedId, setSelectedId] = React.useState<string | null>(null)
   const latestId = reports[0]?.id ?? null
 
@@ -288,7 +281,7 @@ export function HealthReportCard({ reports }: HealthReportCardProps) {
                             </span>
                             {metric.status !== 'unknown' ? (
                               <Badge variant={statusVariant(metric.status)}>
-                                {statusLabel(metric.status)}
+                                {healthStatusLabel(metric.status, t)}
                               </Badge>
                             ) : null}
                           </span>

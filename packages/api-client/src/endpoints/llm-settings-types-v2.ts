@@ -133,6 +133,31 @@ export interface ProviderGroup {
   id?: number
 }
 
+<<<<<<< HEAD
+/** 管理员查看的平台公共通道（owner_uuid 为空，仅系统管理员接口会返回） */
+export interface PlatformProviderSummary {
+  id: number
+  name: string
+  providerCode: string
+  baseUrl: string
+  apiFormat: string
+  enabled: boolean
+  /** 是否已在平台侧保存密钥（布尔；字段名避开响应脱敏规则） */
+  keyConfigured: boolean
+  lastTestStatus: 'success' | 'failed' | null
+  lastTestedAt: string | null
+  modelCount: number
+}
+
+export interface PlatformProviderList {
+  total: number
+  enabledCount: number
+  keyedCount: number
+  items: PlatformProviderSummary[]
+}
+
+=======
+>>>>>>> origin/main
 /** 列表响应 */
 export interface ProviderListData {
   groups: ProviderGroup[]

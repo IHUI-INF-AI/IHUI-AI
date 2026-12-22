@@ -75,5 +75,16 @@ describe('模型行徽章单一出口', () => {
         ?.length,
     ).toBe(2)
   })
+
+  it('原倍率与现倍率同行展示，模型行纵向间距收紧', () => {
+    const rowStart = PARTS_SRC.indexOf('export function ModelOptionRow')
+    const rowEnd = PARTS_SRC.indexOf('\n}\n', rowStart)
+    const row = PARTS_SRC.slice(rowStart, rowEnd)
+    expect(row).toContain('px-2.5 py-1 text-title')
+    const priceStart = PARTS_SRC.indexOf('export function ModelTierTags')
+    const priceBlock = PARTS_SRC.slice(priceStart)
+    expect(priceBlock.match(/flex shrink-0 items-baseline gap-1\.5/g)?.length).toBe(2)
+    expect(priceBlock).not.toContain('flex-col items-end gap-0.5')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

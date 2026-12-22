@@ -68,7 +68,7 @@
 //  · GIT_BIN 取数改走层 gitBinary()(返回值恒等 `resolveGitBin() || 'git'`,同一兜底链)——本文件
 //    由此脱离型 B 判据(scripts/tests/face-reader.test.mjs 的 PATH_BOUND_GIT_BASELINE)。
 import { execFileSync } from 'node:child_process'
-import { sleepSync as sleepMs } from './script-utils.mjs'
+import { sleepSync as sleepMs, normalizeDotSlashPath } from './script-utils.mjs'
 import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
@@ -616,11 +616,9 @@ export const LEDGER_DOC = 'PROJECT_PLAN.md'
  * 提交信息文本,不是路径 —— 本仓为这一格踩过取证坑)。分隔符与 `./` 前缀归一是唯一的形态处理。
  */
 export function landsLedger(paths) {
-  const norm = (p) =>
-    String(p ?? '')
-      .replace(/\\/g, '/')
-      .replace(/^\.\//, '')
-  return (Array.isArray(paths) ? paths : []).some((p) => norm(p) === LEDGER_DOC)
+  return (Array.isArray(paths) ? paths : []).some(
+    (p) => normalizeDotSlashPath(p ?? '') === LEDGER_DOC,
+  )
 }
 
 /**
