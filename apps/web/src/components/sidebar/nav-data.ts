@@ -569,7 +569,7 @@ const ADVANCED_AI_TOOLS_CHILDREN: NavItem[] = [
   { href: '/plan', labelKey: 'plan', icon: ClipboardList },
   { href: '/registry', labelKey: 'registry', icon: RefreshCw },
   { href: '/a2a', labelKey: 'eduAiA2a', icon: Network },
-  { href: '/personas', labelKey: 'eduAiPersonas', icon: UsersRound },
+  { href: '/personas', labelKey: 'eduAiPersonas', icon: UsersRound, adminOnly: true },
   { href: '/orchestration', labelKey: 'eduAiOrch', icon: Server },
   { href: '/deep-research', labelKey: 'deepResearch', icon: Rocket },
   // 智能体团队管理 v1(读侧:团队运行列表 + 运行详情回看,2026-09-07 工作线 B)

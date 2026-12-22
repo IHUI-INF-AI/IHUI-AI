@@ -418,4 +418,45 @@ describe('D01③ 后端 PERSONAS_CONTRACTS 是唯一定义', () => {
     expect(body).toContain('get_persona_contract(persona)')
   })
 })
+
+describe('D01④ 内部角色契约页仅管理员可见(2026-12-23 收口)', () => {
+  const read = (rel: string) => codeFace(fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8'))
+
+  it('Web /personas 外层管理员闸门:非管理员不挂载内容、不请求 /api/personas', () => {
+    const src = read('apps/web/app/(main)/personas/page.tsx')
+    expect(src).toContain("useAuthGate()")
+    expect(src).toContain('isAdmin(user)')
+    expect(src).toContain("router.replace('/forbidden')")
+    // 外层闸门必须先返回 null 再渲染内容组件
+    expect(src).toMatch(/if \(!allow \|\| !isAdminUser\) return null\s+return <PersonasContent \/>/)
+    // 真正发请求的内容组件只能被闸门后的 PersonasContent 调用
+    expect(src.match(/loadPersonas\(\)/g)?.length ?? 0).toBeGreaterThan(0)
+  })
+
+  it('Web 侧栏 /personas 标 adminOnly,普通用户导航清单过滤', () => {
+    const src = read('apps/web/src/components/sidebar/nav-data.ts')
+    expect(src).toMatch(/href: '\/personas'[^\n]*adminOnly: true/)
+  })
+
+  it('RN AiPersonasScreen 管理员判据 + 非管理员不请求 /api/personas', () => {
+    const src = read('apps/mobile-rn/src/screens/AiPersonasScreen.tsx')
+    expect(src).toContain('s.user?.roleId ?? 0) >= 1')
+    expect(src).toContain('if (!isAdminUser)')
+    expect(src).toContain('内部角色契约仅管理员可查看')
+    expect(src).toMatch(/if \(!isAdminUser\) \{[\s\S]{0,80}setLoading\(false\)/)
+  })
+
+  it('RN 导航单源 AiPersonas 标 adminOnly,域入口与抽屉均按管理员过滤', () => {
+    const nav = read('apps/mobile-rn/src/navigation/drawer-nav.ts')
+    expect(nav).toMatch(/labelKey: 'aiPersonas\.title'[\s\S]{0,160}adminOnly: true/)
+    expect(nav).toContain('adminOnly: item.adminOnly')
+    const hub = read('apps/mobile-rn/src/navigation/domain-hub.ts')
+    expect(hub).toContain('adminOnly?: boolean')
+    const hubScreen = read('apps/mobile-rn/src/screens/DomainHubScreen.tsx')
+    expect(hubScreen).toContain('!item.adminOnly || isAdminUser')
+    expect(hubScreen).toContain('visibleItems.find')
+    const drawer = read('apps/mobile-rn/src/components/Drawer.tsx')
+    expect(drawer).toContain('!item.adminOnly || isAdminUser')
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

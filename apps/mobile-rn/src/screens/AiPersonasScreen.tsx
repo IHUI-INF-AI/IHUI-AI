@@ -28,6 +28,7 @@ import {
 import { cardSurface, Button, Tappable, Loading } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
+import { useAuthStore } from '../stores/auth-store'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -79,6 +80,8 @@ export function AiPersonasScreen() {
   const { resolvedTheme } = useTheme()
   const { t } = useI18n()
   const tk = useMemo(() => getTokens(resolvedTheme), [resolvedTheme])
+  // 内部角色契约仅管理员/开发者调试可看(2026-12-23 与 Web /personas 同口径)
+  const isAdminUser = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
 
   const [personas, setPersonas] = useState<Persona[]>([])
   const [loading, setLoading] = useState(true)
@@ -102,10 +105,15 @@ export function AiPersonasScreen() {
   }, [])
 
   useEffect(() => {
+    if (!isAdminUser) {
+      setLoading(false)
+      return
+    }
     void load()
-  }, [load])
+  }, [isAdminUser, load])
 
   const toggle = async (name: string) => {
+    if (!isAdminUser) return
     if (selected === name) {
       setSelected(null)
       setDetail(null)
@@ -130,6 +138,23 @@ export function AiPersonasScreen() {
         (p) => p.name.toLowerCase().includes(query) || p.description.toLowerCase().includes(query),
       )
     : personas
+
+  if (!isAdminUser) {
+    return (
+      <PageShell
+        title="AI 人设"
+        onBack={() => navigation.goBack()}
+        backLabel="返回"
+        colorScheme={resolvedTheme}
+      >
+        <ScrollView contentContainerStyle={styles.body}>
+          <Text style={[styles.lead, { color: tk.text.secondary }]}>
+            内部角色契约仅管理员可查看。
+          </Text>
+        </ScrollView>
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell

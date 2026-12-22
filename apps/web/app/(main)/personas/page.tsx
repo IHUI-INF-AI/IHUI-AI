@@ -6,11 +6,15 @@
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { UserCircle, FileJson, Loader2, ChevronDown } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
+import { useAuthGate } from '@/hooks/use-auth-gate'
 import { fetchAiServiceJson } from '@/lib/api'
+import { isAdmin } from '@/lib/auth-utils'
+import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { PageShell } from '@/components/common'
@@ -123,7 +127,29 @@ function SchemaView({ schema }: { schema: JsonSchema }) {
   )
 }
 
+/**
+ * 内部角色契约页仅管理员/开发者调试可看(2026-12-23 产品口径收口)。
+ *
+ * 普通用户不渲染本页、不发 /api/personas 请求;直链访问等登录态落定后转 /forbidden。
+ * 管理员资料仍在 /auth/me 回填的空窗期保持等待,避免冷启动时把管理员误踢走。
+ */
 export default function PersonasPage() {
+  const router = useRouter()
+  const { ready, allow } = useAuthGate()
+  const user = useAuthStore((s) => s.user)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const isAdminUser = isAdmin(user)
+
+  React.useEffect(() => {
+    if (!ready || isAdminUser) return
+    if (!isAuthenticated || user) router.replace('/forbidden')
+  }, [ready, isAdminUser, isAuthenticated, user, router])
+
+  if (!allow || !isAdminUser) return null
+  return <PersonasContent />
+}
+
+function PersonasContent() {
   const t = useTranslations('eduAi.personas')
   const tc = useTranslations('common')
 
