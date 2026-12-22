@@ -110,8 +110,8 @@ interface ZhihuiValueTransactionsData {
 }
 
 /** 兼容旧命名：资金/智汇值流水统一走 /transactions */
-export type MarginFlowItem = ZhihuiValueTransactionItem
-export type MarginFlowsData = ZhihuiValueTransactionsData
+
+
 
 export async function getZhihuiValueTransactions(query: {
   page: number

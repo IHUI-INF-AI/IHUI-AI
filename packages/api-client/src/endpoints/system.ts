@@ -73,18 +73,7 @@ export interface VersionCheckResult {
 }
 
 /** 行为记录 */
-export interface BehaviorRecord {
-  id: string
-  userId?: string
-  action: string
-  targetType?: string
-  targetId?: string
-  metadata?: Record<string, unknown>
-  ip?: string
-  userAgent?: string
-  createTime: string
-  [key: string]: unknown
-}
+
 
 /** 分类 */
 export interface Category {
@@ -101,14 +90,7 @@ export interface Category {
 }
 
 /** 监控指标 */
-export interface MonitorMetric {
-  name: string
-  value: number
-  unit?: string
-  status?: 'normal' | 'warning' | 'critical'
-  timestamp?: string
-  [key: string]: unknown
-}
+
 
 /** 监控状*/
 export interface MonitorStatus {

@@ -199,13 +199,7 @@ export function getStorageStats(): StorageStats {
  * - 移除硬编码 'storage-secret' fallback(可预测 → 签名可伪造)
  * - JWT_SECRET 缺失时 fail-closed 抛错,禁止用弱默认值继续签发
  */
-function getSigningSecret(): string {
-  const secret = env.JWT_SECRET
-  if (!secret) {
-    throw new Error('JWT_SECRET 未配置,无法签发/校验签名 URL(fail-closed)')
-  }
-  return secret
-}
+
 
 /**
  * 生成签名下载 URL。
@@ -219,14 +213,7 @@ function getSigningSecret(): string {
  * @param key 文件 ID 或对象 key
  * @param expiresIn 有效期（秒），默认 3600
  */
-export function getSignedUrl(key: string, expiresIn = 3600): string {
-  const secret = getSigningSecret()
-  const expires = Math.floor(Date.now() / 1000) + expiresIn
-  const payload = `${key}:${expires}`
-  const signature = createHmac('sha256', secret).update(payload).digest('hex').slice(0, 32)
-  const params = new URLSearchParams({ key, expires: String(expires), sig: signature })
-  return `/api/files/signed?${params.toString()}`
-}
+
 
 /** 清理过期缓存，返回清理数量。 */
 export function cleanupCache(): number {

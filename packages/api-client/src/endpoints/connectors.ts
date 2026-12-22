@@ -24,7 +24,7 @@ import { fetchApi } from '../client.js'
 // ===================== 类型定义 =====================
 
 /** 旧四类(文档同步)+ 公众号 + 自定义 HTTP */
-export type ConnectorType = 'yuque' | 'feishu' | 'wecom' | 'dingtalk' | 'wechat_mp' | 'custom'
+
 
 /** 能力位:列表 / 搜索 / 拉单条 / 写操作 */
 export type ConnectorCapability = 'list' | 'search' | 'fetch' | 'action'
