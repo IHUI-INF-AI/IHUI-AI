@@ -1400,6 +1400,15 @@ def create_app() -> FastAPI:
     # 限流中间件(令牌桶,/api/llm/* 60/min, /api/v1/chat/* 30/min,2026-07-22 立)
     setup_rate_limit_middleware(app)
 
+    # 平台付费通道未授权:统一返回结构化 403,供前端弹出授权确认并预选模型
+    from app.core.paid_channel_policy import PaidChannelNotAuthorizedError
+
+    @app.exception_handler(PaidChannelNotAuthorizedError)
+    async def paid_channel_not_authorized_handler(
+        request: Any, exc: PaidChannelNotAuthorizedError
+    ) -> JSONResponse:
+        return JSONResponse(status_code=403, content=exc.to_payload())
+
     # 全局异常兜底:未捕获的 Exception 返回 500 JSON(避免 ASGI 默认 HTML 错误页)
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Any, exc: Exception) -> JSONResponse:

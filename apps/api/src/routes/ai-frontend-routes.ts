@@ -35,6 +35,7 @@ import {
 } from '../services/ai-points-billing.js'
 import { releasePointsHold } from '../services/points-service.js'
 import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { estimateTokens } from '../services/context-manager-service.js'
 
 type GcType = 'text' | 'image' | 'audio' | 'video'
@@ -243,17 +244,11 @@ async function proxyLlmWithPoints(
   if (!allowed) return
 
   try {
-    const resp = await fetch(`${config.AI_SERVICE_URL}/api/llm/complete`, {
+    const resp = await aiServiceFetch(request, '/api/llm/complete', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: request.headers.authorization ?? '',
-        ...(typeof request.headers['x-ihui-paid-consent'] === 'string'
-          ? { 'x-ihui-paid-consent': request.headers['x-ihui-paid-consent'] }
-          : {}),
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(60_000),
+      timeoutMs: 60_000,
     })
     const data = (await resp.json().catch(() => ({}))) as {
       content?: string
@@ -327,18 +322,12 @@ async function proxyToAiService(
   body: unknown,
 ) {
   try {
-    const resp = await fetch(`${config.AI_SERVICE_URL}${path}`, {
+    const resp = await aiServiceFetch(request, path, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: request.headers.authorization ?? '',
-        ...(typeof request.headers['x-ihui-paid-consent'] === 'string'
-          ? { 'x-ihui-paid-consent': request.headers['x-ihui-paid-consent'] }
-          : {}),
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       // F-472:上游无响应时按时收口(超时后由 catch 统一转 502)
-      signal: AbortSignal.timeout(20_000),
+      timeoutMs: 20_000,
     })
     const data = (await resp.json().catch(() => ({}))) as {
       errorCode?: string

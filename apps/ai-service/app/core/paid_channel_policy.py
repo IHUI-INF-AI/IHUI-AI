@@ -109,6 +109,16 @@ class PaidChannelNotAuthorizedError(ValueError):
         detail = reason or f"平台付费模型「{model}」尚未获得管理员授权，已拦截"
         super().__init__(detail)
 
+    def to_payload(self) -> dict[str, Any]:
+        """统一 403 响应体，与 Node 侧 paidChannelDeniedResponse 同构。"""
+        return {
+            "code": 403,
+            "message": str(self),
+            "errorCode": self.code,
+            "providerCode": self.provider_code or "unknown",
+            "modelId": self.model or "",
+        }
+
 
 def _default_policy() -> dict[str, Any]:
     return {

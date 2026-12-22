@@ -20,11 +20,12 @@
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { desc, eq } from 'drizzle-orm'
 
-import { config } from '../config/index.js'
 import { checkAuthOrInternalService } from '../plugins/auth.js'
 import { db } from '../db/index.js'
 import { aiTutorLogs } from '@ihui/database'
 import { error, success } from '../utils/response.js'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { paidChannelDeniedResponse } from '../services/ai-paid-channel-policy.js'
 
 interface AiTutorBody {
   subject?: string
@@ -39,23 +40,18 @@ async function proxyToAiService(
   path: string,
   mode: 'explain' | 'hint' | 'quiz',
 ): Promise<void> {
-  const url = `${config.AI_SERVICE_URL}/api/ai-tutor${path}`
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  }
-  const authHeader = request.headers.authorization
-  if (authHeader) headers.authorization = authHeader
+  const pathWithPrefix = `/api/ai-tutor${path}`
 
   const body = (request.body ?? {}) as AiTutorBody
   const bodyText = JSON.stringify(body)
 
   try {
-    const upstream = await fetch(url, {
+    const upstream = await aiServiceFetch(request, pathWithPrefix, {
       method: 'POST',
-      headers,
+      headers: { 'Content-Type': 'application/json' },
       body: bodyText,
       // F-472:ai-service 无响应时必须按时收口,不能把请求线程永久挂住
-      signal: AbortSignal.timeout(20_000),
+      timeoutMs: 20_000,
     })
     const text = await upstream.text()
     let payload: unknown = text
@@ -66,6 +62,25 @@ async function proxyToAiService(
       } catch {
         // 保留原始 text
       }
+    }
+    const payloadObj =
+      payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null
+    // 付费通道未授权:保留结构化 403,前端据此弹出授权确认并预选模型
+    if (
+      !upstream.ok &&
+      upstream.status === 403 &&
+      payloadObj?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
+    ) {
+      reply
+        .status(403)
+        .send(
+          paidChannelDeniedResponse(
+            String(payloadObj.providerCode ?? 'unknown'),
+            String(payloadObj.modelId ?? ''),
+            typeof payloadObj.message === 'string' ? payloadObj.message : undefined,
+          ),
+        )
+      return
     }
     // 成功应答落库(问答历史);失败/非 JSON 不落,保持日志表只含有效问答
     if (upstream.ok && payload && typeof payload === 'object') {
@@ -95,7 +110,7 @@ async function proxyToAiService(
       reply.status(upstream.status).send(error(upstream.status, detail || 'AI 助教请求失败'))
     }
   } catch (e) {
-    request.log.error({ err: e, url }, 'ai-tutor proxy failed')
+    request.log.error({ err: e, path: pathWithPrefix }, 'ai-tutor proxy failed')
     reply.status(502).send(error(502, 'ai-service unavailable'))
   }
 }
