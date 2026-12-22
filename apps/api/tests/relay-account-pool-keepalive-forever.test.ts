@@ -512,4 +512,130 @@ describe('永久保活腿的心跳取数(2026-11-05 扩容 trae+qoder;取数键�
     expect(K.heartbeatRowIdsOf(rows, 'qoder', '不是时刻', 24)).toEqual([])
   })
 })
+
+describe('按账号让位 + 让位硬上限 + 死号不恢复(2026-12-23 根治)', () => {
+  const HOUR = 3600_000
+  const fresh = new Date(NOW.getTime() - 5 * 60 * 1000)
+  const traeRow = (uid: string, extra: Record<string, unknown> = {}) => ({
+    providerCode: 'trae',
+    uid,
+    lastRefreshAt: new Date(NOW.getTime() - 10 * HOUR),
+    extraMetadata: {
+      [S.KEEPALIVE_FOREVER_KEY]: true,
+      [S.CLIENT_ACTIVE_AT_KEY]: iso(fresh),
+      ...extra,
+    },
+  })
+  it('㉑ 客户端登录的是别的号 ⇒ 本号不让位(哪怕客户端在跑 + 心跳新鲜)', () => {
+    const v = S.keepAliveForeverVerdictOf(traeRow('4263285163041256'), NOW, {
+      running: true,
+      activeUid: '4135677762212986',
+    })
+    expect(v).toEqual({ defer: false, reason: 'client-holds-other-account' })
+    expect(S.shouldDeferRefresh(traeRow('4263285163041256'), NOW, process.env, {
+      running: true,
+      activeUid: '4135677762212986',
+    })).toBe(false)
+  })
+  it('㉒ 客户端登录的就是本号 ⇒ 仍然让位(绝不顶掉机主正在用的号)', () => {
+    const v = S.keepAliveForeverVerdictOf(traeRow('4135677762212986'), NOW, {
+      running: true,
+      activeUid: '4135677762212986',
+    })
+    expect(v).toEqual({ defer: true, reason: 'client-running-or-unjudged' })
+  })
+  it('㉓ 探测没给出 activeUid(旧形态/未判定)⇒ 退回按平台让位,方向仍是多让', () => {
+    expect(S.keepAliveForeverVerdictOf(traeRow('4263285163041256'), NOW, true).defer).toBe(true)
+    expect(
+      S.keepAliveForeverVerdictOf(traeRow('4263285163041256'), NOW, { running: true }).defer,
+    ).toBe(true)
+  })
+  it('㉔ 让位硬上限:超过 36h 没成功续期 ⇒ 无视让位理由强制接管并具名 defer-cap-exceeded', () => {
+    const stale = { ...traeRow('4135677762212986'), lastRefreshAt: new Date(NOW.getTime() - 37 * HOUR) }
+    expect(
+      S.keepAliveForeverVerdictOf(stale, NOW, { running: true, activeUid: '4135677762212986' }),
+    ).toEqual({ defer: false, reason: 'defer-cap-exceeded' })
+    // 未到上限(35h)仍让位
+    const within = { ...traeRow('4135677762212986'), lastRefreshAt: new Date(NOW.getTime() - 35 * HOUR) }
+    expect(S.keepAliveForeverVerdictOf(within, NOW, true).defer).toBe(true)
+    // 显式关闭兜底 ⇒ 回到纯让位
+    expect(
+      S.keepAliveForeverVerdictOf(stale, NOW, true, {
+        RELAY_ACCOUNT_KEEPALIVE_DEFER_CAP_HOURS: 'off',
+      }).defer,
+    ).toBe(true)
+    // 没有 lastRefreshAt/createdAt 的行不凭空启用兜底(既有测试 ⑤~⑦ 语义不变)
+    expect(S.keepAliveForeverVerdictOf(foreverRowForCap(), NOW, true).defer).toBe(true)
+  })
+  it('㉕ 上限配置:默认 36h,非法回落默认,0/off 关闭', () => {
+    expect(S.KEEPALIVE_FOREVER_DEFER_CAP_HOURS).toBe(36)
+    expect(S.keepaliveForeverDeferCapHours({})).toBe(36)
+    expect(S.keepaliveForeverDeferCapHours({ RELAY_ACCOUNT_KEEPALIVE_DEFER_CAP_HOURS: 'abc' })).toBe(36)
+    expect(S.keepaliveForeverDeferCapHours({ RELAY_ACCOUNT_KEEPALIVE_DEFER_CAP_HOURS: '0' })).toBeNull()
+    expect(S.keepaliveForeverDeferCapHours({ RELAY_ACCOUNT_KEEPALIVE_DEFER_CAP_HOURS: '12' })).toBe(12)
+  })
+  it('㉖ 死号不恢复:token_expires_at 已被拒收收敛到当下/过去 ⇒ 挡住恢复;未来/null ⇒ 放行', () => {
+    expect(S.restoreAccessTokenAliveBlockedByRejection({ tokenExpiresAt: new Date(NOW.getTime() - 1) }, NOW)).toBe(true)
+    expect(S.restoreAccessTokenAliveBlockedByRejection({ tokenExpiresAt: NOW }, NOW)).toBe(true)
+    expect(S.restoreAccessTokenAliveBlockedByRejection({ tokenExpiresAt: FUTURE }, NOW)).toBe(false)
+    expect(S.restoreAccessTokenAliveBlockedByRejection({ tokenExpiresAt: null }, NOW)).toBe(false)
+  })
+  it('㉗ 薄壳 --client-uid 解析:provider=uid,畸形 ⇒ 未判定', async () => {
+    const { __test__: K } = await import('../scripts/relay-account-keepalive.js')
+    expect(K.parseClientUid('trae=4135677762212986')).toEqual({
+      provider: 'trae',
+      uid: '4135677762212986',
+    })
+    expect(K.parseClientUid('trae=')).toBeNull()
+    expect(K.parseClientUid('4135677762212986')).toBeNull()
+    const args = K.parseArgs(['--once', '--client-uid', 'trae=4135677762212986'])
+    expect(args.error).toBeNull()
+    expect(args.clientUid).toEqual([{ provider: 'trae', uid: '4135677762212986' }])
+  })
+  it('㉘ RT 判死标记按凭据版本生效:同版本/无版本 ⇒ 仍死;credVersion 前进 ⇒ 自动失效', () => {
+    const meta = (ver?: number) => ({
+      keepalive: { rtDeadAt: '2026-12-22T09:40:00.000Z', rtError: 'x', ...(ver === undefined ? {} : { rtDeadCredVersion: ver }) },
+    })
+    expect(S.rtDeadAtCurrentCredential({ extraMetadata: meta(5), credVersion: 5 })).toBe(true)
+    expect(S.rtDeadAtCurrentCredential({ extraMetadata: meta(5), credVersion: 4 })).toBe(true)
+    expect(S.rtDeadAtCurrentCredential({ extraMetadata: meta(), credVersion: 99 })).toBe(true) // 历史行无版本 ⇒ 保守按仍死
+    expect(S.rtDeadAtCurrentCredential({ extraMetadata: meta(5), credVersion: 6 })).toBe(false) // 新凭据进池
+    expect(S.rtDeadAtCurrentCredential({ extraMetadata: {}, credVersion: 1 })).toBe(false)
+    expect(S.rtDeadAtCurrentCredential({ extraMetadata: { keepalive: {} }, credVersion: 1 })).toBe(false)
+    expect(S.keepAliveRtDeadMarkOf({ extraMetadata: meta(5) })?.credVersion).toBe(5)
+  })
+  it('㉙ 解摘候选排除「当前版本 RT 判死」的号——即便还留着 cookie(不再每 0.5h 拿死票撞上游)', () => {
+    const deadWithCookie = {
+      id: 'dead-cookie',
+      lastErrorMessage: '鉴权失败且刷新未成功: HTTP 401',
+      cookiesEnc: 'enc:ck',
+      credVersion: 10,
+      extraMetadata: {
+        keepalive: { rtDeadAt: '2026-12-22T09:40:00.000Z', rtDeadCredVersion: 10 },
+      },
+    }
+    const alive = {
+      id: 'alive',
+      lastErrorMessage: 'HTTP 500 网关错误',
+      cookiesEnc: null,
+      credVersion: 1,
+      extraMetadata: {},
+    }
+    // 新凭据进池(版本前进)后同一枚号解封
+    const freshCred = {
+      ...deadWithCookie,
+      id: 'fresh-cred',
+      credVersion: 11,
+    }
+    const got = S.revivableCandidatesOf([deadWithCookie, alive, freshCred] as never[])
+    expect(got.map((r) => (r as { id: string }).id)).toEqual(['alive', 'fresh-cred'])
+  })
+})
+
+function foreverRowForCap() {
+  return {
+    providerCode: 'trae',
+    extraMetadata: { [S.KEEPALIVE_FOREVER_KEY]: true },
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -57,6 +57,25 @@ export function probeClientActive(env = process.env) {
   return unknown ? null : false
 }
 
+/**
+ * 本机 Trae 客户端当前登录账号的 uid(2026-12-23 立,给「按账号让位」用)。
+ * 只有客户端在跑时才读(客户端没跑就没有「握着票的客户端」);任何一步取不到 ⇒ null(未判定,
+ * 调用方退回按平台让位)。读的是与回灌腿同一个信封提取器,不另开第二套读法。
+ */
+export async function probeClientActiveUid() {
+  if (probeClientActive() !== true) return null
+  try {
+    const { extractTraeAccount } = await import(
+      pathToFileURL(path.join(ROOT, 'scripts', 'lib', 'trae-auth-extract.mjs')).href
+    )
+    const meta = extractTraeAccount()?.meta
+    const uid = typeof meta?.uid === 'string' ? meta.uid.trim() : ''
+    return uid || null
+  } catch {
+    return null
+  }
+}
+
 /** 探测三态 → 心跳时刻(取不到时刻的调用方传 ''/null 即「不写心跳」) */
 function heartbeatOf(clientActive, nowIso) {
   if (clientActive === false) return null
@@ -177,5 +196,5 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { parseArgs, buildPayload, probeClientActive, heartbeatOf }
+export const __test__ = { parseArgs, buildPayload, probeClientActive, probeClientActiveUid, heartbeatOf }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

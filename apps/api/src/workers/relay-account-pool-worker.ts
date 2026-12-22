@@ -24,10 +24,14 @@
  */
 import type { FastifyInstance } from 'fastify'
 import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { Queue, Worker } from 'bullmq'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { sweepAccountPool } from '../services/relay-account-pool-scheduler.js'
+import {
+  listKeepAliveRtDeadAccounts,
+  sweepAccountPool,
+} from '../services/relay-account-pool-scheduler.js'
 import { syncRelayPoolModelDiscovery } from '../services/relay-pool-model-discovery-sync.js'
 import { describeQueueIsolation, relayAccountPoolQueueName } from '../services/relay-queue-name.js'
 import {
@@ -38,6 +42,7 @@ import {
 import { registerAllRelayAdapters } from '../services/upstream-adapters/index.js'
 
 /** 队列**基础名**;真实队列名由 relay-queue-name 按库身份解析(隔离库加后缀) */
+export const RELAY_ACCOUNT_POOL_QUEUE_NAME = 'relay-account-pool-queue'
 
 /** 每 5 分钟巡检一次(token 寿命按天计,5 分钟窗口足够提前量) */
 const CRON_PATTERN = '*/5 * * * *'
@@ -270,15 +275,15 @@ export const runQoderSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-qoder-client-session.mjs')
 export const runWorkbuddySessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-workbuddy-client-session.mjs')
-const runMinimaxSessionSync = (): Promise<ClientSyncOutcome> =>
+export const runMinimaxSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-minimax-client-session.mjs')
-const runLoomySessionSync = (): Promise<ClientSyncOutcome> =>
+export const runLoomySessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-loomy-client-session.mjs')
-const runZcodeSessionSync = (): Promise<ClientSyncOutcome> =>
+export const runZcodeSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-zcode-client-session.mjs')
-const runRaccoonSessionSync = (): Promise<ClientSyncOutcome> =>
+export const runRaccoonSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-raccoon-client-session.mjs')
-const runDoubaoSessionSync = (): Promise<ClientSyncOutcome> =>
+export const runDoubaoSessionSync = (): Promise<ClientSyncOutcome> =>
   runClientSessionSync('sync-doubao-client-session.mjs')
 
 /**
@@ -299,7 +304,14 @@ const runDoubaoSessionSync = (): Promise<ClientSyncOutcome> =>
  */
 const CLIENT_PROBE_TIMEOUT_MS = 30_000
 
-async function probeKeepAliveClientStates(): Promise<Record<string, boolean | null>> {
+export interface KeepAliveClientStates {
+  running: Record<string, boolean | null>
+  /** 本机客户端当前登录账号 uid(2026-12-23 起,目前只有 trae 能取到;缺省 = null 未判定) */
+  activeUid: Record<string, string | null>
+}
+
+export async function probeKeepAliveClientStates(): Promise<KeepAliveClientStates> {
+  const empty: KeepAliveClientStates = { running: {}, activeUid: {} }
   const traeUrl = pathToFileURL(
     resolvePath(REPO_ROOT, 'scripts', 'sync-trae-client-session.mjs'),
   ).href
@@ -309,18 +321,21 @@ async function probeKeepAliveClientStates(): Promise<Record<string, boolean | nu
   const minimaxUrl = pathToFileURL(
     resolvePath(REPO_ROOT, 'scripts', 'sync-minimax-client-session.mjs'),
   ).href
+  // 必须等 probeClientActiveUid 这个异步读号一起完成再输出(2026-12-23):否则 stdout 里缺
+  // activeUid ⇒ 退回按平台让位 ⇒ 16 枚号又被 1 枚客户端连坐。
   const src =
-    'const out={};' +
-    `import(${JSON.stringify(traeUrl)}).then((m)=>{out.trae=m.probeClientActive();})` +
-    '.catch(()=>{out.trae=null;})' +
-    `.then(()=>import(${JSON.stringify(qoderUrl)})).then((m)=>{out.qoder=m.__test__.probeQoderClientActive();})` +
-    '.catch(()=>{out.qoder=null;})' +
+    '(async()=>{' +
+    'const out={running:{},activeUid:{}};' +
+    `try{const m=await import(${JSON.stringify(traeUrl)});` +
+    'out.running.trae=m.probeClientActive();' +
+    'try{const u=await m.probeClientActiveUid?.();out.activeUid.trae=typeof u==="string"&&u?u:null;}catch{out.activeUid.trae=null;}' +
+    '}catch{out.running.trae=null;}' +
+    `try{const m=await import(${JSON.stringify(qoderUrl)});out.running.qoder=m.__test__.probeQoderClientActive();}catch{out.running.qoder=null;}` +
     // minimax(2026-11-10 补):探测器在回灌腿里早就导出,原先没接 ⇒ 该平台恒「未判定」= 恒让位
     // = 永不续期(与薄壳 scripts/relay-account-keepalive.mjs 的 probe 表必须同形,两处同源)。
-    `.then(()=>import(${JSON.stringify(minimaxUrl)})).then((m)=>{out.minimax=m.probeMinimaxClientActive();})` +
-    '.catch(()=>{out.minimax=null;})' +
-    '.then(()=>{process.stdout.write(JSON.stringify(out));});'
-  return await new Promise<Record<string, boolean | null>>((resolveP) => {
+    `try{const m=await import(${JSON.stringify(minimaxUrl)});out.running.minimax=m.probeMinimaxClientActive();}catch{out.running.minimax=null;}` +
+    'process.stdout.write(JSON.stringify(out));})();'
+  return await new Promise<KeepAliveClientStates>((resolveP) => {
     const child = spawn(process.execPath, ['-e', src], {
       cwd: REPO_ROOT,
       windowsHide: true,
@@ -330,29 +345,173 @@ async function probeKeepAliveClientStates(): Promise<Record<string, boolean | nu
     })
     let out = ''
     child.stdout.on('data', (d: Buffer) => (out += d))
-    child.on('error', () => resolveP({}))
+    child.on('error', () => resolveP(empty))
     child.on('exit', (code) => {
       if (code !== 0) {
-        resolveP({})
+        resolveP(empty)
         return
       }
       try {
-        const parsed = JSON.parse(out) as Record<string, unknown>
-        const norm: Record<string, boolean | null> = {}
-        for (const [k, v] of Object.entries(parsed)) {
-          norm[k] = v === true ? true : v === false ? false : null
+        const parsed = JSON.parse(out) as {
+          running?: Record<string, unknown>
+          activeUid?: Record<string, unknown>
         }
-        resolveP(norm)
+        const running: Record<string, boolean | null> = {}
+        for (const [k, v] of Object.entries(parsed.running ?? {})) {
+          running[k] = v === true ? true : v === false ? false : null
+        }
+        const activeUid: Record<string, string | null> = {}
+        for (const [k, v] of Object.entries(parsed.activeUid ?? {})) {
+          activeUid[k] = typeof v === 'string' && v.trim() !== '' ? v.trim() : null
+        }
+        resolveP({ running, activeUid })
       } catch {
-        resolveP({})
+        resolveP(empty)
       }
     })
   })
 }
 
+/**
+ * 永久保活号「续期被判死」首次喊人(2026-12-23 立)。
+ *
+ * 立因:5 个 Trae 号 12-13 被上游整批判死(20101 refresh token is invalid),手机号收不到
+ * 短信 ⇒ 无法重登;调度层在 accessTokenAlive 分支刻意不摘号、不发信,只留 keepalive.rtDeadAt
+ * 台账 ⇒ 号死了没人知道。事实来源 = scheduler.listKeepAliveRtDeadAccounts(rtDeadAt 只由调度层
+ * 失败分支写),到人通道 = 既有告警邮件唯一出口 apps/api/scripts/notify-deploy-failure.ts
+ * (§5e / 守门 81),本函数不新开任何发送出口。
+ *
+ * 防重复:喊过的号记在状态文件(<repo>/.ihui-agent/state/relay-keepalive-rt-dead-alerted.json),
+ * 同一枚号判死期间只喊一次;号恢复(rtDeadAt 不再存在)即摘键,再死一次会重新喊。
+ * 发送失败不记状态 ⇒ 下一轮 sweep(5 分钟)自动重试,不静默不丢。
+ */
+const KEEPALIVE_RT_DEAD_STATE = resolvePath(
+  REPO_ROOT,
+  '.ihui-agent',
+  'state',
+  'relay-keepalive-rt-dead-alerted.json',
+)
+const KEEPALIVE_RT_DEAD_MSG = resolvePath(
+  REPO_ROOT,
+  '.ihui-agent',
+  'tmp',
+  'relay-keepalive-rt-dead-alert.md',
+)
+
+/** tsx CLI 定位(与 scripts/lib/tsx-cli.mjs 同候选序;apps/api→仓根 禁止 import repo-tooling) */
+function resolveTsxCliForAlert(): string | null {
+  for (const p of [
+    resolvePath(REPO_ROOT, 'apps', 'api', 'node_modules', 'tsx', 'dist', 'cli.mjs'),
+    resolvePath(REPO_ROOT, 'node_modules', 'tsx', 'dist', 'cli.mjs'),
+  ]) {
+    if (existsSync(p)) return p
+  }
+  return null
+}
+
+async function alertNewKeepaliveRtDeaths(log: FastifyInstance['log']): Promise<void> {
+  const rows = await listKeepAliveRtDeadAccounts()
+  let alerted: Record<string, string> = {}
+  try {
+    const parsed = JSON.parse(readFileSync(KEEPALIVE_RT_DEAD_STATE, 'utf8')) as {
+      alerted?: unknown
+    }
+    if (parsed && typeof parsed === 'object' && parsed.alerted && typeof parsed.alerted === 'object') {
+      alerted = parsed.alerted as Record<string, string>
+    }
+  } catch {
+    /* 首轮:状态文件还不存在 */
+  }
+  const keyOf = (r: { providerCode: string; uid: string }): string => `${r.providerCode}:${r.uid}`
+  const alive = new Set(rows.map(keyOf))
+  let pruned = false
+  for (const k of Object.keys(alerted)) {
+    if (!alive.has(k)) {
+      delete alerted[k]
+      pruned = true
+    }
+  }
+  const fresh = rows.filter((r) => !(keyOf(r) in alerted))
+  if (fresh.length === 0) {
+    if (pruned) {
+      mkdirSync(dirname(KEEPALIVE_RT_DEAD_STATE), { recursive: true })
+      writeFileSync(KEEPALIVE_RT_DEAD_STATE, JSON.stringify({ alerted }, null, 2), 'utf8')
+    }
+    return
+  }
+  const tsxCli = resolveTsxCliForAlert()
+  if (!tsxCli) {
+    log.warn('[relay-account-pool] 永久保活续期失败告警跳过:tsx CLI 不在位(未判定,下轮再试)')
+    return
+  }
+  const lines = [
+    `以下 ${fresh.length} 枚登记了「永久保活」的号,续期(refresh token)已被上游判死,` +
+      '当前只能靠未过期的访问票硬撑;手机号收不到短信 ⇒ 只能重新登录(扫码)换票:',
+    '',
+    ...fresh.map(
+      (r) =>
+        `- ${r.providerCode} / ${r.name || '未命名'} (uid ${r.uid})  判死时刻 ${r.rtDeadAt}` +
+        (r.rtError ? `  原因 ${r.rtError.slice(0, 160)}` : ''),
+    ),
+    '',
+    '处置:到号池管理端找到对应号重新登录;其余登记永久保活的号不受影响(续期窗口已收紧到 6 小时)。',
+  ]
+  mkdirSync(dirname(KEEPALIVE_RT_DEAD_MSG), { recursive: true })
+  writeFileSync(KEEPALIVE_RT_DEAD_MSG, lines.join('\n'), 'utf8')
+  const script = resolvePath(REPO_ROOT, 'apps', 'api', 'scripts', 'notify-deploy-failure.ts')
+  const code = await new Promise<number | null>((resolve) => {
+    const child = spawn(
+      process.execPath,
+      [
+        tsxCli,
+        script,
+        '--title',
+        `永久保活号续期失败 ${fresh.length} 个(需重新登录)`,
+        '--severity',
+        'warning',
+        '--source',
+        'relay-account-pool-worker',
+        '--alert-id',
+        'relay-keepalive-rt-dead',
+        '--dedupe-hours',
+        '4',
+        '--message-file',
+        KEEPALIVE_RT_DEAD_MSG,
+      ],
+      { cwd: REPO_ROOT, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] },
+    )
+    let err = ''
+    child.stderr.on('data', (d: Buffer) => (err += d))
+    const timer = setTimeout(() => child.kill('SIGTERM'), 60_000)
+    child.on('error', (e) => {
+      clearTimeout(timer)
+      log.warn({ err: e.message }, '[relay-account-pool] 续期失败告警子进程派生失败(下轮重试)')
+      resolve(null)
+    })
+    child.on('close', (c) => {
+      clearTimeout(timer)
+      if (c !== 0) {
+        log.warn(
+          { code: c, stderr: err.slice(-300) },
+          '[relay-account-pool] 续期失败告警邮件未确认送达(下轮重试)',
+        )
+      }
+      resolve(c)
+    })
+  })
+  if (code !== 0) return
+  const nowIso = new Date().toISOString()
+  for (const r of fresh) alerted[keyOf(r)] = nowIso
+  mkdirSync(dirname(KEEPALIVE_RT_DEAD_STATE), { recursive: true })
+  writeFileSync(KEEPALIVE_RT_DEAD_STATE, JSON.stringify({ alerted }, null, 2), 'utf8')
+  log.warn(
+    { accounts: fresh.map((r) => `${r.providerCode}/${r.uid}`) },
+    '[relay-account-pool] 永久保活号续期被判死,已发告警邮件(需重新登录)',
+  )
+}
+
 export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
   registerAllRelayAdapters()
-
   const connection = server.redisForQueue
   if (!connection) {
     server.log.warn('relay-account-pool-worker: Redis 不可用,Worker 未启动')
@@ -627,7 +786,10 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
       // C 档(2026-11-10):接管前当场再探一次客户端 —— 探测结果由调用方(本 worker)传入,
       // scheduler 不自己 spawn。探测失败/取不到 ⇒ 平台按 null ⇒ 永久保活号本轮让位(多让)。
       const clientStates = await probeKeepAliveClientStates()
-      const result = await sweepAccountPool((providerCode) => clientStates[providerCode] ?? null)
+      const result = await sweepAccountPool((providerCode) => ({
+        running: clientStates.running[providerCode] ?? null,
+        activeUid: clientStates.activeUid[providerCode] ?? null,
+      }))
       // 日志取值面 = sweepAccountPool 的产出面(AccountPoolSweepResult 的键),不得多读:
       // 签到对账 / 断链待推重推当前不在 sweep 产出里(sweep 单轮只做临期刷新 + unknown 定级
       // + down 恢复),读它们只会得到 undefined。要恢复该族埋点,先让生产端真发键(见本票回报)。
@@ -647,6 +809,13 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
         },
         'relay-account-pool sweep done',
       )
+      // 永久保活号「续期被判死」首次喊人(2026-12-23):只读台账 + 既有邮件唯一出口,
+      // 异常折进 warn 不阻断巡检(告警失败绝不能把巡检本身拖成 failed)。
+      try {
+        await alertNewKeepaliveRtDeaths(server.log)
+      } catch (err) {
+        server.log.warn({ err }, '[relay-account-pool] 永久保活续期失败告警检查异常(不阻断巡检)')
+      }
       return result
     },
     { connection, concurrency: 1 },

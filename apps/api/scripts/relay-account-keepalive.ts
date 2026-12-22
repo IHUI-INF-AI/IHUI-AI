@@ -58,7 +58,7 @@ const { chooseSyncTargetRow } = await import('../src/services/relay-session-sync
 const { terminalVerdictOf } = await import('../src/services/relay-credential-revival.js')
 
 /** 一枚「某平台客户端此刻在跑」的心跳(薄壳按平台各探各的,2026-11-05) */
-interface ClientActiveEntry {
+export interface ClientActiveEntry {
   provider: string
   at: string
 }
@@ -81,7 +81,7 @@ export function parseClientActive(raw: string): ClientActiveEntry | null {
  * `--client-probe <provider>=<running|stopped|unknown>`。
  * 语义与工具层探测器逐字同型(true=在跑 / false=明确没在跑 / null=未判定)。
  */
-interface ClientProbeEntry {
+export interface ClientProbeEntry {
   provider: string
   running: boolean | null
 }
@@ -97,7 +97,7 @@ const CLIENT_PROBE_WORDS: Record<string, boolean | null> = {
  * 缺等号/缺任一侧/词不在三态表内 ⇒ null,交调用方报「未判定」。
  * 只认这三个词:把 ISO/布尔杂形态收进来 = 同一含义第二套书写(§0.6)。
  */
-function parseClientProbe(raw: string): ClientProbeEntry | null {
+export function parseClientProbe(raw: string): ClientProbeEntry | null {
   const idx = raw.indexOf('=')
   if (idx <= 0) return null
   const provider = raw.slice(0, idx).trim()
@@ -137,9 +137,27 @@ export function heartbeatRowIdsOf(
   return rows.filter((r) => r.providerCode === provider).map((r) => r.id)
 }
 
-interface MarkArgs {
+/** 一枚「本机客户端当前登录账号」(2026-12-23 按账号让位):`--client-uid <provider>=<uid>` */
+export interface ClientUidEntry {
+  provider: string
+  uid: string
+}
+
+/** `--client-uid` 取值解析(纯函数):`provider=uid` ⇒ 条目;缺等号/缺任一侧 ⇒ null(未判定) */
+export function parseClientUid(raw: string): ClientUidEntry | null {
+  const idx = raw.indexOf('=')
+  if (idx <= 0) return null
+  const provider = raw.slice(0, idx).trim()
+  const uid = raw.slice(idx + 1).trim()
+  if (!provider || !uid) return null
+  return { provider, uid }
+}
+
+export interface MarkArgs {
   mark?: string
   explain?: string
+  /** 本机客户端当前登录账号(可重复,每平台一枚);缺省 ⇒ 只能按平台让位 */
+  clientUid?: ClientUidEntry[]
   /**
    * 调用方探测到的客户端活跃心跳,按平台各一枚(`--client-active <provider>=<ISO>`,可重复)。
    * 缺省 = 本轮不写心跳(探测明确「没在跑」)。
@@ -182,7 +200,8 @@ export function parseArgs(argv: string[]): MarkArgs {
       a === '--provider' ||
       a === '--explain' ||
       a === '--client-active' ||
-      a === '--client-probe'
+      a === '--client-probe' ||
+      a === '--client-uid'
     ) {
       const v = argv[i + 1]
       if (typeof v !== 'string' || v === '' || v.startsWith('--')) {
@@ -204,6 +223,13 @@ export function parseArgs(argv: string[]): MarkArgs {
           break
         }
         out.clientProbe = [...(out.clientProbe ?? []), entry]
+      } else if (a === '--client-uid') {
+        const entry = parseClientUid(v)
+        if (!entry) {
+          out.error = `--client-uid 需形如 <provider>=<uid>,收到「${v}」(未判定)`
+          break
+        }
+        out.clientUid = [...(out.clientUid ?? []), entry]
       } else if (a === '--explain') out.explain = v
       else out.provider = v
       i++
@@ -231,7 +257,7 @@ export function parseArgs(argv: string[]): MarkArgs {
  * 一并 `.catch(() => [])` 吞掉,于是 SQL 报错会被读成「运营池没有这行」—— 2026-10-31
  * 实测就是这么把一次 jsonb 写失败伪装成"号不在池里"的,排查方向整个被带偏。
  */
-async function setKeepAliveForever(
+export async function setKeepAliveForever(
   providerCode: string,
   uid: string,
   forever: boolean,
@@ -288,7 +314,7 @@ async function setKeepAliveForever(
  * 具名返回类型而非 Record<string,unknown> —— 消费面要按字段比较,unknown 只能靠 cast,
  * 而 cast 掉的字段一旦在生产端改名,编译器就再也拦不住(mjs 侧读到 undefined 只会静默少报警)。
  */
-interface KeepAliveRow {
+export interface KeepAliveRow {
   id: string
   providerCode: string
   uid: string
@@ -307,7 +333,7 @@ interface KeepAliveRow {
   terminalVerdict: { id: string; credVersion: number; at: string } | null
 }
 
-async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
+export async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
   const rows = await dbRead
     .select({
       id: aiRelayAccountPool.id,
@@ -361,10 +387,11 @@ async function listKeepAliveForever(): Promise<KeepAliveRow[]> {
  * 修法不同。没有这一格,现场只能靠猜(实测就是先猜了一轮 extraMetadata 没读到)。
  * 纯读数,不写库、不打上游。
  */
-async function explainAccount(
+export async function explainAccount(
   providerCode: string,
   uid: string,
   clientRunning?: boolean | null,
+  clientActiveUid?: string | null,
 ): Promise<Record<string, unknown>> {
   // 同一把池序判据(2026-11-05):诊断面原先也硬锁 isNull(ownerUserId) ⇒ 个人池的号连
   // 闸位读数都取不到,而登记面已放开 —— 两面对同一枚号一个能看一个不能看,正是「两处各写
@@ -419,7 +446,13 @@ async function explainAccount(
   // C 档(2026-11-10):让位结论必须点名「为什么」。永久保活号走 verdict 单源;
   // 普通号维持 client-first 票面语义。判据不在此复算(§0.6)。
   const verdict = forever
-    ? scheduler.keepAliveForeverVerdictOf(row, now, clientRunning)
+    ? scheduler.rtDeadAtCurrentCredential(row)
+      ? { defer: true, reason: 'rt-dead-awaiting-new-credential' }
+      : scheduler.keepAliveForeverVerdictOf(
+          row,
+          now,
+          { running: clientRunning ?? null, activeUid: clientActiveUid ?? null },
+        )
     : {
         defer: scheduler.shouldDeferRefresh(row, now, process.env),
         reason: 'client-first-token-not-expired',
@@ -441,7 +474,10 @@ async function explainAccount(
     createdAt: row.createdAt,
     extraMetadataKeys: Object.keys((row.extraMetadata ?? {}) as Record<string, unknown>),
     keepAliveForever: forever,
+    rtDead: scheduler.keepAliveRtDeadMarkOf(row),
+    rtDeadCurrent: scheduler.rtDeadAtCurrentCredential(row),
     clientActiveAt: scheduler.clientActiveAtOf(row),
+    clientActiveUid: clientActiveUid ?? null,
     clientRunning:
       clientRunning === undefined
         ? 'unjudged(absent)'
@@ -495,9 +531,15 @@ export async function main(argv: string[]): Promise<number> {
   // 探测三态表(薄壳 --once/--explain 都送):provider ⇒ true(在跑)/false(明确没在跑)/null(未判定)。
   // 表外平台 = 探测没过 = 按 null 处理 = 未判定 ⇒ 永久保活号让位(C 档第一道闸,方向=多让)。
   const probeMap = new Map((a.clientProbe ?? []).map((e) => [e.provider, e.running]))
+  const uidMap = new Map((a.clientUid ?? []).map((e) => [e.provider, e.uid]))
 
   if (a.explain) {
-    const info = await explainAccount(a.provider, a.explain, probeMap.get(a.provider) ?? null)
+    const info = await explainAccount(
+      a.provider,
+      a.explain,
+      probeMap.get(a.provider) ?? null,
+      uidMap.get(a.provider) ?? null,
+    )
     process.stdout.write(`${JSON.stringify(info)}\n`)
     process.stderr.write(
       `诊断 ${a.provider}/${a.explain}: 登记=${info.ok ? (info.keepAliveForever ? '永久保活✓' : '未登记') : '池无此行'} ` +
@@ -556,9 +598,10 @@ export async function main(argv: string[]): Promise<number> {
     // 薄壳据此判「谁退出了喊人集合」(复活通知)。判据单源 = 薄壳的 alertTargetsOf,
     // 本层不写第二份 —— 只递两侧读数原料。多一次 63 行的 dbRead,相对 6h 一轮可忽略。
     const keepAliveBefore = await listKeepAliveForever()
-    const res = await scheduler.sweepAccountPool(
-      (providerCode) => probeMap.get(providerCode) ?? null,
-    )
+    const res = await scheduler.sweepAccountPool((providerCode) => ({
+      running: probeMap.get(providerCode) ?? null,
+      activeUid: uidMap.get(providerCode) ?? null,
+    }))
     // 巡检产出面是「全标量 + 两分支同键集」的契约(relay-account-pool-sweep-result.test.ts),
     // 塞不进"哪枚号被解摘/摘除"这种明细。所以读数另取一次:永久保活号的当前状态由数据面
     // 现读(listKeepAliveForever),薄壳据此判是否发信 —— 判据不住第二份实现里。
@@ -582,10 +625,15 @@ export async function main(argv: string[]): Promise<number> {
       const v = scheduler.keepAliveForeverVerdictOf(
         {
           providerCode: r.providerCode,
+          uid: r.uid,
+          lastRefreshAt: r.lastRefreshAt,
           extraMetadata: { [CLIENT_ACTIVE_AT_KEY]: r.clientActiveAt },
         },
         verdictNow,
-        probeMap.get(r.providerCode) ?? null,
+        {
+          running: probeMap.get(r.providerCode) ?? null,
+          activeUid: uidMap.get(r.providerCode) ?? null,
+        },
       )
       process.stderr.write(
         `  ${r.providerCode}/${r.uid} 健康=${r.healthStatus} 摘除=${r.tempUnschedulable ? '是' : '否'} ` +
@@ -630,6 +678,7 @@ export const __test__ = {
   parseArgs,
   parseClientActive,
   parseClientProbe,
+  parseClientUid,
   heartbeatRowIdsOf,
   setKeepAliveForever,
   listKeepAliveForever,

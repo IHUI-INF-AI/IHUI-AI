@@ -40,7 +40,10 @@ import { resolveTsxCli } from './lib/tsx-cli.mjs'
 // 产物陈旧自检(2026-11-09):本脚本经 tsx 消费 @ihui/api-client 的新导出,先提示 dist 陈旧
 import { assertDistFresh } from './lib/dist-freshness.mjs'
 // 进程探测单源在两条回灌腿里(§0.6):这里复用同两把,不在本文件重抄 tasklist 判据
-import { probeClientActive as probeTraeClientActive } from './sync-trae-client-session.mjs'
+import {
+  probeClientActive as probeTraeClientActive,
+  probeClientActiveUid as probeTraeClientActiveUid,
+} from './sync-trae-client-session.mjs'
 import { probeMinimaxClientActive } from './sync-minimax-client-session.mjs'
 import { __test__ as qoderSessionSync } from './sync-qoder-client-session.mjs'
 // 商店号清单判据单源(§0.6):与容量哨兵共用同一装载器(读 store-platforms.ts 源文件求值),
@@ -63,7 +66,7 @@ const USAGE =
   '  --once/--explain 会先当场探测各平台客户端三态再派发(C 档 2026-11-10,探测单源在回灌腿)\n'
 
 /** 透传参数面:只认这三组动词,其余原样交给 ts 侧判(未知参数由它报「未判定」) */
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const options = { help: false, once: false }
   for (const a of argv) {
     if (a === '--help' || a === '-h') options.help = true
@@ -83,7 +86,7 @@ function parseArgs(argv) {
  * `healthStatus='unknown'`,续期保活照常,但**设计上不参与 AI 调度** ⇒ 摘除是正确态,
  * 不是掉线。省略该参数 = 不过滤(向后兼容测试与旧调用者)。
  */
-function alertTargetsOf(keepAlive, excludeProviders = []) {
+export function alertTargetsOf(keepAlive, excludeProviders = []) {
   const rows = Array.isArray(keepAlive) ? keepAlive : []
   const ex = new Set(Array.isArray(excludeProviders) ? excludeProviders : [])
   return rows.filter(
@@ -95,7 +98,7 @@ function alertTargetsOf(keepAlive, excludeProviders = []) {
 }
 
 /** 去重身份:provider + uid 前 8 位(稳定形态,不含会抖的量) */
-function alertIdOf(row) {
+export function alertIdOf(row) {
   return `relay-keepalive-${row.providerCode}-${String(row.uid).slice(0, 8)}`
 }
 
@@ -105,7 +108,7 @@ function alertIdOf(row) {
  * 换凭据(credVersion 前进才放行解摘)或从池里摘掉。同一件事 30 天内不必重播 ——
  * 收信人第一次收到时信息已经完整,按天重播只是噪声(§5e-1 可整改性准入)。
  */
-const TERMINAL_REPEAT_HOURS = 720
+export const TERMINAL_REPEAT_HOURS = 720
 /**
  * 非判死态的重复播报窗口(小时,7 天)。这类号被连续失败摘除后,6h 退避窗一到会被自动解摘
  * 重试(KEEPALIVE_FOREVER_REVIVE_BACKOFF_HOURS),属机器自治范围;人只需要低频知会,
@@ -114,7 +117,7 @@ const TERMINAL_REPEAT_HOURS = 720
  * 旧口径 24h 是 2026-11 上一版为"持续失败每 6h 重报"打的补丁;实测仍每天 5 封以上
  * (判死号 × 24h 窗 × 6h 节拍),故按上面两层重定。
  */
-const SELFHEAL_REPEAT_HOURS = 168
+export const SELFHEAL_REPEAT_HOURS = 168
 
 /**
  * 这条告警该用多长的重复窗口。判据只看"有没有判死留痕",不看计数/时刻:
@@ -122,7 +125,7 @@ const SELFHEAL_REPEAT_HOURS = 168
  *  - 无留痕 / 留痕坏 / 旧 ts 产物不带此字段 ⇒ 自救态 ⇒ SELFHEAL_REPEAT_HOURS
  *    (失效方向 = 多提醒一次,不是跳门)。
  */
-function repeatHoursOf(row) {
+export function repeatHoursOf(row) {
   const v = row && row.terminalVerdict
   const ok = v && typeof v === 'object' && typeof v.id === 'string' && v.id !== ''
   return ok ? TERMINAL_REPEAT_HOURS : SELFHEAL_REPEAT_HOURS
@@ -137,7 +140,7 @@ function repeatHoursOf(row) {
  *  - 任一侧取不到 ⇒ null(未判定):不发信,更不得把"没有 before"写成"本轮无复活"(§0.3,
  *    旧版 ts 产物不带 before 快照的混跑期就走这一档)。
  */
-function revivalTransitionsOf(before, after, excludeProviders = []) {
+export function revivalTransitionsOf(before, after, excludeProviders = []) {
   if (!Array.isArray(before) || !Array.isArray(after)) return null
   const afterById = new Map(after.map((r) => [String(r.id), r]))
   const out = []
@@ -150,7 +153,7 @@ function revivalTransitionsOf(before, after, excludeProviders = []) {
 }
 
 /** 复活去重身份:与告警前缀不同(两件事两种修法);provider + uid 前 8 位,零抖动量(守门 224) */
-function revivalAlertIdOf(row) {
+export function revivalAlertIdOf(row) {
   return `relay-keepalive-revival-${row.providerCode}-${String(row.uid).slice(0, 8)}`
 }
 
@@ -407,6 +410,12 @@ async function main(argv) {
     for (const [provider, active] of probed) {
       const word = active === null ? 'unknown' : active ? 'running' : 'stopped'
       childArgv.push('--client-probe', `${provider}=${word}`)
+    }
+    // 按账号让位(2026-12-23):本机 Trae 客户端当前登录哪个号就只让哪个号,其余号照常续期。
+    // 取不到 uid ⇒ 不传 ⇒ TS 侧按平台让位(方向仍是多让)。
+    const activeTraeUid = await probeTraeClientActiveUid().catch(() => null)
+    if (typeof activeTraeUid === 'string' && activeTraeUid) {
+      childArgv.push('--client-uid', `trae=${activeTraeUid}`)
     }
     process.stderr.write(
       `客户端探测: ${probed
