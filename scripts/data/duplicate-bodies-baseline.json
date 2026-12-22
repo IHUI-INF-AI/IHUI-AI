@@ -1,8 +1,7 @@
 {
   "minChars": 40,
-  "groups": 14,
+  "groups": 13,
   "keys": [
-    "apps/api/src/services/wechat-hub/export-formats.ts::pick | packages/shared/src/capabilities/start-automation.ts::read",
     "benchmarks/tasks/12-feat-stats/solved/stats.mjs::mean | benchmarks/tasks/12-feat-stats/workspace/stats.mjs::mean",
     "benchmarks/tasks/17-multi-extract/solved/shared.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/a.mjs::slugify | benchmarks/tasks/17-multi-extract/workspace/b.mjs::slugify",
     "benchmarks/tasks/19-write-tests/solved/utils.mjs::capitalize | benchmarks/tasks/19-write-tests/workspace/utils.mjs::capitalize",

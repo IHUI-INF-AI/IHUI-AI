@@ -70,10 +70,15 @@ export function nowIso(): string {
 }
 
 /** 从 Intl.DateTimeFormat#formatToParts 结果中按类型读取数值时间部件。 */
-export function makeDateTimePartReader(
-  parts: Intl.DateTimeFormatPart[],
-): (type: string) => number {
+export function makeDateTimePartReader(parts: Intl.DateTimeFormatPart[]): (type: string) => number {
   return (type: string): number => Number(parts.find((part) => part.type === type)?.value)
+}
+
+/** 从 Intl.DateTimeFormat#formatToParts 结果中按类型读取原始文本时间部件（缺失回退空串）。 */
+export function makeDateTimePartTextReader(
+  parts: Intl.DateTimeFormatPart[],
+): (type: string) => string {
+  return (type: string): string => parts.find((part) => part.type === type)?.value ?? ''
 }
 
 export function formatDate(
