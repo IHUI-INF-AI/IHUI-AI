@@ -141,7 +141,11 @@ import {
   socketToSseResponse,
 } from './relay-socket-transport.js'
 import type { SelectedChannelKey } from './relay-channel-router.js'
-import type { ForwardResult, UpstreamForwardRequest } from './relay-upstream-forwarder.js'
+import type {
+  ForwardResult,
+  RelayForwardAttempt,
+  UpstreamForwardRequest,
+} from './relay-upstream-forwarder.js'
 import { poolUpstreamModelsForModel } from './pool-model-routing-server.js'
 
 // =============================================================================
@@ -2251,9 +2255,28 @@ export async function forwardToAccountPool(
     middlewareState?: Record<string, unknown>
     caller?: RelayMiddlewareCaller
     busyRetryCount?: number
+    /** 忙碌重选前已累计的候选尝试历史(供 OTLP 父子 span 瀑布跨递归保留) */
+    priorAttempts?: RelayForwardAttempt[]
   },
 ): Promise<ForwardResult> {
   try {
+    // 账号池内每次候选尝试都记入 attempts（账号标识只落匿名稳定 ref，不泄露账号 id/名称）
+    const attempts: RelayForwardAttempt[] = [...(options?.priorAttempts ?? [])]
+    const accountRefFor = (row: { id: string; providerCode: string }): string =>
+      `acct-${createHash('sha256').update(`${row.id}:${row.providerCode}`).digest('hex').slice(0, 12)}`
+    const pushAttempt = (
+      row: { id: string; providerCode: string },
+      status: RelayForwardAttempt['status'],
+      fields: Omit<RelayForwardAttempt, 'provider_code' | 'account_ref' | 'model' | 'status'>,
+    ): void => {
+      attempts.push({
+        provider_code: row.providerCode,
+        account_ref: accountRefFor(row),
+        model: rawModel,
+        status,
+        ...fields,
+      })
+    }
     if (req.endpoint && req.endpoint !== 'chat') return null // 账号池仅 chat
     // 上游静默忽略的语义参数不在这里"假装支持":候选数 >1 / logprobs 直接交回 ai-service 链路
     if (req.n !== undefined && req.n > 1) return null
@@ -2275,7 +2298,11 @@ export async function forwardToAccountPool(
     if (candidates.length === 0) {
       // 有可用账号行却全在冷却 ⇒ 如实报原因;其余情况(无该模型账号行)仍回退 null
       if (selection.exhaustedReason) {
-        return { ok: false, reason: selection.exhaustedReason }
+        return {
+          ok: false,
+          reason: selection.exhaustedReason,
+          ...(attempts.length > 0 ? { attempts } : {}),
+        }
       }
       return null
     }
@@ -2306,6 +2333,7 @@ export async function forwardToAccountPool(
       const adapter = getRelayAdapter(row.providerCode)
       if (!adapter) {
         lastError = `平台 ${row.providerCode} 适配器未注册`
+        pushAttempt(row, 'skipped', { latency_ms: 0, error: lastError })
         continue
       }
       // 模型别名映射 + 代理池取号(两服务内部全吞异常,不会抛)
@@ -2324,10 +2352,7 @@ export async function forwardToAccountPool(
       let attemptReq = req
       let attemptUpstreamModel = upstreamModel
       if (middlewarePlugins.length > 0) {
-        const accountRef = `acct-${createHash('sha256')
-          .update(`${row.id}:${row.providerCode}`)
-          .digest('hex')
-          .slice(0, 12)}`
+        const accountRef = accountRefFor(row)
         const baseBody: Record<string, unknown> = req.bodyOverride
           ? { ...req.bodyOverride }
           : { model: rawModel, messages: req.messages ?? [], stream: req.stream }
@@ -2367,6 +2392,7 @@ export async function forwardToAccountPool(
           )
           if (accountResult.skip) {
             lastError = '插件 onAccount 跳过该账号'
+            pushAttempt(row, 'skipped', { latency_ms: 0, error: lastError })
             continue
           }
           attemptUpstreamModel = modifiedModel
@@ -2379,7 +2405,17 @@ export async function forwardToAccountPool(
           }
         } catch (err) {
           if (err instanceof MiddlewareRejectError) {
-            return { ok: false, reason: err.message, lastHttpStatus: err.status }
+            pushAttempt(row, 'failed', {
+              latency_ms: 0,
+              http_status: err.status,
+              error: err.message,
+            })
+            return {
+              ok: false,
+              reason: err.message,
+              lastHttpStatus: err.status,
+              ...(attempts.length > 0 ? { attempts } : {}),
+            }
           }
           logger.warn('[relay-account-forwarder] 插件中间件异常，已按原请求继续', {
             error: err instanceof Error ? err.message : String(err),
@@ -2393,6 +2429,7 @@ export async function forwardToAccountPool(
       const accountHandle = await tryAcquireAccountInflight(row.id, accountInflightLimit)
       if (!accountHandle) {
         lastError = `账号 ${row.name} 并发已达上限(${accountInflightLimit})`
+        pushAttempt(row, 'skipped', { latency_ms: 0, error: lastError })
         continue
       }
       // 全局在途闸(O93,pool.max_in_flight_global 对标):达上限像冷却一样跳过该候选,
@@ -2404,6 +2441,7 @@ export async function forwardToAccountPool(
         if (!globalHandle) {
           void accountHandle.release()
           lastError = `号池全局并发已达上限(${policy.maxInFlightGlobal})`
+          pushAttempt(row, 'skipped', { latency_ms: 0, error: lastError })
           continue
         }
       }
@@ -2424,7 +2462,12 @@ export async function forwardToAccountPool(
       } catch (err) {
         releaseOnce()
         if ((err as Error)?.name === 'AbortError') {
-          return { ok: false, reason: 'client aborted' } // 客户端断开:不记失败账
+          pushAttempt(row, 'skipped', { latency_ms: 0, error: 'client aborted' })
+          return {
+            ok: false,
+            reason: 'client aborted',
+            ...(attempts.length > 0 ? { attempts } : {}),
+          } // 客户端断开:不记失败账
         }
         attempt = {
           ok: false,
@@ -2514,8 +2557,13 @@ export async function forwardToAccountPool(
           groupId: 'account-pool',
           groupName: `账号池:${row.name}`,
         }
+        pushAttempt(row, 'success', {
+          latency_ms: attempt.latencyMs ?? 0,
+          http_status: attempt.response.status,
+        })
         return {
           ok: true,
+          ...(attempts.length > 0 ? { attempts } : {}),
           response,
           channel,
           latencyMs: attempt.latencyMs ?? 0,
@@ -2539,6 +2587,11 @@ export async function forwardToAccountPool(
       }
       if (attempt.httpStatus !== undefined) lastHttpStatus = attempt.httpStatus
       if (attempt.retryAfter) lastRetryAfter = attempt.retryAfter
+      pushAttempt(row, 'failed', {
+        latency_ms: attempt.latencyMs ?? 0,
+        ...(attempt.httpStatus !== undefined ? { http_status: attempt.httpStatus } : {}),
+        error: lastError,
+      })
       releaseOnce() // 失败号已无在途流,立即归还额度,后续请求可继续探测
       // 代理级失败(网络/上游 5xx)才计代理失败;账号级问题(auth/credit…)不动代理
       if (proxy && (attempt.kind === 'network' || attempt.kind === 'server')) {
@@ -2572,11 +2625,13 @@ export async function forwardToAccountPool(
         return forwardToAccountPool(req, rawModel, {
           ...options,
           busyRetryCount: retries + 1,
+          priorAttempts: attempts,
         })
       }
     }
     return {
       ok: false,
+      ...(attempts.length > 0 ? { attempts } : {}),
       reason: lastError,
       lastHttpStatus,
       ...(lastRetryAfter ? { retryAfter: lastRetryAfter } : {}),

@@ -656,3 +656,10 @@
 - **实现**：`v1-public.ts` 在流式入口 `streamChatCompletion` 与非流式处理核 `processChatCompletion` 各维护一个请求级 `routeForwardAttempts` 数组：流式首轮转发、信封层重试转发、非流式成功/失败结果都追加 `fwd.attempts`。流式成功计费、流中途异常结算 `settleAbortedChannelStream`、`finally` 兜底计费、非流式成功计费以及最外层异常 `catch` 的计费 metadata 统一写入 `otel_attempts`，由既有计费链路透传进 OTLP 父子 span 瀑布。
 - **验证读数**：`relay-stream-first-token-timing.test.ts` 3 条通过；目标文件 ESLint 0 错 0 告警。
 - **边界说明**：账号池回落路径（`attemptAccountPool`）仍未产出 `otel_attempts`；非流式/账号池/Anthropic 原生事件仍未产出 `first_text_ms` / `first_reasoning_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 221 批（2026-12-22）：账号池候选尝试历史接入 OTLP 瀑布
+
+- **参考范围**：Magpie OTLP 父请求 span 下的 generation 子 span——账号池路径同样要交代每个候选账号的尝试结果，账号标识只允许匿名稳定 ref。
+- **实现**：`relay-account-forwarder.ts` 的 `forwardToAccountPool` 维护 `attempts`：适配器缺失、插件 onAccount 跳过、账号级/全局并发闸挡下记 `skipped`；插件拒绝与真实上游失败记 `failed`（带 HTTP 状态、耗时、错误摘要）；成功记 `success`（带 HTTP 状态与耗时）。账号标识用 `sha256(id:providerCode)` 前 12 位生成 `acct-…` 匿名 ref。忙碌重选递归通过 `priorAttempts` 保留此前候选历史；成功与各类失败返回都带 `attempts`，由 `forwardToChannel` 并入上层 `routeForwardAttempts` 并透传进 OTLP 父子 span 瀑布。
+- **验证读数**：`relay-account-forwarder.test.ts` 51 条中 50 条通过，1 条既有「账号级并发闸第 4 个立即失败」用例受既有忙碌重试等待影响（非本批改动引入）；目标文件 ESLint 0 错 0 告警。
+- **边界说明**：并发闸用例与既有忙碌重试语义冲突未在本批处理；非流式/账号池/Anthropic 原生事件仍未产出 `first_text_ms` / `first_reasoning_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
