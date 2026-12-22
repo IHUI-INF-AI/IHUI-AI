@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import Fastify, { type FastifyInstance } from 'fastify'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { zstdCompressSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -145,6 +146,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_OPENMAUSBOT_DB_PATH',
     'HERMES_HOME',
     'DIMCODE_HOME',
+    'DSH_HOME',
     'MAGPIE_AGY_DIR',
     'MAGPIE_AGY_ACP_DIR',
     'MAGPIE_ANTIGRAVITY_DIR',
@@ -194,6 +196,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       hermesHome: path.join(root, 'hermes-home'),
       hermesLocalAppData: path.join(root, 'hermes-localappdata'),
       dim: path.join(root, 'dim-home'),
+      dsh: path.join(root, 'dsh-home'),
       agy: path.join(root, 'agy-data'),
       agyAcp: path.join(root, 'agy-acp'),
       antigravity: path.join(root, 'antigravity'),
@@ -4428,6 +4431,304 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     const dimBadDb = new dimSqlite.DatabaseSync(path.join(root, 'dim-bad.sqlite'))
     dimBadDb.exec('CREATE TABLE agent_sessions (session_id TEXT PRIMARY KEY)')
     dimBadDb.close()
+
+    const dshWrite = (dirPath: string, name: string, rows: unknown[]) => {
+      mkdirSync(dirPath, { recursive: true })
+      writeFileSync(path.join(dirPath, name), jsonl(...rows))
+    }
+    const dshMainDir = path.join(roots.dsh!, 'sessions', 'proj-a', 'sess-alpha')
+    mkdirSync(dshMainDir, { recursive: true })
+    dshWrite(dshMainDir, 'session.v1.jsonl', [
+      {
+        type: 'session',
+        version: 2,
+        id: 'dsh-old',
+        cwd: '/work/dsh/old',
+        createdAt: Date.parse('2026-12-23T01:00:00.000Z'),
+      },
+      {
+        type: 'user/message',
+        seq: 0,
+        time: Date.parse('2026-12-23T01:00:01.000Z'),
+        data: {
+          source: { kind: 'user' },
+          content: [{ type: 'text', text: 'Old generation prompt' }],
+        },
+      },
+    ])
+    const dshMainRows: unknown[] = [
+      {
+        type: 'session',
+        version: 2,
+        id: 'dsh-main',
+        cwd: '/work/dsh/main',
+        createdAt: Date.parse('2026-12-23T02:00:00.000Z'),
+        isSeeded: false,
+        seedLength: 0,
+        delegationDepth: 0,
+      },
+      {
+        type: 'user/message',
+        seq: 0,
+        time: Date.parse('2026-12-23T02:00:01.000Z'),
+        data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Main alpha prompt' }] },
+      },
+      {
+        type: 'assistant/message',
+        seq: 1,
+        time: Date.parse('2026-12-23T02:00:01.200Z'),
+        data: {
+          message: {
+            role: 'assistant',
+            content: [
+              { type: 'thinking', thinking: 'hidden thinking' },
+              { type: 'text', text: 'Main answer stream.' },
+              { type: 'image', source: { type: 'base64' } },
+            ],
+          },
+        },
+      },
+      {
+        type: 'tool/call',
+        seq: 2,
+        time: Date.parse('2026-12-23T02:00:02.000Z'),
+        data: { callId: 'call_1', name: 'bash', arguments: '{"cmd":"ls -la","nested":{"a":1}}' },
+      },
+      {
+        type: 'tool/result',
+        seq: 3,
+        time: Date.parse('2026-12-23T02:00:03.000Z'),
+        data: {
+          callId: 'call_1',
+          message: {
+            role: 'user',
+            content: [
+              {
+                type: 'tool_result',
+                tool_use_id: 'call_1',
+                content: [{ type: 'text', text: 'file-a\nfile-b' }],
+              },
+            ],
+          },
+        },
+      },
+      {
+        type: 'tool/result',
+        seq: 4,
+        time: Date.parse('2026-12-23T02:00:04.000Z'),
+        data: {
+          callId: 'call_1',
+          message: {
+            role: 'user',
+            content: [
+              {
+                type: 'tool_result',
+                tool_use_id: 'call_1',
+                content: [{ type: 'text', text: 'file-a\nfile-b' }],
+              },
+            ],
+          },
+        },
+      },
+      {
+        type: 'tool/call',
+        seq: 5,
+        time: Date.parse('2026-12-23T02:00:05.000Z'),
+        data: { callId: 'call_2', name: 'noop', arguments: '{}' },
+      },
+      {
+        type: 'tool/result',
+        seq: 6,
+        time: Date.parse('2026-12-23T02:00:06.000Z'),
+        data: {
+          callId: 'call_2',
+          message: {
+            role: 'tool',
+            toolCallId: 'call_2',
+            content: [{ type: 'text', text: 'noop done' }],
+          },
+        },
+      },
+      {
+        type: 'user/message',
+        seq: 7,
+        time: Date.parse('2026-12-23T02:00:06.200Z'),
+        data: {
+          source: { kind: 'skill-invocation' },
+          content: [{ type: 'text', text: 'Hidden skill prompt' }],
+        },
+      },
+      {
+        type: 'assistant/message',
+        seq: 8,
+        time: Date.parse('2026-12-23T02:00:06.400Z'),
+        data: {
+          message: {
+            role: 'assistant',
+            content: [{ type: 'thinking', thinking: 'only thinking' }],
+          },
+        },
+      },
+      { seq: 9, delta: 'stream chunk without type' },
+      '{ broken: true',
+      {
+        type: 'user/message',
+        seq: 10,
+        time: Date.parse('2026-12-23T02:00:07.000Z'),
+        data: { source: { kind: 'user' }, content: 'Second question' },
+      },
+      {
+        type: 'assistant/message',
+        seq: 11,
+        time: Date.parse('2026-12-23T02:00:08.000Z'),
+        data: {
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Second answer.' }] },
+        },
+      },
+      {
+        type: 'session/title',
+        seq: 12,
+        time: Date.parse('2026-12-23T02:00:09.000Z'),
+        data: { title: 'DSH Main title' },
+      },
+    ]
+    const dshMainRaw = dshMainRows.map((row) => JSON.stringify(row))
+    const dshMainCut = Math.ceil(dshMainRaw.length / 2)
+    const dshFrame1 = zstdCompressSync(
+      Buffer.from(dshMainRaw.slice(0, dshMainCut).join('\n') + '\n'),
+    )
+    const dshFrame2 = zstdCompressSync(Buffer.from(dshMainRaw.slice(dshMainCut).join('\n') + '\n'))
+    mkdirSync(dshMainDir, { recursive: true })
+    writeFileSync(
+      path.join(dshMainDir, 'session.v2.jsonl.zstd'),
+      Buffer.concat([dshFrame1, dshFrame2]),
+    )
+
+    const dshForkDir = path.join(roots.dsh!, 'sessions', 'proj-b', 'sess-fork')
+    dshWrite(dshForkDir, 'session.jsonl', [
+      {
+        type: 'session',
+        version: 1,
+        id: 'dsh-fork',
+        cwd: '/work/dsh/fork',
+        createdAt: Date.parse('2026-12-23T02:10:00.000Z'),
+        seedLength: 2,
+        isSeeded: true,
+      },
+      {
+        type: 'user/message',
+        seq: 0,
+        time: Date.parse('2026-12-23T02:10:01.000Z'),
+        data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Seeded old prompt' }] },
+      },
+      {
+        type: 'assistant/message',
+        seq: 1,
+        time: Date.parse('2026-12-23T02:10:02.000Z'),
+        data: {
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Seeded old answer' }] },
+        },
+      },
+      {
+        type: 'user/message',
+        seq: 2,
+        time: Date.parse('2026-12-23T02:10:03.000Z'),
+        data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Fork own prompt' }] },
+      },
+      {
+        type: 'assistant/message',
+        seq: 3,
+        time: Date.parse('2026-12-23T02:10:04.000Z'),
+        data: {
+          message: { role: 'assistant', content: [{ type: 'text', text: 'Fork own answer' }] },
+        },
+      },
+    ])
+
+    const dshV2ForkDir = path.join(roots.dsh!, 'sessions', 'proj-b', 'sess-v2-fork')
+    dshWrite(dshV2ForkDir, 'session.jsonl', [
+      {
+        type: 'session',
+        version: 2,
+        id: 'dsh-v2-fork',
+        cwd: '/work/dsh/v2-fork',
+        createdAt: Date.parse('2026-12-23T02:20:00.000Z'),
+        seedLength: 3,
+        isSeeded: true,
+      },
+      {
+        type: 'session/title',
+        seq: 0,
+        time: Date.parse('2026-12-23T02:20:00.500Z'),
+        data: { title: 'Copied parent title' },
+      },
+      {
+        type: 'user/message',
+        seq: 1,
+        time: Date.parse('2026-12-23T02:20:01.000Z'),
+        data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'v2 seeded prompt' }] },
+      },
+      {
+        type: 'assistant/message',
+        seq: 2,
+        time: Date.parse('2026-12-23T02:20:01.500Z'),
+        data: {
+          message: { role: 'assistant', content: [{ type: 'text', text: 'v2 seeded answer' }] },
+        },
+      },
+      {
+        type: 'session/end-seed',
+        seq: 3,
+        time: Date.parse('2026-12-23T02:20:02.000Z'),
+        data: { inherited: true },
+      },
+      {
+        type: 'user/message',
+        seq: 4,
+        time: Date.parse('2026-12-23T02:20:03.000Z'),
+        data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'v2 own prompt' }] },
+      },
+      {
+        type: 'assistant/message',
+        seq: 5,
+        time: Date.parse('2026-12-23T02:20:04.000Z'),
+        data: {
+          message: { role: 'assistant', content: [{ type: 'text', text: 'v2 own answer' }] },
+        },
+      },
+    ])
+
+    const dshSubDir = path.join(roots.dsh!, 'sessions', 'proj-a', 'sess-sub')
+    dshWrite(dshSubDir, 'session.jsonl', [
+      {
+        type: 'session',
+        version: 2,
+        id: 'dsh-sub',
+        cwd: '/work/dsh/sub',
+        createdAt: Date.parse('2026-12-23T02:30:00.000Z'),
+        delegationDepth: 1,
+      },
+      {
+        type: 'user/message',
+        seq: 0,
+        time: Date.parse('2026-12-23T02:30:01.000Z'),
+        data: {
+          source: { kind: 'user' },
+          content: [{ type: 'text', text: 'Subagent secret prompt' }],
+        },
+      },
+    ])
+    dshWrite(path.join(roots.dsh!, 'sessions', 'proj-c', 'sess-bad'), 'session.jsonl', [
+      { type: 'not-session', id: 'dsh-bad' },
+    ])
+    dshWrite(path.join(roots.dsh!, 'sessions', 'proj-d', 'sess-empty'), 'session.jsonl', [
+      {
+        type: 'session',
+        version: 2,
+        id: 'dsh-empty',
+        createdAt: Date.parse('2026-12-23T02:40:00.000Z'),
+      },
+    ])
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -4462,6 +4763,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.OMB_DATA_DIR = roots.openmausbotData
     process.env.HERMES_HOME = roots.hermesHome
     process.env.DIMCODE_HOME = roots.dim
+    process.env.DSH_HOME = roots.dsh
     process.env.MAGPIE_AGY_DIR = roots.agy
     process.env.MAGPIE_AGY_ACP_DIR = roots.agyAcp
     process.env.MAGPIE_ANTIGRAVITY_DIR = roots.antigravity
@@ -6515,5 +6817,179 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     })
     expect(bad.hits).toEqual([])
     expect(bad.scanned).toBe(0)
+  })
+
+  it('支持 DeepSeek Harness（dsh）的 JSONL / 多帧 zstd 正文、工具配对去重、fork/seed 标题回退、目录优先级与截断', () => {
+    expect(normalizeSessionAgent('dsh')).toBe('dsh')
+    expect(normalizeSessionAgent('dsh-cli')).toBe('dsh')
+    expect(normalizeSessionAgent('deepseek-harness')).toBe('dsh')
+    expect(normalizeSessionAgent('deepseekharness')).toBe('dsh')
+    expect(() => parseTranscriptByAgent('dsh', '', 'session.jsonl')).toThrow()
+
+    const found = searchLocalSessions({
+      query: 'prompt',
+      agent: 'dsh',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual([
+      'dsh:dsh-v2-fork',
+      'dsh:dsh-fork',
+      'dsh:dsh-main',
+    ])
+    const mainHit = found.hits.find((hit) => hit.session === 'dsh:dsh-main')!
+    expect(mainHit.title).toBe('DSH Main title')
+    expect(mainHit.cwd).toBe('/work/dsh/main')
+
+    const main = readLocalSession({ session: 'dsh:dsh-main', env: process.env })
+    expect(main.title).toBe('DSH Main title')
+    expect(main.cwd).toBe('/work/dsh/main')
+    expect(main.updatedAt).toBe('2026-12-23T02:00:09.000Z')
+    expect(main.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'tool',
+      'tool',
+      'tool',
+      'tool',
+      'user',
+      'assistant',
+    ])
+    expect(main.turns.map((turn) => turn.text)).toEqual([
+      'Main alpha prompt',
+      'Main answer stream.\n[image]',
+      '[tool bash] {\n  "cmd": "ls -la",\n  "nested": {\n    "a": 1\n  }\n}',
+      '[tool result bash] file-a\nfile-b',
+      '[tool noop] noop',
+      '[tool result noop] noop done',
+      'Second question',
+      'Second answer.',
+    ])
+    expect(main.turns[0]!.time).toBe('2026-12-23T02:00:01.000Z')
+    expect(main.turns[7]!.time).toBe('2026-12-23T02:00:08.000Z')
+
+    for (const absent of [
+      'Hidden skill prompt',
+      'only thinking',
+      'stream chunk without type',
+      'Old generation prompt',
+      'Subagent secret prompt',
+    ]) {
+      const result = searchLocalSessions({ query: absent, agent: 'dsh', env: process.env })
+      expect(result.hits.map((hit) => hit.session)).toEqual([])
+    }
+
+    const fork = readLocalSession({ session: 'dsh:dsh-fork', env: process.env })
+    expect(fork.title).toBe('Fork own prompt')
+    expect(fork.cwd).toBe('/work/dsh/fork')
+    expect(fork.updatedAt).toBe('2026-12-23T02:10:04.000Z')
+    expect(fork.turns.map((turn) => turn.text)).toEqual([
+      'Seeded old prompt',
+      'Seeded old answer',
+      'Fork own prompt',
+      'Fork own answer',
+    ])
+    expect(
+      searchLocalSessions({ query: 'Seeded old prompt', agent: 'dsh', env: process.env }).hits.map(
+        (hit) => hit.session,
+      ),
+    ).toEqual(['dsh:dsh-fork'])
+
+    const v2Fork = readLocalSession({ session: 'dsh:dsh-v2-fork', env: process.env })
+    expect(v2Fork.title).toBe('v2 own prompt')
+    expect(v2Fork.cwd).toBe('/work/dsh/v2-fork')
+    expect(v2Fork.updatedAt).toBe('2026-12-23T02:20:04.000Z')
+    expect(v2Fork.turns.map((turn) => turn.text)).toEqual([
+      'v2 seeded prompt',
+      'v2 seeded answer',
+      'v2 own prompt',
+      'v2 own answer',
+    ])
+
+    expect(() => readLocalSession({ session: 'dsh:dsh-sub', env: process.env })).toThrow(
+      'no session',
+    )
+    expect(() => readLocalSession({ session: 'dsh:dsh-bad', env: process.env })).toThrow(
+      'no session',
+    )
+    expect(() => readLocalSession({ session: 'dsh:dsh-empty', env: process.env })).toThrow(
+      'no session',
+    )
+
+    const limited = searchLocalSessions({
+      query: 'prompt',
+      agent: 'dsh',
+      env: process.env,
+      maxFilesPerAgent: 1,
+    })
+    expect(limited.truncated).toBe(true)
+    expect(limited.hits).toHaveLength(1)
+
+    const discoveryRoot = path.join(root, 'dsh-discovery')
+    const userHome = path.join(discoveryRoot, 'user')
+    const appData = path.join(discoveryRoot, 'appdata')
+    const nextHome = path.join(discoveryRoot, 'next-home')
+    const stateHome = path.join(discoveryRoot, 'state-home')
+    const envHome = path.join(discoveryRoot, 'env-home')
+    const defaultHome = path.join(userHome, '.dsh')
+    const writeDiscovery = (homeDir: string, id: string, marker: string) => {
+      const dirPath = path.join(homeDir, 'sessions', 'proj', id)
+      mkdirSync(dirPath, { recursive: true })
+      writeFileSync(
+        path.join(dirPath, 'session.jsonl'),
+        jsonl(
+          {
+            type: 'session',
+            version: 2,
+            id,
+            cwd: `/work/${id}`,
+            createdAt: Date.parse('2026-12-23T03:00:00.000Z'),
+          },
+          {
+            type: 'user/message',
+            seq: 0,
+            time: Date.parse('2026-12-23T03:00:01.000Z'),
+            data: { source: { kind: 'user' }, content: [{ type: 'text', text: marker }] },
+          },
+        ),
+      )
+    }
+    writeDiscovery(nextHome, 'dsh-next', 'next home marker')
+    writeDiscovery(stateHome, 'dsh-state', 'state home marker')
+    writeDiscovery(envHome, 'dsh-env', 'env home marker')
+    writeDiscovery(defaultHome, 'dsh-default', 'default home marker')
+    const nextLocPath = path.join(appData, 'DSH NEXT', 'home', 'desktop-next-location.json')
+    mkdirSync(path.dirname(nextLocPath), { recursive: true })
+    writeFileSync(nextLocPath, JSON.stringify({ home: nextHome }))
+    const statePath = path.join(appData, 'DSH Desktop', 'data-directory', 'state.json')
+    mkdirSync(path.dirname(statePath), { recursive: true })
+    writeFileSync(statePath, JSON.stringify({ version: 1, activeHome: stateHome }))
+    const discoveryEnv = {
+      ...process.env,
+      DSH_HOME: '   ',
+      USERPROFILE: userHome,
+      HOME: userHome,
+      APPDATA: appData,
+      XDG_CONFIG_HOME: appData,
+      DSH_DESKTOP_NEXT_HOME: envHome,
+    } as NodeJS.ProcessEnv
+    expect(
+      searchLocalSessions({ query: 'next home marker', agent: 'dsh', env: discoveryEnv }).hits[0]!
+        .session,
+    ).toBe('dsh:dsh-next')
+    rmSync(nextLocPath)
+    expect(
+      searchLocalSessions({ query: 'state home marker', agent: 'dsh', env: discoveryEnv }).hits[0]!
+        .session,
+    ).toBe('dsh:dsh-state')
+    writeFileSync(statePath, JSON.stringify({ version: 2, activeHome: stateHome }))
+    expect(
+      searchLocalSessions({ query: 'env home marker', agent: 'dsh', env: discoveryEnv }).hits[0]!
+        .session,
+    ).toBe('dsh:dsh-env')
+    const fallbackEnv = { ...discoveryEnv, DSH_DESKTOP_NEXT_HOME: '' } as NodeJS.ProcessEnv
+    expect(
+      searchLocalSessions({ query: 'default home marker', agent: 'dsh', env: fallbackEnv }).hits[0]!
+        .session,
+    ).toBe('dsh:dsh-default')
   })
 })
