@@ -1,40 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { CHECKIN_WB_TASKS_NOT_RUNNING_REASONS, type CheckinSchedulerStatusResponse, type CheckinWbTasksStatus } from '@ihui/types';
 
-// WorkBuddy「自动做任务」巡检态判据 —— 三端(web / mobile-rn / miniapp-taro)唯一真相源。
-//
-// 在修什么(2026-10-31 立):同一套判定曾被抄成三份,并已实测漂移三处 ——
-// ① tone 档位:web 把 cron-blocked 与 dry-run 并成一个 `'warn'`、RN 用 `'blocked'`/`'dry'` 分开、
-//    小程序用 `'warn'`;② 未知态追加错误详情的连接符:web `': '`、RN 与小程序 `' · '`;
-// ③ ISO 截断在小程序同一文件里写了两遍。三抄零判据 = AGENTS §0.6/§22c 立项的那一型。
-// 本文件是判据侧唯一实现;**类名/颜色/i18n 键名一律留在各端可扫描文件里**(§跨端样式同步铁律:
-// 数值进 shared、类名留各端),各端只做「tone → 本端呈现」映射。
-//
-// 纯度纪律(守门 126 check-shared-nonde-node-purity.mjs):零 i18n、零 React、零平台 API、
-// 零 `node:` 内建导入 —— 只允许纯函数与类型。
-//
-// 契约(apps/ai-service `GET /api/checkin/scheduler/status` 的 `wb_tasks`,2026-10-31 冻结):
-// - `enabled`  ⇒ **观测态**:这条 job 现在真注册在进程里(不再是"两门与"的推断);
-// - `tasks_enabled` / `cron_enabled` ⇒ 两门配置意图原值;
-// - `not_running_reason` ⇒ 'tasks_gate_off' | 'cron_gate_off' | 'scheduler_not_started'
-//   | 'job_not_registered' | null;`enabled=true` 时恒为 null;
-// - `live_run` / `sweep_minutes` / `claim_path_configured` / `activity_path_configured` /
-//   `last_sweep` 与顶层 `next_run_wb_tasks` 不变。
-// 取值表与接口形态一律 import 自 `@ihui/types`(它镜像后端 `_wb_tasks_not_running_reason`
-// 与 `status()`),本文件不抄第二份;三端只消费这里的判定与自己的文案映射。
-
-// `not_running_reason` 的取值表住在 `@ihui/types`(与后端 `_wb_tasks_not_running_reason` 同源),
-// 本文件只做类型投影与再导出 —— 再抄一份字面量就是 §0.6 禁的那一型(两份清单必然漂移)。
-import {
-  CHECKIN_WB_TASKS_NOT_RUNNING_REASONS,
-  type CheckinSchedulerStatusResponse,
-  type CheckinWbTasksNotRunningReason,
-  type CheckinWbTasksStatus,
-} from '@ihui/types'
-
-/** `wb_tasks.not_running_reason` 的取值(`null`/`undefined` = 服务端没给原因,与"没有原因"不同义)。 */
-export type WbSweepNotRunningReason = CheckinWbTasksNotRunningReason | null
 
 /** 巡检态档位:五个结论档 + 两个未判定态。颜色/样式按档位映射,文案按 messageKey 映射。 */
 export type WbSweepTone =

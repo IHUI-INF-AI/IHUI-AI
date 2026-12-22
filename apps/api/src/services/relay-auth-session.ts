@@ -1,28 +1,8 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { createHash } from 'node:crypto';
+import type { AuthSessionKind, AuthSessionStatus } from '@ihui/database';
+import type { ImportAccountInput } from './relay-account-pool-service.js';
+import type { AuthCapability } from './relay-auth-capabilities.js';
 
-/**
- * 号池自助授权 —— **判据层**（纯函数：零 db、零网络、零密文读写）。
- *
- * 2026-11-17 立，与 `relay-auth-session-service.ts`（IO 层）同批。拆两层的唯一理由：
- * 「一次上游响应算什么 / 会话该往哪一档迁移 / 一张票怎么组装成入池载荷」这类判断
- * 必须能脱离数据库与网络被单测钉住（AGENTS §22c：测试 import 生产实现，禁止复算判据）。
- *
- * 能力对标：qoder2api 系开源网关（以 shuishuipingan/qoder2api-hub 为代表）的
- * 「OAuth 设备授权免客户端登录入池」那一格。本格做成**会话状态机**而不是一个按钮，
- * 并在这些轴上超过对照（细节与取证依据见 service 层头注与 relay-auth-capabilities.ts）：
- * 能力表数据驱动、未实证拒发起、RFC 8628 退避闸门、把手形态标签防混读、终局即销毁把手。
- *
- * 三条会静默失效的形态，在这里各有一道闸：
- * - 把「响应读不出」读成「还在等」⇒ 拿死把手无限轮询打上游 ⇒ 判 `malformed` 并点名，不记绿。
- * - 把「上游已发票」写成「已入池」⇒ `authorized` 与 `imported` 严格分档（迁移表在这里定义）。
- * - 把票当 device_code 再打一次 token 端点 ⇒ 把手明文带 `v0/v1` 标签，混读在解析那一刻就暴露。
- */
-import { createHash } from 'node:crypto'
-import type { AuthSessionKind, AuthSessionStatus } from '@ihui/database'
-import type { ImportAccountInput } from './relay-account-pool-service.js'
-import type { AuthCapability } from './relay-auth-capabilities.js'
 
 /** RFC 8628 §3.4 的 grant_type 全名（只认规范形态，不给「同义写法」留空间） */
 export const DEVICE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code'
@@ -288,15 +268,6 @@ export function buildQrPayload(
   if (!uri || !userCode) return null
   return `${uri}${uri.includes('?') ? '&' : '?'}user_code=${encodeURIComponent(userCode)}`
 }
-
-/** 授权形态档位（IO 层与路由共用这一份，别处不得自造字符串） */
-const SESSION_KINDS_FOR_UI = [
-  'device_flow',
-  'pat',
-  'redirect_pkce',
-  'cookie_exchange',
-] as const
-export type SessionKindForUi = (typeof SESSION_KINDS_FOR_UI)[number]
 export type { AuthSessionKind }
 
 export const __test__ = {

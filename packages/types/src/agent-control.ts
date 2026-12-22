@@ -145,82 +145,6 @@ export type BrowserPageControlActionType =
   | 'page_wait_for'
   | 'page_drag'
 
-export interface BrowserScreenshotParams {
-  /** 截图区域:'viewport'(当前视口) | 'fullpage'(整页) | 'element'(指定元素) */
-  area?: 'viewport' | 'fullpage' | 'element'
-  /** 当 area='element' 时的元素选择器 */
-  selector?: string
-}
-
-export interface BrowserClickParams {
-  /** CSS 选择器 */
-  selector: string
-  button?: 'left' | 'right' | 'middle'
-  /** 点击次数,默认 1 */
-  count?: number
-}
-
-export interface BrowserTypeParams {
-  selector: string
-  text: string
-  /** 输入前是否清空,默认 true */
-  clear?: boolean
-  /** 每字符延迟 ms,默认 0 */
-  delay?: number
-}
-
-export interface BrowserScrollParams {
-  direction: 'up' | 'down' | 'left' | 'right'
-  /** 滚动量(像素),默认 300 */
-  amount?: number
-  /** 作用于指定元素,默认 window */
-  selector?: string
-}
-
-export interface BrowserExtractDomParams {
-  /** 提取范围:空='visible';'all'=全文档;其他=选择器 */
-  selector?: string
-  /** 提取哪些属性,默认 ['text','href','src','value'] */
-  attributes?: string[]
-  /** 最大返回节点数,默认 100 */
-  maxNodes?: number
-}
-
-export interface BrowserNavigateParams {
-  url: string
-  /** 等待类型,默认 'load' */
-  waitUntil?: 'load' | 'domcontentloaded' | 'networkidle0' | 'networkidle2'
-  /** 超时 ms,默认 30000 */
-  timeout?: number
-}
-
-export interface BrowserWaitForElementParams {
-  selector: string
-  /** 等待状态,默认 'visible' */
-  state?: 'attached' | 'detached' | 'visible' | 'hidden'
-  timeout?: number
-}
-
-export interface BrowserGetAttributeParams {
-  selector: string
-  attribute: string
-}
-
-export interface BrowserHoverParams {
-  selector: string
-}
-
-export interface BrowserSelectOptionParams {
-  selector: string
-  /** 选项值或文本 */
-  value: string
-}
-
-export interface BrowserSwitchTabParams {
-  /** 0-based 标签页索引 */
-  index: number
-}
-
 // ================== Computer Control(由 desktop 执行)==================
 
 export type ComputerControlActionType =
@@ -234,64 +158,6 @@ export type ComputerControlActionType =
   | 'active_window'
   | 'clipboard_get'
   | 'clipboard_set'
-
-export interface ComputerScreenshotScreenParams {
-  /** 截屏显示器索引,默认 0(主屏) */
-  displayIndex?: number
-  /** 截屏区域 [x, y, w, h],默认全屏 */
-  region?: [number, number, number, number]
-}
-
-export interface ComputerMouseMoveParams {
-  x: number
-  y: number
-  /** 是否绝对坐标,默认 true */
-  absolute?: boolean
-}
-
-export interface ComputerMouseClickParams {
-  x: number
-  y: number
-  button?: 'left' | 'right' | 'middle'
-  count?: number
-}
-
-export interface ComputerKeyboardTypeParams {
-  text: string
-  /** 每字符延迟 ms,默认 0 */
-  delay?: number
-}
-
-export interface ComputerMouseScrollParams {
-  /** 滚动量,正数向上,负数向下 */
-  deltaY: number
-  /** 滚动位置,默认当前位置 */
-  x?: number
-  y?: number
-}
-
-export interface ComputerKeyboardPressParams {
-  /** 单个按键,如 'Enter' / 'Tab' / 'Escape' */
-  key: string
-}
-
-export interface ComputerKeyboardHotkeyParams {
-  /** 组合键,如 ['Control', 'Shift', 'A'] */
-  keys: string[]
-}
-
-export type ComputerActiveWindowParams = Record<string, never>
-
-export interface ComputerClipboardGetParams {
-  /** 剪贴板格式,默认 'text' */
-  format?: 'text' | 'image'
-}
-
-export interface ComputerClipboardSetParams {
-  /** 文本内容(format='text' 时)或 base64 image dataURL(format='image' 时) */
-  content: string
-  format?: 'text' | 'image'
-}
 
 // ================== Web UI Control(由 web 前端执行,2026-09-20 立)==================
 
@@ -389,37 +255,6 @@ export type UiControlActionType =
   | 'read'
   /** 调用命令注册表里的命令(含 ChatMode 切换、面板开关等) */
   | 'invoke'
-
-export interface UiNavigateParams {
-  /** 目标路由路径,如 '/settings/preferences';带参路由须填实际值 */
-  path: string
-}
-
-interface UiTargetParams {
-  /**
-   * 动作定位符:优先用 web_ui_describe 返回的 actionId(形如 'el:btn#7'),
-   * 也可用可见文本(如 '保存')或 CSS 选择器。前端按此顺序解析。
-   */
-  target: string
-}
-
-export interface UiFillParams extends UiTargetParams {
-  value: string | number | boolean
-  /** 是否先清空原值,默认 true */
-  clear?: boolean
-}
-
-export interface UiSubmitParams {
-  /** 表单标识(web_ui_describe 返回的 form id);省略时提交页面主表单 */
-  form?: string
-}
-
-export interface UiInvokeParams {
-  /** 命令 ID(command-registry 的 id,如 'cmd:new-chat' / 'mode:plan') */
-  name: string
-  /** 命令参数(可选,由具体命令解释) */
-  args?: Record<string, unknown>
-}
 
 /** web_ui_describe / web_ui_read 返回的交互元素描述符 */
 export interface UiElementDescriptor {

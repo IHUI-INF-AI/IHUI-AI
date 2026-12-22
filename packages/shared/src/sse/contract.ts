@@ -1,41 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { CHAT_SYNC_EVENT_NAMES, type BudgetLevel, type GoalStatus } from '@ihui/types';
+import type { InjectionKind } from '../constants/injection-kinds';
+import type { SendAdmissionReceipt } from '../chat/send-admission';
 
-/**
- * SSE 事件契约 —— 单一事实源(#25)
- *
- * 本文件集中定义 AI 对话流式(ai-service → apps/api 网关 → 前端)的全部 SSE 事件名
- * 与精确 payload 类型,替代此前散落在 llm.py / ai-chat-stream.ts 的隐式字符串字面量。
- *
- * 事件名在两端保持对齐:
- *  - TS 侧:`SSE_EVENTS`(as const)+ 判别联合 `SSEEventPayload`
- *  - Python 侧:`apps/ai-service/app/core/sse_contract.py` 的 `SSE_EVENTS`(frozenset)
- *  由 `scripts/check-agent-event-parity.mjs` 断言两侧集合完全一致。
- *
- * 已知编码差异(待后续收敛,不阻塞本次契约):
- *  - ai-service 以 `type` 字段判别事件:`{"type":"chunk","content":"..."}`
- *  - apps/api 网关 extraFirstEvents 以顶层 key 判别:`{"compaction":{...}}`
- *    (chat-resume.ts 用 `{"resume":{...}}`)。
- *  本契约以 `type` 判别联合为规范形态,网关侧顶层 key 编码为历史遗留,逐步统一。
- *
- * agentId 顶层注入:当流绑定到某 agent 时,网关在每条 data JSON 注入 `agentId` 顶层字段
- * (见 ai-chat-stream.ts streamToClient),前端据此分流到对应 subagent 卡片;缺失表示单 agent/无 agent。
- * 故 `agentId?: string` 出现在每个判别成员的元信息中,而非独立事件。
- */
-
-import {
-  CHAT_SYNC_EVENT_NAMES,
-  type BudgetLevel,
-  type ChatSyncEventName,
-  type GoalStatus,
-} from '@ihui/types'
-
-// D120:注入来源 kind 闭集只在本包 constants 声明一份,此处只取类型(§0.6 单一真相源)
-import type { InjectionKind } from '../constants/injection-kinds'
-// 差距①(2026-10-30 立):admission 帧的载荷形状**直接复用** chat/send-admission.ts 的
-// SendAdmissionReceipt(单一真相源,本文件不重抄字段,防双份定义漂移)。
-import type { SendAdmissionReceipt } from '../chat/send-admission'
 
 /** SSE 事件名常量(单一事实源)。值即实际 wire 上的事件判别名。 */
 export const SSE_EVENTS = {
@@ -182,9 +148,6 @@ export type SSEEventName = (typeof SSE_EVENTS)[keyof typeof SSE_EVENTS]
  *     `isSSEEventName` 必须对它们返回 false,否则分发层会把一帧修订路由进生成流处理。
  */
 export const SSE_CHAT_SYNC_EVENT_NAMES = CHAT_SYNC_EVENT_NAMES
-
-/** 消息面帧名联合(与上方常量同源;刻意不并入 `SSEEventName` —— 见常量注释第 ② 条)。 */
-export type SSEChatSyncEventName = ChatSyncEventName
 
 /** 每个事件的共享元信息(顶层注入字段)。 */
 export interface SSEEventMeta {
@@ -1169,9 +1132,6 @@ export const FORM_FRAME_EVENTS = {
   /** 上行:用户对那张表单的批准/拒绝应答(POST body,非 SSE 帧) */
   RESPONSE: 'form_response',
 } as const
-
-/** 业务表单帧的判别名联合。 */
-export type FormFrameEventName = (typeof FORM_FRAME_EVENTS)[keyof typeof FORM_FRAME_EVENTS]
 
 /**
  * form_request 的字段项形状。

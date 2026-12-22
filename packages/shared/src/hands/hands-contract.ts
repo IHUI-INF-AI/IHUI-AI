@@ -91,14 +91,3 @@ export interface HandsResult {
   /** 执行回执(如实际点击坐标、动作类型),便于调试与对账。 */
   detail?: string
 }
-
-/**
- * 传输信封:WebSocket/本地通道上实际跑的是这个,command/result 套一层便于对账与版本化。
- * `v` 固定 1,避免 ai-service 与老端侧不兼容;`deviceId` 复用 dispatch.ts 的设备寻址。
- */
-export interface HandsEnvelope<TPayload> {
-  v: 1
-  kind: 'command' | 'result'
-  deviceId: string
-  payload: TPayload
-}

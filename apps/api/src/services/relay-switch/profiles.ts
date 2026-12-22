@@ -1,42 +1,10 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { firstExistingPath, type SwitchTarget } from './core.js';
 
-/**
- * profiles —— 「客户端登录态一键切换」的**内置目标注册表**。
- *
- * 与 core.js 的关系:core 是引擎(不认识任何具体客户端),本文件是**数据**
- * —— 内置目标集(路径/形态/命中口径/一致性规则)全部登记在此,一处改、全面生效。
- *
- * 一手取证(2026-10-27 本机实测,非抄文档):
- *  - trae / trae-solo / qoder:沿用 relay-ide-switch.ts 原实现,路径与行为**逐字一致**
- *    (既有测试零改动通过的前提);
- *  - minimax-code:~/.minimax/auth/prod/cn/mcode-public/{auth.json,auth-state.json},
- *    明文 JSON;两份文件各带 generation,必须一致才允许切换(不一致 ⇒ 半切换态);
- *  - zcode:~/.zcode/v2/credentials.json,凭据是 Chromium DPAPI+AES-GCM 信封;
- *    os_crypt key 旁证文件(Local State)**不在** credentials.json 同目录
- *    ⇒ 双基址:files 全部在 ~/.zcode/v2/,key 文件走 auxFiles(绝对/相对基址均可),
- *    只用于解密探测,**不参与替换**;
- *  - codearts-agent:登录态在 VS Code SecretStorage(sqlite),本轮**只读探测**,
- *    明确标注未实现(supported:false)—— 宁可不支持也不冒充;
- *  - qianfan:AppData/Roaming/qianfan-desktop-app/{auth.json,.cookie-key};
- *  - codex / opencode:CLI 类纯配置文件,随时可切(requiresStoppedApp:false)。
- *
- * 红线:内置目标一律**存在性探测**,未安装即 installed:false(list 如实显示"未检测到"),
- * 不报错、不阻断其他目标;路径与指纹只登记事实,不登记任何凭据值。
- */
-import { homedir } from 'node:os'
-import { join } from 'node:path'
-
-import { firstExistingPath, type SwitchTarget } from './core.js'
 // 本模块的公开面含 SwitchTarget(admin 路由与测试都从这里取),而它住在 core.js ——
 // 只 import 不 re-export 会让下游报 TS2459「declares locally but is not exported」。
 export type { SwitchTarget } from './core.js'
-
-/** 兼容门面(relay-ide-switch.ts)沿用的三个历史 id */
-const LEGACY_IDE_IDS = ['trae', 'trae-solo', 'qoder'] as const
-
-export type LegacyIdeId = (typeof LEGACY_IDE_IDS)[number]
 
 /**
  * 内置目标全集(home 可注入 ⇒ 测试与实机同一条路径生成器)。
