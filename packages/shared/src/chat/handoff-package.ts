@@ -41,7 +41,6 @@ export const HANDOFF_SECTIONS = ['diagnosis', 'fixSteps', 'evidence', 'productSu
 export type HandoffSection = (typeof HANDOFF_SECTIONS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.handoff')`) */
-export const HANDOFF_NAMESPACE = 'ai.pane.handoff' as const
 
 /**
  * 四段 → 词包键(`ai.pane.handoff.section.*`)。

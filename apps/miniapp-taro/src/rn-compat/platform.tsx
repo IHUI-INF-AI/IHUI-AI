@@ -320,10 +320,6 @@ export function SafeAreaView({
   return <View style={applySafeAreaPadding(style, edges, insets)}>{children}</View>
 }
 
-export function KeyboardAvoidingViewCompat({ children }: { children?: ReactNode }) {
-  return <View>{children}</View>
-}
-
 export function useSafeAreaInsets(): SafeAreaInsets {
   const [insets, setInsets] = useState<SafeAreaInsets>(readSafeAreaInsets)
 

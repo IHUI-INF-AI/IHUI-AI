@@ -68,21 +68,6 @@ export function readWechatPushHealth(
 }
 
 /** 主动推送不可用时单独标出来：收信在线不代表现在能主动发消息。 */
-export function WechatPushHealthBadge({
-  metadata,
-  className,
-}: {
-  metadata: Record<string, unknown>
-  className?: string
-}) {
-  const health = readWechatPushHealth(metadata)
-  if (!health || health.ready) return null
-  return (
-    <Badge variant="warning" className={className}>
-      主动推送待续期
-    </Badge>
-  )
-}
 
 export const BACKEND_LABELS: Record<string, string> = {
   ilink: 'iLink 官方',

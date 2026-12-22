@@ -476,7 +476,7 @@ export async function recordUsage(
  *
  * @param inputs 多条用量记录
  */
-async function recordUsageBatch(inputs: readonly RecordUsageInput[]): Promise<void> {
+export async function recordUsageBatch(inputs: readonly RecordUsageInput[]): Promise<void> {
   if (inputs.length === 0) return
   const todayDateStr = getUtc8DateStr()
   try {

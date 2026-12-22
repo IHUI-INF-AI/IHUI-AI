@@ -191,10 +191,6 @@ export const STORE_PROVIDER_CODES: readonly StoreProviderCode[] = PLATFORMS.map(
   (p) => p.providerCode,
 )
 
-export function isStoreProviderCode(v: string): v is StoreProviderCode {
-  return (STORE_PROVIDER_CODES as readonly string[]).includes(v)
-}
-
 export function storePlatformOf(code: string): StorePlatform | null {
   return STORE_PLATFORMS.find((p) => p.providerCode === code) ?? null
 }

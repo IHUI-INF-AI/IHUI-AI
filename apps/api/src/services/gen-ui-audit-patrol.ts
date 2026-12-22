@@ -22,7 +22,6 @@ import { logger } from '../utils/logger.js'
 import { getProcessRole } from '../utils/process-role.js'
 
 const AUDIT_PATROL_CONFIG_KEY = 'admin_page_spec_audit_patrol.last'
-export const AUDIT_PATROL_KEY_PREFIX = 'admin_page_spec_audit_patrol.'
 
 const DEFAULT_INTERVAL_MS = 5 * 60_000
 const MIN_INTERVAL_MS = 10_000

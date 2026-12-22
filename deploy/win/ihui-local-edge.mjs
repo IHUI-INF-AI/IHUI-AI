@@ -1342,6 +1342,15 @@ function ensureFlightEncoding(entry, enc) {
   return Promise.resolve(entry.raw)
 }
 
+// 预热页面时顺手把对应 RSC flight 的 br/gzip 变体在后台线程压好，避免切流后的第一位访客
+// 为了 100KB+ flight 资产等 20ms 级临场压缩。同资产重复调用会直接复用已完成结果。
+function prewarmEntryFlightEncodings(entry) {
+  const asset = entry && entry.flightRef && entry.flightRef.asset
+  if (!asset || !asset.raw) return
+  if (!asset.br) ensureFlightEncoding(asset, 'br').catch(() => {})
+  if (!asset.gz) ensureFlightEncoding(asset, 'gzip').catch(() => {})
+}
+
 async function serveFlightAsset(req, res, started) {
   const rawUrl = String(req.url || '').split('?')[0]
   const live = rawUrl.startsWith(FLIGHT_LIVE_PREFIX)
@@ -3514,6 +3523,7 @@ function prewarmKeyList(keys, label) {
           if (!result.cacheable && process.env.IHUI_LOCAL_EDGE_LOG === '1') {
             console.log(`${new Date().toISOString()} prewarm ${label} not cacheable status=${result.status}`)
           }
+          prewarmEntryFlightEncodings(result.entry)
           return result
         })
         .catch((err) => {
@@ -3581,7 +3591,10 @@ function prewarmPublicPages() {
     const worker = async () => {
       while (cursor < keys.length) {
         const key = keys[cursor++]
-        await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).catch((err) => {
+        await refreshLogin(key, prewarmHeadersForKey(key), { lowPriority: true }).then((result) => {
+          prewarmEntryFlightEncodings(result.entry)
+          return result
+        }).catch((err) => {
           if (process.env.IHUI_LOCAL_EDGE_LOG === '1') console.log(`${new Date().toISOString()} prewarm public failed ${key}: ${err.message}`)
         })
       }

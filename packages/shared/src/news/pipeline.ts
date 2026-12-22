@@ -32,14 +32,6 @@ export interface NewsPipelineConfig {
   batchSize: number
 }
 
-export const NEWS_PIPELINE_STEP_LABELS: Record<NewsPipelineStep, string> = {
-  prefilter: '预筛',
-  scoreFirst: '首评',
-  scoreSecond: '复评',
-  write: '中文写作',
-  factCheck: '事实核验',
-}
-
 const NEWS_PIPELINE_TIER_THRESHOLDS: Record<NewsEngineSourceTier, number> = {
   T1: 84,
   T1_5: 82,

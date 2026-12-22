@@ -124,7 +124,6 @@ export function canRelabel(state: AnnotationAnchorState): boolean {
 }
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.annotationAnchors')`) */
-export const ANNOTATION_ANCHORS_NAMESPACE = 'ai.pane.annotationAnchors' as const
 
 /** 标签 id:四类坐标主标签 + PPTX/XLSX 的次标签(批注 {element} / 已选择 {range})+ 退化形 */
 export const ANNOTATION_ANCHOR_LABEL_IDS = [

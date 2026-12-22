@@ -90,7 +90,7 @@ export function getVipStatusFromSnapshot(snapshot: VipStatusSnapshot): VipStatus
  * @param expireTime 过期时间:数字(秒或毫秒时间戳)/ ISO 字符串 / null / undefined
  * @returns 剩余天数(向上取整);空值/无效/已过期 → 0
  */
-function calcVipRemainDays(expireTime: string | number | null | undefined): number {
+export function calcVipRemainDays(expireTime: string | number | null | undefined): number {
   if (expireTime === null || expireTime === undefined || expireTime === '') return 0
   let ms: number
   if (typeof expireTime === 'number') {

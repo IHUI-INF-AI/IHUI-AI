@@ -41,7 +41,7 @@ export const MEMORY_TYPES = LONGTERM_MEMORY_TYPES
 export const MEMORY_TYPE_LABELS = LONGTERM_MEMORY_TYPE_LABELS
 
 /** 拉取当前用户记忆列表(支持 type / importance_min 过滤)。失败抛错。 */
-const fetchMemoryEntries = listLongTermMemories
+export const fetchMemoryEntries = listLongTermMemories
 
 /** 新增一条记忆。失败抛错。 */
 export const createMemoryEntry = createLongTermMemory

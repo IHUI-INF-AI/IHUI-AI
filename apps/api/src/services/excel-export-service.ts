@@ -187,7 +187,7 @@ export async function exportToExcel(
  * @param filename 文件名（可选）
  * @returns 包含 xlsx 文件的 Buffer
  */
-async function generateTemplate(columns: ColumnDef[], filename?: string): Promise<Buffer> {
+export async function generateTemplate(columns: ColumnDef[], filename?: string): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook()
   const ws = workbook.addWorksheet('导入模板')
 
@@ -245,7 +245,7 @@ async function generateTemplate(columns: ColumnDef[], filename?: string): Promis
  * @param columns 列描述符
  * @returns 解析结果
  */
-async function importFromExcel(
+export async function importFromExcel(
   fileBytes: Buffer | ArrayBuffer,
   columns: ColumnDef[],
 ): Promise<ImportResult> {

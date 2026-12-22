@@ -274,9 +274,6 @@ export async function incrKeyRateWindows(apiKeyId: string, at: Date = new Date()
 }
 
 /** Key 行的窗口限额是否全部未配置(用于跳过查询,存量 Key 零开销)。 */
-export function hasAnyWindowLimit(limits: KeyWindowLimits): boolean {
-  return (limits['5h'] ?? 0) > 0 || (limits['1d'] ?? 0) > 0 || (limits['7d'] ?? 0) > 0
-}
 
 // ============================================================================
 // Key 级 IP ACL(黑名单优先 + 白名单)——单一算法落点(2026-09-21 立,O2)

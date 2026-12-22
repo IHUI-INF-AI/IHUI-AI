@@ -138,17 +138,6 @@ export function rememberRoutingGroupSession(args: RememberRoutingGroupSessionArg
 }
 
 /** 读取当前会话记录（不刷新 lastSeenAt，预览/诊断用）。 */
-export function peekRoutingGroupSession(
-  slug: string,
-  sessionKey: string,
-  firstUserHash: string,
-  now: number = Date.now(),
-): RoutingGroupSessionEntry | null {
-  const entry = sessions.get(routingGroupSessionKey(slug, sessionKey, firstUserHash))
-  if (!entry) return null
-  if (entry.lastSeenAt + ROUTING_GROUP_SESSION_TTL_MS <= now) return null
-  return entry
-}
 
 /** 把已记忆的模型挪到尝试顺序第一位（成员已不在组里返回 null，由调用方回落）。 */
 export function hoistMemberToFront<T extends { model: string }>(

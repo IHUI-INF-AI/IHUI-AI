@@ -46,13 +46,6 @@ export const Default: Story = {
 }
 
 // 带图片
-export const WithImage: Story = {
-  args: {
-    src: 'https://i.pravatar.cc/100?img=12',
-    name: '李四',
-    size: 'md',
-  },
-}
 
 // 图片加载失败回退
 export const Fallback: Story = {
@@ -64,17 +57,6 @@ export const Fallback: Story = {
 }
 
 // 尺寸对比
-export const Sizes: Story = {
-  render: () => (
-    <div className="flex items-end gap-3">
-      <Avatar name="超小" size="xs" />
-      <Avatar name="小" size="sm" />
-      <Avatar name="中" size="md" />
-      <Avatar name="大" size="lg" />
-      <Avatar name="超大" size="xl" />
-    </div>
-  ),
-}
 
 // 方形头像
 export const Square: Story = {

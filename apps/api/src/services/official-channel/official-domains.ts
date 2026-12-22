@@ -41,10 +41,6 @@ export function isOfficialChannelHost(channel: OfficialChannel, hostname: string
   return hostMatches(hostname, CHANNEL_HOST_SUFFIXES[channel])
 }
 
-export function isOfficialDomainHost(hostname: string): boolean {
-  return OFFICIAL_CHANNELS.some((channel) => isOfficialChannelHost(channel, hostname))
-}
-
 /** 允许的官方主机(含各地电子税务局子域,如 etax.jl.chinatax.gov.cn) */
 export function isOfficialTaxHost(hostname: string): boolean {
   return isOfficialChannelHost('tax', hostname)

@@ -65,9 +65,6 @@ export const useDiffViewModeStore = create<DiffViewModeState>()(
 )
 
 /** 当前档位(非响应式读法,给事件回调 / 判据用) */
-export function getDiffViewMode(): DiffViewMode {
-  return useDiffViewModeStore.getState().mode
-}
 
 /** 外部档位 surface 的适配面:读 / 写 / 订阅(IDE store 即其一个实现) */
 export interface ViewModeMirror {

@@ -175,9 +175,6 @@ async function loadIntegrityGate(
 }
 
 /** 缓存复位(自检与夹具之间隔离用;不是判据,只是模块级 memo 的清洁工) */
-export function resetIntegrityGateCache(): void {
-  gateCache = null;
-}
 
 type DirJudgeOutcome =
   | { ok: true; judgement: IntegrityJudgement }

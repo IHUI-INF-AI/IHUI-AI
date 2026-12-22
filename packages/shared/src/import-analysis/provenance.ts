@@ -329,15 +329,6 @@ export function buildAnalysisPrompt(
 // =============================================================================
 
 /** 来源 → 短标签的兜底映射表(catalog key,由 i18n 层消费;此处只给不可枚举的兜底) */
-export const IMPORT_SOURCE_FALLBACK_LABEL: Record<ImportSource, string> = {
-  claude_code: 'Claude Code',
-  codex: 'Codex CLI',
-  cursor: 'Cursor',
-  aider: 'Aider',
-  chatgpt: 'ChatGPT',
-  claude_ai: 'Claude.ai',
-  wechat: '微信',
-}
 
 /**
  * 发言人清单的展示串(超过 limit 个只显示前 limit 个 + 余量)。

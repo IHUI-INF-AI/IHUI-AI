@@ -244,7 +244,7 @@ function formatContextForModel(
  * @param input 对话入参
  * @returns 是否保存成功
  */
-async function saveConversation(input: SaveConversationInput): Promise<boolean> {
+export async function saveConversation(input: SaveConversationInput): Promise<boolean> {
   try {
     await db.insert(zhsUserAgentContext).values({
       userUuid: input.userUuid,
@@ -345,7 +345,7 @@ export async function getConversationHistory(input: GetHistoryInput): Promise<Ch
  * @param page 页码
  * @param pageSize 每页条数
  */
-async function getUserHistory(
+export async function getUserHistory(
   userUuid: string,
   timeType: 'w' | 'm' | 'y' | 'a' = 'w',
   page = 1,

@@ -25,11 +25,4 @@ export const CANVAS_TONE_ICON_CLASS: Record<CanvasTone, string> = {
 }
 
 /** 分类小标签(浅底 + 同色系文字) */
-export const CANVAS_TONE_BADGE_CLASS: Record<CanvasTone, string> = {
-  neutral: 'bg-muted text-muted-foreground',
-  sky: 'bg-sky-500/10 text-sky-700 dark:text-sky-300',
-  violet: 'bg-violet-500/10 text-violet-700 dark:text-violet-300',
-  emerald: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  amber: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
-  rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
-}
+

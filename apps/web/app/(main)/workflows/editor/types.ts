@@ -54,27 +54,4 @@ export const STEP_ICONS: Record<StepType, string> = {
   tool: semanticIconPascalName('tool'),
 }
 
-export const STEP_LABELS: Record<StepType, string> = {
-  trigger: '触发器',
-  echo: '测试回显',
-  skill: 'AI 技能',
-  llm: 'LLM 调用',
-  condition: '条件分支',
-  delay: '延迟',
-  loop: '循环',
-  parallel: '并行执行',
-  tool: 'MCP 工具',
-}
-
-export const STEP_COLORS: Record<StepType, StepNodeData['color']> = {
-  trigger: 'blue',
-  echo: 'slate',
-  skill: 'violet',
-  llm: 'emerald',
-  condition: 'amber',
-  delay: 'slate',
-  loop: 'blue',
-  parallel: 'violet',
-  tool: 'amber',
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

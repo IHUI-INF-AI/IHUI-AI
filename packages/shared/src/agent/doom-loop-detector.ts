@@ -46,7 +46,7 @@ const READONLY_TOOL_PREFIXES = [
   'inspect_',
 ] as const
 /** 只读工具连续同参重复达该数 ⇒ 给一次提醒(不升级终止)。 */
-const READONLY_REMIND_THRESHOLD = 6
+export const READONLY_REMIND_THRESHOLD = 6
 /** 窗口时间冷却(ms);0 = 不按时间淘汰,只按容量淘汰。 */
 export const DOOM_LOOP_COOLDOWN_MS = 0
 /** 连续第 N 轮触发窗口报警 ⇒ 终止(首轮只反思)。 */

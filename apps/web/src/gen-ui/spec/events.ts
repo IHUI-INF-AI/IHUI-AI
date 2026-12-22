@@ -106,10 +106,6 @@ export async function reconcileSpecEvent(specId: string): Promise<SpecEventEntry
   return data.event
 }
 
-export async function listSpecEvents(specId: string): Promise<SpecEventEntry[]> {
-  return (await getSpecEventAudit(specId)).list
-}
-
 interface SpecEventsExportPage {
   specId: string
   total: number

@@ -362,7 +362,7 @@ export type ToolApprovalNetworkTargetWire = {
  * 先例:D174 traceId 两侧同表)。刻意不进下方判别成员的必填清单 ——
  * 正常下发的审批帧没有这一格,只有重放帧带。
  */
-const SSE_APPROVAL_REPLAY_PAYLOAD_KEY = 'replay'
+export const SSE_APPROVAL_REPLAY_PAYLOAD_KEY = 'replay'
 
 /**
  * D-07(2026-10-26):断线失效审批**端上可见**标记键(值恒 true)。失效条目不再重发
@@ -372,14 +372,13 @@ const SSE_APPROVAL_REPLAY_PAYLOAD_KEY = 'replay'
  * (两侧同值由 apps/ai-service/tests/test_d07_approval_expired_visibility.py 现读钉)。
  * 与 replay 同理**不进必填清单** —— 只出现在失效留痕帧上。
  */
-const SSE_APPROVAL_EXPIRED_PAYLOAD_KEY = 'expired'
+export const SSE_APPROVAL_EXPIRED_PAYLOAD_KEY = 'expired'
 
 /**
  * D-07:失效原因值键。取值封闭集与 Python 侧
  * `app/core/approval_replay.py::APPROVAL_LOSS_REASONS` 同族
  * (stream_closed / cancelled / timeout),端上只做只读展示,不据此分支决策。
  */
-export const SSE_APPROVAL_EXPIRED_REASON_PAYLOAD_KEY = 'expired_reason'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 批次 3(2026-11-06):预算硬约束 / 上下文七类账本 / 压缩边界。

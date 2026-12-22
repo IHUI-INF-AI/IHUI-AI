@@ -215,16 +215,6 @@ export function setImportAccountsForTests(fn: ImportFn | null): void {
 /** 仅测试通道：替换字段加解密（真 crypto 依赖运行密钥环境，判据测试不需要它） */
 let encodeImpl: (plain: string) => string = encryptField
 let decodeImpl: (stored: string) => string = decryptField
-export function setCipherForTests(
-  fns: { encrypt?: (p: string) => string; decrypt?: (s: string) => string } | null,
-): void {
-  encodeImpl = fns?.encrypt ?? encryptField
-  decodeImpl = fns?.decrypt ?? decryptField
-  if (!fns) {
-    encodeImpl = encryptField
-    decodeImpl = decryptField
-  }
-}
 
 // =============================================================================
 // 会话读写

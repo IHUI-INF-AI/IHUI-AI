@@ -38,12 +38,6 @@ export type DelegationApprovalState = 'awaiting' | 'approved' | 'denied' | 'stop
 const DELEGATION_OPEN_STATE: DelegationApprovalState = 'awaiting'
 
 /** 全部终止态(顺序即语义分组:人答了 / 人停了 / 超时了) */
-export const DELEGATION_CLOSED_STATES: readonly DelegationApprovalState[] = [
-  'approved',
-  'denied',
-  'stopped',
-  'expired',
-]
 
 /** 回答者相对本票的角色 */
 type DelegationActorRole = 'origin' | 'target' | 'foreign'

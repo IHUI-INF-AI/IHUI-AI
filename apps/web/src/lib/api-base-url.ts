@@ -84,9 +84,6 @@ export function isLocalWebDevOrigin(): boolean {
  * 启动 5s 静默检查 + 每小时 Rust 侧自更新会把未审构建装进开发机并自杀重启,
  * 把正在改代码的人从自己的会话里踢出去(本轮 CDP 取证连续两次因此中断)。
  */
-export function isDesktopDevShell(): boolean {
-  return isTauriRuntime() && isLocalWebDevOrigin()
-}
 
 /**
  * 桌面凭据库是否应当启用(2026-10-15 立,根治「dev 壳与生产壳互相烧 token」)。

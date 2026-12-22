@@ -185,9 +185,9 @@ export type {
   ExamRecord,
 } from '@ihui/api-client'
 // 向后兼容别名:SignContractResult → SignContractResponse(api-client canonical 名)
-type SignContractResult = SignContractResponse
+export type SignContractResult = SignContractResponse
 // 向后兼容别名:AlipayMiniappPayResult → AlipayMiniappPayResponse(api-client canonical 名)
-type AlipayMiniappPayResult = AlipayMiniappPayResponse
+export type AlipayMiniappPayResult = AlipayMiniappPayResponse
 
 /* ============ 认证相关(已迁移到 @ihui/api-client 共享端点) ============ */
 

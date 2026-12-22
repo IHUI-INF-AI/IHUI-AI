@@ -296,19 +296,6 @@ export async function getAccessToken(): Promise<string> {
 }
 
 /** 生成小程序无限码 */
-export async function generateQrcode(scene: string, page: string): Promise<Buffer> {
-  const accessToken = await getAccessToken()
-  const resp = await oauthFetch(
-    `https://api.weixin.qq.com/wxa/getwxacodeunlimit?access_token=${accessToken}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scene, page, check_path: false }),
-    },
-  )
-  if (!resp.ok) throw new Error(`Wechat qrcode failed: ${resp.status}`)
-  return Buffer.from(await resp.arrayBuffer())
-}
 
 // ============================================================================
 // 企业微信（WeCom）

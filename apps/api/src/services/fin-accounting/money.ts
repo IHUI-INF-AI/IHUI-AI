@@ -73,9 +73,6 @@ export function roundCents(numerator: number, denominator: number): number {
 }
 
 /** 按比例取分:amountCents * rate(单位任意,结果四舍五入到分) */
-export function applyRate(amountCents: number, rate: number): number {
-  return Math.round(amountCents * rate)
-}
 
 function decimalString(n: number): string {
   if (!Number.isFinite(n)) throw new MoneyError('金额必须是有限数字')

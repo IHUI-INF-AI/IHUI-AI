@@ -250,9 +250,6 @@ export function injectReminderSection(id: string, text: string): string {
 }
 
 /** 登记项里"到现在一次都没被记账"的 id。刻意**不进**可见行 —— 见 `renderInjectionNotice` 的说明。 */
-export function unaccountedInjectionIds(): readonly string[] {
-  return PROMPT_INJECTION_ENTRIES.filter((e) => !ledger.has(e.id)).map((e) => e.id);
-}
 
 /**
  * 未注入的可见行。**任何**生产面调用它并把结果拼进消息即可(门只问有没有调用点,

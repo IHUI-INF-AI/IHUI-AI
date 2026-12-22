@@ -35,7 +35,6 @@ export const MIN_ANDROID_API = 26
 export const MIN_MEMORY_GB = 4
 
 /** 单文件导入上限:超过 3GB 的 GGUF 不接(手机内存撑不住,也不是入口小模型)。 */
-export const MAX_MODEL_BYTES = 3 * 1024 * 1024 * 1024
 
 /** 意图缓存条数:只缓存最近若干句输入,防止长会话把内存吃掉。 */
 export const INTENT_CACHE_LIMIT = 64

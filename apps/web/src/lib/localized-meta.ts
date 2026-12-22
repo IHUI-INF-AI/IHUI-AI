@@ -26,10 +26,6 @@ export async function readPreferredLocale(): Promise<LocaleKey> {
   }
 }
 
-export async function isNonZhPreferred(): Promise<boolean> {
-  return (await readPreferredLocale()) !== 'zh'
-}
-
 export interface LocalizedMetaInput {
   title: Record<LocaleKey, string>
   description?: Record<LocaleKey, string>

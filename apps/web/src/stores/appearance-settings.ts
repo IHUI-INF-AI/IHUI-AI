@@ -187,11 +187,9 @@ interface AppearanceSettingsState extends AppearanceConfig {
 
 export const UI_SCALE_MIN = 0.85
 export const UI_SCALE_MAX = 1.4
-export const UI_SCALE_STEP = 0.05
 
 export const CHAT_FONT_SCALE_MIN = 0.8
 export const CHAT_FONT_SCALE_MAX = 1.6
-export const CHAT_FONT_SCALE_STEP = 0.05
 
 export const CODE_FONT_SIZE_MIN = 13
 export const CODE_FONT_SIZE_MAX = 18
@@ -392,7 +390,6 @@ const COLOR_VISIONS: readonly ColorVisionMode[] = [
 ]
 
 /* ============================== 工具 ============================== */
-
 
 function isOneOf<T extends string>(value: unknown, allowed: readonly T[]): value is T {
   return typeof value === 'string' && (allowed as readonly string[]).includes(value)

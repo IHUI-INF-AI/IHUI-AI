@@ -226,10 +226,6 @@ function setConversationBroadcastTranslator(t: Translator | null): void {
   noticeTranslator = t
 }
 
-export function resetConversationBroadcastNotices(): void {
-  noticeSeen.clear()
-}
-
 /** 字段名 → 文案(`chat.meta.field.*`);无翻译器时返回 null,调用方按"文案不可用"降级 */
 function fieldLabel(tc: Translator, field: ConversationMetaField): string {
   return tc(`meta.field.${field}`)

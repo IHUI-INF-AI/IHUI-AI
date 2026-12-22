@@ -75,10 +75,6 @@ export const AGENT_ACTION_PROMPT_KEY = 'meta.prompt'
  * 按状态后缀拼接行级文案的**键后缀**。
  * 返回空串表示"该相位不需要后缀"(completed 已由动作键自带完成态语义时)。
  */
-export function agentActionStateSuffix(action: AgentAction, phase: AgentActionPhase): string {
-  void action
-  return phase === 'failed' ? '.failed' : ''
-}
 
 /** 动作 × 相位的完整矩阵键列表(供守门/测试逐格断言覆盖率) */
 export function agentActionMatrixKeys(): readonly string[] {

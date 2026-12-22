@@ -30,7 +30,7 @@ export const DEFAULT_RYW_CONFIG: RywConfig = {
 }
 
 /** 待决写入记录。 */
-interface PendingWrite {
+export interface PendingWrite {
   key: string
   userId: string
   /** 区域标识（跨地域一致性窗口用） */

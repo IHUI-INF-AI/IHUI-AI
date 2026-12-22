@@ -12,15 +12,10 @@
  *   本文件保留空别名表,不编造映射。
  */
 
-export const HR_ATTENDANCE_SYNC_JOB_NAME = 'hr-attendance-sync-daily'
 /** 总开关:仅显式 true/1/yes 才开;缺省关闭。 */
 const ATTENDANCE_SYNC_ENABLED_ENV = 'HR_ATTENDANCE_SYNC_ENABLED'
 
 export type AttendanceSyncProviderId = 'feishu' | 'dingtalk'
-export const ATTENDANCE_SYNC_PROVIDER_IDS: readonly AttendanceSyncProviderId[] = [
-  'feishu',
-  'dingtalk',
-]
 
 export type ApprovalKind = 'leave' | 'overtime' | 'outgoing'
 

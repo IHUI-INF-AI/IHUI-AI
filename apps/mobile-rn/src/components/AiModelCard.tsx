@@ -48,7 +48,7 @@ import { useI18n, t as tStatic } from '../i18n'
 // (ModelUserType 重命名为 AiModelUserType 以避免与 legacy-migration ModelType 冲突,
 //  本地保留 ModelUserType 别名维持向后兼容)
 export type { AiModelData }
-type ModelUserType = AiModelUserType
+export type ModelUserType = AiModelUserType
 export type { AiModelUserType }
 
 export interface AiModelCardProps {

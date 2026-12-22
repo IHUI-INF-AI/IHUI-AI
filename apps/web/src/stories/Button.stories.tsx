@@ -45,9 +45,6 @@ export const Default: Story = {
 }
 
 // 危险操作
-export const Destructive: Story = {
-  args: { children: '删除', variant: 'destructive' },
-}
 
 // 描边
 export const Outline: Story = {

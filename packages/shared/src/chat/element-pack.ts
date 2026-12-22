@@ -332,9 +332,6 @@ export function backgroundTaskStateKey(state: BackgroundTaskState): string {
 }
 
 /** 动作 → i18n 键(`elementPack.backgroundTask.action.<key>`) */
-export function backgroundTaskActionKey(action: BackgroundTaskAction): string {
-  return `action.${action}`
-}
 
 /**
  * 八态 → 视图判据的**唯一**派发点。

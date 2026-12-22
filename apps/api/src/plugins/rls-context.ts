@@ -484,7 +484,7 @@ export default fp(requestContextPlugin, {
  * fn 内的查询仍走调用方自己的 `db`(不经这条租约连接),要让 RLS 策略真正看到上下文,
  * 仍须把查询也固定到该连接(事务 + SET LOCAL 或每请求连接路由)。
  */
-async function withRlsContext<T>(
+export async function withRlsContext<T>(
   userId: string,
   roleId: number,
   fn: () => Promise<T>,

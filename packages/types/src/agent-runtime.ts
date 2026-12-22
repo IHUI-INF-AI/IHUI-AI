@@ -731,11 +731,6 @@ export function countUnrecognizedTasks(tasks: readonly Pick<KanbanTask, 'rawStat
  * kanban transition 接口 500。本函数把"查不到 ⇒ 无合法流转"这个判断收到types 里,
  * 与 `isTransitionAllowed` 同一个口径(它本就带 `?.`),使全仓不再有第二处裸下标。
  */
-export function allowedTransitionsFrom(raw: string): readonly AgentTaskStatus[] {
-  const mapped = mapStatus(raw)
-  if (!isAgentTaskStatus(mapped)) return []
-  return ALLOWED_TRANSITIONS[mapped] ?? []
-}
 
 /** 流转合法性校验(transition / admin PUT 共用) */
 export function isTransitionAllowed(from: AgentTaskStatus, to: AgentTaskStatus): boolean {

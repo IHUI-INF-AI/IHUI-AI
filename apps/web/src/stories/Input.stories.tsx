@@ -39,12 +39,6 @@ export const Default: Story = {
 }
 
 // 带默认值
-export const WithValue: Story = {
-  args: {
-    defaultValue: '已填写的文本',
-    type: 'text',
-  },
-}
 
 // 邮箱
 export const Email: Story = {

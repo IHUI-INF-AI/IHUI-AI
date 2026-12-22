@@ -79,7 +79,7 @@ export function wrapRedis(redis: {
 }
 
 /** 注册一个预热任务。 */
-function registerWarmer(task: WarmerTask): void {
+export function registerWarmer(task: WarmerTask): void {
   if (tasks.has(task.name)) {
     throw new Error(`预热任务 "${task.name}" 已存在`)
   }
@@ -109,7 +109,7 @@ async function runTask(task: ScheduledTask): Promise<void> {
 }
 
 /** 执行所有预热任务（按优先级排序）。 */
-async function runWarmup(priority?: WarmerPriority): Promise<{
+export async function runWarmup(priority?: WarmerPriority): Promise<{
   executed: number
   failed: number
   totalKeys: number

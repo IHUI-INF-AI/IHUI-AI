@@ -60,9 +60,6 @@ export function formatLocalYmdHm(date: Date): string {
 }
 
 /** 本地时区 datetime-local 控件值 YYYY-MM-DDTHH:mm。 */
-export function formatLocalDateTimeInput(date: Date): string {
-  return `${formatLocalYmd(date)}T${padNumber(date.getHours())}:${padNumber(date.getMinutes())}`
-}
 
 /** 当前时间的 ISO 8601 字符串（统一替代各处 new Date().toISOString()）。 */
 export function nowIso(): string {

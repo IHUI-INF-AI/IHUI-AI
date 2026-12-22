@@ -342,9 +342,6 @@ export function formatUsd(usd: number, opts: MoneyFormatOptions = {}): string {
 }
 
 /** USDT 金额 */
-export function formatUsdt(usdt: number, opts: MoneyFormatOptions = {}): string {
-  return formatFrom(usdt, 'USDT', opts)
-}
 
 /** 汇率说明行(货币切换器/悬浮提示用);无快照时返回空串 */
 export function formatRateLine(): string {

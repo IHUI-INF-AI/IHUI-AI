@@ -31,10 +31,6 @@ import type { ContextMention, MentionType } from '@ihui/types'
 export const MENTION_SIGILS = ['@', '#'] as const
 type MentionSigil = (typeof MENTION_SIGILS)[number]
 
-export function isMentionSigil(v: unknown): v is MentionSigil {
-  return typeof v === 'string' && (MENTION_SIGILS as readonly string[]).includes(v)
-}
-
 /**
  * 候选从哪来:
  *  - `workspace-files` 用端内已有的工作区文件列表(`useMentionFiles`),不打网络;
@@ -280,9 +276,6 @@ export function parseMentionTrigger(value: string): MentionTrigger | null {
 }
 
 /** 该 sigil 当前是否处于触发态(浮层的开/关一律由它判,不在组件里写正则) */
-export function isTriggerActive(value: string, sigil: MentionSigil): boolean {
-  return parseMentionTrigger(value)?.sigil === sigil
-}
 
 // ============================================================================
 // 插入 / 移除 —— 全仓唯一一份

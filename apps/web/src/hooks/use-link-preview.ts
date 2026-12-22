@@ -32,7 +32,7 @@ import * as React from 'react'
 import { fetchApi } from '@/lib/api'
 
 /** 后端探测总时限(3s)。客户端传输层超时略放宽,让后端能把自己的"未判定(超时)"送达。 */
-export const LINK_PREVIEW_PROBE_TIMEOUT_MS = 3000
+
 export const LINK_PREVIEW_TRANSPORT_TIMEOUT_MS = 5000
 
 /** 三态封闭的预览状态(loading 之外三态与后端 UrlPreviewProbeResult 一一对应)。 */

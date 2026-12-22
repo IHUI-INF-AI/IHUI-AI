@@ -24,11 +24,6 @@ import {
   STROKE_WIDTH,
 } from '@ihui/design-tokens'
 
-export const MASTER_COMPOSER_TOOLBAR_SLOTS = {
-  left: ['plus'],
-  right: ['voice', 'model', 'send'],
-} as const
-
 export const MASTER_COMPOSER_SPEC = {
   shell: {
     radius: rnRadiusFor.panel,

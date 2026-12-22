@@ -300,10 +300,6 @@ function readPolicy(metadata: Record<string, unknown>): CommandPolicy {
   }
 }
 
-export function commandPolicyOf(metadata: Record<string, unknown>): CommandPolicy {
-  return readPolicy(metadata)
-}
-
 export function listCommands(metadata: Record<string, unknown>): WechatCommandView[] {
   const policy = readPolicy(metadata)
   return listRegisteredCommands().map((command) => ({

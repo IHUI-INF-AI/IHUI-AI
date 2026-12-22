@@ -191,10 +191,6 @@ function formatLog(log: AuditLogChainRow, format: SiemFormat): string {
 }
 
 /** 流式导出格式化头部(部分格式有 header 行)。 */
-export function formatHeader(format: SiemFormat): string {
-  // CEF/LEEF/JSON Lines 均无独立 header;预留扩展点。
-  return format === 'json' ? '' : ''
-}
 
 /**
  * 分页拉取链行(每页 PAGE_SIZE 条,受 maxItems 上限保护)。

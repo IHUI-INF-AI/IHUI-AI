@@ -89,9 +89,6 @@ function getRedis(): Redis | null {
 }
 
 /** 仅供测试与"重启后重新尝试连接"的逃生用:清掉初始化失败标记。 */
-export function resetCodeStoreClientForTests(): void {
-  redisInitFailed = false
-}
 
 /** 进程内降级存储。Redis 不可用时才走这里 —— 多实例部署下它不等价于共享存储。 */
 const fallbackStore = new Map<string, CodeEntry>()

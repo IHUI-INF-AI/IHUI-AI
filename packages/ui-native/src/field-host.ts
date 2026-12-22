@@ -53,6 +53,4 @@ export function registerUiField(spec: UiFieldSpec): UiFieldHandle | null {
 }
 
 /** 供测试与排查用:确认桥是否接上了 */
-export function hasUiFieldHost(): boolean {
-  return typeof (globalThis as GlobalWithFieldHost)[FIELD_HOST_KEY]?.register === 'function'
-}
+

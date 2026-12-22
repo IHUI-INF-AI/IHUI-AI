@@ -11,13 +11,6 @@ import {
   type NewsAlertRuleInput,
 } from '@ihui/shared/news'
 
-export const DELIVERY_STATUS_LABEL: Record<NewsAlertDelivery['status'], string> = {
-  sent: '已投递',
-  partial: '部分送达',
-  failed: '投递失败',
-  pending: '处理中',
-}
-
 export const DELIVERY_STATUS_KEYS: Record<NewsAlertDelivery['status'], string> = {
   sent: 'statusSent',
   partial: 'statusPartial',
@@ -30,14 +23,6 @@ export const DELIVERY_STATUS_STYLE: Record<NewsAlertDelivery['status'], string> 
   partial: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
   failed: 'bg-destructive/10 text-destructive',
   pending: 'bg-muted text-muted-foreground',
-}
-
-export const CHANNEL_RESULT_LABEL: Record<string, string> = {
-  sent: '已送达',
-  failed: '失败',
-  skipped: '已跳过',
-  pending: '处理中',
-  unknown: '结果未知',
 }
 
 export const CHANNEL_RESULT_KEYS: Record<string, string> = {

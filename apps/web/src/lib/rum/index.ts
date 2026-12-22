@@ -34,18 +34,6 @@ export function recordRumAiCompletion(input: {
   getRumCollector().recordAiCompletion(input)
 }
 
-export function recordRumRequestFailure(path: string, status?: number): void {
-  getRumCollector().recordRequestFailure(path, status)
-}
-
-export function recordRumError(kind: 'error' | 'unhandledrejection', error: unknown): void {
-  getRumCollector().recordError(kind, error)
-}
-
-export function recordRumEvent(name: RumEventName, props?: Record<string, unknown>): boolean {
-  return getRumCollector().record(name, props)
-}
-
 export type { RumEvent, RumEventName, RumCollectorStats } from './collector'
 export type { RumProps } from './privacy'
 export { installStartupRum, readStartupTiming } from './startup'

@@ -137,10 +137,6 @@ export function createPaneLayout(
   return { tree: createPaneTree(conversationId, rootPaneId), maximizedPaneId: null }
 }
 
-export function isPaneLeaf(node: PaneNode): node is PaneLeaf {
-  return node.kind === 'leaf'
-}
-
 /** 按 id 找窗格(叶或拆分节点均可命中) */
 export function findPane(tree: PaneNode, paneId: string): PaneNode | null {
   if (tree.id === paneId) return tree

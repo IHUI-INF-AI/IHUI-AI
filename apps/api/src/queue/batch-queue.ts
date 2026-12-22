@@ -328,21 +328,6 @@ export async function updateBatchTaskStatus(
  * OpenAI: 返回 _outputContent(JSONL,每行一个响应对象)。
  * Anthropic: 返回 results 序列化为 JSONL。
  */
-export async function getBatchTaskOutput(redis: Redis, taskId: string): Promise<string | null> {
-  const raw = await redis.get(BATCH_KEY_PREFIX + taskId)
-  if (!raw) return null
-  try {
-    const task = JSON.parse(raw) as BatchTask
-    if ('object' in task) {
-      return (task as OpenAIBatchTask)._outputContent
-    }
-    const anthropicTask = task as AnthropicBatchTask
-    if (anthropicTask.results.length === 0) return null
-    return anthropicTask.results.map((r) => JSON.stringify(r)).join('\n')
-  } catch {
-    return null
-  }
-}
 
 // =============================================================================
 // 输入文件存取(OpenAI Batch JSONL)

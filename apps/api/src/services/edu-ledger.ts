@@ -707,15 +707,6 @@ async function recomputeEnrollmentTx(
 }
 
 /** 批量重算(退费审批、批量改状态、账期重排等一次影响多报名的场景)。 */
-export async function recomputeEnrollments(enrollmentIds: string[]): Promise<number> {
-  const uniq = [...new Set(enrollmentIds)].filter(Boolean)
-  if (uniq.length === 0) return 0
-  let done = 0
-  for (const id of uniq) {
-    if (await recomputeEnrollment(id)) done += 1
-  }
-  return done
-}
 
 /**
  * 唯一的「记一笔缴费」入口。

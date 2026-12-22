@@ -44,7 +44,6 @@ export const TRACE_ID_RESPONSE_HEADER = 'X-Trace-Id'
 /** flags:`01` = sampled(与本仓采样口径一致,维持 0.1,不改)。 */
 const TRACEPARENT_FLAGS_SAMPLED = '01'
 /** flags:`00` = 未采样,但 trace 仍延续(留口子,当前不产出)。 */
-export const TRACEPARENT_FLAGS_UNSAMPLED = '00'
 
 const TRACE_VERSION = '00'
 const TRACE_ID_HEX_LENGTH = 32

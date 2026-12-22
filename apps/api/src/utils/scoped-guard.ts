@@ -339,10 +339,6 @@ export function configureDataScopeGuard(next: DataScopeGuardDeps): void {
   if (invalidatesProbe) resetSuperuserCache()
 }
 
-export function isProductionDataScope(): boolean {
-  return deps.isProduction()
-}
-
 // ============================================================================
 // 「超级用户连接 → RLS 不生效」的显式断言
 // ============================================================================
@@ -395,14 +391,8 @@ function cachedProbeConclusion(): { value: boolean | undefined; at: number } | u
 }
 
 /** 同步读取已缓存的探测结论(未探测/已过期 → undefined)。 */
-export function cachedSuperuserFlag(): boolean | undefined {
-  return cachedProbeConclusion()?.value
-}
 
 /** 最近一次"探测不可用"的归类原因(供 503 文案与审计区分"没探针"和"探针炸了")。 */
-export function lastProbeUnavailableReason(): DataScopeDenyReason | undefined {
-  return probeUnavailableReason
-}
 
 /**
  * 异步探测(带 TTL 缓存 + 并发合流);无探针或探测失败返回 undefined。

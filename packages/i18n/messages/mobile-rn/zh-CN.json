@@ -2006,7 +2006,16 @@
     "submitting": "提交中..."
   },
   "coursePlanet": {
-    "title": "课程星球"
+    "tabAll": "全部",
+    "tabFree": "免费",
+    "tabPaid": "付费",
+    "free": "免费",
+    "title": "课程星球",
+    "retry": "重试",
+    "hot": "热门课程",
+    "beginner": "新手推荐",
+    "selected": "精选课程",
+    "empty": "暂无课程"
   },
   "courseResource": {
     "title": "课程资源",
@@ -3766,7 +3775,47 @@
     "viewNow": "立即查看",
     "balancePaid": "余额支付成功，订单 {orderNo}",
     "balancePay": "余额支付",
-    "viewEnterprise": "查看企业版方案"
+    "viewEnterprise": "查看企业版方案",
+    "privilege": {
+      "title": "会员权益",
+      "upgrade": "立即升级",
+      "notOpened": "未开通会员",
+      "expireTime": "到期时间",
+      "openHint": "开通会员享受全部权益",
+      "levelIntro": "会员等级介绍",
+      "traderIntro": "操盘手介绍",
+      "privateAdvisory": "私董会权益",
+      "goOpen": "去开通",
+      "levelNormal": "普通",
+      "levelMonth": "月度",
+      "levelQuarter": "季度",
+      "levelYear": "年度",
+      "traderDesc": "操盘手是平台认证的专业市场分析角色,享有专属数据工具与一对一指导服务。",
+      "privateAdvisoryDesc": "私董会是平台最高端会员圈层,汇聚行业大咖,享有一对一顾问与闭门沙龙参与权。",
+      "matrixBenefit": "权益",
+      "matrixDesc": "1元=1点成长值,升级会员享受更高权益。全部课程/算力/自动化智能体/知识库/定制服务等,持续增加功能。",
+      "matrixDailyChats": "每日对话次数",
+      "matrixModelAccess": "模型访问",
+      "matrixExclusiveService": "专属客服",
+      "matrixCourseDiscount": "课程折扣(折)",
+      "matrixAgentCount": "智能体数量",
+      "matrixPrice": "价格",
+      "matrixBasic": "基础",
+      "matrixAdvanced": "进阶",
+      "matrixAll": "全部",
+      "matrixNone": "无",
+      "matrixFree": "免费",
+      "traderBenefit1": "专属市场数据分析工具",
+      "traderBenefit2": "一对一专业指导服务",
+      "traderBenefit3": "实时行情预警推送",
+      "traderBenefit4": "操盘策略专属课程",
+      "traderBenefit5": "优先参与平台活动",
+      "privateBenefit1": "一对一专属顾问",
+      "privateBenefit2": "闭门沙龙参与权",
+      "privateBenefit3": "行业大咖私密交流",
+      "privateBenefit4": "高端资源对接",
+      "privateBenefit5": "定制化解决方案"
+    }
   },
   "vipBenefit": {
     "title": "会员权益"
@@ -9937,5 +9986,23 @@
     "categoriesTitle": "课程分类",
     "recommendedTitle": "推荐课程",
     "emptyRecommended": "暂无推荐"
+  },
+  "referralCenter": {
+    "title": "推广中心",
+    "emptyData": "暂时取不到推广数据，请稍后再试",
+    "myCode": "我的推广码",
+    "copy": "复制",
+    "ruleDesc": "把推广码发给朋友，对方下单时填写即可建立推广关系。订阅抽成百分之十五、智汇值包百分之十、服务类百分之二十，只在对方的首笔付费订单上结算。",
+    "pending": "待结算",
+    "settled": "已结算",
+    "reversed": "已冲销",
+    "countUnit": "{count} 笔",
+    "commissionDetails": "佣金明细",
+    "emptyCommissions": "还没有佣金记录，先把推广码发出去",
+    "aiPrompt": "我的推广中心还没有佣金记录，帮我看下怎么把推广码发出去、第一笔分成怎么结算",
+    "aiLabel": "问 AI",
+    "deal": "{amount} 成交",
+    "loadFailed": "取不到推广数据，请稍后再试",
+    "networkError": "网络异常，请稍后再试"
   }
 }

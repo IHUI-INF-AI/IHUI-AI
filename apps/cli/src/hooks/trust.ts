@@ -633,7 +633,7 @@ export function saveTrustedFolderRecord(
 const HOOK_OVERRIDES_PATH = join(homedir(), '.ihui', 'hook-overrides.jsonl')
 
 /** 供展示/测试引用台账路径(不得在别处再拼一遍 `~/.ihui/hook-overrides.jsonl`)。 */
-function hookOverridesPath(): string {
+export function hookOverridesPath(): string {
   return HOOK_OVERRIDES_PATH
 }
 

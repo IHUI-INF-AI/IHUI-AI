@@ -640,7 +640,7 @@ export function saveSettingsTemplate(overwrite = false): boolean {
  * @param settings 已加载的 Settings 对象(避免重复读盘)
  * @param feature 检查的子能力;不传则只检查总开关
  */
-function isMcpAdvancedEnabled(
+export function isMcpAdvancedEnabled(
   settings: Settings,
   feature?: 'credentials' | 'oauth' | 'liveness' | 'acpTransport' | 'httpBackoff',
 ): boolean {

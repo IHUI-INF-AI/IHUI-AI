@@ -227,6 +227,11 @@ export function NewsDailyDesk({
                         })}
                       </dd>
                     </div>
+                    {report.stats.readMinutes > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <dd>{t('newsDaily.readTime', { count: report.stats.readMinutes })}</dd>
+                      </div>
+                    )}
                     {report.windowStart && report.windowEnd && (
                       <div className="flex items-center gap-1.5 tabular-nums">
                         <Clock className="h-3.5 w-3.5" aria-hidden />
@@ -250,19 +255,33 @@ export function NewsDailyDesk({
                 )}
                 {report.highlights.length > 0 && (
                   <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-                    {report.highlights.map((item, index) => (
-                      <li
-                        key={item.id || `${item.title}-${index}`}
-                        className="flex items-start gap-2 rounded-xl bg-muted/45 p-2.5 text-body-sm"
-                      >
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-card text-caption font-semibold text-muted-foreground">
-                          {index + 1}
-                        </span>
-                        <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
-                          {item.title}
-                        </span>
-                      </li>
-                    ))}
+                    {report.highlights.map((item, index) => {
+                      const href = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
+                      return (
+                        <li
+                          key={item.id || `${item.title}-${index}`}
+                          className="flex items-start gap-2 rounded-xl bg-muted/45 p-2.5 text-body-sm"
+                        >
+                          <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-card text-caption font-semibold text-muted-foreground">
+                            {index + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 font-medium leading-snug text-foreground">
+                            {href ? (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="hover:text-primary hover:underline"
+                              >
+                                {item.title}
+                              </a>
+                            ) : (
+                              item.title
+                            )}
+                          </span>
+                        </li>
+                      )
+                    })}
                   </ul>
                 )}
               </header>
@@ -276,12 +295,17 @@ export function NewsDailyDesk({
                 </section>
               )}
 
-              {report.sections.map((section) => (
+              {report.sections.map((section, sectionIndex) => (
                 <section
                   key={section.label}
                   className="rounded-2xl bg-card p-5 shadow-elevation-sm"
                 >
-                  <h2 className="text-title font-semibold tracking-tight">{section.label}</h2>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-caption font-semibold tabular-nums text-muted-foreground/70">
+                      {String(sectionIndex + 1).padStart(2, '0')}
+                    </span>
+                    <h2 className="text-title font-semibold tracking-tight">{section.label}</h2>
+                  </div>
                   <ul className="mt-3 space-y-2">
                     {section.items.map((item, index) => {
                       const href = pickExternalNewsUrl(item.originalUrl, item.aihotUrl)
@@ -381,6 +405,11 @@ export function NewsDailyDesk({
                       <span className="block text-caption font-medium text-muted-foreground">
                         ← {olderEntry.period}
                       </span>
+                      {olderEntry.title && (
+                        <span className="mt-0.5 block truncate text-body-sm font-medium text-foreground">
+                          {olderEntry.title}
+                        </span>
+                      )}
                     </button>
                   ) : (
                     <span />
@@ -394,6 +423,11 @@ export function NewsDailyDesk({
                       <span className="block text-caption font-medium text-muted-foreground">
                         {newerEntry.period} →
                       </span>
+                      {newerEntry.title && (
+                        <span className="mt-0.5 block truncate text-body-sm font-medium text-foreground">
+                          {newerEntry.title}
+                        </span>
+                      )}
                     </button>
                   ) : (
                     <span />

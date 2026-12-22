@@ -90,7 +90,7 @@ function asString(value: unknown): string | null {
   return text ? text : null
 }
 
-function errorSummary(err: unknown): string {
+export function errorSummary(err: unknown): string {
   const text = errorMessage(err)
   return (text || 'unknown error').slice(0, 300)
 }

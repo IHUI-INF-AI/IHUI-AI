@@ -2006,7 +2006,16 @@
     "submitting": "Submitting..."
   },
   "coursePlanet": {
-    "title": "Course Planet"
+    "tabAll": "All",
+    "tabFree": "Free",
+    "tabPaid": "Paid",
+    "free": "Free",
+    "title": "Course planet",
+    "retry": "Retry",
+    "hot": "Popular courses",
+    "beginner": "Beginner picks",
+    "selected": "Featured courses",
+    "empty": "No courses yet"
   },
   "courseResource": {
     "title": "Course Resources",
@@ -3766,7 +3775,47 @@
       "points": "Annual and seat pricing depend on team size; private deployment supported",
       "action": "Explore enterprise plans"
     },
-    "viewEnterprise": "View enterprise"
+    "viewEnterprise": "View enterprise",
+    "privilege": {
+      "title": "Member Benefits",
+      "upgrade": "Upgrade now",
+      "notOpened": "Not a Member",
+      "expireTime": "Expire Time",
+      "openHint": "Open membership to enjoy all benefits",
+      "levelIntro": "Membership Level Intro",
+      "traderIntro": "Trader Intro",
+      "privateAdvisory": "Private Advisory",
+      "goOpen": "Subscribe",
+      "levelNormal": "Basic",
+      "levelMonth": "Monthly",
+      "levelQuarter": "Quarterly",
+      "levelYear": "Annual",
+      "traderDesc": "Traders are platform-certified professional market analysis roles with exclusive data tools and one-on-one guidance.",
+      "privateAdvisoryDesc": "Private Advisory is the platform top-tier membership circle, gathering industry experts with one-on-one advisory and closed-door salon access.",
+      "matrixBenefit": "Benefit",
+      "matrixDesc": "1 yuan = 1 growth point, upgrade membership for higher benefits. All courses/compute/automated agents/knowledge base/custom services, continuously adding features.",
+      "matrixDailyChats": "Daily chats",
+      "matrixModelAccess": "Model access",
+      "matrixExclusiveService": "Dedicated support",
+      "matrixCourseDiscount": "Course discount (off)",
+      "matrixAgentCount": "Agents",
+      "matrixPrice": "Price",
+      "matrixBasic": "Basic",
+      "matrixAdvanced": "Advanced",
+      "matrixAll": "All",
+      "matrixNone": "None",
+      "matrixFree": "Free",
+      "traderBenefit1": "Exclusive market data analysis tools",
+      "traderBenefit2": "One-on-one professional guidance",
+      "traderBenefit3": "Real-time market alerts",
+      "traderBenefit4": "Exclusive trading strategy courses",
+      "traderBenefit5": "Priority access to platform events",
+      "privateBenefit1": "Dedicated one-on-one advisor",
+      "privateBenefit2": "Closed-door salon access",
+      "privateBenefit3": "Private talks with industry experts",
+      "privateBenefit4": "Premium resource matching",
+      "privateBenefit5": "Customized solutions"
+    }
   },
   "vipBenefit": {
     "title": "Membership Benefits"
@@ -9937,5 +9986,23 @@
     "categoriesTitle": "Categories",
     "recommendedTitle": "Recommended courses",
     "emptyRecommended": "No recommendations yet"
+  },
+  "referralCenter": {
+    "title": "Referral center",
+    "emptyData": "Unable to load referral data. Please try again later.",
+    "myCode": "My referral code",
+    "copy": "Copy",
+    "ruleDesc": "Share your referral code with friends. When they enter it at checkout, a referral relationship is created. Commission is 15% for subscriptions, 10% for ZH top-up packs, and 20% for services, settled only on the friend's first paid order.",
+    "pending": "Pending settlement",
+    "settled": "Settled",
+    "reversed": "Reversed",
+    "countUnit": "{count} entries",
+    "commissionDetails": "Commission details",
+    "emptyCommissions": "No commission records yet — share your referral code first",
+    "aiPrompt": "My referral center has no commission records yet. Please explain how to share my referral code and how the first commission is settled.",
+    "aiLabel": "Ask AI",
+    "deal": "{amount} deal",
+    "loadFailed": "Unable to load referral data. Please try again later.",
+    "networkError": "Network error. Please try again later."
   }
 }

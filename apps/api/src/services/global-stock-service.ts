@@ -735,12 +735,4 @@ export async function searchGlobalStocks(
   return task
 }
 
-export function isGlobalStockMarketKey(value: string): value is GlobalStockMarketKey {
-  return MARKET_BY_KEY.has(value)
-}
-
-export function isGlobalStockSort(value: string): value is GlobalStockSort {
-  return value in SORT_FIELDS
-}
-
 export { GLOBAL_STOCK_MARKETS as globalStockMarkets }

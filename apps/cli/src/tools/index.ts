@@ -686,7 +686,6 @@ export async function executeWithinExecBudget(
   }
 }
 
-
 /**
  * 危险操作确认回调的**显式契约**(类型单源;`ToolContext.confirmDangerous` 必须用它)。
  *
@@ -903,9 +902,6 @@ export function setHubRemoteRegistry(remote: ToolRegistry): void {
 }
 
 /** 查询 hub 是否启用 */
-export function isToolHubEnabled(): boolean {
-  return hubEnabled;
-}
 
 /**
  * hub remote(MCP 适配层)工具的**自述档位**(G-401 拍板②)。
@@ -1130,7 +1126,6 @@ ${contextSection}${planSection}
 
 ${toolDescriptions}${catalogueSection}`;
 }
-
 
 export interface ParsedToolCall {
   name: string;

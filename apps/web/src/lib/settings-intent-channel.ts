@@ -44,7 +44,6 @@ const SETTINGS_SECTION_INTENT_EVENT = 'ihui:settings-section-intent'
 /** 导出供测试注入旧值;业务代码一律走本模块函数。 */
 export const SETTINGS_LAST_SECTION_STORAGE_KEY = SETTINGS_LAST_SECTION_KEY
 export const SETTINGS_SECTION_INTENT_STORAGE_KEY = SETTINGS_SECTION_INTENT_KEY
-export const SETTINGS_SECTION_INTENT_EVENT_NAME = SETTINGS_SECTION_INTENT_EVENT
 
 function isSettingsSectionId(value: string): value is SettingsSectionId {
   return ['general', 'appearance', 'models', 'notifications', 'shortcuts', 'about'].includes(

@@ -242,21 +242,8 @@ export async function todoSummary(sourceType?: string): Promise<{
 }
 
 /** 供测试与运维:统计某来源下 open 条数 */
-export async function countOpenTodos(sourceType: string, sourceRef?: string): Promise<number> {
-  const filters = [eq(workflowTodo.status, 'open'), eq(workflowTodo.sourceType, sourceType)]
-  if (sourceRef) filters.push(eq(workflowTodo.sourceRef, sourceRef))
-  const [row] = await db
-    .select({ c: count() })
-    .from(workflowTodo)
-    .where(and(...filters))
-  return Number(row?.c ?? 0)
-}
 
 /** 内部工具:给 context 里的数字做安全取整(sql 聚合场景用) */
-export function toIntOrNull(v: unknown): number | null {
-  const n = Number(v)
-  return Number.isFinite(n) ? Math.round(n) : null
-}
 
 export { sql }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

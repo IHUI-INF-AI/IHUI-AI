@@ -35,9 +35,9 @@ export * from './constants/index'
  * 唯一真源(Py)在 apps/ai-service/app/core/tunables.py —— 改动真源时必须同步本段,
  * 否则 ai-service 的 tests/test_killer_parity.py 以"漂移即失败"拦截。
  */
-export const MAX_STEPS_PER_RUN = 2000
+
 export const DEFAULT_CHECKPOINT_TTL = 86400
-export const FILE_VERSION_REDIS_TTL = 86400
+
 export const DEFAULT_TRIGGER_RATIO = 0.88
 export const DEFAULT_TARGET_RATIO = 0.6
 /** 实时语音电平表平滑系数(AnalyserNode.smoothingTimeConstant);与压缩比率同值不同义,单独单源。 */
@@ -63,8 +63,6 @@ export const SUPPORTED_PROTOCOL_VERSIONS = [
  * P3-11 同构:压缩质量自证默认值镜像(真源 tunables.py 的 *_DEFAULT 标量;
  * env 解析值随环境变化,parity 断言以默认值为基线)。
  */
-export const AGENT_COMPACTION_QUALITY_THRESHOLD_DEFAULT = 0.5
-export const AGENT_COMPACTION_QUALITY_KEEP_RECENT_BONUS_DEFAULT = 4
 
 /**
  * 旧工具结果回收(reclaim)与压缩有效性守卫的阈值镜像(真源 tunables.py 段 4b)。

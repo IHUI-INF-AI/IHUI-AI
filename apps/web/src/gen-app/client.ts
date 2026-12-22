@@ -91,10 +91,6 @@ export async function listTrashApps(): Promise<{
   return apiOrThrow(`${BASE}/trash`)
 }
 
-export async function purgeTrashApps(): Promise<{ purged: number }> {
-  return apiOrThrow(`${BASE}/trash/purge`, jsonInit('POST'))
-}
-
 /** 编辑态上传文件资产；FormData 交给 fetch 自己生成 boundary。 */
 export async function uploadGenAppAsset(id: string, file: File): Promise<GenAppAsset> {
   const form = new FormData()
@@ -109,15 +105,6 @@ export async function uploadGenAppAsset(id: string, file: File): Promise<GenAppA
 
 export async function planGenApp(prompt: string): Promise<GenAppPlan> {
   return apiOrThrow(`${BASE}/plan`, jsonInit('POST', { prompt }))
-}
-
-export async function createGenApp(input: {
-  name: string
-  spec?: unknown
-  slug?: string
-  shortCode?: string
-}): Promise<GenAppDetail> {
-  return apiOrThrow(`${BASE}`, jsonInit('POST', input))
 }
 
 export async function updateGenApp(
@@ -379,16 +366,6 @@ export async function updatePublicRecord(
   )
 }
 
-export async function listPublicMine(
-  code: string,
-  collectionKey: string,
-  params: { page?: number; pageSize?: number } = {},
-): Promise<GenAppRecordList> {
-  return apiOrThrow(
-    `${PUBLIC_BASE}/${encodeURIComponent(code)}/records/${encodeURIComponent(collectionKey)}/mine${qs(params)}`,
-  )
-}
-
 export async function getSquare(
   params: {
     q?: string
@@ -413,16 +390,6 @@ export async function reportSquareApp(
 ): Promise<{ reportId: string | null }> {
   return apiOrThrow(
     `${SQUARE_BASE}/${encodeURIComponent(appId)}/report`,
-    jsonInit('POST', { reason }),
-  )
-}
-
-export async function takeDownSquareApp(
-  appId: string,
-  reason?: string,
-): Promise<{ listed: boolean }> {
-  return apiOrThrow(
-    `${SQUARE_BASE}/${encodeURIComponent(appId)}/take-down`,
     jsonInit('POST', { reason }),
   )
 }

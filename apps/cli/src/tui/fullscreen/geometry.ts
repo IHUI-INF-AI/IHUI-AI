@@ -81,9 +81,6 @@ export function textWidth(text: string): number {
 }
 
 /** 单个码位(可能是代理对)的宽度。 */
-export function chWidth(ch: string): number {
-  return charWidth(ch)
-}
 
 /** 拼出一行的纯文本(测试与断言用,不含颜色)。 */
 export function lineText(line: FrameLine): string {

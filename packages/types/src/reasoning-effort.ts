@@ -43,9 +43,6 @@ export const REASONING_EFFORT_VALUES = [
 export const REASONING_EFFORT_ORDER: readonly ReasoningEffort[] = REASONING_EFFORT_VALUES
 
 /** 运行时判定:值是否为合法档位(入站参数归一用,不抛错)。 */
-export function isReasoningEffort(value: unknown): value is ReasoningEffort {
-  return typeof value === 'string' && (REASONING_EFFORT_VALUES as readonly string[]).includes(value)
-}
 
 /**
  * "未知不误藏"判定(D130 拍板口径,沿用 apps/web/src/components/chat/model-tier-utils.ts

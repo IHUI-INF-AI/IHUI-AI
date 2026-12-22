@@ -647,7 +647,7 @@ function selectByLeastConnections(items: WeightedItem[]): WeightedItem | null {
  * 记录渠道连接开始(活跃连接数 +1)。
  * 供长连接/流式请求处理器在连接建立时调用。
  */
-function trackConnectionStart(channelId: string): void {
+export function trackConnectionStart(channelId: string): void {
   const current = activeConnectionsMap.get(channelId) ?? 0
   activeConnectionsMap.set(channelId, current + 1)
 }
@@ -657,7 +657,7 @@ function trackConnectionStart(channelId: string): void {
  * 供长连接/流式请求处理器在连接关闭时调用。
  * 必须与 trackConnectionStart 配对调用(建议在 finally 块中调用)。
  */
-function trackConnectionEnd(channelId: string): void {
+export function trackConnectionEnd(channelId: string): void {
   const current = activeConnectionsMap.get(channelId) ?? 0
   if (current <= 1) {
     activeConnectionsMap.delete(channelId)

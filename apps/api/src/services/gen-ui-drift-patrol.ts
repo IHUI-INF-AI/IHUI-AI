@@ -39,7 +39,6 @@ import { logger } from '../utils/logger.js'
 import { getProcessRole } from '../utils/process-role.js'
 
 const DRIFT_PATROL_CONFIG_KEY = 'admin_page_spec_drift_patrol.last'
-export const DRIFT_PATROL_KEY_PREFIX = 'admin_page_spec_drift_patrol.'
 
 const PAGE_SPEC_KEY_PREFIX = 'admin_page_spec.'
 const DEFAULT_INTERVAL_MS = 5 * 60_000

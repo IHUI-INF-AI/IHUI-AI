@@ -47,10 +47,6 @@ export const TYPE_LABEL_KEY: Record<string, string> = {
   custom: 'custom',
 }
 
-export function connectorTypeLabelKey(type: string): string {
-  return TYPE_LABEL_KEY[type] ?? 'custom'
-}
-
 /** 名称转 URL-safe slug(中文等非字母数字压缩成 -,空则空串) */
 export function toSlug(input: string): string {
   return input

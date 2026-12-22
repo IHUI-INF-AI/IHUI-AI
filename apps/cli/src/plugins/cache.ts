@@ -779,7 +779,7 @@ export function authorityTransactionVerdict(
 }
 
 /** 布尔投影(唯一实现 = 上面那条判据);上游同名判据在本仓的对应写法 */
-function authorityContainsTransaction(authority: SwapAuthority, transactionId: string): boolean {
+export function authorityContainsTransaction(authority: SwapAuthority, transactionId: string): boolean {
   return authorityTransactionVerdict(authority, transactionId) === 'committed';
 }
 

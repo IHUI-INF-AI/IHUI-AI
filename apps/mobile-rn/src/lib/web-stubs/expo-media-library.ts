@@ -30,17 +30,17 @@ interface MediaLibraryPermissionResponse {
   status: string
 }
 
-async function requestPermissionsAsync(): Promise<MediaLibraryPermissionResponse> {
+export async function requestPermissionsAsync(): Promise<MediaLibraryPermissionResponse> {
   log.warn('[web-stub] expo-media-library 在 web 平台不可用,权限请求返回拒绝')
   return { granted: false, canAskAgain: false, status: 'denied' }
 }
 
-async function createAssetAsync(_uri: string): Promise<Asset | null> {
+export async function createAssetAsync(_uri: string): Promise<Asset | null> {
   log.warn('[web-stub] expo-media-library 在 web 平台不可用,createAssetAsync 返回 null')
   return null
 }
 
-async function saveToLibraryAsync(_localUri: string): Promise<void> {
+export async function saveToLibraryAsync(_localUri: string): Promise<void> {
   log.warn('[web-stub] expo-media-library 在 web 平台不可用,saveToLibraryAsync 静默跳过')
 }
 

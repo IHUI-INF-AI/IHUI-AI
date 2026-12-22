@@ -444,7 +444,7 @@ export async function findExamRecordById(id: string): Promise<ExamRecord | undef
 /**
  * 管理员查询全站答题记录(分页,支持搜索)。
  */
-async function findAdminExamRecords(opts: {
+export async function findAdminExamRecords(opts: {
   page: number
   pageSize: number
   search?: string

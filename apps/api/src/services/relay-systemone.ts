@@ -98,14 +98,6 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /** 请求体是 System One 原生形状：`state` + `questions` 对象映射。 */
-export function isSystemOneShapeRequest(raw: unknown): boolean {
-  return (
-    isPlainObject(raw) &&
-    raw.state !== undefined &&
-    raw.state !== null &&
-    isPlainObject(raw.questions)
-  )
-}
 
 /** 请求体是 OpenAI Decisions 形状：`input` + `questions` 数组。 */
 export function isOpenAIDecisionsShapeRequest(raw: unknown): boolean {

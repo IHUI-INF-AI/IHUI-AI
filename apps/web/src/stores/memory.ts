@@ -20,8 +20,6 @@ import { createPrefixedClientId } from '@/lib/client-id'
 
 export type MemoryCategory = 'rule' | 'fact' | 'preference' | 'project'
 
-export const MEMORY_CATEGORIES: MemoryCategory[] = ['rule', 'fact', 'preference', 'project']
-
 export interface MemoryEntry {
   id: string
   category: MemoryCategory

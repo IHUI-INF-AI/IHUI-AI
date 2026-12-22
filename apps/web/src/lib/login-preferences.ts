@@ -54,15 +54,6 @@ export function saveLocalLoginPrefs(p: Partial<LoginPreferences>): void {
   }
 }
 
-export function clearLocalLoginPrefs(): void {
-  if (typeof window === 'undefined') return
-  try {
-    localStorage.removeItem(CACHE_KEY)
-  } catch {
-    // 静默失败
-  }
-}
-
 /* ========== 后端读写 ========== */
 
 export async function fetchLoginPreferences(): Promise<LoginPreferences> {

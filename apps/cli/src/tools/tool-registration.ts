@@ -61,9 +61,6 @@ export function normalizeToolRegistration(registration: ToolRegistration | undef
 }
 
 /** 新工具的唯一声明入口：把三段式挂在 Tool 上，而不是散在调用点。 */
-export function defineTool(tool: Tool, registration: ToolRegistration = {}): Tool {
-  return { ...tool, registration }
-}
 
 /** 由静态审批档生成可审计决策；ask 的真实批复由调用点替换 kind。 */
 export function permissionDecisionForRegistration(input: {

@@ -33,7 +33,7 @@ const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-1' }
 type TabsVariant = 'pill' | 'bar'
 const TabsVariantContext = React.createContext<TabsVariant>('pill')
 
-const Tabs = TabsPrimitive.Root
+export const Tabs = TabsPrimitive.Root
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,

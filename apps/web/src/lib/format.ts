@@ -472,13 +472,6 @@ export function formatZhDateTimeOrRaw(value: unknown): string {
 }
 
 /** 中文月日时分(月/日不补零，24 小时制)；空值或非法值回 empty(默认空串)。 */
-export function formatZhMonthDayTime(value: unknown, options: { empty?: string } = {}): string {
-  return formatDateTimeFields(
-    value,
-    { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
-    { locale: 'zh-CN', hour12: false, empty: options.empty ?? '' },
-  )
-}
 
 /** 运行环境默认语言的两位年月日时分；空值或非法值原样返回输入(无输入回空串)。 */
 export function formatShortLocaleDateTimeOrRaw(value: unknown): string {

@@ -167,10 +167,6 @@ export function cssVarFromTierColor(value: unknown): string | null {
 }
 
 /** 类名档名 → 通道三元组变量名(`primary-foreground` → `--color-primary-foreground-rgb`)。 */
-export function channelVarForTier(colors: ThemeColors | undefined, tier: string): string | null {
-  const varName = cssVarFromTierColor(resolveThemeColor(colors, tier))
-  return varName ? `${varName}${ALPHA_CHANNEL_SUFFIX}` : null
-}
 
 /**
  * 修饰符 → 0..1 的 alpha 数值;认不出返回 null。
@@ -253,17 +249,6 @@ export function buildAlphaUtilities(
 }
 
 /** 登记表期望的通道变量名清单(tokens.css 必须逐条声明,由测试与守门 R6 双向对账)。 */
-export function expectedChannelVars(
-  usage: AlphaUsage = ALPHA_USAGE,
-  colors?: ThemeColors,
-): string[] {
-  const out: string[] = []
-  for (const tier of alphaTiers(usage)) {
-    const varName = cssVarFromTierColor(colors && colors[tier])
-    if (varName) out.push(`${varName}${ALPHA_CHANNEL_SUFFIX}`)
-  }
-  return out.sort()
-}
 
 /** Tailwind 插件本体:只 addUtilities,不加 base/component 层、不改 theme。 */
 const alphaCompatPlugin = (api: {

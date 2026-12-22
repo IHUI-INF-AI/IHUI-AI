@@ -328,7 +328,7 @@ function aesEncrypt(s: string): string {
 }
 
 /** AES-256-GCM 解密(与 aesEncrypt 配对,用于需要还原脱敏数据的场景)。 */
-function aesDecrypt(encrypted: string): string {
+export function aesDecrypt(encrypted: string): string {
   if (!encrypted.startsWith('AES:')) throw new Error('非 AES 加密格式')
   const payload = JSON.parse(encrypted.slice(4)) as EncryptedPayload
   return String(decryptJSON(payload))

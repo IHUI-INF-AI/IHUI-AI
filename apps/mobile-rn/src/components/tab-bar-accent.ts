@@ -61,7 +61,3 @@ export function tabBarAccentFor(tone: TabBarAccentTone, dark: boolean): TabBarAc
   return (dark ? DARK_ACCENTS : LIGHT_ACCENTS)[tone]
 }
 
-export const TAB_BAR_ACCENTS = {
-  light: LIGHT_ACCENTS,
-  dark: DARK_ACCENTS,
-} as const

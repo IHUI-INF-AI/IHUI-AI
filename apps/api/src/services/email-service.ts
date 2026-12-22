@@ -558,20 +558,6 @@ export async function queueWelcomeEmail(
 /**
  * 发送通知邮件(根据通知类型选择模板)。
  */
-export async function sendNotificationEmail(
-  userEmail: string,
-  userName: string,
-  type: string,
-  data: Record<string, unknown>,
-): Promise<void> {
-  const template = getNotificationTemplate(type)
-  if (!template) return
-  await sendEmail({
-    to: userEmail,
-    subject: template.subject,
-    html: template.html(userName, data),
-  })
-}
 
 /**
  * 异步发送通知邮件(入队)。

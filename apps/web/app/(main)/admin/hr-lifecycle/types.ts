@@ -14,7 +14,7 @@ export const PAYOUT_RESOURCE = '/api/hr-payout'
 export const DEPT_RESOURCE = '/api/hr-attendance'
 
 export const HR_VIEW_PERM = 'hr:employee:view'
-export const HR_MANAGE_PERM = 'hr:employee:manage'
+
 export const RECRUIT_PERM = 'hr:recruit:manage'
 
 export { api }
@@ -30,9 +30,9 @@ export function rowsOf(v: unknown): Record<string, unknown>[] {
 }
 
 /** 合同状态机:草稿 → 生效 →(到期/解除/续签) */
-export const CONTRACT_STATUS = ['draft', 'signed', 'expired', 'terminated', 'renewed'] as const
+
 /** 离职状态机 */
-export const RESIGN_STATUS = ['pending', 'approved', 'settled', 'cancelled'] as const
+
 /** 候选人阶段 */
 export const CANDIDATE_STAGES = [
   'new',
@@ -43,7 +43,7 @@ export const CANDIDATE_STAGES = [
   'rejected',
 ] as const
 /** 岗位状态 */
-export const OPENING_STATUS = ['open', 'paused', 'closed', 'filled'] as const
+
 /** 离职原因(与后端 RESIGN_REASONS 同集) */
 export const RESIGN_REASONS = [
   'voluntary',

@@ -123,4 +123,4 @@ export interface UseMasterChatResult {
 }
 
 export const FAIL_TEXT = '总管暂时没接上,稍后再试。'
-export const NET_TEXT = '网络不通,检查一下连接。'
+

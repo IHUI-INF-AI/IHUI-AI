@@ -83,7 +83,6 @@ export const EDIT_RESEND_FIXED_KEYS = [
 type EditResendFixedKey = (typeof EDIT_RESEND_FIXED_KEYS)[number]
 
 /** 部分回退警示键(`ai.pane.editResend.warning.partialRollback`) */
-export const EDIT_RESEND_WARNING_KEY = 'warning.partialRollback'
 
 /** 编辑内容为空哨兵:`error` 取值 —— 编辑文本纯空白时判 `editFailed`,不进入预览 */
 export const EDIT_RESEND_EMPTY_DRAFT = 'emptyDraft'
@@ -339,7 +338,6 @@ interface EditResendComposeResult {
   readonly stoppedAt: EditResendStep | null
   readonly aborted: boolean
 }
-
 
 /**
  * 组合执行编排:编辑 → 预览 → 确认 → 文件与消息同时回退(回退 → 本地同步 → 替换重发)。

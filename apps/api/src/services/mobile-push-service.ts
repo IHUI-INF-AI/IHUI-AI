@@ -183,10 +183,6 @@ let pushRateRedis: Redis | null | undefined
 let pushRateRedisDisabled = false
 
 /** 测试注入：传 null 强制走进程内窗口，避免单测去连真 Redis。 */
-export function setPushRateRedisForTests(client: Redis | null): void {
-  pushRateRedis = client
-  pushRateRedisDisabled = true
-}
 
 function getPushRateRedis(): Redis | null {
   if (pushRateRedisDisabled) return pushRateRedis ?? null

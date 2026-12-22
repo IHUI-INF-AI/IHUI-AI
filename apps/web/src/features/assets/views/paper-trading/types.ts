@@ -225,16 +225,5 @@ export const fmtTime = (iso: string | null | undefined) => {
   return createDateFormatter('zh-CN', 'monthDayTime24', { timeZone: 'Asia/Shanghai' }).format(date)
 }
 
-export const fmtDateRange = (startAt: string | null, endAt: string | null) => {
-  if (!startAt || !endAt) return '等待行情数据'
-  const formatter = createDateFormatter('zh-CN', 'yearMonthDayTime24', {
-    timeZone: 'Asia/Shanghai',
-  })
-  const start = new Date(startAt)
-  const end = new Date(endAt)
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return '等待行情数据'
-  return `${formatter.format(start)} — ${formatter.format(end)}`
-}
-
 export const cleanReason = (reason: string | null | undefined) =>
   (reason || '').replace(/^回放｜/, '')

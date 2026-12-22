@@ -200,7 +200,7 @@ type NextFunction = (err?: Error) => void
  * 使用:
  *   io.use(createWsAuthMiddleware());
  */
-function createWsAuthMiddleware(): (
+export function createWsAuthMiddleware(): (
   socket: SocketLike,
   next: NextFunction,
 ) => Promise<void> {

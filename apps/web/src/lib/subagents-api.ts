@@ -52,10 +52,6 @@ export function fetchQueue(): Promise<{ queue: SubagentQueueEntry[] }> {
   return apiOrThrow('/api/subagents/queue')
 }
 
-export function fetchDispatchStats(id: string): Promise<SubagentDispatchStats> {
-  return apiOrThrow(`/api/subagents/${encodeURIComponent(id)}/stats`)
-}
-
 export function fetchDispatchDag(id: string): Promise<DagDefinition> {
   return apiOrThrow(`/api/subagents/${encodeURIComponent(id)}/dag`)
 }

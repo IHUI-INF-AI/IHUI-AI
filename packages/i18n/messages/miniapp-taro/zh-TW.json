@@ -76,7 +76,8 @@
   },
   "search": {
     "placeholder": "搜尋課程、講師、內容",
-    "empty": "未找到相關內容"
+    "empty": "未找到相關內容",
+    "startTyping": "輸入關鍵字開始搜尋"
   },
   "taskCenter": {
     "title": "任務中心",
@@ -112,7 +113,13 @@
     "more": "更多",
     "discountAmount": "優惠",
     "loadFailed": "載入失敗",
-    "viewDetail": "查看詳情"
+    "viewDetail": "查看詳情",
+    "submitting": "提交中...",
+    "hide": "隱藏",
+    "show": "顯示",
+    "myCreation": "我的創作",
+    "loadMore": "載入更多",
+    "ok": "好的"
   },
   "login": {
     "loginSuccess": "登入成功",
@@ -192,7 +199,10 @@
     "learningProgress": "學習進度",
     "progressLessons": "已學 {completed}/{total} 節",
     "progressEmpty": "還沒有開始學習,去挑一堂課吧",
-    "recommend": "為你推薦"
+    "recommend": "為你推薦",
+    "announcement": {
+      "close": "關閉公告"
+    }
   },
   "course": {
     "teacher": "講師",
@@ -273,7 +283,8 @@
     "lecturer": "講師",
     "startAt": "開始時間",
     "ongoing": "直播中",
-    "upcoming": "即將開播"
+    "upcoming": "即將開播",
+    "startTime": "開始時間"
   },
   "liveHost": {
     "statusIdle": "未開始",
@@ -329,7 +340,10 @@
     "tab": {
       "cancelled": "已取消",
       "refunded": "已退款"
-    }
+    },
+    "searchPlaceholder": "搜尋我的訂單",
+    "pay": "去支付",
+    "noMore": "沒有更多了"
   },
   "wallet": {
     "recharge": {
@@ -352,7 +366,27 @@
     "totalRecharge": "累計儲值",
     "totalWithdraw": "累計提現",
     "withdraw": "提現",
-    "points": "智匯值"
+    "points": "智匯值",
+    "rechargeFail": "充值失敗",
+    "retryRecharge": "重新充值",
+    "contactSupport": "聯系客服",
+    "rechargeSuccess": "充值成功",
+    "loginRequiredHint": "登入後查看資金流水",
+    "overviewTitle": "統一帳戶",
+    "withdrawable": "可提現佣金",
+    "withdrawalPending": "在途提現",
+    "commissionTotal": "累計佣金",
+    "withdrawn": "已提現",
+    "incomeDetail": "收益明細",
+    "flowsTitle": "資金流水",
+    "goLogin": "前往登入",
+    "flowsRetry": "重試",
+    "flowsEmpty": "暫無流水紀錄",
+    "flowsLoadMore": "載入更多",
+    "loading": "加載中...",
+    "flowRemarkEmpty": "無備註",
+    "withdrawAmount": "提現金額",
+    "methodBank": "銀行卡"
   },
   "community": {
     "posts": "貼文",
@@ -392,7 +426,12 @@
   "agent": {
     "title": "智慧體",
     "empty": "暫無智慧體",
-    "uses": "次"
+    "uses": "次",
+    "createTitle": "創建智能體",
+    "fieldName": "名稱",
+    "fieldCategory": "分類",
+    "fieldDescription": "描述",
+    "fieldPrice": "價格"
   },
   "setting": {
     "hint": "提示",
@@ -1115,15 +1154,16 @@
     }
   },
   "coursePlanet": {
-    "title": "課程星球",
-    "course": "課程",
-    "empty": "暫無內容",
-    "loadFailed": "載入失敗",
-    "teacher": "講師",
+    "tabAll": "全部",
+    "tabFree": "免費",
+    "tabPaid": "付費",
     "free": "免費",
-    "studentsUnit": "人學習",
-    "loadingMore": "載入中…",
-    "featured": "精選推薦"
+    "title": "課程星球",
+    "retry": "重試",
+    "hot": "熱門課程",
+    "beginner": "新手推薦",
+    "selected": "精選課程",
+    "empty": "暫無課程"
   },
   "following": {
     "cancel": "取消關注",
@@ -1178,6 +1218,9 @@
       "rulesTitle": "考試規則",
       "totalScore": "總分",
       "totalScoreValue": "{n} 分"
+    },
+    "wrongQuestions": {
+      "colTime": "添加時間"
     }
   },
   "favorites": {
@@ -1290,7 +1333,18 @@
     "pending": "待結算",
     "withdrawMin": "滿 ¥{amount} 方可提現",
     "products": "分銷商品",
-    "sales": "已售 {count} 件"
+    "sales": "已售 {count} 件",
+    "title": "分銷中心",
+    "withdrawBtn": "申請提現",
+    "commission": "佣金",
+    "teamTitle": "我的團隊",
+    "colJoinedAt": "加入時間",
+    "colLevel": "等級",
+    "treeTitle": "分銷層級樹",
+    "treeLevelLabel": "第 {level} 層",
+    "treeLoadFailed": "層級樹載入失敗",
+    "treeRetry": "重試",
+    "treeCollapseHint": "點擊節點查看詳情"
   },
   "about": {
     "ctaDesc": "注冊即得 1000 智匯值,全模型免費試用,無需信用卡。",
@@ -1516,7 +1570,8 @@
     "apiSettings": {
       "savedTip": "儲存成功",
       "title": "API 設定"
-    }
+    },
+    "marketingTitle": "官網欄目"
   },
   "businessCardEditor": {
     "title": "我的名片",
@@ -1694,11 +1749,21 @@
       "editBtn": "設定",
       "noMore": "沒有更多了"
     },
-    "becomeDeveloper": "成為開發者"
+    "becomeDeveloper": "成為開發者",
+    "settings": {
+      "infoName": "名稱",
+      "infoTitle": "開發者信息"
+    }
   },
   "modelPlaza": {
     "title": "模型廣場",
-    "tabImage": "圖像"
+    "tabImage": "圖像",
+    "allProviders": "全部廠商",
+    "searchPlaceholder": "搜尋模型名稱或簡介",
+    "allTotal": "共 {count} 個模型",
+    "emptySearch": "沒有符合「{query}」的模型",
+    "emptySearchHint": "換個關鍵詞,或清除搜尋查看目前供應商全部模型",
+    "clearSearch": "清除搜尋"
   },
   "news": {
     "search": "搜尋資訊",
@@ -1725,7 +1790,9 @@
     "categorySubtitle": "最新動態與公告",
     "categoryTotal": "共 {total} 篇",
     "categoryPublishedAt": "發佈於 {date}",
-    "categoryViewCount": "{count} 次瀏覽"
+    "categoryViewCount": "{count} 次瀏覽",
+    "prev": "上一頁",
+    "next": "下一頁"
   },
   "plaza": {
     "setNeed": {
@@ -1808,13 +1875,27 @@
   "aiSkill": {
     "title": "AI 技能",
     "retry": "重試",
-    "empty": "暫無技能"
+    "empty": "暫無技能",
+    "importing": "匯入中...",
+    "importButton": "匯入"
   },
   "aiSkillDetail": {
     "retry": "重試",
     "prompt": "Prompt 模板",
     "noPrompt": "無模板",
-    "source": "來源"
+    "source": "來源",
+    "exporting": "匯出中...",
+    "export": "匯出",
+    "invokeVariables": "變數",
+    "invokeRequired": "請填寫必填變數",
+    "invoking": "執行中...",
+    "invoke": "執行",
+    "invokeResult": "執行結果",
+    "rateTitle": "評分",
+    "ratingSubmitted": "評分已提交",
+    "commentPlaceholder": "寫下你的評價（選填）",
+    "rateSubmit": "提交評分",
+    "ratingLoginHint": "登入後可評分"
   },
   "ranking": {
     "empty": "暫無排名資料",
@@ -1871,7 +1952,8 @@
     "sendCodeFailed": "驗證碼發送失敗,請重試",
     "registering": "註冊中...",
     "confirmPassword": "確認密碼",
-    "confirmPasswordPlaceholder": "請再次輸入密碼"
+    "confirmPasswordPlaceholder": "請再次輸入密碼",
+    "sendCode": "發送驗證碼"
   },
   "message": {
     "tabs": {
@@ -2064,7 +2146,8 @@
     "record": "學習記錄"
   },
   "subscriptions": {
-    "empty": "暫無訂閱"
+    "empty": "暫無訂閱",
+    "title": "我的訂閱"
   },
   "teacher": {
     "list": {
@@ -2238,7 +2321,15 @@
       "nicknamePlaceholder": "請輸入使用者名稱",
       "other": "其他",
       "phone": "手機號碼",
-      "security": "安全設定"
+      "security": "安全設定",
+      "oldPhone": "當前手機號",
+      "oldCode": "舊手機號驗證碼",
+      "codePlaceholder": "請輸入 6 位驗證碼",
+      "resend": "{seconds}s 後重試",
+      "sendOldCode": "獲取舊驗證碼",
+      "newPhonePlaceholder": "請輸入新手機號",
+      "sendNewCode": "獲取新驗證碼",
+      "confirmChange": "確認修改"
     },
     "member": "會員",
     "operator": "操盤手",
@@ -2253,7 +2344,13 @@
       "code": "驗證碼",
       "sendCode": "發送驗證碼"
     },
-    "bindPhone": "綁定手機"
+    "bindPhone": "綁定手機",
+    "realname": {
+      "form": {
+        "idCard": "身分證號",
+        "idCardPlaceholder": "請輸入身分證號"
+      }
+    }
   },
   "vipScreen": {
     "qr": {
@@ -2290,7 +2387,28 @@
       "traderDesc": "操盤手是平臺認證的專業市場分析角色,享有專屬數據工具與一對一指導服務。",
       "privateAdvisoryDesc": "私董會是平臺最高端會員圈層,匯聚行業大咖,享有一對一顧問與閉門沙龍參與權。",
       "matrixBenefit": "權益",
-      "matrixDesc": "1元=1點成長值,升級會員享受更高權益。全部課程/算力/自動化智慧體/知識庫/定製服務等,持續增加功能。"
+      "matrixDesc": "1元=1點成長值,升級會員享受更高權益。全部課程/算力/自動化智慧體/知識庫/定製服務等,持續增加功能。",
+      "matrixDailyChats": "每日對話次數",
+      "matrixModelAccess": "模型存取",
+      "matrixExclusiveService": "專屬客服",
+      "matrixCourseDiscount": "課程折扣(折)",
+      "matrixAgentCount": "智慧體數量",
+      "matrixPrice": "價格",
+      "matrixBasic": "基礎",
+      "matrixAdvanced": "進階",
+      "matrixAll": "全部",
+      "matrixNone": "無",
+      "matrixFree": "免費",
+      "traderBenefit1": "專屬市場數據分析工具",
+      "traderBenefit2": "一對一專業指導服務",
+      "traderBenefit3": "即時行情預警推送",
+      "traderBenefit4": "操盤策略專屬課程",
+      "traderBenefit5": "優先參與平臺活動",
+      "privateBenefit1": "一對一專屬顧問",
+      "privateBenefit2": "閉門沙龍參與權",
+      "privateBenefit3": "行業大咖私密交流",
+      "privateBenefit4": "高端資源對接",
+      "privateBenefit5": "客製化解決方案"
     },
     "upgrade": {
       "bannerTitle": "升級VIP會員",
@@ -2377,7 +2495,14 @@
     "permanentOnce": "一次購買，永久有效",
     "benefitsCount": "{count} 項專屬權益",
     "purchase": "開通會員",
-    "title": "會員中心"
+    "title": "會員中心",
+    "enterprise": {
+      "title": "企業版 · 團隊／席位方案",
+      "desc": "免費企業診斷（30 分鐘線上）｜私有知識庫 + 專屬交付",
+      "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
+      "action": "瞭解企業方案"
+    },
+    "balancePay": "餘額支付"
   },
   "learnDevelop": {
     "title": "學習發展",
@@ -2423,7 +2548,11 @@
     "contentPlaceholder": "請輸入回饋詳情",
     "submit": "提交回饋",
     "type": "類型",
-    "success": "提交成功"
+    "success": "提交成功",
+    "imagePickFailed": "圖片選擇失敗,請重試",
+    "field_contact": "聯絡方式",
+    "imagesLabel": "請在此上傳你所遇到問題的截圖（最多9張）",
+    "pickImages": "選擇圖片"
   },
   "comment": {
     "loading": "載入中...",
@@ -2523,7 +2652,8 @@
     "voiceHint": "長按說話",
     "addFile": "新增附件",
     "document": "文件",
-    "video": "影片"
+    "video": "影片",
+    "compactButton": "壓縮上下文"
   },
   "toolbar": {
     "ai": "AI對話"
@@ -2604,7 +2734,28 @@
     },
     "questionNoSession": "無法定位會話，此題無法作答",
     "questionFailed": "提交失敗，請重試",
-    "hookFailureTitle": "Hook 執行失敗:{name}"
+    "hookFailureTitle": "Hook 執行失敗:{name}",
+    "voice": "語音",
+    "connectorAuth": {
+      "connected": "已連接",
+      "declined": "已拒絕連接 {connectorName}。本次對話不受影響。",
+      "title": "連接到 {connectorName}",
+      "connecting": "連接中…",
+      "connect": "連接",
+      "reconnect": "重新連接 {connectorName}",
+      "decline": "暫不",
+      "moreInfo": "更多資訊"
+    },
+    "contextUsage": {
+      "segSystemPrompt": "系統提示（整段）",
+      "unnamedItem": "未命名條目",
+      "resultSuffix": "結果",
+      "title": "上下文使用情況",
+      "unobservedServerOnly": "該部分在服務端裝配，本端取不到確切用量",
+      "unobservedNotSupplied": "本輪未下發該系統段",
+      "detailsTruncated": "另有 {count} 條未展開",
+      "residualLabel": "未歸類開銷"
+    }
   },
   "tabBar": {
     "market": "AI應用",
@@ -2805,7 +2956,8 @@
     "contentPlaceholder": "詳細描述你的問題",
     "tagsLabel": "標籤",
     "tagsPlaceholder": "多個標籤用逗號分隔",
-    "submit": "發布"
+    "submit": "發布",
+    "titleLabel": "標題"
   },
   "liveCalendar": {
     "d1": "立即觀看",
@@ -2820,7 +2972,12 @@
     "subtitle": "選擇訂單,提交退款申請",
     "retry": "重試",
     "empty": "暫無可退款的訂單",
-    "reasonPlaceholder": "請填寫退款原因"
+    "reasonPlaceholder": "請填寫退款原因",
+    "title": "申請退款",
+    "orderNo": "訂單號",
+    "reasonLabel": "退款原因",
+    "submit": "提交申請",
+    "applyRefund": "申請退款"
   },
   "settingTheme": {
     "d1": "根據系統設定自動切換淺色或深色",
@@ -3176,7 +3333,9 @@
     "logout": "登出",
     "myFavorites": "我的收藏",
     "myOrders": "我的訂單",
-    "editProfile": "編輯資料"
+    "editProfile": "編輯資料",
+    "avatarA11y": "個人頭像",
+    "clickRetry": "點擊重試"
   },
   "VoiceInput": {
     "p1": "錄音啟動失敗"
@@ -3288,7 +3447,11 @@
     "uid": "帳號識別",
     "checkinSuccess": "簽到成功",
     "adding": "新增中…",
-    "summary": "共 {total} 個帳號 · 已啟用 {enabled}"
+    "summary": "共 {total} 個帳號 · 已啟用 {enabled}",
+    "backToCheckin": "返回簽到助手",
+    "askAi": "問 AI",
+    "add": "新增帳號",
+    "calls": "呼叫次數"
   },
   "checkinAssistant": {
     "title": "簽到助手",
@@ -3392,7 +3555,9 @@
     "verifying": "正在驗證…",
     "verifySuccess": "驗證通過",
     "verifyFailed": "驗證未通過",
-    "doneDesc": "服務商已建立，金鑰可立即用於呼叫模型（平臺不收手續費）"
+    "doneDesc": "服務商已建立，金鑰可立即用於呼叫模型（平臺不收手續費）",
+    "verifyIdle": "待驗證",
+    "doneTitle": "配置完成"
   },
   "eduParent": {
     "title": "家長端",
@@ -3507,7 +3672,8 @@
     "empty": "暫無連接器",
     "items": "文件數",
     "enable": "啟用",
-    "disable": "停用"
+    "disable": "停用",
+    "lastSyncAt": "最近同步"
   },
   "mcpStore": {
     "title": "MCP 商店",
@@ -3524,7 +3690,8 @@
   "agentChat": {
     "empty": "暫無訊息,發送第一則訊息開始對話吧",
     "placeholder": "輸入訊息...",
-    "send": "傳送"
+    "send": "傳送",
+    "stop": "停止"
   },
   "agentCreate": {
     "namePlaceholder": "幫智能體取個名字",
@@ -3535,7 +3702,9 @@
     "isPublic": "是否公開",
     "public": "公開",
     "private": "私有",
-    "submit": "建立"
+    "submit": "建立",
+    "fieldModel": "模型",
+    "modelDefault": "跟隨預設模型"
   },
   "agentMarket": {
     "empty": "暫無智慧體",
@@ -3544,7 +3713,8 @@
     "paid": "付費",
     "searchPlaceholder": "搜尋智慧體",
     "title": "智慧體市場",
-    "uses": "使用次數"
+    "uses": "使用次數",
+    "listTitle": "全部智慧體"
   },
   "agentReviewList": {
     "author": "作者",
@@ -3557,14 +3727,20 @@
     "model": "模型",
     "temperature": "溫度",
     "enabled": "啟用",
-    "save": "儲存"
+    "save": "儲存",
+    "loadFailed": "載入設定失敗"
   },
   "agentStat": {
     "title": "智能體統計",
     "conversations": "對話數",
     "messages": "訊息數",
     "tokens": "Token 消耗",
-    "avgRating": "平均評分"
+    "avgRating": "平均評分",
+    "totalAgents": "智能體總數",
+    "totalUsers": "創作者數",
+    "totalCalls": "呼叫次數",
+    "publishedCount": "已發布數",
+    "pendingCount": "待審核數"
   },
   "aiMultimodal": {
     "clear": "清空",
@@ -3606,7 +3782,8 @@
     "noResult": "暫無執行結果",
     "rrule": "排程規則",
     "timezone": "時區",
-    "schedule": "觸發方式"
+    "schedule": "觸發方式",
+    "lastRunAt": "上次執行"
   },
   "bankCard": {
     "title": "銀行卡",
@@ -3678,7 +3855,15 @@
     "status": {
       "expired": "已過期"
     },
-    "title": "我的證書"
+    "title": "我的證書",
+    "detail": {
+      "statusValid": "有效",
+      "statusRevoked": "已撤銷",
+      "issueDate": "頒發日期"
+    },
+    "download": {
+      "noCertificates": "暫無證書"
+    }
   },
   "circleChat": {
     "empty": "暫無訊息",
@@ -3866,7 +4051,14 @@
     "tableOfContents": "目錄",
     "updatedAt": "更新時間",
     "viewCount": "{count} 次瀏覽",
-    "allCategories": "全部"
+    "allCategories": "全部",
+    "selectionDone": "完成",
+    "selectionStart": "選擇",
+    "selectionClearAll": "取消全選",
+    "selectionAll": "全選",
+    "selectionCount": "已選 {count} 項",
+    "batchDelete": "批次刪除",
+    "batchDeleting": "刪除中..."
   },
   "knowledgeCreate": {
     "title": "新建文件",
@@ -3930,7 +4122,16 @@
     "categoryPlaceholder": "分類(如 UI 偏好)",
     "typeLabel": "類型",
     "scopeLabel": "作用域",
-    "save": "儲存"
+    "save": "儲存",
+    "longTerm": {
+      "upgrade": "標為重要",
+      "empty": "暫無長期記憶",
+      "emptyHint": "AI 會自動從對話裡抽取值得記住的事，抽取後會保存在這裡"
+    },
+    "tab": {
+      "interactive": "互動記憶",
+      "longterm": "長期記憶"
+    }
   },
   "messageChat": {
     "empty": "暫無訊息",
@@ -3997,7 +4198,8 @@
       "order": "訂單",
       "social": "互動",
       "system": "系統"
-    }
+    },
+    "unreadOnly": "只看未讀"
   },
   "orderLog": {
     "title": "訂單動態",
@@ -4051,14 +4253,24 @@
       "notSignedIn": "今日未簽到",
       "todayReward": "今日獎勵",
       "signInBtn": "立即簽到",
-      "signing": "簽到中..."
+      "signing": "簽到中...",
+      "consecutiveDays": "已連續簽到 {days} 天",
+      "history": "簽到歷史",
+      "historyLoadFailed": "簽到歷史載入失敗",
+      "empty": "暫無簽到記錄",
+      "historyConsecutive": "連續 {days} 天"
     },
     "ruleLink": "智匯值規則",
     "txTitle": "智匯值流水",
     "empty": "尚無智匯值紀錄",
     "loadFailed": "智匯值載入失敗",
     "balance": "餘額",
-    "loadMore": "載入更多"
+    "loadMore": "載入更多",
+    "levelLabel": "等級",
+    "dailyCreditHint": "每日贈送 {granted} 智匯值，今日剩餘 {remaining}；今晚 24:00 失效，還剩 {hours} 小時 {minutes} 分鐘",
+    "tasks": {
+      "title": "任務中心"
+    }
   },
   "profileEdit": {
     "avatarTip": "點擊更換頭像",
@@ -4103,7 +4315,9 @@
     "from": "來自:{name}",
     "generating": "二維碼生成中",
     "savedAlbum": "已保存到相冊",
-    "saveFailed": "保存失敗"
+    "saveFailed": "保存失敗",
+    "inviteCode": "邀請碼",
+    "copyCode": "複製邀請碼"
   },
   "realNameAuth": {
     "title": "實名認證",
@@ -4130,7 +4344,9 @@
     "desc": "綁定推薦人後,雙方皆可獲得獎勵",
     "codeLabel": "推薦碼",
     "codePlaceholder": "請輸入推薦碼",
-    "submitting": "綁定中..."
+    "submitting": "綁定中...",
+    "noReferrer": "暫未綁定推薦人",
+    "bindBtn": "綁定"
   },
   "refundDetail": {
     "amount": "退款金額",
@@ -4160,7 +4376,9 @@
     "invoking": "生成中…",
     "duration": "耗時 {{ms}} ms",
     "share": "分享",
-    "empty": "暫無生成/發布記錄"
+    "empty": "暫無生成/發布記錄",
+    "tabSkills": "技能",
+    "tabRecords": "記錄"
   },
   "spec": {
     "empty": "暫無模板",
@@ -4430,7 +4648,10 @@
     "empty": "暫無工作流"
   },
   "menu": {
-    "sectionDiscover": "發現"
+    "sectionDiscover": "發現",
+    "about": "關於我們",
+    "settings": "設定",
+    "messageCenter": "訊息"
   },
   "agentScreen": {
     "title": "智慧體",
@@ -4627,7 +4848,10 @@
     "emptyTitle": "尚無計劃",
     "emptyDesc": "建立你的第一個目標驅動計劃",
     "filterEmptyTitle": "沒有符合條件的計劃",
-    "filterEmptyDesc": "換一個篩選條件試試"
+    "filterEmptyDesc": "換一個篩選條件試試",
+    "compareFrom": "對比起點",
+    "compareTo": "對比終點",
+    "compareSameVersion": "兩端選擇同一輪，請選擇不同版本"
   },
   "myCommentsPage": {
     "title": "我的評論",
@@ -4658,7 +4882,10 @@
     "avgScore": "平均分",
     "certificates": "證書統計",
     "totalCerts": "證書總數",
-    "quickLinks": "快捷入口"
+    "quickLinks": "快捷入口",
+    "prev": "上一頁",
+    "pageInfo": "第 {page} / {total} 頁",
+    "next": "下一頁"
   },
   "myLessonsPage": {
     "title": "我的課程",
@@ -4892,7 +5119,8 @@
     "statusPartial": "部分成功",
     "statusRunning": "執行中",
     "statusPending": "待處理",
-    "statusSkipped": "跳過"
+    "statusSkipped": "跳過",
+    "statsRate": "成功率"
   },
   "legal": {
     "title": "法律信息",
@@ -4990,7 +5218,8 @@
     "avgScoreStat": "平均分 {score}",
     "scoreRateStat": "得分率 {percentage}%",
     "examCountStat": "{count} 次考試",
-    "title": "成績趨勢"
+    "title": "成績趨勢",
+    "subtitleAnon": "學生成績趨勢與薄弱環節"
   },
   "eduTeacherStudyPlan": {
     "termLabel": "學期",
@@ -5084,7 +5313,30 @@
     "count": "共 {count} 個技能",
     "pageIndicator": "第 {page}/{total} 頁",
     "title": "自進化技能市場",
-    "subtitle": "瀏覽與安裝社區技能"
+    "subtitle": "瀏覽與安裝社區技能",
+    "myPurchases": "我的購買",
+    "refundPending": "審核中",
+    "refundApproved": "已退款",
+    "refundRejected": "已駁回",
+    "refundCancelled": "已取消",
+    "myPurchasesTitle": "我的購買",
+    "purchaseCount": "共 {count} 筆",
+    "myPurchasesEmpty": "還沒有購買記錄",
+    "myPurchasesEmptyHint": "去技能市場挑一個順手的技能吧",
+    "purchaseStatusRefunded": "已退款",
+    "purchaseStatusPaid": "已購買",
+    "price": "價格",
+    "purchasedAt": "購買時間",
+    "refundAmount": "退款金額",
+    "refundRequest": "退款申請",
+    "reviewNote": "審核說明",
+    "refundReasonPlaceholder": "請說明退款原因（至少 5 個字）",
+    "refundReasonHint": "提交後由營運審核，通過後原路退款",
+    "cancel": "取消",
+    "submitting": "提交中...",
+    "submitRefund": "提交申請",
+    "requestAgain": "重新申請",
+    "requestRefund": "申請退款"
   },
   "scanLogin": {
     "menuTitle": "掃一掃",
@@ -5154,7 +5406,10 @@
     "unarchive": "取消封存",
     "archived": "已封存",
     "showArchived": "顯示已封存",
-    "empty": "暫無筆記"
+    "empty": "暫無筆記",
+    "titlePlaceholder": "標題",
+    "contentPlaceholder": "內文",
+    "groupPlaceholder": "分組(可選)"
   },
   "cloudRuns": {
     "title": "雲託管 Agent 運行",
@@ -5397,7 +5652,13 @@
     "accountDeletionConsequence4": "已綁定的手機號與信箱將被解綁，無法再用該帳號登入",
     "accountDeletionConsequence5": "正在生效的會員、課程等權益將立即終止且不退費",
     "accountDeletionConsequence6": "註銷後同一手機號可重新註冊，但歷史資料無法找回",
-    "accountDeletionConsequence7": "存在未結清交易或違規記錄的帳號，申請可能被拒"
+    "accountDeletionConsequence7": "存在未結清交易或違規記錄的帳號，申請可能被拒",
+    "accountDeletionSendCode": "發送驗證碼",
+    "accountDeletionConfirmLabel": "確認注銷",
+    "accountDeletionConfirmTitle": "確認注銷",
+    "aiAnswerLanguage": "AI 回答語言",
+    "aiAnswerLanguageAuto": "自動（跟隨介面語言）",
+    "usageRules": "使用規範"
   },
   "liveList": {
     "subtitle": "精彩直播,不見不散",
@@ -5586,7 +5847,9 @@
     "title": "會員對比"
   },
   "coupon": {
-    "useHint": "請前往商品頁使用"
+    "useHint": "請前往商品頁使用",
+    "use": "立即使用",
+    "couponCenter": "領券中心"
   },
   "eduChildBills": {
     "arrears": "欠費",
@@ -5631,23 +5894,34 @@
     "batchUnarchive": "取消封存",
     "batchDelete": "刪除",
     "cancelSelection": "取消選擇",
-    "claimFree": "領取免費資料"
+    "claimFree": "領取免費資料",
+    "history": "歷史對話",
+    "newChat": "新建任務",
+    "noHistory": "暫無歷史對話",
+    "collected": "已收藏",
+    "collect": "收藏",
+    "delete": "刪除",
+    "handoffToDevice": "跨裝置繼續"
   },
   "career": {
     "exportingReport": "匯出中...",
     "exportEmptyHint": "產生報告後可匯出"
   },
   "activities": {
-    "join": "立即參與"
+    "join": "立即參與",
+    "notFound": "活動不存在或已下線",
+    "cancelJoin": "取消報名"
   },
   "chatSettingsPage": {
     "model": "模型"
   },
   "eduProgressPage": {
-    "weeklyHours": "本週學習時長"
+    "weeklyHours": "本週學習時長",
+    "noData": "暫無數據"
   },
   "learn": {
-    "signedUp": "已報名"
+    "signedUp": "已報名",
+    "signUp": "立即報名"
   },
   "learnMapPage": {
     "completed": "已完成",
@@ -5657,7 +5931,8 @@
     "cancelSubscription": "取消訂閱"
   },
   "student": {
-    "myCertsTitle": "我的證書"
+    "myCertsTitle": "我的證書",
+    "wrongBookTitle": "錯題本"
   },
   "edu": {
     "qa": {
@@ -5720,7 +5995,27 @@
   },
   "eduAi": {
     "groups": {
-      "title": "我的群組"
+      "title": "我的群組",
+      "groupNameRequired": "請輸入群組名稱",
+      "error": "操作失敗，請重試",
+      "deleteTitle": "刪除群組",
+      "confirmDelete": "確定刪除這個群組嗎？刪除後無法復原。",
+      "createGroup": "建立群組",
+      "groupName": "群組名稱",
+      "description": "群組描述（選填）",
+      "edit": "編輯",
+      "save": "儲存",
+      "allGroups": "全部群組",
+      "empty": "尚無群組",
+      "custom": "自訂",
+      "members": "成員",
+      "createdAt": "建立時間",
+      "owner": "群組長",
+      "membersUnavailable": "成員資訊暫不可用",
+      "userId": "使用者 ID",
+      "addMember": "新增成員",
+      "memberList": "成員列表",
+      "delete": "刪除"
     }
   },
   "sag2Lexical": {
@@ -5904,7 +6199,10 @@
     "deleteFail": "刪除失敗",
     "unfavoriteFail": "取消收藏失敗",
     "shareLinkCopied": "分享連結已複製",
-    "shareFail": "分享失敗"
+    "shareFail": "分享失敗",
+    "screenTitle": "名片管理",
+    "aiAskCreate": "我還沒有名片，幫我看看怎麼建立一張名片並分享出去",
+    "aiAskFavorite": "我還沒有收藏任何名片，幫我看看名片收藏怎麼用、去哪裡發現值得收藏的名片"
   },
   "sourceWeb": "Web",
   "sourceApp": "手機",
@@ -7356,5 +7654,325 @@
     "categoriesTitle": "課程分類",
     "recommendedTitle": "推薦課程",
     "emptyRecommended": "暫無推薦"
+  },
+  "referralCenter": {
+    "title": "推廣中心",
+    "emptyData": "暫時取不到推廣資料，請稍後再試",
+    "myCode": "我的推廣碼",
+    "copy": "複製",
+    "ruleDesc": "把推廣碼發給朋友，對方下單時填寫即可建立推廣關係。訂閱抽成百分之十五、智匯值包百分之十、服務類百分之二十，只在對方的首筆付費訂單上結算。",
+    "pending": "待結算",
+    "settled": "已結算",
+    "reversed": "已沖銷",
+    "countUnit": "{count} 筆",
+    "commissionDetails": "佣金明細",
+    "emptyCommissions": "還沒有佣金記錄，先把推廣碼發出去",
+    "aiPrompt": "我的推廣中心還沒有佣金記錄，幫我看下怎麼把推廣碼發出去、第一筆分成怎麼結算",
+    "aiLabel": "問 AI",
+    "deal": "{amount} 成交",
+    "loadFailed": "取不到推廣資料，請稍後再試",
+    "networkError": "網路異常，請稍後再試"
+  },
+  "activity": {
+    "joining": "提交中…"
+  },
+  "agentReviewDetail": {
+    "title": "評價詳情",
+    "empty": "評價不存在或已刪除",
+    "author": "作者"
+  },
+  "apiKeys": {
+    "nameRequired": "請輸入金鑰名稱",
+    "rotateTitle": "輪換金鑰",
+    "rotateConfirm": "確定要輪換「{name}」嗎？舊金鑰將立即失效。",
+    "deleteTitle": "刪除金鑰",
+    "deleteConfirm": "確定要刪除「{name}」嗎？刪除後使用該金鑰的應用程式將立即失效。",
+    "usageFailed": "用量查詢失敗",
+    "rotateSecretTitle": "金鑰已輪換",
+    "secretTitle": "金鑰已建立",
+    "secretHint": "請立即複製並儲存，該金鑰只會顯示這一次。",
+    "copySecret": "複製",
+    "secretDone": "我已儲存",
+    "createTitle": "建立金鑰",
+    "nameLabel": "名稱",
+    "namePlaceholder": "例如：正式環境",
+    "permissionsLabel": "權限",
+    "createButton": "建立",
+    "listTitle": "我的金鑰",
+    "retry": "重試",
+    "emptyTitle": "尚無 API 金鑰",
+    "emptyHint": "建立後即可在第三方應用程式中使用",
+    "statusActive": "啟用",
+    "statusRevoked": "已撤銷",
+    "createdAt": "建立時間",
+    "lastUsedAt": "最後使用",
+    "lastUsedNever": "從未使用",
+    "usage": "用量",
+    "rotate": "輪換",
+    "delete": "刪除",
+    "usageLoading": "正在查詢用量...",
+    "topEndpoints": "常用端點",
+    "noTopEndpoints": "尚無端點紀錄"
+  },
+  "artifacts": {
+    "justNow": "剛剛",
+    "secondsAgo": "{n} 秒前",
+    "minutesAgo": "{n} 分鐘前",
+    "hoursAgo": "{n} 小時前",
+    "daysAgo": "{n} 天前",
+    "title": "產物中心",
+    "viewSession": "查看工作階段",
+    "download": "下載",
+    "preview": "預覽",
+    "desc": "瀏覽並管理已產出的產物",
+    "loading": "載入中",
+    "empty": "暫無產物",
+    "countSummary": "已載入 {loaded}/{total}",
+    "refresh": "重新整理"
+  },
+  "bab": {
+    "modelConfig": "模型配置",
+    "enlarge": "放大",
+    "camera": "相機"
+  },
+  "chatAlert": {
+    "compaction": {
+      "title": "上下文已自動壓縮",
+      "message": "{before} → {after}(移除 {removed} 條歷史)"
+    }
+  },
+  "voice": {
+    "holdToTalk": "按住說話"
+  },
+  "company": {
+    "capabilities": "全公司能力庫",
+    "allDepartments": "全部部門",
+    "searchPlaceholder": "搜能力、摘要、頁面名或路徑",
+    "emptyTitle": "沒有符合的能力",
+    "emptyHint": "換個關鍵詞，或清空部門篩選再試一次。",
+    "resetFilters": "清空篩選",
+    "viewDepartment": "查看部門能力與頁面",
+    "capabilityCount": "{n} 項",
+    "openInBrowser": "開啟頁面",
+    "otherPages": "另有 {n} 個頁面，點開查看",
+    "footnote": "共 {n} 項能力，按部門歸口；點能力看它保留的頁面，頁面全部在 App 內原生開啟。",
+    "department": "部門",
+    "notFoundTitle": "找不到這個部門",
+    "notFoundHint": "這個部門的編號可能已變更，回公司目錄重選一個。",
+    "backToHub": "返回部門目錄",
+    "lead": "負責人：",
+    "capabilitiesUnit": "項能力",
+    "pagesUnit": "個頁面",
+    "allPages": "全部頁面 {n}",
+    "departmentFootnote": "能力卡與頁面清單都在 App 內原生開啟；所有頁面都在，不會因為螢幕小就消失。"
+  },
+  "comparePage": {
+    "supported": "支援",
+    "unsupported": "不支援",
+    "title": "產品對比",
+    "covered": "{count}/{total} 項覆蓋",
+    "competitorStatLimited": "{count}/{total} 項完全支援 + {limited} 項有限",
+    "competitorStat": "{count}/{total} 項完全支援",
+    "footnote": "對比資訊依據各產品公開資料整理（2026-12），具體能力、價格與條款以官方最新說明為準。",
+    "verdict": "結論",
+    "pickOther": "查看其他對比",
+    "intro": "與其他 AI 平臺逐維度對比，全部依據公開資料整理（2026-12）。"
+  },
+  "eduMarking": {
+    "title": "AI 作業批改",
+    "subject": "學科",
+    "subjectPlaceholder": "如:數學",
+    "maxScore": "滿分",
+    "photoHint": "點下方「+」拍照或從相簿選圖,最多 6 張;分數由 AI 產生,不支援手動打分",
+    "failed": "批改失敗",
+    "noComment": "這次沒有留下總評語",
+    "modelUsed": "批改模型",
+    "modelAuto": "自動",
+    "modelFallback": "所選模型不可用,已自動切換",
+    "itemsTitle": "逐題批改",
+    "itemIndex": "第",
+    "scoreUnit": "分",
+    "itemStudent": "學生作答",
+    "itemCorrect": "參考答案",
+    "itemErrorType": "錯因",
+    "strengths": "優點",
+    "weaknesses": "不足",
+    "suggestions": "改進建議",
+    "emptyHint": "拍照後點傳送,AI 會把分數、評語和逐題解析一起給你",
+    "tipOne": "盡量拍全整頁、光線均勻、字跡不反光",
+    "tipTwo": "多頁作業按順序拍,AI 會自動合併同一題號"
+  },
+  "functionCatalog": {
+    "title": "全部功能",
+    "searchPlaceholder": "搜尋功能",
+    "empty": "沒有符合的功能"
+  },
+  "genUiVerify": {
+    "error": "驗簽請求失敗",
+    "notJson": "檔案不是合法 JSON",
+    "rootNotObject": "匯出包根節點必須是物件",
+    "requestFailed": "驗簽介面呼叫失敗",
+    "title": "生成式 UI 稽核匯出包 · 公開驗簽",
+    "kicker": "GEN-UI AUDIT / PUBLIC VERIFY",
+    "subtitle": "不需要登入，也不需要伺服器金鑰。選一份管理臺匯出的 JSON，App 會把它送到本站公開驗簽介面，用 Ed25519 公鑰重算雜湊並驗證簽章。",
+    "step1": "1. 選擇匯出包",
+    "step1Desc": "從管理臺「匯出全部」下載的 .json 原樣選擇，不要手改。",
+    "pickFile": "選擇 JSON 匯出包",
+    "picking": "正在驗簽…",
+    "picked": "已選擇",
+    "publicKey": "查看公開公鑰",
+    "busy": "正在讀取檔案並呼叫公開驗簽介面…",
+    "hidePublicKey": "收起公開公鑰",
+    "reset": "重新選擇",
+    "step2": "2. 驗證結果",
+    "empty": "還沒有選擇檔案。結果會顯示：是否通過、失敗原因、重算 sha256、簽章類型與公鑰 keyId。",
+    "pass": "驗證通過",
+    "fail": "驗證失敗",
+    "hashLabel": "重算 sha256",
+    "sigLabel": "簽章類型",
+    "reasonLabel": "失敗原因碼",
+    "disclaimer": "公開驗簽不取代外部權威時間戳或一次寫入不可改的存證；它只證明這個匯出包與對應私鑰簽出的內容一致。",
+    "offlineTitle": "離線複核",
+    "offlineDesc": "不信任本站時，用同一份公鑰在本機跑命令列；不需要介面、資料庫或伺服器金鑰。"
+  },
+  "repoWiki": {
+    "needRepoName": "請輸入倉庫名",
+    "loadFailed": "載入文件列表失敗",
+    "deleteConfirm": "確認刪除該文件？",
+    "backToList": "返回列表",
+    "description": "從本地程式碼倉庫自動產生架構與模組知識庫",
+    "repoNamePlaceholder": "輸入倉庫名",
+    "searchBtn": "查詢",
+    "emptyList": "暫無文件,請先在 Web 端產生",
+    "listTitle": "文件列表",
+    "generatedAt": "{time} 產生",
+    "fileCount": "{count} 個檔案",
+    "view": "查看",
+    "delete": "刪除"
+  },
+  "resourceEdit": {
+    "loadFailed": "載入失敗",
+    "uploadFailed": "上傳失敗",
+    "errTitle": "請填寫標題",
+    "errType": "請選擇類型",
+    "errProductId": "請填寫關聯產品 ID",
+    "errIntroduction": "請填寫詳細介紹",
+    "errCategory": "請填寫分類 ID",
+    "saveFailed": "儲存失敗",
+    "editTitle": "編輯資源",
+    "createTitle": "新建資源",
+    "backToList": "返回資源中心",
+    "fields": {
+      "title": "標題",
+      "titlePh": "例如：2026 版產品手冊",
+      "intro": "簡介",
+      "introPh": "一句話說清這份資源講什麼",
+      "category": "分類",
+      "categoryPh": "選擇分類",
+      "extraCid": "附加分類 ID",
+      "extraCidPh": "可留空；多個用英文逗號分隔",
+      "type": "類型",
+      "typePh": "選擇類型",
+      "productId": "關聯產品 ID",
+      "productIdPh": "必填，填產品 ID",
+      "tags": "標籤 ID",
+      "tagsPh": "可留空；多個用英文逗號分隔",
+      "image": "封面圖地址",
+      "imagePh": "可留空；填圖片完整地址",
+      "introduction": "詳細介紹",
+      "introductionPh": "多段文字；支援純文字排版",
+      "file": "資源檔案"
+    },
+    "emptyCategories": "分類取不到，先手填分類 ID 再儲存",
+    "removeFile": "移除",
+    "pickFile": "選擇檔案",
+    "uploading": "上傳中…",
+    "fileHint": "選擇後會立即上傳，儲存時只提交檔案地址",
+    "save": "儲存",
+    "saving": "儲存中…",
+    "cancel": "取消"
+  },
+  "settingsHub": {
+    "title": "設定中心"
+  },
+  "siteCoverage": {
+    "title": "站點承載說明",
+    "intro": "網頁端每個頁面在 App 裡都有對應的原生畫面，只有少數頁面的形態只在桌面端成立。下面按類別逐條列清。",
+    "summary": "網頁端共 {total} 個頁面：{native} 個在 App 有原生畫面，{desktop} 個只在桌面端承載。",
+    "summaryHint": "下列為僅在桌面端承載的頁面，只作說明，不再提供瀏覽器跳轉按鈕。",
+    "openA11y": "僅桌面端承載：{path}",
+    "footnote": "本清單與倉庫臺帳逐條對應，任一側改動另一側沒跟上就無法通過同步門。"
+  },
+  "teamKnowledge": {
+    "role": {
+      "owner": "所有者",
+      "editor": "編輯者",
+      "viewer": "查看者"
+    },
+    "kind": {
+      "wiki": "Wiki",
+      "card": "知識卡",
+      "memory": "團隊記憶"
+    },
+    "status": {
+      "published": "已發布",
+      "archived": "已歸檔",
+      "draft": "草稿"
+    },
+    "kindAll": "全部類型",
+    "needTeam": "請先填寫團隊 ID",
+    "saveFailed": "保存失敗",
+    "needSpaceName": "空間名稱不能為空",
+    "needTitle": "標題不能為空",
+    "publishBtn": "發布",
+    "archiveBtn": "歸檔",
+    "teamPlaceholder": "輸入團隊 teamId",
+    "searchBtn": "查詢",
+    "newSpaceBtn": "新建空間",
+    "newSpaceTitle": "新建知識空間",
+    "spaceNamePlaceholder": "為這個知識空間起個名字",
+    "teamVisible": "團隊可見",
+    "restricted": "受限可見",
+    "saveBtn": "保存",
+    "cancelBtn": "取消",
+    "spaceListTitle": "知識空間",
+    "emptySpaces": "該團隊下暫無可見的知識空間",
+    "membersTitle": "空間成員",
+    "emptyMembers": "暫無顯式授權成員",
+    "itemsTitle": "知識條目",
+    "newItemBtn": "新建條目",
+    "titlePlaceholder": "一句話概括這條知識",
+    "contentPlaceholder": "背景、結論、注意事項",
+    "emptyItems": "該空間暫無條目"
+  },
+  "trader": {
+    "title": "交易員",
+    "subtitle": "申請成為交易員，讓更多使用者找到你",
+    "apply": "申請成為交易員",
+    "commissionRate": "佣金比例（%）",
+    "specialties": "專長",
+    "specialtiesHint": "多個專長請用英文逗號分隔",
+    "intro": "個人簡介",
+    "applySuccess": "申請已提交，等待審核",
+    "submitting": "提交中…",
+    "submit": "提交申請",
+    "listTitle": "交易員列表",
+    "noTraders": "暫無交易員",
+    "empty": "暫無",
+    "viewDetail": "查看詳情",
+    "commission": "佣金",
+    "detailTitle": "交易員詳情",
+    "joinedAt": "加入時間"
+  },
+  "useCase": {
+    "title": "AI 用例",
+    "intro": "四大場景，把 AI 真正用起來：智能客服、企業知識庫、程式碼助手、內容創作。點開看痛點、方案與效果。",
+    "howItWorks": "實施步驟",
+    "benefits": "核心收益",
+    "allUseCases": "查看全部用例",
+    "capabilities": "大核心能力",
+    "steps": "步落地",
+    "cases": "客戶案例",
+    "toolchain": "技術棧"
   }
 }

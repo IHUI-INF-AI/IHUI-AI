@@ -50,9 +50,6 @@ export function clearReasoningTranslationCache(): void {
 }
 
 /** 仅供单测/观测:当前缓存条数。 */
-export function reasoningTranslationCacheSize(): number {
-  return cache.size
-}
 
 export function reasoningTranslationCacheKey(
   text: string,

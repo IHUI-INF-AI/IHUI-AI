@@ -2006,7 +2006,16 @@
     "submitting": "提交中..."
   },
   "coursePlanet": {
-    "title": "課程星球"
+    "tabAll": "全部",
+    "tabFree": "免費",
+    "tabPaid": "付費",
+    "free": "免費",
+    "title": "課程星球",
+    "retry": "重試",
+    "hot": "熱門課程",
+    "beginner": "新手推薦",
+    "selected": "精選課程",
+    "empty": "暫無課程"
   },
   "courseResource": {
     "title": "課程資源",
@@ -3766,7 +3775,47 @@
       "points": "年費方案與席位報價按團隊規模定，支持私有化部署",
       "action": "瞭解企業方案"
     },
-    "viewEnterprise": "查看企業版"
+    "viewEnterprise": "查看企業版",
+    "privilege": {
+      "title": "會員權益",
+      "upgrade": "立即升級",
+      "notOpened": "未開通會員",
+      "expireTime": "到期時間",
+      "openHint": "開通會員享受全部權益",
+      "levelIntro": "會員等級介紹",
+      "traderIntro": "操盤手介紹",
+      "privateAdvisory": "私董會權益",
+      "goOpen": "去開通",
+      "levelNormal": "普通",
+      "levelMonth": "月度",
+      "levelQuarter": "季度",
+      "levelYear": "年度",
+      "traderDesc": "操盤手是平臺認證的專業市場分析角色,享有專屬數據工具與一對一指導服務。",
+      "privateAdvisoryDesc": "私董會是平臺最高端會員圈層,匯聚行業大咖,享有一對一顧問與閉門沙龍參與權。",
+      "matrixBenefit": "權益",
+      "matrixDesc": "1元=1點成長值,升級會員享受更高權益。全部課程/算力/自動化智慧體/知識庫/定製服務等,持續增加功能。",
+      "matrixDailyChats": "每日對話次數",
+      "matrixModelAccess": "模型存取",
+      "matrixExclusiveService": "專屬客服",
+      "matrixCourseDiscount": "課程折扣(折)",
+      "matrixAgentCount": "智慧體數量",
+      "matrixPrice": "價格",
+      "matrixBasic": "基礎",
+      "matrixAdvanced": "進階",
+      "matrixAll": "全部",
+      "matrixNone": "無",
+      "matrixFree": "免費",
+      "traderBenefit1": "專屬市場數據分析工具",
+      "traderBenefit2": "一對一專業指導服務",
+      "traderBenefit3": "即時行情預警推送",
+      "traderBenefit4": "操盤策略專屬課程",
+      "traderBenefit5": "優先參與平臺活動",
+      "privateBenefit1": "一對一專屬顧問",
+      "privateBenefit2": "閉門沙龍參與權",
+      "privateBenefit3": "行業大咖私密交流",
+      "privateBenefit4": "高端資源對接",
+      "privateBenefit5": "客製化解決方案"
+    }
   },
   "vipBenefit": {
     "title": "會員權益"
@@ -9937,5 +9986,23 @@
     "categoriesTitle": "課程分類",
     "recommendedTitle": "推薦課程",
     "emptyRecommended": "暫無推薦"
+  },
+  "referralCenter": {
+    "title": "推廣中心",
+    "emptyData": "暫時取不到推廣資料，請稍後再試",
+    "myCode": "我的推廣碼",
+    "copy": "複製",
+    "ruleDesc": "把推廣碼發給朋友，對方下單時填寫即可建立推廣關係。訂閱抽成百分之十五、智匯值包百分之十、服務類百分之二十，只在對方的首筆付費訂單上結算。",
+    "pending": "待結算",
+    "settled": "已結算",
+    "reversed": "已沖銷",
+    "countUnit": "{count} 筆",
+    "commissionDetails": "佣金明細",
+    "emptyCommissions": "還沒有佣金記錄，先把推廣碼發出去",
+    "aiPrompt": "我的推廣中心還沒有佣金記錄，幫我看下怎麼把推廣碼發出去、第一筆分成怎麼結算",
+    "aiLabel": "問 AI",
+    "deal": "{amount} 成交",
+    "loadFailed": "取不到推廣資料，請稍後再試",
+    "networkError": "網路異常，請稍後再試"
   }
 }

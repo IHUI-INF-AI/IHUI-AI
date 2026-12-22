@@ -211,13 +211,6 @@ export class TraePlanRestrictedError extends Error {
   }
 }
 
-export function isTraePlanRestrictedError(e: unknown): boolean {
-  if (e instanceof TraePlanRestrictedError) return true
-  return (
-    typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'TraePlanRestrictedError'
-  )
-}
-
 // =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连)
 // =============================================================================

@@ -600,8 +600,7 @@ export function eduToolsFor(content: string): string[] {
  * —— ai_* 的 phase=automation 只产计划,执行腿就是这组 browser_* 工具(经 tool-delegate
  * 落到用户已连接的浏览器/WorkPanel 端;缺这组 = 计划无人执行 = 造好没装车同型)。
  */
-export const FINANCE_BOOKKEEPING_TOOLS = ['ai_bookkeeping'] as const
-export const FINANCE_TAX_TOOLS = ['ai_tax_filing'] as const
+
 export const FINANCE_DATA_TOOLS = ['parse_document', 'document_tables'] as const
 export const FINANCE_BROWSER_SURFACE_TOOLS = [
   'browser_screenshot',

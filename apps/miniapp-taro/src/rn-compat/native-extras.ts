@@ -198,10 +198,6 @@ export function cssInterop<C>(component: C): C {
   return component
 }
 
-export function remapProps<C>(component: C): C {
-  return component
-}
-
 export function vars(values: Record<string, string>): Record<string, string> {
   return values
 }

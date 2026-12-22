@@ -6,8 +6,6 @@ import { apiOrThrow as api } from '@/lib/api'
 
 /** 财务账套服务端资源前缀(与 apps/api routes/fin-accounting.ts 一致) */
 export const FIN_RESOURCE = '/api/fin-accounting'
-export const FIN_VIEW_PERM = 'finance:ledger:view'
-export const FIN_MANAGE_PERM = 'finance:ledger:manage'
 
 /** 列表解包与人事页共用一处实现(见 @/lib/api-rows)。 */
 export { rowsOf } from '@/lib/api-rows'

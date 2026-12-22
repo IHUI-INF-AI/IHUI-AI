@@ -250,35 +250,6 @@ export async function reservePointsUsage(
 }
 
 /** 查询一笔仍生效的冻结(含预扣快照);用于结算按原报价而非当前价。 */
-export async function getActivePointsHold(input: {
-  userId: string
-  source: string
-  referenceId: string
-}): Promise<{ amount: number; pricingSnapshot: Record<string, unknown> | null } | null> {
-  const [hold] = await db
-    .select({
-      amount: zhihuiValueHolds.amountCents,
-      pricingSnapshot: zhihuiValueHolds.pricingSnapshot,
-    })
-    .from(zhihuiValueHolds)
-    .where(
-      and(
-        eq(zhihuiValueHolds.userId, input.userId),
-        eq(zhihuiValueHolds.source, input.source),
-        eq(zhihuiValueHolds.referenceId, input.referenceId),
-        inArray(zhihuiValueHolds.status, ['held', 'settle_pending']),
-      ),
-    )
-    .limit(1)
-  if (!hold) return null
-  return {
-    amount: hold.amount,
-    pricingSnapshot:
-      typeof hold.pricingSnapshot === 'object' && hold.pricingSnapshot !== null
-        ? (hold.pricingSnapshot as Record<string, unknown>)
-        : null,
-  }
-}
 
 /** 查询最近一笔预扣的定价快照(含已过期/已释放),结算按当时报价,不受调价影响。 */
 export async function getPointsHoldPricingSnapshot(input: {
@@ -702,57 +673,6 @@ export async function markPointHoldPendingSettlement(input: {
  * 周期重试 settle_pending hold。最多 100 笔/轮,按创建时间从旧到新;
  * 单笔失败只留日志,不阻塞其他用户,也不把 hold 释放。
  */
-export async function retryPendingPointHolds(
-  limit = 100,
-): Promise<{ scanned: number; settled: number; failed: number }> {
-  const rows = await db
-    .select({
-      id: zhihuiValueHolds.id,
-      userId: zhihuiValueHolds.userId,
-      source: zhihuiValueHolds.source,
-      referenceId: zhihuiValueHolds.referenceId,
-      amount: zhihuiValueHolds.amountCents,
-      pricingSnapshot: zhihuiValueHolds.pricingSnapshot,
-    })
-    .from(zhihuiValueHolds)
-    .where(eq(zhihuiValueHolds.status, 'settle_pending'))
-    .orderBy(zhihuiValueHolds.createdAt)
-    .limit(Math.min(Math.max(Math.trunc(limit), 1), 500))
-
-  let settled = 0
-  let failed = 0
-  for (const row of rows) {
-    const snapshot =
-      typeof row.pricingSnapshot === 'object' && row.pricingSnapshot !== null
-        ? (row.pricingSnapshot as Record<string, unknown>)
-        : {}
-    const pending =
-      typeof snapshot.settlementPending === 'object' && snapshot.settlementPending !== null
-        ? (snapshot.settlementPending as Record<string, unknown>)
-        : {}
-    const amount = Number(pending.amount ?? row.amount)
-    if (!Number.isFinite(amount) || amount < 0) {
-      failed += 1
-      continue
-    }
-    try {
-      await settlePointsUsage({
-        userId: row.userId,
-        amount,
-        source: row.source,
-        referenceId: String(pending.settlementReferenceId ?? row.referenceId),
-        holdReferenceId: row.referenceId,
-        holdSource: row.source,
-        description:
-          typeof pending.description === 'string' ? pending.description : 'settle_pending retry',
-      })
-      settled += 1
-    } catch {
-      failed += 1
-    }
-  }
-  return { scanned: rows.length, settled, failed }
-}
 
 /**
  * 批量回收过期冻结 + 清理历史行(2026-11-26 立)。

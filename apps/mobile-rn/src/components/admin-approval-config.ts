@@ -33,12 +33,6 @@ export type AdminActionKind =
 
 export type ActionRow = Record<string, unknown>
 
-export const LEGACY_ACTION_KINDS: readonly LegacyAdminActionKind[] = [
-  'demand-audit',
-  'demand-square',
-  'refund',
-]
-
 export function isLegacyActionKind(kind: AdminActionKind): kind is LegacyAdminActionKind {
   return kind === 'demand-audit' || kind === 'demand-square' || kind === 'refund'
 }
