@@ -40,6 +40,9 @@ const RESOURCE_LINKS = [
   { href: '/api/news/agent/skill', titleKey: 'resSkill', descKey: 'resSkillDesc' },
   { href: '/news/subscriptions', titleKey: 'resFeeds', descKey: 'resFeedsDesc' },
   { href: '/news/latest.md', titleKey: 'resMarkdown', descKey: 'resMarkdownDesc' },
+  { href: '/news/free-tokens.md', titleKey: 'resFreeTokens', descKey: 'resFreeTokensDesc' },
+  { href: '/news/leaderboard/prices.md', titleKey: 'resPrices', descKey: 'resPricesDesc' },
+  { href: '/news/leaderboard/category/coding.md', titleKey: 'resCategory', descKey: 'resCategoryDesc' },
 ] as const
 
 /**
