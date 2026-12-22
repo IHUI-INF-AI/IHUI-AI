@@ -22,12 +22,9 @@ import { join } from 'node:path'
 
 import { CdpSession, listAllCdpTargets, type CdpTarget } from './cdp-client.js'
 import { prepareHrssPageInfo, probeHrssInPage } from './official-page-guard.js'
-import {
-  isOfficialChannelUrl,
-  type OfficialChannel,
-} from './official-domains.js'
+import { isOfficialChannelUrl, type OfficialChannel } from './official-domains.js'
 import { classifyOfficialLogin } from './profile-hints.js'
-import { isLoggedInOfficialPage } from './portal-reader.js'
+import { enterMedicalPersonalHallIfNeeded, isLoggedInOfficialPage } from './portal-reader.js'
 import {
   OFFICIAL_SESSION_ENTRY_URLS,
   loadLatestOfficialSessionPayload,
@@ -40,14 +37,7 @@ import {
 const KEEPALIVE_LOCK_TTL_MS = 3 * 60_000
 
 export type OfficialKeepaliveAction =
-  | 'refreshed'
-  | 'restored'
-  | 'probed'
-  | 'idle'
-  | 'skipped'
-  | 'refresh-failed'
-  | 'expired'
-  | 'error'
+  'refreshed' | 'restored' | 'probed' | 'idle' | 'skipped' | 'refresh-failed' | 'expired' | 'error'
 
 export interface OfficialKeepaliveChannelResult {
   channel: OfficialChannel
@@ -167,6 +157,16 @@ interface MedicalServerRefreshResult {
   tokens?: { accessToken: string; refreshToken: string }
 }
 
+/** 医保 Cookie 里的 accessToken 带 URL 编码,官方刷新接口要求解码后的原始票据 */
+export function decodeMedicalCookieToken(value: string): string {
+  if (!value || !value.includes('%')) return value
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
+}
+
 /** 直接用号池里的刷新票据调医保官方刷新接口,不依赖内置浏览器页面在前台 */
 async function refreshMedicalServerSide(
   payload: OfficialSessionPayload,
@@ -177,10 +177,15 @@ async function refreshMedicalServerSide(
   const accessCookie = payload.cookies.find(
     (cookie) => cookie.name === 'service-mall-accesstoken' && cookie.value.length > 0,
   )
-  const refreshToken = refreshCookie?.value ?? ''
+  const refreshToken = decodeMedicalCookieToken(refreshCookie?.value ?? '')
   if (!refreshToken) {
     return { ok: false, code: 'missing-token', message: '号池医保会话缺少刷新票据' }
   }
+  const accessToken = decodeMedicalCookieToken(accessCookie?.value ?? '')
+  const cookieHeader = payload.cookies
+    .filter((cookie) => MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain))
+    .map((cookie) => `${cookie.name}=${cookie.value}`)
+    .join('; ')
   try {
     const response = await fetch(`${MEDICAL_REFRESH_ORIGIN}${MEDICAL_REFRESH_PATH}`, {
       method: 'POST',
@@ -188,9 +193,12 @@ async function refreshMedicalServerSide(
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        ...(accessCookie?.value ? { accessToken: accessCookie.value } : {}),
+        ...(accessToken ? { accessToken } : {}),
+        ...(cookieHeader ? { Cookie: cookieHeader } : {}),
         Origin: MEDICAL_REFRESH_ORIGIN,
         Referer: `${MEDICAL_REFRESH_ORIGIN}/hallEnter/`,
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36 Edg/126.0.0.0',
       },
       body: JSON.stringify({ refreshToken }),
     })
@@ -240,11 +248,19 @@ async function persistMedicalRefreshedPayload(
 ): Promise<{ saved: boolean; payload: OfficialSessionPayload | null }> {
   let changed = false
   const updatedCookies = payload.cookies.map((cookie) => {
-    if (cookie.name === 'service-mall-accesstoken' && tokens.accessToken && cookie.value !== tokens.accessToken) {
+    if (
+      cookie.name === 'service-mall-accesstoken' &&
+      tokens.accessToken &&
+      cookie.value !== tokens.accessToken
+    ) {
       changed = true
       return { ...cookie, value: tokens.accessToken, expires: undefined, session: true }
     }
-    if (cookie.name === 'service-mall-refreshtoken' && tokens.refreshToken && cookie.value !== tokens.refreshToken) {
+    if (
+      cookie.name === 'service-mall-refreshtoken' &&
+      tokens.refreshToken &&
+      cookie.value !== tokens.refreshToken
+    ) {
       changed = true
       return { ...cookie, value: tokens.refreshToken, expires: undefined, session: true }
     }
@@ -284,12 +300,17 @@ async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Pro
   try {
     session = await CdpSession.open(target)
     for (const cookie of payload.cookies) {
-      if (!MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain) && !/user\.jl\.gov\.cn$/i.test(cookie.domain)) {
+      if (
+        !MEDICAL_COOKIE_DOMAIN_RE.test(cookie.domain) &&
+        !/user\.jl\.gov\.cn$/i.test(cookie.domain)
+      ) {
         continue
       }
       await session.setCookie({ ...cookie }).catch(() => false)
     }
-    await session.send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical }).catch(() => undefined)
+    await session
+      .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
+      .catch(() => undefined)
     await new Promise((resolve) => setTimeout(resolve, 4500))
     return true
   } catch {
@@ -300,9 +321,7 @@ async function syncMedicalCookiesToBrowser(payload: OfficialSessionPayload): Pro
 }
 
 function isLoggedIn(channel: OfficialChannel, info: PageInfo): boolean {
-  return channel === 'tax'
-    ? classifyOfficialLogin(info) === true
-    : isLoggedInOfficialPage(info)
+  return channel === 'tax' ? classifyOfficialLogin(info) === true : isLoggedInOfficialPage(info)
 }
 
 interface PageRefreshResult {
@@ -331,9 +350,7 @@ async function refreshMedicalInPage(
 
 async function findChannelTargets(channel: OfficialChannel): Promise<CdpTarget[]> {
   return (await listAllCdpTargets().catch(() => [])).filter(
-    (target) =>
-      target.type === 'page' &&
-      isOfficialChannelUrl(channel, target.url),
+    (target) => target.type === 'page' && isOfficialChannelUrl(channel, target.url),
   )
 }
 
@@ -352,50 +369,75 @@ async function saveAfterKeepalive(
   return Boolean(meta)
 }
 
+async function tryServerMedicalRefresh(
+  payload: OfficialSessionPayload | null,
+  startedAt: number,
+): Promise<{
+  result: OfficialKeepaliveChannelResult | null
+  failure: MedicalServerRefreshResult | null
+}> {
+  if (!payload) return { result: null, failure: null }
+  const refreshed = await refreshMedicalServerSide(payload)
+  if (!refreshed.ok || !refreshed.tokens) return { result: null, failure: refreshed }
+  const persisted = await persistMedicalRefreshedPayload(payload, refreshed.tokens)
+  if (persisted.payload) {
+    await syncMedicalCookiesToBrowser(persisted.payload).catch(() => false)
+  }
+  return {
+    result: {
+      channel: 'medical',
+      action: 'refreshed',
+      ok: true,
+      code: refreshed.code,
+      message: refreshed.message || '医保登录票据已刷新',
+      saved: persisted.saved,
+      durationMs: Date.now() - startedAt,
+    },
+    failure: null,
+  }
+}
+
 async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const startedAt = Date.now()
   const payload = await loadLatestOfficialSessionPayload('medical')
-  let serverFailure: MedicalServerRefreshResult | null = null
-  if (payload) {
-    const refreshed = await refreshMedicalServerSide(payload)
-    if (refreshed.ok && refreshed.tokens) {
-      const persisted = await persistMedicalRefreshedPayload(payload, refreshed.tokens)
-      if (persisted.payload) {
-        await syncMedicalCookiesToBrowser(persisted.payload).catch(() => false)
-      }
-      return {
-        channel: 'medical',
-        action: 'refreshed',
-        ok: true,
-        code: refreshed.code,
-        message: refreshed.message || '医保登录票据已刷新',
-        saved: persisted.saved,
-        durationMs: Date.now() - startedAt,
-      }
-    }
-    serverFailure = refreshed
-  }
   const targets = await findChannelTargets('medical')
   if (targets.length === 0) {
-    if (serverFailure) {
+    const server = await tryServerMedicalRefresh(payload, startedAt)
+    if (server.result) return server.result
+    if (server.failure) {
       return {
         channel: 'medical',
         action: 'idle',
         ok: false,
-        code: serverFailure.code,
-        message: serverFailure.message || '医保旧票据无法续期，等待重新登录',
+        code: server.failure.code,
+        message: server.failure.message || '医保旧票据无法续期，等待重新登录',
         durationMs: Date.now() - startedAt,
       }
     }
-    return { channel: 'medical', action: 'skipped', ok: false, message: '没有打开的医保官方页面', durationMs: Date.now() - startedAt }
+    return {
+      channel: 'medical',
+      action: 'skipped',
+      ok: false,
+      message: '没有打开的医保官方页面',
+      durationMs: Date.now() - startedAt,
+    }
   }
 
-  let chosen: { target: CdpTarget; session: CdpSession; info: PageInfo; loggedIn: boolean } | null = null
+  let chosen: { target: CdpTarget; session: CdpSession; info: PageInfo; loggedIn: boolean } | null =
+    null
   for (const target of targets.slice(0, 6)) {
     let session: CdpSession | null = null
     try {
       session = await CdpSession.open(target)
-      const info = await readPageInfo(session)
+      let info = await readPageInfo(session)
+      // 扫码后先停在 hallEnter 欢迎页,先点“进入个人网厅”换发正式业务会话,不能拿旧 Cookie 刷新
+      if (
+        /进入个人网厅/.test(info.text) &&
+        !/personLogin|扫码登录/i.test(`${info.url} ${info.title}`)
+      ) {
+        const entered = await enterMedicalPersonalHallIfNeeded(session).catch(() => null)
+        if (entered) info = { url: entered.url, title: entered.title, text: entered.text }
+      }
       const loggedIn = isLoggedIn('medical', { ...info, url: info.url || target.url })
       if (loggedIn) {
         chosen?.session.close()
@@ -409,7 +451,15 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
     }
   }
   if (!chosen) {
-    return { channel: 'medical', action: 'skipped', ok: false, message: '医保官方页面暂不可达', durationMs: Date.now() - startedAt }
+    const server = await tryServerMedicalRefresh(payload, startedAt)
+    if (server.result) return server.result
+    return {
+      channel: 'medical',
+      action: 'skipped',
+      ok: false,
+      message: '医保官方页面暂不可达',
+      durationMs: Date.now() - startedAt,
+    }
   }
   const { session, info, loggedIn } = chosen
   try {
@@ -439,15 +489,32 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
       }
     }
 
+    // 页面不可用时优先用号池票据在服务端续期,不依赖当前激活的是哪个标签
+    const server = await tryServerMedicalRefresh(payload, startedAt)
+    if (server.result) return server.result
+    const serverFailure = server.failure
+
     // 当前停在登录页但号池里有未过期的刷新票据:尝试用旧票据换新票并恢复业务页
     if (!payload) {
-      return { channel: 'medical', action: 'idle', ok: false, message: '当前未登录且号池没有医保会话', durationMs: Date.now() - startedAt }
+      return {
+        channel: 'medical',
+        action: 'idle',
+        ok: false,
+        message: '当前未登录且号池没有医保会话',
+        durationMs: Date.now() - startedAt,
+      }
     }
     const hasRefresh = payload.cookies.some(
       (cookie) => cookie.name === 'service-mall-refreshtoken' && cookie.value.length > 0,
     )
     if (!hasRefresh) {
-      return { channel: 'medical', action: 'idle', ok: false, message: '号池医保会话缺少刷新票据', durationMs: Date.now() - startedAt }
+      return {
+        channel: 'medical',
+        action: 'idle',
+        ok: false,
+        message: '号池医保会话缺少刷新票据',
+        durationMs: Date.now() - startedAt,
+      }
     }
     for (const cookie of payload.cookies) {
       if (!/ybj\.jl\.gov\.cn$|user\.jl\.gov\.cn$/i.test(cookie.domain)) continue
@@ -459,14 +526,20 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
         channel: 'medical',
         action: 'idle',
         ok: false,
-        code: refreshed.code,
-        message: refreshed.message || '医保旧票据无法续期，等待重新登录',
+        code: refreshed.code || serverFailure?.code,
+        message: refreshed.message || serverFailure?.message || '医保旧票据无法续期，等待重新登录',
         durationMs: Date.now() - startedAt,
       }
     }
-    await session.send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical }).catch(() => undefined)
+    await session
+      .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
+      .catch(() => undefined)
     await new Promise((resolve) => setTimeout(resolve, 5000))
-    const after = await readPageInfo(session)
+    let after = await readPageInfo(session)
+    if (/进入个人网厅/.test(after.text)) {
+      const entered = await enterMedicalPersonalHallIfNeeded(session).catch(() => null)
+      if (entered) after = { url: entered.url, title: entered.title, text: entered.text }
+    }
     if (!isLoggedIn('medical', after)) {
       return {
         channel: 'medical',
@@ -506,7 +579,13 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
   const payload = await loadLatestOfficialSessionPayload('hrss')
   const targets = await findChannelTargets('hrss')
   if (targets.length === 0) {
-    return { channel: 'hrss', action: 'skipped', ok: false, message: '没有打开的人社官方页面', durationMs: Date.now() - startedAt }
+    return {
+      channel: 'hrss',
+      action: 'skipped',
+      ok: false,
+      message: '没有打开的人社官方页面',
+      durationMs: Date.now() - startedAt,
+    }
   }
   let chosen: { session: CdpSession; info: PageInfo; textLoggedIn: boolean } | null = null
   for (const target of targets.slice(0, 6)) {
@@ -530,7 +609,13 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
     }
   }
   if (!chosen) {
-    return { channel: 'hrss', action: 'skipped', ok: false, message: '人社官方页面暂不可达', durationMs: Date.now() - startedAt }
+    return {
+      channel: 'hrss',
+      action: 'skipped',
+      ok: false,
+      message: '人社官方页面暂不可达',
+      durationMs: Date.now() - startedAt,
+    }
   }
   const { session, info, textLoggedIn } = chosen
   try {
@@ -543,7 +628,10 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
       }
     }
     let probed = await probeHrssInPage(session)
-    if (!probed.ok && (probed.code === 'no-base' || probed.code === 'timeout' || probed.code === 'error')) {
+    if (
+      !probed.ok &&
+      (probed.code === 'no-base' || probed.code === 'timeout' || probed.code === 'error')
+    ) {
       await new Promise((resolve) => setTimeout(resolve, 3000))
       probed = await probeHrssInPage(session)
     }
@@ -611,16 +699,19 @@ async function runHrssKeepalive(): Promise<OfficialKeepaliveChannelResult> {
 }
 
 function keepaliveLockPath(): string {
-  const dir = process.env.IHUI_OFFICIAL_SESSION_DIR || join(process.cwd(), 'storage', 'official-sessions')
+  const dir =
+    process.env.IHUI_OFFICIAL_SESSION_DIR || join(process.cwd(), 'storage', 'official-sessions')
   return join(dir, '.keepalive.lock')
 }
 
-async function acquireKeepaliveLock(): Promise<((() => Promise<void>) | null)> {
+async function acquireKeepaliveLock(): Promise<(() => Promise<void>) | null> {
   const lockPath = keepaliveLockPath()
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const handle = await open(lockPath, 'wx', 0o600)
-      await handle.writeFile(JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), 'utf8').catch(() => undefined)
+      await handle
+        .writeFile(JSON.stringify({ pid: process.pid, at: new Date().toISOString() }), 'utf8')
+        .catch(() => undefined)
       await handle.close()
       return async () => {
         await unlink(lockPath).catch(() => undefined)

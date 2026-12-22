@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  decodeMedicalCookieToken,
   extractMedicalRefreshTokens,
   isHrssProbeSuccess,
   isMedicalRefreshSuccess,
@@ -41,15 +42,28 @@ describe('官方网厅会话保活解析', () => {
   it('医保刷新成功只认成功码，错误信封一律判失败', () => {
     expect(isMedicalRefreshSuccess({ code: 0, data: {} })).toBe(true)
     expect(isMedicalRefreshSuccess({ code: '0000', data: {} })).toBe(true)
-    expect(isMedicalRefreshSuccess({ code: 163396, type: 'error', message: '登录已过期' })).toBe(false)
+    expect(isMedicalRefreshSuccess({ code: 163396, type: 'error', message: '登录已过期' })).toBe(
+      false,
+    )
     expect(isMedicalRefreshSuccess({ code: 0, type: 'error', message: '失败' })).toBe(false)
     expect(isMedicalRefreshSuccess({ success: true })).toBe(true)
     expect(isMedicalRefreshSuccess(null)).toBe(false)
   })
 
+  it('医保访问票据按 URL 编码解码后再发给官方刷新接口', () => {
+    expect(decodeMedicalCookieToken('!T2aDf%2Babc%3D')).toBe('!T2aDf+abc=')
+    expect(decodeMedicalCookieToken('plain-token-123')).toBe('plain-token-123')
+    expect(decodeMedicalCookieToken('bad%value')).toBe('bad%value')
+    expect(decodeMedicalCookieToken('')).toBe('')
+  })
+
   it('人社探活成功按 resultData.code 判定，登录过期(0)一律判失败', () => {
-    expect(isHrssProbeSuccess({ code: '1', resultData: { code: '1', message: '认证通过' } })).toBe(true)
-    expect(isHrssProbeSuccess({ code: '1', resultData: { code: '0', message: '登录已过期' } })).toBe(false)
+    expect(isHrssProbeSuccess({ code: '1', resultData: { code: '1', message: '认证通过' } })).toBe(
+      true,
+    )
+    expect(
+      isHrssProbeSuccess({ code: '1', resultData: { code: '0', message: '登录已过期' } }),
+    ).toBe(false)
     expect(isHrssProbeSuccess({ code: 200 })).toBe(true)
     expect(isHrssProbeSuccess({ success: true })).toBe(true)
     expect(isHrssProbeSuccess({ code: '-1', message: '登录已过期' })).toBe(false)

@@ -431,11 +431,10 @@ export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showSco
       onPointerUp={(e) => e.stopPropagation()}
     >
       <ModelCapsBadges opt={opt} />
-      {showScope && (
+      {showScope && (scopeLabel || routeCount > 1) && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body text-muted-foreground/70">
           {scopeLabel ? <span>{scopeLabel}</span> : null}
           {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
-          <span className="min-w-0 truncate">ID: {opt.value}</span>
         </div>
       )}
       {opt.healthError ? (
