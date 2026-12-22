@@ -33,6 +33,7 @@ import { MasterTodayBoard } from './master-today-board'
 import { CloseButton, Button, FadeSlideIn, Input, Tappable } from '@ihui/ui-native'
 import { ICON_SIZES } from '@ihui/design-tokens'
 import { ErrorToast } from '../../components/ErrorToast'
+import { useMasterT } from './master-i18n'
 type ScreenStyles = ReturnType<typeof createMasterStyles>
 
 export function MasterEmptyState({
@@ -62,6 +63,7 @@ export function MasterEmptyState({
   onRefreshTodayBoard?: () => void
   todayBoardRefreshing?: boolean
 }) {
+  const t = useMasterT()
   // 单聊等没有接总管三态/定时数据的宿主不画今日总账：四个全「—」的假面板只会误导。
   const hasTodayBoard =
     !!pulse || todaySchedule !== undefined || todayScheduleLoading === true || !!onRefreshTodayBoard
@@ -83,7 +85,7 @@ export function MasterEmptyState({
         {/* 2026-12-12 美化细化:欢迎语逐行浮入(70ms 递减 stagger),让「第一次见面」有呼吸感 */}
         {restoring ? (
           <FadeSlideIn delay={80}>
-            <Text style={styles.welcomeLine}>正在读回上次的对话…</Text>
+            <Text style={styles.welcomeLine}>{t('master.body.restoring')}</Text>
           </FadeSlideIn>
         ) : (
           welcomeLines.map((line, index) => (
@@ -95,21 +97,21 @@ export function MasterEmptyState({
         {originLabel ? (
           <FadeSlideIn delay={80 + welcomeLines.length * 70}>
             <Text style={styles.welcomeHint}>
-              我看见你在「{originLabel}」页,点下方「接着这页聊」我就能直接看这一页。
+              {t('master.body.originHint', { origin: originLabel })}
             </Text>
           </FadeSlideIn>
         ) : null}
         {!restoring && starterPrompts && starterPrompts.length > 0 && onPickStarter ? (
           <FadeSlideIn delay={80 + welcomeLines.length * 70}>
             <View style={styles.starterBox}>
-              <Text style={styles.starterHint}>不知道怎么说？点一句填进输入框，改完再发：</Text>
+              <Text style={styles.starterHint}>{t('master.body.starterHint')}</Text>
               {starterPrompts.map((text) => (
                 <Tappable
                   key={text}
                   style={styles.starterItem}
                   onPress={() => onPickStarter(text)}
                   accessibilityRole="button"
-                  accessibilityLabel={`填入示例：${text}`}
+                  accessibilityLabel={t('master.body.fillExampleA11y', { text })}
                 >
                   <Text style={styles.starterText}>{text}</Text>
                 </Tappable>
@@ -143,7 +145,7 @@ export function MasterNoticeBars({
   sessionTasks,
   onOpenSessionTasks,
   onDelegateToMaster,
-  delegateLabel = '交给总管派活',
+  delegateLabel,
 }: {
   styles: ScreenStyles
   mode: 'light' | 'dark'
@@ -167,7 +169,9 @@ export function MasterNoticeBars({
   onDelegateToMaster?: () => void
   delegateLabel?: string
 }) {
+  const t = useMasterT()
   const tk = getTokens(mode)
+  const resolvedDelegateLabel = delegateLabel ?? t('master.body.delegate')
   const [undoBusy, setUndoBusy] = useState(false)
   const [undoError, setUndoError] = useState('')
   const total = memoryNotice?.total ?? 0
@@ -189,7 +193,7 @@ export function MasterNoticeBars({
     setUndoBusy(true)
     setUndoError('')
     const result = await onUndoMemoryNotice()
-    if (!result.ok) setUndoError(result.error || '撤销没成功，稍后再试')
+    if (!result.ok) setUndoError(result.error || t('master.body.undoFailed'))
     setUndoBusy(false)
   }
   // 没有任何可见通知时整块不渲染，避免空容器在滚动区与输入区之间多留一段空白。
@@ -215,11 +219,11 @@ export function MasterNoticeBars({
           style={styles.artifactsBar}
           onPress={onDelegateToMaster}
           accessibilityRole="button"
-          accessibilityLabel={delegateLabel}
+          accessibilityLabel={resolvedDelegateLabel}
         >
           <Sparkles size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
           <Text style={styles.artifactsBarText} numberOfLines={1}>
-            {delegateLabel}
+            {resolvedDelegateLabel}
           </Text>
           <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
         </Tappable>
@@ -230,14 +234,14 @@ export function MasterNoticeBars({
           style={styles.artifactsBar}
           onPress={onOpenSessionTasks}
           accessibilityRole="button"
-          accessibilityLabel={`查看本会话${sessionTasks.total}个任务`}
+          accessibilityLabel={t('master.body.sessionTasksA11y', { total: sessionTasks.total })}
         >
           <Activity size={ICON_SIZES.sm} color={tk.warning.amberText} />
           <Text style={styles.artifactsBarText} numberOfLines={1}>
-            {sessionTasks.total} 个任务
-            {sessionTasks.active > 0 ? ` · ${sessionTasks.active} 个在跑` : ''}
+            {t('master.body.taskCount', { total: sessionTasks.total })}
+            {sessionTasks.active > 0 ? t('master.body.taskActive', { active: sessionTasks.active }) : ''}
             {sessionTasks.latestStatus
-              ? ` · 最新：${masterStatusLabel(sessionTasks.latestStatus)}`
+              ? t('master.body.taskLatest', { status: masterStatusLabel(sessionTasks.latestStatus) })
               : ''}
           </Text>
           <ChevronRight size={ICON_SIZES.sm} color={tk.text.secondary} />
@@ -245,7 +249,7 @@ export function MasterNoticeBars({
       ) : null}
 
       {nudge ? (
-        <View style={styles.morningBriefBar} accessibilityLabel="总管留言">
+        <View style={styles.morningBriefBar} accessibilityLabel={t('master.body.nudgeA11y')}>
           <NudgeIcon size={ICON_SIZES.md} color={nudgeColor} />
           <View style={styles.morningBriefBody}>
             <Text style={styles.morningBriefTitle} numberOfLines={1}>
@@ -258,14 +262,14 @@ export function MasterNoticeBars({
               size="3xs"
               onPress={onDismissNudge}
               hitSlop={8}
-              accessibilityLabel="收起总管留言"
+              accessibilityLabel={t('master.body.dismissNudgeA11y')}
             />
           ) : null}
         </View>
       ) : null}
 
       {morningBrief ? (
-        <View style={styles.morningBriefBar} accessibilityLabel="总管晨报">
+        <View style={styles.morningBriefBar} accessibilityLabel={t('master.body.morningBriefA11y')}>
           <Sunrise size={ICON_SIZES.md} color={tk.success.deepText} />
           <View style={styles.morningBriefBody}>
             <Text style={styles.morningBriefTitle} numberOfLines={1}>
@@ -278,7 +282,7 @@ export function MasterNoticeBars({
               size="3xs"
               onPress={onDismissMorningBrief}
               hitSlop={8}
-              accessibilityLabel="收起晨报"
+              accessibilityLabel={t('master.body.dismissMorningBriefA11y')}
             />
           ) : null}
         </View>
@@ -289,10 +293,10 @@ export function MasterNoticeBars({
           style={styles.originBar}
           onPress={onUseOrigin}
           accessibilityRole="button"
-          accessibilityLabel={`接着${originLabel}聊`}
+          accessibilityLabel={t('master.body.continueOriginA11y', { origin: originLabel })}
         >
           <Text style={styles.originBarText} numberOfLines={1}>
-            接着「{originLabel}」聊
+            {t('master.body.continueOrigin', { origin: originLabel })}
           </Text>
         </Tappable>
       ) : null}
@@ -302,7 +306,7 @@ export function MasterNoticeBars({
           style={styles.artifactsBar}
           onPress={onOpenArtifacts}
           accessibilityRole="button"
-          accessibilityLabel={`看本次对话的${artifactsCount}个产物`}
+          accessibilityLabel={t('master.body.artifactsA11y', { count: artifactsCount })}
         >
           <FileText size={ICON_SIZES.sm} color={tk.brandAccent.deep} />
           <Text style={styles.artifactsBarText} numberOfLines={1}>
@@ -315,7 +319,9 @@ export function MasterNoticeBars({
       {memoryNotice && total > 0 ? (
         <View style={styles.memoryBar}>
           <Text style={styles.memoryBarText} numberOfLines={2}>
-            {added > 0 ? `刚记住 ${added} 条长期记忆` : `已更新 ${merged} 条长期记忆`}
+            {added > 0
+              ? t('master.body.memoryAdded', { count: added })
+              : t('master.body.memoryMerged', { count: merged })}
           </Text>
           {canUndo ? (
             <Button
@@ -323,9 +329,9 @@ export function MasterNoticeBars({
               size="mini"
               onPress={() => void undoMemory()}
               disabled={undoBusy}
-              accessibilityLabel="撤销刚才记住的记忆"
+              accessibilityLabel={t('master.body.undoMemoryA11y')}
             >
-              {undoBusy ? '撤销中…' : '撤销'}
+              {undoBusy ? t('master.body.undoing') : t('master.body.undo')}
             </Button>
           ) : null}
           {onDismissMemoryNotice ? (
@@ -333,7 +339,7 @@ export function MasterNoticeBars({
               size="3xs"
               onPress={onDismissMemoryNotice}
               hitSlop={8}
-              accessibilityLabel="收起记忆提示"
+              accessibilityLabel={t('master.body.dismissMemoryA11y')}
             />
           ) : null}
         </View>
@@ -393,6 +399,7 @@ export function MasterComposer({
   voiceHandsFree: boolean
   voiceHandsFreeLabel: string
 }) {
+  const t = useMasterT()
   return (
     <View style={styles.composer}>
       {onVoiceToggle ? (
@@ -403,7 +410,11 @@ export function MasterComposer({
           onPress={onVoiceToggle}
           disabled={sending || voiceBusy}
           accessibilityLabel={
-            voiceRecording ? '停止录音并转写' : voiceBusy ? '正在转写' : voiceLabel
+            voiceRecording
+              ? t('master.body.voiceStopA11y')
+              : voiceBusy
+                ? t('master.body.voiceBusyA11y')
+                : voiceLabel
           }
         >
           {voiceBusy ? (
@@ -424,7 +435,11 @@ export function MasterComposer({
           onPress={onVoiceHandsFreeToggle}
           disabled={voiceBusy}
           accessibilityState={{ selected: voiceHandsFree }}
-          accessibilityLabel={voiceHandsFree ? `退出${voiceHandsFreeLabel}` : voiceHandsFreeLabel}
+          accessibilityLabel={
+            voiceHandsFree
+              ? t('master.body.voiceExitHandsFreeA11y', { label: voiceHandsFreeLabel })
+              : voiceHandsFreeLabel
+          }
         >
           <Repeat
             size={ICON_SIZES.md}
