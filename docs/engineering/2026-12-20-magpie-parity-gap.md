@@ -1338,3 +1338,14 @@
   - `api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Raft（slock agents 内嵌 Pi 会话）的 .pi-sessions / .builtin-sessions 发现、正文读取、目录边界与截断」用例，真实写入 `SLOCK_HOME` 下的两个工作区目录，覆盖 `.pi-sessions` 与 `.builtin-sessions` 两种路径、标题/工作目录/更新时间与正文轮次、`runtime-sessions` 交接文件与其他子目录不进入结果、坏文件跳过、别名归一化、直接解析、显式 roots 覆盖与上限截断。
 - **验证读数**：隔离 Vitest 2 文件 **43/43 通过**（会话 MCP 32/32、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；只读扫描 Raft 的 Pi 会话文件，不写原目录；复用现有 Pi 解析器，不解析 Pi 扩展的令牌/费用/模型统计；不把 Raft 会话与用户自己的 `pi` 会话做跨 Agent 合并（上游 `GatewayKeys` 用于网关记录合并，本会话 MCP 按 Agent 命名空间 `raft:<id>` 返回）；`runtime-sessions` 交接记录不列为会话；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 290 批（2026-12-23）：转发失败尝试 `handed_on` 独立日志行与错误体已计费用量保留
+
+- **缺口与目标**：上游 Magpie 语义要求被厂商拒绝/退回并转交下一候选的尝试保留自己的日志行，标记 `handed_on`，记录供应商、账号、状态、耗时和厂商已计费用量，但不计为一次请求、不扣用户余额。此前仅用量汇总层按 `metadata.handed_on` 排除请求数并保留 token/成本，转发层从未真正写出独立 `handed_on` 行。
+- **实现**：
+  - `apps/api/src/services/relay-billing-service.ts`：新增 `selectHandedOnAttempts` 与 `HandedOnAttemptRecord`；`recordCall` 在主调用行写入后，从 `metadata.otel_attempts` 挑选 `failed` 尝试批量插入 `llm_call_logs`。最终 `success`/`partial` 时全部失败尝试均落独立行；最终 `error` 时最后一次失败即请求失败本体，只把之前的失败尝试另落行。独立行 `status='error'`、`costCents=0`、`metadata.handed_on=true`、`handed_on_of_log_id=<主行 id>`、保留 `provider_code`/`account_ref`/`keyPoolId`/`upstream_status`/错误原因/耗时与失败响应体带回的 token；不触发余额扣减、请求次数累计或订阅窗口消费；写入失败仅 warn，不影响主行。
+  - `apps/api/src/services/relay-upstream-forwarder.ts`：`RelayForwardAttempt` 增加 `prompt_tokens`/`completion_tokens`/`total_tokens`；新增 `extractFailureUsage`，从非 2xx 错误体的 `usage` 或 `usageMetadata` 提取 OpenAI/Anthropic/Gemini 风格 token 数并在读取失败响应体后写入尝试记录；非 JSON 或全零用量返回 null，不猜数。
+  - `apps/api/tests/relay-billing-service.test.ts`：新增 handed_on 场景用例（成功请求产生两条独立行并保留首个尝试的错误体用量、最终 error 只保留前序失败、纯函数过滤与顺序）。
+  - `apps/api/tests/relay-upstream-forwarder-f616-617-670.test.ts`：新增 `extractFailureUsage` 三种厂商格式与非法/空用量用例。
+- **验证读数**：隔离 Vitest 计费单测 **36/36 通过**；转发器新增纯函数用例通过（该旧测试文件另有 3 条既有断言与远端 forwarder 返回 `attempts`/Pollinations 鉴权新行为不一致，非本批引入）；隔离 TypeScript 改动服务 **0 诊断**（依赖图既有基线诊断 10 条）；Prettier 通过。
+- **边界说明**：本批为纯后端网关账本能力，无 Web/RN 页面改动；只对 `recordCall` 收到 `otel_attempts` 的调用链生效（当前 chat 主路径完整携带，Responses/Messages 直连链无转发尝试时不产生 handed_on 行）；失败响应体未带用量时不估算 token；独立行成本记 0（平台未向用户收费），vendor 实际 billed 若未来需要人民币成本换算需另接定价；不改变用户余额和现有统计聚合口径。
