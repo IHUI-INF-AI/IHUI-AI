@@ -583,7 +583,7 @@ export const zhsUserVideoLog = pgTable('zhs_user_video_log', {
 
 export type ZhsActivity = typeof zhsActivity.$inferSelect
 export type NewZhsActivity = typeof zhsActivity.$inferInsert
-type ZhsAgentCategory = typeof zhsAgentCategory.$inferSelect
+export type ZhsAgentCategory = typeof zhsAgentCategory.$inferSelect
 export type NewZhsAgentCategory = typeof zhsAgentCategory.$inferInsert
 // =============================================================================
 // M-63 Round 14 P0: 补 D 盘 zhs_agent_buy/Examine/Settlement/WithdrawalDetail 4 张表

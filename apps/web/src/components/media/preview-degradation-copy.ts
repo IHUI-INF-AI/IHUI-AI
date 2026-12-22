@@ -19,7 +19,7 @@
 
 import { formatDateTimeFields } from '@/lib/format'
 
-const PREVIEW_COPY_NAMESPACE = 'a11y' as const
+export const PREVIEW_COPY_NAMESPACE = 'a11y' as const
 
 export type PreviewCopyKey =
   | 'previewSnapshotBadge'

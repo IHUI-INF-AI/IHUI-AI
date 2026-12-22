@@ -49,7 +49,7 @@ const inviteStoreApi = createStore<InviteState>((set, get) => ({
   },
 }))
 
-const useInviteStore = createTaroZustandHook(inviteStoreApi)
+export const useInviteStore = createTaroZustandHook(inviteStoreApi)
 
 export { useInviteStore }
 

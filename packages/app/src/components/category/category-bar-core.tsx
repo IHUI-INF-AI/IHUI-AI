@@ -68,7 +68,7 @@ export function categoryItemA11yLabel(item: CategoryCoreItem): string {
  * 刻意不 memo:调用点多处直接内联 `items={x.map(...)}`,数组身份每轮都变,
  * 依赖它只会把「滚动跟 items 身份跑」这一型 bug 换个写法带回来。
  */
-function useCategorySelectedIndex(
+export function useCategorySelectedIndex(
   items: readonly CategoryCoreItem[],
   selectedId: string | null,
 ): number {
@@ -83,7 +83,7 @@ function useCategorySelectedIndex(
  * 回调经 ref 取最新值,避免把 `scrollTo` 身份写进依赖。
  * 未布局完成时 `scrollToIndex` 会抛错 —— 吞掉,不让一次过早的滚动把整条挂掉。
  */
-function useScrollCategoryIntoView(
+export function useScrollCategoryIntoView(
   selectedIndex: number,
   scrollTo: (index: number) => void,
 ): void {

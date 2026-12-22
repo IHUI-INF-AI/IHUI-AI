@@ -670,7 +670,7 @@ export const CommonActions = {
   setParams: (params: RouteParams) => ({ type: 'setParams', params }),
 }
 
-const StackActions = {
+export const StackActions = {
   push: (name: string, params?: RouteParams) => ({ type: 'push', name, params }),
   replace: (name: string, params?: RouteParams) => ({ type: 'replace', name, params }),
   pop: () => ({ type: 'pop' }),

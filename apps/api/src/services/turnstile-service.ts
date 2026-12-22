@@ -143,7 +143,7 @@ function getTurnstileConfig(): TurnstileConfig {
 }
 
 /** 便捷判断 Turnstile 是否启用(siteKey + secretKey 都配置)。 */
-function isTurnstileEnabled(): boolean {
+export function isTurnstileEnabled(): boolean {
   return getTurnstileConfig().enabled
 }
 

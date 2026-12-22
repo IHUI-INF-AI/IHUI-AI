@@ -257,7 +257,7 @@ function getSigningSecret(): string {
  * @param key 文件 ID 或对象 key
  * @param expiresIn 有效期（秒），默认 3600
  */
-function getSignedUrl(key: string, expiresIn = 3600): string {
+export function getSignedUrl(key: string, expiresIn = 3600): string {
   const secret = getSigningSecret()
   const expires = Math.floor(Date.now() / 1000) + expiresIn
   const payload = `${key}:${expires}`

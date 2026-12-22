@@ -214,7 +214,7 @@ export async function notifyLoginAnomaly(rawInput: LoginAnomalyInput): Promise<v
  * key: login:attempt:{userId}:{ip},TTL 5 分钟,INCR。
  * 成功登录时重置计数。
  */
-async function recordLoginAttempt(input: LoginAttemptInput): Promise<void> {
+export async function recordLoginAttempt(input: LoginAttemptInput): Promise<void> {
   const { userId, ip, success } = input
 
   if (success) {

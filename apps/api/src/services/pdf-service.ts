@@ -170,7 +170,7 @@ async function loadPdfKit(): Promise<PDFKitModule | null> {
 }
 
 /** 生成证书 PDF。 */
-async function generateCertificatePDF(input: CertificatePDFInput): Promise<PDFResult> {
+export async function generateCertificatePDF(input: CertificatePDFInput): Promise<PDFResult> {
   const mod = await loadPdfKit()
   if (!mod) {
     logger.warn('[pdf-service] certificate skipped: pdfkit not installed', {
@@ -202,7 +202,7 @@ async function generateCertificatePDF(input: CertificatePDFInput): Promise<PDFRe
 }
 
 /** 生成发票 PDF。 */
-async function generateInvoicePDF(input: InvoicePDFInput): Promise<PDFResult> {
+export async function generateInvoicePDF(input: InvoicePDFInput): Promise<PDFResult> {
   const mod = await loadPdfKit()
   if (!mod) {
     logger.warn('[pdf-service] invoice skipped: pdfkit not installed', {

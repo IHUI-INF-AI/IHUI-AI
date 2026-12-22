@@ -23,7 +23,7 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   quota_exceeded: 'statusQuotaExceeded',
 }
 
-const STATUS_STYLES: Record<string, string> = {
+export const STATUS_STYLES: Record<string, string> = {
   running: 'bg-master-green-soft text-master-green',
   completed: 'bg-master-green-soft text-master-green',
   failed: 'bg-master-red-soft text-master-red',
@@ -32,9 +32,9 @@ const STATUS_STYLES: Record<string, string> = {
   preempted: 'bg-master-orange-soft text-master-orange',
 }
 
-const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
+export const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
 
-function timeText(iso?: string, locale = 'zh-CN'): string {
+export function timeText(iso?: string, locale = 'zh-CN'): string {
   return formatDateTimeFields(
     iso,
     { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' },
@@ -42,12 +42,12 @@ function timeText(iso?: string, locale = 'zh-CN'): string {
   )
 }
 
-function dispatchTitle(dispatch: SubagentDispatch, t: DispatchT): string {
+export function dispatchTitle(dispatch: SubagentDispatch, t: DispatchT): string {
   const goal = dispatch.goal?.trim()
   return goal || t('dispatchFallbackTitle', { id: dispatch.id.slice(0, 8) })
 }
 
-function dispatchStatusLabel(status: string, t: DispatchT): string {
+export function dispatchStatusLabel(status: string, t: DispatchT): string {
   const key = STATUS_LABEL_KEYS[status]
   return key ? t(key) : status
 }

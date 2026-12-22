@@ -321,7 +321,7 @@ export function buildHomeHighlights(input: HomeHighlightsInput): HomeHighlightIt
   return input.overrides ? applyHomeHighlightOverrides(items, input.overrides) : items
 }
 
-interface ParsedLogLine {
+export interface ParsedLogLine {
   hash: string
   date: string
   subject: string

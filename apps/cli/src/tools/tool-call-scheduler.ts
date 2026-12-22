@@ -52,7 +52,7 @@ function batchLimit(value: number): number {
  * 不按完成先后重排。任一枚 reject 时整批 reject(与旧 `Promise.all` 语义一致),
  * 后续批次不再启动。
  */
-async function executeToolCallsInBatches<T, R>(
+export async function executeToolCallsInBatches<T, R>(
   calls: readonly T[],
   getLimit: () => number,
   worker: (call: T, index: number) => Promise<R>,

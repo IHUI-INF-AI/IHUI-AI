@@ -1228,7 +1228,7 @@ async function syncOneSourceWithRetry(
 let activeSyncAbort: AbortController | null = null
 
 /** 外部取消当前进行中的一轮 ai-world-sync(没有进行中的轮次返回 false)。 */
-function cancelAiWorldSync(reason = 'ai-world-sync 被外部取消'): boolean {
+export function cancelAiWorldSync(reason = 'ai-world-sync 被外部取消'): boolean {
   if (!activeSyncAbort) return false
   activeSyncAbort.abort(new Error(reason))
   return true

@@ -263,7 +263,7 @@ const SYMBOL_KIND_NAMES: Record<number, string> = {
   26: 'TypeParameter',
 };
 
-function symbolKindName(kind: number): string {
+export function symbolKindName(kind: number): string {
   return SYMBOL_KIND_NAMES[kind] ?? 'Unknown';
 }
 
@@ -707,7 +707,7 @@ function clientFor(workspacePath: string, config: LspServerConfig): LspClient {
 /**
  * 向后兼容:获取默认语言的 LSP client(原 getLspClient)。
  */
-function getLspClient(workspacePath: string): LspClient {
+export function getLspClient(workspacePath: string): LspClient {
   return getLspClientByLanguage(workspacePath, DEFAULT_LSP_LANGUAGE)!;
 }
 

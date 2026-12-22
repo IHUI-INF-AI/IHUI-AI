@@ -88,7 +88,7 @@ export function getModeStoreForPane(paneId: string): ModeStore {
  * 发送链等非 React 面的寻址:按 chatStore 反查 paneId 取窗格实例;
  * 根单例 chatStore(或未登记实例)⇒ null ⇒ 回落根单例(与 useOptionalPaneId 同判据)。
  */
-function getModeStoreForChatStore(chatStore: ChatStore): ModeStore {
+export function getModeStoreForChatStore(chatStore: ChatStore): ModeStore {
   const paneId = paneIdForChatStore(chatStore)
   return paneId === null ? useModeStore : getModeStoreForPane(paneId)
 }

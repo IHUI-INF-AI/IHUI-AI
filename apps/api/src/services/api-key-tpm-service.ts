@@ -233,7 +233,7 @@ export async function recordTpmUsage(apiKeyId: string, tokens: number): Promise<
  * @param apiKeyId API Key ID
  * @returns { tokens, requests, resetAt }
  */
-async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
+export async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
   const minute = getCurrentMinute()
   const tokenKey = getTpmTokenKey(apiKeyId, minute)
   const reqKey = getTpmReqKey(apiKeyId, minute)
@@ -278,7 +278,7 @@ async function getMinuteUsage(apiKeyId: string): Promise<MinuteUsage> {
  * @param apiKeyId API Key ID
  * @returns 按时间升序排列的用量数组
  */
-async function getHourlyStats(apiKeyId: string): Promise<HourlyStatEntry[]> {
+export async function getHourlyStats(apiKeyId: string): Promise<HourlyStatEntry[]> {
   const result = await dbRead.execute(sql`
     SELECT
       usage_minute AS minute,
