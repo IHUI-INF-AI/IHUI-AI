@@ -135,8 +135,11 @@ import {
   type PrivacyMaskSession,
 } from '../services/relay-privacy-mask.js'
 // fast mode 选择侧(2026-12-20,对标 Magpie fast mode)
-import { resolveFastModePlan } from '../services/relay-fast-mode.js'
-import { channelProviderKeyMeta, deriveGatewayUsageMetadata } from '../services/relay-magpie-usage.js'
+import { normalizeServedServiceTier, resolveFastModePlan } from '../services/relay-fast-mode.js'
+import {
+  channelProviderKeyMeta,
+  deriveGatewayUsageMetadata,
+} from '../services/relay-magpie-usage.js'
 import { recordContextRequest } from '../services/relay-context-breakdown.js'
 // 插件 JS 中间件 onResponse(2026-12-20 立,对标 Magpie 网关中间件)
 import {
@@ -1337,6 +1340,7 @@ async function streamChatCompletion(
         ...channelProviderKeyMeta(params.channel),
         ...(params.channel?.upstreamModel ? { sent_model: params.channel.upstreamModel } : {}),
         ...(partial?.upstreamStop ? { upstream_stop: partial.upstreamStop } : {}),
+        ...(partial?.tierServed ? { tier_served: partial.tierServed } : {}),
         ...(typeof partial?.httpStatus === 'number' ? { upstream_status: partial.httpStatus } : {}),
         ...(opts.magpieUsageMeta ?? {}),
         ...(opts.modelMappingMeta ?? {}),
@@ -1607,6 +1611,7 @@ async function streamChatCompletion(
               ...channelProviderKeyMeta(fwd.channel),
               ...(fwd.channel.upstreamModel ? { sent_model: fwd.channel.upstreamModel } : {}),
               ...(stats.upstreamStop ? { upstream_stop: stats.upstreamStop } : {}),
+              ...(stats.tierServed ? { tier_served: stats.tierServed } : {}),
               ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
@@ -2495,6 +2500,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       model,
     })
     const effectiveServiceTier = fastModePlan.serviceTier
+    if (effectiveServiceTier !== undefined && !magpieUsageMeta.tier_sent) {
+      magpieUsageMeta.tier_sent = effectiveServiceTier
+    }
     const anthropicSpeed = fastModePlan.anthropicSpeed
     // 用量›上下文拆解(2026-12-21,对标 Magpie):只留最近 10 条内存快照,不落库全文。
     recordContextRequest({
@@ -3133,6 +3141,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           console.warn('[v1/chat] 插件 onResponse 中间件异常，已跳过', (e as Error)?.message ?? e)
         }
       }
+      const nonStreamTierServed = normalizeServedServiceTier(
+        rawJson['service_tier'] ?? rawJson['serviceTier'],
+      )
       // 归一化:ai-service 简化格式 {content, usage} 与渠道直连的 OpenAI 原生格式二选一
       let data: {
         content?: string
@@ -3378,6 +3389,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           // 同样落映射元信息,否则同一请求在 stream/缓存/非流式三处无法按模型对账。
           metadata: {
             ...magpieUsageMeta,
+            ...(nonStreamTierServed ? { tier_served: nonStreamTierServed } : {}),
             ...(nonStreamReasoningTokens > 0 ? { reasoning_tokens: nonStreamReasoningTokens } : {}),
             ...(nonStreamReasoningTokens > 0 && !nonStreamVisibleReasoning
               ? { reasoning_hidden: true }
@@ -3386,7 +3398,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               ? {
                   ...channelProviderKeyMeta(usedChannel),
                   ...(usedChannel.upstreamModel ? { sent_model: usedChannel.upstreamModel } : {}),
-                  ...(typeof firstChoice?.finish_reason === 'string' && firstChoice.finish_reason.trim()
+                  ...(typeof firstChoice?.finish_reason === 'string' &&
+                  firstChoice.finish_reason.trim()
                     ? { upstream_stop: firstChoice.finish_reason.trim() }
                     : {}),
                   upstream_status: resp.status,

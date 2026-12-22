@@ -76,14 +76,17 @@ describe('pipeChannelStream transformEvent (onEvent)', () => {
 
   it('返回 null 丢弃该帧：不写出、不计帧数、不计内容', async () => {
     const out: string[] = []
-    const stats = await pipeChannelStream(sseResponse([deltaFrame('保留'), deltaFrame('丢弃'), deltaFrame('也保留')]), {
-      writeLine: (l) => out.push(l),
-      transformEvent: (evt) => {
-        const choices = evt['choices'] as Array<Record<string, unknown>>
-        const delta = choices?.[0]?.['delta'] as Record<string, unknown>
-        return delta?.['content'] === '丢弃' ? null : evt
+    const stats = await pipeChannelStream(
+      sseResponse([deltaFrame('保留'), deltaFrame('丢弃'), deltaFrame('也保留')]),
+      {
+        writeLine: (l) => out.push(l),
+        transformEvent: (evt) => {
+          const choices = evt['choices'] as Array<Record<string, unknown>>
+          const delta = choices?.[0]?.['delta'] as Record<string, unknown>
+          return delta?.['content'] === '丢弃' ? null : evt
+        },
       },
-    })
+    )
     const text = out.join('')
     expect(text).toContain('保留')
     expect(text).not.toContain('丢弃')
@@ -112,7 +115,10 @@ describe('pipeChannelStream transformEvent (onEvent)', () => {
       transformEvent: (evt) => {
         const choices = evt['choices'] as Array<Record<string, unknown>>
         const delta = choices?.[0]?.['delta'] as Record<string, unknown>
-        return { ...evt, choices: [{ index: 0, delta: { content: `${String(delta?.['content'])}-x` } }] }
+        return {
+          ...evt,
+          choices: [{ index: 0, delta: { content: `${String(delta?.['content'])}-x` } }],
+        }
       },
     })
     expect(chunks).toEqual(['abc-x'])
@@ -131,6 +137,26 @@ describe('pipeChannelStream upstreamStop 采集（第 238 批）', () => {
     })
     expect(stats.sawFinish).toBe(true)
     expect(stats.upstreamStop).toBe('tool_calls')
+  })
+
+  it('读取上游 service_tier 档位并忽略 auto/default', async () => {
+    const tierFrame = `data: ${JSON.stringify({
+      id: 'c3',
+      service_tier: 'priority',
+      choices: [{ index: 0, delta: {}, finish_reason: null }],
+    })}`
+    const stats = await pipeChannelStream(sseResponse([deltaFrame('hi', 'c3'), tierFrame]), {
+      writeLine: () => {},
+    })
+    expect(stats.tierServed).toBe('priority')
+
+    const defaultFrame = `data: ${JSON.stringify({
+      id: 'c4',
+      service_tier: 'default',
+      choices: [{ index: 0, delta: {}, finish_reason: null }],
+    })}`
+    const fallback = await pipeChannelStream(sseResponse([defaultFrame]), { writeLine: () => {} })
+    expect(fallback.tierServed).toBeNull()
   })
 
   it('上游未给 finish_reason 时为 null', async () => {
