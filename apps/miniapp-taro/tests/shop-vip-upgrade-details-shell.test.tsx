@@ -88,7 +88,6 @@ import { buildUpgradeLevels, buildUpgradeRights } from '../src/pkg-shop/vip/upgr
 import { mapCompareRows } from '../src/pkg-shop/vip/details-props'
 
 const UPGRADE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/upgrade.tsx'), 'utf8')
-const COMPARE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/compare-table.tsx'), 'utf8')
 
 describe('纯段', () => {
   it('档位:price 分→元(3990→39.9),benefits 字符串/对象同口径归一', () => {
@@ -142,10 +141,7 @@ describe('升级页壳', () => {
 
   it('只从子路径导入共享屏/共享矩阵(禁桶入口)', () => {
     expect(UPGRADE_SOURCE).toContain("from '@ihui/rn-app/features/vip/VipScreen'")
-    expect(COMPARE_SOURCE).toContain("from '@ihui/rn-app/features/vip-compare/VipMatrix'")
     expect(UPGRADE_SOURCE).not.toMatch(/from '@ihui\/rn-app'/)
-    expect(COMPARE_SOURCE).not.toMatch(/from '@ihui\/rn-app'/)
-    expect(COMPARE_SOURCE).toContain('rows={rows}')
   })
 
   it('共享屏真被渲染且主题根在外层', () => {

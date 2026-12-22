@@ -824,7 +824,6 @@
         "src/components/ScrollJumpButton.tsx",
         "src/pages/distribution/company/company-constants.ts",
         "src/pkg-about/about/aboutSections.ts",
-        "src/components/Sheet.tsx",
         "src/components/Tabs.tsx",
         // 2026-10-26(Knip 棘轮 files 超基线,归因席 s27-knip 逐条现读后登记,分两族):
         // 族① 14 枚页面 = Taro `app.config.ts` 的 pages/subPackages 按**字符串路径**装载,
@@ -854,7 +853,6 @@
         "src/pkg-user/edu-child/records-page.tsx",
         "src/components/Button.tsx",
         "src/components/Input.tsx",
-        "src/components/Switch.tsx",
         "src/constants/web-portal.ts",
         // 2026-11-20(Knip 棘轮 files 维归因,15 件):`src/platform/**` 是**上一代平台适配层**,
         // 已被 `src/rn-compat/**` 取代(rn-compat 里 native-asset/native-audio/native-secure/
@@ -874,10 +872,7 @@
         //   · 纯函数/工具 2 件:pkg-ai/ai/{conversation-import-analysis,question-card-core}
         // 这一族与「判据面盲区」不同:它们是**真没接线**,不是 knip 看不见装载机制。
         // 到期复核 2027-01-31:要么接进 pages/子包并从这里删掉,要么按 §7 三问删除文件。
-        "src/components/CountdownTimer.tsx",
-        "src/components/LoadingSpinner.tsx",
         "src/components/ProgressBar.tsx",
-        "src/components/TagInput.tsx",
         "src/pages/exam/host-overlays.tsx",
         "src/pages/register/agreement-row.tsx",
         "src/pkg-user/patrol/index.tsx",

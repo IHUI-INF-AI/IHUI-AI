@@ -51,7 +51,6 @@ type Locale = (typeof LOCALES)[number]
 const PAGE_SOURCES = [
   'apps/miniapp-taro/src/components/BottomActionBar.tsx',
   'apps/miniapp-taro/src/components/LoginPopUp.tsx',
-  'apps/miniapp-taro/src/components/TagInput.tsx',
   'apps/miniapp-taro/src/pkg-shop/pay/index.tsx',
 ] as const
 
