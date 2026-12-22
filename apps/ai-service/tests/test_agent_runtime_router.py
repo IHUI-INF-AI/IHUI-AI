@@ -507,8 +507,12 @@ async def test_permission_check_acceptEdits_write_allows(client):
 # =============================================================================
 
 
-async def test_personas_router_registered_returns_5(client):
+async def test_personas_router_registered_returns_5(client, monkeypatch):
     """GET /api/personas 返回 200 + 5 个 persona(确认 personas router 已注册)。"""
+    from app.routers import personas as personas_router_mod
+
+    # 该文件走 AI_DEV_NO_AUTH 开发放行,不经过 JWT 中间件注入角色;显式按管理员验证注册结果
+    monkeypatch.setattr(personas_router_mod, "resolve_request_role_id", lambda _request: 1)
     resp = await client.get("/api/personas")
     assert resp.status_code == 200
     data = resp.json()

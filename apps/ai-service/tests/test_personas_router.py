@@ -33,10 +33,15 @@ def _bypass_jwt(monkeypatch):
 
     .env 中配置了真实 jwt_secret,JWTAuthMiddleware 会验证 token,测试无 token → 401。
     清空 jwt_secret + node_env=development 后,middleware 直接放行。
+    persona 路由已收口为管理员专属,放行态下注入管理员角色以保留既有 200 断言;
+    403 分支由单独用例把角色改回 0 验证。
     """
     from app.core.config import settings
+    from app.routers import personas as personas_router_mod
+
     monkeypatch.setattr(settings, "jwt_secret", "")
     monkeypatch.setattr(settings, "node_env", "development")
+    monkeypatch.setattr(personas_router_mod, "resolve_request_role_id", lambda _request: 1)
 
 
 @pytest.fixture
@@ -148,6 +153,21 @@ class TestAgentPickerCatalog:
         # 详情/契约端点与列表同一投影口径,避免前端两处读法不一致
         resp = await client.get("/api/personas/coder")
         assert resp.json()["tools"] == list(PERSONAS_CONTRACTS["coder"].tools)
+
+    async def test_persona_endpoints_forbid_non_admin(self, client, monkeypatch):
+        # 普通用户(role_id=0)直接请求后端 persona 接口必须被 403 拒绝
+        from app.routers import personas as personas_router_mod
+
+        monkeypatch.setattr(personas_router_mod, "resolve_request_role_id", lambda _request: 0)
+        for path in (
+            "/api/personas",
+            "/api/llm/personas",
+            "/api/personas/coder",
+            "/api/personas/coder/contract",
+        ):
+            resp = await client.get(path)
+            assert resp.status_code == 403, path
+            assert "仅管理员" in resp.json()["detail"]
 
 
 # =============================================================================

@@ -31,8 +31,18 @@ EXPECTED_NAMES = ["researcher", "coder", "reviewer", "architect", "debugger"]
 
 @pytest.fixture
 def client():
-    """构造独立 FastAPI app(仅挂载 personas router,不依赖 main.py 注册)。"""
+    """构造独立 FastAPI app(仅挂载 personas router,不依赖 main.py 注册)。
+
+    测试中间件模拟 JWT 中间件注入 role_id,默认管理员(1);
+    传请求头 X-Test-Role: 0 可验证普通用户被 403 拒绝。
+    """
     app = FastAPI()
+
+    @app.middleware("http")
+    async def _inject_role(request, call_next):
+        request.state.role_id = int(request.headers.get("x-test-role", "1"))
+        return await call_next(request)
+
     app.include_router(personas_router, prefix="/api")
     return TestClient(app)
 
@@ -362,6 +372,22 @@ def test_router_list_personas_names_match(client):
     resp = client.get("/api/personas")
     names = {item["name"] for item in resp.json()["personas"]}
     assert names == set(EXPECTED_NAMES)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/personas",
+        "/api/llm/personas",
+        "/api/personas/researcher",
+        "/api/personas/researcher/contract",
+    ],
+)
+def test_router_persona_endpoints_require_admin(client, path):
+    """普通用户(role_id=0)访问 persona 契约端点一律 403,不泄露内部角色定义。"""
+    resp = client.get(path, headers={"x-test-role": "0"})
+    assert resp.status_code == 403
+    assert "仅管理员" in resp.json()["detail"]
 
 
 # =============================================================================

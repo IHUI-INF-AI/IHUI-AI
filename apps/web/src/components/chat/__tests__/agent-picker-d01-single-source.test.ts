@@ -459,4 +459,17 @@ describe('D01④ 内部角色契约页仅管理员可见(2026-12-23 收口)', ()
     expect(drawer).toContain('!item.adminOnly || isAdminUser')
   })
 })
+
+describe('D01⑤ 后端 persona 契约端点管理员闸门(2026-12-23 收口)', () => {
+  it('四个 persona 端点全部经 resolve_request_role_id 管理员校验,普通用户 403', () => {
+    const src = fs.readFileSync(
+      path.join(REPO_ROOT, 'apps/ai-service/app/routers/personas.py'),
+      'utf8',
+    )
+    expect(src).toContain('resolve_request_role_id(request) < 1')
+    expect(src).toContain('HTTPException(status_code=403')
+    expect((src.match(/^async def /gm) ?? []).length).toBe(4)
+    expect((src.match(/_require_admin\(request\)/g) ?? []).length).toBe(4)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
