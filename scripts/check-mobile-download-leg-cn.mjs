@@ -30,12 +30,13 @@
  * 由 .github/workflows/mobile-download-leg.yml 的 workflow_dispatch 手动触发。
  */
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { pathToFileURL } from 'node:url'
 import assert from 'node:assert/strict'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const CONFIG_PATH = join(HERE, '..', 'data', 'mobile-download-leg.json')
+// 2026-12-23:单源路径必须复用 lib 的单一真相源常量。
+// 此前脚本手写上级目录拼接(基准目录其实是 scripts/)⇒ 拼成 <repo>/data/mobile-download-leg.json
+// (不存在),CI 每日 "Probe CN leg byte parity" 恒 exit 2 ENOENT,把整条每日门拖红。
+import { MOBILE_DOWNLOAD_LEG_CONFIG_PATH } from './lib/mobile-download-leg.mjs'
 const EXIT = Object.freeze({ ok: 0, fail: 1, undetermined: 2 })
 const PROBE_TIMEOUT_MS = 15_000
 
@@ -119,7 +120,7 @@ async function main(argv = process.argv.slice(2)) {
   const json = argv.includes('--json')
   let cfg
   try {
-    cfg = JSON.parse(readFileSync(CONFIG_PATH, 'utf8'))
+    cfg = JSON.parse(readFileSync(MOBILE_DOWNLOAD_LEG_CONFIG_PATH, 'utf8'))
   } catch (e) {
     console.log(`单源读取失败: ${e?.message ?? e}`)
     return EXIT.undetermined
