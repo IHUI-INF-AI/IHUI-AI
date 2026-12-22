@@ -110,7 +110,9 @@ describe('收藏字段口径:FavoriteItem 必须等于后端真实回传键', ()
     expect(enumMatch).not.toBeNull()
     const allowed = [...(enumMatch?.[1] ?? '').matchAll(/'([a-z]+)'/g)].map((m) => m[1])
     expect(tabs[0]).toBe('all')
-    expect(tabs.slice(1)).toEqual(allowed)
+    // news 已允许收藏(收藏云同步),但三端收藏页没有独立 news 页签,只在「全部」里展示;
+    // 其余后端支持资源类型必须与分类页签逐项一致。
+    expect(tabs.slice(1)).toEqual(allowed.filter((type) => type !== 'news'))
     for (const ghost of ['course', 'live', 'article', 'aigc', 'news']) {
       expect(tabs).not.toContain(ghost)
     }

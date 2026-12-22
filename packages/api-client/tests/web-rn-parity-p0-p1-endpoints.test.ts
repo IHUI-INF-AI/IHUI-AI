@@ -55,7 +55,7 @@ describe('web→RN P0/P1 端点', () => {
     expect(res.data?.total).toBe(41)
     expect(res.data?.items[0]?.quantity).toBe(1234)
     const [url, init] = callOf(transport)!
-    expect(url).toBe('/api/finance/margin/flows?page=2&limit=20')
+    expect(url).toBe('/api/zhihui-value/transactions?page=2&pageSize=20')
     expect(init?.method).toBeUndefined()
   })
 
@@ -118,7 +118,7 @@ describe('web→RN P0/P1 端点', () => {
     expect(res.success).toBe(true)
     expect(res.data?.list[0]?.rewardPoints).toBe(7)
     expect(res.data?.total).toBe(25)
-    expect(callOf(transport)![0]).toBe('/api/sign-in/history?page=2&pageSize=20')
+    expect(callOf(transport)![0]).toBe('/api/zhihui-value/checkin/history?page=2&pageSize=20')
   })
 
   it('getSignInHistory 传 yearMonth 时进入 query string', async () => {
@@ -126,7 +126,7 @@ describe('web→RN P0/P1 端点', () => {
     setTransport(transport)
 
     await getSignInHistory({ page: 1, pageSize: 20, yearMonth: '2026-11' })
-    expect(callOf(transport)![0]).toBe('/api/sign-in/history?page=1&pageSize=20&yearMonth=2026-11')
+    expect(callOf(transport)![0]).toBe('/api/zhihui-value/checkin/history?page=1&pageSize=20&yearMonth=2026-11')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
