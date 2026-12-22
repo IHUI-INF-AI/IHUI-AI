@@ -27,14 +27,12 @@
 // 纯度纪律:零 `node:` 内建、零 React、零 i18n、零 I/O(守门 126 shared 非 Node 宿主纯度)。
 
 /** 斜杠命令前缀(全站同形:输入框敲的字面量与名单登记形态都带它) */
-const CONTROL_COMMAND_PREFIX = '/'
 
 /**
  * 命令名的合法字符集:首字符字母或数字,其后可含 `.` `_` `-`。
  * 空格 / 斜杠 / 换行一律不是命令名字符 —— 所以 `/compact now`、`//compact`、
  * `/compact\n请压缩` 都不是"一条命令",而是一串普通正文。
  */
-const CONTROL_COMMAND_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 /**
  * 名单条目归一化:去首尾空白、剥掉前导斜杠,形态不合法 ⇒ null(不是抛错、不是当空串匹配)。
@@ -43,29 +41,11 @@ const CONTROL_COMMAND_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
  * `CHAT_TOOL_COMMANDS[].slash`),比对时两侧都归一到裸名,免得"带不带斜杠"变成第三种真相。
  * **不做大小写折叠**(与执行侧正则同形,见文件头)。
  */
-function normalizeControlCommandName(name: string): string | null {
-  const raw = name.trim()
-  const bare = raw.startsWith(CONTROL_COMMAND_PREFIX)
-    ? raw.slice(CONTROL_COMMAND_PREFIX.length)
-    : raw
-  return CONTROL_COMMAND_NAME_PATTERN.test(bare) ? bare : null
-}
 
 /**
  * 名单归一化 + 去重(保持声明顺序)。非法条目被丢弃 ⇒ 名单为空时判定恒 false,
  * 这是"没有登记就没有控制命令"的诚实形态,不得用来给任意文本放行。
  */
-export function normalizeControlCommandNames(names: readonly string[]): readonly string[] {
-  const out: string[] = []
-  const seen = new Set<string>()
-  for (const name of names) {
-    const bare = typeof name === 'string' ? normalizeControlCommandName(name) : null
-    if (bare === null || seen.has(bare)) continue
-    seen.add(bare)
-    out.push(bare)
-  }
-  return out
-}
 
 /**
  * 取一条正文所「就是」的命令名:整条 trim 后必须是 `/<合法命令名>` 本体,否则 null。
@@ -73,15 +53,6 @@ export function normalizeControlCommandNames(names: readonly string[]): readonly
  * 刻意不用正则量整个串以外的部分:`\s*$` 在执行侧只吞尾随空白,trim 后等价,
  * 所以"尾随空白/尾随换行仍算命中"与执行侧一致(先 trim 再比)。
  */
-function extractControlCommandName(text: string): string | null {
-  if (typeof text !== 'string' || text.length === 0) return null
-  const trimmed = text.trim()
-  if (!trimmed.startsWith(CONTROL_COMMAND_PREFIX)) return null
-  // 双斜杠不是命令(`//compact` 是注释/路径形态)
-  if (trimmed.startsWith(CONTROL_COMMAND_PREFIX + CONTROL_COMMAND_PREFIX)) return null
-  const bare = trimmed.slice(CONTROL_COMMAND_PREFIX.length)
-  return CONTROL_COMMAND_NAME_PATTERN.test(bare) ? bare : null
-}
 
 /**
  * 一条正文是否**就是**名单里登记的控制命令(判定本体,唯一实现)。
@@ -89,12 +60,7 @@ function extractControlCommandName(text: string): string | null {
  * @param text   待判正文(动作对象的原文,调用方负责取值,本函数不取数)
  * @param names  本端控制命令名单(带不带前导斜杠皆可;空名单 ⇒ 恒 false)
  */
-export function isControlCommandText(text: string, names: readonly string[]): boolean {
-  const bare = extractControlCommandName(text)
-  if (bare === null) return false
-  for (const name of names) {
-    if (normalizeControlCommandName(name) === bare) return true
-  }
-  return false
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export {}

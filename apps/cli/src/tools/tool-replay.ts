@@ -30,16 +30,6 @@
  * 比没有幂等更坏）。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash, randomUUID } from 'node:crypto'
-import * as fs from 'node:fs'
-import * as path from 'node:path'
-
-import type { ToolResult } from './index.js'
-import { getTool } from './index.js'
-import type { ParsedToolCall, ToolContext } from './index.js'
-import type { ToolExecutor } from './tool-executor.js'
-
 export type ToolDanger = 'read' | 'write' | 'dangerous'
 
 /** 账本里的一格。key 是主键；两条钥匙指向同一格靠 `keys` 数组。 */
@@ -419,33 +409,6 @@ export function createReplayToolExecutor(inner: ToolExecutor, options: ReplayOpt
   }
 }
 
-interface ReplayReceipt {
-  key: string
-  tool: string
-  status: 'running' | 'done'
-  at: number
-  success?: boolean
-}
-
 /** 读账本（宿主展示"这一轮哪些调用是复用的"用）。 */
-export function readReplayReceipts(stateDir: string, limit = 20): ReplayReceipt[] {
-  try {
-    const raw = fs.readFileSync(path.join(stateDir, 'tool-replay.json'), 'utf8')
-    const parsed = JSON.parse(raw) as { entries?: ReplayLedgerEntry[] }
-    const list = Array.isArray(parsed.entries) ? parsed.entries : []
-    return list
-      .slice()
-      .sort((a, b) => b.startAt - a.startAt)
-      .slice(0, limit)
-      .map((e) => ({
-        key: e.key,
-        tool: e.tool,
-        status: e.status,
-        at: e.finishAt ?? e.startAt,
-        ...(e.result === undefined ? {} : { success: e.result.success }),
-      }))
-  } catch {
-    return []
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

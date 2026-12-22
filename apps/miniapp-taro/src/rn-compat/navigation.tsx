@@ -12,15 +12,6 @@
  * 两条现读事实 join 出来,产出 route-map.generated.ts。
  * 映射不到时**显式点名并停在原地**,绝不静默跳到别的页(错跳比不跳更难查)。
  */
-import { t } from '@/i18n'
-import Taro, { useDidHide, useDidShow, useUnload } from '@tarojs/taro'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
-
-import { MINI_TAB_PAGE_LIST } from '../constants/tab-bar-pages'
-import { CompatPassthrough } from './passthrough'
-import { RN_ROUTE_MAP } from './route-map.generated'
-import { onToast } from '@/host/on-toast'
 
 type RouteParams = Record<string, unknown>
 
@@ -662,8 +653,6 @@ export function useFocusEffect(effect: () => () => void | undefined) {
   useEffect(() => () => controller.stop(), [controller])
 }
 
-export function usePreventRemove() {}
-
 export const CommonActions = {
   navigate: (name: string, params?: RouteParams) => ({ type: 'navigate', name, params }),
   goBack: () => ({ type: 'goBack' }),
@@ -693,16 +682,8 @@ export function createNativeStackNavigator() {
   }
 }
 
-export function createStackNavigator() {
-  return createNativeStackNavigator()
-}
-
 export function useTheme() {
   return { dark: false, colors: {} as Record<string, string> }
-}
-
-export function useScrollToTop() {
-  useEffect(() => {}, [])
 }
 
 export const paramsOf = () => lastParams

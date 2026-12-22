@@ -14,15 +14,6 @@
  *     任一失败都清理 staging 并恢复旧目录 ⇒ 不会留下"半个技能"。
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import * as fs from 'node:fs'
-import * as os from 'node:os'
-import * as path from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { getIhuiRoot } from '../../plugins/paths.js'
-import { SkillPackageError } from './errors.js'
-import { verifySkillPackage, type VerifySkillPackageOptions } from './verify.js'
-
 interface SkillPackagePaths {
   /** 技能安装根;缺省 ~/.ihui/installed-skills */
   installRoot?: string
@@ -250,8 +241,5 @@ export function uninstallSkillPackage(id: string, options: SkillPackagePaths = {
 }
 
 /** 就绪性探针:安装根是否可写(CLI 在安装前给一句人话,不改变判定)。 */
-export function describeDefaultSkillInstallRoot(): string {
-  const root = getDefaultSkillInstallRoot()
-  return `技能安装根:${root}(家目录:${os.homedir()})`
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

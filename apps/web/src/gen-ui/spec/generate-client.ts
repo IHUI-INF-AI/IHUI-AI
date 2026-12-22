@@ -14,31 +14,7 @@
 
 'use client'
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { apiOrThrow } from '@/lib/api'
-import { sanitizeHttpErrorBodyForMessage } from '@ihui/api-client/raw-error-body'
-import { openGenUiSpecStream } from '@ihui/api-client/endpoints/gen-ui'
-import { sleep } from '@ihui/shared/utils/async'
-import type { SpecCompletionResult } from '../generator/ai-contract'
-
-interface GenerateSpecResponse extends SpecCompletionResult {
-  model: string
-  stub: boolean
-  usage: { promptTokens: number; completionTokens: number; totalTokens: number }
-}
-
 /** 返回一个「提示词 → 模型原文」的一次性补全函数 */
-export function createRemoteCompletion(): (prompt: string) => Promise<SpecCompletionResult> {
-  return async (prompt: string) => {
-    const data = await apiOrThrow<GenerateSpecResponse>('/api/gen-ui/generate-spec', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-      fallbackError: '模型生成失败',
-    })
-    return { text: data.text, model: data.model, stub: data.stub }
-  }
-}
 
 interface StreamFrame {
   type?: string

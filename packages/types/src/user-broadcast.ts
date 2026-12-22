@@ -23,22 +23,6 @@
  * 谁要加 `fields: 'permissionMode' | 'sampling'`,前置是先把档位服务端主副本化(另计一票)。
  */
 
-import {
-  CHAT_SYNC_PROTOCOL_VERSION,
-  CHAT_SYNC_TERMINAL_PROTOCOL_VERSION,
-  isChatPatchKind,
-  isChatSyncRole,
-  isChatSyncTerminalReason,
-  type ChatMessageCreatedEvent,
-  type ChatMessagePatchedEvent,
-  type ChatMessageTerminalEvent,
-  type ChatPatchKind,
-  type ChatSyncRole,
-  type ChatSyncTerminalReason,
-} from './chat-sync-contract.js'
-import type { ToolCall } from './chat.js'
-import type { PlanStep, TerminalTask } from './ai.js'
-
 // ===================== 事件名 =====================
 
 /**
@@ -1257,10 +1241,6 @@ const DEVICE_APPROVAL_KINDS = ['plan', 'diff'] as const
 
 export type DeviceApprovalKind = (typeof DEVICE_APPROVAL_KINDS)[number]
 
-function isDeviceApprovalKind(v: unknown): v is DeviceApprovalKind {
-  return typeof v === 'string' && (DEVICE_APPROVAL_KINDS as readonly string[]).includes(v)
-}
-
 /** 单文件 diff 状态封闭集。rename 走 --no-renames 拆成 delete+add,这里不设 renamed。 */
 const DEVICE_DIFF_FILE_STATUSES = ['modified', 'added', 'deleted'] as const
 
@@ -1353,25 +1333,6 @@ export interface DeviceTaskApprovalRequest {
   iterations?: number
   /** kind='diff' 时必填:执行端抓到的文件级改动 */
   diff?: DeviceTaskDiffSummary
-}
-
-export function isDeviceTaskApprovalRequest(v: unknown): v is DeviceTaskApprovalRequest {
-  if (typeof v !== 'object' || v === null) return false
-  const r = v as Record<string, unknown>
-  if (r.kind !== undefined && !isDeviceApprovalKind(r.kind)) return false
-  if (r.kind === 'diff' && !isDeviceTaskDiffSummary(r.diff)) return false
-  // 有 diff 却不声明 kind='diff' = 自相矛盾的载荷(消费端会按 plan 卡渲染它)
-  if (r.diff !== undefined && r.kind !== 'diff') return false
-  if (r.messageId !== null && typeof r.messageId !== 'string') return false
-  if (typeof r.preview !== 'string' || r.preview.length === 0) return false
-  if (typeof r.requestedAt !== 'string' || Number.isNaN(Date.parse(r.requestedAt))) return false
-  if (
-    r.iterations !== undefined &&
-    (!Number.isInteger(r.iterations) || (r.iterations as number) < 0)
-  ) {
-    return false
-  }
-  return true
 }
 
 /**

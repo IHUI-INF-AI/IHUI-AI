@@ -2,21 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow } from '@/lib/api'
-import type {
-  Mention,
-  TableSchema,
-  SymbolResult,
-  EnrichInput,
-  EnrichResult,
-  ContextSource,
-  VisualizationData,
-  CompressionStats,
-  SessionMemory,
-  TrackVisualizationInput,
-  ContextType,
-} from '@ihui/shared/context/index'
-
 export function fetchMentions(
   q: string,
   type: ContextType = 'file',
@@ -24,15 +9,6 @@ export function fetchMentions(
 ): Promise<{ mentions: Mention[]; total: number }> {
   const qs = new URLSearchParams({ q, type, limit: String(limit) })
   return apiOrThrow(`/api/context/mentions?${qs.toString()}`)
-}
-
-export function fetchDatabaseTables(
-  q = '',
-  limit = 50,
-): Promise<{ mentions: Mention[]; total: number }> {
-  const qs = new URLSearchParams({ limit: String(limit) })
-  if (q) qs.set('q', q)
-  return apiOrThrow(`/api/context/database/tables?${qs.toString()}`)
 }
 
 export function fetchTableSchema(table: string): Promise<TableSchema> {
@@ -45,10 +21,6 @@ export function fetchSymbols(
 ): Promise<{ symbols: SymbolResult[]; total: number }> {
   const qs = new URLSearchParams({ q, limit: String(limit) })
   return apiOrThrow(`/api/context/symbols?${qs.toString()}`)
-}
-
-export function enrichContext(input: EnrichInput): Promise<EnrichResult> {
-  return apiOrThrow('/api/context/enrich', { method: 'POST', body: JSON.stringify(input) })
 }
 
 /** GET /sources 响应(含用户偏好合并后的源列表 + 默认预算) */
@@ -89,13 +61,6 @@ export function fetchCompressionStats(userId = ''): Promise<CompressionStats> {
   const qs = new URLSearchParams()
   if (userId) qs.set('userId', userId)
   return apiOrThrow(`/api/context/compression-stats${qs.toString() ? `?${qs.toString()}` : ''}`)
-}
-
-export function fetchSessionMemory(conversationId = '', userId = ''): Promise<SessionMemory> {
-  const qs = new URLSearchParams()
-  if (conversationId) qs.set('conversationId', conversationId)
-  if (userId) qs.set('userId', userId)
-  return apiOrThrow(`/api/context/memory${qs.toString() ? `?${qs.toString()}` : ''}`)
 }
 
 export function clearSessionMemory(conversationId: string): Promise<{ cleared: boolean }> {

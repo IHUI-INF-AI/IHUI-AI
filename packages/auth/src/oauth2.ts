@@ -16,11 +16,8 @@
  *  - code 只能兑换一次（exchangeCodeForToken 消费后从 store 删除）
  *  - clientSecret 比对使用时间恒定比较（防时序攻击）
  */
-import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
-import { SignJWT, exportJWK, importPKCS8, importSPKI, jwtVerify, type JWK } from 'jose'
-import type IORedis from 'ioredis'
-import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri' // arch-exempt: safeDecodeURIComponent 已收敛为 packages/shared 唯一真相源（auth 原私有实现已删），单向收敛不可回退；正解=把该纯函数下沉 contract 层后消除 until 2027-01-31
-import { ACCESS_TOKEN_TTL_SECONDS, AUDIENCE, getJwtSecret } from './jwt'
+
+ // arch-exempt: safeDecodeURIComponent 已收敛为 packages/shared 唯一真相源（auth 原私有实现已删），单向收敛不可回退；正解=把该纯函数下沉 contract 层后消除 until 2027-01-31
 
 // ---------------------------------------------------------------------------
 // OAuth2Client
@@ -908,21 +905,6 @@ const JWT_ISSUER = 'ihui-ai'
 /** M2M token 的 type claim:verifyAccessToken 只拒绝 refresh/challenge,故可正常走 authenticate()。 */
 const M2M_TOKEN_TYPE = 'm2m_access'
 
-interface M2MAccessTokenClaims {
-  /** 绑定的资源所有者 = oauth_apps.owner_uuid(sub,使既有 authenticate() 直接可用) */
-  sub: string
-  clientId: string
-  scopes: string[]
-  /** O4/O6 判定 principal.kind 的依据:client_credentials 链路的主体是"应用",不是登录用户 */
-  principalKind: 'client'
-  grantType: 'client_credentials'
-  /** 权限最小化:M2M token 永远 roleId=0,不得继承 owner 的管理员角色 */
-  roleId: 0
-  expiresAtSec: number
-  issuedAtSec: number
-  jti: string
-}
-
 /**
  * 签发 M2M access token(HS256,与用户 access token 同一密钥/同一 iss+aud,
  * 因此能通过 plugins/auth.authenticate 的验签,但 claims 里带 principal_kind=client 可区分)。
@@ -953,26 +935,6 @@ export function signM2MAccessToken(
 }
 
 /** 验签并解析 M2M token;非 M2M / 验签失败抛 OAuth2RequestError(invalid_token 语义由调用方处理)。 */
-export async function verifyM2MAccessToken(token: string): Promise<M2MAccessTokenClaims> {
-  const payload = await verifySignedJwt(token)
-  if (payload.type !== M2M_TOKEN_TYPE) {
-    throw new OAuth2RequestError(
-      'invalid_request',
-      'token 不是 client_credentials 签发的 M2M token',
-    )
-  }
-  return {
-    sub: String(payload.sub ?? ''),
-    clientId: String(payload.client_id ?? ''),
-    scopes: normalizeScopes(typeof payload.scope === 'string' ? payload.scope : []),
-    principalKind: 'client',
-    grantType: 'client_credentials',
-    roleId: 0,
-    expiresAtSec: Number(payload.exp ?? 0),
-    issuedAtSec: Number(payload.iat ?? 0),
-    jti: String(payload.jti ?? ''),
-  }
-}
 
 /** 验签(不抛错的通用解码):供 introspection 读取 access token 的全量 claims。 */
 async function verifySignedJwt(token: string): Promise<Record<string, unknown>> {
@@ -1269,9 +1231,5 @@ export function buildAuthorizationServerMetadata(
 }
 
 /** issuer 归一:去尾斜杠;优先级 env(OAUTH_ISSUER) > 请求 origin。 */
-export function resolveOAuthIssuer(envValue: string | undefined, requestOrigin: string): string {
-  const raw = (envValue ?? '').trim() || requestOrigin
-  return raw.replace(/\/+$/, '')
-}
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

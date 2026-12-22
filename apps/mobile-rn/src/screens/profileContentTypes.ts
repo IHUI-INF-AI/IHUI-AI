@@ -13,7 +13,6 @@
  * 类型零 any(AGENTS.md §3),精确标注。ConversationDetail.metadata 是 unknown,
  * 用 extractConversationMetadata 安全类型守卫提取分类与媒体字段(后端未返回则 fallback 到 text tab)。
  */
-import type { ConversationDetail } from '@ihui/api-client'
 
 /** Tab 标识(1=文本, 2=图片, 3=视频, 4=音频,对齐 Uniapp tabList id) */
 export type ProfileTabId = 1 | 2 | 3 | 4
@@ -67,17 +66,8 @@ export interface AudioContent {
 }
 
 /** 分页状态(对齐 Uniapp 每个 Tab 的 pageNum/pageSize/hasMore/loading,行 331-347) */
-interface ContentPagination {
-  pageNum: number
-  pageSize: number
-  hasMore: boolean
-  loading: boolean
-}
 
 /** 创建初始分页状态(pageSize=10,对齐 Uniapp *PageSize=10) */
-export function createInitialPagination(): ContentPagination {
-  return { pageNum: 1, pageSize: 10, hasMore: true, loading: false }
-}
 
 /**
  * ConversationDetail.metadata 的安全类型守卫形态。

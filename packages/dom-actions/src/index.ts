@@ -16,17 +16,6 @@
  *
  * 调用方:@ihui/extension 的 agent-control.ts(re-export 给 content.ts)、其他端可按需 import
  */
-import type {
-  BrowserControlActionType,
-  AgentActionErrorCode,
-  BrowserPageControlActionType,
-} from '@ihui/types'
-import {
-  isPageAction,
-  type PageActionErrorCode,
-  type PageActionType,
-} from './page-snapshot/contract.js'
-import { runPageAction } from './page-snapshot/host.js'
 
 export * from './page-snapshot/contract.js'
 export * from './page-snapshot/page-api.js'
@@ -89,10 +78,6 @@ export function isDomAction(action: BrowserControlActionType | PageActionType | 
  * `Equals` 恒等判定 + `Expect` 把两个方向一起钉在编译期:不新增第二份清单、不需要运行时对账。
  * 放在 index(宿主侧)而非 contract:contract 是**注入页面**的自包含源,不得引入包依赖。
  */
-type Expect<T extends true> = T
-type Equals<A, B> =
-  (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
-export type PageActionContractParity = Expect<Equals<PageActionType, BrowserPageControlActionType>>
 
 // ===== DOM action executor (runs in content script) =====
 

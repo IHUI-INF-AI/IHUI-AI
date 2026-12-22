@@ -24,18 +24,10 @@
  * 故 `agentId?: string` 出现在每个判别成员的元信息中,而非独立事件。
  */
 
-import {
-  CHAT_SYNC_EVENT_NAMES,
-  type BudgetLevel,
-  type ChatSyncEventName,
-  type GoalStatus,
-} from '@ihui/types'
-
 // D120:注入来源 kind 闭集只在本包 constants 声明一份,此处只取类型(§0.6 单一真相源)
-import type { InjectionKind } from '../constants/injection-kinds'
+
 // 差距①(2026-10-30 立):admission 帧的载荷形状**直接复用** chat/send-admission.ts 的
 // SendAdmissionReceipt(单一真相源,本文件不重抄字段,防双份定义漂移)。
-import type { SendAdmissionReceipt } from '../chat/send-admission'
 
 /** SSE 事件名常量(单一事实源)。值即实际 wire 上的事件判别名。 */
 export const SSE_EVENTS = {
@@ -184,7 +176,6 @@ export type SSEEventName = (typeof SSE_EVENTS)[keyof typeof SSE_EVENTS]
 export const SSE_CHAT_SYNC_EVENT_NAMES = CHAT_SYNC_EVENT_NAMES
 
 /** 消息面帧名联合(与上方常量同源;刻意不并入 `SSEEventName` —— 见常量注释第 ② 条)。 */
-export type SSEChatSyncEventName = ChatSyncEventName
 
 /** 每个事件的共享元信息(顶层注入字段)。 */
 export interface SSEEventMeta {
@@ -1171,7 +1162,6 @@ export const FORM_FRAME_EVENTS = {
 } as const
 
 /** 业务表单帧的判别名联合。 */
-export type FormFrameEventName = (typeof FORM_FRAME_EVENTS)[keyof typeof FORM_FRAME_EVENTS]
 
 /**
  * form_request 的字段项形状。

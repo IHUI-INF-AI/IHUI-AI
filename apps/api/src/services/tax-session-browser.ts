@@ -12,20 +12,6 @@
  * 读库脚本 `scripts/tax-session/read-builtin-cookies.py` 只做两件事：读 SQLite + 解
  * WebView2 的加密（DPAPI 主密钥 → AES-256-GCM），全程无网络、无浏览器。
  */
-import { spawn, type ChildProcess } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-
-import {
-  DEFAULT_ACCOUNT_KEY,
-  markTaxSessionState,
-  pushTaxSessionSnapshot,
-  putTaxSession,
-  readTaxSession,
-  type TaxCredentials,
-} from './tax-session-vault.js'
 
 const API_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const REPO_ROOT = resolve(API_DIR, '..', '..')
@@ -65,15 +51,6 @@ interface RawCookie {
   secure?: boolean
 }
 
-interface DesktopTaxSnapshot {
-  cookies?: RawCookie[]
-  localStorage?: Record<string, unknown>
-  savedAt?: number | string
-  savedAtEpoch?: number
-}
-
-const DESKTOP_SNAPSHOT_MAX_AGE_MS = 31 * 24 * 60 * 60 * 1000
-
 /**
  * 桌面端税局会话快照的候选路径。
  *
@@ -81,50 +58,6 @@ const DESKTOP_SNAPSHOT_MAX_AGE_MS = 31 * 24 * 60 * 60 * 1000
  * 所以除了环境变量 / 当前用户的 LOCALAPPDATA，还要枚举本机用户目录，
  * 找到 `%LOCALAPPDATA%\com.ihui.desktop\etax-session.json`。
  */
-function desktopSnapshotCandidates(): string[] {
-  const out = new Set<string>()
-  const explicit = process.env.TAX_DESKTOP_SNAPSHOT_FILE?.trim()
-  if (explicit) out.add(explicit)
-  const localAppData = process.env.LOCALAPPDATA?.trim()
-  if (localAppData) {
-    out.add(join(localAppData, 'com.ihui.desktop', 'etax-session.json'))
-  }
-  try {
-    out.add(join(homedir(), 'AppData', 'Local', 'com.ihui.desktop', 'etax-session.json'))
-  } catch {
-    /* homedir 在某些受限环境会抛错 */
-  }
-  for (const usersRoot of ['C:\\Users', 'D:\\Users']) {
-    try {
-      for (const name of readdirSync(usersRoot)) {
-        out.add(join(usersRoot, name, 'AppData', 'Local', 'com.ihui.desktop', 'etax-session.json'))
-      }
-    } catch {
-      /* 盘符/目录不存在 */
-    }
-  }
-  return [...out]
-}
-
-function parseSnapshotSavedAtMs(snap: DesktopTaxSnapshot): number {
-  const raw = snap.savedAt
-  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
-    return raw > 1e12 ? raw : raw * 1000
-  }
-  if (typeof raw === 'string' && raw.trim()) {
-    const asNum = Number(raw)
-    if (Number.isFinite(asNum) && asNum > 0) {
-      return asNum > 1e12 ? asNum : asNum * 1000
-    }
-    const parsed = Date.parse(raw)
-    if (Number.isFinite(parsed)) return parsed
-  }
-  const epoch = Number(snap.savedAtEpoch)
-  if (Number.isFinite(epoch) && epoch > 0) {
-    return epoch > 1e12 ? epoch : epoch * 1000
-  }
-  return 0
-}
 
 /**
  * 从桌面端隐藏保活窗口写下的本地税局会话快照同步号池。
@@ -135,80 +68,6 @@ function parseSnapshotSavedAtMs(snap: DesktopTaxSnapshot): number {
  * 服务端可以直接读这个已验真的快照，不需要依赖桌面主窗口是否登录了智汇AI，
  * 从而避免「主窗口没登录 → 拿不到 auth_token → 税局会话永远进不了号池」。
  */
-export async function importFromDesktopSnapshot(
-  accountKey: string = DEFAULT_ACCOUNT_KEY,
-): Promise<BuiltinImportResult> {
-  let lastReason = '桌面端本地税局会话快照不存在或不可读'
-  for (const candidate of desktopSnapshotCandidates()) {
-    let snap: DesktopTaxSnapshot
-    try {
-      if (!statSync(candidate).isFile()) continue
-      snap = JSON.parse(readFileSync(candidate, 'utf8')) as DesktopTaxSnapshot
-    } catch {
-      continue
-    }
-    const cookies = Array.isArray(snap.cookies)
-      ? snap.cookies.filter((c) => c && typeof c.name === 'string' && c.name.trim() && typeof c.value === 'string' && c.value)
-      : []
-    const localStorage: Record<string, string> = {}
-    if (snap.localStorage && typeof snap.localStorage === 'object') {
-      for (const [k, v] of Object.entries(snap.localStorage)) {
-        if (typeof v === 'string') localStorage[k] = v
-      }
-    }
-    if (!cookies.length) {
-      lastReason = '桌面端会话快照缺少 Cookie'
-      continue
-    }
-    if (!localStorage['xwcj_tpass_token']?.trim()) {
-      lastReason = '桌面端会话快照不含税局登录令牌'
-      continue
-    }
-    const savedMs = parseSnapshotSavedAtMs(snap)
-    if (!savedMs) {
-      lastReason = '桌面端会话快照缺少有效时间'
-      continue
-    }
-    if (Date.now() - savedMs > DESKTOP_SNAPSHOT_MAX_AGE_MS) {
-      lastReason = '桌面端会话快照已超过 31 天'
-      continue
-    }
-    const existing = await readTaxSession(accountKey)
-    const prev = existing.creds
-    const prevSavedMs = Math.max(
-      prev?.savedAt ? Date.parse(prev.savedAt) || 0 : 0,
-      prev?.localStorageSavedAt ? Date.parse(prev.localStorageSavedAt) || 0 : 0,
-    )
-    if (prevSavedMs >= savedMs) {
-      return {
-        ok: false,
-        reason: '桌面端会话快照尚未更新',
-        cookieCount: cookies.length,
-        source: 'desktop-snapshot',
-        changed: false,
-      }
-    }
-    const pushed = await pushTaxSessionSnapshot(
-      {
-        cookies,
-        localStorage,
-        savedAt: new Date(savedMs).toISOString(),
-      },
-      accountKey,
-    )
-    if (pushed.ok) {
-      return {
-        ok: true,
-        reason: '已从桌面端本地会话快照同步号池',
-        cookieCount: pushed.cookieCount,
-        source: 'desktop-snapshot',
-        changed: true,
-      }
-    }
-    lastReason = pushed.reason || '桌面端快照写入号池失败'
-  }
-  return { ok: false, reason: lastReason, cookieCount: 0, source: 'desktop-snapshot', changed: false }
-}
 
 /** 读取器是否在位（脚本 + 解释器），不启动任何进程。 */
 export function browserChannelAvailable(): boolean {

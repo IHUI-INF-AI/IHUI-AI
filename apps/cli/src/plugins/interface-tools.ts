@@ -2,7 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 插件「接口型工具」层 —— 让清单以**纯数据声明**自己的可调用接口(2026-11-13 立)。
  *
@@ -56,20 +55,11 @@
  *   - 与宿主在册工具同名 ⇒ **拒收并点名**,绝不覆盖(`registerTools` 的跨归属冲突规则同向)。
  */
 
-import type { Tool, ToolParameter } from '../tools/index.js';
 import { createRouteTool, type RouteParamSpec, type RouteToolSpec } from '../tools/route-tools.js';
 import { ROUTING_IDENTITY_KEYS, type CapabilityDataClass } from '@ihui/types';
 import { diagnostic } from './manifest-scan.js';
 import { permissionGrantOf } from './permission-names.js';
-import {
-  DECLARED_METHODS,
-  accessOfMethod,
-  declaredAccessOf,
-  pathParamNamesOf,
-  stricterAccess,
-  toRouteParams,
-  type DeclaredMethod,
-} from './interface-params.js';
+
 import type { PluginDiagnostic } from './types.js';
 
 /**
@@ -337,14 +327,8 @@ export function compileDeclaredInterfaces(
 }
 
 /** 把编译结果摊成参数表(导出给对账层,免得那边再抄一次取值方式)。 */
-export function interfaceToolNames(tools: readonly Tool[]): string[] {
-  return tools.map((t) => t.name);
-}
 
 /** 供测试与对账层用的参数键集(不含路由身份键;若含,说明上游校验漏了)。 */
-export function parameterKeysOf(tool: Tool): string[] {
-  return Object.keys(tool.parameters as Record<string, ToolParameter>);
-}
 
 /**
  * 装载侧接线:编译一份清单的 `interfaces`,并把拒收项摊成诊断。

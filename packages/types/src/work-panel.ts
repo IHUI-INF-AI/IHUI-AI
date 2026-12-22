@@ -12,7 +12,6 @@
 type WorkPanelTabType = 'browser' | 'preview' | 'code' | 'artifact'
 
 /** URL 来源(决定联动行为) */
-type NavigateSource = 'user' | 'ai-tool' | 'markdown-link' | 'history'
 
 /** WebView 加载状态 */
 export type WebViewStatus =
@@ -111,57 +110,13 @@ interface WebViewState {
 }
 
 /** 导航选项 */
-interface NavigateOptions {
-  /** 目标 URL */
-  url: string
-  /** 来源 */
-  source?: NavigateSource
-  /** 是否在新 Tab 打开(默认 false,当前 Tab 导航) */
-  newTab?: boolean
-  /** Tab 类型(默认 browser) */
-  tabType?: WorkPanelTabType
-  /** 是否强制截图模式(用于已知禁止 iframe 的站点) */
-  forceScreenshot?: boolean
-}
 
 /** 工作展示区配置 */
-interface WorkPanelConfig {
-  /** 面板宽度(px) */
-  width: number
-  /** 最小宽度 */
-  minWidth: number
-  /** 最大宽度 */
-  maxWidth: number
-  /** 是否展开 */
-  open: boolean
-  /** 当前激活 Tab ID */
-  activeTabId: string | null
-  /** Tab 列表 */
-  tabs: WorkPanelTab[]
-}
 
 /** 打开工作展示区参数 */
-interface OpenWorkPanelParams {
-  /** 要打开的 URL(可选,不传则只打开空面板) */
-  url?: string
-  /** 来源 */
-  source?: NavigateSource
-  /** Tab 类型 */
-  tabType?: WorkPanelTabType
-  /** 是否新 Tab */
-  newTab?: boolean
-}
 
 /** 浏览器工具栏动作 */
-export type BrowserToolbarAction =
-  | 'back' // 后退
-  | 'forward' // 前进
-  | 'reload' // 刷新
-  | 'stop' // 停止加载
-  | 'home' // 主页
-  | 'screenshot' // 手动截图
-  | 'open-external' // 在外部浏览器打开
-  | 'toggle-devtools' // 切换开发者工具(desktop)
+ // 切换开发者工具(desktop)
 
 /** 截图请求参数(API 契约) */
 export interface ScreenshotRequest {
@@ -194,51 +149,11 @@ export interface ScreenshotResponse {
 }
 
 /** URL 嵌入探测请求 */
-export interface EmbedProbeRequest {
-  url: string
-}
 
 /** URL 嵌入探测响应 */
-export interface EmbedProbeResponse {
-  url: string
-  /** 是否可 iframe 嵌入 */
-  canEmbed: boolean
-  /** 不可嵌入的原因 */
-  reason?: 'x-frame-options' | 'csp-frame-ancestors' | 'cors' | 'network-error' | 'unknown'
-  /** 响应头(调试用) */
-  headers?: Record<string, string>
-}
 
 /** 工作展示区 store 动作(跨端统一接口) */
-interface WorkPanelActions {
-  /** 打开面板(可带 URL) */
-  openPanel: (params?: OpenWorkPanelParams) => void
-  /** 关闭面板 */
-  closePanel: () => void
-  /** 切换展开/收起 */
-  toggle: () => void
-  /** 导航到 URL */
-  navigate: (options: NavigateOptions) => void
-  /** 后退 */
-  back: () => void
-  /** 前进 */
-  forward: () => void
-  /** 刷新当前页 */
-  reload: () => void
-  /** 停止加载 */
-  stop: () => void
-  /** 新建 Tab */
-  newTab: (url?: string) => void
-  /** 关闭 Tab */
-  closeTab: (tabId: string) => void
-  /** 切换激活 Tab */
-  setActiveTab: (tabId: string) => void
-  /** 更新 Tab 状态(WebView 加载状态变化时调用) */
-  updateTabState: (tabId: string, state: Partial<WebViewState>) => void
-  /** 设置面板宽度 */
-  setWidth: (width: number) => void
-}
 
 /** 工作展示区 store 完整接口(状态 + 动作) */
-export interface WorkPanelStore extends WorkPanelConfig, WorkPanelActions {}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

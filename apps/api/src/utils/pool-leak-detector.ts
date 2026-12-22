@@ -25,14 +25,11 @@
  *   const leaks = poolLeakDetector.scanLeaks();
  */
 
-import { logger } from './logger.js'
-
 // =============================================================================
 // 类型定义
 // =============================================================================
 
 /** 借用状态。 */
-type BorrowState = 'OK' | 'TIMEOUT' | 'POOL_EXHAUSTED'
 
 /** 连接借用记录。 */
 export interface CheckOutRecord {
@@ -71,15 +68,6 @@ export interface PoolLeakStats {
 }
 
 /** 借用操作记录（用于 stats 分析）。 */
-export interface BorrowRecord {
-  state: BorrowState
-  /** 等待耗时（毫秒） */
-  waitMs: number
-  /** 使用耗时（毫秒） */
-  usedMs: number
-  /** 时间戳（Unix 毫秒） */
-  ts: number
-}
 
 // =============================================================================
 // 常量

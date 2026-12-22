@@ -18,16 +18,9 @@
  * 本模块只做纯协议编排（HTTP 请求可注入，便于测试），不直接读写数据库；
  * 是否采用新 Cookie 由调用方再用税局真实业务接口确认，绝不盲信。
  */
-import https from 'node:https'
-import { randomBytes } from 'node:crypto'
-
-import { cookieHeaderFor } from './fin-accounting/etax-pull.js'
-import { CdpSession, listCdpTargets } from './official-channel/cdp-client.js'
-import { mergeSetCookieHeaders } from './tax-session-renewal.js'
-import type { TaxCredentials } from './tax-session-vault.js'
 
 export const TAX_TPASS_HOST = 'tpass.jilin.chinatax.gov.cn'
-export const TAX_TPASS_PORT = 8443
+
 export const TAX_ETAX_HOST = 'etax.jilin.chinatax.gov.cn'
 const TAX_ETAX_ORIGIN = 'https://etax.jilin.chinatax.gov.cn:8443'
 const TAX_TPASS_ORIGIN = 'https://tpass.jilin.chinatax.gov.cn:8443'

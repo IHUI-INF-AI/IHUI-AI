@@ -12,20 +12,6 @@
  * - 跟随 email-service 的动态导入模式，避免未安装依赖时崩溃
  */
 
-import { env } from 'node:process'
-import { existsSync } from 'node:fs'
-import { Writable, type WritableOptions } from 'node:stream'
-
-import { logger } from '../utils/logger.js'
-import {
-  DOC_BG,
-  DOC_BORDER,
-  DOC_BRAND,
-  DOC_BRAND_SOFT,
-  DOC_TEXT_BODY,
-  DOC_TEXT_STRONG,
-} from '@ihui/design-tokens'
-
 // 中文字体探测(2026-08-01 立:修复 PDF 中文乱码,Helvetica 不含中文字符集)
 // Windows 优先 .ttf 格式(pdfkit 0.19 对 .ttc 集合格式解析失败,doc.font() 时抛错)
 // 仿宋(simfang)做正文 + 黑体(simhei)做标题,中文文档标准搭配
@@ -372,44 +358,10 @@ export async function generateReportPDF(input: ReportPDFInput): Promise<PDFResul
  * 为 PDF 添加水印（基于文本）。
  * 无 pdf-lib 时返回原 Buffer。
  */
-export async function addWatermark(pdfBuffer: Buffer, text: string): Promise<Buffer> {
-  const moduleName = 'pdf-lib'
-  const mod = (await import(moduleName).catch(() => null)) as PdfLibModule | null
-  if (!mod) {
-    console.info(`[pdf-watermark-stub] text=${text}, size=${pdfBuffer.length}`)
-    return pdfBuffer
-  }
-  const doc = await mod.PDFDocument.load(pdfBuffer)
-  const pages = (doc as unknown as { getPageCount?(): number }).getPageCount?.() ?? 1
-  for (let i = 0; i < pages; i++) {
-    const page = (doc as unknown as { getPage(idx: number): PdfLibPage }).getPage(i)
-    page.drawText(text, {
-      x: 200,
-      y: 400,
-      size: 48,
-      opacity: 0.3,
-      rotate: { type: 'degrees', angle: -45 } as never,
-    } as never)
-  }
-  const bytes = await doc.save()
-  return Buffer.from(bytes)
-}
 
 /** pdf-lib 最小类型描摹。 */
-interface PdfLibDoc {
-  save(): Promise<Uint8Array>
-}
-interface PdfLibPage {
-  drawText(t: string, o: unknown): void
-}
-interface PdfLibModule {
-  PDFDocument: { load(buf: Buffer): Promise<PdfLibDoc> }
-}
 
 /** 判断 PDF 服务是否已配置（安装 pdfkit）。 */
-export function isPdfConfigured(): boolean {
-  return env.PDF_DISABLED !== 'true'
-}
 
 // =============================================================================
 // 内部工具

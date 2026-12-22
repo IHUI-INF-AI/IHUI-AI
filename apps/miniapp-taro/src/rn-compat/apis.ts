@@ -8,13 +8,6 @@
  * 覆盖共享层实际用到的那一面(现读口径见 scripts/gen-rn-compat.mjs 的用量统计),
  * 每一项的"等价"含义写明白 —— 语义降级必须点名,不得静默变成"看起来能用"。
  */
-import Taro from '@tarojs/taro'
-import { createElement, useEffect, useRef, useState } from 'react'
-import type { ReactElement } from 'react'
-
-import { getThemePreference, resolveTheme } from '@/lib/theme'
-import { Image as CompatImage, ScrollView, Text, View } from './primitives'
-import type { RNBaseProps } from './primitives'
 
 /** Dimensions:RN 的 dp 与小程序的 px 同为逻辑像素,直接取系统信息 */
 export const Dimensions = {
@@ -990,12 +983,6 @@ export const BackHandler = {
   removeEventListener: (_type: string, _handler: unknown) => {},
 }
 
-export const DeviceEventEmitter = {
-  addListener: (_type: string, _handler: unknown) => ({ remove() {} }),
-  emit: (_type: string, _payload?: unknown) => true,
-  removeAllListeners: (_type?: string) => {},
-}
-
 export const NativeEventEmitter = class {
   addListener() {
     return { remove() {} }
@@ -1028,13 +1015,6 @@ export function useColorScheme(): 'light' | 'dark' | null {
 export const Appearance = {
   getColorScheme: (): 'light' | 'dark' => readColorScheme(),
   addChangeListener: (_handler: unknown) => ({ remove() {} }),
-}
-
-export const LayoutAnimation = {
-  configureNext: (_config: unknown, _onComplete?: () => void) => {},
-  Presets: { easeInEaseOut: {}, linear: {}, spring: {} },
-  Types: { stretch: 'stretch', opacity: 'opacity', scaleXY: 'scaleXY' },
-  Properties: { duration: 'duration', delay: 'delay', interpolatingType: 'interpolatingType' },
 }
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

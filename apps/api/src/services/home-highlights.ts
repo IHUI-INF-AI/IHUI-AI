@@ -14,11 +14,6 @@
  * 本模块只做纯装配 + 一条只读 git 日志读取(带 60s 缓存、失败静默为空,绝不影响首页)。
  */
 
-import { execFile } from 'node:child_process'
-import { dirname, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
-
 const execFileAsync = promisify(execFile)
 const HERE = dirname(fileURLToPath(import.meta.url))
 const DEFAULT_REPO_ROOT = process.env.IHUI_REPO_ROOT?.trim() || resolve(HERE, '..', '..', '..', '..')
@@ -321,12 +316,6 @@ export function buildHomeHighlights(input: HomeHighlightsInput): HomeHighlightIt
   return input.overrides ? applyHomeHighlightOverrides(items, input.overrides) : items
 }
 
-export interface ParsedLogLine {
-  hash: string
-  date: string
-  subject: string
-}
-
 /** 解析 git log 的 `hash␟date␟subject` 行(纯函数,单测覆盖) */
 export function parseGitLogOutput(stdout: string): GitCommitRow[] {
   const out: GitCommitRow[] = []
@@ -399,7 +388,3 @@ export async function getRecentFeatureCommits(options?: {
 }
 
 /** 测试用:清空 git 缓存 */
-export function resetHomeHighlightsCacheForTest(): void {
-  featureCache = null
-  featureInflight = null
-}

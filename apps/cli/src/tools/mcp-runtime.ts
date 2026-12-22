@@ -26,7 +26,6 @@
  *   4. 响应以 message 事件形式通过 SSE 流推送回来
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { spawn, type ChildProcess } from 'node:child_process';
 import { buildFilteredEnv, DEFAULT_BLOCKED_ENV_VARS } from '../sandbox/index.js';
 // MCP 协议版本单一真源(packages/shared 镜像 ai-service tunables.py;
@@ -39,10 +38,7 @@ import { sanitizeEvidenceText } from '@ihui/shared/utils/redact';
 import { loadMcpConfig, listProjectMcpConfigSources, type McpServer, type McpStdioFraming } from '../commands/mcp-config.js';
 import { asRecord, isRecord } from '../util/json.js';
 import { createStdioFrameDecoder, encodeContentLength, encodeNdjson } from './mcp-stdio-framing.js';
-import {
-  openMcpOnToolHost,
-  shouldUseToolHostForMcp,
-} from '../sandbox/tool-host.js';
+
 // G-690:进程树回收的**制造者**已经存在于 util/spawn-isolated.ts(机制 + export 都在那里,
 // 且它的注释就点名了"调用端配合条件:detached 只在 Unix 侧有意义")。
 // 这里只做**装车**:不另抄一份 taskkill/kill(-pid) 逻辑 —— 两处算同一件事必漂移。
@@ -57,16 +53,6 @@ import type { Tool, ToolResult, ToolContext, ToolParameter, ToolContentBlock } f
 import { getCredential, isExpired, setCredential } from './mcp-credentials.js';
 import { startOAuthFlow, refreshAccessToken, startEnterpriseManagedOAuthFlow, startClientCredentialsOAuthFlow, type OAuthConfig } from './mcp-oauth.js';
 import { discoverAuthorizationServer, resolveClientRegistration } from './mcp-auth-discovery.js';
-import {
-  fetchMcpServerCard,
-  pickMcpServerCardRemote,
-  type McpServerCard,
-} from './mcp-server-card.js';
-import {
-  createMcpSkillTools,
-  parseMcpSkillsCapability,
-  type McpSkillsCapability,
-} from './mcp-skills.js';
 
 export interface McpToolDef {
   name: string;
@@ -123,16 +109,6 @@ export interface McpPrompt {
   name: string;
   description?: string;
   arguments?: Array<{ name: string; description?: string; required?: boolean }>;
-}
-
-interface McpPromptMessage {
-  role: 'user' | 'assistant';
-  content: { type: 'text'; text: string };
-}
-
-interface McpPromptResult {
-  description?: string;
-  messages: McpPromptMessage[];
 }
 
 /**
@@ -1895,7 +1871,6 @@ function taskPollInterval(value: unknown, fallback = MCP_TASK_POLL_DEFAULT_MS): 
   return Math.min(value, 60_000);
 }
 
-
 function parseMcpResourcesResponse(resp: unknown): McpResource[] {
   if (!resp || typeof resp !== 'object') return [];
   const result = (resp as { result?: unknown }).result;
@@ -1952,19 +1927,6 @@ async function listMcpPrompts(conn: McpConnection): Promise<McpPrompt[]> {
   const prompts = parseMcpPromptsResponse(resp);
   conn.prompts = prompts;
   return prompts;
-}
-
-export async function getMcpPrompt(
-  conn: McpConnection,
-  name: string,
-  args?: Record<string, string>,
-): Promise<McpPromptResult> {
-  const resp = await sendRpc(conn, 'prompts/get', { name, arguments: args ?? {} });
-  const result = resp.result as McpPromptResult | undefined;
-  if (!result || !Array.isArray(result.messages)) {
-    return { messages: [] };
-  }
-  return result;
 }
 
 function disconnectMcpServer(conn: McpConnection): void {

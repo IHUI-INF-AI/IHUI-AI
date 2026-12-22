@@ -2,46 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm'
-import {
-  paperTradingAccounts,
-  paperTradingOrders,
-  paperTradingRuns,
-  type PaperTradingAccount,
-  type PaperTradingOrder,
-  type PaperTradingRun,
-} from '@ihui/database'
-import { db } from '../db/index.js'
-import { logger } from '../utils/logger.js'
-import { fetchPaperMarketSnapshot, type PaperMarketSnapshot } from './paper-trading-market.js'
-import { getUsdCnyRate, type PaperUsdCnyRate } from './paper-trading-fx.js'
-import {
-  PAPER_BASE_PRICE_CENTS,
-  PAPER_FEE_BPS,
-  PAPER_INITIAL_CAPITAL_CENTS,
-  PAPER_MAX_QTY_SATS,
-  PAPER_MIN_HISTORY,
-  PAPER_POSITION_RATIO,
-  PAPER_PRICE_SOURCE,
-  PAPER_TIMEFRAME_MS,
-  buildFallbackPaperCandles,
-  decidePaperTrade,
-  nextSimulatedPriceCents,
-  paperEquityCents,
-  replayPaperStrategy,
-  type PaperCandle,
-  type PaperPriceSource,
-  type PaperReplayOrder,
-  type PaperReplayResult,
-  type PaperReplayRun,
-  type PaperSignal,
-} from './paper-trading-strategy.js'
-import {
-  buildPaperAnalytics,
-  buildRunsAsFallbackCandles,
-  type PaperAnalytics,
-} from './paper-trading-analytics.js'
-
 export {
   PAPER_BASE_PRICE_CENTS,
   PAPER_FEE_BPS,
@@ -638,8 +598,4 @@ export async function runDuePaperAccounts(limit = 50): Promise<number> {
   return ran
 }
 
-export async function countPaperAccounts(): Promise<number> {
-  const [row] = await db.select({ total: sql<number>`count(*)::int` }).from(paperTradingAccounts)
-  return Number(row?.total ?? 0)
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

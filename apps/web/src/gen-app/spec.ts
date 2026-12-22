@@ -4,19 +4,7 @@
 
 // AppSpec 解析、页面寻址、主题与字段工具。
 
-import type { CSSProperties } from 'react'
-import { asString } from '@ihui/shared/utils/trim-string'
-
 export { asString }
-
-import {
-  genAppSpecSchema,
-  type GenAppBlock,
-  type GenAppCollection,
-  type GenAppField,
-  type GenAppPage,
-  type GenAppSpec,
-} from '@ihui/shared/gen-app'
 
 export function parseAppSpec(input: unknown): { spec: GenAppSpec | null; error: string | null } {
   const result = genAppSpecSchema.safeParse(input)
@@ -41,11 +29,6 @@ export function findPage(spec: GenAppSpec, pagePath: string): GenAppPage | null 
   return null
 }
 
-export function pageHref(base: string, page: GenAppPage): string {
-  const path = normalizePath(page.path)
-  return path ? `${base}/${path}` : base
-}
-
 export function blockProp<T = unknown>(block: GenAppBlock, key: string, fallback?: T): T {
   const value = block.props?.[key]
   return (value === undefined ? fallback : value) as T
@@ -59,14 +42,6 @@ export function asStringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.filter((item): item is string => typeof item === 'string')
     : []
-}
-
-export function collectionByKey(
-  collections: GenAppCollection[],
-  key: string | undefined,
-): GenAppCollection | null {
-  if (!key) return null
-  return collections.find((collection) => collection.key === key) ?? null
 }
 
 export function fieldLabel(field: GenAppField): string {
@@ -176,8 +151,4 @@ export function themeStyle(spec: GenAppSpec): CSSProperties {
   } as CSSProperties
 }
 
-export function blockPageLink(block: GenAppBlock): string | null {
-  const page = block.props?.page
-  return typeof page === 'string' && page ? page : null
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

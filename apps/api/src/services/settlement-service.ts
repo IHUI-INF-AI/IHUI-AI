@@ -13,10 +13,6 @@
  * - createSettlementRecords：为指定 agent + 周期生成结算记录（写入 agent_settlements）
  */
 
-import { and, eq, gte, lte, sql } from 'drizzle-orm'
-import { db, dbRead } from '../db/index.js'
-import { agentSettlements, agents, type AgentSettlement } from '@ihui/database'
-
 // =============================================================================
 // 类型定义
 // =============================================================================
@@ -61,13 +57,6 @@ interface CreateSettlementRecordInput {
 }
 
 /** 结算汇总。 */
-interface SettlementSummary {
-  orderNo: string
-  totalPeriods: number
-  settledPeriods: number
-  unsettledPeriods: number
-  settlementRate: number
-}
 
 // =============================================================================
 // 月度切分
@@ -280,76 +269,20 @@ export async function createSettlementRecordsForRange(
 /**
  * 查询指定 agent 在某时间范围内的结算记录。
  */
-export async function findSettlementsByAgentAndRange(
-  agentId: string,
-  from: Date,
-  to: Date,
-): Promise<AgentSettlement[]> {
-  return dbRead
-    .select()
-    .from(agentSettlements)
-    .where(
-      and(
-        eq(agentSettlements.agentId, agentId),
-        gte(agentSettlements.createdAt, from),
-        lte(agentSettlements.createdAt, to),
-      ),
-    )
-    .orderBy(agentSettlements.createdAt)
-}
 
 /**
  * 按订单号汇总结算进度。
  *
  * 迁移自 Python get_settlement_summary。
  */
-export async function getSettlementSummary(orderNo: string): Promise<SettlementSummary> {
-  const rows = await dbRead
-    .select({
-      total: sql<number>`count(*)::int`,
-      settled: sql<number>`count(*) filter (where ${agentSettlements.status} = 'settled')::int`,
-      unsettled: sql<number>`count(*) filter (where ${agentSettlements.status} = 'unsettled')::int`,
-    })
-    .from(agentSettlements)
-    .where(eq(agentSettlements.orderNo, orderNo))
-
-  const r = rows[0]
-  const total = r?.total ?? 0
-  const settled = r?.settled ?? 0
-  const unsettled = r?.unsettled ?? 0
-
-  return {
-    orderNo,
-    totalPeriods: total,
-    settledPeriods: settled,
-    unsettledPeriods: unsettled,
-    settlementRate: total > 0 ? Math.round((settled / total) * 10000) / 100 : 0,
-  }
-}
 
 /**
  * 检查订单是否已有结算记录（幂等判断）。
  */
-export async function hasSettlementForOrder(orderNo: string): Promise<boolean> {
-  const rows = await dbRead
-    .select({ id: agentSettlements.id })
-    .from(agentSettlements)
-    .where(eq(agentSettlements.orderNo, orderNo))
-    .limit(1)
-  return rows.length > 0
-}
 
 /**
  * 获取 agent 名称（用于结算记录的 agent_name 冗余字段）。
  */
-export async function getAgentName(agentId: string): Promise<string | null> {
-  const rows = await dbRead
-    .select({ name: agents.name })
-    .from(agents)
-    .where(eq(agents.agentId, agentId))
-    .limit(1)
-  return rows[0]?.name ?? null
-}
 
 // =============================================================================
 // 购买 → 结算 同步（迁移自旧架构 sync_agent_buy_to_settlement）

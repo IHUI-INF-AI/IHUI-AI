@@ -21,10 +21,6 @@
  * 结果如实标 scope:'local-cli-login'(同 qoder 范式);调用方不得当成号池账号的清单。
  * 纪律(不冒充可用):文件缺失/解析失败/无 models 一律 ok:false,绝不返回静态清单冒充。
  */
-import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { load as parseYaml } from 'js-yaml'
 
 /** 默认配置路径;允许 env 覆盖(NSSM 服务 homedir 可能不是用户目录) */
 export function minimaxConfigPath(home = homedir()): string {
@@ -74,11 +70,3 @@ export function parseMinimaxConfigModels(body: string): MinimaxModelTable | null
 }
 
 /** 读本机 config.yaml 并解析;文件缺失/解析失败 → null(不抛,由 adapter 记 ok:false) */
-export function readLocalMinimaxModels(configPath = minimaxConfigPath()): MinimaxModelTable | null {
-  if (!existsSync(configPath)) return null
-  try {
-    return parseMinimaxConfigModels(readFileSync(configPath, 'utf8'))
-  } catch {
-    return null
-  }
-}

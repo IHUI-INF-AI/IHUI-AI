@@ -2,29 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-
 /**
  * 信源运营闭环：信源增删改、试抓、固定起点补抓、全文抓取存档、
  * 产出自适应调频、预算熔断运行留痕与失败/停滞/低产告警诊断。
  */
-import * as cheerio from 'cheerio'
-import { and, desc, eq, gte, sql } from 'drizzle-orm'
-import {
-  newsCrawlerArticles,
-  newsCrawlerSources,
-  newsEngineIngestRuns,
-  type NewsCrawlerSource,
-} from '@ihui/database'
-import { db } from '../db/index.js'
-import {
-  ensureNewsEngineSeedSources,
-  fetchNewsEngineSourceItems,
-  ingestNewsEngineSource,
-  isPublicHttpUrl,
-  parseNewsEngineConfig,
-  runNewsEngineIngest,
-  type NewsEngineSourceConfig,
-} from './news-engine.js'
 
 interface NewsSourceOpsView {
   id: string
@@ -501,10 +482,3 @@ export async function runNewsIngestFromAdminOps(input: {
 }
 
 /** 供聚合查询使用：某个信源最近文章数（单测/诊断复用）。 */
-export async function countNewsSourceArticles(sourceId: string, since: Date): Promise<number> {
-  const rows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(newsCrawlerArticles)
-    .where(and(eq(newsCrawlerArticles.sourceId, sourceId), gte(newsCrawlerArticles.fetchedAt, since)))
-  return Number(rows[0]?.count ?? 0)
-}

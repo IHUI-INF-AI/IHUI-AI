@@ -25,18 +25,12 @@
  * 红线:内置目标一律**存在性探测**,未安装即 installed:false(list 如实显示"未检测到"),
  * 不报错、不阻断其他目标;路径与指纹只登记事实,不登记任何凭据值。
  */
-import { homedir } from 'node:os'
-import { join } from 'node:path'
 
-import { firstExistingPath, type SwitchTarget } from './core.js'
 // 本模块的公开面含 SwitchTarget(admin 路由与测试都从这里取),而它住在 core.js ——
 // 只 import 不 re-export 会让下游报 TS2459「declares locally but is not exported」。
 export type { SwitchTarget } from './core.js'
 
 /** 兼容门面(relay-ide-switch.ts)沿用的三个历史 id */
-const LEGACY_IDE_IDS = ['trae', 'trae-solo', 'qoder'] as const
-
-export type LegacyIdeId = (typeof LEGACY_IDE_IDS)[number]
 
 /**
  * 内置目标全集(home 可注入 ⇒ 测试与实机同一条路径生成器)。

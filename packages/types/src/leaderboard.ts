@@ -18,11 +18,7 @@ export type ModelCategory =
   | 'agent' // Agent 智能体
 
 /** LLM 子分类 */
-type LlmSubcategory =
-  | 'general' // 通用对话
-  | 'coding' // 代码编程
-  | 'reasoning' // 推理思考
-  | 'agent' // Agent 智能体(LLM 类)
+ // Agent 智能体(LLM 类)
 
 /** 能力雷达图 5 维评分(0-100)。
  *  2026-09-19 由 ModelCapabilities 改名 LeaderboardCapabilities:
@@ -73,15 +69,7 @@ export interface LeaderboardResult {
 }
 
 /** 分类 Tab 配置 */
-export interface CategoryTab {
-  key: ModelCategory | 'overall'
-  label: string
-  icon: string
-}
 
 /** LLM 子分类 Tab 配置 */
-export interface LlmSubcategoryTab {
-  key: LlmSubcategory
-  label: string
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

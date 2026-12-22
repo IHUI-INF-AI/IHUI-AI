@@ -4,8 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
-
 interface UseIntersectionObserverReturn<T extends Element = Element> {
   ref: React.RefObject<T | null>
   isIntersecting: boolean
@@ -30,28 +28,6 @@ export function useIntersectionObserver<T extends Element = Element>(
   return { ref, isIntersecting }
 }
 
-interface UseLazyImageReturn {
-  ref: React.RefObject<HTMLImageElement | null>
-  isLoaded: boolean
-  src: string | null
-}
-
 /** 懒加载图片：元素需设置 data-src 属性，进入视口后读取 */
-export function useLazyImage(): UseLazyImageReturn {
-  const { ref, isIntersecting } = useIntersectionObserver<HTMLImageElement>({ threshold: 0.1 })
-  const [src, setSrc] = React.useState<string | null>(null)
-  const [isLoaded, setLoaded] = React.useState(false)
 
-  React.useEffect(() => {
-    if (isIntersecting && ref.current) {
-      const dataSrc = ref.current.dataset.src
-      if (dataSrc) {
-        setSrc(dataSrc)
-        setLoaded(true)
-      }
-    }
-  }, [isIntersecting, ref])
-
-  return { ref, isLoaded, src }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

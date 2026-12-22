@@ -26,15 +26,8 @@
 
 // `not_running_reason` 的取值表住在 `@ihui/types`(与后端 `_wb_tasks_not_running_reason` 同源),
 // 本文件只做类型投影与再导出 —— 再抄一份字面量就是 §0.6 禁的那一型(两份清单必然漂移)。
-import {
-  CHECKIN_WB_TASKS_NOT_RUNNING_REASONS,
-  type CheckinSchedulerStatusResponse,
-  type CheckinWbTasksNotRunningReason,
-  type CheckinWbTasksStatus,
-} from '@ihui/types'
 
 /** `wb_tasks.not_running_reason` 的取值(`null`/`undefined` = 服务端没给原因,与"没有原因"不同义)。 */
-export type WbSweepNotRunningReason = CheckinWbTasksNotRunningReason | null
 
 /** 巡检态档位:五个结论档 + 两个未判定态。颜色/样式按档位映射,文案按 messageKey 映射。 */
 export type WbSweepTone =

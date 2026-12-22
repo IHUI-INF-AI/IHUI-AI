@@ -7,25 +7,6 @@
  * 在 agents-queries 之上提供：详情聚合、发布状态机、审核提交、删除等业务编排。
  */
 
-import { eq, and, sql, gt } from 'drizzle-orm'
-import { db, dbRead } from '../db/index.js'
-import { agents, agentSettlements, users, zhsAgentBuy } from '@ihui/database'
-import { AppError } from '../errors/AppError.js'
-import { broadcastAgentRegistryChange } from './agent-registry-invalidation.js'
-import {
-  findAgentById,
-  findAgentsList,
-  findCategoryByAgentId,
-  createAgent as createAgentRow,
-  updateAgent as updateAgentRow,
-  deleteAgent as deleteAgentRow,
-  disableLinkedDefinitions,
-  createExamine,
-  type AgentListQuery,
-  type CreateAgentInput,
-  type UpdateAgentInput,
-} from '../db/agents-queries.js'
-
 export interface AgentDetail {
   agent: Awaited<ReturnType<typeof findAgentById>>
   category: Awaited<ReturnType<typeof findCategoryByAgentId>>
@@ -145,13 +126,6 @@ export async function deleteAgent(agentId: string, userId?: string) {
 }
 
 /** 按 userId 统计其 Agent 数量。 */
-export async function countAgentsByUser(userId: string): Promise<number> {
-  const rows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(agents)
-    .where(eq(agents.userId, userId))
-  return rows[0]?.count ?? 0
-}
 
 // =============================================================================
 // VIP 权限判断（迁移自旧架构 app/utils/agent_type_calculator.py）

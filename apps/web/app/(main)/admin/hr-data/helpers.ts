@@ -2,9 +2,6 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow as api } from '@/lib/api'
-import { HR_IMPORT_KINDS, type HrImportKind } from '@ihui/types'
-import { formatMoney } from '@ihui/shared/utils/format'
 export { bizThisMonthKey as currentMonth } from '@/lib/biz-day'
 
 /** 考勤数据导入(飞书/钉钉/企业微信打卡表)。 */
@@ -21,25 +18,12 @@ export const IMPORT_PERM = 'hr:attendance:manage'
 export const PAYROLL_PERM = 'hr:payroll:manage'
 
 /** 导入类型(与后端 importKind 一致) */
-export const IMPORT_KINDS = HR_IMPORT_KINDS
+
 export type ImportKind = HrImportKind
 
 /** 批次状态 → 语义色。verified 绿(已完成)、rejected 红(作废)、其余灰(待处理)。 */
-export function batchStatusTone(status: string): 'ok' | 'warn' | 'muted' | 'danger' {
-  if (status === 'verified') return 'ok'
-  if (status === 'pending_review') return 'warn'
-  if (status === 'rejected') return 'danger'
-  return 'muted'
-}
 
 /** 行匹配状态 → 语义色。conflict 必须人工裁决,用 danger 强制视觉提示。 */
-export function rowStatusTone(status: string): 'ok' | 'warn' | 'muted' | 'danger' {
-  if (status === 'matched') return 'ok'
-  if (status === 'conflict') return 'danger'
-  if (status === 'duplicate') return 'warn'
-  if (status === 'not_found') return 'warn'
-  return 'muted'
-}
 
 /** 金额格式化:统一两位小数 + 千分位,避免各页面各写一套。 */
 export function fmtMoney(value: string | number | null | undefined): string {

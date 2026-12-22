@@ -7,14 +7,6 @@
  * 失败可重试」逻辑。fetcher 由宿主注入(web 用 fetchApi,RN 用自家 client),
  * hook 自身不 import 任何网络或存储实现,单测可直接喂桩函数。
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { isLocale } from '@ihui/types'
-import {
-  AI_ASSIST_CHANNELS,
-  type AiAssistChannel,
-  type AiAssistContext,
-  type AiAssistDiagnosis,
-} from '@ihui/types/ai-assist'
 
 export type AiDiagnoseRequest = {
   channel: AiAssistChannel
@@ -35,10 +27,6 @@ export type AiDiagnosisState =
 /** 从 HTML lang / 宿主语言标签收窄到受控五语(未知不猜,交后端默认)。 */
 export function normalizeAssistLocale(raw: string | undefined): string | undefined {
   return raw && isLocale(raw) ? raw : undefined
-}
-
-export function isValidAssistChannel(value: string): value is AiAssistChannel {
-  return (AI_ASSIST_CHANNELS as readonly string[]).includes(value)
 }
 
 /**

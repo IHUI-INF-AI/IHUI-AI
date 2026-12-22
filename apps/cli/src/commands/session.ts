@@ -10,16 +10,10 @@
  *   - `rewindHistory`:支持 RewindMode(All/UserOnly/AssistantOnly)+ targetPromptIndex + force
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { errorCodeOrUnknown as sessionReadCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
-import {
-  SESSION_FORMAT_CURRENT_VERSION,
-  SESSION_FORMAT_V0,
-  createSessionFormatRegistry,
-} from '@ihui/agent-sdk';
+
 import { repairMessages, type RepairableMessage, type ChatMessage } from '@ihui/types';
 import { tryParseJson, isRecord } from '../util/json.js';
 import { writeFileAtomicSync } from '../util/atomic-write.js';
@@ -172,25 +166,6 @@ function persistMigratedSession(
  * 回滚：把备份的原格式文件原子写回主文件。备份不存在/内容非法 ⇒ false，不猜。
  * 回滚本身不删除备份，允许再次前滚/回滚。
  */
-export function rollbackSession(id: string, fromVersion: number = SESSION_FORMAT_V0): boolean {
-  const backup = sessionBackupPath(id, fromVersion);
-  let raw: string;
-  try {
-    raw = fs.readFileSync(backup, 'utf-8');
-  } catch {
-    return false;
-  }
-  const parsed = tryParseJson(raw);
-  if (!isRecord(parsed)) return false;
-  const checked = SESSION_FORMATS.parse(parsed);
-  if (!checked.ok || checked.version !== fromVersion) return false;
-  try {
-    writeFileAtomicSync(sessionFilePath(id), raw, { mode: 0o600 });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 export function loadSession(id: string): Session | null {
   const filePath = sessionFilePath(id);

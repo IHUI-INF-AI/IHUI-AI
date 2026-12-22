@@ -19,34 +19,6 @@
  * 视频默认异步:上游 legacy 通路 95~131 秒才出片,同步挂着必被前端超时掐断,
  * 而那时积分已扣、成片没人接。提交返回本地 taskId,轮询 /tasks/:id 取。
  */
-import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
-import { z } from 'zod'
-import { and, asc, eq, like, sql } from 'drizzle-orm'
-import { aiRelayAccountPool } from '@ihui/database'
-import { db } from '../db/index.js'
-import { success, error } from '../utils/response.js'
-import { checkAuthOrInternalService } from '../plugins/auth.js'
-import { logger } from '../utils/logger.js'
-import { decryptAccountCredentials } from '../services/relay-account-pool-service.js'
-import { persistRemoteMedia } from '../utils/media-persist.js'
-import {
-  enqueueMcodeVideoTask,
-  getMcodeTask,
-  resumePendingMcodeVideoTasks,
-  type McodeVideoRequestInput,
-} from '../services/mcode-media-task.js'
-import {
-  mcodeSynthesizeImage,
-  mcodeSubmitVideo,
-  mcodeQueryVideo,
-  mcodeGetCredits,
-  mcodeResolveGroupId,
-  MCODE_IMAGE_MODEL,
-  MCODE_VIDEO_MODEL_LEGACY,
-  MCODE_VIDEO_MODEL_H3,
-  MCODE_VIDEO_MODEL_H3_MAX,
-  type McodeCallAuth,
-} from '../services/upstream-adapters/minimax-mcode-media.js'
 
 const imageBody = z.object({
   prompt: z.string().min(1).max(4000),
@@ -316,13 +288,6 @@ const minimaxMcodeMediaRoutes: FastifyPluginAsync = async (server: FastifyInstan
     return success(r.data)
   })
 }
-
-export const MCODE_MODEL_CHOICES = {
-  image: MCODE_IMAGE_MODEL,
-  videoLegacy: MCODE_VIDEO_MODEL_LEGACY,
-  videoH3: MCODE_VIDEO_MODEL_H3,
-  videoH3Max: MCODE_VIDEO_MODEL_H3_MAX,
-} as const
 
 export default minimaxMcodeMediaRoutes
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

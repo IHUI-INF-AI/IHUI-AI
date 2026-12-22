@@ -14,12 +14,6 @@
  * - 流式传输，避免大文件占满内存
  */
 
-import { Readable } from 'node:stream'
-import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
-import type { ReadableStream as WebReadableStream } from 'node:stream/web'
-import { logger } from './logger.js'
-import { ensureSafeFetchUrl } from './ssrf-guard.js'
-
 // =============================================================================
 // 常量
 // =============================================================================
@@ -225,38 +219,6 @@ export async function downloadFileFromUrl(url: string): Promise<DownloadResult |
  * @param url 文件 URL
  * @returns 可读流与 Content-Type，失败返回 null
  */
-export async function downloadFileAsStream(
-  url: string,
-): Promise<{ stream: Readable; contentType: string } | null> {
-  try {
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
-
-    const resp = await fetch(url, {
-      headers: { 'User-Agent': DEFAULT_USER_AGENT, Accept: '*/*' },
-      signal: controller.signal,
-      redirect: 'follow',
-    })
-
-    clearTimeout(timeout)
-
-    if (!resp.ok || !resp.body) {
-      logger.error(`[file-transfer] stream download failed: ${resp.status} - ${url}`)
-      return null
-    }
-
-    const contentType = resp.headers.get('content-type') ?? 'application/octet-stream'
-    const stream = Readable.fromWeb(resp.body as WebReadableStream)
-    return { stream, contentType }
-  } catch (err) {
-    if (err instanceof Error && err.name === 'AbortError') {
-      logger.error(`[file-transfer] stream download timeout - ${url}`)
-    } else {
-      logger.error(`[file-transfer] stream download failed: ${String(err)} - ${url}`)
-    }
-    return null
-  }
-}
 
 // =============================================================================
 // 上传

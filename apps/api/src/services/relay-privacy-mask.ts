@@ -18,18 +18,6 @@
  * 开关:环境变量 `RELAY_PRIVACY_MASK` = `1|true|on|yes`(默认关)。
  * fail-closed:调用方在开启时若脱敏抛错必须拒绝请求,不得静默放行原文。
  */
-import { createHash } from 'node:crypto'
-import { EMAIL_RE, SECRET_RULES } from '@ihui/shared/utils/redact'
-import {
-  isLocalPrivacyModelConfigured,
-  minePrivacyWithLocalModel,
-  type PrivacyLocalEntity,
-} from './relay-privacy-local-model.js'
-import {
-  BUILTIN_PRIVACY_MODEL_WEIGHTS,
-  isBuiltinPrivacyModelEnabled,
-  minePrivacyWithBuiltinModel,
-} from './relay-privacy-builtin-model.js'
 
 type PrivacyMaskKind =
   | 'private_key'
@@ -641,11 +629,6 @@ export function privacyMaskMeta(session: PrivacyMaskSession | null | undefined):
 }
 
 /** 审计里只记摘要指纹,不回写原文(原文只活在本请求内存)。 */
-export function privacyMaskFingerprint(session: PrivacyMaskSession): string {
-  const h = createHash('sha256')
-  for (const p of session.placeholders().sort()) h.update(p).update('\n')
-  return h.digest('hex').slice(0, 16)
-}
 
 // =============================================================================
 // 流式还原:占位符可能被上游拆到相邻两帧里({{EM + AIL_1}}),按字段缓冲跨帧拼好

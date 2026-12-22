@@ -16,27 +16,6 @@
  * 3. 把结果标上副作用确定性，供模型决定要不要重试。
  * 快照的采集/预算/字段顺序全在 @ihui/dom-actions，端内不复制第二份规则。
  */
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import {
-  PAGE_API_GLOBAL_KEY,
-  PAGE_ACTIONS,
-  buildPageApiInstallExpression,
-  buildPageApiOptions,
-  buildSnapshotResult,
-  clampPageSnapshotBudget,
-  installIhuiPageApi,
-  newPageScope,
-  outcomeOf,
-  snapshotOutcomeOf,
-  type IhuiPageApiInstall,
-  type PageActionErrorCode,
-  type PageActionRaw,
-  type PageActionType,
-  type PageSnapshotBudget,
-  type PageSnapshotRaw,
-} from '@ihui/dom-actions'
-import { KEY_MAP, getBrowserSession, type CdpSession } from './browser.js'
-import type { Tool } from './index.js'
 
 /**
  * 页内采集上限：页面按它一次采齐，宿主再按本次请求的预算裁。
@@ -835,5 +814,5 @@ const PAGE_ACTION_TOOLS: Record<CliPageActionType, Tool> = {
 export const BROWSER_PAGE_TOOLS: Tool[] = PAGE_ACTIONS.map((action) => PAGE_ACTION_TOOLS[action])
 
 /** 供测试与后续端复用：安装入口与预算钳制都在共享包，这里只做再导出。 */
-export const __pageSnapshotInternals__ = { ensurePageApi, installIhuiPageApi, clampPageSnapshotBudget }
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
