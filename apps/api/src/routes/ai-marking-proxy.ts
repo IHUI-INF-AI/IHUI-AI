@@ -14,9 +14,13 @@
  */
 import { asString } from '@ihui/shared/utils/trim-string'
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
+import { and, desc, eq, gte, sql } from 'drizzle-orm'
 import { z } from 'zod'
+import { aiMarkingRecord } from '@ihui/database'
 
 import { authenticate } from '../plugins/auth.js'
+import { db, dbRead } from '../db/index.js'
+import { buildMarkingInsight, type MarkingRecordInput } from '../services/ai-marking-insight.js'
 import { aiServiceSystemFetch } from '../utils/ai-service-fetch.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { toUserFriendlyMessage } from '@ihui/shared'
@@ -47,6 +51,20 @@ const gradeBodySchema = z.object({
 })
 
 type GradeBody = z.infer<typeof gradeBodySchema>
+
+/** 批改记录列表查询参数 */
+const recordsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  offset: z.coerce.number().int().min(0).default(0),
+  subject: z.string().max(64).optional(),
+})
+
+const recordIdParamsSchema = z.object({ id: z.string().uuid() })
+
+/** 学情分析 / 学业报告时间窗(天) */
+const insightQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(3650).default(90),
+})
 
 /** 逐题明细(与 ai-service /api/ai-marking/grade 对齐,字段缺失按安全缺省) */
 interface AiMarkingItem {
@@ -127,6 +145,56 @@ function toMarkingResult(payload: unknown, fallbackMaxScore: number): AiMarkingR
   return result
 }
 
+/** 只把 http(s) 图片地址入库;data URI(base64)体积大且会过期,不落库。 */
+function persistableImageUrls(images: string[] | undefined): string[] {
+  if (!images) return []
+  return images.filter((url) => /^https?:\/\//i.test(url)).slice(0, 6)
+}
+
+/**
+ * 批改成功后落一条 ai_marking_record(2026-12-22 闭环:记录 → 学情分析 → 学业报告)。
+ * 落库失败不影响本次批改结果(记日志、不伪造 recordId)。
+ */
+async function saveMarkingRecord(
+  userId: string,
+  body: GradeBody,
+  result: AiMarkingResult,
+  log: FastifyRequest['log'],
+): Promise<string | null> {
+  try {
+    const subject = body.subject?.trim() || null
+    const question = body.question?.trim() || null
+    const title =
+      (subject ? `${subject}作业批改` : question ? question.slice(0, 40) : 'AI 批改').slice(0, 200)
+    const [row] = await db
+      .insert(aiMarkingRecord)
+      .values({
+        userId,
+        kind: (body.images?.length ?? 0) > 0 ? 'photo' : 'text',
+        subject,
+        gradeLevel: body.gradeLevel?.trim() || null,
+        title,
+        question,
+        studentAnswer: body.studentAnswer?.trim() || null,
+        referenceAnswer: body.referenceAnswer?.trim() || null,
+        images: persistableImageUrls(body.images),
+        maxScore: result.maxScore,
+        score: result.score,
+        comment: result.comment,
+        strengths: result.strengths,
+        weaknesses: result.weaknesses,
+        suggestions: result.suggestions,
+        items: result.items,
+        model: result.model || null,
+      })
+      .returning({ id: aiMarkingRecord.id })
+    return row?.id ?? null
+  } catch (e) {
+    log.error({ err: e }, 'ai-marking record persist failed')
+    return null
+  }
+}
+
 export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
     try {
@@ -154,11 +222,12 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
       // 浏览器用 auth_token cookie 登录时,request.headers.authorization 为空,
       // aiServiceFetch 不会注入任何凭证 ⇒ ai-service 恒 401(实测 cookie 会话下 401)。
       // 这里改用系统令牌版:ai-service 只认 JWT,system-worker 有权读模型清单。
-      const upstream = await aiServiceSystemFetch(
-        '/api/ai-marking/models',
-        { method: 'GET' },
-        20_000,
-      )
+      // 个人号池算力归属（2026-12-22 李总定规「批改必须用自己个人账户的算力」）：
+// poolUserId 只由这里按登录态注入，覆盖客户端自报值，ai-service 只认它来决定用谁的个人号池。
+const modelsPath = request.userId
+        ? `/api/ai-marking/models?poolUserId=${encodeURIComponent(request.userId)}`
+        : '/api/ai-marking/models'
+      const upstream = await aiServiceSystemFetch(modelsPath, { method: 'GET' }, 20_000)
       const text = await upstream.text()
       let payload: unknown = text
       if ((upstream.headers.get('content-type') ?? '').includes('application/json')) {
@@ -189,7 +258,9 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          body: JSON.stringify(
+            request.userId ? { ...body, poolUserId: request.userId } : body,
+          ),
         },
         170_000,
       )
@@ -204,9 +275,14 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
         }
       }
       if (upstream.ok) {
+        const result = toMarkingResult(payload, fallbackMaxScore)
+        const recordId =
+          !result.error && request.userId
+            ? await saveMarkingRecord(request.userId, body, result, request.log)
+            : null
         return reply
           .status(upstream.status)
-          .send(success(toMarkingResult(payload, fallbackMaxScore)))
+          .send(success(recordId ? { ...result, recordId } : result))
       }
       const record: Record<string, unknown> =
         payload !== null && typeof payload === 'object' ? (payload as Record<string, unknown>) : {}
@@ -219,6 +295,193 @@ export const aiMarkingProxyRoutes: FastifyPluginAsync = async (server) => {
     } catch (e) {
       request.log.error({ err: e }, 'ai-marking proxy failed')
       reply.status(502).send(error(502, 'ai-service unavailable'))
+    }
+  })
+
+  // ===========================================================================
+  // 批改记录 / 学情分析 / 学业报告(2026-12-22 闭环,全部只读本人数据)
+  // ===========================================================================
+
+  server.get('/ai-marking/records', async (request, reply) => {
+    const parsed = recordsQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '查询参数不合法'))
+    }
+    const { limit, offset } = parsed.data
+    const subject = parsed.data.subject?.trim()
+    const filters = [eq(aiMarkingRecord.userId, request.userId!)]
+    if (subject) filters.push(eq(aiMarkingRecord.subject, subject))
+    try {
+      const rows = await dbRead
+        .select({
+          id: aiMarkingRecord.id,
+          kind: aiMarkingRecord.kind,
+          subject: aiMarkingRecord.subject,
+          gradeLevel: aiMarkingRecord.gradeLevel,
+          title: aiMarkingRecord.title,
+          score: aiMarkingRecord.score,
+          maxScore: aiMarkingRecord.maxScore,
+          comment: aiMarkingRecord.comment,
+          items: aiMarkingRecord.items,
+          images: aiMarkingRecord.images,
+          model: aiMarkingRecord.model,
+          createdAt: aiMarkingRecord.createdAt,
+        })
+        .from(aiMarkingRecord)
+        .where(and(...filters))
+        .orderBy(desc(aiMarkingRecord.createdAt))
+        .limit(limit)
+        .offset(offset)
+      const [countRow] = await dbRead
+        .select({ count: sql<number>`count(*)::int` })
+        .from(aiMarkingRecord)
+        .where(and(...filters))
+      const items = rows.map((row) => {
+        const rawItems = Array.isArray(row.items) ? row.items : []
+        let wrongCount = 0
+        for (const item of rawItems) {
+          const verdict = asString((item as unknown as Record<string, unknown>)?.['verdict'])
+          if (verdict.includes('错') || verdict.includes('部分')) wrongCount += 1
+        }
+        const maxScore = Number(row.maxScore) || 100
+        return {
+          id: row.id,
+          kind: row.kind,
+          subject: row.subject,
+          gradeLevel: row.gradeLevel,
+          title: row.title,
+          score: Number(row.score) || 0,
+          maxScore,
+          rate: Math.round(((Number(row.score) || 0) / maxScore) * 1000) / 10,
+          comment: row.comment,
+          itemCount: rawItems.length,
+          wrongCount,
+          cover: Array.isArray(row.images) && row.images.length > 0 ? row.images[0] : null,
+          model: row.model,
+          createdAt: row.createdAt,
+        }
+      })
+      return reply.send(success({ items, total: countRow?.count ?? 0, limit, offset }))
+    } catch (e) {
+      request.log.error({ err: e }, 'ai-marking records query failed')
+      return reply.status(500).send(error(500, '批改记录读取失败'))
+    }
+  })
+
+  server.get('/ai-marking/records/:id', async (request, reply) => {
+    const parsed = recordIdParamsSchema.safeParse(request.params)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '记录 ID 不合法'))
+    }
+    try {
+      const [row] = await dbRead
+        .select()
+        .from(aiMarkingRecord)
+        .where(
+          and(
+            eq(aiMarkingRecord.id, parsed.data.id),
+            eq(aiMarkingRecord.userId, request.userId!),
+          ),
+        )
+        .limit(1)
+      if (!row) return reply.status(404).send(error(404, '批改记录不存在'))
+      return reply.send(success({ record: row }))
+    } catch (e) {
+      request.log.error({ err: e }, 'ai-marking record detail failed')
+      return reply.status(500).send(error(500, '批改记录读取失败'))
+    }
+  })
+
+  server.delete('/ai-marking/records/:id', async (request, reply) => {
+    const parsed = recordIdParamsSchema.safeParse(request.params)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '记录 ID 不合法'))
+    }
+    try {
+      const [row] = await db
+        .delete(aiMarkingRecord)
+        .where(
+          and(
+            eq(aiMarkingRecord.id, parsed.data.id),
+            eq(aiMarkingRecord.userId, request.userId!),
+          ),
+        )
+        .returning({ id: aiMarkingRecord.id })
+      if (!row) return reply.status(404).send(error(404, '批改记录不存在'))
+      return reply.send(success({ id: row.id, deleted: true }))
+    } catch (e) {
+      request.log.error({ err: e }, 'ai-marking record delete failed')
+      return reply.status(500).send(error(500, '批改记录删除失败'))
+    }
+  })
+
+  /** 取时间窗内的批改记录,喂给 buildMarkingInsight(学情分析与学业报告共用) */
+  async function loadInsightRecords(userId: string, days: number): Promise<MarkingRecordInput[]> {
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    return dbRead
+      .select({
+        id: aiMarkingRecord.id,
+        subject: aiMarkingRecord.subject,
+        score: aiMarkingRecord.score,
+        maxScore: aiMarkingRecord.maxScore,
+        items: aiMarkingRecord.items,
+        strengths: aiMarkingRecord.strengths,
+        weaknesses: aiMarkingRecord.weaknesses,
+        comment: aiMarkingRecord.comment,
+        createdAt: aiMarkingRecord.createdAt,
+      })
+      .from(aiMarkingRecord)
+      .where(and(eq(aiMarkingRecord.userId, userId), gte(aiMarkingRecord.createdAt, since)))
+      .orderBy(aiMarkingRecord.createdAt)
+  }
+
+  server.get('/ai-marking/analysis', async (request, reply) => {
+    const parsed = insightQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '查询参数不合法'))
+    }
+    const days = parsed.data.days
+    try {
+      const records = await loadInsightRecords(request.userId!, days)
+      const insight = buildMarkingInsight(records)
+      return reply.send(
+        success({
+          days,
+          from: new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString(),
+          generatedAt: new Date().toISOString(),
+          ...insight,
+        }),
+      )
+    } catch (e) {
+      request.log.error({ err: e }, 'ai-marking analysis failed')
+      return reply.status(500).send(error(500, '学情分析生成失败'))
+    }
+  })
+
+  server.get('/ai-marking/report', async (request, reply) => {
+    const parsed = insightQuerySchema.safeParse(request.query)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, '查询参数不合法'))
+    }
+    const days = parsed.data.days
+    const now = new Date()
+    try {
+      const records = await loadInsightRecords(request.userId!, days)
+      const insight = buildMarkingInsight(records)
+      return reply.send(
+        success({
+          period: {
+            days,
+            from: new Date(now.getTime() - days * 24 * 60 * 60 * 1000).toISOString(),
+            to: now.toISOString(),
+          },
+          generatedAt: now.toISOString(),
+          ...insight,
+        }),
+      )
+    } catch (e) {
+      request.log.error({ err: e }, 'ai-marking report failed')
+      return reply.status(500).send(error(500, '学业报告生成失败'))
     }
   })
 }

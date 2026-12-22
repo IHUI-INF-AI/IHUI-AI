@@ -3931,6 +3931,13 @@
       "when": 1797958200000,
       "tag": "20261223005000_optimize_public_image_assets_webp",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 564,
+      "when": 1797958800000,
+      "tag": "20261223010000_ai_marking_record",
+      "breakpoints": true
     }
   ]
 }

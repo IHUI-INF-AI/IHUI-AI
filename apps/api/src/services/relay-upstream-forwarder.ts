@@ -865,6 +865,28 @@ async function forwardToChannelInner(
   const endpoint = req.endpoint ?? 'chat'
   // 检索端点（embedding/rerank）不走账号池，也不记录「回退 ai-service」噪声日志。
   const retrievalEndpoint = endpoint === 'embeddings' || endpoint === 'rerank'
+  // 个人号池专用（2026-12-22，教育 AI 批改「只用本人的个人号池算力」）：
+  // poolScope='personal' 的请求只允许选发起用户名下的个人号池账号 —— 不进入渠道 key 池
+  // （渠道是平台成本，不是用户个人算力），账号池没有可用号/模型时也不回退 ai-service（防回环），
+  // 而是把原因如实返回给上层。
+  if (req.poolScope === 'personal') {
+    const poolOnly = await forwardToAccountPool(req, rawModel).catch((err) => {
+      logger.warn('[relay-upstream-forwarder] 个人号池转发异常', {
+        model: rawModel,
+        error: err instanceof Error ? err.message : String(err),
+      })
+      return null
+    })
+    if (poolOnly) {
+      if (poolOnly.ok) rememberPromptText(poolOnly.response, req)
+      return poolOnly
+    }
+    return {
+      ok: false,
+      reason: '个人号池没有可用账号或该模型未在个人号池中启用，请先在个人号池添加可用账号后再试',
+      lastHttpStatus: 503,
+    }
+  }
   let candidates: SelectedChannelKey[]
   try {
     candidates = await selectChannelCandidates(

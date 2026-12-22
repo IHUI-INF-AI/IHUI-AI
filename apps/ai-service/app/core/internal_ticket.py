@@ -102,6 +102,7 @@ INTERNAL_TICKET_SCOPES: frozenset[str] = frozenset(
         "prompt-scan-bypass",  # api → ai-service 服务间正文免注入扫描
         "model-catalog",  # api → ai-service 号池模型的代次判定
         "account-pool-chat",  # ai-service → /v1 只选运营账号池，不回落官方 key
+        "ai-marking-pool",  # ai-service → 教育 AI 批改只用发起人本人的个人号池算力（2026-12-22）
     }
 )
 

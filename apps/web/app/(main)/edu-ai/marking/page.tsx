@@ -6,12 +6,15 @@
 
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import {
+  BarChart3,
+  BookOpenCheck,
   CheckCircle,
   ChevronDown,
   ClipboardCheck,
+  FileText,
   Lightbulb,
   Loader2,
   PenLine,
@@ -28,6 +31,24 @@ import { AiInputBar, type AiInputImage } from '@/components/ai/ai-input-bar'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { PageShell } from '@/components/common'
+import {
+  MarkingAnalysisPanel,
+  MarkingHistoryPanel,
+  MarkingReportPanel,
+} from './MarkingInsightPanels'
+
+type MarkingTab = 'grade' | 'history' | 'analysis' | 'report'
+
+const MARKING_TABS: Array<{
+  key: MarkingTab
+  labelKey: string
+  Icon: React.ComponentType<{ className?: string }>
+}> = [
+  { key: 'grade', labelKey: 'tabGrade', Icon: PenLine },
+  { key: 'history', labelKey: 'tabHistory', Icon: BookOpenCheck },
+  { key: 'analysis', labelKey: 'tabAnalysis', Icon: BarChart3 },
+  { key: 'report', labelKey: 'tabReport', Icon: FileText },
+]
 
 /** 学科选项(可选,供 AI 判断评分侧重) */
 const SUBJECT_OPTIONS = [
@@ -107,7 +128,9 @@ function SectionList({
 
 export default function EduAiMarkingPage() {
   const t = useTranslations('eduAi.marking')
+  const qc = useQueryClient()
 
+  const [tab, setTab] = React.useState<MarkingTab>('grade')
   const [subject, setSubject] = React.useState('')
   const [requirement, setRequirement] = React.useState('')
   const [maxScore, setMaxScore] = React.useState('100')
@@ -186,6 +209,8 @@ export default function EduAiMarkingPage() {
       if (!r.success) throw new Error(r.error)
       if (r.data.error) throw new Error(r.data.error)
       setResult(r.data)
+      // 批改成功已落库,让记录/学情/报告页签立即拿到新数据
+      void qc.invalidateQueries({ queryKey: ['ai-marking'] })
     } catch (e) {
       setError((e as Error).message)
       setResult(null)
@@ -204,6 +229,29 @@ export default function EduAiMarkingPage() {
         <p className="text-label text-muted-foreground">{t('photoSubtitle')}</p>
       </header>
 
+      <nav className="flex flex-wrap gap-1 rounded-lg bg-muted/40 p-1" role="tablist">
+        {MARKING_TABS.map(({ key, labelKey, Icon }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            onClick={() => setTab(key)}
+            className={cn(
+              'inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-label transition-colors',
+              tab === key
+                ? 'bg-card font-medium text-foreground shadow-elevation-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            <Icon className="h-4 w-4" />
+            {t(labelKey)}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'grade' ? (
+        <>
       <Card>
         <CardContent className="space-y-3 p-3">
           <AiInputBar
@@ -426,6 +474,14 @@ export default function EduAiMarkingPage() {
             <p className="text-body">{t('photoEmpty')}</p>
           </div>
         )
+      )}
+        </>
+      ) : tab === 'history' ? (
+        <MarkingHistoryPanel />
+      ) : tab === 'analysis' ? (
+        <MarkingAnalysisPanel />
+      ) : (
+        <MarkingReportPanel />
       )}
     </PageShell>
   )

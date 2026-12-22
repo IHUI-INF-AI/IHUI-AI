@@ -720,6 +720,7 @@ import { subagentsExtendedRoutes } from './subagents-extended-routes.js'
 import { aiTutorRoutes } from './ai-tutor-routes.js'
 // AI 批改 thin 代理(只转发到 ai-service /api/ai-marking/grade,不落库)
 import { aiMarkingProxyRoutes } from './ai-marking-proxy.js'
+import internalAiMarkingPoolRoutes from './internal-ai-marking-pool.js'
 // Newsletter 订阅路由(定价页转化率优化配套,lead capture)
 import newsletterRoutes from './newsletter.js'
 // Google Play 封闭测试招募名单(网页收集邮箱 + admin 导出 CSV)
@@ -946,6 +947,8 @@ export function registerRoutes(server: FastifyInstance) {
   // O64:号池凭证回写内网端点(ai-service 签到引擎自刷新 → 号池 CAS 回流)
   server.register(internalRelayAccountPoolCredentialRoutes)
   server.register(internalRelayUserPoolRoutes)
+  // 教育 AI 批改个人号池算力内网端点(ai-service → 只用发起人本人号池，2026-12-22)
+  server.register(internalAiMarkingPoolRoutes)
   // B04:工具调用明细账内部摄入腿(ai-service agent 循环 → tool_invocation_ledger)
   server.register(internalToolInvocationLedgerRoutes)
 

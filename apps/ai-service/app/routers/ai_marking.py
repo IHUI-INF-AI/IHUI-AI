@@ -23,10 +23,12 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -244,6 +246,8 @@ class GradeRequest(BaseModel):
     )
     model: str | None = Field(None, description="指定模型(可选;空=自动选视觉档)")
     gradeLevel: str | None = Field(None, description="学段(可选,如 小学/初中/高中)")
+    # 个人号池算力归属(2026-12-22 李总定规):由 API 代理层按登录态注入,前端传了也会被覆盖。
+    poolUserId: str | None = Field(None, description="用哪个用户的个人号池算力(仅 API 代理层注入)")
 
 
 def _as_str(value: Any) -> str:
@@ -367,8 +371,226 @@ def _text_candidates(
     return out
 
 
+# ── 个人号池算力（2026-12-22 立，李总定规：AI 批改只用发起人自己个人账户的算力） ──
+# API 代理层按登录态把用户 id 注入请求体 poolUserId；有值 = 只走该用户名下的个人号池，
+# 没有值 = 系统调用（老链路，保持兼容，例如考试批阅等后台任务）。
+_PERSONAL_MODELS_TTL_SECONDS = 60.0
+_personal_models_cache: dict[tuple[str, bool], tuple[float, list[dict[str, str]]]] = {}
+
+
+def pool_user_id_of(value: str | None) -> str | None:
+    """取「谁的个人号池」——只认 UUID 形态，缺失/非法一律当未带（不猜、不兜底到别的池）。"""
+    raw = (value or "").strip()
+    if len(raw) == 36 and raw.count("-") == 4:
+        return raw
+    return None
+
+
+def _api_service_base() -> str:
+    return (os.environ.get("API_SERVICE_URL") or "http://127.0.0.1:8802").rstrip("/")
+
+
+def _pool_internal_headers() -> dict[str, str]:
+    """ai-service → api 的个人号池内部票（scope=ai-marking-pool，主体 service:ai-service）。"""
+    from ..core.internal_ticket import (
+        INTERNAL_SERVICE_PRINCIPAL_AI,
+        require_internal_service_headers,
+    )
+
+    return require_internal_service_headers(INTERNAL_SERVICE_PRINCIPAL_AI, "ai-marking-pool")
+
+
+async def _personal_pool_models(user_id: str, *, vision: bool) -> list[dict[str, str]]:
+    """取该用户个人号池里可用的模型（vision=True 只要视觉档）。60 秒缓存；读不到返回空表。"""
+    now = time.time()
+    key = (user_id, vision)
+    cached = _personal_models_cache.get(key)
+    if cached and now - cached[0] < _PERSONAL_MODELS_TTL_SECONDS:
+        return list(cached[1])
+    try:
+        headers = _pool_internal_headers()
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.get(
+                f"{_api_service_base()}/api/internal/ai-marking/pool-vision-models",
+                params={"userId": user_id, "visionOnly": "1" if vision else "0"},
+                headers=headers,
+            )
+        if resp.status_code != 200:
+            logger.warning("ai_marking 读取个人号池模型失败: HTTP %s", resp.status_code)
+            return []
+        data = resp.json()
+    except Exception as e:  # noqa: BLE001 - 读不到时按「没有可用模型」如实报错，不静默换池
+        logger.warning("ai_marking 读取个人号池模型异常: %s", type(e).__name__)
+        return []
+    raw_models = data.get("models") if isinstance(data, dict) else None
+    models: list[dict[str, str]] = []
+    if isinstance(raw_models, list):
+        for row in raw_models:
+            if not isinstance(row, dict):
+                continue
+            mid = str(row.get("id") or "").strip()
+            if not mid:
+                continue
+            models.append(
+                {
+                    "id": mid,
+                    "name": str(row.get("name") or mid),
+                    "provider": str(row.get("provider") or ""),
+                }
+            )
+    if models:
+        _personal_models_cache[key] = (now, models)
+    return list(models)
+
+
+# 个人号池视觉候选的厂商优先序(2026-12-22 实测:raccoon 的视觉档 3~5 秒就能看懂作业图;
+# workbuddy 协议层带 image_url、cursor 也按内容数组传图,排在后面试;
+# trae/doubao 适配器只发文字块,实测模型回复「没有收到图片」,压到队尾不再白等 90 秒)。
+_PERSONAL_VISION_GOOD_PROVIDERS: tuple[str, ...] = ("raccoon", "workbuddy", "cursor")
+_PERSONAL_VISION_BAD_PROVIDERS: tuple[str, ...] = ("trae", "doubao")
+
+
+def _personal_candidates(explicit: str | None, models: list[dict[str, str]]) -> list[str]:
+    """本人号池候选序：显式档（在册才用）→ 实测能看图的厂商 → 其余 → 实测丢图的厂商。"""
+    by_id = {m["id"]: m for m in models}
+    ordered: list[str] = []
+    if explicit and explicit.strip() in by_id:
+        ordered.append(explicit.strip())
+
+    def _rank(m: dict[str, str]) -> tuple[int, int, str]:
+        provider = m.get("provider") or ""
+        if provider in _PERSONAL_VISION_GOOD_PROVIDERS:
+            base = _PERSONAL_VISION_GOOD_PROVIDERS.index(provider)
+        elif provider in _PERSONAL_VISION_BAD_PROVIDERS:
+            base = len(_PERSONAL_VISION_GOOD_PROVIDERS) + 1
+        else:
+            base = len(_PERSONAL_VISION_GOOD_PROVIDERS)
+        demoted = 1 if any(tag in m["id"].lower() for tag in _POOL_VISION_DEMOTE) else 0
+        return (base, demoted, m["id"])
+
+    for m in sorted(by_id.values(), key=_rank):
+        if m["id"] not in ordered:
+            ordered.append(m["id"])
+    return ordered
+
+
+async def _personal_pool_complete(
+    user_id: str,
+    messages: list[dict[str, Any]],
+    *,
+    model: str,
+    temperature: float | None = None,
+    max_tokens: int | None = None,
+    response_format: dict[str, Any] | None = None,
+    timeout_seconds: float = 90.0,
+) -> dict[str, Any]:
+    """用发起人本人的个人号池跑一次非流式补全。成功 {content, model, usage}；失败 {error}。
+
+    timeout_seconds 由调用方按总预算剩余时间传入：单档每次最多 90 秒，且绝不超出总预算，
+    否则 API 代理 170 秒会先断，把已经拿到的失败原因丢掉（实测一次批改被拖到 502）。
+    """
+    try:
+        headers = {**_pool_internal_headers(), "Content-Type": "application/json"}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"个人号池内部凭据不可用({type(e).__name__})"}
+    payload: dict[str, Any] = {"userId": user_id, "model": model, "messages": messages}
+    if temperature is not None:
+        payload["temperature"] = temperature
+    if max_tokens is not None:
+        payload["maxTokens"] = max_tokens
+    if response_format is not None:
+        payload["responseFormat"] = response_format
+    budget = max(3.0, min(90.0, timeout_seconds))
+    try:
+        async with httpx.AsyncClient(timeout=budget) as client:
+            resp = await client.post(
+                f"{_api_service_base()}/api/internal/ai-marking/pool-complete",
+                json=payload,
+                headers=headers,
+            )
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"个人号池请求异常: {type(e).__name__}"}
+    if resp.status_code != 200:
+        return {"error": f"个人号池端点异常: HTTP {resp.status_code}"}
+    try:
+        data = resp.json()
+    except Exception:  # noqa: BLE001
+        return {"error": "个人号池返回非 JSON"}
+    if not isinstance(data, dict):
+        return {"error": "个人号池返回格式异常"}
+    if data.get("error"):
+        return {"error": str(data.get("error"))[:300]}
+    content = str(data.get("content") or "")
+    if not content:
+        return {"error": "个人号池模型返回了空内容"}
+    return {
+        "content": content,
+        "model": str(data.get("model") or model),
+        "usage": data.get("usage") or {},
+    }
+
+
+async def _call_vision_personal(
+    messages: list[dict[str, Any]],
+    max_score: int,
+    explicit_model: str | None,
+    user_id: str,
+) -> tuple[dict[str, Any] | None, str | None, str, bool]:
+    """拍照批改的个人号池版本：候选只来自本人号池，没号/没视觉模型就如实报错。"""
+    models = await _personal_pool_models(user_id, vision=True)
+    if not models:
+        return (
+            None,
+            "个人号池里没有可用的视觉模型：请先到「个人号池」添加支持看图的账号，"
+            "并确认视觉模型探测通过后再试",
+            "",
+            False,
+        )
+    candidates = _personal_candidates(explicit_model, models)
+    now = time.time()
+    cooling = [m for m in candidates if _is_cooling(m, now)]
+    if cooling:
+        candidates = [m for m in candidates if not _is_cooling(m, now)] + cooling
+    deadline = now + _VISION_TOTAL_BUDGET_SECONDS
+    last_err: str | None = None
+    used_model = ""
+    for idx, model in enumerate(candidates):
+        if time.time() >= deadline:
+            last_err = last_err or "视觉候选总时长超出预算,未拿到可用结果"
+            break
+        for attempt in range(2):
+            remaining = deadline - time.time()
+            if remaining < 3.0:
+                break
+            result = await _personal_pool_complete(
+                user_id,
+                messages,
+                model=model,
+                temperature=0.2 + 0.2 * attempt,
+                max_tokens=4000,
+                timeout_seconds=remaining,
+            )
+            used_model = str(result.get("model") or model or "") or used_model
+            if result.get("error"):
+                last_err = str(result.get("error"))[:200]
+                _mark_cooling(model)
+                continue
+            try:
+                parsed = _parse_grade_json(str(result.get("content") or ""))
+            except (json.JSONDecodeError, ValueError) as e:
+                last_err = f"JSON 解析失败: {e}"
+                continue
+            _clear_cooling(model)
+            return parsed, None, used_model, bool(explicit_model) and idx > 0
+    return None, last_err or "个人号池视觉模型均不可用", used_model, bool(explicit_model)
+
+
 async def _attempt_text(
-    messages: list[dict[str, Any]], max_score: int, model: str | None
+    messages: list[dict[str, Any]],
+    max_score: int,
+    model: str | None,
+    pool_user_id: str | None = None,
+    timeout_seconds: float = 90.0,
 ) -> tuple[dict[str, Any], str]:
     """单次文字批改尝试。第二个返回值是失败种类:ok / parse / upstream。
 
@@ -376,12 +598,22 @@ async def _attempt_text(
     upstream(连不上/报错/额度耗光)不值得,直接换下一档。
     """
     try:
-        result = await llm_gateway.complete(
-            messages,
-            model=model,
-            temperature=0.2,
-            response_format={"type": "json_object"},
-        )
+        if pool_user_id:
+            result = await _personal_pool_complete(
+                pool_user_id,
+                messages,
+                model=str(model or ""),
+                temperature=0.2,
+                response_format={"type": "json_object"},
+                timeout_seconds=timeout_seconds,
+            )
+        else:
+            result = await llm_gateway.complete(
+                messages,
+                model=model,
+                temperature=0.2,
+                response_format={"type": "json_object"},
+            )
     except Exception as e:  # noqa: BLE001 - 上游异常一律折算成 error 字段
         return {"error": f"{type(e).__name__}: {str(e)[:200]}"}, "upstream"
     if result.get("error"):
@@ -412,14 +644,25 @@ async def _attempt_text(
 
 
 async def _call_text(
-    messages: list[dict[str, Any]], max_score: int, model: str | None
+    messages: list[dict[str, Any]],
+    max_score: int,
+    model: str | None,
+    pool_user_id: str | None = None,
 ) -> dict[str, Any]:
     """纯文字批改:按候选序轮转(号池对话档优先),带失败冷却与总预算。
 
     实际命中的档记在模块级 _LAST_TEXT_MODEL 里,端点回填响应 model 时取用它,
     返回结构保持单测钉住的五键形态(不塞额外键)。
+    pool_user_id 非空时:候选只来自该用户自己的个人号池(2026-12-22 李总定规),
+    个人号池里没有可用模型就如实报错,绝不借用运营池/官方 key。
     """
-    candidates = _text_candidates(model, await _pool_text_models())
+    if pool_user_id:
+        personal = await _personal_pool_models(pool_user_id, vision=False)
+        if not personal:
+            return {"error": "个人号池里没有可用的模型：请先到「个人号池」添加账号后再试"}
+        candidates: list[str | None] = _personal_candidates(model, personal)
+    else:
+        candidates = _text_candidates(model, await _pool_text_models())
     now = time.time()
     cooling = [c for c in candidates if _is_cooling(c, now)]
     if cooling:
@@ -430,9 +673,12 @@ async def _call_text(
         if time.time() >= deadline:
             break
         for _ in range(2):
-            if time.time() >= deadline:
+            remaining = deadline - time.time()
+            if remaining < 3.0:
                 break
-            out, kind = await _attempt_text(messages, max_score, candidate)
+            out, kind = await _attempt_text(
+                messages, max_score, candidate, pool_user_id, timeout_seconds=remaining
+            )
             if kind == "ok":
                 _clear_cooling(candidate)
                 # 记下实际命中的档,让端点响应的 model 说真话(而不是配置里的名义默认档)
@@ -445,7 +691,9 @@ async def _call_text(
     return last
 
 
-async def _grade_json(messages: list[dict[str, Any]], max_score: int) -> dict[str, Any]:
+async def _grade_json(
+    messages: list[dict[str, Any]], max_score: int, pool_user_id: str | None = None
+) -> dict[str, Any]:
     """纯文字批改的一次 LLM 调用(2026-08 起的对外形态,单测钉住)。
 
     返回值约定(拍照路径不复用本函数,走 _call_vision 多模型候选):
@@ -456,7 +704,7 @@ async def _grade_json(messages: list[dict[str, Any]], max_score: int) -> dict[st
     pollinations 免费腿,45 秒一次限流),传 None 才能在运行时走
     「号池对话档 → 默认档 → 网关自动」的候选序。
     """
-    return await _call_text(messages, max_score, None)
+    return await _call_text(messages, max_score, None, pool_user_id)
 
 
 def _grade_system_prompt(max_score: int, has_images: bool, grade_level: str | None) -> str:
@@ -569,14 +817,20 @@ def _clear_cooling(model: str | None) -> None:
 
 
 async def _call_vision(
-    messages: list[dict[str, Any]], max_score: int, explicit_model: str | None
+    messages: list[dict[str, Any]],
+    max_score: int,
+    explicit_model: str | None,
+    pool_user_id: str | None = None,
 ) -> tuple[dict[str, Any] | None, str | None, str, bool]:
     """多模态调用 + JSON 容错重试。
 
     返回 (parsed, error, used_model, fell_back)。候选序里显式档失败会继续往下投,
     只要不是第一候选命中就置 fell_back=True,前端据此提示「已自动换用可用模型」。
     两道闸:刚失败过的具名档 10 分钟内排到队尾;整体调用超过总预算立刻收手。
+    pool_user_id 非空时只走该用户自己的个人号池(2026-12-22 李总定规)。
     """
+    if pool_user_id:
+        return await _call_vision_personal(messages, max_score, explicit_model, pool_user_id)
     last_err: str | None = None
     used_model = ""
     candidates = _vision_candidates(explicit_model, await _pool_vision_models())
@@ -643,13 +897,32 @@ def _build_stamp() -> str:
 
 
 @router.get("/models")
-async def list_vision_models() -> dict[str, Any]:
+async def list_vision_models(poolUserId: str | None = None) -> dict[str, Any]:
     """视觉可用模型清单(拍照批改的模型选择器数据源)。
 
     先列 admin 号池里探测通过的档(带 provider 名,选中即用该档),再用目录补齐 name;
     `default` 为 None 表示「自动」:后端按 号池 → 兜底档 → 目录 的顺序挑第一个能接通的。
+    带 poolUserId 时(2026-12-22 起的前端正常路径):只列该用户本人个人号池里的
+    视觉模型——批改只用本人的个人账户算力,不展示也不借用运营池/官方 key。
     """
-    import os
+    pool_user_id = pool_user_id_of(poolUserId)
+    if pool_user_id:
+        personal = await _personal_pool_models(pool_user_id, vision=True)
+        personal_rows: list[dict[str, str]] = [
+            {
+                "id": m["id"],
+                "name": m.get("name") or m["id"],
+                "provider": m.get("provider") or "",
+                "source": "personal-pool",
+            }
+            for m in personal
+        ]
+        env_model_personal = (os.environ.get("AI_MARKING_VISION_MODEL") or "").strip()
+        ids_personal = {row["id"] for row in personal_rows}
+        default_personal = (
+            env_model_personal if env_model_personal and env_model_personal in ids_personal else None
+        )
+        return {"models": personal_rows, "default": default_personal, "build": _build_stamp()}
 
     catalog = _load_vision_catalog()
     names = {row["id"]: row["name"] for row in catalog}
@@ -696,6 +969,8 @@ class ExamGradeRequest(BaseModel):
     items: list[ExamGradeItem] = Field(..., min_length=1, max_length=50)
     subject: str | None = Field(None, description="学科(可选)")
     model: str | None = Field(None, description="指定模型(可选;空=默认对话档)")
+    # 个人号池算力归属(2026-12-22 李总定规):由 API 代理层按登录态注入,前端传了也会被覆盖。
+    poolUserId: str | None = Field(None, description="用哪个用户的个人号池算力(仅 API 代理层注入)")
 
 
 _EXAM_SYSTEM_PROMPT = (
@@ -764,15 +1039,30 @@ def _normalize_exam_items(
     return out, missing
 
 
-async def _attempt_exam(messages: list[dict[str, Any]], model: str | None) -> tuple[dict[str, Any], str]:
+async def _attempt_exam(
+    messages: list[dict[str, Any]],
+    model: str | None,
+    pool_user_id: str | None = None,
+    timeout_seconds: float = 90.0,
+) -> tuple[dict[str, Any], str]:
     """整卷批改的单次尝试。第二个返回值同 _attempt_text:ok / parse / upstream。"""
     try:
-        result = await llm_gateway.complete(
-            messages,
-            model=model,
-            temperature=0.2,
-            response_format={"type": "json_object"},
-        )
+        if pool_user_id:
+            result = await _personal_pool_complete(
+                pool_user_id,
+                messages,
+                model=str(model or ""),
+                temperature=0.2,
+                response_format={"type": "json_object"},
+                timeout_seconds=timeout_seconds,
+            )
+        else:
+            result = await llm_gateway.complete(
+                messages,
+                model=model,
+                temperature=0.2,
+                response_format={"type": "json_object"},
+            )
     except Exception as e:  # noqa: BLE001
         return {"error": f"{type(e).__name__}: {str(e)[:200]}"}, "upstream"
     if result.get("error"):
@@ -790,12 +1080,22 @@ async def _attempt_exam(messages: list[dict[str, Any]], model: str | None) -> tu
     return parsed, "ok"
 
 
-async def _call_exam(messages: list[dict[str, Any]], model: str | None) -> dict[str, Any]:
+async def _call_exam(
+    messages: list[dict[str, Any]],
+    model: str | None,
+    pool_user_id: str | None = None,
+) -> dict[str, Any]:
     """整卷批改:按候选序轮转(号池对话档优先),带失败冷却与总预算。
 
     不套 _call_text 的五键归一 —— items 要原样保留给调用方回填。
     """
-    candidates = _text_candidates(model, await _pool_text_models())
+    if pool_user_id:
+        personal = await _personal_pool_models(pool_user_id, vision=False)
+        if not personal:
+            return {"error": "个人号池里没有可用的模型：请先到「个人号池」添加账号后再试"}
+        candidates: list[str | None] = _personal_candidates(model, personal)
+    else:
+        candidates = _text_candidates(model, await _pool_text_models())
     now = time.time()
     cooling = [c for c in candidates if _is_cooling(c, now)]
     if cooling:
@@ -806,9 +1106,12 @@ async def _call_exam(messages: list[dict[str, Any]], model: str | None) -> dict[
         if time.time() >= deadline:
             break
         for _ in range(2):
-            if time.time() >= deadline:
+            remaining = deadline - time.time()
+            if remaining < 3.0:
                 break
-            out, kind = await _attempt_exam(messages, candidate)
+            out, kind = await _attempt_exam(
+                messages, candidate, pool_user_id, timeout_seconds=remaining
+            )
             if kind == "ok":
                 _clear_cooling(candidate)
                 _LAST_TEXT_MODEL["id"] = candidate or ""
@@ -825,14 +1128,19 @@ async def grade_exam(req: ExamGradeRequest) -> dict[str, Any]:
     """整卷逐题给分(试卷批阅用):题干/满分/答案由调用方查库传入,本端点只负责判分。
 
     分数只来自模型;模型失败时返回 error 与空 items,绝不伪造分数。
+    带 poolUserId 时只走该用户本人的个人号池算力。
     """
+    pool_user_id = pool_user_id_of(req.poolUserId)
     total = sum(item.maxScore for item in req.items)
     by_id = {item.id: item for item in req.items}
     messages = [
         {"role": "system", "content": _EXAM_SYSTEM_PROMPT},
         {"role": "user", "content": _exam_user_text(req)},
     ]
-    parsed = await _call_exam(messages, req.model)
+    if pool_user_id:
+        parsed = await _call_exam(messages, req.model, pool_user_id)
+    else:
+        parsed = await _call_exam(messages, req.model)
     used_model = req.model or _LAST_TEXT_MODEL["id"] or ""
     if parsed.get("error"):
         return {
@@ -859,7 +1167,10 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
     纯文字:question 与 studentAnswer 必填。
     拍照:images 至少 1 张;question/studentAnswer 可空(题面与作答由图片承载)。
     解析失败时 error 字段携带原因,分数不伪造。
+    带 poolUserId 时(2026-12-22 起前端正常路径)只走该用户本人的个人号池算力,
+    不碰运营池/官方 key、不扣智汇值;个人号池没号/没视觉模型时返回明确 error。
     """
+    pool_user_id = pool_user_id_of(req.poolUserId)
     images = [s for s in (req.images or []) if isinstance(s, str) and s.strip()]
     if len(images) > MAX_IMAGES:
         raise HTTPException(status_code=400, detail=f"最多 {MAX_IMAGES} 张图片")
@@ -899,7 +1210,14 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
             {"role": "system", "content": system},
             {"role": "user", "content": content},
         ]
-        parsed, err, used_model, fell_back = await _call_vision(messages, max_score, req.model)
+        if pool_user_id:
+            parsed, err, used_model, fell_back = await _call_vision(
+                messages, max_score, req.model, pool_user_id
+            )
+        else:
+            parsed, err, used_model, fell_back = await _call_vision(
+                messages, max_score, req.model
+            )
         if parsed is None:
             return {
                 "score": 0,
@@ -950,13 +1268,28 @@ async def grade(req: GradeRequest) -> dict[str, Any]:
     # 两条路内部都是「号池对话档 → 默认档 → 网关自动」的候选序。
     # 变量名与上面的视觉分支分开：同函数重复注解 parsed 会触发 mypy no-redef，
     # 且视觉分支的 parsed 可空（None 已在上面提前 return），这里必须是实表。
-    text_parsed: dict[str, Any] = (
-        await _call_text(messages, max_score, req.model) if req.model else await _grade_json(messages, max_score)
-    )
-    if req.model and text_parsed.get("error"):
-        fallback = await _grade_json(messages, max_score)
-        if not fallback.get("error"):
-            text_parsed = fallback
+    # pool_user_id 非空 = 只用发起人本人个人号池(2026-12-22 李总定规)；为空走老签名，保持单测桩兼容。
+    text_parsed: dict[str, Any]
+    if pool_user_id:
+        text_parsed = (
+            await _call_text(messages, max_score, req.model, pool_user_id)
+            if req.model
+            else await _grade_json(messages, max_score, pool_user_id)
+        )
+        if req.model and text_parsed.get("error"):
+            fallback = await _grade_json(messages, max_score, pool_user_id)
+            if not fallback.get("error"):
+                text_parsed = fallback
+    else:
+        text_parsed = (
+            await _call_text(messages, max_score, req.model)
+            if req.model
+            else await _grade_json(messages, max_score)
+        )
+        if req.model and text_parsed.get("error"):
+            fallback = await _grade_json(messages, max_score)
+            if not fallback.get("error"):
+                text_parsed = fallback
     used_model = req.model or _LAST_TEXT_MODEL["id"] or _DEFAULT_MODEL or ""
     if not text_parsed or text_parsed.get("error"):
         return {

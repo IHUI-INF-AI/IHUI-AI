@@ -72,6 +72,8 @@ export * from './tenant-platform-apps.js'
 export * from './ai-cost.js'
 export * from './ai-feed.js'
 export * from './ai-education.js'
+// AI 批改记录(ai_marking_record,拍照/文字批改落库 → 学情分析/学业报告)
+export * from './ai-marking.js'
 // P3 深度层:AI 出题(ai_generated_question) + AI 批改(ai_grading_record) 表
 export * from './p3-deep-layer.js'
 export * from './ai-gc.js'

@@ -17,6 +17,7 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ImagePlus, Sparkles } from 'lucide-react-native'
 import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { Tappable } from '@ihui/ui-native'
 import type { ReactNode } from 'react'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -51,6 +52,8 @@ export interface EduAiMarkingResult {
   error?: string
 }
 
+export type EduAiMarkingTab = 'grade' | 'history' | 'analysis' | 'report'
+
 interface EduAiMarkingScreenProps {
   t: TFunction
   colorScheme?: 'light' | 'dark'
@@ -66,6 +69,11 @@ interface EduAiMarkingScreenProps {
   composer: ReactNode
   /** 输入条实测高度,用于给滚动体留出让位 */
   bottomInset?: number
+  /** 当前页签(2026-12-22 批改闭环:批改 / 记录 / 学情分析 / 学业报告) */
+  tab?: EduAiMarkingTab
+  onTabChange?: (tab: EduAiMarkingTab) => void
+  /** 非「批改」页签的内容,由宿主注入(RN 数据获取留在薄壳) */
+  extraContent?: ReactNode
 }
 
 type Styles = ReturnType<typeof createEduAiStyles> & ReturnType<typeof createMarkingStyles>
@@ -167,6 +175,30 @@ function createMarkingStyles(tk: ReturnType<typeof getTokens>) {
       lineHeight: rnType.bodySm.lineHeight,
     },
     photoHintBox: { gap: rnSpacing['2xs'] },
+    tabRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: rnSpacing.xs,
+      padding: rnSpacing['2xs'],
+      borderRadius: 8,
+      backgroundColor: tk.surface.inputBg,
+    },
+    tabItem: {
+      flexGrow: 1,
+      alignItems: 'center',
+      paddingVertical: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      borderRadius: 6,
+    },
+    tabItemActive: { backgroundColor: tk.brand.cta },
+    tabLabel: {
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+    },
+    tabLabelActive: {
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 
@@ -205,6 +237,9 @@ export function EduAiMarkingScreen({
   error,
   composer,
   bottomInset = 0,
+  tab = 'grade',
+  onTabChange,
+  extraContent,
 }: EduAiMarkingScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(
@@ -224,6 +259,29 @@ export function EduAiMarkingScreen({
         contentContainerStyle={[styles.scroll, { paddingBottom: rnSpacing['3xl'] + bottomInset }]}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.tabRow}>
+          {(['grade', 'history', 'analysis', 'report'] as const).map((key) => {
+            const active = tab === key
+            return (
+              <Tappable
+                key={key}
+                style={[styles.tabItem, active ? styles.tabItemActive : null]}
+                onPress={() => onTabChange?.(key)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.tabLabel, active ? styles.tabLabelActive : null]}>
+                  {t(`eduMarking.tab${key.charAt(0).toUpperCase()}${key.slice(1)}`)}
+                </Text>
+              </Tappable>
+            )
+          })}
+        </View>
+
+        {tab !== 'grade' ? (
+          extraContent
+        ) : (
+        <>
         {/* 批改口径:学科 + 满分(没有手工打分入口) */}
         <View style={styles.card}>
           <View style={styles.fieldRow}>
@@ -356,6 +414,8 @@ export function EduAiMarkingScreen({
               <Text style={styles.sectionLine}>{t('eduMarking.tipTwo')}</Text>
             </View>
           </View>
+        )}
+        </>
         )}
       </ScrollView>
 

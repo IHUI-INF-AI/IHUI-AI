@@ -29,6 +29,7 @@ import {
 import { InputArea, type InputImageItem } from '../components/InputArea'
 import { AddPanel } from '../components/AddPanel'
 import { BottomPops } from '../components/BottomPops'
+import { EduAiMarkingInsight } from '../components/EduAiMarkingInsight'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -76,6 +77,8 @@ export function EduAiMarkingScreen() {
   const [result, setResult] = useState<EduAiMarkingResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [dockHeight, setDockHeight] = useState(0)
+  // 2026-12-22 批改闭环:批改 / 批改记录 / 学情分析 / 学业报告(与 Web 页签同口径)
+  const [tab, setTab] = useState<'grade' | 'history' | 'analysis' | 'report'>('grade')
 
   useEffect(() => {
     let cancelled = false
@@ -238,8 +241,12 @@ export function EduAiMarkingScreen() {
         grading={grading}
         result={result}
         error={error}
-        bottomInset={dockHeight}
+        bottomInset={tab === 'grade' ? dockHeight : 0}
+        tab={tab}
+        onTabChange={setTab}
+        extraContent={tab === 'grade' ? undefined : <EduAiMarkingInsight tab={tab} />}
         composer={
+          tab === 'grade' ? (
           <View
             style={styles.dock}
             onLayout={(e) => {
@@ -296,6 +303,7 @@ export function EduAiMarkingScreen() {
               onClearModel={() => setModel(null)}
             />
           </View>
+          ) : null
         }
       />
 
