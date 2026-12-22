@@ -3938,6 +3938,13 @@
       "when": 1797962400000,
       "tag": "20261222221000_openrouter_free_zero_cost",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 565,
+      "when": 1797966000000,
+      "tag": "20261222233000_zhipu_free_zero_cost",
+      "breakpoints": true
     }
   ]
 }

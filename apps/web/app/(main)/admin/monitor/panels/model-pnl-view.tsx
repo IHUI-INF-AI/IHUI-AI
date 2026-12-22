@@ -68,6 +68,8 @@ interface LiveProfitReport {
   summary: {
     calls: number
     costedCalls: number
+    revenueCalls: number
+    revenueCostedCalls: number
     revenueCents: number
     costedRevenueCents: number
     costCents: number
@@ -373,7 +375,7 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
               <KpiCard
                 label="已留痕成本"
                 value={fmtYuan(s.costCents)}
-                hint={`已留痕 ${s.costedCalls} / ${s.calls} 次`}
+                hint={`有收入 ${s.revenueCalls} 次 · 已留痕 ${s.revenueCostedCalls} 次`}
                 icon={<Coins className="h-3.5 w-3.5" />}
                 tone="warn"
               />
@@ -476,6 +478,8 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                       {data.rows.map((r) => {
                         const isGateway = r.source === 'gateway'
                         const isLoss = !isGateway && r.profitCents !== null && r.profitCents < 0
+                        const costUnknown =
+                          !isGateway && r.revenueCents > 0 && r.costedRevenueCents <= 0
                         return (
                           <tr
                             key={`${r.source}:${r.model}`}
@@ -502,25 +506,39 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
                             <td className="px-3 py-2 text-right tabular-nums">
                               {isGateway ? '—' : fmtYuan(r.revenueCents)}
                             </td>
-                            <td className="px-3 py-2 text-right tabular-nums">{fmtYuan(r.costCents)}</td>
                             <td
                               className={cn(
                                 'px-3 py-2 text-right tabular-nums',
-                                isLoss && 'text-danger-text',
-                                isGateway && 'text-muted-foreground',
+                                costUnknown && 'text-warning-text',
                               )}
+                              title={costUnknown ? '缺成本价，未计入毛利' : undefined}
                             >
-                              {isGateway
-                                ? '成本中心'
-                                : fmtYuan(r.profitCents ?? 0)}
+                              {costUnknown ? '待补' : fmtYuan(r.costCents)}
                             </td>
                             <td
                               className={cn(
                                 'px-3 py-2 text-right tabular-nums',
                                 isLoss && 'text-danger-text',
+                                isGateway && 'text-muted-foreground',
+                                costUnknown && 'text-warning-text',
                               )}
                             >
-                              {isGateway || r.margin === null ? '—' : fmtPct(r.margin)}
+                              {isGateway
+                                ? '成本中心'
+                                : costUnknown
+                                  ? '未计'
+                                  : fmtYuan(r.profitCents ?? 0)}
+                            </td>
+                            <td
+                              className={cn(
+                                'px-3 py-2 text-right tabular-nums',
+                                isLoss && 'text-danger-text',
+                                costUnknown && 'text-muted-foreground',
+                              )}
+                            >
+                              {isGateway || costUnknown || r.margin === null
+                                ? '—'
+                                : fmtPct(r.margin)}
                             </td>
                             <td className="px-3 py-2 text-right tabular-nums">
                               {isGateway || r.revenueCents <= 0 ? (

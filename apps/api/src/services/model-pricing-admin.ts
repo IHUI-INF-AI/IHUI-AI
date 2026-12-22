@@ -627,6 +627,10 @@ export interface LiveProfitReport {
   summary: {
     calls: number
     costedCalls: number
+    /** 有实收的调用数(避免零收入自用/免费调用拉低经营成本覆盖率观感) */
+    revenueCalls: number
+    /** 有实收且已留成本的调用数 */
+    revenueCostedCalls: number
     revenueCents: number
     costedRevenueCents: number
     costCents: number
@@ -722,6 +726,8 @@ export async function getLiveProfitReport(
         select
           count(*)::int as calls,
           count(*) filter (where metadata ? 'providerCostCents')::int as costed_calls,
+          count(*) filter (where cost_cents > 0)::int as revenue_calls,
+          count(*) filter (where cost_cents > 0 and metadata ? 'providerCostCents')::int as revenue_costed_calls,
           coalesce(sum(cost_cents), 0)::numeric as revenue_cents,
           coalesce(sum(case when metadata ? 'providerCostCents' then cost_cents else 0 end), 0)::numeric as costed_revenue_cents,
           coalesce(sum(case when metadata ? 'providerCostCents' then coalesce((metadata->>'providerCostCents')::numeric, 0) else 0 end), 0)::numeric as cost_cents
@@ -737,6 +743,8 @@ export async function getLiveProfitReport(
         select
           count(*)::int as calls,
           count(*) filter (where ${mediaCostedCond})::int as costed_calls,
+          count(*) filter (where ${mediaRevenueExpr} > 0)::int as revenue_calls,
+          count(*) filter (where ${mediaRevenueExpr} > 0 and ${mediaCostedCond})::int as revenue_costed_calls,
           coalesce(sum(${mediaRevenueExpr}), 0)::numeric as revenue_cents,
           coalesce(sum(case when ${mediaCostedCond} then ${mediaRevenueExpr} else 0 end), 0)::numeric as costed_revenue_cents,
           coalesce(sum(case when ${mediaCostedCond} then coalesce(cost, 0) else 0 end), 0)::numeric as cost_cents
@@ -779,6 +787,8 @@ export async function getLiveProfitReport(
       select
         relay.calls as relay_calls,
         relay.costed_calls as relay_costed_calls,
+        relay.revenue_calls as relay_revenue_calls,
+        relay.revenue_costed_calls as relay_revenue_costed_calls,
         relay.revenue_cents as relay_revenue_cents,
         relay.costed_revenue_cents as relay_costed_revenue_cents,
         relay.cost_cents as relay_cost_cents,
@@ -786,6 +796,8 @@ export async function getLiveProfitReport(
         gateway.cost_cents as gateway_cost_cents,
         media.calls as media_calls,
         media.costed_calls as media_costed_calls,
+        media.revenue_calls as media_revenue_calls,
+        media.revenue_costed_calls as media_revenue_costed_calls,
         media.revenue_cents as media_revenue_cents,
         media.costed_revenue_cents as media_costed_revenue_cents,
         media.cost_cents as media_cost_cents,
@@ -880,6 +892,8 @@ export async function getLiveProfitReport(
   const t = rowsOf<Record<string, unknown>>(totalsRes)[0] ?? {}
   const relayCalls = asNum(t.relay_calls)
   const relayCostedCalls = asNum(t.relay_costed_calls)
+  const relayRevenueCalls = asNum(t.relay_revenue_calls)
+  const relayRevenueCostedCalls = asNum(t.relay_revenue_costed_calls)
   const relayRevenue = asNum(t.relay_revenue_cents)
   const relayCostedRevenue = asNum(t.relay_costed_revenue_cents)
   const relayCost = asNum(t.relay_cost_cents)
@@ -887,6 +901,8 @@ export async function getLiveProfitReport(
   const gatewayCost = asNum(t.gateway_cost_cents)
   const mediaCalls = asNum(t.media_calls)
   const mediaCostedCalls = asNum(t.media_costed_calls)
+  const mediaRevenueCalls = asNum(t.media_revenue_calls)
+  const mediaRevenueCostedCalls = asNum(t.media_revenue_costed_calls)
   const mediaRevenue = asNum(t.media_revenue_cents)
   const mediaCostedRevenue = asNum(t.media_costed_revenue_cents)
   const mediaCost = asNum(t.media_cost_cents)
@@ -898,6 +914,8 @@ export async function getLiveProfitReport(
 
   const calls = relayCalls + mediaCalls
   const costedCalls = relayCostedCalls + mediaCostedCalls
+  const revenueCalls = relayRevenueCalls + mediaRevenueCalls
+  const revenueCostedCalls = relayRevenueCostedCalls + mediaRevenueCostedCalls
   const revenueCents = relayRevenue + mediaRevenue
   const costedRevenueCents = relayCostedRevenue + mediaCostedRevenue
   const costCents = relayCost + mediaCost
@@ -1015,6 +1033,8 @@ export async function getLiveProfitReport(
     summary: {
       calls,
       costedCalls,
+      revenueCalls,
+      revenueCostedCalls,
       revenueCents,
       costedRevenueCents,
       costCents,
@@ -1202,6 +1222,24 @@ function modelCostCte() {
   `
 }
 
+/**
+ * 历史日志里的模型名可能带路由前缀(如 /v1/models 对外暴露的 openrouter/xxx、
+ * 或 LiteLLM 的 agnes/、stepfun/),而配置表存的是不带前缀的厂商模型名。
+ * 先按原名匹配；原名无配置时再剥一层前缀，避免历史补数把已可定价的调用误判为缺成本。
+ */
+function callModelLookupKey(modelExpr: ReturnType<typeof sql>) {
+  return sql`case
+    when exists (
+      select 1 from ai_model_config_models ex
+      where lower(ex.model_id) = lower(${modelExpr})
+    ) then lower(${modelExpr})
+    when lower(${modelExpr}) like 'openrouter/%' then substring(lower(${modelExpr}) from 12)
+    when lower(${modelExpr}) like 'agnes/%' then substring(lower(${modelExpr}) from 7)
+    when lower(${modelExpr}) like 'stepfun/%' then substring(lower(${modelExpr}) from 9)
+    else lower(${modelExpr})
+  end`
+}
+
 export async function backfillCallCosts(args?: {
   from?: string
   to?: string
@@ -1234,7 +1272,7 @@ export async function backfillCallCosts(args?: {
           and mc.mid is null
       )::int as uncosted
     from llm_call_logs l
-    left join model_cost mc on lower(l.model) = mc.mid
+    left join model_cost mc on ${callModelLookupKey(sql`l.model`)} = mc.mid
     where l.status in ('success', 'partial')
       and l.cost_cents is not null
       and not (coalesce(l.metadata, '{}'::jsonb) ? 'providerCostCents')
@@ -1274,7 +1312,7 @@ export async function backfillCallCosts(args?: {
           6
         ) as provider_cost
       from llm_call_logs l
-      join model_cost mc on lower(l.model) = mc.mid
+      join model_cost mc on ${callModelLookupKey(sql`l.model`)} = mc.mid
       where l.status in ('success', 'partial')
         and l.cost_cents is not null
         and not (coalesce(l.metadata, '{}'::jsonb) ? 'providerCostCents')

@@ -19,6 +19,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
         {
           relay_calls: 3,
           relay_costed_calls: 2,
+          relay_revenue_calls: 2,
+          relay_revenue_costed_calls: 1,
           relay_revenue_cents: '100',
           relay_costed_revenue_cents: '60',
           relay_cost_cents: '20',
@@ -26,6 +28,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
           gateway_cost_cents: '7',
           media_calls: 2,
           media_costed_calls: 1,
+          media_revenue_calls: 1,
+          media_revenue_costed_calls: 1,
           media_revenue_cents: '80',
           media_costed_revenue_cents: '50',
           media_cost_cents: '30',
@@ -89,6 +93,8 @@ describe('getLiveProfitReport 模型经营实时大屏口径', () => {
     expect(report.summary).toMatchObject({
       calls: 5,
       costedCalls: 3,
+      revenueCalls: 3,
+      revenueCostedCalls: 2,
       revenueCents: 180,
       costedRevenueCents: 110,
       costCents: 50,

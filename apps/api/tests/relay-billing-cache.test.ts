@@ -532,5 +532,44 @@ describe('relay-billing-service — prompt cache 折扣计费', () => {
       expect(insertedValues!.cacheCreationTokens).toBe(300)
     })
   })
+
+  // ===========================================================================
+  // 9. OpenRouter 对外前缀 ID 的计费回退
+  // ===========================================================================
+  describe('calculateCost OpenRouter 前缀别名', () => {
+    it('精确配置不存在时剥离 openrouter/ 再查,按配置零售价×倍率计费并落采购成本', async () => {
+      mockDbReadSelect
+        // 精确查 openrouter/xxx:配置表无带前缀行
+        .mockReturnValueOnce(chain([]))
+        // 精确查 ai_pricing:存在渠道目录价行,但未含配置倍率与采购成本
+        .mockReturnValueOnce(
+          chain([{ inputTokenPrice: 0.334605, outputTokenPrice: 1.003815, billingMode: 'token' }]),
+        )
+        // 去前缀查配置表:命中真实零售价与采购成本
+        .mockReturnValueOnce(
+          chain([
+            {
+              inputPricePer1k: 1.08,
+              outputPricePer1k: 3.24,
+              costInputPricePer1k: 0.36,
+              costOutputPricePer1k: 1.08,
+              relayPriceMultiplier: '1.2',
+            },
+          ]),
+        )
+        // 去前缀查 ai_pricing:与配置同源的零售价
+        .mockReturnValueOnce(
+          chain([{ inputTokenPrice: 1.08, outputTokenPrice: 3.24, billingMode: 'token' }]),
+        )
+
+      const result = await calculateCost('openrouter/mistralai/mistral-large-2512', 1000, 500)
+      expect(result.multiplier).toBeCloseTo(1.2, 6)
+      // 1.08×1×1.2 = 1.296;3.24×0.5×1.2 = 1.944
+      expect(result.totalCostCents).toBeCloseTo(3.24, 6)
+      // 采购成本:0.36×1 + 1.08×0.5 = 0.9
+      expect(result.providerCostCents).toBeCloseTo(0.9, 6)
+      expect(result.providerCostBasis).toBe('actual')
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -930,17 +930,32 @@ export async function calculateCost(
   // P0-5 修复(2026-07-30):去 LiteLLM 前缀(stepfun/agnes)再查 DB,
   // 因为 DB ai_model_config_models.model_id 存的是不带前缀的原始 model 名。
   // 2026-09-13:追加官方名归一,客户端任意大小写都能命中(计费漏损兜底)。
-  const dbModelId = normalizeModelId(stripLiteLLMPrefix(model))
+  let dbModelId = normalizeModelId(stripLiteLLMPrefix(model))
   const callType = options?.callType ?? 'chat'
   // 缓存必须按 callType 分键:同一个模型 image/chat 命中的定价行不同,共用一个键会互相污染。
-  const pricingKey = `${dbModelId}::${callType}`
+  let pricingKey = `${dbModelId}::${callType}`
 
   // 1+2. 定价查询(带 5min 内存缓存,计费熔断见上方 F 注释)
   let modelRow: PricingCacheEntry['modelRow']
   let pricingRow: PricingCacheEntry['pricingRow']
   let pricingDegraded = false
   try {
-    const fresh = await queryPricingRows(dbModelId, callType)
+    let fresh = await queryPricingRows(dbModelId, callType)
+    // /v1/models 对外返回的 OpenRouter 模型 id 带 openrouter/ 前缀，而配置表存的是
+    // 不带前缀的厂商模型名(如 mistralai/mistral-large-2512)。精确查不到模型配置时
+    // 必须回退去前缀再查，否则会落到 ai_pricing 的渠道目录价(未乘零售倍率)且
+    // 拿不到采购成本列，导致对客少收、毛利缺成本。
+    if (!fresh.modelRow && /^openrouter\//i.test(dbModelId)) {
+      const aliasModelId = normalizeModelId(dbModelId.replace(/^openrouter\//i, ''))
+      if (aliasModelId && aliasModelId !== dbModelId) {
+        const aliasFresh = await queryPricingRows(aliasModelId, callType)
+        if (aliasFresh.modelRow) {
+          dbModelId = aliasModelId
+          pricingKey = `${dbModelId}::${callType}`
+          fresh = aliasFresh
+        }
+      }
+    }
     modelRow = fresh.modelRow
     pricingRow = fresh.pricingRow
     pricingCache.set(pricingKey, { at: Date.now(), modelRow, pricingRow })
