@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { PermissionModeId } from './permission-mode.js'
+import type { CapabilityMode, IsolationMode } from './agent-runtime-skills.js'
 import type { SubagentProgressEvent } from './ai.js'
 
 /** 唯一真源见 ./permission-mode(G-161);此处保留旧名以不破坏既有 import。 */
@@ -205,8 +206,6 @@ export type SubagentPersona = 'researcher' | 'coder' | 'reviewer' | 'planner' | 
 // (PermissionMode=门68;AGENT_INSTANCE_STATES=实例状态导出契约;AGENT_TASK_STATUSES/
 // AGENT_TURN_STOP_REASONS=守门151;AgentSSEEvent=事件对账门;CONNECTION_CAPABILITY_FIELDS=能力位门)。
 // ─────────────────────────────────────────────────────────────────────────────
-import type { CapabilityMode, IsolationMode } from './agent-runtime-skills.js'
-import type { GitOperation } from './agent-runtime-integrations.js'
 
 export * from './agent-runtime-skills.js'
 export * from './agent-runtime-memory.js'
@@ -914,25 +913,6 @@ export interface AgentSSEEvent {
 }
 
 /** 并行执行结果(DAG 调度器返回) */
-export interface ParallelExecutionResult {
-  /** 执行 ID(uuid) */
-  executionId: string
-  /** 总状态(success/partial/failed) */
-  status: 'success' | 'partial' | 'failed'
-  /** 所有任务结果(taskId -> result) */
-  taskResults: Record<string, KanbanTask>
-  /** 总耗时(ms) */
-  totalDurationMs: number
-  /** 并发 worker 数 */
-  workerCount: number
-  /** DAG 层级轨迹 */
-  trace: Array<{
-    level: number
-    nodeIds: string[]
-    status: 'success' | 'failed' | 'skipped'
-    durationMs: number
-  }>
-}
 
 /** CLI 子进程 spawn 请求(cli 端 SubagentSpawnRequest) */
 /**
@@ -1020,14 +1000,8 @@ export interface KanbanTransitionResponse {
 }
 
 /** Git 工具参数(各操作特定参数用索引签名兜底) */
-export interface GitToolArgs {
-  operation: GitOperation
-  cwd?: string
-  [key: string]: unknown
-}
 
 /** Git 工具权限级别(对应 Tool.dangerLevel) */
-export type GitToolPermission = 'read' | 'write' | 'dangerous'
 
 // ============================================================================
 // 多文件原子编辑契约(Wave 9,2026-07-22 立)
@@ -1045,15 +1019,6 @@ export interface BatchEditOperation {
 }
 
 /** 多文件原子编辑请求 */
-export interface BatchEditRequest {
-  operations: BatchEditOperation[]
-  /** true = 全部成功才提交,任一失败回滚(默认 true) */
-  atomic?: boolean
-  /** true = 只返回预览,不实际写入(默认 false) */
-  dryRun?: boolean
-  /** atomic=false 时需 confirm=true 才允许部分成功;delete 操作也需 confirm=true */
-  confirm?: boolean
-}
 
 /** 多文件原子编辑结果 */
 export interface BatchEditResult {
@@ -1088,50 +1053,10 @@ export interface WorkspaceSymbolRequest {
 }
 
 /** workspace/symbol 结果项 */
-export interface WorkspaceSymbolResult {
-  name: string
-  /** LSP SymbolKind 枚举值(1-26) */
-  kind: number
-  /** SymbolKind 可读名('Class' | 'Function' | 'Method' | 'Interface' | etc.) */
-  kindName: string
-  location: {
-    uri: string
-    range: {
-      start: { line: number; character: number }
-      end: { line: number; character: number }
-    }
-  }
-  containerName?: string
-}
 
 /** textDocument/rename 请求(符号重命名) */
-export interface SymbolRenameRequest {
-  filePath: string
-  /** 0-based 行号 */
-  line: number
-  /** 0-based 列号 */
-  character: number
-  newName: string
-  /** true = 自动应用 edits,false = 只返回预览 */
-  apply?: boolean
-  /** apply=true 时必须 confirm=true 才执行 */
-  confirm?: boolean
-}
 
 /** textDocument/rename 结果 */
-export interface SymbolRenameResult {
-  changes: Array<{
-    filePath: string
-    edits: Array<{
-      range: {
-        start: { line: number; character: number }
-        end: { line: number; character: number }
-      }
-      newText: string
-    }>
-  }>
-  applied: boolean
-}
 
 /** textDocument/codeAction 请求(快速修复/重构) */
 export interface CodeActionRequest {
@@ -1145,14 +1070,6 @@ export interface CodeActionRequest {
 }
 
 /** textDocument/codeAction 结果项 */
-export interface CodeActionResult {
-  title: string
-  kind: string
-  /** WorkspaceEdit(LSP 标准,结构因 server 而异) */
-  edit?: unknown
-  command?: { title: string; command: string; arguments?: unknown[] }
-  isPreferred?: boolean
-}
 
 // ============================================================================
 // b76-08a(2026-09-30 立):连接级能力位 —— 宿主注入,客户端不得自报
@@ -1183,8 +1100,6 @@ export const CONNECTION_CAPABILITY_FIELDS = [
   'subscriberScope',
   'workflowRunDeltas',
 ] as const
-
-export type ConnectionCapabilityField = (typeof CONNECTION_CAPABILITY_FIELDS)[number]
 
 /**
  * 宿主注入口(TS 侧唯一出口):从客户端自报的参数对象里**摘除**全部连接级能力位。
