@@ -12,6 +12,7 @@
 import * as React from 'react'
 import { ToneBadge } from '@/components/common/tone-badge'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { Building2, Loader2 } from 'lucide-react'
 
 import {
@@ -25,6 +26,7 @@ import {
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { formatYuan as yuan } from '@/lib/display-currency'
@@ -78,6 +80,8 @@ const BADGE: Record<string, string> = {
 }
 
 export default function DeveloperEnterprisePage() {
+  const t = useTranslations('developerEnterprisePage')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [msg, setMsg] = React.useState('')
   const [busy, setBusy] = React.useState(false)
@@ -98,8 +102,8 @@ export default function DeveloperEnterprisePage() {
   })
   const [voucher, setVoucher] = React.useState({ orderNo: '', payerCompany: '', voucherUrl: '' })
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const profileQ = useQuery({
     queryKey: ['developer', 'enterprise', 'profile'],
@@ -138,7 +142,7 @@ export default function DeveloperEnterprisePage() {
         fetchApi<{ list: Contract[] }>('/api/developer/enterprise/contracts?pageSize=20'),
         fetchApi<{ list: Voucher[] }>('/api/developer/enterprise/corporate-payments?pageSize=20'),
       ])
-      if (!inv.success || !ct.success || !cp.success) throw new Error('加载失败')
+      if (!inv.success || !ct.success || !cp.success) throw new Error(t('loadFailed'))
       return { invoices: inv.data.list, contracts: ct.data.list, vouchers: cp.data.list }
     },
     enabled: allow,
@@ -150,7 +154,7 @@ export default function DeveloperEnterprisePage() {
     try {
       const r = await fetchApi(path, { method: 'POST', body: JSON.stringify(body) })
       if (!r.success) throw apiFailureToError(r)
-      setMsg('提交成功,等待审核')
+      setMsg(t('submittedPending'))
       void qc.invalidateQueries({ queryKey: ['developer', 'enterprise'] })
     } catch (e) {
       setMsg((e as Error).message)
@@ -168,7 +172,7 @@ export default function DeveloperEnterprisePage() {
         body: JSON.stringify(profile),
       })
       if (!r.success) throw apiFailureToError(r)
-      setMsg('认证资料已提交,等待审核')
+      setMsg(t('profileSubmitted'))
       void profileQ.refetch()
     } catch (e) {
       setMsg((e as Error).message)
@@ -177,81 +181,102 @@ export default function DeveloperEnterprisePage() {
     }
   }
 
-  // 2026-09-30 登录态门:未登录时用登录引导替换数据区
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">
         <h1 className="flex items-center gap-2 page-title">
           <Building2 className="h-5 w-5" aria-hidden />
-          企业服务
+          {t('title')}
         </h1>
-        <p className="text-body text-muted-foreground">
-          企业认证、发票申请、对公结算与合同签署;认证通过后可签署企业合同。
-        </p>
-        <AuthGatePrompt message="请先登录后使用企业服务" />
+        <p className="text-body text-muted-foreground">{t('subtitle')}</p>
+        <AuthGatePrompt message={t('loginRequired')} />
       </PageShell>
     )
   }
 
   const p = profileQ.data
+  const firstErr = profileQ.error ?? paidQ.error ?? pendingQ.error
 
   return (
     <PageShell className="space-y-4">
       <h1 className="flex items-center gap-2 page-title">
         <Building2 className="h-5 w-5" aria-hidden />
-        企业服务
+        {t('title')}
       </h1>
-      <p className="text-body text-muted-foreground">
-        企业认证、发票申请、对公结算与合同签署;认证通过后可签署企业合同。
-      </p>
+      <p className="text-body text-muted-foreground">{t('subtitle')}</p>
+      {firstErr && (
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={(firstErr as Error).message}
+          onRetry={() => {
+            void profileQ.refetch()
+            void paidQ.refetch()
+            void pendingQ.refetch()
+          }}
+          retryLabel={tc('retry')}
+        />
+      )}
       {msg && <p className="text-body text-muted-foreground">{msg}</p>}
 
       {/* 企业认证 */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            企业认证
+            {t('verification')}
             {p && <ToneBadge status={p.status} tone={BADGE} />}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {p?.status === 'rejected' && p.rejectReason && (
-            <p className="text-label text-destructive">驳回原因:{p.rejectReason}</p>
+            <p className="text-label text-destructive">
+              {t('rejectedReason', { reason: p.rejectReason })}
+            </p>
           )}
           {p?.status === 'approved' ? (
             <p className="text-body text-muted-foreground">
-              {p.companyName} 已通过认证,可签署企业合同与申请开票。
+              {t('approvedText', { company: p.companyName })}
             </p>
           ) : (
             <>
               <div className="grid gap-2 min-[640px]:grid-cols-2">
                 <Input
-                  placeholder="企业名称"
+                  placeholder={t('placeholderCompany')}
                   value={profile.companyName}
                   onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
                 />
                 <Input
-                  placeholder="统一社会信用代码"
+                  placeholder={t('placeholderCreditCode')}
                   value={profile.creditCode}
                   onChange={(e) => setProfile({ ...profile, creditCode: e.target.value })}
                 />
                 <Input
-                  placeholder="法定代表人(选填)"
+                  placeholder={t('placeholderLegalPerson')}
                   value={profile.legalPerson}
                   onChange={(e) => setProfile({ ...profile, legalPerson: e.target.value })}
                 />
                 <Input
-                  placeholder="联系人"
+                  placeholder={t('placeholderContact')}
                   value={profile.contactName}
                   onChange={(e) => setProfile({ ...profile, contactName: e.target.value })}
                 />
                 <Input
-                  placeholder="联系电话"
+                  placeholder={t('placeholderPhone')}
                   value={profile.contactPhone}
                   onChange={(e) => setProfile({ ...profile, contactPhone: e.target.value })}
                 />
                 <Input
-                  placeholder="营业执照链接(选填)"
+                  placeholder={t('placeholderLicense')}
                   value={profile.licenseUrl}
                   onChange={(e) => setProfile({ ...profile, licenseUrl: e.target.value })}
                 />
@@ -267,7 +292,7 @@ export default function DeveloperEnterprisePage() {
                 }
                 onClick={submitProfile}
               >
-                <span>{p ? '重新提交认证' : '提交认证'}</span>
+                <span>{p ? t('resubmit') : t('submitAuth')}</span>
               </Button>
             </>
           )}
@@ -277,20 +302,18 @@ export default function DeveloperEnterprisePage() {
       {/* 发票申请 */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">发票申请</CardTitle>
+          <CardTitle className="text-base">{t('invoiceTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-label text-muted-foreground">
-            对已支付订单申请开票;同一订单同时仅一条申请。
-          </p>
+          <p className="text-label text-muted-foreground">{t('invoiceDesc')}</p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
             <NativeSelect
               className="rounded-md border border-line-container bg-background px-3 py-2 text-body"
               value={invoice.orderId}
               onChange={(e) => setInvoice({ ...invoice, orderId: e.target.value })}
-              aria-label="选择已支付订单"
+              aria-label={t('selectPaidOrder')}
             >
-              <option value="">选择已支付订单</option>
+              <option value="">{t('selectPaidOrder')}</option>
               {(paidQ.data ?? []).map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.orderNo} {yuan(o.amount)} {o.targetTitle ?? ''}
@@ -301,23 +324,23 @@ export default function DeveloperEnterprisePage() {
               className="rounded-md border border-line-container bg-background px-3 py-2 text-body"
               value={invoice.invoiceType}
               onChange={(e) => setInvoice({ ...invoice, invoiceType: e.target.value })}
-              aria-label="发票类型"
+              aria-label={t('invoiceType')}
             >
-              <option value="plain">电子普通发票</option>
-              <option value="vat_special">增值税专用发票</option>
+              <option value="plain">{t('invoiceTypePlain')}</option>
+              <option value="vat_special">{t('invoiceTypeSpecial')}</option>
             </NativeSelect>
             <Input
-              placeholder="发票抬头(企业全称)"
+              placeholder={t('placeholderInvoiceTitle')}
               value={invoice.title}
               onChange={(e) => setInvoice({ ...invoice, title: e.target.value })}
             />
             <Input
-              placeholder="纳税人识别号"
+              placeholder={t('placeholderTaxId')}
               value={invoice.taxId}
               onChange={(e) => setInvoice({ ...invoice, taxId: e.target.value })}
             />
             <Input
-              placeholder="接收邮箱"
+              placeholder={t('placeholderEmail')}
               value={invoice.email}
               onChange={(e) => setInvoice({ ...invoice, email: e.target.value })}
             />
@@ -330,7 +353,7 @@ export default function DeveloperEnterprisePage() {
             // method: POST (post() 为同文件 wrapper,路由脚本作用域推断会误判为 PUT)
             onClick={() => post('/api/developer/enterprise/invoices', invoice)}
           >
-            <span>提交开票申请</span>
+            <span>{t('submitInvoice')}</span>
           </Button>
           <div className="space-y-1.5 pt-1">
             {(listsQ.data?.invoices ?? []).map((v) => (
@@ -342,7 +365,11 @@ export default function DeveloperEnterprisePage() {
                 <span className="font-medium">{v.title}</span>
                 <span className="text-muted-foreground">{v.orderNo}</span>
                 <span>{yuan(v.amountCents)}</span>
-                {v.invoiceNo && <span className="text-muted-foreground">发票号 {v.invoiceNo}</span>}
+                {v.invoiceNo && (
+                  <span className="text-muted-foreground">
+                    {t('invoiceNo', { no: v.invoiceNo })}
+                  </span>
+                )}
               </div>
             ))}
           </div>
@@ -352,20 +379,18 @@ export default function DeveloperEnterprisePage() {
       {/* 对公结算 */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">对公结算</CardTitle>
+          <CardTitle className="text-base">{t('corporateTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          <p className="text-label text-muted-foreground">
-            对公转账后登记回单;管理员确认到账后订单自动完成并激活订阅。
-          </p>
+          <p className="text-label text-muted-foreground">{t('corporateDesc')}</p>
           <div className="grid gap-2 min-[640px]:grid-cols-2">
             <NativeSelect
               className="rounded-md border border-line-container bg-background px-3 py-2 text-body"
               value={voucher.orderNo}
               onChange={(e) => setVoucher({ ...voucher, orderNo: e.target.value })}
-              aria-label="选择待支付订单"
+              aria-label={t('selectPendingOrder')}
             >
-              <option value="">选择待支付订单</option>
+              <option value="">{t('selectPendingOrder')}</option>
               {(pendingQ.data ?? []).map((o) => (
                 <option key={o.id} value={o.orderNo}>
                   {o.orderNo} {yuan(o.amount)} {o.targetTitle ?? ''}
@@ -373,12 +398,12 @@ export default function DeveloperEnterprisePage() {
               ))}
             </NativeSelect>
             <Input
-              placeholder="付款企业全称(对账户名)"
+              placeholder={t('placeholderPayer')}
               value={voucher.payerCompany}
               onChange={(e) => setVoucher({ ...voucher, payerCompany: e.target.value })}
             />
             <Input
-              placeholder="转账回单链接(选填)"
+              placeholder={t('placeholderVoucherUrl')}
               value={voucher.voucherUrl}
               onChange={(e) => setVoucher({ ...voucher, voucherUrl: e.target.value })}
             />
@@ -389,7 +414,7 @@ export default function DeveloperEnterprisePage() {
             // method: POST (post() 为同文件 wrapper,路由脚本作用域推断会误判为 PUT)
             onClick={() => post('/api/developer/enterprise/corporate-payments', voucher)}
           >
-            <span>登记打款凭证</span>
+            <span>{t('submitVoucher')}</span>
           </Button>
           <div className="space-y-1.5 pt-1">
             {(listsQ.data?.vouchers ?? []).map((v) => (
@@ -410,19 +435,25 @@ export default function DeveloperEnterprisePage() {
       {/* 合同 */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">企业合同</CardTitle>
+          <CardTitle className="text-base">{t('contractsTitle')}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           {listsQ.isLoading ? (
             <div className="flex items-center justify-center py-6 text-muted-foreground">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
-              加载中...
+              {tc('loading')}
             </div>
+          ) : listsQ.error ? (
+            <ErrorState
+              message={tc('loadFailed')}
+              hint={(listsQ.error as Error).message}
+              onRetry={() => void listsQ.refetch()}
+              retryLabel={tc('retry')}
+              dense
+            />
           ) : (listsQ.data?.contracts ?? []).length === 0 ? (
             <div className="flex flex-col items-start gap-2">
-              <p className="text-label text-muted-foreground">
-                暂无合同;认证通过后可联系我们签署企业合同。
-              </p>
+              <p className="text-label text-muted-foreground">{t('contractsEmpty')}</p>
               <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.contracts_empty' }} />
             </div>
           ) : (
@@ -441,7 +472,7 @@ export default function DeveloperEnterprisePage() {
                   // method: POST (post() 为同文件 wrapper,路由脚本作用域推断会误判为 PUT)
                   onClick={() => post(`/api/developer/enterprise/contracts/${c.id}/sign`, {})}
                 >
-                  <span>确认签署</span>
+                  <span>{t('signConfirm')}</span>
                 </Button>
               </div>
             ))

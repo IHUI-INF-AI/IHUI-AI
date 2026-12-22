@@ -15899,7 +15899,8 @@
       "saved": "설정이 저장되었습니다",
       "savedTag": "저장됨",
       "subtitle": "개발자 이벤트 알림 환경설정 관리",
-      "title": "알림 설정"
+      "title": "알림 설정",
+      "loginRequired": "로그인 후 알림 설정을 관리할 수 있습니다"
     },
     "openNow": "바로 열기",
     "processing": "처리 중...",
@@ -15932,7 +15933,8 @@
       "saveInfo": "정보 저장",
       "savePrefs": "환경설정 저장",
       "subtitle": "개발자 정보, 환경설정 및 위험 작업",
-      "title": "설정"
+      "title": "설정",
+      "loginRequired": "로그인 후 개발자 설정을 관리할 수 있습니다"
     },
     "shellSubtitle": "API 플랫폼 및 개발 도구",
     "shellTitle": "개발자 센터",
@@ -16175,7 +16177,8 @@
       "failed": "실패",
       "paid": "결제 완료",
       "pending": "결제 대기"
-    }
+    },
+    "loginRequired": "로그인 후 청구서와 결제 수단을 확인할 수 있습니다"
   },
   "developerHomePage": {
     "currentPlan": "현재 요금제",
@@ -16212,7 +16215,8 @@
       "all": "전체"
     },
     "subtitle": "API 요청 기록 및 응답 세부정보 보기",
-    "title": "API 호출 로그"
+    "title": "API 호출 로그",
+    "loginRequired": "로그인 후 개발자 로그를 확인할 수 있습니다"
   },
   "developerPricingPage": {
     "cardDesc": "모델 가격 및 청구 규칙",
@@ -16292,7 +16296,8 @@
       "deprecated": "폐기됨",
       "stable": "안정",
       "sunset": "서비스 종료"
-    }
+    },
+    "loginRequired": "로그인 후 API 버전 기록을 확인할 수 있습니다"
   },
   "dispatchDialog": {
     "conditionPlaceholder": "완료 조건 설명…",
@@ -38993,5 +38998,88 @@
       "post": "게시글",
       "other": "콘텐츠"
     }
+  },
+  "developerLimitsPage": {
+    "title": "한도 관리",
+    "subtitle": "현재 할당량과 사용량 확인",
+    "upgrade": "플랜 업그레이드",
+    "currentPlan": "현재 플랜",
+    "manageSubscription": "구독 관리",
+    "loadFailed": "한도 데이터를 불러오지 못했습니다",
+    "empty": "한도 데이터가 없습니다",
+    "loginRequired": "로그인 후 한도와 할당량 사용량을 확인할 수 있습니다"
+  },
+  "developerTeamPage": {
+    "loginRequired": "로그인 후 팀원을 관리할 수 있습니다",
+    "invite": "팀원 초대",
+    "loadFailed": "팀원을 불러오지 못했습니다",
+    "inviteSent": "초대를 보냈습니다",
+    "roleUpdated": "역할이 업데이트되었습니다",
+    "memberRemoved": "팀원이 삭제되었습니다"
+  },
+  "developerConversationsPage": {
+    "title": "대화 기록",
+    "subtitle": "API Key 호출 시 포함된 conversation_id로 자동 보관된 대화 기록",
+    "loginRequired": "로그인 후 대화 기록을 확인할 수 있습니다",
+    "deleted": "대화가 삭제되었습니다",
+    "titleUpdated": "제목이 업데이트되었습니다",
+    "unnamed": "제목 없는 대화",
+    "expand": "펼치기",
+    "collapse": "접기",
+    "editTitle": "제목 편집",
+    "save": "저장",
+    "messageCount": "메시지 {count}개",
+    "deleteAria": "대화 삭제",
+    "deleteConfirm": "이 대화를 삭제할까요? 모든 메시지도 함께 삭제됩니다.",
+    "loadingMessages": "메시지 불러오는 중...",
+    "messagesLoadFailed": "메시지를 불러오지 못했습니다",
+    "noMessages": "메시지가 없습니다",
+    "roleUser": "사용자",
+    "roleAssistant": "어시스턴트",
+    "roleSystem": "시스템",
+    "statusSuccess": "성공",
+    "statusError": "오류",
+    "empty": "대화 기록이 없습니다",
+    "prevPage": "이전",
+    "nextPage": "다음"
+  },
+  "developerEnterprisePage": {
+    "title": "기업 서비스",
+    "subtitle": "기업 인증, 세금계산서 신청, 법인 결제, 계약 체결. 인증 승인 후 기업 계약을 체결할 수 있습니다.",
+    "loginRequired": "로그인 후 기업 서비스를 이용할 수 있습니다",
+    "loadFailed": "불러오지 못했습니다",
+    "submittedPending": "제출되었습니다. 심사를 기다려 주세요",
+    "profileSubmitted": "인증 자료가 제출되었습니다. 심사를 기다려 주세요",
+    "verification": "기업 인증",
+    "rejectedReason": "반려 사유: {reason}",
+    "approvedText": "{company} 인증이 승인되었습니다. 기업 계약 체결과 세금계산서 신청이 가능합니다.",
+    "placeholderCompany": "기업명",
+    "placeholderCreditCode": "통일 사회신용코드",
+    "placeholderLegalPerson": "법인 대표자(선택)",
+    "placeholderContact": "담당자",
+    "placeholderPhone": "연락처",
+    "placeholderLicense": "사업자등록증 링크(선택)",
+    "resubmit": "인증 다시 제출",
+    "submitAuth": "인증 제출",
+    "invoiceTitle": "세금계산서 신청",
+    "invoiceDesc": "결제 완료된 주문에 대해 세금계산서를 신청할 수 있으며, 주문당 동시에 1건만 신청할 수 있습니다.",
+    "selectPaidOrder": "결제 완료 주문 선택",
+    "invoiceType": "세금계산서 유형",
+    "invoiceTypePlain": "전자 일반 세금계산서",
+    "invoiceTypeSpecial": "부가가치세 전용 세금계산서",
+    "placeholderInvoiceTitle": "세금계산서 제목(기업 전체 명칭)",
+    "placeholderTaxId": "납세자 번호",
+    "placeholderEmail": "수신 이메일",
+    "submitInvoice": "세금계산서 신청 제출",
+    "invoiceNo": "세금계산서 번호 {no}",
+    "corporateTitle": "법인 결제",
+    "corporateDesc": "계좌 이체 후 입금 증빙을 등록하세요. 관리자가 입금을 확인하면 주문이 완료되고 구독이 활성화됩니다.",
+    "selectPendingOrder": "미결제 주문 선택",
+    "placeholderPayer": "결제 기업 전체 명칭(계좌 명의)",
+    "placeholderVoucherUrl": "이체 증빙 링크(선택)",
+    "submitVoucher": "결제 증빙 등록",
+    "contractsTitle": "기업 계약",
+    "contractsEmpty": "계약이 없습니다. 인증 승인 후 문의하시면 기업 계약을 체결할 수 있습니다.",
+    "signConfirm": "서명 확인"
   }
 }

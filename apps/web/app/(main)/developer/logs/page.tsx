@@ -14,9 +14,9 @@ import { Card, CardContent, Button, TapTarget } from '@ihui/ui-react'
 import { SearchInput } from '@ihui/ui-react/search-input'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { createDateFormatter } from '@/lib/date-format'
 
 interface LogItem {
@@ -57,16 +57,17 @@ const STATUS_FILTER_KEY: Record<string, string> = {
 export default function LogsPage() {
   const locale = useLocale()
   const t = useTranslations('developerLogsPage')
+  const tc = useTranslations('common')
   const [statusFilter, setStatusFilter] = React.useState<string>('all')
   const [keyword, setKeyword] = React.useState('')
   const [expanded, setExpanded] = React.useState<Record<string, boolean>>({})
 
   const dateFmt = createDateFormatter(locale, 'monthDayTimeSeconds')
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'logs', statusFilter, keyword],
     queryFn: () =>
       apiOrThrow<LogsData>(
@@ -76,6 +77,25 @@ export default function LogsPage() {
   })
 
   const list = data?.list ?? []
+
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <PageShell className="space-y-4">
+        <AuthGatePrompt message={t('loginRequired')} />
+      </PageShell>
+    )
+  }
 
   function toggleExpand(id: string) {
     setExpanded((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -90,10 +110,11 @@ export default function LogsPage() {
   return (
     <PageShell className="space-y-4">
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.logs.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       )}
 
@@ -119,95 +140,90 @@ export default function LogsPage() {
         />
       </div>
 
-      {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
-      {allow ? (
-        <Card>
-          <CardContent className="p-0">
-            {isLoading ? (
-              <div className="empty-state-center">
-                <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
-                <span className="whitespace-nowrap">{t('loading')}</span>
-              </div>
-            ) : list.length === 0 ? (
-              <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
-            ) : (
-              <div className="space-y-2">
-                {list.map((log) => (
-                  <div key={log.id}>
-                    <TapTarget
-                      onClick={() => toggleExpand(log.id)}
-                      className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-label transition-colors hover:bg-accent"
-                    >
-                      {expanded[log.id] ? (
-                        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      ) : (
-                        <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      )}
-                      <span
-                        className={cn(
-                          'w-12 shrink-0 whitespace-nowrap font-bold',
-                          METHOD_CLASS[log.method],
-                        )}
-                      >
-                        {log.method}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-mono">{log.path}</span>
-                      <span
-                        className={cn(
-                          'shrink-0 whitespace-nowrap font-medium',
-                          statusClass(log.statusCode),
-                        )}
-                      >
-                        {log.statusCode}
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-                        {log.duration}ms
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-                        {dateFmt.format(new Date(log.createdAt))}
-                      </span>
-                    </TapTarget>
-                    {expanded[log.id] && (
-                      <div className="min-w-0 space-y-2 bg-muted/30 px-4 py-3 text-label">
-                        {log.keyName && (
-                          <Tooltip content={log.keyName}>
-                            <p className="truncate text-muted-foreground">
-                              {t('keyValue', { value: log.keyName })}
-                            </p>
-                          </Tooltip>
-                        )}
-                        {log.ip && (
-                          <Tooltip content={log.ip}>
-                            <p className="truncate text-muted-foreground">IP: {log.ip}</p>
-                          </Tooltip>
-                        )}
-                        {log.request && (
-                          <div>
-                            <p className="mb-1 font-semibold">{t('requestBody')}</p>
-                            <pre className="overflow-x-auto rounded bg-card p-2">
-                              <code>{log.request}</code>
-                            </pre>
-                          </div>
-                        )}
-                        {log.response && (
-                          <div>
-                            <p className="mb-1 font-semibold">{t('responseBody')}</p>
-                            <pre className="overflow-x-auto rounded bg-card p-2">
-                              <code>{log.response}</code>
-                            </pre>
-                          </div>
-                        )}
-                      </div>
+      <Card>
+        <CardContent className="p-0">
+          {isLoading ? (
+            <div className="empty-state-center">
+              <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
+              <span className="whitespace-nowrap">{t('loading')}</span>
+            </div>
+          ) : list.length === 0 ? (
+            <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
+          ) : (
+            <div className="space-y-2">
+              {list.map((log) => (
+                <div key={log.id}>
+                  <TapTarget
+                    onClick={() => toggleExpand(log.id)}
+                    className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-label transition-colors hover:bg-accent"
+                  >
+                    {expanded[log.id] ? (
+                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <AuthGatePrompt message="请先登录后查看开发者日志" />
-      )}
+                    <span
+                      className={cn(
+                        'w-12 shrink-0 whitespace-nowrap font-bold',
+                        METHOD_CLASS[log.method],
+                      )}
+                    >
+                      {log.method}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-mono">{log.path}</span>
+                    <span
+                      className={cn(
+                        'shrink-0 whitespace-nowrap font-medium',
+                        statusClass(log.statusCode),
+                      )}
+                    >
+                      {log.statusCode}
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+                      {log.duration}ms
+                    </span>
+                    <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+                      {dateFmt.format(new Date(log.createdAt))}
+                    </span>
+                  </TapTarget>
+                  {expanded[log.id] && (
+                    <div className="min-w-0 space-y-2 bg-muted/30 px-4 py-3 text-label">
+                      {log.keyName && (
+                        <Tooltip content={log.keyName}>
+                          <p className="truncate text-muted-foreground">
+                            {t('keyValue', { value: log.keyName })}
+                          </p>
+                        </Tooltip>
+                      )}
+                      {log.ip && (
+                        <Tooltip content={log.ip}>
+                          <p className="truncate text-muted-foreground">IP: {log.ip}</p>
+                        </Tooltip>
+                      )}
+                      {log.request && (
+                        <div>
+                          <p className="mb-1 font-semibold">{t('requestBody')}</p>
+                          <pre className="overflow-x-auto rounded bg-card p-2">
+                            <code>{log.request}</code>
+                          </pre>
+                        </div>
+                      )}
+                      {log.response && (
+                        <div>
+                          <p className="mb-1 font-semibold">{t('responseBody')}</p>
+                          <pre className="overflow-x-auto rounded bg-card p-2">
+                            <code>{log.response}</code>
+                          </pre>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </PageShell>
   )
 }

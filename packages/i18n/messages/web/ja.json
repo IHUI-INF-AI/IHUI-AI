@@ -15899,7 +15899,8 @@
       "title": "通知設定",
       "loadErrorTitle": "通知設定の読み込みに失敗しました",
       "saveErrorTitle": "通知設定の保存に失敗しました",
-      "retrySave": "保存を再試行"
+      "retrySave": "保存を再試行",
+      "loginRequired": "ログインすると通知設定を管理できます"
     },
     "openNow": "今すぐ開く",
     "processing": "処理中...",
@@ -15932,7 +15933,8 @@
       "saveInfo": "情報を保存",
       "savePrefs": "設定を保存",
       "subtitle": "開発者情報、設定と危険操作",
-      "title": "設定"
+      "title": "設定",
+      "loginRequired": "ログインすると開発者設定を管理できます"
     },
     "shellSubtitle": "APIプラットフォームと開発ツール",
     "shellTitle": "デベロッパーセンター",
@@ -16175,7 +16177,8 @@
       "failed": "失敗",
       "paid": "支払済み",
       "pending": "未払い"
-    }
+    },
+    "loginRequired": "ログインすると請求書と支払い方法を確認できます"
   },
   "developerHomePage": {
     "currentPlan": "現在のプラン",
@@ -16212,7 +16215,8 @@
       "all": "すべて"
     },
     "subtitle": "APIリクエスト記録とレスポンス詳細を表示",
-    "title": "API呼び出しログ"
+    "title": "API呼び出しログ",
+    "loginRequired": "ログインすると開発者ログを確認できます"
   },
   "developerPricingPage": {
     "cardDesc": "モデル価格と課金ルール",
@@ -16292,7 +16296,8 @@
       "deprecated": "廃止予定",
       "stable": "安定",
       "sunset": "提供終了"
-    }
+    },
+    "loginRequired": "ログインすると API バージョン履歴を確認できます"
   },
   "dispatchDialog": {
     "conditionPlaceholder": "完了条件を入力…",
@@ -38993,5 +38998,88 @@
       "post": "投稿",
       "other": "コンテンツ"
     }
+  },
+  "developerLimitsPage": {
+    "title": "上限管理",
+    "subtitle": "現在の割り当てと使用量を確認",
+    "upgrade": "プランをアップグレード",
+    "currentPlan": "現在のプラン",
+    "manageSubscription": "サブスクリプションを管理",
+    "loadFailed": "上限データの読み込みに失敗しました",
+    "empty": "上限データがありません",
+    "loginRequired": "ログインすると上限と割り当て使用量を確認できます"
+  },
+  "developerTeamPage": {
+    "loginRequired": "ログインするとチームメンバーを管理できます",
+    "invite": "メンバーを招待",
+    "loadFailed": "チームメンバーの読み込みに失敗しました",
+    "inviteSent": "招待を送信しました",
+    "roleUpdated": "ロールを更新しました",
+    "memberRemoved": "メンバーを削除しました"
+  },
+  "developerConversationsPage": {
+    "title": "会話履歴",
+    "subtitle": "API Key 呼び出し時に付与された conversation_id から自動でアーカイブされた会話記録",
+    "loginRequired": "ログインすると会話履歴を確認できます",
+    "deleted": "会話を削除しました",
+    "titleUpdated": "タイトルを更新しました",
+    "unnamed": "無題の会話",
+    "expand": "展開",
+    "collapse": "折りたたむ",
+    "editTitle": "タイトルを編集",
+    "save": "保存",
+    "messageCount": "{count} 件のメッセージ",
+    "deleteAria": "会話を削除",
+    "deleteConfirm": "この会話を削除しますか？すべてのメッセージも削除されます。",
+    "loadingMessages": "メッセージを読み込み中...",
+    "messagesLoadFailed": "メッセージの読み込みに失敗しました",
+    "noMessages": "メッセージがありません",
+    "roleUser": "ユーザー",
+    "roleAssistant": "アシスタント",
+    "roleSystem": "システム",
+    "statusSuccess": "成功",
+    "statusError": "エラー",
+    "empty": "会話履歴がありません",
+    "prevPage": "前へ",
+    "nextPage": "次へ"
+  },
+  "developerEnterprisePage": {
+    "title": "企業向けサービス",
+    "subtitle": "企業認証、請求書申請、対公決済、契約締結。認証通過後に企業契約を締結できます。",
+    "loginRequired": "ログインすると企業向けサービスを利用できます",
+    "loadFailed": "読み込みに失敗しました",
+    "submittedPending": "送信しました。審査をお待ちください",
+    "profileSubmitted": "認証資料を送信しました。審査をお待ちください",
+    "verification": "企業認証",
+    "rejectedReason": "却下理由：{reason}",
+    "approvedText": "{company} は認証済みです。企業契約の締結と請求書申請が可能です。",
+    "placeholderCompany": "企業名",
+    "placeholderCreditCode": "統一社会信用コード",
+    "placeholderLegalPerson": "代表者（任意）",
+    "placeholderContact": "担当者",
+    "placeholderPhone": "連絡先電話番号",
+    "placeholderLicense": "営業許可証リンク（任意）",
+    "resubmit": "認証を再送信",
+    "submitAuth": "認証を送信",
+    "invoiceTitle": "請求書申請",
+    "invoiceDesc": "支払済み注文の請求書を申請できます。同じ注文につき申請は同時に 1 件のみです。",
+    "selectPaidOrder": "支払済み注文を選択",
+    "invoiceType": "請求書の種類",
+    "invoiceTypePlain": "電子普通請求書",
+    "invoiceTypeSpecial": "増値税専用請求書",
+    "placeholderInvoiceTitle": "請求書宛名（企業全名）",
+    "placeholderTaxId": "納税者識別番号",
+    "placeholderEmail": "受信メールアドレス",
+    "submitInvoice": "請求書を申請",
+    "invoiceNo": "請求書番号 {no}",
+    "corporateTitle": "対公決済",
+    "corporateDesc": "銀行振込後に控えを登録してください。管理者が入金を確認すると注文が完了しサブスクリプションが有効になります。",
+    "selectPendingOrder": "未払い注文を選択",
+    "placeholderPayer": "支払企業全名（口座名義）",
+    "placeholderVoucherUrl": "振込控えリンク（任意）",
+    "submitVoucher": "振込控えを登録",
+    "contractsTitle": "企業契約",
+    "contractsEmpty": "契約はありません。認証通過後にご連絡いただければ企業契約を締結できます。",
+    "signConfirm": "署名を確認"
   }
 }

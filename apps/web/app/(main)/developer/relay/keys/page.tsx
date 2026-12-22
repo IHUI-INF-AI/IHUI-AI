@@ -8,7 +8,6 @@ import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import {
   Key,
   Plus,
@@ -38,13 +37,20 @@ import {
 } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // 一键接入配置生成器(2026-09-16,对齐 Sub2API useKeyModal)
 import { KeyUseDialog } from '@/components/developer/KeyUseDialog'
-import { KeysData, SCOPES, maskKey, QuotaLabels, formatToken, formatBalance } from './key-helpers'
+import {
+  type KeysData,
+  SCOPES,
+  maskKey,
+  type QuotaLabels,
+  formatToken,
+  formatBalance,
+} from './key-helpers'
 import { createDateFormatter } from '@/lib/date-format'
 import { createNumberFormatter } from '@/lib/format'
 
@@ -103,8 +109,8 @@ export default function RelayKeysPage() {
     exhausted: t('exhausted'),
   }
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'relay', 'keys'],
@@ -269,7 +275,17 @@ export default function RelayKeysPage() {
     setScopes((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]))
   }
 
-  // 2026-09-30 登录态门:未登录时用登录引导替换数据区
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">

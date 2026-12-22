@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import {
   Bell,
   Loader2,
@@ -22,7 +21,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Label, Switch } from '@ihui/ui-react'
 
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -76,11 +75,9 @@ const PREF_DESC_KEY: Record<string, string> = {
 
 export default function NotificationsPage() {
   const t = useTranslations('developer.notifications')
-  // 2026-10-15 登录态门:GET/PUT /api/developer/notifications 后端 requireAuth,
-  // 未就绪/未登录不发注定 401 的挂载请求,整页改为显登录引导
-  const tGate = useTranslations('chatHistory')
   const tc = useTranslations('common')
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
   const [prefs, setPrefs] = React.useState<NotificationPrefs>(DEFAULT_PREFS)
   const [loaded, setLoaded] = React.useState(false)
   const [loadError, setLoadError] = React.useState<string | null>(null)
@@ -95,7 +92,7 @@ export default function NotificationsPage() {
       })
       .catch((e: Error) => setLoadError(e.message || t('loadErrorTitle')))
       .finally(() => setLoaded(true))
-  }, [allow, reloadKey])
+  }, [allow, reloadKey, t])
 
   const saveMut = useMutation({
     mutationFn: () =>
@@ -107,10 +104,19 @@ export default function NotificationsPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  if (!ready) {
+    return (
+      <div className="px-4 empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tc('loading')}
+      </div>
+    )
+  }
+
   if (!allow) {
     return (
       <div className="px-4 py-4">
-        <AuthGatePrompt message={tGate('loginRequired')} />
+        <AuthGatePrompt message={t('loginRequired')} />
       </div>
     )
   }

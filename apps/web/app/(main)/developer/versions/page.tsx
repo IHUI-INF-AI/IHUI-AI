@@ -15,7 +15,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { ErrorState } from '@/components/common/ErrorState'
 
 const API_VERSION_STATUS_KEYS: Record<'stable' | 'beta' | 'deprecated' | 'sunset', string> = {
   stable: 'status.stable',
@@ -51,19 +51,44 @@ const STATUS_CLS = {
 export default function VersionsPage() {
   const locale = useLocale()
   const t = useTranslations('developerVersionsPage')
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const {
     data: list = [],
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['developer', 'versions'],
-    queryFn: () =>
-      apiOrThrow<ApiVersion[]>('/api/developer/versions').catch(() => [] as ApiVersion[]),
+    queryFn: () => apiOrThrow<ApiVersion[]>('/api/developer/versions'),
     enabled: allow,
   })
+
+  if (!ready || !allow) {
+    return (
+      <PageShell className="space-y-4">
+        {!ready ? (
+          <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            {tc('loading')}
+          </p>
+        ) : (
+          <>
+            <div>
+              <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
+                <GitBranch className="h-5 w-5 text-primary" />
+                {t('title')}
+              </h1>
+              <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
+            </div>
+            <AuthGatePrompt message={t('loginRequired')} />
+          </>
+        )}
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell className="space-y-4">
@@ -76,17 +101,15 @@ export default function VersionsPage() {
       </div>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.versions.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       )}
 
-      {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看 API 版本记录" />
-      ) : isLoading ? (
+      {isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
           {t('loading')}

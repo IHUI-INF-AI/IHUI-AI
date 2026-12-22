@@ -6,14 +6,13 @@
 
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
-import { toast } from 'sonner'
-import { Plus } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Plus, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
 
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { TeamList } from './TeamList'
 import { TeamDialog } from './TeamDialog'
@@ -23,6 +22,8 @@ import { createDateFormatter } from '@/lib/date-format'
 
 export default function TeamPage() {
   const locale = useLocale()
+  const t = useTranslations('developerTeamPage')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [open, setOpen] = React.useState(false)
   const [editId, setEditId] = React.useState<string | null>(null)
@@ -31,8 +32,8 @@ export default function TeamPage() {
 
   const dateFmt = createDateFormatter(locale, 'yearMonthDay')
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const {
     data: list = [],
@@ -54,7 +55,7 @@ export default function TeamPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'team'] })
       closeDialog()
-      toast.success('邀请已发送')
+      toast.success(t('inviteSent'))
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -68,7 +69,7 @@ export default function TeamPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'team'] })
       closeDialog()
-      toast.success('角色已更新')
+      toast.success(t('roleUpdated'))
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -77,7 +78,7 @@ export default function TeamPage() {
     mutationFn: (id: string) => apiOrThrow(`/api/developer/team/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'team'] })
-      toast.success('成员已移除')
+      toast.success(t('memberRemoved'))
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -105,11 +106,21 @@ export default function TeamPage() {
     }
   }
 
-  // 2026-09-30 登录态门:未登录时用登录引导替换数据区
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">
-        <AuthGatePrompt message="请先登录后管理团队成员" />
+        <AuthGatePrompt message={t('loginRequired')} />
       </PageShell>
     )
   }
@@ -126,16 +137,16 @@ export default function TeamPage() {
           className="shrink-0 whitespace-nowrap"
         >
           <Plus className="h-4 w-4 shrink-0" />
-          <span className="whitespace-nowrap">邀请成员</span>
+          <span className="whitespace-nowrap">{t('invite')}</span>
         </Button>
       </div>
 
       {error && (
         <ErrorState
-          message="团队成员加载失败"
+          message={t('loadFailed')}
           hint={(error as Error).message}
           onRetry={() => void refetch()}
-          retryLabel="重试"
+          retryLabel={tc('retry')}
         />
       )}
 

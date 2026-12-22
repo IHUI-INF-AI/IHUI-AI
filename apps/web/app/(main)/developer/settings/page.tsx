@@ -7,13 +7,13 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import { Settings, Loader2, Save, AlertTriangle } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button, Input, Label, Switch } from '@ihui/ui-react'
 
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AiAlert } from '@/components/ai/ai-assist'
@@ -28,25 +28,28 @@ import { RowDeleteButton } from '@/components/common/row-delete-button'
 
 export default function SettingsPage() {
   const t = useTranslations('developer.settings')
-  // 2026-10-15 登录态门:GET/PUT/DELETE /api/developer/settings 后端 requireAuth,
-  // 未就绪/未登录不发注定 401 的挂载请求,整页改为显登录引导
-  const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [info, setInfo] = React.useState<DevInfo>({ name: '', email: '', company: '', website: '' })
   const [prefs, setPrefs] = React.useState<DevPreferences>(DEFAULT_PREFS)
   const [loaded, setLoaded] = React.useState(false)
+  const [loadError, setLoadError] = React.useState<string | null>(null)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   React.useEffect(() => {
     if (!allow) return
+    setLoadError(null)
+    setLoaded(false)
     apiOrThrow<DevSettings>('/api/developer/settings')
       .then((d) => {
         if (d.info) setInfo(d.info)
         if (d.preferences) setPrefs({ ...DEFAULT_PREFS, ...d.preferences })
       })
-      .catch(() => {})
+      .catch((e: Error) => setLoadError(e.message || tc('loadFailed')))
       .finally(() => setLoaded(true))
-  }, [allow])
+  }, [allow, reloadKey, tc])
 
   const saveInfoMut = useMutation({
     mutationFn: () =>
@@ -74,10 +77,19 @@ export default function SettingsPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  if (!ready) {
+    return (
+      <div className="px-4 empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tc('loading')}
+      </div>
+    )
+  }
+
   if (!allow) {
     return (
       <div className="px-4 py-4">
-        <AuthGatePrompt message={tGate('loginRequired')} />
+        <AuthGatePrompt message={t('loginRequired')} />
       </div>
     )
   }
@@ -87,6 +99,19 @@ export default function SettingsPage() {
       <div className="px-4 empty-state-center">
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
+      </div>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <div className="px-4 py-4">
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={loadError}
+          onRetry={() => setReloadKey((k) => k + 1)}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
   }

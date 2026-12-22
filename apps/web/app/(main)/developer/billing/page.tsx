@@ -7,16 +7,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { Receipt, Loader2, Download, CreditCard, Plus } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, Button } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
 import { createCurrencyFormatter } from '@/lib/format'
 
 const BILL_STATUS_KEYS: Record<'paid' | 'pending' | 'failed', string> = {
@@ -62,18 +61,16 @@ const PAY_TYPE_KEY: Record<string, string> = {
 
 export default function BillingPage() {
   const t = useTranslations('developerBillingPage')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const currencyFmt = createCurrencyFormatter(locale)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'billing'],
-    queryFn: () =>
-      apiOrThrow<BillingData>('/api/developer/billing').catch(
-        () => ({ bills: [], paymentMethods: [] }) as BillingData,
-      ),
+    queryFn: () => apiOrThrow<BillingData>('/api/developer/billing'),
     enabled: allow,
   })
 
@@ -82,10 +79,29 @@ export default function BillingPage() {
 
   function downloadInvoice(b: BillItem) {
     if (b.invoiceUrl) {
-      window.open(b.invoiceUrl, '_blank')
+      window.open(b.invoiceUrl, '_blank', 'noopener,noreferrer')
     } else {
       toast.info(t('toastInvoiceGenerating'))
     }
+  }
+
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <PageShell className="space-y-4">
+        <AuthGatePrompt message={t('loginRequired')} />
+      </PageShell>
+    )
   }
 
   return (
@@ -99,113 +115,106 @@ export default function BillingPage() {
       </div>
 
       {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.developer.billing.error' }}
-          variant="danger"
-          description={(error as Error).message}
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
       )}
 
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看账单与支付方式" />
-      ) : (
-        <>
-          <Card>
-            <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-              <div className="flex items-center justify-between">
-                <p className="flex items-center gap-2 section-title-sm">
-                  <CreditCard className="h-4 w-4" />
-                  {t('paymentMethods')}
-                </p>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => toast.info(t('toastContactSupport'))}
+      <Card>
+        <CardContent className="min-[640px]:p-3 space-y-3 p-3">
+          <div className="flex items-center justify-between">
+            <p className="flex items-center gap-2 section-title-sm">
+              <CreditCard className="h-4 w-4" />
+              {t('paymentMethods')}
+            </p>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => toast.info(t('toastContactSupport'))}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t('add')}
+            </Button>
+          </div>
+          {paymentMethods.length === 0 ? (
+            <p className="py-3 text-center text-label text-muted-foreground">
+              {t('noPaymentMethods')}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {paymentMethods.map((p) => (
+                <div
+                  key={p.id}
+                  className={cn(
+                    'flex items-center gap-2 rounded-md border border-line-container px-3 py-1.5 text-label',
+                    p.isDefault && 'border-line-selected bg-primary/5',
+                  )}
                 >
-                  <Plus className="h-3.5 w-3.5" />
-                  {t('add')}
-                </Button>
-              </div>
-              {paymentMethods.length === 0 ? (
-                <p className="py-3 text-center text-label text-muted-foreground">
-                  {t('noPaymentMethods')}
-                </p>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  {paymentMethods.map((p) => (
-                    <div
-                      key={p.id}
-                      className={cn(
-                        'flex items-center gap-2 rounded-md border border-line-container px-3 py-1.5 text-label',
-                        p.isDefault && 'border-line-selected bg-primary/5',
-                      )}
-                    >
-                      <span className="font-medium">
-                        {t(PAY_TYPE_KEY[p.type] ?? `payType.${p.type}`)}
-                      </span>
-                      {p.last4 && <span className="text-muted-foreground">**** {p.last4}</span>}
-                      {p.isDefault && (
-                        <span className="rounded bg-primary/10 px-1 py-0.5 text-label text-primary">
-                          {t('default')}
-                        </span>
-                      )}
-                    </div>
-                  ))}
+                  <span className="font-medium">
+                    {t(PAY_TYPE_KEY[p.type] ?? `payType.${p.type}`)}
+                  </span>
+                  {p.last4 && <span className="text-muted-foreground">**** {p.last4}</span>}
+                  {p.isDefault && (
+                    <span className="rounded bg-primary/10 px-1 py-0.5 text-label text-primary">
+                      {t('default')}
+                    </span>
+                  )}
                 </div>
-              )}
-            </CardContent>
-          </Card>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
-          <Card>
-            <CardContent className="p-0">
-              <div className="px-4 py-2.5 section-title-sm">{t('billRecords')}</div>
-              {isLoading ? (
-                <div className="empty-state-center">
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </div>
-              ) : bills.length === 0 ? (
-                <p className="py-8 text-center text-body text-muted-foreground">{t('noBills')}</p>
-              ) : (
-                <div className="space-y-2">
-                  {bills.map((b) => {
-                    const cls = STATUS_CLASS[b.status]
-                    return (
-                      <div key={b.id} className="flex items-center gap-3 px-4 py-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <p className="truncate text-body font-medium">{b.invoiceNo}</p>
-                            <span
-                              className={cn('rounded px-1.5 py-0.5 text-label font-medium', cls)}
-                            >
-                              {t(BILL_STATUS_KEYS[b.status]!)}
-                            </span>
-                          </div>
-                          <p className="text-label text-muted-foreground">
-                            {b.period} · {formatShortDateWithYear(b.createdAt, locale)}
-                          </p>
-                        </div>
-                        <span className="shrink-0 text-body font-medium">
-                          {currencyFmt.format(b.amount)}
+      <Card>
+        <CardContent className="p-0">
+          <div className="px-4 py-2.5 section-title-sm">{t('billRecords')}</div>
+          {isLoading ? (
+            <div className="empty-state-center">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              {t('loading')}
+            </div>
+          ) : bills.length === 0 ? (
+            <p className="py-8 text-center text-body text-muted-foreground">{t('noBills')}</p>
+          ) : (
+            <div className="space-y-2">
+              {bills.map((b) => {
+                const cls = STATUS_CLASS[b.status]
+                return (
+                  <div key={b.id} className="flex items-center gap-3 px-4 py-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-body font-medium">{b.invoiceNo}</p>
+                        <span className={cn('rounded px-1.5 py-0.5 text-label font-medium', cls)}>
+                          {t(BILL_STATUS_KEYS[b.status]!)}
                         </span>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => downloadInvoice(b)}
-                          disabled={b.status !== 'paid'}
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          {t('invoice')}
-                        </Button>
                       </div>
-                    )
-                  })}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </>
-      )}
+                      <p className="text-label text-muted-foreground">
+                        {b.period} · {formatShortDateWithYear(b.createdAt, locale)}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-body font-medium">
+                      {currencyFmt.format(b.amount)}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => downloadInvoice(b)}
+                      disabled={b.status !== 'paid'}
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {t('invoice')}
+                    </Button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </PageShell>
   )
 }

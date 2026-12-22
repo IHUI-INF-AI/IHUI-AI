@@ -15890,7 +15890,8 @@
       "saved": "设置已保存",
       "savedTag": "已保存",
       "subtitle": "管理开发者事件通知偏好",
-      "title": "通知设置"
+      "title": "通知设置",
+      "loginRequired": "请先登录后管理通知偏好"
     },
     "openNow": "立即开启",
     "processing": "处理中...",
@@ -15923,7 +15924,8 @@
       "saveInfo": "保存信息",
       "savePrefs": "保存偏好",
       "subtitle": "开发者信息、偏好与危险操作",
-      "title": "设置"
+      "title": "设置",
+      "loginRequired": "请先登录后管理开发者设置"
     },
     "shellSubtitle": "API 开放平台与开发工具",
     "shellTitle": "开发者中心",
@@ -16166,7 +16168,8 @@
       "failed": "失败",
       "paid": "已支付",
       "pending": "待支付"
-    }
+    },
+    "loginRequired": "请先登录后查看账单与支付方式"
   },
   "developerHomePage": {
     "currentPlan": "当前套餐",
@@ -16203,7 +16206,8 @@
       "all": "全部"
     },
     "subtitle": "查看 API 请求记录与响应详情",
-    "title": "调用日志"
+    "title": "调用日志",
+    "loginRequired": "请先登录后查看开发者日志"
   },
   "developerPricingPage": {
     "cardDesc": "模型价格与计费规则",
@@ -16283,7 +16287,8 @@
       "deprecated": "已废弃",
       "stable": "稳定",
       "sunset": "已下线"
-    }
+    },
+    "loginRequired": "请先登录后查看 API 版本记录"
   },
   "dispatchDialog": {
     "conditionPlaceholder": "描述完成条件…",
@@ -39004,5 +39009,88 @@
       "post": "帖子",
       "other": "内容"
     }
+  },
+  "developerLimitsPage": {
+    "title": "限额管理",
+    "subtitle": "查看当前配额与用量",
+    "upgrade": "升级套餐",
+    "currentPlan": "当前套餐",
+    "manageSubscription": "管理订阅",
+    "loadFailed": "限额数据加载失败",
+    "empty": "暂无限额数据",
+    "loginRequired": "请先登录后查看限额与配额用量"
+  },
+  "developerTeamPage": {
+    "loginRequired": "请先登录后管理团队成员",
+    "invite": "邀请成员",
+    "loadFailed": "团队成员加载失败",
+    "inviteSent": "邀请已发送",
+    "roleUpdated": "角色已更新",
+    "memberRemoved": "成员已移除"
+  },
+  "developerConversationsPage": {
+    "title": "对话历史",
+    "subtitle": "通过 API Key 调用时附带的 conversation_id 自动归档的对话记录",
+    "loginRequired": "请先登录后查看对话历史",
+    "deleted": "会话已删除",
+    "titleUpdated": "标题已更新",
+    "unnamed": "未命名会话",
+    "expand": "展开",
+    "collapse": "收起",
+    "editTitle": "编辑标题",
+    "save": "保存",
+    "messageCount": "{count} 条消息",
+    "deleteAria": "删除会话",
+    "deleteConfirm": "确认删除该会话？所有消息将一并删除。",
+    "loadingMessages": "加载消息...",
+    "messagesLoadFailed": "消息加载失败",
+    "noMessages": "暂无消息",
+    "roleUser": "用户",
+    "roleAssistant": "助手",
+    "roleSystem": "系统",
+    "statusSuccess": "成功",
+    "statusError": "错误",
+    "empty": "暂无对话记录",
+    "prevPage": "上一页",
+    "nextPage": "下一页"
+  },
+  "developerEnterprisePage": {
+    "title": "企业服务",
+    "subtitle": "企业认证、发票申请、对公结算与合同签署；认证通过后可签署企业合同。",
+    "loginRequired": "请先登录后使用企业服务",
+    "loadFailed": "加载失败",
+    "submittedPending": "提交成功，等待审核",
+    "profileSubmitted": "认证资料已提交，等待审核",
+    "verification": "企业认证",
+    "rejectedReason": "驳回原因：{reason}",
+    "approvedText": "{company} 已通过认证，可签署企业合同与申请开票。",
+    "placeholderCompany": "企业名称",
+    "placeholderCreditCode": "统一社会信用代码",
+    "placeholderLegalPerson": "法定代表人（选填）",
+    "placeholderContact": "联系人",
+    "placeholderPhone": "联系电话",
+    "placeholderLicense": "营业执照链接（选填）",
+    "resubmit": "重新提交认证",
+    "submitAuth": "提交认证",
+    "invoiceTitle": "发票申请",
+    "invoiceDesc": "对已支付订单申请开票；同一订单同时仅一条申请。",
+    "selectPaidOrder": "选择已支付订单",
+    "invoiceType": "发票类型",
+    "invoiceTypePlain": "电子普通发票",
+    "invoiceTypeSpecial": "增值税专用发票",
+    "placeholderInvoiceTitle": "发票抬头（企业全称）",
+    "placeholderTaxId": "纳税人识别号",
+    "placeholderEmail": "接收邮箱",
+    "submitInvoice": "提交开票申请",
+    "invoiceNo": "发票号 {no}",
+    "corporateTitle": "对公结算",
+    "corporateDesc": "对公转账后登记回单；管理员确认到账后订单自动完成并激活订阅。",
+    "selectPendingOrder": "选择待支付订单",
+    "placeholderPayer": "付款企业全称（对账户名）",
+    "placeholderVoucherUrl": "转账回单链接（选填）",
+    "submitVoucher": "登记打款凭证",
+    "contractsTitle": "企业合同",
+    "contractsEmpty": "暂无合同；认证通过后可联系我们签署企业合同。",
+    "signConfirm": "确认签署"
   }
 }

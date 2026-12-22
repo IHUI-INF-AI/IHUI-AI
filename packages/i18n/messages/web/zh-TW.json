@@ -15880,7 +15880,8 @@
       "saved": "設置已保存",
       "savedTag": "已保存",
       "subtitle": "管理開發者事件通知偏好",
-      "title": "通知設置"
+      "title": "通知設置",
+      "loginRequired": "請先登入後管理通知偏好"
     },
     "openNow": "立即開啟",
     "processing": "處理中...",
@@ -15913,7 +15914,8 @@
       "saveInfo": "保存信息",
       "savePrefs": "保存偏好",
       "subtitle": "開發者信息、偏好與危險操作",
-      "title": "設置"
+      "title": "設置",
+      "loginRequired": "請先登入後管理開發者設定"
     },
     "shellSubtitle": "API 開放平臺與開發工具",
     "shellTitle": "開發者中心",
@@ -16156,7 +16158,8 @@
       "failed": "失敗",
       "paid": "已付款",
       "pending": "待付款"
-    }
+    },
+    "loginRequired": "請先登入後查看帳單與付款方式"
   },
   "developerHomePage": {
     "currentPlan": "當前套餐",
@@ -16193,7 +16196,8 @@
       "all": "全部"
     },
     "subtitle": "查看 API 請求記錄與響應詳情",
-    "title": "調用日誌"
+    "title": "調用日誌",
+    "loginRequired": "請先登入後查看開發者日誌"
   },
   "developerPricingPage": {
     "cardDesc": "模型價格與計費規則",
@@ -16273,7 +16277,8 @@
       "deprecated": "已廢棄",
       "stable": "穩定",
       "sunset": "已下線"
-    }
+    },
+    "loginRequired": "請先登入後查看 API 版本記錄"
   },
   "dispatchDialog": {
     "conditionPlaceholder": "描述完成條件…",
@@ -39004,5 +39009,88 @@
       "post": "貼文",
       "other": "內容"
     }
+  },
+  "developerLimitsPage": {
+    "title": "限額管理",
+    "subtitle": "查看目前配額與用量",
+    "upgrade": "升級方案",
+    "currentPlan": "目前方案",
+    "manageSubscription": "管理訂閱",
+    "loadFailed": "限額資料載入失敗",
+    "empty": "暫無限額資料",
+    "loginRequired": "請先登入後查看限額與配額用量"
+  },
+  "developerTeamPage": {
+    "loginRequired": "請先登入後管理團隊成員",
+    "invite": "邀請成員",
+    "loadFailed": "團隊成員載入失敗",
+    "inviteSent": "邀請已寄出",
+    "roleUpdated": "角色已更新",
+    "memberRemoved": "成員已移除"
+  },
+  "developerConversationsPage": {
+    "title": "對話歷史",
+    "subtitle": "透過 API Key 呼叫時附帶的 conversation_id 自動歸檔的對話記錄",
+    "loginRequired": "請先登入後查看對話歷史",
+    "deleted": "會話已刪除",
+    "titleUpdated": "標題已更新",
+    "unnamed": "未命名會話",
+    "expand": "展開",
+    "collapse": "收起",
+    "editTitle": "編輯標題",
+    "save": "儲存",
+    "messageCount": "{count} 則訊息",
+    "deleteAria": "刪除會話",
+    "deleteConfirm": "確認刪除該會話？所有訊息將一併刪除。",
+    "loadingMessages": "載入訊息...",
+    "messagesLoadFailed": "訊息載入失敗",
+    "noMessages": "暫無訊息",
+    "roleUser": "使用者",
+    "roleAssistant": "助手",
+    "roleSystem": "系統",
+    "statusSuccess": "成功",
+    "statusError": "錯誤",
+    "empty": "暫無對話記錄",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁"
+  },
+  "developerEnterprisePage": {
+    "title": "企業服務",
+    "subtitle": "企業認證、發票申請、對公結算與合約簽署；認證通過後可簽署企業合約。",
+    "loginRequired": "請先登入後使用企業服務",
+    "loadFailed": "載入失敗",
+    "submittedPending": "提交成功，等待審核",
+    "profileSubmitted": "認證資料已提交，等待審核",
+    "verification": "企業認證",
+    "rejectedReason": "駁回原因：{reason}",
+    "approvedText": "{company} 已通過認證，可簽署企業合約與申請開票。",
+    "placeholderCompany": "企業名稱",
+    "placeholderCreditCode": "統一社會信用代碼",
+    "placeholderLegalPerson": "法定代表人（選填）",
+    "placeholderContact": "聯絡人",
+    "placeholderPhone": "聯絡電話",
+    "placeholderLicense": "營業執照連結（選填）",
+    "resubmit": "重新提交認證",
+    "submitAuth": "提交認證",
+    "invoiceTitle": "發票申請",
+    "invoiceDesc": "對已付款訂單申請開票；同一訂單同時僅一條申請。",
+    "selectPaidOrder": "選擇已付款訂單",
+    "invoiceType": "發票類型",
+    "invoiceTypePlain": "電子普通發票",
+    "invoiceTypeSpecial": "增值稅專用發票",
+    "placeholderInvoiceTitle": "發票抬頭（企業全稱）",
+    "placeholderTaxId": "納稅人識別號",
+    "placeholderEmail": "接收信箱",
+    "submitInvoice": "提交開票申請",
+    "invoiceNo": "發票號 {no}",
+    "corporateTitle": "對公結算",
+    "corporateDesc": "對公轉帳後登記回單；管理員確認到帳後訂單自動完成並啟用訂閱。",
+    "selectPendingOrder": "選擇待付款訂單",
+    "placeholderPayer": "付款企業全稱（對帳戶名）",
+    "placeholderVoucherUrl": "轉帳回單連結（選填）",
+    "submitVoucher": "登記付款憑證",
+    "contractsTitle": "企業合約",
+    "contractsEmpty": "暫無合約；認證通過後可聯繫我們簽署企業合約。",
+    "signConfirm": "確認簽署"
   }
 }

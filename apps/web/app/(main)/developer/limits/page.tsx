@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { Gauge, Loader2, ArrowUp } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
@@ -43,10 +43,12 @@ function UsageBar({ used, total }: { used: number; total: number }) {
 
 export default function LimitsPage() {
   const locale = useLocale()
+  const t = useTranslations('developerLimitsPage')
+  const tc = useTranslations('common')
   const numFmt = createNumberFormatter(locale)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显本页专属引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['developer', 'limits'],
@@ -56,95 +58,116 @@ export default function LimitsPage() {
 
   const items = data?.items ?? []
 
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
+  if (!allow) {
+    return (
+      <PageShell className="space-y-4">
+        <div>
+          <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
+            <Gauge className="h-5 w-5 text-primary" />
+            {t('title')}
+          </h1>
+          <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
+        </div>
+        <AuthGatePrompt message={t('loginRequired')} />
+      </PageShell>
+    )
+  }
+
   return (
     <PageShell className="space-y-4">
       <div className="flex items-start justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
             <Gauge className="h-5 w-5 text-primary" />
-            限额管理
+            {t('title')}
           </h1>
-          <p className="mt-0.5 text-body text-muted-foreground">查看当前配额与用量</p>
+          <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
         <Button size="sm" asChild>
           <Link href="/purchase?tab=subscribe">
             <ArrowUp className="h-4 w-4" />
-            升级套餐
+            {t('upgrade')}
           </Link>
         </Button>
       </div>
 
-      {/* 2026-09-30 登录态门:未登录时用登录引导替换数据区 */}
-      {allow ? (
-        <>
-          {data?.planName && (
-            <Card>
-              <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
-                <div>
-                  <p className="text-label text-muted-foreground">当前套餐</p>
-                  <p className="mt-0.5 section-title">{data.planName}</p>
-                </div>
-                <Link
-                  href="/purchase?tab=subscribe"
-                  className="text-body text-primary hover:underline"
-                >
-                  管理订阅
-                </Link>
-              </CardContent>
-            </Card>
-          )}
+      <>
+        {data?.planName && (
+          <Card>
+            <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
+              <div>
+                <p className="text-label text-muted-foreground">{t('currentPlan')}</p>
+                <p className="mt-0.5 section-title">{data.planName}</p>
+              </div>
+              <Link
+                href="/purchase?tab=subscribe"
+                className="text-body text-primary hover:underline"
+              >
+                {t('manageSubscription')}
+              </Link>
+            </CardContent>
+          </Card>
+        )}
 
-          {isLoading ? (
-            <div className="empty-state-center">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              加载中...
-            </div>
-          ) : error ? (
-            <ErrorState
-              message="限额数据加载失败"
-              hint={(error as Error).message}
-              onRetry={() => void refetch()}
-              retryLabel="重试"
-            />
-          ) : items.length === 0 ? (
-            <Empty title="暂无限额数据" variant="dense" />
-          ) : (
-            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-              {items.map((item) => {
-                const pct = item.total > 0 ? (item.used / item.total) * 100 : 0
-                return (
-                  <Card key={item.key}>
-                    <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-body font-medium">{item.label}</p>
-                        <span
-                          className={cn(
-                            'text-label font-medium',
-                            pct >= 90
-                              ? 'text-rose-600 dark:text-rose-400'
-                              : pct >= 70
-                                ? 'text-amber-600 dark:text-amber-400'
-                                : 'text-muted-foreground',
-                          )}
-                        >
-                          {pct.toFixed(0)}%
-                        </span>
-                      </div>
-                      <UsageBar used={item.used} total={item.total} />
-                      <p className="text-label text-muted-foreground">
-                        {numFmt.format(item.used)} / {numFmt.format(item.total)}
-                        {item.unit ? ` ${item.unit}` : ''}
-                      </p>
-                    </CardContent>
-                  </Card>
-                )
-              })}
-            </div>
-          )}
-        </>
-      ) : (
-        <AuthGatePrompt message="请先登录后查看限额与配额用量" />
-      )}
+        {isLoading ? (
+          <div className="empty-state-center">
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            {tc('loading')}
+          </div>
+        ) : error ? (
+          <ErrorState
+            message={t('loadFailed')}
+            hint={(error as Error).message}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        ) : items.length === 0 ? (
+          <Empty title={t('empty')} variant="dense" />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+            {items.map((item) => {
+              const pct = item.total > 0 ? (item.used / item.total) * 100 : 0
+              return (
+                <Card key={item.key}>
+                  <CardContent className="min-[640px]:p-3 space-y-2 p-3">
+                    <div className="flex items-center justify-between">
+                      <p className="text-body font-medium">{item.label}</p>
+                      <span
+                        className={cn(
+                          'text-label font-medium',
+                          pct >= 90
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : pct >= 70
+                              ? 'text-amber-600 dark:text-amber-400'
+                              : 'text-muted-foreground',
+                        )}
+                      >
+                        {pct.toFixed(0)}%
+                      </span>
+                    </div>
+                    <UsageBar used={item.used} total={item.total} />
+                    <p className="text-label text-muted-foreground">
+                      {numFmt.format(item.used)} / {numFmt.format(item.total)}
+                      {item.unit ? ` ${item.unit}` : ''}
+                    </p>
+                  </CardContent>
+                </Card>
+              )
+            })}
+          </div>
+        )}
+      </>
     </PageShell>
   )
 }

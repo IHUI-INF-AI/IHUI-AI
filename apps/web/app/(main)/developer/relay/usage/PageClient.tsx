@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { Activity, Download, Gauge, Loader2, TrendingUp, Zap } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { neutralizeFormulaCell } from '@/lib/export-utils'
@@ -21,7 +20,7 @@ import {
   SelectItem,
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
-import { AuthGatePrompt, Empty, PageShell } from '@/components/common'
+import { AuthGatePrompt, Empty, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { createNumberFormatter } from '@/lib/format'
@@ -184,8 +183,8 @@ export default function RelayUsagePage() {
   const [apiKeyId, setApiKeyId] = React.useState('')
   const [exporting, setExporting] = React.useState(false)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   // --- 基础用量 ---
   const baseQs = new URLSearchParams({ groupBy, mode })
@@ -267,7 +266,17 @@ export default function RelayUsagePage() {
     }
   }
 
-  // 2026-09-30 登录态门:未登录时用登录引导替换数据区
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">

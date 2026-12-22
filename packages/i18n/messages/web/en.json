@@ -15865,7 +15865,8 @@
       "saved": "Settings saved",
       "savedTag": "Saved",
       "subtitle": "Manage developer event notification preferences",
-      "title": "Notification Settings"
+      "title": "Notification Settings",
+      "loginRequired": "Sign in to manage notification preferences"
     },
     "openNow": "Open Now",
     "processing": "Processing...",
@@ -15898,7 +15899,8 @@
       "saveInfo": "Save Info",
       "savePrefs": "Save Preferences",
       "subtitle": "Developer info, preferences and danger zone",
-      "title": "Settings"
+      "title": "Settings",
+      "loginRequired": "Sign in to manage developer settings"
     },
     "shellSubtitle": "API platform and developer tools",
     "shellTitle": "Developer Center",
@@ -16141,7 +16143,8 @@
       "failed": "Failed",
       "paid": "Paid",
       "pending": "Pending"
-    }
+    },
+    "loginRequired": "Sign in to view bills and payment methods"
   },
   "developerHomePage": {
     "currentPlan": "Current Plan",
@@ -16178,7 +16181,8 @@
       "all": "All"
     },
     "subtitle": "View API request records and response details",
-    "title": "API Call Logs"
+    "title": "API Call Logs",
+    "loginRequired": "Sign in to view developer logs"
   },
   "developerPricingPage": {
     "cardDesc": "Model prices & billing rules",
@@ -16258,7 +16262,8 @@
       "deprecated": "Deprecated",
       "stable": "Stable",
       "sunset": "Sunset"
-    }
+    },
+    "loginRequired": "Sign in to view API version history"
   },
   "dispatchDialog": {
     "conditionPlaceholder": "Describe completion criteria…",
@@ -38989,5 +38994,88 @@
       "post": "Post",
       "other": "Content"
     }
+  },
+  "developerLimitsPage": {
+    "title": "Quota management",
+    "subtitle": "View your current quotas and usage",
+    "upgrade": "Upgrade plan",
+    "currentPlan": "Current plan",
+    "manageSubscription": "Manage subscription",
+    "loadFailed": "Failed to load quota data",
+    "empty": "No quota data yet",
+    "loginRequired": "Sign in to view quotas and usage"
+  },
+  "developerTeamPage": {
+    "loginRequired": "Sign in to manage team members",
+    "invite": "Invite member",
+    "loadFailed": "Failed to load team members",
+    "inviteSent": "Invitation sent",
+    "roleUpdated": "Role updated",
+    "memberRemoved": "Member removed"
+  },
+  "developerConversationsPage": {
+    "title": "Conversation history",
+    "subtitle": "Conversations archived automatically from the conversation_id sent with API Key calls",
+    "loginRequired": "Sign in to view conversation history",
+    "deleted": "Conversation deleted",
+    "titleUpdated": "Title updated",
+    "unnamed": "Untitled conversation",
+    "expand": "Expand",
+    "collapse": "Collapse",
+    "editTitle": "Edit title",
+    "save": "Save",
+    "messageCount": "{count} messages",
+    "deleteAria": "Delete conversation",
+    "deleteConfirm": "Delete this conversation? All messages will be removed.",
+    "loadingMessages": "Loading messages...",
+    "messagesLoadFailed": "Failed to load messages",
+    "noMessages": "No messages yet",
+    "roleUser": "User",
+    "roleAssistant": "Assistant",
+    "roleSystem": "System",
+    "statusSuccess": "Success",
+    "statusError": "Error",
+    "empty": "No conversation history yet",
+    "prevPage": "Previous",
+    "nextPage": "Next"
+  },
+  "developerEnterprisePage": {
+    "title": "Enterprise services",
+    "subtitle": "Enterprise verification, invoicing, corporate payments, and contract signing. Sign enterprise contracts after verification is approved.",
+    "loginRequired": "Sign in to use enterprise services",
+    "loadFailed": "Failed to load",
+    "submittedPending": "Submitted successfully, awaiting review",
+    "profileSubmitted": "Verification details submitted, awaiting review",
+    "verification": "Enterprise verification",
+    "rejectedReason": "Rejection reason: {reason}",
+    "approvedText": "{company} is verified and can sign enterprise contracts and request invoices.",
+    "placeholderCompany": "Company name",
+    "placeholderCreditCode": "Unified social credit code",
+    "placeholderLegalPerson": "Legal representative (optional)",
+    "placeholderContact": "Contact person",
+    "placeholderPhone": "Contact phone",
+    "placeholderLicense": "Business license URL (optional)",
+    "resubmit": "Resubmit verification",
+    "submitAuth": "Submit verification",
+    "invoiceTitle": "Invoicing",
+    "invoiceDesc": "Request invoices for paid orders. Only one request per order at a time.",
+    "selectPaidOrder": "Select a paid order",
+    "invoiceType": "Invoice type",
+    "invoiceTypePlain": "Electronic ordinary invoice",
+    "invoiceTypeSpecial": "VAT special invoice",
+    "placeholderInvoiceTitle": "Invoice title (full company name)",
+    "placeholderTaxId": "Taxpayer identification number",
+    "placeholderEmail": "Receiving email",
+    "submitInvoice": "Submit invoice request",
+    "invoiceNo": "Invoice No. {no}",
+    "corporateTitle": "Corporate payment",
+    "corporateDesc": "Register the payment receipt after bank transfer. The order completes and the subscription activates once an admin confirms receipt.",
+    "selectPendingOrder": "Select a pending order",
+    "placeholderPayer": "Paying company (account name)",
+    "placeholderVoucherUrl": "Transfer receipt URL (optional)",
+    "submitVoucher": "Register payment receipt",
+    "contractsTitle": "Enterprise contracts",
+    "contractsEmpty": "No contracts yet. Contact us to sign an enterprise contract after verification is approved.",
+    "signConfirm": "Confirm signing"
   }
 }

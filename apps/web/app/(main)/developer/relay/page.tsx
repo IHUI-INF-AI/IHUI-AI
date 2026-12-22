@@ -79,12 +79,13 @@ function StatCard({
 
 export default function RelayOverviewPage() {
   const t = useTranslations('devRelay')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const dateFmt = createDateFormatter(locale, 'shortDateTime')
   const num = createNumberFormatter(locale)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const {
     data: keysData,
@@ -107,7 +108,17 @@ export default function RelayOverviewPage() {
     enabled: allow,
   })
 
-  // 2026-09-30 登录态门:未登录时用登录引导替换数据区
+  if (!ready) {
+    return (
+      <PageShell className="space-y-4">
+        <p className="flex items-center justify-center gap-2 py-10 text-center text-body text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          {tc('loading')}
+        </p>
+      </PageShell>
+    )
+  }
+
   if (!allow) {
     return (
       <PageShell className="space-y-4">
