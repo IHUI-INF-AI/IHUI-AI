@@ -456,9 +456,7 @@ spec('sys-mini/xtk/wx_wallet.png', 'icon', { glyph: 'wallet', color: C.green })
 spec('remote-images/vip_label.png', 'badge', { text: 'VIP', from: C.gold, to: '#B45309' })
 spec('remote-images/yue_label.png', 'badge', { text: '月卡', from: C.blue, to: C.navy })
 spec('remote-images/xian_label.png', 'badge', { text: '限时', from: C.red, to: '#B91C1C' })
-spec('remote-images/mian_label.png', 'badge', { text: '免费', from: C.green, to: '#15803D' })
 spec('remote-images/yibuy_label.png', 'badge', { text: '已购', from: '#6B7280', to: '#374151' })
-spec('remote-images/default/mian_label.png', 'badge', { text: '免费', from: C.green, to: '#15803D' })
 spec('remote-images/useNum.png', 'badge', { text: '次卡', from: C.blue, to: C.navy })
 spec('remote-images/hot.png', 'badge', { text: 'HOT', from: C.red, to: '#B91C1C', w: 96, h: 44, fontSize: 24 })
 spec('remote-images/new.png', 'badge', { text: 'NEW', from: C.green, to: '#15803D', w: 96, h: 44, fontSize: 24 })
@@ -467,7 +465,6 @@ spec('remote-images/xtk/new.png', 'badge', { text: 'NEW', from: C.red, to: '#B91
 spec('remote-images/rankone.png', 'rank', { n: 1, color: C.gold })
 spec('remote-images/ranktwo.png', 'rank', { n: 2, color: C.silver })
 spec('remote-images/rankthree.png', 'rank', { n: 3, color: C.bronze })
-spec('remote-images/default/rankone.png', 'rank', { n: 1, color: C.gold })
 
 // —— 步骤圆 ——
 spec('remote-images/3_01.png', 'step', { n: 1 })
@@ -487,7 +484,6 @@ for (const k of ['01', '02', '03', '04', '11', '12', '13', '14']) {
 // —— 按钮底 ——
 spec('sys-mini/xtk/wx_btn_yes.png', 'button', { text: '确认', from: C.green, to: '#15803D' })
 spec('sys-mini/xtk/wx_btn_no.png', 'button', { text: '取消', from: '#9CA3AF', to: '#4B5563' })
-spec('remote-images/default/rechargebtn.png', 'button', { from: C.gold, to: '#B45309', text: '充值' })
 spec('remote-images/fuyong_btn.png', 'button', { from: C.blue, to: C.navy, text: '复用' })
 spec('sys-mini/xtk/userinfo_btn_bg.png', 'button', { from: C.blue, to: C.navy })
 spec('sys-mini/xtk/model_income_btn_bg.png', 'button', { from: C.gold, to: '#B45309' })
@@ -658,7 +654,6 @@ spec('remote-images/headertitlet.png', 'badge', { text: 'AI', from: C.ink, to: '
 spec('remote-images/guanlogo.png', 'icon', { glyph: 'shield', color: C.blue })
 spec('remote-images/wirelesslogo.png', 'icon', { glyph: 'globe', color: C.blue })
 spec('remote-images/xizi-logo.jpg', 'icon', { glyph: 'sparkles', color: C.blue })
-spec('remote-images/xtk/logo.png', 'icon', { glyph: 'sparkles', color: C.blue })
 spec('remote-images/Vector.png', 'icon', { glyph: 'arrow-right', size: 64, color: C.blue })
 spec('remote-images/Ellipse.png', 'icon', { glyph: 'smile', size: 64, color: C.blue })
 spec('remote-images/20250530152648.png', 'bg', { w: 600, h: 400, hue: 214, radius: 20 })

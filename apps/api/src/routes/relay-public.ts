@@ -187,7 +187,8 @@ const relayPublicRoutes: FastifyPluginAsync = async (server) => {
             sql`(${aiPricing.expiresAt} IS NULL OR ${aiPricing.expiresAt} > now())`,
           ),
         )
-        .orderBy(desc(aiPricing.effectiveAt))
+        // 与计费 same：生效时间倒序、同毫秒按模型名正序，保证大小写重复行跨端选中同一行
+        .orderBy(desc(aiPricing.effectiveAt), asc(aiPricing.modelId))
       const pricingRowsByKey = new Map<string, typeof pricingRows>()
       for (const p of pricingRows) {
         const k = pricingLookupKey(p.modelId)

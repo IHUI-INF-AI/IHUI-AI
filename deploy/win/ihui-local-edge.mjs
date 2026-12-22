@@ -4462,11 +4462,19 @@ function prewarmPublicPages() {
   if (now - lastPublicPrewarmAt < Math.max(60000, Math.floor(PUBLIC_CACHE_TTL_MS * 0.8))) return Promise.resolve()
   lastPublicPrewarmAt = now
   const keys = []
-  // R39：先按语言优先级铺满全部路由的中文/英文桶，再补顶栏多语言桶；
+  const downloadRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => route.startsWith('/download/'))
+  const otherRoutes = PUBLIC_PREWARM_ROUTES.map(([route]) => route).filter((route) => !route.startsWith('/download/'))
+  // 下载详情页最怕冷回源（desktop 要等远端解析）：manifest 热重建清空 HTML 缓存或边缘重启后，
+  // 4 个并发工人第一波先把 8 个平台的中/英文桶全部铺回内存，首访直接命中。
+  for (const route of downloadRoutes) {
+    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+    keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  }
+  // R39：再按语言优先级铺满其余路由的中文/英文桶，最后补顶栏多语言桶；
   // 冷启动后 /news、/pricing 等常用页不再排在 100 多个外语桶之后。
-  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
-  for (const [route] of PUBLIC_PREWARM_ROUTES) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
-  for (const [route] of PUBLIC_PREWARM_ROUTES) {
+  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|zh|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) keys.push(`${PUBLIC_PAGE_CACHE_PREFIX}${route}|zh-CN|auto|en|${PREWARM_HOST_TAG}`)
+  for (const route of otherRoutes) {
     const baseRoute = route.split('?')[0]
     if (PREWARM_TOP_ROUTES.has(baseRoute)) {
       for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
@@ -4485,9 +4493,9 @@ function prewarmPublicPages() {
           if (!keys.includes(key) && !hotZh.includes(key) && !hotEn.includes(key)) bucket.push(key)
         }
       }
-      // 热门动态页紧跟最常用的前 4 个静态中文页（/en、/pricing、/news、/plugins）之后，
+      // 热门动态页紧跟下载详情页之后（真实下载页 8 端 × 中/英文桶最优先）；
       // 边缘重启/切流时 4 个并发预热工人下一批就拉今日头条、热门故事与热门标签，首访不再冷等 SSR。
-      const hotPriorityPrefix = Math.min(4, PUBLIC_PREWARM_ROUTES.length)
+      const hotPriorityPrefix = downloadRoutes.length * 2
       if (hotZh.length || hotEn.length) keys.splice(hotPriorityPrefix, 0, ...hotZh, ...hotEn)
     } catch {}
     let cursor = 0
