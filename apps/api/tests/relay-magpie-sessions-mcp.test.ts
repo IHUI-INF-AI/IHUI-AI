@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -97,6 +98,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
   let app: FastifyInstance
   let root: string
   let roots: Record<string, string>
+  let opencodeDb: string
+  let opencodeLegacyRoot: string
   const envBackup: Record<string, string | undefined> = {}
   const envKeys = [
     'MAGPIE_CLAUDE_SESSIONS_DIR',
@@ -104,6 +107,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_PI_SESSIONS_DIR',
     'MAGPIE_OH_MY_PI_SESSIONS_DIR',
     'MAGPIE_GEMINI_SESSIONS_DIR',
+    'MAGPIE_OPENCODE_DB_PATH',
+    'MAGPIE_OPENCODE_LEGACY_DIR',
   ]
 
   beforeAll(async () => {
@@ -293,12 +298,180 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       ),
     )
 
+    opencodeDb = path.join(root, 'opencode.db')
+    const sqlite = createRequire(import.meta.url)('node:sqlite') as {
+      DatabaseSync: new (dbPath: string) => {
+        exec(sql: string): void
+        prepare(sql: string): { run(...params: unknown[]): unknown }
+        close(): void
+      }
+    }
+    const db = new sqlite.DatabaseSync(opencodeDb)
+    db.exec(`
+      CREATE TABLE session_v2 (id TEXT, directory TEXT, title TEXT, time_updated INTEGER);
+      CREATE TABLE session_message (session_id TEXT, type TEXT, seq INTEGER, data TEXT, time_created INTEGER);
+      CREATE TABLE session (id TEXT, directory TEXT, title TEXT, time_updated INTEGER);
+      CREATE TABLE message (id TEXT, session_id TEXT, data TEXT);
+      CREATE TABLE part (id TEXT, message_id TEXT, data TEXT);
+    `)
+    db.prepare(
+      'INSERT INTO session_v2 (id, directory, title, time_updated) VALUES (?, ?, ?, ?)',
+    ).run(
+      'oc-v2',
+      '/work/opencode-v2',
+      'OpenCode v2 session',
+      Date.parse('2026-12-22T06:00:00.000Z'),
+    )
+    const insertV2 = db.prepare(
+      'INSERT INTO session_message (session_id, type, seq, data, time_created) VALUES (?, ?, ?, ?, ?)',
+    )
+    insertV2.run(
+      'oc-v2',
+      'user',
+      1,
+      JSON.stringify({
+        text: 'Investigate schema migration in OpenCode v2',
+        time: { created: '2026-12-22T05:50:00.000Z' },
+      }),
+      Date.parse('2026-12-22T05:50:00.000Z'),
+    )
+    insertV2.run(
+      'oc-v2',
+      'assistant',
+      2,
+      JSON.stringify({
+        model: { id: 'gpt-5' },
+        content: [
+          { type: 'text', text: 'Schema migration completed in the v2 store.' },
+          {
+            type: 'tool',
+            name: 'bash',
+            state: {
+              input: { command: 'ls' },
+              output: 'migration-report.txt',
+              content: [{ type: 'text', text: 'extra v2 output' }],
+            },
+          },
+          { type: 'text', text: 'hidden', synthetic: true },
+        ],
+        time: { created: '2026-12-22T05:51:00.000Z' },
+      }),
+      Date.parse('2026-12-22T05:51:00.000Z'),
+    )
+
+    db.prepare('INSERT INTO session (id, directory, title, time_updated) VALUES (?, ?, ?, ?)').run(
+      'oc-v1',
+      '/work/opencode-v1',
+      'OpenCode v1 session',
+      Date.parse('2026-12-21T05:00:00.000Z'),
+    )
+    const insertMessage = db.prepare('INSERT INTO message (id, session_id, data) VALUES (?, ?, ?)')
+    insertMessage.run(
+      'oc-m1',
+      'oc-v1',
+      JSON.stringify({
+        id: 'oc-m1',
+        role: 'user',
+        time: { created: Date.parse('2026-12-21T04:50:00.000Z') },
+      }),
+    )
+    insertMessage.run(
+      'oc-m2',
+      'oc-v1',
+      JSON.stringify({
+        id: 'oc-m2',
+        role: 'assistant',
+        modelID: 'claude-sonnet',
+        time: { created: Date.parse('2026-12-21T04:51:00.000Z') },
+      }),
+    )
+    const insertPart = db.prepare('INSERT INTO part (id, message_id, data) VALUES (?, ?, ?)')
+    insertPart.run(
+      'oc-p1',
+      'oc-m1',
+      JSON.stringify({ type: 'text', text: 'Legacy v1 prompt about widgets' }),
+    )
+    insertPart.run(
+      'oc-p2',
+      'oc-m2',
+      JSON.stringify({ type: 'text', text: 'Legacy v1 answer uses widgets' }),
+    )
+    insertPart.run(
+      'oc-p3',
+      'oc-m2',
+      JSON.stringify({
+        type: 'tool',
+        tool: 'read',
+        state: { input: { path: 'widgets.ts' }, output: 'widget-count: 3' },
+      }),
+    )
+    insertPart.run(
+      'oc-p4',
+      'oc-m2',
+      JSON.stringify({ type: 'text', text: 'should be ignored', ignored: true }),
+    )
+    db.close()
+
+    opencodeLegacyRoot = path.join(root, 'opencode-legacy')
+    const legacyStorage = path.join(opencodeLegacyRoot, 'storage')
+    mkdirSync(path.join(legacyStorage, 'session', 'proj'), { recursive: true })
+    mkdirSync(path.join(legacyStorage, 'message', 'oc-legacy'), { recursive: true })
+    mkdirSync(path.join(legacyStorage, 'part', 'legacy-m1'), { recursive: true })
+    mkdirSync(path.join(legacyStorage, 'part', 'legacy-m2'), { recursive: true })
+    writeFileSync(
+      path.join(legacyStorage, 'session', 'proj', 'oc-legacy.json'),
+      JSON.stringify({
+        id: 'oc-legacy',
+        title: 'OpenCode legacy storage',
+        directory: '/work/legacy',
+        time: {
+          created: Date.parse('2026-12-20T05:00:00.000Z'),
+          updated: Date.parse('2026-12-20T05:10:00.000Z'),
+        },
+      }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'message', 'oc-legacy', 'legacy-m1.json'),
+      JSON.stringify({
+        id: 'legacy-m1',
+        role: 'user',
+        time: { created: Date.parse('2026-12-20T05:01:00.000Z') },
+      }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'message', 'oc-legacy', 'legacy-m2.json'),
+      JSON.stringify({
+        id: 'legacy-m2',
+        role: 'assistant',
+        modelID: 'gpt-5',
+        time: { created: Date.parse('2026-12-20T05:02:00.000Z') },
+      }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'part', 'legacy-m1', 'legacy-p1.json'),
+      JSON.stringify({ type: 'text', text: 'Legacy JSON prompt mentions frobnicator' }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'part', 'legacy-m2', 'legacy-p2.json'),
+      JSON.stringify({ type: 'text', text: 'Legacy JSON answer' }),
+    )
+    writeFileSync(
+      path.join(legacyStorage, 'part', 'legacy-m2', 'legacy-p3.json'),
+      JSON.stringify({
+        type: 'tool',
+        name: 'grep',
+        state: { input: { pattern: 'frobnicator' }, output: 'src/frob.ts:12' },
+      }),
+    )
+
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
     process.env.MAGPIE_PI_SESSIONS_DIR = roots.pi
     process.env.MAGPIE_OH_MY_PI_SESSIONS_DIR = roots.omp
     process.env.MAGPIE_GEMINI_SESSIONS_DIR = roots.gemini
+    process.env.MAGPIE_OPENCODE_DB_PATH = opencodeDb
+    process.env.MAGPIE_OPENCODE_LEGACY_DIR = path.join(opencodeLegacyRoot, 'storage', 'message')
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -492,6 +665,97 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     expect(cacheSearch.hits[0]!.session).toBe('pi:pi-sess-1')
     const vector = searchLocalSessions({ query: 'vector index', env: process.env })
     expect(vector.hits[0]!.session).toBe('gemini-cli:gemini-sess-1')
+  })
+
+  it('支持 OpenCode SQLite v1/v2 与旧版 JSON 存储', () => {
+    expect(normalizeSessionAgent('OpenCode')).toBe('opencode')
+    const opencodeRoots = { opencode: [opencodeDb] }
+    const v2Search = searchLocalSessions({
+      query: 'schema migration',
+      agent: 'opencode',
+      env: process.env,
+      roots: opencodeRoots,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(v2Search.hits.map((h) => h.session)).toEqual(['opencode:oc-v2'])
+    expect(v2Search.hits[0]!.role).toBe('user')
+
+    const v1Tool = searchLocalSessions({
+      query: 'widget-count',
+      agent: 'opencode',
+      env: process.env,
+      roots: opencodeRoots,
+    })
+    expect(v1Tool.hits.map((h) => h.session)).toEqual(['opencode:oc-v1'])
+    expect(v1Tool.hits[0]!.role).toBe('tool')
+    expect(v1Tool.hits[0]!.snippet).toContain('widget-count: 3')
+
+    const v2Read = readLocalSession({
+      session: 'opencode:oc-v2',
+      env: process.env,
+      roots: opencodeRoots,
+    })
+    expect(v2Read.title).toBe('OpenCode v2 session')
+    expect(v2Read.cwd).toBe('/work/opencode-v2')
+    expect(v2Read.turns.map((t) => t.role)).toEqual(['user', 'assistant', 'tool', 'tool'])
+    expect(v2Read.text).toContain('Schema migration completed in the v2 store.')
+    expect(v2Read.text).toContain('[tool bash]')
+    expect(v2Read.text).toContain('extra v2 output')
+    expect(v2Read.text).not.toContain('hidden')
+
+    const v1Read = readLocalSession({
+      session: 'opencode:oc-v1',
+      env: process.env,
+      roots: opencodeRoots,
+    })
+    expect(v1Read.text).toContain('Legacy v1 prompt about widgets')
+    expect(v1Read.text).toContain('[tool read]')
+    expect(v1Read.text).toContain('[tool result read]')
+    expect(v1Read.text).toContain('widget-count: 3')
+    expect(v1Read.text).not.toContain('should be ignored')
+
+    const legacyStorage = path.join(opencodeLegacyRoot, 'storage')
+    const legacySearch = searchLocalSessions({
+      query: 'frobnicator',
+      agent: 'opencode',
+      env: process.env,
+      roots: { opencode: [legacyStorage] },
+    })
+    expect(legacySearch.hits.map((h) => h.session)).toEqual(['opencode:oc-legacy'])
+    const legacyRead = readLocalSession({
+      session: 'opencode:oc-legacy',
+      env: process.env,
+      roots: { opencode: [legacyStorage] },
+    })
+    expect(legacyRead.turns.map((t) => t.role)).toEqual(['user', 'assistant', 'tool', 'tool'])
+    expect(legacyRead.text).toContain('Legacy JSON answer')
+    expect(legacyRead.text).toContain('[tool result grep]')
+    expect(legacyRead.text).toContain('src/frob.ts:12')
+
+    const databaseWins = searchLocalSessions({
+      query: 'frobnicator',
+      agent: 'opencode',
+      env: process.env,
+      roots: { opencode: [opencodeDb, legacyStorage] },
+    })
+    expect(databaseWins.hits).toHaveLength(0)
+
+    const brokenDb = path.join(root, 'opencode-broken.db')
+    writeFileSync(brokenDb, 'this is not a sqlite database')
+    const fallback = searchLocalSessions({
+      query: 'frobnicator',
+      agent: 'opencode',
+      env: process.env,
+      roots: { opencode: [brokenDb, legacyStorage] },
+    })
+    expect(fallback.hits.map((h) => h.session)).toEqual(['opencode:oc-legacy'])
+
+    const crossAgent = searchLocalSessions({
+      query: 'schema migration',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(crossAgent.hits.some((h) => h.session === 'opencode:oc-v2')).toBe(true)
   })
 
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
