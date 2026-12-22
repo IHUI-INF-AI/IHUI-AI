@@ -747,3 +747,13 @@
   - `v1-systemone.ts` 的 `/v1/systemone` 候选循环在无显式 `systemOneUrl` 且模型非决策模型、Provider 属于 OpenAI/Azure 时，转换请求走 `callOpenAIDecisions` 并把响应转回 System One 形状；其余候选维持 System One 转发与失败切换。
 - **验证读数**：`tests/relay-systemone.test.ts` 与 `tests/v1-systemone-routes.test.ts` 两文件 21/21 通过（新增转换/拒绝/路由断言）；四文件 ESLint 0 错。
 - **边界说明**：会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地；OpenAI Decisions 的音频输入仍按现行 API 口径拒绝。
+
+### 第 233 批（2026-12-22）：仅决策模型路由组（`group/<slug>` / 组 id / 展示名）与决策渠道熔断
+
+- **参考范围**：Magpie Routing groups 文档「decision-only groups」——仅由决策模型组成的组不会出现在 Agent 菜单，只能以 `POST /v1/systemone` + `model:"group/<id>"`（或组 id / name）调用；按组内路由顺序逐个尝试每个模型的 Key/账号，失败（429/5xx/不可达/Key 耗尽）自动切换下一个，失败 Key 休息后后续请求跳过。
+- **实现**：
+  - `relay-routing-group.ts` 新增 `resolveDecisionRoutingGroup(model)`：支持 `group/<slug>`、slug、组 UUID id、展示名 `displayName` 四种引用解析为启用组及其按 priority 升序的启用成员；停用/无成员/查询异常均安全返回 null。
+  - `v1-systemone.ts` 抽取 `resolveSystemOneAttempts`：显式 `group/` 前缀直接按组解析；普通模型先走既有渠道候选，无候选时再按组 id/展示名解析（避免影响正常模型）。`collectDecisionGroupAttempts` 对每个成员模型解析裸 Provider 首决策模型、拉取该成员全部可用 Key/账号（不设候选数量上限），跨成员按 Key+地址+渠道+上游模型去重后顺序尝试；`/v1/systemone` 与 `/v1/decisions` 均支持。
+  - 新增 `callWithChannelHealth`：System One / Decisions 上游调用成功记成功、5xx 与网络异常记失败进入既有渠道熔断，4xx 参数类错误不冤枉 Key，使失败 Key 休息后同组下一候选/后续请求自动跳过。
+- **验证读数**：`tests/v1-systemone-routes.test.ts` 新增决策组两条路由断言（含逐成员逐 Key 尝试、组展示名别名、失败 Key 熔断回报）；`tests/relay-systemone.test.ts` + `tests/v1-systemone-routes.test.ts` 两文件 **22/22** 通过；三文件 ESLint 0 错。
+- **边界说明**：成员类型混合校验（禁止对话模型与决策模型混组）与洞察页 Requests 面板逐次尝试记录尚未落地；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

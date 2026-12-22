@@ -12,7 +12,7 @@
  * 读不到 / 未启用 / 无成员一律返回 null，调用方按未知模型处理（回退 ai-service），
  * 不把组解析失败放大成 500。管理面 CRUD 在本文件，路由层只管参数校验与回包。
  */
-import { and, asc, count, eq, gte, inArray, sql } from 'drizzle-orm'
+import { and, asc, count, eq, gte, inArray, or, sql } from 'drizzle-orm'
 import { createHash } from 'node:crypto'
 import {
   aiModelConfig,
@@ -248,6 +248,45 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
   } catch (e) {
     logger.warn('[relay-routing-group] 路由组解析失败(降级为未知模型)', {
       slug,
+      error: e instanceof Error ? e.message : String(e),
+    })
+    return null
+  }
+}
+
+const ROUTING_GROUP_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * 决策模型专用路由组解析（2026-12-22 第 233 批，对标 Magpie decision-only groups）：
+ * `/v1/systemone` 与 `/v1/decisions` 允许以 `group/<slug>`、slug、组 id 或展示名调用，
+ * 返回按 priority 升序的启用成员；组不存在/停用/无成员一律返回 null。
+ */
+export async function resolveDecisionRoutingGroup(
+  model: string,
+): Promise<ResolvedRoutingGroup | null> {
+  const raw = model.trim()
+  if (!raw) return null
+  const prefixedSlug = parseRoutingGroupModel(raw)
+  if (prefixedSlug) return resolveRoutingGroup(prefixedSlug)
+  const direct = await resolveRoutingGroup(raw)
+  if (direct) return direct
+  try {
+    const filter = ROUTING_GROUP_UUID_RE.test(raw)
+      ? or(
+          eq(aiRelayRoutingGroups.id, raw),
+          eq(aiRelayRoutingGroups.displayName, raw),
+        )
+      : eq(aiRelayRoutingGroups.displayName, raw)
+    const rows = await dbRead
+      .select({ slug: aiRelayRoutingGroups.slug })
+      .from(aiRelayRoutingGroups)
+      .where(and(eq(aiRelayRoutingGroups.enabled, true), filter))
+      .limit(1)
+    const slug = rows[0]?.slug
+    return slug && slug !== raw ? await resolveRoutingGroup(slug) : null
+  } catch (e) {
+    logger.warn('[relay-routing-group] 路由组别名解析失败(降级为未知模型)', {
+      model: raw,
       error: e instanceof Error ? e.message : String(e),
     })
     return null

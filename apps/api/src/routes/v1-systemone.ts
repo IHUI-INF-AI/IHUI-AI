@@ -11,7 +11,15 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
-import { selectChannelCandidates } from '../services/relay-channel-router.js'
+import {
+  recordChannelResult,
+  selectChannelCandidates,
+  type SelectedChannelKey,
+} from '../services/relay-channel-router.js'
+import {
+  parseRoutingGroupModel,
+  resolveDecisionRoutingGroup,
+} from '../services/relay-routing-group.js'
 import {
   getProviderFirstDecisionModel,
   getProviderSystemOneUrl,
@@ -60,6 +68,81 @@ async function resolveRequestedModel(model: string): Promise<string> {
   return first || model
 }
 
+interface SystemOneRouteAttempt {
+  candidate: SelectedChannelKey
+  sourceModel: string
+}
+
+/**
+ * 仅决策模型路由组（2026-12-22 第 233 批，对标 Magpie decision-only groups）：
+ * 按组成员 priority 顺序展开每个模型的全部可用 Key/账号，跨成员去重后逐个尝试。
+ */
+async function collectDecisionGroupAttempts(
+  apiKey: ApiKeyLike,
+  model: string,
+): Promise<SystemOneRouteAttempt[]> {
+  const group = await resolveDecisionRoutingGroup(model)
+  if (!group) return []
+  const attempts: SystemOneRouteAttempt[] = []
+  const seen = new Set<string>()
+  for (const member of group.members) {
+    const sourceModel = await resolveRequestedModel(member.model)
+    const candidates = await selectChannelCandidates(
+      sourceModel,
+      apiKey.userId,
+      apiKey.id,
+      Number.MAX_SAFE_INTEGER,
+    )
+    for (const candidate of candidates) {
+      const dedupeKey = [
+        candidate.keyPoolId,
+        candidate.baseUrl,
+        candidate.providerCode,
+        candidate.upstreamModel ?? '',
+      ].join('|')
+      if (seen.has(dedupeKey)) continue
+      seen.add(dedupeKey)
+      attempts.push({ candidate, sourceModel })
+    }
+  }
+  return attempts
+}
+
+async function resolveSystemOneAttempts(
+  apiKey: ApiKeyLike,
+  model: string,
+): Promise<SystemOneRouteAttempt[]> {
+  if (parseRoutingGroupModel(model)) return collectDecisionGroupAttempts(apiKey, model)
+  const resolvedModel = await resolveRequestedModel(model)
+  const direct = await selectChannelCandidates(resolvedModel, apiKey.userId, apiKey.id, 3)
+  if (direct.length > 0) {
+    return direct.map((candidate) => ({ candidate, sourceModel: resolvedModel }))
+  }
+  // 允许直接以路由组 id / 展示名调用（对标 Magpie：组 id 或 name 也可作为决策模型名）。
+  return collectDecisionGroupAttempts(apiKey, model)
+}
+
+/**
+ * 决策上游调用同样记入渠道熔断：失败 Key 休息后，后续请求与同组下一成员自动跳过它。
+ * 4xx 请求参数类错误不冤枉 Key，只有 5xx/网络异常等上游故障才记失败。
+ */
+async function callWithChannelHealth<T>(
+  candidate: SelectedChannelKey,
+  invoke: () => Promise<T>,
+): Promise<T> {
+  const startedAt = Date.now()
+  try {
+    const result = await invoke()
+    await recordChannelResult(candidate.keyPoolId, true, Date.now() - startedAt)
+    return result
+  } catch (err) {
+    if (!(err instanceof SystemOneError) || err.statusCode >= 500) {
+      await recordChannelResult(candidate.keyPoolId, false, Date.now() - startedAt)
+    }
+    throw err
+  }
+}
+
 async function handleDecisions(
   reply: FastifyReply,
   apiKey: ApiKeyLike,
@@ -77,29 +160,32 @@ async function handleDecisions(
   if (allowed.length > 0 && !allowed.includes('*') && !allowed.includes(model)) {
     return sendError(reply, 403, 'gateway_key_held', '该网关 Key 无权使用此模型')
   }
-  const resolvedModel = await resolveRequestedModel(model)
-  const candidates = await selectChannelCandidates(resolvedModel, apiKey.userId, apiKey.id, 3)
-  if (candidates.length === 0) {
+  const attempts = await resolveSystemOneAttempts(apiKey, model)
+  if (attempts.length === 0) {
     return sendError(reply, 404, 'model_not_found', `没有可用的渠道提供模型 ${model}`)
   }
   let lastError: unknown = null
-  for (const candidate of candidates) {
+  for (const { candidate, sourceModel } of attempts) {
     try {
-      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || resolvedModel)
+      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || sourceModel)
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
       if (detectDecisionModel(upstreamModel)) {
         const conversion = buildDecisionsPayload(raw, upstreamModel)
         const url = resolveSystemOneUrl(systemOneUrl, candidate.baseUrl)
-        const result = await callSystemOne({
-          url,
-          apiKey: candidate.apiKey,
-          body: conversion.payload,
-        })
+        const result = await callWithChannelHealth(candidate, () =>
+          callSystemOne({
+            url,
+            apiKey: candidate.apiKey,
+            body: conversion.payload,
+          }),
+        )
         return reply.send(convertSystemOneToDecisions(result, conversion.questions, upstreamModel))
       }
       const url = resolveOpenAIDecisionsUrl(candidate.baseUrl, systemOneUrl)
       const body = { ...(raw as Record<string, unknown>), model: upstreamModel }
-      const result = await callOpenAIDecisions({ url, apiKey: candidate.apiKey, body })
+      const result = await callWithChannelHealth(candidate, () =>
+        callOpenAIDecisions({ url, apiKey: candidate.apiKey, body }),
+      )
       return reply.send(result)
     } catch (err) {
       lastError = err
@@ -142,17 +228,16 @@ async function handleSystemOne(
   if (allowed.length > 0 && !allowed.includes('*') && !allowed.includes(model)) {
     return sendError(reply, 403, 'gateway_key_held', '该网关 Key 无权使用此模型')
   }
-  const resolvedModel = await resolveRequestedModel(model)
-  const candidates = await selectChannelCandidates(resolvedModel, apiKey.userId, apiKey.id, 3)
-  if (candidates.length === 0) {
+  const attempts = await resolveSystemOneAttempts(apiKey, model)
+  if (attempts.length === 0) {
     return sendError(reply, 404, 'model_not_found', `没有可用的渠道提供模型 ${model}`)
   }
   let lastError: unknown = null
-  for (const candidate of candidates) {
+  for (const { candidate, sourceModel } of attempts) {
     let url = ''
     try {
       const systemOneUrl = await getProviderSystemOneUrl(candidate.providerCode)
-      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || resolvedModel)
+      const upstreamModel = normalizeDecisionModelAlias(candidate.upstreamModel || sourceModel)
       // 仅 Decisions API 提供的模型（如 OpenAI/Azure 的 gpt-6-luna）走 Decisions 直通并转回 System One 回答。
       if (!systemOneUrl.trim() && !detectDecisionModel(upstreamModel)) {
         let decisionsUrl = ''
@@ -163,17 +248,21 @@ async function handleSystemOne(
         }
         if (decisionsUrl) {
           const conversion = buildSystemOneToDecisionsPayload(raw, upstreamModel)
-          const result = await callOpenAIDecisions({
-            url: decisionsUrl,
-            apiKey: candidate.apiKey,
-            body: conversion.payload,
-          })
+          const result = await callWithChannelHealth(candidate, () =>
+            callOpenAIDecisions({
+              url: decisionsUrl,
+              apiKey: candidate.apiKey,
+              body: conversion.payload,
+            }),
+          )
           return reply.send(convertDecisionsToSystemOne(result, conversion.questions))
         }
       }
       url = resolveSystemOneUrl(systemOneUrl, candidate.baseUrl)
       const payload = buildSystemOnePayload(raw, upstreamModel)
-      const result = await callSystemOne({ url, apiKey: candidate.apiKey, body: payload })
+      const result = await callWithChannelHealth(candidate, () =>
+        callSystemOne({ url, apiKey: candidate.apiKey, body: payload }),
+      )
       return reply.send(result)
     } catch (err) {
       lastError = err

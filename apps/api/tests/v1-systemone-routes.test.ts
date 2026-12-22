@@ -7,6 +7,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 const spies = vi.hoisted(() => ({
   candidates: vi.fn(),
+  recordChannel: vi.fn(),
+  decisionGroups: vi.fn(),
   systemOneUrl: vi.fn(),
   firstDecision: vi.fn(),
   call: vi.fn(),
@@ -31,6 +33,12 @@ vi.mock('../src/plugins/api-key-auth.js', () => ({
 }))
 vi.mock('../src/services/relay-channel-router.js', () => ({
   selectChannelCandidates: spies.candidates,
+  recordChannelResult: spies.recordChannel,
+}))
+vi.mock('../src/services/relay-routing-group.js', () => ({
+  parseRoutingGroupModel: (model: string) =>
+    typeof model === 'string' && model.startsWith('group/') ? model.slice(6) : null,
+  resolveDecisionRoutingGroup: spies.decisionGroups,
 }))
 vi.mock('../src/services/relay-magpie-admin-providers.js', () => ({
   getProviderSystemOneUrl: spies.systemOneUrl,
@@ -56,6 +64,11 @@ describe('System One 路由（真实 Fastify 注入）', () => {
   })
   beforeEach(() => {
     spies.candidates.mockReset()
+    spies.candidates.mockResolvedValue([])
+    spies.recordChannel.mockReset()
+    spies.recordChannel.mockResolvedValue(undefined)
+    spies.decisionGroups.mockReset()
+    spies.decisionGroups.mockResolvedValue(null)
     spies.systemOneUrl.mockReset()
     spies.call.mockReset()
     spies.callDecisions.mockReset()
@@ -424,6 +437,107 @@ describe('System One 路由（真实 Fastify 注入）', () => {
     expect(spies.callDecisions.mock.calls[1][0].url).toBe(
       'http://192.168.1.20:3425/v1/decisions',
     )
+  })
+
+  it('仅决策模型路由组：group/<slug> / 组展示名按 priority 逐成员逐 Key 尝试并自动切换', async () => {
+    const group = {
+      slug: 'triage',
+      strategy: 'order',
+      members: [
+        { model: 'office/decision-model', weight: 1, priority: 0 },
+        { model: 'office/decision-model-preview', weight: 1, priority: 1 },
+      ],
+    }
+    spies.decisionGroups.mockResolvedValue(group)
+    spies.candidates
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          keyPoolId: 'k1',
+          apiKey: 'sk-a',
+          baseUrl: 'https://a.example/v1',
+          providerCode: 'provider-a',
+          upstreamModel: 'papercup/decision-model-preview',
+        },
+        {
+          keyPoolId: 'k2',
+          apiKey: 'sk-b',
+          baseUrl: 'https://b.example/v1',
+          providerCode: 'provider-b',
+          upstreamModel: 'decision-model-preview',
+        },
+      ])
+    spies.systemOneUrl
+      .mockResolvedValueOnce('https://a.example/v1/systemone')
+      .mockResolvedValueOnce('https://b.example/v1/systemone')
+    spies.call
+      .mockRejectedValueOnce(new SystemOneError('上游 429', 502, 'systemone_upstream_failed'))
+      .mockResolvedValueOnce({ answers: { intent: '退款' } })
+
+    const res = await server.inject({
+      method: 'POST',
+      url: '/v1/systemone',
+      headers,
+      payload: { model: 'group/triage', state: { text: '我要退款' }, questions: { intent: '?' } },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ answers: { intent: '退款' } })
+    expect(spies.decisionGroups).toHaveBeenCalledWith('group/triage')
+    expect(spies.candidates.mock.calls).toEqual([
+      ['office/decision-model', 'user-1', 'key-1', Number.MAX_SAFE_INTEGER],
+      ['office/decision-model-preview', 'user-1', 'key-1', Number.MAX_SAFE_INTEGER],
+    ])
+    expect(spies.call).toHaveBeenCalledTimes(2)
+    expect(spies.call.mock.calls[0][0]).toMatchObject({
+      url: 'https://a.example/v1/systemone',
+      apiKey: 'sk-a',
+      body: { model: 'papercup/decision-model' },
+    })
+    expect(spies.call.mock.calls[1][0]).toMatchObject({
+      url: 'https://b.example/v1/systemone',
+      apiKey: 'sk-b',
+      body: { model: 'decision-model' },
+    })
+    // 失败 Key 记入渠道熔断（休息），成功后也会回报；4xx 参数错误不会冤枉 Key。
+    expect(spies.recordChannel.mock.calls).toEqual([
+      ['k1', false, expect.any(Number)],
+      ['k2', true, expect.any(Number)],
+    ])
+
+    // 组展示名/id 作为 model 时：先试普通渠道，无候选再按组解析；/v1/decisions 同样支持。
+    spies.decisionGroups.mockResolvedValueOnce(group)
+    spies.candidates
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        {
+          keyPoolId: 'k3',
+          apiKey: 'sk-c',
+          baseUrl: 'https://c.example/v1',
+          providerCode: 'provider-c',
+          upstreamModel: 'office/decision-model',
+        },
+      ])
+    spies.systemOneUrl.mockResolvedValueOnce('https://c.example/v1/systemone')
+    spies.call.mockResolvedValueOnce({
+      answers: { damaged: { probability: 0.9 } },
+      usage: { input_tokens: 3, output_tokens: 1 },
+    })
+    const dec = await server.inject({
+      method: 'POST',
+      url: '/v1/decisions',
+      headers,
+      payload: {
+        model: '智能分诊组',
+        input: '包裹破了',
+        questions: [{ type: 'predicate', name: 'damaged' }],
+      },
+    })
+    expect(dec.statusCode).toBe(200)
+    expect(dec.json()).toMatchObject({
+      object: 'decisions',
+      decisions: [{ type: 'predicate', name: 'damaged', probability: 0.9 }],
+    })
+    expect(spies.decisionGroups).toHaveBeenLastCalledWith('智能分诊组')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
