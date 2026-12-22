@@ -73,6 +73,7 @@ export const knowledgeBaseRoutes: FastifyPluginAsync = async (server) => {
         id: knowledgeBase.id,
         title: knowledgeBase.title,
         summary: knowledgeBase.summary,
+        coverImage: knowledgeBase.coverImage,
         viewCount: knowledgeBase.viewCount,
         updatedAt: knowledgeBase.updatedAt,
         categoryId: knowledgeBase.categoryId,

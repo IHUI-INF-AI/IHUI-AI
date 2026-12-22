@@ -42,6 +42,11 @@ export function createAiWorldDetailStyles(tk: AppThemeTokens) {
       height: 128,
       backgroundColor: 'transparent',
     },
+    coverHeroImage: {
+      width: '100%',
+      height: 192,
+      borderRadius: rnRadius.md,
+    },
     coverFallback: {
       width: '100%',
       height: 192,

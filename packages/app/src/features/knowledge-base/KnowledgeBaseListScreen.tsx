@@ -3,9 +3,24 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { FlatList, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  View,
+  type ImageStyle,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native'
 import {} from 'lucide-react-native'
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnRadiusFor,
+  rnSpacing,
+  rnSpacingFor,
+  rnType,
+} from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
   KnowledgeBaseListItem,
@@ -22,7 +37,7 @@ import {
 import { PageShell } from '../../components/PageShell'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 
-import { badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
+import { AppImage, badgeBox, cardSurface, Loading, Refreshable } from '@ihui/ui-native'
 import { formatDateByTemplate } from '@ihui/shared/utils/date-utils'
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -191,30 +206,41 @@ export function KnowledgeBaseListScreen({
               onPress={() => onSelect(item)}
               colorScheme={colorScheme}
             >
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {item.title}
-              </Text>
-              {item.summary ? (
-                <Text style={styles.cardSummary} numberOfLines={2}>
-                  {item.summary}
-                </Text>
-              ) : null}
-              <View style={styles.cardFooter}>
-                <View style={styles.cardMeta}>
-                  {item.categoryName ? (
-                    <Text style={styles.categoryBadge} numberOfLines={1}>
-                      {item.categoryName}
-                    </Text>
-                  ) : null}
-                  {item.authorName ? (
-                    <Text style={styles.metaText} numberOfLines={1}>
-                      {item.authorName}
-                    </Text>
-                  ) : null}
-                </View>
-                {item.updatedAt ? (
-                  <Text style={styles.metaText}>{fitDate(item.updatedAt)}</Text>
+              <View style={styles.cardRow}>
+                {item.coverImage ? (
+                  <AppImage
+                    source={{ uri: item.coverImage }}
+                    style={styles.cardCover}
+                    resizeMode="cover"
+                  />
                 ) : null}
+                <View style={styles.cardBody}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+                  {item.summary ? (
+                    <Text style={styles.cardSummary} numberOfLines={2}>
+                      {item.summary}
+                    </Text>
+                  ) : null}
+                  <View style={styles.cardFooter}>
+                    <View style={styles.cardMeta}>
+                      {item.categoryName ? (
+                        <Text style={styles.categoryBadge} numberOfLines={1}>
+                          {item.categoryName}
+                        </Text>
+                      ) : null}
+                      {item.authorName ? (
+                        <Text style={styles.metaText} numberOfLines={1}>
+                          {item.authorName}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {item.updatedAt ? (
+                      <Text style={styles.metaText}>{fitDate(item.updatedAt)}</Text>
+                    ) : null}
+                  </View>
+                </View>
               </View>
             </PressableCard>
           )}
@@ -257,6 +283,22 @@ function createStyles(tk: AppThemeTokens) {
       ...cardSurface(tk),
       padding: rnSpacingFor.cardPad,
       marginBottom: rnSpacingFor.cardGap,
+    },
+    cardRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    cardCover: {
+      width: 104,
+      height: 78,
+      borderRadius: rnRadiusFor.card,
+      backgroundColor: tk.surface.muted,
+      flexShrink: 0,
+    } as ImageStyle,
+    cardBody: {
+      flex: 1,
+      minWidth: 0,
       gap: rnSpacing.xs,
     },
     cardTitle: {
@@ -299,6 +341,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       alignItems: 'center',
     },
-  } satisfies Record<string, ViewStyle | TextStyle>)
+  } satisfies Record<string, ViewStyle | TextStyle | ImageStyle>)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

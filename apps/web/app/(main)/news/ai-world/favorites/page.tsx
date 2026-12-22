@@ -5,6 +5,7 @@
 'use client'
 
 import { errorMessageWithFallback } from '@/lib/error-message'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -84,44 +85,43 @@ export default function AiWorldFavoritesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-          {items.map((item) => (
-            <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
-              <Card className="h-full transition-colors hover:bg-accent/40">
-                <CardContent className="flex gap-3 p-4">
-                  <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-muted/40 p-2">
-                    {item.coverImage ? (
+          {items.map((item) => {
+            const cover = resolveAiWorldCover(item.coverImage, undefined, item.id)
+            return (
+              <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
+                <Card className="h-full transition-colors hover:bg-accent/40">
+                  <CardContent className="flex gap-3 p-4">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-muted/40">
                       <Image
-                        src={item.coverImage}
+                        src={cover}
                         alt={item.title}
-                        width={48}
-                        height={48}
+                        fill
+                        sizes="64px"
                         unoptimized
-                        className="h-12 w-12 object-contain"
+                        className={item.coverImage ? 'object-contain p-2' : 'object-cover'}
                       />
-                    ) : (
-                      <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <h2 className="line-clamp-2 text-body font-medium group-hover:text-primary">
-                      {item.title}
-                    </h2>
-                    <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        {item.viewCount}
-                      </span>
-                      <span>
-                        {createDateFormatter('zh-CN', 'yearMonthDay').format(
-                          new Date(item.createdAt),
-                        )}
-                      </span>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <h2 className="line-clamp-2 text-body font-medium group-hover:text-primary">
+                        {item.title}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          {item.viewCount}
+                        </span>
+                        <span>
+                          {createDateFormatter('zh-CN', 'yearMonthDay').format(
+                            new Date(item.createdAt),
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            )
+          })}
         </div>
       )}
     </PageShell>

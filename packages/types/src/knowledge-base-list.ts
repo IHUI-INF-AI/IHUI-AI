@@ -6,7 +6,7 @@
  * 知识库文章列表(web `/knowledge-base`)的跨端契约 —— 形状唯一真相源。
  *
  * 取值口径按行为规格后端 `GET /api/knowledge-base`(apps/api/src/routes/other/knowledge-base-routes.ts:
- * `success({ list, total })`,行 = id/title/summary/viewCount/updatedAt/categoryId/categoryName/authorName)
+ * `success({ list, total })`,行 = id/title/summary/coverImage/viewCount/updatedAt/categoryId/categoryName/authorName)
  * 与 `GET /api/knowledge-base/categories`(`success({ list: [{ id, name, count }] })`)。
  *
  * ⚠️ 与 RAG 文档域(`/api/knowledge/docs`)是两个域,不可互换:那条链的 id 来自 `knowledge_docs`
@@ -20,6 +20,8 @@ export interface KnowledgeBaseListItem {
   id: string
   title: string
   summary: string | null
+  /** 文章封面（站内相对路径或外链）；为空时不渲染封面占位 */
+  coverImage?: string | null
   categoryName: string | null
   authorName: string | null
   updatedAt: string | null

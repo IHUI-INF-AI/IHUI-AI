@@ -6,6 +6,7 @@
 
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { ArrowLeft, Loader2, Eye, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
@@ -21,6 +22,7 @@ interface KBArticle {
   id: string
   title: string
   summary?: string | null
+  coverImage?: string | null
   content: string
   categoryName?: string | null
   authorName?: string | null
@@ -35,6 +37,13 @@ interface KBDetailData {
   next?: { id: string; title: string }
 }
 
+interface KBDetailPayload {
+  article?: KBArticle | null
+  item?: KBArticle | null
+  prev?: { id: string; title: string } | null
+  next?: { id: string; title: string } | null
+}
+
 export default function KBDetailPage() {
   const { id } = useParams<{ id: string }>()
   const locale = useLocale()
@@ -45,9 +54,16 @@ export default function KBDetailPage() {
   const { data, isLoading, error } = useQuery({
     queryKey: ['kb', 'detail', id],
     queryFn: async (): Promise<KBDetailData> => {
-      const res = await getKnowledgeBase<KBDetailData>(id)
+      const res = await getKnowledgeBase<KBDetailPayload>(id)
       if (!res.success) throw new Error(res.error || tCommon('loadFailed'))
-      return res.data
+      const raw = res.data
+      const article = raw.article ?? raw.item ?? null
+      if (!article) throw new Error(t('notFound'))
+      return {
+        article,
+        prev: raw.prev ?? undefined,
+        next: raw.next ?? undefined,
+      }
     },
   })
 
@@ -124,6 +140,19 @@ export default function KBDetailPage() {
           </div>
         )}
       </header>
+
+      {article.coverImage && (
+        <div className="relative aspect-[16/7] w-full overflow-hidden rounded-xl bg-muted">
+          <Image
+            src={article.coverImage}
+            alt={article.title}
+            fill
+            sizes="(max-width: 1152px) 100vw, 1152px"
+            className="object-cover"
+            priority
+          />
+        </div>
+      )}
 
       <div className="flex flex-col gap-8 min-[1024px]:flex-row">
         <article className="min-w-0 flex-1">

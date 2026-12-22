@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 
 import { Button, Card, Input } from '@ihui/ui-react'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 import type { TFunction } from '@ihui/types'
 
 import { fetchAiWorld, fetchAiWorldItems } from '../../app/(main)/news/ai-world/helpers'
@@ -156,21 +157,21 @@ function EntryCard({
   onOpen?: (item: AiWorldEntry) => void
 }) {
   const [coverError, setCoverError] = useState(false)
-  useEffect(() => setCoverError(false), [item.coverImage])
+  const coverSrc = resolveAiWorldCover(item.coverImage, item.kind, item.id)
+  useEffect(() => setCoverError(false), [coverSrc])
   const stars = formatCompact(item.stars)
-  const cover =
-    item.coverImage && !coverError ? (
-      <div className="relative h-36 w-full overflow-hidden rounded-lg bg-muted">
-        <Image
-          src={item.coverImage}
-          alt=""
-          fill
-          unoptimized
-          className="object-cover"
-          onError={() => setCoverError(true)}
-        />
-      </div>
-    ) : null
+  const cover = coverError ? null : (
+    <div className="relative h-36 w-full overflow-hidden rounded-lg bg-muted">
+      <Image
+        src={coverSrc}
+        alt=""
+        fill
+        unoptimized
+        className="object-cover"
+        onError={() => setCoverError(true)}
+      />
+    </div>
+  )
 
   const body = (
     <Card className="h-full p-4 transition hover:bg-muted/40">

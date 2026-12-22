@@ -22,6 +22,7 @@ import { Button, Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { formatDateTimeYmdHm } from '@ihui/shared/utils/date-utils'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 import { formatNumber } from '@/lib/format'
 
 interface AiWorldItemRaw {
@@ -39,6 +40,7 @@ interface AiWorldItemRaw {
 
 interface RelatedItem {
   id: string
+  kind?: string | null
   title: string
   summary?: string | null
   coverImage?: string | null
@@ -108,6 +110,7 @@ export default function AiWorldDetailPage() {
     [world?.metadata],
   )
   const isNews = world?.kind === 'news'
+  const isWideCover = isNews || world?.kind === 'paper'
   const metadataCategory = isNews ? asText(metadata.newsCategory) : asText(metadata.category)
 
   const relatedQ = useQuery({
@@ -134,7 +137,7 @@ export default function AiWorldDetailPage() {
       title: world.title,
       summary: world.summary ?? null,
       content: world.content ?? null,
-      coverImage: world.coverImage ?? null,
+      coverImage: resolveAiWorldCover(world.coverImage, world.kind, world.id),
       categoryName: cat?.name ?? (asText(metadata.category) || null),
       officialUrl: asText(metadata.officialUrl) || null,
       source: asText(metadata.source) || null,
@@ -218,7 +221,18 @@ export default function AiWorldDetailPage() {
 
       <Card>
         <CardContent className="space-y-5 p-4 min-[640px]:p-6">
-          {data.coverImage ? (
+          {isWideCover ? (
+            <div className="relative aspect-[16/9] w-full overflow-hidden rounded-xl bg-muted">
+              <Image
+                src={data.coverImage}
+                alt={data.title}
+                fill
+                sizes="(max-width: 768px) 100vw, 720px"
+                unoptimized
+                className="object-cover"
+              />
+            </div>
+          ) : data.coverImage ? (
             <div className="flex h-40 items-center justify-center rounded-xl bg-muted/40 p-4">
               <Image
                 src={data.coverImage}
@@ -383,36 +397,39 @@ export default function AiWorldDetailPage() {
             <section className="space-y-3">
               <h3 className="text-title font-semibold">{isNews ? '相关情报' : '同类推荐'}</h3>
               <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-4">
-                {related.map((item) => (
-                  <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
-                    <Card className="h-full transition-colors hover:bg-accent/40">
-                      <CardContent className="space-y-2 p-4">
-                        <div className="flex h-12 items-center justify-center rounded-md bg-muted/40 p-1">
-                          {item.coverImage ? (
+                {related.map((item) => {
+                  const relatedCover = resolveAiWorldCover(item.coverImage, item.kind, item.id)
+                  return (
+                    <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
+                      <Card className="h-full transition-colors hover:bg-accent/40">
+                        <CardContent className="space-y-2 p-4">
+                          <div className="flex h-16 items-center justify-center overflow-hidden rounded-md bg-muted/40">
                             <Image
-                              src={item.coverImage}
+                              src={relatedCover}
                               alt={item.title}
-                              width={36}
-                              height={36}
+                              width={64}
+                              height={64}
                               unoptimized
-                              className="h-9 w-9 object-contain"
+                              className={
+                                item.coverImage
+                                  ? 'h-12 w-12 object-contain'
+                                  : 'h-full w-full object-cover'
+                              }
                             />
-                          ) : (
-                            <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-                          )}
-                        </div>
-                        <span className="line-clamp-2 text-body font-medium group-hover:text-primary">
-                          {item.title}
-                        </span>
-                        {item.summary ? (
-                          <p className="line-clamp-2 text-label text-muted-foreground">
-                            {item.summary}
-                          </p>
-                        ) : null}
-                      </CardContent>
-                    </Card>
-                  </Link>
-                ))}
+                          </div>
+                          <span className="line-clamp-2 text-body font-medium group-hover:text-primary">
+                            {item.title}
+                          </span>
+                          {item.summary ? (
+                            <p className="line-clamp-2 text-label text-muted-foreground">
+                              {item.summary}
+                            </p>
+                          ) : null}
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  )
+                })}
               </div>
             </section>
           ) : null}

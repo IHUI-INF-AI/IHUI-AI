@@ -25,6 +25,7 @@ import {
 } from '@ihui/api-client'
 import type { AiWorldCategoryRow, AiWorldDetailItem } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 import {
   AiWorldDetailScreen as SharedAiWorldDetailScreen,
   type AiWorldDetailData,
@@ -138,10 +139,11 @@ export function AiWorldDetailScreen() {
       : []
     return {
       id: world.id,
+      kind: world.kind ?? null,
       title: world.title,
       summary: world.summary ?? null,
       content: world.content,
-      coverImage: toAbsoluteAssetUrl(world.coverImage),
+      coverImage: toAbsoluteAssetUrl(resolveAiWorldCover(world.coverImage, world.kind, world.id)),
       categoryName: world.categoryId
         ? (categories.find((c) => c.id === world.categoryId)?.name ?? null)
         : null,

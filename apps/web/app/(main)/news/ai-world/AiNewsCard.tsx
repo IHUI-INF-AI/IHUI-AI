@@ -13,6 +13,7 @@ import { NewsFavoriteButton } from '@/components/news/NewsFavoriteButton'
 import type { AiWorldItem } from './types'
 import { cn } from '@/lib/utils'
 import { asTrimmedString as asText } from '@ihui/shared/utils/trim-string'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 import { createDateFormatter } from '@/lib/date-format'
 
 const SOURCE_TONES = [
@@ -98,7 +99,7 @@ export function AiNewsCard({
   const timeText = timeAgoText(item.publishedAt ?? item.fetchedAt, t as FeedTranslate, locale)
   const zhColon = locale.startsWith('zh')
   const detailHref = `/news/ai-world/${encodeURIComponent(item.id)}`
-  const hasCover = Boolean(item.coverImage)
+  const cover = resolveAiWorldCover(item.coverImage, item.kind, item.id)
 
   return (
     <article
@@ -241,28 +242,26 @@ export function AiNewsCard({
           )}
         </div>
 
-        {hasCover && (
-          <Link
-            href={detailHref}
-            onClick={() => onOpen?.(item.id)}
-            className={cn(
-              'relative aspect-[16/10] shrink-0 overflow-hidden rounded-xl bg-muted',
-              compact ? 'w-[84px]' : 'w-full sm:w-[176px] lg:w-[196px]',
-            )}
-            tabIndex={-1}
-            aria-hidden
-          >
-            <NewsCoverImage
-              fill
-              src={item.coverImage ?? ''}
-              alt={item.title}
-              sizes="(max-width: 640px) 100vw, 196px"
-              priority={priority}
-              loading={priority ? 'eager' : 'lazy'}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-          </Link>
-        )}
+        <Link
+          href={detailHref}
+          onClick={() => onOpen?.(item.id)}
+          className={cn(
+            'relative aspect-[16/10] shrink-0 overflow-hidden rounded-xl bg-muted',
+            compact ? 'w-[84px]' : 'w-full sm:w-[176px] lg:w-[196px]',
+          )}
+          tabIndex={-1}
+          aria-hidden
+        >
+          <NewsCoverImage
+            fill
+            src={cover}
+            alt={item.title}
+            sizes="(max-width: 640px) 100vw, 196px"
+            priority={priority}
+            loading={priority ? 'eager' : 'lazy'}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </Link>
       </div>
     </article>
   )

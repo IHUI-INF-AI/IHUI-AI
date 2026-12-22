@@ -20,9 +20,11 @@ import { Button, Card, CardContent, Input, ShareGlyph } from '@ihui/ui-react'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { SITE_ORIGIN } from '@/lib/site-origin'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 
 interface AiWorldItem {
   id: string
+  kind?: string | null
   title: string
   content: string | null
   coverImage: string | null
@@ -118,15 +120,15 @@ export default function AiWorldSharePage() {
       </div>
 
       <Card className="overflow-hidden">
-        {world.coverImage ? (
-          <div className="relative h-40 w-full">
-            <Image src={world.coverImage} alt={world.title} fill className="object-cover" />
-          </div>
-        ) : (
-          <div className="flex h-40 items-center justify-center bg-muted">
-            <Sparkles className="h-10 w-10 text-muted-foreground/40" />
-          </div>
-        )}
+        <div className="relative h-40 w-full">
+          <Image
+            src={resolveAiWorldCover(world.coverImage, world.kind, world.id)}
+            alt={world.title}
+            fill
+            unoptimized
+            className="object-cover"
+          />
+        </div>
         <CardContent className="min-[640px]:p-3 space-y-3 p-3">
           <h2 className="text-lg font-bold tracking-tight">{world.title}</h2>
           <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">

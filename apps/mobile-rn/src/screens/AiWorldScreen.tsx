@@ -23,6 +23,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { usePaginatedList } from '@ihui/shared/hooks/use-paginated-list'
+import { resolveAiWorldCover } from '@ihui/shared/constants'
 import { useTheme } from '../context/ThemeContext'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -94,7 +95,7 @@ function toEntry(e: AiWorldEntryDto): AiWorldEntry {
     kind: e.kind,
     title: e.title,
     summary: e.summary,
-    coverImage: toAbsoluteAssetUrl(e.coverImage),
+    coverImage: toAbsoluteAssetUrl(resolveAiWorldCover(e.coverImage, e.kind, e.id)),
     source: e.source,
     viewCount: e.viewCount,
     region: metadata.region === 'cn' ? 'cn' : metadata.region === 'global' ? 'global' : null,

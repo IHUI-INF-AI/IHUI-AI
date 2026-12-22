@@ -3889,6 +3889,13 @@
       "when": 1797944401000,
       "tag": "20261222210000_pricing_integrity_fixes",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 558,
+      "when": 1797948000000,
+      "tag": "20261222230000_backfill_content_cover_images",
+      "breakpoints": true
     }
   ]
 }

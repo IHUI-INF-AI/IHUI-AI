@@ -14,6 +14,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Route = RouteProp<RootStackParamList, 'KnowledgeEntryReading'>
@@ -21,14 +22,14 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
  * 后端 `GET /api/knowledge-base/:id` 的两种回包形态(见下)共用的裸行形状:
- * 字段名对齐 `knowledge_base` 表列(coverImage/categoryId/authorId/isPublished/status
- * 本屏不渲染,故不声明),`article` / `item` 两条通道都能套。
+ * 字段名对齐 `knowledge_base` 表列,`article` / `item` 两条通道都能套。
  */
 interface KbRawEntry {
   id?: string | number
   title?: string
   summary?: string | null
   content?: string | null
+  coverImage?: string | null
   categoryName?: string | null
   authorName?: string | null
   tags?: string[] | null
@@ -57,6 +58,7 @@ function toArticle(raw: KbRawEntry): KnowledgeEntryArticle {
     title: raw.title ?? '',
     summary: raw.summary ?? null,
     content: raw.content ?? '',
+    coverImage: resolveWebAssetUrl(raw.coverImage) ?? null,
     // 后端只回 categoryId / authorId,没有名字列 ⇒ 没有就是 null,不拿 id 冒充名称
     categoryName: raw.categoryName ?? null,
     authorName: raw.authorName ?? null,

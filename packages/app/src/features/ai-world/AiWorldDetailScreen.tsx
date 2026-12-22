@@ -19,6 +19,8 @@ import { ICON_SIZES } from '@ihui/design-tokens'
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
   id: string
+  /** 条目类型；资讯/论文用宽幅封面，工具/应用用 Logo 容器 */
+  kind?: string | null
   title: string
   summary?: string | null
   content: string | null
@@ -136,7 +138,13 @@ export function AiWorldDetailScreen({
     >
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.card}>
-          {world.coverImage ? (
+          {world.kind === 'news' || world.kind === 'paper' ? (
+            <AiWorldBrandImage
+              uri={world.coverImage ?? ''}
+              style={styles.coverHeroImage}
+              resizeMode="cover"
+            />
+          ) : world.coverImage ? (
             <View style={styles.coverStage}>
               <AiWorldBrandImage
                 uri={world.coverImage}

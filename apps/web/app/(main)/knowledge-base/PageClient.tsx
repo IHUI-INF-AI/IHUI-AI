@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useDebouncedSearch } from '@/hooks/use-debounce'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -28,6 +29,7 @@ interface KBArticle {
   id: string
   title: string
   summary?: string | null
+  coverImage?: string | null
   categoryName?: string | null
   authorName?: string | null
   viewCount: number
@@ -179,23 +181,40 @@ export default function KnowledgeBasePageClient() {
               {items.map((item) => (
                 <Link key={item.id} href={`/knowledge-base/${item.id}`} className="block">
                   <Card className="transition-colors hover:bg-accent/50">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">{item.title}</CardTitle>
-                      {item.summary && (
-                        <CardDescription className="line-clamp-2">{item.summary}</CardDescription>
+                    <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                      {item.coverImage && (
+                        <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg bg-muted sm:h-24 sm:w-40">
+                          <Image
+                            src={item.coverImage}
+                            alt={item.title}
+                            fill
+                            sizes="(max-width: 640px) 100vw, 160px"
+                            className="object-cover"
+                          />
+                        </div>
                       )}
-                    </CardHeader>
-                    <CardFooter className="justify-between text-label text-muted-foreground">
-                      <div className="flex items-center gap-3">
-                        {item.categoryName && (
-                          <span className="rounded bg-muted px-1.5 py-0.5">
-                            {item.categoryName}
-                          </span>
-                        )}
-                        {item.authorName && <span>{item.authorName}</span>}
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <CardHeader className="p-0">
+                          <CardTitle className="text-base">{item.title}</CardTitle>
+                          {item.summary && (
+                            <CardDescription className="line-clamp-2">
+                              {item.summary}
+                            </CardDescription>
+                          )}
+                        </CardHeader>
+                        <CardFooter className="justify-between p-0 text-label text-muted-foreground">
+                          <div className="flex items-center gap-3">
+                            {item.categoryName && (
+                              <span className="rounded bg-muted px-1.5 py-0.5">
+                                {item.categoryName}
+                              </span>
+                            )}
+                            {item.authorName && <span>{item.authorName}</span>}
+                          </div>
+                          <span>{formatWithDateFormatter(item.updatedAt, dateFmt)}</span>
+                        </CardFooter>
                       </div>
-                      <span>{formatWithDateFormatter(item.updatedAt, dateFmt)}</span>
-                    </CardFooter>
+                    </div>
                   </Card>
                 </Link>
               ))}

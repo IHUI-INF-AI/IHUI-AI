@@ -32,6 +32,8 @@ export interface KnowledgeEntryArticle {
   summary?: string | null
   /** Markdown 正文原文 —— RN 无 markdown 组件,原样 <Text> 渲染 */
   content: string
+  /** 文章封面（站内相对路径或外链；为空不渲染封面） */
+  coverImage?: string | null
   /** 分类名(后端只给 categoryId,wrapper 需自行解析;解析不到传 null) */
   categoryName?: string | null
   /** 作者昵称(后端只给 authorId;解析不到传 null) */

@@ -15,6 +15,8 @@ export * from './external-urls'
 export * from './default-avatar'
 // 圈子封面兜底唯一源（2026-12-22：社区广场/圈子广场/RN 同读，空封面回落站内默认图）
 export * from './circle-cover'
+// AI 世界封面兜底唯一源（2026-12-22：论文/无原图资讯按类型+id 稳定回退站内主题封面，Web/RN 同读）
+export * from './ai-world-cover'
 export * from './image-source-pool'
 export * from './sso-client-ids'
 export * from './page-size'

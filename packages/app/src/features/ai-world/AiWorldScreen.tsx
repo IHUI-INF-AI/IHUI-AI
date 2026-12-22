@@ -353,7 +353,7 @@ function EntryCard({
   const body = (
     <View style={styles.entryRow}>
       {item.coverImage ? (
-        <AiWorldBrandImage uri={item.coverImage} style={styles.entryCover} resizeMode="contain" />
+        <AiWorldBrandImage uri={item.coverImage} style={styles.entryCover} resizeMode="cover" />
       ) : (
         <View style={[styles.entryCoverFallback, styles.entryCoverBg]}>
           <Text style={styles.coverFallbackText}>{t('aiWorld.kindLabel')}</Text>

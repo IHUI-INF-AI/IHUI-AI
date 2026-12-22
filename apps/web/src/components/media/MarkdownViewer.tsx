@@ -7,7 +7,7 @@
 import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useTheme } from 'next-themes'
-import type * as RemarkGfm from 'remark-gfm'
+import remarkGfm from 'remark-gfm'
 import SyntaxHighlighter from '@/components/media/SyntaxHighlighter'
 import { isMermaidLanguage } from '@/lib/markdown-mermaid-code'
 import { cn } from '@/lib/utils'
@@ -30,7 +30,6 @@ interface MarkdownViewerProps {
 }
 
 export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
-  const [remarkGfm, setRemarkGfm] = React.useState<typeof RemarkGfm.default | null>(null)
   // P2 中期增强:同时加载 dark/light 两份主题,运行时按当前主题切换
   const [styles, setStyles] = React.useState<{
     oneDark: Record<string, React.CSSProperties>
@@ -40,12 +39,8 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
 
   React.useEffect(() => {
     let active = true
-    Promise.all([
-      import('remark-gfm'),
-      import('react-syntax-highlighter/dist/esm/styles/prism'),
-    ]).then(([gfm, prismStyles]) => {
+    import('react-syntax-highlighter/dist/esm/styles/prism').then((prismStyles) => {
       if (!active) return
-      setRemarkGfm(gfm.default)
       setStyles({
         oneDark: prismStyles.oneDark as Record<string, React.CSSProperties>,
         oneLight: prismStyles.oneLight as Record<string, React.CSSProperties>,
@@ -62,7 +57,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
   return (
     <div className={cn('prose prose-sm max-w-none dark:prose-invert', className)}>
       <ReactMarkdown
-        remarkPlugins={remarkGfm ? [[remarkGfm, { singleTilde: false }]] : []}
+        remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
         components={{
           // §4 禁止 <hr>:Markdown 的 --- 不画线,靠段落间距分层
           hr: () => null,

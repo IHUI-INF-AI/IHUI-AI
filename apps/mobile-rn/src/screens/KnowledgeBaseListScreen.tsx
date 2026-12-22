@@ -15,6 +15,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -30,6 +31,7 @@ interface KbRawRow {
   id?: string | number
   title?: string | null
   summary?: string | null
+  coverImage?: string | null
   updatedAt?: string | null
   categoryName?: string | null
   authorName?: string | null
@@ -45,6 +47,7 @@ function toItem(raw: KbRawRow): KnowledgeBaseListItem {
     id: String(raw.id ?? ''),
     title: raw.title ?? '',
     summary: raw.summary ?? null,
+    coverImage: resolveWebAssetUrl(raw.coverImage) ?? null,
     categoryName: raw.categoryName ?? null,
     authorName: raw.authorName ?? null,
     updatedAt: raw.updatedAt ?? null,
