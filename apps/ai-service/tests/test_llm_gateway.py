@@ -3182,3 +3182,104 @@ def test_resolve_provider_handles_bare_agnes_model_ids(monkeypatch):
     assert api_key == "sk-agnes-test"
     assert api_base == "https://apihub.agnes-ai.com/v1"
     assert litellm_model == "openai/agnes-3.0-flash"
+
+async def test_complete_relay_error_body_is_error_not_reply(clean_fallback_router, monkeypatch):
+    """网关把号池失败写成 [error] 正文时，complete 必须返回 error 而不是正常回复。"""
+    from app.core.config import settings
+
+    monkeypatch.setattr(
+        settings,
+        "llm_providers",
+        json.dumps({"agnes": {"api_key": "sk-test-agnes", "api_base": "https://apihub.agnes-ai.com/v1"}}),
+    )
+
+    class FakeMessage:
+        content = "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)"
+
+    class FakeChoice:
+        message = FakeMessage()
+        finish_reason = "stop"
+
+    class FakeResponse:
+        usage = None
+        choices = [FakeChoice()]
+        model = "gpt-4o"
+
+    import sys
+    from types import ModuleType
+
+    fake_litellm = ModuleType("litellm")
+    fake_litellm.acompletion = lambda **kwargs: _async_value(FakeResponse())
+    monkeypatch.setitem(sys.modules, "litellm", fake_litellm)
+
+    result = await LLMGateway().complete(
+        [{"role": "user", "content": "hi"}],
+        model="agnes/gpt-4o",
+        _skip_fallback=True,
+    )
+    assert result.get("error") is True
+    assert result.get("content") in ("", None)
+    assert "上游网关返回错误正文" in str(result.get("error_message") or "")
+    assert "未配置上游渠道" in str(result.get("error_message") or "")
+
+
+async def test_astream_relay_error_body_is_not_emitted_as_chunk(
+    clean_fallback_router, monkeypatch
+):
+    """流式网关错误正文（含首块半个前缀）不能吐给前端，要收口成 error 事件。"""
+    from app.core.config import settings
+
+    monkeypatch.setattr(
+        settings,
+        "llm_providers",
+        json.dumps({"agnes": {"api_key": "sk-test-agnes", "api_base": "https://apihub.agnes-ai.com/v1"}}),
+    )
+
+    class FakeDelta:
+        def __init__(self, content):
+            self.content = content
+            self.reasoning_content = None
+
+    class FakeStreamChoice:
+        def __init__(self, content):
+            self.delta = FakeDelta(content)
+
+    class FakeStreamChunk:
+        def __init__(self, content):
+            self.choices = [FakeStreamChoice(content)]
+            self.model = "gpt-4o"
+
+    import sys
+    from types import ModuleType
+
+    fake_litellm = ModuleType("litellm")
+
+    async def fake_acompletion(**kwargs):
+        async def _gen():
+            yield FakeStreamChunk("[err")
+            yield FakeStreamChunk("or] admin 账号池 未配置上游渠道")
+            yield FakeStreamChunk("(该模型没有可用账号/渠道)")
+
+        return _gen()
+
+    fake_litellm.acompletion = fake_acompletion
+    fake_litellm.token_counter = lambda **kwargs: 10
+    monkeypatch.setitem(sys.modules, "litellm", fake_litellm)
+
+    events = [
+        e
+        async for e in LLMGateway().astream(
+            [{"role": "user", "content": "hi"}], model="agnes/gpt-4o"
+        )
+    ]
+    assert [e for e in events if e["type"] == "chunk"] == []
+    error_events = [e for e in events if e["type"] == "error"]
+    assert len(error_events) == 1
+    assert "上游网关返回错误正文" in error_events[0]["message"]
+    assert "未配置上游渠道" in error_events[0]["message"]
+    assert [e for e in events if e["type"] == "done"] == []
+
+
+async def _async_value(value):
+    """测试辅助：把同步构造的假响应包成 await 结果。"""
+    return value

@@ -34,6 +34,11 @@ from datetime import UTC, datetime
 from typing import Any
 
 from ..core.llm_gateway import llm_gateway
+from ..core.relay_errors import (
+    could_be_relay_error_prefix,
+    is_relay_error_body,
+    relay_error_message,
+)
 from .mcp_server import mcp_server
 from .memory import memory_store
 from .stage_telemetry import StageRecord, StageRecorder
@@ -1293,9 +1298,28 @@ def _extract_tool_error(result: Any) -> tuple[str, str]:
 
 def _reply_is_empty(result: dict[str, Any]) -> bool:
     """既没有正文也没有工具调用 ⇒ 空回包，显式通道可切 auto 再试。"""
-    if str(result.get("content") or "").strip():
+    content = str(result.get("content") or "").strip()
+    if is_relay_error_body(content):
+        return True
+    if content:
         return False
     return not (result.get("tool_calls") or [])
+
+
+def _result_unusable_reason(
+    result: dict[str, Any], *, needs_tools: bool = False
+) -> str:
+    """模型回包不可用原因；空串表示可用（错误正文/空回包/工具降级同源判据）。"""
+    if result.get("error"):
+        return str(result.get("error_message") or "调用失败")
+    content = str(result.get("content") or "").strip()
+    if is_relay_error_body(content):
+        return f"上游网关返回错误正文: {relay_error_message(content)[:300]}"
+    if _reply_is_empty(result):
+        return "工具降级" if needs_tools and result.get("tool_degraded") else "空回包"
+    if needs_tools and result.get("tool_degraded"):
+        return "工具降级"
+    return ""
 
 
 _TRANSIENT_MODEL_FAILURE_MARKERS = (
@@ -1812,11 +1836,20 @@ async def _stream_round(
 
     async def _consume(route_model: str | None) -> dict[str, Any]:
         parts: list[str] = []
+        pending_prefix = ""
+        emitted_to_stream = False
         tool_calls: list[dict[str, Any]] = []
         used_model: str | None = None
         stub = False
         tool_degraded = False
         error_message: str | None = None
+
+        async def _emit_text(text: str) -> None:
+            try:
+                await on_token(text)
+            except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
+                logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+
         try:
             async for ev in llm_gateway.astream(
                 messages, model=route_model, **call_kwargs
@@ -1826,13 +1859,26 @@ async def _stream_round(
                 kind = ev.get("type")
                 if kind == "chunk":
                     text = str(ev.get("content") or "")
-                    if not text:
+                    if not text or error_message is not None:
                         continue
                     parts.append(text)
-                    try:
-                        await on_token(text)
-                    except Exception:  # noqa: BLE001 - 推送失败不影响聚合,最终文本仍要落库
-                        logger.debug("on_token 回调异常(已忽略)", exc_info=True)
+                    joined = "".join(parts)
+                    if is_relay_error_body(joined):
+                        error_message = (
+                            "上游网关返回错误正文: "
+                            + relay_error_message(joined)[:300]
+                        )
+                        parts = []
+                        pending_prefix = ""
+                        continue
+                    if not emitted_to_stream:
+                        pending_prefix += text
+                        if not could_be_relay_error_prefix(pending_prefix):
+                            await _emit_text(pending_prefix)
+                            pending_prefix = ""
+                            emitted_to_stream = True
+                    else:
+                        await _emit_text(text)
                 elif kind == "tool_calls":
                     tool_calls.extend(ev.get("tool_calls") or [])
                 elif kind == "done":
@@ -1843,6 +1889,8 @@ async def _stream_round(
                     error_message = str(ev.get("message") or "未知错误")
         except Exception as exc:  # noqa: BLE001 -- 流中断与 error 事件同走 auto 兜底
             error_message = f"{type(exc).__name__}: {exc}"
+        if error_message is None and pending_prefix:
+            await _emit_text(pending_prefix)
         result: dict[str, Any] = {
             "content": "".join(parts),
             "tool_calls": tool_calls,
@@ -1895,8 +1943,8 @@ async def _stream_round(
             return result
         mark_master_model_unhealthy(model)
         primary_error = str(
-            result.get("error_message")
-            or ("工具降级" if result.get("tool_degraded") else "空回包")
+            _result_unusable_reason(result, needs_tools=needs_tools)
+            or "主模型与降级候选均失败"
         )
         last_result = result
         emitted = str(result.get("content") or "")
@@ -1958,10 +2006,13 @@ async def _stream_round(
             if not usable:
                 mark_master_model_unhealthy(candidate)
                 last_result = dict(alt)
+                if is_relay_error_body(str(last_result.get("content") or "")):
+                    last_result["content"] = ""
                 if not last_result.get("error"):
                     last_result["error"] = True
                     last_result["error_message"] = (
-                        "工具降级" if alt.get("tool_degraded") else "空回包"
+                        _result_unusable_reason(alt, needs_tools=needs_tools)
+                        or ("工具降级" if alt.get("tool_degraded") else "空回包")
                     )
                 logger.warning(
                     "对话流式降级候选 %s 不可用: %s",
@@ -2272,9 +2323,7 @@ class ConversationService:
                     mark_master_model_healthy(m)
 
             def _unusable(payload: dict[str, Any]) -> bool:
-                if payload.get("error") or _reply_is_empty(payload):
-                    return True
-                return bool(chain_enabled and needs_tools and payload.get("tool_degraded"))
+                return bool(_result_unusable_reason(payload, needs_tools=needs_tools))
 
             async def _call_auto() -> dict[str, Any]:
                 last: dict[str, Any] = {}
@@ -2291,13 +2340,16 @@ class ConversationService:
                             "error_message": f"{type(exc).__name__}: {exc}",
                         }
                         continue
-                    if not last.get("error") and not _reply_is_empty(last):
+                    reason = _result_unusable_reason(last, needs_tools=needs_tools)
+                    if not reason:
                         return last
+                    if is_relay_error_body(str(last.get("content") or "")):
+                        last = {**last, "content": ""}
                     if not last.get("error"):
                         last = {
                             **last,
                             "error": True,
-                            "error_message": "模型返回空回包",
+                            "error_message": reason or "模型返回空回包",
                         }
                 return last
 
@@ -2358,11 +2410,24 @@ class ConversationService:
                         logger.info("对话主模型降级成功: %s", candidate)
                         return fb
                     _mark_unhealthy(candidate)
-                    last = fb if fb.get("error") else {
-                        **fb,
-                        "error": True,
-                        "error_message": "模型返回空回包或工具降级",
-                    }
+                    if fb.get("error"):
+                        last = fb
+                        if is_relay_error_body(str(last.get("content") or "")):
+                            last = {**last, "content": ""}
+                    else:
+                        last = {
+                            **fb,
+                            **(
+                                {"content": ""}
+                                if is_relay_error_body(str(fb.get("content") or ""))
+                                else {}
+                            ),
+                            "error": True,
+                            "error_message": _result_unusable_reason(
+                                fb, needs_tools=needs_tools
+                            )
+                            or "模型返回空回包或工具降级",
+                        }
                 if not last:
                     last = {"error": True, "error_message": "主模型与降级候选均失败"}
                 return last

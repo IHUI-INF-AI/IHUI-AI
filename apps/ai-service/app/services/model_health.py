@@ -54,6 +54,7 @@ from typing import Any
 
 import httpx
 
+from ..core.relay_errors import is_relay_error_body
 from .free_provider_registry import ProviderCategory, free_provider_registry
 from .model_availability import (
     _ZERO_COST_CODES,
@@ -789,14 +790,8 @@ def _build_context_probe_text(tokens: int) -> tuple[str, str]:
     return text, code
 
 
-def _is_relay_error_body(text: str) -> bool:
-    """判断这段"回复"其实是 relay/网关塞进来的错误帧,而不是模型的真回复。
-
-    relay 在上游号池失败时会写一帧 `content: "[error] WorkBuddy ..."`,
-    探测如果只按"回复里没有验证码"判,会把**没接通**误判成**不支持长上下文**。
-    """
-    head = (text or "").strip()[:24].lower()
-    return head.startswith("[error]") or head.startswith("[错误]")
+# 兼容旧引用名：判据单源已挪到 `app.core.relay_errors`。
+_is_relay_error_body = is_relay_error_body
 
 
 def _context_error_is_model_level(text: str) -> bool:

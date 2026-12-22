@@ -950,6 +950,8 @@ _MASTER_FAILURE_PREFIXES = (
     _LLM_FAILURE_PREFIX,
     "[LLM 摘要失败]",
     "[对话编排失败]",
+    "[error]",
+    "[错误]",
 )
 
 # 总管会话 ID 前缀(2026-12-04 立,与 /chat/sessions 同源)。
@@ -991,7 +993,18 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
         return data
     raw = text[len(_matched_prefix):].strip()
     low = raw.lower()
-    if "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
+    if (
+        "未配置上游渠道" in raw
+        or "没有可用账号" in raw
+        or "no channel configured" in low
+        or "no channel candidate succeeded" in low
+    ):
+        kind = "no_channel"
+        tip = (
+            "当前模型的上游渠道暂时没接通，后台会自动切换备用模型；"
+            "如果连续出现，请管理员检查账号池渠道配置。"
+        )
+    elif "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
         kind = "rate_limit"
         tip = "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次；后台会自动尝试其它可用模型。"
     elif "timeout" in low or "timed out" in low or "超时" in raw:

@@ -60,6 +60,11 @@ from .provider_caps import (
     get_provider_cap,
 )
 from .provider_slots import provider_slot
+from .relay_errors import (
+    could_be_relay_error_prefix,
+    is_relay_error_body,
+    relay_error_message,
+)
 from .tool_capability import (
     detect_pseudo_tool_trace,
     is_empirically_tool_capable,
@@ -4039,6 +4044,12 @@ class LLMGateway:
                             f"{str(native_result.get('message') or native_result.get('error'))[:300]}",
                             502,
                         )
+                    if is_relay_error_body(str(native_result.get("content") or "")):
+                        raise ProviderError(
+                            "上游网关返回错误正文: "
+                            + relay_error_message(str(native_result.get("content") or ""))[:300],
+                            502,
+                        )
                     # 观测收口(2026-10-18):原生适配器路径此前直接 return、零埋点——
                     # 调用次数/token/延迟/成本全不入 ihui_llm_*,与 LiteLLM 路径双标。
                     # 成本用 _estimate_cost_usd 第二档估算(与 LiteLLM 路径同口径),
@@ -4201,6 +4212,13 @@ class LLMGateway:
             # 降级策略:content 为空且 reasoning 存在时,用 reasoning 兜底 content。
             if not (result.get("content") or "").strip() and reasoning:
                 result["content"] = reasoning
+            # 网关/号池把失败原因写成普通正文（`[error] ...`）时，不能当成功回复
+            # 返回并记 healthy；抛出后走统一失败分支/降级链，由调用方逐级换模型。
+            if is_relay_error_body(str(result.get("content") or "")):
+                raise RuntimeError(
+                    "上游网关返回错误正文: "
+                    + relay_error_message(str(result.get("content") or ""))[:300]
+                )
             # 提取 tool_calls(OpenAI function calling 格式)
             raw_tool_calls = getattr(response.choices[0].message, "tool_calls", None)
             if raw_tool_calls:
@@ -5518,6 +5536,11 @@ class LLMGateway:
             # 在最终 chunk 的 choices[0].finish_reason 上给 length/stop/tool_calls/…),
             # 随 done 帧透传给端上判截断;缺席 = 上游没给,不造值。
             _finish_reason_seen: str | None = None
+            # 网关错误正文守卫：首块先扣住，确认不是 `[error]`/`[错误]` 再吐给
+            # 前端；确认是错误正文就清空已累计内容并按失败走降级链，避免把错误
+            # 当模型回复展示并记成功。
+            _relay_error_text = ""
+            _pending_prefix = ""
             try:
                 # D-AI-2 首 token / 中间帧独立超时(2026-11-13):此前只有 litellm 请求级
                 # cap.default_timeout(L3973)整体闸,async for chunk 循环内无帧间超时 ——
@@ -5568,7 +5591,11 @@ class LLMGateway:
                             _finish_reason_seen = str(_fr)
                         token = getattr(delta, "content", None)
                         if token:
+                            was_first = not accumulated_content
                             accumulated_content += token
+                            if is_relay_error_body(accumulated_content):
+                                _relay_error_text = accumulated_content
+                                break
                             if _ttft_seconds is None:
                                 _ttft_seconds = time.perf_counter() - _metrics_t0
                             if _stream_debug:
@@ -5583,7 +5610,16 @@ class LLMGateway:
                                 _stream_last = now
                             # 文本协议桥:正文先进缓冲,流尾解析后再交付(否则用户先看到代码块)
                             if not _text_tool_bridge:
-                                yield {"type": "chunk", "content": token}
+                                if was_first:
+                                    _pending_prefix = token
+                                elif _pending_prefix:
+                                    _pending_prefix += token
+                                if _pending_prefix:
+                                    if not could_be_relay_error_prefix(_pending_prefix):
+                                        yield {"type": "chunk", "content": _pending_prefix}
+                                        _pending_prefix = ""
+                                else:
+                                    yield {"type": "chunk", "content": token}
                         reasoning_token = getattr(delta, "reasoning_content", None)
                         if reasoning_token:
                             accumulated_reasoning += reasoning_token
@@ -5646,6 +5682,16 @@ class LLMGateway:
                             close()
                 except Exception:
                     pass  # 已关闭或关闭失败不阻塞
+            if _relay_error_text:
+                accumulated_content = ""
+                accumulated_reasoning = ""
+                raise RuntimeError(
+                    "上游网关返回错误正文: "
+                    + relay_error_message(_relay_error_text)[:300]
+                )
+            if _pending_prefix and not _text_tool_bridge:
+                yield {"type": "chunk", "content": _pending_prefix}
+                _pending_prefix = ""
             if _guard_fallback:
                 # 流式降级回退(2026-09-18 立):同一参数改非流式重试(上游非流式路径
                 # 正常),结果包装成等价事件流(content 分片/reasoning/tool_calls/
@@ -5663,6 +5709,13 @@ class LLMGateway:
                         fb_resp = await litellm.acompletion(**fb_kwargs)
                 fb_msg = fb_resp.choices[0].message
                 fb_content = getattr(fb_msg, "content", None) or ""
+                if is_relay_error_body(fb_content):
+                    accumulated_content = ""
+                    accumulated_reasoning = ""
+                    raise RuntimeError(
+                        "上游网关返回错误正文: "
+                        + relay_error_message(fb_content)[:300]
+                    )
                 _FB_CHUNK_SIZE = 64
                 for i in range(0, len(fb_content), _FB_CHUNK_SIZE):
                     seg = fb_content[i : i + _FB_CHUNK_SIZE]

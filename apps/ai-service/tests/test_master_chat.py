@@ -2705,6 +2705,22 @@ def test_usable_master_text_rejects_all_failure_prefixes(prefix: str) -> None:
     assert "模型服务当前被限流" in humanized["final_response"]
 
 
+def test_humanize_relay_error_body_explains_channel_missing() -> None:
+    """网关 [error] 正文/LLM 调用失败前缀都要能翻成人能行动的中文说明。"""
+    from app.api.v1 import master_chat as module
+
+    for text in (
+        "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)",
+        "[LLM 调用失败] 上游网关返回错误正文: admin 账号池 未配置上游渠道(该模型没有可用账号/渠道)",
+    ):
+        assert module._usable_master_text({"final_response": text}) == ""
+        humanized = module._humanize_llm_failure({"final_response": text})
+        assert humanized.get("llm_error", {}).get("humanized") is True
+        assert humanized["llm_error"]["kind"] == "no_channel"
+        assert "上游渠道暂时没接通" in humanized["final_response"]
+        assert "未配置上游渠道" not in humanized["final_response"]
+
+
 # ── 往期档案起手资料（2026-12-22 立，对标 Trae 宝全局助理）──────────────────
 
 

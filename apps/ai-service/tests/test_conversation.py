@@ -553,6 +553,93 @@ async def test_stream_round_master_fallback_chain_skips_failed_candidates(
 
 
 @pytest.mark.asyncio
+async def test_stream_round_treats_relay_error_body_as_failure_and_switches(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """网关把号池失败写成 [error] 正文时，总管必须切降级候选而不是当成功回复。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+    async def fake_astream(messages, **kwargs):
+        yield {
+            "type": "chunk",
+            "content": "[error] admin 账号池 未配置上游渠道(该模型没有可用账号/渠道,属接入缺失,不是账号欠费)",
+        }
+        yield {"type": "done", "model": "primary-pool-missing"}
+
+    complete_calls: list[str | None] = []
+
+    async def fake_complete(messages, model=None, **kwargs):
+        complete_calls.append(model)
+        return {"content": "备用模型正常答复", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "astream", fake_astream)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    tokens: list[str] = []
+
+    async def _on_token(text: str) -> None:
+        tokens.append(text)
+
+    out = await _stream_round(
+        [{"role": "user", "content": "你好"}],
+        "primary-pool-missing",
+        {"tools": [{"type": "function", "function": {"name": "agent_ops"}}]},
+        _on_token,
+        fallback_models=["fallback-good"],
+    )
+    assert complete_calls == ["fallback-good"]
+    assert out.get("error") is None
+    assert out["content"] == "备用模型正常答复"
+    assert out["_fallback_model_used"] == "fallback-good"
+    assert tokens == ["备用模型正常答复"]
+    assert tier_mod.is_master_model_cooling("primary-pool-missing")
+    assert not tier_mod.is_master_model_cooling("fallback-good")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
+async def test_stream_round_all_relay_error_bodies_return_actionable_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """主模型与候选都只回 [error] 正文时，不能把错误正文当答复，且错误原因可读。"""
+    from app.core.llm_gateway import llm_gateway
+    from app.services import master_model_tier as tier_mod
+
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+    async def fake_astream(messages, **kwargs):
+        yield {"type": "chunk", "content": "[error] admin 账号池 未配置上游渠道"}
+        yield {"type": "done", "model": "primary-pool-missing"}
+
+    async def fake_complete(messages, model=None, **kwargs):
+        return {"content": "[错误] WorkBuddy 未配置上游渠道", "model": model}
+
+    monkeypatch.setattr(llm_gateway, "astream", fake_astream)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    tokens: list[str] = []
+
+    async def _on_token(text: str) -> None:
+        tokens.append(text)
+
+    out = await _stream_round(
+        [{"role": "user", "content": "你好"}],
+        "primary-pool-missing",
+        {},
+        _on_token,
+        fallback_models=["fallback-missing"],
+    )
+    assert out.get("error") is True
+    assert out.get("content") == ""
+    assert "未配置上游渠道" in str(out.get("error_message") or "")
+    assert tokens == []
+    assert tier_mod.is_master_model_cooling("primary-pool-missing")
+    assert tier_mod.is_master_model_cooling("fallback-missing")
+    tier_mod._MODEL_COOLDOWN_UNTIL.clear()
+
+
+@pytest.mark.asyncio
 async def test_stream_round_master_fallback_switches_on_tool_degraded(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
