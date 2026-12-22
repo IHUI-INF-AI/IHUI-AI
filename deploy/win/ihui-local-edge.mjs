@@ -5625,6 +5625,38 @@ function attachServerGuards(server) {
   })
 }
 
+function listenWithRetry(server, listenOpts, label, successLog) {
+  // NSSM 重启时旧进程释放端口/IP 可能比新进程启动慢半拍，直接 listen 会抛
+  // EADDRNOTAVAIL/EADDRINUSE 让进程退出再被拉起。这里原地每 250ms 重试最多 30 秒，
+  // 避免每次重启都产生一次崩溃日志与额外数秒不可用。
+  let attempt = 0
+  let logged = false
+  const tryListen = () => {
+    attempt += 1
+    const onError = (err) => {
+      const code = err && err.code
+      if ((code === 'EADDRNOTAVAIL' || code === 'EADDRINUSE') && attempt < 120) {
+        if (attempt === 1 || attempt % 20 === 0) {
+          console.error(`IHUI edge listen retry ${label}: ${code} attempt=${attempt}`)
+        }
+        setTimeout(tryListen, 250)
+        return
+      }
+      console.error(err)
+      process.exit(1)
+    }
+    server.once('error', onError)
+    server.listen(listenOpts, () => {
+      server.removeListener('error', onError)
+      if (!logged) {
+        logged = true
+        console.log(successLog)
+      }
+    })
+  }
+  tryListen()
+}
+
 function createServer(host) {
   const tls = { ...loadTls(), minVersion: 'TLSv1.2', sessionTimeout: 86400 }
   const serverHandle = (req, res) => altSvcContext.run({ altSvc: altSvcForRequest(req, false) }, () => handle(req, res))
@@ -5650,7 +5682,12 @@ function createServer(host) {
   const listenOpts = host === '::'
     ? { port: LISTEN_PORT, host, ipv6Only: true }
     : { port: LISTEN_PORT, host }
-  server.listen(listenOpts, () => console.log(`IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
+  listenWithRetry(
+    server,
+    listenOpts,
+    `${host}:${LISTEN_PORT}`,
+    `IHUI edge listening https://${host}:${LISTEN_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`,
+  )
   return server
 }
 
@@ -5660,7 +5697,12 @@ function createInternalServer() {
   if (!(INTERNAL_HTTP_PORT > 0)) return null
   const server = http.createServer((req, res) => altSvcContext.run({ altSvc: altSvcForRequest(req, true) }, () => handle(req, res)))
   attachServerGuards(server)
-  server.listen(INTERNAL_HTTP_PORT, '127.0.0.1', () => console.log(`IHUI edge internal http://127.0.0.1:${INTERNAL_HTTP_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`))
+  listenWithRetry(
+    server,
+    { port: INTERNAL_HTTP_PORT, host: '127.0.0.1' },
+    `127.0.0.1:${INTERNAL_HTTP_PORT}`,
+    `IHUI edge internal http://127.0.0.1:${INTERNAL_HTTP_PORT} -> http://${UPSTREAM_HOST}:${UPSTREAM_PORT}`,
+  )
   return server
 }
 
