@@ -19887,7 +19887,8 @@
       "progressLine": "복습 진도: {done} / {total}"
     },
     "startLearning": "학습 시작",
-    "buyNow": "즉시 구매"
+    "buyNow": "즉시 구매",
+    "signUpFailed": "등록하지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "learnBuyConfirmPage": {
     "actualPay": "실결제",
@@ -19907,7 +19908,8 @@
     "payMethod": "결제 수단",
     "productInfo": "상품 정보",
     "title": "주문 확인",
-    "wechatPay": "위챗페이"
+    "wechatPay": "위챗페이",
+    "submitFailed": "주문을 제출하지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "learnHomeworkPage": {
     "backToCourse": "강의로 돌아가기",
@@ -19973,7 +19975,8 @@
     "ratingValue": "{rating} / 5",
     "starAriaLabel": "{n}점",
     "submit": "리뷰 제출",
-    "title": "강좌 리뷰"
+    "title": "강좌 리뷰",
+    "submitFailed": "평가를 제출하지 못했습니다. 잠시 후 다시 시도해 주세요."
   },
   "learnTopicPage": {
     "backToList": "토픽 목록으로",

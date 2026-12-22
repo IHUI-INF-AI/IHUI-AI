@@ -19853,7 +19853,8 @@
       "easeFactor": "Ease factor",
       "nextQuestion": "Next card",
       "progressLine": "Review progress: {done} / {total}"
-    }
+    },
+    "signUpFailed": "Sign-up failed. Please try again later."
   },
   "learnBuyConfirmPage": {
     "actualPay": "Actual Pay",
@@ -19873,7 +19874,8 @@
     "payMethod": "Payment Method",
     "productInfo": "Product Information",
     "title": "Confirm Order",
-    "wechatPay": "WeChat Pay"
+    "wechatPay": "WeChat Pay",
+    "submitFailed": "Failed to submit the order. Please try again later."
   },
   "learnHomeworkPage": {
     "backToCourse": "Back to Course",
@@ -19939,7 +19941,8 @@
     "ratingValue": "{rating} / 5",
     "starAriaLabel": "{n} star",
     "submit": "Submit Review",
-    "title": "Course Reviews"
+    "title": "Course Reviews",
+    "submitFailed": "Failed to submit your review. Please try again later."
   },
   "learnTopicPage": {
     "backToList": "Back to topic list",

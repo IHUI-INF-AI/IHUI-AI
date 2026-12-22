@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -14,6 +15,7 @@ import { ArrowLeft, Star, Loader2, MessageSquare } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { formatDate } from '@/lib/date-utils'
 import { AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Card, CardContent, CardHeader, CardTitle, Textarea } from '@ihui/ui-react'
 import { Avatar } from '@/components/data/Avatar'
@@ -35,14 +37,16 @@ interface RateListData {
 
 export default function CourseRatePage() {
   const t = useTranslations('learnRatePage')
+  const tc = useTranslations('common')
+  const tGate = useTranslations('chatHistory')
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
   const qc = useQueryClient()
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['learn', 'rate', id],
     queryFn: () => apiOrThrow<RateListData>(`/api/learn/${id}/rates`),
     enabled: allow,
@@ -73,6 +77,14 @@ export default function CourseRatePage() {
     submitMut.mutate()
   }
 
+  if (!ready)
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tc('loading')}
+      </div>
+    )
+
   if (!allow)
     return (
       <div className="mx-auto w-full max-w-4xl space-y-4">
@@ -83,7 +95,7 @@ export default function CourseRatePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
         </Link>
-        <AuthGatePrompt message="请先登录后查看课程评价" />
+        <AuthGatePrompt message={tGate('loginRequired')} />
       </div>
     )
 
@@ -106,7 +118,12 @@ export default function CourseRatePage() {
           <ArrowLeft className="h-4 w-4" />
           {t('backToCourse')}
         </button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('loadFailed')}</div>
+        <ErrorState
+          message={t('loadFailed')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
 
@@ -173,7 +190,7 @@ export default function CourseRatePage() {
               />
             </div>
             {submitMut.isError && (
-              <p className="text-label text-destructive">{(submitMut.error as Error)?.message}</p>
+              <p className="text-label text-destructive">{t('submitFailed')}</p>
             )}
             <Button type="submit" disabled={submitMut.isPending || !content.trim()}>
               {submitMut.isPending && <Loader2 className="h-4 w-4 animate-spin" />}

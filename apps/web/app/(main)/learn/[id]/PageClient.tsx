@@ -5,6 +5,7 @@
 'use client'
 
 import { useState } from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import Image from 'next/image'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -15,6 +16,7 @@ import { ArrowLeft, Clock, Users, PlayCircle, Play, Check, Loader2 } from 'lucid
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle, TapTarget } from '@ihui/ui-react'
 import { ProgressBar } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
 
@@ -60,7 +62,7 @@ export default function CourseDetailPage() {
   const [playError, setPlayError] = useState(false)
 
   // 章节+小节在响应顶层(lesson 体内没有 chapters 字段),videoUrl 随小节一起下发
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['learn', 'lesson', id],
     queryFn: () =>
       apiOrThrow<{ lesson: LessonDetail; chapters: Chapter[] }>(`/api/learn/lessons/${id}`),
@@ -101,7 +103,12 @@ export default function CourseDetailPage() {
           <ArrowLeft className="h-4 w-4" />
           <span>{t('detail.back')}</span>
         </button>
-        <div className="form-error-box">{(error as Error)?.message ?? t('notFound')}</div>
+        <ErrorState
+          message={error ? tc('loadFailed') : t('notFound')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={error ? () => void refetch() : undefined}
+          retryLabel={tc('retry')}
+        />
       </div>
     )
   }
@@ -153,7 +160,6 @@ export default function CourseDetailPage() {
                   alt={lesson.title}
                   fill
                   unoptimized
-                  loading="eager"
                   className="object-cover"
                 />
               </div>
@@ -289,7 +295,7 @@ export default function CourseDetailPage() {
                 </Button>
               )}
               {signUpMut.isError && (
-                <p className="text-label text-destructive">{(signUpMut.error as Error)?.message}</p>
+                <p className="text-label text-destructive">{t('signUpFailed')}</p>
               )}
             </CardContent>
           </Card>

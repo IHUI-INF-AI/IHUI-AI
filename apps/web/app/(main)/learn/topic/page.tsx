@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
@@ -22,6 +23,7 @@ import {
   TooltipTrigger,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 type TopicType = 'lesson' | 'premium'
@@ -114,10 +116,11 @@ function normalizePremiumTopic(t: PremiumTopic): UnifiedTopic {
 
 export default function LearnTopicPage() {
   const t = useTranslations('learn.topic')
+  const tc = useTranslations('common')
   const tTip = useTranslations('learnTopicPage')
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求(仅门付费专题,公开课程列表不受影响)
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const lessonQ = useQuery({
     queryKey: ['learn', 'topics', 'lesson'],
@@ -129,7 +132,7 @@ export default function LearnTopicPage() {
     enabled: allow, // 2026-09-30 登录态门
   })
 
-  const isLoading = lessonQ.isLoading || premiumQ.isLoading
+  const isLoading = !ready || lessonQ.isLoading || (allow && premiumQ.isLoading)
   const error = lessonQ.error ?? premiumQ.error
 
   const topics: UnifiedTopic[] = React.useMemo(() => {
@@ -162,7 +165,15 @@ export default function LearnTopicPage() {
           {t('loading')}
         </div>
       ) : error ? (
-        <div className="form-error-box">{(error as Error).message}</div>
+        <ErrorState
+          message={tc('loadFailed')}
+          hint={errorMessageOr(error, undefined)}
+          onRetry={() => {
+            if (lessonQ.isError) void lessonQ.refetch()
+            if (allow && premiumQ.isError) void premiumQ.refetch()
+          }}
+          retryLabel={tc('retry')}
+        />
       ) : topics.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8">
           <Layers className="h-8 w-8 text-muted-foreground" />

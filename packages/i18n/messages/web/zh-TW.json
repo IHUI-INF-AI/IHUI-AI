@@ -19868,7 +19868,8 @@
       "easeFactor": "難度因子",
       "nextQuestion": "下一題",
       "progressLine": "複習進度:{done} / {total}"
-    }
+    },
+    "signUpFailed": "報名失敗，請稍後重試"
   },
   "learnBuyConfirmPage": {
     "actualPay": "實付",
@@ -19888,7 +19889,8 @@
     "payMethod": "支付方式",
     "productInfo": "商品信息",
     "title": "確認訂單",
-    "wechatPay": "微信支付"
+    "wechatPay": "微信支付",
+    "submitFailed": "提交訂單失敗，請稍後重試"
   },
   "learnHomeworkPage": {
     "backToCourse": "返回課程",
@@ -19954,7 +19956,8 @@
     "ratingValue": "{rating} / 5",
     "starAriaLabel": "{n}星",
     "submit": "提交評價",
-    "title": "課程評價"
+    "title": "課程評價",
+    "submitFailed": "提交評價失敗，請稍後重試"
   },
   "learnTopicPage": {
     "backToList": "返回專題列表",
