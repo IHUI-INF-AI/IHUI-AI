@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { isNum, isUnset, thresholdTone } from './unknown-state'
 import { AlertTriangle, Cpu, Gauge, HardDrive, Radio, Server } from 'lucide-react'
 import { EChart } from '@/components/charts/EChart'
@@ -495,9 +496,9 @@ export function WallboardGridPrimary() {
                         {fmtStamp(e.createdAt)}
                       </span>
                     </div>
-                    <Tooltip content={e.message}>
+                    <Tooltip content={toUserFriendlyMessage(e)}>
                       <div className="mt-0.5 line-clamp-2 text-size-badge text-muted-foreground">
-                        {e.message}
+                        {toUserFriendlyMessage(e)}
                       </div>
                     </Tooltip>
                   </div>

@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { unwrapApiResult } from '@/lib/api-result'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -110,7 +111,7 @@ export default function BackendHealthPage() {
     {
       key: 'message',
       title: t('backendHealth.colMessage'),
-      render: (e) => <span className="text-muted-foreground">{e.message}</span>,
+      render: (e) => <span className="text-muted-foreground">{toUserFriendlyMessage(e)}</span>,
     },
     {
       key: 'time',

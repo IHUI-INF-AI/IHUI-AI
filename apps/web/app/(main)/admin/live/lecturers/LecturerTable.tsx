@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
@@ -104,7 +105,7 @@ export function LecturerTable({ list, isLoading, error, onEdit, onDelete, delete
       data={list}
       rowKey={(l, index) => String(l.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{error.message}</> : undefined}
+      errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
       emptyState={
         <>
           <Users className="empty-state-icon" />

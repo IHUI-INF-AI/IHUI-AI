@@ -14,6 +14,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { SaasBackBar } from '../BackBar'
 import * as React from 'react'
 import Link from 'next/link'
@@ -116,7 +117,7 @@ export default function MetricsComparisonPage() {
             <Skeleton variant="list" count={5} />
           ) : error ? (
             <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-              {error.message}
+              {toUserFriendlyMessage(error)}
             </div>
           ) : !data ? (
             <Skeleton variant="list" count={3} />

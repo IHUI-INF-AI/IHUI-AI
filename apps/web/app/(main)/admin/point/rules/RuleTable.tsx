@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Edit, ListChecks } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@ihui/ui-react'
@@ -118,7 +119,7 @@ export function RuleTable({
       data={list}
       rowKey={(rule, index) => String(rule.id ?? index)}
       loading={isLoading}
-      errorState={error ? <>{error.message}</> : undefined}
+      errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
       emptyState={
         <>
           <ListChecks className="empty-state-icon" />

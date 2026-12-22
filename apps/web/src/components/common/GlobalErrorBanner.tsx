@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useTranslations } from 'next-intl'
 import { X, AlertCircle } from 'lucide-react'
 
@@ -42,7 +43,7 @@ export function GlobalErrorBanner() {
           role="alert"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-          <span className="flex-1 break-words">{err.message}</span>
+          <span className="flex-1 break-words">{toUserFriendlyMessage(err)}</span>
           <TapTarget
             type="button"
             onClick={() => clearError(err.id)}

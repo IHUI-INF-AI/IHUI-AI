@@ -11,6 +11,7 @@
  * 本文件成为唯一事实来源；各域页面退化为一行配置，类型/表单/确认框不再各写一份。
  */
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { closeFormDialog, createRequiredFormSubmit, openFormDialog } from '@/lib/form-dialog'
 import * as React from 'react'
 import Link from 'next/link'
@@ -191,7 +192,7 @@ export function AdminCategoryTable<T extends AdminCategory>({
         data={list}
         rowKey={(cat, index) => String(cat.id ?? index)}
         loading={isLoading}
-        errorState={error ? <>{error.message}</> : undefined}
+        errorState={error ? <>{toUserFriendlyMessage(error)}</> : undefined}
         emptyState={
           <>
             <FolderTree className="empty-state-icon" />
@@ -385,7 +386,7 @@ export function AdminCategoryPage({
       qc.invalidateQueries({ queryKey: [namespace, 'categories'] })
       closeFormDialog({ pending: saveMut.isPending, setOpen, setEditing, setErr })
     },
-    onError: (e: Error) => setErr(e.message),
+    onError: (e: Error) => setErr(toUserFriendlyMessage(e)),
   })
 
   const deleteMut = useMutation({
@@ -394,7 +395,7 @@ export function AdminCategoryPage({
       toast.success(t('deleteSuccess'))
       qc.invalidateQueries({ queryKey: [namespace, 'categories'] })
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(toUserFriendlyMessage(e)),
   })
 
   function openCreate() {

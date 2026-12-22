@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { Loader2, Tag, Hash, Edit } from 'lucide-react'
 import { formatShortDateWithYear } from '@/lib/date-utils'
 import { useTranslations, useLocale } from 'next-intl'
@@ -42,7 +43,7 @@ export function TagTable({ tags, isLoading, error, onEdit, onDelete }: Props) {
     )
   }
   if (error) {
-    return <div className="py-8 text-center text-destructive">{error.message}</div>
+    return <div className="py-8 text-center text-destructive">{toUserFriendlyMessage(error)}</div>
   }
   if (tags.length === 0) {
     return (
