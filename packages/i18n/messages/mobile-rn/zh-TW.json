@@ -2705,7 +2705,8 @@
     "rotateFailed": "輪換失敗",
     "rotateSecretTitle": "金鑰已輪換",
     "copySecret": "複製",
-    "secretCopied": "金鑰已複製到剪貼簿"
+    "secretCopied": "金鑰已複製到剪貼簿",
+    "loginRequired": "請先登入後管理 API 密鑰"
   },
   "devices": {
     "title": "裝置管理",
@@ -2853,7 +2854,8 @@
     "bindTitle": "帳號綁定",
     "bindSuccess": "綁定成功",
     "bindAlready": "該第三方帳號已綁定到目前帳號",
-    "bindFailed": "綁定失敗，請稍後重試"
+    "bindFailed": "綁定失敗，請稍後重試",
+    "loginRequired": "請先登入後查看帳號綁定"
   },
   "usage": {
     "title": "用量統計",

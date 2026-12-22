@@ -12,13 +12,11 @@ import {
   type ConnectedAccountBinding,
 } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
+import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { formatLocalDateTime } from '@ihui/shared/utils/date-utils'
-import {
-  bindConnectedAccount,
-  type ConnectedBindPlatform,
-} from '../lib/connected-account-bind'
+import { bindConnectedAccount, type ConnectedBindPlatform } from '../lib/connected-account-bind'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -46,6 +44,7 @@ interface Binding {
 
 export default function ConnectedAccountsScreen() {
   const { t, locale } = useI18n()
+  const { ready, user } = useAuth()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
   const [bindings, setBindings] = useState<Binding[]>([])
@@ -54,6 +53,12 @@ export default function ConnectedAccountsScreen() {
   const [unbinding, setUnbinding] = useState<string | null>(null)
 
   const load = useCallback(async () => {
+    if (!user) {
+      setBindings([])
+      setLoadError(t('connectedAccounts.loginRequired'))
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setLoadError(null)
     try {
@@ -68,11 +73,12 @@ export default function ConnectedAccountsScreen() {
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [t, user])
 
   useEffect(() => {
+    if (!ready) return
     void load()
-  }, [load])
+  }, [ready, load])
 
   /** 共享层只认 `createdAtText`(时间格式化归平台);未知平台回落原始标识由共享层处理。 */
   const items = useMemo<ConnectedAccountBinding[]>(

@@ -231,6 +231,7 @@ function summarizeWechatPreview(
 
 export function ConversationImportPanel() {
   const t = useTranslations('conversationImport')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const router = useRouter()
 
@@ -247,8 +248,8 @@ export function ConversationImportPanel() {
   // 「用场景分析」弹窗的目标会话(null = 关闭)
   const [analysisTarget, setAnalysisTarget] = React.useState<CommittedConversation | null>(null)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门:未就绪显加载,未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   // 导入历史
   const { data: historyData, isLoading: historyLoading } = useQuery({
@@ -476,11 +477,20 @@ export function ConversationImportPanel() {
   const activeSource = IMPORT_SOURCES.find((s) => s.value === source)
   const hasConversations = (preview?.conversations.length ?? 0) > 0
 
-  // 2026-09-30 登录态门:未登录时以登录引导替换整个导入面板
+  // 登录态门:确认中先显加载,确未登录时以登录引导替换整个导入面板
+  if (!ready) {
+    return (
+      <div className="empty-state-center py-10">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <span>{tc('loading')}</span>
+      </div>
+    )
+  }
+
   if (!allow) {
     return (
       <div className="space-y-4">
-        <AuthGatePrompt message="请先登录后使用会话导入" />
+        <AuthGatePrompt message={t('loginRequired')} />
       </div>
     )
   }

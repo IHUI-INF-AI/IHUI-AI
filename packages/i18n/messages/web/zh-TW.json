@@ -14481,7 +14481,8 @@
     "title": "CLI 配置導入",
     "upload": "上傳文件",
     "uploadHint": "選擇本地配置文件(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告"
+    "warning": "警告",
+    "loginRequired": "請先登入後使用 CLI 設定匯入"
   },
   "conversationImport": {
     "commit": "導入所選",
@@ -14567,7 +14568,8 @@
     "sourceChatgpt": "ChatGPT",
     "sourceClaudeAi": "Claude AI",
     "sourceChatgptHint": "支援 .json 檔案",
-    "sourceClaudeAiHint": "支援 .json 檔案"
+    "sourceClaudeAiHint": "支援 .json 檔案",
+    "loginRequired": "請先登入後使用會話匯入"
   },
   "commandPalette": {
     "functionsGroup": "功能直達",
@@ -25383,7 +25385,9 @@
     },
     "allSettings": "全部設定",
     "icpRecordPublicSecurity": "公網安備號",
-    "icpRecordEntityTypeValue": "企業"
+    "icpRecordEntityTypeValue": "企業",
+    "connectedAccountsLoginRequired": "請先登入後查看帳號綁定",
+    "connectedAccountsLoadFailed": "載入帳號綁定失敗，請稍後重試"
   },
   "shareContentPage": {
     "aiGenerated": "智匯 AI 生成",
@@ -31499,7 +31503,32 @@
     "rotateSecretTitle": "輪換密鑰 Secret",
     "rotateSecretDesc": "輪換「{name}」的 secret 後,舊 secret 立即失效,使用舊 secret 的應用需更新。確認繼續?",
     "deleteKeyTitle": "刪除 API 密鑰",
-    "deleteKeyDesc": "確定刪除「{name}」?刪除後該密鑰立即失效,且無法恢復。"
+    "deleteKeyDesc": "確定刪除「{name}」?刪除後該密鑰立即失效,且無法恢復。",
+    "pageTitle": "API 密鑰管理",
+    "pageSubtitle": "管理您的開發者 API 密鑰，供第三方應用接入",
+    "loginRequired": "請先登入後查看 API 密鑰",
+    "createSuccess": "API 密鑰建立成功",
+    "createFailed": "建立失敗",
+    "deleteSuccess": "密鑰已刪除",
+    "deleteFailed": "刪除失敗",
+    "rotateSuccess": "密鑰已輪換，請儲存新的密鑰",
+    "rotateFailed": "輪換失敗",
+    "secretTitleCreated": "密鑰已建立",
+    "secretTitleRotated": "新密鑰已產生",
+    "createDialogTitle": "建立 API 密鑰",
+    "nameLabel": "密鑰名稱",
+    "namePlaceholder": "例如：正式環境呼叫密鑰",
+    "nameRequired": "請輸入密鑰名稱",
+    "permissionsLabel": "權限範圍",
+    "permissionsRequired": "請至少選擇一個權限",
+    "rateLimitLabel": "速率限制（次/分鐘）",
+    "secretWarning": "此密鑰僅顯示一次，請立即複製儲存，關閉後無法再次查看。妥善保管，切勿洩露給他人。",
+    "secretLabel": "密鑰內容",
+    "copy": "複製",
+    "copied": "已複製",
+    "copyFailed": "複製失敗，請手動選取文字複製",
+    "copySuccess": "密鑰已複製到剪貼簿",
+    "savedClose": "我已儲存，關閉"
   },
   "knowledgeBase": {
     "backToList": "返回列表",

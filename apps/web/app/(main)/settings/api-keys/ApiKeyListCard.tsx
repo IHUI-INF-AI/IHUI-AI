@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import { KeyRound, Loader2, Plus, RefreshCw } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useTranslations, useLocale } from 'next-intl'
 import {
   Badge,
   Button,
@@ -25,7 +25,7 @@ import { Tooltip } from '@/components/feedback'
 import { PERM_LABELS } from './PermissionSelector'
 import { IDLE_CONFIRM, type ApiKeyInfo, type ConfirmState } from './types'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
 /** 脱敏展示 key:保留首尾,中间省略。 */
 function maskKey(key: string): string {
@@ -58,9 +58,10 @@ export function ApiKeyListCard({
 }: Props) {
   const t = useTranslations()
   const tc = useTranslations('common')
+  const locale = useLocale()
   const [confirm, setConfirm] = React.useState<ConfirmState>(IDLE_CONFIRM)
 
-  const dateFmt = React.useMemo(() => createDateFormatter('zh-CN', 'yearMonthDayTime'), [])
+  const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
   const closeConfirm = () => setConfirm((s) => ({ ...s, open: false, pending: false }))
 
@@ -162,7 +163,7 @@ export function ApiKeyListCard({
                     <p className="text-label text-muted-foreground">
                       {k.lastUsedAt
                         ? t('apiKeysPage.lastUsedAt', {
-                            time: dateFmt.format(new Date(k.lastUsedAt)),
+                            time: formatWithDateFormatterOrRaw(k.lastUsedAt, dateFmt),
                           })
                         : t('apiKeysPage.lastUsedNever')}
                       <span className="mx-1.5">·</span>

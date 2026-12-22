@@ -3677,7 +3677,8 @@
     "bindOnWeb": "去網頁端綁定",
     "refresh": "重新整理",
     "retry": "重試",
-    "webBindHint": "綁定需在網頁端完成，完成後返回本頁重新整理。"
+    "webBindHint": "綁定需在網頁端完成，完成後返回本頁重新整理。",
+    "loginRequired": "請先登入後查看帳號綁定"
   },
   "context": {
     "title": "上下文引擎",
@@ -7148,7 +7149,8 @@
     "delete": "刪除",
     "usageLoading": "正在查詢用量...",
     "topEndpoints": "常用端點",
-    "noTopEndpoints": "尚無端點紀錄"
+    "noTopEndpoints": "尚無端點紀錄",
+    "loginRequired": "請先登入後管理 API 密鑰"
   },
   "artifacts": {
     "justNow": "剛剛",

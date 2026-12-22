@@ -3677,7 +3677,8 @@
     "bindOnWeb": "Bind on web",
     "refresh": "Refresh",
     "retry": "Retry",
-    "webBindHint": "Binding must be completed on the web. Come back and refresh when done."
+    "webBindHint": "Binding must be completed on the web. Come back and refresh when done.",
+    "loginRequired": "Please sign in to view linked accounts"
   },
   "context": {
     "title": "Context Engine",
@@ -7148,7 +7149,8 @@
     "delete": "Delete",
     "usageLoading": "Loading usage...",
     "topEndpoints": "Top endpoints",
-    "noTopEndpoints": "No endpoint records"
+    "noTopEndpoints": "No endpoint records",
+    "loginRequired": "Please sign in to manage API keys"
   },
   "artifacts": {
     "justNow": "Just now",

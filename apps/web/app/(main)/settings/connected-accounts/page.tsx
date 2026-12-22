@@ -7,15 +7,16 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { toast } from 'sonner'
 import { Loader2, Link2, Unlink } from 'lucide-react'
 
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@ihui/ui-react'
 import { BackButton, AuthGatePrompt } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
+import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { ConfirmDialog } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
-import { createDateFormatter } from '@/lib/date-format'
+import { createDateFormatter, formatWithDateFormatterOrRaw } from '@/lib/date-format'
 
 interface Binding {
   id: string
@@ -33,16 +34,17 @@ const PLATFORMS = [
 
 export default function ConnectedAccountsPage() {
   const t = useTranslations('settings')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
   const [confirmId, setConfirmId] = React.useState<string | null>(null)
 
   const dateFmt = React.useMemo(() => createDateFormatter(locale, 'yearMonthDayTime'), [locale])
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：未就绪显加载，确未登录显引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['settings', 'connected-accounts'],
     enabled: allow,
     queryFn: async () => {
@@ -76,8 +78,8 @@ export default function ConnectedAccountsPage() {
 
   const onConfirmUnbind = () => {
     if (!confirmId) return
-    unbindMut.mutate(confirmId)
-    setConfirmId(null)
+    // 保持确认弹层打开到请求落定，期间展示 loading 并阻止重复提交
+    unbindMut.mutate(confirmId, { onSettled: () => setConfirmId(null) })
   }
 
   const renderRow = (platform: (typeof PLATFORMS)[number]) => {
@@ -96,7 +98,8 @@ export default function ConnectedAccountsPage() {
             <p className="text-body font-medium">{platform.label}</p>
             {isBound ? (
               <p className="text-label text-muted-foreground">
-                {t('connectedAccountsBoundAt')}: {dateFmt.format(new Date(binding!.createdAt))}
+                {t('connectedAccountsBoundAt')}:{' '}
+                {formatWithDateFormatterOrRaw(binding!.createdAt, dateFmt)}
               </p>
             ) : (
               <p className="text-label text-muted-foreground">{t('connectedAccountsUnbound')}</p>
@@ -134,17 +137,28 @@ export default function ConnectedAccountsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
-          {!allow ? (
-            <AuthGatePrompt message="请先登录后查看账号绑定" />
+          {!ready ? (
+            <div className="py-10 text-center text-body text-muted-foreground">
+              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
+              {t('connectedAccountsLoading')}
+            </div>
+          ) : !allow ? (
+            <AuthGatePrompt message={t('connectedAccountsLoginRequired')} />
           ) : isLoading ? (
             <div className="py-10 text-center text-body text-muted-foreground">
               <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               {t('connectedAccountsLoading')}
             </div>
           ) : error ? (
-            <div className="py-10 text-center text-body text-destructive">
-              {(error as Error).message}
-            </div>
+            <ErrorState
+              dense
+              message={t('connectedAccountsLoadFailed')}
+              hint={(error as Error).message || undefined}
+              onRetry={() => {
+                void refetch()
+              }}
+              retryLabel={tc('retry')}
+            />
           ) : (
             PLATFORMS.map(renderRow)
           )}
@@ -168,9 +182,10 @@ export default function ConnectedAccountsPage() {
         variant="danger"
         loading={unbindMut.isPending}
         onConfirm={onConfirmUnbind}
-        onCancel={() => setConfirmId(null)}
+        onCancel={() => {
+          if (!unbindMut.isPending) setConfirmId(null)
+        }}
       />
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

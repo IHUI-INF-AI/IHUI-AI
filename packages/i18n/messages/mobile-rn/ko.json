@@ -2705,7 +2705,8 @@
     "rotateFailed": "로테이션하지 못했습니다",
     "rotateSecretTitle": "키가 로테이션되었습니다",
     "copySecret": "복사",
-    "secretCopied": "키를 클립보드에 복사했습니다"
+    "secretCopied": "키를 클립보드에 복사했습니다",
+    "loginRequired": "API 키를 관리하려면 로그인하세요"
   },
   "devices": {
     "title": "기기 관리",
@@ -2853,7 +2854,8 @@
     "bindTitle": "계정 연결",
     "bindSuccess": "연결되었습니다",
     "bindAlready": "이 서드파티 계정은 이미 현재 계정에 연결되어 있습니다",
-    "bindFailed": "연결에 실패했습니다. 잠시 후 다시 시도하세요."
+    "bindFailed": "연결에 실패했습니다. 잠시 후 다시 시도하세요.",
+    "loginRequired": "계정 연결을 보려면 로그인하세요"
   },
   "usage": {
     "title": "사용량",

@@ -2705,7 +2705,8 @@
     "rotateFailed": "ローテーションに失敗しました",
     "rotateSecretTitle": "キーをローテーションしました",
     "copySecret": "コピー",
-    "secretCopied": "キーをクリップボードにコピーしました"
+    "secretCopied": "キーをクリップボードにコピーしました",
+    "loginRequired": "API キーを管理するにはログインしてください"
   },
   "devices": {
     "title": "デバイス管理",
@@ -2853,7 +2854,8 @@
     "bindTitle": "アカウント連携",
     "bindSuccess": "連携しました",
     "bindAlready": "このサードパーティアカウントはすでに現在のアカウントに連携されています",
-    "bindFailed": "連携に失敗しました。しばらくしてから再試行してください。"
+    "bindFailed": "連携に失敗しました。しばらくしてから再試行してください。",
+    "loginRequired": "連携アカウントを表示するにはログインしてください"
   },
   "usage": {
     "title": "使用量",

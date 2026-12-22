@@ -20,6 +20,7 @@ import { NavBar } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
+import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -42,6 +43,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>
  */
 export default function ApiKeysScreen() {
   const { t } = useI18n()
+  const { ready, user } = useAuth()
   const { resolvedTheme } = useTheme()
   const navigation = useNavigation<NavigationProp>()
 
@@ -55,6 +57,12 @@ export default function ApiKeysScreen() {
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
+    if (!user) {
+      setList([])
+      setLoadError(t('apiKeys.loginRequired'))
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setLoadError(null)
     try {
@@ -67,11 +75,12 @@ export default function ApiKeysScreen() {
     } finally {
       setLoading(false)
     }
-  }, [t])
+  }, [t, user])
 
   useEffect(() => {
+    if (!ready) return
     void load()
-  }, [load])
+  }, [ready, load])
 
   const onCreate = useCallback(
     async (input: CreateApiKeyInput) => {

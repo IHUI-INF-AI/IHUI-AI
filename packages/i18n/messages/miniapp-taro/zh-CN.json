@@ -3674,7 +3674,8 @@
     "bindOnWeb": "去网页端绑定",
     "refresh": "刷新",
     "retry": "重试",
-    "webBindHint": "绑定需在网页端完成，完成后返回本页刷新。"
+    "webBindHint": "绑定需在网页端完成，完成后返回本页刷新。",
+    "loginRequired": "请先登录后查看账号绑定"
   },
   "context": {
     "title": "上下文引擎",
@@ -7148,7 +7149,8 @@
     "delete": "删除",
     "usageLoading": "正在查询用量...",
     "topEndpoints": "常用端点",
-    "noTopEndpoints": "暂无端点记录"
+    "noTopEndpoints": "暂无端点记录",
+    "loginRequired": "请先登录后管理 API 密钥"
   },
   "artifacts": {
     "justNow": "刚刚",

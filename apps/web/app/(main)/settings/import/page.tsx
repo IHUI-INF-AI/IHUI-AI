@@ -47,7 +47,7 @@ import type {
   SourceInfo,
 } from './types'
 import { cn } from '@/lib/utils'
-import { PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell } from '@/components/common'
 import { toggleSetValue } from '@ihui/shared/utils/toggle-set'
 
 const CONFLICT_STRATEGIES: ImportConflictStrategy[] = ['overwrite', 'skip', 'clone']
@@ -104,9 +104,10 @@ export default function ImportPage() {
 /** Tab 1:CLI 配置导入(原 CliImportPage 内容,逻辑未动) */
 function CliImportSection() {
   const t = useTranslations('cliImport')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   // 登录态门(与签到助手同型):未就绪/未登录不发注定 401 的挂载请求
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const [source, setSource] = React.useState<CliConfigSource | ''>('')
   const [file, setFile] = React.useState<File | null>(null)
@@ -178,6 +179,19 @@ function CliImportSection() {
     if (!source) return toast.error(t('errorNoSource'))
     if (!file) return toast.error(t('errorNoFile'))
     parseMut.mutate()
+  }
+
+  if (!ready) {
+    return (
+      <div className="empty-state-center py-10">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+        <span>{tc('loading')}</span>
+      </div>
+    )
+  }
+
+  if (!allow) {
+    return <AuthGatePrompt message={t('loginRequired')} />
   }
 
   return (

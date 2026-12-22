@@ -6,7 +6,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
+import { toast } from '@/components/common/Toaster'
 import {
   Button,
   Dialog,
@@ -30,6 +30,7 @@ interface Props {
 }
 
 export function CreateKeyDialog({ open, form, isPending, onFormChange, onClose, onSubmit }: Props) {
+  const t = useTranslations('apiKeysPage')
   const tc = useTranslations('common')
 
   return (
@@ -39,11 +40,11 @@ export function CreateKeyDialog({ open, form, isPending, onFormChange, onClose, 
           onSubmit={(e) => {
             e.preventDefault()
             if (!form.name.trim()) {
-              toast.error('请输入密钥名称')
+              toast.error(t('nameRequired'))
               return
             }
             if (form.permissions.length === 0) {
-              toast.error('请至少选择一个权限')
+              toast.error(t('permissionsRequired'))
               return
             }
             onSubmit()
@@ -51,26 +52,26 @@ export function CreateKeyDialog({ open, form, isPending, onFormChange, onClose, 
           className="space-y-4"
         >
           <DialogHeader>
-            <DialogTitle>创建 API 密钥</DialogTitle>
+            <DialogTitle>{t('createDialogTitle')}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
-            <Label htmlFor="ak-name">密钥名称</Label>
+            <Label htmlFor="ak-name">{t('nameLabel')}</Label>
             <Input
               id="ak-name"
               value={form.name}
               onChange={(e) => onFormChange({ ...form, name: e.target.value })}
-              placeholder="例如:生产环境调用密钥"
+              placeholder={t('namePlaceholder')}
             />
           </div>
           <div className="space-y-2">
-            <Label>权限范围</Label>
+            <Label>{t('permissionsLabel')}</Label>
             <PermissionSelector
               value={form.permissions}
               onChange={(p) => onFormChange({ ...form, permissions: p })}
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="ak-rate">速率限制(次/分钟)</Label>
+            <Label htmlFor="ak-rate">{t('rateLimitLabel')}</Label>
             <Input
               id="ak-rate"
               type="number"

@@ -2705,7 +2705,8 @@
     "rotateFailed": "Failed to rotate",
     "rotateSecretTitle": "Key rotated",
     "copySecret": "Copy",
-    "secretCopied": "Secret copied to clipboard"
+    "secretCopied": "Secret copied to clipboard",
+    "loginRequired": "Please sign in to manage API keys"
   },
   "devices": {
     "title": "Devices",
@@ -2853,7 +2854,8 @@
     "bindTitle": "Account binding",
     "bindSuccess": "Linked successfully",
     "bindAlready": "This third-party account is already linked to your account",
-    "bindFailed": "Binding failed. Please try again later."
+    "bindFailed": "Binding failed. Please try again later.",
+    "loginRequired": "Please sign in to view linked accounts"
   },
   "usage": {
     "title": "Usage",

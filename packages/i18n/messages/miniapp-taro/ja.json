@@ -3677,7 +3677,8 @@
     "bindOnWeb": "ウェブで連携",
     "refresh": "更新",
     "retry": "再試行",
-    "webBindHint": "連携はウェブで完了してください。完了後にこの画面へ戻り更新してください。"
+    "webBindHint": "連携はウェブで完了してください。完了後にこの画面へ戻り更新してください。",
+    "loginRequired": "連携アカウントを表示するにはログインしてください"
   },
   "context": {
     "title": "コンテキストエンジン",
@@ -7148,7 +7149,8 @@
     "delete": "削除",
     "usageLoading": "使用量を取得中...",
     "topEndpoints": "上位エンドポイント",
-    "noTopEndpoints": "エンドポイントの記録なし"
+    "noTopEndpoints": "エンドポイントの記録なし",
+    "loginRequired": "API キーを管理するにはログインしてください"
   },
   "artifacts": {
     "justNow": "たった今",

@@ -3677,7 +3677,8 @@
     "bindOnWeb": "웹에서 연결",
     "refresh": "새로고침",
     "retry": "다시 시도",
-    "webBindHint": "연결은 웹에서 완료해야 합니다. 완료 후 이 화면으로 돌아와 새로고침하세요."
+    "webBindHint": "연결은 웹에서 완료해야 합니다. 완료 후 이 화면으로 돌아와 새로고침하세요.",
+    "loginRequired": "계정 연결을 보려면 로그인하세요"
   },
   "context": {
     "title": "컨텍스트 엔진",
@@ -7148,7 +7149,8 @@
     "delete": "삭제",
     "usageLoading": "사용량을 불러오는 중...",
     "topEndpoints": "상위 엔드포인트",
-    "noTopEndpoints": "엔드포인트 기록 없음"
+    "noTopEndpoints": "엔드포인트 기록 없음",
+    "loginRequired": "API 키를 관리하려면 로그인하세요"
   },
   "artifacts": {
     "justNow": "방금",

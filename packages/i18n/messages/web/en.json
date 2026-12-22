@@ -14481,7 +14481,8 @@
     "title": "CLI Config Import",
     "upload": "Upload File",
     "uploadHint": "Select local config file (.db / .json / .toml / .yaml / .env)",
-    "warning": "Warning"
+    "warning": "Warning",
+    "loginRequired": "Please sign in to import CLI configurations"
   },
   "conversationImport": {
     "commit": "Import Selected",
@@ -14567,7 +14568,8 @@
     "sourceChatgpt": "ChatGPT",
     "sourceClaudeAi": "Claude AI",
     "sourceChatgptHint": "Supports .json files",
-    "sourceClaudeAiHint": "Supports .json files"
+    "sourceClaudeAiHint": "Supports .json files",
+    "loginRequired": "Please sign in to import conversations"
   },
   "commandPalette": {
     "functionsGroup": "Jump to feature",
@@ -25368,7 +25370,9 @@
     },
     "allSettings": "All settings",
     "icpRecordPublicSecurity": "Public Security Filing Number",
-    "icpRecordEntityTypeValue": "Enterprise"
+    "icpRecordEntityTypeValue": "Enterprise",
+    "connectedAccountsLoginRequired": "Please sign in to view linked accounts",
+    "connectedAccountsLoadFailed": "Failed to load linked accounts. Please try again."
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI Generated",
@@ -31484,7 +31488,32 @@
     "rotateSecretTitle": "Rotate Key Secret",
     "rotateSecretDesc": "Rotating the secret for \"{name}\" invalidates the old secret immediately, and apps using it must be updated. Continue?",
     "deleteKeyTitle": "Delete API Key",
-    "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered."
+    "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered.",
+    "pageTitle": "API key management",
+    "pageSubtitle": "Manage your developer API keys for third-party app access",
+    "loginRequired": "Please sign in to view API keys",
+    "createSuccess": "API key created",
+    "createFailed": "Failed to create the API key",
+    "deleteSuccess": "API key deleted",
+    "deleteFailed": "Failed to delete the API key",
+    "rotateSuccess": "API key rotated. Save the new key.",
+    "rotateFailed": "Failed to rotate the API key",
+    "secretTitleCreated": "API key created",
+    "secretTitleRotated": "New key generated",
+    "createDialogTitle": "Create API key",
+    "nameLabel": "Key name",
+    "namePlaceholder": "e.g. Production key",
+    "nameRequired": "Enter a key name",
+    "permissionsLabel": "Permissions",
+    "permissionsRequired": "Select at least one permission",
+    "rateLimitLabel": "Rate limit (requests per minute)",
+    "secretWarning": "This key is shown only once. Copy and save it now; it cannot be viewed again after closing. Keep it safe and never share it.",
+    "secretLabel": "Key value",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed. Select the text and copy it manually.",
+    "copySuccess": "Key copied to clipboard",
+    "savedClose": "I have saved it, close"
   },
   "knowledgeBase": {
     "backToList": "Back to list",

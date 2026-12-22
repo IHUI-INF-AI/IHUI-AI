@@ -14511,7 +14511,8 @@
     "title": "CLI 設定インポート",
     "upload": "ファイルアップロード",
     "uploadHint": "ローカル設定ファイルを選択(.db / .json / .toml / .yaml / .env)",
-    "warning": "警告"
+    "warning": "警告",
+    "loginRequired": "CLI 設定をインポートするにはログインしてください"
   },
   "conversationImport": {
     "commit": "選択をインポート",
@@ -14597,7 +14598,8 @@
     "toKnowledgeAlready": "ナレッジベースに既登録",
     "sourceWechat": "WeChat",
     "sourceWechatHint": "WeChatの「マージ転送」エクスポート記録ファイルまたはzip",
-    "noValidContent": "インポート可能な有効なコンテンツなし"
+    "noValidContent": "インポート可能な有効なコンテンツなし",
+    "loginRequired": "会話をインポートするにはログインしてください"
   },
   "commandPalette": {
     "functionsGroup": "機能へ移動",
@@ -25192,7 +25194,9 @@
     },
     "allSettings": "すべての設定",
     "icpRecordPublicSecurity": "公安備案番号",
-    "icpRecordEntityTypeValue": "企業"
+    "icpRecordEntityTypeValue": "企業",
+    "connectedAccountsLoginRequired": "連携アカウントを表示するにはログインしてください",
+    "connectedAccountsLoadFailed": "連携アカウントの読み込みに失敗しました。後でもう一度お試しください。"
   },
   "shareContentPage": {
     "aiGenerated": "Zhihui AI 生成",
@@ -31308,7 +31312,32 @@
     "rotateSecretTitle": "キー Secret のローテート",
     "rotateSecretDesc": "「{name}」の secret をローテートすると、古い secret は即時に失効し、古い secret を使っているアプリは更新が必要です。続行しますか?",
     "deleteKeyTitle": "API キーを削除",
-    "deleteKeyDesc": "「{name}」を削除しますか?削除するとこのキーは即時に失効し、復元できません。"
+    "deleteKeyDesc": "「{name}」を削除しますか?削除するとこのキーは即時に失効し、復元できません。",
+    "pageTitle": "API キー管理",
+    "pageSubtitle": "サードパーティアプリ連携用の開発者 API キーを管理します",
+    "loginRequired": "API キーを表示するにはログインしてください",
+    "createSuccess": "API キーを作成しました",
+    "createFailed": "作成に失敗しました",
+    "deleteSuccess": "API キーを削除しました",
+    "deleteFailed": "削除に失敗しました",
+    "rotateSuccess": "API キーをローテーションしました。新しいキーを保存してください",
+    "rotateFailed": "ローテーションに失敗しました",
+    "secretTitleCreated": "API キーを作成しました",
+    "secretTitleRotated": "新しいキーを生成しました",
+    "createDialogTitle": "API キーを作成",
+    "nameLabel": "キー名",
+    "namePlaceholder": "例：本番環境用キー",
+    "nameRequired": "キー名を入力してください",
+    "permissionsLabel": "権限範囲",
+    "permissionsRequired": "権限を1つ以上選択してください",
+    "rateLimitLabel": "レート制限（回/分）",
+    "secretWarning": "このキーは一度しか表示されません。今すぐコピーして保存してください。閉じると再表示できません。安全に保管し、他人に教えないでください。",
+    "secretLabel": "キー内容",
+    "copy": "コピー",
+    "copied": "コピー済み",
+    "copyFailed": "コピーに失敗しました。テキストを選択して手動でコピーしてください",
+    "copySuccess": "キーをクリップボードにコピーしました",
+    "savedClose": "保存しました。閉じる"
   },
   "knowledgeBase": {
     "backToList": "一覧に戻る",

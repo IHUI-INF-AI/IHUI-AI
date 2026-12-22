@@ -3,137 +3,206 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 已连接账号 × 共享屏装配钉桩(2026-12-06)。
+ * 已连接账号页 · Web 原生页行为测试。
  *
- * 钉三件事:
- *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 ConnectedAccountsScreen;
- *  ② Web 的 settings.* 词条与三平台中文名走 labels / platformLabelOf 注入,屏内不硬取另一套键;
- *  ③ 解绑先弹二次确认,确认后才 DELETE /auth/bindings/:id。
+ * 覆盖：
+ *  1. 登录态确认中显加载、不误显登录引导也不发请求；
+ *  2. 确未登录显登录引导且不发请求；
+ *  3. 已登录加载绑定列表，异常日期不抛错并保留原文；
+ *  4. 解绑先弹确认，确认后才 DELETE；
+ *  5. 加载失败给出重试入口，重试后恢复。
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
-import { render, act } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react'
 
-import ConnectedAccountsPage from '../page'
+const authGate = vi.hoisted(() => ({ state: { ready: true, allow: true } }))
+const fetchApi = vi.hoisted(() => vi.fn())
+const toastMock = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
 
-interface CapturedProps {
-  bindings: { id: string; platform: string; createdAtText: string }[]
-  loading: boolean
-  labels?: Record<string, string>
-  platformLabelOf?: (platform: string) => string
-  onUnbind: (b: { id: string }) => void
-  onBind: (platform: string) => void
-  error: string | null
-}
-
-const mocks = vi.hoisted(() => ({
-  captured: null as CapturedProps | null,
-  deletes: [] as string[],
-  data: {
-    items: [{ id: 'b1', platform: 'wechat', createdAt: '2026-12-02T08:30:00Z' }],
-  },
-}))
-
+vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => authGate.state }))
+vi.mock('@/lib/api', () => ({ fetchApi }))
+vi.mock('@/components/common/Toaster', () => ({ toast: toastMock }))
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: (ns?: string) => (key: string, vars?: Record<string, unknown>) =>
+    ns ? `${ns}.${key}${vars ? `(${JSON.stringify(vars)})` : ''}` : key,
   useLocale: () => 'zh-CN',
 }))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
+vi.mock('@/components/common', () => ({
+  BackButton: () => React.createElement('div', { 'data-testid': 'back' }),
+  AuthGatePrompt: ({ message }: { message: string }) =>
+    React.createElement('div', { 'data-testid': 'auth-gate' }, message),
 }))
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
-vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
-vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
-
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: ({
+    message,
+    hint,
+    onRetry,
+    retryLabel,
+  }: {
+    message?: string
+    hint?: string
+    onRetry?: () => void
+    retryLabel?: string
+  }) =>
+    React.createElement(
+      'div',
+      { 'data-testid': 'error-state' },
+      React.createElement('span', null, message),
+      hint ? React.createElement('span', null, hint) : null,
+      React.createElement('button', { type: 'button', onClick: onRetry }, retryLabel),
+    ),
+}))
 vi.mock('@/components/feedback', () => ({
-  ConfirmDialog: (props: { open: boolean; onConfirm: () => void }) =>
+  ConfirmDialog: (props: {
+    open: boolean
+    loading?: boolean
+    onConfirm: () => void
+    onCancel: () => void
+  }) =>
     props.open
       ? React.createElement(
-          'button',
-          { 'data-testid': 'confirm', onClick: props.onConfirm },
-          'confirm',
+          'div',
+          { 'data-testid': 'confirm-dialog' },
+          React.createElement(
+            'button',
+            {
+              type: 'button',
+              'data-testid': 'confirm',
+              disabled: !!props.loading,
+              onClick: props.onConfirm,
+            },
+            'confirm',
+          ),
+          React.createElement(
+            'button',
+            { type: 'button', 'data-testid': 'cancel', onClick: props.onCancel },
+            'cancel',
+          ),
         )
       : null,
 }))
+vi.mock('@ihui/ui-react', () => ({
+  Card: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('section', null, children),
+  CardHeader: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
+  CardTitle: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
+  CardContent: ({ children }: { children?: React.ReactNode }) =>
+    React.createElement('div', null, children),
+  Button: ({
+    children,
+    onClick,
+    disabled,
+  }: {
+    children?: React.ReactNode
+    onClick?: () => void
+    disabled?: boolean
+  }) => React.createElement('button', { type: 'button', onClick, disabled }, children),
+}))
+vi.mock('lucide-react', () => {
+  const Icon = () => React.createElement('svg')
+  return { Loader2: Icon, Link2: Icon, Unlink: Icon }
+})
 
-vi.mock('@/lib/api', () => ({
-  fetchApi: (url: string, init?: { method?: string }) => {
-    if (init?.method === 'DELETE') {
-      mocks.deletes.push(url)
-      return Promise.resolve({ success: true })
-    }
-    return Promise.resolve({ success: true, data: mocks.data })
+import ConnectedAccountsPage from '../page'
+
+const listPayload = {
+  success: true,
+  data: {
+    items: [{ id: 'b1', platform: 'wechat', createdAt: '2026-12-02T08:30:00Z' }],
   },
-}))
+}
 
-vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({
-    data: mocks.data.items,
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
-  useMutation: (opts: {
-    mutationFn: (id: string) => Promise<unknown>
-    onSuccess?: (r: unknown) => void
-  }) => ({
-    mutate: (id: string) => {
-      void opts.mutationFn(id).then((r) => opts.onSuccess?.(r))
-    },
-    isPending: false,
-  }),
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-}))
-
-vi.mock('@ihui/rn-app/pilot', () => ({
-  ConnectedAccountsScreen: (props: CapturedProps) => {
-    mocks.captured = props
-    return React.createElement('div', { 'data-testid': 'connected-screen' })
-  },
-}))
-
-function lastProps(): CapturedProps {
-  if (!mocks.captured) throw new Error('页面没有渲染 ConnectedAccountsScreen —— 共享屏被绕开了')
-  return mocks.captured
+function renderPage() {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+  })
+  return render(
+    React.createElement(
+      QueryClientProvider,
+      { client: qc },
+      React.createElement(ConnectedAccountsPage),
+    ),
+  )
 }
 
 beforeEach(() => {
-  mocks.captured = null
-  mocks.deletes.length = 0
-})
-
-describe('已连接账号 × ConnectedAccountsScreen 装配', () => {
-  it('渲染体交给共享屏,词条与平台名按 Web 那套注入', () => {
-    const { getByTestId } = render(React.createElement(ConnectedAccountsPage))
-    expect(getByTestId('connected-screen')).toBeTruthy()
-    const props = lastProps()
-    expect(props.labels?.title).toBe('connectedAccountsPlatform')
-    expect(props.labels?.unbind).toBe('connectedAccountsUnbind')
-    expect(props.platformLabelOf?.('wechat')).toBe('微信')
-    expect(props.platformLabelOf?.('github')).toBe('GitHub')
-  })
-
-  it('绑定时间注入前已按 locale 格式化', () => {
-    render(React.createElement(ConnectedAccountsPage))
-    const b = lastProps().bindings[0]
-    expect(b?.createdAtText).toBeTruthy()
-    expect(b?.createdAtText).not.toContain('T08:30')
-  })
-
-  it('解绑先弹确认,确认后才 DELETE', async () => {
-    const { queryByTestId, getByTestId } = render(React.createElement(ConnectedAccountsPage))
-    expect(queryByTestId('confirm')).toBeNull()
-    await act(async () => {
-      lastProps().onUnbind({ id: 'b1' })
-    })
-    expect(mocks.deletes).toEqual([])
-    await act(async () => {
-      getByTestId('confirm').click()
-    })
-    expect(mocks.deletes).toEqual(['/auth/bindings/b1'])
+  vi.clearAllMocks()
+  authGate.state = { ready: true, allow: true }
+  fetchApi.mockImplementation((_url: string, init?: { method?: string }) => {
+    if (init?.method === 'DELETE') return Promise.resolve({ success: true })
+    return Promise.resolve(listPayload)
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+afterEach(() => {
+  cleanup()
+  authGate.state = { ready: true, allow: true }
+})
+
+describe('已连接账号页 · 登录三态与可用性', () => {
+  it('登录态确认中显加载，不误显登录引导且不发请求', async () => {
+    authGate.state = { ready: false, allow: false }
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('settings.connectedAccountsLoading')).toBeTruthy())
+    expect(screen.queryByTestId('auth-gate')).toBeNull()
+    expect(fetchApi).not.toHaveBeenCalled()
+  })
+
+  it('确未登录显登录引导且不发请求', async () => {
+    authGate.state = { ready: true, allow: false }
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('auth-gate').textContent).toBe(
+        'settings.connectedAccountsLoginRequired',
+      ),
+    )
+    expect(fetchApi).not.toHaveBeenCalled()
+  })
+
+  it('已登录展示绑定列表，解绑先确认、确认后发 DELETE', async () => {
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText('微信')).toBeTruthy())
+    expect(screen.getByText(/2026/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: 'settings.connectedAccountsUnbind' }))
+    expect(screen.getByTestId('confirm-dialog')).toBeTruthy()
+    expect(fetchApi).not.toHaveBeenCalledWith('/auth/bindings/b1', { method: 'DELETE' })
+
+    fireEvent.click(screen.getByTestId('confirm'))
+    await waitFor(() =>
+      expect(fetchApi).toHaveBeenCalledWith('/auth/bindings/b1', { method: 'DELETE' }),
+    )
+    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull())
+  })
+
+  it('加载失败给出重试入口，重试后恢复列表', async () => {
+    fetchApi.mockRejectedValueOnce(new Error('network down')).mockResolvedValueOnce(listPayload)
+    renderPage()
+
+    await waitFor(() => expect(screen.getByTestId('error-state')).toBeTruthy())
+    expect(screen.getByText('settings.connectedAccountsLoadFailed')).toBeTruthy()
+    expect(screen.getByText('network down')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('common.retry'))
+    await waitFor(() => expect(screen.getByText('微信')).toBeTruthy())
+    expect(fetchApi).toHaveBeenCalledTimes(2)
+  })
+
+  it('绑定时间异常时保留原文，不因日期格式化抛错', async () => {
+    fetchApi.mockResolvedValue({
+      success: true,
+      data: { items: [{ id: 'b1', platform: 'wechat', createdAt: 'bad-date' }] },
+    })
+    renderPage()
+
+    await waitFor(() => expect(screen.getByText(/bad-date/)).toBeTruthy())
+    expect(screen.getByText('微信')).toBeTruthy()
+  })
+})
