@@ -96,8 +96,6 @@ export function RemoteFloatingPanel(props: RemoteFloatingPanelProps) {
       onPanelOpenChange(false)
       return
     }
-    // 打开控制中心时收起底部键盘坞，避免两块浮层在横屏小屏上叠在一起。
-    if (keyboardOpen) onToggleKeyboard()
     setTab(next)
     onPanelOpenChange(true)
   }

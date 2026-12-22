@@ -16,26 +16,12 @@ export function useIsCoarsePointer(): boolean {
   React.useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return
     const mq = window.matchMedia('(pointer: coarse)')
-    // 有些安卓 WebView 接上蓝牙鼠标/虚拟键鼠后主指针变成 fine，但触屏能力仍在；
-    // any-pointer 与 ontouchstart 一起兜底，避免整个手机操作台凭空消失。
-    const anyCoarseMq = window.matchMedia('(any-pointer: coarse)')
     // 触屏笔记本 pointer 也可能 coarse，但它是 PC UI 的适用场景：UA 兜底只认移动端。
     const isMobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-    const sync = () =>
-      setCoarse(
-        mq.matches ||
-          (isMobileUa &&
-            (anyCoarseMq.matches ||
-              navigator.maxTouchPoints > 0 ||
-              'ontouchstart' in window)),
-      )
+    const sync = () => setCoarse(mq.matches || (navigator.maxTouchPoints > 0 && isMobileUa))
     sync()
     mq.addEventListener?.('change', sync)
-    anyCoarseMq.addEventListener?.('change', sync)
-    return () => {
-      mq.removeEventListener?.('change', sync)
-      anyCoarseMq.removeEventListener?.('change', sync)
-    }
+    return () => mq.removeEventListener?.('change', sync)
   }, [])
   return coarse
 }
