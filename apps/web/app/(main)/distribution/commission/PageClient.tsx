@@ -12,6 +12,7 @@ import { useTranslations, useLocale } from 'next-intl'
 import { DollarSign, Loader2, ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import {
   Card,
   CardContent,
@@ -23,6 +24,7 @@ import {
   TableCell,
 } from '@ihui/ui-react'
 import { AuthGatePrompt, ListPager } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatYuan as fmtYuan } from '@/lib/display-currency'
 
@@ -101,12 +103,29 @@ export default function MyCommissionPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = listQ.data?.items ?? []
 
-
   const stats = [
-    { label: t('totalAmount'), value: fmtYuan(summaryQ.data?.totalAmount ?? 0) },
-    { label: t('availableAmount'), value: fmtYuan(availableQ.data?.available ?? 0) },
-    { label: t('withdrawnAmount'), value: fmtYuan(withdrawnQ.data?.totalWithdrawn ?? 0) },
+    {
+      label: t('totalAmount'),
+      value: summaryQ.error ? '—' : fmtYuan(summaryQ.data?.totalAmount ?? 0),
+      loading: summaryQ.isLoading,
+    },
+    {
+      label: t('availableAmount'),
+      value: availableQ.error ? '—' : fmtYuan(availableQ.data?.available ?? 0),
+      loading: availableQ.isLoading,
+    },
+    {
+      label: t('withdrawnAmount'),
+      value: withdrawnQ.error ? '—' : fmtYuan(withdrawnQ.data?.totalWithdrawn ?? 0),
+      loading: withdrawnQ.isLoading,
+    },
   ]
+  const statError = summaryQ.error ?? availableQ.error ?? withdrawnQ.error
+  const retryStats = () => {
+    if (summaryQ.error) void summaryQ.refetch()
+    if (availableQ.error) void availableQ.refetch()
+    if (withdrawnQ.error) void withdrawnQ.refetch()
+  }
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
@@ -130,12 +149,20 @@ export default function MyCommissionPage() {
         <AuthGatePrompt message={tc('loginRequired')} actionLabel={tc('login')} />
       ) : (
         <>
+          {statError ? (
+            <ErrorState
+              message={tc('loadFailed')}
+              hint={errorMessageOr(statError, tc('loadFailed'))}
+              onRetry={retryStats}
+              retryLabel={tc('retry')}
+            />
+          ) : null}
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
             {stats.map((s) => (
               <Card key={s.label}>
                 <CardContent className="min-[640px]:p-3 space-y-1 p-3">
                   <div className="text-label text-muted-foreground">{s.label}</div>
-                  {summaryQ.isLoading ? (
+                  {s.loading ? (
                     <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   ) : (
                     <div className="page-heading">{s.value}</div>

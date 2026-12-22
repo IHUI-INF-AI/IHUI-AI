@@ -77,12 +77,27 @@ export default function DistributionTeamPage() {
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const items = listQ.data?.items ?? []
 
-
   const stats = [
-    { label: t('teamScale'), value: String(teamQ.data?.totalInvitees ?? 0), icon: Users },
-    { label: t('activeMembers'), value: String(teamQ.data?.monthNew ?? 0), icon: Users },
-    { label: t('vipMembers'), value: String(teamQ.data?.vipInvitees ?? 0), icon: Crown },
-    { label: t('teamCommission'), value: fmtYuan(teamQ.data?.commissionTotal ?? 0), icon: Users },
+    {
+      label: t('teamScale'),
+      value: teamQ.error ? '—' : String(teamQ.data?.totalInvitees ?? 0),
+      icon: Users,
+    },
+    {
+      label: t('monthNew'),
+      value: teamQ.error ? '—' : String(teamQ.data?.monthNew ?? 0),
+      icon: Users,
+    },
+    {
+      label: t('vipMembers'),
+      value: teamQ.error ? '—' : String(teamQ.data?.vipInvitees ?? 0),
+      icon: Crown,
+    },
+    {
+      label: t('teamCommission'),
+      value: teamQ.error ? '—' : fmtYuan(teamQ.data?.commissionTotal ?? 0),
+      icon: Users,
+    },
   ]
 
   return (
@@ -206,7 +221,7 @@ export default function DistributionTeamPage() {
           </div>
         </>
       ) : (
-        <AuthGatePrompt message="请先登录后查看分销团队" />
+        <AuthGatePrompt message={tc('loginRequired')} />
       )}
     </div>
   )

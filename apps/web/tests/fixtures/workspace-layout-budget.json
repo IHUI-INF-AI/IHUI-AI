@@ -74,7 +74,7 @@
     "wideMinWidths": 0,
     "screenViewport": 0
   },
-  "app/(main)/admin/model-pricing-console/page.tsx": {
+  "app/(main)/admin/model-pricing/console/page.tsx": {
     "breakpoints": 3,
     "wideMinWidths": 0,
     "screenViewport": 0
@@ -556,11 +556,6 @@
   },
   "app/(main)/media-tasks/page.tsx": {
     "breakpoints": 1,
-    "wideMinWidths": 0,
-    "screenViewport": 0
-  },
-  "app/(main)/member/dashboard/page.tsx": {
-    "breakpoints": 2,
     "wideMinWidths": 0,
     "screenViewport": 0
   },

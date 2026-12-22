@@ -16406,7 +16406,8 @@
     "withdrawSummary": "提现记录",
     "withdrawTitle": "提现",
     "withdrawnAmount": "已提现金额",
-    "withdrawnCommission": "已提现佣金"
+    "withdrawnCommission": "已提现佣金",
+    "monthNew": "本月新增"
   },
   "distributionCompany": {
     "activeMembers": "活跃成员",
@@ -22948,7 +22949,11 @@
       "paid": "已支付",
       "pending": "待支付",
       "refunded": "已退款",
-      "unknown": "未知"
+      "unknown": "未知",
+      "refunding": "退款中",
+      "completed": "已完成",
+      "failed": "支付失败",
+      "shipped": "已发货"
     },
     "statusLabel": "状态",
     "subtitle": "查看课程和会员卡订单",

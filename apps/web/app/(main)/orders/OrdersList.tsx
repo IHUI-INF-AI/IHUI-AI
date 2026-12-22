@@ -4,6 +4,8 @@
 
 'use client'
 
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useTranslations, useLocale } from 'next-intl'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { ShoppingCart } from 'lucide-react'
@@ -13,17 +15,10 @@ import { Empty, Loading } from '@/components/common'
 import { TruncatedText } from '@/components/common'
 import { OrderItem } from '@/components/business'
 import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
-import { STATUS_CONFIG } from './helpers'
-import type { OrderRow, OrderStatus } from './types'
+import { resolveOrderStatusView } from './helpers'
+import type { OrderRow } from './types'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createCurrencyFormatter } from '@/lib/format'
-
-const STATUS_KEY: Record<OrderStatus, string> = {
-  pending: 'status.pending',
-  paid: 'status.paid',
-  cancelled: 'status.cancelled',
-  refunded: 'status.refunded',
-}
 
 const TYPE_KEY: Record<string, string> = {
   course: 'type.course',
@@ -42,13 +37,20 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
   const t = useTranslations('orders')
   const tc = useTranslations('common')
   const locale = useLocale()
+  const router = useRouter()
   const currencyFmt = createCurrencyFormatter()
   const columns: Column<OrderRow>[] = [
     {
       key: 'orderNo',
       title: t('orderNo'),
       render: (o) => (
-        <TruncatedText value={o.orderNo} className="block max-w-[180px] font-mono text-label" />
+        <Link
+          href={`/orders/${o.id}`}
+          onClick={(e) => e.stopPropagation()}
+          className="inline-block max-w-[180px] align-middle text-primary hover:underline"
+        >
+          <TruncatedText value={o.orderNo} className="block font-mono text-label" />
+        </Link>
       ),
     },
     {
@@ -74,7 +76,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
       key: 'status',
       title: t('statusLabel'),
       render: (o) => {
-        const sc = STATUS_CONFIG[o.status]
+        const sc = resolveOrderStatusView(o.status)
         const StatusIcon = sc.icon
         return (
           <span
@@ -84,7 +86,7 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
             )}
           >
             <StatusIcon className="h-3 w-3 shrink-0" />
-            {t(STATUS_KEY[o.status] ?? 'status.unknown')}
+            {t(sc.key)}
           </span>
         )
       },
@@ -139,21 +141,34 @@ export function OrdersList({ orders, isLoading, error, view, onRetry }: Props) {
   }
 
   if (view === 'table') {
-    return <DataTable columns={columns} data={orders} rowKey={(o) => o.id} />
+    return (
+      <DataTable
+        columns={columns}
+        data={orders}
+        rowKey={(o) => o.id}
+        onRowClick={(o) => router.push(`/orders/${o.id}`)}
+        rowClassName="cursor-pointer"
+      />
+    )
   }
 
   return (
     <div className="space-y-3">
-      {orders.map((o) => (
-        <OrderItem
-          key={o.id}
-          orderNo={o.orderNo}
-          product={{ name: o.targetTitle ?? '-' }}
-          amount={Number(o.payAmount)}
-          status={o.status}
-          createdAt={formatLocalDateTime(o.createdAt, locale)}
-        />
-      ))}
+      {orders.map((o) => {
+        const statusView = resolveOrderStatusView(o.status)
+        return (
+          <OrderItem
+            key={o.id}
+            orderNo={o.orderNo}
+            product={{ name: o.targetTitle ?? '-' }}
+            amount={Number(o.payAmount)}
+            status={o.status}
+            statusLabel={t(statusView.key)}
+            createdAt={formatLocalDateTime(o.createdAt, locale)}
+            onClick={() => router.push(`/orders/${o.id}`)}
+          />
+        )
+      })}
     </div>
   )
 }

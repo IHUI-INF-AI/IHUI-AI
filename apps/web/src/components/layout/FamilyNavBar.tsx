@@ -138,6 +138,7 @@ const FAMILIES: Family[] = [
     ariaLabelKey: 'distributionNavAria',
     items: [
       { href: '/distribution', labelKey: 'distributionOverview' },
+      { href: '/commission/plan', labelKey: 'commissionPlan' },
       { href: '/distribution/orders', labelKey: 'distributionOrders' },
       { href: '/distribution/commission', labelKey: 'commissionNav' },
       // 2026-12-17:/assets/withdraw 与 /assets/withdraw/records 归钱包族单主
@@ -155,7 +156,7 @@ const FAMILIES: Family[] = [
     items: [
       { href: '/vip', labelKey: 'membershipCenter' },
       { href: '/pricing', labelKey: 'membershipPricing' },
-      { href: '/models-pricing', labelKey: 'modelPricingNav' },
+      { href: '/models/pricing', labelKey: 'modelPricingNav' },
       { href: '/member/coupons', labelKey: 'couponsNav' },
       { href: '/vip/referral', labelKey: 'referralCenter' },
       { href: '/member/history', labelKey: 'browseHistory' },

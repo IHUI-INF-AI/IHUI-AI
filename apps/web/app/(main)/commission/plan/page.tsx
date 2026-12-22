@@ -8,18 +8,20 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Gift, Users, TrendingUp, Clock, Copy, Check, Crown, Loader2 } from 'lucide-react'
 
-import { getOverview, getInviteInfo, getCommissionRates } from '@ihui/api-client'
+import { getOverview, getCommissionRates } from '@ihui/api-client'
+import { buildInviteRegisterUrl } from '@ihui/shared'
 import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
-import { StatCard } from '@/components/data'
+import { Avatar, StatCard } from '@/components/data'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatYuan as fmtYuan } from '@/lib/display-currency'
+import { formatDateTimeYmdHm } from '@/lib/format'
 import { SITE_ORIGIN } from '@/lib/site-origin'
 import { copyTextToClipboard } from '@/lib/clipboard'
-import { unwrapApiResult } from '@/lib/api'
+import { apiOrThrow, unwrapApiResult } from '@/lib/api'
 
 const RULES = [
   { key: 'rule1', titleKey: 'rule1Title' },
@@ -27,22 +29,38 @@ const RULES = [
   { key: 'rule3', titleKey: 'rule3Title' },
 ]
 
+interface InvitedRow {
+  id: string
+  username: string
+  nickname: string | null
+  avatar: string | null
+  createdAt: string
+}
+
+interface InvitedData {
+  list: InvitedRow[]
+  total: number
+}
+
 export default function CommissionPlanPage() {
   const t = useTranslations('commissionPlan')
   // 分佣比例真值的空态/标题取自跨端共享词条(shared 词包,web 端由 i18n-provider 深合并)
   const te = useTranslations('earnCommission')
+  const ti = useTranslations('invite')
+  const tn = useTranslations('nav')
+  const locale = useLocale()
   const [copied, setCopied] = React.useState(false)
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门:未就绪不闪「请先登录」,未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const overviewQ = useQuery({
     queryKey: ['commission', 'plan', 'overview'],
     queryFn: () => unwrapApiResult(getOverview()),
     enabled: allow,
   })
-  const inviteQ = useQuery({
-    queryKey: ['commission', 'plan', 'invite-info'],
-    queryFn: () => unwrapApiResult(getInviteInfo()),
+  const invitedQ = useQuery({
+    queryKey: ['commission', 'plan', 'invited-users'],
+    queryFn: () => apiOrThrow<InvitedData>('/api/distribution/invited-users?page=1&pageSize=10'),
     enabled: allow,
   })
   // GET /distribution/commission-rates 同挂 distributionRoutes 的 authenticate preHandler ⇒ 挡门后
@@ -52,12 +70,11 @@ export default function CommissionPlanPage() {
     enabled: allow,
   })
 
-  const loading = overviewQ.isLoading || inviteQ.isLoading
-  const inviteCode = inviteQ.data?.inviteCode ?? ''
-  // invite-info 端点的 inviteUrl 恒 null：用真实 inviteCode 拼统一注册入口（与 RN/小程序同一口径）
-  const inviteUrl =
-    inviteQ.data?.inviteUrl ||
-    (inviteCode ? `${SITE_ORIGIN}/sso/register?inviteCode=${encodeURIComponent(inviteCode)}` : '')
+  const loading = overviewQ.isLoading
+  const inviteCode = overviewQ.data?.inviteCode ?? ''
+  // 邀请码以 overview 为准（与 RN/小程序同一真值），链接统一用共享拼法生成。
+  const inviteUrl = inviteCode ? buildInviteRegisterUrl(inviteCode, SITE_ORIGIN) : ''
+  const invitedRows = invitedQ.data?.list ?? []
   // 空态/错误态都不以硬编比例顶位:键与值原样取自 system_configs(category=distribution)
   const rateRows = Object.entries(ratesQ.data?.rates ?? {}).map(([level, rate]) => ({
     level,
@@ -100,7 +117,11 @@ export default function CommissionPlanPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      {allow ? (
+      {!ready ? (
+        <div className="flex justify-center py-10">
+          <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+        </div>
+      ) : allow ? (
         <>
           <div className="grid grid-cols-1 gap-3 min-[768px]:grid-cols-3">
             {stats.map((s) => (
@@ -139,6 +160,51 @@ export default function CommissionPlanPage() {
                   {copied ? t('copied') : t('copy')}
                 </Button>
               </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <Users className="h-4 w-4 text-primary" />
+                  {ti('sectionTitle')}
+                </CardTitle>
+                <Link href="/distribution/team" className="text-body text-primary hover:underline">
+                  {tn('distributionTeam')}
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-0">
+              {invitedQ.isLoading ? (
+                <div className="flex justify-center py-4">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : invitedQ.isError ? (
+                <p className="text-label text-destructive">
+                  {errorMessageOr(invitedQ.error, ti('empty'))}
+                </p>
+              ) : invitedRows.length === 0 ? (
+                <p className="text-label text-muted-foreground">{ti('empty')}</p>
+              ) : (
+                <ul className="divide-y divide-line-container">
+                  {invitedRows.map((u) => (
+                    <li key={u.id} className="flex items-center gap-2 py-2.5">
+                      <Avatar
+                        src={u.avatar ?? undefined}
+                        name={u.nickname ?? u.username ?? undefined}
+                        size="xs"
+                      />
+                      <span className="min-w-0 flex-1 truncate text-body font-medium">
+                        {u.nickname ?? u.username ?? '-'}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-label text-muted-foreground">
+                        {formatDateTimeYmdHm(u.createdAt, locale)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </CardContent>
           </Card>
         </>

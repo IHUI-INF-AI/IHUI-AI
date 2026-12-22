@@ -20,7 +20,7 @@
  *   ④ departments.ts 的每条 href 都有去向（接入本表；BROWSER_ONLY 保持 0），不许漏。
  */
 
-interface CompanyNativeTarget {
+export interface CompanyNativeTarget {
   /** RootStack 注册的路由名 */
   route: string
   /** 路由参数（字符串值，调用方按目标屏的参数表消费） */
@@ -76,7 +76,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
 
   // ── 增长与商业化 ──
   distribution: { route: 'Distribution' },
-  'member/dashboard': { route: 'MemberDashboard' },
   orders: { route: 'Order' },
   assets: { route: 'Assets' },
   'settings/billing': { route: 'Invoices' },
@@ -222,7 +221,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'knowledge-graph': { route: 'KnowledgeGraph' },
   'media-tasks': { route: 'TaskCenter' },
   'member/history': { route: 'History' },
-  'models-pricing': { route: 'ModelsPricing' },
+  'models/pricing': { route: 'ModelsPricing' },
   orchestration: { route: 'AiOrchestration' },
   plugins: { route: 'PluginMarket' },
   refund: { route: 'RefundHistory' },

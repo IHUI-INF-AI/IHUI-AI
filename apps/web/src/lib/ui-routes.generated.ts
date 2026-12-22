@@ -550,7 +550,6 @@
 // input: apps/web/app/(main)/media-tasks/page.tsx f904858282a8bb1edcab64f40376e6ff62946dfd3971a726af5601fe94d727ae
 // input: apps/web/app/(main)/member/addresses/page.tsx fda655824d99bb65220a446cc2ecae2228290f617007b031d6c8d0df13a44541
 // input: apps/web/app/(main)/member/coupons/page.tsx f7604cc116c6caecd79309432569784f18f7ff3f0d2c2d4e1d59edd8f1d9df7f
-// input: apps/web/app/(main)/member/dashboard/page.tsx 8b23e04e879d00b25b4db5e8204d057a5b08ada0ba497ad5eedbd20296a4a0ed
 // input: apps/web/app/(main)/member/exam/record/page.tsx 4716a41652f850b8e2869ae6a8a1e6ef52aec12fdb4f8dd238915605766874e7
 // input: apps/web/app/(main)/member/exam/sign-up/page.tsx 66e5b0de61136fd433bee382cb7e1bb78c7e58becf138ca5275732567e615701
 // input: apps/web/app/(main)/member/history/page.tsx 57da73ba8bc7c18b45c725e15b1cd7283125f8c0af580706a97a795854f5ade5
@@ -1313,7 +1312,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/media-tasks', param: false, group: 'media-tasks' },
   { path: '/member/addresses', param: false, group: 'member' },
   { path: '/member/coupons', param: false, group: 'member' },
-  { path: '/member/dashboard', param: false, group: 'member' },
   { path: '/member/exam/record', param: false, group: 'member' },
   { path: '/member/exam/sign-up', param: false, group: 'member' },
   { path: '/member/history', param: false, group: 'member' },

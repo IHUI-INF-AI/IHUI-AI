@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ShoppingCart } from 'lucide-react'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, Loading, PageShell } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { OrdersFilter } from './OrdersFilter'
 import { OrdersList } from './OrdersList'
@@ -18,7 +18,7 @@ export default function OrdersPage() {
   const t = useTranslations('orders')
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
   const [status, setStatus] = React.useState('all')
   const [orderType, setOrderType] = React.useState('all')
   const [page, setPage] = React.useState(1)
@@ -43,36 +43,46 @@ export default function OrdersPage() {
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
 
-      <OrdersFilter
-        status={status}
-        setStatus={(v) => {
-          setStatus(v)
-          setPage(1)
-        }}
-        orderType={orderType}
-        setOrderType={(v) => {
-          setOrderType(v)
-          setPage(1)
-        }}
-        view={view}
-        setView={setView}
-      />
-
-      {!allow ? (
+      {!ready ? (
+        <div className="flex justify-center py-10">
+          <Loading size="sm" text={t('loading')} />
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={tGate('loginRequired')} />
       ) : (
-        <OrdersList orders={data?.list ?? []} isLoading={isLoading} error={error} view={view} onRetry={() => void refetch()} />
-      )}
-
-      {total > PAGE_SIZE && (
-        <ListPager
-          summary={t('total', { total })}
-          page={page}
-          totalPages={totalPages}
-          pageLabel={`${page} / ${totalPages}`}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
-        />
+        <>
+          <OrdersFilter
+            status={status}
+            setStatus={(v) => {
+              setStatus(v)
+              setPage(1)
+            }}
+            orderType={orderType}
+            setOrderType={(v) => {
+              setOrderType(v)
+              setPage(1)
+            }}
+            view={view}
+            setView={setView}
+          />
+          <OrdersList
+            orders={data?.list ?? []}
+            isLoading={isLoading}
+            error={error}
+            view={view}
+            onRetry={() => void refetch()}
+          />
+          {total > PAGE_SIZE && (
+            <ListPager
+              summary={t('total', { total })}
+              page={page}
+              totalPages={totalPages}
+              pageLabel={`${page} / ${totalPages}`}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
+          )}
+        </>
       )}
     </PageShell>
   )

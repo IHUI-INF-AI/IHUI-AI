@@ -4,12 +4,11 @@
 
 'use client'
 
-import * as React from 'react'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { ArrowLeft, Loader2, CheckCircle, XCircle, Clock, Wallet } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { syncPaymentStatus } from '@ihui/api-client'
@@ -21,9 +20,10 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { createCurrencyFormatter } from '@/lib/format'
+import { resolveOrderStatusView } from '../helpers'
+import type { OrderStatus } from '../types'
 
-type OrderStatus =
-  'pending' | 'paid' | 'cancelled' | 'refunding' | 'refunded' | 'completed' | 'failed'
+export { resolveOrderStatusView } from '../helpers'
 
 interface Order {
   id: string
@@ -47,47 +47,9 @@ interface OrderDetailData {
   order: Order
 }
 
-type StatusView = { icon: React.ComponentType<{ className?: string }>; cls: string; key: string }
-
-const STATUS_CONFIG: Record<
-  OrderStatus,
-  { icon: React.ComponentType<{ className?: string }>; cls: string }
-> = {
-  pending: { icon: Clock, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  paid: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  cancelled: { icon: XCircle, cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-  refunding: { icon: Clock, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
-  refunded: { icon: Wallet, cls: 'bg-primary/10 text-primary' },
-  completed: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
-  failed: { icon: XCircle, cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
-}
-
-const STATUS_FALLBACK: StatusView = {
-  icon: Clock,
-  cls: 'bg-muted text-muted-foreground',
-  key: 'status.unknown',
-}
-
 const TYPE_KEY: Record<string, string> = {
   course: 'type.course',
   card: 'type.card',
-}
-
-const ORDER_STATUS_KEYS: Record<OrderStatus, string> = {
-  pending: 'status.pending',
-  paid: 'status.paid',
-  cancelled: 'status.cancelled',
-  refunding: 'status.refunding',
-  refunded: 'status.refunded',
-  completed: 'status.completed',
-  failed: 'status.failed',
-}
-
-/** 状态展示的唯一出口:未知/历史状态一律落到 fallback,绝不因取值缺失抛异常。 */
-export function resolveOrderStatusView(status: string): StatusView {
-  const view = STATUS_CONFIG[status as OrderStatus] ?? STATUS_FALLBACK
-  const key = ORDER_STATUS_KEYS[status as OrderStatus] ?? STATUS_FALLBACK.key
-  return { icon: view.icon, cls: view.cls, key }
 }
 
 async function fetchOrder(id: string): Promise<Order> {
@@ -105,7 +67,7 @@ export default function OrderDetailPage() {
   const qc = useQueryClient()
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const {
     data: order,
@@ -127,6 +89,14 @@ export default function OrderDetailPage() {
   })
 
   const currencyFmt = createCurrencyFormatter()
+  if (!ready) {
+    return (
+      <div className="empty-state-center">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tc('loading')}
+      </div>
+    )
+  }
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />
   }

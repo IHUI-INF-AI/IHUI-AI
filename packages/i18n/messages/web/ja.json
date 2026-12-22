@@ -16415,7 +16415,8 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "出金",
     "withdrawnAmount": "み",
-    "withdrawnCommission": "Withdrawnコミッション"
+    "withdrawnCommission": "Withdrawnコミッション",
+    "monthNew": "今月の新規"
   },
   "distributionCompany": {
     "activeMembers": "アクティブメンバー",
@@ -22747,7 +22748,11 @@
       "paid": "支払済み",
       "pending": "支払い待ち",
       "refunded": "返金済み",
-      "unknown": "不明"
+      "unknown": "不明",
+      "refunding": "返金処理中",
+      "completed": "完了",
+      "failed": "支払い失敗",
+      "shipped": "発送済み"
     },
     "statusLabel": "ステータス",
     "subtitle": "のなドキュメントとAPIリファレンス",

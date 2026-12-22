@@ -16381,7 +16381,8 @@
     "withdrawSummary": "Withdraw records",
     "withdrawTitle": "Withdraw",
     "withdrawnAmount": "Withdrawn amount",
-    "withdrawnCommission": "Withdrawn commission"
+    "withdrawnCommission": "Withdrawn commission",
+    "monthNew": "New this month"
   },
   "distributionCompany": {
     "activeMembers": "Active Members",
@@ -22923,7 +22924,11 @@
       "paid": "Paid",
       "pending": "Pending",
       "refunded": "Refunded",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "refunding": "Refunding",
+      "completed": "Completed",
+      "failed": "Failed",
+      "shipped": "Shipped"
     },
     "statusLabel": "Status",
     "subtitle": "View course and membership card orders",

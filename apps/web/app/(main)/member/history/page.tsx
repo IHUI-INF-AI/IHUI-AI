@@ -13,7 +13,6 @@ import { clearBrowseHistory, listBrowseHistory } from '@ihui/api-client'
 import { BackButton } from '@/components/common'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthBootstrap } from '@/hooks/use-auth-bootstrap'
-import type { HistoryItem } from '@ihui/types'
 import { AiAlert } from '@/components/ai/ai-assist'
 import { createDateFormatter } from '@/lib/date-format'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -27,6 +26,21 @@ const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   post: FileText,
 }
 
+// 界面只展示业务中文，不把 user/post 这类内部类型名直接露给用户；未知类型统一落「内容」。
+const TYPE_LABEL: Record<string, string> = {
+  project: '项目',
+  file: '文件',
+  doc: '文档',
+  post: '帖子',
+  course: '课程',
+  article: '文章',
+  news: '资讯',
+  video: '视频',
+  product: '商品',
+  activity: '活动',
+  user: '用户',
+}
+
 export default function MemberHistoryPage() {
   const locale = useLocale()
   const qc = useQueryClient()
@@ -37,13 +51,11 @@ export default function MemberHistoryPage() {
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['member', 'history'],
-    queryFn: () =>
-      listBrowseHistory()
-        .then((r) => {
-          if (!r.success) throw new Error(r.error)
-          return r.data.list ?? []
-        })
-        .catch(() => [] as HistoryItem[]),
+    queryFn: async () => {
+      const r = await listBrowseHistory()
+      if (!r.success) throw new Error(r.error)
+      return r.data.list ?? []
+    },
     enabled: ready && isAuthenticated,
   })
 
@@ -110,7 +122,7 @@ export default function MemberHistoryPage() {
           <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
           <span className="whitespace-nowrap">加载中...</span>
         </div>
-      ) : items.length === 0 ? (
+      ) : error ? null : items.length === 0 ? (
         <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <History className="h-8 w-8 shrink-0 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">暂无浏览记录</p>
@@ -126,7 +138,7 @@ export default function MemberHistoryPage() {
               >
                 <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span className="shrink-0 whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                  {item.targetType}
+                  {TYPE_LABEL[item.targetType] ?? '内容'}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-body font-medium">
                   {item.title ?? item.targetId}

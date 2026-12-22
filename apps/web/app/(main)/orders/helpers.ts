@@ -20,14 +20,48 @@ export function fetchOrders(params: {
   return api<OrdersData>(`/api/orders/me?${qs.toString()}`)
 }
 
-export const STATUS_CONFIG: Record<
+export interface OrderStatusView {
+  icon: React.ComponentType<{ className?: string }>
+  cls: string
+  key: string
+}
+
+const STATUS_CONFIG: Record<
   OrderStatus,
   { icon: React.ComponentType<{ className?: string }>; cls: string }
 > = {
   pending: { icon: Clock, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
   paid: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  shipped: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
+  completed: { icon: CheckCircle, cls: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500' },
   cancelled: { icon: XCircle, cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
+  refunding: { icon: Clock, cls: 'bg-amber-500/10 text-amber-600 dark:text-amber-500' },
   refunded: { icon: Wallet, cls: 'bg-primary/10 text-primary' },
+  failed: { icon: XCircle, cls: 'bg-red-500/10 text-red-600 dark:text-red-500' },
+}
+
+const STATUS_FALLBACK: OrderStatusView = {
+  icon: Clock,
+  cls: 'bg-muted text-muted-foreground',
+  key: 'status.unknown',
+}
+
+const ORDER_STATUS_KEYS: Record<OrderStatus, string> = {
+  pending: 'status.pending',
+  paid: 'status.paid',
+  shipped: 'status.shipped',
+  completed: 'status.completed',
+  cancelled: 'status.cancelled',
+  refunding: 'status.refunding',
+  refunded: 'status.refunded',
+  failed: 'status.failed',
+}
+
+/** 订单状态展示的唯一出口：未知/历史状态一律落到 fallback，绝不因取值缺失抛异常。 */
+export function resolveOrderStatusView(status: string): OrderStatusView {
+  const view = STATUS_CONFIG[status as OrderStatus] ?? STATUS_FALLBACK
+  const key = ORDER_STATUS_KEYS[status as OrderStatus] ?? STATUS_FALLBACK.key
+  return { icon: view.icon, cls: view.cls, key }
 }
 
 export const STATUS_TABS: {

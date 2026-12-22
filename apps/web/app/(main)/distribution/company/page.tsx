@@ -69,9 +69,23 @@ export default function DistributionCompanyPage() {
     queryFn: apiDayMonth,
     enabled: allow,
   })
+  // /distribution/overview 不回 rank；名次从排行接口按当前用户匹配，未进前 100 显示「—」。
+  const rankingQ = useQuery({
+    queryKey: ['distribution', 'company', 'ranking'],
+    queryFn: async () => {
+      const r = await fetchApi<Array<{ rank: number; userId: string }>>(
+        '/api/distribution/ranking?limit=100',
+      )
+      if (!r.success) throw new Error(r.error)
+      return r.data ?? []
+    },
+    enabled: allow,
+  })
 
   const loading = overviewQ.isLoading || inviteQ.isLoading
+  const teamLoading = loading || rankingQ.isLoading
   const level = inviteQ.data?.level ?? 'L1'
+  const myRank = rankingQ.data?.find((row) => row.userId === user?.id)?.rank
   const initials = (user?.nickname ?? 'U').slice(0, 2)
 
   const stats = [
@@ -107,7 +121,7 @@ export default function DistributionCompanyPage() {
   const teamStats = [
     { label: t('teamSize'), value: overviewQ.data?.invitedCount ?? 0 },
     { label: t('activeMembers'), value: overviewQ.data?.activeCount ?? 0 },
-    { label: t('myRank'), value: overviewQ.data?.rank ?? 0 },
+    { label: t('myRank'), value: myRank ? `#${myRank}` : '—' },
   ]
 
   return (
@@ -199,7 +213,7 @@ export default function DistributionCompanyPage() {
                 {teamStats.map((s) => (
                   <div key={s.label} className="rounded-lg bg-muted/40 px-4 py-3 text-center">
                     <div className="text-label text-muted-foreground">{s.label}</div>
-                    {loading ? (
+                    {teamLoading ? (
                       <Loader2 className="mx-auto mt-1 h-5 w-5 animate-spin text-muted-foreground" />
                     ) : (
                       <div className="mt-1 text-display font-bold">{s.value}</div>

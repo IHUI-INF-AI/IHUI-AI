@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=4a4f62797867eed14e214e9d1b86d0a53c04a727c8aba0a6f82d898152159116 navigator=bf3098e415f415ae8aff64675d04ee236da3d06022f4f953ab2120cdb7575105 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=5db994922b0e3a19f021ab7c7b2d0a36cb0d65dc00cfabdfd55f949c21db4dd3 navigator=fcd018312d8592ddfabb83d0632ff05644d7de5e3438419c9477f5fe165f9c0e overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -542,7 +542,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   MasterApprovals: 'master/approvals',
   McpProjects: 'mcp-projects',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
-  MemberDashboard: { path: 'members', alias: ['member/dashboard'] },
+  MemberDashboard: 'members',
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryDetail: 'memory/:id',
   MemoryNew: 'memory/new',

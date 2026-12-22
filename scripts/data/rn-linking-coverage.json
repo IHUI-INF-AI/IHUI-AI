@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-22T10:35:42.499Z",
+  "generatedAt": "2026-12-22T11:42:26.093Z",
   "inputSha256": {
-    "contract": "4a4f62797867eed14e214e9d1b86d0a53c04a727c8aba0a6f82d898152159116",
-    "navigator": "bf3098e415f415ae8aff64675d04ee236da3d06022f4f953ab2120cdb7575105",
+    "contract": "5db994922b0e3a19f021ab7c7b2d0a36cb0d65dc00cfabdfd55f949c21db4dd3",
+    "navigator": "fcd018312d8592ddfabb83d0632ff05644d7de5e3438419c9477f5fe165f9c0e",
     "overrides": "e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4"
   },
-  "contractRowsWithRn": 704,
-  "coveredRows": 704,
-  "resolvedRows": 703,
+  "contractRowsWithRn": 703,
+  "coveredRows": 703,
+  "resolvedRows": 702,
   "aliasMerged": 1,
   "unresolvedRows": 0,
   "screenCount": 317,
-  "aliasRows": 386,
+  "aliasRows": 385,
   "nestedTabs": 3,
   "unresolved": [],
   "screens": {
@@ -696,15 +696,10 @@
     "TaskCenter": "media-tasks",
     "Addresses": "member/addresses",
     "Coupon": "member/coupons",
-    "MemberDashboard": {
-      "path": "members",
-      "alias": [
-        "member/dashboard"
-      ]
-    },
     "ExamHistory": "member/exam/record",
     "ExamSignUp": "member/exam/sign-up",
     "History": "member/history",
+    "MemberDashboard": "members",
     "Memory": {
       "path": "memory",
       "alias": [

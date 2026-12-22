@@ -16396,7 +16396,8 @@
     "withdrawSummary": "提現記錄",
     "withdrawTitle": "提現",
     "withdrawnAmount": "已提現金額",
-    "withdrawnCommission": "已提現傭金"
+    "withdrawnCommission": "已提現傭金",
+    "monthNew": "本月新增"
   },
   "distributionCompany": {
     "activeMembers": "活躍成員",
@@ -22938,7 +22939,11 @@
       "paid": "已支付",
       "pending": "待支付",
       "refunded": "已退款",
-      "unknown": "未知"
+      "unknown": "未知",
+      "refunding": "退款中",
+      "completed": "已完成",
+      "failed": "支付失敗",
+      "shipped": "已發貨"
     },
     "statusLabel": "狀態",
     "subtitle": "查看課程和會員卡訂單",

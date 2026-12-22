@@ -16415,7 +16415,8 @@
     "withdrawSummary": "Withdraw Records",
     "withdrawTitle": "출금",
     "withdrawnAmount": "출금된 금액",
-    "withdrawnCommission": "Withdrawn커미션"
+    "withdrawnCommission": "Withdrawn커미션",
+    "monthNew": "이번 달 신규"
   },
   "distributionCompany": {
     "activeMembers": "활성 멤버",
@@ -22747,7 +22748,11 @@
       "paid": "결제 완료",
       "pending": "결제 대기",
       "refunded": "환불됨",
-      "unknown": "알 수 없음"
+      "unknown": "알 수 없음",
+      "refunding": "환불 처리 중",
+      "completed": "완료",
+      "failed": "결제 실패",
+      "shipped": "배송 준비 완료"
     },
     "statusLabel": "상태",
     "subtitle": "포괄적인의개발문서및API참조",

@@ -12,16 +12,18 @@ import { toMediaImageUrl } from '@/lib/media-proxy'
 import { formatCny } from '@/lib/display-currency'
 import { Badge } from '@/components/data'
 
-type OrderStatus = 'pending' | 'paid' | 'shipped' | 'completed' | 'cancelled' | 'refunded'
+type OrderStatus =
+  'pending' | 'paid' | 'shipped' | 'completed' | 'cancelled' | 'refunding' | 'refunded' | 'failed'
 
-/** 状态标签指向 shared `order.status.*`(五语齐备),避免与订单页产生两份真相 */
 const ORDER_STATUS_KEYS: Record<OrderStatus, string> = {
   pending: 'status.pending',
   paid: 'status.paid',
   shipped: 'status.shipped',
   completed: 'status.completed',
   cancelled: 'status.cancelled',
+  refunding: 'status.refunding',
   refunded: 'status.refunded',
+  failed: 'status.failed',
 }
 
 interface OrderItemProps {
@@ -29,6 +31,8 @@ interface OrderItemProps {
   product: { name: string; image?: string; spec?: string; quantity?: number }
   amount: number | string
   status: OrderStatus
+  /** 父级已按统一 resolver 算出的状态文案；不传则按订单状态词条兜底 */
+  statusLabel?: string
   createdAt?: string
   actions?: React.ReactNode
   onClick?: () => void
@@ -44,7 +48,9 @@ const statusVariantMap: Record<
   shipped: { variant: 'primary' },
   completed: { variant: 'success' },
   cancelled: { variant: 'default' },
+  refunding: { variant: 'warning' },
   refunded: { variant: 'danger' },
+  failed: { variant: 'danger' },
 }
 
 function OrderItemImpl({
@@ -52,13 +58,14 @@ function OrderItemImpl({
   product,
   amount,
   status,
+  statusLabel,
   createdAt,
   actions,
   onClick,
   className,
 }: OrderItemProps) {
   const t = useTranslations('common')
-  const tOrder = useTranslations('order')
+  const tOrder = useTranslations('orders')
   const statusInfo = statusVariantMap[status]
   return (
     <div
@@ -83,7 +90,9 @@ function OrderItemImpl({
         </span>
         <div className="flex items-center gap-2">
           {createdAt && <span className="text-label">{createdAt}</span>}
-          <Badge variant={statusInfo.variant}>{tOrder(ORDER_STATUS_KEYS[status]!)}</Badge>
+          <Badge variant={statusInfo.variant}>
+            {statusLabel ?? tOrder(ORDER_STATUS_KEYS[status])}
+          </Badge>
         </div>
       </div>
       <div className="flex items-center gap-3 py-3">
