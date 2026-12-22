@@ -110,6 +110,7 @@ import wsPayment from './plugins/ws-payment.js'
 import { wsBroadcast } from './plugins/ws-broadcast.js'
 import { wsRelayOps } from './plugins/ws-relay-ops.js'
 import { wsRelayChat } from './plugins/ws-relay-chat.js'
+import { wsResponses } from './plugins/ws-responses.js'
 // 远程控制通道:/ws/remote(role=host 推流 / role=viewer 收流 + 键鼠回传)
 import { wsRemote } from './plugins/ws-remote.js'
 // 手机端一次性登录跳板:GET /r/:code(code 走 path,规避手机 Chrome 丢 query)
@@ -1056,6 +1057,8 @@ async function registerPlugins(server: FastifyInstance) {
   await server.register(wsRelayOps)
   // WebSocket 号池长连接入口:/ws/relay/chat (一条连接多轮复用,端到端贯通到上游长连接)
   await server.register(wsRelayChat)
+  // WebSocket OpenAI Responses 协议入口:/v1/responses(复用既有 HTTP 路由与计费链路)
+  await server.register(wsResponses)
   // WebSocket 实时语音整轮编排:/ws/voice/stream (音频帧 → ASR → 引擎 → 分句 TTS 逐段下发,
   // 与 /ws/realtime/pcm 的分工见插件文件头:后者是 ASR/TTS 能力通道,前者是端到端编排 + 帧审计)
   await server.register(wsVoiceStream)

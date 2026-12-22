@@ -6114,6 +6114,14 @@
     "feed": "资讯",
     "me": "我的"
   },
+  "agentShop": {
+    "use": "使用 {n}",
+    "collect": "收藏 {n}",
+    "like": "点赞 {n}",
+    "likeA11y": "{name} 点赞",
+    "collectA11y": "{name} 收藏",
+    "catEmpty": "该分类下暂无智能体"
+  },
   "career": {
     "fillField": "请填写：{name}",
     "submitFail": "提交失败，请稍后重试",

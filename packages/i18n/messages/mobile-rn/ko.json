@@ -6114,6 +6114,14 @@
     "feed": "뉴스",
     "me": "내"
   },
+  "agentShop": {
+    "use": "사용 {n}",
+    "collect": "즐겨찾기 {n}",
+    "like": "좋아요 {n}",
+    "likeA11y": "{name} 좋아요",
+    "collectA11y": "{name} 저장",
+    "catEmpty": "이 분류에 에이전트 없음"
+  },
   "career": {
     "fillField": "입력: {name}",
     "submitFail": "제출 실패, 잠시 후 재시도",

@@ -6114,6 +6114,14 @@
     "feed": "News",
     "me": "Me"
   },
+  "agentShop": {
+    "use": "Used {n}",
+    "collect": "Liked {n}",
+    "like": "Likes {n}",
+    "likeA11y": "Like {name}",
+    "collectA11y": "Save {name}",
+    "catEmpty": "No agents in this category"
+  },
   "career": {
     "fillField": "Please fill: {name}",
     "submitFail": "Submit failed. Retry later.",

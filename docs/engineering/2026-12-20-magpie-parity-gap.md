@@ -1000,3 +1000,12 @@
   - `apps/api/src/routes/v1-messages.ts` 在 fast mode 解析后按全站 `modelToProviderCode` 口径登记单跳 `{provider, model, wire}` 并携带发送档位 `tier`，同时写入顶层 `model`；成功完成时 `served=${provider}/${model}`，流式成功同样回填；上游 HTTP 失败、业务 error、网络异常、半途断流与 Pi 转发失败分别回填 `tries.fail`；配额不足、隐私脱敏拦截/异常也在返回前把会话收口为 `done:true, status:error`。
 - **验证读数**：隔离 Vitest 共 33 个用例，32 通过，唯一失败为既有「路由归属」用例按隔离路径读取 `routes/index.ts` 的 ENOENT（与本次改动无关）；其中 `relay-magpie-route-state.test.ts` 7/7 通过（新增失败回填用例 1 个），`v1-messages.test.ts` 25/26 通过（新增非流式失败落路由 error + `fail=http 500` 用例，并在非流式/流式/F-89 半途断流用例中钉住 `tries` / `served` / `fail`）；隔离 TypeScript 两文件 **0 诊断**；Prettier 通过。
 - **边界说明**：该入口仍是直转单跳，不模拟路由组多跳尝试；流式仅在未出错时回填 `served`，半途断流保留真实 `partial` 状态与错误摘要，不冒充满血成功。
+
+### 第 258 批（2026-12-22）：OpenAI Responses WebSocket 入口 `GET /v1/responses`
+
+- **缺口与目标**：Magpie 端点表把 `/v1/responses` 描述为「HTTP, streamed as SSE, or a WebSocket as Codex speaks it」；平台此前只有 `POST /v1/responses` 的 HTTP/SSE 实现和自定义帧协议 `/ws/relay/chat`，Codex 直连 `wss://<网关>/v1/responses` 无法建立连接。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-responses-ws.ts`：`buildResponsesWsForwardPayload` 校验 `{type:"response.create", ...}`、剥离 `type` 并强制 `stream:true`；`parseResponsesSseEvents` 把既有 HTTP 路由生成的 SSE 文本解析为 OpenAI Responses 事件对象（支持多行 data、注释、`event:` 名补齐、`[DONE]` 与坏帧跳过）；`responsesWsForwardHeaders` 仅转发鉴权/调用方/fast mode 白名单头，不带 Origin、Upgrade、Sec-WebSocket-*；`responsesWsErrorFromResponse` 把 HTTP 错误体转换为 Responses WebSocket `error` 事件。
+  - 新增 `apps/api/src/plugins/ws-responses.ts` 并在 `server.ts` 的 `wsRelayChat` 之后注册：`GET /v1/responses` 走 `{ websocket: true, preValidation: [requireApiKeyAuth] }`，单连接串行处理多轮 `response.create`，通过子插件 `server.inject('POST /v1/responses')` 复用既有 HTTP 路由（鉴权、模型/路由组解析、上游转发、计费、SSE 事件构造全部单一真相源，不重复实现）；上游非 2xx 转 `error` 帧，200 但无可解析事件转 502 `empty_response`，单帧上限 2 MiB（413 `payload_too_large`），异常不关闭连接。
+- **验证读数**：新增 `apps/api/tests/relay-responses-ws.test.ts` 隔离 Vitest **6/6 通过**（响应体/错误体/头白名单纯函数 3 例；真实 `@fastify/websocket` + `ws` 客户端集成 3 例：单连接两轮 response.create 且逐事件回推、非法帧/坏 JSON/上游 400 不断连、200 空响应转 502）；新增服务与插件隔离 TypeScript **0 诊断**，`server.ts` TS 转译 0 语法诊断；改动文件 Prettier 通过。
+- **边界说明**：本批通过进程内注入复用现有 HTTP 路由，事件在完整 SSE 响应生成后按原顺序逐帧回推（非边生成边转发）；`previous_response_id` 等状态语义沿用现有 `POST /v1/responses` 的能力，未新增第二套响应存储。`/ws/relay/chat` 自定义帧协议保持不变，二者按路径分流。
