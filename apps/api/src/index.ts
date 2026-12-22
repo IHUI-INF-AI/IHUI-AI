@@ -58,6 +58,14 @@ import {
 } from './jobs/authoritative-leaderboard.js'
 import { startSourceProbeScheduler, stopSourceProbeScheduler } from './jobs/portal-source-probe.js'
 import {
+  startOfficialSessionAutosaveScheduler,
+  stopOfficialSessionAutosaveScheduler,
+} from './jobs/official-session-autosave.js'
+import {
+  startOfficialSessionKeepaliveScheduler,
+  stopOfficialSessionKeepaliveScheduler,
+} from './jobs/official-session-keepalive.js'
+import {
   startTaxSessionKeepaliveScheduler,
   stopTaxSessionKeepaliveScheduler,
 } from './jobs/tax-session-keepalive.js'
@@ -385,6 +393,16 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
     startTaxSessionKeepaliveScheduler()
   }
 
+  // 官方网厅(医保/人社)登录会话自动入池与保活：每 10 秒巡检内置浏览器已登录页面并加密入池，
+  // 每 5 分钟用官方刷新接口续期并写回号池。默认开启，ENABLE_OFFICIAL_SESSION_AUTOSAVE/
+  // ENABLE_OFFICIAL_SESSION_KEEPALIVE=false 可分别禁用。
+  if (process.env.ENABLE_OFFICIAL_SESSION_AUTOSAVE !== 'false') {
+    startOfficialSessionAutosaveScheduler()
+  }
+  if (process.env.ENABLE_OFFICIAL_SESSION_KEEPALIVE !== 'false') {
+    startOfficialSessionKeepaliveScheduler()
+  }
+
   // 启动免费额度雷达(每小时第 5 分钟抓厂商官方活动页,ENABLE_FREE_TOKEN_RADAR=false 禁用)
   if (process.env.ENABLE_FREE_TOKEN_RADAR !== 'false') {
     startFreeTokenRadarScheduler()
@@ -610,6 +628,8 @@ async function start() {
       syncStopPhase('stopRankingScheduler', stopRankingScheduler),
       syncStopPhase('stopTrendingScheduler', stopTrendingScheduler),
       syncStopPhase('stopSourceProbeScheduler', stopSourceProbeScheduler),
+      syncStopPhase('stopOfficialSessionAutosaveScheduler', stopOfficialSessionAutosaveScheduler),
+      syncStopPhase('stopOfficialSessionKeepaliveScheduler', stopOfficialSessionKeepaliveScheduler),
       syncStopPhase('stopTaxSessionKeepaliveScheduler', stopTaxSessionKeepaliveScheduler),
       syncStopPhase('stopFreeTokenRadarScheduler', stopFreeTokenRadarScheduler),
       syncStopPhase('stopFreeTokenWatchScheduler', stopFreeTokenWatchScheduler),
