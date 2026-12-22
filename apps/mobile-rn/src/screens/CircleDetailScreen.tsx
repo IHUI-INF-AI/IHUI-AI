@@ -153,6 +153,7 @@ export function CircleDetailScreen() {
           })
         }
         onPressMembers={() => navigation.navigate('CircleMember', { circleId: circle?.id ?? id })}
+        onPressPostItem={(post) => navigation.navigate('CirclePostDetail', { id: post.id })}
         onBack={() => navigation.goBack()}
         posts={posts}
         postsLoading={postsLoading}

@@ -671,6 +671,45 @@ export interface CirclePostItem {
   createdAt: string
 }
 
+/** 圈子帖子详情(共享屏数据,字段对齐 GET /api/circles/posts/:id) */
+export interface CirclePostDetailItem extends CirclePostItem {
+  circleId: string
+  userId?: string
+  images?: string[] | null
+  likeCount?: number
+  viewCount?: number
+}
+
+/** 帖子评论项(评论接口归一;兼容 authorName 与 nickname 两种下发) */
+export interface CirclePostCommentItem {
+  id: string
+  userId?: string
+  nickname?: string | null
+  content: string
+  createdAt: string
+}
+
+/** CirclePostDetailScreen props */
+export interface CirclePostDetailScreenProps {
+  t: TFunction
+  item: CirclePostDetailItem | null
+  loading: boolean
+  error: string
+  comments: CirclePostCommentItem[]
+  commentsLoading?: boolean
+  commentText: string
+  onCommentChange: (v: string) => void
+  onSubmitComment: () => void
+  commentSubmitting?: boolean
+  liked?: boolean
+  onToggleLike: () => void
+  onDeleteComment?: (commentId: string) => void
+  onDeletePost?: () => void
+  onBack: () => void
+  onRetry?: () => void
+  colorScheme?: 'light' | 'dark'
+}
+
 /** CircleDetailScreen props */
 export interface CircleDetailScreenProps {
   t: TFunction
@@ -686,6 +725,8 @@ export interface CircleDetailScreenProps {
   posts?: CirclePostItem[]
   postsLoading?: boolean
   postsError?: string
+  /** 点帖子卡片进详情(不传则卡片不可点,兼容旧宿主) */
+  onPressPostItem?: (post: CirclePostItem) => void
   colorScheme?: 'light' | 'dark'
 }
 

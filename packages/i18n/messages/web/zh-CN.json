@@ -12611,7 +12611,12 @@
     "unresolved": "未解决",
     "viewCount": "{count} 浏览",
     "detail": "提问详情",
-    "edit": "编辑提问"
+    "edit": "编辑提问",
+    "publish": "发布提问",
+    "filterAll": "全部",
+    "filterUnresolved": "待解决",
+    "filterResolved": "已解决",
+    "pageTitle": "问答"
   },
   "asksEditFormPage": {
     "cancel": "取消",
@@ -12624,7 +12629,16 @@
     "tagsLabel": "标签",
     "tagsPlaceholder": "多个标签用逗号分隔",
     "titleLabel": "标题",
-    "titlePlaceholder": "请输入问题标题"
+    "titlePlaceholder": "请输入问题标题",
+    "saved": "问题已更新",
+    "required": "标题和内容不能为空",
+    "backToList": "返回问答列表",
+    "backToDetail": "返回问题详情",
+    "loadFailed": "问题加载失败",
+    "loadFailedHint": "为避免用空内容覆盖原问题，已停止加载编辑表单",
+    "created": "问题已发布",
+    "loginTitle": "登录后发布提问",
+    "loginHint": "提问与编辑问题需要先登录账号"
   },
   "attachments": {
     "placeholder": "点击或拖拽上传附件",
@@ -14404,7 +14418,11 @@
     "postCount": "{count} 帖子",
     "subtitle": "加入兴趣圈子，与同好交流",
     "title": "圈子",
-    "detail": "圈子详情"
+    "detail": "圈子详情",
+    "searchPlaceholder": "搜索圈子",
+    "create": "创建圈子",
+    "joined": "已加入",
+    "postAction": "发帖"
   },
   "cliImport": {
     "commit": "确认导入",
@@ -23188,7 +23206,13 @@
     "title": "社区广场",
     "viewAllAsks": "查看全部问答",
     "viewAllCircles": "查看全部圈子",
-    "publish": "发布"
+    "publish": "发布",
+    "searchPlaceholder": "搜索圈子或问题",
+    "loginTitle": "登录后查看问答",
+    "loginHint": "问答区需登录后浏览与参与",
+    "publishAsk": "发布提问",
+    "createCircle": "创建圈子",
+    "emptySearch": "没有匹配的结果"
   },
   "plugins": {
     "addToChat": "添加到对话",
@@ -27372,7 +27396,18 @@
     "views": "{count} 次浏览",
     "answers": "{count} 个回答",
     "empty": "暂无回答",
-    "accepted": "已采纳"
+    "accepted": "已采纳",
+    "accept": "采纳回答",
+    "acceptSuccess": "已采纳该回答",
+    "deleteAnswer": "删除回答",
+    "editQuestion": "编辑问题",
+    "deleteQuestion": "删除问题",
+    "confirmDeleteQuestion": "删除后不可恢复，确定删除这个问题吗？",
+    "confirmDeleteAnswer": "确定删除这条回答吗？",
+    "deleteSuccess": "已删除",
+    "answerAsGuest": "登录后回答",
+    "answerAsGuestHint": "登录后即可提交回答并参与采纳",
+    "answersTotal": "共 {count} 个回答"
   },
   "askList": {
     "title": "问答中心",
@@ -28320,7 +28355,12 @@
     "namePlaceholder": "请输入圈子名称",
     "description": "圈子简介",
     "descPlaceholder": "请输入圈子简介",
-    "submit": "创建"
+    "submit": "创建",
+    "loginTitle": "登录后创建圈子",
+    "loginHint": "创建自己的兴趣圈子需要先登录",
+    "nameRequired": "请输入圈子名称",
+    "created": "圈子创建成功",
+    "createFailed": "创建失败"
   },
   "circleMember": {
     "title": "圈子成员",
@@ -28710,7 +28750,14 @@
     "membersAction": "成员",
     "post": "发帖",
     "leave": "退出圈子",
-    "join": "加入圈子"
+    "join": "加入圈子",
+    "publishPost": "发帖",
+    "joinSuccess": "已加入圈子",
+    "leaveSuccess": "已退出圈子",
+    "emptyPosts": "还没有帖子，来发第一帖吧",
+    "loginToJoin": "登录后加入圈子",
+    "joinFailed": "加入失败",
+    "leaveFailed": "退出失败"
   },
   "coupon": {
     "title": "优惠券",
@@ -28839,7 +28886,19 @@
     "recommended": "智能体推荐",
     "unknownAgent": "未知智能体",
     "voiceHint": "语音搜索请在完整版使用",
-    "imageHint": "图片搜索请在完整版使用"
+    "imageHint": "图片搜索请在完整版使用",
+    "dynamics": "社区动态",
+    "hotCircles": "热门圈子",
+    "latestAsks": "最新问答",
+    "viewAll": "查看全部",
+    "asksLoginTitle": "登录后查看最新问答",
+    "asksLoginHint": "问答区需登录后浏览与参与",
+    "entryPlaza": "社区广场",
+    "entryAsks": "问答",
+    "entryCircles": "圈子",
+    "entryPlazaHint": "圈子与问答聚合页",
+    "entryAsksHint": "提问、解答、采纳",
+    "entryCirclesHint": "加入兴趣圈子发帖交流"
   },
   "profileEdit": {
     "retry": "重试",
@@ -33823,7 +33882,11 @@
     "errorCircleRequired": "请选择圈子",
     "errorTitleContentRequired": "标题和内容不能为空",
     "uploadFailed": "上传失败",
-    "error": "加载失败"
+    "error": "加载失败",
+    "joinedTag": "已加入",
+    "notJoinedTag": "未加入（需先加入圈子才能发帖）",
+    "loginTitle": "登录后发帖",
+    "loginHint": "发帖前需要先登录账号"
   },
   "settingsHub": {
     "title": "设置中心"
@@ -38591,5 +38654,27 @@
     "selectedCount": "精选 {count} 条",
     "sourceCount": "{count} 条",
     "noSources": "暂无活跃信源"
+  },
+  "circlePostDetail": {
+    "commentRequired": "评论内容不能为空",
+    "back": "返回圈子",
+    "loadFailed": "帖子加载失败",
+    "comments": "评论",
+    "commentsEmpty": "还没有评论，来说两句",
+    "commentPlaceholder": "写下你的评论...",
+    "submitComment": "发表评论",
+    "like": "点赞",
+    "liked": "已点赞",
+    "deletePost": "删除帖子",
+    "deleteComment": "删除",
+    "confirmDeletePost": "删除后不可恢复，确定删除这篇帖子吗？",
+    "loginTitle": "登录后查看帖子详情",
+    "loginHint": "点赞、评论与查看评论需要登录",
+    "postDeleted": "帖子已删除",
+    "commentSuccess": "评论已发表",
+    "author": "作者",
+    "views": "{count} 次浏览",
+    "likes": "{count} 赞",
+    "replies": "{count} 评论"
   }
 }

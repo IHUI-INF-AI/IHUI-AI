@@ -12631,7 +12631,12 @@
     "unresolved": "미해결",
     "viewCount": "{count} 조회",
     "detail": "질문 세부 정보",
-    "edit": "질문 편집"
+    "edit": "질문 편집",
+    "publish": "질문하기",
+    "filterAll": "전체",
+    "filterUnresolved": "미해결",
+    "filterResolved": "해결됨",
+    "pageTitle": "질문"
   },
   "asksEditFormPage": {
     "cancel": "취소",
@@ -12644,7 +12649,16 @@
     "tagsLabel": "태그",
     "tagsPlaceholder": "여러 태그는 쉼표로 구분하세요",
     "titleLabel": "제목",
-    "titlePlaceholder": "질문 제목을 입력해 주세요"
+    "titlePlaceholder": "질문 제목을 입력해 주세요",
+    "saved": "질문이 업데이트되었습니다",
+    "required": "제목과 내용을 입력하세요",
+    "backToList": "Q&A 목록으로",
+    "backToDetail": "질문 상세로",
+    "loadFailed": "질문을 불러오지 못했습니다",
+    "loadFailedHint": "빈 내용으로 덮어쓰지 않도록 편집 폼 로딩을 중단했습니다",
+    "created": "질문이 등록되었습니다",
+    "loginTitle": "로그인 후 질문하기",
+    "loginHint": "질문 및 수정은 계정 로그인이 필요합니다"
   },
   "attachments": {
     "placeholder": "클릭 또는 드래그하여 첨부파일 업로드",
@@ -14424,7 +14438,11 @@
     "postCount": "{count}개 게시물",
     "subtitle": "포괄적인의개발문서및API참조",
     "title": "커뮤니티",
-    "detail": "그룹 세부 정보"
+    "detail": "그룹 세부 정보",
+    "searchPlaceholder": "서클 검색",
+    "create": "서클 만들기",
+    "joined": "가입됨",
+    "postAction": "글쓰기"
   },
   "cliImport": {
     "commit": "가져오기 확정",
@@ -22987,7 +23005,13 @@
     "title": "AI인마음페이스테스트",
     "viewAllAsks": "모든 Q&A 보기",
     "viewAllCircles": "모든 서클 보기",
-    "publish": "게시"
+    "publish": "게시",
+    "searchPlaceholder": "서클 또는 질문 검색",
+    "loginTitle": "로그인 후 Q&A 보기",
+    "loginHint": "Q&A는 로그인 후 이용할 수 있습니다",
+    "publishAsk": "질문하기",
+    "createCircle": "서클 만들기",
+    "emptySearch": "일치하는 결과가 없습니다"
   },
   "plugins": {
     "addToChat": "대화에 추가",
@@ -27171,7 +27195,18 @@
     "views": "조회 {count}회",
     "answers": "답변 {count}개",
     "empty": "아직 답변이 없습니다",
-    "accepted": "채택됨"
+    "accepted": "채택됨",
+    "accept": "답변 채택",
+    "acceptSuccess": "답변을 채택했습니다",
+    "deleteAnswer": "답변 삭제",
+    "editQuestion": "질문 수정",
+    "deleteQuestion": "질문 삭제",
+    "confirmDeleteQuestion": "삭제 후 복구할 수 없습니다. 이 질문을 삭제할까요?",
+    "confirmDeleteAnswer": "이 답변을 삭제할까요?",
+    "deleteSuccess": "삭제되었습니다",
+    "answerAsGuest": "로그인 후 답변",
+    "answerAsGuestHint": "로그인 후 답변을 제출할 수 있습니다",
+    "answersTotal": "답변 {count}개"
   },
   "askList": {
     "title": "Q&A 센터",
@@ -28119,7 +28154,12 @@
     "namePlaceholder": "서클 이름을 입력하세요",
     "description": "서클 소개",
     "descPlaceholder": "서클 소개를 입력하세요",
-    "submit": "생성"
+    "submit": "생성",
+    "loginTitle": "로그인 후 서클 만들기",
+    "loginHint": "서클을 만들려면 먼저 로그인해야 합니다",
+    "nameRequired": "서클 이름을 입력하세요",
+    "created": "서클이 생성되었습니다",
+    "createFailed": "생성 실패"
   },
   "circleMember": {
     "title": "서클 멤버",
@@ -28509,7 +28549,14 @@
     "membersAction": "멤버",
     "post": "게시",
     "leave": "서클 탈퇴",
-    "join": "서클 가입"
+    "join": "서클 가입",
+    "publishPost": "글쓰기",
+    "joinSuccess": "서클에 가입했습니다",
+    "leaveSuccess": "서클에서 나왔습니다",
+    "emptyPosts": "아직 게시물이 없습니다. 첫 글을 남겨 보세요",
+    "loginToJoin": "로그인 후 가입",
+    "joinFailed": "가입 실패",
+    "leaveFailed": "탈퇴 실패"
   },
   "coupon": {
     "title": "쿠폰",
@@ -28638,7 +28685,19 @@
     "recommended": "추천 에이전트",
     "unknownAgent": "알 수 없는 에이전트",
     "voiceHint": "음성 검색은 전체 버전에서 사용할 수 있습니다",
-    "imageHint": "이미지 검색은 전체 버전에서 사용할 수 있습니다"
+    "imageHint": "이미지 검색은 전체 버전에서 사용할 수 있습니다",
+    "dynamics": "커뮤니티 소식",
+    "hotCircles": "인기 서클",
+    "latestAsks": "최신 Q&A",
+    "viewAll": "전체 보기",
+    "asksLoginTitle": "로그인 후 최신 Q&A를 확인하세요",
+    "asksLoginHint": "Q&A는 로그인 후 열람 및 참여가 가능합니다",
+    "entryPlaza": "커뮤니티 광장",
+    "entryAsks": "Q&A",
+    "entryCircles": "서클",
+    "entryPlazaHint": "서클과 Q&A 모음",
+    "entryAsksHint": "질문·답변·채택",
+    "entryCirclesHint": "서클에 가입해 글쓰기"
   },
   "profileEdit": {
     "retry": "다시 시도",
@@ -33812,7 +33871,11 @@
     "errorCircleRequired": "서클을 선택해 주세요",
     "errorTitleContentRequired": "제목과 내용은 필수입니다",
     "uploadFailed": "업로드 실패",
-    "error": "로드 실패"
+    "error": "로드 실패",
+    "joinedTag": "가입됨",
+    "notJoinedTag": "미가입(글쓰려면 먼저 가입)",
+    "loginTitle": "로그인 후 게시",
+    "loginHint": "게시하려면 먼저 계정에 로그인하세요"
   },
   "settingsHub": {
     "title": "설정"
@@ -38580,5 +38643,27 @@
     "selectedCount": "선별 {count}건",
     "sourceCount": "{count}건",
     "noSources": "활성 소스가 없습니다"
+  },
+  "circlePostDetail": {
+    "commentRequired": "댓글 내용을 입력해 주세요",
+    "back": "서클로 돌아가기",
+    "loadFailed": "게시물을 불러오지 못했습니다",
+    "comments": "댓글",
+    "commentsEmpty": "아직 댓글이 없습니다",
+    "commentPlaceholder": "댓글을 작성하세요...",
+    "submitComment": "댓글 등록",
+    "like": "좋아요",
+    "liked": "좋아요됨",
+    "deletePost": "게시물 삭제",
+    "deleteComment": "삭제",
+    "confirmDeletePost": "삭제 후 복구할 수 없습니다. 이 게시물을 삭제할까요?",
+    "loginTitle": "로그인 후 게시물 보기",
+    "loginHint": "좋아요와 댓글에는 로그인이 필요합니다",
+    "postDeleted": "게시물이 삭제되었습니다",
+    "commentSuccess": "댓글이 등록되었습니다",
+    "author": "작성자",
+    "views": "조회 {count}회",
+    "likes": "좋아요 {count}",
+    "replies": "댓글 {count}"
   }
 }

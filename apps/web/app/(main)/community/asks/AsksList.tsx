@@ -13,12 +13,18 @@ import { cn } from '@/lib/utils'
 import type { AskItem } from './types'
 import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
+import { excerptOf } from '../_shared/format'
 
 interface Props {
   list: AskItem[]
   isLoading: boolean
   error: Error | null
   onRetry?: () => void
+}
+
+function dateTextOf(iso: string | null | undefined): string {
+  if (!iso) return ''
+  return iso.slice(0, 10)
 }
 
 export function AsksList({ list, isLoading, error, onRetry }: Props) {
@@ -45,51 +51,59 @@ export function AsksList({ list, isLoading, error, onRetry }: Props) {
   if (list.length === 0) return <Empty icon={HelpCircle} title={t('empty')} />
   return (
     <div className="space-y-3">
-      {list.map((a) => (
-        <Link key={a.id} href={`/community/asks/${a.id}`}>
-          <Card className="transition-colors hover:bg-accent">
-            <CardHeader className="p-3 pb-2">
-              <div className="flex items-start justify-between gap-3">
-                <CardTitle className="text-base">{a.title}</CardTitle>
-                <span
-                  className={cn(
-                    'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
-                    a.isResolved
-                      ? 'bg-emerald-500/10 text-emerald-600'
-                      : 'bg-amber-500/10 text-amber-600',
-                  )}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {a.isResolved ? t('resolved') : t('unresolved')}
-                </span>
-              </div>
-              {a.tags && a.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1">
-                  {a.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+      {list.map((a) => {
+        const excerpt = excerptOf(a.content, 110)
+        const dateText = dateTextOf(a.createdAt)
+        return (
+          <Link key={a.id} href={`/community/asks/${a.id}`} className="block">
+            <Card className="transition-colors hover:bg-secondary/40">
+              <CardHeader className="p-3 pb-2">
+                <div className="flex items-start justify-between gap-3">
+                  <CardTitle className="text-base">{a.title}</CardTitle>
+                  <span
+                    className={cn(
+                      'flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-label font-medium',
+                      a.isResolved
+                        ? 'bg-emerald-500/10 text-emerald-600'
+                        : 'bg-amber-500/10 text-amber-600',
+                    )}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {a.isResolved ? t('resolved') : t('unresolved')}
+                  </span>
                 </div>
-              )}
-            </CardHeader>
-            <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3 pt-0 text-label text-muted-foreground">
-              <span className="flex items-center gap-1">
-                <MessageSquare className="h-3.5 w-3.5" />
-                {t('answerCount', { count: a.answerCount })}
-              </span>
-              <span className="flex items-center gap-1">
-                <Eye className="h-3.5 w-3.5" />
-                {t('viewCount', { count: a.viewCount })}
-              </span>
-            </CardContent>
-          </Card>
-        </Link>
-      ))}
+                {excerpt ? (
+                  <p className="line-clamp-2 text-label text-muted-foreground">{excerpt}</p>
+                ) : null}
+                {a.tags && a.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {a.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </CardHeader>
+              <CardContent className="min-[640px]:p-3 flex flex-wrap items-center gap-x-4 gap-y-1 p-3 pt-0 text-label text-muted-foreground">
+                {a.authorName ? <span>{a.authorName}</span> : null}
+                {dateText ? <span>{dateText}</span> : null}
+                <span className="flex items-center gap-1">
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  {t('answerCount', { count: a.answerCount })}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Eye className="h-3.5 w-3.5" />
+                  {t('viewCount', { count: a.viewCount })}
+                </span>
+              </CardContent>
+            </Card>
+          </Link>
+        )
+      })}
     </div>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

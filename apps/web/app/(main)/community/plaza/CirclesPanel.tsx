@@ -19,9 +19,10 @@ interface Props {
   error: unknown
   circles: CircleItem[]
   onRetry?: () => void
+  emptyTitle?: string
 }
 
-export function CirclesPanel({ isLoading, error, circles, onRetry }: Props) {
+export function CirclesPanel({ isLoading, error, circles, onRetry, emptyTitle }: Props) {
   const t = useTranslations('plaza')
   const tc = useTranslations('circles')
   const tcom = useTranslations('common')
@@ -43,7 +44,7 @@ export function CirclesPanel({ isLoading, error, circles, onRetry }: Props) {
           retryLabel={tcom('retry')}
         />
       ) : circles.length === 0 ? (
-        <Empty icon={Circle} title={tc('empty')} />
+        <Empty icon={Circle} title={emptyTitle ?? tc('empty')} />
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

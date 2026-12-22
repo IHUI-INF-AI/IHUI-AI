@@ -10100,5 +10100,28 @@
     "marketGrab": "快來搶佔市場!",
     "publish": "發布需求",
     "loadingMore": "載入更多..."
+  },
+  "circlePostDetail": {
+    "title": "貼文詳情",
+    "commentRequired": "評論內容不能為空",
+    "back": "返回圈子",
+    "loadFailed": "貼文載入失敗",
+    "comments": "留言",
+    "commentsEmpty": "還沒有留言，來說兩句",
+    "commentPlaceholder": "寫下你的留言...",
+    "submitComment": "發表留言",
+    "like": "按讚",
+    "liked": "已按讚",
+    "deletePost": "刪除貼文",
+    "deleteComment": "刪除",
+    "confirmDeletePost": "刪除後不可復原，確定刪除這篇貼文嗎？",
+    "loginTitle": "登入後查看貼文詳情",
+    "loginHint": "按讚、留言與查看留言需要登入",
+    "postDeleted": "貼文已刪除",
+    "commentSuccess": "留言已發表",
+    "author": "作者",
+    "views": "{count} 次瀏覽",
+    "likes": "{count} 讚",
+    "replies": "{count} 留言"
   }
 }

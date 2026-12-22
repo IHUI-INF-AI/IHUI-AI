@@ -10100,5 +10100,28 @@
     "marketGrab": "快来抢占市场!",
     "publish": "发布需求",
     "loadingMore": "加载更多..."
+  },
+  "circlePostDetail": {
+    "title": "帖子详情",
+    "commentRequired": "评论内容不能为空",
+    "back": "返回圈子",
+    "loadFailed": "帖子加载失败",
+    "comments": "评论",
+    "commentsEmpty": "还没有评论，来说两句",
+    "commentPlaceholder": "写下你的评论...",
+    "submitComment": "发表评论",
+    "like": "点赞",
+    "liked": "已点赞",
+    "deletePost": "删除帖子",
+    "deleteComment": "删除",
+    "confirmDeletePost": "删除后不可恢复，确定删除这篇帖子吗？",
+    "loginTitle": "登录后查看帖子详情",
+    "loginHint": "点赞、评论与查看评论需要登录",
+    "postDeleted": "帖子已删除",
+    "commentSuccess": "评论已发表",
+    "author": "作者",
+    "views": "{count} 次浏览",
+    "likes": "{count} 赞",
+    "replies": "{count} 评论"
   }
 }

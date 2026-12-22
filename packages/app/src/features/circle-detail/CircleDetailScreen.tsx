@@ -8,13 +8,19 @@ import { MessageSquare } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '../../types'
 
-import { ICON_SIZES, FONT_WEIGHTS, rnSpacing, rnType, rnSpacingFor } from '@ihui/design-tokens'
+import {
+  ICON_SIZES,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnType,
+  rnSpacingFor,
+} from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PageShell } from '../../components/PageShell'
 
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
-import { badgeBox, cardSurface, Button, Loading } from '@ihui/ui-native'
+import { badgeBox, cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem }
 
@@ -34,6 +40,7 @@ export function CircleDetailScreen({
   onLeave,
   onPressPost,
   onPressMembers,
+  onPressPostItem,
   onBack,
   onRetry,
   posts = [],
@@ -68,10 +75,12 @@ export function CircleDetailScreen({
 
   return (
     <PageShell
-      onBack={onBack}
-      backLabel={t('common.back')}
-      title={item.name}
-      colorScheme={colorScheme}
+      header={
+        <PageShell.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.name}</Text>
+        </PageShell.Header>
+      }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <View style={styles.statsRow}>
@@ -120,7 +129,14 @@ export function CircleDetailScreen({
             <Text style={styles.postsEmpty}>{t('circle.empty')}</Text>
           ) : (
             posts.map((post) => (
-              <View key={post.id} style={styles.postCard}>
+              <Tappable
+                key={post.id}
+                onPress={onPressPostItem ? () => onPressPostItem(post) : undefined}
+                feedback={!!onPressPostItem}
+                accessibilityRole={onPressPostItem ? 'button' : undefined}
+                accessibilityLabel={post.title}
+                style={styles.postCard}
+              >
                 <Text style={styles.postTitle} numberOfLines={2}>
                   {post.title}
                 </Text>
@@ -141,7 +157,7 @@ export function CircleDetailScreen({
                     <Text style={styles.postMetaText}>{post.replyCount}</Text>
                   </View>
                 </View>
-              </View>
+              </Tappable>
             ))
           )}
         </View>

@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=ab21e43b73091f594b38fef1268e6dfc1bf1e2e7c7b669c95e0a0085ae15f95a navigator=0e31ba6a47c3819520ddb99289b66d309ada5ca1b04749ccf0577cc927a32b57 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
+// inputSha256: contract=dd01feeb057076e8dd24af53489713f7a2de7dc1f3add2c29cd786e1b3e18ec1 navigator=720d198a5a489f5b6d9a7622fa861123b3c742d37b3dd559d83529bf9f5fab94 overrides=e4e0ecb4570fc7cfd74f045d4843e504ac335975b06a703b37b451432dfd15d4
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -310,10 +310,12 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   ChatTemplates: 'chat/templates',
   ChatWorkbench: 'chat/workbench',
   CheckinAssistant: 'checkin',
+  CircleCreate: 'community/circles/create',
   CircleDetail: 'community/circles/:id',
   CircleIndex: 'community/circles',
   CircleMember: 'student/my-circles',
   CirclePost: 'community/circles/post',
+  CirclePostDetail: 'community/circles/posts/:id',
   CloudRun: 'cloud-run',
   Community: 'community',
   CompanyCapabilities: 'company/capabilities',
@@ -546,7 +548,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   MasterApprovals: 'master/approvals',
   McpProjects: 'mcp-projects',
   McpStore: { path: 'registry', alias: ['mcp-store'] },
-  MemberDashboard: 'members',
+  MemberDashboard: { path: 'members', alias: ['member/dashboard'] },
   Memory: { path: 'memory', alias: ['memory/scope/:scope'] },
   MemoryDetail: 'memory/:id',
   MemoryNew: 'memory/new',

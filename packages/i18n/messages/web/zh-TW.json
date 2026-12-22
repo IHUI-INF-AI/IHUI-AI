@@ -12601,7 +12601,12 @@
     "unresolved": "未解決",
     "viewCount": "{count} 瀏覽",
     "detail": "提問詳情",
-    "edit": "編輯提問"
+    "edit": "編輯提問",
+    "publish": "發佈提問",
+    "filterAll": "全部",
+    "filterUnresolved": "待解決",
+    "filterResolved": "已解決",
+    "pageTitle": "問答"
   },
   "asksEditFormPage": {
     "cancel": "取消",
@@ -12614,7 +12619,16 @@
     "tagsLabel": "標簽",
     "tagsPlaceholder": "多個標簽用逗號分隔",
     "titleLabel": "標題",
-    "titlePlaceholder": "請輸入問題標題"
+    "titlePlaceholder": "請輸入問題標題",
+    "saved": "問題已更新",
+    "required": "標題和內容不能為空",
+    "backToList": "返回問答列表",
+    "backToDetail": "返回問題詳情",
+    "loadFailed": "問題載入失敗",
+    "loadFailedHint": "為避免用空內容覆蓋原問題，已停止載入編輯表單",
+    "created": "問題已發佈",
+    "loginTitle": "登入後發布提問",
+    "loginHint": "提問與編輯問題需要先登入帳號"
   },
   "attachments": {
     "placeholder": "點擊或拖拽上傳附件",
@@ -14394,7 +14408,11 @@
     "postCount": "{count} 帖子",
     "subtitle": "加入興趣圈子，與同好交流",
     "title": "圈子",
-    "detail": "圈子詳情"
+    "detail": "圈子詳情",
+    "searchPlaceholder": "搜尋圈子",
+    "create": "建立圈子",
+    "joined": "已加入",
+    "postAction": "發帖"
   },
   "cliImport": {
     "commit": "確認導入",
@@ -23178,7 +23196,13 @@
     "title": "社區廣場",
     "viewAllAsks": "查看全部問答",
     "viewAllCircles": "查看全部圈子",
-    "publish": "發佈"
+    "publish": "發佈",
+    "searchPlaceholder": "搜尋圈子或問題",
+    "loginTitle": "登入後查看問答",
+    "loginHint": "問答區需登入後瀏覽與參與",
+    "publishAsk": "發佈提問",
+    "createCircle": "建立圈子",
+    "emptySearch": "沒有符合的結果"
   },
   "plugins": {
     "addToChat": "添加到對話",
@@ -27362,7 +27386,18 @@
     "views": "{count} 次瀏覽",
     "answers": "{count} 個回答",
     "empty": "暫無回答",
-    "accepted": "已採納"
+    "accepted": "已採納",
+    "accept": "採納回答",
+    "acceptSuccess": "已採納該回答",
+    "deleteAnswer": "刪除回答",
+    "editQuestion": "編輯問題",
+    "deleteQuestion": "刪除問題",
+    "confirmDeleteQuestion": "刪除後不可復原，確定刪除這個問題嗎？",
+    "confirmDeleteAnswer": "確定刪除這條回答嗎？",
+    "deleteSuccess": "已刪除",
+    "answerAsGuest": "登入後回答",
+    "answerAsGuestHint": "登入後即可提交回答並參與採納",
+    "answersTotal": "共 {count} 個回答"
   },
   "askList": {
     "title": "問答中心",
@@ -28310,7 +28345,12 @@
     "namePlaceholder": "請輸入圈子名稱",
     "description": "圈子簡介",
     "descPlaceholder": "請輸入圈子簡介",
-    "submit": "建立"
+    "submit": "建立",
+    "loginTitle": "登入後建立圈子",
+    "loginHint": "建立自己的興趣圈子需要先登入",
+    "nameRequired": "請輸入圈子名稱",
+    "created": "圈子建立成功",
+    "createFailed": "建立失敗"
   },
   "circleMember": {
     "title": "圈子成員",
@@ -28700,7 +28740,14 @@
     "membersAction": "成員",
     "post": "發文",
     "leave": "退出圈子",
-    "join": "加入圈子"
+    "join": "加入圈子",
+    "publishPost": "發帖",
+    "joinSuccess": "已加入圈子",
+    "leaveSuccess": "已退出圈子",
+    "emptyPosts": "還沒有帖子，來發第一帖吧",
+    "loginToJoin": "登入後加入圈子",
+    "joinFailed": "加入失敗",
+    "leaveFailed": "退出失敗"
   },
   "coupon": {
     "title": "優惠券",
@@ -28829,7 +28876,19 @@
     "recommended": "智慧體推薦",
     "unknownAgent": "未知智慧體",
     "voiceHint": "語音搜尋請在完整版使用",
-    "imageHint": "圖片搜尋請在完整版使用"
+    "imageHint": "圖片搜尋請在完整版使用",
+    "dynamics": "社區動態",
+    "hotCircles": "熱門圈子",
+    "latestAsks": "最新問答",
+    "viewAll": "查看全部",
+    "asksLoginTitle": "登入後查看最新問答",
+    "asksLoginHint": "問答區需登入後瀏覽與參與",
+    "entryPlaza": "社區廣場",
+    "entryAsks": "問答",
+    "entryCircles": "圈子",
+    "entryPlazaHint": "圈子與問答聚合頁",
+    "entryAsksHint": "提問、解答、採納",
+    "entryCirclesHint": "加入興趣圈子發帖交流"
   },
   "profileEdit": {
     "retry": "重試",
@@ -33823,7 +33882,11 @@
     "errorCircleRequired": "請選擇圈子",
     "errorTitleContentRequired": "標題和內容不能為空",
     "uploadFailed": "上傳失敗",
-    "error": "加載失敗"
+    "error": "加載失敗",
+    "joinedTag": "已加入",
+    "notJoinedTag": "未加入（需先加入圈子才能發帖）",
+    "loginTitle": "登入後發文",
+    "loginHint": "發文前需要先登入帳號"
   },
   "settingsHub": {
     "title": "設定中心"
@@ -38591,5 +38654,27 @@
     "selectedCount": "精選 {count} 條",
     "sourceCount": "{count} 條",
     "noSources": "暫無活躍信源"
+  },
+  "circlePostDetail": {
+    "commentRequired": "評論內容不能為空",
+    "back": "返回圈子",
+    "loadFailed": "貼文載入失敗",
+    "comments": "留言",
+    "commentsEmpty": "還沒有留言，來說兩句",
+    "commentPlaceholder": "寫下你的留言...",
+    "submitComment": "發表留言",
+    "like": "按讚",
+    "liked": "已按讚",
+    "deletePost": "刪除貼文",
+    "deleteComment": "刪除",
+    "confirmDeletePost": "刪除後不可復原，確定刪除這篇貼文嗎？",
+    "loginTitle": "登入後查看貼文詳情",
+    "loginHint": "按讚、留言與查看留言需要登入",
+    "postDeleted": "貼文已刪除",
+    "commentSuccess": "留言已發表",
+    "author": "作者",
+    "views": "{count} 次瀏覽",
+    "likes": "{count} 讚",
+    "replies": "{count} 留言"
   }
 }

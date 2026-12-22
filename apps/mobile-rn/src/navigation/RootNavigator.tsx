@@ -364,6 +364,7 @@ import { ArticleListScreen } from '../screens/ArticleListScreen'
 import { PostDetailScreen } from '../screens/PostDetailScreen'
 import { PostCreateScreen } from '../screens/PostCreateScreen'
 import { CircleDetailScreen } from '../screens/CircleDetailScreen'
+import { CirclePostDetailScreen } from '../screens/CirclePostDetailScreen'
 import { CircleCreateScreen } from '../screens/CircleCreateScreen'
 import { CircleMemberScreen } from '../screens/CircleMemberScreen'
 import { CircleChatScreen } from '../screens/CircleChatScreen'
@@ -939,6 +940,7 @@ export type RootStackParamList = {
     onPickTopic?: (name: string) => void
   }
   CircleDetail: { id: string }
+  CirclePostDetail: { id: string }
   CircleCreate: { topicId?: string; topicName?: string } | undefined
   CircleMember: { circleId: string }
   CircleChat: { circleId: string; name: string }
@@ -1763,6 +1765,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="PostDetail" component={PostDetailScreen} />
             <RootStack.Screen name="PostCreate" component={PostCreateScreen} />
             <RootStack.Screen name="CircleDetail" component={CircleDetailScreen} />
+            <RootStack.Screen name="CirclePostDetail" component={CirclePostDetailScreen} />
             <RootStack.Screen name="CircleCreate" component={CircleCreateScreen} />
             <RootStack.Screen name="CircleMember" component={CircleMemberScreen} />
             <RootStack.Screen name="CircleChat" component={CircleChatScreen} />

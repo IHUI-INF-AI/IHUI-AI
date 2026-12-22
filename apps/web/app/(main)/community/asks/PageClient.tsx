@@ -6,113 +6,101 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { HelpCircle, Plus } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-import { createAsk, getAsks } from '@ihui/api-client'
+import { getAsks } from '@ihui/api-client'
+import { apiFailureToError } from '@ihui/shared/utils'
 
 import { FeaturePageShell } from '@/components/layout'
 import { AsksFilter } from './AsksFilter'
 import { AsksList } from './AsksList'
-import { AsksDialog } from './AsksDialog'
 import { PAGE_SIZE } from './helpers'
-import type { AskItem, AsksData, Filter } from './types'
+import type { AsksData, Filter } from './types'
+import { CommunityPager } from '../_shared/ui'
+import { totalPagesOf } from '../_shared/format'
 
 export default function AsksPageClient() {
   const t = useTranslations('asks')
-  const qc = useQueryClient()
+  const tc = useTranslations('common')
 
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
   const [filter, setFilter] = React.useState<Filter>('all')
-  const [open, setOpen] = React.useState(false)
-  const [title, setTitle] = React.useState('')
-  const [content, setContent] = React.useState('')
-  const [formError, setFormError] = React.useState<string | null>(null)
+  const [page, setPage] = React.useState(1)
 
+  // 搜索防抖：输入停下 300ms 后再请求，且任何条件变化都回到第 1 页，避免停在越界页码上看空列表。
   React.useEffect(() => {
-    const tm = setTimeout(() => setDebounced(search), 300)
+    const tm = setTimeout(() => {
+      setDebounced(search.trim())
+      setPage(1)
+    }, 300)
     return () => clearTimeout(tm)
   }, [search])
 
+  const resolvedParam =
+    filter === 'resolved' ? 'true' : filter === 'unresolved' ? 'false' : undefined
+
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ['asks', debounced],
+    queryKey: ['asks', debounced, filter, page],
     queryFn: async (): Promise<AsksData> => {
-      const r = await getAsks({ page: 1, pageSize: PAGE_SIZE, search: debounced })
-      if (!r.success) throw new Error(r.error)
+      const r = await getAsks({
+        page,
+        pageSize: PAGE_SIZE,
+        search: debounced || undefined,
+        resolved: resolvedParam,
+      })
+      if (!r.success) throw apiFailureToError(r)
       return r.data as unknown as AsksData
     },
+    placeholderData: (prev) => prev,
   })
 
-  const createMut = useMutation({
-    mutationFn: async (payload: { title: string; content: string }): Promise<{ ask: AskItem }> => {
-      const r = await createAsk(payload)
-      if (!r.success) throw new Error(r.error)
-      return r.data as unknown as { ask: AskItem }
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['asks'] })
-      setOpen(false)
-      setTitle('')
-      setContent('')
-      setFormError(null)
-    },
-    onError: (e: Error) => setFormError(e.message),
-  })
+  const list = data?.list ?? []
+  const totalPages = totalPagesOf(data?.total ?? 0, PAGE_SIZE)
 
-  const list = (data?.list ?? []).filter((a) =>
-    filter === 'all' ? true : filter === 'resolved' ? a.isResolved : !a.isResolved,
-  )
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError(null)
-    if (!title.trim() || !content.trim()) {
-      setFormError(t('required'))
-      return
-    }
-    createMut.mutate({ title: title.trim(), content: content.trim() })
-  }
+  const handleFilterChange = React.useCallback((next: Filter) => {
+    setFilter(next)
+    setPage(1)
+  }, [])
 
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
-    // 页头右侧发布操作迁入外壳 actions 槽;自动带上「教育」返回 chip。
     <FeaturePageShell
-      title={t('title')}
+      title={t('pageTitle')}
       description={t('subtitle')}
       icon={HelpCircle}
       domain="edu"
       actions={
-        <>
+        <Button asChild>
           <Link href="/community/asks/edit">
-            <Button variant="outline">
-              <Plus className="h-4 w-4" />
-              发布需求
-            </Button>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            {t('publish')}
           </Link>
-          <AsksDialog
-            open={open}
-            setOpen={(o) => {
-              if (!o && createMut.isPending) return
-              setOpen(o)
-              if (!o) setFormError(null)
-            }}
-            title={title}
-            setTitle={setTitle}
-            content={content}
-            setContent={setContent}
-            formError={formError}
-            pending={createMut.isPending}
-            onSubmit={handleSubmit}
-          />
-        </>
+        </Button>
       }
     >
-      <AsksFilter search={search} setSearch={setSearch} filter={filter} setFilter={setFilter} />
+      <AsksFilter
+        search={search}
+        setSearch={setSearch}
+        filter={filter}
+        setFilter={handleFilterChange}
+      />
 
       <AsksList list={list} isLoading={isLoading} error={error} onRetry={() => void refetch()} />
+
+      {!isLoading && !error ? (
+        <CommunityPager
+          page={page}
+          totalPages={totalPages}
+          onPageChange={setPage}
+          labels={{
+            prev: tc('prevPage'),
+            next: tc('nextPage'),
+            info: tc('pageOf', { page, total: totalPages }),
+          }}
+        />
+      ) : null}
     </FeaturePageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

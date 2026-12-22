@@ -10100,5 +10100,28 @@
     "marketGrab": "Claim your market share now!",
     "publish": "Post a request",
     "loadingMore": "Loading more..."
+  },
+  "circlePostDetail": {
+    "title": "Post details",
+    "commentRequired": "Comment cannot be empty",
+    "back": "Back to circle",
+    "loadFailed": "Failed to load post",
+    "comments": "Comments",
+    "commentsEmpty": "No comments yet",
+    "commentPlaceholder": "Write a comment...",
+    "submitComment": "Post comment",
+    "like": "Like",
+    "liked": "Liked",
+    "deletePost": "Delete post",
+    "deleteComment": "Delete",
+    "confirmDeletePost": "This cannot be undone. Delete this post?",
+    "loginTitle": "Sign in to view this post",
+    "loginHint": "Sign in to like and comment",
+    "postDeleted": "Post deleted",
+    "commentSuccess": "Comment posted",
+    "author": "Author",
+    "views": "{count} views",
+    "likes": "{count} likes",
+    "replies": "{count} comments"
   }
 }

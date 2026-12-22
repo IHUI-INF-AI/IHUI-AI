@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { getAskById } from '@ihui/api-client'
+import { getAnswers, getAskById } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
 import { AskDetailScreen as SharedAskDetailScreen, type AskDetailItem } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
@@ -16,6 +16,26 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type Route = RouteProp<RootStackParamList, 'AskDetail'>
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
+
+/** GET /api/asks/:id 的真实 data.ask 行(findAskById:带 authorName,不带 answers)。 */
+interface ApiAskRow {
+  id: string
+  title: string
+  content?: string | null
+  authorName?: string | null
+  viewCount?: number
+  createdAt?: string
+}
+
+/** GET /api/asks/:id/answers 的列表行(findAskAnswers:authorName / isAccepted)。 */
+interface ApiAnswerRow {
+  id: string
+  content?: string | null
+  authorName?: string | null
+  author?: { nickname?: string | null } | null
+  isAccepted?: boolean | null
+  createdAt?: string
+}
 
 export function AskDetailScreen() {
   const { resolvedTheme } = useTheme()
@@ -34,10 +54,42 @@ export function AskDetailScreen() {
     void (async () => {
       setLoading(true)
       setError('')
-      const res = await getAskById(id)
+      // 接口回包是 { ask } + 独立 /answers 分页,和共享屏 AskDetailItem 不同形:
+      // 旧写法把 { ask } 整包当 AskDetailItem 用,标题/正文/回答全空 —— 这里做一次显式归一。
+      const [askRes, answersRes] = await Promise.all([
+        getAskById(id),
+        getAnswers(id, { page: 1, pageSize: 50 }),
+      ])
       if (cancelled) return
-      if (res.success) setAsk(res.data as unknown as AskDetailItem)
-      else setError(apiFailureToText(res, t('askDetail.loadFailed')))
+      if (askRes.success && askRes.data) {
+        const raw = (askRes.data as unknown as { ask?: ApiAskRow }).ask
+        if (raw) {
+          const list = answersRes.success
+            ? ((answersRes.data?.list ?? []) as unknown as ApiAnswerRow[])
+            : []
+          setAsk({
+            id: raw.id,
+            title: raw.title,
+            content: raw.content ?? '',
+            author: raw.authorName ?? '',
+            views: raw.viewCount ?? 0,
+            createdAt: (raw.createdAt ?? '').slice(0, 10),
+            answers: list.map((a) => ({
+              id: a.id,
+              author: a.authorName ?? a.author?.nickname ?? '',
+              content: a.content ?? '',
+              isAccepted: !!a.isAccepted,
+              createdAt: (a.createdAt ?? '').slice(0, 10),
+            })),
+          })
+        } else {
+          setAsk(null)
+          setError(t('askDetail.loadFailed'))
+        }
+      } else if (!askRes.success) {
+        setAsk(null)
+        setError(apiFailureToText(askRes, t('askDetail.loadFailed')))
+      }
       setLoading(false)
     })()
     return () => {

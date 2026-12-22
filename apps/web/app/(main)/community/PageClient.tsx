@@ -8,29 +8,40 @@ import * as React from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   Bot,
   ChevronRight,
+  Circle as CircleIcon,
   Clock3,
+  HelpCircle,
   ImageIcon,
+  LayoutGrid,
   Loader2,
   Mic,
   Plus,
   Search,
   Sparkle,
+  Users,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { getAsks } from '@ihui/api-client'
+import { Input } from '@ihui/ui-react'
+import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
 
 import { AgentGrid } from '../agents/AgentGrid'
 import { fetchAgents, fetchCategories } from '../agents/helpers'
 import type { Agent } from '../agents/types'
 import { useAgent } from '@/hooks/use-agent'
+import { useAuth } from '@/hooks/use-auth'
 import { apiOrThrow as api } from '@/lib/api'
 import { toMediaImageUrl } from '@/lib/media-proxy'
 import { cn } from '@/lib/utils'
-import { TELEGRAM_COMMUNITY_URL } from '@/components/marketing/footer-data'
+import { fetchCircles } from './_shared/api'
+import { excerptOf, formatCommunityDate } from './_shared/format'
+import { LoginRequiredCard } from './_shared/ui'
+import type { CommunityAsk, Paged } from './_shared/types'
 
 interface BannerRow {
   id?: string | number
@@ -112,21 +123,21 @@ function CommunityBannerCard({
   return (
     <Link
       href={href}
-      className="group relative flex h-32 w-60 shrink-0 flex-col justify-end overflow-hidden rounded-lg border border-border bg-muted"
-      style={{
-        backgroundColor: fallbackTone,
-        ...(hasImage ? {} : { borderColor: 'rgba(255,255,255,0.18)' }),
-      }}
+      className={cn(
+        'group relative flex h-32 w-60 shrink-0 flex-col justify-end overflow-hidden rounded-lg border bg-muted',
+        hasImage ? 'border-line-container' : 'border-line-inverse',
+      )}
+      style={{ backgroundColor: fallbackTone }}
     >
       {!hasImage ? (
         <>
           <span
             aria-hidden
-            className="pointer-events-none absolute -right-6 -top-7 h-24 w-24 rounded-full border border-white/15"
+            className="pointer-events-none absolute -right-6 -top-7 h-24 w-24 rounded-full border border-line-inverse"
           />
           <span
             aria-hidden
-            className="pointer-events-none absolute right-9 top-7 h-12 w-12 rounded-full border border-white/10"
+            className="pointer-events-none absolute right-9 top-7 h-12 w-12 rounded-full border border-line-inverse"
           />
           <Sparkle
             aria-hidden
@@ -176,9 +187,11 @@ function CommunityBannerCard({
 
 export default function CommunityPageClient() {
   const t = useTranslations('community')
+  const tp = useTranslations('plaza')
+  const tci = useTranslations('circles')
   const ta = useTranslations('agent')
   const tc = useTranslations('common')
-  const tf = useTranslations('footer')
+  const { isAuthenticated } = useAuth()
 
   const [keyword, setKeyword] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -223,10 +236,31 @@ export default function CommunityPageClient() {
     void fetchMyAgents()
   }, [fetchMyAgents])
 
+  const locale = useLocale()
+
+  const circlesQuery = useQuery({
+    queryKey: ['community', 'circles-preview'],
+    queryFn: () => fetchCircles({ page: 1, pageSize: 4 }),
+  })
+
+  // 问答列表接口对游客是 401(与圈子公开列表不同口径):未登录不请求,直接给登录引导。
+  const asksQuery = useQuery({
+    queryKey: ['community', 'asks-preview'],
+    queryFn: async (): Promise<Paged<CommunityAsk>> => {
+      const r = await getAsks({ page: 1, pageSize: 5 })
+      if (!r.success) throw apiFailureToError(r)
+      return r.data as unknown as Paged<CommunityAsk>
+    },
+    enabled: isAuthenticated,
+    retry: false,
+  })
+
   const categories = categoriesQuery.data?.list ?? []
   const agents: Agent[] = agentsQuery.data?.list ?? []
   const banners = bannerQuery.data ?? []
   const recent = recentQuery.data ?? []
+  const hotCircles = circlesQuery.data?.list ?? []
+  const latestAsks = asksQuery.data?.list ?? []
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-4">
@@ -237,11 +271,11 @@ export default function CommunityPageClient() {
             <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
           </div>
           <Link
-            href="/plaza/new"
-            className="ui-control mt-1 inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+            href="/community/plaza/new"
+            className="ui-control mt-1 inline-flex items-center gap-1.5 rounded-md border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
           >
             <Plus className="h-4 w-4" />
-            {t('posts')}
+            {tp('publish')}
           </Link>
         </div>
         {/* 对齐小程序 pages/community 的 InputArea:右侧两个入口只提示「完整版使用」,
@@ -249,11 +283,11 @@ export default function CommunityPageClient() {
         <div className="flex items-center gap-2">
           <div className="relative block min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
+            <Input
               value={keyword}
               onChange={(e) => setKeyword(e.target.value)}
               placeholder={t('searchPlaceholder')}
-              className="ui-control h-10 w-full rounded-md border border-border bg-card pl-10 pr-16 text-body text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="ui-control h-10 w-full rounded-md bg-card pl-9 pr-[76px] text-body text-foreground placeholder:text-muted-foreground"
             />
             <span className="absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5">
               <button
@@ -287,32 +321,133 @@ export default function CommunityPageClient() {
         </div>
       </header>
 
-      <a
-        href={TELEGRAM_COMMUNITY_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        data-testid="community-telegram-entry"
-        className="flex items-center justify-between gap-3 rounded-lg bg-cta px-4 py-3 text-cta-foreground transition-opacity hover:opacity-90"
-      >
-        <span className="flex min-w-0 items-center gap-3">
-          <Image
-            src="/footer/tuiguangpingtai/telegram-72.png"
-            alt=""
-            width={20}
-            height={20}
-            className="h-5 w-5 shrink-0 object-contain dark:invert"
-          />
-          <span className="min-w-0">
-            <span className="block truncate text-body font-semibold">
-              {tf('telegramCommunityTitle')}
+      <nav className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
+        {[
+          { href: '/community/plaza', icon: LayoutGrid, label: t('entryPlaza'), hint: t('entryPlazaHint') },
+          { href: '/community/asks', icon: HelpCircle, label: t('entryAsks'), hint: t('entryAsksHint') },
+          { href: '/community/circles', icon: CircleIcon, label: t('entryCircles'), hint: t('entryCirclesHint') },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="flex items-center gap-3 rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-secondary/40"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground">
+              <item.icon className="h-5 w-5" aria-hidden="true" />
             </span>
-            <span className="block truncate text-caption opacity-70">
-              {tf('telegramCommunityDesc')}
+            <span className="min-w-0">
+              <span className="block text-body font-medium text-foreground">{item.label}</span>
+              <span className="block truncate text-label text-muted-foreground">{item.hint}</span>
             </span>
-          </span>
-        </span>
-        <ChevronRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden="true" />
-      </a>
+          </Link>
+        ))}
+      </nav>
+
+      <section className="space-y-3">
+        <h2 className="text-heading font-semibold text-foreground">{t('dynamics')}</h2>
+        <div className="grid grid-cols-1 gap-4 min-[960px]:grid-cols-2">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-title font-semibold text-foreground">{t('hotCircles')}</h3>
+              <Link
+                href="/community/circles"
+                className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground"
+              >
+                {t('viewAll')}
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+            {circlesQuery.isLoading ? (
+              <div className="flex items-center text-body text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {tc('loading')}
+              </div>
+            ) : circlesQuery.error ? (
+              <p className="text-body text-muted-foreground">
+                {toUserFriendlyMessage(circlesQuery.error)}
+              </p>
+            ) : hotCircles.length === 0 ? (
+              <p className="text-body text-muted-foreground">{tc('noData')}</p>
+            ) : (
+              <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+                {hotCircles.map((c) => (
+                  <Link
+                    key={c.id}
+                    href={`/community/circles/${c.id}`}
+                    className="rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-secondary/40"
+                  >
+                    <p className="line-clamp-1 text-body font-medium text-foreground">{c.name}</p>
+                    <p className="mt-0.5 flex items-center gap-2 text-label text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3 w-3" aria-hidden="true" />
+                        {tci('memberCount', { count: c.memberCount })}
+                      </span>
+                      <span>{tci('postCount', { count: c.postCount })}</span>
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <h3 className="text-title font-semibold text-foreground">{t('latestAsks')}</h3>
+              <Link
+                href="/community/asks"
+                className="inline-flex items-center gap-1 text-body text-muted-foreground hover:text-foreground"
+              >
+                {t('viewAll')}
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+            {!isAuthenticated ? (
+              <LoginRequiredCard
+                title={t('asksLoginTitle')}
+                hint={t('asksLoginHint')}
+                actionLabel={tc('login')}
+              />
+            ) : asksQuery.isLoading ? (
+              <div className="flex items-center text-body text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                {tc('loading')}
+              </div>
+            ) : asksQuery.error ? (
+              <p className="text-body text-muted-foreground">
+                {toUserFriendlyMessage(asksQuery.error)}
+              </p>
+            ) : latestAsks.length === 0 ? (
+              <p className="text-body text-muted-foreground">{tc('noData')}</p>
+            ) : (
+              <div className="space-y-2">
+                {latestAsks.map((a) => (
+                  <Link
+                    key={a.id}
+                    href={`/community/asks/${a.id}`}
+                    className="block rounded-lg border border-line-container bg-card p-3 transition-colors hover:bg-secondary/40"
+                  >
+                    <p className="line-clamp-1 text-body font-medium text-foreground">{a.title}</p>
+                    {a.content ? (
+                      <p className="mt-0.5 line-clamp-1 text-label text-muted-foreground">
+                        {excerptOf(a.content, 60)}
+                      </p>
+                    ) : null}
+                    <p className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                        {a.answerCount}
+                      </span>
+                      {a.createdAt ? (
+                        <span>{formatCommunityDate(a.createdAt, locale, false)}</span>
+                      ) : null}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
 
       {banners.length > 0 ? (
         <section aria-label={t('banners')} className="flex gap-3 overflow-x-auto pb-1">
@@ -344,8 +479,8 @@ export default function CommunityPageClient() {
                   className={cn(
                     'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-body transition-colors',
                     active
-                      ? 'border-stroke-selected bg-cta text-cta-foreground'
-                      : 'border-stroke-default bg-card text-foreground hover:bg-secondary/60',
+                      ? 'border-line-selected bg-cta text-cta-foreground'
+                      : 'border-line-container bg-card text-foreground hover:bg-secondary/60',
                   )}
                 >
                   {/* 分类接口的 icon 是语义名(code/edit/...),不是图片 URL;
@@ -383,7 +518,7 @@ export default function CommunityPageClient() {
                 <Link
                   key={id || i}
                   href={id ? `/agents/${id}` : '/agents'}
-                  className="flex w-56 shrink-0 items-center gap-2 rounded-lg border border-border bg-card p-2 transition-colors hover:bg-secondary/40"
+                  className="flex w-56 shrink-0 items-center gap-2 rounded-lg border border-line-container bg-card p-2 transition-colors hover:bg-secondary/40"
                 >
                   <AvatarDot src={r.avatar} name={name} />
                   <span className="min-w-0">
@@ -425,7 +560,7 @@ export default function CommunityPageClient() {
                 <Link
                   key={a.id}
                   href={`/agents/${a.id}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
+                  className="inline-flex items-center gap-2 rounded-full border border-line-container bg-card px-3 py-1.5 text-body text-foreground transition-colors hover:bg-secondary/60"
                 >
                   <Bot className="h-4 w-4 text-muted-foreground" />
                   {a.name}

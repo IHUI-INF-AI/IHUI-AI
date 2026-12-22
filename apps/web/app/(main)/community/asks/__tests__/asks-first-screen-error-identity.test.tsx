@@ -49,19 +49,49 @@ vi.mock('next/link', () => ({
   ),
 }))
 
+// AsksList 现走共享 Empty / ErrorState，图标集合由这两个组件决定，这里按需显式列出；
+// vitest 的具名导入会枚举 mock 导出键，Proxy 拦截不到。
 vi.mock('lucide-react', () => {
   const Icon = () => <span data-testid="icon" />
-  return { HelpCircle: Icon, Loader2: Icon, MessageSquare: Icon, Eye: Icon, CheckCircle2: Icon }
+  return {
+    HelpCircle: Icon,
+    Loader2: Icon,
+    MessageSquare: Icon,
+    Eye: Icon,
+    CheckCircle2: Icon,
+    Inbox: Icon,
+    AlertTriangle: Icon,
+    RefreshCw: Icon,
+  }
 })
+
+// 共享 Empty / ErrorState 由各自组件测试覆盖；本回归只判 AsksList 交给它们的文案
+// 是否已经是「经 toUserFriendlyMessage 映射后的身份档」，不再顺着 barrel 拉进整棵组件树。
+vi.mock('@/components/common', () => ({
+  Empty: function MockEmpty({ title }: { title?: string }) {
+    return <div>{title}</div>
+  },
+}))
+
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: function MockErrorState({ message }: { message?: string }) {
+    return <div>{message}</div>
+  },
+}))
 
 vi.mock('@ihui/ui-react', () => {
   // 具名函数表达式而非箭头:react/display-name 判的是"组件定义有没有可显示名",
   // 而 `tag => (props) => …` 柯里化后返回的是匿名箭头 ⇒ 编译期不红、lint 期判 error。
   const Passthrough = (tag: string) =>
-    function PassthroughComponent({ children }: React.PropsWithChildren<Record<string, unknown>>) {
+    function PassthroughComponent({
+      children,
+      ...rest
+    }: React.PropsWithChildren<Record<string, unknown>>) {
+      void rest
       return <div data-testid={tag}>{children}</div>
     }
   return {
+    Button: Passthrough('button'),
     Card: Passthrough('card'),
     CardHeader: Passthrough('card-header'),
     CardTitle: Passthrough('card-title'),

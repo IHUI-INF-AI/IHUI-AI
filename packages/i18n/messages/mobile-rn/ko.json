@@ -10100,5 +10100,28 @@
     "marketGrab": "시장을 선점하세요!",
     "publish": "요청 등록",
     "loadingMore": "더 불러오는 중..."
+  },
+  "circlePostDetail": {
+    "title": "게시물 상세",
+    "commentRequired": "댓글 내용을 입력해 주세요",
+    "back": "서클로 돌아가기",
+    "loadFailed": "게시물을 불러오지 못했습니다",
+    "comments": "댓글",
+    "commentsEmpty": "아직 댓글이 없습니다",
+    "commentPlaceholder": "댓글을 작성하세요...",
+    "submitComment": "댓글 등록",
+    "like": "좋아요",
+    "liked": "좋아요됨",
+    "deletePost": "게시물 삭제",
+    "deleteComment": "삭제",
+    "confirmDeletePost": "삭제 후 복구할 수 없습니다. 이 게시물을 삭제할까요?",
+    "loginTitle": "로그인 후 게시물 보기",
+    "loginHint": "좋아요와 댓글에는 로그인이 필요합니다",
+    "postDeleted": "게시물이 삭제되었습니다",
+    "commentSuccess": "댓글이 등록되었습니다",
+    "author": "작성자",
+    "views": "조회 {count}회",
+    "likes": "좋아요 {count}",
+    "replies": "댓글 {count}"
   }
 }

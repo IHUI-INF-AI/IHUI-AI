@@ -4,7 +4,6 @@
 
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -55,7 +54,7 @@ export default function PlazaNewPage() {
       // 判序唯一出口 = toUserFriendlyMessage(与 CirclesPanel / AsksPanel / RN PlazaScreen 同一份)。
       // 刻意不写 `toUserFriendlyMessage(e) || t('failed')`:该函数恒非空,`||` 那一臂是死代码
       // (packages/shared/src/utils/error-messages.ts 头注已钉),所以先判错误是否真带了信息。
-      const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
+      const detail = e instanceof Error ? e.message : typeof e === 'string' ? e : ''
       toast.error(detail.trim() ? toUserFriendlyMessage(e) : t('failed'))
     } finally {
       setSubmitting(false)

@@ -6,7 +6,7 @@
 
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent } from '@ihui/ui-react'
 import { Input, Textarea } from '@/components/form'
 
 interface Props {
@@ -39,10 +39,7 @@ export function AskEditForm({
   const t = useTranslations('asksEditFormPage')
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{isEdit ? t('editTitle') : t('publishTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-4 py-5">
         <Input
           label={t('titleLabel')}
           value={title}

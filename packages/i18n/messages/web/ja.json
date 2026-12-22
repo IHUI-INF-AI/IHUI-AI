@@ -12631,7 +12631,12 @@
     "unresolved": "未解決",
     "viewCount": "{count}",
     "detail": "質問詳細",
-    "edit": "質問編集"
+    "edit": "質問編集",
+    "publish": "質問する",
+    "filterAll": "すべて",
+    "filterUnresolved": "未解決",
+    "filterResolved": "解決済み",
+    "pageTitle": "質問"
   },
   "asksEditFormPage": {
     "cancel": "キャンセル",
@@ -12644,7 +12649,16 @@
     "tagsLabel": "タグ",
     "tagsPlaceholder": "複数タグはカンマで区切ってください",
     "titleLabel": "タイトル",
-    "titlePlaceholder": "質問のタイトルを入力してください"
+    "titlePlaceholder": "質問のタイトルを入力してください",
+    "saved": "質問を更新しました",
+    "required": "タイトルと内容を入力してください",
+    "backToList": "Q&A一覧に戻る",
+    "backToDetail": "質問詳細に戻る",
+    "loadFailed": "質問の読み込みに失敗しました",
+    "loadFailedHint": "空の内容で上書きしないよう、編集フォームの読み込みを停止しました",
+    "created": "質問を投稿しました",
+    "loginTitle": "ログインして質問する",
+    "loginHint": "質問や編集にはアカウントへのログインが必要です"
   },
   "attachments": {
     "placeholder": "クリックまたはドラッグして添付ファイルをアップロード",
@@ -14424,7 +14438,11 @@
     "postCount": "{count} 件の投稿",
     "subtitle": "のなドキュメントとAPIリファレンス",
     "title": "コミュニティ",
-    "detail": "コミュニティ詳細"
+    "detail": "コミュニティ詳細",
+    "searchPlaceholder": "サークルを検索",
+    "create": "サークルを作成",
+    "joined": "参加済み",
+    "postAction": "投稿"
   },
   "cliImport": {
     "commit": "インポート確定",
@@ -22987,7 +23005,13 @@
     "title": "APIテスト",
     "viewAllAsks": "すべての Q&A を表示",
     "viewAllCircles": "すべてのサークルを表示",
-    "publish": "投稿"
+    "publish": "投稿",
+    "searchPlaceholder": "サークルや質問を検索",
+    "loginTitle": "ログインするとQ&Aを閲覧できます",
+    "loginHint": "Q&Aはログイン後に閲覧できます",
+    "publishAsk": "質問する",
+    "createCircle": "サークルを作成",
+    "emptySearch": "一致する結果がありません"
   },
   "plugins": {
     "addToChat": "チャットに追加",
@@ -27171,7 +27195,18 @@
     "views": "{count} 回閲覧",
     "answers": "{count} 件の回答",
     "empty": "回答はまだありません",
-    "accepted": "採用済み"
+    "accepted": "採用済み",
+    "accept": "回答を採用",
+    "acceptSuccess": "回答を採用しました",
+    "deleteAnswer": "回答を削除",
+    "editQuestion": "質問を編集",
+    "deleteQuestion": "質問を削除",
+    "confirmDeleteQuestion": "削除すると元に戻せません。この質問を削除しますか？",
+    "confirmDeleteAnswer": "この回答を削除しますか？",
+    "deleteSuccess": "削除しました",
+    "answerAsGuest": "ログインして回答",
+    "answerAsGuestHint": "ログインすると回答を投稿できます",
+    "answersTotal": "回答 {count} 件"
   },
   "askList": {
     "title": "Q&A センター",
@@ -28119,7 +28154,12 @@
     "namePlaceholder": "サークル名を入力してください",
     "description": "サークルの紹介",
     "descPlaceholder": "サークルの紹介を入力してください",
-    "submit": "作成"
+    "submit": "作成",
+    "loginTitle": "ログインしてサークルを作成",
+    "loginHint": "サークルを作成するにはログインが必要です",
+    "nameRequired": "サークル名を入力してください",
+    "created": "サークルを作成しました",
+    "createFailed": "作成に失敗しました"
   },
   "circleMember": {
     "title": "サークルメンバー",
@@ -28509,7 +28549,14 @@
     "membersAction": "メンバー",
     "post": "投稿",
     "leave": "サークルを退出",
-    "join": "サークルに参加"
+    "join": "サークルに参加",
+    "publishPost": "投稿する",
+    "joinSuccess": "サークルに参加しました",
+    "leaveSuccess": "サークルを退出しました",
+    "emptyPosts": "まだ投稿がありません。最初の投稿をしてみましょう",
+    "loginToJoin": "ログインして参加",
+    "joinFailed": "参加に失敗しました",
+    "leaveFailed": "退出に失敗しました"
   },
   "coupon": {
     "title": "クーポン",
@@ -28638,7 +28685,19 @@
     "recommended": "おすすめエージェント",
     "unknownAgent": "不明なエージェント",
     "voiceHint": "音声検索は完全版でご利用ください",
-    "imageHint": "画像検索は完全版でご利用ください"
+    "imageHint": "画像検索は完全版でご利用ください",
+    "dynamics": "コミュニティの動き",
+    "hotCircles": "人気のサークル",
+    "latestAsks": "最新のQ&A",
+    "viewAll": "すべて見る",
+    "asksLoginTitle": "ログインすると最新のQ&Aを閲覧できます",
+    "asksLoginHint": "Q&Aはログイン後に閲覧・参加できます",
+    "entryPlaza": "コミュニティ広場",
+    "entryAsks": "Q&A",
+    "entryCircles": "サークル",
+    "entryPlazaHint": "サークルとQ&Aのまとめページ",
+    "entryAsksHint": "質問・回答・採用",
+    "entryCirclesHint": "サークルに参加して投稿"
   },
   "profileEdit": {
     "retry": "再試行",
@@ -33812,7 +33871,11 @@
     "errorCircleRequired": "サークルを選択してください",
     "errorTitleContentRequired": "タイトルと内容は必須です",
     "uploadFailed": "アップロードに失敗しました",
-    "error": "読み込み失敗"
+    "error": "読み込み失敗",
+    "joinedTag": "参加済み",
+    "notJoinedTag": "未参加（投稿するには参加が必要）",
+    "loginTitle": "ログインして投稿",
+    "loginHint": "投稿する前にアカウントへログインしてください"
   },
   "settingsHub": {
     "title": "設定"
@@ -38580,5 +38643,27 @@
     "selectedCount": "厳選 {count} 件",
     "sourceCount": "{count} 件",
     "noSources": "アクティブソースはありません"
+  },
+  "circlePostDetail": {
+    "commentRequired": "コメントを入力してください",
+    "back": "サークルに戻る",
+    "loadFailed": "投稿の読み込みに失敗しました",
+    "comments": "コメント",
+    "commentsEmpty": "まだコメントがありません",
+    "commentPlaceholder": "コメントを書く...",
+    "submitComment": "コメントを投稿",
+    "like": "いいね",
+    "liked": "いいね済み",
+    "deletePost": "投稿を削除",
+    "deleteComment": "削除",
+    "confirmDeletePost": "削除すると元に戻せません。この投稿を削除しますか？",
+    "loginTitle": "ログインすると投稿を閲覧できます",
+    "loginHint": "いいね・コメントにはログインが必要です",
+    "postDeleted": "投稿を削除しました",
+    "commentSuccess": "コメントを投稿しました",
+    "author": "投稿者",
+    "views": "{count} 回閲覧",
+    "likes": "いいね {count}",
+    "replies": "コメント {count}"
   }
 }

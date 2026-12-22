@@ -12601,7 +12601,12 @@
     "unresolved": "Unresolved",
     "viewCount": "{count} views",
     "detail": "Ask Detail",
-    "edit": "Edit Ask"
+    "edit": "Edit Ask",
+    "publish": "Ask a question",
+    "filterAll": "All",
+    "filterUnresolved": "Open",
+    "filterResolved": "Resolved",
+    "pageTitle": "Q&A"
   },
   "asksEditFormPage": {
     "cancel": "Cancel",
@@ -12614,7 +12619,16 @@
     "tagsLabel": "Tags",
     "tagsPlaceholder": "Separate multiple tags with commas",
     "titleLabel": "Title",
-    "titlePlaceholder": "Enter question title"
+    "titlePlaceholder": "Enter question title",
+    "saved": "Question updated",
+    "required": "Title and content are required",
+    "backToList": "Back to Q&A",
+    "backToDetail": "Back to question",
+    "loadFailed": "Failed to load question",
+    "loadFailedHint": "Editing is paused to avoid overwriting the question with empty content",
+    "created": "Question posted",
+    "loginTitle": "Sign in to ask a question",
+    "loginHint": "Sign in to your account to ask or edit questions"
   },
   "attachments": {
     "placeholder": "Click or drag to upload attachments",
@@ -14394,7 +14408,11 @@
     "postCount": "{count} posts",
     "subtitle": "Join interest circles and connect with peers",
     "title": "Circles",
-    "detail": "Circle Detail"
+    "detail": "Circle Detail",
+    "searchPlaceholder": "Search circles",
+    "create": "Create circle",
+    "joined": "Joined",
+    "postAction": "Post"
   },
   "cliImport": {
     "commit": "Commit Import",
@@ -23163,7 +23181,13 @@
     "title": "Community Plaza",
     "viewAllAsks": "View all Q&A",
     "viewAllCircles": "View all circles",
-    "publish": "Publish"
+    "publish": "Publish",
+    "searchPlaceholder": "Search circles or questions",
+    "loginTitle": "Sign in to view Q&A",
+    "loginHint": "Q&A requires sign-in",
+    "publishAsk": "Ask a question",
+    "createCircle": "Create circle",
+    "emptySearch": "No matching results"
   },
   "plugins": {
     "addToChat": "Add to Chat",
@@ -27347,7 +27371,18 @@
     "views": "{count} views",
     "answers": "{count} answers",
     "empty": "No answers yet",
-    "accepted": "Accepted"
+    "accepted": "Accepted",
+    "accept": "Accept answer",
+    "acceptSuccess": "Answer accepted",
+    "deleteAnswer": "Delete answer",
+    "editQuestion": "Edit question",
+    "deleteQuestion": "Delete question",
+    "confirmDeleteQuestion": "This cannot be undone. Delete this question?",
+    "confirmDeleteAnswer": "Delete this answer?",
+    "deleteSuccess": "Deleted",
+    "answerAsGuest": "Sign in to answer",
+    "answerAsGuestHint": "Sign in to submit answers",
+    "answersTotal": "{count} answers"
   },
   "askList": {
     "title": "Q&A Center",
@@ -28295,7 +28330,12 @@
     "namePlaceholder": "Enter a circle name",
     "description": "Circle description",
     "descPlaceholder": "Enter a circle description",
-    "submit": "Create"
+    "submit": "Create",
+    "loginTitle": "Sign in to create a circle",
+    "loginHint": "You need to sign in to create your own circle",
+    "nameRequired": "Enter a circle name",
+    "created": "Circle created",
+    "createFailed": "Failed to create"
   },
   "circleMember": {
     "title": "Circle Members",
@@ -28685,7 +28725,14 @@
     "membersAction": "Members",
     "post": "Post",
     "leave": "Leave Circle",
-    "join": "Join Circle"
+    "join": "Join Circle",
+    "publishPost": "New post",
+    "joinSuccess": "Joined the circle",
+    "leaveSuccess": "Left the circle",
+    "emptyPosts": "No posts yet. Be the first to post.",
+    "loginToJoin": "Sign in to join",
+    "joinFailed": "Failed to join",
+    "leaveFailed": "Failed to leave"
   },
   "coupon": {
     "title": "Coupons",
@@ -28814,7 +28861,19 @@
     "recommended": "Recommended agents",
     "unknownAgent": "Unknown agent",
     "voiceHint": "Voice search is available in the full version",
-    "imageHint": "Image search is available in the full version"
+    "imageHint": "Image search is available in the full version",
+    "dynamics": "Community feed",
+    "hotCircles": "Popular circles",
+    "latestAsks": "Latest Q&A",
+    "viewAll": "View all",
+    "asksLoginTitle": "Sign in to see latest Q&A",
+    "asksLoginHint": "Q&A requires sign-in to browse and join",
+    "entryPlaza": "Community plaza",
+    "entryAsks": "Q&A",
+    "entryCircles": "Circles",
+    "entryPlazaHint": "Circles and Q&A in one place",
+    "entryAsksHint": "Ask, answer, accept",
+    "entryCirclesHint": "Join circles and post"
   },
   "profileEdit": {
     "retry": "Retry",
@@ -33808,7 +33867,11 @@
     "errorCircleRequired": "Please select a circle",
     "errorTitleContentRequired": "Title and content cannot be empty",
     "uploadFailed": "Upload failed",
-    "error": "Failed to load"
+    "error": "Failed to load",
+    "joinedTag": "Joined",
+    "notJoinedTag": "Not joined (join first to post)",
+    "loginTitle": "Sign in to post",
+    "loginHint": "Sign in to your account before posting"
   },
   "settingsHub": {
     "title": "Settings"
@@ -38576,5 +38639,27 @@
     "selectedCount": "{count} selected",
     "sourceCount": "{count} items",
     "noSources": "No active sources"
+  },
+  "circlePostDetail": {
+    "commentRequired": "Comment cannot be empty",
+    "back": "Back to circle",
+    "loadFailed": "Failed to load post",
+    "comments": "Comments",
+    "commentsEmpty": "No comments yet",
+    "commentPlaceholder": "Write a comment...",
+    "submitComment": "Post comment",
+    "like": "Like",
+    "liked": "Liked",
+    "deletePost": "Delete post",
+    "deleteComment": "Delete",
+    "confirmDeletePost": "This cannot be undone. Delete this post?",
+    "loginTitle": "Sign in to view this post",
+    "loginHint": "Sign in to like and comment",
+    "postDeleted": "Post deleted",
+    "commentSuccess": "Comment posted",
+    "author": "Author",
+    "views": "{count} views",
+    "likes": "{count} likes",
+    "replies": "{count} comments"
   }
 }

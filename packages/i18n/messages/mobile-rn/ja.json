@@ -10100,5 +10100,28 @@
     "marketGrab": "今すぐ市場を掴もう！",
     "publish": "依頼を投稿",
     "loadingMore": "さらに読み込む..."
+  },
+  "circlePostDetail": {
+    "title": "投稿の詳細",
+    "commentRequired": "コメントを入力してください",
+    "back": "サークルに戻る",
+    "loadFailed": "投稿の読み込みに失敗しました",
+    "comments": "コメント",
+    "commentsEmpty": "まだコメントがありません",
+    "commentPlaceholder": "コメントを書く...",
+    "submitComment": "コメントを投稿",
+    "like": "いいね",
+    "liked": "いいね済み",
+    "deletePost": "投稿を削除",
+    "deleteComment": "削除",
+    "confirmDeletePost": "削除すると元に戻せません。この投稿を削除しますか？",
+    "loginTitle": "ログインすると投稿を閲覧できます",
+    "loginHint": "いいね・コメントにはログインが必要です",
+    "postDeleted": "投稿を削除しました",
+    "commentSuccess": "コメントを投稿しました",
+    "author": "投稿者",
+    "views": "{count} 回閲覧",
+    "likes": "いいね {count}",
+    "replies": "コメント {count}"
   }
 }

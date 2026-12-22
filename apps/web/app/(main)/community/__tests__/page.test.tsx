@@ -2,39 +2,61 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type * as ReactQuery from '@tanstack/react-query'
 
-const captured: { props?: Record<string, unknown> } = {}
+const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
+  isAuthenticated: false,
+  getAsks: vi.fn(),
+}))
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  CommunityHomeScreen: (props: Record<string, unknown>) => {
-    captured.props = props
-    return <div data-testid="community-screen">screen</div>
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: mocks.push }),
+  usePathname: () => '/community',
+  useSearchParams: () => new URLSearchParams(),
+}))
+
+vi.mock('next/image', () => ({
+  default: function MockImage({ src, alt }: { src?: string; alt?: string }) {
+    return <img src={typeof src === 'string' ? src : ''} alt={alt ?? ''} />
   },
 }))
 
-const fetchCategories = vi.fn()
-const fetchAgents = vi.fn()
+vi.mock('sonner', () => ({ toast: { info: vi.fn() } }))
 
-vi.mock('../../agents/helpers', () => ({
-  fetchCategories: (...a: unknown[]) => fetchCategories(...a),
-  fetchAgents: (...a: unknown[]) => fetchAgents(...a),
+vi.mock('next-intl', () => ({
+  useTranslations: (ns: string) => (k: string) => `${ns}.${k}`,
+  useLocale: () => 'zh-CN',
+}))
+
+vi.mock('@/hooks/use-auth', () => ({
+  useAuth: () => ({ isAuthenticated: mocks.isAuthenticated }),
 }))
 
 vi.mock('@/hooks/use-agent', () => ({
-  useAgent: () => ({ agents: [], fetchAgents: vi.fn(async () => undefined) }),
+  useAgent: () => ({ agents: [], loading: false, fetchAgents: vi.fn(async () => undefined) }),
 }))
 
 vi.mock('@/lib/api', () => ({ apiOrThrow: vi.fn(async () => ({ list: [] })) }))
 vi.mock('@/lib/media-proxy', () => ({ toMediaImageUrl: (s: string) => s }))
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }))
+vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
 
-const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-vi.mock('sonner', () => ({ toast: { info: vi.fn() } }))
-vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }))
+vi.mock('@ihui/api-client', () => ({
+  getAsks: (...args: unknown[]) => mocks.getAsks(...args),
+}))
+
+vi.mock('../../agents/AgentGrid', () => ({
+  AgentGrid: ({ agents }: { agents: Array<{ name: string }> }) => (
+    <div data-testid="agent-grid">{agents.map((a) => a.name).join(',')}</div>
+  ),
+}))
+
+vi.mock('../../agents/helpers', () => ({
+  fetchCategories: vi.fn(async () => ({ list: [] })),
+  fetchAgents: vi.fn(async () => ({ list: [] })),
+}))
 
 vi.mock('@tanstack/react-query', async () => {
   const actual = await vi.importActual<typeof ReactQuery>('@tanstack/react-query')
@@ -43,7 +65,11 @@ vi.mock('@tanstack/react-query', async () => {
     useQuery: ({ queryKey }: { queryKey: unknown[] }) => {
       const kind = String(queryKey[1])
       if (kind === 'categories')
-        return { data: { list: [{ categoryId: 'c1', name: '分类一', icon: null }] }, isLoading: false }
+        return {
+          data: { list: [{ categoryId: 'c1', name: '分类一', icon: null }] },
+          isLoading: false,
+          error: null,
+        }
       if (kind === 'agents')
         return {
           data: {
@@ -61,79 +87,138 @@ vi.mock('@tanstack/react-query', async () => {
             ],
           },
           isLoading: false,
+          error: null,
         }
       if (kind === 'banners')
         return {
           data: [
-            { id: 'b1', title: '横幅一', image: 'https://x/1.png', linkUrl: '/recharge' },
+            {
+              id: 'b1',
+              title: '横幅一',
+              image: 'https://x/1.png',
+              linkUrl: '/recharge',
+            },
           ],
           isLoading: false,
+          error: null,
         }
       if (kind === 'recent')
-        return { data: [{ agentId: 'a2', name: '最近一', avatar: null }], isLoading: false }
-      return { data: undefined, isLoading: false }
+        return {
+          data: [{ agentId: 'a2', name: '最近一', avatar: null }],
+          isLoading: false,
+          error: null,
+        }
+      if (kind === 'circles-preview')
+        return {
+          data: {
+            list: [
+              {
+                id: 'ci1',
+                name: '热圈一',
+                memberCount: 3,
+                postCount: 5,
+                isJoined: false,
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 4,
+          },
+          isLoading: false,
+          error: null,
+        }
+      if (kind === 'asks-preview')
+        return {
+          data: {
+            list: [
+              {
+                id: 'q1',
+                title: '问题一',
+                content: '问题正文内容',
+                answerCount: 2,
+                viewCount: 10,
+                createdAt: '2026-12-01T00:00:00Z',
+                isResolved: false,
+                tags: null,
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 5,
+          },
+          isLoading: false,
+          error: null,
+        }
+      return { data: undefined, isLoading: false, error: null }
     },
   }
 })
 
 import CommunityPageClient from '../PageClient'
 
-describe('社区首页（共享屏承载器）', () => {
+describe('社区首页（Web 原生版）', () => {
   beforeEach(() => {
-    captured.props = undefined
-    push.mockReset()
-    fetchCategories.mockReset()
-    fetchAgents.mockReset()
-  })
-
-  it('把横幅、分类、推荐按屏的契约映射后传下去', async () => {
-    render(<CommunityPageClient />)
-    await waitFor(() => expect(captured.props).toBeDefined())
-
-    await waitFor(() => {
-      const p = captured.props as { banners: unknown[] }
-      expect(p.banners).toHaveLength(1)
+    mocks.push.mockReset()
+    mocks.isAuthenticated = false
+    mocks.getAsks.mockReset()
+    mocks.getAsks.mockResolvedValue({
+      success: true,
+      data: { list: [], total: 0, page: 1, pageSize: 5 },
     })
-
-    const props = captured.props as {
-      banners: Array<{ id: string; title?: string }>
-      categories: Array<{ id: string; name: string }>
-      recommended: Array<{ id: string; name: string }>
-      recent: Array<{ id: string; name: string }>
-    }
-    expect(props.banners[0]).toMatchObject({ id: 'b1', title: '横幅一' })
-    expect(props.categories).toEqual([{ id: 'c1', name: '分类一', icon: undefined }])
-    expect(props.recommended[0]).toMatchObject({ id: 'a1', name: '智能体一' })
-    expect(props.recent[0]).toMatchObject({ id: 'a2', name: '最近一' })
   })
 
-  it('分类点击是开关语义，横幅走历史路径归一后的跳转', async () => {
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('渲染三个频道入口、发布入口与热门圈子预览', async () => {
     render(<CommunityPageClient />)
-    await waitFor(() => expect(captured.props).toBeDefined())
+    await waitFor(() => expect(screen.getByText('热圈一')).toBeTruthy())
 
-    const props = captured.props as {
-      onPressCategory: (c: { id: string; name: string }) => void
-      onPressBanner: (b: { id: string }) => void
-      onPressMoreMyAgents: () => void
-    }
-
-    props.onPressCategory({ id: 'c1', name: '分类一' })
-    await waitFor(() =>
-      expect((captured.props as { activeCategoryId?: string }).activeCategoryId).toBe('c1'),
+    expect(screen.getByText('community.entryPlaza').closest('a')?.getAttribute('href')).toBe(
+      '/community/plaza',
     )
-
-    ;(captured.props as { onPressCategory: (c: { id: string; name: string }) => void }).onPressCategory(
-      { id: 'c1', name: '分类一' },
+    expect(screen.getByText('community.entryAsks').closest('a')?.getAttribute('href')).toBe(
+      '/community/asks',
     )
-    await waitFor(() =>
-      expect((captured.props as { activeCategoryId?: string }).activeCategoryId).toBeUndefined(),
+    expect(screen.getByText('community.entryCircles').closest('a')?.getAttribute('href')).toBe(
+      '/community/circles',
     )
+    // 发布入口指向真实存在的发帖页，不再是已下线的旧路径
+    expect(screen.getByText('plaza.publish').closest('a')?.getAttribute('href')).toBe(
+      '/community/plaza/new',
+    )
+    expect(screen.getByText('热圈一').closest('a')?.getAttribute('href')).toBe(
+      '/community/circles/ci1',
+    )
+    // 社区动态分区与横幅（历史 /recharge 归一为 /wallet/recharge）
+    expect(screen.getByText('community.dynamics')).toBeTruthy()
+    expect(screen.getByText('横幅一').closest('a')?.getAttribute('href')).toBe('/wallet/recharge')
+  })
 
-    ;(captured.props as { onPressBanner: (b: { id: string }) => void }).onPressBanner({ id: 'b1' })
-    expect(push).toHaveBeenCalledWith('/purchase?tab=topup')
+  it('游客看到问答登录引导，不展示提问列表', async () => {
+    render(<CommunityPageClient />)
+    await waitFor(() => expect(screen.getByText('热圈一')).toBeTruthy())
+    expect(screen.getByText('community.asksLoginTitle')).toBeTruthy()
+    expect(screen.queryByText('问题一')).toBeNull()
+    expect(mocks.getAsks).not.toHaveBeenCalled()
+  })
 
-    ;(captured.props as { onPressMoreMyAgents: () => void }).onPressMoreMyAgents()
-    expect(push).toHaveBeenCalledWith('/agents/my')
+  it('登录后展示最新提问，分类点击是开关语义，推荐智能体走网格', async () => {
+    mocks.isAuthenticated = true
+    render(<CommunityPageClient />)
+    await waitFor(() => expect(screen.getByText('问题一')).toBeTruthy())
+    expect(screen.getByText('问题一').closest('a')?.getAttribute('href')).toBe(
+      '/community/asks/q1',
+    )
+    expect(screen.getByTestId('agent-grid').textContent).toBe('智能体一')
+
+    const cat = screen.getByRole('button', { name: '分类一' })
+    expect(cat.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(cat)
+    expect(cat.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(cat)
+    expect(cat.getAttribute('aria-pressed')).toBe('false')
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

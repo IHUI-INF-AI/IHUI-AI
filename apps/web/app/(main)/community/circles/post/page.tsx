@@ -1,34 +1,38 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 'use client'
 
-import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { useCallback, useRef, useState, type ChangeEvent } from 'react'
-import { useRouter } from 'next/navigation'
+import { Suspense, useCallback, useRef, useState, type ChangeEvent } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ImagePlus, Loader2, X } from 'lucide-react'
 
 import { uploadFileMultipart } from '@ihui/api-client'
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, Input, NativeSelect, Textarea } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
+import { useAuth } from '@/hooks/use-auth'
+import { LoginRequiredCard } from '../../_shared/ui'
 
 interface CirclesData {
-  list: Array<{ id: string; name: string }>
+  list: Array<{ id: string; name: string; isJoined?: boolean }>
   total: number
 }
 
-/** 圈子发帖（Web 原生版，2026-12-20 收口）。 */
-export default function CirclePostPage() {
+/** 圈子发帖（Web 原生版）：支持 ?circleId= 预选圈子、已加入标识与登录引导。 */
+function CirclePostPageInner() {
   const router = useRouter()
+  const searchParams = useSearchParams()
   const t = useTranslations('circlePostPage')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
+  const { isAuthenticated } = useAuth()
 
   const fileRef = useRef<HTMLInputElement | null>(null)
-  const [circleId, setCircleId] = useState('')
+  const [circleId, setCircleId] = useState(() => searchParams.get('circleId') ?? '')
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [images, setImages] = useState<Array<{ key: string; uri: string }>>([])
@@ -43,32 +47,39 @@ export default function CirclePostPage() {
   const createMut = useMutation({
     mutationFn: async () => {
       setError(null)
-      if (!circleId) {
-        const msg = t('errorCircleRequired')
-        setError(msg)
-        throw new Error(msg)
-      }
-      if (!title.trim() || !content.trim()) {
-        const msg = t('errorTitleContentRequired')
-        setError(msg)
-        throw new Error(msg)
-      }
-      return apiOrThrow<{ post: { id: string } }>(`/api/circles/${circleId}/posts`, {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          content: content.trim(),
-          images: images.length > 0 ? images.map((i) => i.uri) : undefined,
-        }),
-      })
+      return apiOrThrow<{ post: { id: string } }>(
+        `/api/circles/${encodeURIComponent(circleId)}/posts`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            title: title.trim(),
+            content: content.trim(),
+            images: images.length > 0 ? images.map((i) => i.uri) : undefined,
+          }),
+        },
+      )
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['circle-posts'] })
       void qc.invalidateQueries({ queryKey: ['circles'] })
       router.push(`/community/circles/${circleId}`)
     },
-    onError: (e: Error) => setError(e.message),
+    onError: (e: Error) => setError(toUserFriendlyMessage(e)),
   })
+
+  // 表单校验在提交入口完成：若在 mutationFn 里 throw，onError 会把校验提示再走一遍
+  // toUserFriendlyMessage 改成通用「操作失败」，用户就看不到「请选择圈子」这类具体指引。
+  const handleSubmit = () => {
+    if (!circleId) {
+      setError(t('errorCircleRequired'))
+      return
+    }
+    if (!title.trim() || !content.trim()) {
+      setError(t('errorTitleContentRequired'))
+      return
+    }
+    createMut.mutate()
+  }
 
   const onPickImage = useCallback(() => {
     fileRef.current?.click()
@@ -89,7 +100,7 @@ export default function CirclePostPage() {
           setImages((prev) => (prev.length >= 9 ? prev : [...prev, { key: url, uri: url }]))
         }
       } catch (err) {
-        setError(errorMessageOr(err, t('uploadFailed')))
+        setError(toUserFriendlyMessage(err))
       } finally {
         setUploading(false)
       }
@@ -110,8 +121,11 @@ export default function CirclePostPage() {
         <h1 className="text-display font-semibold tracking-tight">{t('cardTitle')}</h1>
       </header>
 
-      <Card>
-        <CardContent className="space-y-4 p-4 min-[640px]:p-5">
+      {!isAuthenticated ? (
+        <LoginRequiredCard title={t('loginTitle')} hint={t('loginHint')} actionLabel={tc('login')} />
+      ) : (
+        <Card>
+          <CardContent className="space-y-4 p-4 min-[640px]:p-5">
           <div className="space-y-2">
             <label htmlFor="circle-select" className="text-label font-medium text-muted-foreground">
               {t('selectCircle')}
@@ -125,7 +139,7 @@ export default function CirclePostPage() {
               <option value="">{t('selectCircle')}</option>
               {(circlesQ.data?.list ?? []).map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name}
+                  {c.name} · {c.isJoined ? t('joinedTag') : t('notJoinedTag')}
                 </option>
               ))}
             </NativeSelect>
@@ -189,7 +203,7 @@ export default function CirclePostPage() {
                   type="button"
                   onClick={onPickImage}
                   disabled={uploading}
-                  className="flex aspect-square flex-col items-center justify-center gap-1 rounded-md bg-muted/50 text-label text-muted-foreground transition-colors hover:bg-muted"
+                  className="flex aspect-square flex-col items-center justify-center gap-1 rounded-lg bg-muted/50 text-label text-muted-foreground transition-colors hover:bg-muted"
                 >
                   {uploading ? (
                     <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -209,18 +223,33 @@ export default function CirclePostPage() {
           ) : null}
 
           <div className="flex flex-wrap gap-2 pt-1">
-            <Button disabled={createMut.isPending || uploading} onClick={() => createMut.mutate()}>
+            <Button disabled={createMut.isPending || uploading} onClick={handleSubmit}>
               {createMut.isPending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : null}
               {t('submit')}
             </Button>
             <Button variant="tertiary" onClick={() => router.push('/community/circles')}>
-              {t('cancel')}
+              {tc('cancel')}
             </Button>
           </div>
         </CardContent>
       </Card>
+      )}
     </PageShell>
+  )
+}
+
+export default function CirclePostPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="empty-state-center">
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        </div>
+      }
+    >
+      <CirclePostPageInner />
+    </Suspense>
   )
 }

@@ -15,7 +15,6 @@ import { CalendarDays, Loader2, UserRound } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { apiFailureToError, toUserFriendlyMessage } from '@ihui/shared/utils'
 import { getPlazaDetail, type PlazaItem } from '@ihui/api-client'
-import { formatNumber } from '@/lib/format'
 import { PageShell } from '@/components/common'
 
 const CYCLE_UNIT_KEYS: Readonly<Record<string, string>> = {
@@ -70,7 +69,7 @@ function formatDay(value?: string | null): string {
 function formatPrice(value: number | string | null | undefined): string {
   const n = Number(value)
   if (!Number.isFinite(n) || n <= 0) return '0'
-  return formatNumber(n)
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 }
 
 function statusOf(item: PlazaItem): string {

@@ -20,9 +20,10 @@ interface Props {
   error: unknown
   asks: AskItem[]
   onRetry?: () => void
+  emptyTitle?: string
 }
 
-export function AsksPanel({ isLoading, error, asks, onRetry }: Props) {
+export function AsksPanel({ isLoading, error, asks, onRetry, emptyTitle }: Props) {
   const t = useTranslations('plaza')
   const ta = useTranslations('asks')
   const tc = useTranslations('common')
@@ -43,7 +44,7 @@ export function AsksPanel({ isLoading, error, asks, onRetry }: Props) {
           retryLabel={tc('retry')}
         />
       ) : asks.length === 0 ? (
-        <Empty icon={HelpCircle} title={ta('empty')} />
+        <Empty icon={HelpCircle} title={emptyTitle ?? ta('empty')} />
       ) : (
         <>
           <div className="space-y-3">
