@@ -19,6 +19,9 @@
     var MAX_STR = 600;
     var MAX_BODY = 2000;
     var MAX_BODY_SOURCE = 65536;
+    var MAX_HEADERS = 40;
+    var MAX_FRAME = 600;
+    var MAX_FRAMES = 50;
     var consoleList = [];
     var networkList = [];
     var seq = 0;
@@ -134,6 +137,67 @@
       return clip(text, 500);
     }
 
+    function headersToObject(headers) {
+      var out = {};
+      try {
+        if (!headers) return out;
+        var count = 0;
+        if (typeof headers.forEach === 'function') {
+          headers.forEach(function (v, k) {
+            if (count >= MAX_HEADERS) return;
+            out[clip(String(k || ''), 80)] = clip(String(v == null ? '' : v), 600);
+            count += 1;
+          });
+        } else if (typeof headers === 'object' && Object.prototype.toString.call(headers) !== '[object Array]') {
+          for (var k in headers) {
+            if (!Object.prototype.hasOwnProperty.call(headers, k)) continue;
+            if (count >= MAX_HEADERS) break;
+            out[clip(String(k), 80)] = clip(String(headers[k] == null ? '' : headers[k]), 600);
+            count += 1;
+          }
+        }
+      } catch (e) {}
+      return out;
+    }
+
+    function headerValue(headers, name) {
+      if (!headers) return '';
+      var want = String(name || '').toLowerCase();
+      for (var k in headers) {
+        if (Object.prototype.hasOwnProperty.call(headers, k) && String(k).toLowerCase() === want) return String(headers[k] || '');
+      }
+      return '';
+    }
+
+    function requestBodyText(body) {
+      try {
+        if (body === null || body === undefined) return '';
+        if (typeof body === 'string') return clip(body, MAX_BODY);
+        if (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams) return clip(body.toString(), MAX_BODY);
+        if (typeof body === 'object' && typeof body.toString === 'function' && Object.prototype.toString.call(body) === '[object URLSearchParams]') return clip(body.toString(), MAX_BODY);
+      } catch (e) {}
+      return '';
+    }
+
+    function parseRawHeaders(raw) {
+      var out = {};
+      try {
+        var lines = String(raw || '').split(/\r?\n/);
+        var count = 0;
+        for (var i = 0; i < lines.length && count < MAX_HEADERS; i++) {
+          var line = lines[i];
+          var idx = line.indexOf(':');
+          if (idx <= 0) continue;
+          var k = line.slice(0, idx).trim();
+          var v = line.slice(idx + 1).trim();
+          if (!k) continue;
+          out[clip(k, 80)] = clip(v, 600);
+          count += 1;
+        }
+      } catch (e) {}
+      return out;
+    }
+
     function startRequest(kind, method, url) {
       pending += 1;
       var entry = {
@@ -178,6 +242,8 @@
         var ct = headers && typeof headers.get === 'function' ? headers.get('content-type') || '' : '';
         var cl = headers && typeof headers.get === 'function' ? Number(headers.get('content-length') || 0) : 0;
         var status = Number(res.status) || 0;
+        entry.responseHeaders = headersToObject(headers);
+        if (ct) entry.responseContentType = clip(ct, 120);
         if (!captureBodies && status < 400) return;
         if (!bodyCaptureAllowed(ct, cl)) return;
         res.clone().text().then(function (body) {
@@ -195,6 +261,21 @@
           var method = (init && init.method) || (input && input.method) || 'GET';
           var url = typeof input === 'string' ? input : (input && input.url) || '';
           var ticket = startRequest('fetch', method, url);
+          try {
+            var reqHeaders = headersToObject(input && input.headers);
+            var initHeaders = headersToObject(init && init.headers);
+            for (var hk in initHeaders) {
+              if (Object.prototype.hasOwnProperty.call(initHeaders, hk)) reqHeaders[hk] = initHeaders[hk];
+            }
+            if (Object.keys(reqHeaders).length > 0) ticket.entry.requestHeaders = reqHeaders;
+            var bodyText = init && init.body !== undefined ? requestBodyText(init.body) : '';
+            if (bodyText) ticket.entry.requestBody = bodyText;
+            if (init && init.body && typeof init.body === 'object') {
+              try {
+                if (typeof init.body.size === 'number' && !bodyText) ticket.entry.requestBody = '[binary ' + init.body.size + ' bytes]';
+              } catch (e) {}
+            }
+          } catch (e) {}
           var p;
           try {
             p = origFetch.apply(this, arguments);
@@ -221,20 +302,45 @@
       if (window.XMLHttpRequest) {
         var origOpen = XMLHttpRequest.prototype.open;
         var origSend = XMLHttpRequest.prototype.send;
+        var origSetReqHeader = XMLHttpRequest.prototype.setRequestHeader;
+        if (typeof origSetReqHeader === 'function') {
+          XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+            try {
+              if (!this.__ihuiObsReqHeaders) this.__ihuiObsReqHeaders = {};
+              if (Object.keys(this.__ihuiObsReqHeaders).length < MAX_HEADERS) {
+                this.__ihuiObsReqHeaders[clip(String(name || ''), 80)] = clip(String(value == null ? '' : value), 600);
+              }
+            } catch (e) {}
+            return origSetReqHeader.apply(this, arguments);
+          };
+        }
         XMLHttpRequest.prototype.open = function (method, url) {
           try {
             this.__ihuiObsMethod = method;
             this.__ihuiObsUrl = url;
+            this.__ihuiObsReqHeaders = {};
           } catch (e) {}
           return origOpen.apply(this, arguments);
         };
-        XMLHttpRequest.prototype.send = function () {
+        XMLHttpRequest.prototype.send = function (body) {
           var xhr = this;
           var ticket = startRequest('xhr', xhr.__ihuiObsMethod, xhr.__ihuiObsUrl);
           try {
+            if (xhr.__ihuiObsReqHeaders && Object.keys(xhr.__ihuiObsReqHeaders).length > 0) ticket.entry.requestHeaders = xhr.__ihuiObsReqHeaders;
+            var xhrBody = requestBodyText(body);
+            if (xhrBody) ticket.entry.requestBody = xhrBody;
             xhr.addEventListener('loadend', function () {
               var status = Number(xhr.status) || 0;
               var err = status === 0 ? 'network-or-abort' : '';
+              try {
+                var rawHeaders = xhr.getAllResponseHeaders ? xhr.getAllResponseHeaders() : '';
+                var rh = parseRawHeaders(rawHeaders);
+                if (Object.keys(rh).length > 0) {
+                  ticket.entry.responseHeaders = rh;
+                  var rct = headerValue(rh, 'content-type');
+                  if (rct) ticket.entry.responseContentType = clip(rct, 120);
+                }
+              } catch (e) {}
               finishRequest(ticket, status, err);
               try {
                 var rt = xhr.responseType;
@@ -255,7 +361,7 @@
       }
     } catch (e) {}
 
-    // WebSocket：只记连接元数据与消息计数/最后一条消息字节数，不读消息内容；握手完成即释放 pending。
+    // WebSocket：记连接元数据、消息计数与最近帧片段（有界），握手完成即释放 pending。
     try {
       if (typeof window.WebSocket === 'function') {
         var OrigWebSocket = window.WebSocket;
@@ -272,7 +378,20 @@
             messagesSent: 0,
             messagesReceived: 0,
             lastMessageBytes: 0,
+            frames: [],
+            framesDropped: 0,
           };
+          function addWsFrame(direction, data) {
+            try {
+              var size = typeof data === 'string' ? data.length : (data && (data.byteLength || data.size || data.length)) || 0;
+              var text = typeof data === 'string' ? clip(data, MAX_FRAME) : '[binary ' + Number(size) + ' bytes]';
+              entry.frames.push({ ts: Date.now(), direction: direction, size: Number(size) || 0, data: text });
+              if (entry.frames.length > MAX_FRAMES) {
+                entry.frames.shift();
+                entry.framesDropped = (entry.framesDropped || 0) + 1;
+              }
+            } catch (e) {}
+          }
           push(networkList, entry);
           pending += 1;
           var settled = false;
@@ -324,6 +443,7 @@
                 var d = ev && ev.data;
                 var n = typeof d === 'string' ? d.length : (d && (d.byteLength || d.size || d.length)) || 0;
                 entry.lastMessageBytes = Number(n) || 0;
+                addWsFrame('in', d);
               } catch (e) {}
             });
             var origWsSend = ws.send;
@@ -332,6 +452,7 @@
                 entry.messagesSent += 1;
                 var n = typeof data === 'string' ? data.length : (data && (data.byteLength || data.size || data.length)) || 0;
                 entry.lastMessageBytes = Number(n) || 0;
+                addWsFrame('out', data);
               } catch (e) {}
               return origWsSend.apply(ws, arguments);
             };
@@ -364,7 +485,22 @@
             failed: false,
             durationMs: 0,
             messagesReceived: 0,
+            frames: [],
+            framesDropped: 0,
           };
+          function addSseFrame(eventName, ev) {
+            try {
+              var data = ev && ev.data !== undefined ? ev.data : (ev && ev.detail !== undefined ? ev.detail : '');
+              var text = clip(typeof data === 'string' ? data : String(data), MAX_FRAME);
+              var frame = { ts: Date.now(), event: clip(String(eventName || 'message'), 80), data: text };
+              if (ev && ev.lastEventId) frame.lastEventId = clip(String(ev.lastEventId), 120);
+              entry.frames.push(frame);
+              if (entry.frames.length > MAX_FRAMES) {
+                entry.frames.shift();
+                entry.framesDropped = (entry.framesDropped || 0) + 1;
+              }
+            } catch (e) {}
+          }
           push(networkList, entry);
           pending += 1;
           var settled = false;
@@ -403,8 +539,26 @@
                 if (ev && ev.lastEventId) entry.lastEventId = clip(String(ev.lastEventId), 120);
                 var d = ev && ev.data;
                 entry.lastMessageBytes = Number(typeof d === 'string' ? d.length : 0) || 0;
+                addSseFrame('message', ev);
               } catch (e) {}
             });
+            // 自定义事件名（SSE `event: foo`）不会触发 message；包一层 addEventListener 记录最近帧。
+            try {
+              var origEsAdd = es.addEventListener;
+              if (typeof origEsAdd === 'function') {
+                es.addEventListener = function (type, listener, options) {
+                  var t = String(type || '');
+                  if (t && t !== 'message' && t !== 'open' && t !== 'error' && typeof listener === 'function') {
+                    var wrapped = function (ev) {
+                      try { entry.messagesReceived += 1; addSseFrame(t, ev); } catch (e) {}
+                      return listener.apply(this, arguments);
+                    };
+                    return origEsAdd.call(es, type, wrapped, options);
+                  }
+                  return origEsAdd.call(es, type, listener, options);
+                };
+              }
+            } catch (e) {}
           } catch (e) {}
           return es;
         };

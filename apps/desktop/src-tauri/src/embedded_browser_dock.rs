@@ -3243,8 +3243,9 @@ pub fn apply_browser_profile_settings(app: &AppHandle) {
     }
 }
 
-/// 挂载广告/跟踪请求拦截与自定义请求规则：所有请求先经过 allow 规则放行，
-/// 再依次匹配自定义 block 规则与内置广告拦截，命中即返回 403 空响应并记录命中统计。
+/// 挂载广告/跟踪请求拦截与自定义请求规则：所有请求先经过 allow 规则放行（可附带请求头改写），
+/// 再依次匹配自定义 block/mock/redirect 规则与内置广告拦截。mock 返回本地伪造响应，
+/// redirect 返回 3xx + Location，block 返回 403 空响应；每次命中都记入统计。
 /// 内置开关每次判定时现读设置，用户关掉后无需重建标签立即放行（自定义规则仍生效）。
 #[cfg(target_os = "windows")]
 fn install_dock_adblock(
@@ -3252,11 +3253,64 @@ fn install_dock_adblock(
     environment: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment,
     tab_id: u64,
 ) {
-    use crate::browser_adblock::RuleDecision;
+    use crate::browser_adblock::{resolve_and_record, RuleDecision};
     use webview2_com::WebResourceRequestedEventHandler;
     use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL;
     use windows::core::{w, HSTRING, PCWSTR, PWSTR};
+    use windows::Win32::System::Com::StructuredStorage::CreateStreamOnHGlobal;
     use windows::Win32::System::Com::IStream;
+
+    fn reason_phrase(status: u16) -> &'static str {
+        match status {
+            200 => "OK",
+            201 => "Created",
+            202 => "Accepted",
+            204 => "No Content",
+            206 => "Partial Content",
+            301 => "Moved Permanently",
+            302 => "Found",
+            303 => "See Other",
+            304 => "Not Modified",
+            307 => "Temporary Redirect",
+            308 => "Permanent Redirect",
+            400 => "Bad Request",
+            401 => "Unauthorized",
+            403 => "Forbidden",
+            404 => "Not Found",
+            405 => "Method Not Allowed",
+            409 => "Conflict",
+            422 => "Unprocessable Entity",
+            429 => "Too Many Requests",
+            500 => "Internal Server Error",
+            502 => "Bad Gateway",
+            503 => "Service Unavailable",
+            504 => "Gateway Timeout",
+            _ => "OK",
+        }
+    }
+
+    /// 写进内存流并返回可交给 CreateWebResourceResponse 的 IStream。
+    fn stream_from_body(body: &str) -> Option<IStream> {
+        let stream: IStream = unsafe { CreateStreamOnHGlobal(Default::default(), true) }.ok()?;
+        let bytes = body.as_bytes();
+        if !bytes.is_empty() {
+            let mut written: u32 = 0;
+            let hr = unsafe {
+                stream.Write(
+                    bytes.as_ptr() as *const core::ffi::c_void,
+                    bytes.len() as u32,
+                    Some(&mut written),
+                )
+            };
+            if hr.is_err() {
+                return None;
+            }
+        }
+        let _ = unsafe {
+            stream.Seek(0, windows::Win32::System::Com::STREAM_SEEK_SET, None)
+        };
+        Some(stream)
+    }
 
     let env_handler = environment.clone();
     let handler = WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
@@ -3272,33 +3326,130 @@ fn install_dock_adblock(
         }
         let uri = unsafe { raw.to_string() }.unwrap_or_default();
         let builtin_enabled = crate::browser_settings::current().block_ads;
-        let Some(decision) = crate::browser_adblock::evaluate_and_record(&uri, builtin_enabled)
-        else {
+        let plan = resolve_and_record(&uri, builtin_enabled);
+
+        // allow：放行，并把规则里的请求头改写应用到本次请求。
+        if plan.decision.is_none() && plan.matched_action == "allow" {
+            if !plan.set_request_headers.is_empty() || !plan.remove_request_headers.is_empty() {
+                if let Ok(headers) = unsafe { request.Headers() } {
+                    for name in &plan.remove_request_headers {
+                        let hname = HSTRING::from(name.as_str());
+                        let _ = unsafe { headers.RemoveHeader(PCWSTR(hname.as_ptr())) };
+                    }
+                    for (name, value) in &plan.set_request_headers {
+                        let hname = HSTRING::from(name.as_str());
+                        let hvalue = HSTRING::from(value.as_str());
+                        let _ = unsafe {
+                            headers.SetHeader(PCWSTR(hname.as_ptr()), PCWSTR(hvalue.as_ptr()))
+                        };
+                    }
+                    log::debug!(
+                        "[embedded-browser-dock] 标签 {tab_id} 已改写请求头（规则 {}）: {uri}",
+                        plan.matched_rule.clone().unwrap_or_default()
+                    );
+                }
+            }
+            return Ok(());
+        }
+
+        let Some(decision) = plan.decision.clone() else {
             return Ok(());
         };
-        let (reason, source) = match &decision {
-            RuleDecision::Builtin => (
-                HSTRING::from("Blocked by IHUI AdBlock"),
-                "内置广告拦截".to_string(),
-            ),
-            RuleDecision::Custom(id) => (
-                HSTRING::from("Blocked by IHUI Request Rule"),
-                format!("自定义请求规则 {id}"),
-            ),
-        };
-        let response = unsafe {
-            env_handler.CreateWebResourceResponse(
-                None::<&IStream>,
-                403,
-                PCWSTR(reason.as_ptr()),
-                w!("Content-Type: text/plain\r\n"),
-            )
-        };
-        if let Ok(response) = response {
-            let _ = unsafe { args.SetResponse(&response) };
-            log::debug!(
-                "[embedded-browser-dock] 标签 {tab_id} 已拦截请求（{source}）: {uri}"
-            );
+
+        match &decision {
+            RuleDecision::Builtin | RuleDecision::Custom(_) => {
+                let (reason, source) = match &decision {
+                    RuleDecision::Builtin => (
+                        HSTRING::from("Blocked by IHUI AdBlock"),
+                        "内置广告拦截".to_string(),
+                    ),
+                    RuleDecision::Custom(id) => (
+                        HSTRING::from("Blocked by IHUI Request Rule"),
+                        format!("自定义请求规则 {id}"),
+                    ),
+                    _ => unreachable!(),
+                };
+                let response = unsafe {
+                    env_handler.CreateWebResourceResponse(
+                        None::<&IStream>,
+                        403,
+                        PCWSTR(reason.as_ptr()),
+                        w!("Content-Type: text/plain\r\n"),
+                    )
+                };
+                if let Ok(response) = response {
+                    let _ = unsafe { args.SetResponse(&response) };
+                    log::debug!(
+                        "[embedded-browser-dock] 标签 {tab_id} 已拦截请求（{source}）: {uri}"
+                    );
+                }
+            }
+            RuleDecision::Mock(id) => {
+                let status = plan.status.unwrap_or(200);
+                let reason = HSTRING::from(reason_phrase(status));
+                let mut headers_raw = String::new();
+                let has_ct = plan
+                    .headers
+                    .keys()
+                    .any(|k| k.eq_ignore_ascii_case("content-type"));
+                if !has_ct {
+                    let ct = if plan.content_type.trim().is_empty() {
+                        "text/plain; charset=utf-8"
+                    } else {
+                        plan.content_type.trim()
+                    };
+                    headers_raw.push_str(&format!("Content-Type: {ct}\r\n"));
+                }
+                for (k, v) in &plan.headers {
+                    headers_raw.push_str(&format!("{k}: {v}\r\n"));
+                }
+                let wide: Vec<u16> = headers_raw.encode_utf16().chain(Some(0)).collect();
+                let stream = stream_from_body(&plan.body);
+                let response = unsafe {
+                    env_handler.CreateWebResourceResponse(
+                        stream.as_ref(),
+                        status as i32,
+                        PCWSTR(reason.as_ptr()),
+                        PCWSTR(wide.as_ptr()),
+                    )
+                };
+                match response {
+                    Ok(response) => {
+                        let _ = unsafe { args.SetResponse(&response) };
+                        log::debug!(
+                            "[embedded-browser-dock] 标签 {tab_id} 已返回本地模拟响应（规则 {id}, {status}, {} 字节）: {uri}",
+                            plan.body.len()
+                        );
+                    }
+                    Err(e) => {
+                        log::warn!("[embedded-browser-dock] 构造模拟响应失败（规则 {id}）: {e}");
+                    }
+                }
+            }
+            RuleDecision::Redirect(id) => {
+                let status = plan.status.unwrap_or(302);
+                let reason = HSTRING::from(reason_phrase(status));
+                let headers_raw = format!(
+                    "Location: {}\r\nContent-Type: text/plain; charset=utf-8\r\n",
+                    plan.redirect_to
+                );
+                let wide: Vec<u16> = headers_raw.encode_utf16().chain(Some(0)).collect();
+                let response = unsafe {
+                    env_handler.CreateWebResourceResponse(
+                        None::<&IStream>,
+                        status as i32,
+                        PCWSTR(reason.as_ptr()),
+                        PCWSTR(wide.as_ptr()),
+                    )
+                };
+                if let Ok(response) = response {
+                    let _ = unsafe { args.SetResponse(&response) };
+                    log::debug!(
+                        "[embedded-browser-dock] 标签 {tab_id} 已重定向（规则 {id}, {status} -> {}）: {uri}",
+                        plan.redirect_to
+                    );
+                }
+            }
         }
         Ok(())
     }));

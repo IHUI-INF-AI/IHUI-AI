@@ -134,6 +134,7 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'wait_for_response',
   'console_messages',
   'network_requests',
+  'network_har',
   'dialog',
   'upload_file',
   'drag',

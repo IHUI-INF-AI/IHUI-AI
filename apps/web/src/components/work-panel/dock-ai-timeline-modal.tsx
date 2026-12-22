@@ -23,13 +23,14 @@ import { toast } from 'sonner'
 import { Button, Input, InputShell } from '@ihui/ui-react'
 import { Empty } from '@/components/common/Empty'
 import { cn } from '@/lib/utils'
-import {
-  embeddedBrowserAgent,
-  isTauri,
-  pickSavePath,
-  saveDockedBrowserBase64,
-} from '@/lib/tauri-bridge'
+import { embeddedBrowserAgent, isTauri } from '@/lib/tauri-bridge'
 import { useDockDialogFocus } from './use-dock-dialog-focus'
+import { saveDockJsonFile } from './dock-export'
+import {
+  DockNetworkDebugPanel,
+  type DockAgentRequester,
+  type DockNetworkSummary,
+} from './dock-network-debug-panel'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
 
@@ -144,31 +145,11 @@ export interface DockAiTimelineModalProps {
   workflowAction?: DockAiWorkflowRequester
   /** 测试/宿主注入；默认弹保存对话框写入 JSON 文件（网页端回退为浏览器下载）。 */
   saveExport?: (fileName: string, json: string) => Promise<string | null>
+  /** 测试/宿主注入；网络调试面板的桌面端请求入口与网络缓冲统计。 */
+  networkAgentRequest?: DockAgentRequester
+  loadNetworkSummary?: () => Promise<DockNetworkSummary>
   /** 打开期间自动刷新间隔（毫秒）；<=0 关闭轮询。 */
   pollMs?: number
-}
-
-async function defaultSaveExport(fileName: string, json: string): Promise<string | null> {
-  if (!isTauri()) {
-    try {
-      const blob = new Blob([json], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = fileName
-      a.click()
-      URL.revokeObjectURL(url)
-      return null
-    } catch (err) {
-      return err instanceof Error ? err.message : String(err)
-    }
-  }
-  const path = await pickSavePath(fileName, [{ name: 'JSON', extensions: ['json'] }])
-  if (!path) return 'canceled'
-  const bytes = new TextEncoder().encode(json)
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return await saveDockedBrowserBase64(path, btoa(binary))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -292,6 +273,8 @@ export function DockAiTimelineModal({
   loadWorkflows,
   workflowAction,
   saveExport,
+  networkAgentRequest,
+  loadNetworkSummary,
   pollMs = 2000,
 }: DockAiTimelineModalProps) {
   const loader = React.useMemo<DockAiHistoryLoader>(
@@ -516,7 +499,7 @@ export function DockAiTimelineModal({
         actions: newestFirst,
       }
       const fileName = `ihui-ai-timeline-${stamp}.json`
-      const saver = saveExport ?? defaultSaveExport
+      const saver = saveExport ?? saveDockJsonFile
       const err = await saver(fileName, JSON.stringify(payload, null, 2))
       if (err === 'canceled') return
       if (err) {
@@ -795,6 +778,13 @@ export function DockAiTimelineModal({
           )}
           <div className="mt-1.5 text-[10px] text-muted-foreground">{t('aiWorkflowHint')}</div>
         </div>
+
+        <DockNetworkDebugPanel
+          t={t}
+          agentRequest={networkAgentRequest}
+          loadNetworkSummary={loadNetworkSummary}
+          saveExport={saveExport}
+        />
 
         <div className="hover-scroll min-h-0 flex-1 overflow-y-auto p-3">
           {loading ? (

@@ -15,7 +15,7 @@
 //! 并在进程内累计命中统计。
 
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -132,8 +132,13 @@ const MAX_CUSTOM_RULES: usize = 200;
 static RULE_SEQ: AtomicU64 = AtomicU64::new(0);
 static RULE_STORE_PATH: OnceLock<PathBuf> = OnceLock::new();
 
-/// 一条自定义请求规则。`action`: `block` 拦截 / `allow` 放行（放行优先）。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+/// 一条自定义请求规则。
+/// `action`:
+/// - `allow` 放行（优先，可同时附带 `request_headers` / `remove_request_headers` 改写请求头）；
+/// - `block` 拦截（返回 403 空响应）；
+/// - `mock` 直接返回本地伪造响应（`status` / `headers` / `body` / `content_type`）；
+/// - `redirect` 返回 3xx 并带 `Location: redirect_to`（默认 302）。
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RequestRule {
     pub id: String,
@@ -142,6 +147,47 @@ pub struct RequestRule {
     #[serde(default)]
     pub note: String,
     pub created_at: i64,
+    #[serde(default)]
+    pub status: Option<u16>,
+    #[serde(default)]
+    pub headers: BTreeMap<String, String>,
+    #[serde(default)]
+    pub body: String,
+    #[serde(default)]
+    pub content_type: String,
+    #[serde(default)]
+    pub redirect_to: String,
+    #[serde(default)]
+    pub request_headers: BTreeMap<String, String>,
+    #[serde(default)]
+    pub remove_request_headers: Vec<String>,
+}
+
+/// 新增/更新规则时的可选项。缺省字段为空，不影响 block / allow 旧行为。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RuleOptions {
+    pub status: Option<u16>,
+    pub headers: BTreeMap<String, String>,
+    pub body: String,
+    pub content_type: String,
+    pub redirect_to: String,
+    pub request_headers: BTreeMap<String, String>,
+    pub remove_request_headers: Vec<String>,
+}
+
+/// 一次请求的完整处理计划（放行请求头改写 / 拦截 / 伪造响应 / 重定向）。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RequestPlan {
+    pub decision: Option<RuleDecision>,
+    pub matched_rule: Option<String>,
+    pub matched_action: String,
+    pub status: Option<u16>,
+    pub headers: BTreeMap<String, String>,
+    pub body: String,
+    pub content_type: String,
+    pub redirect_to: String,
+    pub set_request_headers: Vec<(String, String)>,
+    pub remove_request_headers: Vec<String>,
 }
 
 /// 持久化文件结构。
@@ -158,6 +204,14 @@ pub struct RequestRuleStats {
     pub blocked_total: u64,
     pub builtin_blocked: u64,
     pub custom_blocked: u64,
+    #[serde(default)]
+    pub mocked_total: u64,
+    #[serde(default)]
+    pub redirected_total: u64,
+    #[serde(default)]
+    pub allowed_total: u64,
+    #[serde(default)]
+    pub header_modified_total: u64,
 }
 
 /// 一次请求拦截的命中来源。
@@ -165,6 +219,8 @@ pub struct RequestRuleStats {
 pub enum RuleDecision {
     Builtin,
     Custom(String),
+    Mock(String),
+    Redirect(String),
 }
 
 #[derive(Default)]
@@ -210,11 +266,147 @@ fn normalize_pattern(raw: &str) -> Result<String, String> {
 fn normalize_action(raw: &str) -> Result<String, String> {
     let a = raw.trim().to_ascii_lowercase();
     match a.as_str() {
-        "block" | "allow" => Ok(a),
+        "block" | "allow" | "mock" | "redirect" => Ok(a),
         other => Err(format!(
-            "request_rules 规则效果不支持: {other}（可选 block/allow）"
+            "request_rules 规则效果不支持: {other}（可选 allow/block/mock/redirect）"
         )),
     }
+}
+
+fn normalize_header_map(raw: &BTreeMap<String, String>, label: &str) -> Result<BTreeMap<String, String>, String> {
+    if raw.len() > 50 {
+        return Err(format!("{label}不能超过 50 个请求头"));
+    }
+    let mut out = BTreeMap::new();
+    for (name, value) in raw {
+        let name = name.trim();
+        if name.is_empty()
+            || name.len() > 64
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        {
+            return Err(format!("{label}名称不合法: {name:?}（只允许字母、数字、-、_）"));
+        }
+        let value = value.trim();
+        if value.chars().count() > 800 {
+            return Err(format!("{label} {name} 的值不能超过 800 个字符"));
+        }
+        if value.chars().any(|c| c == '\r' || c == '\n' || c == '\0') {
+            return Err(format!("{label} {name} 的值不能包含换行或控制字符"));
+        }
+        out.insert(name.to_string(), value.to_string());
+    }
+    Ok(out)
+}
+
+fn normalize_remove_headers(list: &[String]) -> Result<Vec<String>, String> {
+    if list.len() > 50 {
+        return Err("removeRequestHeaders 不能超过 50 个请求头".to_string());
+    }
+    let mut seen = HashSet::new();
+    let mut out = Vec::new();
+    for raw in list {
+        let name = raw.trim();
+        if name.is_empty()
+            || name.len() > 64
+            || !name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+        {
+            return Err(format!("removeRequestHeaders 名称不合法: {name:?}"));
+        }
+        let lower = name.to_ascii_lowercase();
+        if seen.insert(lower) {
+            out.push(name.to_string());
+        }
+    }
+    Ok(out)
+}
+
+fn normalize_rule_options(action: &str, opts: RuleOptions) -> Result<RuleOptions, String> {
+    match action {
+        "allow" => Ok(RuleOptions {
+            request_headers: normalize_header_map(&opts.request_headers, "requestHeaders")?,
+            remove_request_headers: normalize_remove_headers(&opts.remove_request_headers)?,
+            ..RuleOptions::default()
+        }),
+        "block" => Ok(RuleOptions::default()),
+        "mock" => {
+            let status = opts.status.unwrap_or(200);
+            if !(100..=599).contains(&status) {
+                return Err("mock 的 status 必须是 100-599 的 HTTP 状态码".to_string());
+            }
+            if opts.body.len() > 64 * 1024 {
+                return Err("mock 的 body 不能超过 64KB".to_string());
+            }
+            let mut content_type = opts.content_type.trim().to_string();
+            if content_type.chars().count() > 120 || content_type.chars().any(|c| c.is_control()) {
+                return Err("mock 的 contentType 不能超过 120 个字符且不能包含控制字符".to_string());
+            }
+            if content_type.is_empty() {
+                let trimmed = opts.body.trim_start();
+                content_type = if trimmed.starts_with('{') || trimmed.starts_with('[') {
+                    "application/json; charset=utf-8".to_string()
+                } else {
+                    "text/plain; charset=utf-8".to_string()
+                };
+            }
+            Ok(RuleOptions {
+                status: Some(status),
+                headers: normalize_header_map(&opts.headers, "headers")?,
+                body: opts.body,
+                content_type,
+                ..RuleOptions::default()
+            })
+        }
+        "redirect" => {
+            let target = opts.redirect_to.trim();
+            if target.is_empty() {
+                return Err("redirect 规则需要 redirectTo 目标地址".to_string());
+            }
+            if target.chars().count() > 2000 || target.chars().any(|c| c.is_control()) {
+                return Err("redirectTo 不能超过 2000 个字符且不能包含控制字符".to_string());
+            }
+            let Ok(parsed) = tauri::Url::parse(target) else {
+                return Err(format!("redirectTo 不是合法 URL: {target}"));
+            };
+            if !matches!(parsed.scheme(), "http" | "https") {
+                return Err("redirectTo 只支持 http/https 地址".to_string());
+            }
+            let status = opts.status.unwrap_or(302);
+            if !(300..=399).contains(&status) {
+                return Err("redirect 的 status 必须是 300-399 的 3xx 状态码".to_string());
+            }
+            Ok(RuleOptions {
+                status: Some(status),
+                redirect_to: target.to_string(),
+                ..RuleOptions::default()
+            })
+        }
+        other => Err(format!("request_rules 规则效果不支持: {other}")),
+    }
+}
+
+/// 为 mock 规则拼 WebView2 需要的原始响应头字符串（包含 Content-Type）。
+pub fn mock_headers_raw(rule: &RequestRule) -> String {
+    let mut lines = Vec::new();
+    let mut has_ct = false;
+    for (k, v) in &rule.headers {
+        if k.eq_ignore_ascii_case("content-type") {
+            has_ct = true;
+        }
+        lines.push(format!("{k}: {v}\r\n"));
+    }
+    if !has_ct {
+        let ct = if rule.content_type.trim().is_empty() {
+            "text/plain; charset=utf-8"
+        } else {
+            rule.content_type.trim()
+        };
+        lines.insert(0, format!("Content-Type: {ct}\r\n"));
+    }
+    lines.concat()
 }
 
 /// URL 是否匹配规则模式：不含通配符时按大小写不敏感子串匹配；含 `*`（任意长度）或 `?`（单字符）时按整条 URL 通配符匹配。
@@ -274,10 +466,27 @@ pub fn load_rules_from(path: &Path) -> Vec<RequestRule> {
             id = format!("rr-{}-{}", now_ms(), RULE_SEQ.fetch_add(1, Ordering::Relaxed));
             seen.insert(id.clone());
         }
+        let opts = RuleOptions {
+            status: r.status,
+            headers: r.headers.clone(),
+            body: r.body.clone(),
+            content_type: r.content_type.clone(),
+            redirect_to: r.redirect_to.clone(),
+            request_headers: r.request_headers.clone(),
+            remove_request_headers: r.remove_request_headers.clone(),
+        };
+        let Ok(opts) = normalize_rule_options(&action, opts) else { continue };
         r.id = id;
         r.pattern = pattern;
         r.action = action;
         r.note = r.note.trim().chars().take(200).collect();
+        r.status = opts.status;
+        r.headers = opts.headers;
+        r.body = opts.body;
+        r.content_type = opts.content_type;
+        r.redirect_to = opts.redirect_to;
+        r.request_headers = opts.request_headers;
+        r.remove_request_headers = opts.remove_request_headers;
         out.push(r);
         if out.len() >= MAX_CUSTOM_RULES {
             break;
@@ -329,8 +538,18 @@ pub fn stats_snapshot() -> RequestRuleStats {
 }
 
 pub fn add_rule(pattern: &str, action: &str, note: &str) -> Result<RequestRule, String> {
+    add_rule_with(pattern, action, note, RuleOptions::default())
+}
+
+pub fn add_rule_with(
+    pattern: &str,
+    action: &str,
+    note: &str,
+    opts: RuleOptions,
+) -> Result<RequestRule, String> {
     let pattern = normalize_pattern(pattern)?;
     let action = normalize_action(action)?;
+    let opts = normalize_rule_options(&action, opts)?;
     let note: String = note.trim().chars().take(200).collect();
     let mut rt = lock_runtime();
     if rt.rules.len() >= MAX_CUSTOM_RULES {
@@ -348,6 +567,13 @@ pub fn add_rule(pattern: &str, action: &str, note: &str) -> Result<RequestRule, 
         action,
         note,
         created_at: now_ms(),
+        status: opts.status,
+        headers: opts.headers,
+        body: opts.body,
+        content_type: opts.content_type,
+        redirect_to: opts.redirect_to,
+        request_headers: opts.request_headers,
+        remove_request_headers: opts.remove_request_headers,
     };
     rt.rules.push(rule.clone());
     let snapshot = rt.rules.clone();
@@ -401,36 +627,71 @@ pub fn clear_rules() -> Result<usize, String> {
     Ok(removed)
 }
 
-/// 评估一条请求：allow 规则优先放行，其次自定义 block 规则，最后才是内置广告拦截。
+/// 生成一次请求的完整处理计划（不记命中）：allow 规则优先放行（可附带请求头改写），
+/// 其次按新增顺序第一条 block/mock/redirect 自定义规则，最后才是内置广告拦截。
 /// 只处理 http/https/ws/wss，页面内 `data:` 等不碰。
-pub fn evaluate_request(raw_url: &str, builtin_enabled: bool) -> Option<RuleDecision> {
+pub fn resolve_request(raw_url: &str, builtin_enabled: bool) -> RequestPlan {
     let Ok(parsed) = tauri::Url::parse(raw_url) else {
-        return None;
+        return RequestPlan::default();
     };
     if !matches!(parsed.scheme(), "http" | "https" | "ws" | "wss") {
-        return None;
+        return RequestPlan::default();
     }
+    let rt = lock_runtime();
+    if let Some(rule) = rt
+        .rules
+        .iter()
+        .find(|r| r.action == "allow" && wildcard_matches(&r.pattern, raw_url))
     {
-        let rt = lock_runtime();
-        if rt
-            .rules
-            .iter()
-            .any(|r| r.action == "allow" && wildcard_matches(&r.pattern, raw_url))
-        {
-            return None;
-        }
-        if let Some(rule) = rt
-            .rules
-            .iter()
-            .find(|r| r.action == "block" && wildcard_matches(&r.pattern, raw_url))
-        {
-            return Some(RuleDecision::Custom(rule.id.clone()));
-        }
+        return RequestPlan {
+            matched_rule: Some(rule.id.clone()),
+            matched_action: "allow".to_string(),
+            set_request_headers: rule
+                .request_headers
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            remove_request_headers: rule.remove_request_headers.clone(),
+            ..RequestPlan::default()
+        };
     }
+    if let Some(rule) = rt
+        .rules
+        .iter()
+        .find(|r| r.action != "allow" && wildcard_matches(&r.pattern, raw_url))
+    {
+        let decision = match rule.action.as_str() {
+            "block" => RuleDecision::Custom(rule.id.clone()),
+            "mock" => RuleDecision::Mock(rule.id.clone()),
+            "redirect" => RuleDecision::Redirect(rule.id.clone()),
+            _ => return RequestPlan::default(),
+        };
+        return RequestPlan {
+            decision: Some(decision),
+            matched_rule: Some(rule.id.clone()),
+            matched_action: rule.action.clone(),
+            status: rule.status,
+            headers: rule.headers.clone(),
+            body: rule.body.clone(),
+            content_type: rule.content_type.clone(),
+            redirect_to: rule.redirect_to.clone(),
+            ..RequestPlan::default()
+        };
+    }
+    drop(rt);
     if builtin_enabled && parsed.host_str().map(is_blocked_host).unwrap_or(false) {
-        return Some(RuleDecision::Builtin);
+        return RequestPlan {
+            decision: Some(RuleDecision::Builtin),
+            matched_action: "builtin".to_string(),
+            ..RequestPlan::default()
+        };
     }
-    None
+    RequestPlan::default()
+}
+
+/// 评估一条请求（不记命中，供测试/兼容调用）。
+pub fn evaluate_request(raw_url: &str, builtin_enabled: bool) -> Option<RuleDecision> {
+    resolve_request(raw_url, builtin_enabled).decision
 }
 
 pub fn record_block(decision: &RuleDecision) {
@@ -442,14 +703,49 @@ pub fn record_block(decision: &RuleDecision) {
             rt.stats.custom_blocked += 1;
             *rt.hits.entry(id.clone()).or_insert(0) += 1;
         }
+        RuleDecision::Mock(id) | RuleDecision::Redirect(id) => {
+            *rt.hits.entry(id.clone()).or_insert(0) += 1;
+        }
     }
 }
 
-/// 评估并记录命中，WebView2 请求事件直接用这一个入口。
+/// 计算并记录一次请求计划：WebView2 请求事件直接用这一个入口。
+pub fn resolve_and_record(raw_url: &str, builtin_enabled: bool) -> RequestPlan {
+    let plan = resolve_request(raw_url, builtin_enabled);
+    let mut rt = lock_runtime();
+    if let Some(id) = &plan.matched_rule {
+        *rt.hits.entry(id.clone()).or_insert(0) += 1;
+    }
+    match plan.decision {
+        Some(RuleDecision::Builtin) => {
+            rt.stats.blocked_total += 1;
+            rt.stats.builtin_blocked += 1;
+        }
+        Some(RuleDecision::Custom(_)) => {
+            rt.stats.blocked_total += 1;
+            rt.stats.custom_blocked += 1;
+        }
+        Some(RuleDecision::Mock(_)) => {
+            rt.stats.mocked_total += 1;
+        }
+        Some(RuleDecision::Redirect(_)) => {
+            rt.stats.redirected_total += 1;
+        }
+        None => {
+            if plan.matched_action == "allow" {
+                rt.stats.allowed_total += 1;
+            }
+        }
+    }
+    if !plan.set_request_headers.is_empty() || !plan.remove_request_headers.is_empty() {
+        rt.stats.header_modified_total += 1;
+    }
+    plan
+}
+
+/// 评估并记录命中，WebView2 请求事件/兼容测试入口。
 pub fn evaluate_and_record(raw_url: &str, builtin_enabled: bool) -> Option<RuleDecision> {
-    let decision = evaluate_request(raw_url, builtin_enabled)?;
-    record_block(&decision);
-    Some(decision)
+    resolve_and_record(raw_url, builtin_enabled).decision
 }
 
 #[cfg(test)]
@@ -555,8 +851,101 @@ mod tests {
         assert!(add_rule("*", "block", "").is_err());
         assert!(add_rule("**??", "block", "").is_err());
         assert!(add_rule("ok.js", "bogus", "").is_err());
+        assert!(add_rule_with("ok.js", "mock", "", RuleOptions { status: Some(99), ..Default::default() }).is_err());
+        assert!(add_rule_with("ok.js", "mock", "", RuleOptions { body: "x".repeat(64 * 1024 + 1), ..Default::default() }).is_err());
+        assert!(add_rule_with("ok.js", "mock", "", RuleOptions {
+            headers: BTreeMap::from([("Bad Header".to_string(), "v".to_string())]),
+            ..Default::default()
+        }).is_err());
+        assert!(add_rule_with("ok.js", "redirect", "", RuleOptions::default()).is_err());
+        assert!(add_rule_with("ok.js", "redirect", "", RuleOptions {
+            redirect_to: "javascript:alert(1)".to_string(),
+            ..Default::default()
+        }).is_err());
+        assert!(add_rule_with("ok.js", "allow", "", RuleOptions {
+            request_headers: BTreeMap::from([("X-Test".to_string(), "a\r\nb".to_string())]),
+            ..Default::default()
+        }).is_err());
         assert!(remove_rule("   ").is_err());
         assert!(rules_snapshot().is_empty());
+    }
+
+    #[test]
+    fn mock_redirect_and_header_rules_plan_and_count() {
+        let _guard = test_lock();
+        reset_runtime();
+        let mock = add_rule_with(
+            "*/api/user",
+            "mock",
+            "伪造用户接口",
+            RuleOptions {
+                status: Some(201),
+                headers: BTreeMap::from([("X-Mock".to_string(), "1".to_string())]),
+                body: "{\"name\":\"李总\"}".to_string(),
+                ..Default::default()
+            },
+        )
+        .expect("add mock");
+        assert_eq!(mock.status, Some(201));
+        assert!(mock.content_type.contains("application/json"));
+        let raw_headers = mock_headers_raw(&mock);
+        assert!(raw_headers.contains("Content-Type: application/json"));
+        assert!(raw_headers.contains("X-Mock: 1"));
+
+        let redirect = add_rule_with(
+            "*/old-page",
+            "redirect",
+            "",
+            RuleOptions {
+                redirect_to: "http://127.0.0.1:8798/new-page".to_string(),
+                ..Default::default()
+            },
+        )
+        .expect("add redirect");
+        assert_eq!(redirect.status, Some(302));
+
+        let header_rule = add_rule_with(
+            "127.0.0.1:8798/api/echo",
+            "allow",
+            "改请求头",
+            RuleOptions {
+                request_headers: BTreeMap::from([("X-Debug".to_string(), "on".to_string())]),
+                remove_request_headers: vec!["User-Agent".to_string()],
+                ..Default::default()
+            },
+        )
+        .expect("add allow+headers");
+
+        let mock_plan = resolve_and_record("http://127.0.0.1:8798/api/user", false);
+        assert_eq!(mock_plan.decision, Some(RuleDecision::Mock(mock.id.clone())));
+        assert_eq!(mock_plan.status, Some(201));
+        assert_eq!(mock_plan.body, "{\"name\":\"李总\"}");
+
+        let redirect_plan = resolve_and_record("http://127.0.0.1:8798/old-page", false);
+        assert_eq!(
+            redirect_plan.decision,
+            Some(RuleDecision::Redirect(redirect.id.clone()))
+        );
+        assert_eq!(redirect_plan.redirect_to, "http://127.0.0.1:8798/new-page");
+        assert_eq!(redirect_plan.status, Some(302));
+
+        let allow_plan = resolve_and_record("http://127.0.0.1:8798/api/echo?q=1", true);
+        assert_eq!(allow_plan.decision, None);
+        assert_eq!(allow_plan.matched_action, "allow");
+        assert_eq!(allow_plan.set_request_headers, vec![("X-Debug".to_string(), "on".to_string())]);
+        assert_eq!(allow_plan.remove_request_headers, vec!["User-Agent".to_string()]);
+
+        assert_eq!(rule_hits(&mock.id), 1);
+        assert_eq!(rule_hits(&redirect.id), 1);
+        assert_eq!(rule_hits(&header_rule.id), 1);
+        let stats = stats_snapshot();
+        assert_eq!(stats.mocked_total, 1);
+        assert_eq!(stats.redirected_total, 1);
+        assert_eq!(stats.allowed_total, 1);
+        assert_eq!(stats.header_modified_total, 1);
+        assert_eq!(stats.blocked_total, 0);
+        clear_rules().expect("clear");
+        reset_runtime();
     }
 
     #[test]
@@ -576,6 +965,7 @@ mod tests {
                 action: "block".to_string(),
                 note: "广告位".to_string(),
                 created_at: 1,
+                ..RequestRule::default()
             },
             RequestRule {
                 id: "rr-test-1".to_string(),
@@ -583,6 +973,7 @@ mod tests {
                 action: "allow".to_string(),
                 note: String::new(),
                 created_at: 2,
+                ..RequestRule::default()
             },
         ];
         save_rules_to(&path, &rules).expect("save rules");

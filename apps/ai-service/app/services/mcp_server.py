@@ -8789,6 +8789,7 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "wait_for_response",
         "console_messages",
         "network_requests",
+        "network_har",
         "dialog",
         "upload_file",
         "drag",
@@ -8812,7 +8813,7 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "extensions",
         "site_mode",
         "network",
-        # 2026-12-21 自定义请求拦截/放行规则与命中统计。
+        # 2026-12-21 自定义请求拦截/放行/本地模拟/重定向规则与命中统计。
         "request_rules",
         # 2026-12-21 页内选区、可视化高亮标注与系统剪贴板文本。
         "selection",
@@ -17386,7 +17387,7 @@ _TOOLS: list[MCPTool] = [
             "dialog 预设字符串弹窗处理策略(默认 dismiss;choice=accept 只作用于下一次弹窗,promptText 用于 prompt;也可查询最近弹窗);"
             "screenshot 默认视口截图,fullPage=true 整页长图,传 selector/ref 截元素;history 看最近动作时间线;"
             "frames 列出页面全部框架(含跨域 iframe 的 frameId/标题/位置),随后在动作里传 frameId 可跨域 iframe 内 snapshot/点击/输入/截图等(跨域 iframe 内暂不支持 fullPage 与 networkIdle)。"
-            "console_messages / network_requests 默认聚合顶层与全部跨域 iframe(条目带 frameId/frameUrl,支持 frameId 单框架与 scope=top 仅顶层;network_requests 支持 kind 过滤与 includeBodies 读取截断的文本/JSON 响应体,并采集 WebSocket/EventSource/Beacon/Worker/导航/资源耗时)。"
+            "console_messages / network_requests 默认聚合顶层与全部跨域 iframe(条目带 frameId/frameUrl,支持 frameId 单框架与 scope=top 仅顶层;network_requests 支持 kind 过滤与 includeBodies 读取请求/响应头、请求体与截断的文本/JSON 响应体,并采集 WebSocket/EventSource 最近帧片段、Beacon/Worker/导航/资源耗时;network_har 把同一批观测导出为 HAR 1.2,默认脱敏 Authorization/Cookie 等敏感请求头与 token/sign 等敏感查询参数,includeBodies=false 不带正文和 WS/SSE 帧内容,传 saveTo 可写入指定 .har 文件);"
             "原生浏览器能力:tabs(标签列表/搜索/新建/切换/关闭/重开最近关闭/复制/关闭其他/关闭右侧/静音/固定/排序);"
             "containers(多身份容器:每个容器独立 Cookie/本地存储/缓存,operation=list/create/rename/select/delete,new_tab 可传 container 指定落点);"
             "zoom(缩放 in/out/reset/get/set+percent);find(页内查找 text/forward/matchCase/clear);"
@@ -17396,7 +17397,7 @@ _TOOLS: list[MCPTool] = [
             "downloads(列表/clear/pause/resume/cancel/open/reveal);permissions(站点权限列表/set/clear/decide);"
             "clear_data(target=site 清全部站点数据/origin 仅清单站/autofill 清自动填充与密码);"
             "extensions(列表/从本地文件夹安装/启用停用/移除/打开 popup 或 options);site_mode(get/set mobile 移动版或桌面版);network(离线/延迟/限速网络条件模拟,reset 恢复);"
-            "request_rules(自定义请求拦截/放行规则与命中统计,operation=list/add/remove/clear,add 传 pattern 与 ruleAction=block|allow;allow 优先级最高,可覆盖自定义拦截与内置广告拦截;规则持久化并能实时作用于停靠浏览器请求);"
+            "request_rules(自定义请求拦截/放行/本地模拟/重定向规则与命中统计,operation=list/add/remove/clear;add 传 pattern 与 ruleAction=allow|block|mock|redirect:allow 优先级最高且可带 requestHeaders/removeRequestHeaders 改写请求头,block 返回 403,mock 返回本地伪造响应(status/headers/contentType/body),redirect 返回 3xx+Location(redirectTo,status 默认 302);规则持久化并实时作用于停靠浏览器请求;network_har 可导出 HAR 1.2);"
             "selection(管理页面选区,operation=read|select|select_all|clear|copy;read 读取当前选中文字,select 按定位条件选中元素内容或 input/textarea 的 start/end 范围,select_all 全选页面文字,copy 把选中文字写入系统剪贴板,输入框/密码框内容自动脱敏);"
             "highlight(在页面上做可视化高亮标注,operation=show|list|clear;show 按定位条件或 rect={x,y,w,h} 画高亮框,支持 annotation 标注文字、color=yellow|green|blue|red|purple|orange、padding、durationMs 定时消失、autoScroll 自动滚入视口;list 列出标注,clear 按 id 或全部清除);"
             "clipboard(读写系统剪贴板文本,operation=read|write|clear;write 传 text 写入剪贴板,clear 清空,read 读取剪贴板文本并受电脑控制安全闸保护)。"
@@ -17457,6 +17458,7 @@ _TOOLS: list[MCPTool] = [
                         "wait_for_response",
                         "console_messages",
                         "network_requests",
+                        "network_har",
                         "dialog",
                         "upload_file",
                         "drag",
@@ -17488,7 +17490,7 @@ _TOOLS: list[MCPTool] = [
                         "audit",
                         "workflow",
                     ],
-                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求拦截/放行规则与命中统计(list/add/remove/clear),selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备/无障碍媒体偏好/定位环境(get/set/reset),wait_for_download=等待下载完成,audit=整页质量体检(无障碍/SEO/性能),workflow=录制回放自动化工作流(status/list/get/record_start/record_stop/run/delete),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,request_rules=自定义请求拦截/放行规则与命中统计,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
+                    "description": "动作;state=现状+挑战识别,snapshot=语义快照(refs),navigate=导航,click=点击(含右/中键/双击),type=输入,extract_dom=读可见DOM,extract_data=结构化提取(表格/链接/表单/元信息/JSON-LD/标题大纲/文章正文),fill_form=按字段列表批量输入/选择/勾选/点击,storage=读写页面 localStorage/sessionStorage/Cookie(list/get/set/remove/clear),library=管理书签与浏览历史(list/search/add/update/remove/import/export,历史 list/search/delete/clear),request_rules=管理自定义请求规则(list/add/remove/clear;allow 可改请求头/block/mock 本地模拟响应/redirect 重定向),network_har=导出 HAR 1.2,selection=管理页面选区(read/select/select_all/clear/copy),highlight=高亮标注页面元素(show/list/clear),clipboard=管理剪贴板文本(read/write/clear),inspect=检查元素样式/布局/对比度,emulate=模拟设备/无障碍媒体偏好/定位环境(get/set/reset),wait_for_download=等待下载完成,audit=整页质量体检(无障碍/SEO/性能),workflow=录制回放自动化工作流(status/list/get/record_start/record_stop/run/delete),scroll=滚动,wait_for_element/wait_for=等待,wait_for_response=等待接口响应并断言内容,screenshot=截图(整页/元素),hover=悬停,press_key=按键,select_option=选下拉,get_attribute=读属性,upload_file=上传文件,drag=拖拽,dialog=弹窗策略,console_messages/network_requests=观测诊断(默认聚合跨域 iframe;含请求/响应头、请求体、WS/SSE 最近帧),network_har=导出 HAR 1.2(可脱敏、可保存文件),history=动作时间线,frames=列出页面全部框架(含跨域 iframe 的 frameId),tabs=标签管理(列表/搜索/新建/切换/关闭/重开/复制/关闭其他/关闭右侧/静音/固定/排序),containers=多身份容器(list/create/rename/select/delete),zoom=缩放(in/out/reset/get/set),find=页内查找,reader=沉浸阅读,translate=整页翻译,print/print_pdf=打印或导出 PDF,page_source/save_page=读源码或保存网页,downloads=下载管理,permissions=站点权限,clear_data=清除数据(site/origin/autofill),extensions=扩展管理,site_mode=移动版/桌面版,network=离线/延迟/限速网络条件模拟,control=控制态,handoff=交权,resume=收回,confirm=页内确认,其余为标签/前进后退",
                 },
                 "ref": {
                     "type": "string",
@@ -17524,7 +17526,7 @@ _TOOLS: list[MCPTool] = [
                 },
                 "force": {"type": "boolean", "default": False, "description": "click/hover/drag 时忽略遮挡检测强制执行(谨慎使用)"},
                 "text": {"type": "string", "description": "type 要写入的文本;select_option 的选项文字;wait_for 的页面可见文本等待;clipboard write 要写入剪贴板的文本;dialog 不适用"},
-                "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值;console_messages/network_requests 读取后是否清空缓冲"},
+                "clear": {"type": "boolean", "default": True, "description": "type 前是否清空原值;console_messages/network_requests/network_har 读取后是否清空缓冲"},
                 "url": {"type": "string", "description": "navigate/new_tab 的目标地址(仅 http/https);library bookmarks add/update 的书签地址或 history delete 的待删地址"},
                 "direction": {
                     "type": "string",
@@ -17594,10 +17596,13 @@ _TOOLS: list[MCPTool] = [
                 "networkIdle": {"type": "boolean", "default": False, "description": "wait_for 等待在途 fetch/XHR 归零且页面加载完成"},
                 "intervalMs": {"type": "integer", "default": 250, "description": "wait_for/wait_for_element/wait_for_response 轮询间隔毫秒(80-2000;wait_for_response 默认 120);wait_for_download 默认 120(60-2000)"},
                 "level": {"type": "string", "enum": ["log", "info", "warn", "error", "debug"], "description": "console_messages 按级别过滤"},
-                "filter": {"type": "string", "description": "network_requests 按 URL/方法/类型/状态码子串过滤"},
-                "failedOnly": {"type": "boolean", "default": False, "description": "network_requests 只看失败请求(网络错误或状态码>=400)"},
-                "status": {"type": "integer", "description": "network_requests 按精确 HTTP 状态码过滤;wait_for_response 按精确响应状态码匹配"},
-                "limit": {"type": "integer", "default": 100, "description": "console_messages/network_requests/history 返回条数上限(1-200);library 列表返回条数上限(默认 100,1-500)", "minimum": 1, "maximum": 500},
+                "filter": {"type": "string", "description": "network_requests/network_har 按 URL/方法/类型/状态码子串过滤"},
+                "failedOnly": {"type": "boolean", "default": False, "description": "network_requests/network_har 只看失败请求(网络错误或状态码>=400)"},
+                "status": {"type": "integer", "description": "network_requests/network_har 按精确 HTTP 状态码过滤;wait_for_response 按精确响应状态码匹配;request_rules add 的 mock/redirect 响应状态码"},
+                "limit": {"type": "integer", "default": 100, "description": "console_messages/network_requests/network_har/history 返回条数上限(1-200);library 列表返回条数上限(默认 100,1-500)", "minimum": 1, "maximum": 500},
+                "includeBodies": {"type": "boolean", "description": "network_requests/network_har 是否返回正文片段(响应体、请求体、WebSocket/EventSource 最近帧内容;network_requests 默认 false,network_har 默认 true)"},
+                "redact": {"type": "boolean", "default": True, "description": "network_har 是否脱敏 Authorization/Cookie/Set-Cookie/X-Api-Key 等敏感头(默认 true)"},
+                "redactQuery": {"type": "boolean", "default": True, "description": "network_har 是否脱敏 URL 查询参数里的 token/key/secret/sign/password/code 等敏感值(默认 true)"},
                 "choice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:只作用于下一次脚本弹窗(alert/confirm/prompt);默认始终 dismiss 防卡死"},
                 "defaultChoice": {"type": "string", "enum": ["accept", "dismiss"], "description": "dialog:设置持久的弹窗默认策略(初始为 dismiss)"},
                 "promptText": {"type": "string", "description": "dialog:接受 prompt 时要填的文本"},
@@ -17624,7 +17629,7 @@ _TOOLS: list[MCPTool] = [
                 "dark": {"type": "boolean", "description": "reader 可选:深色阅读主题"},
                 "targetLang": {"type": "string", "description": "translate 目标语言(如 zh-CN/en/ja);再次调用恢复原文"},
                 "path": {"type": "string", "description": "print_pdf 输出 PDF 路径(相对路径落下载目录)、page_source 的 saveTo、save_page 保存路径(.mhtml/.mht 含资源归档,.html 渲染后源码)、extensions add 本地未打包扩展目录、downloads open/reveal 文件路径;library bookmarks import/export 的书签 HTML 文件路径"},
-                "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径"},
+                "saveTo": {"type": "string", "description": "page_source 可选:额外把完整源码写入该路径;network_har 可选:把导出的 HAR 1.2 JSON 写入该路径(如 .har 文件)"},
                 "landscape": {"type": "boolean", "default": False, "description": "print_pdf 是否横向打印"},
                 "printBackground": {"type": "boolean", "default": True, "description": "print_pdf 是否打印背景图片/颜色"},
                 "scale": {"type": "number", "default": 1.0, "description": "print_pdf 缩放比例(0.1-2.0)"},
@@ -17641,8 +17646,14 @@ _TOOLS: list[MCPTool] = [
                 "downloadKBps": {"type": "integer", "default": 0, "description": "network 下载限速 KB/s(0 表示不限速)"},
                 "uploadKBps": {"type": "integer", "default": 0, "description": "network 上传限速 KB/s(0 表示不限速)"},
                 "pattern": {"type": "string", "maxLength": 300, "description": "request_rules add 的 URL 匹配模式:不含通配符时按大小写不敏感子串匹配;含 *（任意长度）或 ?（单字符）时按整条网址通配（如 */ads/* 或 *://*.example.com/ad/*）;不能为空或只由通配符组成"},
-                "ruleAction": {"type": "string", "enum": ["block", "allow"], "description": "request_rules add 的规则效果:block=拦截,allow=放行(优先级最高,可覆盖自定义拦截与内置广告拦截)"},
+                "ruleAction": {"type": "string", "enum": ["block", "allow", "mock", "redirect"], "description": "request_rules add 的规则效果:allow=放行(优先级最高,可附带 requestHeaders/removeRequestHeaders 改写请求头并覆盖内置广告拦截),block=拦截返回 403,mock=直接返回本地模拟响应(配 status/headers/contentType/body),redirect=返回 3xx+Location(配 redirectTo,status 默认 302)"},
                 "note": {"type": "string", "maxLength": 200, "description": "request_rules add 可选备注"},
+                "requestHeaders": {"type": "object", "additionalProperties": {"type": "string"}, "description": "request_rules add 且 ruleAction=allow 时可选:追加或覆盖的请求头对象,如 {\"X-Debug\":\"1\"}"},
+                "removeRequestHeaders": {"type": "array", "items": {"type": "string"}, "description": "request_rules add 且 ruleAction=allow 时可选:要从请求里删除的请求头名称数组"},
+                "headers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "request_rules add 且 ruleAction=mock 时可选:本地模拟响应的响应头对象"},
+                "contentType": {"type": "string", "description": "request_rules add 且 ruleAction=mock 时可选:响应内容类型;省略时按 body 自动判断 JSON 或纯文本"},
+                "body": {"type": "string", "description": "request_rules add 且 ruleAction=mock 时可选:本地模拟响应体(最多 64KB)"},
+                "redirectTo": {"type": "string", "description": "request_rules add 且 ruleAction=redirect 时必填:重定向目标 http/https 地址"},
                 "method": {"type": "string", "description": "wait_for_response 按 HTTP 方法过滤(如 GET/POST,大小写不敏感)"},
                 "statusMin": {"type": "integer", "minimum": 100, "maximum": 599, "description": "wait_for_response 状态码下限(含,如 200)"},
                 "statusMax": {"type": "integer", "minimum": 100, "maximum": 599, "description": "wait_for_response 状态码上限(含,如 299);不得小于 statusMin"},

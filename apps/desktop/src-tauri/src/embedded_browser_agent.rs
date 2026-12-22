@@ -37,6 +37,7 @@
 //! 它内部用 `wv.eval` / `wv.navigate` —— 不先唤醒同样表现为"发了没反应"。
 //! 故这些分支统一在动作前后调 [`resume_active`],不依赖窗口当前是否在前台。
 
+use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -88,6 +89,8 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "wait_for_response",
     "console_messages",
     "network_requests",
+    // 2026-12-22 网络调试深度：导出 HAR 1.2（可脱敏、可保存文件）。
+    "network_har",
     "dialog",
     "upload_file",
     "drag",
@@ -546,6 +549,7 @@ fn is_readonly_action(action: &str) -> bool {
             | "wait_for_response"
             | "console_messages"
             | "network_requests"
+            | "network_har"
             | "page_source"
     )
 }
@@ -573,6 +577,7 @@ fn is_confirmable_action(action: &str) -> bool {
             | "emulate"
             | "console_messages"
             | "network_requests"
+            | "network_har"
             | "history"
             | "dialog"
             | "highlight"
@@ -3094,19 +3099,32 @@ async fn do_library(app: &AppHandle, _dock_tabs: bool, params: &Value) -> Result
     }
 }
 
+fn request_rule_json(rule: &crate::browser_adblock::RequestRule, hits: u64) -> Value {
+    let body_preview: String = rule.body.chars().take(160).collect();
+    json!({
+        "id": rule.id,
+        "pattern": rule.pattern,
+        "action": rule.action,
+        "note": rule.note,
+        "createdAt": rule.created_at,
+        "hits": hits,
+        "status": rule.status,
+        "headers": rule.headers,
+        "contentType": rule.content_type,
+        "bodyPreview": body_preview,
+        "bodyLength": rule.body.len(),
+        "redirectTo": rule.redirect_to,
+        "requestHeaders": rule.request_headers,
+        "removeRequestHeaders": rule.remove_request_headers,
+    })
+}
+
 fn request_rules_state(operation: &str) -> Value {
     let rules: Vec<Value> = crate::browser_adblock::rules_snapshot()
         .into_iter()
         .map(|r| {
             let hits = crate::browser_adblock::rule_hits(&r.id);
-            json!({
-                "id": r.id,
-                "pattern": r.pattern,
-                "action": r.action,
-                "note": r.note,
-                "createdAt": r.created_at,
-                "hits": hits,
-            })
+            request_rule_json(&r, hits)
         })
         .collect();
     json!({
@@ -3118,6 +3136,41 @@ fn request_rules_state(operation: &str) -> Value {
         "stats": crate::browser_adblock::stats_snapshot(),
         "builtinBlockAds": crate::browser_settings::current().block_ads,
     })
+}
+
+fn param_string_map(params: &Value, keys: &[&str]) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    for key in keys {
+        if let Some(Value::Object(map)) = params.get(*key) {
+            for (k, v) in map {
+                if let Some(s) = v.as_str() {
+                    out.insert(k.clone(), s.to_string());
+                } else if v.is_number() || v.is_boolean() {
+                    out.insert(k.clone(), v.to_string());
+                }
+            }
+            break;
+        }
+    }
+    out
+}
+
+fn param_string_list(params: &Value, keys: &[&str]) -> Vec<String> {
+    for key in keys {
+        if let Some(Value::Array(arr)) = params.get(*key) {
+            return arr
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect();
+        }
+        if let Some(s) = params.get(*key).and_then(Value::as_str) {
+            if !s.trim().is_empty() {
+                return s.split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
+            }
+        }
+    }
+    Vec::new()
 }
 
 fn do_request_rules(params: &Value) -> Result<Value, String> {
@@ -3134,19 +3187,33 @@ fn do_request_rules(params: &Value) -> Result<Value, String> {
                 .or_else(|| p_str(params, "rule_action"))
                 .or_else(|| p_str(params, "effect"))
                 .ok_or_else(|| {
-                    "request_rules add 需要 ruleAction（block=拦截 / allow=放行）".to_string()
+                    "request_rules add 需要 ruleAction（allow=放行可改请求头 / block=拦截 / mock=本地模拟响应 / redirect=重定向）".to_string()
                 })?;
             let note = p_str(params, "note").unwrap_or_default();
-            let rule = crate::browser_adblock::add_rule(&pattern, &rule_action, &note)?;
+            let status = p_u64(params, "status").map(|n| n as u16);
+            let body = p_str(params, "body").unwrap_or_default();
+            let content_type = p_str(params, "contentType")
+                .or_else(|| p_str(params, "content_type"))
+                .unwrap_or_default();
+            let redirect_to = p_str(params, "redirectTo")
+                .or_else(|| p_str(params, "redirect_to"))
+                .or_else(|| p_str(params, "location"))
+                .unwrap_or_default();
+            let opts = crate::browser_adblock::RuleOptions {
+                status,
+                headers: param_string_map(params, &["headers", "responseHeaders"]),
+                body,
+                content_type,
+                redirect_to,
+                request_headers: param_string_map(params, &["requestHeaders", "request_headers"]),
+                remove_request_headers: param_string_list(
+                    params,
+                    &["removeRequestHeaders", "remove_request_headers"],
+                ),
+            };
+            let rule = crate::browser_adblock::add_rule_with(&pattern, &rule_action, &note, opts)?;
             let mut out = request_rules_state("add");
-            out["rule"] = json!({
-                "id": rule.id,
-                "pattern": rule.pattern,
-                "action": rule.action,
-                "note": rule.note,
-                "createdAt": rule.created_at,
-                "hits": 0,
-            });
+            out["rule"] = request_rule_json(&rule, 0);
             Ok(out)
         }
         "remove" | "delete" => {
@@ -3154,13 +3221,7 @@ fn do_request_rules(params: &Value) -> Result<Value, String> {
             let removed = crate::browser_adblock::remove_rule(&id)?
                 .ok_or_else(|| format!("未找到请求规则: {id}"))?;
             let mut out = request_rules_state("remove");
-            out["removed"] = json!({
-                "id": removed.id,
-                "pattern": removed.pattern,
-                "action": removed.action,
-                "note": removed.note,
-                "createdAt": removed.created_at,
-            });
+            out["removed"] = request_rule_json(&removed, 0);
             Ok(out)
         }
         "clear" => {
@@ -3975,6 +4036,58 @@ async fn do_console_messages(app: &AppHandle, dock_tabs: bool, params: &Value) -
     Ok(out)
 }
 
+fn strip_network_payload(item: &mut Value) {
+    let Some(obj) = item.as_object_mut() else {
+        return;
+    };
+    obj.remove("responseBody");
+    obj.remove("requestBody");
+    if let Some(frames) = obj.get_mut("frames").and_then(Value::as_array_mut) {
+        for frame in frames {
+            if let Some(f) = frame.as_object_mut() {
+                f.remove("data");
+            }
+        }
+    }
+}
+
+fn network_item_matches(
+    item: &Value,
+    filter: &str,
+    failed_only: bool,
+    status: Option<u64>,
+    kind_filter: &str,
+) -> bool {
+    if failed_only && item.get("failed").and_then(Value::as_bool) != Some(true) {
+        return false;
+    }
+    if let Some(code) = status {
+        if item.get("status").and_then(Value::as_u64) != Some(code) {
+            return false;
+        }
+    }
+    if !kind_filter.is_empty()
+        && item.get("kind").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase()
+            != kind_filter
+    {
+        return false;
+    }
+    if !filter.is_empty() {
+        let hay = format!(
+            "{} {} {} {}",
+            item.get("url").and_then(Value::as_str).unwrap_or(""),
+            item.get("method").and_then(Value::as_str).unwrap_or(""),
+            item.get("kind").and_then(Value::as_str).unwrap_or(""),
+            item.get("status").and_then(Value::as_u64).unwrap_or(0)
+        )
+        .to_ascii_lowercase();
+        if !hay.contains(filter) {
+            return false;
+        }
+    }
+    true
+}
+
 async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
     let clear = p_bool(params, "clear", false);
     let filter = p_str(params, "filter").unwrap_or_default().to_ascii_lowercase();
@@ -3997,39 +4110,15 @@ async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -
     }
     let all = raw.get("network").and_then(Value::as_array).cloned().unwrap_or_default();
     let total = all.len();
-    let filtered: Vec<Value> = all
+    let mut filtered: Vec<Value> = all
         .into_iter()
-        .filter(|item| {
-            if failed_only && item.get("failed").and_then(Value::as_bool) != Some(true) {
-                return false;
-            }
-            if let Some(code) = status {
-                if item.get("status").and_then(Value::as_u64) != Some(code) {
-                    return false;
-                }
-            }
-            if !kind_filter.is_empty()
-                && item.get("kind").and_then(Value::as_str).unwrap_or("").to_ascii_lowercase()
-                    != kind_filter
-            {
-                return false;
-            }
-            if !filter.is_empty() {
-                let hay = format!(
-                    "{} {} {} {}",
-                    item.get("url").and_then(Value::as_str).unwrap_or(""),
-                    item.get("method").and_then(Value::as_str).unwrap_or(""),
-                    item.get("kind").and_then(Value::as_str).unwrap_or(""),
-                    item.get("status").and_then(Value::as_u64).unwrap_or(0)
-                )
-                .to_ascii_lowercase();
-                if !hay.contains(&filter) {
-                    return false;
-                }
-            }
-            true
-        })
+        .filter(|item| network_item_matches(item, &filter, failed_only, status, &kind_filter))
         .collect();
+    if !include_bodies {
+        for item in &mut filtered {
+            strip_network_payload(item);
+        }
+    }
     let count = filtered.len();
     let start = filtered.len().saturating_sub(limit);
     let requests: Vec<Value> = filtered[start..].to_vec();
@@ -4046,6 +4135,363 @@ async fn do_network_requests(app: &AppHandle, dock_tabs: bool, params: &Value) -
     });
     if let Some(frames) = raw.get("frames") {
         out["frames"] = frames.clone();
+    }
+    Ok(out)
+}
+
+fn iso8601_utc_from_ms(ms: i64) -> String {
+    let ms = ms.max(0);
+    let secs = ms / 1000;
+    let millis = ms % 1000;
+    let days = secs / 86400;
+    let sod = secs % 86400;
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z.rem_euclid(146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let mut year = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { (mp + 3) as u32 } else { (mp - 9) as u32 };
+    if month <= 2 {
+        year += 1;
+    }
+    format!(
+        "{year:04}-{month:02}-{day:02}T{:02}:{:02}:{:02}.{millis:03}Z",
+        sod / 3600,
+        (sod % 3600) / 60,
+        sod % 60
+    )
+}
+
+fn har_header_is_sensitive(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    matches!(
+        lower.as_str(),
+        "authorization"
+            | "proxy-authorization"
+            | "cookie"
+            | "set-cookie"
+            | "x-api-key"
+            | "api-key"
+            | "x-auth-token"
+            | "x-access-token"
+            | "x-csrf-token"
+            | "x-xsrf-token"
+    ) || lower.contains("secret")
+        || lower.contains("password")
+        || lower.contains("token")
+}
+
+fn har_query_key_is_sensitive(key: &str) -> bool {
+    let lower = key.to_ascii_lowercase();
+    let lower = lower.trim();
+    lower == "code"
+        || [
+            "token",
+            "key",
+            "secret",
+            "password",
+            "passwd",
+            "auth",
+            "session",
+            "sign",
+            "signature",
+            "sig",
+            "credential",
+            "cookie",
+        ]
+        .iter()
+        .any(|needle| lower.contains(needle))
+}
+
+fn har_url_and_query(raw_url: &str, redact_query: bool) -> (String, Vec<Value>) {
+    let Ok(mut parsed) = tauri::Url::parse(raw_url) else {
+        return (raw_url.to_string(), Vec::new());
+    };
+    let pairs: Vec<(String, String)> = parsed.query_pairs().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+    let mut query_values = Vec::new();
+    if !pairs.is_empty() {
+        parsed.set_query(None);
+        {
+            let mut qp = parsed.query_pairs_mut();
+            for (k, v) in &pairs {
+                let hidden = redact_query && har_query_key_is_sensitive(k);
+                let value = if hidden { "[REDACTED]".to_string() } else { v.clone() };
+                query_values.push(json!({ "name": k, "value": value }));
+                qp.append_pair(k, &value);
+            }
+        }
+    }
+    let url = if redact_query {
+        parsed.to_string()
+    } else {
+        let mut restored = parsed;
+        if !pairs.is_empty() {
+            restored.set_query(None);
+            {
+                let mut qp = restored.query_pairs_mut();
+                for (k, v) in &pairs {
+                    qp.append_pair(k, v);
+                }
+            }
+        }
+        restored.to_string()
+    };
+    (url, query_values)
+}
+
+fn har_headers(value: Option<&Value>, redact: bool) -> Vec<Value> {
+    let Some(Value::Object(map)) = value else {
+        return Vec::new();
+    };
+    map.iter()
+        .map(|(name, value)| {
+            let text = value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string());
+            let shown = if redact && har_header_is_sensitive(name) {
+                "[REDACTED]".to_string()
+            } else {
+                text
+            };
+            json!({ "name": name, "value": shown })
+        })
+        .collect()
+}
+
+fn har_header_lookup(headers: &[Value], name: &str) -> String {
+    headers
+        .iter()
+        .find(|h| {
+            h.get("name")
+                .and_then(Value::as_str)
+                .map(|n| n.eq_ignore_ascii_case(name))
+                .unwrap_or(false)
+        })
+        .and_then(|h| h.get("value"))
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string()
+}
+
+fn har_entry_from_network(item: &Value, redact: bool, redact_query: bool, include_bodies: bool) -> Value {
+    let ts_ms = item.get("ts").and_then(Value::as_f64).unwrap_or(0.0) as i64;
+    let duration = item
+        .get("durationMs")
+        .and_then(Value::as_f64)
+        .unwrap_or(0.0)
+        .max(0.0);
+    let method = item.get("method").and_then(Value::as_str).unwrap_or("GET");
+    let raw_url = item.get("url").and_then(Value::as_str).unwrap_or("");
+    let (url, query_string) = har_url_and_query(raw_url, redact_query);
+    let status = item.get("status").and_then(Value::as_i64).unwrap_or(0);
+    let req_headers = har_headers(item.get("requestHeaders"), redact);
+    let resp_headers = har_headers(item.get("responseHeaders"), redact);
+    let req_ct = har_header_lookup(&req_headers, "content-type");
+    let mime = item
+        .get("responseContentType")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| har_header_lookup(&resp_headers, "content-type"));
+    let response_body = if include_bodies {
+        item.get("responseBody").and_then(Value::as_str).unwrap_or("")
+    } else {
+        ""
+    };
+    let content_size = if !response_body.is_empty() {
+        response_body.len()
+    } else {
+        item.get("encodedBodySize")
+            .or_else(|| item.get("transferSize"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0) as usize
+    };
+    let redirect_url = har_header_lookup(&resp_headers, "location");
+    let mut request = json!({
+        "method": method,
+        "url": url,
+        "httpVersion": "HTTP/1.1",
+        "cookies": [],
+        "headers": req_headers,
+        "queryString": query_string,
+        "headersSize": -1,
+        "bodySize": item.get("requestBody").and_then(Value::as_str).map(|s| s.len()).unwrap_or(0),
+    });
+    if include_bodies {
+        if let Some(body) = item.get("requestBody").and_then(Value::as_str) {
+            if !body.is_empty() {
+                request["postData"] = json!({ "mimeType": req_ct, "text": body });
+            }
+        }
+    }
+    let mut entry = json!({
+        "startedDateTime": iso8601_utc_from_ms(ts_ms),
+        "time": duration,
+        "request": request,
+        "response": {
+            "status": status,
+            "statusText": item.get("error").and_then(Value::as_str).unwrap_or(""),
+            "httpVersion": "HTTP/1.1",
+            "cookies": [],
+            "headers": resp_headers,
+            "content": {
+                "size": content_size,
+                "mimeType": mime,
+                "text": response_body,
+            },
+            "redirectURL": redirect_url,
+            "headersSize": -1,
+            "bodySize": content_size,
+        },
+        "cache": {},
+        "timings": {
+            "blocked": -1,
+            "dns": -1,
+            "connect": -1,
+            "send": 0,
+            "wait": duration,
+            "receive": 0,
+            "ssl": -1,
+        },
+        "_resourceType": item.get("kind").and_then(Value::as_str).unwrap_or("other"),
+    });
+    if let Some(id) = item.get("id") {
+        entry["_id"] = id.clone();
+    }
+    if let Some(frame) = item.get("frameId") {
+        entry["_frameId"] = frame.clone();
+    }
+    if let Some(frame_url) = item.get("frameUrl") {
+        entry["_frameUrl"] = frame_url.clone();
+    }
+    if item.get("failed").and_then(Value::as_bool) == Some(true) {
+        entry["_failed"] = json!(true);
+    }
+    for (src, dst) in [
+        ("error", "_error"),
+        ("initiator", "_initiator"),
+        ("navigationType", "_navigationType"),
+        ("protocols", "_protocols"),
+        ("connected", "_connected"),
+        ("closed", "_closed"),
+        ("closeCode", "_closeCode"),
+        ("reconnecting", "_reconnecting"),
+        ("lastEventId", "_lastEventId"),
+        ("messagesSent", "_messagesSent"),
+        ("messagesReceived", "_messagesReceived"),
+        ("lastMessageBytes", "_lastMessageBytes"),
+        ("framesDropped", "_framesDropped"),
+    ] {
+        if let Some(v) = item.get(src) {
+            if !v.is_null() {
+                entry[dst] = v.clone();
+            }
+        }
+    }
+    if let Some(frames) = item.get("frames").and_then(Value::as_array) {
+        let mapped: Vec<Value> = frames
+            .iter()
+            .map(|f| {
+                let mut o = f.clone();
+                if !include_bodies {
+                    if let Some(oo) = o.as_object_mut() {
+                        oo.remove("data");
+                    }
+                }
+                o
+            })
+            .collect();
+        entry["_frames"] = json!(mapped);
+    }
+    entry
+}
+
+async fn do_network_har(app: &AppHandle, dock_tabs: bool, params: &Value) -> Result<Value, String> {
+    let clear = p_bool(params, "clear", false);
+    let filter = p_str(params, "filter").unwrap_or_default().to_ascii_lowercase();
+    let failed_only = p_bool(params, "failedOnly", false);
+    let status = p_u64(params, "status");
+    let kind_filter = p_str(params, "kind").unwrap_or_default().to_ascii_lowercase();
+    let include_bodies = params
+        .get("includeBodies")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let redact = params.get("redact").and_then(Value::as_bool).unwrap_or(true);
+    let redact_query = params
+        .get("redactQuery")
+        .and_then(Value::as_bool)
+        .unwrap_or(true);
+    let limit = p_u64(params, "limit").unwrap_or(100).clamp(1, 200) as usize;
+    let raw = agent_tools::observe_read_aggregate(
+        app,
+        dock_tabs,
+        params,
+        "network",
+        clear,
+        include_bodies,
+    )
+    .await?;
+    if raw.get("ok").and_then(Value::as_bool) == Some(false) {
+        return Ok(raw);
+    }
+    let all = raw.get("network").and_then(Value::as_array).cloned().unwrap_or_default();
+    let total = all.len();
+    let filtered: Vec<Value> = all
+        .into_iter()
+        .filter(|item| network_item_matches(item, &filter, failed_only, status, &kind_filter))
+        .collect();
+    let count = filtered.len();
+    let start = filtered.len().saturating_sub(limit);
+    let entries: Vec<Value> = filtered[start..]
+        .iter()
+        .map(|item| har_entry_from_network(item, redact, redact_query, include_bodies))
+        .collect();
+    let first_started = entries
+        .first()
+        .and_then(|e| e.get("startedDateTime"))
+        .and_then(Value::as_str)
+        .unwrap_or("1970-01-01T00:00:00.000Z")
+        .to_string();
+    let page_url = dock::current_url(app);
+    let har = json!({
+        "log": {
+            "version": "1.2",
+            "creator": { "name": "IHUI AI 内置浏览器", "version": "1.0" },
+            "pages": [{
+                "startedDateTime": first_started,
+                "id": "page_1",
+                "title": page_url.clone(),
+                "pageTimings": { "onContentLoad": -1, "onLoad": -1 }
+            }],
+            "entries": entries,
+        }
+    });
+    let mut out = json!({
+        "ok": true,
+        "action": "network_har",
+        "total": total,
+        "count": count,
+        "redacted": redact,
+        "redactedQuery": redact_query,
+        "includeBodies": include_bodies,
+        "scope": raw.get("scope").cloned().unwrap_or(json!("top")),
+        "har": har,
+    });
+    if let Some(path) = p_str(params, "saveTo") {
+        let trimmed = path.trim();
+        if trimmed.is_empty() {
+            return Err("network_har saveTo 路径不能为空".to_string());
+        }
+        let p = std::path::PathBuf::from(trimmed);
+        if let Some(parent) = p.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let text = serde_json::to_string_pretty(&out["har"])
+            .map_err(|e| format!("序列化 HAR 失败: {e}"))?;
+        std::fs::write(&p, text.as_bytes()).map_err(|e| format!("写入 HAR 文件失败: {e}"))?;
+        out["savedTo"] = json!(p.to_string_lossy().to_string());
+        out["bytes"] = json!(text.len());
     }
     Ok(out)
 }
@@ -5048,6 +5494,7 @@ async fn embedded_browser_agent_inner(
         "upload_file" => do_upload_file(&app, dock_tabs, &params).await,
         "console_messages" => do_console_messages(&app, dock_tabs, &params).await,
         "network_requests" => do_network_requests(&app, dock_tabs, &params).await,
+        "network_har" => do_network_har(&app, dock_tabs, &params).await,
         "dialog" => {
             let result = agent_tools::dialog_command(&params);
             // 弹窗策略是页内同步引擎裁决的：命令一改宿主状态就立刻重新下发到活动页，
@@ -5665,12 +6112,12 @@ mod tests {
         for a in AGENT_ACTIONS {
             assert!(!a.is_empty());
         }
-        assert_eq!(AGENT_ACTIONS.len(), 62);
+        assert_eq!(AGENT_ACTIONS.len(), 63);
         for a in [
             "state", "navigate", "click", "type", "extract_dom", "scroll", "wait_for_element",
             "screenshot", "new_tab", "switch_tab", "close_tab", "back", "forward", "reload", "home",
             "control", "handoff", "resume", "confirm", "snapshot", "hover", "press_key",
-            "select_option", "get_attribute", "wait_for", "wait_for_response", "console_messages", "network_requests",
+            "select_option", "get_attribute", "wait_for", "wait_for_response", "console_messages", "network_requests", "network_har",
             "dialog", "upload_file", "drag", "history", "frames", "tabs", "containers", "zoom",
             "find", "reader", "translate", "print", "print_pdf", "page_source", "save_page",
             "downloads", "permissions", "clear_data", "extensions", "site_mode", "network",
@@ -5696,6 +6143,7 @@ mod tests {
             "emulate",
             "console_messages",
             "network_requests",
+            "network_har",
             "history",
             "dialog",
             "highlight",
@@ -5732,6 +6180,7 @@ mod tests {
             "wait_for_response",
             "console_messages",
             "network_requests",
+            "network_har",
             "page_source",
         ] {
             assert!(is_readonly_action(a), "{a} 应可在用户接管期间只读观测");
@@ -5860,6 +6309,7 @@ mod tests {
             "wait_for",
             "console_messages",
             "network_requests",
+            "network_har",
             "history",
             "dialog",
             "control",
@@ -6356,16 +6806,139 @@ mod tests {
             .iter()
             .any(|r| r["id"] == id));
         assert!(listed["stats"]["blockedTotal"].is_u64());
+        assert!(listed["stats"]["mockedTotal"].is_u64());
+        assert!(listed["stats"]["redirectedTotal"].is_u64());
+        assert!(listed["stats"]["allowedTotal"].is_u64());
+        assert!(listed["stats"]["headerModifiedTotal"].is_u64());
         assert!(do_request_rules(&json!({"operation": "add", "pattern": "*", "ruleAction": "block"})).is_err());
         assert!(do_request_rules(&json!({"operation": "add", "pattern": "x.js", "ruleAction": "bogus"})).is_err());
+        let mock = do_request_rules(&json!({
+            "operation": "add",
+            "pattern": "*/e2e-mock",
+            "ruleAction": "mock",
+            "status": 201,
+            "contentType": "application/json",
+            "headers": {"X-Mock": "yes"},
+            "body": "{\"ok\":true}",
+        }))
+        .expect("add mock rule");
+        assert_eq!(mock["rule"]["action"], "mock");
+        assert_eq!(mock["rule"]["status"], 201);
+        assert_eq!(mock["rule"]["headers"]["X-Mock"], "yes");
+        assert!(mock["rule"]["bodyPreview"].as_str().unwrap().contains("ok"));
+        let redirect = do_request_rules(&json!({
+            "operation": "add",
+            "pattern": "*/e2e-redirect",
+            "ruleAction": "redirect",
+            "redirectTo": "http://127.0.0.1:8798/landing",
+        }))
+        .expect("add redirect rule");
+        assert_eq!(redirect["rule"]["status"], 302);
+        let header_rule = do_request_rules(&json!({
+            "operation": "add",
+            "pattern": "*/e2e-header",
+            "ruleAction": "allow",
+            "requestHeaders": {"X-Debug": "1"},
+            "removeRequestHeaders": ["User-Agent"],
+        }))
+        .expect("add header rule");
+        assert_eq!(header_rule["rule"]["requestHeaders"]["X-Debug"], "1");
+        assert_eq!(header_rule["rule"]["removeRequestHeaders"][0], "User-Agent");
+        assert!(do_request_rules(&json!({
+            "operation": "add",
+            "pattern": "*/bad-mock",
+            "ruleAction": "mock",
+            "status": 99,
+        }))
+        .is_err());
+        assert!(do_request_rules(&json!({
+            "operation": "add",
+            "pattern": "*/bad-redirect",
+            "ruleAction": "redirect",
+        }))
+        .is_err());
         assert!(do_request_rules(&json!({"operation": "remove"})).is_err());
         assert!(do_request_rules(&json!({"operation": "bogus"})).is_err());
         let removed = do_request_rules(&json!({"operation": "remove", "id": id})).expect("remove rule");
         assert_eq!(removed["removed"]["id"], id);
-        assert_eq!(removed["count"], 0);
+        assert_eq!(removed["count"], 3);
         assert!(do_request_rules(&json!({"operation": "remove", "id": id})).is_err());
         let cleared = do_request_rules(&json!({"operation": "clear"})).expect("clear rules");
         assert!(cleared["cleared"].is_u64());
+    }
+
+    #[test]
+    fn har_helpers_redact_sensitive_headers_and_query() {
+        let (url, query) = har_url_and_query(
+            "http://127.0.0.1:8798/api/echo?q=hello&access_token=abc&sign=xyz&sig=secret-sig",
+            true,
+        );
+        assert!(url.contains("q=hello"));
+        assert!(!url.contains("abc"));
+        assert!(!url.contains("xyz"));
+        assert!(!url.contains("secret-sig"));
+        assert!(url.contains("REDACTED") || url.contains("%5BREDACTED%5D"));
+        assert!(query.iter().any(|q| q["name"] == "q" && q["value"] == "hello"));
+        assert!(query.iter().any(|q| q["name"] == "access_token" && q["value"] == "[REDACTED]"));
+        assert!(query.iter().any(|q| q["name"] == "sig" && q["value"] == "[REDACTED]"));
+        let kept = har_url_and_query("http://127.0.0.1:8798/?a=1", false);
+        assert_eq!(kept.0, "http://127.0.0.1:8798/?a=1");
+        let headers = har_headers(
+            Some(&json!({
+                "Authorization": "Bearer secret",
+                "Cookie": "sid=1",
+                "X-Trace": "keep-me",
+            })),
+            true,
+        );
+        assert_eq!(har_header_lookup(&headers, "authorization"), "[REDACTED]");
+        assert_eq!(har_header_lookup(&headers, "cookie"), "[REDACTED]");
+        assert_eq!(har_header_lookup(&headers, "x-trace"), "keep-me");
+        let entry = har_entry_from_network(
+            &json!({
+                "id": 7,
+                "ts": 0,
+                "kind": "fetch",
+                "method": "POST",
+                "url": "http://127.0.0.1:8798/api/echo?token=t",
+                "status": 200,
+                "durationMs": 12,
+                "requestHeaders": {"Content-Type": "application/json", "Authorization": "Bearer x"},
+                "requestBody": "{\"a\":1}",
+                "responseHeaders": {"Content-Type": "application/json", "Set-Cookie": "sid=1"},
+                "responseBody": "{\"ok\":true}",
+                "frames": [{"direction": "in", "data": "hello", "size": 5}],
+            }),
+            true,
+            true,
+            true,
+        );
+        assert_eq!(entry["startedDateTime"], "1970-01-01T00:00:00.000Z");
+        assert_eq!(entry["request"]["method"], "POST");
+        assert_eq!(entry["request"]["postData"]["text"], "{\"a\":1}");
+        assert_eq!(har_header_lookup(entry["request"]["headers"].as_array().unwrap(), "authorization"), "[REDACTED]");
+        assert_eq!(answer_har_body(&entry), "{\"ok\":true}");
+        let stripped = har_entry_from_network(
+            &json!({"kind": "eventsource", "url": "http://127.0.0.1:8798/sse", "frames": [{"event": "message", "data": "secret"}]}),
+            true,
+            true,
+            false,
+        );
+        assert!(stripped["_frames"][0].get("data").is_none());
+        assert!(stripped["request"].get("postData").is_none());
+        let stripped_post = har_entry_from_network(
+            &json!({"kind": "fetch", "method": "POST", "url": "http://127.0.0.1:8798/api/post", "status": 200, "requestBody": "{\"a\":1}", "responseBody": "ok"}),
+            true,
+            true,
+            false,
+        );
+        assert!(stripped_post["request"].get("postData").is_none());
+        assert_eq!(answer_har_body(&stripped_post), "");
+        assert_eq!(iso8601_utc_from_ms(1_000), "1970-01-01T00:00:01.000Z");
+    }
+
+    fn answer_har_body(entry: &Value) -> String {
+        entry["response"]["content"]["text"].as_str().unwrap_or("").to_string()
     }
 
     #[test]

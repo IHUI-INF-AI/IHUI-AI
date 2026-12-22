@@ -1320,6 +1320,55 @@ pub(crate) fn safe_target(action: &str, params: &Value) -> Option<String> {
         }
         return Some(clip(&parts.join(" "), 140));
     }
+    if action == "request_rules" {
+        let op = obj
+            .get("operation")
+            .and_then(Value::as_str)
+            .map(|s| s.trim().to_ascii_lowercase())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| "list".to_string());
+        let mut parts = vec![format!("operation={}", clip(&op, 30))];
+        if let Some(a) = obj
+            .get("ruleAction")
+            .or_else(|| obj.get("rule_action"))
+            .or_else(|| obj.get("effect"))
+            .and_then(Value::as_str)
+        {
+            if !a.trim().is_empty() {
+                parts.push(format!("action={}", clip(a.trim(), 20)));
+            }
+        }
+        if let Some(p) = obj.get("pattern").and_then(Value::as_str) {
+            if !p.trim().is_empty() {
+                parts.push(format!("pattern={}", clip(p.trim(), 70)));
+            }
+        } else if let Some(id) = obj.get("id").and_then(Value::as_str) {
+            if !id.trim().is_empty() {
+                parts.push(format!("id={}", clip(id.trim(), 40)));
+            }
+        }
+        return Some(clip(&parts.join(" "), 140));
+    }
+    if action == "network_har" {
+        let mut parts: Vec<String> = Vec::new();
+        for key in ["filter", "kind"] {
+            if let Some(s) = obj.get(key).and_then(Value::as_str) {
+                if !s.trim().is_empty() {
+                    parts.push(format!("{key}={}", clip(s.trim(), 50)));
+                }
+            }
+        }
+        if let Some(code) = obj.get("status").and_then(Value::as_u64) {
+            parts.push(format!("status={code}"));
+        }
+        if obj.get("failedOnly").and_then(Value::as_bool) == Some(true) {
+            parts.push("failedOnly=true".to_string());
+        }
+        if parts.is_empty() {
+            parts.push("scope=network".to_string());
+        }
+        return Some(clip(&parts.join(" "), 140));
+    }
     if action == "drag" {
         let num = |v: Option<&Value>| -> Option<f64> {
             v.and_then(|v| v.as_f64().or_else(|| v.as_str().and_then(|s| s.trim().parse::<f64>().ok())))

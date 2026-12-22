@@ -1277,6 +1277,7 @@ class TestDesktopBrowserTool:
             "wait_for_response",
             "console_messages",
             "network_requests",
+            "network_har",
             "dialog",
             "upload_file",
             "drag",
@@ -1294,9 +1295,10 @@ class TestDesktopBrowserTool:
             "wait_for_download",
             "audit",
             "workflow",
+            "network_har",
         }
         assert expected.issubset(_DESKTOP_BROWSER_ACTIONS)
-        assert len(_DESKTOP_BROWSER_ACTIONS) == 62
+        assert len(_DESKTOP_BROWSER_ACTIONS) == 63
 
     async def test_wait_for_default_and_timeout_raise(self):
         captured: dict = {}
@@ -1478,9 +1480,15 @@ class TestDesktopBrowserTool:
         assert "library" in props["action"]["enum"]
         assert "request_rules" in props["action"]["enum"]
         assert "wait_for_response" in props["action"]["enum"]
-        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow"):
+        for extra in ("selection", "highlight", "clipboard", "inspect", "emulate", "wait_for_download", "audit", "workflow", "network_har"):
             assert extra in props["action"]["enum"], f"schema 动作枚举缺少 {extra}"
             assert extra in _DESKTOP_BROWSER_ACTIONS
+        assert props["ruleAction"]["enum"] == ["block", "allow", "mock", "redirect"]
+        for key in ("requestHeaders", "removeRequestHeaders", "headers", "contentType", "body", "redirectTo", "redact", "redactQuery", "includeBodies"):
+            assert key in props, f"schema 缺少网络调试字段 {key}"
+        assert "network_har" in props["action"]["description"]
+        assert "network_har" in props["saveTo"]["description"]
+        assert "network_har" in str(browser_tool.description)
         assert "vars" in props and "stepDelayMs" in props
         assert "workflow" in props["operation"]["description"]
         assert "workflow" in props["action"]["description"]
@@ -1940,5 +1948,76 @@ class TestDesktopBrowserTool:
         )
         assert bad["ok"] is False
         assert bad["errorCode"] == "INVALID_ARGUMENT"
+
+    async def test_network_debug_rules_and_har_forwarding(self):
+        """第十四轮：mock/redirect/改头规则与 HAR 导出参数原样透传。"""
+        calls: list[dict] = []
+
+        async def _fake(category, action, arguments):
+            calls.append({"category": category, "action": action, **dict(arguments)})
+            return {"ok": True}
+
+        with patch("app.services.mcp_server._tool_agent_control", _fake):
+            added = await _tool_desktop_browser(
+                {
+                    "action": "request_rules",
+                    "operation": "add",
+                    "pattern": "*/api/user",
+                    "ruleAction": "mock",
+                    "status": 201,
+                    "headers": {"X-Mock": "1"},
+                    "contentType": "application/json",
+                    "body": "{\"ok\":true}",
+                }
+            )
+            assert added["ok"] is True
+            assert calls[-1]["action"] == "request_rules"
+            assert calls[-1]["ruleAction"] == "mock"
+            assert calls[-1]["body"] == "{\"ok\":true}"
+
+            redirect = await _tool_desktop_browser(
+                {
+                    "action": "request_rules",
+                    "operation": "add",
+                    "pattern": "*/old",
+                    "ruleAction": "redirect",
+                    "redirectTo": "http://127.0.0.1:8798/new",
+                }
+            )
+            assert redirect["ok"] is True
+            assert calls[-1]["redirectTo"] == "http://127.0.0.1:8798/new"
+
+            headers = await _tool_desktop_browser(
+                {
+                    "action": "request_rules",
+                    "operation": "add",
+                    "pattern": "*/api/echo",
+                    "ruleAction": "allow",
+                    "requestHeaders": {"X-Debug": "1"},
+                    "removeRequestHeaders": ["User-Agent"],
+                }
+            )
+            assert headers["ok"] is True
+            assert calls[-1]["requestHeaders"] == {"X-Debug": "1"}
+            assert calls[-1]["removeRequestHeaders"] == ["User-Agent"]
+
+            exported = await _tool_desktop_browser(
+                {
+                    "action": "network_har",
+                    "filter": "api",
+                    "limit": 50,
+                    "includeBodies": True,
+                    "redact": True,
+                    "redactQuery": True,
+                    "saveTo": "C:\\Temp\\out.har",
+                }
+            )
+            assert exported["ok"] is True
+            assert calls[-1]["action"] == "network_har"
+            assert calls[-1]["filter"] == "api"
+            assert calls[-1]["redact"] is True
+            assert calls[-1]["redactQuery"] is True
+            assert calls[-1]["includeBodies"] is True
+            assert calls[-1]["saveTo"] == "C:\\Temp\\out.har"
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
