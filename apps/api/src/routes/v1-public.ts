@@ -1129,6 +1129,9 @@ const RELAY_LOOPBACK_MODEL_FAMILIES = [
   // 本网关 /v1；号池失败（尤其 5xx/网络错）再回落 ai-service 会 api→ai-service→api
   // 来回打转，外挂评测的 60s 503 与上游会话堆积正来自这条回环。族内就地如实返回。
   { prefix: 'trae/', label: 'Trae' },
+  // 2026-12-23:ai-service account_pool_route 的 POOL_PREFIXES 已含 doubao/,豆包账号池
+  // 失败后兜底 ai-service 同样会回环,并吞掉真实失败原因(只剩 AI service unavailable 503)。
+  { prefix: 'doubao/', label: '豆包' },
 ] as const
 
 function relayLoopbackFamily(model: string): { prefix: string; label: string } | null {
@@ -1220,12 +1223,37 @@ async function streamChatCompletion(
 ): Promise<void> {
   reply.hijack()
   const raw = reply.raw
-  raw.writeHead(200, {
-    'Content-Type': 'text/event-stream',
-    'Cache-Control': 'no-cache',
-    Connection: 'keep-alive',
-    'X-Accel-Buffering': 'no',
-  })
+  // SSE 响应头延迟到首个实际字节写出前才发送:账号池/上游在前置阶段失败时,
+  // 仍可按 OpenAI 协议返回真实的非 2xx HTTP 状态码与 JSON 错误,而不是 200 文本流。
+  let sseStarted = false
+  const startSse = () => {
+    if (sseStarted) return
+    sseStarted = true
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    })
+  }
+  const failBeforeSseStart = (status: number, message: string) => {
+    if (sseStarted) {
+      raw.write(
+        `data: ${JSON.stringify({ error: { message, type: 'upstream_error', code: status } })}\n\n`,
+      )
+      raw.write('data: [DONE]\n\n')
+    } else {
+      raw.writeHead(status, { 'Content-Type': 'application/json' })
+      raw.write(
+        JSON.stringify({
+          code: status,
+          message,
+          error: { message, type: 'upstream_error', code: status },
+        }),
+      )
+    }
+    raw.end()
+  }
 
   const id = `chatcmpl-${randomUUID()}`
   const created = Math.floor(Date.now() / 1000)
@@ -1282,6 +1310,7 @@ async function streamChatCompletion(
           finish_reason: finishReason,
         }
       : { index: 0, delta, finish_reason: finishReason }
+    startSse()
     raw.write(
       `data: ${JSON.stringify({
         id,
@@ -1500,6 +1529,7 @@ async function streamChatCompletion(
             : {
                 writeLine: (line: string) => {
                   channelWroteToClient = true
+                  startSse()
                   raw.write(privacyStream ? privacyStream.unmaskLine(line) : line)
                 },
               }),
@@ -1569,6 +1599,7 @@ async function streamChatCompletion(
           (streamPromptTokens > 0 || streamCompletionTokens > 0 || stats.upstreamCredits !== null)
         ) {
           // 复用上游帧 id：同一条流里出现两个 id 会让按 id 聚合/追踪的实现当成两条流
+          startSse()
           raw.write(
             buildStreamUsageChunk(
               stats.lastFrameId ?? id,
@@ -1587,6 +1618,7 @@ async function streamChatCompletion(
         // F-337:错误帧必须让客户端看见(error 事件),不得静默补 finish 当成功收尾。
         // 流已开始 ⇒ 架构上不能再换候选;这里如实发 OpenAI 协议内的 error 帧后终止。
         if (stats.streamError) {
+          startSse()
           raw.write(
             `data: ${JSON.stringify({
               error: { message: stats.streamError, type: 'upstream_stream_error' },
@@ -1597,6 +1629,7 @@ async function streamChatCompletion(
           // 否则客户端收到两个 finish,且 usage 帧被夹在中间、偏离 OpenAI 的 finish → usage → [DONE]。
           writeChunk({}, 'stop')
         }
+        startSse()
         raw.write('data: [DONE]\n\n')
         request.raw.off('close', onClose)
         raw.end()
@@ -1722,6 +1755,7 @@ async function streamChatCompletion(
             await recordChannelResult(streamedChannel.keyPoolId, false, null).catch(() => {})
           writeChunk({ content: `[error] ${msg}` }, 'stop')
         }
+        startSse()
         raw.write('data: [DONE]\n\n')
         request.raw.off('close', onClose)
         raw.end()
@@ -1750,10 +1784,8 @@ async function streamChatCompletion(
   // ai-service 改写过来的官方厂商模型:账号池失败就地收尾,禁止再回打 ai-service。
   if (poolFailure && (isAccountPoolOnly(request.headers) || isNoAiFallback(request.headers))) {
     const poolOnlyReason = relayNoUpstreamMessage(poolFailure, 'admin 账号池')
-    writeChunk({ content: `[error] ${poolOnlyReason}` }, 'stop')
-    raw.write('data: [DONE]\n\n')
+    failBeforeSseStart(502, poolOnlyReason)
     request.raw.off('close', onClose)
-    raw.end()
     settleAbortedChannelStream({
       reason: poolOnlyReason,
       channel: null,
@@ -1763,10 +1795,8 @@ async function streamChatCompletion(
   }
   if (streamLoopbackFamily) {
     const loopbackReason = relayNoUpstreamMessage(poolFailure as string, streamLoopbackFamily.label)
-    writeChunk({ content: `[error] ${loopbackReason}` }, 'stop')
-    raw.write('data: [DONE]\n\n')
+    failBeforeSseStart(502, loopbackReason)
     request.raw.off('close', onClose)
-    raw.end()
     // F-722 同源缺口:这条分支同样"写完就 return",预扣凭证在这里也会被丢掉。
     settleAbortedChannelStream({
       reason: loopbackReason,
