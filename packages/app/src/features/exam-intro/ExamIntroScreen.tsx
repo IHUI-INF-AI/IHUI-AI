@@ -26,6 +26,7 @@ export interface ExamIntroHistoryRow {
 }
 
 export interface ExamIntroScreenProps {
+  backLabel: string
   headerTitle: string
   title: string
   description?: string | null
@@ -48,6 +49,7 @@ export interface ExamIntroScreenProps {
 
 /** 「试卷介绍」共享屏:纯 UI,不取数/不导航/不取词;文案与数据全部由端侧传入。 */
 export function ExamIntroScreen({
+  backLabel,
   headerTitle,
   title,
   description,
@@ -74,7 +76,7 @@ export function ExamIntroScreen({
       style={styles.scroll}
       header={
         <PageShell.Header colorScheme={colorScheme}>
-          <BackChevron onPress={onBack} label="返回" colorScheme={colorScheme} />
+          <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
           <Text numberOfLines={1}>{headerTitle}</Text>
         </PageShell.Header>
       }

@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react'
 import { I18nManager } from 'react-native'
+import { MasterTProvider } from '@ihui/rn-app/features/master/master-i18n'
 import { LOCALE_STORAGE_KEY } from '@ihui/shared/constants'
 import { mergeMessages, translate, getValueByPath } from '@ihui/i18n/loader'
 import { DEFAULT_LOCALE, type Locale, type Messages } from '@ihui/i18n/types'
@@ -217,7 +218,11 @@ export function I18nProvider({
   // 渲染期同步模块级镜像(幂等):locale state 变化必然触发重渲染,镜像随之刷新
   currentLocale = locale
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+  return (
+    <MasterTProvider value={t}>
+      <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+    </MasterTProvider>
+  )
 }
 
 /**

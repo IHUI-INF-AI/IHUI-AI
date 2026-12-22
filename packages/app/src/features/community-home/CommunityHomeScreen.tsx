@@ -72,7 +72,7 @@ type CommunityHomeLabelKey =
   | 'recentEmpty'
   | 'myAgents'
   | 'recommended'
-  /** 推荐区空态(可选;未传时回退中文「暂无推荐」) */
+  /** 推荐区空态 */
   | 'recommendedEmpty'
   | 'more'
   | 'unknownAgent'
@@ -80,15 +80,7 @@ type CommunityHomeLabelKey =
   | 'imageHint'
   | 'free'
 
-export type CommunityHomeLabels = Record<
-  Exclude<CommunityHomeLabelKey, 'free' | 'recommendedEmpty'>,
-  string
-> & {
-  /** 免费徽标(可选;旧宿主未传时回退「免费」,避免破坏既有调用方) */
-  free?: string
-  /** 推荐区空态文案(可选;旧宿主未传时回退中文兜底,不阻塞首屏) */
-  recommendedEmpty?: string
-}
+export type CommunityHomeLabels = Record<CommunityHomeLabelKey, string>
 
 export interface CommunityHomeBanner {
   id: string
@@ -659,7 +651,7 @@ export function CommunityHomeScreen({
             bareTone="secondary"
             barePadding="none"
             colorScheme={colorScheme}
-            title={labels.recommendedEmpty ?? '暂无推荐'}
+            title={labels.recommendedEmpty}
           />
         ) : (
           <View style={styles.grid}>
@@ -740,7 +732,7 @@ export function CommunityHomeScreen({
                       }}
                     >
                       {a.isFree
-                        ? (labels.free ?? '免费')
+                        ? labels.free
                         : typeof a.price === 'number'
                           ? formatPriceCny(a.price)
                           : ''}

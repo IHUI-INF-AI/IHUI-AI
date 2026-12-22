@@ -151,6 +151,7 @@ export default function ExamDetail() {
   return (
     <ThemeRoot>
       <ExamIntroScreen
+        backLabel={tt('common.back', '返回')}
         headerTitle={tt('exam.detail.pageTitle', '考试详情')}
         title={exam.title || ''}
         description={exam.description}

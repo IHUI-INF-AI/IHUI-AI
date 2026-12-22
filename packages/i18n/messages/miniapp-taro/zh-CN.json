@@ -2983,7 +2983,8 @@
     "tagsLabel": "标签",
     "tagsPlaceholder": "多个标签用逗号分隔",
     "submit": "发布",
-    "titleLabel": "标题"
+    "titleLabel": "标题",
+    "addImage": "添加图片"
   },
   "liveCalendar": {
     "d1": "立即观看",
@@ -8224,5 +8225,9 @@
     "fans": "粉丝",
     "followed": "已关注",
     "followAdd": "+ 关注"
+  },
+  "banner": {
+    "carouselLabel": "轮播图",
+    "carouselItemLabel": "轮播图 {index}"
   }
 }

@@ -5083,7 +5083,12 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
+    "suggestions": [
+      "帮我写一首诗",
+      "解释量子力学",
+      "写一段代码",
+      "翻译这段话"
+    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -5258,8 +5263,20 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
-      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
+      "examples": [
+        "一只可爱的猫咪",
+        "日落山景",
+        "未来城市",
+        "抽象艺术"
+      ],
+      "styles": [
+        "写实",
+        "动漫",
+        "油画",
+        "水彩",
+        "3D",
+        "像素"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -6245,7 +6262,12 @@
     "filterEmpty": "这一档暂时没有智能体",
     "stats": "运行 {total} 次 · 成功 {succeeded} · 失败 {failed} · 成功率 {rate}",
     "neverRan": "还没派过活",
-    "verdict": { "critical": "需处置", "watch": "留意", "healthy": "正常", "idle": "未参战" }
+    "verdict": {
+      "critical": "需处置",
+      "watch": "留意",
+      "healthy": "正常",
+      "idle": "未参战"
+    }
   },
   "masterOrg": {
     "title": "组织",
@@ -6563,7 +6585,13 @@
     "cards": {
       "consulting": {
         "desc": "架构咨询 / 技术选型 / 代码 review",
-        "features": ["视频会议 / 远程桌面", "2 小时起", "故障排查", "增值税发票", "响应 SLA 24h"],
+        "features": [
+          "视频会议 / 远程桌面",
+          "2 小时起",
+          "故障排查",
+          "增值税发票",
+          "响应 SLA 24h"
+        ],
         "price": "¥999",
         "title": "技术咨询",
         "unit": "/小时"
@@ -7028,7 +7056,11 @@
     },
     "why": {
       "title": "为什么参与",
-      "items": ["完全本地运行，数据不离开本机", "多模型自由切换，无锁定", "开源可自托管，按需扩展"]
+      "items": [
+        "完全本地运行，数据不离开本机",
+        "多模型自由切换，无锁定",
+        "开源可自托管，按需扩展"
+      ]
     },
     "form": {
       "email": "邮箱地址",
@@ -7296,5 +7328,189 @@
     "send": "发送",
     "chatFail": "对话失败",
     "aiDisclaimer": "健康建议仅供参考，不能替代医生诊断。"
+  },
+  "master": {
+    "ledger": {
+      "title": "经营账本",
+      "refreshA11y": "刷新经营账本",
+      "tileDispatches": "派活",
+      "tileSuccessRate": "成功率",
+      "tileCost": "消耗积分",
+      "note": "数字来自运行账本与员工战绩（近 7 天），不估算；Token 是模型读写文字的计量单位。",
+      "rosterNote": "在编 {total} 个（注册表 {registry} · 工作台 {workspace} · 角色 {role}）。",
+      "nextRunNone": "还没有排定时任务",
+      "nextRunAt": "下一次定时任务：{time}",
+      "loading": "正在翻经营账本…",
+      "unavailable": "账本暂时读不到，再试一次。",
+      "retry": "再试一次",
+      "empty": "近 7 天还没派过活。先去扩编一套班子，或让总管把一件事拆成任务派出去。",
+      "byMode": "按活种看",
+      "bucket": "派 {total} 次 · 成功率 {rate}",
+      "who": "谁在产出、谁在拖后腿",
+      "sortNote": "按近 7 天消耗积分从高到低",
+      "hiddenActive": "还有 {count} 位没列出来（按消耗排前面的已列出）",
+      "idleCount": "另有 {count} 个在编的还没派过活",
+      "noActive": "在编的智能体里还没有派过活的，先把第一单派出去试试。",
+      "nextStep": "下一步",
+      "wakeIdle": "叫醒空闲员工派第一单（{count} 人）",
+      "askNext": "让总管读账本给下一步",
+      "openExpand": "打开扩编套件",
+      "openMonetize": "打开变现路径"
+    },
+    "opsLog": {
+      "title": "操作记录",
+      "closeA11y": "关闭操作记录",
+      "refreshA11y": "刷新操作记录",
+      "hint": "你在总管里对智能体的新增、修改、启停、删除、恢复与回滚都会写入服务端审计链，换设备也能查到。",
+      "loadFailed": "操作记录读取失败：{error}",
+      "loadFailedShort": "读取失败：{error}",
+      "loading": "正在读取操作记录…",
+      "emptyAll": "还没有服务端操作记录。新增、修改、启停、删除或回滚智能体后，这里会留下带时间的凭据。",
+      "emptyCategory": "这个类别下还没有记录，换一个类别看看。",
+      "loadMoreA11y": "加载更多操作记录",
+      "loadingMore": "正在加载…",
+      "loadMore": "加载更多（还剩 {count} 条）",
+      "filter": {
+        "all": "全部",
+        "create": "新增",
+        "update": "修改",
+        "toggle": "启停",
+        "delete": "删除",
+        "rollback": "恢复与回滚"
+      }
+    },
+    "agentsSheet": {
+      "title": "我的智能体",
+      "closeA11y": "关闭智能体",
+      "loading": "正在取智能体…",
+      "empty": "还没有智能体。跟总管说一句就能建一个,建好会出现在这里。",
+      "emptyPrompt": "我还没有智能体,帮我看看怎么让总管给我建一个、它能做什么"
+    },
+    "historySheet": {
+      "title": "历史对话",
+      "closeA11y": "关闭历史对话",
+      "loading": "正在取会话…",
+      "empty": "还没有可翻的对话。聊过一轮之后,这里会按时间排好。",
+      "emptyPrompt": "我还没有历史对话,想开始第一轮,帮我看看总管能帮我做什么"
+    },
+    "agentCreate": {
+      "title": "新建智能体",
+      "closeA11y": "关闭新建",
+      "cancelA11y": "取消新建"
+    },
+    "common": {
+      "unnamedAgent": "未命名智能体"
+    },
+    "role": {
+      "a11y": "角色 {role}"
+    },
+    "pulse": {
+      "refreshA11y": "刷新总管状态"
+    },
+    "reports": {
+      "title": "值班汇报",
+      "closeSheetA11y": "关闭值班汇报",
+      "copyBriefingA11y": "复制简报",
+      "copy": "复制",
+      "refreshA11y": "刷新值班汇报",
+      "loadFailed": "读取失败：{error}",
+      "loading": "正在读取…",
+      "empty": "还没有值班回报。开启 7×24 常驻或定时任务后，每一轮结果都会记在这里。",
+      "summaryPartialRecent": "最近 {shown} 条里今日 {today} 轮",
+      "summaryToday": "今日 {today} 轮",
+      "summarySuccess": "成功 {ok}",
+      "summaryFailed": "没跑成 {failed}",
+      "summaryCumulative": "累计 {total} 条",
+      "summaryRemaining": "今日执行剩余 {remaining}/{limit}",
+      "searchPlaceholder": "搜索汇报，多个关键词用空格分隔",
+      "searchA11y": "搜索值班汇报",
+      "filter": {
+        "all": "全部",
+        "pending": "待处理",
+        "failed": "没跑成",
+        "execution_succeeded": "执行成功",
+        "execution_failed": "执行失败"
+      },
+      "filterChipA11y": "{label}，{count} 条",
+      "handleAllA11y": "一键处理待办 {count} 条",
+      "handleAllBusy": "正在一键处理…",
+      "handleAll": "一键处理待办 {count}",
+      "executeBatchA11y": "批量交给总管 {count} 条",
+      "executeBatchBusy": "正在批量交给总管…",
+      "executeBatch": "批量交给总管 {count}",
+      "followupBatchA11y": "批量支招 {count} 条",
+      "followupBatchBusy": "正在批量支招…",
+      "followupBatch": "批量支招 {count}",
+      "suggestingNotice": "总管正在为 {count} 条汇报支招，想好后会自动刷新并生成「总管跟进」建议。",
+      "batchReceiptTitle": "批量回执 · {summary}",
+      "collapseBatchA11y": "收起批量回执",
+      "collapse": "收起",
+      "queued": "已排队",
+      "skipped": "跳过",
+      "skipLineReason": "{title}：{reason}",
+      "followupReceiptTitle": "支招回执 · {summary}",
+      "collapseFollowupA11y": "收起支招回执",
+      "emptySearch": "没有找到匹配「{query}」的值班汇报，换个关键词，或加载更早的历史再找找。",
+      "emptyFilter": "这个筛选下没有值班汇报，切回「全部」看看。",
+      "clearSearch": "清空搜索",
+      "backToAllA11y": "切回全部",
+      "backToAll": "切回「全部」",
+      "groupMeta": "今日 {today} 轮 · 累计 {total} 轮",
+      "groupMetaWithFailed": "今日 {today} 轮 · 没跑成 {failed} · 累计 {total} 轮",
+      "resolved": "总管跟进建议已执行成功，这条已跟进解决。",
+      "execRunningA11y": "总管执行中：{title}",
+      "execDoneA11y": "总管已执行：{title}",
+      "execRetryA11y": "再让总管试一次：{title}",
+      "execA11y": "交给总管执行：{title}",
+      "execSending": "正在交给总管…",
+      "execRunning": "总管执行中…",
+      "execDone": "总管已执行",
+      "execRetry": "再让总管试一次",
+      "exec": "交给总管执行",
+      "runningNotice": "总管正在后台执行这条建议{elapsed}，完成后结果会自动出现在这里。",
+      "elapsedParen": "（{elapsed}）",
+      "lastFailed": "上次执行没跑成：{reason}",
+      "attemptIndex": "第 {index} 次 {status}",
+      "attemptDuration": " · 用时 {duration}",
+      "followupRunningA11y": "总管支招中：{title}",
+      "followupDoneA11y": "总管已支招：{title}",
+      "followupAskA11y": "请总管支招：{title}",
+      "followupRunning": "总管支招中…",
+      "followupDone": "总管已支招",
+      "followupAsk": "请总管支招",
+      "suggestingItemNotice": "总管正在为这条汇报支招{elapsed}，想好后会生成新的「总管跟进」建议。",
+      "copyReportA11y": "复制这条汇报：{title}",
+      "copyThis": "复制这条",
+      "moreA11y": "再显示更多，还有 {count} 条",
+      "more": "再显示更多（还有 {count} 条）",
+      "footerHasMore": "已展示最近 {shown} 条 / 共 {total} 条",
+      "footerOnlyRecent": "只展示最近 {shown} 条",
+      "footerFiltered": "当前筛选 {shown} 条 · 共最近 {total} 条",
+      "loadEarlierA11y": "加载更早的汇报，还有 {count} 条",
+      "loadingEarlierA11y": "正在加载更早的汇报",
+      "loadingEarlier": "正在加载更早…",
+      "loadEarlier": "加载更早（还有 {count} 条）",
+      "markAllRead": "全部已读",
+      "openHistory": "打开完整记录",
+      "copiedBriefing": "今日简报已复制，可以直接粘贴到微信、飞书或日报里。",
+      "copyFailed": "没复制成，请稍后再试或打开完整记录手动复制。",
+      "copiedReport": "这条汇报已复制，可以直接粘贴发给同事或贴进工单里。",
+      "hook": {
+        "readFailed": "值班汇报暂时读不出来",
+        "markReadFailed": "没标成已读，稍后再试一次",
+        "executeBusy": "总管手头还有一条在排队，稍等一下",
+        "executeFailed": "没交给总管执行，稍后再试一次",
+        "executeRunning": "总管正在执行这条建议，完成后结果会出现在值班汇报里",
+        "executeQueued": "已交给总管执行，完成后结果会出现在值班汇报里（今天还能执行 {remaining} 次）",
+        "batchExecuteBusy": "总管手头还有一批在排队，稍等一下",
+        "batchExecuteEmpty": "没有待执行的总管跟进建议",
+        "batchFollowupBusy": "总管手头还有一批在支招，稍等一下",
+        "batchFollowupEmpty": "没有需要请总管支招的值班汇报",
+        "followupFailed": "没请到总管支招，稍后再试一次",
+        "followupBusy": "总管正在给上一条支招，稍等一下",
+        "followupRunning": "总管正在为这条汇报支招，稍等片刻看新的值班汇报",
+        "followupQueued": "已请总管支招，想好后会生成一条「总管跟进」建议，到时候可以交给总管执行"
+      }
+    }
   }
 }

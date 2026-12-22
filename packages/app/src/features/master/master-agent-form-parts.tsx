@@ -9,6 +9,7 @@ import { Input, OptionChip } from '@ihui/ui-native'
 import { FONT_WEIGHTS } from '@ihui/design-tokens'
 import type { createMasterStyles } from './master-styles'
 import type { getTokens } from '../../theme/tokens'
+import { useMasterT } from './master-i18n'
 
 type MasterStyles = ReturnType<typeof createMasterStyles>
 type MasterTokens = ReturnType<typeof getTokens>
@@ -124,6 +125,7 @@ export function MasterAgentRoleChips({
   styles: MasterStyles
   tk: MasterTokens
 }) {
+  const t = useMasterT()
   const chipPalette = masterAgentChipPalette(tk)
   return (
     <>
@@ -137,7 +139,7 @@ export function MasterAgentRoleChips({
               selected={selected}
               role="radio"
               onPress={() => onSelect(value)}
-              accessibilityLabel={`角色 ${masterRoleLabel(value)}`}
+              accessibilityLabel={t('master.role.a11y', { role: masterRoleLabel(value) })}
               label={masterRoleLabel(value)}
               variant="outline"
               palette={chipPalette}

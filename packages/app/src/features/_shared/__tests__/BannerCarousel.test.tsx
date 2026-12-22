@@ -8,14 +8,23 @@ import { BannerCarousel } from '../BannerCarousel'
 
 afterEach(cleanup)
 
+const messages: Record<string, string> = {
+  'banner.carouselLabel': '轮播图',
+  'banner.carouselItemLabel': '轮播图 {index}',
+}
+const t = (key: string, params?: Record<string, string | number>): string => {
+  const raw = messages[key] ?? key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}
 describe('BannerCarousel', () => {
   it('images 为空数组时返回 null（不摆空占位）', () => {
-    const { container } = render(<BannerCarousel images={[]} />)
+    const { container } = render(<BannerCarousel t={t} images={[]} />)
     expect(container.childElementCount).toBe(0)
   })
 
   it('注入后渲染每张图与指示器', () => {
-    render(<BannerCarousel images={[{ uri: 'https://cdn/a.jpg' }, { uri: 'https://cdn/b.jpg' }]} />)
+    render(<BannerCarousel t={t} images={[{ uri: 'https://cdn/a.jpg' }, { uri: 'https://cdn/b.jpg' }]} />)
     expect(screen.getByLabelText('轮播图')).toBeTruthy()
     expect(screen.getAllByLabelText(/轮播图 \d/)).toHaveLength(2)
   })

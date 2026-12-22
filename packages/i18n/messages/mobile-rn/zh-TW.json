@@ -1895,7 +1895,8 @@
     "tagsPlaceholder": "多個標籤用逗號分隔",
     "submit": "發布",
     "saveFailed": "儲存失敗",
-    "titleRequired": "請輸入標題"
+    "titleRequired": "請輸入標題",
+    "addImage": "新增圖片"
   },
   "bankCard": {
     "title": "銀行卡",
@@ -10327,5 +10328,9 @@
     "fans": "粉絲",
     "followed": "已追蹤",
     "followAdd": "+ 追蹤"
+  },
+  "banner": {
+    "carouselLabel": "輪播圖",
+    "carouselItemLabel": "輪播圖 {index}"
   }
 }

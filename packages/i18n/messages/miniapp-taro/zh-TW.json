@@ -2986,7 +2986,8 @@
     "tagsLabel": "標籤",
     "tagsPlaceholder": "多個標籤用逗號分隔",
     "submit": "發布",
-    "titleLabel": "標題"
+    "titleLabel": "標題",
+    "addImage": "新增圖片"
   },
   "liveCalendar": {
     "d1": "立即觀看",
@@ -8224,5 +8225,9 @@
     "fans": "粉絲",
     "followed": "已追蹤",
     "followAdd": "+ 追蹤"
+  },
+  "banner": {
+    "carouselLabel": "輪播圖",
+    "carouselItemLabel": "輪播圖 {index}"
   }
 }

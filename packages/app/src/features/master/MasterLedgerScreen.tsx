@@ -31,6 +31,8 @@ import { HeaderIconButton } from '../../components/HeaderIconButton'
 import { getTokens } from '../../theme/tokens'
 import { createMasterOpsStyles } from './master-ops-styles'
 import { FieldError } from '../../components/FieldError'
+import type { TFunction } from '../../types'
+import { useMasterT } from './master-i18n'
 
 export interface MasterLedgerScreenProps {
   colorScheme: 'light' | 'dark'
@@ -44,10 +46,10 @@ export interface MasterLedgerScreenProps {
   testID?: string
 }
 
-function nextRunText(iso: string | null): string {
-  if (!iso) return '还没有排定时任务'
+function nextRunText(iso: string | null, t: TFunction): string {
+  if (!iso) return t('master.ledger.nextRunNone')
   const text = iso.replace('T', ' ').slice(0, 16)
-  return `下一次定时任务：${text}`
+  return t('master.ledger.nextRunAt', { time: text })
 }
 
 export function MasterLedgerScreen({
@@ -61,6 +63,7 @@ export function MasterLedgerScreen({
   onOpenMonetize,
   testID,
 }: MasterLedgerScreenProps) {
+  const t = useMasterT()
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createMasterOpsStyles(tk), [tk])
   const { summary, employees, staff, roster, schedule, unavailable, settled } = ledger
@@ -75,14 +78,14 @@ export function MasterLedgerScreen({
   return (
     <PageShell
       colorScheme={colorScheme}
-      title="经营账本"
+      title={t('master.ledger.title')}
       onBack={onBack}
       actions={
         onRefresh ? (
           <HeaderIconButton
             icon={RefreshCw}
             onPress={onRefresh}
-            accessibilityLabel="刷新经营账本"
+            accessibilityLabel={t('master.ledger.refreshA11y')}
             colorScheme={colorScheme}
           />
         ) : undefined
@@ -99,19 +102,19 @@ export function MasterLedgerScreen({
           <View style={styles.tileRow}>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>{showNumbers ? String(summary.total) : '—'}</Text>
-              <Text style={styles.tileLabel}>派活</Text>
+              <Text style={styles.tileLabel}>{t('master.ledger.tileDispatches')}</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
                 {showNumbers ? percentText(summary.successRate) : '—'}
               </Text>
-              <Text style={styles.tileLabel}>成功率</Text>
+              <Text style={styles.tileLabel}>{t('master.ledger.tileSuccessRate')}</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
                 {showNumbers ? costText(summary.totalCostPoints) : '—'}
               </Text>
-              <Text style={styles.tileLabel}>消耗积分</Text>
+              <Text style={styles.tileLabel}>{t('master.ledger.tileCost')}</Text>
             </View>
             <View style={styles.tile}>
               <Text style={styles.tileValue}>
@@ -122,26 +125,32 @@ export function MasterLedgerScreen({
           </View>
 
           <Text style={styles.note}>
-            数字来自运行账本与员工战绩（近 7 天），不估算；Token 是模型读写文字的计量单位。
+            {t('master.ledger.note')}
             {roster
-              ? ` 在编 ${roster.total} 个（注册表 ${roster.registry} · 工作台 ${roster.workspace} · 角色 ${roster.subagentRole}）。`
+              ? ' ' +
+                t('master.ledger.rosterNote', {
+                  total: roster.total,
+                  registry: roster.registry,
+                  workspace: roster.workspace,
+                  role: roster.subagentRole,
+                })
               : ''}
           </Text>
-          <Text style={styles.subNote}>{nextRunText(schedule?.nextRunAt ?? null)}</Text>
+          <Text style={styles.subNote}>{nextRunText(schedule?.nextRunAt ?? null, t)}</Text>
 
           {!settled ? (
             <View style={styles.section}>
-              <Text style={styles.sectionText}>正在翻经营账本…</Text>
+              <Text style={styles.sectionText}>{t('master.ledger.loading')}</Text>
             </View>
           ) : null}
 
           {settled && unavailable ? (
             <View style={styles.section}>
-              <FieldError message={'账本暂时读不到，再试一次。'} />
+              <FieldError message={t('master.ledger.unavailable')} />
               {onRefresh ? (
                 <View style={styles.actions}>
                   <Button variant="secondary" size="sm" onPress={onRefresh}>
-                    再试一次
+                    {t('master.ledger.retry')}
                   </Button>
                 </View>
               ) : null}
@@ -150,21 +159,22 @@ export function MasterLedgerScreen({
 
           {showNumbers && summary.total === 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionText}>
-                近 7 天还没派过活。先去扩编一套班子，或让总管把一件事拆成任务派出去。
-              </Text>
+              <Text style={styles.sectionText}>{t('master.ledger.empty')}</Text>
             </View>
           ) : null}
 
           {showNumbers && summary.byMode.length > 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>按活种看</Text>
+              <Text style={styles.sectionTitle}>{t('master.ledger.byMode')}</Text>
               {summary.byMode.map((bucket, index) => (
                 <View key={bucket.mode} style={[styles.row, index > 0 && styles.rowDivider]}>
                   <View style={styles.rowMain}>
                     <Text style={styles.rowTitle}>{modeLabel(bucket.mode)}</Text>
                     <Text style={styles.rowText}>
-                      派 {bucket.total} 次 · 成功率 {percentText(bucket.successRate)}
+                      {t('master.ledger.bucket', {
+                        total: bucket.total,
+                        rate: percentText(bucket.successRate),
+                      })}
                     </Text>
                   </View>
                 </View>
@@ -174,8 +184,8 @@ export function MasterLedgerScreen({
 
           {showNumbers && active.length > 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>谁在产出、谁在拖后腿</Text>
-              <Text style={styles.subNote}>按近 7 天消耗积分从高到低</Text>
+              <Text style={styles.sectionTitle}>{t('master.ledger.who')}</Text>
+              <Text style={styles.subNote}>{t('master.ledger.sortNote')}</Text>
               {shown.map((emp, index) => (
                 <View key={emp.id} style={[styles.row, index > 0 && styles.rowDivider]}>
                   <View style={styles.rowMain}>
@@ -189,44 +199,44 @@ export function MasterLedgerScreen({
               ))}
               {hiddenActive > 0 ? (
                 <Text style={styles.subNote}>
-                  还有 {hiddenActive} 位没列出来（按消耗排前面的已列出）
+                  {t('master.ledger.hiddenActive', { count: hiddenActive })}
                 </Text>
               ) : null}
               {idleCount > 0 ? (
-                <Text style={styles.subNote}>另有 {idleCount} 个在编的还没派过活</Text>
+                <Text style={styles.subNote}>
+                  {t('master.ledger.idleCount', { count: idleCount })}
+                </Text>
               ) : null}
             </View>
           ) : null}
 
           {showNumbers && active.length === 0 && staff.length > 0 ? (
             <View style={styles.section}>
-              <Text style={styles.sectionText}>
-                在编的智能体里还没有派过活的，先把第一单派出去试试。
-              </Text>
+              <Text style={styles.sectionText}>{t('master.ledger.noActive')}</Text>
             </View>
           ) : null}
 
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>下一步</Text>
+            <Text style={styles.sectionTitle}>{t('master.ledger.nextStep')}</Text>
             <View style={styles.actions}>
               {wakePrompt && onAskMaster ? (
                 <Button variant="secondary" size="sm" onPress={() => onAskMaster(wakePrompt)}>
-                  叫醒空闲员工派第一单（{idleEmployees.length} 人）
+                  {t('master.ledger.wakeIdle', { count: idleEmployees.length })}
                 </Button>
               ) : null}
               {onAskMaster ? (
                 <Button variant="secondary" size="sm" onPress={() => onAskMaster(LEDGER_PROMPT)}>
-                  让总管读账本给下一步
+                  {t('master.ledger.askNext')}
                 </Button>
               ) : null}
               {onOpenExpand ? (
                 <Button variant="tertiary" size="sm" onPress={onOpenExpand}>
-                  打开扩编套件
+                  {t('master.ledger.openExpand')}
                 </Button>
               ) : null}
               {onOpenMonetize ? (
                 <Button variant="tertiary" size="sm" onPress={onOpenMonetize}>
-                  打开变现路径
+                  {t('master.ledger.openMonetize')}
                 </Button>
               ) : null}
             </View>

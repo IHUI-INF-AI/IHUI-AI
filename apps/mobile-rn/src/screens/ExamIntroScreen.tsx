@@ -119,6 +119,7 @@ export function ExamIntroScreen() {
 
   return (
     <SharedExamIntroScreen
+      backLabel={t('common.back')}
       headerTitle={t('exam.detail.pageTitle')}
       title={exam?.title || ''}
       description={exam?.description || undefined}

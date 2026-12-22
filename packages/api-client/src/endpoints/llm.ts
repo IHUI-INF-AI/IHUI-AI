@@ -822,7 +822,7 @@ interface CreateUserLlmProviderInput {
   defaultModelId?: string
 }
 
-interface CreateUserLlmProviderResult {
+export interface CreateUserLlmProviderResult {
   id: number
   created: boolean
   name: string

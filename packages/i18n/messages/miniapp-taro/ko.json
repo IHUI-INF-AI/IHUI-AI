@@ -2986,7 +2986,8 @@
     "tagsLabel": "태그",
     "tagsPlaceholder": "여러 태그는 쉼표로 구분",
     "submit": "작성",
-    "titleLabel": "제목"
+    "titleLabel": "제목",
+    "addImage": "이미지 추가"
   },
   "liveCalendar": {
     "d1": "지금 시청",
@@ -8224,5 +8225,9 @@
     "fans": "팔로워",
     "followed": "팔로잉 중",
     "followAdd": "+ 팔로우"
+  },
+  "banner": {
+    "carouselLabel": "캐러셀",
+    "carouselItemLabel": "캐러셀 {index}"
   }
 }

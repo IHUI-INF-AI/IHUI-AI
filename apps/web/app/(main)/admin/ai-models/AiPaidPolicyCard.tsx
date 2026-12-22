@@ -45,7 +45,7 @@ export function AiPaidPolicyCard() {
   const [draftAllow, setDraftAllow] = React.useState(false)
   const [draftSelected, setDraftSelected] = React.useState<Set<string>>(new Set())
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin', 'ai-paid-channel-policy'],
     queryFn: () => api<PolicyData>('/api/admin/ai-paid-channel-policy'),
     staleTime: 10_000,
@@ -170,7 +170,26 @@ export function AiPaidPolicyCard() {
             {isLoading ? (
               <div className="text-label text-muted-foreground">正在加载渠道清单…</div>
             ) : isError ? (
-              <div className="text-label text-destructive">加载失败，请稍后重试</div>
+              <div className="space-y-2 rounded-md bg-background p-3 text-label text-destructive">
+                <div>{error instanceof Error ? error.message : '加载失败，请稍后重试'}</div>
+                <div className="flex flex-wrap items-center gap-3">
+                  {error instanceof Error && error.message.includes('两步验证') && (
+                    <a
+                      href="/settings/login-security"
+                      className="text-foreground underline underline-offset-2"
+                    >
+                      去开启两步验证
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => void refetch()}
+                    className="rounded-md border border-line-container px-2.5 py-1 text-foreground hover:bg-muted"
+                  >
+                    重新加载
+                  </button>
+                </div>
+              </div>
             ) : (
               <>
                 <div className="flex items-start gap-2 rounded-md bg-background p-2.5 text-label">

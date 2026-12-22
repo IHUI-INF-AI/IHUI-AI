@@ -13,6 +13,7 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import { EmptyState } from '../../components/ScreenStates'
 import { ErrorToast } from '../../components/ErrorToast'
 import { MasterAgentRow } from './master-screen-items'
+import { useMasterT } from './master-i18n'
 import type { MasterAgentSummary } from './master-screen-types'
 import type { createMasterStyles } from './master-styles'
 
@@ -62,6 +63,7 @@ export function MasterAgentsSheet({
   onConfirmWorkspace: (agentId: string) => void
   onConfirmDefinition: (agentId: string) => void
 }) {
+  const t = useMasterT()
   if (!open) return null
   return (
     <>
@@ -69,11 +71,11 @@ export function MasterAgentsSheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭智能体"
+        accessibilityLabel={t('master.agentsSheet.closeA11y')}
       />
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>我的智能体</Text>
+          <Text style={styles.sheetTitle}>{t('master.agentsSheet.title')}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm }}>
             {onCreate ? (
               <Tappable
@@ -86,25 +88,25 @@ export function MasterAgentsSheet({
                 <Text style={styles.headerActionText}>{createAgentLabel}</Text>
               </Tappable>
             ) : null}
-            <CloseButton onPress={onClose} accessibilityLabel="关闭" />
+            <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
           </View>
         </View>
         {agentDeleteError || definitionDeleteError ? (
           <ErrorToast message={agentDeleteError || definitionDeleteError} />
         ) : null}
         {agentsLoading && (agents?.length ?? 0) === 0 ? (
-          <Text style={styles.sheetHint}>正在取智能体…</Text>
+          <Text style={styles.sheetHint}>{t('master.agentsSheet.loading')}</Text>
         ) : null}
         {!agentsLoading && (agents?.length ?? 0) === 0 ? (
           <View style={styles.sheetEmpty}>
             <EmptyState
               dense
-              title="还没有智能体。跟总管说一句就能建一个,建好会出现在这里。"
+              title={t('master.agentsSheet.empty')}
               colorScheme={mode}
               askAiLabel={false}
             />
             <InlineAiAsk
-              prompt="我还没有智能体,帮我看看怎么让总管给我建一个、它能做什么"
+              prompt={t('master.agentsSheet.emptyPrompt')}
               colorScheme={mode}
             />
           </View>
