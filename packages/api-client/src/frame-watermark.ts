@@ -33,7 +33,7 @@ export interface FrameWatermarkCursor {
 export type FrameGapKind = 'generation-change' | 'epoch-change' | 'seq-discontinuity'
 
 /** readFrameWatermark 的三态结论:**不得**把"未判定"伪装成 `{}` 或部分字段。 */
-type FrameWatermarkRead =
+export type FrameWatermarkRead =
   | { verdict: 'ok'; watermark: FrameWatermark }
   | { verdict: 'undetermined' }
   | { verdict: 'invalid'; reason: string }
