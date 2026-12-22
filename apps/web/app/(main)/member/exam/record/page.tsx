@@ -13,10 +13,10 @@ import { Loader2, Award, FileText, CheckCircle, XCircle } from 'lucide-react'
 import { getMyRecords, getResult, type ExamResult, type ExamResultDetail } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
-import { ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface RecordRow {
   id: string
@@ -38,11 +38,13 @@ const PAGE_SIZE = 10
 export default function MemberExamRecordPage() {
   const locale = useLocale()
   const t = useTranslations('memberExamRecordPage')
-  const { allow } = useAuthGate()
+  const tc = useTranslations('common')
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
   const [page, setPage] = React.useState(1)
   const [detailId, setDetailId] = React.useState<string | null>(null)
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'exam', 'records', page],
     queryFn: async () => {
       const r = await getMyRecords({ page, pageSize: PAGE_SIZE })
@@ -52,20 +54,24 @@ export default function MemberExamRecordPage() {
     enabled: allow,
   })
 
-  const detailQ = useQuery({
+  const {
+    data: detail,
+    isLoading: detailLoading,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useQuery({
     queryKey: ['member', 'exam', 'result', detailId],
     queryFn: async () => {
       const r = await getResult(detailId!)
       if (!r.success) throw new Error(r.error)
       return r.data as ExamResult
     },
-    enabled: !!detailId,
+    enabled: allow && !!detailId,
   })
 
   const rows = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const detail = detailQ.data
 
   return (
     <PageShell className="space-y-4">
@@ -77,15 +83,21 @@ export default function MemberExamRecordPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.exam.record.error' }}
-          variant="danger"
-          description={(error as Error).message}
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
+      ) : error ? (
+        <ErrorState
+          message={t('loadFailed')}
+          hint={(error as Error).message}
+          onRetry={() => void refetch()}
+          retryLabel={tc('retry')}
         />
-      )}
-
-      {isLoading ? (
+      ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
@@ -153,12 +165,14 @@ export default function MemberExamRecordPage() {
         </div>
       )}
 
-      {total > PAGE_SIZE && (
+      {allow && total > PAGE_SIZE && (
         <ListPager
           summary={t('total', { n: total })}
           page={page}
           totalPages={totalPages}
           pageLabel={`${page} / ${totalPages}`}
+          prevLabel={t('prevPage')}
+          nextLabel={t('nextPage')}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
         />
@@ -172,16 +186,18 @@ export default function MemberExamRecordPage() {
               {t('detail.title')}
             </DialogTitle>
           </DialogHeader>
-          {detailQ.isLoading ? (
+          {detailLoading ? (
             <div className="empty-state-center">
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               {t('loading')}
             </div>
-          ) : detailQ.error ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.exam.record.error' }}
-              variant="danger"
-              description={(detailQ.error as Error).message}
+          ) : detailError ? (
+            <ErrorState
+              message={t('detail.loadFailed')}
+              hint={(detailError as Error).message}
+              onRetry={() => void refetchDetail()}
+              retryLabel={tc('retry')}
+              dense
             />
           ) : detail ? (
             <div className="space-y-4">

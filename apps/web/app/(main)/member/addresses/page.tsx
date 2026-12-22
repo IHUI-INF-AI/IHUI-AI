@@ -24,7 +24,7 @@ import { AddressForm } from './AddressForm'
 import { AddressesList } from './AddressesList'
 import { EMPTY_ADDRESS } from './types'
 import type { Address, AddressInput } from './types'
-import { AuthGatePrompt, PageShell } from '@/components/common'
+import { AuthGatePrompt, PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -34,8 +34,8 @@ export default function MemberAddressesPage() {
   const [editing, setEditing] = React.useState<AddressInput | null>(null)
   const [editId, setEditId] = React.useState<string | null>(null)
 
-  // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'addresses'],
@@ -64,6 +64,7 @@ export default function MemberAddressesPage() {
       return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
+    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
   })
   const defaultMut = useMutation({
     mutationFn: async (id: string) => {
@@ -71,6 +72,7 @@ export default function MemberAddressesPage() {
       return unwrapApiResult(res)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['member', 'addresses'] }),
+    onError: (e: Error) => toast.error(e.message || t('actionFailed')),
   })
 
   const addresses = data ?? []
@@ -108,7 +110,7 @@ export default function MemberAddressesPage() {
           </h1>
           <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
-        {!editing && (
+        {!editing && ready && allow && (
           <Button size="sm" onClick={startCreate}>
             <Plus className="h-4 w-4" />
             {t('add')}
@@ -116,7 +118,12 @@ export default function MemberAddressesPage() {
         )}
       </div>
 
-      {!allow ? (
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
         <AuthGatePrompt message={t('loginRequired')} />
       ) : isLoading ? (
         <div className="empty-state-center">

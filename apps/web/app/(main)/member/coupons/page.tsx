@@ -14,9 +14,10 @@ import { apiOrThrow } from '@/lib/api'
 
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt, PageShell } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { TapTarget } from '@ihui/ui-react'
 import { createNumberFormatter } from '@/lib/format'
 
@@ -49,22 +50,21 @@ const TAB_KEY: Record<string, string> = {
 export default function MemberCouponsPage() {
   const locale = useLocale()
   const t = useTranslations('memberCouponsPage')
+  const tc = useTranslations('common')
   const [tab, setTab] = React.useState<CouponStatus>('unused')
 
-  // 2026-09-30 登录态门
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'coupons', tab],
     queryFn: () =>
-      apiOrThrow<{ list: Coupon[] }>(`/api/coupons?status=${tab}`)
-        .then((d) => d.list ?? [])
-        .catch(() => [] as Coupon[]),
+      apiOrThrow<{ list: Coupon[] }>(`/api/coupons?status=${tab}`).then((d) => d.list ?? []),
     enabled: allow,
   })
 
   const coupons = data ?? []
-  const currencyFmt = createNumberFormatter('zh-CN', {
+  const currencyFmt = createNumberFormatter(locale, {
     style: 'currency',
     currency: 'CNY',
   })
@@ -79,74 +79,82 @@ export default function MemberCouponsPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
       </div>
 
-      <div className="flex flex-nowrap gap-1 rounded-lg bg-muted/30 p-1">
-        {TAB_VALUES.map((v) => (
-          <TapTarget
-            key={v}
-            onClick={() => setTab(v)}
-            className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              tab === v
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <span className="whitespace-nowrap">{t(TAB_KEY[v] ?? `tab.${v}`)}</span>
-          </TapTarget>
-        ))}
-      </div>
-
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.coupons.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的优惠券" />
-      ) : isLoading ? (
+      {!ready ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          <span className="whitespace-nowrap">{t('loading')}</span>
+          <span className="whitespace-nowrap">{t('checkingAuth')}</span>
         </div>
-      ) : coupons.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <Ticket className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />
-        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
       ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-          {coupons.map((c) => (
-            <div
-              key={c.id}
-              className={cn('flex items-center gap-3 rounded-lg p-3', STATUS_CLS[c.status])}
-            >
-              <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md bg-primary/10 text-primary">
-                <span className="text-lg font-bold">
-                  {c.amount > 0 ? currencyFmt.format(c.amount) : t('discount')}
-                </span>
-                <span className="text-label">{t('yuan')}</span>
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-body font-medium">{c.name}</p>
-                <p className="truncate text-label text-muted-foreground">
-                  {t('minSpend', { amount: currencyFmt.format(c.minSpend) })}
-                </p>
-                <p className="mt-1 whitespace-nowrap tabular-nums text-label text-muted-foreground">
-                  {t('validUntil', { date: formatShortDateWithYear(c.expiresAt, locale) })}
-                </p>
-                <Tooltip content={c.code}>
-                  <p className="truncate font-mono text-label text-muted-foreground">
-                    CODE: {c.code}
-                  </p>
-                </Tooltip>
-              </div>
+        <>
+          <div className="flex flex-nowrap gap-1 rounded-lg bg-muted/30 p-1">
+            {TAB_VALUES.map((v) => (
+              <TapTarget
+                key={v}
+                onClick={() => setTab(v)}
+                className={cn(
+                  'flex-1 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                  tab === v
+                    ? 'bg-background text-foreground shadow-elevation-sm'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <span className="whitespace-nowrap">{t(TAB_KEY[v] ?? `tab.${v}`)}</span>
+              </TapTarget>
+            ))}
+          </div>
+
+          {isLoading ? (
+            <div className="empty-state-center">
+              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+              <span className="whitespace-nowrap">{t('loading')}</span>
             </div>
-          ))}
-        </div>
+          ) : error ? (
+            <ErrorState
+              message={t('loadFailed')}
+              hint={(error as Error).message}
+              onRetry={() => void refetch()}
+              retryLabel={tc('retry')}
+            />
+          ) : coupons.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+              <Ticket className="h-8 w-8 text-muted-foreground opacity-40" />
+              <p className="text-body text-muted-foreground">{t('empty')}</p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
+              {coupons.map((c) => (
+                <div
+                  key={c.id}
+                  className={cn('flex items-center gap-3 rounded-lg p-3', STATUS_CLS[c.status])}
+                >
+                  <div className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-md bg-primary/10 text-primary">
+                    <span className="text-lg font-bold">
+                      {c.amount > 0 ? currencyFmt.format(c.amount) : t('discount')}
+                    </span>
+                    <span className="text-label">{t('yuan')}</span>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body font-medium">{c.name}</p>
+                    <p className="truncate text-label text-muted-foreground">
+                      {t('minSpend', { amount: currencyFmt.format(c.minSpend) })}
+                    </p>
+                    <p className="mt-1 whitespace-nowrap tabular-nums text-label text-muted-foreground">
+                      {t('validUntil', { date: formatShortDateWithYear(c.expiresAt, locale) })}
+                    </p>
+                    <Tooltip content={c.code}>
+                      <p className="truncate font-mono text-label text-muted-foreground">
+                        CODE: {c.code}
+                      </p>
+                    </Tooltip>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </PageShell>
   )

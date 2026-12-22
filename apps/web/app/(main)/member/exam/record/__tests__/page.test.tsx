@@ -24,9 +24,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, waitFor, cleanup } from '@testing-library/react'
+import { render, waitFor, cleanup, screen, fireEvent } from '@testing-library/react'
 
-const { getMyRecordsMock } = vi.hoisted(() => ({ getMyRecordsMock: vi.fn() }))
+const { getMyRecordsMock, authState } = vi.hoisted(() => ({
+  getMyRecordsMock: vi.fn(),
+  authState: { ready: true, allow: true },
+}))
 
 vi.mock('@ihui/api-client', () => ({
   getMyRecords: getMyRecordsMock,
@@ -39,12 +42,14 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'zh-CN',
 }))
 
-// 鉴权门直通(本测只关心取数与参数,不测引导时序)
-vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ allow: true }) }))
+// 鉴权门默认直通，单测可切换 ready/allow 验证三态
+vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => authState }))
 
 // 基座与页壳替身:避免把 Radix Dialog 的完整环境拖进本测
 vi.mock('@ihui/ui-react', () => ({
-  Button: ({ children, ...rest }: { children?: React.ReactNode }) => <button {...rest}>{children}</button>,
+  Button: ({ children, ...rest }: { children?: React.ReactNode }) => (
+    <button {...rest}>{children}</button>
+  ),
   Dialog: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   DialogContent: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   DialogHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
@@ -53,6 +58,29 @@ vi.mock('@ihui/ui-react', () => ({
 vi.mock('@/components/common', () => ({
   PageShell: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
   ListPager: () => null,
+  AuthGatePrompt: ({ message }: { message: string }) => (
+    <div data-testid="auth-gate">{message}</div>
+  ),
+}))
+vi.mock('@/components/common/ErrorState', () => ({
+  ErrorState: ({
+    message,
+    onRetry,
+    retryLabel,
+  }: {
+    message: string
+    onRetry?: () => void
+    retryLabel?: string
+  }) => (
+    <div data-testid="error-state">
+      <span>{message}</span>
+      {onRetry && (
+        <button type="button" onClick={onRetry}>
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  ),
 }))
 vi.mock('@/components/ai/ai-assist', () => ({ AiAlert: () => null }))
 vi.mock('lucide-react', () => ({
@@ -68,6 +96,8 @@ import MemberExamRecordPage from '../page'
 describe('我的考试记录页 · 取数路径', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    authState.ready = true
+    authState.allow = true
     getMyRecordsMock.mockResolvedValue({
       success: true,
       status: 200,
@@ -95,6 +125,50 @@ describe('我的考试记录页 · 取数路径', () => {
     )
     await waitFor(() => expect(getMyRecordsMock).toHaveBeenCalledTimes(1))
     expect(JSON.stringify(getMyRecordsMock.mock.calls[0]?.[0] ?? {})).not.toContain('userId')
+  })
+
+  it('冷启动确认期间显示校验登录态，不请求也不误显空态', () => {
+    authState.ready = false
+    authState.allow = false
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemberExamRecordPage />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByText('checkingAuth')).toBeTruthy()
+    expect(getMyRecordsMock).not.toHaveBeenCalled()
+  })
+
+  it('未登录显示登录引导且不发请求', () => {
+    authState.allow = false
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemberExamRecordPage />
+      </QueryClientProvider>,
+    )
+    expect(screen.getByTestId('auth-gate').textContent).toBe('loginRequired')
+    expect(getMyRecordsMock).not.toHaveBeenCalled()
+  })
+
+  it('查询失败显示错误态并可重试，不把失败伪装成空态', async () => {
+    getMyRecordsMock.mockResolvedValueOnce({ success: false, error: 'boom', status: 500 })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <MemberExamRecordPage />
+      </QueryClientProvider>,
+    )
+    const err = await screen.findByTestId('error-state')
+    expect(err.textContent).toContain('loadFailed')
+    getMyRecordsMock.mockResolvedValueOnce({
+      success: true,
+      status: 200,
+      data: { list: [], total: 0 },
+    })
+    fireEvent.click(screen.getByText('retry'))
+    await waitFor(() => expect(getMyRecordsMock).toHaveBeenCalledTimes(2))
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

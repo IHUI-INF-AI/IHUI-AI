@@ -21027,7 +21027,10 @@
     },
     "title": "쿠폰",
     "validUntil": "유효 기간: {date}",
-    "yuan": "위안"
+    "yuan": "위안",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 쿠폰을 확인할 수 있습니다",
+    "loadFailed": "쿠폰을 불러오지 못했습니다"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -21039,7 +21042,8 @@
       "title": "시험 점수 상세",
       "unanswered": "미응답",
       "wrong": "오답",
-      "wrongLabel": "오답"
+      "wrongLabel": "오답",
+      "loadFailed": "성적 상세를 불러오지 못했습니다"
     },
     "empty": "시험 기록이 없습니다",
     "failed": "불합격",
@@ -21055,7 +21059,12 @@
     },
     "title": "내 시험 기록",
     "total": "총 {n}건",
-    "viewDetail": "상세 보기"
+    "viewDetail": "상세 보기",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 시험 기록을 확인할 수 있습니다",
+    "loadFailed": "시험 기록을 불러오지 못했습니다",
+    "prevPage": "이전",
+    "nextPage": "다음"
   },
   "memberExamSignUpPage": {
     "adminOnly": {
@@ -21087,7 +21096,12 @@
     "submitFailed": "제출에 실패했습니다",
     "submitSuccess": "답안이 제출되었습니다",
     "title": "시험 접수",
-    "total": "총 {n}건"
+    "total": "총 {n}건",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "loginRequired": "로그인 후 시험 신청 내역을 확인할 수 있습니다",
+    "loadFailed": "신청 내역을 불러오지 못했습니다",
+    "prevPage": "이전",
+    "nextPage": "다음"
   },
   "memberSubscriptionPage": {
     "cancelSubscription": "구독 취소"
@@ -37946,7 +37960,9 @@
     "defaultBadge": "기본",
     "editAria": "편집하다",
     "deleteAria": "삭제",
-    "setDefault": "기본값으로 설정"
+    "setDefault": "기본값으로 설정",
+    "checkingAuth": "로그인 상태 확인 중...",
+    "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요"
   },
   "memberLayout": {
     "guestMember": "회원",

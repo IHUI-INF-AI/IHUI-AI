@@ -21018,7 +21018,10 @@
     },
     "title": "优惠券",
     "validUntil": "有效期至:{date}",
-    "yuan": "元"
+    "yuan": "元",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看我的优惠券",
+    "loadFailed": "优惠券加载失败"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -21030,7 +21033,8 @@
       "title": "考试成绩详情",
       "unanswered": "未答",
       "wrong": "答错",
-      "wrongLabel": "错误"
+      "wrongLabel": "错误",
+      "loadFailed": "成绩详情加载失败"
     },
     "empty": "暂无考试记录",
     "failed": "不及格",
@@ -21046,7 +21050,12 @@
     },
     "title": "我的考试记录",
     "total": "共 {n} 条",
-    "viewDetail": "查看详情"
+    "viewDetail": "查看详情",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看我的考试记录",
+    "loadFailed": "考试记录加载失败",
+    "prevPage": "上一页",
+    "nextPage": "下一页"
   },
   "memberExamSignUpPage": {
     "adminOnly": {
@@ -21078,7 +21087,12 @@
     "submitFailed": "提交失败",
     "submitSuccess": "答卷已提交",
     "title": "我的考试报名",
-    "total": "共 {n} 条"
+    "total": "共 {n} 条",
+    "checkingAuth": "正在校验登录状态...",
+    "loginRequired": "请先登录后查看我的考试报名",
+    "loadFailed": "报名记录加载失败",
+    "prevPage": "上一页",
+    "nextPage": "下一页"
   },
   "memberSubscriptionPage": {
     "cancelSubscription": "取消订阅"
@@ -37708,7 +37722,9 @@
     "defaultBadge": "默认",
     "editAria": "编辑",
     "deleteAria": "删除",
-    "setDefault": "设为默认"
+    "setDefault": "设为默认",
+    "checkingAuth": "正在校验登录状态...",
+    "actionFailed": "操作失败，请稍后重试"
   },
   "memberLayout": {
     "guestMember": "会员",

@@ -21008,7 +21008,10 @@
     },
     "title": "優惠券",
     "validUntil": "有效期至:{date}",
-    "yuan": "元"
+    "yuan": "元",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看我的優惠券",
+    "loadFailed": "優惠券載入失敗"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -21020,7 +21023,8 @@
       "title": "考試成績詳情",
       "unanswered": "未答",
       "wrong": "答錯",
-      "wrongLabel": "錯誤"
+      "wrongLabel": "錯誤",
+      "loadFailed": "成績詳情載入失敗"
     },
     "empty": "暫無考試記錄",
     "failed": "不及格",
@@ -21036,7 +21040,12 @@
     },
     "title": "我的考試記錄",
     "total": "共 {n} 條",
-    "viewDetail": "查看詳情"
+    "viewDetail": "查看詳情",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看我的考試記錄",
+    "loadFailed": "考試記錄載入失敗",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁"
   },
   "memberExamSignUpPage": {
     "adminOnly": {
@@ -21068,7 +21077,12 @@
     "submitFailed": "提交失敗",
     "submitSuccess": "答卷已提交",
     "title": "我的考試報名",
-    "total": "共 {n} 條"
+    "total": "共 {n} 條",
+    "checkingAuth": "正在驗證登入狀態...",
+    "loginRequired": "請先登入後查看我的考試報名",
+    "loadFailed": "報名記錄載入失敗",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁"
   },
   "memberSubscriptionPage": {
     "cancelSubscription": "取消訂閱"
@@ -37708,7 +37722,9 @@
     "defaultBadge": "預設",
     "editAria": "編輯",
     "deleteAria": "刪除",
-    "setDefault": "設為預設"
+    "setDefault": "設為預設",
+    "checkingAuth": "正在驗證登入狀態...",
+    "actionFailed": "操作失敗，請稍後重試"
   },
   "memberLayout": {
     "guestMember": "會員",

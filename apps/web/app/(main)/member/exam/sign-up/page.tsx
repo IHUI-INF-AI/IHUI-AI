@@ -9,15 +9,14 @@ import { formatLocalDateTime } from '@/lib/date-utils'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { ClipboardList, Loader2, CalendarClock, Lock } from 'lucide-react'
 
 import { getMySignUps, cancelSignUp, submitSignUp } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
-import { AuthGatePrompt, ListPager, PageShell } from '@/components/common'
+import { AuthGatePrompt, ListPager, PageShell, toast } from '@/components/common'
+import { ErrorState } from '@/components/common/ErrorState'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
 
 interface SignUpRow {
   id: string
@@ -60,14 +59,15 @@ function statusClsOf(s: string) {
 
 export default function MemberExamSignUpPage() {
   const t = useTranslations('memberExamSignUpPage')
+  const tc = useTranslations('common')
   const locale = useLocale()
   const qc = useQueryClient()
   const [page, setPage] = React.useState(1)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
+  // 登录态门：确认中先显加载，确未登录显登录引导，未登录不发注定 401 的请求
+  const { ready, allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'exam', 'signups', page],
     queryFn: async () => {
       const r = await getMySignUps({ page, pageSize: PAGE_SIZE })
@@ -151,26 +151,32 @@ export default function MemberExamSignUpPage() {
         <p className="mt-0.5 text-body text-muted-foreground">{t('description')}</p>
       </div>
 
-      {queryError && !denied && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.exam.sign-up.error' }}
-          variant="danger"
-          description={queryError.message}
-        />
-      )}
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的考试报名" />
+      {!ready ? (
+        <div className="empty-state-center">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('checkingAuth')}
+        </div>
+      ) : !allow ? (
+        <AuthGatePrompt message={t('loginRequired')} />
+      ) : queryError ? (
+        denied ? (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
+            <Lock className="h-8 w-8 text-muted-foreground opacity-40" />
+            <p className="text-body font-medium">{t('adminOnly.title')}</p>
+            <p className="text-body text-muted-foreground">{t('adminOnly.description')}</p>
+          </div>
+        ) : (
+          <ErrorState
+            message={t('loadFailed')}
+            hint={queryError.message}
+            onRetry={() => void refetch()}
+            retryLabel={tc('retry')}
+          />
+        )
       ) : isLoading ? (
         <div className="empty-state-center">
           <Loader2 className="mr-2 h-5 w-5 animate-spin" />
           {t('loading')}
-        </div>
-      ) : denied ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
-          <Lock className="h-8 w-8 text-muted-foreground opacity-40" />
-          <p className="text-body font-medium">{t('adminOnly.title')}</p>
-          <p className="text-body text-muted-foreground">{t('adminOnly.description')}</p>
         </div>
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg py-8 text-center">
@@ -256,12 +262,14 @@ export default function MemberExamSignUpPage() {
         </div>
       )}
 
-      {total > PAGE_SIZE && (
+      {allow && total > PAGE_SIZE && (
         <ListPager
           summary={t('total', { n: total })}
           page={page}
           totalPages={totalPages}
           pageLabel={`${page} / ${totalPages}`}
+          prevLabel={t('prevPage')}
+          nextLabel={t('nextPage')}
           onPrev={() => setPage((p) => Math.max(1, p - 1))}
           onNext={() => setPage((p) => p + 1)}
         />

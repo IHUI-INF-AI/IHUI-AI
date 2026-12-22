@@ -20993,7 +20993,10 @@
     },
     "title": "Coupons",
     "validUntil": "Valid until: {date}",
-    "yuan": "CNY"
+    "yuan": "CNY",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view your coupons",
+    "loadFailed": "Failed to load coupons"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -21005,7 +21008,8 @@
       "title": "Exam Score Details",
       "unanswered": "Unanswered",
       "wrong": "Wrong",
-      "wrongLabel": "Wrong"
+      "wrongLabel": "Wrong",
+      "loadFailed": "Failed to load score details"
     },
     "empty": "No exam records",
     "failed": "Fail",
@@ -21021,7 +21025,12 @@
     },
     "title": "My Exam Records",
     "total": "{n} records",
-    "viewDetail": "View Detail"
+    "viewDetail": "View Detail",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view your exam records",
+    "loadFailed": "Failed to load exam records",
+    "prevPage": "Previous",
+    "nextPage": "Next"
   },
   "memberExamSignUpPage": {
     "adminOnly": {
@@ -21053,7 +21062,12 @@
     "submitFailed": "Submission failed",
     "submitSuccess": "Answers submitted",
     "title": "My Exam Sign-ups",
-    "total": "Total {n} records"
+    "total": "Total {n} records",
+    "checkingAuth": "Checking sign-in status...",
+    "loginRequired": "Sign in to view your exam registrations",
+    "loadFailed": "Failed to load registrations",
+    "prevPage": "Previous",
+    "nextPage": "Next"
   },
   "memberSubscriptionPage": {
     "cancelSubscription": "Cancel Subscription"
@@ -37942,7 +37956,9 @@
     "defaultBadge": "default",
     "editAria": "edit",
     "deleteAria": "delete",
-    "setDefault": "Set as default"
+    "setDefault": "Set as default",
+    "checkingAuth": "Checking sign-in status...",
+    "actionFailed": "Operation failed, please try again later"
   },
   "memberLayout": {
     "guestMember": "member",

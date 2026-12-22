@@ -21027,7 +21027,10 @@
     },
     "title": "クーポン",
     "validUntil": "有効期限:{date}",
-    "yuan": "元"
+    "yuan": "元",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインするとクーポンを確認できます",
+    "loadFailed": "クーポンの読み込みに失敗しました"
   },
   "memberExamRecordPage": {
     "detail": {
@@ -21039,7 +21042,8 @@
       "title": "試験スコア詳細",
       "unanswered": "未回答",
       "wrong": "不正解",
-      "wrongLabel": "不正解"
+      "wrongLabel": "不正解",
+      "loadFailed": "成績詳細の読み込みに失敗しました"
     },
     "empty": "試験記録がありません",
     "failed": "不合格",
@@ -21055,7 +21059,12 @@
     },
     "title": "私の試験記録",
     "total": "{n} 件",
-    "viewDetail": "詳細表示"
+    "viewDetail": "詳細表示",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると受験記録を確認できます",
+    "loadFailed": "受験記録の読み込みに失敗しました",
+    "prevPage": "前へ",
+    "nextPage": "次へ"
   },
   "memberExamSignUpPage": {
     "adminOnly": {
@@ -21087,7 +21096,12 @@
     "submitFailed": "提出に失敗しました",
     "submitSuccess": "解答を提出しました",
     "title": "試験申込",
-    "total": "全 {n} 件"
+    "total": "全 {n} 件",
+    "checkingAuth": "ログイン状態を確認中...",
+    "loginRequired": "ログインすると受験申込を確認できます",
+    "loadFailed": "申込記録の読み込みに失敗しました",
+    "prevPage": "前へ",
+    "nextPage": "次へ"
   },
   "memberSubscriptionPage": {
     "cancelSubscription": "サブスクリプションをキャンセル"
@@ -37946,7 +37960,9 @@
     "defaultBadge": "デフォルト",
     "editAria": "編集",
     "deleteAria": "消去",
-    "setDefault": "デフォルトとして設定"
+    "setDefault": "デフォルトとして設定",
+    "checkingAuth": "ログイン状態を確認中...",
+    "actionFailed": "操作に失敗しました。しばらくしてから再度お試しください"
   },
   "memberLayout": {
     "guestMember": "メンバー",
