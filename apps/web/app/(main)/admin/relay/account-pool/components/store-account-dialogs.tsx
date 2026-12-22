@@ -33,7 +33,7 @@ import type { StoreProbeReport, StoreProbeRow } from '@/lib/tauri-bridge'
 import { DataTable, type Column } from '@/components/data/DataTable'
 
 /**
- * 应用上架平台账号的新增弹窗。
+ * 发布平台账号的新增弹窗。
  *
  * 自持平台/名称/uid 与创建 mutation:父页只控制开关,成功后就地失效账号池查询。
  */
@@ -68,12 +68,12 @@ export function StoreAddDialog({
       return unwrapApiResult(r)
     },
     onSuccess: () => {
-      toast.success('已新增应用上架平台账号')
+      toast.success('已新增发布平台账号')
       reset()
       onOpenChange(false)
       void qc.invalidateQueries({ queryKey: ['admin', 'relay', 'account-pool'] })
     },
-    onError: (e: Error) => toast.error(e.message || '新增应用上架平台账号失败'),
+    onError: (e: Error) => toast.error(e.message || '新增发布平台账号失败'),
   })
 
   const close = () => {
@@ -86,7 +86,7 @@ export function StoreAddDialog({
     <Dialog open={open} onOpenChange={(o) => (o ? onOpenChange(true) : close())}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>新增应用上架平台账号</DialogTitle>
+          <DialogTitle>新增发布平台账号</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -125,7 +125,8 @@ export function StoreAddDialog({
             />
           </div>
           <p className="text-label text-muted-foreground">
-            新增后立即拥有独立的浏览器配置;首次点「打开 / 切换」登录一次,之后随时切回该账号。
+            新增后会在工作区内置浏览器中打开该平台后台;首次点「打开 /
+            切换」登录一次,之后启动桌面端会自动打开并持续保活。
           </p>
         </div>
         <DialogFooter>
