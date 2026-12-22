@@ -192,14 +192,14 @@ export default function UpgradePage() {
             hoverClass="opacity-60"
             onClick={() => setPayMethod('wechat')}
           >
-            <Text className="pay-method-text">{t('wallet.recharge.methodWechat')}</Text>
+            <Text className="pay-method-text">{t('distribution.withdraw.methodWechat')}</Text>
           </View>
           <View
             className={`pay-method${payMethod === 'alipay' ? ' active' : ''}`}
             hoverClass="opacity-60"
             onClick={() => setPayMethod('alipay')}
           >
-            <Text className="pay-method-text">{t('wallet.recharge.methodAlipay')}</Text>
+            <Text className="pay-method-text">{t('distribution.withdraw.methodAlipay')}</Text>
           </View>
         </View>
       </View>

@@ -278,7 +278,7 @@ export default function UserInfoCard({
                           className="text-muted-foreground font-medium"
                           style={SMALL_FONT_STYLE}
                         >
-                          {tt('wallet.recharge.submit', '充值')}
+                          {tt('wallet.recharge', '充值')}
                         </Text>
                       </View>
                     ) : null}
@@ -374,7 +374,7 @@ export default function UserInfoCard({
                     hoverClass="opacity-85"
                   >
                     <Text className="text-muted-foreground font-medium" style={SMALL_FONT_STYLE}>
-                      {tt('wallet.recharge.submit', '充值')}
+                      {tt('wallet.recharge', '充值')}
                     </Text>
                   </View>
                 ) : null}

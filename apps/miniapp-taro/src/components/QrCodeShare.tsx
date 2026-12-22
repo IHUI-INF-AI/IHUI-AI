@@ -80,7 +80,7 @@ export default function QrCodeShare({
           className="flex-1 !bg-muted !text-foreground text-body rounded-md"
           onClick={handleShare}
         >
-          {tt('wallet.recharge.success.shareFriend', '分享给好友')}
+          {tt('share.creation.shareFriend', '分享给好友')}
         </Button>
         <Button
           className="flex-1 !bg-cta !text-cta-foreground text-body rounded-md"
