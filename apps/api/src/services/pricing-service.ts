@@ -7,7 +7,7 @@
  * 给定 input/output token 数量 + 模型定价 + 区域 + 折扣 → 计算最终成本。
  * 金额单位: 分（整数），避免浮点数精度问题。
  */
-import { eq, and, lte, gt, or, isNull, desc } from 'drizzle-orm'
+import { eq, and, lte, gt, or, isNull, desc, asc, sql } from 'drizzle-orm'
 import { db } from '../db/index.js'
 import { roundCents } from '../utils/math.js'
 import { aiPricing, type AiPricing } from '@ihui/database'
@@ -126,12 +126,13 @@ export async function findActivePricing(
       .from(aiPricing)
       .where(
         and(
-          eq(aiPricing.modelId, candidate),
+          // 大小写不敏感:上游/模型目录大小写不一致时同价命中;同毫秒按模型名正序与计费一致
+          sql`lower(${aiPricing.modelId}) = lower(${candidate})`,
           lte(aiPricing.effectiveAt, now),
           or(isNull(aiPricing.expiresAt), gt(aiPricing.expiresAt, now)),
         ),
       )
-      .orderBy(desc(aiPricing.effectiveAt))
+      .orderBy(desc(aiPricing.effectiveAt), asc(aiPricing.modelId))
       .limit(1)
     if (rows[0]) return rows[0]
   }
@@ -166,13 +167,13 @@ export async function findActivePricingForMode(
       .from(aiPricing)
       .where(
         and(
-          eq(aiPricing.modelId, candidate),
+          sql`lower(${aiPricing.modelId}) = lower(${candidate})`,
           eq(aiPricing.billingMode, billingMode),
           lte(aiPricing.effectiveAt, now),
           or(isNull(aiPricing.expiresAt), gt(aiPricing.expiresAt, now)),
         ),
       )
-      .orderBy(desc(aiPricing.effectiveAt))
+      .orderBy(desc(aiPricing.effectiveAt), asc(aiPricing.modelId))
       .limit(1)
     if (rows[0]) return rows[0]
   }

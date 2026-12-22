@@ -79,6 +79,16 @@ export interface SessionTurn {
   role: 'user' | 'assistant' | 'tool'
   text: string
   time?: string
+  /** 助手回合元数据（dsh assistant/message 的 model/provider/replay responseId/usage）。 */
+  model?: string
+  provider?: string
+  responseId?: string
+  usage?: {
+    inputTokens?: number
+    outputTokens?: number
+    cacheReadTokens?: number
+    cacheWriteTokens?: number
+  }
 }
 
 export interface LocalTranscript {
@@ -1060,6 +1070,10 @@ function finalizeTranscript(
       role: turn.role,
       text: turn.text.trim().slice(0, MAX_TURN_CHARS),
       ...(turn.time ? { time: turn.time } : {}),
+      ...(turn.model ? { model: turn.model } : {}),
+      ...(turn.provider ? { provider: turn.provider } : {}),
+      ...(turn.responseId ? { responseId: turn.responseId } : {}),
+      ...(turn.usage ? { usage: turn.usage } : {}),
     }))
     .filter((turn) => turn.text.length > 0)
   const firstUser = turns.find((turn) => turn.role === 'user')
@@ -3937,6 +3951,7 @@ function parseDshSession(data: DshSessionData): LocalTranscript | null {
   const answered = new Set<string>()
   let titleEvent = ''
   let titleOwnEvent = ''
+  let titleLlmPrompt = ''
   let firstPrompt = ''
   let firstOwnPrompt = ''
   let latestEventMs = Number(header.createdAt) || 0
@@ -3955,9 +3970,28 @@ function parseDshSession(data: DshSessionData): LocalTranscript | null {
       }
       continue
     }
+    if (type === 'session/title-llm-request') {
+      if (owns(event, index) && !titleLlmPrompt && Array.isArray(eventData.messages)) {
+        for (const rawMessage of eventData.messages) {
+          const message = asRecord(rawMessage)
+          if (asText(message.role) !== 'user') continue
+          const text = dshContentText(message.content).trim()
+          if (text) titleLlmPrompt = text
+          break
+        }
+      }
+      continue
+    }
     if (type === 'user/message') {
       const source = asRecord(eventData.source)
-      if (asText(source.kind) !== 'user') continue
+      const sourceKind = asText(source.kind)
+      if (sourceKind === 'skill-invocation') {
+        // dsh 把用户输入的 /<skill> 记成 skill-invocation，只保留技能名，不泄露技能正文。
+        const skillName = asText(source.name, 120)
+        if (skillName) turns.push(turnWithTime('tool', `[tool skill] ${skillName}`, time))
+        continue
+      }
+      if (sourceKind !== 'user') continue
       const text = dshContentText(eventData.content).trim()
       if (!text) continue
       if (!firstPrompt) firstPrompt = text
@@ -3988,7 +4022,34 @@ function parseDshSession(data: DshSessionData): LocalTranscript | null {
         }
       }
       const text = parts.join('\n').trim()
-      if (text) turns.push(turnWithTime('assistant', text, time))
+      if (text) {
+        const turn = turnWithTime('assistant', text, time)
+        const source = asRecord(message.source ?? eventData.source)
+        const model = asText(source.model, 200)
+        const provider = asText(source.provider, 200)
+        const replay = asRecord(source.replayState)
+        const replayResponse = asRecord(replay.response)
+        const responseId = asText(
+          replayResponse.responseId ?? replayResponse.response_id ?? replayResponse.id,
+          200,
+        )
+        const usageRaw = asRecord(eventData.usage ?? message.usage)
+        const usage: NonNullable<SessionTurn['usage']> = {}
+        for (const key of [
+          'inputTokens',
+          'outputTokens',
+          'cacheReadTokens',
+          'cacheWriteTokens',
+        ] as const) {
+          const n = Number(usageRaw[key])
+          if (Number.isFinite(n) && n >= 0 && usageRaw[key] !== undefined) usage[key] = n
+        }
+        if (model) turn.model = model
+        if (provider) turn.provider = provider
+        if (responseId) turn.responseId = responseId
+        if (Object.keys(usage).length > 0) turn.usage = usage
+        turns.push(turn)
+      }
       continue
     }
     if (type === 'tool/call') {
@@ -3996,7 +4057,23 @@ function parseDshSession(data: DshSessionData): LocalTranscript | null {
       const callId = asText(eventData.callId ?? eventData.call_id ?? eventData.id, 300)
       if (callId) names.set(callId, name)
       const input = dshPrettyArguments(eventData.arguments ?? eventData.input)
-      const shown = input.trim() && input !== '{}' ? input : name
+      let shown = input.trim() && input !== '{}' ? input : name
+      if (name === 'skill') {
+        const rawArgs = eventData.arguments ?? eventData.input
+        let argsObj = asRecord(rawArgs)
+        if (typeof rawArgs === 'string') {
+          try {
+            const parsedArgs: unknown = JSON.parse(rawArgs)
+            if (parsedArgs && typeof parsedArgs === 'object') {
+              argsObj = parsedArgs as Record<string, unknown>
+            }
+          } catch {
+            /* 非 JSON 参数按原样展示 */
+          }
+        }
+        const skillName = asText(argsObj.name, 120) || asText(argsObj.skill, 120)
+        if (skillName) shown = skillName
+      }
       turns.push(turnWithTime('tool', `[tool ${name}] ${shown}`, time))
       continue
     }
@@ -4060,6 +4137,7 @@ function parseDshSession(data: DshSessionData): LocalTranscript | null {
     title:
       collapseWhitespace(titleOwnEvent) ||
       collapseWhitespace(firstOwnPrompt) ||
+      collapseWhitespace(titleLlmPrompt) ||
       collapseWhitespace(titleEvent) ||
       collapseWhitespace(firstPrompt),
     turns,
@@ -7904,4 +7982,5 @@ export const __test__ = {
   listTranscriptFiles,
   flattenBlocks,
   decompressZstdFrames,
+  parseDshSession,
 }

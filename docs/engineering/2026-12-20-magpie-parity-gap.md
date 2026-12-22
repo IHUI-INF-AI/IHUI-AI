@@ -1433,3 +1433,16 @@
   - 新增 `apps/api/tests/relay-magpie-alpha-search.test.ts` 6 条：查询/域名拼接、上游地址拼装、`search=yes` 原样转发与凭据头剥离、上游 502 回落带原因、`search=no` 不请求供应商、空查询 200 提示与非法请求 400/停用模型 403。
 - **验证读数**：隔离 Vitest **6/6 通过**；隔离 TypeScript 服务/供应商/测试 **0 新增诊断**，新增路由 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端转发与搜索入口，无 Web/RN 页面改动、无页面截图；`search=yes` 可在供应商管理保存接口与供应商视图/MCP 配置里读写，Web 面板单独开关控件未在本批扩展；路由组按成员逐级回退尚未展开（仅解析明确供应商或公开模型）；不调用任何付费搜索 API，本仓兜底复用既有零成本插件搜索与 ai-service 搜索链路。
+
+### 第 297 批（2026-12-23）：dsh 上游语义补齐（skill-invocation / title-llm-request / assistant 元数据）
+
+- **缺口与目标**：对照上游 `internal/sessions/dsh.go`，补齐 dsh 会话读取时丢失的技能调用、标题生成开题、助手消息模型/供应商/用量/重放 responseId 语义，同时不泄露 skill-invocation 携带的技能正文。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`SessionTurn` 增加可选 `model` / `provider` / `responseId` / `usage`（input/output/cacheRead/cacheWrite tokens），`finalizeTranscript` 保留这些字段；
+  - `user/message` 的 `source.kind="skill-invocation"` 不再静默丢弃：有技能名时生成 `[tool skill] <name>` 工具回合，忽略其正文；普通 `user` 消息判定保持不变；
+  - `session/title-llm-request` 属于本会话时取首条 `user` 消息作为标题兜底（位于标题事件/首个自有提问之后），旧会话仍按既有优先级；
+  - `assistant/message` 解析 `message.source`（model/provider/replayState.response.responseId）与 `usage` 四类 token 计数，挂到助手回合；
+  - `tool/call` 的 skill 工具从 JSON 字符串或对象参数中提取 `name`/`skill`，以 `[tool skill] <name>` 展示；`__test__` 导出 `parseDshSession` 供隔离测试。
+  - 新增 `apps/api/tests/relay-magpie-dsh-semantics.test.ts` 1 条：覆盖技能调用、技能正文不泄露、title-llm-request 开题、skill 工具参数解析与 assistant 元数据保留。
+- **验证读数**：隔离 Vitest `relay-magpie-sessions-mcp.test.ts` 34 条 + 本批 1 条共 **35/35 通过**；隔离 TypeScript 会话服务 **0 新增诊断**；Prettier 通过。
+- **边界说明**：只增强本机 dsh 会话解析与检索内容，无 Web/RN 页面改动、无页面截图；skill-invocation 正文仍不进入 transcript，只保留技能名；上游 `magpie-<sha>` 会话分组哈希与 fork SeedConvs 归组尚未在本批引入（当前数据模型无分组字段）。
