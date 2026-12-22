@@ -1457,3 +1457,16 @@
   - 新增 `apps/api/tests/relay-magpie-own-mcp.test.ts` 5 条：内置服务顺序/路径/真实工具名、无插件工具时不列出、启用插件工具时列出、插件目录异常时列出空工具、响应不泄露凭据字段。
 - **验证读数**：隔离 Vitest **5/5 通过**；隔离 TypeScript 服务/路由/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端发现接口，无 Web/RN 页面改动、无页面截图；本仓当前未实现 memory、mailbox、artifacts 三台 MCP 服务，因此清单不虚报它们；网关 Key 粒度的 MCP 服务白名单本仓尚无对应字段，本批只按网关 Key 鉴权列出全部在线自有服务。
+
+### 第 299 批（2026-12-23）：本机 Agent 信箱 MCP /mcp/magpie/mailbox
+
+- **缺口与目标**：上游 Magpie mailbox_mcp.go + internal/mailbox 提供本机不同 Coding Agent 之间的频道信箱（list_channels / post /
+  ead / wait），本仓此前没有对应实现；本批补齐存储、MCP 工具、回环门禁与鉴权，并接入第 298 批自有 MCP 清单。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-mailbox.ts`：每频道一个 JSON 文件、临时文件 + rename 原子落盘（0600），默认目录在 Library 配置同级的 `mailbox`，支持 `RELAY_MAGPIE_MAILBOX_DIR` 覆盖；频道名校验/小写化/去 #/Windows 设备保留名拒绝；单条文本 ≤16KB 且 UTF-8、角色名 ≤48 字且单行；频道上限 64、静默 14 天的旧频道让位；单频道保留最近 500 条且 ≤1MB；消息 id 为历史序号游标，读取返回 `next`/`more`/`dropped`/`restarted`，支持 since 游标分页与最近 N 条；`wait` 支持即时有消息立即返回、进程内发帖立即唤醒、跨进程 2 秒轮询、超时 1–300 秒并返回 `next`。
+  - 新增 `apps/api/src/services/relay-magpie-mailbox-mcp.ts`：四个工具同名与上游对齐，参数兼容数字或数字字符串；返回文本 + `structuredContent`；工具错误以 `isError` 返回；解析 `X-Magpie-Mcp-Client` 与 `X-Magpie-Cwd` 记录发送 Agent 与工作目录；服务卡片自描述。
+  - 新增 `apps/api/src/routes/magpie-mailbox-mcp.ts` 并在 `apps/api/src/routes/index.ts` 注册 `POST/GET /mcp/magpie/mailbox`：复用 `magpieLocalMcpGate`（仅回环、拒浏览器来源、防 Host 重绑定）、`requireApiKeyAuth`、`assertMagpieFullAccess`、权限入口 `mcp` 与 `recordCall` 记账，不另写协议分发或鉴权。
+  - `apps/api/src/services/relay-magpie-own-mcp.ts` 与测试同步把 `ihui-magpie-mailbox` 列入自有 MCP 清单（路径 `/mcp/magpie/mailbox`、四个工具）。
+  - 新增 `apps/api/tests/relay-magpie-mailbox-mcp.test.ts` 7 条：频道名校验、发帖/回复/列表/游标分页/重开、非法发帖与未知频道、wait 即时返回与超时、wait 进程内唤醒、四个 MCP 工具结构化输出与错误、服务卡片与请求头解析。
+- **验证读数**：隔离 Vitest 信箱 7 条 + 自有清单 5 条共 **12/12 通过**；隔离 TypeScript 信箱存储/MCP 服务/路由/自有清单/测试 **0 新增诊断**；Prettier 通过。
+- **边界说明**：纯后端 MCP，无 Web/RN 页面改动、无页面截图；跨进程并发写入未引入独立文件锁（单进程内串行化 + 原子 rename），上游的 SSE `notifications/progress` 心跳未在本仓现有单响应分发器实现；频道消息保存在本机磁盘，不写生产库、不外发网络。

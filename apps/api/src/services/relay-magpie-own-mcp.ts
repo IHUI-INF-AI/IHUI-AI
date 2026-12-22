@@ -17,6 +17,10 @@ import {
   MAGPIE_SETTINGS_ENDPOINT,
 } from './relay-magpie-settings-mcp.js'
 import type { PluginToolListResult } from './relay-plugin-tools-service.js'
+import {
+  buildMagpieMailboxMcpServerCard,
+  MAGPIE_MAILBOX_ENDPOINT,
+} from './relay-magpie-mailbox-mcp.js'
 
 export const MAGPIE_OWN_MCP_ENDPOINT = '/v1/magpie/mcp'
 
@@ -72,6 +76,7 @@ export async function listMagpieOwnMcpServers(
   }
   servers.push(toOwnServer(buildMagpieSessionsMcpServerCard(), MAGPIE_SESSIONS_ENDPOINT))
   servers.push(toOwnServer(buildMagpieSettingsMcpServerCard(), MAGPIE_SETTINGS_ENDPOINT))
+  servers.push(toOwnServer(buildMagpieMailboxMcpServerCard(), MAGPIE_MAILBOX_ENDPOINT))
 
   const loader =
     opts.loadPluginTools ??

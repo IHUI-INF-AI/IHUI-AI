@@ -14,6 +14,7 @@ describe('Magpie own MCP list', () => {
       'ihui-magpie-image',
       'ihui-magpie-sessions',
       'ihui-magpie-settings',
+      'ihui-magpie-mailbox',
     ])
     expect(servers[0]).toMatchObject({
       path: '/mcp/magpie/search',
@@ -30,6 +31,10 @@ describe('Magpie own MCP list', () => {
     expect(servers[2]!.tools).toEqual(['search_sessions', 'read_session'])
     expect(servers[3]!.path).toBe('/mcp/magpie/settings')
     expect(servers[3]!.tools.length).toBeGreaterThanOrEqual(5)
+    expect(servers[4]).toMatchObject({
+      path: '/mcp/magpie/mailbox',
+      tools: ['list_channels', 'post', 'read', 'wait'],
+    })
   })
 
   it('omits plugin tools server when no plugin tool is enabled', async () => {
