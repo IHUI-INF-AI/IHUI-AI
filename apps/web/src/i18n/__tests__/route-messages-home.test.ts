@@ -19,6 +19,7 @@ import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
 import webZhCN from '@ihui/i18n/messages/web/zh-CN.json'
 import { DUAL_SOURCE_KEYS, pickHomeMessages } from '../route-messages'
 import { mergeNamespace } from '../merge-namespace'
+import shellNs from '../shell-ns.json'
 
 const shared = sharedZhCN as unknown as AbstractIntlMessages
 // 服务端 full 的真实口径：shared 为底、web 深度覆盖（与服务端 mergeMessages 同义）
@@ -66,6 +67,17 @@ describe('首页首屏词库裁剪', () => {
     // web 侧 97 个子键的大命名空间绝不能随首屏下发。
     expect(homeAdmin?.aiModels).toBeUndefined()
     expect(Object.keys(homeAdmin ?? {}).sort()).toEqual(Object.keys(sharedAdmin ?? {}).sort())
+  })
+
+  it('壳级命名空间必须取 shared+web 深合并后的完整版本，首页不得退回 shared 旧版', () => {
+    const home = pickHomeMessages(full, shared)
+    for (const ns of shellNs as string[]) {
+      if (full[ns] === undefined) continue
+      expect(home[ns], `首页切片缺壳命名空间 ${ns}`).toEqual(full[ns])
+    }
+    expect(Object.keys((home.ai as Record<string, unknown>) ?? {}).length).toBeGreaterThan(
+      Object.keys((shared.ai as Record<string, unknown>) ?? {}).length,
+    )
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
