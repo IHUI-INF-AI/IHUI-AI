@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 683e0f1716824df828971aa3bf92c5f1f617ed9a
-// inputsSha256: 9ad6077997e145b95d0139053b214f8d13b5506047bd8e39a7f40ea495eeaa76
+// sourceCommit: 392067210236ea496dcce4cfdcf2f658b68f50b8
+// inputsSha256: 4e58a7d5628c63c0193a1685731b603a6f6e25cd29b23c9543b3292d93401a0a
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -108,7 +108,7 @@
 // input: apps/api/src/routes/admin/redemption-codes.ts b446e2d74de912aa71c5db1bd4386e4e57de939a22f02ed2de14ad35063fe899
 // input: apps/api/src/routes/admin/relay-account-pool-capability.ts 83614418e9170b6dca1200f38764b37b48107eedb11252e96e14683db55f0da3
 // input: apps/api/src/routes/admin/relay-account-pool.ts 26c2e3dbe8985229f31fd264bb41bc7a33b71b14ea74d689f225ae7314e2e857
-// input: apps/api/src/routes/admin/relay-agent-config.ts 35ae7de2848f0416f28f51e593b69545c0c3a30effaf47d3c4f5390e3b537c5c
+// input: apps/api/src/routes/admin/relay-agent-config.ts ea236a2d38e6903f748cdd1fdd88ddbc27261fc840264265e6fdcdd92e3b4900
 // input: apps/api/src/routes/admin/relay-alert-rules.ts 1331c0cf38fe1c64e8150cb46a8773ffaf976aacfd6ba4a79bbe2e09d5056a73
 // input: apps/api/src/routes/admin/relay-api-keys.ts 1b097fcd9fd24fcde93b17bb6dd0e3876c8823b447225c75b843c2afe2b70f90
 // input: apps/api/src/routes/admin/relay-auth-sessions.ts 4424bdcea06db66eaa20f0e08b7973238a310e6daa860d2612a695865bb484ad
@@ -367,7 +367,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 4c6b1a7aad8fc3807f4e6b32ff93128c970e6f1eccdd8d3838dd956d3d848222
-// input: apps/api/src/routes/index.ts 7963d45ed187563157f66efc9fc839fbce1855bae2d8ed775f518eeb4148f255
+// input: apps/api/src/routes/index.ts 472b1256ad0febbaa6a7dbb840ecdaab783d49357eaf0225b1241edae1a31118
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-ai-marking-pool.ts abe581a3e88bfce1a2360603597cc93dd1a4269dfdc7e0eae0b0a9036be80d77
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts c8126db9c19599e153b3ba532f902cdad5f920d09057946702da692cfe4dac8a
@@ -643,7 +643,7 @@
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
 // files: 631
 // endpoints: 6516
-// generatedAt: 2026-12-22T13:17:16.508Z
+// generatedAt: 2026-12-22T13:24:12.429Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -7162,5 +7162,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T13:17:16.508Z'
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T13:24:12.429Z'
 export const API_ENDPOINT_LINE_COUNT = 6516
