@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 92235ea15a637e21d4c74aaf3f4bd2a1e1a7a68e
-// inputsSha256: fe1efcc384ce3f1e31aedd6fb2f2a9d947c2c0bfe53c5ca2c01e2239329d14b1
+// sourceCommit: ba1024309c5ed8064267b55ee60846a4e1d83dfc
+// inputsSha256: 961fbf01125fab0693945cc762e0ede3da24bf90a104adbce1067628bc19fcdf
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -186,13 +186,13 @@
 // input: apps/api/src/routes/agents-kanban.ts a0c47969e8a6fb1ebaed6691716fc25e731c8d117f07d7bfba518fd9a4bc8f8a
 // input: apps/api/src/routes/agents.ts b3b5d89b737423140a9d341a2286fc20b84987fc7df93be0ce7f7b230f6ec566
 // input: apps/api/src/routes/ai-assist.ts 5963b01b17c2d81b3419ee38b664b443cfc28f121f66473030652f42b7b02048
-// input: apps/api/src/routes/ai-audio.ts fe07631c3a884bd70b904e0b18a202f5c2e45e2f40504513f941acbe29b09350
+// input: apps/api/src/routes/ai-audio.ts db84cf7889d434b41c2496c4438af713b5489ba486f870748318762d97112bf8
 // input: apps/api/src/routes/ai-callback.ts db74e737f0734cf793d6c2e21442414a423d0cdad1cb7598031384394f112fe5
 // input: apps/api/src/routes/ai-chat-stream.ts a7dc3e86b29acabb3244e7dedfacfd45703f4435097de7e97dbae2c42593a381
 // input: apps/api/src/routes/ai-education.ts 81933f8380640964029745e01c82aeb31b6da4e64c1045576f40af18d1ad7047
 // input: apps/api/src/routes/ai-extended.ts 11e736ff635e5ff2f3e78335ddd94cdc4c204171294571e5e1a6796870fc2631
 // input: apps/api/src/routes/ai-feed.ts c72b9cfe38d273e1f8c7b54e72b89178cab26e49ec653b7e414070042fe01c18
-// input: apps/api/src/routes/ai-frontend-routes.ts b74ab77fdc4197d865837ae04081140fc1c1b2fba56cb11a0b05e5f202458c71
+// input: apps/api/src/routes/ai-frontend-routes.ts fd401057086e6b96a159b30dfec812a3c8402afd96600afc0b581d5d657eeb12
 // input: apps/api/src/routes/ai-generation.ts fabeac4922500cd968c3417d5fddbd256ccd1da48bbc42efe25292b1578c4377
 // input: apps/api/src/routes/ai-grading.ts db0a959ce3c6479d5ffa82c18724c3c6fe1b556e91ffb3d2d7d09da5238d7f04
 // input: apps/api/src/routes/ai-image-edit.ts 7d5f66150c8b303cbbf368bf236699677b893d3e6b2cf411b72f42f91ec1541a
@@ -203,19 +203,19 @@
 // input: apps/api/src/routes/ai-tools-proxy.ts e43fcf0deed69a0ad41c47a5df10a39004b40733815cc2cf673086e50d761910
 // input: apps/api/src/routes/ai-tutor-routes.ts 4c19d1a11f4d90add51f667b74bca529788460bc069fc46a1665729d0062513a
 // input: apps/api/src/routes/ai-user-model-chat.ts 1e6b09bc3c7d9292d47bf2d49ef8c642e81f638ec75502990eb7b91a1ac4b86d
-// input: apps/api/src/routes/ai-vendors.ts 1e9b9091d39e40b5ca224f6403e99c702d47c8bd7282178a7a86fae5edaaaadb
-// input: apps/api/src/routes/ai-vendors/luyala.ts d44df02d4c80149ee66367734fac070542fdb869b1d9a653286e15901e1de68a
+// input: apps/api/src/routes/ai-vendors.ts 827fb74f1a781aabed9bbcdbd6c7fdaf796b614c008850d2bf1a43afcfe8dd73
+// input: apps/api/src/routes/ai-vendors/luyala.ts 9b348f24b632a1c789ea81384a2cb7a70833927202b10c1e417e086fdeee7c22
 // input: apps/api/src/routes/ai-vendors/proxy-anthropic.ts 3db08948d9ffa3937896f096c422d54de23f0bed0ac16495a3a875b493c2100f
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media.ts 5004796567fcbfce56dd38d1db4ec31d275cb22eaeaffa0cc16aba07d0668876
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media2.ts 198391e7f387ecd6075977dfed9e28933198f3ffb34fb07b1f2e795b43d3492a
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media3.ts a2edcb4778dada720cd8f66d9b87faa91d4f6059aa8bc4f9428504ac4d4dfc45
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media4.ts ae2eefa6f5c82df2204f91184d4303e7b2ca057d84c66b065c92a08c24a51a36
 // input: apps/api/src/routes/ai-vendors/proxy-extended-media5.ts e8cc457914b4a2671ad8cd4df9e920731ff97ea0facd45a2f2f796f0f44feddc
-// input: apps/api/src/routes/ai-vendors/proxy-extended.ts c5a9f2d3cbc4645611f53d9c41dd7499aa49ef59f8c585404aa902af318c92ee
+// input: apps/api/src/routes/ai-vendors/proxy-extended.ts eaf6d65b67d27eea9a771e60e2bfd9e616373ba77f48007300e5d5b1d5e552e0
 // input: apps/api/src/routes/ai-vendors/proxy-llm.ts bb90f1e4fc250de6b73d79d4ea1a656057319487cdacb73c261f27aa8927b9db
 // input: apps/api/src/routes/ai-vendors/proxy-media.ts 02d53b82c291e0003ded4e0b011cc29298817b5fb4606fec37ecdb0214b6ac4e
 // input: apps/api/src/routes/ai-vendors/proxy-openai-compat.ts dd84a04ca99a1d265dd686c1a5b7fdf2454e531ed253e2d1e5ffb829fbc86618
-// input: apps/api/src/routes/ai-vendors/proxy-tools.ts 53880f0bdd258585c32bba18f5d8cae8188def671e0fbc8c9f88a12cb54e108a
+// input: apps/api/src/routes/ai-vendors/proxy-tools.ts 50f060dff4301795540c8f052863b8a46708041021588d4829581a8cbb889dd5
 // input: apps/api/src/routes/ai-video-compose.ts c8d8e389c08795e0557f70be95159659274dcc620147e5b139a2f270438f5b13
 // input: apps/api/src/routes/ai-world.ts e8ebb8b6cdaa49d76de0d49237821411868a11da42ee764a1c122c032b1c84c4
 // input: apps/api/src/routes/algorithm-record.ts 62dc4bc568978063899b4b801b2a8c023330e7f0752df5e4630e9b63537f8e17
@@ -255,7 +255,7 @@
 // input: apps/api/src/routes/chat-drafts.ts 3de6701a2dc37f8393f0ca5f37df4a04664e7b5ef2b91b0e27c682c1bea2a563
 // input: apps/api/src/routes/chat-issue-binding.ts 811f3cb555cc810d6f47a816cb878edfb8520485412bb909b56d741e587444ab
 // input: apps/api/src/routes/chat-model-catalog.ts dc36457507dc6bd4f7213bf6c12bb4ab23369450bd7b6c8199b6423aa3164720
-// input: apps/api/src/routes/chat-models.ts 5c09969c7a15a6d72e094dc806081f98d6dd3d3ee632805955ae80be84a8505d
+// input: apps/api/src/routes/chat-models.ts 86b07ea80e53a73e8b7cf95f0ab01534db4d0217cfa418f68afc20180b65c741
 // input: apps/api/src/routes/chat-resume.ts e15e82b16b3d52f3661226eefa37c334f52d17b0f023c68f6a00586dcd71ce9d
 // input: apps/api/src/routes/chat-session-handoff.ts 3718155b8e76bccbaca1d28b622621007218d872cda27e592f2d007315b516c9
 // input: apps/api/src/routes/chat-skills.ts f6efa0a5d85fcd0004fa95de701378e62bacffde7fe2c9611da8219ff74d2521
@@ -385,7 +385,7 @@
 // input: apps/api/src/routes/legacy-batch.ts e47d8d41e88e05ff76dc02a1258839585b3312dbce39f162f94b6f59e9be1108
 // input: apps/api/src/routes/legacy-community.ts c7a2cbfd96bc2507050cbb233dae845c3cc1d90fe090a4fca5b831142f344519
 // input: apps/api/src/routes/legacy-exam.ts f80cc7a61bff3c3f904c32fded7b2e8a78f5d4589868fd4cb0de37e78ed4d984
-// input: apps/api/src/routes/legacy-langchain.ts 725008f85e2a84f8c2bc79dad217585b7640dcd3b5288e233bfa45a1bf8a1e47
+// input: apps/api/src/routes/legacy-langchain.ts 41a70fe8e276a264a71ce0c123a5f9f470c8ee1d3c27aaada497a815111a8dc3
 // input: apps/api/src/routes/legacy-learn.ts 4de443e5cc1fd5f646d5afbadf3d4c46362860c169f45a99d25bc8243d421aca
 // input: apps/api/src/routes/legacy-live.ts ae560604ee8f02dd3cbb98b45f0d8db08796b8b7f57f0e17f0c8c6f12a21f7e6
 // input: apps/api/src/routes/legacy-oss.ts 69435419523e781b39a37b31c286b670d6d548ac34ac2d5e24199bb11205a808
@@ -512,7 +512,7 @@
 // input: apps/api/src/routes/remote-console.ts 7756ff732cc62a277959c3fe35cfbb55a89a706a15566082091d3a824cd76d31
 // input: apps/api/src/routes/remote-device.ts 61f25f6576f5627d53b4f8032332b05d54fad8a45f9ef39edb14faeabb2c48d9
 // input: apps/api/src/routes/remote-devices.ts 05bd1f735474bbcab985dea2e1483400ea301a45be7d0ba9adf6451d86b8b502
-// input: apps/api/src/routes/remote-extended.ts 81d5120246ec4db0d99808ffed73752e301185f3ef68b547fe1297e7bf980470
+// input: apps/api/src/routes/remote-extended.ts faa02e83eed07fda6cfcbe1b18292a695e3d7b61d020284ca872b9e139ec7f5a
 // input: apps/api/src/routes/repo-wiki.ts 8dcc1c0c3c61563c741f4a79136a24387f0972a1757ab00bf6b4f09e9ccfba80
 // input: apps/api/src/routes/report.ts 5965da80e8d37c68bc297d7edc1d73613b3c2c2e2ed78a170dc76da9c4a786c2
 // input: apps/api/src/routes/resource-context.ts 9b9f28bf8b62d807cef43784bacd937befcf7190caaae1540b2b6b22403bd109
@@ -590,7 +590,7 @@
 // input: apps/api/src/routes/user/misc-routes.ts 365ed6c7dac4ff5871a2e761ae7d79c24797c6a53dd8cdecc3820de0c4330535
 // input: apps/api/src/routes/user/openclaw-routes.ts d9bf6d6e1883ddbaa257a5cb5384580013f8b7a375a3833a954dd27bc41290e9
 // input: apps/api/src/routes/user/payment-routes.ts c879be76699203200bd837940e02778bf6b65c7d03b03027bd9099bbdba05523
-// input: apps/api/src/routes/user/proxy-routes.ts 24baa5beb7c6349adf0f7afbc665dc4230573d575029350cafe265f3cb51e8aa
+// input: apps/api/src/routes/user/proxy-routes.ts 57a3b82c2cc8c57d913a00a5d3160a5b4869a6c504104d349a9a761c5a2b5b57
 // input: apps/api/src/routes/user/resources-routes.ts d7b2bcde5286c3e0e6875b91e70a4b0627afd3e62a0bdc1b5ec3601636797805
 // input: apps/api/src/routes/user/security-config-routes.ts af62fc1454b9abcc304ab24d0b2fdf67604d9f89b026f3b9d3663ddf4fcd4686
 // input: apps/api/src/routes/user/settings-routes.ts 372595d1ab3adbd5bdec84ad30a57060ba22cd9e8232339519f6779a773e22e0
@@ -599,7 +599,7 @@
 // input: apps/api/src/routes/user/withdrawal-routes.ts 414d3db919873c478e058a0adaec476dae7bd7256abb19cbdf9c61d4ffb7eb23
 // input: apps/api/src/routes/usercenter.ts a5673ed25122c42466959221d59fa1ff74411ebcc25c9a2684168b141e88943b
 // input: apps/api/src/routes/users.ts 72ee21096a75df1a21c6def050f0742e06c2a7c3ebcef2177b574ea74c70336c
-// input: apps/api/src/routes/v1-ai-core.ts fd0e888133a3aaebceacf5b1a5a5d98d50ff0ef141b767acc265592bcdb31ec7
+// input: apps/api/src/routes/v1-ai-core.ts eff55eb7fac31e9e8036585470af83fe45b15ecd87b8dd57a77e69aaff17a4c2
 // input: apps/api/src/routes/v1-apply-diff.ts 5ed140ae07c604412ae4357a36d1da75c0924a54fa582416db71e66a777e6589
 // input: apps/api/src/routes/v1-assistants.ts 7d052050e1a02cb17a1b9544d2484cf22be7abb8af352897f983be36e1046629
 // input: apps/api/src/routes/v1-batches.ts ec4227ae914e5d71814d122f27eedac1c724bff42f22e3e73838f064d2064006
@@ -611,14 +611,14 @@
 // input: apps/api/src/routes/v1-magpie-native.ts 239fbb423e1d948062a136e659635db371f0a622c80479494ec4f5d5a5d2261b
 // input: apps/api/src/routes/v1-magpie-remote.ts 754a0204b94896a8f8bb988af829de2179643c86dc9739827ebcc6996aeafdea
 // input: apps/api/src/routes/v1-mcp-gateway.ts 50064d6f334c35c0fb881c867e197dfdeafb01ef973f8e506a58c7ea78934885
-// input: apps/api/src/routes/v1-messages.ts ad6e6a94918ba1ed04a956703952053bd006d230d50f183b1f265c55a01bd7cd
-// input: apps/api/src/routes/v1-midjourney.ts 296fac299e0afa9f4f70369eff8270a62ffbd056e93d9403efc77e78f585d4ef
-// input: apps/api/src/routes/v1-multimodal.ts 90711a1fc99427373f7385b21a18a5973a591904dc626072aaf61b974cb254ed
-// input: apps/api/src/routes/v1-protocol-completeness.ts ab481fcaf7b6923e47840f766dc56e3b73caf9bfb5a95fefcaf5e079fb87d78a
-// input: apps/api/src/routes/v1-public.ts fe1dbda3148e33f1c22580452dcbeda6c4519e40b7561adfbd309cf299046783
-// input: apps/api/src/routes/v1-realtime.ts d9e2c1449c03726f687747fcd351d8b7a22168dacd210d86c5e42b2d014c7eb8
-// input: apps/api/src/routes/v1-rerank-moderations.ts d700d17aeb1eac53c6d3b5c970b1a4090bd0321316d0e01da9d9304da56e0a47
-// input: apps/api/src/routes/v1-responses.ts dac5b807c2cb7804746112a49d7cf3456bba77f3d9833c2a8d9b2c0979dae3fc
+// input: apps/api/src/routes/v1-messages.ts 3a9df09df326e7f053692fd28e7de56bdea947409bf97019ec9cce8d174543db
+// input: apps/api/src/routes/v1-midjourney.ts 10006c1f1f2fe4a75c67301a434a92c60fcf7d22c0e639afc1343db8d2dd5883
+// input: apps/api/src/routes/v1-multimodal.ts 719862300781c999f632fcaac2adbec7fa6ba816430238bb6ed88b5cab320cfc
+// input: apps/api/src/routes/v1-protocol-completeness.ts 2f3d97ff01aaffe2117a58ec2d5afeacbe950b5b5c422f2f10c6ab96eb243688
+// input: apps/api/src/routes/v1-public.ts 367f8c321ce92782555b92e6d7ffa2242e4d4cfbcef37a0e71ebf09f819ea75f
+// input: apps/api/src/routes/v1-realtime.ts a8e3fdf4bdc2d89981d4aa0673ffe072c39400a9845d1409ee72e5f4260e7a8a
+// input: apps/api/src/routes/v1-rerank-moderations.ts c13d4e3ef360037ad1263633aab29885cb4bea83aaa6b8d4a7c6855761a51c88
+// input: apps/api/src/routes/v1-responses.ts e37622a18c8079b51365460065a5fb548acea3d04351f80a0c6cda980a39d22f
 // input: apps/api/src/routes/v1-systemone.ts 1d2084efdb196e63eb7bae0d5b6807f2e8744874ae4204b81fb38ab177dd681d
 // input: apps/api/src/routes/vip.ts b26eee9c050a8ff39d31c0dde1a4d9e2b754b0d27b718cb4e06266c06c4f2f36
 // input: apps/api/src/routes/visit-tracking.ts 1f117c7b0fa7a41d1e211f27e6aab70e7bf6cd866aa92b0c0e4755cad7c2963b
@@ -644,8 +644,8 @@
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts c8328756155bb7dd99b60d9325257f97666a31d2e3e4307f344b544f4e6acf63
 // files: 633
-// endpoints: 6516
-// generatedAt: 2026-12-22T14:10:09.823Z
+// endpoints: 6515
+// generatedAt: 2026-12-22T14:43:40.274Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -3889,7 +3889,6 @@ GET	/api/cli/announcements/latest	cli	apps/api/src/routes/announcements.ts	exact
 GET	/api/cli/announcements/version	cli	apps/api/src/routes/announcements.ts	exact
 POST	/api/cli/audit/tool-approvals	cli	apps/api/src/routes/cli-tool-approval-audit.ts	exact
 POST	/api/cli/audit/tool-invokes	cli	apps/api/src/routes/cli-tool-invoke-audit.ts	exact
-GET	/v1/codex/models	codex	apps/api/src/routes/v1-public.ts	exact
 POST	/api/collect	collect	apps/api/src/routes/agents.ts	exact
 POST	/api/command-acks	command-acks	apps/api/src/routes/command-acks.ts	exact
 GET	/api/command-acks/alive/:parentSessionId/:sourceCommandId	command-acks	apps/api/src/routes/command-acks.ts	exact
@@ -7164,5 +7163,5 @@ GET	/api/zhihui-value/usage/daily	zhihui-value	apps/api/src/routes/credits-usage
 POST	/api/zhihui-value/withdraw	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 GET	/api/zhihui-value/withdraw/records	zhihui-value	apps/api/src/routes/zhihui-value.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T14:10:09.823Z'
-export const API_ENDPOINT_LINE_COUNT = 6516
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-22T14:43:40.274Z'
+export const API_ENDPOINT_LINE_COUNT = 6515
