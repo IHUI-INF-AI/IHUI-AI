@@ -66,9 +66,17 @@ import { RiskBadge, type RiskLevel } from '@/components/publish/RiskBadge'
 import { CookieHealthIndicator } from '@/components/publish/CookieHealthIndicator'
 import { CookieAutoRefreshChip } from '@/components/publish/CookieAutoRefreshChip'
 // 2026-10-26:账号保活中心(三条保活线的统一健康度面板,替代"只有 Cookie 一行小字")
-import { KeepaliveCenterPanel } from '@/components/publish/KeepaliveCenterPanel'
-import { AccountGroupManager } from '@/components/publish/AccountGroupManager'
 import { PageShell } from '@/components/common'
+
+/** 账号保活中心与分组管理按需分包,账号列表首屏不再打包两块重面板。 */
+const KeepaliveCenterPanel = dynamic(
+  () => import('@/components/publish/KeepaliveCenterPanel').then((m) => m.KeepaliveCenterPanel),
+  { loading: () => null },
+)
+const AccountGroupManager = dynamic(
+  () => import('@/components/publish/AccountGroupManager').then((m) => m.AccountGroupManager),
+  { loading: () => null },
+)
 
 /** 扫码登录/批量扫码/批量导入弹窗仅在打开时渲染:按需分包,账号列表首屏不再下载三套重弹窗。 */
 const ScanLoginDialog = dynamic(() => import('./ScanLoginDialog').then((m) => m.ScanLoginDialog), {
