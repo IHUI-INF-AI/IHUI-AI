@@ -13,6 +13,23 @@ const SHARED = fileURLToPath(
   new URL('../../../packages/shared/src/constants/store-platforms.ts', import.meta.url),
 )
 const RUST = fileURLToPath(new URL('../src-tauri/src/store_browser.rs', import.meta.url))
+const STORE_UI_FILES = [
+  fileURLToPath(
+    new URL('../../web/app/(main)/admin/relay/account-pool/store-accounts-tab.tsx', import.meta.url),
+  ),
+  fileURLToPath(
+    new URL(
+      '../../web/app/(main)/admin/relay/account-pool/components/store-account-dialogs.tsx',
+      import.meta.url,
+    ),
+  ),
+  fileURLToPath(
+    new URL('../../web/app/(main)/admin/relay/account-pool/page.tsx', import.meta.url),
+  ),
+]
+const PUBLISH_COOKIE_RULES = fileURLToPath(
+  new URL('../../ai-service/app/services/publish/platform_cookie_domains.py', import.meta.url),
+)
 
 function readSharedPlatforms() {
   const source = readFileSync(SHARED, 'utf8')
@@ -93,5 +110,38 @@ test('桌面端开机保活标签与共享表逐项一致', () => {
     platforms.map((p) => p.code).sort(),
     '每个程序发布平台都必须纳入桌面端自动打开与保活',
   )
+})
+
+test('程序发布分类必须与内容发布平台分名，禁止再用含混的「发布平台」', () => {
+  const shared = readFileSync(SHARED, 'utf8')
+  const label = shared.match(/export const STORE_CATEGORY_LABEL\s*=\s*'([^']+)'/)?.[1]
+  assert.equal(label, '程序发布', '号池程序发布分类名必须固定为「程序发布」')
+  assert.doesNotMatch(label, /发布平台|媒体/, '分类名不得与内容/媒体发布平台混淆')
+
+  for (const file of [...STORE_UI_FILES, RUST]) {
+    const source = readFileSync(file, 'utf8')
+    const ambiguous = source.match(/(?<!程序)(?<!内容)发布平台/g)
+    assert.equal(
+      ambiguous,
+      null,
+      `${file} 出现含混的「发布平台」,应写成「程序发布平台」或「内容发布平台」`,
+    )
+  }
+})
+
+test('程序发布平台码不得与内容发布平台账号码重叠', () => {
+  const storeCodes = new Set(readSharedPlatforms().map((p) => p.code))
+  const publishSource = readFileSync(PUBLISH_COOKIE_RULES, 'utf8')
+  const publishCodes = [
+    ...publishSource.matchAll(/^\s{4}"([a-z0-9_-]+)":\s*_rule\(/gm),
+  ].map((m) => m[1])
+  assert.ok(publishCodes.length > 0, '必须能读到内容发布平台的账号码')
+  for (const code of storeCodes) {
+    assert.equal(
+      publishCodes.includes(code),
+      false,
+      `程序发布平台码 ${code} 与内容发布平台账号码撞名，必须分池命名`,
+    )
+  }
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
