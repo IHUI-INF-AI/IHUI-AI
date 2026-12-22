@@ -2,34 +2,36 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, t } from '@/i18n'
-import { View, Text, Image } from '@tarojs/components'
-import type { CSSProperties, ReactNode } from 'react'
-import LineIcon from '@/components/LineIcon'
-import Taro from '@tarojs/taro'
-import type { AppIcon } from '@ihui/types'
-import { FONT_WEIGHTS, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import { dockSurface } from '@/constants/bar-surface'
-import { useAppTheme } from '@/lib/theme'
-import {
-  NAVBAR_ACTION_GLYPH_PX,
-  NAVBAR_ACTION_LABEL_FONT_PX,
-  NAVBAR_ACTION_LABEL_MAX_WIDTH_PX,
-  NAVBAR_CENTER_MIN_WIDTH_PX,
-  NAVBAR_ROW_HEIGHT_PX,
-  NAVBAR_ROW_HEIGHT_SUBTITLE_PX,
-  NAVBAR_SIDE_PADDING_PX,
-  NAVBAR_SUBTITLE_FONT_PX,
-  NAVBAR_SUBTITLE_MARGIN_TOP_PX,
-  NAVBAR_TITLE_FONT_PX,
-  NAVBAR_TITLE_MAX_WIDTH_PX,
-  navbarActionBoxStyle,
-} from '@ihui/shared/ui/navbar-spec'
-import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui'
-import { rpx, px, toUnit } from '@/utils/rpx'
-import BackChevron from '@/components/BackChevron'
-import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics'
+import { useTt, t } from '@/i18n';
+
+import { View, Text, Image } from '@tarojs/components';
+
+import type { CSSProperties, ReactNode } from 'react';
+
+import LineIcon from '@/components/LineIcon';
+
+import Taro from '@tarojs/taro';
+
+import type { AppIcon } from '@ihui/types';
+
+import { FONT_WEIGHTS, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens';
+
+import { dockSurface } from '@/constants/bar-surface';
+
+import { useAppTheme } from '@/lib/theme';
+
+import { NAVBAR_ACTION_GLYPH_PX, NAVBAR_ACTION_LABEL_FONT_PX, NAVBAR_ACTION_LABEL_MAX_WIDTH_PX, NAVBAR_CENTER_MIN_WIDTH_PX, NAVBAR_ROW_HEIGHT_PX, NAVBAR_ROW_HEIGHT_SUBTITLE_PX, NAVBAR_SIDE_PADDING_PX, NAVBAR_SUBTITLE_FONT_PX, NAVBAR_SUBTITLE_MARGIN_TOP_PX, NAVBAR_TITLE_FONT_PX, NAVBAR_TITLE_MAX_WIDTH_PX, navbarActionBoxStyle } from '@ihui/shared/ui/navbar-spec';
+
+import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec';
+
+import { NavBarCore, type NavBarCoreBoxProps, type NavBarCoreTextProps } from '@ihui/shared/ui';
+
+import { px, toUnit } from '@/utils/rpx';
+
+import BackChevron from '@/components/BackChevron';
+
+import { TAB_BAR_MARGIN_H } from '@/constants/tab-bar-metrics';
+
 
 /// 档位数字与盒子结构在 @ihui/shared/ui/navbar-spec(与 RN 端同表);本文件只做 rpx 换算 + 挂 Taro 原语。
 

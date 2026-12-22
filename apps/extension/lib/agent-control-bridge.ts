@@ -18,29 +18,24 @@
  * 改用 agent-control.ts 抽取的 executeAgentActionRequest(与 background.ts 共用同一实现)。
  * 2026-07-22 P1 fix:BRIDGE_BASE_URL 改为从 ./config 派生,不再硬编码 127.0.0.1:8802。
  */
-import type {
-  AgentActionAssignment,
-  AgentActionRequest,
-  AgentActionResponse,
-  AgentControlCapability,
-  BrowserControlActionType,
-  BrowserPageControlActionType,
-  ExtUiActionType,
-} from '@ihui/types'
-import {
-  createAssignmentTokenLedger,
-  isAgentActionAssignedToInstance,
-  unassignedAgentActionLogMessage,
-  withRespondedIdentity,
-  type AgentActionSelfIdentity,
-} from '@ihui/shared/utils/agent-action-addressing'
-import { extractAgentEnvelope } from '@ihui/shared/utils/agent-action-envelope'
-import { PAGE_ACTIONS } from '@ihui/dom-actions'
-import { getToken } from './token'
-import { getBridgeBaseUrl } from './config'
-import { isTrustedExtensionPageSender, type RuntimeSenderLike } from './message-trust'
-import { dispatchAgentActionRequest } from './ext-ui-forwarder'
-import { EXT_UI_CONTROL_TOOLS } from './ui-control-tools'
+import type { AgentActionAssignment, AgentActionResponse, AgentControlCapability, BrowserControlActionType, BrowserPageControlActionType, ExtUiActionType } from '@ihui/types';
+
+import { createAssignmentTokenLedger, isAgentActionAssignedToInstance, unassignedAgentActionLogMessage, withRespondedIdentity, type AgentActionSelfIdentity } from '@ihui/shared/utils/agent-action-addressing';
+
+import { extractAgentEnvelope } from '@ihui/shared/utils/agent-action-envelope';
+
+import { PAGE_ACTIONS } from '@ihui/dom-actions';
+
+import { getToken } from './token';
+
+import { getBridgeBaseUrl } from './config';
+
+import { isTrustedExtensionPageSender, type RuntimeSenderLike } from './message-trust';
+
+import { dispatchAgentActionRequest } from './ext-ui-forwarder';
+
+import { EXT_UI_CONTROL_TOOLS } from './ui-control-tools';
+
 
 // ===== Constants =====
 

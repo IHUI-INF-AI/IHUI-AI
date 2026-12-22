@@ -68,7 +68,7 @@ export interface AgentRuntimePermissionEvent {
 }
 
 /** AgentRuntimePanel 文案字典(端侧解析后传入,共享层不 import 任何端 i18n) */
-export interface AgentRuntimePanelLabels {
+interface AgentRuntimePanelLabels {
   title: string
   clear: string
   plan: string

@@ -25,8 +25,10 @@
  *
  * 纪律:本文件只做协议翻译,不做计费/鉴权决策;票从号池来,由调用方解密后传入。
  */
-import { asString } from '@ihui/shared/utils/trim-string'
-import { ProxyAgent, fetch as undiciFetch } from 'undici'
+import { asString } from '@ihui/shared/utils/trim-string';
+
+import { ProxyAgent, fetch as undiciFetch } from 'undici';
+
 
 // =============================================================================
 // 端点与常量(改端点只改这里)
@@ -44,8 +46,8 @@ const MCODE_MATRIX_PREFIX = '/matrix/api/v1'
 export const MCODE_IMAGE_MODEL = 'MiniMax-H3-Image'
 /** 视频模型:仅 H2.3 走账户积分;H3/H3-Max 需 M Plan 周额度 */
 export const MCODE_VIDEO_MODEL_LEGACY = 'MiniMax-Hailuo-2.3'
-export const MCODE_VIDEO_MODEL_H3 = 'MiniMax-H3'
-export const MCODE_VIDEO_MODEL_H3_MAX = 'MiniMax-H3-Max'
+
+
 
 /** 生图 aspect_ratio 合法值(common_config 实读) */
 

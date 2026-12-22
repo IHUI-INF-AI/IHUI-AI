@@ -2,30 +2,36 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useCallback,
-  type ReactNode,
-} from 'react'
-import { mergeMessages, translate } from '@ihui/i18n/loader'
-import type { Locale, Messages } from '@ihui/i18n/types'
-import { DEFAULT_LOCALE, isLocale, SUPPORTED_LOCALES } from '@ihui/types'
+import { createContext, useContext, useEffect, useMemo, useState, useCallback, type ReactNode } from 'react';
+
+import { mergeMessages, translate } from '@ihui/i18n/loader';
+
+import type { Locale, Messages } from '@ihui/i18n/types';
+
+import { DEFAULT_LOCALE, isLocale } from '@ihui/types';
+
 // 2026-07-25 i18n 单一来源:翻译文件迁移到 @ihui/i18n/messages/extension/
 // 2026-07-26 改用 @ihui/i18n/loader 的 mergeMessages + translate,加载 shared + extension 合并集
-import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
-import sharedEn from '@ihui/i18n/messages/shared/en.json'
-import sharedJa from '@ihui/i18n/messages/shared/ja.json'
-import sharedKo from '@ihui/i18n/messages/shared/ko.json'
-import sharedZhTW from '@ihui/i18n/messages/shared/zh-TW.json'
-import extZhCN from '@ihui/i18n/messages/extension/zh-CN.json'
-import extEn from '@ihui/i18n/messages/extension/en.json'
-import extJa from '@ihui/i18n/messages/extension/ja.json'
-import extKo from '@ihui/i18n/messages/extension/ko.json'
-import extZhTW from '@ihui/i18n/messages/extension/zh-TW.json'
+import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json';
+
+import sharedEn from '@ihui/i18n/messages/shared/en.json';
+
+import sharedJa from '@ihui/i18n/messages/shared/ja.json';
+
+import sharedKo from '@ihui/i18n/messages/shared/ko.json';
+
+import sharedZhTW from '@ihui/i18n/messages/shared/zh-TW.json';
+
+import extZhCN from '@ihui/i18n/messages/extension/zh-CN.json';
+
+import extEn from '@ihui/i18n/messages/extension/en.json';
+
+import extJa from '@ihui/i18n/messages/extension/ja.json';
+
+import extKo from '@ihui/i18n/messages/extension/ko.json';
+
+import extZhTW from '@ihui/i18n/messages/extension/zh-TW.json';
+
 
 export type { Locale }
 

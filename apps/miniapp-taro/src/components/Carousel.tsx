@@ -2,19 +2,24 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt } from '@/i18n'
-import { View, ScrollView, Image, Text } from '@tarojs/components'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { cn, rnRadiusFor, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import {
-  carouselDefaultHeightPx,
-  carouselIndicatorWrapStyle,
-  carouselDotStyle,
-} from '@ihui/shared/ui/carousel-spec'
-import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec'
-import { useAutoPlay } from '@ihui/shared'
-import type { CarouselItem } from '@ihui/types'
-import { rpx, toUnit } from '@/utils/rpx'
+import { useTt } from '@/i18n';
+
+import { View, ScrollView, Image, Text } from '@tarojs/components';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { cn, rnRadiusFor } from '@ihui/design-tokens';
+
+import { carouselDefaultHeightPx, carouselIndicatorWrapStyle, carouselDotStyle } from '@ihui/shared/ui/carousel-spec';
+
+import { COMMUNITY_BANNER_FALLBACK_TONES } from '@ihui/shared/ui/community-banner-spec';
+
+import { useAutoPlay } from '@ihui/shared';
+
+import type { CarouselItem } from '@ihui/types';
+
+import { rpx, toUnit } from '@/utils/rpx';
+
 
 /// 指示点几何/默认高度不在本文件取数 —— 唯一源是 @ihui/shared/ui/carousel-spec(与 RN 端同档);
 /// 本文件只做 rpx 换算 + 挂 Taro 原语。数字类名(bottom-2/gap-1_5/h-1_5/w-1_5/w-4;小数档写成 CSS 侧的 _d 形态是刻意的 —— 注释里的类名同样进 @source 候选集,会生成永远挂不上的死规则并顶红守门 C8 fractional,勿改回)已撤,

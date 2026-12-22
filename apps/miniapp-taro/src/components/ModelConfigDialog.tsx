@@ -2,51 +2,35 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt, t } from '@/i18n'
-import { useEffect, useState } from 'react'
-import { useUiField } from '@/lib/ui-field-registry'
-import { View, Text, Input, Textarea } from '@tarojs/components'
-import Taro from '@tarojs/taro'
-import type { ModelConfigType } from '@ihui/types'
-import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
-import { isBoolean as isBool } from '@ihui/shared/utils/is-boolean'
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import {
-  SAMPLING_DIALOG_COPY,
-  SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-  samplingFieldsFor,
-  type SamplingNumberField,
-} from '@ihui/shared/ui/sampling-params-spec'
-import {
-  MODEL_CONFIG_BLOCK_GLYPH_PX,
-  MODEL_CONFIG_CHIP_GAP_PX,
-  MODEL_CONFIG_CHIP_PAD_X_PX,
-  MODEL_CONFIG_CHIP_PAD_Y_PX,
-  MODEL_CONFIG_INLINE_GLYPH_PX,
-  MODEL_CONFIG_INPUT_PAD_X_PX,
-  MODEL_CONFIG_LABEL_GAP_PX,
-  MODEL_CONFIG_MENU_PAD_PX,
-  MODEL_CONFIG_MENU_ROW_PAD_Y_PX,
-  MODEL_CONFIG_SWITCH_THUMB_PX,
-  MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX,
-  MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
-  MODEL_CONFIG_UPLOAD_TILE_PX,
-  modelConfigAudioMenuIconStyle,
-  modelConfigChipInnerStyle,
-  modelConfigChipRowGapStyle,
-  modelConfigDeleteBadgeStyle,
-  modelConfigInputBoxStyle,
-  modelConfigLabelGapStyle,
-  modelConfigMenuCardStyle,
-  modelConfigMenuRowStyle,
-  modelConfigSquareStyle,
-  modelConfigSwitchTrackStyle,
-  modelConfigSysPromptBoxStyle,
-} from '@ihui/shared/ui/model-config-dialog-spec'
-import { rpx, toUnit } from '@/utils/rpx'
-import { Selecter } from './adapters/Selecter.taro'
+import { useTt, t } from '@/i18n';
+
+import { useEffect, useState } from 'react';
+
+import { useUiField } from '@/lib/ui-field-registry';
+
+import { View, Text, Input, Textarea } from '@tarojs/components';
+
+import Taro from '@tarojs/taro';
+
+import type { ModelConfigType } from '@ihui/types';
+
+import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared';
+
+import { isBoolean as isBool } from '@ihui/shared/utils/is-boolean';
+
+import { TARO_RPX_PER_PX } from '@ihui/design-tokens';
+
+import { SAMPLING_DIALOG_COPY, SAMPLING_NUMBER_INPUT_HEIGHT_PX, samplingFieldsFor, type SamplingNumberField } from '@ihui/shared/ui/sampling-params-spec';
+
+import { MODEL_CONFIG_BLOCK_GLYPH_PX, MODEL_CONFIG_CHIP_GAP_PX, MODEL_CONFIG_CHIP_PAD_X_PX, MODEL_CONFIG_CHIP_PAD_Y_PX, MODEL_CONFIG_INLINE_GLYPH_PX, MODEL_CONFIG_INPUT_PAD_X_PX, MODEL_CONFIG_LABEL_GAP_PX, MODEL_CONFIG_MENU_PAD_PX, MODEL_CONFIG_MENU_ROW_PAD_Y_PX, MODEL_CONFIG_SWITCH_THUMB_PX, MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX, MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX, MODEL_CONFIG_UPLOAD_TILE_PX, modelConfigAudioMenuIconStyle, modelConfigChipInnerStyle, modelConfigChipRowGapStyle, modelConfigDeleteBadgeStyle, modelConfigInputBoxStyle, modelConfigLabelGapStyle, modelConfigMenuCardStyle, modelConfigMenuRowStyle, modelConfigSquareStyle, modelConfigSwitchTrackStyle, modelConfigSysPromptBoxStyle } from '@ihui/shared/ui/model-config-dialog-spec';
+
+import { toUnit } from '@/utils/rpx';
+
+import { Selecter } from './adapters/Selecter.taro';
+
 import './ModelConfigDialog.css'
-import LineIcon from '@/components/LineIcon'
+import LineIcon from '@/components/LineIcon';
+
 
 /// 本组件所有会显形的几何数字(删除角标 / 音色菜单图标块 / 上传图块 / 自绘开关轨道
 /// 与拇指及其行程 / 参数输入行高与横向内衬 / 选项胶囊内衬与间距 / 字段标签间距 /

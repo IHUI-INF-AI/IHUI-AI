@@ -19,7 +19,11 @@ import { formatDateByTemplateRaw } from '@ihui/shared/utils/date-utils'
 import { formatPriceCny } from '@ihui/shared/utils/format'
 import { badgeTextStyle, badgeBox, Button, cardSurface, Tappable } from '@ihui/ui-native'
 
+import type { TFunction } from '../../types'
+
 export interface VipCardProps {
+  /** 翻译函数(跨端由调用方注入) */
+  t: TFunction
   /** VIP 等级 1-9 */
   level: number
   /** 到期时间(ISO 字符串) */
@@ -47,6 +51,7 @@ export interface VipCardProps {
  * 样式遵循 packages/app 现有模式(StyleSheet + getTokens),暗色模式经 colorScheme 切换。
  */
 export function VipCard({
+  t,
   level,
   expireDate,
   benefits,
@@ -69,7 +74,9 @@ export function VipCard({
 
   const purchaseInner = (
     <Text style={styles.purchaseBtnText}>
-      {showPurchase ? `${formatPriceCny(price as number)} 购买` : '购买'}
+      {showPurchase
+        ? t('card.vipPurchaseWithPrice', { price: formatPriceCny(price as number) })
+        : t('card.vipPurchase')}
     </Text>
   )
 
@@ -80,12 +87,14 @@ export function VipCard({
           <View style={styles.vipBadge}>
             <Text style={styles.vipBadgeText}>{`VIP${safeLevel}`}</Text>
           </View>
-          <Text style={styles.title}>{levelName ?? '会员尊享'}</Text>
+          <Text style={styles.title}>{levelName ?? t('card.vipDefaultTitle')}</Text>
         </View>
         <View style={styles.expireWrap}>
-          {showDays ? <Text style={styles.daysText}>{`剩 ${daysRemaining} 天`}</Text> : null}
+          {showDays ? (
+            <Text style={styles.daysText}>{t('card.vipDaysRemaining', { days: daysRemaining ?? 0 })}</Text>
+          ) : null}
           <Text style={styles.expireText}>
-            到期 {formatDateByTemplateRaw(expireDate, 'YYYY-MM-DD')}
+            {t('card.vipExpireAt', { date: formatDateByTemplateRaw(expireDate, 'YYYY-MM-DD') })}
           </Text>
         </View>
       </View>

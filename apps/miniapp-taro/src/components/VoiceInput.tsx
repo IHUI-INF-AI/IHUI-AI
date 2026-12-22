@@ -2,17 +2,21 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useTt } from '@/i18n'
-import { View, Text } from '@tarojs/components'
-import { useState, useRef, useEffect, useCallback } from 'react'
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import {
-  VOICE_INPUT_BTN_MIN_HEIGHT_PX,
-  VOICE_INPUT_RECORD_ROW_GAP_PX,
-} from '@ihui/shared/ui/voice-input-spec'
-import streamingRecognizer from '@/utils/streaming-recognizer'
-import type { VoiceInputMinimalProps } from '@ihui/types'
-import { rpx, toUnit } from '@/utils/rpx'
+import { useTt } from '@/i18n';
+
+import { View, Text } from '@tarojs/components';
+
+import { useState, useRef, useEffect, useCallback } from 'react';
+
+
+import { VOICE_INPUT_BTN_MIN_HEIGHT_PX, VOICE_INPUT_RECORD_ROW_GAP_PX } from '@ihui/shared/ui/voice-input-spec';
+
+import streamingRecognizer from '@/utils/streaming-recognizer';
+
+import type { VoiceInputMinimalProps } from '@ihui/types';
+
+import { toUnit } from '@/utils/rpx';
+
 
 /**
  * 逻辑 px → 本端 rpx。

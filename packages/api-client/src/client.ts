@@ -22,6 +22,7 @@ import { applyClientSignature } from './client-sign.js'
 import {
   applyTraceparentToHeaders,
   getTransport,
+  getLastTraceId,
   recordTraceIdFromResponse,
   requireAbortSignal,
   runtimeSupportsAbort,
@@ -4765,10 +4766,11 @@ export async function streamChat(opts: StreamChatOptions): Promise<void> {
       // G-916415 R1(2026-10-07):本轮 attempt 见过帧级 traceId ⇒ 进错误上报体(traceId 进上报体,
       // 端上消费方拍板 = 错误上报)。info 由 getSSEErrorInfo 挑字段构造,这里只追加 traceId 一键 ——
       // 上报体字段集 = SSEErrorInfo 白名单,不得整包展开原始 Error(镜像锁:stream-error-report-trace-id)。
+      const reportTraceId = seenTraceId ?? getLastTraceId()
       opts.onError(message, {
         ...info,
         recoverable: !isBusinessError,
-        ...(seenTraceId !== null ? { traceId: seenTraceId } : {}),
+        ...(reportTraceId !== null ? { traceId: reportTraceId } : {}),
       })
       return
     }

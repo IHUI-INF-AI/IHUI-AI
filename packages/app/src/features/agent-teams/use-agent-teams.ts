@@ -12,6 +12,7 @@
  *
  * 平台无关：只 import React 与 `@ihui/shared/agent-teams`，不发 HTTP、不碰端内模块。
  */
+import type { TFunction } from '../../types'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -92,7 +93,7 @@ function describeError(err: unknown): string {
   return errorMessage(err)
 }
 
-export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
+export function useAgentTeams(api: AgentTeamsApi, t: TFunction): AgentTeamsScreenDataProps {
   const [rows, setRows] = useState<AgentTeamListRow[]>([])
   const [agents, setAgents] = useState<AgentTeamsAgentOption[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -219,7 +220,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
       try {
         const created = await api.createTeam(name)
         if (!aliveRef.current) return
-        setNotice(`已建好「${name}」。`)
+        setNotice(t('agentTeams.createNotice', { name }))
         await loadTeams()
         await openTeam(created.team.id)
       } catch (err) {
@@ -228,7 +229,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
         if (aliveRef.current) setCreating(false)
       }
     },
-    [api, creating, loadTeams, openTeam],
+    [api, creating, loadTeams, openTeam, t],
   )
 
   const handleBackToList = useCallback(() => {
@@ -251,14 +252,14 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     if (!id || dissolving) return
     if (!confirmDissolve) {
       setConfirmDissolve(true)
-      setNotice('再点一次确认解散。')
+      setNotice(t('agentTeams.confirmDissolve'))
       return
     }
     setDissolving(true)
     try {
       await api.dissolveTeam(id)
       if (!aliveRef.current) return
-      setNotice('团队已解散。')
+      setNotice(t('agentTeams.dissolved'))
       setConfirmDissolve(false)
       setSelectedId(null)
       setView(null)
@@ -269,7 +270,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     } finally {
       if (aliveRef.current) setDissolving(false)
     }
-  }, [api, confirmDissolve, dissolving, loadTeams])
+  }, [api, confirmDissolve, dissolving, loadTeams, t])
 
   const handleAddMember = useCallback(
     async (memberId: string) => {
@@ -319,11 +320,19 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
         if (!aliveRef.current) return
         const state = result.dispatch?.state
         if (state === 'failed') {
-          setError(`派单没有送达:${result.dispatch?.error ?? '未知原因'}`)
+          setError(
+            t('agentTeams.dispatchFailed', {
+              reason: result.dispatch?.error ?? t('agentTeams.unknownReason'),
+            }),
+          )
         } else if (state === 'skipped') {
-          setError(`这次没有派给智能体:${result.dispatch?.reason ?? '原因未说明'}`)
+          setError(
+            t('agentTeams.dispatchSkipped', {
+              reason: result.dispatch?.reason ?? t('agentTeams.reasonUnspecified'),
+            }),
+          )
         } else {
-          setNotice('已交给这个智能体,它的回复会出现在团队通讯里。')
+          setNotice(t('agentTeams.dispatchNotice'))
         }
         await refreshInbox()
       } catch (err) {
@@ -332,7 +341,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
         if (aliveRef.current) setDispatching(false)
       }
     },
-    [api, dispatching, refreshInbox],
+    [api, dispatching, refreshInbox, t],
   )
 
   const handleDiscuss = useCallback(
@@ -349,15 +358,27 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
         if (!aliveRef.current) return
         const state = result.discussion?.state
         if (state === 'failed') {
-          setError(`全队研讨没有启动：${result.discussion?.reason ?? '未知原因'}`)
+          setError(
+            t('agentTeams.discussFailed', {
+              reason: result.discussion?.reason ?? t('agentTeams.unknownReason'),
+            }),
+          )
         } else if (state === 'skipped') {
-          setNotice(result.discussion?.reason ?? '这次没有启动全队研讨。')
+          setNotice(
+            result.discussion?.reason ?? t('agentTeams.discussSkippedFallback'),
+          )
         } else {
           const agents = result.discussion?.agents
           const rounds = result.discussion?.rounds
-          setNotice(
-            `已交给全队${agents ? ` ${agents} 个` : ''}智能体${rounds ? `，自动 ${rounds} 轮研讨` : ''}，回复会自动出现在团队通讯里。`,
-          )
+          const noticeKey =
+            agents && rounds
+              ? 'agentTeams.discussNoticeAgentsRounds'
+              : agents
+                ? 'agentTeams.discussNoticeAgents'
+                : rounds
+                  ? 'agentTeams.discussNoticeRounds'
+                  : 'agentTeams.discussNoticeAll'
+          setNotice(t(noticeKey, { count: agents ?? 0, rounds: rounds ?? 0 }))
         }
         await refreshInbox()
       } catch (err) {
@@ -366,7 +387,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
         if (aliveRef.current) setDiscussing(false)
       }
     },
-    [api, discussing, refreshInbox],
+    [api, discussing, refreshInbox, t],
   )
 
   const handleMarkAllRead = useCallback(async () => {
@@ -377,14 +398,18 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
       const result = await api.markAllRead(id)
       await refreshInbox()
       if (aliveRef.current) {
-        setNotice(result.marked > 0 ? `已把 ${result.marked} 条标成已读。` : '没有需要标的未读。')
+        setNotice(
+          result.marked > 0
+            ? t('agentTeams.markedRead', { count: result.marked })
+            : t('agentTeams.nothingUnread'),
+        )
       }
     } catch (err) {
       if (aliveRef.current) setError(describeError(err))
     } finally {
       if (aliveRef.current) setReadingAll(false)
     }
-  }, [api, readingAll, refreshInbox])
+  }, [api, readingAll, refreshInbox, t])
 
   const agentLabelOf = useCallback(
     (memberId: string) =>
@@ -411,11 +436,11 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
     return view.members.map((member) => ({
       memberId: member.memberId,
       memberKind: member.memberKind,
-      label: member.memberKind === 'agent' ? agentLabelOf(member.memberId) : '我',
+      label: member.memberKind === 'agent' ? agentLabelOf(member.memberId) : t('agentTeams.me'),
       roleLabel: '',
       isOwner: member.memberKind === 'human' && member.memberId === view.team.ownerId,
     }))
-  }, [agentLabelOf, view])
+  }, [agentLabelOf, t, view])
 
   const candidatesForScreen = useMemo<AgentTeamsCandidate[]>(() => {
     if (!view) return []
@@ -440,10 +465,10 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
       return {
         id: entry.id,
         fromLabel: isDiscussionSummary
-          ? '全队研讨汇总'
+          ? t('agentTeams.discussionSummary')
           : entry.fromMemberKind === 'agent'
             ? agentLabelOf(entry.fromMemberId)
-            : '我',
+            : t('agentTeams.me'),
         text: classified.text,
         timeText: timeText(entry.createdAt),
         direction: classified.direction,
@@ -451,7 +476,7 @@ export function useAgentTeams(api: AgentTeamsApi): AgentTeamsScreenDataProps {
         unread: classified.unread,
       }
     })
-  }, [agentLabelOf, inbox, viewer])
+  }, [agentLabelOf, inbox, t, viewer])
 
   const unreadOwnCount = useMemo(
     () => (viewer ? countOwnUnread(inbox, viewer) : 0),

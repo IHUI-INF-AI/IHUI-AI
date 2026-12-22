@@ -2,16 +2,26 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { t as tStatic } from '@/i18n'
-import { View } from '@tarojs/components'
-import LineIcon from '@/components/LineIcon'
-import Taro from '@tarojs/taro'
-import { useState } from 'react'
-import { rnRadius, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import { FLOAT_BOX_ICON_SIZE_PX } from '@ihui/shared/ui/float-box-spec'
-import { rpx, toUnit } from '@/utils/rpx'
-import { onToast } from '@/host/on-toast'
-import { useTt } from '@/i18n'
+import { t as tStatic } from '@/i18n';
+
+import { View } from '@tarojs/components';
+
+import LineIcon from '@/components/LineIcon';
+
+import Taro from '@tarojs/taro';
+
+import { useState } from 'react';
+
+import { rnRadius } from '@ihui/design-tokens';
+
+import { FLOAT_BOX_ICON_SIZE_PX } from '@ihui/shared/ui/float-box-spec';
+
+import { rpx, toUnit } from '@/utils/rpx';
+
+import { onToast } from '@/host/on-toast';
+
+import { useTt } from '@/i18n';
+
 
 /**
  * FloatBox 浮动组件 — 对齐原项目 FloatBox.vue

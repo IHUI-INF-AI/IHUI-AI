@@ -14,9 +14,12 @@
  * 用法:pnpm --filter @ihui/api exec tsx scripts/sample-llm-accuracy.mts
  */
 import 'dotenv/config'
-import { eq, isNull, desc, sql, inArray } from 'drizzle-orm'
-import { createDb, aiFeedHotItem } from '@ihui/database'
-import { processLlmBatch } from '../src/services/ai-feed-service.js'
+import { eq, desc, sql, inArray } from 'drizzle-orm';
+
+import { createDb, aiFeedHotItem } from '@ihui/database';
+
+import { processLlmBatch } from '../src/services/ai-feed-service.js';
+
 
 const db = createDb(process.env.DATABASE_URL!)
 

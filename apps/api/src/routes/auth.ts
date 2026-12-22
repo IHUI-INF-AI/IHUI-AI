@@ -2,110 +2,107 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { getServerRedis } from '../utils/server-redis.js'
-import { errorMessage } from '@ihui/shared/utils/error-messages'
-import { createHash, randomUUID } from 'node:crypto'
-import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
-import { z } from 'zod'
-import type { Redis } from 'ioredis'
-import { getIpReputationService } from '../services/ip-reputation.js'
+import { getServerRedis } from '../utils/server-redis.js';
+
+import { errorMessage } from '@ihui/shared/utils/error-messages';
+
+import { createHash, randomUUID } from 'node:crypto';
+
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify';
+
+import { z } from 'zod';
+
+
+import { getIpReputationService } from '../services/ip-reputation.js';
+
 // 2026-07-24 国安级升级:argon2id 密码哈希(抗 GPU/ASIC),兼容老 bcrypt 透明升级
-import { hashPassword, verifyPassword } from '../utils/password-crypto.js'
-import { verifyLoginPassword } from '../utils/login-verify.js'
-import { transparentlyUpgradePasswordHash } from '../services/login-hash-upgrade.js'
-import { config } from '../config/index.js'
-import { verifyRefreshToken, createFamilyId, type JWTPayload } from '@ihui/auth'
-import { authenticate, revokeAccessToken } from '../plugins/auth.js'
-import { decodeJwt } from 'jose'
-import { issueTokenPair } from '../services/token-service.js'
-import { assessRefreshReplay } from '../services/refresh-replay-policy.js'
-import {
-  findUserByPhone,
-  findUserByAccount,
-  findUserByEmail,
-  findUserById,
-  createUser,
-  updateUser,
-  cancelUserAccount,
-  findRefreshToken,
-  revokeRefreshToken,
-  revokeRefreshTokenFamily,
-  revokeAllUserRefreshTokens,
-  isSystemAdminUser,
-} from '../db/queries.js'
-import { recordSecurityEvent } from '../db/security-logs-queries.js'
-import { getUserPermissions } from '../db/rbac-queries.js'
-import { decryptPublicContact } from '../utils/user-contact.js'
-import { findInvitationByCode, markInvitationUsed } from '../db/promotion-queries.js'
-import { earnPoints } from '../services/points-service.js'
-import {
-  recordLoginFailure,
-  clearLoginFailures,
-  getLockRemainingMs,
-  ACCOUNT_LOCKOUT_CONFIG,
-} from '../services/account-lockout.js'
-import { loginRateLimit } from '../services/account-lockout.js'
-import { success, error } from '../utils/response.js'
-import { setAuthCookies, clearAuthCookies } from '../utils/auth-cookies.js'
-import { wechatAppCode2session, isWechatAppConfigured } from '../services/oauth-providers.js'
-import { findThirdPartyAccount, createThirdPartyBinding } from '../db/oauth-queries.js'
-import { findUserPreferences, upsertUserPreference } from '../db/user-preferences-queries.js'
-import { toUserFriendlyMessage } from '@ihui/shared'
-import {
-  getCodeEntry,
-  putCodeEntry,
-  CODE_TTL_MS,
-  CODE_RESEND_INTERVAL_MS,
-  generateCode,
-  verifyCode,
-  type CodeEntry,
-} from '../utils/code-store.js'
-import { signChallengeToken, CHALLENGE_TOKEN_TTL_SECONDS } from '../services/totp-service.js'
+import { hashPassword, verifyPassword } from '../utils/password-crypto.js';
+
+import { verifyLoginPassword } from '../utils/login-verify.js';
+
+import { transparentlyUpgradePasswordHash } from '../services/login-hash-upgrade.js';
+
+import { config } from '../config/index.js';
+
+import { verifyRefreshToken, createFamilyId, type JWTPayload } from '@ihui/auth';
+
+import { authenticate, revokeAccessToken } from '../plugins/auth.js';
+
+import { decodeJwt } from 'jose';
+
+import { issueTokenPair } from '../services/token-service.js';
+
+import { assessRefreshReplay } from '../services/refresh-replay-policy.js';
+
+import { findUserByPhone, findUserByAccount, findUserByEmail, findUserById, createUser, updateUser, cancelUserAccount, findRefreshToken, revokeRefreshToken, revokeRefreshTokenFamily, revokeAllUserRefreshTokens, isSystemAdminUser } from '../db/queries.js';
+
+import { recordSecurityEvent } from '../db/security-logs-queries.js';
+
+import { getUserPermissions } from '../db/rbac-queries.js';
+
+import { decryptPublicContact } from '../utils/user-contact.js';
+
+import { findInvitationByCode, markInvitationUsed } from '../db/promotion-queries.js';
+
+import { earnPoints } from '../services/points-service.js';
+
+import { recordLoginFailure, clearLoginFailures, getLockRemainingMs, ACCOUNT_LOCKOUT_CONFIG } from '../services/account-lockout.js';
+
+import { loginRateLimit } from '../services/account-lockout.js';
+
+import { success, error } from '../utils/response.js';
+
+import { setAuthCookies, clearAuthCookies } from '../utils/auth-cookies.js';
+
+import { wechatAppCode2session, isWechatAppConfigured } from '../services/oauth-providers.js';
+
+import { findThirdPartyAccount, createThirdPartyBinding } from '../db/oauth-queries.js';
+
+import { findUserPreferences, upsertUserPreference } from '../db/user-preferences-queries.js';
+
+import { toUserFriendlyMessage } from '@ihui/shared';
+
+import { getCodeEntry, putCodeEntry, CODE_TTL_MS, CODE_RESEND_INTERVAL_MS, generateCode, verifyCode, type CodeEntry } from '../utils/code-store.js';
+
+import { signChallengeToken, CHALLENGE_TOKEN_TTL_SECONDS } from '../services/totp-service.js';
+
 // G-192:验证码回显收敛闸 + 按「标识 + IP」的发送频控(详见 utils/code-echo-guard.ts)
-import {
-  buildSendCodePayload,
-  consumeSendQuota,
-  refundSendQuota,
-  sendCodePreSerialization,
-} from '../utils/code-echo-guard.js'
-import {
-  deliverSmsCode,
-  smsCodeTtlMs,
-  isSmsConfigured,
-  extractSmsSendGuard,
-} from '../services/sms.js'
-import { sendNoticeSmsToUser, sendNoticeSmsToPhone } from '../services/sms-notify.js'
-import type { SmsScene } from '../services/sms-types.js'
-import { ErrorCode } from '../errors/codes.js'
-import { sendVerificationEmail } from '../services/email-service.js'
-import {
-  evaluateLoginRisk,
-  evaluateRisk,
-  recentRiskHitsByIp,
-  type RiskContext,
-  type RiskEvaluationResult,
-} from '../services/risk-engine-service.js'
-import { verifyTurnstile } from '../services/turnstile-service.js'
+import { buildSendCodePayload, consumeSendQuota, refundSendQuota, sendCodePreSerialization } from '../utils/code-echo-guard.js';
+
+import { deliverSmsCode, smsCodeTtlMs, isSmsConfigured, extractSmsSendGuard } from '../services/sms.js';
+
+import { sendNoticeSmsToUser, sendNoticeSmsToPhone } from '../services/sms-notify.js';
+
+import type { SmsScene } from '../services/sms-types.js';
+
+import { ErrorCode } from '../errors/codes.js';
+
+import { sendVerificationEmail } from '../services/email-service.js';
+
+import { evaluateLoginRisk, evaluateRisk, recentRiskHitsByIp, type RiskContext, type RiskEvaluationResult } from '../services/risk-engine-service.js';
+
+import { verifyTurnstile } from '../services/turnstile-service.js';
+
 // 异地提醒收敛(2026-11-27):地区记忆 + 回环/内网/自动化出口白名单,见 services/login-region-memory.ts
-import {
-  evaluateLoginRegion,
-  isLoginAlertIgnoredIp,
-  rememberLoginRegion,
-} from '../services/login-region-memory.js'
-import { ipRegionKey } from '../utils/ip-region.js'
+import { evaluateLoginRegion, isLoginAlertIgnoredIp, rememberLoginRegion } from '../services/login-region-memory.js';
+
+import { ipRegionKey } from '../utils/ip-region.js';
+
 // 2026-11-17 立:客户端签名(X-IHUI-Client)的服务端薄壳 —— 算法唯一实现在 @ihui/shared
-import { verifyClientSignature, isClientSignatureStrict } from '../services/client-signature.js'
-import { db } from '../db/index.js'
-import { userDevices, orders, withdrawalFlows } from '@ihui/database'
-import { and, count, desc, eq, gte } from 'drizzle-orm'
-import {
-  recordAuthLoginAttempt,
-  recordAuthLoginSuccess,
-  recordAuthLoginFailed,
-  recordAuthLoginAnomaly,
-} from '../plugins/business-metrics.js'
-import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
-import { QR_AGREEMENT_REQUIRED, isQrSessionAgreed } from '../services/qr-login-agreement.js'
+import { verifyClientSignature, isClientSignatureStrict } from '../services/client-signature.js';
+
+import { db } from '../db/index.js';
+
+import { userDevices, orders, withdrawalFlows } from '@ihui/database';
+
+import { and, count, desc, eq, gte } from 'drizzle-orm';
+
+import { recordAuthLoginAttempt, recordAuthLoginSuccess, recordAuthLoginFailed, recordAuthLoginAnomaly } from '../plugins/business-metrics.js';
+
+import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js';
+
+import { QR_AGREEMENT_REQUIRED, isQrSessionAgreed } from '../services/qr-login-agreement.js';
+
 
 /**
  * G-642(2026-09-29):设备指纹落库前归一 —— trim 首尾空白;归一后为空(如 " ")视为
@@ -140,7 +137,8 @@ const registerErrorResponseSchema = {
     errorCode: { type: 'string' },
   },
 } as const
-import { buildResponseSchema } from '../utils/api-schemas.js'
+import { buildResponseSchema } from '../utils/api-schemas.js';
+
 
 const loginSchema = z.object({
   account: z.string().min(1, '账号不能为空'),

@@ -26,27 +26,20 @@
  *   --list-ops 列历史操作(id/时刻/文件数)。
  */
 
-import { sha256Hex as sha256Of } from '../src/utils/sha256.js'
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { homedir } from 'node:os'
-import { join, relative, sep } from 'node:path'
-import { gunzipSync } from 'node:zlib'
-import { acquireSessionLock, SESSION_STORE_LOCK_NAME } from './relay-session-lock.js'
-import {
-  collectFilesUnder,
-  relToSourceAbs,
-  type BackupFileEntry,
-  type BackupManifest,
-} from './relay-session-backup.js'
+import { sha256Hex as sha256Of } from '../src/utils/sha256.js';
+
+import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+
+import { homedir } from 'node:os';
+
+import { join, relative, sep } from 'node:path';
+
+import { gunzipSync } from 'node:zlib';
+
+import { acquireSessionLock, SESSION_STORE_LOCK_NAME } from './relay-session-lock.js';
+
+import { collectFilesUnder, relToSourceAbs, type BackupFileEntry, type BackupManifest } from './relay-session-backup.js';
+
 
 /** 快照内 rel → 快照侧绝对路径(manifest.json 在快照顶层,镜像树与备份腿同形) */
 function relToSnapshotAbs(rel: string, snapshotDir: string): string {

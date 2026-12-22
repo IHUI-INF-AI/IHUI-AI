@@ -169,7 +169,7 @@ let lastTraceId: string | null = null
 
 /**
  * 最近一次服务端回带的 trace id(排查用)。
- * 当前无界面消费者 —— 这是**如实登记的缺口**,不是"已接完":见交付报告的未做清单。
+ * 流式聊天失败上报在缺少帧级 traceId 时回退读取该编号,作为排查关联键。
  */
 export function getLastTraceId(): string | null {
   return lastTraceId

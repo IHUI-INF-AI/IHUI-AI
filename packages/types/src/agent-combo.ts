@@ -46,7 +46,7 @@ interface AgentComboParams {
   personalityPresetId?: string
 }
 
-export interface AgentCombo {
+interface AgentCombo {
   id: string
   name: string
   description?: string

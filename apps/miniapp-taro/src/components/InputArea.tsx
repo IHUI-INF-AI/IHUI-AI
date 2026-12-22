@@ -2,63 +2,38 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useI18n } from '@/i18n'
-import { View, Text, Textarea, ScrollView, Image, Video } from '@tarojs/components'
-import Taro from '@tarojs/taro'
-import { useState, useCallback, useEffect } from 'react'
-import { useUiField } from '@/lib/ui-field-registry'
-import type { CSSProperties, ReactNode } from 'react'
-import voiceRecorder from '@/utils/voice-recorder'
-import { cn, rnRadiusFor, TARO_RPX_PER_PX, taroGeometry, taroType } from '@ihui/design-tokens'
+import { useI18n } from '@/i18n';
+
+import { View, Text, Textarea, ScrollView, Image, Video } from '@tarojs/components';
+
+import Taro from '@tarojs/taro';
+
+import { useState, useCallback, useEffect } from 'react';
+
+import { useUiField } from '@/lib/ui-field-registry';
+
+import type { CSSProperties, ReactNode } from 'react';
+
+import voiceRecorder from '@/utils/voice-recorder';
+
+import { cn, rnRadiusFor, taroGeometry, taroType } from '@ihui/design-tokens';
+
 // 放大钮内缩 / 语音钮间距 —— 唯一源在 @ihui/shared/ui/input-area-spec(与 RN 端同档);
 // 本文件只做 rpx 换算。两侧的同族裸 6 必须同枚提交进 spec,漏一侧就是台账 +1(上一轮的 23→24)。
-import {
-  INPUT_AREA_FANGDA_TOP_PX,
-  INPUT_AREA_VOICE_BTN_GAP_PX,
-  // 票④:ai-home 一侧剩余的可见几何档(逐条裁决依据与"单端档"理由写在 spec 常数注释里)
-  INPUT_AREA_DOC_NAME_STRIP_PX,
-  // O02 票④(2026-10-27):⤢/⤡ 切换钮的**定位盒边长** —— 与 RN 端 expandBtn 同一枚档
-  // (收编前小程序写 rpx(40)、RN 写 20,同一控件两份真相);两端必须同枚提交改指,
-  // 漏一侧这枚档就成"仅一侧具名档",改一端仍不带另一端走。
-  INPUT_AREA_EXPAND_BTN_BOX_PX,
-  INPUT_AREA_AI_HOME_OVERLAY_TOP_PX,
-  INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX,
-  INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX,
-  INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX,
-  // 默认变体输入框自动撑高上限(6 行 148):与 RN 卡片式 MAX_INPUT_HEIGHT 同一枚档。
-  // 本端 2026-11-23 之前写 rpx(240)=120(5 行),而 887 行注释宣称"与 RN 同值" —— 实现与注释漂开,
-  // 门 128 几何维因此读成 120(mini) vs 148(RN)。改指本档后两端同值,注释与实现同源。
-  INPUT_AREA_INPUT_MAX_HEIGHT_PX,
-  // 输入行最小高(48 = 1 行 48):与 RN MIN_INPUT_HEIGHT 同一枚档,见 884 行 style 注。
-  INPUT_AREA_INPUT_MIN_HEIGHT_PX,
-  INPUT_AREA_AI_HOME_INLINE_GAP_PX,
-  INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX,
-  INPUT_AREA_AI_HOME_EMOJI_CELL_PX,
-  INPUT_AREA_AI_HOME_VOICE_BTN_W_PX,
-  INPUT_AREA_ATTACHMENT_BADGE_FONT_PX,
-  INPUT_AREA_ATTACHMENT_BADGE_LINE_PX,
-  INPUT_AREA_VIDEO_THUMB_W_PX,
-  INPUT_AREA_VIDEO_THUMB_H_PX,
-  // 票⑤:图标墨迹档(位图退役后,矢量字形是正方形盒,取数一律经这几枚)。
-  // 其中 `INPUT_AREA_CONTROL_GLYPH_PX` 是**与 RN 同一枚常数**(控件字形档 = geometry.controlGlyph):
-  // ai-home 的加号/发送/清空三处墨迹与 RN 框内 ⤢、ChevronDown、删除 X 同槽同档,
-  // 本端旧的两枚别名(`..._AI_HOME_ICON_BOX_PX` / `..._AI_HOME_ADD_GLYPH_PX`)值早已被改指
-  // controlGlyph 却没摘名,一档三名 ⇒ 本票并成一名,两端各站哪一端都跟着这一枚动。
-  INPUT_AREA_GLYPH_MD_PX,
-  INPUT_AREA_CONTROL_GLYPH_PX,
-  INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX,
-  INPUT_AREA_THUMB_GLYPH_PX,
-  INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX,
-} from '@ihui/shared/ui/input-area-spec'
+import { INPUT_AREA_FANGDA_TOP_PX, INPUT_AREA_VOICE_BTN_GAP_PX, INPUT_AREA_DOC_NAME_STRIP_PX, INPUT_AREA_EXPAND_BTN_BOX_PX, INPUT_AREA_AI_HOME_OVERLAY_TOP_PX, INPUT_AREA_AI_HOME_OVERLAY_BOTTOM_WITH_PANEL_PX, INPUT_AREA_AI_HOME_SEND_ICON_MARGIN_PX, INPUT_AREA_AI_HOME_INPUT_MAX_HEIGHT_PX, INPUT_AREA_INPUT_MAX_HEIGHT_PX, INPUT_AREA_INPUT_MIN_HEIGHT_PX, INPUT_AREA_AI_HOME_INLINE_GAP_PX, INPUT_AREA_AI_HOME_EMOJI_PANEL_H_PX, INPUT_AREA_AI_HOME_EMOJI_CELL_PX, INPUT_AREA_AI_HOME_VOICE_BTN_W_PX, INPUT_AREA_ATTACHMENT_BADGE_FONT_PX, INPUT_AREA_ATTACHMENT_BADGE_LINE_PX, INPUT_AREA_VIDEO_THUMB_W_PX, INPUT_AREA_VIDEO_THUMB_H_PX, INPUT_AREA_GLYPH_MD_PX, INPUT_AREA_CONTROL_GLYPH_PX, INPUT_AREA_AI_HOME_EXPAND_GLYPH_PX, INPUT_AREA_THUMB_GLYPH_PX, INPUT_AREA_ATTACHMENT_CLOSE_GLYPH_PX } from '@ihui/shared/ui/input-area-spec';
+
 // O81 票⑤(2026-09-26):本组件原先把 9 个 UI 图标位指向 aizhs.top 的 CDN 位图。
 // 位图不能随主题反色、不跟字号缩放、描边粗细与 RN 端不一致,且违反 AGENTS §4
 // 「UI 图标一律用矢量图标库」,故按"矢量优先"逐个换成与 RN 端**同一个 lucide 字形**
 // (`<LineIcon name="…">`,CSS mask 渲染 ⇒ 随 token 换色)。字形名对照见交付报告。
-import LineIcon from '@/components/LineIcon'
-import { rpx, toUnit } from '@/utils/rpx'
+import LineIcon from '@/components/LineIcon';
+
+import { rpx, toUnit } from '@/utils/rpx';
+
 // 聚焦态描边:ai-home 的描边画在外层 .search-box-bor 容器上 ⇒ hook 文档的 WRAP 形态②
 // (handlers 留 Textarea,focusStyle 铺容器);取色只有 use-field-focus 那一处。
-import { useFieldFocus } from '@/hooks/use-field-focus'
+import { useFieldFocus } from '@/hooks/use-field-focus';
+
 
 /**
  * 几何档 → 本平台数值的唯一换算点(形状同 `components/IntelligentAssistant.tsx`):

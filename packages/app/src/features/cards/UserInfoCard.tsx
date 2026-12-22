@@ -10,7 +10,11 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
+import type { TFunction } from '../../types'
+
 export interface UserInfoCardProps {
+  /** 翻译函数(跨端由调用方注入) */
+  t: TFunction
   /** 头像 URL */
   avatar: string
   nickname: string
@@ -43,6 +47,7 @@ export interface UserInfoCardProps {
  * 把它们配成了一对,是一条假配对。
  */
 export function UserInfoCard({
+  t,
   avatar,
   nickname,
   bio,
@@ -84,13 +89,13 @@ export function UserInfoCard({
         <View style={styles.contactRow}>
           {phone ? (
             <View style={styles.contactItem}>
-              <Text style={styles.contactLabel}>手机</Text>
+              <Text style={styles.contactLabel}>{t('card.phoneMobile')}</Text>
               <Text style={styles.contactValue}>{phone}</Text>
             </View>
           ) : null}
           {email ? (
             <View style={styles.contactItem}>
-              <Text style={styles.contactLabel}>邮箱</Text>
+              <Text style={styles.contactLabel}>{t('card.email')}</Text>
               <Text style={styles.contactValue}>{email}</Text>
             </View>
           ) : null}
@@ -100,11 +105,11 @@ export function UserInfoCard({
       <View style={styles.statsRow}>
         <View style={styles.statCell}>
           <Text style={styles.statValue}>{followingCount}</Text>
-          <Text style={styles.statLabel}>关注</Text>
+          <Text style={styles.statLabel}>{t('card.following')}</Text>
         </View>
         <View style={styles.statCell}>
           <Text style={styles.statValue}>{fansCount}</Text>
-          <Text style={styles.statLabel}>粉丝</Text>
+          <Text style={styles.statLabel}>{t('card.fans')}</Text>
         </View>
         <View style={styles.statSpacer} />
         {onFollowPress ? (
@@ -115,7 +120,7 @@ export function UserInfoCard({
             onPress={onFollowPress}
           >
             <Text style={isFollowing ? styles.followBtnOutlineText : styles.followBtnText}>
-              {isFollowing ? '已关注' : '+ 关注'}
+              {isFollowing ? t('card.followed') : t('card.followAdd')}
             </Text>
           </Button>
         ) : null}
