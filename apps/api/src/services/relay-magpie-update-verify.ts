@@ -14,7 +14,7 @@
  */
 import { accessSync, constants, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { createHash, createPublicKey, verify, type KeyObject } from 'node:crypto'
+import { createHash, createPublicKey, timingSafeEqual, verify, type KeyObject } from 'node:crypto'
 
 export class MagpieUpdateVerifyError extends Error {
   constructor(
@@ -228,14 +228,28 @@ export function verifyUpdatePush(input: VerifyUpdatePushInput): VerifyUpdatePush
   }
 }
 
-/** 校验已下载字节流的 SHA-256 是否与签名清单一致（大小写不敏感）。 */
-export function verifyDownloadedSha256(bytes: Uint8Array, expectedSha256: string): boolean {
-  const expected = String(expectedSha256 ?? '')
+/** 规范化 SHA-256 十六进制摘要；非法格式返回空串。 */
+export function normalizeSha256Hex(value: string): string {
+  const normalized = String(value ?? '')
     .trim()
     .toLowerCase()
-  if (!/^[a-f0-9]{64}$/.test(expected)) return false
+  return /^[a-f0-9]{64}$/.test(normalized) ? normalized : ''
+}
+
+/** 比较两个 SHA-256 十六进制摘要（大小写不敏感、定长比较），非法摘要判失败。 */
+export function verifySha256Digest(actualSha256: string, expectedSha256: string): boolean {
+  const expected = normalizeSha256Hex(expectedSha256)
+  const actual = normalizeSha256Hex(actualSha256)
+  if (!expected || !actual) return false
+  return timingSafeEqual(Buffer.from(actual, 'hex'), Buffer.from(expected, 'hex'))
+}
+
+/** 校验已下载字节流的 SHA-256 是否与签名清单一致（大小写不敏感）。 */
+export function verifyDownloadedSha256(bytes: Uint8Array, expectedSha256: string): boolean {
+  const expected = normalizeSha256Hex(expectedSha256)
+  if (!expected) return false
   const actual = createHash('sha256').update(bytes).digest('hex')
-  return actual === expected
+  return verifySha256Digest(actual, expected)
 }
 
 interface MagpieUpdateInstallInspection {
@@ -322,5 +336,6 @@ export const __test__ = {
   verifyReleaseSignature,
   compareReleaseVersions,
   verifyDownloadedSha256,
+  verifySha256Digest,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

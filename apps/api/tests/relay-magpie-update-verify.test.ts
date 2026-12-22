@@ -13,6 +13,7 @@ import {
   signedReleaseMessage,
   verifyDownloadedSha256,
   verifyReleaseSignature,
+  verifySha256Digest,
   verifySignedRelease,
   verifyUpdatePush,
 } from '../src/services/relay-magpie-update-verify.js'
@@ -144,6 +145,9 @@ describe('Magpie 签名更新包校验（第 197 批）', () => {
     expect(verifyDownloadedSha256(bytes, digest.toUpperCase())).toBe(true)
     expect(verifyDownloadedSha256(bytes, 'f'.repeat(64))).toBe(false)
     expect(verifyDownloadedSha256(bytes, 'not-a-hash')).toBe(false)
+    expect(verifySha256Digest(digest, digest.toUpperCase())).toBe(true)
+    expect(verifySha256Digest(digest, 'f'.repeat(64))).toBe(false)
+    expect(verifySha256Digest('not-a-hash', digest)).toBe(false)
   })
 
   it('安装形态检测：容器/包管理器/源码树/不可写分别拒绝，发布目录可写才允许', () => {
