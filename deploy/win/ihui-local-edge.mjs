@@ -4591,6 +4591,36 @@ function servePublicApi(req, res, key, started) {
   }).catch((err) => sendBadGateway(res, err))
 }
 
+let apiPrewarmPromise = null
+const PUBLIC_API_PREWARM_URLS = [
+  '/api/home/overview',
+  '/api/news/articles?pageSize=100',
+  '/github-stars.json',
+  '/downloads.json',
+]
+function prewarmPublicApis() {
+  if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (apiPrewarmPromise) return apiPrewarmPromise
+  const now = Date.now()
+  const jobs = []
+  for (const url of PUBLIC_API_PREWARM_URLS) {
+    const key = `${url}${API_CACHE_SEP}`
+    const hit = apiCache.get(key)
+    if (hit && hit.expiresAt - now > 30000) continue
+    jobs.push(refreshApi(key).then(async (result) => {
+      if (!result.cacheable) return
+      // 首次访问最怕 200KB JSON 现压：后台把现代浏览器必用的 br 与兜底 gzip 预生成好。
+      await Promise.all([
+        apiVariant(result.entry, 'br').catch(() => {}),
+        apiVariant(result.entry, 'gzip').catch(() => {}),
+      ])
+    }))
+  }
+  if (!jobs.length) return Promise.resolve()
+  apiPrewarmPromise = Promise.all(jobs.map((p) => p.catch(() => {}))).finally(() => { apiPrewarmPromise = null })
+  return apiPrewarmPromise
+}
+
 let warmAllPromise = null
 let heavyWarmPromise = null
 let lastHeavyWarmKickAt = 0
@@ -4603,10 +4633,12 @@ function startHeavyWarmIfIdle() {
   const p = (async () => {
     // 公开页/词库预热与静态资源预热可能持续数十秒，单独在背景跑；
     // 不占用每 30s 的首页/登录页刷新节拍，避免首页 60s TTL 过期后在两轮长预热之间反复落 STALE。
+    const apis = prewarmPublicApis()
     const publics = Promise.all([prewarmPublicPages(), prewarmI18n()])
     await prewarmStatic().catch(() => {})
     await publics
     await prewarmStatic().catch(() => {})
+    await apis
   })().catch(() => {}).finally(() => {
     if (heavyWarmPromise === p) heavyWarmPromise = null
   })
