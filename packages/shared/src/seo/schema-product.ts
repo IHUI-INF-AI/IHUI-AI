@@ -22,7 +22,7 @@
  * })
  * ```
  */
-export interface ProductOffer {
+interface ProductOffer {
   /** 套餐/规格名称,例如 '入门包' */
   name: string
   /** 价格(必填) */
@@ -41,7 +41,7 @@ export interface ProductOffer {
   availability?: 'InStock' | 'OutOfStock' | 'PreOrder' | 'Discontinued'
 }
 
-export interface ProductData {
+interface ProductData {
   /** 产品名称(必填) */
   name: string
   /** 产品描述(必填) */
@@ -64,7 +64,7 @@ export interface ProductData {
   inLanguage: string
 }
 
-export interface ProductSchema {
+interface ProductSchema {
   '@context': 'https://schema.org'
   '@type': 'Product'
   '@id': string

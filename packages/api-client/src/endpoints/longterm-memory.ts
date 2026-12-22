@@ -70,7 +70,7 @@ export interface LongTermMemoryListResult {
 }
 
 /** POST /api/longterm-memory/entries 请求体 */
-export interface CreateLongTermMemoryPayload {
+interface CreateLongTermMemoryPayload {
   type?: string
   content: string
   keywords?: string[]
@@ -78,7 +78,7 @@ export interface CreateLongTermMemoryPayload {
 }
 
 /** POST /api/longterm-memory/extract 响应 data */
-export interface ExtractLongTermMemoryResult {
+interface ExtractLongTermMemoryResult {
   imported: number
   candidates: Array<Record<string, unknown>>
   stats: { added: number; merged: number; skipped: number; total: number }

@@ -38,7 +38,7 @@ interface QuickNoteCreateInput {
 
 type QuickNotePatch = Partial<Pick<QuickNote, 'title' | 'content' | 'group' | 'archived'>>
 
-export interface QuickNotesState {
+interface QuickNotesState {
   notes: QuickNote[]
   createNote: (input: QuickNoteCreateInput) => QuickNote
   updateNote: (id: string, patch: QuickNotePatch) => void
@@ -59,7 +59,7 @@ interface CreateQuickNotesStoreOptions {
   newId?: (now: number) => string
 }
 
-export interface CreatedQuickNotesStore {
+interface CreatedQuickNotesStore {
   useQuickNotesStore: {
     (): QuickNotesState
     <U>(selector: (state: QuickNotesState) => U): U

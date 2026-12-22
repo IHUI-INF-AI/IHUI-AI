@@ -540,7 +540,7 @@ export function workspaceSignaturesEqual(
  * 任何文本文件增删改都触发整体重读;签名收集本身抛错时**选择重读而不是沿用旧值**
  * (沿用 = 拿一份不知道过没过期的快照喂模型)。
  */
-export interface WorkspaceContextCacheEntry {
+interface WorkspaceContextCacheEntry {
   name: string
   text: string
   fileSig: WorkspaceFileSignature[]

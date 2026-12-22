@@ -15,7 +15,7 @@ export const COMMUNITY_PAGE_SIZE = 10
 export const CIRCLE_GRID_PAGE_SIZE = 12
 
 /** 拼接查询串：空值不下发，避免服务端把 `search=` 当成显式过滤。 */
-export function communityQuery(params: Record<string, string | number | boolean | undefined>): string {
+function communityQuery(params: Record<string, string | number | boolean | undefined>): string {
   const sp = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {
     if (v === undefined || v === '') continue

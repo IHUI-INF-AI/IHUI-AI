@@ -4,7 +4,7 @@
 
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 
-export type ReadFailure =
+type ReadFailure =
   | { kind: 'auth'; status: 401 | 403; message: string }
   | { kind: 'read'; status?: number; message: string }
 

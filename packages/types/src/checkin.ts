@@ -224,7 +224,7 @@ export const CHECKIN_WB_TASKS_NOT_RUNNING_REASONS = [
  * 上面那张表的类型投影 —— 取值只此一份(§0.6):消费方(判据/文案映射/用例遍历)一律
  * import 这份 `as const` 表,不得再抄字面量;新增档位忘了接线由表的长度断言喊出来。
  */
-export type CheckinWbTasksNotRunningReason = (typeof CHECKIN_WB_TASKS_NOT_RUNNING_REASONS)[number]
+type CheckinWbTasksNotRunningReason = (typeof CHECKIN_WB_TASKS_NOT_RUNNING_REASONS)[number]
 
 /**
  * WorkBuddy 任务中心自动巡检视图(2026-10-31 补;同日二修:enabled 改观测态)。

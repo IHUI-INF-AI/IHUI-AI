@@ -34,18 +34,18 @@ interface DeltaSource {
   exitCode?: number | null
 }
 
-export interface DeltaCursor {
+interface DeltaCursor {
   stdout: number
   stderr: number
 }
 
-export interface DeltaOptions {
+interface DeltaOptions {
   maxLinesPerBatch?: number
   maxCharsPerBatch?: number
   maxLineChars?: number
 }
 
-export interface TaskDelta {
+interface TaskDelta {
   id: string
   status: string
   stdoutLines: string[]

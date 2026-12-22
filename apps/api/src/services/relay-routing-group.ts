@@ -257,12 +257,12 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
 
 const ROUTING_GROUP_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export interface RoutingGroupKindOptions {
+interface RoutingGroupKindOptions {
   markedDecisionModels?: Iterable<string>
   groupMembersBySlug?: ReadonlyMap<string, readonly string[]> | Record<string, readonly string[] | undefined>
 }
 
-export type RoutingGroupKind = 'chat' | 'decision' | 'mixed'
+type RoutingGroupKind = 'chat' | 'decision' | 'mixed'
 
 function readGroupMembers(
   source: RoutingGroupKindOptions['groupMembersBySlug'],
@@ -334,7 +334,7 @@ export function classifyRoutingGroupKind(
   return classifyList(memberModels)
 }
 
-export interface RoutingGroupDecisionConstraintOptions {
+interface RoutingGroupDecisionConstraintOptions {
   rules?: unknown
   classifier?: string | null
   strategy?: string | null
@@ -1442,7 +1442,7 @@ function routingGroupRefsOfMembers(models: string[]): string[] {
 /** group/<slug> 嵌套最多 8 层（对标 Magpie 8 级上限）。 */
 export const ROUTING_GROUP_MAX_DEPTH = 8
 
-export interface RoutingGroupMemberValidationOptions {
+interface RoutingGroupMemberValidationOptions {
   rules?: unknown
   classifier?: string | null
   strategy?: string | null
@@ -1454,7 +1454,7 @@ export interface RoutingGroupMemberValidationOptions {
  * 违规抛 Error('ROUTING_GROUP_SELF_REFERENCE' | 'ROUTING_GROUP_CYCLE' | 'ROUTING_GROUP_TOO_DEEP'
  * | 'ROUTING_GROUP_MIXED_MODELS' | 'ROUTING_GROUP_DECISION_RESTRICTED:<feature>')。
  */
-export async function assertRoutingGroupMembersValid(
+async function assertRoutingGroupMembersValid(
   slug: string,
   memberModels: string[],
   options: RoutingGroupMemberValidationOptions = {},
