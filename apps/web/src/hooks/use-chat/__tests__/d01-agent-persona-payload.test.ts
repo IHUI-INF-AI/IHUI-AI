@@ -30,18 +30,20 @@ function hostCode(rel: string): string {
 }
 
 describe('D01 发送链路接线(宿主源码)', () => {
-  it('首答 streamChat 调用点把 store.selectedAgentId 作为 personaId 传出', () => {
-    const call = /personaId:\s*chatStore\.getState\(\)\.selectedAgentId/.test(
+  it('首答 streamChat 调用点把 store.selectedAgentId 经管理员闸门作为 personaId 传出', () => {
+    const call = /personaId:\s*resolveDebugPersonaId\(chatStore\.getState\(\)\.selectedAgentId\)/.test(
       hostCode('src/hooks/use-chat/send-message.ts'),
     )
-    expect(call, 'send-message.ts 未把 selectedAgentId 传给 streamChat ⇒ 选了等于没选').toBe(true)
+    expect(call, 'send-message.ts 未把 selectedAgentId 经 resolveDebugPersonaId 传给 streamChat').toBe(
+      true,
+    )
   })
 
-  it('续答(chat/answer)同样带 personaId,不回落默认助手', () => {
-    const call = /personaId:\s*chatStore\.getState\(\)\.selectedAgentId/.test(
+  it('续答(chat/answer)同样经管理员闸门带 personaId,不回落默认助手', () => {
+    const call = /personaId:\s*resolveDebugPersonaId\(chatStore\.getState\(\)\.selectedAgentId\)/.test(
       hostCode('src/hooks/use-chat/send-answer.ts'),
     )
-    expect(call, 'send-answer.ts 未传 personaId ⇒ 用户回答 AI 提问后那一轮换回默认助手').toBe(true)
+    expect(call, 'send-answer.ts 未把 selectedAgentId 经 resolveDebugPersonaId 传出').toBe(true)
   })
 
   it('chat store 提供 selectedAgentId 状态与 setSelectedAgentId 动作', () => {

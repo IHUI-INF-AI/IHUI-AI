@@ -11,6 +11,7 @@ import { useAiPanelStore } from '@/stores/ai-panel'
 import { getSamplingParams } from '@/stores/sampling-params'
 import { getAppearanceConfig } from '@/stores/appearance-settings'
 import { buildAiStyleDirective } from '@/lib/ai-style-directive'
+import { resolveDebugPersonaId } from '@/lib/persona-debug-access'
 import { getTimelineStoreForChatStore } from '@/stores/timeline-store'
 import { toast } from '@/components/common'
 // D131:主对话流连接状态位的信号出口(侧问题流与主流同一状态位,不得各立一套)
@@ -332,10 +333,10 @@ export function createSendAnswer(
         reasoningEffort: samplingParams.reasoningEffort,
         // D09(2026-10-24 立):专家包自动路由档位(与 sendMessage 对称;null = 未表态不发)
         expertAutoRoute: chatStore.getState().expertAutoRoute ?? undefined,
-        // D01(2026-10-25 立):对话内选中的专家 —— 续答与首答**同一份发送时快照**。
-        // 不接这一格的话,首答带专家、用户回答完 AI 提问后那一轮静默回落默认助手,
-        // 界面胶囊仍显示已选(同 D130 那型"两边都读不出错")。
-        personaId: chatStore.getState().selectedAgentId ?? undefined,
+        // D01(2026-10-25 立):管理员/开发者调试用内部专家角色 —— 续答与首答**同一份
+        // 发送时快照 + 同一道 resolveDebugPersonaId 管理员闸门**(普通用户残留值不上行)。
+        // 不接这一格的话,首答带专家、续答回落默认会两边读不出错。
+        personaId: resolveDebugPersonaId(chatStore.getState().selectedAgentId),
         // P1 #26(2026-09-16 立):知识库默认注入开关(与 sendMessage 对称;
         // undefined = 后端默认开,false = 显式关闭)
         knowledgeContext: samplingParams.knowledgeContext,

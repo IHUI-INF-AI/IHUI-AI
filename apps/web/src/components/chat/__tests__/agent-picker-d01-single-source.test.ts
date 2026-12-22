@@ -28,6 +28,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setBaseUrl, setStreamBaseUrl, streamChat } from '@ihui/api-client'
 
 import { useChatStore } from '@/stores/chat'
+import { useAuthStore } from '@/stores/auth'
+import { resolveDebugPersonaId } from '@/lib/persona-debug-access'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const WEB_SRC_ROOT = path.resolve(HERE, '..', '..', '..')
@@ -107,7 +109,13 @@ async function sendAsHost(): Promise<void> {
     model: 'test-model',
     messages: [{ role: 'user', content: 'hi' }],
     onDelta: () => {},
-    personaId: useChatStore.getState().selectedAgentId ?? undefined,
+    personaId: resolveDebugPersonaId(useChatStore.getState().selectedAgentId),
+  })
+}
+
+function setUserRole(roleId: number): void {
+  useAuthStore.setState({
+    user: { id: 'u-test', nickname: roleId === 1 ? '管理员' : '普通用户', roleId },
   })
 }
 
@@ -122,6 +130,7 @@ describe('D01② 选中/切回默认 ⇒ 请求体是否承载 agentId(store 真
   beforeEach(() => {
     localStorage.clear()
     useChatStore.setState({ selectedAgentId: null })
+    setUserRole(1)
     setBaseUrl('http://localhost:8803')
     setStreamBaseUrl('http://localhost:8803')
     // 每轮都要一条**新** Response:同一对象第二次 getReader() 会抛 ReadableStream is locked
@@ -132,6 +141,7 @@ describe('D01② 选中/切回默认 ⇒ 请求体是否承载 agentId(store 真
   afterEach(() => {
     vi.unstubAllGlobals()
     useChatStore.setState({ selectedAgentId: null })
+    useAuthStore.setState({ user: null })
   })
 
   it('选中 coder 后发一轮 ⇒ body.agentId = coder', async () => {
@@ -156,16 +166,32 @@ describe('D01② 选中/切回默认 ⇒ 请求体是否承载 agentId(store 真
     expect(JSON.stringify(body)).not.toContain('"agentId"')
   })
 
-  it('宿主调用点用 `?? undefined` 收口(写成 `?? null` 会带一个空 agentId 上行)', () => {
+  it('普通用户即使本地残留 selectedAgentId,发送链路也绝不带 agentId', async () => {
+    setUserRole(0)
+    useChatStore.getState().setSelectedAgentId('coder')
+    expect(resolveDebugPersonaId(useChatStore.getState().selectedAgentId)).toBeUndefined()
+
+    await sendAsHost()
+    const body = bodyOf(fetchMock)
+    expect(Object.prototype.hasOwnProperty.call(body, 'agentId')).toBe(false)
+    expect(JSON.stringify(body)).not.toContain('"agentId"')
+  })
+
+  it('宿主调用点统一经 resolveDebugPersonaId 收口(管理员闸门 + ?? undefined)', () => {
     // 上一条跑的是本文件复刻的表达式;这一条直接咬真实宿主源码,防"两边各写一份"。
     for (const rel of ['send-message.ts', 'send-answer.ts']) {
       const face = codeFace(
         fs.readFileSync(path.join(WEB_SRC_ROOT, 'hooks', 'use-chat', rel), 'utf8'),
       )
-      expect(face, `${rel} 的 personaId 未用 ?? undefined 收口`).toMatch(
-        /personaId:\s*chatStore\.getState\(\)\.selectedAgentId\s*\?\?\s*undefined/,
+      expect(face, `${rel} 的 personaId 未经 resolveDebugPersonaId 收口`).toMatch(
+        /personaId:\s*resolveDebugPersonaId\(chatStore\.getState\(\)\.selectedAgentId\),/,
       )
     }
+    const helperFace = codeFace(
+      fs.readFileSync(path.join(WEB_SRC_ROOT, 'lib', 'persona-debug-access.ts'), 'utf8'),
+    )
+    expect(helperFace).toMatch(/if \(!isAdmin\(useAuthStore\.getState\(\)\.user\)\) return undefined/)
+    expect(helperFace).toMatch(/return selectedAgentId \?\? undefined/)
   })
 })
 
