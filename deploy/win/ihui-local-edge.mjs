@@ -2471,13 +2471,29 @@ function reloadEdgeManifestsForBuild() {
           console.log(`${new Date().toISOString()} js bundle prebuild manifest adopted for ${activeWebBuildSignature} (no rebuild wait)`)
         }
       } else {
-        if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-          console.log(`${new Date().toISOString()} js bundle manifest stale (builtAt=${stale.builtAt}) -> raw chunks until watcher rebuilds`)
+        // 切流与 promote（rename 标准清单并删除预构建清单）只差几十毫秒；若此处正好卡在两者之间，
+        // 预构建清单已被删而标准清单刚落地，必须回头再读一次标准清单，避免本轮被误判成无清单。
+        let standardNow = null
+        try {
+          jsBundleCache.clear()
+          jsBundleCoreChunks = null
+          standardNow = loadJsBundleManifest()
+          if (standardNow && !edgeManifestIsFresh(standardNow, 'builtAt')) standardNow = null
+        } catch { standardNow = null }
+        if (standardNow) {
+          next = standardNow
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} js bundle standard manifest recovered after promote race for ${activeWebBuildSignature}`)
+          }
+        } else {
+          if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+            console.log(`${new Date().toISOString()} js bundle manifest stale (builtAt=${stale.builtAt}) -> raw chunks until watcher rebuilds`)
+          }
+          captureStaleBundleRouteIndex(stale)
+          jsBundleCache.clear()
+          jsBundleCoreChunks = null
+          next = null
         }
-        captureStaleBundleRouteIndex(stale)
-        jsBundleCache.clear()
-        jsBundleCoreChunks = null
-        next = null
       }
     }
     jsBundleManifest = next
@@ -2532,7 +2548,16 @@ function reloadEdgeManifestsForBuild() {
 const EDGE_HOT_BUNDLE_RELOAD_V1 = true
 let edgeManifestFileStamp = ''
 let edgeManifestReloadPendingSince = 0
+let edgeManifestContentKey = ''
 const EDGE_MANIFEST_RELOAD_FALLBACK_MS = 45000
+function edgeManifestStampNow() {
+  try {
+    return `${statSync(join(JS_BUNDLE_DIR, 'manifest.json')).mtimeMs}|${statSync(join(CSS_BUNDLE_DIR, 'manifest.json')).mtimeMs}`
+  } catch { return '' }
+}
+function edgeManifestsContentKeyNow() {
+  return `${jsBundleManifest?.build || ''}|${jsBundleManifest?.builtAt || ''}|${cssBundleManifest?.build || ''}|${cssBundleManifest?.builtAt || ''}`
+}
 function edgeBundledManifestsReady() {
   return Boolean(
     jsBundleManifest && cssBundleManifest &&
@@ -2562,19 +2587,25 @@ function flushHtmlCachesForManifestReload(reason) {
   } catch {}
 }
 function syncEdgeManifestFiles() {
-  let stamp = ''
-  try {
-    stamp = `${statSync(join(JS_BUNDLE_DIR, 'manifest.json')).mtimeMs}|${statSync(join(CSS_BUNDLE_DIR, 'manifest.json')).mtimeMs}`
-  } catch {}
+  const stamp = edgeManifestStampNow()
   if (!stamp) return false
   const changed = stamp !== edgeManifestFileStamp
   if (changed) {
     if (!edgeManifestFileStamp) {
       edgeManifestFileStamp = stamp
+      edgeManifestContentKey = edgeManifestsContentKeyNow()
       return false
     }
     edgeManifestFileStamp = stamp
     reloadEdgeManifestsForBuild()
+    const contentKey = edgeManifestsContentKeyNow()
+    // 预构建清单被切流当场采用后，promote 只是把同一份清单挪到标准文件名、刷新 mtime；
+    // 内容与构建身份都没变就不重复清缓存/预热。
+    if (contentKey && contentKey === edgeManifestContentKey && edgeBundledManifestsReady()) {
+      edgeManifestReloadPendingSince = 0
+      return false
+    }
+    edgeManifestContentKey = contentKey
     if (!edgeManifestReloadPendingSince) edgeManifestReloadPendingSince = Date.now()
   }
   if (!edgeManifestReloadPendingSince) return false
@@ -2624,9 +2655,11 @@ function syncActiveWebBuild(force = false) {
   staticCache.clear()
   staticInflight.clear()
   staticCacheBytes = 0
-  edgeManifestFileStamp = ''
+  edgeManifestFileStamp = edgeManifestStampNow()
+  edgeManifestContentKey = edgeManifestsContentKeyNow()
   edgeManifestReloadPendingSince = 0
   reloadEdgeManifestsForBuild()
+  edgeManifestContentKey = edgeManifestsContentKeyNow()
   // 切流后立即用新构建清单重新预热核心页与公开页缓存，避免清空后等下一次清单变化才回温。
   try {
     publicPrewarmPromise = null
