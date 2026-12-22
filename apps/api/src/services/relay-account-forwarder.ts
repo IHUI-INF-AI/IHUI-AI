@@ -2291,7 +2291,6 @@ export async function forwardToAccountPool(
       : []
     const middlewareState: Record<string, unknown> = options?.middlewareState ?? {}
     const middlewareCaller = options?.caller ?? req.caller
-    let attemptedAny = false
 
     for (const row of candidates) {
       const adapter = getRelayAdapter(row.providerCode)
@@ -2406,7 +2405,6 @@ export async function forwardToAccountPool(
         if (globalHandle) void globalHandle.release()
       }
       const proxy = await pickProxyForAccount({ id: row.id, proxyUrl: row.proxyUrl })
-      attemptedAny = true
       let attempt: AccountAttempt
       try {
         attempt = await attemptWithAccount(adapter, row, attemptReq, rawModel, {
@@ -2542,10 +2540,9 @@ export async function forwardToAccountPool(
         latencyMs: 0,
       })
     }
-    // 全候选都只是被本池并发闸挡下(未真正发起上游请求)时，短暂等待后重选，
-    // 避免共享账号池在评测/生产并发叠加时把瞬时满载直接放大成 502。
+    // 已真正发起上游尝试(例如先遇到额度耗尽/409 的号)，最后仍被本池并发闸挡下时
+    // 同样短等重选：否则候选里的配额耗尽号会把“还有空槽的号”掩盖成 502。
     if (
-      !attemptedAny &&
       req.signal?.aborted !== true &&
       /并发已达上限/.test(lastError)
     ) {
