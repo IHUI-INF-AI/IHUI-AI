@@ -21,6 +21,7 @@
  */
 
 import { useCallback, useState } from 'react'
+import { useMasterT } from './master-i18n'
 import type { MasterAgentSummary } from './MasterScreen'
 import type {
   MasterAgentCreateInput,
@@ -57,6 +58,7 @@ export type {
 
 export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgentsResult {
   const { request } = options
+  const t = useMasterT()
   const [items, setItems] = useState<MasterAgentSummary[]>([])
   const [loading, setLoading] = useState(false)
   const [errorText, setErrorText] = useState('')
@@ -114,7 +116,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
       extras?: MasterAgentDraftExtras,
     ): Promise<boolean> => {
       if (!draft.displayName.trim()) {
-        setDraftError('显示名不能为空。')
+        setDraftError(t('master.agentsHook.emptyDisplayName'))
         return false
       }
       setSaving(true)
@@ -125,7 +127,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
       setSaving(false)
       return outcome.ok
     },
-    [request, refresh],
+    [request, refresh, t],
   )
 
   /** 版本历史按需读取；失败不弹原生提示，把回执交回抽屉。 */
@@ -143,7 +145,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
       targetVersion: number,
     ): Promise<MasterAgentRollbackResult> => {
       if (version <= 0 || targetVersion <= 0) {
-        return { ok: false, message: '版本号没读到，关掉重开再试。' }
+        return { ok: false, message: t('master.agentsHook.noVersion') }
       }
       setSaving(true)
       setDraftError('')
@@ -152,7 +154,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
       setSaving(false)
       return outcome
     },
-    [request, refresh],
+    [request, refresh, t],
   )
 
   /** 新建智能体定义；成功后整表重拉 —— 新智能体立刻出现在清单与派活候选里。 */
@@ -160,8 +162,9 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     async (input: MasterAgentCreateInput): Promise<{ ok: boolean; error?: string }> => {
       const displayName = input.displayName.trim()
       if (!displayName) {
-        setCreateError('先给智能体起个名字。')
-        return { ok: false, error: '先给智能体起个名字。' }
+        const nameRequired = t('master.agentsHook.nameRequired')
+        setCreateError(nameRequired)
+        return { ok: false, error: nameRequired }
       }
       setCreating(true)
       setCreateError('')
@@ -175,7 +178,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
       setCreating(false)
       return { ok: true }
     },
-    [request, refresh],
+    [request, refresh, t],
   )
 
   /** 删智能体定义（2026-12-06）：Web 面板的三步链原样搬进共享层。 */

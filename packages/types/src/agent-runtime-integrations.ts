@@ -112,25 +112,6 @@ export interface TraceContext {
   baggage?: Record<string, string>
 }
 
-/** 端到端 trace 事件 */
-export interface TraceEvent {
-  /** 事件名 */
-  name: string
-  /** 时间戳(ISO) */
-  timestamp: string
-  /** 端标识(web/api/ai-service/cli/desktop/extension/mobile-rn/miniapp-taro) */
-  endpoint: string
-  /** span ID */
-  spanId: string
-  /** 父 span ID */
-  parentSpanId?: string
-  /** 属性 */
-  attributes?: Record<string, string | number | boolean>
-  /** 状态(ok/error) */
-  status: 'ok' | 'error'
-  /** 错误信息(status=error 时) */
-  error?: string
-}
 
 // ============================================================================
 // IM 平台扩展契约(P3-5,2026-07-22 立)

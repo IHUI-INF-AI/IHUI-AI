@@ -12,21 +12,24 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { MasterRequest } from './master-chat-types'
 import type { MasterMemoryGroup } from './master-screen-types'
+import type { TFunction } from '../../types'
+import { resolveMasterT, useMasterT } from './master-i18n'
 
 type MemoryRow = { id?: string; text?: string; scope?: string }
 
-const SCOPE_LABELS: Record<string, string> = {
-  working: '工作记忆',
-  episodic: '情景记忆',
-  semantic: '语义记忆',
-  procedural: '程序记忆',
-  user: '用户画像',
-  project: '项目记忆',
-  global: '全局记忆',
+const SCOPE_LABEL_KEYS: Record<string, string> = {
+  working: 'master.memory.scope.working',
+  episodic: 'master.memory.scope.episodic',
+  semantic: 'master.memory.scope.semantic',
+  procedural: 'master.memory.scope.procedural',
+  user: 'master.memory.scope.user',
+  project: 'master.memory.scope.project',
+  global: 'master.memory.scope.global',
 }
 
 /** 把接口条目折成分组；未知 scope 也留一组，不静默丢条目。 */
-export function groupMemoryRows(rows: MemoryRow[]): MasterMemoryGroup[] {
+export function groupMemoryRows(rows: MemoryRow[], t?: TFunction): MasterMemoryGroup[] {
+  const tr = resolveMasterT(t)
   const buckets = new Map<string, MasterMemoryGroup>()
   rows.forEach((row, index) => {
     const text = (row.text ?? '').trim()
@@ -34,7 +37,7 @@ export function groupMemoryRows(rows: MemoryRow[]): MasterMemoryGroup[] {
     const scope = (row.scope ?? '').trim() || 'global'
     const group = buckets.get(scope) ?? {
       scope,
-      label: SCOPE_LABELS[scope] ?? scope,
+      label: SCOPE_LABEL_KEYS[scope] ? tr(SCOPE_LABEL_KEYS[scope]) : scope,
       items: [],
     }
     group.items.push({ id: row.id ?? `${scope}-${index}`, text })
@@ -64,6 +67,7 @@ export function filterMemoryGroups(
 }
 
 export function useMasterMemory(request?: MasterRequest) {
+  const t = useMasterT()
   const [groups, setGroups] = useState<MasterMemoryGroup[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -75,16 +79,16 @@ export function useMasterMemory(request?: MasterRequest) {
     try {
       const res = await request<{ entries?: MemoryRow[] }>('/api/memory', { method: 'GET' })
       if (!res.success || !res.data) {
-        setError(res.message || '记忆没取回来，稍后再试。')
+        setError(res.message || t('master.memory.loadFailedShort'))
         return
       }
-      setGroups(groupMemoryRows(Array.isArray(res.data.entries) ? res.data.entries : []))
+      setGroups(groupMemoryRows(Array.isArray(res.data.entries) ? res.data.entries : [], t))
     } catch {
-      setError('网络不通，记忆没取回来。')
+      setError(t('master.memory.loadNetwork'))
     } finally {
       setLoading(false)
     }
-  }, [request])
+  }, [request, t])
 
   // 屏一挂载就先取一次 —— 抽屉打开时才取会让第一个打开的动作看起来卡了一下。
   useEffect(() => {

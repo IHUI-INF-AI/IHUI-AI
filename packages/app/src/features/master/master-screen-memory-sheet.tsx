@@ -21,6 +21,7 @@ import type { createMasterStyles } from './master-styles'
 import type { MasterMemoryGroup } from './master-screen-types'
 import { filterMemoryGroups } from './use-master-memory'
 import { SearchInput } from '../../components/SearchInput'
+import { useMasterT } from './master-i18n'
 
 const PER_GROUP_LIMIT = 6
 
@@ -33,8 +34,8 @@ export function MasterMemorySheet({
   loading = false,
   error = '',
   onRefresh,
-  titleLabel = '总管记忆',
-  emptyLabel = '总管还没记住任何内容。在对话里说「记住…」，这条就会沉到这里。',
+  titleLabel,
+  emptyLabel,
 }: {
   open: boolean
   onClose: () => void
@@ -47,6 +48,9 @@ export function MasterMemorySheet({
   titleLabel?: string
   emptyLabel?: string
 }) {
+  const t = useMasterT()
+  const resolvedTitleLabel = titleLabel ?? t('master.memory.title')
+  const resolvedEmptyLabel = emptyLabel ?? t('master.memory.empty')
   // 记忆会越攒越多:只分组不搜索,找一条旧约定要一路翻。搜索在本地做,不再打接口。
   const [keyword, setKeyword] = useState('')
   if (!open) return null
@@ -61,7 +65,7 @@ export function MasterMemorySheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭记忆"
+        accessibilityLabel={t('master.memory.closeA11y')}
       />
       <View style={styles.sheet}>
         <View style={styles.sheetHeader}>
@@ -74,10 +78,12 @@ export function MasterMemorySheet({
             }}
           >
             <Brain size={ICON_SIZES.md} color={tk.text.secondary} />
-            <Text style={styles.sheetTitle}>{titleLabel}</Text>
+            <Text style={styles.sheetTitle}>{resolvedTitleLabel}</Text>
             {allTotal > 0 ? (
               <Text style={styles.sheetHint}>
-                {filtering ? `${total} / ${allTotal} 条` : `${allTotal} 条`}
+                {filtering
+                  ? t('master.memory.countFiltered', { total, all: allTotal })
+                  : t('master.memory.count', { count: allTotal })}
               </Text>
             ) : null}
           </View>
@@ -87,7 +93,7 @@ export function MasterMemorySheet({
               size="icon-sm"
               onPress={onRefresh}
               disabled={loading}
-              accessibilityLabel="刷新记忆"
+              accessibilityLabel={t('master.memory.refreshA11y')}
             >
               <RefreshCw
                 size={ICON_SIZES.md}
@@ -95,7 +101,7 @@ export function MasterMemorySheet({
               />
             </Button>
           ) : null}
-          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
+          <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
 
         {allTotal > 0 ? (
@@ -103,24 +109,28 @@ export function MasterMemorySheet({
             colorScheme={tk.surface.bg === getTokens('dark').surface.bg ? 'dark' : 'light'}
             value={keyword}
             onChangeText={setKeyword}
-            placeholder="搜记忆内容"
-            accessibilityLabel="搜索记忆"
+            placeholder={t('master.memory.searchPlaceholder')}
+            accessibilityLabel={t('master.memory.searchA11y')}
             containerStyle={{ marginBottom: rnSpacing.sm }}
           />
         ) : null}
 
-        {error ? <Text style={styles.sheetHint}>{`读取失败：${error}`}</Text> : null}
+        {error ? (
+          <Text style={styles.sheetHint}>{t('master.memory.loadFailed', { error })}</Text>
+        ) : null}
         {!error && loading && allTotal === 0 ? (
-          <Text style={styles.sheetHint}>正在取记忆…</Text>
+          <Text style={styles.sheetHint}>{t('master.memory.loading')}</Text>
         ) : null}
         {!error && !loading && allTotal === 0 ? (
           <View style={styles.sheetEmpty}>
-            <Text style={styles.sheetEmptyText}>{emptyLabel}</Text>
+            <Text style={styles.sheetEmptyText}>{resolvedEmptyLabel}</Text>
           </View>
         ) : null}
         {!error && allTotal > 0 && total === 0 ? (
           <View style={styles.sheetEmpty}>
-            <Text style={styles.sheetEmptyText}>{`没有匹配「${keyword.trim()}」的记忆`}</Text>
+            <Text style={styles.sheetEmptyText}>
+              {t('master.memory.noMatch', { keyword: keyword.trim() })}
+            </Text>
           </View>
         ) : null}
 
@@ -137,7 +147,9 @@ export function MasterMemorySheet({
                   }}
                 >
                   <Text style={styles.sheetTitle}>{group.label}</Text>
-                  <Text style={styles.sheetHint}>{`${group.items.length} 条`}</Text>
+                  <Text style={styles.sheetHint}>
+                    {t('master.memory.groupCount', { count: group.items.length })}
+                  </Text>
                 </View>
                 {group.items.slice(0, PER_GROUP_LIMIT).map((item) => (
                   <Text
@@ -151,7 +163,7 @@ export function MasterMemorySheet({
                 ))}
                 {group.items.length > PER_GROUP_LIMIT ? (
                   <Text style={styles.sheetHint}>
-                    {`还有 ${group.items.length - PER_GROUP_LIMIT} 条未展开`}
+                    {t('master.memory.moreHidden', { count: group.items.length - PER_GROUP_LIMIT })}
                   </Text>
                 ) : null}
               </View>

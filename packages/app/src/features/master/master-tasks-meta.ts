@@ -12,6 +12,8 @@ import {
   type MasterStatusTone,
 } from '@ihui/shared'
 import type { AppThemeTokens } from '../../theme/tokens'
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 /**
  * 这条运行该署谁的名（2026-12-15）。
@@ -66,29 +68,31 @@ export function toneBg(tk: AppThemeTokens, tone: MasterStatusTone): string {
 }
 
 /** 相对时间：只在有值时才显示，避免"未知"占位把卡片撑乱。 */
-export function shortTime(iso: string | null | undefined, locale: string): string {
+export function shortTime(iso: string | null | undefined, _locale: string, t?: TFunction): string {
   if (!iso) return ''
+  const tr = resolveMasterT(t)
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
   const diffMs = Date.now() - at.getTime()
   const min = Math.floor(diffMs / 60000)
-  if (min < 1) return locale === 'zh' ? '刚刚' : 'just now'
-  if (min < 60) return locale === 'zh' ? `${min} 分钟前` : `${min}m ago`
+  if (min < 1) return tr('master.tasksMeta.justNow')
+  if (min < 60) return tr('master.tasksMeta.minutesAgo', { count: min })
   const hour = Math.floor(min / 60)
-  if (hour < 24) return locale === 'zh' ? `${hour} 小时前` : `${hour}h ago`
+  if (hour < 24) return tr('master.tasksMeta.hoursAgo', { count: hour })
   const day = Math.floor(hour / 24)
-  if (day < 30) return locale === 'zh' ? `${day} 天前` : `${day}d ago`
+  if (day < 30) return tr('master.tasksMeta.daysAgo', { count: day })
   return at.toLocaleDateString()
 }
 
-export function fmtDuration(ms: number | undefined, locale: string): string {
+export function fmtDuration(ms: number | undefined, _locale: string, t?: TFunction): string {
   if (!ms || ms < 0) return ''
-  if (ms < 1000) return locale === 'zh' ? `${ms} 毫秒` : `${ms}ms`
+  const tr = resolveMasterT(t)
+  if (ms < 1000) return tr('master.tasksMeta.milliseconds', { count: ms })
   const sec = Math.round(ms / 1000)
-  if (sec < 60) return locale === 'zh' ? `${sec} 秒` : `${sec}s`
+  if (sec < 60) return tr('master.tasksMeta.seconds', { count: sec })
   const min = Math.floor(sec / 60)
   const rest = sec % 60
-  return locale === 'zh' ? `${min} 分 ${rest} 秒` : `${min}m ${rest}s`
+  return tr('master.tasksMeta.minutesSeconds', { minutes: min, seconds: rest })
 }
 
 export const RUNNING = new Set(['queued', 'running', 'paused'])

@@ -8051,6 +8051,134 @@
       "agents": "Agents",
       "tasks": "Tasks",
       "approvals": "To confirm"
+    },
+    "persona": {
+      "title": "Communication preferences",
+      "closeA11y": "Close communication preferences",
+      "current": "Current: {summary}",
+      "styleTitle": "Answer length",
+      "style": {
+        "brief": "Brief",
+        "briefHint": "Conclusion first, details as needed",
+        "detailed": "Detailed",
+        "detailedHint": "Explain the basis and steps clearly"
+      },
+      "proactivityTitle": "Proactivity",
+      "proactivity": {
+        "proactive": "Proactive",
+        "proactiveHint": "Do small things directly, report when done",
+        "passive": "Ask first",
+        "passiveHint": "Wait for your OK at every step"
+      },
+      "nameCall": "Call me “{name}”",
+      "defaultSummary": "Default",
+      "nameLabel": "What should I call you? (leave empty for default)",
+      "namePlaceholder": "e.g. Mr. Li",
+      "footnote": "Only changes how I talk; fixed persona, tools and approval rules are unaffected.",
+      "reset": "Reset to default",
+      "saving": "Saving…",
+      "save": "Save"
+    },
+    "memory": {
+      "title": "Master memory",
+      "empty": "The Master hasn’t remembered anything yet. Say “remember…” in chat and it will land here.",
+      "closeA11y": "Close memory",
+      "refreshA11y": "Refresh memory",
+      "searchPlaceholder": "Search memories",
+      "searchA11y": "Search memories",
+      "loadFailed": "Load failed: {error}",
+      "loading": "Loading memories…",
+      "count": "{count} items",
+      "countFiltered": "{total} / {all} items",
+      "noMatch": "No memories match “{keyword}”",
+      "groupCount": "{count} items",
+      "moreHidden": "{count} more not shown",
+      "scope": {
+        "working": "Working memory",
+        "episodic": "Episodic memory",
+        "semantic": "Semantic memory",
+        "procedural": "Procedural memory",
+        "user": "User profile",
+        "project": "Project memory",
+        "global": "Global memory"
+      },
+      "loadFailedShort": "Could not load memories. Please try again later.",
+      "loadNetwork": "Network error; memories could not be loaded."
+    },
+    "chatFeed": {
+      "historyFailed": "Could not reload the last conversation.",
+      "network": "Network error; check your connection.",
+      "untitledSession": "Untitled chat",
+      "deleteFailed": "Could not delete this conversation. Please try again later.",
+      "masterUnavailable": "The Master is temporarily unavailable. Please try again later.",
+      "bubbleUnavailable": "Could not connect this time.",
+      "bubbleNetwork": "Network error."
+    },
+    "approvals": {
+      "expired": "Expired",
+      "minutesLeft": "{count}m left",
+      "hoursLeft": "{count}h left",
+      "daysLeft": "{count}d left",
+      "itemCount": "{count} items"
+    },
+    "tasksMeta": {
+      "justNow": "Just now",
+      "minutesAgo": "{count}m ago",
+      "hoursAgo": "{count}h ago",
+      "daysAgo": "{count}d ago",
+      "milliseconds": "{count}ms",
+      "seconds": "{count}s",
+      "minutesSeconds": "{minutes}m {seconds}s"
+    },
+    "confirm": {
+      "workspaceTitle": "Delete this agent?",
+      "workspaceBody": "This cannot be undone. Its scheduled definitions will be disabled and the Master will no longer dispatch work to it.",
+      "cancelWorkspace": "Cancel deletion",
+      "confirmWorkspace": "Confirm deletion",
+      "definitionTitle": "Delete this agent definition?",
+      "definitionBody": "It will disappear from the Master’s dispatch list and can be restored from the recycle bin within 30 days. The marketplace agent itself is unaffected.",
+      "cancelDefinition": "Cancel definition deletion",
+      "confirmDefinition": "Confirm definition deletion",
+      "delete": "Delete"
+    },
+    "items": {
+      "openSessionA11y": "Open chat: {title}",
+      "deleteSessionA11y": "Delete chat: {title}",
+      "dispatchable": "Dispatch enabled",
+      "disabled": "Disabled",
+      "chatA11y": "Chat: {name}",
+      "chat": "Chat",
+      "detailA11y": "View details: {name}",
+      "detail": "View details",
+      "editPromptA11y": "Edit prompt: {name}",
+      "editPrompt": "Edit prompt",
+      "deleteAgentA11y": "Delete agent: {name}"
+    },
+    "today": {
+      "active": "Running",
+      "pending": "To confirm",
+      "schedule": "Today’s schedules",
+      "failed": "Failed in 24h",
+      "title": "Today at a glance",
+      "hint": "Reads live run ledger, confirmations and schedules; shows “—” when unavailable",
+      "refreshA11y": "Refresh today at a glance"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "Display name cannot be empty.",
+      "noVersion": "Could not read the version number. Close and reopen to try again.",
+      "nameRequired": "Give the agent a name first."
+    },
+    "chatHook": {
+      "emptyReply": "No reply content was received this time.",
+      "noUndoItems": "This memory has no newly added items to undo",
+      "undoFailed": "Undo failed. Please try again later.",
+      "undoNetwork": "Network error; undo failed"
+    },
+    "personaHook": {
+      "loadFailed": "Could not load preferences. Please try again later.",
+      "loadNetwork": "Network error; preferences could not be loaded.",
+      "saveFailed": "Save failed. Please try again later.",
+      "saveNetwork": "Network error; save failed."
     }
   }
 }

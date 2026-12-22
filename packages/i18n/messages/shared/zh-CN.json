@@ -8051,6 +8051,134 @@
       "agents": "智能体",
       "tasks": "任务",
       "approvals": "待确认"
+    },
+    "persona": {
+      "title": "沟通偏好",
+      "closeA11y": "关闭沟通偏好",
+      "current": "当前：{summary}",
+      "styleTitle": "回答长短",
+      "style": {
+        "brief": "简短",
+        "briefHint": "先给结论，细节按需展开",
+        "detailed": "详细",
+        "detailedHint": "把依据和步骤说清"
+      },
+      "proactivityTitle": "主动程度",
+      "proactivity": {
+        "proactive": "主动",
+        "proactiveHint": "小事直接做，做完回报",
+        "passive": "先问再做",
+        "passiveHint": "每一步都等你点头"
+      },
+      "nameCall": "称呼「{name}」",
+      "defaultSummary": "默认",
+      "nameLabel": "怎么称呼你（留空按默认）",
+      "namePlaceholder": "例如：李总",
+      "footnote": "只改说话方式；固定人格、工具面和审批纪律不受影响。",
+      "reset": "恢复默认",
+      "saving": "保存中…",
+      "save": "保存"
+    },
+    "memory": {
+      "title": "总管记忆",
+      "empty": "总管还没记住任何内容。在对话里说「记住…」，这条就会沉到这里。",
+      "closeA11y": "关闭记忆",
+      "refreshA11y": "刷新记忆",
+      "searchPlaceholder": "搜记忆内容",
+      "searchA11y": "搜索记忆",
+      "loadFailed": "读取失败：{error}",
+      "loading": "正在取记忆…",
+      "count": "{count} 条",
+      "countFiltered": "{total} / {all} 条",
+      "noMatch": "没有匹配「{keyword}」的记忆",
+      "groupCount": "{count} 条",
+      "moreHidden": "还有 {count} 条未展开",
+      "scope": {
+        "working": "工作记忆",
+        "episodic": "情景记忆",
+        "semantic": "语义记忆",
+        "procedural": "程序记忆",
+        "user": "用户画像",
+        "project": "项目记忆",
+        "global": "全局记忆"
+      },
+      "loadFailedShort": "记忆没取回来，稍后再试。",
+      "loadNetwork": "网络不通，记忆没取回来。"
+    },
+    "chatFeed": {
+      "historyFailed": "上次的对话没读回来。",
+      "network": "网络不通,检查一下连接。",
+      "untitledSession": "未命名对话",
+      "deleteFailed": "这条对话没删掉,稍后再试。",
+      "masterUnavailable": "总管暂时没接上,稍后再试。",
+      "bubbleUnavailable": "这次没接上。",
+      "bubbleNetwork": "网络不通。"
+    },
+    "approvals": {
+      "expired": "已到期",
+      "minutesLeft": "还剩 {count} 分钟",
+      "hoursLeft": "还剩 {count} 小时",
+      "daysLeft": "还剩 {count} 天",
+      "itemCount": "{count} 项"
+    },
+    "tasksMeta": {
+      "justNow": "刚刚",
+      "minutesAgo": "{count} 分钟前",
+      "hoursAgo": "{count} 小时前",
+      "daysAgo": "{count} 天前",
+      "milliseconds": "{count} 毫秒",
+      "seconds": "{count} 秒",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒"
+    },
+    "confirm": {
+      "workspaceTitle": "删除这个智能体?",
+      "workspaceBody": "删除后不可恢复;它名下的调度定义会一并停用,总管不会再派活给它。",
+      "cancelWorkspace": "取消删除",
+      "confirmWorkspace": "确认删除",
+      "definitionTitle": "删除这个智能体定义?",
+      "definitionBody": "删后它会从总管派活清单里消失,30 天内可在回收站恢复;市场里的智能体本体不受影响。",
+      "cancelDefinition": "取消删除定义",
+      "confirmDefinition": "确认删除定义",
+      "delete": "删除"
+    },
+    "items": {
+      "openSessionA11y": "打开对话:{title}",
+      "deleteSessionA11y": "删除对话:{title}",
+      "dispatchable": "已接调度",
+      "disabled": "已停用",
+      "chatA11y": "单聊:{name}",
+      "chat": "单聊",
+      "detailA11y": "看详情:{name}",
+      "detail": "看详情",
+      "editPromptA11y": "改提示词:{name}",
+      "editPrompt": "改提示词",
+      "deleteAgentA11y": "删除智能体:{name}"
+    },
+    "today": {
+      "active": "在跑",
+      "pending": "待确认",
+      "schedule": "今日定时",
+      "failed": "近 24 小时失败",
+      "title": "今日总账",
+      "hint": "现读运行账本、待确认与定时任务，取不到显示「—」",
+      "refreshA11y": "刷新今日总账"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "显示名不能为空。",
+      "noVersion": "版本号没读到，关掉重开再试。",
+      "nameRequired": "先给智能体起个名字。"
+    },
+    "chatHook": {
+      "emptyReply": "这次没有拿到回复内容。",
+      "noUndoItems": "这条记忆没有可撤销的新增项",
+      "undoFailed": "撤销没成功，稍后再试",
+      "undoNetwork": "网络不通，撤销没成功"
+    },
+    "personaHook": {
+      "loadFailed": "偏好没取回来，稍后再试。",
+      "loadNetwork": "网络不通，偏好没取回来。",
+      "saveFailed": "保存没成功，稍后再试。",
+      "saveNetwork": "网络不通，保存没成功。"
     }
   }
 }

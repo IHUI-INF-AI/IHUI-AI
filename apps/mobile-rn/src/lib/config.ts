@@ -5,7 +5,7 @@
 
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
-import { version as PKG_VERSION } from '../../package.json'
+import mobilePackage from '../../package.json'
 
 /** app.config.js 把对外版本号写进 extra.appVersion(2026-11-28 全端统一后生效)。 */
 const EXTRA_APP_VERSION = (() => {
@@ -47,7 +47,7 @@ function readNativeAppInfo(): { version: string; build: number | null } {
 const NATIVE_APP_INFO = readNativeAppInfo()
 
 /** 原生 versionName(取不到为空串);用于界面展示与更新比较的真值。 */
-export const APP_NATIVE_VERSION = NATIVE_APP_INFO.version
+const APP_NATIVE_VERSION = NATIVE_APP_INFO.version
 
 /** 原生 versionCode(取不到为 null);客户端"绝不装回更低 build"的硬判据。 */
 export const APP_BUILD_NUMBER = NATIVE_APP_INFO.build
@@ -70,10 +70,10 @@ export const APP_VERSION =
   process.env.EXPO_PUBLIC_IHUI_MOBILE_VERSION ||
   APP_NATIVE_VERSION ||
   EXTRA_APP_VERSION ||
-  PKG_VERSION
+  mobilePackage.version
 
 /** 语义版本(OTA runtimeVersion 基座同源),与对外展示版本区分开。 */
-export const APP_SEMVER_VERSION = PKG_VERSION
+export const APP_SEMVER_VERSION = mobilePackage.version
 
 /**
  * 首方 User-Agent(2026-09-24 立)。RN 的 fetch 由 okhttp 实现,而后端

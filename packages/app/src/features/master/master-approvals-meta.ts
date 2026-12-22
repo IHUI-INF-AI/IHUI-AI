@@ -5,6 +5,8 @@
 /**
  * 「待你确认」共享屏的类型与文案工具（2026-12-10 O76 第二十六刀），从屏内原样抽出。
  */
+import type { TFunction } from '../../types'
+import { resolveMasterT } from './master-i18n'
 
 export interface MasterApprovalFinding {
   domain?: string
@@ -25,24 +27,27 @@ export interface MasterApprovalSummary {
   impactFindings?: MasterApprovalFinding[]
 }
 
-function shortWhen(iso: string | null | undefined, locale: string): string {
+function shortWhen(iso: string | null | undefined, _locale: string, t?: TFunction): string {
   if (!iso) return ''
+  const tr = resolveMasterT(t)
   const at = new Date(iso)
   if (Number.isNaN(at.getTime())) return ''
   const diff = at.getTime() - Date.now()
   const mins = Math.round(diff / 60000)
-  if (mins <= 0) return locale === 'zh' ? '已到期' : 'expired'
-  if (mins < 60) return locale === 'zh' ? `还剩 ${mins} 分钟` : `${mins}m left`
+  if (mins <= 0) return tr('master.approvals.expired')
+  if (mins < 60) return tr('master.approvals.minutesLeft', { count: mins })
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return locale === 'zh' ? `还剩 ${hours} 小时` : `${hours}h left`
+  if (hours < 24) return tr('master.approvals.hoursLeft', { count: hours })
   const days = Math.floor(hours / 24)
-  return locale === 'zh' ? `还剩 ${days} 天` : `${days}d left`
+  return tr('master.approvals.daysLeft', { count: days })
 }
 
-function impactLine(findings: MasterApprovalFinding[]): string {
+function impactLine(findings: MasterApprovalFinding[], t?: TFunction): string {
+  const tr = resolveMasterT(t)
   const parts = findings
     .map((item) => {
-      const count = typeof item.count === 'number' ? `${item.count} 项` : ''
+      const count =
+        typeof item.count === 'number' ? tr('master.approvals.itemCount', { count: item.count }) : ''
       return [item.domain, count].filter(Boolean).join(' ')
     })
     .filter(Boolean)

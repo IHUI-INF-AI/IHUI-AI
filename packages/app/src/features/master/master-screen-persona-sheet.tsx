@@ -20,31 +20,47 @@ import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
 import { EMPTY_PERSONA } from './use-master-persona'
+import type { TFunction } from '../../types'
+import { useMasterT } from './master-i18n'
 
 import { CloseButton, Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
 
-const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
-  { value: 'brief', label: '简短', hint: '先给结论，细节按需展开' },
-  { value: 'detailed', label: '详细', hint: '把依据和步骤说清' },
+const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; labelKey: string; hintKey: string }> = [
+  { value: 'brief', labelKey: 'master.persona.style.brief', hintKey: 'master.persona.style.briefHint' },
+  {
+    value: 'detailed',
+    labelKey: 'master.persona.style.detailed',
+    hintKey: 'master.persona.style.detailedHint',
+  },
 ]
 
 const PROACTIVITY_OPTIONS: Array<{
   value: 'proactive' | 'passive'
-  label: string
-  hint: string
+  labelKey: string
+  hintKey: string
 }> = [
-  { value: 'proactive', label: '主动', hint: '小事直接做，做完回报' },
-  { value: 'passive', label: '先问再做', hint: '每一步都等你点头' },
+  {
+    value: 'proactive',
+    labelKey: 'master.persona.proactivity.proactive',
+    hintKey: 'master.persona.proactivity.proactiveHint',
+  },
+  {
+    value: 'passive',
+    labelKey: 'master.persona.proactivity.passive',
+    hintKey: 'master.persona.proactivity.passiveHint',
+  },
 ]
 
-function summaryOf(value: MasterPersonaValue): string {
+function summaryOf(value: MasterPersonaValue, t: TFunction): string {
   const bits: string[] = []
   const style = STYLE_OPTIONS.find((item) => item.value === value.style)
   const proactivity = PROACTIVITY_OPTIONS.find((item) => item.value === value.proactivity)
-  if (style) bits.push(style.label)
-  if (proactivity) bits.push(proactivity.label)
-  if (value.preferredName) bits.push(`称呼「${value.preferredName}」`)
-  return bits.length > 0 ? bits.join(' · ') : '默认'
+  if (style) bits.push(t(style.labelKey))
+  if (proactivity) bits.push(t(proactivity.labelKey))
+  if (value.preferredName) {
+    bits.push(t('master.persona.nameCall', { name: value.preferredName }))
+  }
+  return bits.length > 0 ? bits.join(' · ') : t('master.persona.defaultSummary')
 }
 
 export function MasterPersonaSheet({
@@ -56,7 +72,7 @@ export function MasterPersonaSheet({
   saving = false,
   error = '',
   onSave,
-  titleLabel = '沟通偏好',
+  titleLabel,
 }: {
   open: boolean
   onClose: () => void
@@ -68,6 +84,8 @@ export function MasterPersonaSheet({
   onSave: (next: MasterPersonaValue) => Promise<boolean>
   titleLabel?: string
 }) {
+  const t = useMasterT()
+  const resolvedTitleLabel = titleLabel ?? t('master.persona.title')
   const [draft, setDraft] = useState<MasterPersonaValue>(value)
   const [focused, setFocused] = useState(false)
 
@@ -108,24 +126,26 @@ export function MasterPersonaSheet({
         style={styles.sheetBackdrop}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="关闭沟通偏好"
+        accessibilityLabel={t('master.persona.closeA11y')}
       />
       {/* 输入框在卡片中部：不避让键盘，安卓小屏上保存按钮会被顶出可视区 */}
       <KeyboardAware behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.sheet}>
         <View style={styles.sheetHeader}>
-          <Text style={styles.sheetTitle}>{titleLabel}</Text>
-          <CloseButton onPress={onClose} accessibilityLabel="关闭" />
+          <Text style={styles.sheetTitle}>{resolvedTitleLabel}</Text>
+          <CloseButton onPress={onClose} accessibilityLabel={t('common.close')} />
         </View>
 
-        <Text style={styles.sheetHint}>{`当前：${summaryOf(value)}`}</Text>
+        <Text style={styles.sheetHint}>
+          {t('master.persona.current', { summary: summaryOf(value, t) })}
+        </Text>
 
         <ScrollView style={styles.sheetList} contentContainerStyle={styles.sheetListContent}>
-          <Text style={styles.sheetHint}>回答长短</Text>
+          <Text style={styles.sheetHint}>{t('master.persona.styleTitle')}</Text>
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing['xs-loose'] }}
           >
             {STYLE_OPTIONS.map((option) =>
-              chip(draft.style === option.value, option.label, () =>
+              chip(draft.style === option.value, t(option.labelKey), () =>
                 setDraft((current) => ({
                   ...current,
                   style: current.style === option.value ? null : option.value,
@@ -135,16 +155,18 @@ export function MasterPersonaSheet({
           </View>
           {draft.style ? (
             <Text style={styles.sheetHint}>
-              {STYLE_OPTIONS.find((item) => item.value === draft.style)?.hint}
+              {draft.style
+                ? t(STYLE_OPTIONS.find((item) => item.value === draft.style)?.hintKey ?? '')
+                : null}
             </Text>
           ) : null}
 
-          <Text style={[styles.sheetHint, { marginTop: rnSpacing['md-loose'] }]}>主动程度</Text>
+          <Text style={[styles.sheetHint, { marginTop: rnSpacing['md-loose'] }]}>{t('master.persona.proactivityTitle')}</Text>
           <View
             style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: rnSpacing['xs-loose'] }}
           >
             {PROACTIVITY_OPTIONS.map((option) =>
-              chip(draft.proactivity === option.value, option.label, () =>
+              chip(draft.proactivity === option.value, t(option.labelKey), () =>
                 setDraft((current) => ({
                   ...current,
                   proactivity: current.proactivity === option.value ? null : option.value,
@@ -154,12 +176,14 @@ export function MasterPersonaSheet({
           </View>
           {draft.proactivity ? (
             <Text style={styles.sheetHint}>
-              {PROACTIVITY_OPTIONS.find((item) => item.value === draft.proactivity)?.hint}
+              {draft.proactivity
+                ? t(PROACTIVITY_OPTIONS.find((item) => item.value === draft.proactivity)?.hintKey ?? '')
+                : null}
             </Text>
           ) : null}
 
           <Text style={[styles.sheetHint, { marginTop: rnSpacing['md-loose'] }]}>
-            怎么称呼你（留空按默认）
+            {t('master.persona.nameLabel')}
           </Text>
           <Input
             plain
@@ -170,7 +194,7 @@ export function MasterPersonaSheet({
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
             maxLength={12}
-            placeholder="例如：李总"
+            placeholder={t('master.persona.namePlaceholder')}
             placeholderTextColor={tk.text.secondary}
             style={{
               height: 36,
@@ -187,7 +211,7 @@ export function MasterPersonaSheet({
           />
 
           <Text style={[styles.sheetHint, { marginTop: rnSpacing.md }]}>
-            只改说话方式；固定人格、工具面和审批纪律不受影响。
+            {t('master.persona.footnote')}
           </Text>
 
           {error ? (
@@ -216,7 +240,7 @@ export function MasterPersonaSheet({
               }}
               disabled={saving}
             >
-              恢复默认
+              {t('master.persona.reset')}
             </Button>
             <Button
               variant="default"
@@ -233,7 +257,7 @@ export function MasterPersonaSheet({
                   color: tk.brand.ctaForeground,
                 }}
               >
-                {saving ? '保存中…' : '保存'}
+                {saving ? t('master.persona.saving') : t('master.persona.save')}
               </Text>
             </Button>
           </View>

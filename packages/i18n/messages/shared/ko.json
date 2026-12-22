@@ -8051,6 +8051,134 @@
       "agents": "에이전트",
       "tasks": "작업",
       "approvals": "확인 대기"
+    },
+    "persona": {
+      "title": "소통 선호",
+      "closeA11y": "소통 선호 닫기",
+      "current": "현재: {summary}",
+      "styleTitle": "답변 길이",
+      "style": {
+        "brief": "간결",
+        "briefHint": "결론 먼저, 세부는 필요할 때",
+        "detailed": "상세",
+        "detailedHint": "근거와 단계를 명확히"
+      },
+      "proactivityTitle": "적극성",
+      "proactivity": {
+        "proactive": "적극적",
+        "proactiveHint": "작은 일은 바로 하고 완료 후 보고",
+        "passive": "먼저 묻기",
+        "passiveHint": "매 단계마다 승인을 기다림"
+      },
+      "nameCall": "“{name}” 호칭",
+      "defaultSummary": "기본",
+      "nameLabel": "어떻게 불러드릴까요? (비우면 기본)",
+      "namePlaceholder": "예: 이 사장님",
+      "footnote": "말투만 바뀝니다. 고정 페르소나, 도구, 승인 규칙은 영향받지 않습니다.",
+      "reset": "기본으로 복원",
+      "saving": "저장 중…",
+      "save": "저장"
+    },
+    "memory": {
+      "title": "총괄 기억",
+      "empty": "총괄이 아직 아무것도 기억하지 못했습니다. 대화에서 “기억해…”라고 말하면 여기에 모입니다.",
+      "closeA11y": "기억 닫기",
+      "refreshA11y": "기억 새로고침",
+      "searchPlaceholder": "기억 검색",
+      "searchA11y": "기억 검색",
+      "loadFailed": "읽기 실패: {error}",
+      "loading": "기억을 불러오는 중…",
+      "count": "{count}개",
+      "countFiltered": "{total} / {all}개",
+      "noMatch": "“{keyword}”와 일치하는 기억이 없습니다",
+      "groupCount": "{count}개",
+      "moreHidden": "{count}개 더 접힘",
+      "scope": {
+        "working": "작업 기억",
+        "episodic": "에피소드 기억",
+        "semantic": "의미 기억",
+        "procedural": "절차 기억",
+        "user": "사용자 프로필",
+        "project": "프로젝트 기억",
+        "global": "전역 기억"
+      },
+      "loadFailedShort": "기억을 가져오지 못했습니다. 잠시 후 다시 시도하세요.",
+      "loadNetwork": "네트워크 오류로 기억을 가져오지 못했습니다."
+    },
+    "chatFeed": {
+      "historyFailed": "지난 대화를 불러오지 못했습니다.",
+      "network": "네트워크 오류입니다. 연결을 확인하세요.",
+      "untitledSession": "제목 없는 대화",
+      "deleteFailed": "이 대화를 삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "masterUnavailable": "총괄에 일시적으로 연결되지 않습니다. 잠시 후 다시 시도하세요.",
+      "bubbleUnavailable": "이번에는 연결되지 않았습니다.",
+      "bubbleNetwork": "네트워크 오류입니다."
+    },
+    "approvals": {
+      "expired": "만료됨",
+      "minutesLeft": "{count}분 남음",
+      "hoursLeft": "{count}시간 남음",
+      "daysLeft": "{count}일 남음",
+      "itemCount": "{count}개 항목"
+    },
+    "tasksMeta": {
+      "justNow": "방금",
+      "minutesAgo": "{count}분 전",
+      "hoursAgo": "{count}시간 전",
+      "daysAgo": "{count}일 전",
+      "milliseconds": "{count}ms",
+      "seconds": "{count}초",
+      "minutesSeconds": "{minutes}분 {seconds}초"
+    },
+    "confirm": {
+      "workspaceTitle": "이 에이전트를 삭제할까요?",
+      "workspaceBody": "삭제 후 복구할 수 없습니다. 해당 예약 정의도 함께 비활성화되어 총괄이 더 이상 작업을 맡기지 않습니다.",
+      "cancelWorkspace": "삭제 취소",
+      "confirmWorkspace": "삭제 확인",
+      "definitionTitle": "이 에이전트 정의를 삭제할까요?",
+      "definitionBody": "총괄 파견 목록에서 사라지며 30일 내 휴지통에서 복구할 수 있습니다. 마켓의 에이전트 본체는 영향받지 않습니다.",
+      "cancelDefinition": "정의 삭제 취소",
+      "confirmDefinition": "정의 삭제 확인",
+      "delete": "삭제"
+    },
+    "items": {
+      "openSessionA11y": "대화 열기:{title}",
+      "deleteSessionA11y": "대화 삭제:{title}",
+      "dispatchable": "파견 연결됨",
+      "disabled": "비활성화됨",
+      "chatA11y": "개별 채팅:{name}",
+      "chat": "개별 채팅",
+      "detailA11y": "상세 보기:{name}",
+      "detail": "상세 보기",
+      "editPromptA11y": "프롬프트 수정:{name}",
+      "editPrompt": "프롬프트 수정",
+      "deleteAgentA11y": "에이전트 삭제:{name}"
+    },
+    "today": {
+      "active": "실행 중",
+      "pending": "확인 대기",
+      "schedule": "오늘 예약",
+      "failed": "24시간 내 실패",
+      "title": "오늘 요약",
+      "hint": "실행 장부, 확인 대기, 예약 작업을 실시간으로 읽습니다. 가져오지 못하면 “—”로 표시",
+      "refreshA11y": "오늘 요약 새로고침"
+    },
+    "agentsHook": {
+      "emptyDisplayName": "표시 이름은 비울 수 없습니다.",
+      "noVersion": "버전 번호를 읽지 못했습니다. 닫았다가 다시 열어 보세요.",
+      "nameRequired": "먼저 에이전트 이름을 지어 주세요."
+    },
+    "chatHook": {
+      "emptyReply": "이번에는 답변 내용을 받지 못했습니다.",
+      "noUndoItems": "이 기억에는 취소할 새 항목이 없습니다",
+      "undoFailed": "취소하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "undoNetwork": "네트워크 오류로 취소하지 못했습니다"
+    },
+    "personaHook": {
+      "loadFailed": "선호를 가져오지 못했습니다. 잠시 후 다시 시도하세요.",
+      "loadNetwork": "네트워크 오류로 선호를 가져오지 못했습니다.",
+      "saveFailed": "저장하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "saveNetwork": "네트워크 오류로 저장하지 못했습니다."
     }
   }
 }
