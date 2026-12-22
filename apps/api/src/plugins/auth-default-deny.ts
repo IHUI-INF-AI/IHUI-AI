@@ -132,6 +132,11 @@ const SELF_AUTHENTICATED_PREFIXES: readonly string[] = [
   // checkAuthOrInternalService(票档 + 用户存在/活跃校验);不豁免会被本闸在 handler 前
   // 401 Authentication required,通知只能堆进 pending 队列,微信里看起来一切正常却收不到消息。
   '/api/im-gateway/send',
+  // 2026-12-22:教育 AI 批改「个人号池算力」内网端点(ai-service → api)。每条路由 handler
+  // 首行是 authorizeInternalSecretCall({ scope: 'ai-marking-pool' }) 验票(校验在
+  // routes/internal-ai-marking-pool.ts:87/120/141),匿名/错票/无 scope 一律 401;不豁免
+  // 会被本闸在 handler 之前 401 Authentication required,批改无法调个人号池。
+  '/api/internal/ai-marking/',
 ]
 
 /**

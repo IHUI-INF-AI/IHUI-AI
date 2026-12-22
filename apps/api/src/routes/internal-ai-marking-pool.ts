@@ -55,6 +55,13 @@ interface PersonalVisionModel {
   source: 'personal-pool'
 }
 
+/**
+ * 实测能看图、但全局目录把 supports_vision 标成 false 的免费档（2026-12-22 实测：
+ * WorkBuddy 的 hy4flash-free 传作业图 2.9 秒答对题数，返回 usage.credit=0、原价 0.02/0.03 被减免）。
+ * 李总定规：批改统一先用免费档，所以视觉候选清单必须把它放行；仍要求最近探测 PASS。
+ */
+const PERSONAL_POOL_FREE_VISION_MODEL_IDS = ['hy4flash-free'] as const
+
 /** 用户个人号池里可用的模型：有可调度账号 + 全局目录启用；visionOnly 时再要求标了视觉且最近一次探测 PASS。 */
 async function listPersonalVisionModels(
   userId: string,
@@ -73,7 +80,11 @@ async function listPersonalVisionModels(
     or(isNull(aiModelConfigModels.enabled), eq(aiModelConfigModels.enabled, true)),
   ]
   if (visionOnly) {
-    filters.push(eq(aiModelConfigModels.supportsVision, true))
+    const visionCond = or(
+      eq(aiModelConfigModels.supportsVision, true),
+      inArray(aiModelConfigModels.modelId, [...PERSONAL_POOL_FREE_VISION_MODEL_IDS]),
+    )
+    if (visionCond) filters.push(visionCond)
     filters.push(eq(aiModelConfigModels.lastTestStatus, 'PASS'))
   }
   const rows = await dbRead

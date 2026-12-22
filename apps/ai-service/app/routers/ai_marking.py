@@ -448,16 +448,20 @@ async def _personal_pool_models(user_id: str, *, vision: bool) -> list[dict[str,
 # trae/doubao 适配器只发文字块,实测模型回复「没有收到图片」,压到队尾不再白等 90 秒)。
 _PERSONAL_VISION_GOOD_PROVIDERS: tuple[str, ...] = ("raccoon", "workbuddy", "cursor")
 _PERSONAL_VISION_BAD_PROVIDERS: tuple[str, ...] = ("trae", "doubao")
+# 李总定规(2026-12-22):个人号池批改统一先用 WorkBuddy 免费档 hy4flash-free
+# (实测能看图、usage.credit=0 不扣额度)。自动档与失败回退都先试它；显式指定其它档时仍尊重显式选择。
+_PERSONAL_FREE_FIRST_MODELS: tuple[str, ...] = ("hy4flash-free",)
 
 
 def _personal_candidates(explicit: str | None, models: list[dict[str, str]]) -> list[str]:
-    """本人号池候选序：显式档（在册才用）→ 实测能看图的厂商 → 其余 → 实测丢图的厂商。"""
+    """本人号池候选序：显式档（在册才用）→ 免费档 hy4flash-free → 实测能看图的厂商 → 其余 → 实测丢图的厂商。"""
     by_id = {m["id"]: m for m in models}
     ordered: list[str] = []
     if explicit and explicit.strip() in by_id:
         ordered.append(explicit.strip())
 
-    def _rank(m: dict[str, str]) -> tuple[int, int, str]:
+    def _rank(m: dict[str, str]) -> tuple[int, int, int, str]:
+        free_first = 0 if m["id"].strip().lower() in _PERSONAL_FREE_FIRST_MODELS else 1
         provider = m.get("provider") or ""
         if provider in _PERSONAL_VISION_GOOD_PROVIDERS:
             base = _PERSONAL_VISION_GOOD_PROVIDERS.index(provider)
@@ -466,7 +470,7 @@ def _personal_candidates(explicit: str | None, models: list[dict[str, str]]) -> 
         else:
             base = len(_PERSONAL_VISION_GOOD_PROVIDERS)
         demoted = 1 if any(tag in m["id"].lower() for tag in _POOL_VISION_DEMOTE) else 0
-        return (base, demoted, m["id"])
+        return (free_first, base, demoted, m["id"])
 
     for m in sorted(by_id.values(), key=_rank):
         if m["id"] not in ordered:

@@ -147,3 +147,18 @@ async def test_models_endpoint_lists_only_personal_pool_when_pool_user_given(mon
     assert payload["models"][0]["source"] == "personal-pool"
     assert "build" in payload
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
+def test_personal_candidates_prefers_hy4flash_free_first():
+    models = [
+        {"id": "sn-glm-5-3-flash", "provider": "raccoon"},
+        {"id": "hy4std", "provider": "workbuddy"},
+        {"id": "hy4flash-free", "provider": "workbuddy"},
+        {"id": "kimi-k3-1", "provider": "workbuddy"},
+    ]
+    assert ai_marking._personal_candidates(None, models)[0] == "hy4flash-free"
+    # 用户显式选了别的档时尊重显式选择，但自动回退仍先试免费档
+    assert ai_marking._personal_candidates("sn-glm-5-3-flash", models)[:2] == [
+        "sn-glm-5-3-flash",
+        "hy4flash-free",
+    ]
