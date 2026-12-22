@@ -270,7 +270,7 @@ function FormPanel({
   return (
     <View style={s.chipWrap}>
       {/* 收起 ≠ 决策:被拒/收起后仍留重新打开的入口(与同族 ToolApprovalSheet 同语义) */}
-      <Tappable style={s.chip} onPress={onReopen}>
+      <Button variant="secondary" size="md" onPress={onReopen}>
         {kind === 'calendarEvent' ? (
           <CalendarDays size={ICON_SIZES.md} color={tokens.text.primary} />
         ) : (
@@ -280,7 +280,7 @@ function FormPanel({
           {t(`${NS}.aria.${kind}`)}
         </Text>
         {statusText ? <Text style={s.chipStatus}>{statusText}</Text> : null}
-      </Tappable>
+      </Button>
 
       <BottomPops
         visible={open}
@@ -379,17 +379,6 @@ function FormPanel({
 function createStyles() {
   return StyleSheet.create({
     chipWrap: { marginBottom: rnSpacing.sm },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing['xs-loose'],
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadiusFor.chip,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tokens.line.container,
-      backgroundColor: tokens.surface.muted,
-    },
     chipText: {
       flex: 1,
       fontSize: rnType.bodySm.size,

@@ -25,7 +25,7 @@ import {
   rnType,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Loading, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button, Loading, OptionChip } from '@ihui/ui-native'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
@@ -213,23 +213,20 @@ export function AgentKanbanScreen() {
               {movingId === task.id ? (
                 <View style={styles.chips}>
                   {STATUSES.filter((s) => s !== status).map((s) => (
-                    <Tappable
+                    <OptionChip
                       key={s}
+                      role="button"
+                      selected={false}
+                      variant="outline"
+                      label={STATUS_LABEL[s]}
                       disabled={busyId === task.id}
+                      palette={{
+                        inactiveBg: tk.surface.inputBg,
+                        inactiveBorder: tk.line.container,
+                        inactiveText: tk.text.secondary,
+                      }}
                       onPress={() => void move(task.id, s)}
-                      style={[
-                        styles.chip,
-                        {
-                          borderWidth: STROKE_WIDTH.base,
-                          backgroundColor: tk.surface.inputBg,
-                          borderColor: tk.line.container,
-                        },
-                      ]}
-                    >
-                      <Text style={{ color: tk.text.secondary, fontSize: rnType.caption.size }}>
-                        {STATUS_LABEL[s]}
-                      </Text>
-                    </Tappable>
+                    />
                   ))}
                 </View>
               ) : null}
@@ -253,11 +250,6 @@ const styles = StyleSheet.create({
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['2xs'] },
-  chip: {
-    borderRadius: rnRadiusFor.chip,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-  },
   card: {
     borderRadius: rnRadiusFor.card,
     gap: rnSpacing['2xs'],

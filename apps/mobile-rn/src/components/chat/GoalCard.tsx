@@ -360,22 +360,21 @@ export function GoalCard(props: GoalCardProps) {
                   </View>
                   <ProgressBar value={goal.progress} height={rpx(6)} radius={rnRadiusFor.chip} />
                   <View style={s.pillRow}>
-                    <Tappable style={s.pill} onPress={() => props.onAdvance(-10)}>
-                      <Text style={s.pillText}>-10</Text>
-                    </Tappable>
-                    <Tappable style={s.pill} onPress={() => props.onAdvance(10)}>
-                      <Text style={s.pillText}>+10</Text>
-                    </Tappable>
-                    <Tappable
-                      style={s.pill}
+                    <Button variant="secondary" size="mini" onPress={() => props.onAdvance(-10)}>
+                      -10
+                    </Button>
+                    <Button variant="secondary" size="mini" onPress={() => props.onAdvance(10)}>
+                      +10
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="mini"
                       onPress={() => props.onSetProgress(goal.progress >= 100 ? 0 : 100)}
                     >
-                      <Text style={s.pillText}>
-                        {goal.progress >= 100
-                          ? t('goalCard.resetProgress')
-                          : t('goalCard.fullProgress')}
-                      </Text>
-                    </Tappable>
+                      {goal.progress >= 100
+                        ? t('goalCard.resetProgress')
+                        : t('goalCard.fullProgress')}
+                    </Button>
                   </View>
                 </View>
 
@@ -408,8 +407,9 @@ export function GoalCard(props: GoalCardProps) {
                       placeholder={t('goalCard.blockerPlaceholder')}
                       style={s.blockerInput}
                     />
-                    <Tappable
-                      style={[s.pill, !blockerDraft.trim() && s.disabled]}
+                    <Button
+                      variant="secondary"
+                      size="mini"
                       disabled={!blockerDraft.trim()}
                       onPress={() => {
                         props.onAddBlocker(blockerDraft)
@@ -417,8 +417,8 @@ export function GoalCard(props: GoalCardProps) {
                       }}
                     >
                       <Plus size={ICON_SIZES.xs} color={tokens.text.primary} />
-                      <Text style={s.pillText}>{t('goalCard.blockerAdd')}</Text>
-                    </Tappable>
+                      {t('goalCard.blockerAdd')}
+                    </Button>
                   </View>
                 </View>
 
@@ -577,21 +577,6 @@ const s = StyleSheet.create({
     color: tokens.text.secondary,
   },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing['2xs'],
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing['2xs'],
-    borderRadius: rnRadiusFor.control,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-  },
-  pillText: {
-    fontSize: rnType.caption.size,
-    lineHeight: rnType.caption.lineHeight,
-    color: tokens.text.primary,
-  },
   blockerRow: {
     flexDirection: 'row',
     alignItems: 'center',

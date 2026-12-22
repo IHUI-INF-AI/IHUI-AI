@@ -14,7 +14,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { PageShell } from '@ihui/rn-app'
-import { Tappable } from '@ihui/ui-native'
+import { Button, Tappable } from '@ihui/ui-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
@@ -129,17 +129,9 @@ export function OnboardingScreen() {
                 </Text>
               </View>
               <Text style={[styles.desc, { color: tk.text.secondary }]}>{step.description}</Text>
-              <Tappable
-                onPress={() => step.go(navigation)}
-                style={[
-                  styles.action,
-                  { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.container },
-                ]}
-              >
-                <Text style={[styles.actionText, { color: tk.text.primary }]}>
-                  {step.actionLabel}
-                </Text>
-              </Tappable>
+              <Button variant="secondary" size="sm" onPress={() => step.go(navigation)}>
+                {step.actionLabel}
+              </Button>
             </Tappable>
           )
         })}
@@ -169,16 +161,5 @@ const styles = StyleSheet.create({
   },
   state: { fontSize: rnType.label.size },
   desc: { ...rnType.bodySm },
-  action: {
-    alignSelf: 'flex-start',
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-  },
-  actionText: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    fontWeight: FONT_WEIGHTS.semibold,
-  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

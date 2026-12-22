@@ -178,6 +178,7 @@ import {
   KeyboardAware,
   Loading,
   log,
+  OptionChip,
   Refreshable,
   Tappable,
 } from '@ihui/ui-native'
@@ -1971,30 +1972,24 @@ export function HomeScreen() {
                   const active = !modelSearch.trim() && modelModalTab === mt.type
                   const Icon = mt.icon
                   return (
-                    <Tappable
+                    <OptionChip
                       key={mt.type}
+                      role="tab"
+                      selected={active}
+                      inactiveSurface="muted"
+                      leading={
+                        <Icon
+                          size={ICON_SIZES.sm}
+                          color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
+                        />
+                      }
+                      label={mt.label}
+                      accessibilityLabel={mt.label}
                       onPress={() => {
                         setModelSearch('')
                         setModelModalTab(mt.type)
                       }}
-                      style={[shellStyles.modelModalTab, active && shellStyles.modelModalTabActive]}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: active }}
-                      accessibilityLabel={mt.label}
-                    >
-                      <Icon
-                        size={ICON_SIZES.sm}
-                        color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
-                      />
-                      <Text
-                        style={[
-                          shellStyles.modelModalTabText,
-                          active && shellStyles.modelModalTabActiveText,
-                        ]}
-                      >
-                        {mt.label}
-                      </Text>
-                    </Tappable>
+                    />
                   )
                 })}
               </ScrollView>
@@ -2441,34 +2436,6 @@ const shellStyles = {
     gap: rnSpacing['xs-loose'],
     paddingHorizontal: rnSpacing.lg,
     paddingBottom: rnSpacing.sm,
-  } as const,
-  modelModalTab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rnSpacing.xs,
-    // 分类胶囊:角色档 chip(6),与 InputArea 分类入口同视觉语言
-    borderRadius: rnRadiusFor.chip,
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.container,
-    backgroundColor: tokens.surface.muted,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing['xs-loose'],
-  } as const,
-  modelModalTabActive: {
-    backgroundColor: tokens.brand.cta,
-    borderColor: tokens.line.selected,
-  } as const,
-  modelModalTabText: {
-    fontSize: rnType.bodySm.size,
-    color: tokens.text.secondary,
-  } as const,
-  modelModalTabActiveText: {
-    // 底取 brand.cta、字必须取配对档 ctaForeground:cta 暗档是纯白底,写死 #FFFFFF 就是
-    // 白底白字(2026-10-16 用户实测「鬼能看清字」)。配对档两态恒反相,永不撞色。
-    // 键名必须是 modelModalTabActive + Text 的兄弟形(与 modelModalTabActive 成 R4 兄弟对),
-    // 否则判据认不出配对、R3 只能靠无配对实底兜账 —— 命名改对才让 R4/R9 直接可判。
-    color: tokens.brand.ctaForeground,
-    fontWeight: FONT_WEIGHTS.semibold,
   } as const,
   // ── 弹窗内搜索(头部图标开关 + 展开态胶囊输入框)──
   modelSearchToggle: {

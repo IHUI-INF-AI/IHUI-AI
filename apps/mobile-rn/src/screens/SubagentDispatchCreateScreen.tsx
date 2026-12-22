@@ -19,7 +19,7 @@ import {
   rnSpacing,
   rnSpacingFor,
 } from '@ihui/design-tokens'
-import { Button, Tappable, Input } from '@ihui/ui-native'
+import { Button, Input, OptionChip } from '@ihui/ui-native'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -135,19 +135,6 @@ export function SubagentDispatchCreateScreen() {
       backgroundColor: tk.surface.inputBg,
     },
   ]
-  const chipStyle = (active: boolean) => [
-    styles.chip,
-    {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: active ? tk.line.selected : tk.line.divider,
-      backgroundColor: active ? tk.brand.cta : 'transparent',
-    },
-  ]
-  const chipText = (active: boolean) => ({
-    color: active ? tk.brand.ctaForeground : tk.text.secondary,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-  })
 
   return (
     <PageShell
@@ -219,13 +206,13 @@ export function SubagentDispatchCreateScreen() {
           {ROLES.map((item) => {
             const active = role === item.value
             return (
-              <Tappable
+              <OptionChip
                 key={item.value}
+                role="radio"
+                selected={active}
+                label={item.label}
                 onPress={() => setRole(active ? '' : item.value)}
-                style={chipStyle(active)}
-              >
-                <Text style={chipText(active)}>{item.label}</Text>
-              </Tappable>
+              />
             )
           })}
         </View>
@@ -235,13 +222,13 @@ export function SubagentDispatchCreateScreen() {
           {MODES.map((item) => {
             const active = mode === item.value
             return (
-              <Tappable
+              <OptionChip
                 key={item.value}
+                role="radio"
+                selected={active}
+                label={item.label}
                 onPress={() => setMode(active ? '' : item.value)}
-                style={chipStyle(active)}
-              >
-                <Text style={chipText(active)}>{item.label}</Text>
-              </Tappable>
+              />
             )
           })}
         </View>
@@ -251,13 +238,13 @@ export function SubagentDispatchCreateScreen() {
           {PRIORITIES.map((item) => {
             const active = priority === item.value
             return (
-              <Tappable
+              <OptionChip
                 key={item.value}
+                role="radio"
+                selected={active}
+                label={item.label}
                 onPress={() => setPriority(active ? '' : item.value)}
-                style={chipStyle(active)}
-              >
-                <Text style={chipText(active)}>{item.label}</Text>
-              </Tappable>
+              />
             )
           })}
         </View>
@@ -302,11 +289,6 @@ const styles = StyleSheet.create({
   textarea: { minHeight: 96, textAlignVertical: 'top' },
   textareaSmall: { minHeight: 64, textAlignVertical: 'top' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-  chip: {
-    borderRadius: rnRadiusFor.card,
-    paddingHorizontal: rnSpacing.md,
-    paddingVertical: rnSpacing.sm,
-  },
   primary: {
     borderRadius: rnRadiusFor.card,
     paddingVertical: rnSpacing.md,

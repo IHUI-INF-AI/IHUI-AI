@@ -8,14 +8,13 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { fetchApi } from '@ihui/api-client'
 import { getTokens, PageShell, TextField } from '@ihui/rn-app'
 import {
-  STROKE_WIDTH,
   FONT_WEIGHTS,
   rnSpacing,
   rnSpacingFor,
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { cardSurface, Button, Tappable } from '@ihui/ui-native'
+import { cardSurface, Button } from '@ihui/ui-native'
 
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
@@ -205,45 +204,30 @@ export function EduOutboundScreen() {
                 {row.answeredCalls} · {t('outboundScreen.failed')}: {row.failedCalls}
               </Text>
               <View style={styles.actions}>
-                <Tappable
-                  accessibilityRole="button"
+                <Button
+                  variant="secondary"
+                  size="mini"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'start')}
-                  style={[
-                    styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
-                  ]}
                 >
-                  <Text style={[styles.actionText, { color: tk.text.primary }]}>
-                    {t('outboundScreen.start')}
-                  </Text>
-                </Tappable>
-                <Tappable
-                  accessibilityRole="button"
+                  {t('outboundScreen.start')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="mini"
                   disabled={actionId === row.id}
                   onPress={() => void act(row.id, 'stop')}
-                  style={[
-                    styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
-                  ]}
                 >
-                  <Text style={[styles.actionText, { color: tk.text.primary }]}>
-                    {t('outboundScreen.stop')}
-                  </Text>
-                </Tappable>
-                <Tappable
-                  accessibilityRole="button"
+                  {t('outboundScreen.stop')}
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="mini"
                   disabled={actionId === row.id}
                   onPress={() => void showStats(row.id)}
-                  style={[
-                    styles.action,
-                    { borderWidth: STROKE_WIDTH.base, borderColor: tk.line.containerStrong },
-                  ]}
                 >
-                  <Text style={[styles.actionText, { color: tk.text.primary }]}>
-                    {t('outboundScreen.stats')}
-                  </Text>
-                </Tappable>
+                  {t('outboundScreen.stats')}
+                </Button>
               </View>
               {stats?.id === row.id ? (
                 <Text style={[styles.meta, { color: tk.text.secondary }]}>
@@ -295,11 +279,5 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 88, textAlignVertical: 'top' },
   meta: { fontSize: rnType.caption.size },
   actions: { flexDirection: 'row', gap: rnSpacing.xs, flexWrap: 'wrap' },
-  action: {
-    borderRadius: rnRadiusFor.control,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  actionText: { fontSize: rnType.caption.size },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

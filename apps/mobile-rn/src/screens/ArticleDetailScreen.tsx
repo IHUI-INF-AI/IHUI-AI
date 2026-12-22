@@ -44,7 +44,7 @@ import {
   rnType,
   rnRadiusFor,
 } from '@ihui/design-tokens'
-import { Avatar, Button, Loading, ShareButton, Tappable } from '@ihui/ui-native'
+import { Avatar, Button, Loading, ShareButton } from '@ihui/ui-native'
 import { useShare } from '../share/share-service'
 
 type Route = RouteProp<RootStackParamList, 'ArticleDetail'>
@@ -194,10 +194,11 @@ export function ArticleDetailScreen() {
       {/* 底部操作栏(对齐 Uniapp news/detail.vue bottom-bar:点赞/评论/分享) */}
       {article ? (
         <View style={styles.bottomBar}>
-          <Tappable
+          <Button
+            variant="ghost"
+            size="md"
             style={styles.actionItem}
             onPress={handleLike}
-            accessibilityRole="button"
             accessibilityLabel={tStatic('articleDetail.likes')}
             accessibilityState={{ selected: liked }}
           >
@@ -207,17 +208,18 @@ export function ArticleDetailScreen() {
               fill={liked ? tokens.danger.bright : 'transparent'}
             />
             <Text style={styles.actionCount}>{likeCount}</Text>
-          </Tappable>
-          <Tappable
+          </Button>
+          <Button
+            variant="ghost"
+            size="md"
             style={styles.actionItem}
             onPress={handleComment}
-            accessibilityRole="button"
             accessibilityLabel={tStatic('tagsPage.groupComment')}
           >
             <MessageCircle size={ICON_SIZES.lg} color={tokens.text.secondary} />
             {/* 评论数:原 article.comments 字段未在后端 ArticleDetailItem 契约中,暂展示 0 */}
             <Text style={styles.actionCount}>0</Text>
-          </Tappable>
+          </Button>
           <ShareButton
             variant="icon-muted"
             size="icon-3xs"
