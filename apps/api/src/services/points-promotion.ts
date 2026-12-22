@@ -168,7 +168,7 @@ export function applyPromotionToMultiplier(
  *   · 日常价低于成本×3 的历史行,折后不得跌破成本×1.8,跌破时退回日常价(不借活动亏钱);
  *   · 成本缺失(0/null)不猜,沿用原折扣。
  */
-export const MIN_PROMOTION_COST_MARKUP = 1.8
+const MIN_PROMOTION_COST_MARKUP = 1.8
 
 export function applyPromotionToUnitPrice(
   baseUnitPrice: number,

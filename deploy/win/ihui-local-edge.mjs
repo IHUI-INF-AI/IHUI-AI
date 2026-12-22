@@ -102,10 +102,14 @@ const DYNAMIC_HTML_CACHE_TTL_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTM
 // 同一时刻只由一个后台请求刷新缓存；刷新成功换新，失败则继续用旧壳直到窗口结束，避免回源抖动直接卡住页面。
 const DYNAMIC_HTML_STALE_MS = Number(process.env.IHUI_LOCAL_EDGE_DYNAMIC_HTML_STALE_MS || 300000)
 const DYNAMIC_HTML_REFRESH_RETRY_MS = 5000
-const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 32
+// 外壳经 flight 外置后原始体仅 ~100KB，扩容到 64 个槽位，给核心工作页多语言/币种桶留足空间，避免预热桶挤掉真实访客条目。
+const DYNAMIC_HTML_CACHE_MAX_ENTRIES = 64
 const dynamicHtmlCache = new Map()
 const dynamicHtmlRefreshing = new Set()
-const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency', 'ihui-fx-snapshot']
+const DYNAMIC_HTML_CACHE_COOKIE_NAMES = ['locale', 'ihui-display-currency']
+// 汇率快照 ihui-fx-snapshot 不参与缓存键：客户端每次拉汇率都会写入不同时间戳的新快照，
+// 各用户值都不同；若进键会让每个活跃浏览器各自占用一份缓存、几乎每次都 MISS 回源 SSR。
+// 汇率不属于身份/展示币种，首帧用缓存里最近一份快照，水合后 useExchangeRates 立即拉最新值覆盖。
 // R49：应用内链接预取（Next 路由 RSC 预取）短缓存。侧栏几十个链接会在首屏后各发一次预取，
 // 原来每次都要回源 300~900ms 且互相排队；同页面壳按 URL + 路由状态树 + 匿名偏好共享缓存后 1ms 返回，
 // 降低后台请求排队与源站压力，用户点侧栏时不再等预取队列。只缓存 prefetch 请求，正式导航仍实时回源。
@@ -3885,6 +3889,68 @@ function prewarmPublicPages() {
   return publicPrewarmPromise
 }
 
+// 登录后核心工作页的匿名外壳预热：这些页面不在公开页缓存名单，首次访问（以及边缘重启/蓝绿切流后的首位访客）
+// 必须回源 Next SSR，本机实测单页 0.3~1.5 秒；它们的 SSR 结果只依赖 URL/匿名偏好，和公开页一样可共享。
+// 启动及每 4 分钟用默认中英文/无 cookie 桶低优先级串行预热 8 个高频工作页，用户首访直接拿已压缩的缓存壳。
+const APP_SHELL_PREWARM_ROUTES = [
+  '/dashboard',
+  '/workspace',
+  '/settings',
+  '/apps',
+  '/knowledge-base',
+  '/workflows',
+  '/agent-workbench',
+  '/agent-canvas',
+]
+const APP_SHELL_PREWARM_INTERVAL_MS = Number(process.env.IHUI_LOCAL_EDGE_APP_SHELL_PREWARM_MS || 240000)
+let appShellPrewarmPromise = null
+let appShellPrewarmSignature = ''
+let lastAppShellPrewarmAt = 0
+function prewarmAppShells() {
+  if (!(DYNAMIC_HTML_CACHE_TTL_MS > 0)) return Promise.resolve()
+  if (appShellPrewarmPromise) return appShellPrewarmPromise
+  if (!(INTERNAL_HTTP_PORT > 0)) return Promise.resolve()
+  const now = Date.now()
+  if (
+    appShellPrewarmSignature === activeWebBuildSignature &&
+    now - lastAppShellPrewarmAt < APP_SHELL_PREWARM_INTERVAL_MS
+  ) return Promise.resolve()
+  appShellPrewarmSignature = activeWebBuildSignature
+  lastAppShellPrewarmAt = now
+  const buckets = [
+    { cookie: '', lang: 'zh-CN,zh;q=0.9' },
+    { cookie: 'locale=zh-CN', lang: 'zh-CN,zh;q=0.9' },
+    { cookie: '', lang: 'en-US,en;q=0.9' },
+  ]
+  const p = (async () => {
+    for (const route of APP_SHELL_PREWARM_ROUTES) {
+      for (const bucket of buckets) {
+        await new Promise((resolve) => {
+          const headers = {
+            host: HOST,
+            accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+            'accept-language': bucket.lang,
+            'accept-encoding': 'br',
+            'user-agent': 'ihui-edge-prewarm/1',
+          }
+          if (bucket.cookie) headers.cookie = bucket.cookie
+          const req = http.request(
+            { host: '127.0.0.1', port: INTERNAL_HTTP_PORT, method: 'GET', path: route, headers, timeout: 20000 },
+            (res) => { res.resume(); res.on('end', resolve); res.on('error', resolve) },
+          )
+          req.on('timeout', () => req.destroy())
+          req.on('error', resolve)
+          req.end()
+        })
+      }
+    }
+  })().catch(() => {}).finally(() => {
+    if (appShellPrewarmPromise === p) appShellPrewarmPromise = null
+  })
+  appShellPrewarmPromise = p
+  return p
+}
+
 // 切页补词接口 `/i18n-messages?locale=&path=` 与缺键补丁 `?ns=` 的内容只随语言/路由/命名空间变化，
 // 与登录态无关；在边缘缓存成 br/gzip 变体后，公开页之间切页、弹窗缺词自愈都不再每次回源 Next。
 const I18N_CACHE_TTL_MS = 600000
@@ -4968,7 +5034,7 @@ function startHeavyWarmIfIdle() {
     // 公开页/词库预热与静态资源预热可能持续数十秒，单独在背景跑；
     // 不占用每 30s 的首页/登录页刷新节拍，避免首页 60s TTL 过期后在两轮长预热之间反复落 STALE。
     const apis = prewarmPublicApis()
-    const publics = Promise.all([prewarmPublicPages(), prewarmI18n()])
+    const publics = Promise.all([prewarmPublicPages(), prewarmI18n(), prewarmAppShells()])
     await prewarmStatic().catch(() => {})
     await publics
     await prewarmStatic().catch(() => {})
