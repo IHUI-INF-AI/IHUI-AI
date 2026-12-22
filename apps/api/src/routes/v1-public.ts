@@ -280,7 +280,7 @@ export const chatPatchesSchema = z.record(
   z.object({ patches: z.array(chatPatchItemSchema) }).strict(),
 )
 
-const chatCompletionSchema = z.object({
+export const chatCompletionSchema = z.object({
   model: z.string().min(1),
   messages: z
     .array(
@@ -2081,6 +2081,29 @@ export function getV1ChatCore(): V1ChatCore {
   return chatCoreRef
 }
 
+/** 网关对外模型目录（/v1/models 与 Ollama /api/tags、/api/show 共用单一取数实现）。 */
+export async function fetchV1GatewayModelCatalog(
+  userId?: string,
+  includeUnavailable = false,
+  kindFilter: ModelsKindFilter = 'chat',
+): Promise<{
+  body: V1ModelsResponse
+  source: 'db' | 'live' | 'cache' | 'fallback'
+}> {
+  const { body, source } = await fetchModels(userId, includeUnavailable, kindFilter)
+  if (kindFilter !== 'chat' && kindFilter !== 'all') return { body, source }
+  const piModels = await listPiGatewayModels()
+  if (piModels.length === 0) return { body, source }
+  const existingIds = new Set((body.data ?? []).map((item) => item.id))
+  const appended = piModels.filter(
+    (item) => typeof item.id === 'string' && !existingIds.has(item.id),
+  )
+  return {
+    body: { ...body, data: [...(body.data ?? []), ...(appended as V1ModelsResponse['data'])] },
+    source,
+  }
+}
+
 // =============================================================================
 // 路由插件
 // =============================================================================
@@ -3670,16 +3693,13 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           .status(400)
           .send(error(400, 'kind 只支持 chat/embedding/rerank/retrieval/decision/all'))
       }
-      const { body, source } = await fetchModels(apiKey?.userId, includeUnavailable, kindFilter)
-      reply.header('X-Model-Source', source)
-      if (kindFilter !== 'chat' && kindFilter !== 'all') return reply.send(body)
-      const piModels = await listPiGatewayModels()
-      if (piModels.length === 0) return reply.send(body)
-      const existingIds = new Set((body.data ?? []).map((item) => item.id))
-      const appended = piModels.filter(
-        (item) => typeof item.id === 'string' && !existingIds.has(item.id),
+      const { body, source } = await fetchV1GatewayModelCatalog(
+        apiKey?.userId,
+        includeUnavailable,
+        kindFilter,
       )
-      return reply.send({ ...body, data: [...(body.data ?? []), ...appended] })
+      reply.header('X-Model-Source', source)
+      return reply.send(body)
     },
   )
 
