@@ -5,20 +5,42 @@
 'use client'
 
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useTranslations, useLocale } from 'next-intl'
 import { Building2, ChevronRight, Palette } from 'lucide-react'
 
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import {
-  DeviceManager,
-  IpWhitelist,
-  LoginHistory,
-  SecurityScore,
-  SessionManager,
-  TwoFactorAuth,
-  ThemeBackupSync,
-} from '@/components/settings'
+
+/** 安全中心各面板只在切到「安全中心」标签时挂载:按需异步加载,外观首屏不再下载全部安全组件。 */
+const DeviceManager = dynamic(
+  () => import('@/components/settings/DeviceManager').then((m) => m.DeviceManager),
+  { loading: () => null },
+)
+const IpWhitelist = dynamic(
+  () => import('@/components/settings/IpWhitelist').then((m) => m.IpWhitelist),
+  { loading: () => null },
+)
+const LoginHistory = dynamic(
+  () => import('@/components/settings/LoginHistory').then((m) => m.LoginHistory),
+  { loading: () => null },
+)
+const SecurityScore = dynamic(
+  () => import('@/components/settings/SecurityScore').then((m) => m.SecurityScore),
+  { loading: () => null },
+)
+const SessionManager = dynamic(
+  () => import('@/components/settings/SessionManager').then((m) => m.SessionManager),
+  { loading: () => null },
+)
+const TwoFactorAuth = dynamic(
+  () => import('@/components/settings/TwoFactorAuth').then((m) => m.TwoFactorAuth),
+  { loading: () => null },
+)
+const ThemeBackupSync = dynamic(
+  () => import('@/components/settings/ThemeBackupSync').then((m) => m.ThemeBackupSync),
+  { loading: () => null },
+)
 
 import { LanguageCard } from './LanguageCard'
 import { SidebarCard } from './SidebarCard'
