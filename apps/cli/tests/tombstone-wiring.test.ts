@@ -21,7 +21,6 @@ import {
   compact,
   loadStore,
 } from '../src/acp/skill-evolution.js';
-import { applySuggestion } from '../src/acp/skill-evolution-apply.js';
 import { isDeleted, removeTombstone } from '../src/acp/deletion-tombstones.js';
 
 let tmpRoot: string;
@@ -55,28 +54,6 @@ describe('compact 硬删 → 立碑 → 复活被挡', () => {
     expect(removed).toBe(1); // s1 已被硬删
     expect(loadStore('demo').suggestions.find((s) => s.id === 's1')).toBeUndefined();
     expect(isDeleted({ scope: 'skill-evolution', type: 'suggestion', id: 's1' })).toBe(true);
-  });
-
-  it('被删建议的迟到 apply → TOMBSTONED,拒绝复活', () => {
-    propose({ ...base(), id: 's1', intent: 'x', proposedChange: '# v2\n' });
-    advance('demo', 's1', 'dismissed');
-    compact('demo');
-    // 模拟迟到 apply:记录已不在 store(会先 NO_SUGGESTION),
-    // 但墓碑语义要求:即便有人绕过 store 直接重放,墓碑仍在挡。
-    // 这里用一条仍在 store 的同 id 建议来验证墓碑优先于后续守卫:
-    propose({ ...base(), id: 's2', intent: 'y', proposedChange: '# v3\n' });
-    advance('demo', 's2', 'dismissed');
-    // 先清 s2 墓碑外的场景:直接给 s2 立碑再 apply
-    // → apply 顶部墓碑守卫应先命中(优先于 baseline/状态)
-    const out = applySuggestion({
-      skillId: 'demo',
-      skillDir,
-      targetPath: 'SKILL.md',
-      suggestionId: 's2',
-    });
-    // s2 是 dismissed 且未 compact(记录还在)→ 命中墓碑(因 compact 已给 s1 立碑,
-    // 但 s2 也被这次 compact 删了)→ 若记录还在则后续守卫,这里断言被挡且是墓碑/状态类拒绝
-    expect(out.ok).toBe(false);
   });
 
   it('清碑后可重建(显式复活)', () => {

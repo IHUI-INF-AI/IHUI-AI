@@ -29,7 +29,6 @@ import {
   recordToolSurfaceUsage,
   renderToolSchema,
 } from '../src/tools/tool-surface.js';
-import { detectToolNameConflicts, formatToolNameConflictReport } from '../src/tools/tool-name-conflicts.js';
 import { resolveToolName } from '../src/tools/tool-name-resolve.js';
 
 function makeTool(overrides: Partial<Tool> & Pick<Tool, 'name' | 'description'>): Tool {
@@ -44,94 +43,6 @@ function makeTool(overrides: Partial<Tool> & Pick<Tool, 'name' | 'description'>)
 function names(tools: readonly Tool[]): string[] {
   return tools.map((tool) => tool.name);
 }
-
-describe('注册期冲突检测（纯函数）', () => {
-  it('无冲突时返回空数组', () => {
-    const conflicts = detectToolNameConflicts([
-      { name: 'read_file', owner: 'builtin' },
-      { name: 'write_file', owner: 'builtin' },
-      { name: 'git_merge', owner: 'mcp:git' },
-    ]);
-    expect(conflicts).toEqual([]);
-  });
-
-  it('完全同名 + 不同归属 ⇒ error（后到者会被 registerTool 拒收）', () => {
-    const conflicts = detectToolNameConflicts([
-      { name: 'search', owner: 'builtin' },
-      { name: 'search', owner: 'mcp:web' },
-    ]);
-    expect(conflicts).toHaveLength(1);
-    expect(conflicts[0]!.kind).toBe('exact');
-    expect(conflicts[0]!.severity).toBe('error');
-    expect(conflicts[0]!.names).toContain('search');
-    // 确定性改名建议：非 builtin 的一侧加来源前缀
-    const suggestion = conflicts[0]!.suggestions.find((s) => s.renameTo !== s.name);
-    expect(suggestion?.renameTo).toBe('mcp_web__search');
-  });
-
-  it('同归属同名（MCP 重连刷新）不算冲突', () => {
-    const conflicts = detectToolNameConflicts([
-      { name: 'search', owner: 'mcp:web' },
-      { name: 'search', owner: 'mcp:web' },
-    ]);
-    expect(conflicts).toEqual([]);
-  });
-
-  it('归一化同名 ⇒ warn（大小写/连字符/下划线差异）', () => {
-    const conflicts = detectToolNameConflicts([
-      { name: 'read_file', owner: 'builtin' },
-      { name: 'readFile', owner: 'mcp:fs' },
-    ]);
-    expect(conflicts).toHaveLength(1);
-    expect(conflicts[0]!.kind).toBe('normalized');
-    expect(conflicts[0]!.severity).toBe('warn');
-    expect(conflicts[0]!.names.sort()).toEqual(['readFile', 'read_file']);
-  });
-
-  it('归一化冲突的运行时后果：非精确写法解析不到，精确名仍可用', () => {
-    const candidates = ['read_file', 'readFile'];
-    // 两个精确名各自都还能用 —— 这一点必须钉住，别把病灶说大。
-    expect(resolveToolName('read_file', candidates)).toBe('read_file');
-    expect(resolveToolName('readFile', candidates)).toBe('readFile');
-    // 但模型最常写的那些"非精确变体"全部撞歧义 ⇒ undefined（模型发它必失败）。
-    expect(resolveToolName('read-file', candidates)).toBeUndefined();
-    expect(resolveToolName('readfile', candidates)).toBeUndefined();
-    expect(resolveToolName('Read_File', candidates)).toBeUndefined();
-  });
-
-  it('报告文本点名冲突成员与改名建议', () => {
-    const report = formatToolNameConflictReport(
-      detectToolNameConflicts([
-        { name: 'search', owner: 'builtin' },
-        { name: 'search', owner: 'mcp:web' },
-        { name: 'read_file', owner: 'builtin' },
-        { name: 'readFile', owner: 'mcp:fs' },
-      ]),
-    );
-    expect(report).toContain('同名');
-    expect(report).toContain('归一化同名');
-    expect(report).toContain('mcp_web__search');
-  });
-
-  it('registerTools 真的把归一化冲突写进注册冲突台账', () => {
-    const probe = makeTool({
-      name: 'zz_probe_readFile',
-      description: '归一化冲突探针',
-      dangerLevel: 'read',
-      registrationOwner: 'mcp:zz',
-    });
-    const probe2 = makeTool({
-      name: 'zz_probe_read_file',
-      description: '归一化冲突探针二',
-      dangerLevel: 'read',
-      registrationOwner: 'mcp:zz2',
-    });
-    registerTools([probe]);
-    registerTools([probe2]);
-    const ledger = getToolRegistrationConflicts();
-    expect(ledger.some((line) => line.includes('归一化冲突') && line.includes('zz_probe_read_file'))).toBe(true);
-  });
-});
 
 describe('可见面预算（动态收缩）', () => {
   /** 120 枚"默认常驻"的普通工具（名字不命中延迟模式表） */

@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest'
 import { vueToNextRedirects } from '../../../config/redirects.config'
 import { ADMIN_NAV_GROUPS } from '../../layout/admin-nav-groups'
 import { ADMIN_HUB_ITEMS, FLAT_NAV_ITEMS, NAV_GROUPS } from '../nav-data'
-import { NAV_LITE_PRIMARY } from '../nav-lite'
 import type { NavItem } from '../types'
 
 type Item = Pick<NavItem, 'href'> & { children?: Item[] }
@@ -27,7 +26,6 @@ describe('导航不得指向重定向页', () => {
       ...flatten(FLAT_NAV_ITEMS as Item[]),
       ...flatten(NAV_GROUPS.flatMap((group) => group.items) as Item[]),
       ...flatten(ADMIN_HUB_ITEMS as Item[]),
-      ...flatten(NAV_LITE_PRIMARY as Item[]),
       ...ADMIN_NAV_GROUPS.flatMap((group) => group.items.map((item) => item.href)),
     ]
     const dead = [

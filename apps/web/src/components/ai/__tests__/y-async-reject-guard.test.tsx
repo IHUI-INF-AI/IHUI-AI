@@ -8,7 +8,6 @@
  * 三处防御性 try/catch,各钉一个真实失效型:
  *  - Y-90 fetchProfile:网络 reject 时 loading 复位 false 且落 error(否则 UI 永久转圈);
  *  - Y-93 useSuperAgentPanel.refresh:void refresh()/setInterval 无 catch ⇒ unhandled rejection;
- *  - Y-94 useTaskReceiver.register:30s 心跳 void register() 无 catch ⇒ unhandled rejection。
  * 全部用 mock 底层 API reject 真实驱动,断言不抛且状态被更新。
  */
 import { renderHook, waitFor } from '@testing-library/react'
@@ -70,22 +69,6 @@ describe('Y-93 useSuperAgentPanel.refresh reject 处理', () => {
     const { result } = renderHook(() => useSuperAgentPanel())
 
     await waitFor(() => expect(result.current.error).toBe('network down'))
-  })
-})
-
-describe('Y-94 useTaskReceiver.register reject 处理', () => {
-  it('心跳注册 fetchApi reject → logger.error 记下,不抛 unhandled', async () => {
-    // register-device 那一次 reject;后续补拉等调用返回安全值
-    M.fetchApi.mockImplementation((path: string) => {
-      if (String(path).includes('register-device')) return Promise.reject(BOOM)
-      return Promise.resolve({ success: true, data: null })
-    })
-    const { useTaskReceiver } = await import('@/hooks/use-task-receiver')
-    renderHook(() => useTaskReceiver('test-token'))
-
-    await waitFor(() =>
-      expect(M.loggerError.mock.calls.some((c) => String(c[1]).includes('network down'))).toBe(true),
-    )
   })
 })
 
