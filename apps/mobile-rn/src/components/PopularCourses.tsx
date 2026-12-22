@@ -111,6 +111,7 @@ export default function PopularCourses({
 
   const renderItem: ListRenderItem<PopularCourse> = ({ item }) => (
     <CourseCard
+      t={t}
       coverHeight={THUMB_HEIGHT}
       title={item.title}
       lecturer={item.instructor}

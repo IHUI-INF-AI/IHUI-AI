@@ -10304,5 +10304,28 @@
   },
   "subPackageIndex": {
     "title": "その他の機能"
+  },
+  "card": {
+    "free": "無料",
+    "courseLevelBeginner": "初級",
+    "courseLevelIntermediate": "中級",
+    "courseLevelAdvanced": "上級",
+    "lecturerName": "講師 · {name}",
+    "enrollCount": "{count} 人が受講",
+    "vipPurchase": "購入",
+    "vipPurchaseWithPrice": "{price} で購入",
+    "vipDefaultTitle": "VIP メンバー特典",
+    "vipDaysRemaining": "残り {days} 日",
+    "vipExpireAt": "{date} に期限切れ",
+    "businessQrLabel": "{name} の名刺 QR コード",
+    "phone": "電話",
+    "phoneMobile": "携帯",
+    "email": "メール",
+    "wechat": "WeChat",
+    "contact": "連絡する",
+    "following": "フォロー中",
+    "fans": "フォロワー",
+    "followed": "フォロー中",
+    "followAdd": "+ フォロー"
   }
 }

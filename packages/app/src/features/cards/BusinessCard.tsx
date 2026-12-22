@@ -10,7 +10,11 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnSpacing, rnSpacingFor, rnType, rnRadiusFor } from '@ihui/design-tokens'
 
 import { cardSurface, Avatar, AppImage, Button, Tappable } from '@ihui/ui-native'
+import type { TFunction } from '../../types'
+
 export interface BusinessCardProps {
+  /** 翻译函数(跨端由调用方注入) */
+  t: TFunction
   /** 头像 URL */
   avatar: string
   name: string
@@ -41,6 +45,7 @@ export interface BusinessCardProps {
  * 数据由调用方传入,样式遵循 packages/app 现有模式(StyleSheet + getTokens)。
  */
 export function BusinessCard({
+  t,
   avatar,
   name,
   title,
@@ -81,7 +86,7 @@ export function BusinessCard({
             <AppImage
               source={{ uri: qrCode }}
               style={styles.qrImg}
-              accessibilityLabel={`${name} 名片二维码`}
+              accessibilityLabel={t('card.businessQrLabel', { name })}
             />
           </View>
         ) : null}
@@ -97,19 +102,19 @@ export function BusinessCard({
         <View style={styles.contactRow}>
           {phone ? (
             <View style={styles.contactItem}>
-              <Text style={styles.contactLabel}>电话</Text>
+              <Text style={styles.contactLabel}>{t('card.phone')}</Text>
               <Text style={styles.contactValue}>{phone}</Text>
             </View>
           ) : null}
           {email ? (
             <View style={styles.contactItem}>
-              <Text style={styles.contactLabel}>邮箱</Text>
+              <Text style={styles.contactLabel}>{t('card.email')}</Text>
               <Text style={styles.contactValue}>{email}</Text>
             </View>
           ) : null}
           {wechat ? (
             <View style={styles.contactItem}>
-              <Text style={styles.contactLabel}>微信</Text>
+              <Text style={styles.contactLabel}>{t('card.wechat')}</Text>
               <Text style={styles.contactValue}>{wechat}</Text>
             </View>
           ) : null}
@@ -119,8 +124,12 @@ export function BusinessCard({
       {actions ? (
         <View style={styles.actionsRow}>{actions}</View>
       ) : onContactPress ? (
-        <Button onPress={onContactPress} style={styles.contactBtnBox} accessibilityLabel="联系">
-          联系
+        <Button
+          onPress={onContactPress}
+          style={styles.contactBtnBox}
+          accessibilityLabel={t('card.contact')}
+        >
+          {t('card.contact')}
         </Button>
       ) : null}
     </Fragment>

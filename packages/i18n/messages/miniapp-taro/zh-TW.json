@@ -8201,5 +8201,28 @@
   },
   "subPackageIndex": {
     "title": "更多功能"
+  },
+  "card": {
+    "free": "免費",
+    "courseLevelBeginner": "入門",
+    "courseLevelIntermediate": "進階",
+    "courseLevelAdvanced": "高級",
+    "lecturerName": "講師 · {name}",
+    "enrollCount": "{count} 人報名",
+    "vipPurchase": "購買",
+    "vipPurchaseWithPrice": "{price} 購買",
+    "vipDefaultTitle": "會員尊享",
+    "vipDaysRemaining": "剩 {days} 天",
+    "vipExpireAt": "到期 {date}",
+    "businessQrLabel": "{name} 名片二維碼",
+    "phone": "電話",
+    "phoneMobile": "手機",
+    "email": "信箱",
+    "wechat": "微信",
+    "contact": "聯絡",
+    "following": "追蹤中",
+    "fans": "粉絲",
+    "followed": "已追蹤",
+    "followAdd": "+ 追蹤"
   }
 }

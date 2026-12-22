@@ -8201,5 +8201,28 @@
   },
   "subPackageIndex": {
     "title": "More features"
+  },
+  "card": {
+    "free": "Free",
+    "courseLevelBeginner": "Beginner",
+    "courseLevelIntermediate": "Intermediate",
+    "courseLevelAdvanced": "Advanced",
+    "lecturerName": "Instructor · {name}",
+    "enrollCount": "{count} enrolled",
+    "vipPurchase": "Purchase",
+    "vipPurchaseWithPrice": "Purchase for {price}",
+    "vipDefaultTitle": "VIP Member",
+    "vipDaysRemaining": "{days} days left",
+    "vipExpireAt": "Expires {date}",
+    "businessQrLabel": "{name} business card QR code",
+    "phone": "Phone",
+    "phoneMobile": "Mobile",
+    "email": "Email",
+    "wechat": "WeChat",
+    "contact": "Contact",
+    "following": "Following",
+    "fans": "Followers",
+    "followed": "Following",
+    "followAdd": "+ Follow"
   }
 }

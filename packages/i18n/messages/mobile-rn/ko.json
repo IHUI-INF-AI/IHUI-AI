@@ -10304,5 +10304,28 @@
   },
   "subPackageIndex": {
     "title": "더 많은 기능"
+  },
+  "card": {
+    "free": "무료",
+    "courseLevelBeginner": "입문",
+    "courseLevelIntermediate": "중급",
+    "courseLevelAdvanced": "고급",
+    "lecturerName": "강사 · {name}",
+    "enrollCount": "{count}명 신청",
+    "vipPurchase": "구매",
+    "vipPurchaseWithPrice": "{price}에 구매",
+    "vipDefaultTitle": "VIP 회원 전용",
+    "vipDaysRemaining": "{days}일 남음",
+    "vipExpireAt": "{date}에 만료",
+    "businessQrLabel": "{name} 명함 QR 코드",
+    "phone": "전화",
+    "phoneMobile": "휴대폰",
+    "email": "이메일",
+    "wechat": "WeChat",
+    "contact": "연락하기",
+    "following": "팔로잉",
+    "fans": "팔로워",
+    "followed": "팔로잉 중",
+    "followAdd": "+ 팔로우"
   }
 }

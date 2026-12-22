@@ -22,7 +22,11 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { Avatar, badgeBox, cardSurface, AppImage, Tappable } from '@ihui/ui-native'
 import { formatCompactCount, formatPriceCny } from '@ihui/shared/utils/format'
+import type { TFunction } from '../../types'
+
 export interface CourseCardProps {
+  /** 翻译函数(跨端由调用方注入) */
+  t: TFunction
   /** 封面 URL(缺省渲染课程占位底色 + 图标) */
   cover?: string
   title: string
@@ -62,10 +66,10 @@ export interface CourseCardProps {
 const FREE_TINT = rnHueTintOnly.green.tintStrong
 const LEVEL_TINT = rnHue.blue.tintStrong
 
-function levelLabel(level: 'beginner' | 'intermediate' | 'advanced'): string {
-  if (level === 'beginner') return '入门'
-  if (level === 'intermediate') return '进阶'
-  return '高级'
+function levelLabel(level: 'beginner' | 'intermediate' | 'advanced', t: TFunction): string {
+  if (level === 'beginner') return t('card.courseLevelBeginner')
+  if (level === 'intermediate') return t('card.courseLevelIntermediate')
+  return t('card.courseLevelAdvanced')
 }
 
 /**
@@ -76,6 +80,7 @@ function levelLabel(level: 'beginner' | 'intermediate' | 'advanced'): string {
  * 数据由调用方传入,样式遵循 packages/app 现有模式(StyleSheet + getTokens)。
  */
 export function CourseCard({
+  t,
   cover,
   title,
   lecturer,
@@ -103,7 +108,7 @@ export function CourseCard({
 
   const priceNode = freeActive ? (
     <View style={styles.freeTag}>
-      <Text style={styles.freeTagText}>免费</Text>
+      <Text style={styles.freeTagText}>{t('card.free')}</Text>
     </View>
   ) : (
     <Text style={styles.price}>{formatPriceCny(price)}</Text>
@@ -144,12 +149,12 @@ export function CourseCard({
             <Avatar size="xs" name={lecturer} textColor={tk.text.primary} />
           ) : null}
           <Text style={styles.lecturer} numberOfLines={1}>
-            {showLecturerAvatar ? lecturer : `讲师 · ${lecturer}`}
+            {showLecturerAvatar ? lecturer : t('card.lecturerName', { name: lecturer })}
           </Text>
           {lecturerMeta ? <Text style={styles.lecturerMeta}>{lecturerMeta}</Text> : null}
           {level ? (
             <View style={styles.levelBadge}>
-              <Text style={styles.levelText}>{levelLabel(level)}</Text>
+              <Text style={styles.levelText}>{levelLabel(level, t)}</Text>
             </View>
           ) : null}
           {showRating ? (
@@ -168,7 +173,7 @@ export function CourseCard({
         <View style={styles.footerRow}>
           {priceNode}
           <Text style={styles.enroll} numberOfLines={1}>
-            {enrollText ?? `${formatCompactCount(enrollCount)} 报名`}
+            {enrollText ?? t('card.enrollCount', { count: formatCompactCount(enrollCount) })}
           </Text>
         </View>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
