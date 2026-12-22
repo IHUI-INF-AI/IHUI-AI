@@ -1649,15 +1649,37 @@ def _describe_ok_tool_call(record: Any) -> str:
     return _clip_fallback_text(text, 700)
 
 
+def _fallback_calls_for_summary(ok_calls: list[Any]) -> list[Any]:
+    """有明确结果型调用时只摘要最终那步，避免把前面的探索性清单挤进答复。"""
+    schema_calls = [
+        tc for tc in ok_calls
+        if getattr(tc, "tool", "") == "tool_pack"
+        and str((getattr(tc, "arguments", None) or {}).get("action") or "") == "schema"
+        and isinstance(getattr(tc, "result", None), dict)
+        and isinstance(getattr(tc, "result").get("tool"), dict)
+    ]
+    if schema_calls:
+        return schema_calls
+    precheck_calls = [
+        tc for tc in ok_calls
+        if getattr(tc, "tool", "") == "agent_registry"
+        and str((getattr(tc, "arguments", None) or {}).get("action") or "") == "precheck_delete"
+    ]
+    if precheck_calls:
+        return precheck_calls
+    return ok_calls
+
+
 def _tool_receipt_summary(tool_calls: list[Any]) -> str:
     """工具已成功执行但末轮模型失败/空回复时，把回执整理成用户能直接看的结论。"""
     ok_calls = [tc for tc in tool_calls if getattr(tc, "ok", False)]
     if not ok_calls:
         return ""
+    selected_calls = _fallback_calls_for_summary(ok_calls)
     parts = list(
         dict.fromkeys(
             text
-            for text in (_describe_ok_tool_call(tc) for tc in ok_calls)
+            for text in (_describe_ok_tool_call(tc) for tc in selected_calls)
             if text
         )
     )

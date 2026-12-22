@@ -1011,8 +1011,15 @@ def test_tool_receipt_summary_formats_schema_without_raw_json() -> None:
         },
         ok=True,
     )
-    text = _tool_receipt_summary([call])
+    list_call = ToolCallRecord(
+        tool="tool_pack",
+        arguments={"action": "list"},
+        result={"ok": True, "packs": {"code": {"count": 37}, "ops": {"count": 13}}},
+        ok=True,
+    )
+    text = _tool_receipt_summary([list_call, call])
     assert "工具说明：管理智能体定义" in text
+    assert "总管工具包共" not in text
     assert "支持动作：list、create、update、delete" in text
     assert "ifVersion（integer）：乐观锁版本号" in text
     assert "precheckToken（string）：删除预检令牌" in text
@@ -1039,9 +1046,20 @@ def test_tool_receipt_summary_formats_precheck_findings() -> None:
         },
         ok=True,
     )
-    text = _tool_receipt_summary([call])
+    list_call = ToolCallRecord(
+        tool="agent_registry",
+        arguments={"action": "list"},
+        result={
+            "ok": True,
+            "action": "list",
+            "data": {"total": 1, "items": [{"displayName": "数据助手-通用"}]},
+        },
+        ok=True,
+    )
+    text = _tool_receipt_summary([list_call, call])
     assert "数据助手-通用" in text
     assert "阻断项 1 项：运行（2 项）：先停止运行" in text
+    assert "智能体清单共" not in text
     assert "提醒项 1 项：定时任务（1 项）：将停用关联定时任务" in text
     assert "无法校验 1 项：智能体互调：本仓暂无卡片表" in text
     assert "没有发起删除或审批" in text
