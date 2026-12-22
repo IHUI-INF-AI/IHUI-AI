@@ -1159,7 +1159,8 @@
     "hot": "Popular courses",
     "beginner": "Beginner picks",
     "selected": "Featured courses",
-    "empty": "No courses yet"
+    "empty": "No courses yet",
+    "course": "Courses"
   },
   "following": {
     "cancel": "Unfollow",

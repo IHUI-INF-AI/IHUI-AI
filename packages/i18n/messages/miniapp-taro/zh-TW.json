@@ -1159,7 +1159,8 @@
     "hot": "熱門課程",
     "beginner": "新手推薦",
     "selected": "精選課程",
-    "empty": "暫無課程"
+    "empty": "暫無課程",
+    "course": "課程"
   },
   "following": {
     "cancel": "取消關注",
