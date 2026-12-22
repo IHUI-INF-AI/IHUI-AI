@@ -7650,6 +7650,99 @@
         "needAt": "구체적인 시각을 아직 입력하지 않았습니다. 예: 2026-12-16 09:00",
         "atInvalid": "이 시각을 읽을 수 없습니다. YYYY-MM-DD HH:mm 형식으로 입력하세요"
       }
+    },
+    "monetize": {
+      "title": "수익화 경로",
+      "refreshA11y": "산출물과 등록 기록 다시 읽기",
+      "tileStaff": "재직 디지털 직원",
+      "tileArtifacts": "생성된 산출물",
+      "tilePublished": "등록된 에이전트",
+      "s1": {
+        "title": "① 가진 것부터 확인",
+        "text": "파는 것은 이미 만든 것입니다. 최근 산출물과 재직 팀이 많을수록 팔 것이 많아집니다.",
+        "empty": "산출물 보관함이 비어 있습니다. 먼저 총괄이나 에이전트에게 실제 결과물을 하나 만들게 한 뒤 수익화하세요."
+      },
+      "openArtifacts": "산출물 보관함 열기",
+      "artifactsTotal": "산출물 총 {total}건",
+      "artifactsLoading": "산출물 보관함 읽는 중…",
+      "artifactsUnavailable": "산출물 보관함을 일시적으로 읽을 수 없습니다. 들어가서 확인하세요",
+      "recentArtifacts": "최근 산출물",
+      "pinA11y": "대표 산출물로 설정: {name}",
+      "artifactFallback": "산출물",
+      "pinned": "대표",
+      "pinHint": "하나를 눌러 \"대표\"로 설정하면 초안과 메시지에 포함됩니다.",
+      "s2": {
+        "title": "② 총괄에게 수익화 방안 작성 맡기기",
+        "text": "판매 포인트, 가격 근거, 납품 목록, 게시 문구, 수금 단계를 정리합니다. 방안만 내며 발송·등록·수금은 대신하지 않습니다."
+      },
+      "focusNote": "현재 대표: \"{name}\" — 초안과 메시지에 포함됩니다.",
+      "askMaster": "총괄에게 수익화 방안 작성 맡기기",
+      "draftBoxTitle": "원탭으로 등록 초안 생성",
+      "generating": "생성 중…",
+      "generate": "등록 초안 생성",
+      "draftIdle": "산출물, 재직 팀, 시장 등록 현황을 바탕으로 등록 페이지에 바로 붙여넣을 수 있는 초안을 씁니다.",
+      "draftLoading": "총괄이 등록 초안을 쓰는 중입니다. 보통 십여 초 걸립니다…",
+      "draftEmpty": "이번에는 초안이 생성되지 않았습니다. 잠시 후 다시 시도하세요.",
+      "draftError": "등록 초안 생성에 실패했습니다. 잠시 후 다시 시도하세요.",
+      "draftFallback": "등록 초안",
+      "pricing": "추천 가격 {price}",
+      "notProvided": "미제공",
+      "priceBasis": " · 근거: {basis}",
+      "tags": "태그: {tags}",
+      "checklistTitle": "등록 전 체크리스트",
+      "hintPrefix": "제안: {hint}",
+      "copyDraft": "등록 초안 복사",
+      "goPublish": "초안 들고 등록 페이지로",
+      "copiedHint": "복사했습니다. 등록 페이지에 바로 붙여넣으세요.",
+      "copyFailedHint": "복사하지 못했습니다. 초안 글자를 길게 눌러 직접 복사하세요.",
+      "s3": {
+        "title": "③ 실행 진입점",
+        "text": "방안이 준비되면 이 페이지에서 등록·게시·수금으로 이어갑니다. 모든 단계는 직접 확인합니다."
+      },
+      "followupTitle": "등록 후에는 매일 팔로우업, 올려두고 방치하지 마세요",
+      "followupText": "총괄에게 매일 20:00 \"등록 팔로우업\" 알림을 만들게 하세요. 노출·문의·거래를 복기하고 그날의 개선 행동 1가지를 제안합니다.",
+      "followupButton": "총괄에게 등록 후 매일 팔로우업 예약 맡기기",
+      "s4": {
+        "title": "④ 등록 후 실제 데이터 기록",
+        "text": "노출·문의·거래·수익은 직접 입력하며 플랫폼 백오피스와 연결되지 않습니다. 기록은 계정을 따라 기기 간 저장되고, 총괄은 분석 시 이 실제 수치만 읽습니다."
+      },
+      "namePlaceholder": "판매 이름, 예: 구술 원고 대필 도우미",
+      "nameA11y": "판매 이름",
+      "exposure": "노출수",
+      "inquiries": "문의수",
+      "orders": "거래수",
+      "revenue": "수익(위안)",
+      "saving": "저장 중…",
+      "saveMetric": "이 실제 데이터 기록",
+      "overwriteHint": "같은 이름으로 다시 기록하면 최신 기록으로 덮어씁니다",
+      "metricsLoading": "이전에 기록한 등록 데이터를 아직 읽는 중입니다. 잠시 후 저장을 누르세요.",
+      "metricsUnavailable": "등록 데이터를 일시적으로 읽을 수 없습니다. 이전 기록을 덮어쓰지 않도록 먼저 새로고침한 뒤 기록하세요.",
+      "saveMetricFailed": "저장하지 못했습니다. 네트워크나 서비스가 일시적으로 연결되지 않습니다. 잠시 후 다시 누르세요.",
+      "metricSaved": "\"{name}\"의 실제 데이터를 기록했습니다",
+      "deleteMetricFailed": "삭제하지 못했습니다. 네트워크나 서비스가 일시적으로 연결되지 않습니다. 잠시 후 다시 시도하세요.",
+      "metricsError": "등록 데이터를 일시적으로 읽을 수 없습니다. 기록이 없는 것이 아닙니다. 오른쪽 위 새로고침 후 다시 시도하세요.",
+      "bracketName": "《{name}》",
+      "metricRow": "노출 {exposure} · 문의 {inquiries} · 거래 {orders} · 수익 ¥{revenue}{date}",
+      "deleteMetricA11y": "《{name}》의 실제 데이터 기록 삭제",
+      "deleteMetric": "삭제",
+      "metricsNext": "총괄에게 실제 데이터로 다음 단계 제안 받기",
+      "link": {
+        "agents": {
+          "title": "에이전트 마켓 · 내 등록"
+        },
+        "publish": {
+          "title": "콘텐츠 게시",
+          "caption": "작성한 원고와 스크립트를 게시하기"
+        },
+        "earnings": {
+          "title": "수익 센터",
+          "caption": "배분·유입·전환 확인"
+        },
+        "distribution": {
+          "title": "분배 프로모션",
+          "caption": "공유·홍보하고 수수료 받기"
+        }
+      }
     }
   }
 }

@@ -7650,6 +7650,99 @@
         "needAt": "Fill in the specific time, e.g. 2026-12-16 09:00",
         "atInvalid": "This time cannot be parsed. Use YYYY-MM-DD HH:mm."
       }
+    },
+    "monetize": {
+      "title": "Monetization Path",
+      "refreshA11y": "Reload artifacts and listing records",
+      "tileStaff": "Digital staff on payroll",
+      "tileArtifacts": "Deliverables produced",
+      "tilePublished": "Agents listed",
+      "s1": {
+        "title": "① See what you have",
+        "text": "You sell what you have already made: the more recent deliverables and active staff you have, the more you have to sell.",
+        "empty": "The artifact library is empty: have the Master or an agent produce something real first, then come back to monetize it."
+      },
+      "openArtifacts": "Open artifact library",
+      "artifactsTotal": "{total} deliverables in total",
+      "artifactsLoading": "Loading artifact library…",
+      "artifactsUnavailable": "Artifact library is temporarily unavailable; open it to check",
+      "recentArtifacts": "Recent deliverables",
+      "pinA11y": "Set as featured deliverable: {name}",
+      "artifactFallback": "Deliverable",
+      "pinned": "Featured",
+      "pinHint": "Tap one to set it as \"Featured\"; drafts and messages will include it.",
+      "s2": {
+        "title": "② Have the Master write a monetization plan",
+        "text": "Covers selling points, pricing basis, delivery checklist, launch copy, and payment steps. It only produces a plan and will not send, list, or collect payment for you."
+      },
+      "focusNote": "Current featured: \"{name}\" — included in drafts and messages.",
+      "askMaster": "Ask the Master to write a monetization plan",
+      "draftBoxTitle": "Generate listing draft in one tap",
+      "generating": "Generating…",
+      "generate": "Generate listing draft",
+      "draftIdle": "Writes a draft you can paste directly into the listing page, based on your deliverables, active staff, and market listings.",
+      "draftLoading": "The Master is writing the listing draft; this usually takes a dozen seconds…",
+      "draftEmpty": "No draft was generated this time. Please try again later.",
+      "draftError": "Failed to generate the listing draft. Please try again later.",
+      "draftFallback": "Listing draft",
+      "pricing": "Suggested price: {price}",
+      "notProvided": "Not provided",
+      "priceBasis": " · Basis: {basis}",
+      "tags": "Tags: {tags}",
+      "checklistTitle": "Pre-listing checklist",
+      "hintPrefix": "Suggestion: {hint}",
+      "copyDraft": "Copy listing draft",
+      "goPublish": "Take draft to listing page",
+      "copiedHint": "Copied. Paste it directly into the listing page.",
+      "copyFailedHint": "Couldn't copy. Long-press the draft text to copy it manually.",
+      "s3": {
+        "title": "③ Action entries",
+        "text": "Once the plan is ready, use these pages to turn it into listings, posts, and payments; you confirm every step."
+      },
+      "followupTitle": "After listing: follow up daily, don’t just leave it there",
+      "followupText": "Have the Master create a daily 20:00 \"Listing follow-up\" reminder: review impressions, inquiries, and orders, and suggest one improvement action for the day.",
+      "followupButton": "Have the Master schedule daily post-listing follow-ups",
+      "s4": {
+        "title": "④ Record real data after listing",
+        "text": "Impressions, inquiries, orders, and revenue are entered by you and are not connected to platform backends. Records are saved across devices with your account; the Master reads only these real numbers when analyzing."
+      },
+      "namePlaceholder": "Listing name, e.g. Spoken-script ghostwriting assistant",
+      "nameA11y": "Listing name",
+      "exposure": "Impressions",
+      "inquiries": "Inquiries",
+      "orders": "Orders",
+      "revenue": "Revenue (CNY)",
+      "saving": "Saving…",
+      "saveMetric": "Record this real data",
+      "overwriteHint": "Recording the same name again overwrites it with the latest entry",
+      "metricsLoading": "Still loading previously recorded listing data. Wait a moment before saving.",
+      "metricsUnavailable": "Listing data is temporarily unavailable: refresh before recording so you don’t overwrite previous records.",
+      "saveMetricFailed": "Not saved: the network or service is temporarily unreachable. Tap again later.",
+      "metricSaved": "Recorded this real data for \"{name}\"",
+      "deleteMetricFailed": "Not deleted: the network or service is temporarily unreachable. Please try again later.",
+      "metricsError": "Listing data is temporarily unavailable — this does not mean nothing was recorded; tap refresh at top right and try again.",
+      "bracketName": "\"{name}\"",
+      "metricRow": "Impressions {exposure} · Inquiries {inquiries} · Orders {orders} · Revenue ¥{revenue}{date}",
+      "deleteMetricA11y": "Delete this real-data record for \"{name}\"",
+      "deleteMetric": "Delete",
+      "metricsNext": "Have the Master suggest next steps from real data",
+      "link": {
+        "agents": {
+          "title": "Agent market · My listings"
+        },
+        "publish": {
+          "title": "Content publishing",
+          "caption": "Publish finished articles and scripts"
+        },
+        "earnings": {
+          "title": "Earnings center",
+          "caption": "See revenue share, traffic, and conversions"
+        },
+        "distribution": {
+          "title": "Distribution & promotion",
+          "caption": "Share and promote to earn commission"
+        }
+      }
     }
   }
 }

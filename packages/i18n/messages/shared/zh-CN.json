@@ -7650,6 +7650,99 @@
         "needAt": "还没填具体时刻，比如 2026-12-16 09:00",
         "atInvalid": "这个时刻读不出来，按 YYYY-MM-DD HH:mm 填"
       }
+    },
+    "monetize": {
+      "title": "变现路径",
+      "refreshA11y": "重新读产物与上架记录",
+      "tileStaff": "在编数字员工",
+      "tileArtifacts": "已产出交付物",
+      "tilePublished": "已上架智能体",
+      "s1": {
+        "title": "① 先看手里有什么",
+        "text": "卖的是你已经做出来的东西：最近交付物和你的在编班组越多，越有东西可卖。",
+        "empty": "产物库暂时是空的：先让总管或一只智能体产出一份真东西，再回来变现。"
+      },
+      "openArtifacts": "打开产物库",
+      "artifactsTotal": "交付物共 {total} 份",
+      "artifactsLoading": "正在读产物库…",
+      "artifactsUnavailable": "产物库暂时读不到，进去看看",
+      "recentArtifacts": "最近交付物",
+      "pinA11y": "设为主推产物：{name}",
+      "artifactFallback": "交付物",
+      "pinned": "主推",
+      "pinHint": "点一份设为「主推」，草案和递话都带上它。",
+      "s2": {
+        "title": "② 让总管写变现方案",
+        "text": "写清卖点、定价依据、交付清单、发布文案与收款步骤；只出方案，不会替你发送、上架或收款。"
+      },
+      "focusNote": "当前主推：《{name}》—— 草案和递话都带上。",
+      "askMaster": "让总管写变现方案",
+      "draftBoxTitle": "一键生成上架草案",
+      "generating": "生成中…",
+      "generate": "生成上架草案",
+      "draftIdle": "按你的产物、在编班组与市场上架情况，写出一份可直接搬进上架页的草案。",
+      "draftLoading": "总管正在写上架草案，一般十几秒…",
+      "draftEmpty": "这次没生成出草案，稍后再试一次。",
+      "draftError": "生成上架草案没成功，稍后再试一次。",
+      "draftFallback": "上架草案",
+      "pricing": "建议定价 {price}",
+      "notProvided": "未给出",
+      "priceBasis": " · 依据：{basis}",
+      "tags": "标签：{tags}",
+      "checklistTitle": "上架前检查清单",
+      "hintPrefix": "建议：{hint}",
+      "copyDraft": "复制上架草案",
+      "goPublish": "带上草案去上架页",
+      "copiedHint": "已复制，去上架页直接粘贴就行",
+      "copyFailedHint": "没复制上，请长按草案文字手动复制",
+      "s3": {
+        "title": "③ 落地入口",
+        "text": "方案写好后，去这些页面把它变成上架、发布与收款；每一步都由你确认。"
+      },
+      "followupTitle": "上架之后：每天跟进，别挂上去就不管",
+      "followupText": "让总管建一个每天 20:00 的「上架跟进」提醒：复盘曝光、咨询与成交，并给当天 1 个改进动作。",
+      "followupButton": "让总管排上架后每天跟进提醒",
+      "s4": {
+        "title": "④ 上架后记一笔真实数据",
+        "text": "曝光、咨询、成交、收入由你自己填，不连平台后台；记录跟着账号跨端保存，总管分析时只读这些真数。"
+      },
+      "namePlaceholder": "在售名称，例如：口播稿代写助手",
+      "nameA11y": "在售名称",
+      "exposure": "曝光量",
+      "inquiries": "咨询数",
+      "orders": "成交数",
+      "revenue": "收入（元）",
+      "saving": "保存中…",
+      "saveMetric": "记下这笔真实数据",
+      "overwriteHint": "同一名称再记一次会覆盖成最新一笔",
+      "metricsLoading": "还在读取之前记的上架数据，稍等片刻再点保存。",
+      "metricsUnavailable": "上架数据暂时读不到：先刷新再记，免得覆盖之前记的。",
+      "saveMetricFailed": "没保存上：网络或服务暂时连不上，稍后再点一次。",
+      "metricSaved": "已记下《{name}》这一笔真实数据",
+      "deleteMetricFailed": "没删掉：网络或服务暂时连不上，稍后再试。",
+      "metricsError": "上架数据暂时读不到 —— 这不是没记过；先点右上角刷新再试。",
+      "bracketName": "《{name}》",
+      "metricRow": "曝光 {exposure} · 咨询 {inquiries} · 成交 {orders} · 收入 ¥{revenue}{date}",
+      "deleteMetricA11y": "删掉《{name}》这条真实数据",
+      "deleteMetric": "删掉",
+      "metricsNext": "让总管按真实数据给下一步",
+      "link": {
+        "agents": {
+          "title": "智能体市场 · 我的上架"
+        },
+        "publish": {
+          "title": "内容发布",
+          "caption": "把写好的稿子与脚本发出去"
+        },
+        "earnings": {
+          "title": "挣钱中心",
+          "caption": "看分成、引流与转化"
+        },
+        "distribution": {
+          "title": "分销推广",
+          "caption": "分享推广，拿佣金"
+        }
+      }
     }
   }
 }

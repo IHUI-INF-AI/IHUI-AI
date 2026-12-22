@@ -7650,6 +7650,99 @@
         "needAt": "還沒填具體時刻，比如 2026-12-16 09:00",
         "atInvalid": "這個時刻讀不出來，按 YYYY-MM-DD HH:mm 填"
       }
+    },
+    "monetize": {
+      "title": "變現路徑",
+      "refreshA11y": "重新讀取產物與上架紀錄",
+      "tileStaff": "在編數位員工",
+      "tileArtifacts": "已產出交付物",
+      "tilePublished": "已上架智能體",
+      "s1": {
+        "title": "① 先看手上有什麼",
+        "text": "賣的是你已經做出來的東西：最近交付物與你的在編班組越多，越有東西可賣。",
+        "empty": "產物庫暫時是空的：先讓總管或一隻智能體產出一份真東西，再回來變現。"
+      },
+      "openArtifacts": "開啟產物庫",
+      "artifactsTotal": "交付物共 {total} 份",
+      "artifactsLoading": "正在讀取產物庫…",
+      "artifactsUnavailable": "產物庫暫時讀不到，進去看看",
+      "recentArtifacts": "最近交付物",
+      "pinA11y": "設為主推產物：{name}",
+      "artifactFallback": "交付物",
+      "pinned": "主推",
+      "pinHint": "點一份設為「主推」，草案和遞話都帶上它。",
+      "s2": {
+        "title": "② 讓總管寫變現方案",
+        "text": "寫清賣點、定價依據、交付清單、發布文案與收款步驟；只出方案，不會替你發送、上架或收款。"
+      },
+      "focusNote": "目前主推：《{name}》—— 草案和遞話都帶上。",
+      "askMaster": "讓總管寫變現方案",
+      "draftBoxTitle": "一鍵產生上架草案",
+      "generating": "產生中…",
+      "generate": "產生上架草案",
+      "draftIdle": "按你的產物、在編班組與市場上架情況，寫出一份可直接搬進上架頁的草案。",
+      "draftLoading": "總管正在寫上架草案，一般十幾秒…",
+      "draftEmpty": "這次沒產生出草案，稍後再試一次。",
+      "draftError": "產生上架草案沒成功，稍後再試一次。",
+      "draftFallback": "上架草案",
+      "pricing": "建議定價 {price}",
+      "notProvided": "未提供",
+      "priceBasis": " · 依據：{basis}",
+      "tags": "標籤：{tags}",
+      "checklistTitle": "上架前檢查清單",
+      "hintPrefix": "建議：{hint}",
+      "copyDraft": "複製上架草案",
+      "goPublish": "帶上草案去上架頁",
+      "copiedHint": "已複製，去上架頁直接貼上就行",
+      "copyFailedHint": "沒複製上，請長按草案文字手動複製",
+      "s3": {
+        "title": "③ 落地入口",
+        "text": "方案寫好後，去這些頁面把它變成上架、發布與收款；每一步都由你確認。"
+      },
+      "followupTitle": "上架之後：每天跟進，別掛上去就不管",
+      "followupText": "讓總管建一個每天 20:00 的「上架跟進」提醒：複盤曝光、諮詢與成交，並給當天 1 個改進動作。",
+      "followupButton": "讓總管排上架後每天跟進提醒",
+      "s4": {
+        "title": "④ 上架後記一筆真實資料",
+        "text": "曝光、諮詢、成交、收入由你自己填，不連平台後台；紀錄跟著帳號跨端儲存，總管分析時只讀這些真數。"
+      },
+      "namePlaceholder": "在售名稱，例如：口播稿代寫助手",
+      "nameA11y": "在售名稱",
+      "exposure": "曝光量",
+      "inquiries": "諮詢數",
+      "orders": "成交數",
+      "revenue": "收入（元）",
+      "saving": "儲存中…",
+      "saveMetric": "記下這筆真實資料",
+      "overwriteHint": "同一名稱再記一次會覆蓋成最新一筆",
+      "metricsLoading": "還在讀取之前記的上架資料，稍等片刻再點儲存。",
+      "metricsUnavailable": "上架資料暫時讀不到：先重新整理再記，免得覆蓋之前記的。",
+      "saveMetricFailed": "沒儲存上：網路或服務暫時連不上，稍後再點一次。",
+      "metricSaved": "已記下《{name}》這筆真實資料",
+      "deleteMetricFailed": "沒刪掉：網路或服務暫時連不上，稍後再試。",
+      "metricsError": "上架資料暫時讀不到 —— 這不是沒記過；先點右上角重新整理再試。",
+      "bracketName": "《{name}》",
+      "metricRow": "曝光 {exposure} · 諮詢 {inquiries} · 成交 {orders} · 收入 ¥{revenue}{date}",
+      "deleteMetricA11y": "刪掉《{name}》這筆真實資料",
+      "deleteMetric": "刪掉",
+      "metricsNext": "讓總管按真實資料給下一步",
+      "link": {
+        "agents": {
+          "title": "智能體市場 · 我的上架"
+        },
+        "publish": {
+          "title": "內容發布",
+          "caption": "把寫好的稿子與腳本發出去"
+        },
+        "earnings": {
+          "title": "掙錢中心",
+          "caption": "看分成、引流與轉化"
+        },
+        "distribution": {
+          "title": "分銷推廣",
+          "caption": "分享推廣，拿佣金"
+        }
+      }
     }
   }
 }
