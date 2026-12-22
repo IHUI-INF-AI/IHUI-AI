@@ -34,6 +34,10 @@ export interface NewsDeskHeaderProps {
   onToggleSort: () => void
   topic: string | null
   onSelectTopic: (slug: string | null) => void
+  /** 只看未读（与 Web 资讯流共用 useNewsFeed 的同一状态；不传时隐藏筛选项） */
+  onlyUnread?: boolean
+  onToggleOnlyUnread?: () => void
+  unreadCount?: number
 }
 
 function formatUpdatedAt(value: string): string {
@@ -64,6 +68,9 @@ export function NewsDeskHeader({
   onToggleSort,
   topic,
   onSelectTopic,
+  onlyUnread = false,
+  onToggleOnlyUnread,
+  unreadCount = 0,
 }: NewsDeskHeaderProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -205,6 +212,21 @@ export function NewsDeskHeader({
               label={sort === 'score' ? t('newsDesk.sortScore') : t('newsDesk.sortLatest')}
               palette={mutedChipPalette}
             />
+            {onToggleOnlyUnread ? (
+              <OptionChip
+                selected={onlyUnread}
+                role="button"
+                variant="soft"
+                bordered={false}
+                onPress={onToggleOnlyUnread}
+                label={
+                  unreadCount > 0
+                    ? `${t('newsDesk.onlyUnread')} ${unreadCount}`
+                    : t('newsDesk.onlyUnread')
+                }
+                palette={accentChipPalette}
+              />
+            ) : null}
           </View>
           <ScrollView
             horizontal

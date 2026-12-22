@@ -557,6 +557,8 @@ describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
     expect(spans.slice(1).every((s) => s['traceId'] === parent['traceId'])).toBe(true)
     const failedAttrs = attrs(spans[1]!)
     expect(failedAttrs['magpie.attempt.status']).toBe('failed')
+    expect(failedAttrs['magpie.attempt.account_ref']).toBe('pool-1')
+    expect(failedAttrs['magpie.gateway_key.name']).toBeUndefined()
     expect(failedAttrs['http.response.status_code']).toBe('429')
     expect(failedAttrs['error.type']).toBe('429')
     expect(spans[1]!['status']).toEqual({ code: 2, message: 'upstream 429' })
