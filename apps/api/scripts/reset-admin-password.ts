@@ -12,13 +12,14 @@
  *   - 必须 --yes:缺少时打印「用户未确认」并拒绝退出,防误操作;
  *   - NODE_ENV=production 必须显式 --force:否则打印「生产环境」并拒绝退出。
  *
- * 注意: 目标账号由 0067/0071 migration 触发器保护,SQL 直接 UPDATE 会被拒绝,
- *       本脚本通过临时 DISABLE TRIGGER <保护触发器> 绕过,更新后立即 ENABLE。
+ * 注意: 2026-12-22 起数据库触发器冻结内置管理员 password_hash,只认事务内会话开关
+ *       ihui.admin_password_reset=on;本脚本在同一事务内 set_config(..., true) 放行。
+ *       若遇到旧版触发器仍拒绝,才降级 DISABLE TRIGGER <保护触发器> → UPDATE → ENABLE。
  *
  * 流程:
  * 1. 解析 args → 校验护栏(--help 立即返回,不触库)
  * 2. 取得新密码(--generate 随机生成 或 --password 指定),用 hashPassword(argon2id)生成 hash
- * 3. 先尝试直接 UPDATE,失败(触发器拒绝)走降级路径:
+ * 3. 事务内置位运维开关并 UPDATE;若仍失败(旧触发器),走降级路径:
  *    DISABLE TRIGGER <保护触发器> → UPDATE → ENABLE TRIGGER <保护触发器>
  * 4. 查询目标用户名+邮箱确认,打印结果
  */
@@ -63,8 +64,8 @@ const USAGE = `用法: pnpm --filter @ihui/api reset:admin-password [选项]
   pnpm --filter @ihui/api reset:admin-password --account admin --generate --yes
   pnpm --filter @ihui/api reset:admin-password --password 'MyP@ssw0rd' --yes
 
-注意: admin 用户受 0067/0071 migration 触发器保护,SQL 直接 UPDATE 会被拒绝,
-      脚本会自动降级为 DISABLE TRIGGER <保护触发器> → UPDATE → ENABLE TRIGGER <保护触发器>。`
+注意: 2026-12-22 起内置管理员密码由数据库触发器冻结,唯一合法写入口是本运维命令
+      (事务内 ihui.admin_password_reset=on)。HTTP 接口一律 403,不得绕过本脚本直改库。`
 
 function parseArgs(argv: string[]): CliOptions {
   const opts: CliOptions = {
@@ -196,8 +197,17 @@ async function main() {
   ])
 
   const target = opts.account
+  // 2026-12-22:内置管理员 password_hash 已被数据库触发器冻结(仅认事务内会话开关),
+  // 官方重置脚本是唯一合法写入口:在同一事务里 set_config(..., true) 打开开关再 UPDATE,
+  // 事务结束自动失效,不会给连接池留下持久放行状态。
   const updateAdminPassword = (hash: string) =>
-    db.update(users).set({ passwordHash: hash }).where(eq(users.username, target))
+    db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT set_config('ihui.admin_password_reset', 'on', true)`)
+      await tx
+        .update(users)
+        .set({ passwordHash: hash, updatedAt: new Date() })
+        .where(eq(users.username, target))
+    })
 
   console.info(`[reset-admin-password] 开始重置 "${target}" 密码...`)
   if (opts.generate) {
@@ -208,9 +218,9 @@ async function main() {
 
   try {
     await updateAdminPassword(hash)
-    console.info('[reset-admin-password] 直接 UPDATE 成功(触发器未拦截)')
+    console.info('[reset-admin-password] 事务内运维开关已放行,UPDATE 成功')
   } catch (e) {
-    console.warn(`[reset-admin-password] 直接 UPDATE 失败,走降级路径(禁用触发器): ${errorMessage(e)}`)
+    console.warn(`[reset-admin-password] 事务内 UPDATE 失败,走降级路径(禁用触发器): ${errorMessage(e)}`)
     // 2026-09-14 修复(生产实测):原实现用 `DISABLE TRIGGER ALL`,但 users 表带有外键约束触发器
     // (RI_ConstraintTrigger_a_*,属 system trigger),仅超级用户可禁用 → 应用角色必然报
     // `permission denied: "RI_ConstraintTrigger_a_xxx" is a system trigger`(SQLSTATE 42501),

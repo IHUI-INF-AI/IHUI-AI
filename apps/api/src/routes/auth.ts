@@ -19,6 +19,7 @@ import { getIpReputationService } from '../services/ip-reputation.js';
 import { hashPassword, verifyPassword } from '../utils/password-crypto.js';
 
 import { verifyLoginPassword } from '../utils/login-verify.js';
+import { rejectSystemAdminPasswordChange } from '../utils/system-admin-password-guard.js';
 
 import { transparentlyUpgradePasswordHash } from '../services/login-hash-upgrade.js';
 
@@ -2067,6 +2068,7 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
           .status(statusCode)
           .send(error(statusCode, toUserFriendlyMessage(e) || '操作失败,请稍后重试'))
       }
+      if (await rejectSystemAdminPasswordChange(request.userId!, reply)) return
       const body = (request.body as Record<string, string> | null) ?? {}
       const oldPassword = body.old_password ?? body.oldPassword
       const newPassword = body.new_password ?? body.newPassword

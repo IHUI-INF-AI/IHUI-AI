@@ -9,7 +9,8 @@ import { success, error } from '../../utils/response.js'
 import { db } from '../../db/index.js'
 import { eq } from 'drizzle-orm'
 import { users } from '@ihui/database'
-import { isSystemAdminUser, revokeAllUserRefreshTokens } from '../../db/queries.js'
+import { revokeAllUserRefreshTokens } from '../../db/queries.js'
+import { rejectSystemAdminPasswordChange } from '../../utils/system-admin-password-guard.js'
 
 // users 补充路由(prefix=/users) — 重置密码
 // 注:/api/admin/users 主 CRUD 由 admin.ts 提供,此处仅补 resetPwd
@@ -26,10 +27,8 @@ export const userRoutes: FastifyPluginAsync = async (s) => {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
     const { userId, password } = parsed.data
-    // F-125:内置管理员只能改自己的密码,否则任意 admin 都能从这个口子接管 root 账号。
-    if (request.userId !== userId && (await isSystemAdminUser(userId))) {
-      return reply.status(403).send(error(403, '不能重置系统内置管理员的密码'))
-    }
+    // 2026-12-22 根治:内置管理员密码只能由 reset:admin-password 运维命令轮换。
+    if (await rejectSystemAdminPasswordChange(userId, reply)) return
     const passwordHash = await hashPassword(password)
     const updated = await db
       .update(users)

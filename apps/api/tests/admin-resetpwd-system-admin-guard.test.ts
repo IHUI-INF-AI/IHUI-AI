@@ -174,7 +174,7 @@ describe('F-125 系统内置管理员密码重置守卫', () => {
     expect(mockRevokeAllUserRefreshTokens).not.toHaveBeenCalled()
   })
 
-  it('POST /users/:id/resetPwd — 内置管理员重置自己:200 且吊销 refresh token', async () => {
+  it('POST /users/:id/resetPwd — 内置管理员重置自己也必须 403 且不得改密(2026-12-22 冻结)', async () => {
     mockAdminToken(BUILTIN_ADMIN)
     const res = await server.inject({
       method: 'POST',
@@ -182,9 +182,10 @@ describe('F-125 系统内置管理员密码重置守卫', () => {
       headers: { authorization: 'Bearer admin-token' },
       body: { newPassword: 'newpass123' },
     })
-    expect(res.statusCode).toBe(200)
-    expect(mockDbUpdate).toHaveBeenCalledTimes(1)
-    expect(mockRevokeAllUserRefreshTokens).toHaveBeenCalledWith(BUILTIN_ADMIN)
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toContain('系统内置管理员')
+    expect(mockDbUpdate).not.toHaveBeenCalled()
+    expect(mockRevokeAllUserRefreshTokens).not.toHaveBeenCalled()
   })
 
   it('PUT /users/resetPwd — 普通管理员重置内置管理员:403 且不落库', async () => {
@@ -201,7 +202,7 @@ describe('F-125 系统内置管理员密码重置守卫', () => {
     expect(mockRevokeAllUserRefreshTokens).not.toHaveBeenCalled()
   })
 
-  it('PUT /users/resetPwd — 内置管理员重置自己:200 且吊销 refresh token', async () => {
+  it('PUT /users/resetPwd — 内置管理员重置自己也必须 403 且不得改密(2026-12-22 冻结)', async () => {
     mockAdminToken(BUILTIN_ADMIN)
     const res = await server.inject({
       method: 'PUT',
@@ -209,9 +210,10 @@ describe('F-125 系统内置管理员密码重置守卫', () => {
       headers: { authorization: 'Bearer admin-token' },
       body: { userId: BUILTIN_ADMIN, password: 'newpass123' },
     })
-    expect(res.statusCode).toBe(200)
-    expect(mockDbUpdate).toHaveBeenCalledTimes(1)
-    expect(mockRevokeAllUserRefreshTokens).toHaveBeenCalledWith(BUILTIN_ADMIN)
+    expect(res.statusCode).toBe(403)
+    expect(res.json().message).toContain('系统内置管理员')
+    expect(mockDbUpdate).not.toHaveBeenCalled()
+    expect(mockRevokeAllUserRefreshTokens).not.toHaveBeenCalled()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

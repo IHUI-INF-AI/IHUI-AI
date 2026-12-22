@@ -28,6 +28,7 @@ import {
   type CreateUserInput,
 } from '../db/queries.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
+import { rejectSystemAdminPasswordChange } from '../utils/system-admin-password-guard.js'
 import { syncLiteLLMPricing } from '../services/litellm-price-sync.js'
 import { upsertPricing } from '../services/pricing-service.js'
 import {
@@ -1219,11 +1220,9 @@ export const adminRoutes: FastifyPluginAsync = async (server) => {
     }
     const user = await findUserByIdAdmin(paramParsed.data.id)
     if (!user) return reply.status(404).send(error(404, '用户不存在'))
-    // F-125:内置管理员只能改自己的密码。此前任意 admin 都能重置内置管理员密码,
-    // 等价于把「内置管理员不可删除/禁用」的保护从改密口子绕开,直接接管 root 账号。
-    if (request.userId !== paramParsed.data.id && (await isSystemAdminUser(paramParsed.data.id))) {
-      return reply.status(403).send(error(403, '不能重置系统内置管理员的密码'))
-    }
+    // 2026-12-22 根治:内置管理员密码只能由 reset:admin-password 运维命令轮换,
+    // 任何管理端接口(包括内置管理员本人调用)都不得改其 password_hash。
+    if (await rejectSystemAdminPasswordChange(paramParsed.data.id, reply)) return
     const passwordHash = await hashPassword(bodyParsed.data.newPassword)
     const { db } = await import('../db/index.js')
     const { users } = await import('@ihui/database')

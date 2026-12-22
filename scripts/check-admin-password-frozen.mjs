@@ -26,13 +26,16 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { resolvePowerShell } from './lib/pwsh-bin.mjs'
 
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DEFAULT_LOCK = 'D:\\DevEnv\\secrets\\ADMIN-PASSWORD-LOCK.json'
 const DEFAULT_PWD_FILE = 'D:\\DevEnv\\secrets\\admin-password.txt'
 const DEFAULT_ENV_FILE = 'D:\\DevEnv\\ihui-prod\\apps\\api\\.env'
+const DEV_ENV_FILE = join(REPO_ROOT, 'apps', 'api', '.env')
 const ENV_SERVICE = 'IHUI-DEPLOYLOOP'
 const ENV_KEY = 'IHUI_ADMIN_PASSWORD'
 
@@ -77,21 +80,67 @@ function readEnvFileKey(file, key) {
   }
 }
 
-export function judge({ lock, pwdFileValue, serviceEnvValue, dbHashSha12 }) {
-  // 两种指纹必须分开比:明文 → sha256(前12);库内 argon2id 哈希 → 它自己的 sha256(前12)。
-  // 混用会在"完全一致"时误报 drift —— 实测 2026-11-13 首次跑就踩了这一格。
+/** 用权威明文验证库内散列(与登录校验同一算法口径;返回 null = 未判定)。 */
+export async function verifyDbHash(password, hash) {
+  if (!password || !hash) return null
+  try {
+    const apiRequire = createRequire(new URL('../apps/api/package.json', import.meta.url))
+    if (hash.startsWith('$argon2')) {
+      const { verify } = apiRequire('@node-rs/argon2')
+      return Boolean(await verify(hash, password))
+    }
+    if (hash.startsWith('$2')) {
+      const bcrypt = apiRequire('bcryptjs')
+      return Boolean(await bcrypt.compare(password, hash))
+    }
+    return false
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 冻结判据单一实现(2026-12-22 改口径)。
+ * - 明文两处:文件与服务 env,均比 sha256 前 12 位;
+ * - 库散列:比"能否用权威明文 verify 通过",不再比加盐后整串散列的 sha256
+ *   (argon2id 每次重置随机加盐,旧口径会把合法重置误报成 drift)。
+ */
+export function judge({ lock, pwdFileValue, serviceEnvValue, dbHashVerified, skipServiceEnv = false }) {
   const wantPlain = lock.passwordSha256_12
-  const wantHash = lock.dbHashSha256_12
   const checks = [
-    { name: 'file', want: wantPlain, got: pwdFileValue === null || pwdFileValue === undefined ? null : sha12(pwdFileValue) },
-    { name: 'service-env', want: wantPlain, got: serviceEnvValue === null || serviceEnvValue === undefined ? null : sha12(serviceEnvValue) },
-    { name: 'db-hash', want: wantHash, got: dbHashSha12 ?? null },
+    {
+      name: 'file',
+      want: wantPlain,
+      got: pwdFileValue === null || pwdFileValue === undefined ? null : sha12(pwdFileValue),
+    },
+    ...(skipServiceEnv
+      ? []
+      : [
+          {
+            name: 'service-env',
+            want: wantPlain,
+            got:
+              serviceEnvValue === null || serviceEnvValue === undefined
+                ? null
+                : sha12(serviceEnvValue),
+          },
+        ]),
+    {
+      name: 'db-hash',
+      want: 'password-verify',
+      got:
+        dbHashVerified === null || dbHashVerified === undefined
+          ? null
+          : dbHashVerified === true
+            ? 'password-verify'
+            : 'mismatch',
+    },
   ]
   const unjudged = checks.filter((c) => c.got === null).map((c) => c.name)
   const drifted = checks
     .filter((c) => c.got !== null && (c.want === null || c.want === undefined || c.got !== c.want))
     .map((c) => c.name)
-  const base = { want: wantPlain, wantHash, checks, unjudged, drifted }
+  const base = { want: wantPlain, checks, unjudged, drifted }
   if (unjudged.length) {
     return { ...base, state: 'unjudged', reason: `取不到:${unjudged.join(',')}` }
   }
@@ -105,8 +154,7 @@ function machineLine(o) {
   return `ADMIN-PWD-FROZEN state=${o.state} want=${o.want} drifted=${o.drifted.join('|') || 'none'} reason=${o.reason}`
 }
 
-async function readDbHashSha12() {
-  const envFile = process.env.IHUI_API_ENV_FILE || DEFAULT_ENV_FILE
+async function readDbHash(envFile) {
   const dbUrl = readEnvFileKey(envFile, 'DATABASE_URL')
   if (!dbUrl) return null
   // 驱动解析:仓库根不一定装 postgres(packages/database 用的是 drizzle 自有链路)。
@@ -123,7 +171,7 @@ async function readDbHashSha12() {
       const rows = await sql`SELECT password_hash FROM users WHERE username='admin'`
       await sql.end()
       if (!rows.length) return null
-      return createHash('sha256').update(rows[0].password_hash).digest('hex').slice(0, 12)
+      return rows[0].password_hash
     } catch {
       /* 换下一个候选;全失败则由调用方按未判定处理 */
     }
@@ -133,25 +181,67 @@ async function readDbHashSha12() {
 
 export function selfTest() {
   // 场景 A:lock 期望 X,实物全是 Y ⇒ 三处都应判 drift
-  const lockA = { passwordSha256_12: 'aaaaaaaaaaaa', dbHashSha256_12: 'bbbbbbbbbbbb' }
-  const a = judge({ lock: lockA, pwdFileValue: 'x', serviceEnvValue: 'x', dbHashSha12: sha12('x') })
-  // 场景 B:完全一致(明文用明文指纹,库哈希用哈希指纹)⇒ ok
+  const lockA = { passwordSha256_12: sha12('expected') }
+  const a = judge({
+    lock: lockA,
+    pwdFileValue: 'x',
+    serviceEnvValue: 'x',
+    dbHashVerified: false,
+  })
+  // 场景 B:明文指纹一致 + 库散列 verify 通过 ⇒ ok
   const plain = 'z'
-  const lockB = { passwordSha256_12: sha12(plain), dbHashSha256_12: sha12('HASHZ') }
-  const b = judge({ lock: lockB, pwdFileValue: plain, serviceEnvValue: plain, dbHashSha12: sha12('HASHZ') })
+  const lockB = { passwordSha256_12: sha12(plain) }
+  const b = judge({
+    lock: lockB,
+    pwdFileValue: plain,
+    serviceEnvValue: plain,
+    dbHashVerified: true,
+  })
   // 场景 C:取不到 file ⇒ unjudged,且不冒红
-  const c = judge({ lock: lockB, pwdFileValue: null, serviceEnvValue: plain, dbHashSha12: sha12('HASHZ') })
-  // 场景 D:只有库哈希被换(有人改了密码)而两处明文没动 ⇒ 精确点名 db-hash
-  const d = judge({ lock: lockB, pwdFileValue: plain, serviceEnvValue: plain, dbHashSha12: sha12('OTHER') })
+  const c = judge({
+    lock: lockB,
+    pwdFileValue: null,
+    serviceEnvValue: plain,
+    dbHashVerified: true,
+  })
+  // 场景 D:只有库散列 verify 失败(有人改了密码)而两处明文没动 ⇒ 精确点名 db-hash
+  const d = judge({
+    lock: lockB,
+    pwdFileValue: plain,
+    serviceEnvValue: plain,
+    dbHashVerified: false,
+  })
   // 场景 E:只有 env 被换 ⇒ 精确点名 service-env
-  const e = judge({ lock: lockB, pwdFileValue: plain, serviceEnvValue: 'stale', dbHashSha12: sha12('HASHZ') })
+  const e = judge({
+    lock: lockB,
+    pwdFileValue: plain,
+    serviceEnvValue: 'stale',
+    dbHashVerified: true,
+  })
+  // 场景 F:开发档跳过生产服务环境 ⇒ 不因本机无服务判 unjudged
+  const f = judge({
+    lock: lockB,
+    pwdFileValue: plain,
+    serviceEnvValue: null,
+    dbHashVerified: true,
+    skipServiceEnv: true,
+  })
   const pass =
-    a.state === 'drift' && a.drifted.length === 3 &&
+    a.state === 'drift' &&
+    a.drifted.length === 3 &&
     b.state === 'ok' &&
-    c.state === 'unjudged' && c.unjudged.includes('file') &&
-    d.state === 'drift' && d.drifted.length === 1 && d.drifted[0] === 'db-hash' &&
-    e.state === 'drift' && e.drifted.length === 1 && e.drifted[0] === 'service-env'
-  console.log(`SELFTEST pass=${pass} (A=${a.state}/${a.drifted.length} B=${b.state} C=${c.state} D=${d.drifted.join('|')} E=${e.drifted.join('|')})`)
+    c.state === 'unjudged' &&
+    c.unjudged.includes('file') &&
+    d.state === 'drift' &&
+    d.drifted.length === 1 &&
+    d.drifted[0] === 'db-hash' &&
+    e.state === 'drift' &&
+    e.drifted.length === 1 &&
+    e.drifted[0] === 'service-env' &&
+    f.state === 'ok'
+  console.log(
+    `SELFTEST pass=${pass} (A=${a.state}/${a.drifted.length} B=${b.state} C=${c.state} D=${d.drifted.join('|')} E=${e.drifted.join('|')} F=${f.state})`,
+  )
   return pass
 }
 
@@ -159,6 +249,7 @@ async function main() {
   const argv = process.argv.slice(2)
   if (argv.includes('--self-test')) process.exit(selfTest() ? 0 : 1)
   const asJson = argv.includes('--json')
+  const devMode = argv.includes('--dev')
 
   const lockFile = process.env.IHUI_ADMIN_LOCK_FILE || DEFAULT_LOCK
   if (!existsSync(lockFile)) {
@@ -181,12 +272,23 @@ async function main() {
   const pwdFileValue = existsSync(pwdFile)
     ? readFileSync(pwdFile, 'utf8').replace(/[\r\n]+$/, '')
     : null
-  const serviceEnvValue = readServiceEnv(ENV_KEY)
-  const dbHashSha12 = await readDbHashSha12()
+  const envFile = process.env.IHUI_API_ENV_FILE || (devMode ? DEV_ENV_FILE : DEFAULT_ENV_FILE)
+  const serviceEnvValue = devMode ? null : readServiceEnv(ENV_KEY)
+  const dbHash = await readDbHash(envFile)
+  const dbHashVerified =
+    pwdFileValue !== null && dbHash !== null ? await verifyDbHash(pwdFileValue, dbHash) : null
 
-  const out = judge({ lock, pwdFileValue, serviceEnvValue, dbHashSha12 })
+  const out = judge({
+    lock,
+    pwdFileValue,
+    serviceEnvValue,
+    dbHashVerified,
+    skipServiceEnv: devMode,
+  })
   if (asJson) {
-    console.log(JSON.stringify({ ...out, lockFile, pwdFile }, null, 2))
+    console.log(
+      JSON.stringify({ ...out, lockFile, pwdFile, envFile, mode: devMode ? 'dev' : 'prod' }, null, 2),
+    )
   } else {
     for (const c of out.checks) {
       const mark =

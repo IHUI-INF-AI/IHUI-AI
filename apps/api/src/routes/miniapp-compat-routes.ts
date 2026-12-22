@@ -27,6 +27,7 @@ import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { eq, and, or, desc, asc, sql, ilike, gte, lt } from 'drizzle-orm' // 新增 gte/lt(2026-07-26 /study/calendar 范围查询)
 import { success, error } from '../utils/response.js'
+import { rejectSystemAdminPasswordChange } from '../utils/system-admin-password-guard.js'
 import { checkAuth } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 // 绑定手机/邮箱要在写库前消费验证码(与 auth-extended 的 /auth/change-phone/confirm 同一份验证码存储)
@@ -2421,6 +2422,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
 
   server.post('/user/password', async (request, reply) => {
     if (!(await checkAuth(request, reply))) return
+    if (await rejectSystemAdminPasswordChange(request.userId!, reply)) return
     const parsed = z
       .object({
         oldPassword: z.string().min(1).max(128),

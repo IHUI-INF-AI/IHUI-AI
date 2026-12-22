@@ -727,6 +727,26 @@ describe('auth-permission — 权限/角色/2FA/偏好高风险路由', () => {
       expect(res.statusCode).toBe(400)
     })
 
+    it('系统内置管理员走自助改密 → 403(2026-12-22 密码冻结)', async () => {
+      mockAuthenticate.mockImplementationOnce(
+        (request: { userId?: string; jwtPayload?: unknown }) => {
+          request.userId = 'admin-001'
+          request.jwtPayload = { userId: 'admin-001', roleId: 1 } as never
+          return Promise.resolve(request.jwtPayload)
+        },
+      )
+      mockIsSystemAdminUser.mockResolvedValueOnce(true)
+      const res = await app.inject({
+        method: 'PUT',
+        url: '/api/auth/password',
+        payload: { old_password: 'oldpass', new_password: 'newpass12' },
+        headers: { authorization: 'Bearer t' },
+      })
+      expect(res.statusCode).toBe(403)
+      expect(res.json().message).toContain('系统内置管理员')
+      expect(mockUpdateUser).not.toHaveBeenCalled()
+    })
+
     it('修改成功返回 200 并吊销所有 refresh token', async () => {
       mockAuthenticate.mockImplementationOnce(
         (request: { userId?: string; jwtPayload?: unknown }) => {

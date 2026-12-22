@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 
 import { hashPassword, verifyPassword, verifyPasswordStrict } from '../utils/password-crypto.js';
+import { rejectSystemAdminPasswordChange } from '../utils/system-admin-password-guard.js';
 
 import { verifyLoginPassword } from '../utils/login-verify.js';
 
@@ -1598,6 +1599,7 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } },
     async (request, reply) => {
       await authenticate(request)
+      if (await rejectSystemAdminPasswordChange(request.userId!, reply)) return
       const parsed = z
         .object({
           // 前端 api-client 使用 camelCase

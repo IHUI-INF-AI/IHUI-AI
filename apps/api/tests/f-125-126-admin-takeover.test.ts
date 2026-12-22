@@ -166,7 +166,7 @@ describe('F-125 管理员改密不得越过内置管理员', () => {
     expect(state.revoked).toEqual([USER])
   })
 
-  it('内置管理员重置自己的密码 → 200(不误伤)', async () => {
+  it('内置管理员重置自己的密码 → 同样 403(2026-12-22 起密码冻结,仅运维命令可轮换)', async () => {
     state.systemAdminIds.add(SYS)
     state.users.set(SYS, { id: SYS })
     const res = await app.inject({
@@ -175,8 +175,9 @@ describe('F-125 管理员改密不得越过内置管理员', () => {
       headers: authHeaders(SYS),
       payload: { newPassword: 'newpass123' },
     })
-    expect(res.statusCode).toBe(200)
-    expect(state.revoked).toEqual([SYS])
+    expect(res.statusCode).toBe(403)
+    expect(state.updateCalls).toBe(0)
+    expect(state.revoked).toEqual([])
   })
 
   it('其他管理员 PUT /users/resetPwd 指向内置管理员 → 403 且不落库', async () => {

@@ -3868,6 +3868,13 @@
       "when": 1797854400000,
       "tag": "20261221200000_zhihui_value_legacy_reconcile",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 555,
+      "when": 1797940800000,
+      "tag": "20261222200000_system_admin_password_write_lock",
+      "breakpoints": true
     }
   ]
 }

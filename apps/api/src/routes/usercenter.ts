@@ -26,6 +26,7 @@ import {
   updateUserForUserCenter,
 } from '../db/usercenter-queries.js'
 import { findUserById, revokeAllUserRefreshTokens } from '../db/queries.js'
+import { rejectSystemAdminPasswordChange } from '../utils/system-admin-password-guard.js'
 import { success, error, emptyToUndefined } from '../utils/response.js'
 
 /**
@@ -371,6 +372,7 @@ export const usercenterRoutes: FastifyPluginAsync = async (server) => {
       if (!user) {
         return reply.status(404).send(error(404, '用户不存在'))
       }
+      if (await rejectSystemAdminPasswordChange(user.id, reply)) return
       const ok = await verifyPassword(parsed.data.oldPassword, user.passwordHash ?? '')
       if (!ok) {
         return reply.status(401).send(error(401, '原密码错误'))
@@ -408,6 +410,7 @@ export const usercenterRoutes: FastifyPluginAsync = async (server) => {
       if (!user) {
         return reply.status(404).send(error(404, '用户不存在'))
       }
+      if (await rejectSystemAdminPasswordChange(user.id, reply)) return
       const passwordHash = await hashPassword(parsed.data.newPassword)
       await updateUserPassword(idParsed.data.id, passwordHash)
       // 2026-08-02 修复 P0:与 /auth/reset-password 保持一致,重置密码后吊销所有 refresh token

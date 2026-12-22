@@ -89,6 +89,9 @@ vi.mock('../src/db/queries.js', () => ({
   saveRefreshToken: vi.fn().mockResolvedValue(undefined),
   findRefreshToken: vi.fn(),
   revokeRefreshToken: vi.fn().mockResolvedValue(undefined),
+  // 2026-12-22 系统内置管理员密码冻结:usercenter 改密路由 import 了守卫依赖
+  isSystemAdminUser: vi.fn().mockResolvedValue(false),
+  revokeAllUserRefreshTokens: vi.fn().mockResolvedValue(undefined),
 }))
 
 import { usercenterRoutes } from '../src/routes/usercenter'

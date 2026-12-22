@@ -68,6 +68,7 @@ vi.mock('../src/db/queries.js', async (importOriginal) => {
     findUserById: mocks.findUserById,
     updateUser: mocks.updateUser,
     revokeAllUserRefreshTokens: mocks.revokeAllUserRefreshTokens,
+    isSystemAdminUser: vi.fn().mockResolvedValue(false),
   }
 })
 
