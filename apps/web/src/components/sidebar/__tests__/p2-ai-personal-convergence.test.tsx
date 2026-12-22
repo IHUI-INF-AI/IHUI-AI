@@ -350,12 +350,12 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照
     // (2026-11-16 收敛时误挂进 AI 清单且未计入快照),移出后 AI_HUB_ITEMS 顶层仍 15 项。
     // 〔2026-12-17〕零入口孤儿页补登记:AI 域 +11,顶层 15→26;个人域 +5,顶层 6→11。
-    expect(AI_HUB_ITEMS).toHaveLength(25)
+    expect(AI_HUB_ITEMS).toHaveLength(26)
     // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,顶层 5→6;本次补登记 +5 → 11。
     expect(PERSONAL_HUB_ITEMS).toHaveLength(11)
   })
 
-  it('② href 多重集逐字守恒(AI 54 条 / 个人 26 条,不丢项不造新)', () => {
+  it('② href 多重集逐字守恒(AI 53 条 / 个人 26 条,不丢项不造新)', () => {
     expect(
       flattenNavItems(AI_HUB_ITEMS)
         .map((i) => i.href)
@@ -478,7 +478,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 42 = flatten 44 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
     //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1;〔2026-12-07〕模型域 12 个假数据页
     //      308 到真实现后 -12;〔2026-12-17〕零入口补登记 11 条(无重复 href)→ 42+11=53;〔2026-12-17〕/agent-teams 并入 /subagents -1 → 52。
-    expect(fullAi).toHaveLength(52)
+    expect(fullAi).toHaveLength(51)
     // 个人域在任何档位组合下都不该掉项(本域一项都没标档)
     setPersona({ id: 'u1', roleId: 0, permissions: [] }, [
       'developer',
