@@ -35,4 +35,3 @@ export const WEBSITE_FILING = {
   publicSecurityVerifyUrl: 'https://beian.mps.gov.cn/',
 } as const
 
-export type WebsiteFiling = typeof WEBSITE_FILING

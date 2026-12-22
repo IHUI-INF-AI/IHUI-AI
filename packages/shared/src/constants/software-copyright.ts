@@ -45,4 +45,3 @@ export const SOFTWARE_COPYRIGHT = {
   scanHeight: 1624,
 } as const
 
-export type SoftwareCopyright = typeof SOFTWARE_COPYRIGHT

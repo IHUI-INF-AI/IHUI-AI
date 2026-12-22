@@ -51,10 +51,6 @@ export interface ContextMention {
 }
 
 /** 检索结果 */
-export interface MentionSearchResult {
-  mentions: ContextMention[]
-  total: number
-}
 
 /** 数据库表 schema 列定义 */
 export interface DatabaseColumn {

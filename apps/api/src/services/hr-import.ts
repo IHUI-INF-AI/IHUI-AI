@@ -376,7 +376,6 @@ interface DiffItem {
 }
 
 /** 匹配结果分类 */
-export type HrImportMatchStatus = 'matched' | 'conflict' | 'not_found' | 'duplicate'
 
 /**
  * 上传并解析:创建批次 + 逐行落暂存。

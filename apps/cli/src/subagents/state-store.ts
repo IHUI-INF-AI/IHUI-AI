@@ -670,7 +670,6 @@ function reconcileAtConstruction(
 }
 
 const CHILD_AGENT_VIEWS = ['snapshot', 'requests', 'tool-detail'] as const
-export type ChildAgentView = (typeof CHILD_AGENT_VIEWS)[number]
 
 type ChildAgentReadPlan = {
   disposition: 'admitted' | 'unjudged'

@@ -42,11 +42,6 @@ export interface DesignComment {
   createdAt: string
 }
 
-export interface DesignPreviewRequest {
-  name: string
-  html: string
-}
-
 export interface DesignPreviewResponse {
   preview: DesignPreview
 }

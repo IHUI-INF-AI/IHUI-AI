@@ -50,7 +50,6 @@ import {
 // ==================== 类型定义 ====================
 
 type CompactionTrigger = 'ratio' | 'absolute' | 'none';
-export type ReductionResult = 'accepted' | 'rejected' | 'fallback';
 
 /** host 注入的 LLM 调用 callback(无则 fallback 到 compressContextIfNeeded) */
 export interface CompactionSampler {

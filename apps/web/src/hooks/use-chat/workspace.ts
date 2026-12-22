@@ -14,7 +14,6 @@ import {
 import { logger } from '@/lib/logger'
 
 /** 缓存条目形态就是共享层那一份;此处别名只为不打断既有类型引用面。 */
-export type CachedBrowserContext = WorkspaceContextCacheEntry
 
 /** 只读诊断出口(与共享层同一份存储,不再自持一份)。 */
 export function getCachedBrowserContext(): WorkspaceContextCacheEntry | null {

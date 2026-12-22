@@ -66,8 +66,6 @@ const EXTRA_ADMIN_PAGE_KEYS = [
   'unauthorized',
 ] as const
 
-export type ExtraAdminPageKey = (typeof EXTRA_ADMIN_PAGE_KEYS)[number]
-
 const EXTRA_SET: ReadonlySet<string> = new Set(EXTRA_ADMIN_PAGE_KEYS)
 
 export function isExtraAdminPage(pageKey: string): boolean {

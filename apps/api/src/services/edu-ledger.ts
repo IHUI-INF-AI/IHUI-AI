@@ -61,7 +61,6 @@ export const DUE_SOON_LEAD_DAYS = 7
  * (5 处),加一档要改 5 个地方且漏一处就静默少一个通道。
  */
 export const EDU_REMINDER_CHANNELS = ['in_app', 'sms', 'wechat'] as const
-export type EduReminderChannel = (typeof EDU_REMINDER_CHANNELS)[number]
 
 /**
  * 欠费的两条 SQL 形态,由账目出口**唯一持有**。

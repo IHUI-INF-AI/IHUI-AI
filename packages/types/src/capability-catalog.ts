@@ -107,7 +107,6 @@ export const COMPUTE_ALLOWED_TABLES = [
   'audit_logs',
   'security_logs',
 ] as const
-export type ComputeAllowedTable = (typeof COMPUTE_ALLOWED_TABLES)[number]
 
 /** 各风险档的默认限流画像(可被 key 级配置收紧,不可放宽)。 */
 interface RateProfile {

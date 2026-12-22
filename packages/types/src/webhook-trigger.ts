@@ -49,7 +49,6 @@ export interface WebhookTriggerConfig {
 export type CreateWebhookTriggerInput = Omit<WebhookTriggerConfig, 'id' | 'createdAt' | 'updatedAt'>
 
 /** 更新触发器请求体(所有字段可选) */
-export type UpdateWebhookTriggerInput = Partial<CreateWebhookTriggerInput>
 
 // ================== 触发事件 ==================
 
@@ -84,15 +83,6 @@ export interface WebhookTriggerEvent {
 // ================== 触发结果 ==================
 
 /** webhook 接收端点立即返回的结果 */
-export interface WebhookTriggerResult {
-  /** 是否已接受触发(签名验证通过 + 条件匹配 = true) */
-  accepted: boolean
-  /** 产生的事件 ID(用于后续查询执行状态) */
-  eventId: string
-  message: string
-  /** true = 异步执行,接口立即返回 202;false = 同步执行(当前实现始终异步) */
-  asyncExecution: boolean
-}
 
 // ================== 审计日志 ==================
 

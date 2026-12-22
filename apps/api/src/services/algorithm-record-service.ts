@@ -442,11 +442,6 @@ export interface KindCount {
   count: number
 }
 
-export interface CategoryCount {
-  category: string | null
-  count: number
-}
-
 interface RecordQueryResult {
   items: Array<{
     id: string

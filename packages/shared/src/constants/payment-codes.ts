@@ -16,8 +16,6 @@ const ALIPAY_RESULT_CODE = {
   NETWORK_ERROR: '6002',
 } as const
 
-export type AlipayResultCode = (typeof ALIPAY_RESULT_CODE)[keyof typeof ALIPAY_RESULT_CODE]
-
 export function isAlipaySuccess(code: string): boolean {
   return code === ALIPAY_RESULT_CODE.SUCCESS
 }

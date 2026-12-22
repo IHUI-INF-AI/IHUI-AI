@@ -121,14 +121,6 @@ export interface TerminalScrollbackResponse {
 }
 
 /** SSH 不可用错误(ssh2 未安装时返回 501) */
-export interface TerminalSshUnavailableError {
-  /** 错误码 */
-  errorCode: 'ssh2_not_installed'
-  /** 提示信息 */
-  message: string
-  /** 安装命令 */
-  installHint?: string
-}
 
 /** 重命名终端会话请求体 */
 export interface TerminalRenameInput {
@@ -240,10 +232,6 @@ export interface TerminalAutoFixResponse {
 }
 
 /** AI 服务不可用错误(LLM 调用失败时返回 503) */
-export interface TerminalAiUnavailableError {
-  errorCode: 'ai_unavailable'
-  message: string
-}
 
 // ==================== 操作录制与回放(2026-07-23 立) ====================
 

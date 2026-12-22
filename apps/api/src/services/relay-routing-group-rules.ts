@@ -31,7 +31,6 @@ export function normalizeRoutingGroupStays(raw: unknown): RoutingGroupStays {
 
 /** 推理强度档位（低 → 高）。 */
 export const EFFORT_LEVELS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
-export type EffortLevel = (typeof EFFORT_LEVELS)[number]
 
 export interface RoutingGroupRule {
   /** 命中后置顶的成员模型（与 pause 二选一/可同时写，但只有 use 型规则参与意图候选） */

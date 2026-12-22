@@ -24,8 +24,6 @@ import { finClient, finFilingReturn, finFilingTask, type FinFilingReturn } from 
 import { deriveFilingTask } from './filing-derive-service.js'
 import { materializeLines, templateFor } from './filing-form-templates.js'
 
-export type FilingReturnStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'filed'
-
 /** 表型默认映射:税种 → 该税种主表代号与名称(附表由人按需生成) */
 const DEFAULT_FORM: Record<string, { code: string; name: string }> = {
   VAT: { code: 'vat_main', name: '增值税纳税申报表(主表)' },

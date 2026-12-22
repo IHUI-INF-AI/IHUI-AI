@@ -9,7 +9,6 @@
 import { normalizeOrgName } from '@ihui/shared'
 
 /** D165:移动到分组的失败三态(每种都必须有点名文案,禁止裸「操作失败」) */
-export type MoveToGroupFailure = 'folderMissing' | 'unauthorized' | 'conflict'
 
 type MoveToGroupResult =
   | { status: 'ok'; moved: number; folder: string | null }

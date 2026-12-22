@@ -130,8 +130,6 @@ export const toolInvocationLedgerEntrySchema = z
     message: 'input is required (digest evidence needs the input value)',
   })
 
-export type ToolInvocationLedgerEntry = z.infer<typeof toolInvocationLedgerEntrySchema>
-
 /** 结果档导出给测试与后续导出器对齐(值集 = toolInvokeAuditResult 输出集)。 */
 export const TOOL_INVOCATION_LEDGER_OUTCOMES = ['success', 'failure', 'lost', 'unknown'] as const
 

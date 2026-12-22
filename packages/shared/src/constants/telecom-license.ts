@@ -40,4 +40,3 @@ export const TELECOM_LICENSE = {
   scanHeight: 1652,
 } as const
 
-export type TelecomLicense = typeof TELECOM_LICENSE

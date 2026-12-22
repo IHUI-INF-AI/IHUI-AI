@@ -50,7 +50,6 @@ export type MobileLoginTab = (typeof MOBILE_LOGIN_TABS)[number]
 
 /** 电子名片模板(API 校验 / Web / 小程序 / RN 共用) */
 export const BUSINESS_CARD_TEMPLATES = ['minimal', 'business', 'creative'] as const
-export type BusinessCardTemplate = (typeof BUSINESS_CARD_TEMPLATES)[number]
 
 /** 第三方登录平台 key(对齐 web ui-react ThirdPartyPlatform) */
 export type ThirdPartyPlatform =

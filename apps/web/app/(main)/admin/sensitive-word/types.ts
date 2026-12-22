@@ -13,7 +13,3 @@ export interface SensitiveWord {
   updatedAt: string
 }
 
-export interface SensitiveWordListData {
-  list: SensitiveWord[]
-  total: number
-}

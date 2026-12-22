@@ -160,9 +160,6 @@ export interface RegistrySyncResponse {
 // ================== Webhook 接收 ==================
 
 /** webhook 入口路径参数(source 标识上游源) */
-export interface RegistryWebhookParams {
-  source: RegistryUpstreamSource
-}
 
 /** webhook 接收响应 */
 export interface RegistryWebhookResponse {
@@ -214,9 +211,6 @@ export interface InstallRegistryItemResponse {
 }
 
 /** 批量升级请求 */
-export interface UpgradeAllRequest {
-  sourceType?: RegistrySourceType
-}
 
 /** 批量升级响应 */
 export interface UpgradeAllResponse {

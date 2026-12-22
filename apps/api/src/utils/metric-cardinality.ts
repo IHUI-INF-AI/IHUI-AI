@@ -39,13 +39,6 @@ export const DEFAULT_CARDINALITY_CONFIG: CardinalityConfig = {
 }
 
 /** 标签策略. */
-export interface LabelPolicy {
-  name: string
-  /** 是否桶化 */
-  bucket: boolean
-  /** 是否丢弃 */
-  redact: boolean
-}
 
 /** 单条观测样本 (用于窗口内统计). */
 interface Sample {

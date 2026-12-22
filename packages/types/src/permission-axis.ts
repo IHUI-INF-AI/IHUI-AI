@@ -317,7 +317,6 @@ export const PERMISSION_MODE_TO_AXIS: Readonly<Record<PermissionModeId, AxisPair
 export const CONFIG_PROFILE_VALUE_KEYS = ['approval_policy', 'sandbox_mode', 'model'] as const
 
 /** config profile 的顶层键名(与 Python 侧逐字对账)。 */
-export type ConfigProfileValueKey = (typeof CONFIG_PROFILE_VALUE_KEYS)[number]
 
 /**
  * config profile 映射 → 双轴取值对;**解析不出返回 null,不回退默认**。

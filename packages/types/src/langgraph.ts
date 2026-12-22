@@ -31,7 +31,6 @@ export interface ResumeCommand {
 }
 
 /** LangGraph streaming 模式 */
-export type StreamMode = 'updates' | 'messages' | 'events' | 'values' | 'debug'
 
 /** LangGraph SSE 事件类型(12 类) */
 export type SSEEventType =

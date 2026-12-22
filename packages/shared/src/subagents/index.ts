@@ -310,22 +310,6 @@ export interface SwarmTopologyV2 {
 // API 响应类型(对齐 apps/api/src/utils/response.ts 的 { code, message, data })
 // ---------------------------------------------------------------------------
 
-export interface DispatchResponse {
-  dispatch: SubagentDispatch
-}
-
-export interface ActiveDispatchesResponse {
-  dispatches: SubagentDispatch[]
-}
-
-export interface CancelDispatchResponse {
-  cancelled: boolean
-}
-
-export interface TopologyResponse {
-  topology: SwarmTopologyV2
-}
-
 /**
  * 全局统计(对齐 apps/api GET /subagents/stats,service getStats 实际返回字段)。
  * 实际字段为 { active, completed, failed, total, avgDurationMs, totalTokens },
@@ -399,9 +383,6 @@ export interface AgentMessage {
 }
 
 /** 取消响应 */
-export interface SubagentCancelResponse {
-  cancelled: boolean
-}
 
 export {
   isSubagentTerminalStatus,

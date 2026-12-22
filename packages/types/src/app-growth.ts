@@ -221,19 +221,6 @@ export interface PointsMallItem {
 }
 
 /** PointsMallScreen props */
-export interface PointsMallScreenProps {
-  t: TFunction
-  items: PointsMallItem[]
-  balance: number
-  redeemingId: string | null
-  loading: boolean
-  refreshing: boolean
-  error: string
-  onRefresh: () => void
-  onRedeem: (item: PointsMallItem) => void
-  onBack: () => void
-  colorScheme?: 'light' | 'dark'
-}
 
 /** VIP 等级(平台注入,字段对齐 mobile-rn VipScreen VipLevel) */
 export interface VipLevelItem2 {

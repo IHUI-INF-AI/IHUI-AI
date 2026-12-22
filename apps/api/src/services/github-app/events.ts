@@ -148,7 +148,6 @@ const checkSuiteEventSchema = z.object({
     app: z.object({ slug: z.string().optional(), name: z.string().optional() }).optional(),
   }),
 })
-export type CheckSuiteEventPayload = z.infer<typeof checkSuiteEventSchema>
 
 const workflowRunEventSchema = z.object({
   action: z.string(),
@@ -156,7 +155,6 @@ const workflowRunEventSchema = z.object({
   installation: installationSchema.optional(),
   workflow_run: ciCheckObjectSchema,
 })
-export type WorkflowRunEventPayload = z.infer<typeof workflowRunEventSchema>
 
 const checkRunEventSchema = z.object({
   action: z.string(),
@@ -164,7 +162,6 @@ const checkRunEventSchema = z.object({
   installation: installationSchema.optional(),
   check_run: ciCheckObjectSchema,
 })
-export type CheckRunEventPayload = z.infer<typeof checkRunEventSchema>
 
 /** 归一后的 CI 事件摘要(降级响应/日志只带这些,不回显提供方正文) */
 interface CiEventSummary {

@@ -40,16 +40,6 @@ export interface UserLike {
   balanceCents?: number
 }
 
-export interface CommissionFlowInput {
-  beneficiaryId: string
-  invitedUserId: string
-  orderId: string
-  amount: number
-  token: number
-  type: number // 0=regular 1=vip 2=trader
-  remark?: string
-}
-
 /** 普通用户父级返佣：token_quantity × tokenProportion / 100。 */
 export function calcReturnToken(balanceCents: number, proportion: IdentityProportion): number {
   return Math.floor((balanceCents * (proportion.tokenProportion ?? 0)) / 100)

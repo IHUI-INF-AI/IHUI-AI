@@ -98,7 +98,6 @@ const FOLD_LABEL_KEYS: Readonly<Record<CategoryKey, string>> = {
 }
 
 /** 折叠行的三种语义级(与 Qoder 借鉴清单的 summary / item / group 一一对应)。 */
-export type FoldRowKind = 'summary' | 'group' | 'item'
 
 /** 所有折叠行的公共字段(`kind` 之外)。 */
 interface FoldRowBase {

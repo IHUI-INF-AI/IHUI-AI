@@ -19,7 +19,6 @@ import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { cardSurface, Button } from '@ihui/ui-native'
 
 export type ParentT = (key: string, params?: Record<string, string | number>) => string
-export type ParentStyles = ReturnType<typeof createParentStyles>
 
 export function createParentStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

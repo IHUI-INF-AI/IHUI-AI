@@ -47,8 +47,6 @@ export const STARTUP_STAGES = [
   'gate_cleared',
 ] as const
 
-export type StartupStageName = (typeof STARTUP_STAGES)[number]
-
 export interface PerfEvent {
   group: string
   name: string

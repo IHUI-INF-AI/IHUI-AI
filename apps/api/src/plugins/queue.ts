@@ -36,8 +36,6 @@ export const QUEUE_NAMES = {
   notificationDispatch: queueNameWithDbIdentity(QUEUE_BASE_NAMES.notificationDispatch),
 } as const
 
-export type QueueName = keyof typeof QUEUE_NAMES
-
 /**
  * 邮件任务 payload。
  */

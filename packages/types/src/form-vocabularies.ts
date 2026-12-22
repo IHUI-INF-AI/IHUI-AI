@@ -10,15 +10,12 @@
 
 /** 用户反馈类型（反馈中心，bug / 功能建议 / 改进 / 其他）。 */
 export const FEEDBACK_TICKET_TYPES = ['bug', 'feature', 'improvement', 'other'] as const
-export type FeedbackTicketType = (typeof FEEDBACK_TICKET_TYPES)[number]
 
 /** 用户反馈处理状态。 */
 export const FEEDBACK_TICKET_STATUSES = ['pending', 'reviewing', 'resolved', 'closed'] as const
-export type FeedbackTicketStatus = (typeof FEEDBACK_TICKET_STATUSES)[number]
 
 /** 用户反馈优先级。 */
 export const FEEDBACK_TICKET_PRIORITIES = ['low', 'medium', 'high'] as const
-export type FeedbackTicketPriority = (typeof FEEDBACK_TICKET_PRIORITIES)[number]
 
 /** 商业化服务询价：服务类型。 */
 export const INQUIRY_SERVICE_TYPES = [
@@ -28,15 +25,12 @@ export const INQUIRY_SERVICE_TYPES = [
   'consulting',
   'other',
 ] as const
-export type InquiryServiceType = (typeof INQUIRY_SERVICE_TYPES)[number]
 
 /** 商业化服务询价：预算范围。 */
 export const INQUIRY_BUDGET_RANGES = ['under5k', '5kTo20k', '20kTo50k', 'over50k'] as const
-export type InquiryBudgetRange = (typeof INQUIRY_BUDGET_RANGES)[number]
 
 /** 商业化服务询价：期望交付时间。 */
 export const INQUIRY_TIMELINES = ['urgent', 'month', 'flexible'] as const
-export type InquiryTimeline = (typeof INQUIRY_TIMELINES)[number]
 
 /** 商业化服务询价：后台跟进状态。 */
 export const INQUIRY_STATUSES = ['pending', 'contacted', 'quoted', 'won', 'lost'] as const

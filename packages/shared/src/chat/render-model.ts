@@ -49,7 +49,6 @@ export { formatSSEError } from '@ihui/api-client'
 export type { FormattedSSEError, SSEErrorInfo } from '@ihui/api-client'
 
 /** 渲染块类型(平台无关,各端按 kind 分派各自渲染组件) */
-export type RenderBlockKind = 'markdown' | 'reasoning' | 'tool' | 'plan' | 'terminal' | 'subagent'
 
 /** Token 用量(自 ChatMessage.meta.usage 提取) */
 interface RenderUsage {

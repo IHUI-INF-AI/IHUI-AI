@@ -21,7 +21,6 @@ export interface SmsDeliveryResult {
 }
 
 /** 短信用途分类。验证码(code)与通知/营销分开计数:营销类要受退订黑名单与月度上限约束。 */
-export type SmsMessageCategory = 'code' | 'notice' | 'marketing'
 
 /** 腾讯云已报审的通知类模板(固定文案、无变量)。key 与 env 键一一对应,见 sms-tencent.ts。 */
 export const SMS_NOTICE_TEMPLATE_KEYS = [

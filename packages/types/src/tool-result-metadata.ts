@@ -44,8 +44,6 @@ const ToolResultDisplayPayloadSchema = z.strictObject({
   rows: z.array(z.record(z.string(), z.unknown())).optional(),
 })
 
-export type ToolResultDisplayPayload = z.infer<typeof ToolResultDisplayPayloadSchema>
-
 /**
  * 最外层元数据:`.passthrough()` —— 新增顶层字段旧客户端可忽略。
  * `schemaVersion` 是 literal:版本消费者(唯一水合入口)据此分账。

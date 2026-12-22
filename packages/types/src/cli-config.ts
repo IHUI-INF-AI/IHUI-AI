@@ -129,13 +129,6 @@ export interface ImportPreview {
 }
 
 /** commit 请求 */
-export interface ImportCommitRequest {
-  previewId: string
-  /** 选中的 provider sourceId 列表(空数组 = 全选) */
-  selectedProviderIds: string[]
-  /** 重复冲突策略 */
-  conflictStrategy: ImportConflictStrategy
-}
 
 /** commit 失败详情 */
 interface ImportFailedDetail {

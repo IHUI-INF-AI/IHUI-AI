@@ -152,14 +152,12 @@ export const DEFAULT_NOTIFICATION_PREFERENCE_TYPES = [
   'comment',
   'mention',
 ] as const
-export type NotificationPreferenceType = (typeof DEFAULT_NOTIFICATION_PREFERENCE_TYPES)[number]
 
 /** 通知消息类型（筛选 / 广播 / 定向发送共用）。 */
 export const NOTIFICATION_MESSAGE_TYPES = [
   ...DEFAULT_NOTIFICATION_PREFERENCE_TYPES,
   'follow',
 ] as const
-export type NotificationMessageType = (typeof NOTIFICATION_MESSAGE_TYPES)[number]
 
 /** 通知列表项 */
 export interface NotificationItem {

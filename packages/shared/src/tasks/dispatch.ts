@@ -72,34 +72,7 @@ export interface TaskResult {
   finishedAt: string
 }
 
-export interface TaskDispatchRequest {
-  toDevice: string
-  command: string
-  /** 可选附件(2026-07-24 立,P2-c 跨端文件传输) */
-  filePayload?: TaskFilePayload
-  /**
-   * 发起设备(2026-10-26 立)。**应当传真实 deviceId** —— 审批卡要送回这台。
-   * 不传则回落 `'api'`,此时该委派无法进入审批路径(无人可答)。
-   */
-  fromDevice?: string
-  /**
-   * 是否要求审批(2026-10-26 立)。true ⇒ 先建审批票、票未 approved 前执行端不得开跑。
-   * 缺省 false,保持既有"下发即执行"的行为不变(不动存量客户端语义)。
-   */
-  requireApproval?: boolean
-  /** 审批票 TTL(毫秒),缺省由服务端定;超时一律落 expired,绝不静默放行 */
-  approvalTtlMs?: number
-}
-
 /** POST /tasks/:id/approval —— 回答一张审批票(先答者胜,2026-10-26 立) */
-export interface TaskApprovalRequest {
-  /** true = 放行,false = 拒绝 */
-  decision: boolean
-  /** 票面版本;与服务端当前 seq 不等则判 stale/gap */
-  seq: number
-  /** 回答者设备;非 origin/target 判 rejected */
-  deviceId: string
-}
 
 /** POST /tasks/:id/approval 响应:回传裁定结果与票的最新面 */
 export interface TaskApprovalResponse {
@@ -112,13 +85,6 @@ export interface TaskApprovalResponse {
 
 export interface TaskDispatchResponse {
   task: TaskDispatch
-}
-
-export interface TaskResultRequest {
-  taskId: string
-  status: TaskStatus
-  output?: string
-  error?: string
 }
 
 export interface TaskWsMessage {
@@ -134,9 +100,6 @@ export interface TaskWsMessage {
  * 任务取消请求(2026-07-23 立,P0 断网恢复 + 任务取消)。
  * POST /tasks/:id/cancel,body 可空或 { reason?: string }。
  */
-export interface TaskCancelRequest {
-  reason?: string
-}
 
 /** POST /tasks/:id/cancel 响应 */
 export interface TaskCancelResponse {
@@ -149,9 +112,6 @@ export interface TaskCancelResponse {
  * 不传 since 时返回全量。
  * 用途:WS 重连后补拉断线期间错过的任务。
  */
-export interface TaskIncrementalQuery {
-  since?: number
-}
 
 /**
  * 设备在线注册表(2026-07-23 立,P1 设备寻址闭环)。
@@ -175,11 +135,6 @@ export interface TaskDevice {
 }
 
 /** POST /tasks/register-device 请求 */
-export interface TaskDeviceRegisterRequest {
-  deviceId: string
-  name: string
-  type: TaskDeviceType
-}
 
 /** POST /tasks/register-device 响应 */
 export interface TaskDeviceRegisterResponse {

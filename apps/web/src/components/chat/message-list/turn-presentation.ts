@@ -47,7 +47,6 @@ import type { ChatMessage, ToolCall } from '@/stores/chat'
 // ─── 行类型判别联合 ───────────────────────────────────────────────────────
 
 /** 呈现行的三种语义级(与 Qoder 的 message / thinkingAgent / activity-group 一一对应)。 */
-export type PresentationRowType = 'message' | 'thinkingAgent' | 'activity-group'
 
 /** `message` 行:用户消息、system 条目,以及**不该被聚合**的助手消息(失败轮等)。 */
 export interface MessageRow {

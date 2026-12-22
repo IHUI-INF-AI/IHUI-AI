@@ -235,17 +235,6 @@ export interface CreateApiKeyRequest {
 }
 
 /** 更新 API Key 请求体(所有字段可选)。 */
-export interface UpdateApiKeyRequest {
-  name?: string
-  permissions?: ApiKeyPermission[]
-  rateLimit?: number
-  status?: ApiKeyStatus
-  // --- P0-7 安全粒度字段(2026-07-31 立)---
-  expiresAt?: string | null
-  allowedIps?: string[] | null
-  allowedModels?: string[] | null
-  maxTokensPerReq?: number | null
-}
 
 /** 创建 API Key 响应(secret 仅此一次返回)。 */
 export interface CreateApiKeyResponse {

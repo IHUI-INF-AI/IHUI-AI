@@ -96,8 +96,6 @@ export const ZHIHUI_VALUE_SOURCE = {
   ORDER_REBATE: 'order_rebate',
 } as const
 
-export type ZhihuiValueSource = (typeof ZHIHUI_VALUE_SOURCE)[keyof typeof ZHIHUI_VALUE_SOURCE]
-
 interface ZhihuiValueAmountRow {
   source: string
   amountCents: number

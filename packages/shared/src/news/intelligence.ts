@@ -28,7 +28,6 @@ export const NEWS_REPORT_KIND_LABELS: Record<NewsReportKind, string> = {
 }
 
 type NewsHotTrend = 'up' | 'down' | 'flat' | 'new'
-export type NewsHotBadge = 'surge' | 'new' | 'rising'
 
 export interface NewsHotParticipant {
   sourceId: string

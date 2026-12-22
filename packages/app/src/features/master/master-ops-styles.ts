@@ -169,4 +169,3 @@ export function createMasterOpsStyles(tk: AppThemeTokens) {
   })
 }
 
-export type MasterOpsStyles = ReturnType<typeof createMasterOpsStyles>

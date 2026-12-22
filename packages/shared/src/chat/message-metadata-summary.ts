@@ -29,8 +29,6 @@ export const METADATA_PROCESS_KIND_KEYS = [
   'queueItems', // 队列
 ] as const satisfies readonly (keyof ChatMessageMetadata)[]
 
-export type MetadataProcessKindKey = (typeof METADATA_PROCESS_KIND_KEYS)[number]
-
 /**
  * 一类的摘要信封。正文只在懒取出口
  * (`GET /conversations/:id/messages/:messageId/metadata`)下发。

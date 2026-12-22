@@ -57,9 +57,6 @@ interface SpendBudgetDailyPolicy {
 }
 
 /** data_retention_days:组织数据保留天数 */
-export interface DataRetentionDaysPolicy {
-  days: number
-}
 
 // =============================================================================
 // 短 TTL 内存缓存(形态对齐 ai-cost.ts promptCache)

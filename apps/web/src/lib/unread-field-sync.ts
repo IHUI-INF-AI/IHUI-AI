@@ -273,4 +273,3 @@ export function createUnreadFieldSync(deps: UnreadSyncDeps) {
   return { handleStatusEvent, applyServerMeta, getState }
 }
 
-export type UnreadFieldSync = ReturnType<typeof createUnreadFieldSync>

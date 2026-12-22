@@ -16,8 +16,6 @@
  */
 import { truncateBothEnds } from './output-budget.js'
 
-export type RemoteSandboxBackend = 'local' | 'remote'
-
 interface RemoteSandboxConfig {
   url: string
   apiKey: string

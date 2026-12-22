@@ -46,12 +46,6 @@ export interface AiWorldData {
   news: AiWorldItem[]
 }
 
-export interface AiWorldHotApp {
-  id: string
-  name: string
-  href: string
-}
-
 export interface AiWorldNewsBrief {
   updatedAt: string
   degraded: boolean

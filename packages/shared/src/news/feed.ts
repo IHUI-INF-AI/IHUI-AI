@@ -116,12 +116,6 @@ export interface NewsArticleSourceRow {
 }
 
 /** GET /api/news/articles 的响应信封(分页信息为可选,缺省按 0/undefined) */
-export interface NewsArticlesPage {
-  list?: readonly NewsArticleSourceRow[] | null
-  total?: number | null
-  page?: number | null
-  pageSize?: number | null
-}
 
 /**
  * 列表查询参数:键名唯一真相源。

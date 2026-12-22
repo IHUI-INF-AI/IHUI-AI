@@ -72,15 +72,6 @@ interface QueueEditPatch {
 }
 
 /** 一次队列交互的完整描述(渲染层构造,store/编排层消费) */
-export interface QueueInteraction {
-  readonly kind: QueueInteractionKind
-  /** reorder/undo/edit 的目标项 id;interruptAndRun 不需要(目标是队首,由调用方读取) */
-  readonly itemId?: string
-  /** edit 的文本补丁 */
-  readonly patch?: QueueEditPatch
-  /** setMode 的目标模式 */
-  readonly mode?: FollowUpMode
-}
 
 // ---------------------------------------------------------------------------
 // ② 许可门(复用 D69 queueInteractionPerms,不另立第二套判定)

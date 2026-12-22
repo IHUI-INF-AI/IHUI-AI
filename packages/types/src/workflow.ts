@@ -20,4 +20,4 @@ export type TaskExecutionStatus = (typeof TASK_EXECUTION_STATUSES)[number]
 export const WORKFLOW_TASK_STATUSES = TASK_EXECUTION_STATUSES
 
 /** 工作流任务状态 */
-export type WorkflowTaskStatus = TaskExecutionStatus
+

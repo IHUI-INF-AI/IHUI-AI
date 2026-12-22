@@ -12,8 +12,6 @@ export const DEFAULT_LOCALE: Locale = 'zh-CN'
 
 export type Messages = Record<string, unknown>
 
-export type LocaleMessages = Record<Locale, Messages>
-
 export function isLocale(value: string): value is Locale {
   return (SUPPORTED_LOCALES as readonly string[]).includes(value)
 }

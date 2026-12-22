@@ -70,18 +70,8 @@ export interface PlanStepUpdateInput {
 }
 
 /** Plan 列表查询 */
-export interface PlanListQuery {
-  status?: PlanDocument['status']
-  tag?: string
-  limit?: number
-  offset?: number
-}
 
 /** Plan 列表响应 */
-export interface PlanListResponse {
-  plans: PlanDocument[]
-  total: number
-}
 
 /** Plan 进度统计 */
 export interface PlanProgressStats {

@@ -141,4 +141,3 @@ export function createNewsFreeTokenCardsStyles(tk: AppThemeTokens) {
   })
 }
 
-export type NewsFreeTokenCardsStyles = ReturnType<typeof createNewsFreeTokenCardsStyles>

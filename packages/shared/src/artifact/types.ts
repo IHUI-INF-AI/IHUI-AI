@@ -76,7 +76,6 @@ export type SlidesDeck = z.infer<typeof slidesDeckSchema>
 
 /** sheet 单元格:字符串 / 数字 / 空。 */
 const sheetCellSchema = z.union([z.string(), z.number(), z.null()])
-export type SheetCell = z.infer<typeof sheetCellSchema>
 
 /** sheet 电子表格:列名 + 行数组(每行长度应与 columns 一致,渲染层按列名对齐)。 */
 export const sheetPayloadSchema = z.object({
@@ -121,7 +120,6 @@ const turnAnchorSchema = z.object({
   message_id: z.string().min(1, 'turn_anchor.message_id 必填(源转录锚点)'),
   index: z.number().int().min(0).optional(),
 })
-export type TurnAnchor = z.infer<typeof turnAnchorSchema>
 
 /** 统一 Artifact 元数据记录(结构化 JSON 附件形态挂接既有会话附件机制)。 */
 export const artifactSchema = z.object({

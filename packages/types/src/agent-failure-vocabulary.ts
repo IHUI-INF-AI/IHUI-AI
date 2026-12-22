@@ -78,9 +78,6 @@ export const AGENT_TERMINAL_ERROR_FAMILIES = [
   'budget_exceeded',
 ] as const
 
-export type AgentJudgedErrorFamily =
-  (typeof AGENT_RETRYABLE_ERROR_FAMILIES)[number] | (typeof AGENT_TERMINAL_ERROR_FAMILIES)[number]
-
 /** 停摆现场的形状:文件 + 该文件里必须存在的锚点标识符(改名即判红,不读成"搬家了就算没有")。 */
 export interface AgentStallStageSite {
   readonly file: string

@@ -173,9 +173,6 @@ interface McpConfig {
  * IHUI 原生格式为 { "servers": [ { "name", ... } ] }。多源扫描会读取 .claude/.cursor 下的
  * 外部格式文件,因此加载时需要先归一化(normalizeMcpInput),避免两种静默互不可见。
  */
-export interface ExternalMcpServersFile {
-  mcpServers?: Record<string, Omit<McpServer, 'name'>>;
-}
 
 /**
  * 把任意 JSON 值归一化为 McpConfig:

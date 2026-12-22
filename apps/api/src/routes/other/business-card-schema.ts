@@ -28,4 +28,3 @@ export const businessCardCreateSchema = z.object({
   isPublic: z.boolean().optional(),
 })
 
-export type BusinessCardCreateInput = z.infer<typeof businessCardCreateSchema>

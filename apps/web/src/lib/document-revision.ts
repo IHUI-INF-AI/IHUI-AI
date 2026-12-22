@@ -21,10 +21,6 @@ import { patchDocxParagraphTexts, type DocxPatchReason } from './docx-revision'
 import { TEXT_REVISION_EXTS, previewExtOf } from './file-preview-kind'
 
 /** 修订文本块(与服务端 /api/office/revise 的响应字段同名)。 */
-export interface RevisionDocument {
-  originalText: string
-  revisedText: string
-}
 
 interface RevisionStats {
   added: number

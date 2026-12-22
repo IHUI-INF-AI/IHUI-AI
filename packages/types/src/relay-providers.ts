@@ -33,4 +33,4 @@ export type AccountPoolProviderCode = (typeof ACCOUNT_POOL_PROVIDERS)[number]
 
 /** 签到助手可选平台。 */
 export const CHECKIN_PLATFORMS = ['trae', 'workbuddy', 'qoder', 'minimax'] as const
-export type CheckinPlatformCode = (typeof CHECKIN_PLATFORMS)[number]
+

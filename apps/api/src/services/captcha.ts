@@ -15,12 +15,6 @@ import { env } from 'node:process'
 
 const CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789'
 
-export interface CaptchaResult {
-  captchaKey: string
-  img: string
-  code: string
-}
-
 export function generateCaptchaCode(): string {
   let code = ''
   const rand = randomBytes(4)

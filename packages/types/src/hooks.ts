@@ -222,9 +222,6 @@ export interface CreateHookInput {
 export type UpdateHookInput = Partial<CreateHookInput>
 
 /** 启用/禁用切换请求体 */
-export interface ToggleHookInput {
-  enabled: boolean
-}
 
 // ================== Hook 日志 ==================
 

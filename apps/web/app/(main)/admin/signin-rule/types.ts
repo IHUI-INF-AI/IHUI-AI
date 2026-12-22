@@ -13,7 +13,3 @@ export interface SigninRule {
   updatedAt: string
 }
 
-export interface SigninRuleListData {
-  list: SigninRule[]
-  total: number
-}

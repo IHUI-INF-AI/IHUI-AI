@@ -32,9 +32,6 @@
 type BoundedJsonFailReason = 'tooLarge' | 'tooComplex'
 
 /** 序列化结果(结构化,超越 WorkBuddy 的笼统 Error) */
-export type BoundedJsonResult =
-  | { ok: true; bytes: number; json: string }
-  | { ok: false; reason: BoundedJsonFailReason; limit: number }
 
 /** 默认上限(对齐 WorkBuddy 实测:MCP_SERVER_MAX_JSON_FIELD_BYTES=256KB,节点 1e5,depth 128) */
 export const DEFAULT_MAX_JSON_BYTES = 256 * 1024

@@ -61,7 +61,7 @@ export type LayoutChangeEvent = {
   nativeEvent: { layout: { x: number; y: number; width: number; height: number } }
 }
 export type NativeSyntheticEvent<T> = { nativeEvent: T }
-export type StatusBarStyle = 'default' | 'light-content' | 'dark-content'
+
 export type AccessibilityRole = string
 /** RN 无障碍状态与命中扩张类型(共享层 HeaderIconButton 等签名使用) */
 export type AccessibilityState = {
@@ -71,11 +71,9 @@ export type AccessibilityState = {
   busy?: boolean
   expanded?: boolean
 }
-export type Insets = { top: number; right: number; bottom: number; left: number }
+
 /** Pressable 按下态回调参数(ui-native/button.tsx 跨端类型位) */
 export type PressableStateCallbackType = { pressed: boolean }
-export type Transitions = Record<string, unknown>
-export type StyleAttrs = Record<string, unknown>
 
 /**
  * 共享层与 RN 壳实际 import 的其余 RN 类型名(现读口径:node .ihui-agent/tmp 那把尺量出的差集)。
@@ -108,7 +106,7 @@ export type NativeScrollEvent = {
   velocityX?: number
   velocityY?: number
 }
-export type NativeScrollEventLike = NativeScrollEvent
+
 /**
  * RN 的 onLoad 事件把原图信息放在 `nativeEvent.source` 里(宽/高/uri)。
  * 漏这一支的现场:共享屏按 `e.nativeEvent.source.width` 算宽高比,BusinessLicenseScreen

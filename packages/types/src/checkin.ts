@@ -98,9 +98,6 @@ export interface CreateCheckinAccountIn {
 }
 
 /** PATCH /accounts/{id}/enabled 请求体 */
-export interface SetCheckinAccountEnabledIn {
-  enabled: boolean
-}
 
 /** PATCH /accounts/{id}/jwt 请求体(重录凭证,jwt 加密落库) */
 export interface UpdateCheckinAccountJwtIn {

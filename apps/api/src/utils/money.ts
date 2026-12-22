@@ -288,10 +288,6 @@ export class Money {
 }
 
 /** 金额合法范围。 */
-export interface MoneyRange {
-  min: Money
-  max: Money
-}
 
 /**
  * 金额校验器。

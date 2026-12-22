@@ -575,7 +575,6 @@ export const OSS_DRIVER_TYPES = [
   's3',
   'minio',
 ] as const
-export type OssDriverType = (typeof OSS_DRIVER_TYPES)[number]
 
 /**
  * OSS `error_type` 标签口径:HTTP 状态码族 → 标签值。onResponse 钩子写样本与

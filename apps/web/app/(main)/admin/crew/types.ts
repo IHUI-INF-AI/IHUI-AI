@@ -23,11 +23,6 @@ export interface CreateSessionForm {
 }
 
 /** 健康状态 */
-export interface HealthState {
-  status: string
-  service?: string
-  ok: boolean
-}
 
 /**
  * 流式日志条目。

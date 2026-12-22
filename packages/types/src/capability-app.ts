@@ -229,10 +229,6 @@ export function collectDeclaredCalls(spec: unknown): Set<CapabilityAppCallName> 
 }
 
 /** POST /api/capability-apps/:id/invoke 请求体 */
-export interface CapabilityAppInvokeRequest {
-  call: CapabilityAppCallName
-  args?: CapabilityAppCallArgs
-}
 
 /** POST /api/capability-apps/:id/invoke 响应体 */
 export interface CapabilityAppInvokeResult {
@@ -593,7 +589,6 @@ interface CapabilityAppIssue {
 type CapabilityAppValidation =
   | { ok: true; value: CapabilityAppDraft; bytes: number }
   | { ok: false; errors: CapabilityAppIssue[] }
-
 
 function issue(
   path: string,

@@ -27,9 +27,6 @@ export interface ListData {
   total: number
 }
 
-export type ZhsUserForm = Record<string, string>
-export type ZhsUserSearch = Record<string, string>
-
 export interface FieldDef {
   key: keyof ZhsUser
   label: string

@@ -44,12 +44,6 @@ export interface AgentContentListItem {
 }
 
 /** 模型配置变更数据(对应旧项目 modelConfigDialog 交互) */
-export interface ModelConfigChangeData {
-  referenceAudio?: string
-  orientation?: 'landscape' | 'portrait'
-  selectedVoice?: { audioId: string } | string
-  [key: string]: unknown
-}
 
 /** WebSocket 推送消息(兼容多种厂商响应结构) */
 export type WebSocketMessage =

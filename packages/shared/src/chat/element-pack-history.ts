@@ -39,8 +39,6 @@ export const ELEMENT_PACK_FRAME_KINDS = [
   'subagent_end',
 ] as const
 
-export type ElementPackFrameKind = (typeof ELEMENT_PACK_FRAME_KINDS)[number]
-
 const ELEMENT_PACK_FRAME_KIND_SET: ReadonlySet<string> = new Set<string>(ELEMENT_PACK_FRAME_KINDS)
 
 /** 元素包在 chat_messages.metadata 里的键名(唯一出口,读写两侧都从这里取)。 */

@@ -117,7 +117,6 @@ export interface SkillPublishRequest {
 }
 
 /** 发布端点响应(返回新建的市场条目) */
-export type SkillPublishResponse = SkillMarketEntry
 
 /** 购买并安装一个市场 Skill 的响应。 */
 export interface SkillPurchaseResponse {

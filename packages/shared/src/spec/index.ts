@@ -113,20 +113,6 @@ export interface SpecVariable {
 export type SpecLifecycleStage = 'proposed' | 'approved' | 'implementing' | 'verified'
 
 /** Spec 生命周期状态(扩展,供 UI 显示完整流程) */
-export interface SpecLifecycle {
-  stage: SpecLifecycleStage
-  stages: Array<{
-    stage: SpecLifecycleStage
-    label: string
-    description: string
-    completedAt?: string
-    actor?: string
-  }>
-  proposedAt: string
-  approvedAt?: string
-  implementingAt?: string
-  verifiedAt?: string
-}
 
 /** 预置模板(对齐 ai-service 内置 _BUILTIN_TEMPLATES) */
 export const SPEC_BUILTIN_TEMPLATES: SpecTemplate[] = [

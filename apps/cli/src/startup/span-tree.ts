@@ -26,11 +26,6 @@ export const SPAN_STATE_MEASURED = 'measured';
 export const SPAN_STATE_OVERLAPPED = 'overlapped';
 export const SPAN_STATE_UNJUDGED = 'unjudged';
 
-export type SpanState =
-  | typeof SPAN_STATE_MEASURED
-  | typeof SPAN_STATE_OVERLAPPED
-  | typeof SPAN_STATE_UNJUDGED;
-
 interface SpanHandle {
   /** 闭合本段;重复调用幂等(第二次起无副作用)。 */
   close(): void;

@@ -487,8 +487,6 @@ const personalHelperTelemetrySchema = z.object({
   lastErrorAt: z.string().trim().max(64).nullable().optional(),
 })
 
-export type PersonalHelperTelemetryInput = z.infer<typeof personalHelperTelemetrySchema>
-
 /** 小助手心跳上报：只在最近 3 分钟内有上报才在连接器页显示“在线”，同时记录版本、续约结果和最近报错。 */
 export async function recordPersonalWechatHelperTelemetry(
   token: unknown,

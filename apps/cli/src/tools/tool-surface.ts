@@ -66,14 +66,6 @@ export function resetRecentlyUsedTools(): void {
   recentlyUsedTools.clear();
 }
 /** 工具弃用声明 */
-export interface ToolDeprecation {
-  /** 从哪个版本/时间起弃用(自由文本,只用于展示) */
-  since?: string;
-  /** 建议改用的工具名 */
-  replacement?: string;
-  /** 为什么弃用 */
-  reason?: string;
-}
 
 interface ToolSurface {
   /** 常驻 prompt 的工具(完整 schema 会逐条渲染) */

@@ -61,7 +61,6 @@ export const POLISH_EMPTY_RESULT = 'emptyResult'
  * UI 据此展示"重启后生效 + 草稿已保留"提示。**不臆造**:调用方传入的原因不在白名单即不提示。
  */
 export const POLISH_RESTART_REASONS = ['featureToggled', 'modelConfigChanged'] as const
-export type PolishRestartReason = (typeof POLISH_RESTART_REASONS)[number]
 
 const PHASE_SET: ReadonlySet<string> = new Set<string>(POLISH_PHASES)
 const RESTART_SET: ReadonlySet<string> = new Set<string>(POLISH_RESTART_REASONS)

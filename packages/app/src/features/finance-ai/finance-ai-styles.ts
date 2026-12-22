@@ -27,7 +27,6 @@ export const FINANCE_AI_PALETTE = {
   amber: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
   slate: { bg: rnHue.zinc.tintStrong, fg: rnHue.zinc.fg },
 } as const
-export type FinanceAiTone = keyof typeof FINANCE_AI_PALETTE
 
 export function createFinanceAiStyles(tk: AppThemeTokens) {
   return StyleSheet.create({

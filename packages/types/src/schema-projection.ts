@@ -62,8 +62,6 @@ export const SCHEMA_PROJECTION_VOCABULARY = [
   'pattern',
 ] as const
 
-export type SchemaProjectionVocabularyKey = (typeof SCHEMA_PROJECTION_VOCABULARY)[number]
-
 const VOCABULARY_SET: ReadonlySet<string> = new Set<string>(SCHEMA_PROJECTION_VOCABULARY)
 
 /** 字段级 typed fault 的稳定码:判定侧只认这个字符串,不认 message 文本。 */

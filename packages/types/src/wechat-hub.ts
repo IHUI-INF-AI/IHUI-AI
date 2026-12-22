@@ -837,17 +837,6 @@ export interface WechatKnowledgeHit {
 }
 
 /** 分析入参 */
-export interface WechatAnalyzeInput {
-  accountId: string
-  conversationId?: string
-  kind: WechatAnalysisKind
-  /** 取最近 N 条，默认 200，上限 1000 */
-  limit?: number
-  /** 指定模型；不传走默认 */
-  model?: string
-  /** 强制重新分析（默认命中 inputHash 缓存直接返回） */
-  force?: boolean
-}
 
 /** 分析结果结构（LLM 与本地规则共用） */
 export interface WechatAnalysisResult {

@@ -52,7 +52,6 @@ export const TURN_ERROR_CLASSES = [
   'ACCOUNT_RESTRICTED',
   'TOKEN_EXPIRED',
 ] as const
-export type TurnErrorClass = (typeof TURN_ERROR_CLASSES)[number]
 
 /**
  * errorCode → { titleKey, actionKey, category }。

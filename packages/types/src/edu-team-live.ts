@@ -10,7 +10,6 @@
 
 /** 考勤状态协议码（与 edu_attendance_record.status 列词表逐字一致）。 */
 export const EDU_ATTENDANCE_STATUS_CODES = ['present', 'late', 'early', 'absent', 'leave'] as const
-export type EduAttendanceStatusCode = (typeof EDU_ATTENDANCE_STATUS_CODES)[number]
 
 /** 教学业务线（与 edu_class.business_line 列对齐，顺序即接口枚举顺序）。 */
 export const EDU_BUSINESS_LINES = [
@@ -31,7 +30,6 @@ export const LIVE_LIST_STATUS_TABS = ['all', 'upcoming', 'ongoing', 'ended'] as 
 
 /** 直播列表三档页签（仅已发布直播，`/live/list` 与 `/live/channels` 口径）。 */
 export const LIVE_LIST_PUBLISHED_TABS = ['all', 'ongoing', 'ended'] as const
-export type LiveListPublishedTab = (typeof LIVE_LIST_PUBLISHED_TABS)[number]
 
 /** 团队 / 分销团队页签（全部 / 直推 / 间推）。 */
 export const TEAM_TABS = ['all', 'direct', 'indirect'] as const
