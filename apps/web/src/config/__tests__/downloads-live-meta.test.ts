@@ -618,7 +618,9 @@ describe('站点腿两臂 —— 本机源站优先,且公网那一跳不得被�
     expect(out.source).toBe('live')
     expect(out.version).toBe('0.0.9')
     expect(out.assets?.[0]?.sizeBytes).toBe(84915649)
-    expect(out.assets?.[0]?.href).toBe('https://apk.aizhs.top/fast')
+    expect(out.assets?.[0]?.href).toBe(
+      'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk',
+    )
 
     const dead = (async (url: string | URL) => {
       const u = String(url)

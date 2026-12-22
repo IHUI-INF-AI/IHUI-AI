@@ -49,6 +49,7 @@ import {
 import type { ExtensionManifestEntry, LiveDownloads, LivePlatformInfo } from './downloads-live-meta'
 import { DESKTOP_FEED } from './desktop-feed.generated'
 import {
+  getApkUrl,
   IOS_IPA_ASSET_NAME as IOS_ASSET_NAME,
   IOS_POINTER_KEY as IOS_LATEST_KEY,
   IHUI_GITHUB_REPO as DEFAULT_REPO,
@@ -64,12 +65,15 @@ import {
 const CLI_NPM_PACKAGE = 'ihui-cli'
 const LOCAL_API_TIMEOUT_MS = 4000
 /**
- * 对外唯一下载入口（2026-12-07）：极速页 16 路并行。
- * 单流直链实测 0.12–2.6MB/s，极速页浏览器实测 44.9MB/s（360Mbps）——
- * 用户只需要"最快的下载方式"，因此官网按钮与 App 内的 href 统一收敛到这里，
- * 不再把慢腿（单流直链）当成可点的第二选项暴露出去。
+ * 对外唯一下载入口（2026-12-22 跟随下载腿唯一真源切到 fast 直连入口）：
+ * 生产构建由 deploy 脚本从 `scripts/data/mobile-download-leg.json` 注入
+ * `NEXT_PUBLIC_DOWNLOAD_APK_URL`，官网按钮与 App 内的 href 统一读这一枚；
+ * 未注入时才回落到 fast 直连固定地址，不再落到 `apk.aizhs.top/fast` → www 慢腿。
  */
-const FAST_DOWNLOAD_PAGE_URL = 'https://apk.aizhs.top/fast'
+const FAST_DOWNLOAD_FALLBACK_URL = 'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-latest.apk'
+function fastDownloadPageUrl(): string {
+  return getApkUrl() ?? FAST_DOWNLOAD_FALLBACK_URL
+}
 const NPM_TIMEOUT_MS = 8000
 /**
  * 未认证 GitHub API 上限 60 次/小时/IP:desktop 与 iOS 两条腿各占 6 次/小时,留足余量。
@@ -170,7 +174,7 @@ function readExtensionManifest(downloadsRoot: string): ExtensionManifestEntry | 
   }
 }
 
-interface ExtensionDiskInputs {
+export interface ExtensionDiskInputs {
   dirRoot?: string
   /** 下载实物根(默认 CDN 根;测试可直接给临时目录) */
   downloadsRoot?: string
@@ -209,7 +213,7 @@ function resolveExtensionFromDisk(inputs: ExtensionDiskInputs = {}): LivePlatfor
 }
 
 /** 小程序那一端:码是实物文件,读它就比写死"未接入"诚实(字节不够 = 占位图,仍算未接入) */
-function resolveMiniappQrFromDisk(
+export function resolveMiniappQrFromDisk(
   inputs: { dirRoot?: string; nowIso?: string } = {},
 ): LivePlatformInfo {
   const dirRoot = inputs.dirRoot ?? process.cwd()
@@ -267,7 +271,7 @@ async function resolveAndroid(
   if (first === undefined) return probed
   return {
     ...probed,
-    assets: [{ ...first, href: FAST_DOWNLOAD_PAGE_URL }, ...(probed.assets?.slice(1) ?? [])],
+    assets: [{ ...first, href: fastDownloadPageUrl() }, ...(probed.assets?.slice(1) ?? [])],
   }
 }
 
@@ -347,7 +351,7 @@ function legArms(): LegArm[] {
   ]
 }
 
-interface LegPointerReading {
+export interface LegPointerReading {
   status: number
   location: string | null
   version: string | null
