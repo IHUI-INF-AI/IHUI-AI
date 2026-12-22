@@ -2,9 +2,9 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { fetchApi } from '../client.js';
-import { buildQs } from '../utils.js';
-import type { SkillEnabledList, SkillEnabledState } from '@ihui/types';
+import { fetchApi } from '../client.js'
+import { buildQs } from '../utils.js'
+import type { SkillEnabledList, SkillEnabledState } from '@ihui/types'
 
 /**
  * Skill 市场「启停」(用户级启用/停用)API(2026-09 立,第三梯队 #14)。
@@ -62,6 +62,12 @@ interface SkillOwnership {
 }
 
 /** 切换某个市场条目的上下架(仅上架者本人可成功,否则后端 403) */
+export function setSkillListing(name: string, enabled: boolean) {
+  return fetchApi<SkillListingState>(`/api/skills/${encodeURIComponent(name)}/listing`, {
+    method: 'POST',
+    body: JSON.stringify({ enabled } satisfies { enabled: boolean }),
+  })
+}
 
 /** 查询当前用户是否为该市场条目的上架者,以及条目当前在架状态 */
 export function fetchSkillOwnership(name: string) {

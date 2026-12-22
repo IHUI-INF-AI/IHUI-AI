@@ -20,26 +20,43 @@
  * 反对齐:UI/字体/icon 用本项目 token,分类 slug 全自定义,文案用原始源原文
  */
 
-import { errorMessage } from '@ihui/shared/utils/error-messages';
-import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities';
-import cron, { type ScheduledTask } from 'node-cron';
-import RSSParser from 'rss-parser';
-import * as cheerio from 'cheerio';
-import net from 'node:net';
-import { parquetReadObjects } from 'hyparquet';
-import { ProxyAgent, fetch as undiciFetch } from 'undici';
-import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
-import { aiWorldCategories, aiWorldItems, aiWorldRankings, aiWorldSyncLog, type NewAiWorldItem, type NewAiWorldRanking } from '@ihui/database';
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { stripHtmlToSingleLine } from '@ihui/shared/utils/html-entities'
+import cron, { type ScheduledTask } from 'node-cron'
+import RSSParser from 'rss-parser'
+import * as cheerio from 'cheerio'
+import net from 'node:net'
+import { parquetReadObjects } from 'hyparquet'
+import { ProxyAgent, fetch as undiciFetch } from 'undici'
+import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm'
+import {
+  aiWorldCategories,
+  aiWorldItems,
+  aiWorldRankings,
+  aiWorldSyncLog,
+  type NewAiWorldItem,
+  type NewAiWorldRanking,
+} from '@ihui/database'
 
-import { db } from '../db/index.js';
-import { clampPercent } from '@ihui/shared/utils/clamp-percent';
-import { logger } from '../utils/logger.js';
-import { aiServiceFetch } from '../utils/ai-service-fetch.js';
-import { getSystemAccessToken } from '../utils/system-access-token.js';
-import { AI_APPS, AI_REPOS_GITHUB, AI_TOOLS, AI_WORLD_CN_SOURCES, type AiWorldCatalogEntry } from './ai-world-catalog.js';
-import { AI_WORLD_EXTRA_CONTENT } from './ai-world-content-extra.js';
-import { fetchWithinDeadline, mergedSignal, type FetchDeadlineImpl } from '../utils/fetch-deadline.js';
-import { stopScheduledTask } from './scheduled-task-control';
+import { db } from '../db/index.js'
+import { clampPercent } from '@ihui/shared/utils/clamp-percent'
+import { logger } from '../utils/logger.js'
+import { aiServiceFetch } from '../utils/ai-service-fetch.js'
+import { getSystemAccessToken } from '../utils/system-access-token.js'
+import {
+  AI_APPS,
+  AI_REPOS_GITHUB,
+  AI_TOOLS,
+  AI_WORLD_CN_SOURCES,
+  type AiWorldCatalogEntry,
+} from './ai-world-catalog.js'
+import { AI_WORLD_EXTRA_CONTENT } from './ai-world-content-extra.js'
+import {
+  fetchWithinDeadline,
+  mergedSignal,
+  type FetchDeadlineImpl,
+} from '../utils/fetch-deadline.js'
+import { stopScheduledTask } from './scheduled-task-control'
 
 // ===== 类型定义 =====
 
@@ -1211,6 +1228,11 @@ async function syncOneSourceWithRetry(
 let activeSyncAbort: AbortController | null = null
 
 /** 外部取消当前进行中的一轮 ai-world-sync(没有进行中的轮次返回 false)。 */
+export function cancelAiWorldSync(reason = 'ai-world-sync 被外部取消'): boolean {
+  if (!activeSyncAbort) return false
+  activeSyncAbort.abort(new Error(reason))
+  return true
+}
 
 /** 同步所有源(分阶段并行 + 串行混合,GitHub 串行避免 rate limit) */
 export async function syncAllSources(): Promise<SyncSourceResult[]> {

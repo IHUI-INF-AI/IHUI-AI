@@ -14,9 +14,14 @@
  * 倍率规则:模型级覆盖倍率 > 组默认倍率 > 1.0
  * 读写分离:写用 db,读用 dbRead。
  */
-import { eq, and } from 'drizzle-orm';
-import { db, dbRead } from '../db/index.js';
-import { userBillingGroups, userBillingGroupMembers, userBillingGroupModelMultipliers, type UserBillingGroup } from '@ihui/database';
+import { eq, and } from 'drizzle-orm'
+import { db, dbRead } from '../db/index.js'
+import {
+  userBillingGroups,
+  userBillingGroupMembers,
+  userBillingGroupModelMultipliers,
+  type UserBillingGroup,
+} from '@ihui/database'
 
 /**
  * 查用户所属计费组。
@@ -93,6 +98,10 @@ export async function getUserModelMultiplier(userId: string, model: string): Pro
  * 查用户 QPM(每分钟请求数)限制。
  * 无分组 → 返回默认 10
  */
+export async function getUserRateLimit(userId: string): Promise<number> {
+  const group = await getUserBillingGroup(userId)
+  return group?.rateLimitQpm ?? 10
+}
 
 /**
  * 把用户分入某组(订阅激活时调)。

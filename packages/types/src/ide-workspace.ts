@@ -104,6 +104,13 @@ export interface SearchResult {
 }
 
 /** 源代码控制变更项 */
+export interface GitChange {
+  id: string
+  filename: string
+  status: DiffFileStatus
+  additions: number
+  deletions: number
+}
 
 /** 工作区 Git 状态快照(环境信息弹窗专用,2026-08-17 立,遵循统一工程规范) */
 export interface GitStatusSnapshot {
@@ -186,6 +193,20 @@ export interface DebugVariable {
 }
 
 /** 应用启动配置 */
+export interface LaunchConfig {
+  id: string
+  name: string
+  type: 'node' | 'python' | 'web' | 'terminal'
+  command: string
+  cwd?: string
+  env?: Record<string, string>
+  /** 调试模式:launch(启动新进程)或 attach(附加到已运行进程)。默认 'launch'。 */
+  mode?: 'launch' | 'attach'
+  /** attach 模式下必填:目标进程的调试端口。 */
+  port?: number
+  /** attach 模式下目标主机,默认 'localhost'。 */
+  host?: string
+}
 
 /** DAP(Debug Adapter Protocol)session 生命周期状态。 */
 type DebugSessionStatus = 'initializing' | 'running' | 'stopped' | 'terminated'

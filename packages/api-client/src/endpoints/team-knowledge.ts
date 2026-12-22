@@ -24,7 +24,7 @@
  * 此处刻意本地声明(与 team-memory.ts 同形态)—— api-client 不依赖 @ihui/database。
  */
 
-import { fetchApi } from '../client.js';
+import { fetchApi } from '../client.js'
 
 // =============================================================================
 // 枚举与 DTO
@@ -196,6 +196,13 @@ export async function createKnowledgeSpace(
 }
 
 /** 空间详情(带调用人的 myRole) */
+export async function getKnowledgeSpace(spaceId: string): Promise<KnowledgeSpaceDTO> {
+  const res = await fetchApi<KnowledgeSpaceDTO>(
+    `/api/knowledge-team/spaces/${encodeURIComponent(spaceId)}`,
+  )
+  if (!res.success) throw new Error(res.error || '查询知识空间失败')
+  return res.data
+}
 
 // =============================================================================
 // 成员与角色
@@ -269,6 +276,13 @@ export async function createKnowledgeSpaceItem(
 }
 
 /** 条目详情 */
+export async function getKnowledgeItem(itemId: string): Promise<KnowledgeItemDTO> {
+  const res = await fetchApi<KnowledgeItemDTO>(
+    `/api/knowledge-team/items/${encodeURIComponent(itemId)}`,
+  )
+  if (!res.success) throw new Error(res.error || '查询知识条目失败')
+  return res.data
+}
 
 /** 成员修正(editor+,带 expectedRevision 乐观并发) */
 export async function reviseKnowledgeItem(
@@ -309,6 +323,19 @@ export async function setKnowledgeItemStatus(
 // =============================================================================
 
 /** 空间审计流(按时间倒序) */
+export async function listKnowledgeSpaceRevisions(
+  spaceId: string,
+  params: ListKnowledgeRevisionsParams = {},
+): Promise<KnowledgeRevisionDTO[]> {
+  const qs = new URLSearchParams()
+  if (params.action) qs.set('action', params.action)
+  if (params.limit !== undefined) qs.set('limit', String(params.limit))
+  const res = await fetchApi<KnowledgeRevisionDTO[]>(
+    `/api/knowledge-team/spaces/${encodeURIComponent(spaceId)}/revisions?${qs.toString()}`,
+  )
+  if (!res.success) throw new Error(res.error || '查询空间审计流失败')
+  return res.data
+}
 
 /** 单条目版本流(按版本序) */
 export async function listKnowledgeItemRevisions(

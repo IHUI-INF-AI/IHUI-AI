@@ -1,9 +1,16 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-import { STROKE_WIDTH, ICON_SIZES, rnType, FONT_WEIGHTS, rnSpacing, rnRadiusFor } from '@ihui/design-tokens';
-import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec';
-import { rpx } from '../utils/rpx';
+import {
+  STROKE_WIDTH,
+  ICON_SIZES,
+  rnType,
+  FONT_WEIGHTS,
+  rnSpacing,
+  rnRadiusFor,
+} from '@ihui/design-tokens'
+import { HOME_CARD_PADDING_PX } from '@ihui/shared/ui/home-layout-spec'
+import { rpx } from '../utils/rpx'
 
 /**
  * AiModelCard AI 模型卡片 (mobile-rn 端)
@@ -21,19 +28,27 @@ import { rpx } from '../utils/rpx';
  * 本地 Props 用 `data: AiModelData` 对象结构,与 miniapp-taro 扁平 props 结构不同,
  * 不 extends AiModelCardMinimalProps(该 Minimal 仅作语义参考)。
  */
-import { useState } from 'react';
-import { AlertTriangle, Bookmark, ChevronDown, ChevronUp, Info, ThumbsDown, type LucideIcon } from 'lucide-react-native';
-import { tokens } from '../theme/active-tokens';
-import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
-import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native';
-import type { AiModelData, AiModelUserType } from '@ihui/types';
-import { useI18n, t as tStatic } from '../i18n';
+import { useState } from 'react'
+import {
+  AlertTriangle,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  ThumbsDown,
+  type LucideIcon,
+} from 'lucide-react-native'
+import { tokens } from '../theme/active-tokens'
+import { StyleSheet, Text, View, type GestureResponderEvent } from 'react-native'
+import { badgeTextStyle, badgeBox, cardSurface, AppImage, Button, ShareButton, Tappable } from '@ihui/ui-native'
+import type { AiModelData, AiModelUserType } from '@ihui/types'
+import { useI18n, t as tStatic } from '../i18n'
 
 // 共享类型已下沉到 @ihui/types,本地 re-export 保持调用方兼容
 // (ModelUserType 重命名为 AiModelUserType 以避免与 legacy-migration ModelType 冲突,
 //  本地保留 ModelUserType 别名维持向后兼容)
 export type { AiModelData }
-
+export type ModelUserType = AiModelUserType
 export type { AiModelUserType }
 
 export interface AiModelCardProps {
