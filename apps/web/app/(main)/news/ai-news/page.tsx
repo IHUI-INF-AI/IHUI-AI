@@ -4,31 +4,26 @@
 
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
-import { NewsFeed } from '../ai-world/NewsFeed'
-import { ApiRelaysSection } from './components/ApiRelaysSection'
-import { LiveChannelsBlock } from './components/LiveChannelsBlock'
-import { FundingSection } from './components/FundingSection'
-import { CtaSection } from './components/CtaSection'
 import { fetchAiLiveChannels, fetchAllLeaderboardEntries, getFundingItems } from '@/lib/ai-news-api'
 import { generateArticleSchema, type ArticleSchema } from '@/lib/seo/schema-article'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 import { readPreferredLocale } from '@/lib/localized-meta'
 import { getNewsDeskMeta } from '../desk-meta'
-import { PageShell } from '@/components/common'
-import { NewsDeskActions, NewsDeskNav } from '../NewsDeskNav'
-import { NewsHotDesk } from '../desks/NewsHotDesk'
-import { NewsTopicsDesk } from '../desks/NewsTopicsDesk'
-import { NewsDailyDesk } from '../desks/NewsDailyDesk'
-import { NewsSubscriptionsDesk } from '../desks/NewsSubscriptionsDesk'
-import { NewsStoriesDesk } from '../desks/NewsStoriesDesk'
-import { NewsEngineDesk } from '../desks/NewsEngineDesk'
-import { NewsResetDesk } from '../desks/NewsResetDesk'
-import { NewsAgentDesk } from '../desks/NewsAgentDesk'
-import { NewsFreeTokensDesk } from '../desks/NewsFreeTokensDesk'
 import { NewsModelDesk, resolveNewsModelEntry } from '../desks/NewsModelDesk'
-import { NewsModelCenter } from '../desks/NewsModelCenter'
-import { StoryClient } from '../StoryClient'
-import { NewsHashScroll } from './NewsHashScroll'
+import {
+  LazyNewsAgentDesk,
+  LazyNewsDailyDesk,
+  LazyNewsEngineDesk,
+  LazyNewsFreeTokensDesk,
+  LazyNewsHomeDesk,
+  LazyNewsHotDesk,
+  LazyNewsModelCenter,
+  LazyNewsResetDesk,
+  LazyNewsStoriesDesk,
+  LazyNewsSubscriptionsDesk,
+  LazyNewsTopicsDesk,
+  LazyStoryClient,
+} from '../NewsDeskViews'
 
 export async function generateMetadata({
   searchParams,
@@ -244,11 +239,11 @@ export default async function AiNewsPage({
   const modelId = Array.isArray(sp.modelId) ? sp.modelId[0] : sp.modelId
   // /news/hot、/news/daily、/news/story/:id 由 next.config rewrites 复用本页承载，
   // 不额外新增 Web 页与 RN 屏(维持单一真相源与同屏契约)。
-  if (desk === 'hot') return <NewsHotDesk />
-  if (desk === 'topics') return <NewsTopicsDesk />
+  if (desk === 'hot') return <LazyNewsHotDesk />
+  if (desk === 'topics') return <LazyNewsTopicsDesk />
   if (desk === 'daily') {
     return (
-      <NewsDailyDesk
+      <LazyNewsDailyDesk
         initialKind={kindParam === 'weekly' || kindParam === 'monthly' ? kindParam : 'daily'}
         initialPeriod={
           typeof periodParam === 'string' && periodParam.trim() ? periodParam.trim() : undefined
@@ -256,24 +251,24 @@ export default async function AiNewsPage({
       />
     )
   }
-  if (desk === 'subscriptions') return <NewsSubscriptionsDesk />
-  if (desk === 'stories') return <NewsStoriesDesk />
-  if (desk === 'sources') return <NewsEngineDesk />
-  if (desk === 'reset') return <NewsResetDesk locale={await readPreferredLocale()} />
-  if (desk === 'agent') return <NewsAgentDesk />
-  if (desk === 'free-tokens') return <NewsFreeTokensDesk />
+  if (desk === 'subscriptions') return <LazyNewsSubscriptionsDesk />
+  if (desk === 'stories') return <LazyNewsStoriesDesk />
+  if (desk === 'sources') return <LazyNewsEngineDesk />
+  if (desk === 'reset') return <LazyNewsResetDesk locale={await readPreferredLocale()} />
+  if (desk === 'agent') return <LazyNewsAgentDesk />
+  if (desk === 'free-tokens') return <LazyNewsFreeTokensDesk />
   if (desk === 'leaderboard') {
     const entries = await fetchAllLeaderboardEntries()
     const view = Array.isArray(sp.view) ? sp.view[0] : sp.view
     return (
-      <NewsModelCenter
+      <LazyNewsModelCenter
         entries={entries}
         initialView={view === 'authoritative' ? 'authoritative' : 'overall'}
       />
     )
   }
   if (desk === 'model') return <NewsModelDesk modelId={modelId ?? ''} />
-  if (desk === 'story' && storyId) return <StoryClient storyId={storyId} />
+  if (desk === 'story' && storyId) return <LazyStoryClient storyId={storyId} />
   const pageLocale = await readPreferredLocale()
   const homeTitle =
     pageLocale === 'zh-TW'
@@ -326,29 +321,7 @@ export default async function AiNewsPage({
           }}
         />
       ) : null}
-      <PageShell
-        back={false}
-        padded={false}
-        className="mx-auto w-full max-w-[1180px] space-y-4 px-4 py-4 sm:px-6"
-      >
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="sr-only">{homeTitle}</h1>
-          <NewsDeskActions />
-        </div>
-        <NewsDeskNav />
-        <NewsHashScroll />
-        <NewsFeed />
-        <section id="api-relays" className="scroll-mt-4">
-          <ApiRelaysSection />
-        </section>
-        <section id="live" className="scroll-mt-4">
-          <LiveChannelsBlock channels={channelsData} />
-        </section>
-        <section id="funding" className="scroll-mt-4">
-          <FundingSection items={fundingData} />
-        </section>
-        <CtaSection />
-      </PageShell>
+      <LazyNewsHomeDesk homeTitle={homeTitle} channels={channelsData} funding={fundingData} />
     </>
   )
 }

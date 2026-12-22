@@ -9,7 +9,7 @@ import {
 } from '@/lib/ai-news-api/model-authority'
 import { FALLBACK_LEADERBOARD } from '@/lib/ai-news-api/leaderboard'
 import type { LeaderboardEntry } from '@/lib/ai-news-api'
-import { NewsModelDeskView } from './NewsModelDeskView'
+import { LazyNewsModelDeskView } from '../NewsDeskViews'
 
 /** 排行榜条目解析：先查接口，再回退内置榜；同时兼容 id 与 modelId 两种地址。 */
 export async function resolveNewsModelEntry(modelId: string): Promise<LeaderboardEntry | null> {
@@ -49,7 +49,7 @@ export async function NewsModelDesk({ modelId }: { modelId: string }) {
     }
   }
   return (
-    <NewsModelDeskView
+    <LazyNewsModelDeskView
       entry={entry}
       peers={peers}
       authorityProfile={authorityProfile}
