@@ -9,6 +9,7 @@ import { Empty, toast } from '@/components/common'
 import { useTranslations } from 'next-intl'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { Loader2, Plus, RefreshCw, Sparkles, AlertCircle, GitBranch, Activity } from 'lucide-react'
 import {
   Button,
@@ -32,14 +33,35 @@ import {
   type Agent,
   type RawAgent,
 } from './components/AgentCard'
-import { AgentCreator } from './components/AgentCreator'
-import { AgentRuntimeLog } from './components/AgentRuntimeLog'
-import { AgentSessionList } from './components/AgentSessionList'
-import { SessionTree } from './components/SessionTree'
-import { SelfHealTimeline } from './components/SelfHealTimeline'
-import { TokenStream } from './components/TokenStream'
-import { ToolCallChain } from './components/ToolCallChain'
 import { useAgentRuntime } from '@/hooks/use-agent-runtime'
+
+/** 运行时标签面板与新建弹窗按需分包:管理工作台首屏不再下载整套运行时/日志组件。 */
+const AgentCreator = dynamic(
+  () => import('./components/AgentCreator').then((m) => m.AgentCreator),
+  { loading: () => null },
+)
+const AgentRuntimeLog = dynamic(
+  () => import('./components/AgentRuntimeLog').then((m) => m.AgentRuntimeLog),
+  { loading: () => null },
+)
+const AgentSessionList = dynamic(
+  () => import('./components/AgentSessionList').then((m) => m.AgentSessionList),
+  { loading: () => null },
+)
+const SessionTree = dynamic(() => import('./components/SessionTree').then((m) => m.SessionTree), {
+  loading: () => null,
+})
+const SelfHealTimeline = dynamic(
+  () => import('./components/SelfHealTimeline').then((m) => m.SelfHealTimeline),
+  { loading: () => null },
+)
+const TokenStream = dynamic(() => import('./components/TokenStream').then((m) => m.TokenStream), {
+  loading: () => null,
+})
+const ToolCallChain = dynamic(
+  () => import('./components/ToolCallChain').then((m) => m.ToolCallChain),
+  { loading: () => null },
+)
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'filterAll' },
@@ -363,7 +385,9 @@ export default function AgentWorkbenchPage() {
         )}
       </div>
 
-      <AgentCreator open={creatorOpen} onOpenChange={setCreatorOpen} onCreated={loadAgents} />
+      {creatorOpen ? (
+        <AgentCreator open={creatorOpen} onOpenChange={setCreatorOpen} onCreated={loadAgents} />
+      ) : null}
     </div>
   )
 }

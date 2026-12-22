@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -20,12 +21,16 @@ import {
   resumeDispatch,
 } from '@/lib/subagents-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { DagGraph } from '@/components/subagents/DagGraph'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { QuotaBar as QuotaBarShared } from '@/components/subagents/QuotaBar'
 import type { AgentRole, DispatchPriority } from '@ihui/shared/subagents/index'
 import { dispatchStatusLabel } from '@ihui/shared/subagents/index'
 import { createDateFormatter } from '@/lib/date-format'
+
+/** DAG 拓扑依赖 @xyflow/react:仅在派单 DAG 数据就绪渲染时加载,不进入详情页首屏入口。 */
+const DagGraph = dynamic(() => import('@/components/subagents/DagGraph').then((m) => m.DagGraph), {
+  loading: () => null,
+})
 
 // /subagents/all 会带扩展状态(queued/interrupted/preempted/quota_exceeded),
 // 用 string 键兜住,查到不认识的扩展态按原字面量直显,不落成 "undefined"(2026-11-08 P2)。

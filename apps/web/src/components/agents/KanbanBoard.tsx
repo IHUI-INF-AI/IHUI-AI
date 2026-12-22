@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Loader2, Plus, AlertCircle, RefreshCw, Wifi, WifiOff } from 'lucide-react'
@@ -47,7 +48,12 @@ import {
   i18nLeafKey,
 } from '@ihui/types'
 import { KanbanColumn } from './KanbanColumn'
-import { TaskDetailDialog } from './TaskDetailDialog'
+
+/** 任务详情对话框含交付评审等重面板:仅在用户点开某张任务卡时按需加载。 */
+const TaskDetailDialog = dynamic(
+  () => import('./TaskDetailDialog').then((m) => m.TaskDetailDialog),
+  { loading: () => null },
+)
 
 // 列序 = 单一真相源 `@ihui/types` 的 AGENT_TASK_STATUSES(2026-09-27 D6/G3 收口)。
 // 这里曾是一份按行为规格的第六处成员清单(与 @ihui/types、apps/api 的 zod enum、
@@ -428,12 +434,14 @@ export function KanbanBoard() {
       )}
 
       {/* 任务详情对话框 */}
-      <TaskDetailDialog
-        task={selectedTask}
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        onTaskChanged={handleTaskChanged}
-      />
+      {detailOpen ? (
+        <TaskDetailDialog
+          task={selectedTask}
+          open={detailOpen}
+          onOpenChange={setDetailOpen}
+          onTaskChanged={handleTaskChanged}
+        />
+      ) : null}
     </div>
   )
 }
