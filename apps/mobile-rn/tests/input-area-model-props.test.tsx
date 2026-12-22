@@ -195,7 +195,8 @@ describe('InputArea 模型按钮族', () => {
     // 不再用旧灰框;「有边框」在这一格等于跨端不同形。
     expect(chip.style.borderColor).toBe('')
     expect(chip.style.borderWidth || '').toBe('')
-    expect(chip.style.backgroundColor || '').toBe('')
+    // 共享 Button ghost 变体显式写 backgroundColor:'transparent'(透明 = 无底色),旧手写 Pressable 省略该键。
+    expect(['', 'transparent']).toContain(chip.style.backgroundColor)
     expect(chip.style.height).toBe('32px')
     // 2026-12-07:自动路由统一显示「自动」,具体模型名按 128 截断;原 200 会把
     // 加号/语音笔记/发送挤出 360dp 工具条。128 的取值依据见 InputArea.catChip 注释。

@@ -4176,7 +4176,8 @@
     "signFailed": "출석 실패",
     "signSuccess": "출석 완료",
     "title": "매일 출석",
-    "totalDays": "누적 일수"
+    "totalDays": "누적 일수",
+    "streak": "연속 출석"
   },
   "circleChat": {
     "empty": "메시지 없음",
@@ -5390,10 +5391,7 @@
     "apiKeyCount": "{count}개 생성됨",
     "apiKeyNone": "생성되지 않음",
     "urlLabel": "웹사이트",
-    "expiryLabel": "만료일",
-    "title": "개발자 정보",
-    "nameLabel": "이름",
-    "apiKeyLabel": "API 키"
+    "expiryLabel": "만료일"
   },
   "devSpace": {
     "title": "개발자 상세",
@@ -9054,7 +9052,9 @@
     "favorite": "즐겨찾기",
     "vipCredits": "크레딧",
     "vipRefund": "환불 신청",
-    "dashboard": "데이터 대시보드"
+    "dashboard": "데이터 대시보드",
+    "capabilityMarket": "기능 마켓",
+    "share": "공유"
   },
   "trader": {
     "menuLabel": "트레이더",

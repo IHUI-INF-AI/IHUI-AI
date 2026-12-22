@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import {
   RealNameAuthScreen as SharedRealNameAuthScreen,
   ErrorToast,
@@ -44,7 +45,7 @@ export function RealNameAuthScreen() {
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
   const [toastError, setToastError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
+  const { reloadKey, reload } = useReloadKey()
 
   useEffect(() => {
     let cancelled = false
@@ -126,7 +127,7 @@ export function RealNameAuthScreen() {
         }}
         onSubmit={onSubmit}
         onBack={() => navigation.goBack()}
-        onRetry={() => setReloadKey((k) => k + 1)}
+        onRetry={() => reload()}
         colorScheme={resolvedTheme}
       />
     </>

@@ -53,6 +53,7 @@ export * from '../../../../packages/types/src/notification.js'
 // 2026-12-21:跨端动作/登录页签/名片模板词表按值从 @ihui/types 取,同样转传真源。
 export * from '../../../../packages/types/src/agent-control.js'
 export * from '../../../../packages/types/src/app-account.js'
+export * from '../../../../packages/types/src/phone-area-codes.js'
 export const API_KEY_PERMISSIONS = {} as const
 export const PILLARS = [] as const
 export const PILLAR_EVENT_TYPES = [] as const
@@ -107,3 +108,6 @@ export const nullDeviceFingerprintCollector: DeviceFingerprintCollector = {
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 键值容器守卫直连真实源码:共享 record-guard 经 @ihui/types 转出,替身缺项会让调用方拿到 undefined。
+export { isRecord, asRecord } from '../../../../packages/types/src/record-guard'

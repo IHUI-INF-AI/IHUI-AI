@@ -146,7 +146,7 @@ vi.mock('react-native', async () => {
     },
     Image: mk('img'),
     TextInput: mk('input'),
-    PanResponder: () => ({ panHandlers: {} }),
+    PanResponder: { create: () => ({ panHandlers: {} }) },
     // TabBar.styles 的 tabBarScrollReserve 默认参数在**求值期**读 PixelRatio.getFontScale();
     // 局部工厂会盖掉共享替身,缺这一件 ⇒ AgentScreen 渲染即 TypeError(不是用例失败,是挂载即崩)。
     PixelRatio: { getFontScale: () => 1, get: () => 1, roundToNearestPixel: (v: number) => v },
@@ -163,6 +163,10 @@ vi.mock('react-native', async () => {
       createAnimatedComponent: (c: unknown) => c,
       timing: () => ({ start: () => {} }),
       spring: () => ({ start: () => {} }),
+      // ui-native Sheet 的位移插值用 Animated.add/subtract/multiply 合成
+      add: () => new (class {})(),
+      subtract: () => new (class {})(),
+      multiply: () => new (class {})(),
       Value: class {
         constructor(_v: number) {}
         setValue(_v: number) {}

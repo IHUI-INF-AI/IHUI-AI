@@ -34,7 +34,12 @@ vi.mock('@ihui/rn-app', () => {
       value,
       onChange: (e: { target: { value: string } }) => onChangeText?.(e.target.value),
     })
-  return { TextField: Input, PasswordField: Input }
+  return {
+    TextField: Input,
+    PasswordField: Input,
+    ErrorToast: ({ message }: { message?: string }) => createElement('div', null, message ?? null),
+    FieldError: ({ message }: { message?: string }) => createElement('div', null, message ?? null),
+  }
 })
 vi.mock('@ihui/ui-native', () => ({
   // 2026-12-15:徽标单源(badgeBox/badgeTextStyle + 三档几何)同属 ui-native 公共出口。

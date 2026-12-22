@@ -21,6 +21,10 @@ import { describe, expect, it } from 'vitest'
 
 const SCREENS_DIR = join(__dirname, '../src/screens')
 const LIB = readFileSync(join(__dirname, '../src/navigation/drawer-chat-params.ts'), 'utf8')
+const DRAWER_ACTIONS = readFileSync(
+  join(__dirname, '../src/navigation/drawer-actions.ts'),
+  'utf8',
+)
 
 const screens = readdirSync(SCREENS_DIR)
   .filter((f) => f.endsWith('.tsx'))
@@ -49,12 +53,17 @@ describe('扩展菜单整族 — 不得回潮', () => {
 })
 
 describe('会话跳转 — 走 drawerChatParams', () => {
+  it('drawer-actions 是会话跳转的唯一出口,内部才拼 drawerChatParams', () => {
+    expect(DRAWER_ACTIONS).toContain("from './drawer-chat-params'")
+    expect(DRAWER_ACTIONS).toMatch(/drawerChatParams\(\s*conversationId,/)
+  })
+
   for (const name of ['PlazaScreen.tsx', 'ProfileScreen.tsx']) {
-    it(`${name} 用 drawerChatParams`, () => {
+    it(`${name} 经共享 openDrawerConversation 跳会话`, () => {
       const s = screens.find((x) => x.name === name)
       expect(s, name).toBeTruthy()
-      expect(s!.text).toContain("from '../navigation/drawer-chat-params'")
-      expect(s!.text).toMatch(/drawerChatParams\(\s*id,/)
+      expect(s!.text).toContain("from '../navigation/drawer-actions'")
+      expect(s!.text).toContain('openDrawerConversation(')
     })
   }
 

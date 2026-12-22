@@ -24,6 +24,8 @@ const bridge = vi.hoisted(() => ({
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'android', Version: 36 },
+  StyleSheet: { create: (s: unknown) => s, flatten: (s: unknown) => s },
+  I18nManager: { isRTL: false },
   NativeModules: new Proxy(
     {},
     {

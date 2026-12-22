@@ -163,7 +163,6 @@ type DrawerNavRouteName =
   | 'ComputerUse'
   | 'AdminConsole'
   | 'DeveloperConsole'
-  | 'EcosystemHub'
   | 'Forge'
   | 'FigmaImport'
   | 'OauthPlatform'
@@ -925,13 +924,6 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Globe,
         route: 'ComputerUse',
         target: { type: 'route', name: 'ComputerUse' },
-      },
-      {
-        // 2026-12-14:web /ecosystem(技能/MCP/连接器/智能体市场统一入口)
-        labelKey: 'ecosystem.title',
-        Icon: LayoutGrid,
-        route: 'EcosystemHub',
-        target: { type: 'route', name: 'EcosystemHub' },
       },
       {
         // 2026-12-14:web /forge(锻造流水线台账)

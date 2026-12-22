@@ -19,14 +19,9 @@ import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
+import { EMPTY_PERSONA } from './use-master-persona'
 
 import { CloseButton, Button, KeyboardAware, Input, OptionChip, Tappable } from '@ihui/ui-native'
-const EMPTY_PERSONA: MasterPersonaValue = {
-  style: null,
-  proactivity: null,
-  preferredName: null,
-  modelTier: null,
-}
 
 const STYLE_OPTIONS: Array<{ value: 'brief' | 'detailed'; label: string; hint: string }> = [
   { value: 'brief', label: '简短', hint: '先给结论，细节按需展开' },

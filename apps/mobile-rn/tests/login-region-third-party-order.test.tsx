@@ -102,6 +102,8 @@ vi.mock('@ihui/rn-app', async () => {
     useFontMultiplier: moreLink.useFontMultiplier,
     scaleText: scaled.scaleText,
     TextField: fields.TextField,
+    ErrorToast: () => null,
+    FieldError: () => null,
   }
 })
 

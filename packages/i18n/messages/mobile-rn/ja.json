@@ -4176,7 +4176,8 @@
     "signFailed": "チェックイン失敗",
     "signSuccess": "チェックイン成功",
     "title": "毎日チェックイン",
-    "totalDays": "累計日数"
+    "totalDays": "累計日数",
+    "streak": "連続出席"
   },
   "circleChat": {
     "empty": "メッセージがありません",
@@ -5390,10 +5391,7 @@
     "apiKeyCount": "{count} 件作成済み",
     "apiKeyNone": "まだ作成していません",
     "urlLabel": "URL",
-    "expiryLabel": "有効期限",
-    "title": "開発者情報",
-    "nameLabel": "名前",
-    "apiKeyLabel": "APIキー"
+    "expiryLabel": "有効期限"
   },
   "devSpace": {
     "title": "開発者詳細",
@@ -9054,7 +9052,9 @@
     "favorite": "お気に入り",
     "vipCredits": "クレジット",
     "vipRefund": "返金申請",
-    "dashboard": "データダッシュボード"
+    "dashboard": "データダッシュボード",
+    "capabilityMarket": "機能マーケット",
+    "share": "共有"
   },
   "trader": {
     "menuLabel": "トレーダー",

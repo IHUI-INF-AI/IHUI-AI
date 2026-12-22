@@ -43,8 +43,9 @@ describe('「全部功能」页与路由', () => {
     expect(SCREEN).toMatch(/key === 'CompanyHub'/)
     expect(SCREEN).toMatch(/navigate\('Main', \{ screen: 'CompanyMain' \}\)/)
     expect(MENU).toMatch(/key: 'AiMain'/)
-    expect(SCREEN).toMatch(/key === 'AiMain'/)
-    expect(SCREEN).toMatch(/navigate\('Main', \{ screen: 'AiMain' \}\)/)
+    // AiMain 已是根栈直挂路由,走统一 navigate(key),不再需要单独特判分支。
+    expect(SCREEN).not.toMatch(/key === 'AiMain'/)
+    expect(SCREEN).toMatch(/navigation\.navigate\(key as never\)/)
     expect(MENU).not.toContain("key: 'Agent'")
     expect(SCREEN).toMatch(/item\.labelText \?\? t\(item\.labelKey\)/)
     expect(SCREEN).toMatch(/section\.titleText \?\? t\(section\.titleKey\)/)

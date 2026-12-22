@@ -145,7 +145,6 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   Usage: (t) => t.surface.bg,
   Groups: (t) => t.surface.bg,
   Invoices: (t) => t.surface.bg,
-  Points: (t) => t.surface.bg,
   VoiceStt: (t) => t.surface.bg,
   AgentCategories: (t) => t.surface.bg,
 
@@ -177,6 +176,7 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   PublishCalendar: (t) => t.surface.bg,
   PublishNew: (t) => t.surface.bg,
   Purchase: (t) => t.surface.bg,
+  AppTopup: (t) => t.surface.bg,
   UserArticles: (t) => t.surface.bg,
   UserFans: (t) => t.surface.bg,
   WrongQuestions: (t) => t.surface.bg,
@@ -186,7 +186,6 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   PendingDecisions: (t) => t.surface.bg,
   ProfileMain: (t) => t.surface.bg,
   AiMain: (t) => t.surface.bg,
-  Agent: (t) => t.surface.bg,
   Settings: (t) => t.surface.bg,
   // CheckinAssistant(2026-10-24 补录):签到助手屏入库时注册了路由、屏内渲染 <NavBar> 却漏登记本表
   // ⇒ 状态栏 inset 带与导航行两截色(nav-chrome-route-parity 测试当场判红,信号真实)。按表判据补 surface.bg 档。

@@ -31,7 +31,7 @@ export interface CompanyNativeTarget {
 export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>> = {
   // ── 管理台：AdminConsole 的 route 参数原样吃 web 路径（命中 ADMIN_PAGES 才有页可读）──
   admin: { route: 'AdminConsole' },
-  'admin/org-governance': { route: 'AdminConsole', params: { route: 'admin/org-governance' } },
+  'admin/users': { route: 'AdminConsole', params: { route: 'admin/users' } },
   'admin/logs': { route: 'AdminConsole', params: { section: 'ops' } },
   'admin/theme': { route: 'AdminConsole', params: { section: 'theme' } },
   'admin/edu/exam': { route: 'AdminConsole', params: { route: 'admin/edu/exam' } },
@@ -65,12 +65,11 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'edu/shop': { route: 'EduShop' },
 
   // ── 内容与自媒体 ──
-  blog: { route: 'ArticleList' },
+  'news/blog': { route: 'ArticleList' },
   'publish/history': { route: 'Publish' },
   'feature-center/documents': { route: 'FeatureCenterList', params: { section: 'documents' } },
-  topics: { route: 'TopicList' },
-  circles: { route: 'CircleIndex' },
-  plaza: { route: 'Plaza' },
+  'community/circles': { route: 'CircleIndex' },
+  'community/plaza': { route: 'Plaza' },
   community: { route: 'Community' },
   letters: { route: 'Letters' },
   activities: { route: 'Activity' },
@@ -80,7 +79,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'member/dashboard': { route: 'MemberDashboard' },
   orders: { route: 'Order' },
   assets: { route: 'Assets' },
-  invoices: { route: 'Invoices' },
+  'settings/billing': { route: 'Invoices' },
   'user/subscription': { route: 'Subscriptions' },
   earnings: { route: 'EarningsHub' },
   traders: { route: 'Traders' },
@@ -109,7 +108,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   memory: { route: 'Memory' },
   workspace: { route: 'Workspace' },
   'knowledge-base': { route: 'KnowledgeBaseList' },
-  'ai-world': { route: 'AiWorld' },
+  'news/ai-world': { route: 'AiWorld' },
   voices: { route: 'VoiceLibrary' },
   'web-tools': { route: 'Tools' },
   'oauth/platform': { route: 'OauthPlatform' },
@@ -127,14 +126,7 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     params: { route: 'admin/agents/categories' },
   },
   'admin/agents/examine': { route: 'AdminConsole', params: { route: 'admin/agents/examine' } },
-  'admin/agents/settlement': {
-    route: 'AdminConsole',
-    params: { route: 'admin/agents/settlement' },
-  },
-  'admin/api-groups': { route: 'AdminConsole', params: { route: 'admin/api-groups' } },
-  'admin/api-usage': { route: 'AdminConsole', params: { route: 'admin/api-usage' } },
   'admin/bi-dashboard': { route: 'AdminConsole', params: { route: 'admin/bi-dashboard' } },
-  'admin/demand-square': { route: 'AdminConsole', params: { route: 'admin/demand-square' } },
   'admin/edu/certificate': { route: 'AdminConsole', params: { route: 'admin/edu/certificate' } },
   'admin/edu/certificate/issued': {
     route: 'AdminConsole',
@@ -150,7 +142,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     params: { route: 'admin/edu/class/schedule' },
   },
   'admin/edu/course': { route: 'AdminConsole', params: { route: 'admin/edu/course' } },
-  'admin/edu/course/audit': { route: 'AdminConsole', params: { route: 'admin/edu/course/audit' } },
   'admin/edu/reports/companystudy': {
     route: 'AdminConsole',
     params: { route: 'admin/edu/reports/companystudy' },
@@ -176,7 +167,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
     params: { route: 'admin/security/anomalies' },
   },
   'admin/statistics': { route: 'AdminConsole', params: { section: 'statistics' } },
-  'admin/system/monitor': { route: 'AdminConsole', params: { route: 'admin/system/monitor' } },
   'admin/system/operation-logs': {
     route: 'AdminConsole',
     params: { route: 'admin/system/operation-logs' },
@@ -211,11 +201,11 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   'agent-canvas': { route: 'AgentCanvas' },
   'agent-workbench': { route: 'MyAgents' },
   'ai-skills': { route: 'AiSkill' },
-  'ai-world/favorites': { route: 'AiWorldFavorites' },
-  announcements: { route: 'Announcement' },
+  'news/ai-world/favorites': { route: 'AiWorldFavorites' },
+  'news/announcements': { route: 'Announcement' },
   'app-square': { route: 'AppSquare' },
   apps: { route: 'MyApps' },
-  asks: { route: 'AskList' },
+  'community/asks': { route: 'AskList' },
   'capability-market': { route: 'CapabilityMarket' },
   'cloud-run': { route: 'CloudRun' },
   'computer-use': { route: 'ComputerUse' },
@@ -231,7 +221,6 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   forge: { route: 'Forge' },
   'knowledge-graph': { route: 'KnowledgeGraph' },
   'media-tasks': { route: 'TaskCenter' },
-  'member/benefits': { route: 'VipBenefit' },
   'member/history': { route: 'History' },
   'models-pricing': { route: 'ModelsPricing' },
   orchestration: { route: 'AiOrchestration' },
@@ -317,14 +306,10 @@ export const COMPANY_NATIVE_ROUTES: Readonly<Record<string, CompanyNativeTarget>
   // 底部 tab 目标：用户点「资讯与公告 / 企业中心」本来就是要那张页，
   // 旧理由「会切走当前栈」站不住 —— 切过去才是对，留在原地看浏览器才是错。
   news: { route: 'Main', params: { screen: 'NewsMain' } },
-  // 开发者后台三页（2026-12-15 接原生）：
-  //   relay/subscriptions → DeveloperConsole 新增「订阅方案」分节（状态 + 方案卡，支付仍回桌面端）
-  //   sandbox → DeveloperConsole 新增「沙箱」分节（后端环境快照：密钥/订阅/Webhook 真实计数）
-  //   versions → 后端 /api/developer/versions 现为空占位，不造空列表，投 API 文档分节
-  'developer/relay/subscriptions': {
-    route: 'DeveloperConsole',
-    params: { section: 'relay-subscriptions' },
-  },
+  notifications: { route: 'NotificationList' },
+  connectors: { route: 'Connectors' },
+  // 开发者沙箱（2026-12-15 接原生）：DeveloperConsole 的「沙箱」分节（后端环境快照：密钥/订阅/Webhook 真实计数）
+  // API 订阅包已并入 /purchase 双 Tab，旧 developer/relay/subscriptions 网页已下线，不再保留死键。
   'developer/sandbox': { route: 'DeveloperConsole', params: { section: 'sandbox' } },
   'developer/versions': { route: 'DeveloperConsole', params: { section: 'api-docs' } },
   // 自媒体两页（2026-12-15 接原生）：SelfMedia 屏补了「公众号 / 口播」两个页签，

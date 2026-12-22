@@ -285,6 +285,12 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     keywords: '客服 support',
   },
   {
+    route: 'Share',
+    labelKey: 'functionCatalog.share',
+    group: 'account',
+    keywords: '分享 share',
+  },
+  {
     // 2026-12-15：企业服务介绍屏此前只从公司能力库的卡片进，属于「屏在但目录里点不到」。
     route: 'Enterprise',
     labelKey: 'functionCatalog.enterprise',
@@ -334,6 +340,12 @@ export const FUNCTION_CATALOG: readonly FunctionCatalogItem[] = [
     group: 'developer',
     keywords: '数据看板 dashboard',
   },
+  {
+    route: 'CapabilityMarket',
+    labelKey: 'functionCatalog.capabilityMarket',
+    group: 'developer',
+    keywords: 'MCP 能力市场 capability market',
+  },
 ]
 
 /** 必须带参才能渲染的屏：入口由父屏或系统深链给，不进目录 */
@@ -346,6 +358,7 @@ export const FUNCTION_CATALOG_DEEPLINK_ONLY: readonly string[] = [
   'AgreementByType',
   'AiWorldEdit',
   'ShareLanding',
+  'ChatShare',
   'NewsCategory',
   'RecruitmentDetail',
   'GenAppData',

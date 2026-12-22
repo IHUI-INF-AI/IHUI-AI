@@ -7,6 +7,7 @@ import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import {
   IdentityVerifyScreen as SharedIdentityVerifyScreen,
   type IdentityVerifyStatus,
@@ -40,7 +41,7 @@ export function IdentityVerifyScreen() {
   const [reason, setReason] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
+  const { reloadKey, reload } = useReloadKey()
 
   useEffect(() => {
     let cancelled = false
@@ -79,7 +80,7 @@ export function IdentityVerifyScreen() {
       error={error}
       onSubmit={handleGoVerify}
       onBack={() => navigation.goBack()}
-      onRetry={() => setReloadKey((k) => k + 1)}
+      onRetry={() => reload()}
       colorScheme={resolvedTheme}
     />
   )

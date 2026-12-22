@@ -23,11 +23,17 @@ import path from 'node:path'
 import { render, waitFor, fireEvent, act } from '@testing-library/react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-const { apiMocks, onCloseMock, navigateMock } = vi.hoisted(() => ({
+const { apiMocks, onCloseMock, navigateMock, toastMocks } = vi.hoisted(() => ({
   apiMocks: { fetchApi: vi.fn() },
   onCloseMock: vi.fn(),
   navigateMock: vi.fn(),
+  toastMocks: { showHostToast: vi.fn() },
 }))
+
+vi.mock('@ihui/shared/utils/host-toast', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@ihui/shared/utils/host-toast')>()
+  return { ...actual, showHostToast: toastMocks.showHostToast }
+})
 
 vi.mock('@ihui/api-client', () => ({
   fetchApi: apiMocks.fetchApi,
@@ -218,13 +224,15 @@ describe('SearchOverlay 提交与结果', () => {
     expect(onCloseMock).toHaveBeenCalled()
   })
 
-  it('搜索失败:弹窗内出错误态(不跳页)', async () => {
+  it('搜索失败:走统一错误弹窗且不跳页', async () => {
     apiMocks.fetchApi.mockResolvedValue({ success: false, error: '网络异常' })
     renderOverlay()
     const input = document.querySelector('input')!
     fireEvent.change(input, { target: { value: '任意词' } })
     fireEvent.keyDown(input, { key: 'Enter' })
-    await waitFor(() => expect(document.body.textContent).toContain('网络异常'))
+    await waitFor(() =>
+      expect(toastMocks.showHostToast).toHaveBeenCalledWith('网络异常', { kind: 'error' }),
+    )
     expect(navigateMock).not.toHaveBeenCalled()
   })
 

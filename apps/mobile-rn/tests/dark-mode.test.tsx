@@ -16,9 +16,20 @@ import { type ReactNode } from 'react'
 
 vi.mock('react-native', async () => {
   const { createElement } = await import('react')
+  const flattenStyle = (style: unknown): unknown => {
+    if (typeof style === 'function') return flattenStyle(style({ pressed: false }))
+    if (Array.isArray(style)) return Object.assign({}, ...style.filter(Boolean).map(flattenStyle))
+    if (style && typeof style === 'object') {
+      const out: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(style)) out[String(k)] = v
+      return out
+    }
+    return style
+  }
   const mk = (tag: string) =>
     function MockComp(props: { children?: ReactNode; [k: string]: unknown }) {
-      return createElement(tag, props, props.children)
+      const { style, ...rest } = props
+      return createElement(tag, { ...rest, style: flattenStyle(style) }, props.children)
     }
   const Switch = (props: { value?: boolean; onValueChange?: (v: boolean) => void }) =>
     createElement('input', { type: 'checkbox', checked: !!props.value, readOnly: true })
@@ -35,7 +46,15 @@ vi.mock('react-native', async () => {
     TextInput: mk('input'),
     Switch,
     Modal,
-    StyleSheet: { create: (s: Record<string, unknown>) => s },
+    // 与共享替身同口径:React DOM 19 对样式对象的数值索引写 '0' 时会撞 Proxy set trap,
+    // 键名统一包成字符串,避免 StyleSheet.Table 渲染时 jsdom 报 trap returned falsish。
+    StyleSheet: {
+      create: (s: Record<string, unknown>) => {
+        const out: Record<string, unknown> = {}
+        for (const [k, v] of Object.entries(s)) out[String(k)] = v
+        return out
+      },
+    },
   }
 })
 

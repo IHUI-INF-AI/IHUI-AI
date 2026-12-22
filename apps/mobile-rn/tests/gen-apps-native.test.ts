@@ -739,7 +739,7 @@ describe('产品对比原生承载（web /compare 与 /compare/ihui-vs-* 35 条�
   it('目录模式可点进详情、详情模式按维度并列两端取值', () => {
     expect(SHARED).toContain("t('comparePage.intro')")
     expect(SHARED).toContain('onPress={() => onPick(id)}')
-    expect(SHARED).toContain('title={`IHUI AI vs ${config.name}`}')
+    expect(SHARED).toContain("title={t('comparePage.title')}")
     expect(SHARED).toContain('row.dimension')
     expect(SHARED).toContain('valueText(row.ihui, t)')
     expect(SHARED).toContain('valueText(row.competitor, t)')
@@ -1422,7 +1422,7 @@ describe('资源编辑原生屏（对齐 web /resources/edit）', () => {
 
   it('资源类型 8 档与 web helpers 逐项同值', () => {
     const web = readFileSync(
-      join(ROOT, '../../apps/web/app/(main)/resources/edit/helpers.ts'),
+      join(ROOT, '../../packages/types/src/form-vocabularies.ts'),
       'utf8',
     )
     const pairs = [...web.matchAll(/\{ value: '([a-z]+)', label: '([^']+)' \}/g)].map((m) => [
@@ -1430,8 +1430,8 @@ describe('资源编辑原生屏（对齐 web /resources/edit）', () => {
       m[2],
     ])
     expect(pairs.length).toBe(8)
-    for (const [value, label] of pairs)
-      expect(SHARED).toContain(`{ value: '${value}', label: '${label}' }`)
+    expect(SHARED).toContain("import { RESOURCE_TYPE_OPTIONS } from '@ihui/types'")
+    expect(SHARED).toContain('RESOURCE_TYPE_OPTIONS.map')
   })
 
   it('资源中心两个入口齐备，过时的「不实现」注释已删除', () => {
@@ -1511,11 +1511,11 @@ describe('站点承载说明原生屏（逐条说明哪些网页不在 App 承�
   })
 
   it('台账读数与清单 summary 一致', () => {
-    expect(ledgerExcluded.length).toBe(20)
-    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(820)
-    expect(DATA).toContain('total: 840')
-    expect(DATA).toContain('native: 820')
-    expect(DATA).toContain('desktop: 20')
+    expect(ledgerExcluded.length).toBe(21)
+    expect(LEDGER.filter((r) => r.status === 'aligned').length).toBe(704)
+    expect(DATA).toContain('total: 725')
+    expect(DATA).toContain('native: 704')
+    expect(DATA).toContain('desktop: 21')
   })
 
   it('剩余六类归类都在，admin-guard 已随后台全原生清零', () => {

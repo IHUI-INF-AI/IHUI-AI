@@ -4176,7 +4176,8 @@
     "signFailed": "Check-in failed",
     "signSuccess": "Check-in successful",
     "title": "Daily Check-in",
-    "totalDays": "Total days"
+    "totalDays": "Total days",
+    "streak": "Day streak"
   },
   "circleChat": {
     "empty": "No messages",
@@ -5390,10 +5391,7 @@
     "apiKeyCount": "{count} created",
     "apiKeyNone": "None created",
     "urlLabel": "Website",
-    "expiryLabel": "Expires on",
-    "title": "Developer Info",
-    "nameLabel": "Name",
-    "apiKeyLabel": "API Key"
+    "expiryLabel": "Expires on"
   },
   "devSpace": {
     "title": "Developer Details",
@@ -9054,7 +9052,9 @@
     "favorite": "Favorites",
     "vipCredits": "Credits",
     "vipRefund": "Refund request",
-    "dashboard": "Data dashboard"
+    "dashboard": "Data dashboard",
+    "capabilityMarket": "Capability market",
+    "share": "Share"
   },
   "trader": {
     "menuLabel": "Trader",

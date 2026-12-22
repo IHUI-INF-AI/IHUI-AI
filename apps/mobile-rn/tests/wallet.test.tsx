@@ -95,11 +95,20 @@ vi.mock('../src/components/BottomPops', async (importOriginal) => {
   }
 })
 
-vi.mock('@ihui/ui-native', () => ({
+vi.mock('@ihui/ui-native', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return {
+  ...actual,
   // 2026-12-15:徽标单源(badgeBox/badgeTextStyle + 三档几何)同属 ui-native 公共出口。
   // 整包 mock 后缺一枚,徽标一渲染就抛「No "badgeBox" export」。
   badgeBox: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 6 },
   badgeTextStyle: { fontSize: 12, fontWeight: '600' },
+  // 共享浮条外壳样式：整包 mock 需给符号，测试不判几何。
+  floatingBarShell: () => ({}),
+  floatingBarFace: () => ({}),
+  floatingBarThicknessBase: () => ({}),
+  OptionChip: ({ label, onPress }: { label?: string; onPress?: () => void }) =>
+    createElement('button', { onClick: onPress }, label ?? ''),
   BADGE_PADDING_X: 10,
   BADGE_PADDING_Y: 2,
   BADGE_RADIUS: 6,
@@ -188,17 +197,27 @@ vi.mock('@ihui/ui-native', () => ({
       onChange: (e: { target: { value: string } }) => props.onChangeText?.(e.target.value),
       placeholder: props.placeholder,
     }),
-}))
+  }
+})
 
 import { WalletScreen } from '../src/screens/WalletScreen'
 import { WithdrawScreen } from '../src/screens/WithdrawScreen'
 
-// 余额单位是「分」(与壳内 WalletScreen /100 换算同源):100050 分 → ¥1000.50
+// 智汇值账户(账内 1 单位 = 1 智汇值，整数直显；提现仍按人民币分口径)
 const mockBalance = {
-  balance: 100050,
-  frozenBalance: 5000,
-  totalRecharge: 500000,
-  totalWithdraw: 200000,
+  balanceCents: 200000,
+  availableCents: 100050,
+  dailyCents: 0,
+  frozenCents: 5000,
+  reservedCents: 0,
+  totalEarnedCents: 500000,
+  totalSpentCents: 200000,
+  level: 1,
+  experience: 0,
+  commissionTotalCents: 0,
+  withdrawableCents: 0,
+  withdrawalPendingCents: 0,
+  withdrawnCents: 0,
 }
 
 describe('WalletScreen 余额查询', () => {
@@ -207,29 +226,26 @@ describe('WalletScreen 余额查询', () => {
     alertCallbacks.length = 0
   })
 
-  it('正常加载:显示余额、冻结、充值、提现', async () => {
+  it('正常加载:显示智汇值概览四项', async () => {
     apiMocks.getBalance.mockResolvedValue({ success: true, data: mockBalance })
     const { getByText } = render(<WalletScreen />)
 
     await waitFor(() => {
       expect(apiMocks.getBalance).toHaveBeenCalledTimes(1)
     })
-    // WalletScreen UNIAPP_TEXT 映射:wallet.balance→可用余额 / wallet.frozen→冻结金额
-    // / wallet.totalRecharge→累计充值 / wallet.totalWithdraw→累计提现
-    await waitFor(() => expect(getByText('可用余额')).toBeTruthy())
-    expect(getByText('IHUI WALLET')).toBeTruthy()
-    expect(getByText('冻结金额')).toBeTruthy()
-    expect(getByText('累计充值')).toBeTruthy()
-    expect(getByText('累计提现')).toBeTruthy()
+    // 共享钱包屏统一智汇值口径:永久余额 / 今日赠送 / 提现冻结
+    await waitFor(() => expect(getByText('永久余额')).toBeTruthy())
+    expect(getByText('今日赠送')).toBeTruthy()
+    expect(getByText('提现冻结')).toBeTruthy()
   })
 
-  it('余额数值格式化:显示 ¥ 前缀 + 两位小数', async () => {
+  it('余额数值格式化:智汇值整数直显不补小数', async () => {
     apiMocks.getBalance.mockResolvedValue({ success: true, data: mockBalance })
     const { getByText } = render(<WalletScreen />)
 
-    await waitFor(() => expect(getByText('可用余额')).toBeTruthy())
-    expect(getByText(/1000\.50/)).toBeTruthy()
-    expect(getByText(/2000\.00/)).toBeTruthy()
+    await waitFor(() => expect(getByText('永久余额')).toBeTruthy())
+    expect(getByText(/200000 智汇值/)).toBeTruthy()
+    expect(getByText(/5000 智汇值/)).toBeTruthy()
   })
 
   it('加载失败:显示错误信息', async () => {
@@ -254,11 +270,11 @@ describe('WalletScreen 余额查询', () => {
   it('余额为 null 时显示 — 占位符', async () => {
     apiMocks.getBalance.mockResolvedValue({
       success: true,
-      data: { balance: null, frozenBalance: null, totalRecharge: 0, totalWithdraw: 0 },
+      data: { balanceCents: null, availableCents: null, dailyCents: null, frozenCents: null } as never,
     })
     const { getByText, getAllByText } = render(<WalletScreen />)
 
-    await waitFor(() => expect(getByText('可用余额')).toBeTruthy())
+    await waitFor(() => expect(getByText('永久余额')).toBeTruthy())
     expect(getAllByText((content: string) => content.includes('—')).length).toBeGreaterThanOrEqual(
       1,
     )
@@ -338,7 +354,7 @@ describe('WithdrawScreen 提现流程', () => {
     // getBalance 的 balance 单位是分(与 WalletScreen.mockBalance 同源)
     apiMocks.getBalance.mockResolvedValue({
       success: true,
-      data: { balance: 100050, frozenBalance: 0, totalRecharge: 0, totalWithdraw: 0 },
+      data: { balanceCents: 100050, availableCents: 100050, dailyCents: 0, frozenCents: 0, reservedCents: 0, totalEarnedCents: 0, totalSpentCents: 0, level: 1, experience: 0, commissionTotalCents: 0, withdrawableCents: 0, withdrawalPendingCents: 0, withdrawnCents: 0 },
     })
     apiMocks.fetchApi.mockResolvedValue({ success: true })
 

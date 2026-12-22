@@ -78,15 +78,14 @@ describe('统一页头布局', () => {
     const src = read('packages/app/src/components/PageFrame.tsx')
     expect(src).toMatch(/position: 'absolute'/)
     expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
-    expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
-    // 逐字锁「让位 = 实测页头高度 + 补足到 headerGap(自带不足 20 才补差额),且无页头不补」。
-    // 旧口径 `baseTop > 0 ? 0 : headerGap` 已废:它让设置页这类带 12dp 的屏只剩 2dp 呼吸。
-    // 注意源码里 `?` 与 `: 0` 都另起一行,正则必须放行换行,否则断言会假红。
+    expect(src).toMatch(/paddingTop: lockedTop/)
+    // 2026-12-19 全页统一顶部呼吸:有页头且无固定顶部区时锁死为「页头高 + pagePadTop」,
+    // 屏内 baseTop 不再放大/缩小它;有固定顶部区或页头为 null 时按原值。
     expect(src).toMatch(
-      /before\.length === 0 && hasHeader\s*\?\s*effectiveHeaderHeight \+ Math\.max\(0, headerGap - baseTop\)\s*:\s*0/,
+      /const lockedTop =\s*index === scrollIndex && before\.length === 0 && hasHeader\s*\?\s*effectiveHeaderHeight \+ headerGap\s*:\s*baseTop/,
     )
     // 条件页头(沉浸播放/宿主已带导航栏)传 null 时不能凭 56 预留出一条空白。
-    expect(src).toMatch(/const hasHeader = header !== null/)
+    expect(src).toMatch(/const hasHeader = header !== null && header !== undefined && header !== false/)
     expect(src).toMatch(/const effectiveHeaderHeight = hasHeader \? headerHeight : 0/)
     // 只写 paddingVertical 的页也要保留原来的上内边距,不能被统一组件吃掉。
     expect(src).toMatch(/flat\.paddingVertical/)

@@ -72,7 +72,7 @@ vi.mock('../src/navigation/navigation-ref', () => ({
   },
   navigateTo: vi.fn(),
 }))
-vi.mock('../src/lib/wechat', () => ({ registerWechat: async () => {} }))
+vi.mock('../src/lib/wechat', () => ({ registerWechat: async () => {}, isWechatAvailable: () => false }))
 vi.mock('../src/lib/oauth-deeplink', () => ({
   subscribeOAuthDeepLink: () => () => {},
   getInitialOAuthDeepLink: async () => null,
@@ -92,7 +92,7 @@ vi.mock('../src/components/PrivacyPolicyModal', () => ({ PrivacyPolicyModal: () 
 vi.mock('../src/components/DevErrorToast', () => ({ DevErrorToast: () => null }))
 vi.mock('../src/context/ThemeContext', () => ({
   ThemeProvider: ({ children }: { children: unknown }) => children,
-  useTheme: () => ({ resolvedTheme: 'light', skin: 'default' }),
+  useTheme: () => ({ resolvedTheme: 'light', skin: null }),
 }))
 vi.mock('../src/context/AuthContext', () => ({
   AuthProvider: ({ children }: { children: unknown }) => children,

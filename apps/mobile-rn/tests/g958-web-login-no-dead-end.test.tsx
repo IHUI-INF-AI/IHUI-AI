@@ -73,6 +73,8 @@ vi.mock('@ihui/rn-app', async () => {
     useWrapFocus: wrapFocus.useWrapFocus,
     useFontMultiplier: moreLink.useFontMultiplier,
     scaleText: scaled.scaleText,
+    ErrorToast: () => null,
+    FieldError: () => null,
   }
 })
 

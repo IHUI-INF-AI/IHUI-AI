@@ -23,7 +23,7 @@ import { render } from '@testing-library/react'
 import { EDGE_FADE_HEIGHT_PX } from '@ihui/shared/ui/bottom-fade-spec'
 import { I18nProvider } from '../../i18n'
 import TabBar from '../TabBar'
-import { tabBarFloatGap, tabBarHeightFor } from '../TabBar.styles'
+import { TAB_BAR_RADIUS, tabBarFloatGap, tabBarHeightFor } from '../TabBar.styles'
 
 const renderTabBar = (docked: boolean) =>
   render(
@@ -67,12 +67,13 @@ describe('TabBar 透明悬浮底栏与四周遮罩(现成 EdgeFadeMask 24px 边�
     const fadeView = svg.parentElement as HTMLElement
     expect(fadeView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
     const maskView = fadeView.parentElement as HTMLElement
-    // 只有 24px 渐隐带,底边贴胶囊顶沿;胶囊下方与四周保持全透明(不再有页底色实底铺块)
-    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
-    expect(maskView.style.bottom).toBe(`${offset}px`)
+    // 24px 渐隐带 + 圆角高度同色托底(包住胶囊顶角圆角缺口);底边从胶囊顶沿下移一个圆角
+    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX + TAB_BAR_RADIUS}px`)
+    expect(maskView.style.bottom).toBe(`${offset - TAB_BAR_RADIUS}px`)
     expect(maskView.style.backgroundColor).toBe('')
-    expect(maskView.children).toHaveLength(1)
+    expect(maskView.children).toHaveLength(2)
     expect(maskView.firstElementChild).toBe(fadeView)
+    expect((maskView.lastElementChild as HTMLElement).style.height).toBe(`${TAB_BAR_RADIUS}px`)
     expect(fadeView.style.backgroundColor).toBe('')
     expect(maskView.style.pointerEvents).toBe('none')
     expect(root!.firstElementChild).toBe(maskView)
@@ -93,9 +94,9 @@ describe('TabBar 透明悬浮底栏与四周遮罩(现成 EdgeFadeMask 24px 边�
     expect(gradient, '悬浮态底部渐隐带缺失').not.toBeNull()
     const svg = gradient!.closest('svg')!
     const maskView = svg.parentElement!.parentElement as HTMLElement
-    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX}px`)
+    expect(maskView.style.height).toBe(`${EDGE_FADE_HEIGHT_PX + TAB_BAR_RADIUS}px`)
     expect(maskView.style.bottom).toBe(
-      `${tabBarHeightFor() + tabBarFloatGap(0, false)}px`,
+      `${tabBarHeightFor() + tabBarFloatGap(0, false) - TAB_BAR_RADIUS}px`,
     )
     expect(maskView.style.backgroundColor).toBe('')
     expect(root!.firstElementChild).toBe(maskView)

@@ -22,6 +22,8 @@ vi.mock('lucide-react-native', () => ({
   // 整包 mock 缺一枚就在渲染期抛「No export is defined」——补进同一张名单。
   Inbox: () => createElement('i', { 'data-icon': 'inbox' }),
   TriangleAlert: () => createElement('i', { 'data-icon': 'triangle-alert' }),
+  Plus: () => createElement('i', { 'data-icon': 'plus' }),
+  X: () => createElement('i', { 'data-icon': 'x' }),
 }))
 
 import { BankCardScreen } from '../../../packages/app/src/features/bank-card/BankCardScreen'

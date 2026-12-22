@@ -430,12 +430,6 @@ export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
         target: { type: 'route', name: 'Activity' },
       },
       {
-        labelKey: 'menu.sectionPoints',
-        Icon: Coins,
-        route: 'Points',
-        target: { type: 'route', name: 'Points' },
-      },
-      {
         labelKey: 'menu.invite',
         Icon: Users,
         route: 'Invite',

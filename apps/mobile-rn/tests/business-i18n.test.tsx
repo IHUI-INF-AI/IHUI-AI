@@ -18,6 +18,8 @@ vi.mock('react-native', () => {
     View: mk('View'),
     Text: mk('Text'),
     ActivityIndicator: mk('ActivityIndicator'),
+    StyleSheet: { create: (s: unknown) => s, flatten: (s: unknown) => s },
+    I18nManager: { isRTL: false },
   }
 })
 

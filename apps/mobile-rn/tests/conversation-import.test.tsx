@@ -21,7 +21,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
 
-const { rnMocks } = vi.hoisted(() => ({
+const { rnMocks, toastMocks } = vi.hoisted(() => ({
   rnMocks: {
     getDocumentAsync: vi.fn(),
     fetchApi: vi.fn(),
@@ -30,7 +30,13 @@ const { rnMocks } = vi.hoisted(() => ({
     goBack: vi.fn(),
     onToast: vi.fn(),
   },
+  toastMocks: { showHostToast: vi.fn() },
 }))
+
+vi.mock('@ihui/shared/utils/host-toast', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@ihui/shared/utils/host-toast')>()
+  return { ...actual, showHostToast: toastMocks.showHostToast }
+})
 
 vi.mock('expo-document-picker', () => ({
   getDocumentAsync: rnMocks.getDocumentAsync,
@@ -164,6 +170,7 @@ function commitPayloadAt(index: number): CommitPayload {
 beforeEach(() => {
   rnMocks.getConversationImportHistory.mockResolvedValue(HISTORY_RESULT)
   rnMocks.onToast.mockClear()
+  toastMocks.showHostToast.mockClear()
 })
 
 describe('ConversationImportScreen(RN)', () => {
@@ -290,7 +297,11 @@ describe('ConversationImportScreen(RN)', () => {
       ],
     })
     fireEvent.click(screen.getByText('conversationImport.pickFile'))
-    await waitFor(() => expect(screen.getByText('conversationImport.errorFileType')).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMocks.showHostToast).toHaveBeenCalledWith('conversationImport.errorFileType', {
+        kind: 'error',
+      }),
+    )
     expect(rnMocks.fetchApi).not.toHaveBeenCalled()
   })
 
@@ -351,7 +362,11 @@ describe('ConversationImportScreen(RN)', () => {
     fireEvent.click(screen.getByText('conversationImport.sourceClaudeCode'))
     fireEvent.click(screen.getByText('conversationImport.pickFile'))
 
-    await waitFor(() => expect(screen.getByText('conversationImport.errorFileType')).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMocks.showHostToast).toHaveBeenCalledWith('conversationImport.errorFileType', {
+        kind: 'error',
+      }),
+    )
     expect(rnMocks.fetchApi).not.toHaveBeenCalled()
   })
 

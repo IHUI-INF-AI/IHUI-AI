@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { MasterRequest } from './master-chat-types'
 import type { MasterPersonaValue } from './master-screen-types'
 
-const EMPTY_PERSONA: MasterPersonaValue = {
+export const EMPTY_PERSONA: MasterPersonaValue = {
   style: null,
   proactivity: null,
   preferredName: null,

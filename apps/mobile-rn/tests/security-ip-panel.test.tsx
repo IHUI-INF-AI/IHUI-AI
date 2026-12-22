@@ -17,6 +17,12 @@ import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/re
 import type * as I18nModule from '../src/i18n'
 
 const api = vi.hoisted(() => ({ fetchApi: vi.fn() }))
+const toastMocks = vi.hoisted(() => ({ showHostToast: vi.fn() }))
+
+vi.mock('@ihui/shared/utils/host-toast', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@ihui/shared/utils/host-toast')>()
+  return { ...actual, showHostToast: toastMocks.showHostToast }
+})
 
 vi.mock('react-native', () => {
   const mk = (tag: string) =>
@@ -82,6 +88,7 @@ vi.mock('lucide-react-native', () => ({
 vi.mock('@ihui/rn-app', async () => {
   // EmptyState 取共享层真实现:面板的空态文案由它渲染,替成 null 就测不到"零条目时显示文案"
   const screenStates = await import('../../../packages/app/src/components/ScreenStates')
+  const errorToast = await import('../../../packages/app/src/components/ErrorToast')
   return {
     TextField: ({ value, onChangeText }: { value: string; onChangeText: (t: string) => void }) =>
       createElement('input', {
@@ -90,7 +97,7 @@ vi.mock('@ihui/rn-app', async () => {
       }),
     EmptyState: screenStates.EmptyState,
     ErrorState: screenStates.ErrorState,
-    ErrorToast: () => null,
+    ErrorToast: errorToast.ErrorToast,
     FieldError: ({ message }: { message?: string | null }) =>
       message ? createElement('span', null, message) : null,
   }
@@ -123,6 +130,7 @@ describe('IpWhitelistPanel', () => {
   beforeEach(() => {
     cleanup()
     api.fetchApi.mockReset()
+    toastMocks.showHostToast.mockClear()
   })
 
   it('挂载即拉列表,列表渲染的是真 IP 与真标题文案', async () => {
@@ -165,7 +173,11 @@ describe('IpWhitelistPanel', () => {
     fireEvent.change(document.querySelector('input')!, { target: { value: '10.0.0.0/8' } })
     api.fetchApi.mockResolvedValueOnce(fail('请输入合法的 IP 地址（不支持 CIDR 段）', 400))
     fireEvent.click(screen.getByText(zhKey('securityCenter.ipAdd')))
-    await waitFor(() => expect(screen.getByText(zhKey('securityCenter.ipInvalid'))).toBeTruthy())
+    await waitFor(() =>
+      expect(toastMocks.showHostToast).toHaveBeenCalledWith(zhKey('securityCenter.ipInvalid'), {
+        kind: 'error',
+      }),
+    )
     // 原条目仍在,且新值没被本地追加进去
     expect(screen.getByText('203.0.113.9')).toBeTruthy()
     expect(screen.queryByText('10.0.0.0/8')).toBeNull()

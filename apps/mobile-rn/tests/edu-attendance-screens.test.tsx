@@ -309,6 +309,8 @@ vi.mock('@ihui/rn-app', () => ({
     },
   ),
   PageHeader: ({ children }: { children?: ReactNode }) => createElement('div', null, children),
+  PageHeaderTitle: ({ children }: { children?: ReactNode }) => createElement('div', null, children),
+  ErrorState: ({ message }: { message?: string }) => createElement('div', null, message ?? null),
   getTokens: () => ({
     surface: { bg: '#ffffff', card: '#fafafa' },
     brand: { cta: '#000000', ctaForeground: '#ffffff' },

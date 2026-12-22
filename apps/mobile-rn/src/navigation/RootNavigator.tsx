@@ -326,6 +326,9 @@ import { OrderTrackScreen } from '../screens/OrderTrackScreen'
 import { RefundDetailScreen } from '../screens/RefundDetailScreen'
 import { RefundHistoryScreen } from '../screens/RefundHistoryScreen'
 import { PointRuleScreen } from '../screens/PointRuleScreen'
+import { PointsRecordScreen } from '../screens/PointsRecordScreen'
+import { PointHistoryScreen } from '../screens/PointHistoryScreen'
+import TokenValueScreen from '../screens/TokenValueScreen'
 import { VipLevelScreen } from '../screens/VipLevelScreen'
 import { VipBenefitScreen } from '../screens/VipBenefitScreen'
 import { VipCompareScreen } from '../screens/VipCompareScreen'
@@ -887,6 +890,9 @@ export type RootStackParamList = {
   RefundDetail: { id: string }
   RefundHistory: undefined
   PointRule: undefined
+  PointsRecord: undefined
+  PointHistory: undefined
+  TokenValue: undefined
   // nav-B:跨端逻辑名 pages/vip/upgrade 在 RN 的唯一落点(旧 VipLevel 重复路由已并入)
   VipUpgrade: { id: string }
   VipBenefit: undefined
@@ -1710,6 +1716,9 @@ function RootNavigatorInner() {
             <RootStack.Screen name="RefundDetail" component={RefundDetailScreen} />
             <RootStack.Screen name="RefundHistory" component={RefundHistoryScreen} />
             <RootStack.Screen name="PointRule" component={PointRuleScreen} />
+            <RootStack.Screen name="PointsRecord" component={PointsRecordScreen} />
+            <RootStack.Screen name="PointHistory" component={PointHistoryScreen} />
+            <RootStack.Screen name="TokenValue" component={TokenValueScreen} />
             <RootStack.Screen name="VipUpgrade" component={VipLevelScreen} />
             <RootStack.Screen name="VipBenefit" component={VipBenefitScreen} />
             <RootStack.Screen name="VipCompare" component={VipCompareScreen} />

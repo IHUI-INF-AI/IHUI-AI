@@ -36,7 +36,7 @@ const CSS_INTEROP_DIR = resolve(__dirname, '../node_modules/react-native-css-int
 
 /** Pressable 的开标签文本(从 `<Pressable` 到它自己的 `>`;本组件的开标签内不含 `=>`) */
 const openTagOf = (source: string): string => {
-  const start = source.indexOf('<Pressable')
+  const start = source.indexOf('<Tappable')
   expect(start).toBeGreaterThanOrEqual(0)
   return source.slice(start, source.indexOf('>', start))
 }
@@ -72,7 +72,7 @@ describe('回归锁:MoreLink 不得向 cssInterop 包装的 RN 原语传函数�
 
   it('按压反馈只能是 Pressable 的 children 渲染函数(不新增布局节点)', () => {
     expect(src).toMatch(CHILDREN_FN)
-    expect(src).not.toMatch(/<Pressable[\s\S]*?>\s*<View/)
+    expect(src).not.toMatch(/<Tappable[\s\S]*?>\s*<View/)
   })
 
   it('本锁有牙:把根因形态与"包一层 View"两种改法喂回判据,各自必须红', () => {
@@ -92,7 +92,7 @@ describe('回归锁:MoreLink 不得向 cssInterop 包装的 RN 原语传函数�
       '      <View>\n        <>\n        ',
     )
     expect(wrapped).not.toBe(src)
-    expect(wrapped).toMatch(/<Pressable[\s\S]*?>\s*<View/)
+    expect(wrapped).toMatch(/<Tappable[\s\S]*?>\s*<View/)
   })
 
   it('前提复核:三方实现仍在原位且确实无条件包装 Pressable', () => {

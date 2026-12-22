@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 22dbb1cad90ba5de8d4c7f7a0007605213790a40
-// inputsSha256: 5077900951b7f97a79b77d0a090411e9761ff34f7ef81fa437594a51c0cd65a4
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 5737debfe3d9b0921bd2f335464cd0e2d6e9c6fee7883d63c995ac3d553025c2
+// sourceCommit: 8560045c4b2f0e972f7a4dbb568479dd9ccde7ad
+// inputsSha256: 8c4b3592f3e3e82948d5dd1e8130278ee52262c8f34bc6ac30def2905361ffd4
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 0570c986947fd08ca4e9c7265851149bce356c8b11499d746af34ee3c36f8152
 // input: apps/mobile-rn/src/navigation/linking.ts 3db6a8c3ea8d8664cb54e18c637405bf918b124d92883ef727fb3ca0069c3928
 // skipped: unauthedBranchScreens=7(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-21T13:59:13.919Z
+// generatedAt: 2026-12-22T02:05:36.469Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 437 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 440 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -311,6 +311,9 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'RefundDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'RefundHistory', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PointRule', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'PointsRecord', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'PointHistory', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'TokenValue', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipUpgrade', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'VipBenefit', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipCompare', tab: false, requiresParams: false, requiredParams: [] },

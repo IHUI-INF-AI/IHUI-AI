@@ -48,15 +48,23 @@ vi.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn() }),
 }))
 
-vi.mock('@ihui/ui-native', () => ({
+vi.mock('@ihui/ui-native', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>()
+  return {
+  ...actual,
   // 2026-12-15:徽标单源(badgeBox/badgeTextStyle + 三档几何)同属 ui-native 公共出口。
   // 整包 mock 后缺一枚,徽标一渲染就抛「No "badgeBox" export」。
   badgeBox: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 2, borderRadius: 6 },
   badgeTextStyle: { fontSize: 12, fontWeight: '600' },
+  floatingBarShell: () => ({}),
+  floatingBarFace: () => ({}),
+  floatingBarThicknessBase: () => ({}),
   BADGE_PADDING_X: 10,
   BADGE_PADDING_Y: 2,
   BADGE_RADIUS: 6,
   Checkbox: () => null,
+  // 共享减弱动态效果 hook：整包 mock 需给符号。
+  useReduceMotionEnabled: () => false,
   OptionChip: () => null,
   Radio: () => null,
   // 2026-12-14:buttonAppearance/buttonForeground 是按钮单一档新增的纯函数出口。
@@ -135,7 +143,8 @@ vi.mock('@ihui/ui-native', () => ({
     ),
   Card: (props: { children?: ReactNode }) => createElement('div', null, props.children),
   Loading: () => createElement('div', null, 'loading'),
-}))
+  }
+})
 
 import { PaymentScreen } from '../src/screens/PaymentScreen'
 

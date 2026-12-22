@@ -61,7 +61,7 @@ vi.mock('../src/navigation/navigation-ref', () => ({
   },
   navigateTo: vi.fn(),
 }))
-vi.mock('../src/lib/wechat', () => ({ registerWechat: async () => {} }))
+vi.mock('../src/lib/wechat', () => ({ registerWechat: async () => {}, isWechatAvailable: () => false }))
 vi.mock('../src/lib/oauth-deeplink', () => ({
   subscribeOAuthDeepLink: () => () => {},
   getInitialOAuthDeepLink: async () => null,

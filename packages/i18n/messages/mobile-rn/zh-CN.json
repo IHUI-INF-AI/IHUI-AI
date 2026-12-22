@@ -4176,7 +4176,8 @@
     "signFailed": "签到失败",
     "signSuccess": "签到成功",
     "title": "每日签到",
-    "totalDays": "累计签到"
+    "totalDays": "累计签到",
+    "streak": "连续签到"
   },
   "circleChat": {
     "empty": "暂无消息",
@@ -5390,10 +5391,7 @@
     "apiKeyCount": "已创建 {count} 个",
     "apiKeyNone": "未创建",
     "urlLabel": "网址",
-    "expiryLabel": "到期时间",
-    "title": "开发者信息",
-    "nameLabel": "名称",
-    "apiKeyLabel": "API 密钥"
+    "expiryLabel": "到期时间"
   },
   "devSpace": {
     "title": "开发者详情",
@@ -9054,7 +9052,9 @@
     "favorite": "收藏",
     "vipCredits": "智汇值",
     "vipRefund": "退款申请",
-    "dashboard": "数据看板"
+    "dashboard": "数据看板",
+    "capabilityMarket": "能力市场",
+    "share": "分享"
   },
   "trader": {
     "menuLabel": "交易员",

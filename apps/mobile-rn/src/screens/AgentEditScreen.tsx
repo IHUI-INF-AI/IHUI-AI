@@ -7,6 +7,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import { useReloadKey } from '@ihui/shared/hooks/use-reload-key'
 import type { AgentEditForm } from '@ihui/types'
 import {
   AgentEditScreen as SharedAgentEditScreen,
@@ -92,7 +93,7 @@ export function AgentEditScreen() {
   const [error, setError] = useState('')
   const [loadError, setLoadError] = useState('')
   const [toastError, setToastError] = useState('')
-  const [reloadKey, setReloadKey] = useState(0)
+  const { reloadKey, reload } = useReloadKey()
 
   useEffect(() => {
     let cancelled = false
@@ -179,7 +180,7 @@ export function AgentEditScreen() {
         saving={saving}
         error={error}
         loadError={loadError}
-        onRetry={() => setReloadKey((k) => k + 1)}
+        onRetry={() => reload()}
         categories={categories}
         statusOptions={STATUS_OPTIONS}
         statusKeyOf={statusKeyOf}

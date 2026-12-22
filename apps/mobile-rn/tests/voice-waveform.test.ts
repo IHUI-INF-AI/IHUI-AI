@@ -60,9 +60,11 @@ describe('总管页语音输入可发现性与波形组件', () => {
     const composer = readRepo('packages/app/src/components/MasterComposer.tsx')
     expect(composer).toContain('voiceUiActive ? styles.toolbarRowVoiceHidden : styles.toolbarRow')
     expect(composer).toContain('{voiceUiActive ? null : sendInShellNode}')
-    expect(composer).toContain('micHoldHidden:')
-    expect(composer).toContain('toolbarRowVoiceHidden:')
-    expect(composer).toContain('minHeight: 0,')
+    const composerStyles = readRepo('packages/app/src/components/master-composer-styles.ts')
+    expect(composer).toContain('style={voiceRecording ? styles.micHoldHidden : undefined}')
+    expect(composerStyles).toContain('micHoldHidden:')
+    expect(composerStyles).toContain('toolbarRowVoiceHidden:')
+    expect(composerStyles).toContain('minHeight: 0,')
     expect(composer).toContain(
       '<VoiceWaveform active level={voiceLevel} color={tk.text.primary} />',
     )

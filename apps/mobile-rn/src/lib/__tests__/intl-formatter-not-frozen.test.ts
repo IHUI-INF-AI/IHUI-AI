@@ -20,9 +20,11 @@ describe('XUI-061:不再复用模块级 Intl 实例', () => {
     expect(src).toContain("return createDateFormatter(undefined, 'default').format(d)")
   })
 
-  it('letter-time 仍是刻意的固定 zh-CN(不算本条)', () => {
-    const src = read('src/utils/letter-time.ts')
-    expect(src).toContain("createDateFormatter('zh-CN', 'monthDayTime')")
+  it('letter-time 端内只做共享转发,固定 zh-CN 口径收口在共享实现(不算本条)', () => {
+    const shim = read('src/utils/letter-time.ts')
+    expect(shim).toContain("from '@ihui/shared/utils/letter-time'")
+    const shared = read('../../packages/shared/src/utils/letter-time.ts')
+    expect(shared).toContain("createDateFormatter('zh-CN', 'monthDayTime')")
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

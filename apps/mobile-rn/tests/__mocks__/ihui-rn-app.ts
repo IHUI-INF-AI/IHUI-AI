@@ -16,6 +16,9 @@ export function HeaderSurface({ children }: { children?: ReactNode }) {
   return createElement('div', { 'data-testid': 'glass-header-surface' }, children)
 }
 
+/** 顶/底栏统一图标动作钮:转发真身,保持盒尺寸/无障碍属性与生产一致。 */
+export { HeaderIconButton } from '../../../../packages/app/src/components/HeaderIconButton'
+
 /** 顶/底栏透明柔光遮罩:直接转发真实组件(几何/停点断言必须打在真实现上)。 */
 export { BarHaloMask } from '../../../../packages/app/src/components/BarHaloMask'
 /** 2026-12-19 底栏透明区真背景模糊:替身同样转发真身(默认变体零原生依赖,测试可用)。 */

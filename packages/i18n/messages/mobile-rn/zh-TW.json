@@ -4176,7 +4176,8 @@
     "signFailed": "簽到失敗",
     "signSuccess": "簽到成功",
     "title": "每日簽到",
-    "totalDays": "累計簽到"
+    "totalDays": "累計簽到",
+    "streak": "連續簽到"
   },
   "circleChat": {
     "empty": "暫無訊息",
@@ -5390,10 +5391,7 @@
     "apiKeyCount": "已建立 {count} 個",
     "apiKeyNone": "未建立",
     "urlLabel": "網址",
-    "expiryLabel": "到期時間",
-    "title": "開發者資訊",
-    "nameLabel": "名稱",
-    "apiKeyLabel": "API 金鑰"
+    "expiryLabel": "到期時間"
   },
   "devSpace": {
     "title": "開發者詳情",
@@ -9054,7 +9052,9 @@
     "favorite": "收藏",
     "vipCredits": "智匯值",
     "vipRefund": "退款申請",
-    "dashboard": "數據看板"
+    "dashboard": "數據看板",
+    "capabilityMarket": "能力市場",
+    "share": "分享"
   },
   "trader": {
     "menuLabel": "交易員",

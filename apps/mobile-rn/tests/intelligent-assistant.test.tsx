@@ -7,7 +7,8 @@ import { render } from '@testing-library/react'
 import { type ReactNode } from 'react'
 import { I18nProvider } from '../src/i18n'
 
-vi.mock('react-native', async () => {
+vi.mock('react-native', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
   const { createElement: h } = await import('react')
   const mk = (name: string) =>
     function MockComp(props: {
@@ -23,6 +24,7 @@ vi.mock('react-native', async () => {
       return h(name, { ...rest, onClick: onPress, style: mergedStyle }, props.children)
     }
   return {
+    ...actual,
     // 主题单例(src/theme/active-tokens.ts)在模块求值时调 Appearance.getColorScheme(),
     // 缺这个导出会让整个测试文件加载失败 ⇒ 该文件的断言一条都不会跑。
     Appearance: { getColorScheme: () => 'light', addChangeListener: () => ({ remove() {} }) },
@@ -59,9 +61,9 @@ describe('IntelligentAssistant (mobile-rn)', () => {
     expect(getByText('0')).toBeTruthy()
   })
 
-  it('formats token quantity >= 10000 as "万"', () => {
+  it('formats token quantity as account integer without 万 suffix', () => {
     const { getByText } = render(<IntelligentAssistant tokenQuantity={15000} />, { wrapper })
-    expect(getByText('1.5万')).toBeTruthy()
+    expect(getByText('15000')).toBeTruthy()
   })
 
   it('shows recharge button when onRecharge is provided', () => {

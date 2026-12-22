@@ -5,10 +5,10 @@
 /**
  * 抽屉会话项映射单一出口(第 24 笔收编)。
  *
- * 守的是什么:六个屏(Agent / Plaza / Chat / News / Share / Profile)曾各写一份
- * `mapConversationToDrawer`,其中 Agent↔Plaza 逐字同体、News↔Share 逐字同体,
- * Chat / Profile 是两个变体。六份都在做同一件事 —— 把列表 API 的一条会话,变成
- * 抽屉里那一行。
+ * 守的是什么:五个屏(Agent / Plaza / Chat / News / Profile)曾各写一份
+ * `mapConversationToDrawer`,其中 Agent↔Plaza 逐字同体,News 是第三份变体,
+ * Chat / Profile 另两个变体。五份都在做同一件事 —— 把列表 API 的一条会话,变成
+ * 抽屉里那一行(ShareScreen 2026-12-19 已移除抽屉入口,仅保留返回键)。
  *
  * 三处实测差异在本笔被逐条收口:
  *   1. 兜底文案:三屏传字符串、三屏传 `t` 函数 ⇒ 出口只接已解析字符串,
@@ -26,7 +26,6 @@ const SCREENS = [
   'src/screens/PlazaScreen.tsx',
   'src/screens/ChatScreen.tsx',
   'src/screens/NewsScreen.tsx',
-  'src/screens/ShareScreen.tsx',
   'src/screens/ProfileScreen.tsx',
 ]
 
@@ -47,7 +46,7 @@ function conv(over: Record<string, unknown> = {}) {
 }
 
 describe('抽屉会话项映射单一出口', () => {
-  it('六屏都不再自造 mapConversationToDrawer,统一从 lib 取', () => {
+  it('五屏都不再自造 mapConversationToDrawer,统一从 lib 取', () => {
     for (const rel of SCREENS) {
       const src = readFileSync(resolve(__dirname, '..', rel), 'utf8')
       expect(src, `${rel} 应 import 出口`).toContain("from '../lib/conversation-drawer-item'")
