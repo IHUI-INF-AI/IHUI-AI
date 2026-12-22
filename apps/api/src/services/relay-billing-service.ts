@@ -83,6 +83,13 @@ import { traceIdFromRequest } from "../utils/trace-context.js";
 import { currentPrincipalScope } from "../plugins/principal.js";
 import { incrementUsage } from "./api-key-share-service.js";
 import { stripLiteLLMPrefix } from "../utils/litellm-prefix.js";
+// 定价选行/倍率归一单一真相源：公开目录展示与计费共用同一套口径
+import {
+  nonNegativeNumber,
+  resolveRelayPriceMultiplier,
+  selectModelConfigRow,
+} from "./relay-pricing-consistency.js";
+export { selectModelConfigRow } from "./relay-pricing-consistency.js";
 
 // =============================================================================
 // 智汇值统一流水的来源常量与汇总口径（2026-12-18 统一账本）
@@ -835,92 +842,6 @@ function selectPricingRowForCallType<T extends { billingMode: string | null }>(
   );
 }
 
-interface ModelConfigPricingRow {
-  id: number | string;
-  inputPricePer1k?: number | string | null;
-  outputPricePer1k?: number | string | null;
-  costInputPricePer1k?: number | string | null;
-  costOutputPricePer1k?: number | string | null;
-  relayPriceMultiplier?: number | string | null;
-  isRelayPublic?: boolean | null;
-  enabled?: boolean | null;
-}
-
-/**
- * 同一模型可能在多个 provider 配置下各有一条启用行，旧实现 `.limit(1)` 无排序，
- * 可能随机选到停用行、缺成本行或不同倍率/售价的重复行。
- *
- * 口径：
- * - 优先启用行；启用行里有公开行时优先公开行（与实际售卖面一致）；
- * - 售价/倍率取「显式成本行 → 成本较高行 → 倍率高行 → id 小行」的确定性选择；
- * - 采购成本取所有启用行成本列的最大值（NULL 不参与，显式 0 保留），宁可保守
- *   不漏记成本，也不让重复配置里缺成本的那一行把毛利算虚高。
- */
-export function selectModelConfigRow(
-  rows: ModelConfigPricingRow[],
-): ModelConfigPricingRow | undefined {
-  if (rows.length === 0) return undefined;
-  const eligible = rows.filter((row) => row.enabled !== false);
-  const pool = eligible.length > 0 ? eligible : rows;
-  const publicRows = pool.filter((row) => row.isRelayPublic === true);
-  const candidates = publicRows.length > 0 ? publicRows : pool;
-
-  const maxCost = (
-    key: "costInputPricePer1k" | "costOutputPricePer1k",
-  ): number | null => {
-    let best: number | null = null;
-    for (const row of pool) {
-      const n = nonNegativeNumber(row[key]);
-      if (n !== null && (best === null || n > best)) best = n;
-    }
-    return best;
-  };
-  const costInput = maxCost("costInputPricePer1k");
-  const costOutput = maxCost("costOutputPricePer1k");
-
-  const score = (
-    row: ModelConfigPricingRow,
-  ): [number, number, number, number] => {
-    const hasExplicitCost =
-      row.costInputPricePer1k !== null &&
-      row.costInputPricePer1k !== undefined &&
-      row.costOutputPricePer1k !== null &&
-      row.costOutputPricePer1k !== undefined
-        ? 1
-        : 0;
-    const costSum =
-      (nonNegativeNumber(row.costInputPricePer1k) ?? 0) +
-      (nonNegativeNumber(row.costOutputPricePer1k) ?? 0);
-    const multiplier = nonNegativeNumber(row.relayPriceMultiplier) ?? 0;
-    const id = Number(row.id);
-    return [
-      hasExplicitCost,
-      costSum,
-      multiplier,
-      Number.isFinite(id) ? -id : 0,
-    ];
-  };
-  const selected = [...candidates].sort((a, b) => {
-    const sa = score(a);
-    const sb = score(b);
-    if (sa[0] !== sb[0]) return sb[0] - sa[0];
-    if (sa[1] !== sb[1]) return sb[1] - sa[1];
-    if (sa[2] !== sb[2]) return sb[2] - sa[2];
-    return sb[3] - sa[3];
-  })[0];
-
-  if (!selected) return undefined;
-  return {
-    id: selected.id,
-    inputPricePer1k: selected.inputPricePer1k ?? null,
-    outputPricePer1k: selected.outputPricePer1k ?? null,
-    costInputPricePer1k: costInput,
-    costOutputPricePer1k: costOutput,
-    relayPriceMultiplier: selected.relayPriceMultiplier ?? null,
-    isRelayPublic: selected.isRelayPublic ?? null,
-    enabled: selected.enabled ?? null,
-  };
-}
 
 async function queryPricingRows(
   dbModelId: string,
@@ -991,13 +912,6 @@ interface ProviderCostModelRow {
   costOutputPricePer1k?: number | string | null;
 }
 
-function nonNegativeNumber(
-  value: number | string | null | undefined,
-): number | null {
-  if (value === null || value === undefined) return null;
-  const n = Number(value);
-  return Number.isFinite(n) && n >= 0 ? n : null;
-}
 
 /**
  * 在线采购成本(分):与 backfillCallCosts 同口径,但直接随调用落账,
@@ -1118,10 +1032,8 @@ export async function calculateCost(
     }
   }
 
-  // 解析倍率(字符串 numeric(10,4) → number,默认 1.0)
-  let multiplier = modelRow?.relayPriceMultiplier
-    ? Math.max(0, Number(modelRow.relayPriceMultiplier) || 1)
-    : 1;
+  // 解析倍率(字符串 numeric(10,4) → number,默认 1.0;0/负数/非法值统一按 1 倍,与公开目录同源)
+  let multiplier = resolveRelayPriceMultiplier(modelRow?.relayPriceMultiplier);
 
   // 用户计费分组倍率(2026-08-01 立):userId 传入时查分组倍率并叠加
   // 网关倍率 × 用户分组倍率 = 实际计费倍率(如 svip 组 gpt-4o = 1.0 × 0.8 = 0.8)
