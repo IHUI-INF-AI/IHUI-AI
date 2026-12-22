@@ -666,12 +666,25 @@ pub fn preflight(app_id: &str, log_stem: &str) {
                         // 启动意图落到收件箱，由已运行实例轮询取出；否则用户侧表现为
                         // “点了链接/双击，IHUI 毫无反应”。
                         let args: Vec<String> = std::env::args().collect();
+                        let mut queued = false;
+                        if let Some(file) = crate::file_open_arg(&args) {
+                            if let Err(e) = crate::default_browser::enqueue_file(&file) {
+                                log::warn!("[startup-guard] 投递文件打开意图失败: {e}");
+                            } else {
+                                queued = true;
+                            }
+                        }
                         if let Some(url) = crate::default_browser::url_from_args(&args) {
                             if let Err(e) = crate::default_browser::enqueue_url(&url) {
                                 log::warn!("[startup-guard] 投递 URL 失败: {e}");
+                            } else {
+                                queued = true;
                             }
-                        } else if let Err(e) = crate::default_browser::enqueue_wake() {
-                            log::warn!("[startup-guard] 投递唤醒失败: {e}");
+                        }
+                        if !queued {
+                            if let Err(e) = crate::default_browser::enqueue_wake() {
+                                log::warn!("[startup-guard] 投递唤醒失败: {e}");
+                            }
                         }
                         // 2026-10-21(票 L7220 P1)订正最后那句"不写日志":本进程活不到
                         // setup,而这条出口恰恰是唯一需要留证的(它是"双击毫无反应"的

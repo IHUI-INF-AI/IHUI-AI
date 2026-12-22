@@ -3124,6 +3124,102 @@ fn settle_before_show(window: &tauri::WebviewWindow) {
     );
 }
 
+/// 2026-12-23:把窗口显示并真正带到操作系统前台(外部唤起统一入口)。
+///
+/// 立因:仅靠 Tauri 的 show()+set_focus() 在 Windows 前台锁下会只闪任务栏不置前;
+/// 托盘隐藏 / 最小化态也常残留不可见或未还原。这里统一做齐:settle(仅 main 首显)、
+/// unminimize、show、set_focus,并在 Windows 侧再做一次原生前景兜底。
+pub(crate) fn reveal_main_window(app: &tauri::AppHandle, site: &str, trigger: &str) {
+    if let Some(window) = app.get_webview_window("main") {
+        reveal_window_to_front(&window, site, trigger);
+    } else {
+        log::warn!("[window-show] site={site} trigger={trigger} 主窗尚未创建,无法唤起");
+    }
+}
+
+pub(crate) fn reveal_window_to_front(window: &tauri::WebviewWindow, site: &str, trigger: &str) {
+    log::info!("[window-show] site={site} trigger={trigger} label={}", window.label());
+    if window.label() == "main" {
+        settle_before_show(window);
+    }
+    if window.is_minimized().unwrap_or(false) {
+        let _ = window.unminimize();
+    }
+    let _ = window.show();
+    let _ = window.set_focus();
+    #[cfg(target_os = "windows")]
+    force_windows_foreground(window, site);
+}
+
+#[cfg(target_os = "windows")]
+fn force_windows_foreground(window: &tauri::WebviewWindow, site: &str) {
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        BringWindowToTop, GetAncestor, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
+        SetForegroundWindow, SetWindowPos, ShowWindow, GA_ROOT, HWND_NOTOPMOST, HWND_TOPMOST,
+        SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW, SW_RESTORE, SW_SHOW,
+    };
+    let Ok(raw) = window.hwnd() else {
+        log::warn!("[window-show] site={site} 取 HWND 失败,跳过原生前景兜底");
+        return;
+    };
+    let hwnd = unsafe {
+        let root = GetAncestor(raw, GA_ROOT);
+        if root.0.is_null() { raw } else { root }
+    };
+    unsafe {
+        if IsIconic(hwnd).as_bool() {
+            let _ = ShowWindow(hwnd, SW_RESTORE);
+        } else {
+            let _ = ShowWindow(hwnd, SW_SHOW);
+        }
+        let foreground = GetForegroundWindow();
+        let fg_tid = if !foreground.0.is_null() {
+            GetWindowThreadProcessId(foreground, None)
+        } else {
+            0
+        };
+        let cur_tid = GetCurrentThreadId();
+        let attached = fg_tid != 0
+            && fg_tid != cur_tid
+            && AttachThreadInput(cur_tid, fg_tid, true).as_bool();
+        let _ = BringWindowToTop(hwnd);
+        let _ = SetForegroundWindow(hwnd);
+        if GetForegroundWindow() != hwnd {
+            // Windows 前台锁兜底:短暂 TOPMOST 再恢复(尊重用户已有置顶偏好)。
+            let was_topmost = window_chrome::real_topmost(window).unwrap_or(false);
+            let _ = SetWindowPos(
+                hwnd,
+                Some(HWND_TOPMOST),
+                0,
+                0,
+                0,
+                0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+            );
+            if !was_topmost {
+                let _ = SetWindowPos(
+                    hwnd,
+                    Some(HWND_NOTOPMOST),
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW,
+                );
+            }
+            let _ = SetForegroundWindow(hwnd);
+        }
+        if attached {
+            let _ = AttachThreadInput(cur_tid, fg_tid, false);
+        }
+        log::info!(
+            "[window-show] site={site} 原生前景结果 foreground={}",
+            GetForegroundWindow() == hwnd
+        );
+    }
+}
+
 /// 记忆里"当时这块屏的可用区"与当前可用区是否还算同一套配置(差 ≤2%)。
 /// 分辨率或缩放变过(比如 1280 逻辑宽改成 2293)时,旧记忆就不再代表"用户在这块屏上
 /// 想要的尺寸",应当按当前屏重算,而不是把窗口一直卡在旧的小尺寸上。
@@ -6043,7 +6139,7 @@ fn deep_link_gate() -> std::sync::MutexGuard<'static, DeepLinkGateState> {
 /// Launcher 会把非调试参数原样透传给 ihui-app,所以这里拿到的是裸路径。
 /// 只认**真实存在的文件**:URL 与 `ihui://` 深链各有自己的分支,不能被这里吞掉,
 /// 旗标(`-` 开头)也不是文件。识别不到就返回 None,让调用方走原逻辑。
-fn file_open_arg(args: &[String]) -> Option<String> {
+pub(crate) fn file_open_arg(args: &[String]) -> Option<String> {
     // argv[0] 是程序自身路径(冷启动 std::env::args() 与 single-instance 透传都带),
     // 它 is_file() 同样为真 —— 不排除就会把 exe 自己当文件去"预览"(实测踩过)。
     let self_exe = std::env::current_exe().ok();
@@ -6090,58 +6186,70 @@ fn percent_encode_component(input: &str) -> String {
     out
 }
 
-/// 2026-12-15:用桌面端自己的预览窗打开本地文件。true = 已开出窗口。
+/// 2026-12-23:系统文件关联唤起时登记的「本次被用户打开」白名单。
 ///
-/// 为什么不是「把文件路径投给站点页面」:主窗口是远程站点(https://www.aizhs.top),
-/// 远程页面没有读本地文件的权限 —— 投过去只能唤起窗口、看不到内容,那是
-/// "看起来接上了、其实打不开"的假闭环。WebView2 原生能显示 PDF / 图片 /
-/// 音视频 / 纯文本,本地文件走它是最短的一条真实路径;
-/// Office 这类要转码的格式不在这里硬扛,回落到站点文档中心处理。
-fn open_local_file_window(app: &tauri::AppHandle, file: &str) -> bool {
-    let path = std::path::Path::new(file);
-    let url = match tauri::Url::from_file_path(path) {
-        Ok(u) => u,
-        Err(_) => {
-            log::warn!("[file-open] 路径转 file URL 失败: {file}");
-            return false;
-        }
+/// 主窗口是远程站点(https://www.aizhs.top),远程页面不能直接读任意本地路径。
+/// 只有用户从资源管理器双击 / 打开方式交给桌面壳的真实文件才登记进来,前端只拿到
+/// 这份白名单内路径的读取能力(命令 `read_opened_local_file` canonicalize 后逐项比对),
+/// 绝不把任意绝对路径读取面暴露给远程页。
+static OPENED_LOCAL_FILES: std::sync::OnceLock<std::sync::Mutex<Vec<std::path::PathBuf>>> =
+    std::sync::OnceLock::new();
+
+fn opened_local_files() -> &'static std::sync::Mutex<Vec<std::path::PathBuf>> {
+    OPENED_LOCAL_FILES.get_or_init(|| std::sync::Mutex::new(Vec::new()))
+}
+
+fn allow_opened_local_file(file: &str) {
+    let Ok(path) = std::fs::canonicalize(file) else {
+        return;
     };
-    let title = path
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("智汇AI 预览");
-    // 固定 label:重复打开不同文件时复用同一个窗口,不堆一屏预览窗。
-    const PREVIEW_LABEL: &str = "ihui-file-preview";
-    if let Some(existing) = app.get_webview_window(PREVIEW_LABEL) {
-        // 2026-12-15 修(多格式连开实测):原来是先 close() 再 build(),但 close 是
-        // **异步销毁** —— 紧接着 build 必然撞 `a webview with label ... already exists`,
-        // 于是每两次连续打开就有一次失败、回落深链静默无反应(实测 png→pdf 打开,
-        // PDF 打不开)。改成复用窗口直接 navigate:既无竞态,也不会闪一下窗。
-        let _ = existing.set_title(title);
-        if let Err(e) = existing.navigate(url) {
-            log::warn!("[file-open] 预览窗复用导航失败: {e}");
-            return false;
-        }
-        let _ = existing.show();
-        let _ = existing.set_focus();
-        log::info!("[file-open] 已在预览窗打开(复用): {file}");
-        return true;
+    let mut guard = opened_local_files()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard.retain(|existing| existing != &path);
+    guard.push(path);
+    if guard.len() > 8 {
+        let drop_count = guard.len() - 8;
+        guard.drain(0..drop_count);
     }
-    match tauri::WebviewWindowBuilder::new(app, PREVIEW_LABEL, tauri::WebviewUrl::External(url))
-        .title(title)
-        .inner_size(1100.0, 820.0)
-        .min_inner_size(680.0, 480.0)
-        .build()
-    {
-        Ok(_) => {
-            log::info!("[file-open] 已在预览窗打开: {file}");
-            true
+}
+
+fn is_opened_local_file_allowed(path: &std::path::Path) -> bool {
+    let guard = opened_local_files()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    guard.iter().any(|existing| existing == path)
+}
+
+/// 读取本次由系统文件关联唤起、且已被桌面壳登记白名单的本地文件。
+///
+/// 返回结构与 `read_binary_file` 相同(base64 + MIME + size),供前端统一办公系统
+/// 的 `FileViewerDialog` 以 Blob 打开;不是任意路径读取通道。
+#[tauri::command]
+async fn read_opened_local_file(path: String) -> Result<ReadBinaryResult, IpcError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let requested = std::fs::canonicalize(&path)
+            .map_err(|e| IpcError::from_io("canonicalize", std::path::Path::new(&path), e))?;
+        if !is_opened_local_file_allowed(&requested) {
+            return Err(IpcError::permission("未授权的本地文件路径".to_string()));
         }
-        Err(e) => {
-            log::warn!("[file-open] 预览窗创建失败,回落深链: {e}");
-            false
+        let metadata = std::fs::metadata(&requested)
+            .map_err(|e| IpcError::from_io("metadata", &requested, e))?;
+        let size = metadata.len();
+        if size > MAX_BINARY_FILE_SIZE {
+            return Err(IpcError::permission(format!(
+                "文件超过本地预览上限（{}MB）",
+                MAX_BINARY_FILE_SIZE / 1024 / 1024
+            )));
         }
-    }
+        let bytes =
+            std::fs::read(&requested).map_err(|e| IpcError::from_io("read", &requested, e))?;
+        let base64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        let mime = mime_from_extension(&requested.to_string_lossy());
+        Ok(ReadBinaryResult { base64, size, mime })
+    })
+    .await
+    .map_err(|e| IpcError::internal(format!("read_opened_local_file 阻塞任务失败: {}", e)))?
 }
 
 /// 回收 1.33.1 首版误注册的压缩包关联(与 windows/hooks.nsi 的 IHUI_ASSOC_ARCHIVE_PURGE 同责)。
@@ -6176,14 +6284,11 @@ fn purge_legacy_archive_associations() {
     }
 }
 
-/// 把文件路径投成 `ihui://open-file?path=...`,复用深链闸门/队列/唤起。
-fn dispatch_file_open(app: &tauri::AppHandle, file: &str) {
+/// 把文件路径投成 `ihui://open-file?path=...`,复用深链闸门/队列/唤起,
+/// 由主窗口统一办公系统(FileViewerDialog → UniversalFilePreview)打开并前置主窗。
+pub(crate) fn dispatch_file_open(app: &tauri::AppHandle, file: &str) {
     log::info!("[file-open] 收到文件参数: {file}");
-    // 优先本地预览窗(PDF/图片/音视频/文本当场可见);
-    // 开不出来才回落深链,至少把窗口唤起来,绝不静默吞掉。
-    if open_local_file_window(app, file) {
-        return;
-    }
+    allow_opened_local_file(file);
     let url = format!("ihui://open-file?path={}", percent_encode_component(file));
     dispatch_deep_links(app, &[url]);
 }
@@ -6271,13 +6376,11 @@ fn dispatch_deep_links(app: &tauri::AppHandle, urls: &[String]) {
 
     // 唤起动作与投递解耦:即便全部进了 pending,窗口该露脸还是要露脸(用户点了链接就该看到 App)
     if let Some(w) = window {
-        log::info!("[window-show] site=deep_link_dispatch trigger=ihui:// 深链抵达 on_open_url(外部浏览器/其他应用唤起,非用户在本机点托盘)");
-        // F-052:Windows 下最小化窗口 show()+set_focus() 不会还原,需先 unminimize
-        if w.is_minimized().unwrap_or(false) {
-            let _ = w.unminimize();
-        }
-        let _ = w.show();
-        let _ = w.set_focus();
+        reveal_window_to_front(
+            &w,
+            "deep_link_dispatch",
+            "ihui:// 深链抵达 on_open_url(外部浏览器/其他应用唤起,非用户在本机点托盘)",
+        );
     }
 }
 
@@ -7287,6 +7390,25 @@ pub fn run() {
         };
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
+    // 2026-12-23:外部唤起(双击关联文件 / 浏览器或别的程序拉起 URL / ihui:// 回跳 / Launcher
+    // 透传唤起)时,本进程是被前台程序启动的,先允许已有实例把主窗置前,避免 Windows 前台锁
+    // 把 ShowWindow/SetForegroundWindow 降级成只闪任务栏。
+    #[cfg(target_os = "windows")]
+    {
+        let args: Vec<String> = std::env::args().collect();
+        let focus_request = std::env::var("IHUI_FOCUS_REQUEST")
+            .map(|v| v == "1")
+            .unwrap_or(false);
+        let external_activation = focus_request
+            || file_open_arg(&args).is_some()
+            || crate::default_browser::url_from_args(&args).is_some()
+            || args.iter().any(|a| a.starts_with("ihui://"));
+        if external_activation {
+            unsafe {
+                let _ = windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(u32::MAX);
+            }
+        }
+    }
     // G-921(2026-10-19 立):identifier 一律取运行期配置,不得再写死任何一份。
     // `generate_context!()` 携带的就是 tauri-build 编译期合并好的那一份配置
     // (base `tauri.conf.json` ⊕ CLI 经 `TAURI_CONFIG` 传来的 `--config` 覆盖,见
@@ -7577,6 +7699,13 @@ pub fn run() {
                 return;
             }
             if let Some(url) = crate::default_browser::url_from_args(&argv) {
+                // 先把主窗带起来:外部程序/浏览器拉起 URL 时用户应第一时间看到 App,
+                // 随后 open_link 在同一主窗的右工作区新建浏览器标签并切过去。
+                reveal_main_window(
+                    app,
+                    "single_instance_url",
+                    "默认浏览器/外部程序传入 URL",
+                );
                 let handle = app.clone();
                 tauri::async_runtime::spawn(async move {
                     // 默认浏览器拉起走右侧工作区浏览器标签，不弹独立窗口、不覆盖当前页。
@@ -7599,15 +7728,11 @@ pub fn run() {
                 dispatch_deep_links(app, &deep_links);
                 return;
             }
-            if let Some(window) = app.get_webview_window("main") {
-                log::info!("[window-show] site=single_instance trigger=第二个实例被拉起 ⇒ 插件把已有主窗口唤起(可由双击图标/自启重复触发)");
-                // F-052:Windows 下最小化窗口 show()+set_focus() 不会还原,需先 unminimize
-                if window.is_minimized().unwrap_or(false) {
-                    let _ = window.unminimize();
-                }
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            reveal_main_window(
+                app,
+                "single_instance",
+                "第二个实例被拉起 ⇒ 插件把已有主窗口唤起(可由双击图标/文件关联/自启重复触发)",
+            );
         }))
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -8622,6 +8747,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_app_info,
+            read_opened_local_file,
             set_home_wallpaper_mode,
             default_browser::default_browser_status,
             default_browser::default_browser_register,

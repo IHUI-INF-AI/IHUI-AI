@@ -2614,6 +2614,12 @@ interface ReadTextResult {
   size: number
 }
 
+export interface ReadOpenedLocalFileResult {
+  base64: string
+  size: number
+  mime: string
+}
+
 interface DirListResult {
   entries: FileInfo[]
 }
@@ -2636,6 +2642,11 @@ export async function readTextFile(path: string): Promise<ReadTextResult> {
 }
 
 /** 读取二进制文件,返回 base64 + MIME(用于图片/附件预览)。非 Tauri 环境抛错。 */
+
+export async function readOpenedLocalFile(path: string): Promise<ReadOpenedLocalFileResult> {
+  requireTauri()
+  return await invokeIpc<ReadOpenedLocalFileResult>(DESKTOP_COMMANDS.readOpenedLocalFile, { path })
+}
 
 /** 写入文本文件(覆盖)。父目录不存在时自动创建。非 Tauri 环境抛错。 */
 export async function writeTextFile(path: string, content: string): Promise<void> {

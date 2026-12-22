@@ -30,6 +30,7 @@ import { useAgentControl } from '@/hooks/use-agent-control'
 import { useImeCompositionGuard } from '@/hooks/use-ime-composition-guard'
 import { useUiControlBridge } from '@/hooks/use-ui-control-bridge'
 import { useNativePushRegister } from '@/hooks/use-native-push'
+import { DesktopOpenedFileHost } from '@/components/desktop/desktop-opened-file-host'
 const CommandPalette = dynamic(
   () => import('@/components/layout/CommandPalette').then((m) => m.CommandPalette),
   { ssr: false },
@@ -378,6 +379,7 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
       {children}
       <BroadcastSyncBridge />
       <TrayStatusBridge />
+      <DesktopOpenedFileHost />
       <CloseChoiceDialog />
       {/* 非可见全局挂件(AI 接力/总管轻通知/每日签到)待首屏稳定后空闲挂载 */}
       <DeferredGlobalWidgets />

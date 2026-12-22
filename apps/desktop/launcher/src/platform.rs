@@ -89,6 +89,21 @@ fn fnv1a(path: &Path) -> u64 {
 }
 
 #[cfg(windows)]
+pub fn allow_foreground_handoff() {
+    // 2026-12-23:Launcher 由资源管理器/外部程序拉起时拥有前台许可;把它交给
+    // 已运行的 ihui-app 实例,后者才能真正把主窗 SetForegroundWindow 置前,
+    // 而不是被 Windows 前台锁降级成任务栏闪烁。
+    unsafe {
+        let _ = windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(
+            windows_sys::Win32::UI::WindowsAndMessaging::ASFW_ANY,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+pub fn allow_foreground_handoff() {}
+
+#[cfg(windows)]
 pub fn fatal(message: &str) {
     use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
 

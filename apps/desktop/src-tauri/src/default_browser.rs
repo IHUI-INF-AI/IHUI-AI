@@ -15,7 +15,6 @@
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use tauri::Manager;
 
 pub const APP_NAME: &str = "IHUI AI 浏览器";
 pub const PROG_ID: &str = "IHUI.AI.Browser";
@@ -283,6 +282,11 @@ pub fn enqueue_url(url: &str) -> std::io::Result<()> {
     enqueue("url", url)
 }
 
+/// 第二实例把文件关联传来的本地文件路径交给已运行实例。
+pub fn enqueue_file(file: &str) -> std::io::Result<()> {
+    enqueue("file", file)
+}
+
 /// 第二实例没有 URL（普通双击）时，至少把已运行实例唤到前台。
 pub fn enqueue_wake() -> std::io::Result<()> {
     enqueue("wake", "")
@@ -319,7 +323,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
         for path in entries.flatten().map(|e| e.path()) {
             let legacy = matches!(
                 path.extension().and_then(|x| x.to_str()),
-                Some("url") | Some("wake")
+                Some("url") | Some("wake") | Some("file")
             );
             let expired = path
                 .metadata()
@@ -345,7 +349,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
             for path in entries.flatten().map(|e| e.path()) {
                 let is_target = matches!(
                     path.extension().and_then(|x| x.to_str()),
-                    Some("ihui-url") | Some("ihui-wake")
+                    Some("ihui-url") | Some("ihui-wake") | Some("ihui-file")
                 );
                 if !is_target {
                     continue;
@@ -377,7 +381,7 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
             .filter(|p| {
                 matches!(
                     p.extension().and_then(|x| x.to_str()),
-                    Some("ihui-url") | Some("ihui-wake")
+                    Some("ihui-url") | Some("ihui-wake") | Some("ihui-file")
                 )
             })
             .collect();
@@ -407,10 +411,17 @@ pub fn start_inbox_watcher(app: tauri::AppHandle) {
                             log::warn!("[default-browser] 收件箱打开链接失败: {e}");
                         }
                     }
-                } else if let Some(window) = app.get_window("main") {
-                    let _ = window.show();
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
+                } else if kind == "file" {
+                    let file = payload.trim_end_matches(['\r', '\n']).to_string();
+                    if !file.is_empty() {
+                        crate::dispatch_file_open(&app, &file);
+                    }
+                } else {
+                    crate::reveal_main_window(
+                        &app,
+                        "inbox_wake",
+                        "第二实例收件箱唤醒主窗",
+                    );
                 }
             });
         }

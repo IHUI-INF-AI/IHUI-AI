@@ -476,6 +476,7 @@ fn spawn_app(root: &Path, version: &str, passthrough: &[String], focus: bool) ->
     command.env("IHUI_LAUNCHER_PID", std::process::id().to_string());
     if focus {
         command.env("IHUI_FOCUS_REQUEST", "1");
+        platform::allow_foreground_handoff();
     }
     for arg in passthrough {
         command.arg(arg);
