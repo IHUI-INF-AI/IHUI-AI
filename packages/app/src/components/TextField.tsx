@@ -103,6 +103,7 @@ const RESTING_BORDER: TextStyle = {
 export function TextField({
   colorScheme,
   style,
+  placeholderTextColor,
   focusedStyle,
   onFocus,
   onBlur,
@@ -115,13 +116,14 @@ export function TextField({
   return (
     <TextInput
       {...rest}
+      placeholderTextColor={placeholderTextColor ?? tk.text.secondary}
       style={[
         RESTING_BORDER,
-        // 静止描边走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
-        { borderColor: tk.line.container },
+        // 静止描边与输入底色走输入框专用角色;排在调用方 style 之前,调用方显式给色仍可覆盖。
+        { borderColor: tk.line.container, backgroundColor: tk.surface.inputBg },
         style,
         // 处于输入壳内时最后清零边框，外层壳独占唯一描边，阻止任何调用方样式把内圈描边带回来。
-        inShell ? { borderWidth: 0, borderColor: 'transparent' } : null,
+        inShell ? { borderWidth: 0, borderColor: 'transparent', backgroundColor: 'transparent' } : null,
         !inShell && focused ? { borderColor: tk.line.focus } : null,
         !inShell && focused ? focusedStyle : null,
       ]}
