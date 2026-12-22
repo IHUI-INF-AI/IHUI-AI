@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: 86c70453abbad21f0dc0db773b88a7c9de33440d
-// inputsSha256: 169332ecd4b87451d2f48badcd525409e235f5aeb8d5d31098cc4dac609f5391
+// sourceCommit: b23af8ffa347526b64e3c0a5267e9d07578a5977
+// inputsSha256: 6d593e1c65997cdc97023131d20b0c837a85f9eb758657c9d76d2f6ddd9518f4
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 029f745497e0932335f349928a9fc2a2f62dd9e8f0bc089e50ceb2d0492f9c98
 // input: apps/miniapp-taro/src/api/index.ts 23efa9eac06d79a3aa4fed3161999f806b90d7c2b970f8267d075107d764a9e6
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -262,7 +262,7 @@
 // input: apps/miniapp-taro/src/pkg-about/about/web-portal/index.config.ts 7a598c3fb6c34443ce024cc63c5a16fe80864f1408ca4356dc46557515e8cfcb
 // input: apps/miniapp-taro/src/pkg-about/about/web-portal/index.tsx 5702ad36d127ada339f8e4707190ee13f02a1f843be4e8bbb49d9035092410c9
 // input: apps/miniapp-taro/src/pkg-ai/agent-create/index.tsx 36c421e627e0cc56ff973f76255dc2545890d0d83eef8b771c61b43efea46164
-// input: apps/miniapp-taro/src/pkg-ai/agent-dialogue/index.tsx 5ef26fbcab2d0f5e0603dacdd5bf03e6b0dcd735a069bc33294580ee55880b92
+// input: apps/miniapp-taro/src/pkg-ai/agent-dialogue/index.tsx d498038168c174128f5020e4a9cd6cad7c834d73ad7d98fe38273cb70cd43d9c
 // input: apps/miniapp-taro/src/pkg-ai/ai-assistant/index.config.ts 0b1949b965762a0fe02fc93ac5fa217a6eda9a61daaffeb28b8355870f14c526
 // input: apps/miniapp-taro/src/pkg-ai/ai-assistant/index.tsx 8b06fba3ddf554892a03c769b261bb421a2947dfa9b0bc2160d55aa1ae3c95dc
 // input: apps/miniapp-taro/src/pkg-ai/ai-career/index.tsx 4da90433bee8524c32cd69be6ba261a3e7447affe0a6a9a002a6cc3b85f2858d
@@ -743,7 +743,7 @@
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 8bc5b063f72465af04d48cd837629130b2ac556713d5289a2cc6ebbae6dd204a
 // scanned: 601 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=203(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-22T19:38:48.961Z
+// generatedAt: 2026-12-22T20:19:02.478Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
