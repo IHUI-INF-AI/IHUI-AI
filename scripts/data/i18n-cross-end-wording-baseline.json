@@ -2,9 +2,9 @@
   "version": 1,
   "owner": "cross-end-i18n",
   "expires": "2027-06-30",
-  "generatedAt": "2026-12-20T03:56:54.126Z",
+  "generatedAt": "2026-12-22T01:51:53.650Z",
   "face": "HEAD",
-  "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。 2026-12-16 第二次刷新:rn 侧 1a3bbc127 统一全角标点时漏了小程序词包,本次对齐 102 键纯标点漂移 + vip.viewEnterprise 统一到 Web 口径(查看企业版方案)+ 删除 RN 五语言零调用僵尸键 webViewPortal.hint;余 3 键裁定为 platform-adaptation 入库,故 driftTotal/cleared 33→36、uncleared 0。 2026-12-20 刷新:把 35 个由 RN 英文术语引起的同名漂移键对齐到小程序中文业务口径(智能体/令牌/接口/编号/词元等),未新增裁定;driftTotal 68→33、uncleared 35→0;cleared 36→33 因旧基线高记 3 条仓内不存在的在册裁定,本次按 waivers.jsonl 实际 33 条现读重签。",
+  "why": "小程序↔RN 同名键文案漂移的存量固化基线(回归制):存量漂移只报数,只有相对基线新增未裁/形态坏/过期/腐烂或已裁净减才在 push 面阻断。 2026-12-16 第二次刷新:rn 侧 1a3bbc127 统一全角标点时漏了小程序词包,本次对齐 102 键纯标点漂移 + vip.viewEnterprise 统一到 Web 口径(查看企业版方案)+ 删除 RN 五语言零调用僵尸键 webViewPortal.hint;余 3 键裁定为 platform-adaptation 入库,故 driftTotal/cleared 33→36、uncleared 0。 2026-12-20 刷新:把 35 个由 RN 英文术语引起的同名漂移键对齐到小程序中文业务口径(智能体/令牌/接口/编号/词元等),未新增裁定;driftTotal 68→33、uncleared 35→0;cleared 36→33 因旧基线高记 3 条仓内不存在的在册裁定,本次按 waivers.jsonl 实际 33 条现读重签。 2026-12-22 刷新:小程序端 11 个智汇值/积分口径键对齐 RN 中文业务口径(其中 zh-TW 同步对齐 4 键),driftTotal 43→32、uncleared 11→0;conversationImport.desc 已不再漂移,对应过期裁定按清单防腐规则删除,cleared 33→32 属有效裁定与漂移池同步收缩,无新增未裁。",
   "evidence": [
     "scripts/check-i18n-cross-end-wording.mjs:227(--worktree/HEAD 面取值)",
     "scripts/data/i18n-cross-end-waivers.jsonl:securitySettings.readOnlyHint(platform-adaptation,expires 2027-06-30)",
@@ -26,7 +26,9 @@
     "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:4518(privacy.sectionCookie 已对齐为登录凭据使用说明)",
     "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:9249(补齐 aiDraft.toneLabel,291 B1 硬编码改走同一键)",
     "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:7786(补齐 eduHistory.sourceCatTitle,291 B1 硬编码改走同一键)",
-    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:35 个同名漂移键一次性对齐为小程序中文业务口径(智能体/令牌/接口/编号/词元等),driftTotal 68→33、uncleared 35→0"
+    "【2026-12-20 终尖刷新】packages/i18n/messages/mobile-rn/zh-CN.json:35 个同名漂移键一次性对齐为小程序中文业务口径(智能体/令牌/接口/编号/词元等),driftTotal 68→33、uncleared 35→0",
+    "【2026-12-22 刷新】packages/i18n/messages/miniapp-taro/zh-CN.json:points.balance|pointsMall.*|pointsRecord.*|tokenValue.*|wallet.* 共 11 键对齐 RN 已统一的智汇值口径(zh-TW 同步 4 键),driftTotal 43→32、uncleared 11→0",
+    "【2026-12-22 刷新】scripts/data/i18n-cross-end-waivers.jsonl:conversationImport.desc 已不在漂移集(两端口径一致),删除过期裁定后 cleared 33→32 与 driftTotal 同步,无有效裁定退回"
   ],
   "refreshProcedure": {
     "trigger": "等其余各线全部落 main 后,在最终尖(origin/main 现读)上一次性刷新;严禁在旧尖或本特性分支上刷新",
@@ -47,8 +49,8 @@
     "guard": "刷新只允许把每个 dim 重置为最终尖现读值;若某维相对旧基线是恶化,必须在同枚提交说明里逐维给出 file:line 证据,否则保持旧值让 303p 拦住,不许借刷新抹平。"
   },
   "dims": {
-    "driftTotal": 33,
-    "cleared": 33,
+    "driftTotal": 32,
+    "cleared": 32,
     "uncleared": 0,
     "invalid": 0,
     "expired": 0,
