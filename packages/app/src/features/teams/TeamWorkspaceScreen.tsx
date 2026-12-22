@@ -581,6 +581,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     btnDisabled: { opacity: BUTTON_DISABLED_OPACITY },
     dangerCard: {
+      // card-border-exempt: 危险操作区的 danger 语义描边
       ...cardSurface(tk),
       padding: rnSpacing['md-loose'],
       gap: rnSpacing.sm,

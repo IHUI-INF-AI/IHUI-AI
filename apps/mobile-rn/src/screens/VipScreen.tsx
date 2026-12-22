@@ -917,6 +917,7 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing['sm-loose'],
   } as ViewStyle,
   experienceBannerFace: {
+    // card-border-exempt: 体验横幅的选中/强调语义描边
     ...cardSurface(tokens),
     width: '100%',
     paddingHorizontal: rnSpacing['md-loose'],
