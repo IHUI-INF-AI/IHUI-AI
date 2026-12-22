@@ -20,7 +20,7 @@ export interface CategoryNode {
 const CACHE_TTL = 10 * 60 * 1000
 const cache = new Map<string, { data: CategoryNode[]; ts: number }>()
 
-async function getAllCategories(
+export async function getAllCategories(
   types: CategoryType[] = [
     'lesson',
     'live',

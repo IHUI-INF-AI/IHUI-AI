@@ -62,7 +62,7 @@ interface SkillOwnership {
 }
 
 /** 切换某个市场条目的上下架(仅上架者本人可成功,否则后端 403) */
-function setSkillListing(name: string, enabled: boolean) {
+export function setSkillListing(name: string, enabled: boolean) {
   return fetchApi<SkillListingState>(`/api/skills/${encodeURIComponent(name)}/listing`, {
     method: 'POST',
     body: JSON.stringify({ enabled } satisfies { enabled: boolean }),

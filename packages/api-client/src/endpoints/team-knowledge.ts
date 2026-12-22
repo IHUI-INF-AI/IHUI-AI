@@ -196,7 +196,7 @@ export async function createKnowledgeSpace(
 }
 
 /** 空间详情(带调用人的 myRole) */
-async function getKnowledgeSpace(spaceId: string): Promise<KnowledgeSpaceDTO> {
+export async function getKnowledgeSpace(spaceId: string): Promise<KnowledgeSpaceDTO> {
   const res = await fetchApi<KnowledgeSpaceDTO>(
     `/api/knowledge-team/spaces/${encodeURIComponent(spaceId)}`,
   )
@@ -276,7 +276,7 @@ export async function createKnowledgeSpaceItem(
 }
 
 /** 条目详情 */
-async function getKnowledgeItem(itemId: string): Promise<KnowledgeItemDTO> {
+export async function getKnowledgeItem(itemId: string): Promise<KnowledgeItemDTO> {
   const res = await fetchApi<KnowledgeItemDTO>(
     `/api/knowledge-team/items/${encodeURIComponent(itemId)}`,
   )
@@ -323,7 +323,7 @@ export async function setKnowledgeItemStatus(
 // =============================================================================
 
 /** 空间审计流(按时间倒序) */
-async function listKnowledgeSpaceRevisions(
+export async function listKnowledgeSpaceRevisions(
   spaceId: string,
   params: ListKnowledgeRevisionsParams = {},
 ): Promise<KnowledgeRevisionDTO[]> {
