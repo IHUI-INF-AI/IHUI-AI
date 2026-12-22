@@ -214,6 +214,7 @@ describe('RN 资讯页必须落在 news 域,且列表与详情同域', () => {
   it('日报往期归档与复制全文在 RN/Web 同源,导出函数不得两端各写一份', () => {
     const board = read('packages/app/src/features/news/NewsDailyBoard.tsx')
     expect(board, 'RN 日报板必须用共享 Markdown 导出').toContain('newsReportToMarkdown')
+    expect(board, 'RN 日报一手来源必须走共享判定').toContain('isNewsFirstPartySource')
     expect(board, 'RN 归档期次必须传给 useNewsReport').toContain('useNewsReport(kind, period)')
     expect(board, 'RN 必须消费服务端 archive').toContain('data.archive')
     expect(board, 'RN 复制按钮由宿主注入剪贴板能力').toContain('onCopyReport')

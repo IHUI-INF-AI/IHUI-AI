@@ -12,6 +12,7 @@ import { ArrowUpRight } from '@/components/icons/lucide-safe'
 import { useNewsReport } from '@ihui/shared/hooks/use-news-intelligence'
 import {
   groupNewsReportArchive,
+  isNewsFirstPartySource,
   newsReportToMarkdown,
   pickExternalNewsUrl,
   type NewsReportKind,
@@ -227,6 +228,15 @@ export function NewsDailyDesk({
                         })}
                       </dd>
                     </div>
+                    {report.stats.firstPartyCount > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <dd>
+                          {t('newsDaily.firstPartyCount', {
+                            count: report.stats.firstPartyCount,
+                          })}
+                        </dd>
+                      </div>
+                    )}
                     {report.stats.readMinutes > 0 && (
                       <div className="flex items-center gap-1.5">
                         <dd>{t('newsDaily.readTime', { count: report.stats.readMinutes })}</dd>
@@ -305,6 +315,9 @@ export function NewsDailyDesk({
                       {String(sectionIndex + 1).padStart(2, '0')}
                     </span>
                     <h2 className="text-title font-semibold tracking-tight">{section.label}</h2>
+                    <span className="ml-auto text-caption tabular-nums text-muted-foreground">
+                      {t('newsDaily.sectionItems', { count: section.items.length })}
+                    </span>
                   </div>
                   <ul className="mt-3 space-y-2">
                     {section.items.map((item, index) => {
@@ -335,6 +348,14 @@ export function NewsDailyDesk({
                           )}
                           <div className="mt-1.5 flex items-center gap-2 text-caption text-muted-foreground">
                             <span>{item.sourceName}</span>
+                            {isNewsFirstPartySource({
+                              sourceName: item.sourceName,
+                              sourceUrl: item.originalUrl,
+                            }) && (
+                              <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 text-badge font-medium text-emerald-700 dark:text-emerald-300">
+                                {t('newsDaily.firstPartyBadge')}
+                              </span>
+                            )}
                             {href && (
                               <a
                                 href={href}

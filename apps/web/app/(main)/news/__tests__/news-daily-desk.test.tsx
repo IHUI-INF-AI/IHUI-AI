@@ -96,6 +96,13 @@ vi.mock('@ihui/shared/hooks/use-news-intelligence', () => ({
                   summary: '摘要',
                   links: { aihot: 'https://aihot.news/items/item-2' },
                 },
+                {
+                  id: 'item-3',
+                  title: '官方一手发布',
+                  summary: '摘要',
+                  source: { name: 'OpenAI：Newsroom' },
+                  links: { original: 'https://openai.com/index/report' },
+                },
               ],
             },
           ],
@@ -137,16 +144,20 @@ describe('NewsDailyDesk 往期归档与原文外链', () => {
     expect(original.getAttribute('href')).toBe('https://www.ithome.com/1/044/706.htm')
     expect(screen.queryByRole('link', { name: /只有聚合链接的报道/ })).toBeNull()
     const viewOriginalLinks = screen.queryAllByRole('link', { name: /查看原文/ })
-    expect(viewOriginalLinks).toHaveLength(1)
+    expect(viewOriginalLinks).toHaveLength(2)
     expect(viewOriginalLinks[0]?.getAttribute('href')).toBe('https://www.ithome.com/1/044/706.htm')
+    expect(viewOriginalLinks[1]?.getAttribute('href')).toBe('https://openai.com/index/report')
     const hrefs = Array.from(document.querySelectorAll('a')).map((a) => a.getAttribute('href') ?? '')
     expect(hrefs.some((href) => href.includes('aihot.news'))).toBe(false)
   })
 
-  it('展示阅读时长、章节序号与可点击的今日看点', () => {
+  it('展示阅读时长、章节序号、栏目条数、一手发布与可点击的今日看点', () => {
     render(<NewsDailyDesk initialKind="daily" />)
     expect(screen.getByText('约 1 分钟读完')).toBeTruthy()
     expect(screen.getByText('01')).toBeTruthy()
+    expect(screen.getByText('3 件')).toBeTruthy()
+    expect(screen.getByText('1 件一手发布')).toBeTruthy()
+    expect(screen.getByText('一手')).toBeTruthy()
     const highlight = screen.getByRole('link', { name: '今日看点报道' })
     expect(highlight.getAttribute('href')).toBe('https://www.ithome.com/1/044/706.htm')
     expect(screen.queryByRole('link', { name: '聚合站看点' })).toBeNull()

@@ -11548,7 +11548,10 @@
       "archiveTitlePlain": "往期",
       "archiveEmpty": "暂无往期归档",
       "backToDesk": "← 回到情报台",
-      "readTime": "约 {count} 分钟读完"
+      "readTime": "约 {count} 分钟读完",
+      "firstPartyCount": "{count} 件一手发布",
+      "firstPartyBadge": "一手",
+      "sectionItems": "{count} 件"
     },
     "newsEngine": {
       "title": "自有信源雷达",
@@ -37739,7 +37742,10 @@
       "pageTitle": "AI 资讯",
       "pageSubtitle": "7×24 小时全球 AI 情报 · 精选要闻、热点事件、模型榜与日报一站掌握"
     },
-    "readMinutes": "约 {count} 分钟读完"
+    "readMinutes": "约 {count} 分钟读完",
+    "firstPartyCount": "{count} 件一手发布",
+    "firstPartyBadge": "一手",
+    "sectionItems": "{count} 件"
   },
   "supportNewTicketForm": {
     "errTitleMin": "标题至少 2 个字符",

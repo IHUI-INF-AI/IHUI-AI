@@ -5,6 +5,7 @@
 import { asString as text } from '../utils/trim-string'
 import { finiteNumberOrZero } from '../utils/number-guard'
 import { pickExternalNewsUrl } from './content'
+import { isNewsFirstPartySource } from './channels'
 
 /**
  * 资讯情报台共享模型（Web / RN 唯一消费口径）。
@@ -252,6 +253,8 @@ interface NewsReportStats {
   sourceCount: number
   /** 按正文体量估算的阅读时长(分钟,至少 1) */
   readMinutes: number
+  /** 一手来源（官方域名/官方口径）条目数 */
+  firstPartyCount: number
 }
 
 export interface NormalizedNewsReport {
@@ -944,12 +947,16 @@ export function normalizeNewsReportPayload(
   const overview = text(row.overview)
   const seenItems = new Set<string>()
   const sourceNames = new Set<string>()
+  let firstPartyCount = 0
   let chars = leadParagraph.length + headline.length + overview.length
   for (const item of [...highlights, ...sections.flatMap((section) => section.items)]) {
     const key = item.id || `${item.sourceName}|${item.title}`
     if (seenItems.has(key)) continue
     seenItems.add(key)
     sourceNames.add(item.sourceName)
+    if (isNewsFirstPartySource({ sourceName: item.sourceName, sourceUrl: item.originalUrl })) {
+      firstPartyCount += 1
+    }
     chars += item.title.length + item.summary.length
   }
   for (const flash of flashes) chars += flash.title.length + flash.summary.length
@@ -963,6 +970,7 @@ export function normalizeNewsReportPayload(
       articleCount: seenItems.size,
       sourceCount: sourceNames.size,
       readMinutes: Math.max(1, Math.ceil(chars / 350)),
+      firstPartyCount,
     },
     leadTitle: text(lead.title),
     leadParagraph,

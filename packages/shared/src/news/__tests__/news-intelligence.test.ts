@@ -188,7 +188,62 @@ describe('资讯报告 Markdown 导出(Web / RN 单一实现)', () => {
     )
     expect(report.windowStart).toBe('2026-12-21T00:00:00.000Z')
     expect(report.windowEnd).toBe('2026-12-21T23:59:59.000Z')
-    expect(report.stats).toEqual({ articleCount: 2, sourceCount: 2, readMinutes: 1 })
+    expect(report.stats).toEqual({
+      articleCount: 2,
+      sourceCount: 2,
+      readMinutes: 1,
+      firstPartyCount: 0,
+    })
+  })
+
+  it('归一报告统计一手发布数量：官网域名与官方口径来源名合并去重', () => {
+    const report = normalizeNewsReportPayload(
+      'daily',
+      {
+        lead: { title: '头条', leadParagraph: '导语' },
+        highlights: [
+          {
+            id: 'fp-1',
+            title: '官网原文',
+            summary: '摘要',
+            source: { name: 'OpenAI 官网动态' },
+            links: { original: 'https://openai.com/index/report' },
+          },
+        ],
+        sections: [
+          {
+            label: '行业',
+            items: [
+              {
+                id: 'fp-1',
+                title: '官网原文',
+                summary: '摘要',
+                source: { name: 'OpenAI 官网动态' },
+                links: { original: 'https://openai.com/index/report' },
+              },
+              {
+                id: 'fp-2',
+                title: '官方新闻稿',
+                source: { name: 'Anthropic：Newsroom' },
+              },
+              {
+                id: 'fp-3',
+                title: '行业媒体转述',
+                source: { name: 'IT之家' },
+                links: { original: 'https://www.ithome.com/1/044/706.htm' },
+              },
+            ],
+          },
+        ],
+      },
+      '2026-12-21',
+    )
+    expect(report.stats).toEqual({
+      articleCount: 3,
+      sourceCount: 3,
+      readMinutes: 1,
+      firstPartyCount: 2,
+    })
   })
 })
 
