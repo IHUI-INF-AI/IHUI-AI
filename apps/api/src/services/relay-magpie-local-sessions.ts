@@ -699,7 +699,7 @@ export function parseOpenCodeLegacyDir(
   return { entries: [...entries.values()], skippedLines: skipped }
 }
 
-function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): string[] {
+export function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): string[] {
   const split = (value: string | undefined): string[] =>
     String(value ?? '')
       .split(/[;,]/)
@@ -720,7 +720,7 @@ function defaultOpenCodeDbPaths(env: NodeJS.ProcessEnv = process.env): string[] 
   return [...new Set(candidates.filter(Boolean))]
 }
 
-function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env): string[] {
+export function defaultOpenCodeLegacyDirs(env: NodeJS.ProcessEnv = process.env): string[] {
   const split = (value: string | undefined): string[] =>
     String(value ?? '')
       .split(/[;,]/)
