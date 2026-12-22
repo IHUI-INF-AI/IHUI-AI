@@ -778,3 +778,14 @@
   - `relay-magpie-local-session-poller.ts` 每轮 2 秒采集时通过 `onNewEntry` 调用 `offerLocalSessionOtel`，只有开启 OTLP 会话导出才入队，未开启零额外开销。
 - **验证读数**：新增 `tests/relay-magpie-session-trace.test.ts` 5 条断言；与本地会话/轮询/OTLP 四文件 **30/30** 通过；改动源文件与测试 ESLint 0 错。
 - **边界说明**：本地会话解析器目前只读取用量元数据，不读取提示词/回复正文，因此 OTLP `bodies` 开启时也无正文可传；本地存储没有 turn/工具执行边界，暂按「每次模型调用一条独立 inferred interaction trace + `langfuse.session.id` 归组」导出，不伪造 tool span 或真实起止耗时。洞察页 Requests 面板逐次尝试 UI、成员类型混合校验、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 236 批（2026-12-22）：仅决策模型路由组类别校验（禁止混组 + 决策组限制 + Jev/Clef 识别）
+
+- **参考范围**：Magpie Routing groups 文档「decision-only groups」——路由组只能由决策模型单独组成，绝不与对话模型混在同一组；仅决策组不接收 patterns/rules、classifier（判断模型）、effort/fast mode，只按 order 顺序尝试成员；`/v1/systemone` 以 `group/<id>`、组 id 或名称调用时只接受纯决策组；示例 `typesafe/jev-latest`。
+- **实现**：
+  - `relay-routing-group.ts` 新增 `RoutingGroupKind = 'chat' | 'decision' | 'mixed'`、`classifyRoutingGroupKind`（递归解析嵌套 `group/<slug>`，支持 Provider 标记的自定义决策模型，全部决策才归 `decision`，决策+对话归 `mixed`）与 `assertRoutingGroupDecisionConstraints`（`mixed` 抛 `ROUTING_GROUP_MIXED_MODELS`；决策组带 rules/classifier/非 order 策略分别抛 `ROUTING_GROUP_DECISION_RESTRICTED:<feature>`）。
+  - `assertRoutingGroupMembersValid` 扩展第三参校验约束并加载 60 秒缓存的 Provider 决策模型标记（`extraConfig.magpieAdmin.modelKinds`）；`createRoutingGroup` 与 `updateRoutingGroup` 均按「生效成员 + 生效字段」校验，改字段不改成员、改成员不改字段两种路径都覆盖；`resolveDecisionRoutingGroup` 只返回纯决策组，对话组/混合组视为不可用于决策端点。
+  - `relay-decision-models.ts` 补 TypeSafe 决策模型家族识别：`jev`/`jev-*`、`clef`/`clef-*`（含 `typesafe/jev-latest`、`openrouter/~typesafe/jev-latest` 等代理前缀）。
+  - Web 管理端路由（`relay-routing-groups.ts` 与 Magpie 管理 API `v1-magpie-admin.ts`）错误映射：返回 400 中文说明与稳定错误码 `routing_group_mixed_models` / `routing_group_decision_restricted`（附 `feature`）。
+- **验证读数**：`relay-routing-group.test.ts`、`relay-routing-group-rules.test.ts`、`relay-decision-models.test.ts` 三文件 **54/54** 通过（新增组类别/混合组拒绝/决策组限制/Jev·Clef 识别断言）；六文件 ESLint 0 错。
+- **边界说明**：洞察页 Requests 面板逐次尝试 UI、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。

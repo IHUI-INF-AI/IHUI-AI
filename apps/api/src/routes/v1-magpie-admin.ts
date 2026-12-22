@@ -128,6 +128,20 @@ function sendError(reply: FastifyReply, err: unknown): FastifyReply {
   if (message.startsWith('ROUTING_GROUP_TOO_DEEP')) {
     return reply.code(400).send({ error: '路由组嵌套层级过深', code: 'routing_group_too_deep' })
   }
+  if (message.startsWith('ROUTING_GROUP_MIXED_MODELS')) {
+    return reply.code(400).send({
+      error: '决策模型与对话模型不能混在同一路由组',
+      code: 'routing_group_mixed_models',
+    })
+  }
+  if (message.startsWith('ROUTING_GROUP_DECISION_RESTRICTED:')) {
+    const feature = message.slice('ROUTING_GROUP_DECISION_RESTRICTED:'.length)
+    return reply.code(400).send({
+      error: '只含决策模型的路由组不支持规则、判断模型或非 order 策略',
+      code: 'routing_group_decision_restricted',
+      feature,
+    })
+  }
   if (message.startsWith('ROUTING_GROUP_IN_USE:')) {
     const refs = message.slice('ROUTING_GROUP_IN_USE:'.length)
     return reply.code(409).send({

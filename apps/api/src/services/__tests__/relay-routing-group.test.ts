@@ -18,12 +18,15 @@ vi.mock('../../utils/logger.js', () => ({
 }))
 
 import {
+  assertRoutingGroupDecisionConstraints,
+  classifyRoutingGroupKind,
   isValidRoutingGroupSlug,
   parseAutoGroupModel,
   parseRoutingGroupModel,
   planRoutingGroupForRequest,
   planRoutingGroupOrder,
   previewRoutingGroupPlan,
+  resetRoutingGroupMarkedDecisionCacheForTest,
   resetRoutingGroupStickyForTest,
   sortMembersByMetric,
   strategyScoreOf,
@@ -360,5 +363,72 @@ describe('planRoutingGroupForRequest 会话粘性（prompt cache 保护）', () 
     const b = await planRoutingGroupForRequest(g, { rotateSeed: 2, stickyKey: 'key-O', now: t0 + 1_000 })
     expect(a.map((m) => m.model)).toEqual(['deepseek-v3', 'claude-sonnet-4.5', 'gpt-5'])
     expect(b.map((m) => m.model)).toEqual(['deepseek-v3', 'claude-sonnet-4.5', 'gpt-5'])
+  })
+})
+
+describe('决策模型 / 对话模型分组约束（第 236 批）', () => {
+  it('按成员判定组类型：全决策 / 全对话 / 混合 / 自定义标记 / 嵌套继承', () => {
+    resetRoutingGroupMarkedDecisionCacheForTest()
+    expect(classifyRoutingGroupKind(['bailian/decision-model', 'typesafe/jev-latest'])).toBe(
+      'decision',
+    )
+    expect(classifyRoutingGroupKind(['claude-sonnet-4.6', 'gpt-5'])).toBe('chat')
+    expect(classifyRoutingGroupKind(['bailian/decision-model', 'claude-sonnet-4.6'])).toBe('mixed')
+    expect(
+      classifyRoutingGroupKind(['office/custom-rule', 'clef-latest'], {
+        markedDecisionModels: new Set(['office/custom-rule']),
+      }),
+    ).toBe('decision')
+    expect(
+      classifyRoutingGroupKind(['office/custom-rule'], {
+        markedDecisionModels: new Set(['custom-rule']),
+      }),
+    ).toBe('decision')
+    const groupMembersBySlug = new Map<string, string[]>([
+      ['deciders', ['bailian/decision-model']],
+      ['mixed-inner', ['bailian/decision-model', 'gpt-5']],
+      ['chatters', ['gpt-5']],
+    ])
+    expect(
+      classifyRoutingGroupKind(['group/deciders'], { groupMembersBySlug }),
+    ).toBe('decision')
+    expect(classifyRoutingGroupKind(['group/deciders', 'gpt-5'], { groupMembersBySlug })).toBe(
+      'mixed',
+    )
+    expect(classifyRoutingGroupKind(['group/chatters', 'group/deciders'], { groupMembersBySlug })).toBe(
+      'mixed',
+    )
+    expect(classifyRoutingGroupKind(['group/mixed-inner'], { groupMembersBySlug })).toBe('mixed')
+  })
+
+  it('混合成员一律拒绝；决策组禁止规则、判断模型与非 order 策略；对话组不受限', () => {
+    expect(() => assertRoutingGroupDecisionConstraints('mixed', {})).toThrow(
+      'ROUTING_GROUP_MIXED_MODELS',
+    )
+    expect(() =>
+      assertRoutingGroupDecisionConstraints('decision', {
+        rules: [{ use: 'bailian/decision-model' }],
+      }),
+    ).toThrow('ROUTING_GROUP_DECISION_RESTRICTED:rules')
+    expect(() =>
+      assertRoutingGroupDecisionConstraints('decision', { classifier: 'gpt-5' }),
+    ).toThrow('ROUTING_GROUP_DECISION_RESTRICTED:classifier')
+    expect(() =>
+      assertRoutingGroupDecisionConstraints('decision', { strategy: 'weight' }),
+    ).toThrow('ROUTING_GROUP_DECISION_RESTRICTED:strategy')
+    expect(() =>
+      assertRoutingGroupDecisionConstraints('decision', {
+        rules: [],
+        classifier: null,
+        strategy: 'order',
+      }),
+    ).not.toThrow()
+    expect(() =>
+      assertRoutingGroupDecisionConstraints('chat', {
+        rules: [{ use: 'gpt-5' }],
+        classifier: 'gpt-5',
+        strategy: 'weight',
+      }),
+    ).not.toThrow()
   })
 })

@@ -38,6 +38,10 @@ export function detectDecisionModel(modelId: string): boolean {
   if (bare === 'pplx-decider-v1.3' || bare === 'pplx-decider-flash-v1.3') return true
   if (raw.endsWith('perplexity-ai/pplx-decider-v1.3')) return true
   if (/^gemini-decision-\d+$/.test(bare)) return true
+  // TypeSafe 决策模型家族（Jev / Clef，Magpie 文档示例 typesafe/jev-latest）。
+  if (bare === 'jev' || bare.startsWith('jev-') || bare === 'clef' || bare.startsWith('clef-')) {
+    return true
+  }
   // 火山方舟 System One 唯一决策模型。
   if (bare === 'doubao-seed-2-1-lite-260915') return true
   return false

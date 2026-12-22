@@ -27,6 +27,7 @@ import {
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
 import { RELAY_PROVIDERS } from './relay-account-format.js'
+import { detectDecisionModel, storedModelKindOf } from './relay-decision-models.js'
 import {
   classifyIntentAsync,
   extractIntentText,
@@ -256,20 +257,173 @@ export async function resolveRoutingGroup(slug: string): Promise<ResolvedRouting
 
 const ROUTING_GROUP_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+export interface RoutingGroupKindOptions {
+  markedDecisionModels?: Iterable<string>
+  groupMembersBySlug?: ReadonlyMap<string, readonly string[]> | Record<string, readonly string[] | undefined>
+}
+
+export type RoutingGroupKind = 'chat' | 'decision' | 'mixed'
+
+function readGroupMembers(
+  source: RoutingGroupKindOptions['groupMembersBySlug'],
+  slug: string,
+): readonly string[] | undefined {
+  if (!source) return undefined
+  if (source instanceof Map) return (source as ReadonlyMap<string, readonly string[]>).get(slug)
+  return (source as Record<string, readonly string[] | undefined>)[slug]
+}
+
+function isDecisionModelIdentifier(model: string, marked: ReadonlySet<string>): boolean {
+  if (detectDecisionModel(model)) return true
+  const lower = model.trim().toLowerCase()
+  if (!lower) return false
+  if (marked.has(lower)) return true
+  const slash = lower.lastIndexOf('/')
+  return slash >= 0 && marked.has(lower.slice(slash + 1))
+}
+
+/**
+ * 判定一个路由组的模型类别（对标 Magpie decision-only groups）：
+ * - 全部是决策模型 → `decision`；
+ * - 只要同时出现决策模型与对话模型 → `mixed`（写入前必须拒绝）；
+ * - 其余（含空组、引用未知组）→ `chat`。
+ * 嵌套的 `group/<slug>` 递归继承被引用组的类别；markedDecisionModels 来自 Provider 的
+ * extraConfig.magpieAdmin.modelKinds（第三方/自定义决策模型标记）。
+ */
+export function classifyRoutingGroupKind(
+  memberModels: readonly string[],
+  options: RoutingGroupKindOptions = {},
+): RoutingGroupKind {
+  const marked = new Set(
+    Array.from(options.markedDecisionModels ?? [], (item) => String(item).trim().toLowerCase()).filter(
+      Boolean,
+    ),
+  )
+  const memo = new Map<string, RoutingGroupKind>()
+  const visiting = new Set<string>()
+  const classifySlug = (slug: string): RoutingGroupKind => {
+    const hit = memo.get(slug)
+    if (hit) return hit
+    if (visiting.has(slug)) return 'chat'
+    visiting.add(slug)
+    const kind = classifyList(readGroupMembers(options.groupMembersBySlug, slug) ?? [])
+    visiting.delete(slug)
+    memo.set(slug, kind)
+    return kind
+  }
+  const classifyList = (models: readonly string[]): RoutingGroupKind => {
+    let hasDecision = false
+    let hasChat = false
+    for (const raw of models) {
+      const model = String(raw ?? '').trim()
+      if (!model) continue
+      const ref = parseRoutingGroupModel(model)
+      const kind = ref
+        ? classifySlug(ref)
+        : isDecisionModelIdentifier(model, marked)
+          ? 'decision'
+          : 'chat'
+      if (kind === 'decision') hasDecision = true
+      else if (kind === 'mixed') {
+        hasDecision = true
+        hasChat = true
+      } else hasChat = true
+    }
+    return hasDecision && hasChat ? 'mixed' : hasDecision ? 'decision' : 'chat'
+  }
+  return classifyList(memberModels)
+}
+
+export interface RoutingGroupDecisionConstraintOptions {
+  rules?: unknown
+  classifier?: string | null
+  strategy?: string | null
+}
+
+/** 校验成员类别约束：禁止对话/决策混组；仅决策组不得带规则、判断模型、非 order 策略。 */
+export function assertRoutingGroupDecisionConstraints(
+  kind: RoutingGroupKind,
+  options: RoutingGroupDecisionConstraintOptions = {},
+): void {
+  if (kind === 'mixed') throw new Error('ROUTING_GROUP_MIXED_MODELS')
+  if (kind !== 'decision') return
+  if (Array.isArray(options.rules) && options.rules.length > 0) {
+    throw new Error('ROUTING_GROUP_DECISION_RESTRICTED:rules')
+  }
+  if (options.classifier && String(options.classifier).trim()) {
+    throw new Error('ROUTING_GROUP_DECISION_RESTRICTED:classifier')
+  }
+  if (normalizeStrategy(options.strategy) !== 'order') {
+    throw new Error('ROUTING_GROUP_DECISION_RESTRICTED:strategy')
+  }
+}
+
+let markedDecisionCache: { ids: Set<string>; expiresAt: number } | null = null
+const MARKED_DECISION_TTL_MS = 60_000
+
+/** 清空 Provider 决策模型标记缓存（单测用）。 */
+export function resetRoutingGroupMarkedDecisionCacheForTest(): void {
+  markedDecisionCache = null
+}
+
+async function loadMarkedDecisionModels(): Promise<Set<string>> {
+  const now = Date.now()
+  if (markedDecisionCache && markedDecisionCache.expiresAt > now) return markedDecisionCache.ids
+  const ids = new Set<string>()
+  try {
+    const rows = await dbRead
+      .select({ modelId: aiModelConfigModels.modelId, extraConfig: aiModelConfig.extraConfig })
+      .from(aiModelConfigModels)
+      .innerJoin(aiModelConfig, eq(aiModelConfigModels.configId, aiModelConfig.id))
+      .where(sql`${aiModelConfig.extraConfig} LIKE '%modelKinds%'`)
+    for (const row of rows) {
+      if (storedModelKindOf(row.modelId, row.extraConfig) === 'decision') {
+        ids.add(row.modelId.trim().toLowerCase())
+      }
+    }
+  } catch {
+    // Provider 配置读取失败不阻断路由组写入，按内置决策模型名口径判定。
+  }
+  markedDecisionCache = { ids, expiresAt: now + MARKED_DECISION_TTL_MS }
+  return ids
+}
+
 /**
  * 决策模型专用路由组解析（2026-12-22 第 233 批，对标 Magpie decision-only groups）：
  * `/v1/systemone` 与 `/v1/decisions` 允许以 `group/<slug>`、slug、组 id 或展示名调用，
- * 返回按 priority 升序的启用成员；组不存在/停用/无成员一律返回 null。
+ * 返回按 priority 升序的启用成员；只有「全部成员都是决策模型」的组才能被决策端点使用，
+ * 组不存在/停用/无成员/普通对话组一律返回 null。
  */
 export async function resolveDecisionRoutingGroup(
   model: string,
 ): Promise<ResolvedRoutingGroup | null> {
+  const acceptDecisionOnly = async (
+    group: ResolvedRoutingGroup | null,
+  ): Promise<ResolvedRoutingGroup | null> => {
+    if (!group || group.members.length === 0) return null
+    try {
+      const models = group.members.map((m) => m.model)
+      let groupMap: Map<string, string[]> | undefined
+      if (models.some((m) => parseRoutingGroupModel(m) !== null)) {
+        const all = await listRoutingGroups()
+        groupMap = new Map(all.map((g) => [g.slug, g.members.map((m) => m.model)]))
+      }
+      const marked = await loadMarkedDecisionModels()
+      const kind = classifyRoutingGroupKind(models, {
+        markedDecisionModels: marked,
+        groupMembersBySlug: groupMap,
+      })
+      return kind === 'decision' ? group : null
+    } catch {
+      return null
+    }
+  }
   const raw = model.trim()
   if (!raw) return null
   const prefixedSlug = parseRoutingGroupModel(raw)
-  if (prefixedSlug) return resolveRoutingGroup(prefixedSlug)
+  if (prefixedSlug) return acceptDecisionOnly(await resolveRoutingGroup(prefixedSlug))
   const direct = await resolveRoutingGroup(raw)
-  if (direct) return direct
+  if (direct) return acceptDecisionOnly(direct)
   try {
     const filter = ROUTING_GROUP_UUID_RE.test(raw)
       ? or(
@@ -283,7 +437,9 @@ export async function resolveDecisionRoutingGroup(
       .where(and(eq(aiRelayRoutingGroups.enabled, true), filter))
       .limit(1)
     const slug = rows[0]?.slug
-    return slug && slug !== raw ? await resolveRoutingGroup(slug) : null
+    return slug && slug !== raw
+      ? acceptDecisionOnly(await resolveRoutingGroup(slug))
+      : null
   } catch (e) {
     logger.warn('[relay-routing-group] 路由组别名解析失败(降级为未知模型)', {
       model: raw,
@@ -1286,38 +1442,62 @@ function routingGroupRefsOfMembers(models: string[]): string[] {
 /** group/<slug> 嵌套最多 8 层（对标 Magpie 8 级上限）。 */
 export const ROUTING_GROUP_MAX_DEPTH = 8
 
+export interface RoutingGroupMemberValidationOptions {
+  rules?: unknown
+  classifier?: string | null
+  strategy?: string | null
+}
+
 /**
- * 校验某路由组的成员引用：不能引用自己、不能形成环、嵌套链不超过 8 层。
- * 违规抛 Error('ROUTING_GROUP_SELF_REFERENCE' | 'ROUTING_GROUP_CYCLE' | 'ROUTING_GROUP_TOO_DEEP')。
+ * 校验某路由组的成员引用与类别：不能引用自己、不能形成环、嵌套链不超过 8 层；
+ * 决策模型与对话模型不得混组；只含决策模型的路由组不得配置规则、判断模型或非 order 策略。
+ * 违规抛 Error('ROUTING_GROUP_SELF_REFERENCE' | 'ROUTING_GROUP_CYCLE' | 'ROUTING_GROUP_TOO_DEEP'
+ * | 'ROUTING_GROUP_MIXED_MODELS' | 'ROUTING_GROUP_DECISION_RESTRICTED:<feature>')。
  */
-async function assertRoutingGroupMembersValid(
+export async function assertRoutingGroupMembersValid(
   slug: string,
   memberModels: string[],
+  options: RoutingGroupMemberValidationOptions = {},
 ): Promise<void> {
   const refs = routingGroupRefsOfMembers(memberModels)
   if (refs.includes(slug)) throw new Error('ROUTING_GROUP_SELF_REFERENCE')
-  if (refs.length === 0) return
-  const all = await listRoutingGroups()
-  const graph = new Map<string, string[]>()
-  for (const g of all) {
-    graph.set(
-      g.slug,
-      g.members.map((m) => parseRoutingGroupModel(m.model)).filter((x): x is string => Boolean(x)),
-    )
-  }
-  graph.set(slug, refs)
-  const queue: Array<{ slug: string; depth: number }> = refs.map((r) => ({ slug: r, depth: 1 }))
-  const visited = new Set<string>()
-  while (queue.length > 0) {
-    const cur = queue.shift()!
-    if (cur.slug === slug) throw new Error('ROUTING_GROUP_CYCLE')
-    if (cur.depth > ROUTING_GROUP_MAX_DEPTH) throw new Error('ROUTING_GROUP_TOO_DEEP')
-    if (visited.has(cur.slug)) continue
-    visited.add(cur.slug)
-    for (const next of graph.get(cur.slug) ?? []) {
-      queue.push({ slug: next, depth: cur.depth + 1 })
+  let all: RoutingGroupWithMembers[] = []
+  if (refs.length > 0) {
+    all = await listRoutingGroups()
+    const graph = new Map<string, string[]>()
+    for (const g of all) {
+      graph.set(
+        g.slug,
+        g.members.map((m) => parseRoutingGroupModel(m.model)).filter((x): x is string => Boolean(x)),
+      )
+    }
+    graph.set(slug, refs)
+    const queue: Array<{ slug: string; depth: number }> = refs.map((r) => ({ slug: r, depth: 1 }))
+    const visited = new Set<string>()
+    while (queue.length > 0) {
+      const cur = queue.shift()!
+      if (cur.slug === slug) throw new Error('ROUTING_GROUP_CYCLE')
+      if (cur.depth > ROUTING_GROUP_MAX_DEPTH) throw new Error('ROUTING_GROUP_TOO_DEEP')
+      if (visited.has(cur.slug)) continue
+      visited.add(cur.slug)
+      for (const next of graph.get(cur.slug) ?? []) {
+        queue.push({ slug: next, depth: cur.depth + 1 })
+      }
     }
   }
+  if (memberModels.length === 0) return
+  let groupMap: Map<string, string[]> | undefined
+  if (refs.length > 0) {
+    groupMap = new Map<string, string[]>()
+    for (const g of all) groupMap.set(g.slug, g.members.map((m) => m.model))
+    groupMap.set(slug, memberModels)
+  }
+  const marked = await loadMarkedDecisionModels()
+  const kind = classifyRoutingGroupKind(memberModels, {
+    markedDecisionModels: marked,
+    groupMembersBySlug: groupMap,
+  })
+  assertRoutingGroupDecisionConstraints(kind, options)
 }
 
 /** 找出哪些路由组把 group/<slug> 当成员（删除前检查，对标 Magpie 被包含的路由组不能直接删）。 */
@@ -1410,6 +1590,11 @@ export async function createRoutingGroup(
     await assertRoutingGroupMembersValid(
       input.slug,
       input.members.map((m) => String(m.model ?? '').trim()),
+      {
+        rules: input.rules !== undefined ? normalizeRoutingGroupRules(input.rules) : [],
+        classifier: normalizeClassifierInput(input.classifier) ?? null,
+        strategy: input.strategy,
+      },
     )
   }
   const inserted = await db
@@ -1500,11 +1685,27 @@ export async function updateRoutingGroup(
   }
   if (patch.rules !== undefined) values.rules = normalizeRoutingGroupRules(patch.rules)
   const targetSlug = nextSlugRaw
-  if (patch.members !== undefined) {
-    await assertRoutingGroupMembersValid(
-      targetSlug,
-      patch.members.map((m) => String(m.model ?? '').trim()),
-    )
+  const currentMembers =
+    patch.members === undefined
+      ? await db
+          .select()
+          .from(aiRelayRoutingGroupMembers)
+          .where(eq(aiRelayRoutingGroupMembers.groupId, id))
+          .orderBy(asc(aiRelayRoutingGroupMembers.priority), asc(aiRelayRoutingGroupMembers.createdAt))
+      : []
+  const effectiveMemberModels =
+    patch.members !== undefined
+      ? patch.members.map((m) => String(m.model ?? '').trim())
+      : currentMembers.map((m) => m.model)
+  if (effectiveMemberModels.length > 0) {
+    await assertRoutingGroupMembersValid(targetSlug, effectiveMemberModels, {
+      rules: patch.rules !== undefined ? normalizeRoutingGroupRules(patch.rules) : row.rules,
+      classifier:
+        patch.classifier !== undefined
+          ? (normalizeClassifierInput(patch.classifier) ?? null)
+          : row.classifier,
+      strategy: patch.strategy !== undefined ? normalizeStrategy(patch.strategy) : row.strategy,
+    })
   }
   const renamed = targetSlug !== row.slug
   const updated = await db
@@ -1546,11 +1747,7 @@ export async function updateRoutingGroup(
   if (patch.members !== undefined) {
     members = await replaceRoutingGroupMembers(id, patch.members)
   } else {
-    members = await db
-      .select()
-      .from(aiRelayRoutingGroupMembers)
-      .where(eq(aiRelayRoutingGroupMembers.groupId, id))
-      .orderBy(asc(aiRelayRoutingGroupMembers.priority), asc(aiRelayRoutingGroupMembers.createdAt))
+    members = currentMembers
   }
   invalidateRoutingGroupCache(group.slug)
   return { ...group, members }

@@ -123,6 +123,23 @@ function replyRoutingGroupServiceError(
     reply.status(400).send(error(400, '路由组嵌套最多 8 层'))
     return true
   }
+  if (e.message === 'ROUTING_GROUP_MIXED_MODELS') {
+    reply.status(400).send(error(400, '决策模型与对话模型不能混在同一路由组'))
+    return true
+  }
+  if (e.message.startsWith('ROUTING_GROUP_DECISION_RESTRICTED:')) {
+    const feature = e.message.slice('ROUTING_GROUP_DECISION_RESTRICTED:'.length)
+    const detail =
+      feature === 'rules'
+        ? '不能配置规则（patterns/rules/effort）'
+        : feature === 'classifier'
+          ? '不能配置意图判断模型'
+          : feature === 'strategy'
+            ? '只能按顺序（order）尝试成员'
+            : '不支持该配置'
+    reply.status(400).send(error(400, `只含决策模型的路由组${detail}`))
+    return true
+  }
   if (e.message.startsWith('ROUTING_GROUP_IN_USE:')) {
     const slugs = e.message.slice('ROUTING_GROUP_IN_USE:'.length)
     reply

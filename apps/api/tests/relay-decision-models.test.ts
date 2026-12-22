@@ -35,6 +35,10 @@ describe('System One 决策模型分类（对标 Magpie 目录 decision 标记�
       'gemini-decision-12',
       'doubao-seed-2-1-lite-260915',
       'office/doubao-seed-2-1-lite-260915',
+      'typesafe/jev-latest',
+      'openrouter/~typesafe/jev-latest',
+      'clef-latest',
+      'provider/clef-2',
     ]) {
       expect(detectDecisionModel(id), id).toBe(true)
     }
