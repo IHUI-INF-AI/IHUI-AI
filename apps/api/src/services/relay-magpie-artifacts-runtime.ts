@@ -1,0 +1,468 @@
+/**
+ * Magpie Artifacts 页面运行时、页面令牌与资产（2026-12-23 第 302 批）。
+ *
+ * 对标上游 internal/artifact/runtime.js 的公开契约但为本仓独立实现：
+ * - 页面令牌 = HMAC-SHA256(<artifacts>/.secret, artifact id)，只注入导航打开的页面；
+ * - window.claude.use(name) 提供 db / user / permissions / artifact(alias self) / assets；
+ * - 资产落 <artifacts>/<id>/assets/ 与 assets.json，公开只读 /_blob/<id> 回放；
+ * - 未声明的能力返回 null，不冒充可用。
+ */
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { existsSync, promises as fs } from 'node:fs'
+import { join } from 'node:path'
+import { artifactsDir } from './relay-magpie-artifacts.js'
+
+export const ARTIFACT_MAX_API_BODY = 1 << 20
+export const ARTIFACT_MAX_ASSET = 20 << 20
+export const ARTIFACT_MAX_SCRIPT_ASSET = 16 << 20
+export const ARTIFACT_MAX_SVG_ASSET = 2 << 20
+export const ARTIFACT_MAX_ASSETS = 1000
+export const ARTIFACT_MAX_ASSETS_BYTES = 1 << 30
+
+const ASSET_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+  'image/svg+xml',
+  'image/avif',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/ogg',
+  'audio/mp4',
+  'video/mp4',
+  'video/webm',
+  'text/plain',
+  'text/css',
+  'text/javascript',
+  'application/javascript',
+  'application/json',
+  'application/pdf',
+])
+
+export interface ArtifactAsset {
+  id: string
+  size: number
+  contentType: string
+  created: string
+}
+
+export interface ArtifactRuntimeConfig {
+  api: string
+  token: string
+  caps: Record<string, unknown>
+  version: number
+  pinned: boolean
+  home: string
+  viewer: { id: string; name: string; owner: boolean; guest: boolean }
+}
+
+export class ArtifactRuntimeError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status = 400,
+    public readonly extra: Record<string, unknown> = {},
+  ) {
+    super(message)
+    this.name = 'ArtifactRuntimeError'
+  }
+}
+
+async function pageSecret(env: NodeJS.ProcessEnv): Promise<string> {
+  const root = artifactsDir(env)
+  await fs.mkdir(root, { recursive: true, mode: 0o700 })
+  const file = join(root, '.secret')
+  try {
+    const existing = (await fs.readFile(file, 'utf8')).trim()
+    if (existing) return existing
+  } catch {
+    // 首次使用创建
+  }
+  const hex = randomBytes(32).toString('hex')
+  try {
+    await fs.writeFile(file, hex, { mode: 0o600, flag: 'wx' })
+    return hex
+  } catch {
+    const existing = (await fs.readFile(file, 'utf8')).trim()
+    if (!existing) throw new Error('artifact secret is empty')
+    return existing
+  }
+}
+
+export async function artifactPageToken(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<string> {
+  const secret = await pageSecret(env)
+  return createHmac('sha256', secret).update(id).digest('hex')
+}
+
+export async function verifyArtifactPageToken(
+  id: string,
+  token: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<boolean> {
+  if (!token) return false
+  const expect = await artifactPageToken(id, env)
+  const a = Buffer.from(expect, 'utf8')
+  const b = Buffer.from(token, 'utf8')
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+export function normalizeAssetType(raw: string): string {
+  const t = String(raw).split(';')[0]!.trim().toLowerCase()
+  if (!ASSET_TYPES.has(t)) {
+    throw new ArtifactRuntimeError(
+      'unsupported_type',
+      `content type ${JSON.stringify(raw)} is not supported`,
+      415,
+    )
+  }
+  return t
+}
+
+export function sanitizeSvg(input: Buffer): Buffer {
+  let svg = input.toString('utf8')
+  svg = svg
+    .replace(/<script\b[\s\S]*?<\/script\s*>/gi, '')
+    .replace(/<foreignObject\b[\s\S]*?<\/foreignObject\s*>/gi, '')
+    .replace(/<style\b[\s\S]*?<\/style\s*>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/\s(href|xlink:href|src)\s*=\s*("|')\s*(?:javascript:|data:)[\s\S]*?\2/gi, '')
+  if (!/<svg[\s>]/i.test(svg)) {
+    throw new ArtifactRuntimeError(
+      'invalid_request',
+      'an SVG asset must contain an <svg> root',
+      400,
+    )
+  }
+  return Buffer.from(svg, 'utf8')
+}
+
+function looksLikeMarkup(buf: Buffer): boolean {
+  const head = buf
+    .subarray(0, 512)
+    .toString('utf8')
+    .replace(/^\uFEFF/, '')
+    .trimStart()
+    .toLowerCase()
+  return head.startsWith('<') || head.startsWith('<!doctype') || head.startsWith('<?xml')
+}
+
+const assetLocks = new Map<string, Promise<unknown>>()
+
+async function withAssetLock<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  const prev = assetLocks.get(id) ?? Promise.resolve()
+  const run = prev.catch(() => {}).then(fn)
+  assetLocks.set(
+    id,
+    run.catch(() => {}),
+  )
+  try {
+    return await run
+  } finally {
+    if (assetLocks.get(id) === run) assetLocks.delete(id)
+  }
+}
+
+interface AssetManifest {
+  assets: ArtifactAsset[]
+}
+
+async function readAssetManifest(folder: string): Promise<AssetManifest> {
+  try {
+    const raw = JSON.parse(await fs.readFile(join(folder, 'assets.json'), 'utf8')) as AssetManifest
+    if (!raw || !Array.isArray(raw.assets)) return { assets: [] }
+    return { assets: raw.assets }
+  } catch {
+    return { assets: [] }
+  }
+}
+
+async function writeAssetManifest(folder: string, manifest: AssetManifest): Promise<void> {
+  const target = join(folder, 'assets.json')
+  const tmp = `${target}.${process.pid}.${randomBytes(4).toString('hex')}.tmp`
+  await fs.writeFile(tmp, JSON.stringify(manifest), { mode: 0o600 })
+  await fs.rename(tmp, target)
+}
+
+export async function listArtifactAssets(
+  id: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{
+  assets: ArtifactAsset[]
+  usage: { count: number; bytes: number; limit: number; bytesLimit: number }
+}> {
+  const folder = join(artifactsDir(env), id)
+  const manifest = await readAssetManifest(folder)
+  const bytes = manifest.assets.reduce((sum, a) => sum + a.size, 0)
+  return {
+    assets: manifest.assets,
+    usage: {
+      count: manifest.assets.length,
+      bytes,
+      limit: ARTIFACT_MAX_ASSETS,
+      bytesLimit: ARTIFACT_MAX_ASSETS_BYTES,
+    },
+  }
+}
+
+export async function uploadArtifactAsset(
+  id: string,
+  bytes: Buffer,
+  rawType: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ asset: ArtifactAsset; usage: { count: number; bytes: number } }> {
+  const contentType = normalizeAssetType(rawType)
+  if (!bytes.length) throw new ArtifactRuntimeError('invalid_request', 'the file is empty')
+  const limit =
+    contentType === 'image/svg+xml'
+      ? ARTIFACT_MAX_SVG_ASSET
+      : contentType === 'text/css' ||
+          contentType === 'text/javascript' ||
+          contentType === 'application/javascript'
+        ? ARTIFACT_MAX_SCRIPT_ASSET
+        : ARTIFACT_MAX_ASSET
+  if (bytes.length > limit) {
+    throw new ArtifactRuntimeError(
+      'too_large',
+      `asset is ${bytes.length} bytes, over the ${limit} byte limit`,
+      413,
+    )
+  }
+  const textual = contentType.startsWith('text/') || contentType === 'application/javascript'
+  if (!textual && contentType !== 'image/svg+xml' && looksLikeMarkup(bytes)) {
+    throw new ArtifactRuntimeError(
+      'unsupported_type',
+      'a binary asset must not start with markup',
+      415,
+    )
+  }
+  const payload = contentType === 'image/svg+xml' ? sanitizeSvg(bytes) : bytes
+  const folder = join(artifactsDir(env), id)
+  if (!existsSync(join(folder, 'meta.json'))) {
+    throw new ArtifactRuntimeError('quota_or_state', 'the artifact is gone', 409)
+  }
+  return withAssetLock(id, async () => {
+    const manifest = await readAssetManifest(folder)
+    const usedBytes = manifest.assets.reduce((sum, a) => sum + a.size, 0)
+    if (
+      manifest.assets.length >= ARTIFACT_MAX_ASSETS ||
+      usedBytes + payload.length > ARTIFACT_MAX_ASSETS_BYTES
+    ) {
+      throw new ArtifactRuntimeError('quota_or_state', 'the artifact asset quota is exceeded', 409)
+    }
+    const assetId = randomBytes(20).toString('hex')
+    const assetDir = join(folder, 'assets')
+    await fs.mkdir(assetDir, { recursive: true, mode: 0o700 })
+    await fs.writeFile(join(assetDir, assetId), payload, { mode: 0o600 })
+    const asset: ArtifactAsset = {
+      id: assetId,
+      size: payload.length,
+      contentType,
+      created: new Date().toISOString(),
+    }
+    manifest.assets.push(asset)
+    await writeAssetManifest(folder, manifest)
+    return { asset, usage: { count: manifest.assets.length, bytes: usedBytes + payload.length } }
+  })
+}
+
+export async function deleteArtifactAsset(
+  id: string,
+  ref: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ deleted: boolean }> {
+  const wanted = ref.startsWith('/_blob/') ? ref.slice('/_blob/'.length).split(/[/?#]/)[0]! : ref
+  const folder = join(artifactsDir(env), id)
+  return withAssetLock(id, async () => {
+    const manifest = await readAssetManifest(folder)
+    const idx = manifest.assets.findIndex((a) => a.id === wanted)
+    if (idx < 0) return { deleted: false }
+    const [removed] = manifest.assets.splice(idx, 1)
+    await fs.unlink(join(folder, 'assets', removed!.id)).catch(() => {})
+    await writeAssetManifest(folder, manifest)
+    return { deleted: true }
+  })
+}
+
+export async function openArtifactAsset(
+  assetId: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<{ asset: ArtifactAsset; absolutePath: string; artifactId: string } | null> {
+  if (!/^[a-f0-9]{40}$/.test(assetId)) return null
+  const root = artifactsDir(env)
+  let entries: string[] = []
+  try {
+    entries = await fs.readdir(root)
+  } catch {
+    return null
+  }
+  for (const id of entries) {
+    if (!/^[a-z2-7]{26}$/.test(id)) continue
+    const folder = join(root, id)
+    const manifest = await readAssetManifest(folder)
+    const asset = manifest.assets.find((a) => a.id === assetId)
+    if (!asset) continue
+    const absolutePath = join(folder, 'assets', assetId)
+    if (!existsSync(absolutePath)) return null
+    return { asset, absolutePath, artifactId: id }
+  }
+  return null
+}
+
+export function injectArtifactRuntime(html: string, config: ArtifactRuntimeConfig): string {
+  const json = JSON.stringify(config)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+  const tags = `<script>window.__MAGPIE_ARTIFACT__=${json};</script><script>${ARTIFACT_RUNTIME_JS}</script>`
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, (m) => `${m}${tags}`)
+  if (/<html\b[^>]*>/i.test(html))
+    return html.replace(/<html\b[^>]*>/i, (m) => `${m}<head>${tags}</head>`)
+  const dt = /<!doctype[^>]*>/i.exec(html)
+  if (dt)
+    return `${html.slice(0, dt.index + dt[0].length)}<head>${tags}</head>${html.slice(dt.index + dt[0].length)}`
+  return `<head>${tags}</head>${html}`
+}
+
+export const ARTIFACT_RUNTIME_JS = String.raw`(function(){
+"use strict";
+if(window.claude&&window.claude.use)return;
+var C=window.__MAGPIE_ARTIFACT__||{};
+function freeze(o){return Object.freeze(o)}
+function mkErr(name,code,msg,more){var e=new Error(msg||code);e.name=name;e.code=code;if(more)for(var k in more)if(Object.prototype.hasOwnProperty.call(more,k))e[k]=more[k];return e}
+function post(what,body){
+  var text;
+  try{text=JSON.stringify(body)}catch(e){return Promise.reject(mkErr("DbError","transform_error","the arguments aren't JSON: "+e.message))}
+  return fetch(C.api+"/_api/"+what,{method:"POST",body:text,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){
+    return r.text().then(function(t){try{return JSON.parse(t)}catch(e){return {error:{code:"unavailable",message:"magpie answered "+r.status}}}});
+  },function(e){throw mkErr("DbError","unavailable","magpie can't be reached: "+e.message)}).then(function(j){
+    if(j&&j.error)throw mkErr("DbError",j.error.code||"unavailable",j.error.message,j.error);
+    return j;
+  });
+}
+function callDb(op,body){var p={t:C.token,op:op};for(var k in body)if(Object.prototype.hasOwnProperty.call(body,k))p[k]=body[k];return post("db",p)}
+function checkPath(p,doc){
+  if(typeof p!=="string"||!p||p.length>1000)throw new TypeError("a path is a non-empty string up to 1000 bytes");
+  var segs=p.split("/");
+  if(segs.length>16)throw new TypeError("a path has at most 16 segments");
+  for(var i=0;i<segs.length;i++)if(!segs[i]||segs[i]==="."||segs[i]==="..")throw new TypeError("bad path segment");
+  if(doc&&segs.length%2)throw new TypeError("a document path has an even number of segments");
+  if(!doc&&segs.length%2===0)throw new TypeError("a collection path has an odd number of segments");
+  return p;
+}
+function newId(){var a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",b=new Uint8Array(20),s="";if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);for(var i=0;i<b.length;i++)s+=a[b[i]%62];return s}
+function meta(pending){return freeze({fromCache:false,hasPendingWrites:!!pending})}
+function snap(id,d,pending){return freeze({id:id,exists:!!d,data:function(){return d?freeze(d.data):undefined},metadata:meta(pending)})}
+var listeners=new Set();
+function notify(path){listeners.forEach(function(f){try{f(path)}catch(e){}})}
+function docRef(path){
+  checkPath(path,true);var id=path.slice(path.lastIndexOf("/")+1);var polls=[];
+  function write(op,data){
+    var body={path:path};if(op!=="delete")body.data=data;
+    return callDb(op,body).then(function(){notify(path)},function(e){throw e});
+  }
+  return freeze({
+    id:id,path:path,
+    get:function(){return callDb("get",{path:path}).then(function(j){return snap(id,j.doc||null,false)})},
+    set:function(data){if(!data||typeof data!=="object"||Array.isArray(data))return Promise.reject(mkErr("DbError","invalid_argument","a document's body is a JSON object"));return write("set",data)},
+    update:function(data){if(!data||typeof data!=="object"||Array.isArray(data))return Promise.reject(mkErr("DbError","invalid_argument","a document's body is a JSON object"));return write("update",data)},
+    delete:function(){return write("delete")},
+    acquire:function(){return Promise.reject(mkErr("DbError","capability_removed","leases are not implemented in this runtime"))},
+    onSnapshot:function(next,error){
+      var last=null,dead=false;
+      function read(){if(dead)return;callDb("get",{path:path}).then(function(j){if(dead)return;var s=snap(id,j.doc||null,false);var k=JSON.stringify(s.data());if(k===last)return;last=k;next(s)},function(e){if(!dead&&error)error(e)})}
+      var off=this.touch;listeners.add(refresh);function refresh(p){if(!p||p===path)read()}read();
+      return function(){dead=true;listeners.delete(refresh)}
+    },
+    collection:function(sub){return collRef(path+"/"+checkPath(sub,false))}
+  });
+}
+function queryRef(coll,q){
+  function run(){return callDb("query",{collection:coll,where:q.where,orderBy:(q.orderBy[0]||{}).field||"",desc:!!(q.orderBy[0]||{}).desc,limit:q.limit||0}).then(function(j){return j.docs||[]})}
+  function make(docs){
+    var snaps=docs.map(function(d){return snap(d.id,d,false)});
+    return freeze({docs:freeze(snaps),size:snaps.length,empty:!snaps.length,docChanges:function(){return freeze(snaps.map(function(s,i){return freeze({type:"added",doc:s,oldIndex:-1,newIndex:i})}))},metadata:meta(false)});
+  }
+  return {
+    where:function(field,op,value){return queryRef(coll,{where:q.where.concat([{field:String(field),op:String(op),value:value}]),orderBy:q.orderBy,limit:q.limit})},
+    orderBy:function(field,dir){if(q.orderBy.length)throw mkErr("DbError","invalid_argument","a query has at most one orderBy");return queryRef(coll,{where:q.where,orderBy:[{field:String(field),desc:dir==="desc"}],limit:q.limit})},
+    limit:function(n){return queryRef(coll,{where:q.where,orderBy:q.orderBy,limit:n})},
+    get:function(){return run().then(make)},
+    onSnapshot:function(next,error){
+      var dead=false,last="";
+      function read(){if(dead)return;run().then(function(docs){if(dead)return;var s=make(docs);var k=s.docs.map(function(d){return d.id+":"+JSON.stringify(d.data())}).join("|");if(k===last)return;last=k;next(s)},function(e){if(!dead&&error)error(e)})}
+      function refresh(p){if(!p)read()}
+      listeners.add(refresh);read();var timer=setInterval(read,5000);
+      return function(){dead=true;clearInterval(timer);listeners.delete(refresh)}
+    }
+  };
+}
+function collRef(path){
+  checkPath(path,false);var q=queryRef(path,{where:[],orderBy:[]});
+  return freeze(Object.assign({path:path,doc:function(id){return docRef(path+"/"+(id===undefined?newId():id))},add:function(data){var r=docRef(path+"/"+newId());return r.set(data).then(function(){return r})}},q));
+}
+var db=freeze({doc:function(p){return docRef(checkPath(p,true))},collection:function(p){return collRef(checkPath(p,false))}});
+var uid=C.viewer&&C.viewer.id?C.viewer.id:"owner";
+var me=freeze({id:uid,name:"",avatarUrl:"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="16" fill="#5E81AC"/><circle cx="16" cy="12.5" r="5.5" fill="#fff"/><path d="M6.5 27a9.5 9.5 0 0 1 19 0" fill="#fff"/></svg>'),color:"#5E81AC",email:null,isOwner:true,canEdit:true});
+var user=freeze({
+  isOwner:function(){return Promise.resolve(true)},canEdit:function(){return Promise.resolve(true)},
+  can:function(){return Promise.resolve(true)},me:function(){return Promise.resolve(me)},id:function(){return Promise.resolve(uid)},
+  name:function(){return Promise.resolve("")},avatarUrl:function(){return Promise.resolve(me.avatarUrl)},email:function(){return Promise.resolve(null)},
+  profiles:function(ids){var out={};[].concat(ids==null?[]:ids).forEach(function(x){out[String(x)]=freeze({id:String(x),name:"",avatarUrl:"",color:"#5E81AC",email:null,isMe:String(x)===uid,guest:false,roles:null})});return Promise.resolve(freeze(out))},
+  search:function(){return Promise.resolve(freeze([]))}
+});
+var permissions=freeze({state:function(){return Promise.resolve(freeze({}))},request:function(){return Promise.resolve(freeze({}))},manage:function(){return Promise.reject(mkErr("PermissionError","unavailable","nothing to manage on this page"))}});
+function declared(name){var c=C.caps&&C.caps[name];return c&&typeof c==="object"?c:null}
+var mayPublish=[declared("artifact"),declared("self")].every(function(c){return !c||c.publish!==false});
+var version=C.version||0;
+function blob64(blob){return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){var s=String(r.result||"");res(s.slice(s.indexOf(",")+1))};r.onerror=function(){rej(r.error||new Error("read failed"))};r.readAsDataURL(blob)})}
+function fileEntry(v){
+  if(v===null)return Promise.resolve(null);
+  if(typeof v==="string")return Promise.resolve({text:v});
+  if(typeof Blob!=="undefined"&&v instanceof Blob)return blob64(v).then(function(b){var e={base64:b};if(v.type)e.contentType=v.type;return e});
+  if(v&&typeof v==="object"){var e={};if(v.delete===true){e.delete=true;return Promise.resolve(e)}if(v.contentType!==undefined)e.contentType=String(v.contentType);if(typeof v.content==="string"){e.text=v.content;return Promise.resolve(e)}if(typeof Blob!=="undefined"&&v.content instanceof Blob)return blob64(v.content).then(function(b){e.base64=b;if(e.contentType===undefined&&v.content.type)e.contentType=v.content.type;return e});}
+  return Promise.reject(mkErr("ArtifactError","invalid_content","a file is a string, a Blob, {content}, {delete:true} or null"));
+}
+function publish(what){
+  if(!mayPublish)return Promise.reject(mkErr("ArtifactError","not_granted","the artifact declares publish: false"));
+  if(typeof what==="string"){
+    return post("publish",{t:C.token,base:version,html:what}).then(function(j){version=Math.max(version,+j.version||version);setTimeout(function(){location.reload()},30);return freeze({version:j.version})});
+  }
+  if(!what||typeof what!=="object"||Array.isArray(what))return Promise.reject(mkErr("ArtifactError","invalid_content","publish takes html or files by path"));
+  var names=Object.keys(what);if(!names.length)return Promise.reject(mkErr("ArtifactError","invalid_content","name the files that changed"));
+  return Promise.all(names.map(function(n){return fileEntry(what[n])})).then(function(entries){
+    var files={};names.forEach(function(n,i){files[n]=entries[i]});
+    return post("publish",{t:C.token,base:version,files:files});
+  }).then(function(j){version=Math.max(version,+j.version||version);var out={version:j.version};if(j.changed)out.changed=j.changed;if(j.shas)out.shas=j.shas;return freeze(out)});
+}
+var artifact=freeze({
+  publish:publish,
+  edit:function(){return Promise.reject(mkErr("ArtifactError","not_granted","a page here changes itself with publish"))},
+  sync:function(fn){if(!mayPublish)return Promise.reject(mkErr("ArtifactError","not_granted","the artifact declares publish: false"));return Promise.resolve().then(function(){return typeof fn==="function"?fn():undefined}).then(function(){if(document.querySelector("artifact-sync,[artifact-sync]"))throw mkErr("ArtifactError","invalid_content","artifact-sync saves nothing; publish the page instead")})},
+  metadata:function(refs){
+    var list=[].concat(refs==null?[]:refs).map(String);
+    if(!list.length)return Promise.resolve(freeze({}));
+    return post("meta",{t:C.token,refs:list}).then(function(j){var out={},got=(j&&j.artifacts)||{};list.forEach(function(r){var e=got[r]||{};out[r]=freeze({id:String(e.id||""),title:String(e.title||""),type:typeof e.type==="string"?e.type:null})});return freeze(out)});
+  }
+});
+var assets=freeze({
+  upload:function(blob,opts){
+    if(typeof Blob==="undefined"||!(blob instanceof Blob))return Promise.reject(mkErr("AssetsError","invalid_request","upload takes a Blob or File"));
+    if(!blob.size)return Promise.reject(mkErr("AssetsError","invalid_request","the file is empty"));
+    var t=opts&&opts.type!==undefined?opts.type:blob.type;
+    if(!t)return Promise.reject(mkErr("AssetsError","invalid_request","the file has no type"));
+    var url=C.api+"/_api/upload?t="+encodeURIComponent(C.token)+"&type="+encodeURIComponent(t);
+    return fetch(url,{method:"POST",body:blob,headers:{"Content-Type":"text/plain"},cache:"no-store"}).then(function(r){return r.json()},function(e){throw mkErr("AssetsError","upstream_error","magpie can't be reached: "+e.message)}).then(function(j){if(j&&j.error)throw mkErr("AssetsError",j.error.code||"upstream_error",j.error.message);return freeze({id:j.id,url:j.url,sizeBytes:j.sizeBytes,contentType:j.contentType})});
+  },
+  list:function(){return post("assets",{t:C.token,op:"list"}).then(function(j){return freeze({assets:j.assets||[],usage:j.usage})})},
+  delete:function(ref){if(typeof ref!=="string"||!ref)return Promise.reject(mkErr("AssetsError","invalid_request","delete takes an asset id or url"));return post("assets",{t:C.token,op:"delete",ref:ref}).then(function(j){return freeze({deleted:!!j.deleted})})}
+});
+var served={permissions:true,user:true,db:!!(C.caps&&C.caps.db),artifact:!!(C.caps&&(C.caps.artifact||C.caps.self)),self:!!(C.caps&&(C.caps.artifact||C.caps.self)),assets:!!(C.caps&&C.caps.assets)};
+var impls={db:db,user:user,permissions:permissions,artifact:artifact,self:artifact,assets:assets};
+var memo={};
+function use(name){name=String(name);if(!Object.prototype.hasOwnProperty.call(impls,name))return Promise.resolve(null);if(memo[name])return memo[name];return (memo[name]=Promise.resolve().then(function(){return served[name]?impls[name]:null}))}
+try{Object.defineProperty(window,"claude",{value:freeze({use:use}),writable:false,configurable:false,enumerable:true})}catch(e){window.claude=freeze({use:use})}
+})();`

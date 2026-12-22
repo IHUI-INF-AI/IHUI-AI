@@ -12,7 +12,6 @@ import {
   existsSync,
   promises as fs,
   readFileSync,
-  statSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
