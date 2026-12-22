@@ -119,8 +119,6 @@ export interface MasterComposerSlotState {
   sendLabel: string
   canSend: boolean
   sending: boolean
-  inputFocused: boolean
-  setInputFocused: (focused: boolean) => void
   onSubmit: (text?: string) => void
   /** 流式态停止当前回复（宿主注入；不注入则显示加载中） */
   onStop?: () => void

@@ -52,8 +52,6 @@ export function useMasterAgentCreateForm({
   const [localError, setLocalError] = useState('')
   const [oneLiner, setOneLiner] = useState('')
   const [draftNote, setDraftNote] = useState('')
-  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
-  const [focusedField, setFocusedField] = useState<string | null>(null)
 
   const patch = <K extends keyof CreateForm>(key: K, value: CreateForm[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -64,7 +62,6 @@ export function useMasterAgentCreateForm({
     setLocalError('')
     setOneLiner('')
     setDraftNote('')
-    setFocusedField(null)
   }, [])
 
   /** 把「一句话起草」结果落到表单：不碰用户已填的工具/模型，描述与技能跟随草案。 */
@@ -101,7 +98,6 @@ export function useMasterAgentCreateForm({
 
   return {
     applySeed,
-    focusedField,
     form,
     localError,
     oneLiner,
@@ -109,7 +105,6 @@ export function useMasterAgentCreateForm({
     draftNote,
     patch,
     reset,
-    setFocusedField,
     submit,
   }
 }

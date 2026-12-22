@@ -123,15 +123,15 @@ export function MasterTaskCard({
       {active && onTalk && talking ? (
         <View style={styles.talkRow}>
           <Input
-            plain
-            style={styles.talkInput}
+           
             value={talkText}
             onChangeText={setTalkText}
             placeholder={t('masterTasks.talkPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
+           
             editable={talkBusy === ''}
             accessibilityLabel={t('masterTasks.talkPlaceholder')}
-          />
+        style={styles.talkInput}
+      />
           <Tappable
             onPress={() => {
               const message = talkText.trim()

@@ -53,8 +53,6 @@ export function MasterAgentInputField({
   label,
   value,
   onChangeText,
-  focusedField,
-  setFocusedField,
   styles,
   tk,
   placeholder,
@@ -68,8 +66,6 @@ export function MasterAgentInputField({
   label: string
   value: string
   onChangeText: (text: string) => void
-  focusedField: string | null
-  setFocusedField: (value: string | null) => void
   styles: MasterStyles
   tk: MasterTokens
   placeholder: string
@@ -89,23 +85,19 @@ export function MasterAgentInputField({
     <>
       <Text style={styles.editorLabel}>{label}</Text>
       <Input
-        plain
-        style={[
-          styles.editorInput,
-          extraStyle,
-          focusedField === field ? styles.inputFocused : null,
-        ]}
+       
         value={value}
         onChangeText={onChangeText}
-        onFocus={() => setFocusedField(field)}
-        onBlur={() => setFocusedField(null)}
+       
+       
         placeholder={placeholder}
-        placeholderTextColor={tk.text.secondary}
+       
         multiline={multiline}
         textAlignVertical={multiline ? 'top' : undefined}
         autoCapitalize={autoCapitalize}
         keyboardType={keyboardType}
         accessibilityLabel={accessibilityLabel}
+        style={extraStyle ?? undefined}
       />
     </>
   )

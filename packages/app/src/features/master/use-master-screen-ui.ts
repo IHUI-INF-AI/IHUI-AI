@@ -15,8 +15,6 @@ import type { MasterAgentSummary, SharedMasterScreenProps } from './master-scree
 export interface MasterScreenUi {
   draft: string
   setDraft: (text: string) => void
-  inputFocused: boolean
-  setInputFocused: (value: boolean) => void
   moreOpen: boolean
   setMoreOpen: (open: boolean) => void
   historyOpen: boolean
@@ -80,7 +78,6 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
     if (!text || !prefillToken) return
     setDraft(text)
   }, [prefillDraft, prefillToken])
-  const [inputFocused, setInputFocused] = useState(false)
   const [moreOpen, setMoreOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
@@ -210,8 +207,6 @@ export function useMasterScreenUi(props: SharedMasterScreenProps): MasterScreenU
   return {
     draft,
     setDraft,
-    inputFocused,
-    setInputFocused,
     moreOpen,
     setMoreOpen,
     historyOpen,

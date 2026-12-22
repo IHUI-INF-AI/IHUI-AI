@@ -64,8 +64,6 @@ export function MasterApprovalsScreen({
   const [typedName, setTypedName] = useState('')
   const [busy, setBusy] = useState('')
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null)
-  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):聚焦时换品牌色描边。
-  const [nameFocused, setNameFocused] = useState(false)
 
   const pending = useMemo(() => items.filter((item) => item.status === 'pending'), [items])
 
@@ -158,8 +156,6 @@ export function MasterApprovalsScreen({
               setTypedName={setTypedName}
               busy={busy}
               failure={failure}
-              nameFocused={nameFocused}
-              setNameFocused={setNameFocused}
               setOpenId={setOpenId}
               setFailure={setFailure}
               submit={submit}

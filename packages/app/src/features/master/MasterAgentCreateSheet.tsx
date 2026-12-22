@@ -67,13 +67,11 @@ export function MasterAgentCreateSheet({
   const {
     applySeed,
     draftNote,
-    focusedField,
     form,
     localError,
     oneLiner,
     patch,
     reset,
-    setFocusedField,
     setOneLiner,
     submit,
   } = useMasterAgentCreateForm({
@@ -97,8 +95,6 @@ export function MasterAgentCreateSheet({
         <MasterAgentCreateFields
           form={form}
           patch={patch}
-          focusedField={focusedField}
-          setFocusedField={setFocusedField}
           oneLiner={oneLiner}
           setOneLiner={setOneLiner}
           applySeed={applySeed}

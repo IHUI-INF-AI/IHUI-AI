@@ -220,8 +220,6 @@ export function MasterScreen(props: SharedMasterScreenProps) {
               sendLabel,
               canSend: ui.canSend,
               sending,
-              inputFocused: ui.inputFocused,
-              setInputFocused: ui.setInputFocused,
               onSubmit: ui.submit,
               onStop,
               interruptAndSend: onInterruptAndSend ? ui.interruptAndSend : undefined,
@@ -248,8 +246,6 @@ export function MasterScreen(props: SharedMasterScreenProps) {
             sendLabel={sendLabel}
             canSend={ui.canSend}
             sending={sending}
-            inputFocused={ui.inputFocused}
-            setInputFocused={ui.setInputFocused}
             onSubmit={ui.submit}
             onVoiceToggle={onVoiceToggle}
             voiceBusy={voiceBusy}

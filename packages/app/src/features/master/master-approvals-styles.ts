@@ -5,16 +5,15 @@
 /**
  * 「待你确认」共享屏的样式表（2026-12-10 O76 第二十六刀），从屏内原样抽出。
  */
-import { StyleSheet } from 'react-native'
+import {
+  StyleSheet } from 'react-native'
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
   TYPE_TRACKING,
-  rnControlHeight,
   rnSpacing,
   rnSpacingFor,
   rnType,
-  rnRadiusFor,
 } from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import { cardSurface, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
@@ -84,18 +83,7 @@ export function createApprovalStyles(tk: AppThemeTokens) {
       lineHeight: rnType.caption.lineHeight,
       color: tk.text.secondary,
     },
-    input: {
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.control,
-      paddingHorizontal: rnSpacing.sm,
-      height: rnControlHeight.mini,
-      fontSize: rnType.caption.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
-    inputFocused: { borderColor: tk.line.selected },
-    mismatch: {
+mismatch: {
       fontSize: rnType.badge.size,
       lineHeight: rnType.badge.lineHeight,
       color: tk.warning.amberText,

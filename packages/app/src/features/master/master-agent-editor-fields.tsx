@@ -34,15 +34,11 @@ const PERMISSION_MODES: Array<{ value: string; labelKey: string }> = [
 export function MasterAgentEditorFields({
   form,
   patch,
-  focusedField,
-  setFocusedField,
   styles,
   tk,
 }: {
   form: MasterAgentDraft
   patch: <K extends keyof MasterAgentDraft>(key: K, value: MasterAgentDraft[K]) => void
-  focusedField: string | null
-  setFocusedField: (value: string | null) => void
   styles: MasterStyles
   tk: MasterTokens
 }) {
@@ -55,8 +51,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.displayName')}
         value={form.displayName}
         onChangeText={(text) => patch('displayName', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.displayNamePlaceholder')}
@@ -68,8 +62,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.descLabel')}
         value={form.description}
         onChangeText={(text) => patch('description', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.descPlaceholderEditor')}
@@ -89,8 +81,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.concurrencyLabel')}
         value={form.concurrency}
         onChangeText={(text) => patch('concurrency', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.concurrencyPlaceholder')}
@@ -103,8 +93,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.maxTurnsLabel')}
         value={form.maxTurns}
         onChangeText={(text) => patch('maxTurns', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.maxTurnsPlaceholder')}
@@ -117,8 +105,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.toolsLabelEditor')}
         value={form.tools}
         onChangeText={(text) => patch('tools', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.toolsPlaceholderEditor')}
@@ -133,8 +119,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.skillsLabelEditor')}
         value={form.skills}
         onChangeText={(text) => patch('skills', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.skillsPlaceholderEditor')}
@@ -149,8 +133,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.systemPromptLabel')}
         value={form.systemPrompt}
         onChangeText={(text) => patch('systemPrompt', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.systemPromptPlaceholderEditor')}
@@ -164,8 +146,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.modelLabel')}
         value={form.model}
         onChangeText={(text) => patch('model', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.modelPlaceholder')}
@@ -178,8 +158,6 @@ export function MasterAgentEditorFields({
         label={t('master.agentForm.temperatureLabel')}
         value={form.temperature}
         onChangeText={(text) => patch('temperature', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.temperaturePlaceholder')}

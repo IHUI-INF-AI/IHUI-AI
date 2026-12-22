@@ -172,6 +172,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
         marginHorizontal: -rnSpacingFor.pagePadX,
         paddingTop: rnSpacing.md,
       },
+      composerInput: {
+        flex: 1,
+        maxHeight: 120,
+        minHeight: 44,
+      },
       input: {
         flex: 1,
         maxHeight: 120,
@@ -185,11 +190,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
         fontSize: rnType.body.size,
         lineHeight: rnType.body.lineHeight,
         color: tk.text.primary,
-      },
-      // 聚焦态:裸 RN TextInput 必须给出可见聚焦反馈(G-978007 普查锁),
-      // 与各端输入框统一的品牌色描边口径一致。
-      inputFocused: {
-        borderColor: tk.line.selected,
       },
       sendButton: { width: rnControlHeight.medium },
       sendButtonText: {

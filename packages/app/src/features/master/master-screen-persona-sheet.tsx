@@ -12,10 +12,19 @@
  * 边界写在文案里：不碰固定人格、工具面与审批纪律；与固定规则冲突时以固定规则为准。
  * 保存失败不弹原生提示，错误留在表单上。
  */
-import { useEffect, useState } from 'react'
-import { Platform, ScrollView, Text, View } from 'react-native'
+import {
+  useEffect,
+  useState } from 'react'
+import { Platform,
+  ScrollView,
+  Text,
+  View } from 'react-native'
 import { Check } from 'lucide-react-native'
-import { STROKE_WIDTH, ICON_SIZES, rnSpacing, rnType, rnRadiusFor } from '@ihui/design-tokens'
+import { STROKE_WIDTH,
+  ICON_SIZES,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
 import type { createMasterStyles } from './master-styles'
 import type { MasterPersonaValue } from './master-screen-types'
@@ -87,7 +96,6 @@ export function MasterPersonaSheet({
   const t = useMasterT()
   const resolvedTitleLabel = titleLabel ?? t('master.persona.title')
   const [draft, setDraft] = useState<MasterPersonaValue>(value)
-  const [focused, setFocused] = useState(false)
 
   // 每次打开都以宿主当前值为底稿：可能刚在 Web 端改过。
   useEffect(() => {
@@ -186,29 +194,16 @@ export function MasterPersonaSheet({
             {t('master.persona.nameLabel')}
           </Text>
           <Input
-            plain
             value={draft.preferredName ?? ''}
             onChangeText={(text) =>
               setDraft((current) => ({ ...current, preferredName: text || null }))
             }
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
+           
+           
             maxLength={12}
             placeholder={t('master.persona.namePlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            style={{
-              height: 36,
-              marginTop: rnSpacing['xs-loose'],
-              paddingHorizontal: rnSpacing['sm-loose'],
-              borderRadius: rnRadiusFor.control,
-              borderWidth: STROKE_WIDTH.base,
-              borderColor: focused ? tk.line.focus : tk.line.container,
-              backgroundColor: tk.surface.inputBg,
-              color: tk.text.primary,
-              fontSize: rnType.bodySm.size,
-              lineHeight: rnType.bodySm.lineHeight,
-            }}
-          />
+        style={{ marginTop: rnSpacing['xs-loose'] }}
+      />
 
           <Text style={[styles.sheetHint, { marginTop: rnSpacing.md }]}>
             {t('master.persona.footnote')}

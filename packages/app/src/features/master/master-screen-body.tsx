@@ -367,8 +367,6 @@ export function MasterComposer({
   sendLabel,
   canSend,
   sending,
-  inputFocused,
-  setInputFocused,
   onSubmit,
   onVoiceToggle,
   voiceBusy,
@@ -386,8 +384,6 @@ export function MasterComposer({
   sendLabel: string
   canSend: boolean
   sending: boolean
-  inputFocused: boolean
-  setInputFocused: (value: boolean) => void
   onSubmit: () => void
   onStop?: () => void
   interruptAndSend?: () => void
@@ -448,17 +444,17 @@ export function MasterComposer({
         </Button>
       ) : null}
       <Input
-        plain
-        style={[styles.input, inputFocused ? styles.inputFocused : null]}
+       
         value={draft}
         onChangeText={setDraft}
-        onFocus={() => setInputFocused(true)}
-        onBlur={() => setInputFocused(false)}
+       
+       
         placeholder={placeholder}
-        placeholderTextColor={tk.text.secondary}
+       
         multiline
         editable={!sending}
         accessibilityLabel={placeholder}
+        style={styles.composerInput}
       />
       <Button
         variant="default"

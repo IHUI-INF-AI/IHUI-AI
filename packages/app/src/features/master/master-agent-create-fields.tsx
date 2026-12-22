@@ -29,8 +29,6 @@ type MasterTokens = ReturnType<typeof getTokens>
 export function MasterAgentCreateFields({
   form,
   patch,
-  focusedField,
-  setFocusedField,
   oneLiner,
   setOneLiner,
   applySeed,
@@ -41,8 +39,6 @@ export function MasterAgentCreateFields({
 }: {
   form: CreateForm
   patch: <K extends keyof CreateForm>(key: K, value: CreateForm[K]) => void
-  focusedField: string | null
-  setFocusedField: (value: string | null) => void
   oneLiner: string
   setOneLiner: (value: string) => void
   applySeed: (seed: AgentDraftSeed) => void
@@ -60,15 +56,15 @@ export function MasterAgentCreateFields({
         <Text style={styles.editorLabel}>{t('master.agentForm.oneLinerLabel')}</Text>
         <View style={styles.seedRow}>
           <Input
-            plain
-            style={[styles.editorInput, styles.seedInput]}
+           
             value={oneLiner}
             onChangeText={setOneLiner}
             placeholder={t('master.agentForm.oneLinerPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
+           
             maxLength={120}
             accessibilityLabel={t('master.agentForm.oneLinerLabel')}
-          />
+        style={styles.seedInput}
+      />
           <Button
             variant="default"
             size="mini"
@@ -104,8 +100,6 @@ export function MasterAgentCreateFields({
         label={t('master.agentForm.displayName')}
         value={form.displayName}
         onChangeText={(text) => patch('displayName', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.displayNamePlaceholderCreate')}
@@ -125,8 +119,6 @@ export function MasterAgentCreateFields({
         label={t('master.agentForm.descLabel')}
         value={form.description}
         onChangeText={(text) => patch('description', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.descPlaceholderCreate')}
@@ -138,8 +130,6 @@ export function MasterAgentCreateFields({
         label={t('master.agentForm.systemPromptLabel')}
         value={form.systemPrompt}
         onChangeText={(text) => patch('systemPrompt', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.systemPromptPlaceholderCreate')}
@@ -153,8 +143,6 @@ export function MasterAgentCreateFields({
         label={t('master.agentForm.modelLabel')}
         value={form.model}
         onChangeText={(text) => patch('model', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.modelPlaceholder')}
@@ -167,8 +155,6 @@ export function MasterAgentCreateFields({
         label={t('master.agentForm.toolsLabelCreate')}
         value={form.tools}
         onChangeText={(text) => patch('tools', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.toolsPlaceholderCreate')}
@@ -181,8 +167,6 @@ export function MasterAgentCreateFields({
         label={t('master.agentForm.skillsLabelCreate')}
         value={form.skills}
         onChangeText={(text) => patch('skills', text)}
-        focusedField={focusedField}
-        setFocusedField={setFocusedField}
         styles={styles}
         tk={tk}
         placeholder={t('master.agentForm.skillsPlaceholderCreate')}

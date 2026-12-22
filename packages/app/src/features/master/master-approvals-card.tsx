@@ -26,8 +26,6 @@ export function MasterApprovalItemCard({
   setTypedName,
   busy,
   failure,
-  nameFocused,
-  setNameFocused,
   setOpenId,
   setFailure,
   submit,
@@ -42,8 +40,6 @@ export function MasterApprovalItemCard({
   setTypedName: (value: string) => void
   busy: string
   failure: { id: string; message: string } | null
-  nameFocused: boolean
-  setNameFocused: (value: boolean) => void
   setOpenId: (value: string) => void
   setFailure: (value: { id: string; message: string } | null) => void
   submit: (kind: 'approve' | 'reject', item: MasterApprovalSummary) => Promise<void>
@@ -79,16 +75,15 @@ export function MasterApprovalItemCard({
             {t('masterApprovals.confirmHint', { name: item.definitionName })}
           </Text>
           <Input
-            plain
             value={typedName}
             onChangeText={setTypedName}
             placeholder={item.definitionName}
-            placeholderTextColor={tk.text.secondary}
+           
             autoCapitalize="none"
             autoCorrect={false}
-            style={[styles.input, nameFocused ? styles.inputFocused : null] as never}
-            onFocus={() => setNameFocused(true)}
-            onBlur={() => setNameFocused(false)}
+           
+           
+           
             accessibilityLabel={t('masterApprovals.confirmHint', {
               name: item.definitionName,
             })}

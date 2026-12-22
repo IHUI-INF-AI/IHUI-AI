@@ -8,7 +8,6 @@
 import {
   STROKE_WIDTH,
   FONT_WEIGHTS,
-  rnControlHeight,
   rnSpacing,
   rnSpacingFor,
   rnType,
@@ -239,19 +238,7 @@ export const createTaskStyles = (tk: AppThemeTokens) =>
       gap: rnSpacing.xs,
       marginTop: rnSpacing.xs,
     },
-    talkInput: {
-      flex: 1,
-      minHeight: rnControlHeight.mini,
-      borderWidth: STROKE_WIDTH.base,
-      borderColor: tk.line.container,
-      borderRadius: rnRadiusFor.control,
-      backgroundColor: tk.surface.inputBg,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing['2xs'],
-      fontSize: rnType.caption.size,
-      lineHeight: rnType.caption.lineHeight,
-      color: tk.text.primary,
-    },
+    talkInput: { flex: 1 },
     cardFoot: {
       flexDirection: 'row',
       alignItems: 'center',

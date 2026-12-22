@@ -114,8 +114,6 @@ export function MasterAgentEditorSheet({
   const [versionsLoading, setVersionsLoading] = useState(false)
   const [rollbackTarget, setRollbackTarget] = useState<MasterAgentVersionView | null>(null)
   const [rollingBack, setRollingBack] = useState(false)
-  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
-  const [focusedField, setFocusedField] = useState<string | null>(null)
 
   /**
    * 每次打开都重新取一次：定义可能刚在对话里被总管改过，
@@ -229,8 +227,6 @@ export function MasterAgentEditorSheet({
           <MasterAgentEditorFields
             form={form}
             patch={patch}
-            focusedField={focusedField}
-            setFocusedField={setFocusedField}
             styles={styles}
             tk={tk}
           />
