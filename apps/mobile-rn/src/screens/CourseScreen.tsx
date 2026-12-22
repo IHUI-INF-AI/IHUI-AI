@@ -27,7 +27,7 @@ import {
 import { apiFailureToText } from '@ihui/shared/utils'
 import { CourseTabScreen, PageShell, type CourseTabScreenProps } from '@ihui/rn-app'
 import type { ProgressOverview } from '@ihui/types'
-import TabBar from '../components/TabBar'
+import TabBar, { type TabBarKey } from '../components/TabBar'
 import { navigateTabBar } from '../navigation/tab-utils'
 import { tabBarScrollReserve } from '../components/TabBar.styles'
 import { useI18n } from '../i18n'
@@ -89,14 +89,14 @@ function toCourseListItems(items: Course[]): CourseTabScreenProps['courses'] {
   }))
 }
 
-interface CourseScreenViewProps {
+export interface CourseScreenViewProps {
   /** RN tab 页常驻底部导航;小程序作为普通页承载时传 false,避免与端内原生 tabBar 重影 */
   showTabBar?: boolean
   /** 端内 `?keyword=` 深链的初始搜索词(教师主页/Banner 用);RN 导航不传,默认空 */
   initialKeyword?: string
 }
 
-function CourseScreenView({
+export function CourseScreenView({
   showTabBar = true,
   initialKeyword = '',
 }: CourseScreenViewProps) {
@@ -178,6 +178,9 @@ function CourseScreenView({
     })
 
   /** 底部 Tab 切换(课程为 RootStack 内容屏,TabBar 常驻供切换;对齐原内容页底部导航) */
+  const handleTabChange = (key: TabBarKey): void => {
+    navigateTabBar(navigation, key)
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -195,38 +198,33 @@ function CourseScreenView({
           onContentBlurReady={onBlurReady}
         >
           <CourseTabScreen
-          t={t}
-          progress={progress}
-          paths={toCarouselItems(paths)}
-          popularItems={toPopularCourses(initialCourses)}
-          courses={toCourseListItems(courses)}
-          loading={loading}
-          error={error}
-          keyword={keyword}
-          page={page}
-          totalPages={totalPages}
-          onKeywordChange={(v) => {
-            setKeyword(v)
-            setPage(1)
-          }}
-          onPageChange={setPage}
-          onPressCourse={openCourse}
-          onPressCategory={openCategory}
-          onPressPath={openCourse}
-          onPressMoreCourses={openBrowse}
-          contentBottomPadding={tabBarScrollReserve(insets.bottom)}
-          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        />
+            t={t}
+            progress={progress}
+            paths={toCarouselItems(paths)}
+            popularItems={toPopularCourses(initialCourses)}
+            courses={toCourseListItems(courses)}
+            loading={loading}
+            error={error}
+            keyword={keyword}
+            page={page}
+            totalPages={totalPages}
+            onKeywordChange={(v) => {
+              setKeyword(v)
+              setPage(1)
+            }}
+            onPageChange={setPage}
+            onPressCourse={openCourse}
+            onPressCategory={openCategory}
+            onPressPath={openCourse}
+            onPressMoreCourses={openBrowse}
+            contentBottomPadding={tabBarScrollReserve(insets.bottom)}
+            colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          />
         </PageShell>
       </View>
       {/* 底部导航(课程非原项目 5 主 Tab,TabBar 常驻无高亮,可切换主 Tab;对齐原内容页导航) */}
       {showTabBar ? (
-        <TabBar
-          onChange={(key) => navigateTabBar(navigation, key)}
-          docked
-          blurTarget={blurRef}
-          blurVersion={blurVersion}
-        />
+        <TabBar onChange={handleTabChange} docked blurTarget={blurRef} blurVersion={blurVersion} />
       ) : null}
     </View>
   )

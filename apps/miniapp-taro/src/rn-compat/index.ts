@@ -17,7 +17,9 @@
  */
 import { getThemePreference, resolveTheme } from '@/lib/theme'
 // React 19 起全局 JSX 命名空间不再存在,`JSX.Element` 必须从 react 显式取类型位
-import type { JSX } from 'react'
+import type { ComponentType, JSX, ReactNode } from 'react'
+import { View } from './primitives'
+import type { StyleProp, TextStyle } from './style'
 
 export * from './primitives'
 export * from './apis'
@@ -44,8 +46,32 @@ export function findNodeHandle(_componentOrRef?: unknown): number | null {
   return null
 }
 
+/**
+ * RN 的 requireNativeComponent 在小程序里没有原生自定义视图宿主。
+ * 消费面(如远控原生预览)不会在小程序端走到这一支;这里点名降级为普通 View,
+ * 避免兼容层缺口让整包类型/构建拿不到该出口。
+ */
+export function requireNativeComponent<P = Record<string, unknown>>(
+  _name: string,
+): ComponentType<P> {
+  return View as unknown as ComponentType<P>
+}
+
 export { StyleSheet } from './style'
 export type { ViewStyle, TextStyle, ImageStyle, StyleProp } from './style'
+
+/** RN 文本组件的 props 类型位(小程序端 Text 不是 RN 原生组件,类型取用面需要本别名闭合) */
+export type TextProps = {
+  children?: ReactNode
+  style?: StyleProp<TextStyle>
+  numberOfLines?: number
+  onPress?: () => void
+  onLongPress?: () => void
+  allowFontScaling?: boolean
+  ellipsizeMode?: 'head' | 'middle' | 'tail' | 'clip'
+  selectable?: boolean
+  testID?: string
+}
 
 /** RN 侧的类型别名(共享层签名里会出现,缺了会让 miniapp 侧 typecheck 报错) */
 export type ColorValue = string
@@ -61,7 +87,7 @@ export type LayoutChangeEvent = {
   nativeEvent: { layout: { x: number; y: number; width: number; height: number } }
 }
 export type NativeSyntheticEvent<T> = { nativeEvent: T }
-
+export type StatusBarStyle = 'default' | 'light-content' | 'dark-content'
 export type AccessibilityRole = string
 /** RN 无障碍状态与命中扩张类型(共享层 HeaderIconButton 等签名使用) */
 export type AccessibilityState = {
@@ -71,9 +97,11 @@ export type AccessibilityState = {
   busy?: boolean
   expanded?: boolean
 }
-
+export type Insets = { top: number; right: number; bottom: number; left: number }
 /** Pressable 按下态回调参数(ui-native/button.tsx 跨端类型位) */
 export type PressableStateCallbackType = { pressed: boolean }
+export type Transitions = Record<string, unknown>
+export type StyleAttrs = Record<string, unknown>
 
 /**
  * 共享层与 RN 壳实际 import 的其余 RN 类型名(现读口径:node .ihui-agent/tmp 那把尺量出的差集)。
@@ -106,7 +134,7 @@ export type NativeScrollEvent = {
   velocityX?: number
   velocityY?: number
 }
-
+export type NativeScrollEventLike = NativeScrollEvent
 /**
  * RN 的 onLoad 事件把原图信息放在 `nativeEvent.source` 里(宽/高/uri)。
  * 漏这一支的现场:共享屏按 `e.nativeEvent.source.width` 算宽高比,BusinessLicenseScreen
