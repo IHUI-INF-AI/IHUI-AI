@@ -290,10 +290,22 @@ async function restartEdgeService(serviceName) {
 // 自动部署循环正在收尾时会主动重启 IHUI-LOCAL-EDGE 等入口服务；此期间任何“服务暂未 Running”都属预期，
 // 守望绝不介入重启，避免与部署互相抢服务控制权造成长时间中断。
 const DEPLOY_LOCK_FILE = join(REPO_ROOT, 'deploy', 'run', 'deploy-locks', '.deploy.lock')
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false
+  try { process.kill(pid, 0); return true } catch (err) { return !!(err && err.code === 'EPERM') }
+}
 function isDeployInProgress() {
   try {
     const st = statSync(DEPLOY_LOCK_FILE)
-    return Date.now() - st.mtimeMs < 10 * 60 * 1000
+    if (Date.now() - st.mtimeMs >= 10 * 60 * 1000) return false
+    // 失败部署也会留下刚更新过的锁文件；若只按 mtime 判断，部署循环连续失败时
+    // 边缘代码更新会被无限推迟。锁里带部署进程 pid：进程已退出即视为锁失效。
+    try {
+      const info = JSON.parse(readFileSync(DEPLOY_LOCK_FILE, 'utf8'))
+      const pid = Number(info && info.pid)
+      if (Number.isInteger(pid) && pid > 0 && !isProcessAlive(pid)) return false
+    } catch {}
+    return true
   } catch { return false }
 }
 
