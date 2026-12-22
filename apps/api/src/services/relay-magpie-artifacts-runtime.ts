@@ -356,8 +356,28 @@ function checkPath(p,doc){
 function newId(){var a="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",b=new Uint8Array(20),s="";if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(b);for(var i=0;i<b.length;i++)s+=a[b[i]%62];return s}
 function meta(pending){return freeze({fromCache:false,hasPendingWrites:!!pending})}
 function snap(id,d,pending){return freeze({id:id,exists:!!d,data:function(){return d?freeze(d.data):undefined},metadata:meta(pending)})}
-var listeners=new Set();
+var listeners=new Set(),source=null,poll=null,reloading=false;
 function notify(path){listeners.forEach(function(f){try{f(path)}catch(e){}})}
+function connect(){
+  if(!listeners.size)return;
+  if(typeof EventSource!=="function"){if(!poll)poll=setInterval(function(){notify(null)},30000);return}
+  if(source)return;
+  var follow=declared("artifact")||declared("self");
+  var url=C.api+"/events?t="+encodeURIComponent(C.token)+(follow&&!C.pinned&&version>0?"&v="+version:"");
+  try{source=new EventSource(url)}catch(e){source=null;if(!poll)poll=setInterval(function(){notify(null)},30000);return}
+  source.onmessage=function(e){
+    var m;try{m=JSON.parse(e.data)}catch(_){return}
+    if(m.version){var n=+m.version;if(n>C.version&&!reloading){reloading=true;setTimeout(function(){if(C.pinned&&C.home)location.assign(C.home);else location.reload()},30)}return}
+    if(m.paths)notify(m.paths);else notify(null);
+  };
+  source.onopen=function(){if(poll){clearInterval(poll);poll=null}notify(null)};
+  source.onerror=function(){if(!poll)poll=setInterval(function(){notify(null)},30000)};
+}
+function disconnect(){
+  if(listeners.size)return;
+  if(source){source.close();source=null}
+  if(poll){clearInterval(poll);poll=null}
+}
 function docRef(path){
   checkPath(path,true);var id=path.slice(path.lastIndexOf("/")+1);var polls=[];
   function write(op,data){
@@ -370,12 +390,12 @@ function docRef(path){
     set:function(data){if(!data||typeof data!=="object"||Array.isArray(data))return Promise.reject(mkErr("DbError","invalid_argument","a document's body is a JSON object"));return write("set",data)},
     update:function(data){if(!data||typeof data!=="object"||Array.isArray(data))return Promise.reject(mkErr("DbError","invalid_argument","a document's body is a JSON object"));return write("update",data)},
     delete:function(){return write("delete")},
-    acquire:function(){return Promise.reject(mkErr("DbError","capability_removed","leases are not implemented in this runtime"))},
+    acquire:function(o){o=o||{};return callDb("acquire",{path:path,holder:String(o.holder==null?"":o.holder),ttlMs:o.ttlMs|0,data:o.data||{}}).then(function(j){notify(path);return freeze(j.lease)})},
     onSnapshot:function(next,error){
       var last=null,dead=false;
       function read(){if(dead)return;callDb("get",{path:path}).then(function(j){if(dead)return;var s=snap(id,j.doc||null,false);var k=JSON.stringify(s.data());if(k===last)return;last=k;next(s)},function(e){if(!dead&&error)error(e)})}
-      var off=this.touch;listeners.add(refresh);function refresh(p){if(!p||p===path)read()}read();
-      return function(){dead=true;listeners.delete(refresh)}
+      var off=this.touch;listeners.add(refresh);function refresh(p){if(!p||p===path)read()}read();connect();
+      return function(){dead=true;listeners.delete(refresh);disconnect()}
     },
     collection:function(sub){return collRef(path+"/"+checkPath(sub,false))}
   });
@@ -394,9 +414,9 @@ function queryRef(coll,q){
     onSnapshot:function(next,error){
       var dead=false,last="";
       function read(){if(dead)return;run().then(function(docs){if(dead)return;var s=make(docs);var k=s.docs.map(function(d){return d.id+":"+JSON.stringify(d.data())}).join("|");if(k===last)return;last=k;next(s)},function(e){if(!dead&&error)error(e)})}
-      function refresh(p){if(!p)read()}
-      listeners.add(refresh);read();var timer=setInterval(read,5000);
-      return function(){dead=true;clearInterval(timer);listeners.delete(refresh)}
+      function refresh(p){read()}
+      listeners.add(refresh);read();connect();var timer=setInterval(read,5000);
+      return function(){dead=true;clearInterval(timer);listeners.delete(refresh);disconnect()}
     }
   };
 }

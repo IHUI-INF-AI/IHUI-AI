@@ -17,6 +17,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { libraryConfigPath } from './relay-library-paths.js'
+import { emitArtifactPaths, emitArtifactVersion } from './relay-magpie-artifacts-events.js'
 
 export const ARTIFACT_ID_BYTES = 16
 export const ARTIFACT_ID_LEN = 26
@@ -125,11 +126,19 @@ export interface ArtifactDataQuery {
   limit?: number
 }
 
+interface ArtifactDocMeta {
+  version: number
+  updated: number
+  leaseHolder?: string
+  leaseUntil?: number
+}
+
 interface ArtifactDataFile {
   version: number
   rev: number
   collections: string[]
   docs: Record<string, Record<string, unknown>>
+  docMeta?: Record<string, ArtifactDocMeta>
 }
 
 interface FileLockHandle {
@@ -790,6 +799,7 @@ export async function publishArtifact(
               versions: [version],
             }
         await atomicWrite(join(folder, 'meta.json'), JSON.stringify(meta))
+        emitArtifactVersion(id, version.n)
         return { meta, version, html }
       } catch (e) {
         await fs.rm(tmpDir, { recursive: true, force: true }).catch(() => {})
@@ -815,10 +825,14 @@ async function readDataFile(folder: string): Promise<ArtifactDataFile> {
       rev: typeof parsed.rev === 'number' ? parsed.rev : 0,
       collections: Array.isArray(parsed.collections) ? parsed.collections : [],
       docs: parsed.docs && typeof parsed.docs === 'object' ? parsed.docs : {},
+      docMeta:
+        parsed.docMeta && typeof parsed.docMeta === 'object'
+          ? (parsed.docMeta as Record<string, ArtifactDocMeta>)
+          : {},
     }
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
-      return { version: 1, rev: 0, collections: [], docs: {} }
+      return { version: 1, rev: 0, collections: [], docs: {}, docMeta: {} }
     }
     throw new ArtifactError(
       'corrupt',
@@ -853,6 +867,19 @@ async function readArtifactDataCount(id: string, env: NodeJS.ProcessEnv): Promis
   try {
     const d = await readDataFile(join(artifactsDir(env), id))
     return Object.keys(d.docs).length
+  } catch {
+    return 0
+  }
+}
+
+export async function readArtifactDataRev(
+  idInput: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<number> {
+  const ref = parseArtifactRef(idInput)
+  if (!ref) return 0
+  try {
+    return (await readDataFile(artifactFolder(ref.id, env))).rev
   } catch {
     return 0
   }
@@ -1027,7 +1054,18 @@ export async function artifactData(
   const ref = parseArtifactRef(idInput)
   if (!ref)
     throw new ArtifactError('bad_ref', `artifact ${JSON.stringify(idInput)} isn't an id or address`)
-  const supported = ['get', 'list', 'query', 'set', 'update', 'str_replace', 'delete', 'batch']
+  const supported = [
+    'get',
+    'list',
+    'query',
+    'set',
+    'update',
+    'str_replace',
+    'delete',
+    'batch',
+    'acquire',
+    'meta',
+  ]
   if (!supported.includes(action)) {
     throw new ArtifactError('bad_action', `action must be one of ${supported.join(', ')}`)
   }
@@ -1044,10 +1082,14 @@ export async function artifactData(
       }
       const folder = artifactFolder(ref.id, env)
       const data = await readDataFile(folder)
-      const readOnly = action === 'get' || action === 'list' || action === 'query'
+      if (!data.docMeta) data.docMeta = {}
+      const readOnly =
+        action === 'get' || action === 'list' || action === 'query' || action === 'meta'
       let result: unknown
       const p = cleanDataPath(String(args.path ?? ''))
-      if (action === 'get') {
+      if (action === 'meta') {
+        result = { docs: data.docMeta }
+      } else if (action === 'get') {
         if (!isDocPath(p))
           throw new ArtifactError(
             'bad_path',
@@ -1108,17 +1150,82 @@ export async function artifactData(
             rev: data.rev,
             collections: [...data.collections],
             docs: { ...data.docs },
+            docMeta: { ...(data.docMeta ?? {}) },
           }
+          const paths: string[] = []
           for (const one of ops) {
-            applyDataWrite(copy, one.op, cleanDataPath(String(one.path ?? '')), one.data)
+            const opPath = cleanDataPath(String(one.path ?? ''))
+            applyDataWrite(copy, one.op, opPath, one.data)
+            paths.push(opPath)
           }
           copy.rev = data.rev + 1
           await atomicWrite(join(folder, 'data.json'), JSON.stringify(copy))
+          emitArtifactPaths(ref.id, paths)
           result = { ok: true, rev: copy.rev, count: ops.length }
+        } else if (action === 'acquire') {
+          if (!isDocPath(p))
+            throw new ArtifactError(
+              'bad_path',
+              'acquire needs a document path (an even number of segments)',
+            )
+          const holder = typeof args.holder === 'string' ? args.holder.trim() : ''
+          if (!holder || Buffer.byteLength(holder, 'utf8') > 200) {
+            throw new ArtifactError('bad_data', 'acquire names its holder, at most 200 bytes')
+          }
+          const rawTtl = Number(args.ttlMs)
+          const ttlMs =
+            Number.isFinite(rawTtl) && rawTtl > 0
+              ? Math.min(Math.max(Math.trunc(rawTtl), 1000), 10 * 60 * 1000)
+              : 30_000
+          const patch =
+            args.data && typeof args.data === 'object' && !Array.isArray(args.data)
+              ? (args.data as Record<string, unknown>)
+              : {}
+          const prevDoc = data.docs[p]
+          const prevMeta = data.docMeta[p] ?? { version: 0, updated: 0 }
+          const now = Date.now()
+          if (
+            prevDoc &&
+            prevMeta.leaseHolder &&
+            prevMeta.leaseHolder !== holder &&
+            (prevMeta.leaseUntil ?? 0) > now
+          ) {
+            result = {
+              lease: {
+                acquired: false,
+                expiresAt: new Date(prevMeta.leaseUntil!).toISOString(),
+              },
+            }
+          } else {
+            const merged = deepMerge(prevDoc ?? {}, patch)
+            const collection = collectionOf(p)
+            if (!data.collections.includes(collection)) data.collections.push(collection)
+            data.docs[p] = merged
+            const version = (prevMeta.version || 0) + 1
+            const expires = now + ttlMs
+            data.docMeta[p] = {
+              version,
+              updated: now,
+              leaseHolder: holder,
+              leaseUntil: expires,
+            }
+            data.rev += 1
+            await atomicWrite(join(folder, 'data.json'), JSON.stringify(data))
+            emitArtifactPaths(ref.id, [p])
+            result = {
+              lease: {
+                acquired: true,
+                version,
+                expiresAt: new Date(expires).toISOString(),
+                holder,
+              },
+            }
+          }
         } else {
           applyDataWrite(data, action, p, args.data as Record<string, unknown> | undefined, args)
           data.rev += 1
           await atomicWrite(join(folder, 'data.json'), JSON.stringify(data))
+          emitArtifactPaths(ref.id, [p])
           result = { ok: true, rev: data.rev, path: p }
         }
       }
@@ -1141,6 +1248,16 @@ function applyDataWrite(
     throw new ArtifactError('bad_path', `${op} needs a document path (an even number of segments)`)
   const collection = collectionOf(p)
   if (!data.collections.includes(collection)) data.collections.push(collection)
+  if (!data.docMeta) data.docMeta = {}
+  const bumpMeta = () => {
+    const prev = data.docMeta![p]
+    data.docMeta![p] = {
+      version: (prev?.version ?? 0) + 1,
+      updated: Date.now(),
+      ...(prev?.leaseHolder ? { leaseHolder: prev.leaseHolder } : {}),
+      ...(prev?.leaseUntil ? { leaseUntil: prev.leaseUntil } : {}),
+    }
+  }
   if (op === 'set' || op === 'update') {
     if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
       throw new ArtifactError('bad_data', `${op} needs data: a JSON object`)
@@ -1152,11 +1269,13 @@ function applyDataWrite(
       if (!prev) throw new ArtifactError('not_found', `no document at ${p}`)
       data.docs[p] = deepMerge(prev, doc)
     }
+    bumpMeta()
     return
   }
   if (op === 'delete') {
     if (!(p in data.docs)) throw new ArtifactError('not_found', `no document at ${p}`)
     delete data.docs[p]
+    delete data.docMeta[p]
     return
   }
   if (op === 'str_replace') {
@@ -1184,6 +1303,7 @@ function applyDataWrite(
       throw new ArtifactError('bad_data', 'document must stay a JSON object')
     }
     data.docs[p] = parsed as Record<string, unknown>
+    bumpMeta()
     return
   }
   throw new ArtifactError(

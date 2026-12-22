@@ -1483,7 +1483,6 @@
 - **验证读数**：隔离 Vitest 记忆 13 条 + 自有清单 5 条共 **18/18 通过**；隔离 TypeScript 记忆存储/MCP 服务/路由/自有清单/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端 MCP，无 Web/RN 页面改动、无页面截图；记忆不接向量语义模型（上游 Semantic 也是可选钩子，当前按词频与子串检索）；单进程内串行 + 原子 rename，未引入跨进程文件锁；`memory_context` 的调用方识别依赖请求头或 initialize 会话名，stdio 桥未在本批新增；数据只落本机磁盘，不写生产库、不外发网络。
 
-
 ### 第 301 批（2026-12-23）：Artifacts 核心存储、数据面、MCP 与沙箱页面
 
 - **缺口与目标**：上游 Magpie artifacts 由 Artifacts MCP（`/mcp/magpie/artifacts`，8 个工具）、版本化静态页面网关沙箱（`/a/<id>/` 与 `/a/<id>@<n>/`）与 Work›Artifacts 组成；本仓此前没有 HTML 制品的发布、版本、数据与只读托管能力。本批先补齐存储、版本、db 数据面、8 个 MCP 工具、公开只读沙箱页面路由与自有 MCP 清单接入。
@@ -1497,7 +1496,6 @@
 - **验证读数**：隔离 Vitest artifacts 8 条 + 自有清单 5 条共 **13/13 通过**；隔离 TypeScript artifacts 存储/MCP 服务/两个路由/自有清单/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端与公开只读页面路由，无 Web 管理台/RN 页面改动、无页面截图；本批未内置上游 artifacts 页面内 runtime（db/user/artifact/assets/sample/comments/downloads/tts/dictation/mcp/files/room/permissions 等页面端调用）、usemagpie.ai 实时分享、`open_artifact` 自动拉起浏览器、PWA/Service Worker；未实现的能力已在 `artifact_guide` 与 `share_artifact` 返回中如实说明，不冒充可用；制品与数据只落本机磁盘，不写生产库、不外发网络。
 
-
 ### 第 302 批（2026-12-23）：Artifacts 页面运行时、_api 与资产回放
 
 - **缺口与目标**：第 301 批只提供只读静态页与 MCP 侧数据操作，页面内无法调用 `window.claude.use`，也没有页面自发布、元数据查询、资产上传与 `/_blob/<id>` 回放。本批补齐独立实现的页面运行时与 `_api`，打通 db / user / permissions / artifact(self) / assets 五项能力，并继续复用 301 的存储、发布与数据面。
@@ -1509,7 +1507,6 @@
   - 新增 `apps/api/tests/relay-magpie-artifacts-runtime.test.ts` 4 条（含多断言）：HMAC 令牌与 SVG 清洗；VM 中执行独立运行时校验 claude.use/db 调用/能力门禁/publish:false；导航注入与 _api/db 全链路（令牌、非回环、无 db 能力、get/set/update/delete/query、doc:null、acquire 拒绝）；页面自发布 html 与 files、冲突 live、index 删除拒绝、meta、资产上传/清单/删除/回放、SVG 清洗、错误类型与标记二进制拒绝、无 assets 能力与 publish:false 拒绝。
 - **验证读数**：隔离 Vitest 运行时 4 条 + Artifacts 8 条 + 自有清单 5 条共 **17/17 通过**；隔离 TypeScript 运行时/API/存储/MCP/路由/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端与公开页面路由，无 Web/RN 管理页改动、无页面截图；页面运行时是本仓独立实现，覆盖 db/user/permissions/artifact(self)/assets，sample/comments/downloads/tts/dictation/mcp/files/room 仍只记录声明并返回 null；事件同步用页面内通知 + 5 秒轮询，未实现上游 SSE `_api/events` 与跨进程推送；db 租约 acquire 未实现；未实现上架 PWA/Service Worker、安装清单与 usemagpie.ai 分享；_api 仅回环 Host 可访问，跨机浏览器只在纯静态页可用；运行时与资产只落本机磁盘，不写生产库、不外发网络。
-
 
 ### 第 303 批（2026-12-23）：网关 Key 粒度 MCP 服务/工具白名单与实际执行
 
@@ -1525,3 +1522,16 @@
   - 新增 `apps/api/tests/relay-magpie-key-mcp.test.ts` 8 条：清洗/去重/整服务折叠/`-` 规则/非法格式与 500 条上限；存储权限读取（缺失、空数组、合法数组、`-`、损坏 fail-closed）；服务与工具授权；403 门禁码与未受限 Key 放行；自有 MCP 清单裁剪；Hub 工具按背后服务/工具裁剪；`tools/list` 过滤与 `tools/call` 被拒 -32602 且不触发真实执行；未受限配置原样返回与受限 Key 直接调用执行器被拒。
 - **验证读数**：隔离 Vitest 本批 8 条 + 第 302 批运行时 4 条 + 第 301 批 Artifacts 8 条 + 自有清单 5 条共 **25/25 通过**；隔离 TypeScript 新服务/网关 Key 服务/远程服务/8 个路由/测试 **0 新增诊断**；Prettier 通过。
 - **边界说明**：纯后端鉴权与路由收口，无 Web/RN 页面改动、无页面截图；Web 管理台未新增独立的 MCP 白名单表单控件，仍通过既有 `/v1/magpie/admin/gateway-keys/mcp` 管理 API 配置；白名单只约束携带网关 API Key 的调用，本机无凭据回环访问（如本机 Agent 直接连 Library Hub）仍不受限；未实现上游 `keyMCPRoutes` 全量路由表的「仅 MCP Key 访问模型路由统一拦成 gateway_key_mcp_only」新错误码与 `/mcp/<name>` 远程代理过滤（本仓无远程代理路由），模型侧仍由既有 `allowedModels` 哨兵拦截；不写生产库、不外发网络。
+
+### 第 304 批（2026-12-23）：Artifacts SSE 事件流、跨进程数据变更与 db 租约 acquire
+
+- **缺口与目标**：第 302 批运行时只用页面内通知 + 5 秒轮询，db 租约 `acquire` 直接拒绝 `capability_removed`。本批对标上游 `GET /a/<ref>/_api/events`（SSE、`t` 令牌、`&v=` 版本跟随）与 `db.go` 的 `Acquire` 契约，补齐实时事件流、跨进程数据变更发现与 1 秒到 10 分钟租约。
+- **实现**：
+  - 新增 `apps/api/src/services/relay-magpie-artifacts-events.ts`：按制品 ID 维护进程内事件订阅，`emitArtifactPaths` / `emitArtifactVersion` 广播文档路径变化与新版本；订阅者异常隔离，不建第二套消息队列。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts.ts`：`data.json` 新增向后兼容 `docMeta`（每文档 `version` / `updated` / 租约持有者与到期时间），`set/update/str_replace` 自增版本，`delete` 清除元数据与租约；`artifactData` 新增 `acquire` 与只读 `meta` 动作，租约要求非空 holder（≤200 字节）、`ttlMs` 缺省 30 秒并夹在 1 秒到 10 分钟，他人未过期租约返回 `{acquired:false, expiresAt}`，同持有人可续租并合并 data，返回 `{lease:{acquired,version,expiresAt,holder}}`；写入与发布分别广播路径与版本事件；导出 `readArtifactDataRev` 供跨进程轮询。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime-api.ts`：`_api/db` 支持 `acquire`，`get/query` 返回真实文档版本与更新时间；新增 `serveArtifactEvents` 处理 `GET /a/:ref/_api/events`，校验回环 Host、页面令牌、版本存在与 `db` 或 `artifact/self` 能力，按 SSE 输出 `: connected`、路径事件 `{"paths":[...]}`、版本事件 `{"version":n}` 与其他进程 rev 变化时的 `{}`，每 2 秒读 `data.json` rev、每 15 秒心跳，断开即清理订阅与定时器；`&v=` 仅对未固定且声明 `artifact/self` 的页面生效，连接时若线上版本已领先立即补发版本事件。
+  - 修改 `apps/api/src/routes/magpie-artifacts-page.ts`：在 `/a/*` 页面路由前注册 `GET /a/:ref/_api/events`，沿用既有 301 页面路由与 `_api` 前缀，不新增第二套鉴权。
+  - 修改 `apps/api/src/services/relay-magpie-artifacts-runtime.ts`：`window.claude` 的 doc ref 补齐 `acquire(o)`，调用 `_api/db` 的 `acquire` 并返回冻结的 `lease`；`onSnapshot` 接入 `EventSource`（有 `artifact/self` 且跟随最新版时携带 `&v=`），版本事件触发重载/固定版跳回主页，路径事件触发对应重读，连接打开后停用 30 秒兜底轮询，浏览器无 `EventSource` 或连接失败时自动回退 30 秒轮询。
+  - 修改 `apps/api/tests/relay-magpie-artifacts-runtime.test.ts`：原「acquire 被拒」断言改为完整租约测试（缺 holder 400、首次获得 `version:1`、他人被拒且不泄露 holder、同持有人续租合并 data 得 `version:2`、极短 TTL 夹到至少 1 秒）；新增 SSE 集成用例（错误令牌 403、未声明能力 403 `not_granted`、`text/event-stream`、`v=1` 时发布新版本收到 `{"version":2}`、页面写入收到 `"paths":["tasks/a"]`）；VM 运行时用例补 `acquire` 调用断言。
+- **验证读数**：隔离 Vitest 共 **26/26 通过**（本批运行 4 个测试文件：Artifacts MCP 8 条、运行时 5 条、自有清单 5 条、网关 Key MCP 8 条）；隔离 TypeScript 新服务/存储/运行时/路由/测试 **0 新增诊断**；Prettier 通过。
+- **边界说明**：纯后端与页面运行时契约，无 Web/RN 管理页改动、无页面截图；SSE 仅本机回环 Host 可连，不跨公网；`docMeta` 对旧 `data.json` 缺省兼容，不重建历史数据；`acquire` 仅回答下一次 acquire 与更新文档版本，不阻止有写权限的 `set/update/delete`（与上游一致）；其他进程的数据 rev 变化以空事件触发页面全量重读，尚未细化到路径；sample/comments/downloads/tts/dictation/mcp/files/room、PWA、usemagpie.ai 分享仍未实现，台账继续如实登记；不写生产库、不外发网络。

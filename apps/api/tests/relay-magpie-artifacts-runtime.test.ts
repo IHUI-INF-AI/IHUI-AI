@@ -96,6 +96,21 @@ describe('artifact runtime token, injection and shim', () => {
               }),
           }
         }
+        if (body.op === 'acquire') {
+          return {
+            ok: true,
+            status: 200,
+            text: async () =>
+              JSON.stringify({
+                lease: {
+                  acquired: true,
+                  version: 1,
+                  expiresAt: '2026-12-23T00:00:00.000Z',
+                  holder: 'a',
+                },
+              }),
+          }
+        }
         return { ok: true, status: 200, text: async () => '{}' }
       },
       setTimeout,
@@ -153,7 +168,11 @@ describe('artifact runtime token, injection and shim', () => {
         }
       }
     }
-    const ref = db.collection('tasks').doc('t1')
+    const ref = db.collection('tasks').doc('t1') as unknown as {
+      set: (d: Record<string, unknown>) => Promise<void>
+      get: () => Promise<{ exists: boolean; data: () => { n: number } | undefined }>
+      acquire: (o: Record<string, unknown>) => Promise<Record<string, unknown>>
+    }
     await ref.set({ n: 1 })
     expect(calls.at(-1)).toMatchObject({
       url: '/a/abc/_api/db',
@@ -162,6 +181,15 @@ describe('artifact runtime token, injection and shim', () => {
     const snap = await ref.get()
     expect(snap.exists).toBe(true)
     expect(snap.data()).toEqual({ n: 1 })
+    const lease = await ref.acquire({ holder: 'a', ttlMs: 2000, data: { lock: 1 } })
+    expect(lease).toMatchObject({ acquired: true, version: 1, holder: 'a' })
+    expect(calls.at(-1)!.body).toMatchObject({
+      op: 'acquire',
+      path: 'tasks/t1',
+      holder: 'a',
+      ttlMs: 2000,
+      data: { lock: 1 },
+    })
     const q = await db.collection('tasks').where('n', '==', 1).get()
     expect(q.size).toBe(1)
     expect(q.empty).toBe(false)
@@ -254,7 +282,9 @@ describe('artifact runtime HTTP api', () => {
     ).toEqual({})
     await postDb({ t: token, op: 'set', path: 'tasks/t2', data: { title: 'b', n: 1, done: true } })
     const got = json(await postDb({ t: token, op: 'get', path: 'tasks/t1' }))
-    expect(got).toMatchObject({ doc: { id: 't1', data: { title: 'a', n: 2, done: false } } })
+    expect(got).toMatchObject({
+      doc: { id: 't1', data: { title: 'a', n: 2, done: false }, version: 1 },
+    })
     const missing = json(await postDb({ t: token, op: 'get', path: 'tasks/none' }))
     expect(missing).toEqual({ doc: null })
     const query = json(
@@ -272,14 +302,62 @@ describe('artifact runtime HTTP api', () => {
     expect(query.docs[0]).toMatchObject({ id: 't1', data: { title: 'a' } })
     await postDb({ t: token, op: 'update', path: 'tasks/t1', data: { done: true } })
     expect(json(await postDb({ t: token, op: 'get', path: 'tasks/t1' }))).toMatchObject({
-      doc: { data: { done: true } },
+      doc: { data: { done: true }, version: 2 },
     })
     await postDb({ t: token, op: 'delete', path: 'tasks/t2' })
     const after = json(await postDb({ t: token, op: 'get', path: 'tasks/t2' }))
     expect(after).toEqual({ doc: null })
-    const acquire = await postDb({ t: token, op: 'acquire', path: 'tasks/lock' })
-    expect(acquire.statusCode).toBe(400)
-    expect(json(acquire)).toMatchObject({ error: { code: 'capability_removed' } })
+    const missingHolder = await postDb({ t: token, op: 'acquire', path: 'tasks/lock' })
+    expect(missingHolder.statusCode).toBe(400)
+    const acquired = json(
+      await postDb({
+        t: token,
+        op: 'acquire',
+        path: 'tasks/lock',
+        holder: 'page-a',
+        ttlMs: 2000,
+        data: { n: 1 },
+      }),
+    ) as { lease: Record<string, unknown> }
+    expect(acquired.lease).toMatchObject({ acquired: true, version: 1, holder: 'page-a' })
+    expect(Number.isFinite(Date.parse(String(acquired.lease.expiresAt)))).toBe(true)
+    const busy = json(
+      await postDb({
+        t: token,
+        op: 'acquire',
+        path: 'tasks/lock',
+        holder: 'page-b',
+        ttlMs: 2000,
+      }),
+    ) as { lease: Record<string, unknown> }
+    expect(busy.lease).toMatchObject({ acquired: false })
+    expect(busy.lease.holder).toBeUndefined()
+    const again = json(
+      await postDb({
+        t: token,
+        op: 'acquire',
+        path: 'tasks/lock',
+        holder: 'page-a',
+        ttlMs: 2000,
+        data: { m: 2 },
+      }),
+    ) as { lease: Record<string, unknown> }
+    expect(again.lease).toMatchObject({ acquired: true, version: 2, holder: 'page-a' })
+    expect(json(await postDb({ t: token, op: 'get', path: 'tasks/lock' }))).toMatchObject({
+      doc: { data: { n: 1, m: 2 }, version: 2 },
+    })
+    const shortTtl = json(
+      await postDb({
+        t: token,
+        op: 'acquire',
+        path: 'tasks/short',
+        holder: 'page-a',
+        ttlMs: 5,
+      }),
+    ) as { lease: Record<string, unknown> }
+    const expMs = Date.parse(String(shortTtl.lease.expiresAt))
+    expect(expMs - Date.now()).toBeGreaterThanOrEqual(800)
+    expect(expMs - Date.now()).toBeLessThanOrEqual(2500)
 
     const noDb = await publishArtifact({ html: '<!doctype html><p>plain</p>', capabilities: {} })
     const noToken = await artifactPageToken(noDb.meta.id)
@@ -454,6 +532,63 @@ describe('artifact runtime HTTP api', () => {
     })
     expect(deniedPub.statusCode).toBe(403)
     expect(json(deniedPub)).toMatchObject({ error: { code: 'not_granted' } })
+    await app.close()
+  })
+
+  it('streams data paths and version events over SSE with token checks', async () => {
+    const p = await publishArtifact({
+      html: '<!doctype html><title>Live</title><p>one</p>',
+      capabilities: { db: {}, artifact: {} },
+    })
+    const token = await artifactPageToken(p.meta.id)
+    const app = Fastify()
+    await app.register(magpieArtifactsPageRoutes)
+    const addr = await app.listen({ port: 0, host: '127.0.0.1' })
+
+    const bad = await fetch(`${addr}/a/${p.meta.id}/_api/events?t=wrong`)
+    expect(bad.status).toBe(403)
+    const plain = await publishArtifact({ html: '<!doctype html><p>plain</p>', capabilities: {} })
+    const plainToken = await artifactPageToken(plain.meta.id)
+    const denied = await fetch(`${addr}/a/${plain.meta.id}/_api/events?t=${plainToken}`)
+    expect(denied.status).toBe(403)
+    expect(((await denied.json()) as { error: { code: string } }).error.code).toBe('not_granted')
+
+    const ctrl = new AbortController()
+    const res = await fetch(`${addr}/a/${p.meta.id}/_api/events?t=${token}&v=1`, {
+      signal: ctrl.signal,
+    })
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('text/event-stream')
+    const reader = res.body!.getReader()
+    const dec = new TextDecoder()
+    let acc = ''
+    const waitFor = async (part: string) => {
+      const start = Date.now()
+      while (!acc.includes(part)) {
+        if (Date.now() - start > 3000) throw new Error(`SSE timeout waiting ${part}: ${acc}`)
+        const { value, done } = await reader.read()
+        if (done) break
+        acc += dec.decode(value, { stream: true })
+      }
+    }
+    await waitFor(': connected')
+    await publishArtifact({
+      id: p.meta.id,
+      html: '<!doctype html><title>Live</title><p>two</p>',
+    })
+    await waitFor('{"version":2}')
+
+    acc = ''
+    const write = await fetch(`${addr}/a/${p.meta.id}/_api/db`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ t: token, op: 'set', path: 'tasks/a', data: { n: 1 } }),
+    })
+    expect(write.status).toBe(200)
+    await waitFor('"paths":["tasks/a"]')
+
+    ctrl.abort()
+    await new Promise((resolve) => setTimeout(resolve, 50))
     await app.close()
   })
 })
