@@ -39,12 +39,12 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 export const ROOT = resolve(__dirname, '..')
 
 export const VERSION_CODE_CEILING = 2100000000
-const SHAPE = /^(\d{1,2})\.(\d{1,3})\.(\d)$/
+export const VERSION_SHAPE = /^(\d{1,2})\.(\d{1,3})\.(\d)$/
 
 /** 纯函数:版本号(两点三段、末位个位数)→ 内部安装序号。非法形态/超天花板一律抛错。 */
 export function versionToCode(version) {
   const v = String(version ?? '').trim().replace(/^v/, '')
-  const m = SHAPE.exec(v)
+  const m = VERSION_SHAPE.exec(v)
   if (!m) {
     throw new Error(
       `版本号 ${JSON.stringify(version)} 不是「两点三段、末位个位数」形态(如 1.33.4),无法换算内部安装序号`,

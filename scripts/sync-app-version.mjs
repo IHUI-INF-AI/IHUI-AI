@@ -19,9 +19,8 @@
  *   下个版本必然再漂 —— 所以真源只能有一个,其余全部是它的派生物。
  *
  * 口径:
- *   · 真源 = 仓库根 `app-version.json` 的 `version`(对外展示的版本号,形如 `1.28`);
- *   · 语义版本 = 真源只有两段时补 `.0`(npm / electron-builder / Chrome 都要三段),
- *     三段时原样使用;
+ *   · 真源 = 仓库根 `app-version.json` 的 `version`(对外展示的版本号,两点三段、末位个位数,形如 `1.35.0`);
+ *   · 语义版本与真源逐字一致;形态/天花板判据与 `scripts/app-version-code.mjs` 同源,非法即拒绝;
  *   · RN 的 `app.json` expo.version 仍由 `sync-mobile-app-json-version.mjs` 派生自
  *     package.json,本脚本先写 package.json、再调同一份纯函数写 app.json,两条派生链
  *     不会出现"两个号"。
@@ -45,13 +44,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { deriveAppJsonVersion } from './sync-mobile-app-json-version.mjs'
 import { readUtf8File as readText } from './lib/script-utils.mjs'
+import { VERSION_SHAPE, versionToCode } from './app-version-code.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const SOURCE_PATH = join(ROOT, 'app-version.json')
-
-/** 对外版本号口径:两段兼容,或三段且末位只允许 0-9 一位(9 之后进位到次版本)。 */
-const MARKETING = /^\d+\.\d+(?:\.\d)?$/
 
 /**
  * 需要跟随真源的 package.json 清单。
@@ -143,13 +140,19 @@ export function readSourceVersion(text) {
     return { ok: false, error: `app-version.json 不是合法 JSON: ${err && err.message}` }
   }
   const version = doc && typeof doc === 'object' ? doc.version : null
-  if (typeof version !== 'string' || !MARKETING.test(version.trim())) {
+  const trimmed = typeof version === 'string' ? version.trim() : ''
+  if (!VERSION_SHAPE.test(trimmed)) {
     return {
       ok: false,
-      error: `app-version.json 的 version 非法: ${JSON.stringify(version)}(须形如 1.28 或 1.28.0;三段式末位只允许 0-9 一位,9 之后进位到次版本)`,
+      error: `app-version.json 的 version 非法: ${JSON.stringify(version)}(须形如 1.35.0;两点三段、末位只允许 0-9 一位,9 之后进位到次版本)`,
     }
   }
-  return { ok: true, version: version.trim() }
+  try {
+    versionToCode(trimmed)
+  } catch (err) {
+    return { ok: false, error: `app-version.json 的 version 非法: ${JSON.stringify(version)}(${err && err.message})` }
+  }
+  return { ok: true, version: trimmed }
 }
 
 
