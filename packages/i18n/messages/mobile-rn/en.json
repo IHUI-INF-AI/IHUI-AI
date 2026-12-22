@@ -1386,7 +1386,8 @@
     "cannotOpenSettings": "Unable to open Settings. Please turn the permission on manually.",
     "mcp": {
       "title": "MCP Projects"
-    }
+    },
+    "viewDetail": "View Details"
   },
   "network": {
     "offline": "You're offline. Some features are unavailable.",
@@ -2062,7 +2063,11 @@
       "openVipTitle": "Open VIP membership",
       "openVipContent": "Go to open VIP membership and join the commission plan?",
       "confirm": "Confirm",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "rule1": "Join the commission plan after becoming a VIP member",
+      "rule2": "Invite friends to become members and you will earn 20% commission of their membership fee",
+      "rule3": "Commission is automatically settled to your account within 24 hours after your friend's payment succeeds",
+      "rule4": "Withdraw to WeChat or Alipay when balance reaches 100 CNY"
     },
     "title": "Distribution Center",
     "subtitle": "Promote products and earn commissions",
@@ -2120,7 +2125,9 @@
     "invitedCount": "Friends Invited",
     "rules": "Program Rules",
     "rateTitle": "Commission Rates",
-    "openVip": "Get VIP to Join the Program"
+    "openVip": "Get VIP to Join the Program",
+    "rateEmpty": "No commission rates yet",
+    "aiAskPrompt": "There is no commission rate data yet. Please explain how commissions are generated and how rates are calculated."
   },
   "exam": {
     "detail": {
@@ -9855,5 +9862,46 @@
     "agentPlaceholder": "Search agents",
     "remarkLabel": "Pinned comment",
     "remarkPlaceholder": "Enter pinned comment"
+  },
+  "distributionOrders": {
+    "title": "Distribution orders",
+    "searchPlaceholder": "Search order ID or buyer",
+    "tabAll": "All",
+    "tabPending": "Pending settlement",
+    "tabRefund": "Refunded",
+    "tabCompleted": "Completed",
+    "orderNo": "Order ID: {orderId}",
+    "buyer": "Buyer: {name}",
+    "rate": "Commission {rate}%",
+    "commission": "Order commission",
+    "orderedAt": "Ordered at: {time}",
+    "empty": "No orders yet",
+    "statusUnknown": "Unknown"
+  },
+  "plazaCover": {
+    "title": "AI Request Plaza",
+    "featureMatch": "Precise matching",
+    "featureMatchDesc": "Smart developer recommendations",
+    "featureBudget": "Transparent budget",
+    "featureBudgetDesc": "Both sides choose the budget range",
+    "featureFast": "Fast response",
+    "featureFastDesc": "Connected within 24h",
+    "featureGuarantee": "Platform escrow",
+    "featureGuaranteeDesc": "Payment security guaranteed",
+    "enter": "Enter plaza",
+    "publish": "Post a request +",
+    "footnote": "Trusted by 1,000+ developers, 500+ requests matched"
+  },
+  "moreCourse": {
+    "title": "More courses",
+    "total": "{total} courses",
+    "instructor": "Instructor: {name}",
+    "anonymous": "Anonymous",
+    "lessons": "{count} lessons",
+    "students": "{count} students",
+    "empty": "No courses yet — stay tuned",
+    "loadingMore": "Loading more...",
+    "planetTitle": "Knowledge Planet",
+    "enterPlanet": "Enter planet"
   }
 }

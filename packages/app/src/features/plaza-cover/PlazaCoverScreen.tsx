@@ -39,17 +39,37 @@ export function PlazaCoverScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const FEATURES: { icon: AppIcon | string; label: string; desc: string }[] = [
-    { icon: Target, label: '精准匹配', desc: '智能推荐开发者' },
-    { icon: Banknote, label: '透明预算', desc: '预算区间双向选择' },
-    { icon: Zap, label: '快速响应', desc: '24h 内对接' },
-    { icon: Shield, label: '平台担保', desc: '资金安全保障' },
+  const FEATURES: { id: string; icon: AppIcon | string; label: string; desc: string }[] = [
+    {
+      id: 'match',
+      icon: Target,
+      label: t('plazaCover.featureMatch'),
+      desc: t('plazaCover.featureMatchDesc'),
+    },
+    {
+      id: 'budget',
+      icon: Banknote,
+      label: t('plazaCover.featureBudget'),
+      desc: t('plazaCover.featureBudgetDesc'),
+    },
+    {
+      id: 'fast',
+      icon: Zap,
+      label: t('plazaCover.featureFast'),
+      desc: t('plazaCover.featureFastDesc'),
+    },
+    {
+      id: 'guarantee',
+      icon: Shield,
+      label: t('plazaCover.featureGuarantee'),
+      desc: t('plazaCover.featureGuaranteeDesc'),
+    },
   ]
 
   return (
     <PageShell
       style={styles.container}
-      title="AI 需求广场"
+      title={t('plazaCover.title')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -57,7 +77,7 @@ export function PlazaCoverScreen({
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.featureGrid}>
           {FEATURES.map((feature) => (
-            <View key={feature.label} style={styles.featureCard}>
+            <View key={feature.id} style={styles.featureCard}>
               {typeof feature.icon === 'string' ? (
                 <Text style={styles.featureIcon}>{feature.icon}</Text>
               ) : (
@@ -71,14 +91,14 @@ export function PlazaCoverScreen({
 
         <View style={styles.actions}>
           <Button variant="default" onPress={onEnter}>
-            <Text style={styles.primaryBtnText}>进入广场</Text>
+            <Text style={styles.primaryBtnText}>{t('plazaCover.enter')}</Text>
           </Button>
           <Button variant="secondary" size="touch" className="bg-transparent" onPress={onPublish}>
-            <Text style={styles.secondaryBtnText}>发布需求 ＋</Text>
+            <Text style={styles.secondaryBtnText}>{t('plazaCover.publish')}</Text>
           </Button>
         </View>
 
-        <Text style={styles.footerNote}>已入驻 1000+ 开发者,500+ 需求成功对接</Text>
+        <Text style={styles.footerNote}>{t('plazaCover.footnote')}</Text>
       </ScrollView>
     </PageShell>
   )

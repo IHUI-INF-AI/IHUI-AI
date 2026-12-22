@@ -1386,7 +1386,8 @@
     "cannotOpenSettings": "無法開啟設定頁，請手動到系統設定中開啟對應權限",
     "mcp": {
       "title": "MCP 項目"
-    }
+    },
+    "viewDetail": "查看詳情"
   },
   "network": {
     "offline": "網路已中斷,部分功能不可用",
@@ -2062,7 +2063,11 @@
       "openVipTitle": "開通VIP會員",
       "openVipContent": "是否前往開通VIP會員,參與分傭計劃?",
       "confirm": "確認",
-      "cancel": "取消"
+      "cancel": "取消",
+      "rule1": "成為VIP會員後可參與分傭計畫",
+      "rule2": "邀請好友成為會員,您將獲得會員費20%的佣金",
+      "rule3": "佣金將在好友支付成功後24小時內自動結算到您的帳戶",
+      "rule4": "帳戶餘額滿100元可申請提現到微信或支付寶"
     },
     "title": "分銷中心",
     "subtitle": "推廣商品,賺取佣金",
@@ -2120,7 +2125,9 @@
     "invitedCount": "邀請人數",
     "rules": "分傭規則",
     "rateTitle": "分傭比例",
-    "openVip": "開通 VIP 會員 參與分傭計畫"
+    "openVip": "開通 VIP 會員 參與分傭計畫",
+    "rateEmpty": "暫無分佣比例",
+    "aiAskPrompt": "分佣比例還沒有資料,幫我看看佣金怎麼產生、比例怎麼算"
   },
   "exam": {
     "detail": {
@@ -9855,5 +9862,46 @@
     "agentPlaceholder": "搜尋智慧體",
     "remarkLabel": "置頂留言",
     "remarkPlaceholder": "請輸入置頂留言"
+  },
+  "distributionOrders": {
+    "title": "分銷訂單列表",
+    "searchPlaceholder": "搜尋訂單號或買家",
+    "tabAll": "全部",
+    "tabPending": "待結算",
+    "tabRefund": "退單",
+    "tabCompleted": "已完成",
+    "orderNo": "訂單號:{orderId}",
+    "buyer": "買家:{name}",
+    "rate": "佣金 {rate}%",
+    "commission": "本單佣金",
+    "orderedAt": "下單時間:{time}",
+    "empty": "暫無訂單資料",
+    "statusUnknown": "未知"
+  },
+  "plazaCover": {
+    "title": "AI 需求廣場",
+    "featureMatch": "精準匹配",
+    "featureMatchDesc": "智慧推薦開發者",
+    "featureBudget": "透明預算",
+    "featureBudgetDesc": "預算區間雙向選擇",
+    "featureFast": "快速回應",
+    "featureFastDesc": "24h 內對接",
+    "featureGuarantee": "平台擔保",
+    "featureGuaranteeDesc": "資金安全保障",
+    "enter": "進入廣場",
+    "publish": "發布需求 ＋",
+    "footnote": "已入駐 1000+ 開發者,500+ 需求成功對接"
+  },
+  "moreCourse": {
+    "title": "更多課程",
+    "total": "共{total}門",
+    "instructor": "講師：{name}",
+    "anonymous": "匿名",
+    "lessons": "{count} 課時",
+    "students": "{count} 人學過",
+    "empty": "暫無課程，敬請期待",
+    "loadingMore": "載入更多...",
+    "planetTitle": "知識星球",
+    "enterPlanet": "進入星球"
   }
 }

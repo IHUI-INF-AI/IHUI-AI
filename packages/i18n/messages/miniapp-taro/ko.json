@@ -111,7 +111,8 @@
     "user": "사용자",
     "more": "더 보기",
     "discountAmount": "할인",
-    "loadFailed": "로드 실패"
+    "loadFailed": "로드 실패",
+    "viewDetail": "상세 보기"
   },
   "login": {
     "loginSuccess": "로그인 성공",
@@ -5256,7 +5257,9 @@
     "invitedCount": "초대 인원",
     "rules": "커미션 규칙",
     "rateTitle": "커미션 비율",
-    "openVip": "VIP 멤버십을 개통해 커미션 플랜에 참여하세요"
+    "openVip": "VIP 멤버십을 개통해 커미션 플랜에 참여하세요",
+    "rateEmpty": "아직 커미션 비율이 없습니다",
+    "aiAskPrompt": "아직 커미션 비율 데이터가 없습니다. 커미션이 어떻게 발생하고 비율이 어떻게 계산되는지 알려주세요."
   },
   "examQuestion": {
     "loadFailed": "시험지 로드 실패",
@@ -7278,5 +7281,46 @@
     "agentPlaceholder": "에이전트 검색",
     "remarkLabel": "고정 댓글",
     "remarkPlaceholder": "고정 댓글 입력"
+  },
+  "distributionOrders": {
+    "title": "분배 주문 목록",
+    "searchPlaceholder": "주문 번호 또는 구매자 검색",
+    "tabAll": "전체",
+    "tabPending": "정산 대기",
+    "tabRefund": "환불",
+    "tabCompleted": "완료됨",
+    "orderNo": "주문 번호: {orderId}",
+    "buyer": "구매자: {name}",
+    "rate": "커미션 {rate}%",
+    "commission": "이 주문 커미션",
+    "orderedAt": "주문 시간: {time}",
+    "empty": "주문 데이터가 없습니다",
+    "statusUnknown": "알 수 없음"
+  },
+  "plazaCover": {
+    "title": "AI 요청 광장",
+    "featureMatch": "정밀 매칭",
+    "featureMatchDesc": "개발자를 스마트하게 추천",
+    "featureBudget": "투명한 예산",
+    "featureBudgetDesc": "예산 범위를 양방향 선택",
+    "featureFast": "빠른 응답",
+    "featureFastDesc": "24시간 이내 연결",
+    "featureGuarantee": "플랫폼 보증",
+    "featureGuaranteeDesc": "자금 안전 보장",
+    "enter": "광장 입장",
+    "publish": "요청 게시 ＋",
+    "footnote": "1,000+ 개발자 입점, 500+ 요청 매칭 완료"
+  },
+  "moreCourse": {
+    "title": "더 많은 코스",
+    "total": "총 {total}개",
+    "instructor": "강사: {name}",
+    "anonymous": "익명",
+    "lessons": "{count}개 레슨",
+    "students": "{count}명 수강",
+    "empty": "아직 코스가 없습니다. 기대해 주세요",
+    "loadingMore": "더 불러오는 중...",
+    "planetTitle": "지식 플래닛",
+    "enterPlanet": "플래닛 입장"
   }
 }

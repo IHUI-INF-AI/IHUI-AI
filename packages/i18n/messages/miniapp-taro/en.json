@@ -111,7 +111,8 @@
     "user": "User",
     "more": "More",
     "discountAmount": "Discount",
-    "loadFailed": "Failed to load"
+    "loadFailed": "Failed to load",
+    "viewDetail": "View Details"
   },
   "login": {
     "loginSuccess": "Login successful",
@@ -5256,7 +5257,9 @@
     "invitedCount": "Friends Invited",
     "rules": "Program Rules",
     "rateTitle": "Commission Rates",
-    "openVip": "Get VIP to Join the Program"
+    "openVip": "Get VIP to Join the Program",
+    "rateEmpty": "No commission rates yet",
+    "aiAskPrompt": "There is no commission rate data yet. Please explain how commissions are generated and how rates are calculated."
   },
   "examQuestion": {
     "loadFailed": "Failed to load the exam",
@@ -7278,5 +7281,46 @@
     "agentPlaceholder": "Search agents",
     "remarkLabel": "Pinned comment",
     "remarkPlaceholder": "Enter pinned comment"
+  },
+  "distributionOrders": {
+    "title": "Distribution orders",
+    "searchPlaceholder": "Search order ID or buyer",
+    "tabAll": "All",
+    "tabPending": "Pending settlement",
+    "tabRefund": "Refunded",
+    "tabCompleted": "Completed",
+    "orderNo": "Order ID: {orderId}",
+    "buyer": "Buyer: {name}",
+    "rate": "Commission {rate}%",
+    "commission": "Order commission",
+    "orderedAt": "Ordered at: {time}",
+    "empty": "No orders yet",
+    "statusUnknown": "Unknown"
+  },
+  "plazaCover": {
+    "title": "AI Request Plaza",
+    "featureMatch": "Precise matching",
+    "featureMatchDesc": "Smart developer recommendations",
+    "featureBudget": "Transparent budget",
+    "featureBudgetDesc": "Both sides choose the budget range",
+    "featureFast": "Fast response",
+    "featureFastDesc": "Connected within 24h",
+    "featureGuarantee": "Platform escrow",
+    "featureGuaranteeDesc": "Payment security guaranteed",
+    "enter": "Enter plaza",
+    "publish": "Post a request +",
+    "footnote": "Trusted by 1,000+ developers, 500+ requests matched"
+  },
+  "moreCourse": {
+    "title": "More courses",
+    "total": "{total} courses",
+    "instructor": "Instructor: {name}",
+    "anonymous": "Anonymous",
+    "lessons": "{count} lessons",
+    "students": "{count} students",
+    "empty": "No courses yet — stay tuned",
+    "loadingMore": "Loading more...",
+    "planetTitle": "Knowledge Planet",
+    "enterPlanet": "Enter planet"
   }
 }

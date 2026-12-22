@@ -1386,7 +1386,8 @@
     "cannotOpenSettings": "설정을 열 수 없습니다. 시스템 설정에서 직접 권한을 켜 주세요.",
     "mcp": {
       "title": "MCP 프로젝트"
-    }
+    },
+    "viewDetail": "상세 보기"
   },
   "network": {
     "offline": "네트워크가 연결되지 않아 일부 기능을 사용할 수 없습니다",
@@ -2062,7 +2063,11 @@
       "openVipTitle": "VIP 회원 가입",
       "openVipContent": "VIP 회원 가입 후 수익 분배 플랜에 참여하시겠어요?",
       "confirm": "확인",
-      "cancel": "취소"
+      "cancel": "취소",
+      "rule1": "VIP 멤버가 된 후 수수료 플랜에 참여할 수 있습니다",
+      "rule2": "친구를 초대해 멤버로 만들면 멤버십 요금의 20%를 수수료로 받습니다",
+      "rule3": "커미션은 친구의 결제 성공 후 24시간 이내에 자동으로 계정에 정산됩니다",
+      "rule4": "잔액이 100위안 이상이면 위챗이나 알리페이로 출금 신청할 수 있습니다"
     },
     "title": "유통 센터",
     "subtitle": "상품을 홍보하고 커미션을 받으세요",
@@ -2120,7 +2125,9 @@
     "invitedCount": "초대 인원",
     "rules": "커미션 규칙",
     "rateTitle": "커미션 비율",
-    "openVip": "VIP 멤버십을 개통해 커미션 플랜에 참여하세요"
+    "openVip": "VIP 멤버십을 개통해 커미션 플랜에 참여하세요",
+    "rateEmpty": "아직 커미션 비율이 없습니다",
+    "aiAskPrompt": "아직 커미션 비율 데이터가 없습니다. 커미션이 어떻게 발생하고 비율이 어떻게 계산되는지 알려주세요."
   },
   "exam": {
     "detail": {
@@ -9855,5 +9862,46 @@
     "agentPlaceholder": "에이전트 검색",
     "remarkLabel": "고정 댓글",
     "remarkPlaceholder": "고정 댓글 입력"
+  },
+  "distributionOrders": {
+    "title": "분배 주문 목록",
+    "searchPlaceholder": "주문 번호 또는 구매자 검색",
+    "tabAll": "전체",
+    "tabPending": "정산 대기",
+    "tabRefund": "환불",
+    "tabCompleted": "완료됨",
+    "orderNo": "주문 번호: {orderId}",
+    "buyer": "구매자: {name}",
+    "rate": "커미션 {rate}%",
+    "commission": "이 주문 커미션",
+    "orderedAt": "주문 시간: {time}",
+    "empty": "주문 데이터가 없습니다",
+    "statusUnknown": "알 수 없음"
+  },
+  "plazaCover": {
+    "title": "AI 요청 광장",
+    "featureMatch": "정밀 매칭",
+    "featureMatchDesc": "개발자를 스마트하게 추천",
+    "featureBudget": "투명한 예산",
+    "featureBudgetDesc": "예산 범위를 양방향 선택",
+    "featureFast": "빠른 응답",
+    "featureFastDesc": "24시간 이내 연결",
+    "featureGuarantee": "플랫폼 보증",
+    "featureGuaranteeDesc": "자금 안전 보장",
+    "enter": "광장 입장",
+    "publish": "요청 게시 ＋",
+    "footnote": "1,000+ 개발자 입점, 500+ 요청 매칭 완료"
+  },
+  "moreCourse": {
+    "title": "더 많은 코스",
+    "total": "총 {total}개",
+    "instructor": "강사: {name}",
+    "anonymous": "익명",
+    "lessons": "{count}개 레슨",
+    "students": "{count}명 수강",
+    "empty": "아직 코스가 없습니다. 기대해 주세요",
+    "loadingMore": "더 불러오는 중...",
+    "planetTitle": "지식 플래닛",
+    "enterPlanet": "플래닛 입장"
   }
 }
