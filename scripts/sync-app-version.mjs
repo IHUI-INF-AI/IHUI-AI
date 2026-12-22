@@ -50,8 +50,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const SOURCE_PATH = join(ROOT, 'app-version.json')
 
-/** 对外版本号口径:两段或三段纯数字。 */
-const MARKETING = /^\d+\.\d+(?:\.\d+)?$/
+/** 对外版本号口径:两段兼容,或三段且末位只允许 0-9 一位(9 之后进位到次版本)。 */
+const MARKETING = /^\d+\.\d+(?:\.\d)?$/
 
 /**
  * 需要跟随真源的 package.json 清单。
@@ -146,7 +146,7 @@ export function readSourceVersion(text) {
   if (typeof version !== 'string' || !MARKETING.test(version.trim())) {
     return {
       ok: false,
-      error: `app-version.json 的 version 非法: ${JSON.stringify(version)}(须形如 1.28 或 1.28.0)`,
+      error: `app-version.json 的 version 非法: ${JSON.stringify(version)}(须形如 1.28 或 1.28.0;三段式末位只允许 0-9 一位,9 之后进位到次版本)`,
     }
   }
   return { ok: true, version: version.trim() }
