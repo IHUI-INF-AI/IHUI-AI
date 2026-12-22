@@ -743,10 +743,6 @@ const rediscoverInFlight = new Map<string, Promise<string | null>>()
 const REDISCOVER_COOLDOWN_MS = 60_000
 
 /** 测试复位：清空远端重连的冷却与在飞状态。 */
-export function resetRemoteMagpieRediscoverStateForTests(): void {
-  rediscoverCooldown.clear()
-  rediscoverInFlight.clear()
-}
 
 /**
  * 转发失败时的自动重连（2026-12-22，对标 Magpie Remote magpie 的 IP 漂移自愈）：
@@ -2302,17 +2298,6 @@ export function keyExtra(row: KeyPoolRow): JsonRecord {
 
 export function accountExtra(row: AccountPoolRow): JsonRecord {
   return extraOfAccount(row)
-}
-
-export async function saveModelsForProvider(
-  providerId: unknown,
-  entries: ModelInput[],
-  exact: boolean,
-): Promise<void> {
-  const snap = await requireProviderContext(providerId)
-  if (!snap.config)
-    throw new MagpieAdminError('该供应商没有 API 配置', 400, 'provider_config_missing')
-  await saveProviderModels(snap.config.id, entries, exact)
 }
 
 export async function updateDefaultKeyMeta(

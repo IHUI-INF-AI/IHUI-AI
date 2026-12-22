@@ -352,12 +352,6 @@ export function buildRenderModel(
 }
 
 /** 批量构建(供列表渲染,保持同一纯度) */
-export function buildRenderModels(
-  messages: ChatMessage[],
-  options: RenderModelOptions = {},
-): RenderModel[] {
-  return messages.map((m) => buildRenderModel(m, options))
-}
 
 // ==================== Agent 运行时面板(链路 B)辅助纯函数 ====================
 

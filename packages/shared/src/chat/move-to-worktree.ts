@@ -49,7 +49,6 @@ const MOVE_TO_WORKTREE_BLOCK_KEYS = [
 type MoveToWorktreeBlockKey = (typeof MOVE_TO_WORKTREE_BLOCK_KEYS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.moveToWorktree')`) */
-export const MOVE_TO_WORKTREE_NAMESPACE = 'ai.pane.moveToWorktree' as const
 
 /** 词包 21 键白名单(title/subtitle/continue/cancel/loading/运行禁止/两目标/本地联动/空态/分支三态/四校验/ariaLabel) */
 export const MOVE_TO_WORKTREE_KEYS = [

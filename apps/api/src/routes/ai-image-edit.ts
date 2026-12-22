@@ -152,9 +152,6 @@ async function fetchHordeImageModels(): Promise<string[]> {
 }
 
 /** 单测用：清掉缓存，避免用例之间互相污染。 */
-export function resetHordeModelsCacheForTest(): void {
-  hordeModelsCache = null
-}
 
 /**
  * 从错误的名字里挑几个最像的返回给调用方。只做「包含」这一层粗匹配：

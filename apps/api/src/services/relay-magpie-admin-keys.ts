@@ -487,7 +487,3 @@ export async function handleMagpieKeysAction(
   }
 }
 
-export async function listProviderKeys(providerId: unknown): Promise<KeyPoolRow[]> {
-  const snap = await requireProviderContext(providerId)
-  return snap.keys
-}

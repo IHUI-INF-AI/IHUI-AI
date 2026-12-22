@@ -132,11 +132,6 @@ function pickNonEmpty(input: Record<string, string | undefined>): Record<string,
   return out
 }
 
-export function hasEnvPlatformCredentials(platform: TenantPlatformId): boolean {
-  const creds = envPlatformCredentials(platform)
-  return Boolean(creds.appId && creds.appSecret)
-}
-
 /** 环境凭据可回退的租户：没有租户上下文、显式单租户模式、或显式指定为默认租户。 */
 export function canUsePlatformEnv(tenantId: string | null | undefined): boolean {
   if (!tenantId) return true
@@ -262,24 +257,6 @@ export function buildTenantPlatformStatuses(
  * 登录页运行时需要的公开配置：appId / redirectUri / agentId / scope。
  * appSecret 永不出现在本响应里。
  */
-export async function publicTenantProviderConfig(
-  tenantId: string | null | undefined,
-): Promise<
-  Record<string, { enabled: boolean; appId: string; extra: Record<string, string>; source: string }>
-> {
-  const statuses = await listTenantPlatformApps(tenantId)
-  return Object.fromEntries(
-    statuses.map((status) => [
-      status.platform,
-      {
-        enabled: status.enabled && status.configured,
-        appId: status.appId,
-        extra: status.extra,
-        source: status.source,
-      },
-    ]),
-  )
-}
 
 export async function upsertTenantPlatformApp(input: {
   tenantId: string

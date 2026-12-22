@@ -71,20 +71,6 @@ export const PRIORITY_BADGE: Record<TicketPriority, string> = {
   urgent: 'bg-red-500/10 text-red-600 dark:text-red-400',
 }
 
-export const AGENT_STATUS_LABEL: Record<AgentStatus, string> = {
-  online: '在线',
-  busy: '忙碌',
-  away: '离开',
-  offline: '离线',
-}
-
-export const AGENT_STATUS_BADGE: Record<AgentStatus, string> = {
-  online: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  busy: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  away: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  offline: 'bg-muted text-muted-foreground',
-}
-
 export const TRANSITIONS: Record<TicketStatus, TicketStatus[]> = {
   pending: ['open', 'rejected', 'closed'],
   open: ['resolved', 'closed', 'rejected'],

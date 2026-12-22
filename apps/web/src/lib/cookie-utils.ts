@@ -21,12 +21,6 @@ const AUTH_TOKEN_COOKIE = 'auth_token'
 /** 自动登录时 refreshToken cookie 有效期:30 天(与后端 refresh TTL 对齐;现由后端管理) */
 export const REMEMBER_MAX_AGE = 30 * 24 * 60 * 60
 
-export function getAuthCookieDomain(): string | undefined {
-  // P2-18 修复(2026-08-06):cookie 由后端 Set-Cookie 管理,前端不再需要计算 domain。
-  // 保留导出以兼容旧调用方;恒返回 undefined(无 domain 后缀)。
-  return undefined
-}
-
 interface CookieOpts {
   /** max-age 秒;不传(默认 -1)表示 session cookie(浏览器关闭即失效) */
   maxAge?: number

@@ -191,13 +191,6 @@ export async function applyOtaUpdate(): Promise<boolean> {
  * 「立即重启」按钮走原生 `RNRestart`:activity recreate 后 expo-updates 会按最新
  * 已下载的更新重新启动,与点更新同一个落点。失败只可能发生在原生模块缺失,**不抛**。
  */
-export function forceRestart(): void {
-  try {
-    RNRestart.restart('ota-fallback')
-  } catch (e) {
-    log.warn('[ota] 原生重启失败:', e)
-  }
-}
 
 /** 关掉提示卡(仅本次会话;重启或下一轮更新会再出现)。 */
 export function dismissOtaPrompt(): void {

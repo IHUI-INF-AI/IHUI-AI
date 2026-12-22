@@ -130,9 +130,6 @@ const DEFAULT_FACTORY: IDBFactoryLike | undefined =
  * 获取当前默认 IDB factory(浏览器环境返回 globalThis.indexedDB,
  * 测试环境可注入 fake 替代)。
  */
-export function getDefaultIDBFactory(): IDBFactoryLike | undefined {
-  return DEFAULT_FACTORY
-}
 
 function promisifyRequest<T = unknown>(req: IDBRequestLike): Promise<T> {
   return new Promise((resolve, reject) => {

@@ -64,17 +64,6 @@ function buildSandboxPolicy(workspaceRoot: string): SandboxPolicy {
  * 沙箱内一次性执行命令的统一入口(供其他模块复用)。
  * 沙箱未启用时抛错(调用方自行降级到直接执行路径)。
  */
-export async function execSandboxedEntry(
-  commandLine: string,
-  workspaceRoot: string,
-  cwd?: string,
-): Promise<Awaited<ReturnType<typeof execSandboxed>>> {
-  if (!isSandboxEnabled()) {
-    throw new Error('沙箱未启用(默认关闭):设置 settings.sandbox.enabled=true 或环境变量 IHUI_SANDBOX_ENABLED=1');
-  }
-  const policy = buildSandboxPolicy(workspaceRoot);
-  return execSandboxed(policy, commandLine, { cwd });
-}
 
 // ==================== node-pty 动态加载(参考 API 端 terminal-service.ts)====================
 

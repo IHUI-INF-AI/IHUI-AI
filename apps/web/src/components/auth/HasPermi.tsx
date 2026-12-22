@@ -32,19 +32,4 @@ export function HasPermi({ code, fallback = null, children }: HasPermiProps) {
   return <>{children}</>
 }
 
-export function useHasPermi(code: string | string[]): boolean {
-  // 性能修复(2026-07-25):同 HasPermi,只订阅 permissions 字段。
-  const permissions = useAuthStore((s) => s.user?.permissions)
-  return checkPermission(permissions, code)
-}
-
-export function useHasRole(role: string | string[]): boolean {
-  // 性能修复(2026-07-25):只订阅 roleId 字段,避免全 user 订阅。
-  const roleId = useAuthStore((s) => s.user?.roleId)
-  if (roleId === undefined) return true
-  const roles = Array.isArray(role) ? role : [role]
-  // admin/superadmin 映射到 roleId >= 1(与后端 ADMIN_ROLE_ID = 1 一致)
-  if (roles.includes('admin') || roles.includes('superadmin')) return roleId >= 1
-  return false
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

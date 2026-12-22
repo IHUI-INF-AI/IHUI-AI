@@ -414,9 +414,6 @@ const host: RnUiFieldHost = { register }
 ;(globalThis as GlobalWithFieldHost)[RN_FIELD_HOST_GLOBAL_KEY] = host
 
 /** 端内自检 / 测试用:宿主是否已就位(ui-native 那条腿走 globalThis,不经此处) */
-export function getRnFieldHost(): RnUiFieldHost | null {
-  return (globalThis as GlobalWithFieldHost)[RN_FIELD_HOST_GLOBAL_KEY] ?? null
-}
 
 /** 供 ui-native 之外的手工注册(测试 / 未来业务屏交出 onSubmit 时走这里) */
 export function registerRnField(spec: RnFieldSpec): RnFieldHandle | null {

@@ -897,12 +897,6 @@ export const NEWS_RESET_STATUS_LABELS: Record<NewsResetStatusKey, string> = {
   unknown: '进行中',
 }
 
-export const NEWS_RESET_CONFIDENCE_LABELS: Record<NewsResetPrediction['confidence'], string> = {
-  high: '样本充足',
-  medium: '参考',
-  low: '样本偏少',
-}
-
 /** 给 Agent 看的单服务 Markdown 版（AIHOT 每个榜单/重置页都有 .md，我们同样提供且带推算窗口与统计）。 */
 export function renderNewsResetProviderMarkdown(detail: NewsResetProviderDetail): string {
   const { provider, snapshot, stats, prediction } = detail

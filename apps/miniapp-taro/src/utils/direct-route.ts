@@ -27,7 +27,7 @@ import { BASE_URL } from './api-config'
 
 /** IPv6 直连入口(仅 AAAA 记录,国内可达;不带 /api) */
 export const FAST_DIRECT_ORIGIN = 'https://fast.aizhs.top:8443'
-export const FAST_DIRECT_API_BASE = `${FAST_DIRECT_ORIGIN}/api`
+
 export const DIRECT_PROBE_PATH = '/api/health'
 export const DIRECT_PROBE_TIMEOUT_MS = 2_000
 export const DIRECT_TRY_TIMEOUT_MS = 5_000
@@ -75,20 +75,8 @@ function isDirectRouteEligibleBase(baseUrl: string): boolean {
 }
 
 /** 测试用:重置模块级可达性/冷却状态 */
-export function resetDirectRouteStateForTest(): void {
-  directConfirmed = null
-  cooldownUntil = 0
-  probeInFlight = null
-}
 
 /** 测试用:读取当前状态 */
-export function getDirectRouteStateForTest(): { directConfirmed: boolean | null; cooldownUntil: number } {
-  return { directConfirmed, cooldownUntil }
-}
-
-export function isDirectRouteCoolingDown(now: number = Date.now()): boolean {
-  return now < cooldownUntil
-}
 
 export function markDirectUnavailable(now: number = Date.now()): void {
   directConfirmed = false
@@ -170,24 +158,8 @@ export function rewriteWsUrlToDirect(url: string): string {
 }
 
 /** 根据当前路由状态决定 URL(未确认/冷却中/非自有域名原样返回) */
-export function resolveDirectAwareUrl(
-  url: string,
-  baseUrl: string = BASE_URL,
-  triggerProbe: boolean = false,
-): string {
-  if (!shouldUseDirect(baseUrl, Date.now(), triggerProbe)) return url
-  return rewriteUrlToDirect(url)
-}
 
 /** WS 版路由决策(未确认/冷却中返回原地址) */
-export function resolveDirectAwareWsUrl(
-  url: string,
-  baseUrl: string = BASE_URL,
-  triggerProbe: boolean = false,
-): string {
-  if (!shouldUseDirect(baseUrl, Date.now(), triggerProbe)) return url
-  return rewriteWsUrlToDirect(url)
-}
 
 /** Promise 风格单次 Taro.request(保持与现有 taro-ws-ticket 等调用方的 await 语义一致) */
 async function taroRequestOnce<T = unknown>(

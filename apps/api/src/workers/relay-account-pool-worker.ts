@@ -38,7 +38,6 @@ import {
 import { registerAllRelayAdapters } from '../services/upstream-adapters/index.js'
 
 /** 队列**基础名**;真实队列名由 relay-queue-name 按库身份解析(隔离库加后缀) */
-export const RELAY_ACCOUNT_POOL_QUEUE_NAME = 'relay-account-pool-queue'
 
 /** 每 5 分钟巡检一次(token 寿命按天计,5 分钟窗口足够提前量) */
 const CRON_PATTERN = '*/5 * * * *'

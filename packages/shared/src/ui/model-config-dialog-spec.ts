@@ -350,12 +350,6 @@ export function modelConfigMenuCardStyle<U extends string | number>(
 }
 
 /** 音色选择弹窗内容内衬 · RN 形态:卡本身不挂内衬,逐行挂左右两档(与上面同档)。 */
-export function modelConfigMenuPadXStyle<U extends string | number>(
-  pad: number,
-  toUnit: GeometryUnit<U>,
-): { paddingLeft: U; paddingRight: U } {
-  return { paddingLeft: toUnit(pad), paddingRight: toUnit(pad) }
-}
 
 /** 音色菜单行的纵向内衬(两端同一档;横向另见 MENU_PAD)。 */
 export function modelConfigMenuRowStyle<U extends string | number>(

@@ -45,7 +45,7 @@ const ARGON2ID_OPTIONS = {
 } as const
 
 /** 哈希算法版本(用于未来升级到更强算法时识别) */
-export const HASH_VERSION = 2 // 1=bcrypt, 2=argon2id
+ // 1=bcrypt, 2=argon2id
 
 /** bcrypt 哈希前缀(用于识别老密码) */
 const BCRYPT_PREFIX_RE = /^\$2[abxy]\$/

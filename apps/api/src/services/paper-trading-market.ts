@@ -406,7 +406,3 @@ export async function fetchPaperLiveMarket(options?: {
   return result
 }
 
-export function clearPaperMarketCacheForTest(): void {
-  cached = null
-  liveCached = null
-}

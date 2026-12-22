@@ -379,7 +379,6 @@ export const SSE_APPROVAL_EXPIRED_PAYLOAD_KEY = 'expired'
  * `app/core/approval_replay.py::APPROVAL_LOSS_REASONS` 同族
  * (stream_closed / cancelled / timeout),端上只做只读展示,不据此分支决策。
  */
-export const SSE_APPROVAL_EXPIRED_REASON_PAYLOAD_KEY = 'expired_reason'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 批次 3(2026-11-06):预算硬约束 / 上下文七类账本 / 压缩边界。

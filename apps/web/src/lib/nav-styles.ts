@@ -106,15 +106,11 @@ export const SIDEBAR_QUICK_ICON_ACTIVE_CLASS =
  *  - h-7 = 28px(比主导航项略矮)
  *  - text-xs 字号小,自动走 globals.css text-xs 专用 0.7px 偏移规则
  */
-export const CHIP_BASE_CLASS =
-  'inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-line-container px-2.5 py-0 text-xs leading-none transition-colors'
 
 /** 顶部标题栏 (h-14 = 56px,含主标题 + 副标题)
  *  - 用于 ai-side-panel / chat-header 等场景
  *  - [&>div>span:first-child]:translate-y-[var(--text-vcenter-offset)] 对齐主标题
  */
-export const HEADER_BAR_CLASS =
-  'flex h-14 shrink-0 items-center gap-2 px-3 [&>div>span:first-child]:translate-y-[var(--text-vcenter-offset)]'
 
 /** 顶栏按钮/标签共享基础类 (h-9 = 36px, 2026-07-30 立)
  *  - 复用范围:GlobalTopBar(Plus 按钮 / 窗口控制按钮 Min/Max/Close)+ TagsView(搜索按钮 / 标签 Link / Dropdown trigger)
@@ -190,8 +186,6 @@ export const SIDEBAR_ARROW_NUDGE_RIGHT =
 /** 模型选择器下拉触发器 (h-9,icon + 文字 + chevron)
  *  - 三元素同行,中间文字 span 加 translateY
  */
-export const MODEL_SELECTOR_TRIGGER_CLASS =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-line-container bg-card px-2.5 text-sm font-medium transition-colors [&>span]:translate-y-[var(--text-vcenter-offset)]'
 
 /** 消息输入框附加状态栏 — 容器 (2026-08-07 立)
  *  - 位于 message-input.tsx 顶部第一行(权限模式/历史/添加 三按钮所在)

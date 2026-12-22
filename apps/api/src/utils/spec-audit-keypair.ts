@@ -132,26 +132,6 @@ export function verifyEd25519(hash: string, signature: string | null | undefined
   }
 }
 
-export function verifyEd25519WithKey(
-  hash: string,
-  signature: string | null | undefined,
-  publicKeyPem: string,
-): boolean {
-  if (!signature || !signature.startsWith(PUBLIC_SIGNATURE_PREFIX)) return false
-  try {
-    const raw = Buffer.from(signature.slice(PUBLIC_SIGNATURE_PREFIX.length), 'base64url')
-    return cryptoVerify(null, Buffer.from(hash, 'utf8'), createPublicKey(publicKeyPem), raw)
-  } catch {
-    return false
-  }
-}
-
-export function auditPublicSignaturePrefix(): string {
-  return PUBLIC_SIGNATURE_PREFIX
-}
-
 /** 测试用：清掉进程内缓存，让下次读取新的 GEN_UI_AUDIT_KEY_DIR */
-export function resetAuditKeyPairCache(): void {
-  cached = null
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

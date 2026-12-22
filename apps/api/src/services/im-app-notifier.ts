@@ -211,21 +211,6 @@ async function sendWecom(content: string): Promise<ImAppResult> {
 }
 
 /** 三家任一配齐即算可用；供配置页/健康检查展示，不代表收件人已通过平台侧校验。 */
-export function isImAppConfigured(provider: ImAppProvider): boolean {
-  if (provider === 'dingtalk') {
-    return Boolean(
-      (env.DINGTALK_APP_KEY || env.DINGTALK_APPKEY) &&
-      (env.DINGTALK_APP_SECRET || env.DINGTALK_APPSECRET) &&
-      splitIds(env.GEN_APP_IM_DINGTALK_USER_IDS).length > 0,
-    )
-  }
-  if (provider === 'feishu') {
-    return Boolean(env.FEISHU_APP_ID && env.FEISHU_APP_SECRET && env.GEN_APP_IM_FEISHU_RECEIVE_ID)
-  }
-  return Boolean(
-    env.WECOM_CORP_ID && env.WECOM_SECRET && env.WECOM_AGENT_ID && env.GEN_APP_IM_WECOM_TOUSER,
-  )
-}
 
 export async function sendImAppMessage(
   provider: ImAppProvider,

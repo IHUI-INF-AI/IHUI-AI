@@ -146,7 +146,6 @@ export const ANATOMY_LAYERS: AnatomyLayerDef[] = [
 export const ANATOMY_MODEL_FILES: string[] = ANATOMY_LAYERS.flatMap((l) => l.files)
 
 /** 模型坐标系身高参照（米）：用于经络/筋膜示意路径与 GLB 对齐。 */
-export const ANATOMY_HEIGHT_M = 1.72
 
 export interface AnatomySelection {
   kind: 'anatomy' | 'meridian' | 'fascia'

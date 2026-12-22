@@ -51,10 +51,6 @@ export function parseGenAppPath(pathname: string): GenAppSubRoute | null {
   return null
 }
 
-export function genAppBase(route: GenAppSubRoute): string {
-  return route.mode === 'edit' ? `/apps/${route.appId}` : `/s/${route.code}`
-}
-
 export function genAppHref(mode: 'edit' | 'public', idOrCode: string, pagePath = ''): string {
   const base = mode === 'edit' ? `/apps/${idOrCode}` : `/s/${idOrCode}`
   return pagePath ? `${base}/${pagePath.replace(/^\/+/, '')}` : base

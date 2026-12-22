@@ -28,10 +28,6 @@ function getNewsModelCallRecords(): NewsModelCallRecord[] {
   return [...records]
 }
 
-export function resetNewsModelTelemetryForTests(): void {
-  records.length = 0
-}
-
 export function getNewsModelTelemetrySummary(input: {
   models?: Partial<Record<NewsPipelineModelStep, string>>
   windowSize?: number

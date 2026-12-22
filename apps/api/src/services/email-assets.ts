@@ -161,10 +161,6 @@ export function missingInlineImageAssets(): readonly string[] {
 }
 
 /** 仅供单测:资产目录是进程级缓存,换了 EMAIL_ASSETS_DIR 的测试必须能重来 */
-export function resetInlineImageCacheForTest(): void {
-  cache = null
-  missingCache = []
-}
 
 interface PreparedEmailHtml {
   html: string

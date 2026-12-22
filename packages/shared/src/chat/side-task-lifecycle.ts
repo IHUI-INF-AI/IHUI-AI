@@ -41,7 +41,6 @@ export const SIDE_TASK_ACTIONS = ['close', 'confirmClose', 'cancelClose', 'clean
 export type SideTaskAction = (typeof SIDE_TASK_ACTIONS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.sideTask')`) */
-export const SIDE_TASK_NAMESPACE = 'ai.pane.sideTask' as const
 
 /**
  * **显式声明**的文案键 —— 「临时任务关闭后消失」。

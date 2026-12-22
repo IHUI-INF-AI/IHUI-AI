@@ -234,21 +234,6 @@ function renderSnapshotBlob(
 }
 
 /** 导出为 Markdown 文件。无可导出消息时返回 false(不触发下载)。 */
-export async function downloadConversationMarkdown(
-  id: string,
-  title: string,
-  roleLabel: ExportRoleLabel,
-): Promise<boolean> {
-  const messages = await fetchConversationMessages(id)
-  if (!messages.some(isExportableMessage)) return false
-  const safeTitle = sanitizeText(title) || 'ai-chat'
-  downloadText(
-    buildMarkdown(safeTitle, messages, roleLabel),
-    `${toFileBase(title)}.md`,
-    'text/markdown',
-  )
-  return true
-}
 
 /** 导出为 JSON 文件。无可导出消息时返回 false(不触发下载)。 */
 export async function downloadConversationJson(id: string, title: string): Promise<boolean> {
@@ -356,18 +341,6 @@ export async function shareConversationLink(
 }
 
 /** 创建分享链接并写入剪贴板，返回分享 URL。失败抛错（消息已本地化由调用方兜底）。 */
-export async function copyConversationShareLink(
-  id: string,
-  fallbackError: string,
-): Promise<string> {
-  const r = await fetchApi<{ token: string }>(`/api/chat/conversations/${id}/share`, {
-    method: 'POST',
-  })
-  if (!r.success || !r.data?.token) throw new Error(r.error || fallbackError)
-  const shareUrl = `${SITE_ORIGIN}/chat/share/${r.data.token}`
-  if (!(await copyTextToClipboard(shareUrl))) throw new Error(fallbackError)
-  return shareUrl
-}
 
 /** D20(G-11):打印通道导出 PDF —— 隐藏 iframe 装载打印版 HTML,调起系统打印(用户选"另存为 PDF") */
 export async function printConversationPdf(

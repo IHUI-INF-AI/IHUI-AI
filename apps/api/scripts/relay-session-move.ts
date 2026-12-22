@@ -1035,7 +1035,6 @@ export function formatPlan(plan: MovePlan, dryRun: boolean): string {
   return lines.join('\n')
 }
 
-
 /**
  * tasklist CSV 输出 → 命中镜像名清单。
  *
@@ -1105,9 +1104,6 @@ export function detectClientProcesses(imageNames?: string[]): string[] {
 }
 
 /** 向后兼容别名(WorkBuddy 默认镜像名) */
-export function detectWorkbuddyProcesses(): string[] {
-  return detectClientProcesses(['WorkBuddy.exe'])
-}
 
 export function main(
   argv: string[] = process.argv.slice(2),

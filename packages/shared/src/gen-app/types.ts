@@ -350,10 +350,6 @@ export type GenAppListQuery = z.infer<typeof genAppListQuerySchema>
 
 // --------------------------------------------------------------- helpers ----
 
-export function isGenAppRole(value: string): value is GenAppRole {
-  return (GEN_APP_ROLES as readonly string[]).includes(value)
-}
-
 export function isGenAppPageKind(value: string): value is GenAppPageKind {
   return (GEN_APP_PAGE_KINDS as readonly string[]).includes(value)
 }

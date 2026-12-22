@@ -898,12 +898,4 @@ async function runScheduledBackupTick(): Promise<boolean> {
   }
 }
 
-export function resetRelayBackupSchedulerForTest(): void {
-  if (autoBackupTimer) {
-    clearInterval(autoBackupTimer)
-    autoBackupTimer = null
-  }
-  autoBackupRunning = false
-}
-
 export { remoteGet as readRemoteBackupContentForTest, remotePut as writeRemoteBackupContentForTest }

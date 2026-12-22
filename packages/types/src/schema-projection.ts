@@ -415,15 +415,6 @@ function assertOutputVocabulary(node: unknown, path: string): void {
  * `projectShapeDescriptor`(刻意不另建第二份发射器 —— 那等于开始维护第二份真相),
  * 最后对输出做词汇表反查。任何一环无法解释 ⇒ `ToolSchemaProjectionError`。
  */
-export function projectShapeDescriptorStrict(
-  descriptor: ToolShapeDescriptor,
-  account: ProjectionAccount = createProjectionAccount(),
-): ProviderJsonSchema {
-  assertVocabulary(descriptor, '$')
-  const projected = projectShapeDescriptor(descriptor, account)
-  assertOutputVocabulary(projected, '$')
-  return projected
-}
 
 /**
  * 严格投影一份工具入参描述(与 `projectToolInputSchema` 同源,多两道闸):

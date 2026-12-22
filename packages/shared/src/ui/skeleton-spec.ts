@@ -19,7 +19,6 @@ import { rnSpacing } from '@ihui/design-tokens'
  */
 
 /** 骨架块底色档:Web `bg-muted` / RN `tk.surface.muted`(#EBEBEB 亮、#262626 暗)。 */
-export const SKELETON_BASE_TONE = 'muted'
 
 /** 骨架块圆角档(两端同档:Web `rounded-md` / RN `rnRadius.md` = 6px)。 */
 export const SKELETON_RADIUS_TIER = 'md'

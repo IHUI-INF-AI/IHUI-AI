@@ -34,7 +34,6 @@ type WaitingPersona = 'conservative' | 'vivid'
 type WaitingPersonaSetting = 'off' | WaitingPersona
 
 /** 设置项键(主 agent 落设置存储时用此键,各端取同一键) */
-export const WAITING_PERSONA_SETTING_KEY = 'waitingPersona' as const
 
 /** 设置默认值:保守(任务要求) */
 const WAITING_PERSONA_DEFAULT: WaitingPersonaSetting = 'conservative'

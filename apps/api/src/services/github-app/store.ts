@@ -218,9 +218,6 @@ interface StoreResolveLogger {
 let cachedStore: GithubAppStore | null | undefined
 
 /** 测试钩子:清掉惰性解析缓存(跨用例隔离用) */
-export function resetGithubAppStoreCache(): void {
-  cachedStore = undefined
-}
 
 /**
  * 默认 store 解析:动态 import db 模块链,失败降级 null 并告警。

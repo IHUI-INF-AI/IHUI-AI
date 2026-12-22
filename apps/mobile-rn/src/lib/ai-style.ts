@@ -105,10 +105,6 @@ export function getAiStyleDirective(
 }
 
 /** 退出登录时清掉内存值(本地缓存保留,下次同账号登录直接可用) */
-export function resetAiStyleConfig(): void {
-  cachedConfig = null
-  warmed = false
-}
 
 /** 读当前 AI 回答语言(设置页回显用);未预热 ⇒ undefined,由调用方显示"自动" */
 export function getCachedAiLanguage(): string | undefined {

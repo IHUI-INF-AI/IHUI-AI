@@ -26,7 +26,7 @@ export const PAPER_MIN_HISTORY = 30
 export const PAPER_BASE_PRICE_CENTS = 6_500_000
 export const PAPER_PRICE_SOURCE = 'binance_public'
 export const PAPER_MAX_QTY_SATS = 2_000_000_000
-export const PAPER_TIMEFRAME = '1h'
+
 export const PAPER_TIMEFRAME_MS = 3_600_000
 
 export type PaperSignal = 'buy' | 'sell' | 'hold'
@@ -154,10 +154,6 @@ export function paperRsiSeries(values: readonly number[], period = PAPER_RSI_PER
 }
 
 /** 14 周期相对强弱指标；样本不足时返回中性值 50。 */
-export function paperRsi(history: readonly number[], period = PAPER_RSI_PERIOD): number {
-  if (history.length < period + 1) return 50
-  return paperRsiSeries(history, period)[history.length - 1] ?? 50
-}
 
 function candleHighCents(candle: PaperCandle): number {
   return Math.max(

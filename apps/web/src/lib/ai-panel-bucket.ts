@@ -566,9 +566,6 @@ export function useViewportSize(): AiFloatSize {
 }
 
 /** 当前能力档(唯一派生点,组件内不要再自己写 matchMedia)。 */
-export function usePanelBucket(): AiPanelBucket {
-  return getPanelBucket(useViewportSize().width)
-}
 
 /* ────────────────────────────────────────────────────────────────────────────
  * 形态档迁移计划(2026-11-11 二次收口)

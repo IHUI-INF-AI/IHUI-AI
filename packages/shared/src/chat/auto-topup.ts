@@ -37,7 +37,6 @@ type AutoTopupPhase = (typeof AUTO_TOPUP_PHASES)[number]
 const ACTIVE_AUTO_TOPUP_PHASES = ['confirming', 'enabling', 'disabling', 'saving'] as const
 
 /** 终态相 */
-export const TERMINAL_AUTO_TOPUP_PHASES = ['succeeded', 'failed'] as const
 
 /** 状态机动作名(穷尽 switch 的判据来源) */
 export const AUTO_TOPUP_ACTIONS = [
@@ -77,7 +76,6 @@ const AUTO_TOPUP_DIALOG_CONTEXTS = ['enable', 'update'] as const
 type AutoTopupDialogContext = (typeof AUTO_TOPUP_DIALOG_CONTEXTS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('wallet.autoTopUp')`) */
-export const AUTO_TOPUP_NAMESPACE = 'wallet.autoTopUp' as const
 
 /** 计费自助状态(纯数据,渲染件据此取词) */
 export interface AutoTopupState {

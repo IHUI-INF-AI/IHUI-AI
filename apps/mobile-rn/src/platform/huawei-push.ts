@@ -27,15 +27,6 @@ function nativeModule(): HuaweiPushNativeModule | null {
 }
 
 /** HMS Core 是否可用；不可用不抛错，交给调用方回落 FCM。 */
-export async function getHuaweiPushStatus(): Promise<{ available: boolean; errorCode?: number }> {
-  const mod = nativeModule()
-  if (!mod) return { available: false }
-  try {
-    return await mod.getStatus()
-  } catch {
-    return { available: false }
-  }
-}
 
 /** 取 HMS token；取不到返回 null，绝不阻断 FCM 兜底。 */
 export async function getHuaweiPushToken(): Promise<string | null> {
@@ -53,13 +44,5 @@ export async function getHuaweiPushToken(): Promise<string | null> {
 }
 
 /** 注销设备时尽力删除 HMS token；失败只告警。 */
-export async function deleteHuaweiPushToken(): Promise<void> {
-  const mod = nativeModule()
-  if (!mod) return
-  try {
-    await mod.deleteToken(HUAWEI_PUSH_APP_ID)
-  } catch (err) {
-    log.warn('[push] 删除 HMS token 失败', err)
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

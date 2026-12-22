@@ -55,7 +55,6 @@ export const QUOTA_OWNERSHIP_ACTIONS = ['viewUsage', 'switchFreeModel', 'upgrade
 export type QuotaOwnershipAction = (typeof QUOTA_OWNERSHIP_ACTIONS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.quotaOwnership')`) */
-export const QUOTA_OWNERSHIP_NAMESPACE = 'ai.pane.quotaOwnership' as const
 
 /** 折扣三相位;none 表示窗口外/非法区间,不渲染折扣行 */
 export const DISCOUNT_PHASES = ['active', 'upcoming', 'none'] as const

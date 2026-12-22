@@ -553,16 +553,6 @@ export function formatDurationMs(durationMs: number | undefined): string {
 }
 
 /** 参数/结果结构化文本:字符串原样返回,对象缩进序列化,空值返回 '' */
-export function formatStructured(value: unknown): string {
-  if (value === undefined || value === null) return ''
-  if (typeof value === 'string') return value
-  try {
-    return JSON.stringify(value, null, 2) ?? String(value)
-  } catch {
-    // 循环引用等序列化失败场景降级为 String(不抛错,避免渲染崩溃)
-    return String(value)
-  }
-}
 
 /** 端内取词函数(与本端 `useI18n().t` 同一契约;第二参是 ICU 变量) */
 export type ToolRowTranslateFn = (key: string, params?: Record<string, string | number>) => string

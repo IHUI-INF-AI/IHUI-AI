@@ -29,10 +29,6 @@ export function extOfDocumentName(name: string): string {
   return fileExtOf(name)
 }
 
-export function isExtractableDocument(name: string): boolean {
-  return DOCUMENT_TEXT_EXTS.has(extOfDocumentName(name))
-}
-
 /**
  * 正文缓存(2026-11-27 立,会话级续读的放大器)。
  *

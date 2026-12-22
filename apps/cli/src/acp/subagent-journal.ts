@@ -295,14 +295,6 @@ export function journalBytes(journal: readonly JournalNotification[]): number {
 }
 
 /** 由日志构建 key → 下标 索引。event 帧没有稳定 key,不入索引。 */
-export function indexJournal(journal: readonly JournalNotification[]): JournalIndex {
-  const index: JournalIndex = new Map()
-  journal.forEach((notification, i) => {
-    const key = boundaryKey(notification)
-    if (!key.startsWith('event:')) index.set(key, i)
-  })
-  return index
-}
 
 interface MergeHistoryResult {
   readonly journal: JournalNotification[]

@@ -37,8 +37,6 @@ export type {
 
 export type GatewayTab = 'providers' | 'combos' | 'compaction'
 
-export const GATEWAY_TABS: GatewayTab[] = ['providers', 'combos', 'compaction']
-
 export function isGatewayTab(v: string | null): v is GatewayTab {
   return v === 'providers' || v === 'combos' || v === 'compaction'
 }

@@ -189,10 +189,6 @@ export function fieldText(fields: ProtoField[], no: number): string {
 }
 
 /** 取字段的子消息字段(wire=2) */
-export function fieldMessage(fields: ProtoField[], no: number): ProtoField[] {
-  const f = firstField(fields, no)
-  return f && Buffer.isBuffer(f.value) ? decodeFields(f.value) : []
-}
 
 interface ConnectFrame {
   flags: number

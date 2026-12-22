@@ -52,20 +52,6 @@ export async function readOfficialPageInfoSafe(
 }
 
 /** 判断页面是否加载了 disable-devtool 探测脚本;页面被卡死取不到结果时返回 null */
-export async function hrssHasDevtoolScript(session: CdpSession): Promise<boolean | null> {
-  try {
-    const value = await Promise.race([
-      session.evaluate<boolean>(
-        "Boolean(document.querySelector('script[src*=\"disable_devtool\"]'))",
-        3000,
-      ),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500)),
-    ])
-    return value === true
-  } catch {
-    return null
-  }
-}
 
 /**
  * 安装拦截并读取人社页面;若页面已经加载过探测脚本(或已被跳转循环卡死),

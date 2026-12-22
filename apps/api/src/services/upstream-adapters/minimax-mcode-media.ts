@@ -48,11 +48,8 @@ export const MCODE_VIDEO_MODEL_H3 = 'MiniMax-H3'
 export const MCODE_VIDEO_MODEL_H3_MAX = 'MiniMax-H3-Max'
 
 /** 生图 aspect_ratio 合法值(common_config 实读) */
-export const MCODE_ASPECT_RATIOS = [
-  'auto', '16:9', '3:2', '4:3', '5:4', '1:1', '4:5', '3:4', '2:3', '9:16', '3:1', '1:3',
-] as const
+
 /** 生图 resolution 合法值 */
-export const MCODE_IMAGE_RESOLUTIONS = ['1K', '2K', '4K'] as const
 
 const UA =
   'MiniMaxAgent Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) MiniMax/3.1.19 Chrome/148.0.7778.280 Safari/537.36'

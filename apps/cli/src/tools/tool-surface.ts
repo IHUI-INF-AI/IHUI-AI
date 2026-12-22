@@ -62,9 +62,7 @@ function recentlyUsedSnapshot(): ReadonlySet<string> {
 }
 
 /** 清空(测试用;生产不在会话之间清,进程即会话) */
-export function resetRecentlyUsedTools(): void {
-  recentlyUsedTools.clear();
-}
+
 /** 工具弃用声明 */
 
 interface ToolSurface {

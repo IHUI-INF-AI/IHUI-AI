@@ -90,10 +90,6 @@ export function formatDateDisplay(dateStr: string): string {
   return dateStr.split('-').slice(0, 2).join('-')
 }
 
-export function formatDateFull(dateStr: string): string {
-  return dateStr
-}
-
 export { formatDateKey as formatDate, getMonday } from '../calendar-date'
 
 /* ─── Types for form data ─── */

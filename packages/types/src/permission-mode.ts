@@ -316,25 +316,5 @@ export const CHAT_PERMISSION_APPROVAL_MATRIX: Readonly<
  * 认不出的 permission 按 'default'(审批档最严),**不得**把"没人认识"读成"放宽"。
  * 未归一的入参请先过 normalizePermissionMode / 本文件的 CHAT_MODE_IDS。
  */
-export function resolveChatPermissionPolicy(
-  chatMode: string | null | undefined,
-  permissionMode: unknown,
-): {
-  chatMode: ChatModeId
-  permissionMode: PermissionModeId
-  tools: ToolClass
-  approval: ApprovalClass
-} {
-  const chat: ChatModeId =
-    chatMode && (CHAT_MODE_IDS as readonly string[]).includes(chatMode)
-      ? (chatMode as ChatModeId)
-      : 'build'
-  const perm = normalizePermissionMode(permissionMode) ?? 'default'
-  return {
-    chatMode: chat,
-    permissionMode: perm,
-    tools: CHAT_PERMISSION_TOOL_MATRIX[chat][perm],
-    approval: CHAT_PERMISSION_APPROVAL_MATRIX[chat][perm],
-  }
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

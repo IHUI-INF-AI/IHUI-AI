@@ -70,7 +70,6 @@ export const ACTIVE_TURN_STATES = [
 export const TERMINAL_TURN_STATES = ['completed', 'failed', 'stopped'] as const
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.turnStatus')`) */
-export const TURN_STATUS_NAMESPACE = 'ai.pane.turnStatus' as const
 
 interface TurnStatusView {
   readonly state: TurnState

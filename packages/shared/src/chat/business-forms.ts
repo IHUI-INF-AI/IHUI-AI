@@ -16,7 +16,6 @@
 // + assertNever。端内不得再建第二套表单校验/状态判定(校验规则全在判定层,渲染层只显示)。
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.businessForms')`) */
-export const BUSINESS_FORMS_NAMESPACE = 'ai.pane.businessForms' as const
 
 // ---------------------------------------------------------------------------
 // ① 表单种类 + 字段 schema
@@ -220,9 +219,6 @@ const FORM_SUBMIT_INTENTS = ['create', 'save'] as const
 type FormSubmitIntent = (typeof FORM_SUBMIT_INTENTS)[number]
 
 /** 提交动作 → i18n 键(`action.create` = 创建,`action.save` = 保存) */
-export function formSubmitIntentKey(intent: FormSubmitIntent): string {
-  return `action.${intent}`
-}
 
 /** 各类表单批准侧对应的提交意图(email=save;calendarEvent 由调用方按 create/update 传) */
 const DEFAULT_SUBMIT_INTENT: Record<BusinessFormKind, FormSubmitIntent> = {

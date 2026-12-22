@@ -47,13 +47,13 @@ export const VIP_ORDERS_KEY = 'ihui-vip-orders' as const
 export const VIP_PAID_STATUS_KEY = 'ihui-paid-status' as const
 export const INVITE_CODE_STORAGE_KEY = 'ihui-invite-code' as const
 export const SSO_CODE_STORAGE_KEY = 'ihui-sso-code' as const
-export const SSO_USER_STORAGE_KEY = 'ihui-sso-user' as const
+
 export const AGENT_CONFIG_STORAGE_KEY = 'agent-config-v1' as const
 
 // extension 专用 storage key / alarm name(从 apps/extension/lib/config.ts 下沉)
 export const EXPIRES_IN_STORAGE_KEY = 'ihui_token_expires_in' as const
 export const REFRESH_ALARM_NAME = 'ihui-refresh-token' as const
-export const API_BASE_URL_STORAGE_KEY = 'ihui_api_base_url' as const
+
 export const PENDING_ROUTE_STORAGE_KEY = 'ihui_pending_route' as const
 
 // web 工作展示区(D50②,2026-09-25 自 apps/web/src/stores/work-panel.ts 端内字面量提升)

@@ -683,10 +683,6 @@ async function resolveMedicalDataContext(options?: {
   return ctx
 }
 
-export function clearMedicalDataContextCache(): void {
-  medicalContextCache = null
-}
-
 interface InvokeOfficialDataApiInput {
   key: string
   params?: Record<string, unknown>

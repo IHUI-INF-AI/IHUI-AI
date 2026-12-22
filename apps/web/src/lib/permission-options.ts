@@ -44,13 +44,6 @@ const GENERIC_PERMISSION_OPTION_NAMES: Record<PermissionOptionDisplayKind, Reado
 };
 
 /** 各显示种类对应的产品稳定文案;generic 名称让位到这里。 */
-export const PERMISSION_OPTION_DEFAULT_LABELS: Record<PermissionOptionDisplayKind, string> = {
-  allowOnce: '本次允许',
-  allowAlways: '始终允许',
-  rejectOnce: '本次拒绝',
-  rejectAlways: '始终拒绝',
-  custom: '',
-};
 
 function normalizeInlineText(value: string): string {
   return value.trim().replace(/\s+/g, ' ');

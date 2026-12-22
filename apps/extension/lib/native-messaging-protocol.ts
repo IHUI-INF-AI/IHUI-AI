@@ -31,8 +31,6 @@
 
 type ByteLength = number
 
-export const NATIVE_MESSAGING_PROTOCOL_VERSION = 1 as const
-
 /** 单帧字节上限:Chrome 对发给 native host 的消息硬限 1 MiB。 */
 export const NATIVE_MAX_INBOUND_BODY_BYTES: ByteLength = 1024 * 1024
 

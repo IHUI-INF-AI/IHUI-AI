@@ -139,9 +139,6 @@ async function getOidcSigningKeys(): Promise<SigningKeyRecord[]> {
 }
 
 /** 清缓存(测试与密钥轮换后强制刷新用)。 */
-export function resetOidcSigningKeyCache(): void {
-  keyCache = null
-}
 
 /** 端点路径表(根级注册,与注册说明保持一致)。 */
 const AS_PATHS = {

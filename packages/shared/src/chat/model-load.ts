@@ -60,7 +60,6 @@ export const WAIT_BUCKETS = ['under1min', 'about1min', 'aboutNmin', 'over10min']
 type WaitBucket = (typeof WAIT_BUCKETS)[number]
 
 /** 词包命名空间(web 侧 `useTranslations('ai.pane.modelLoad')`) */
-export const MODEL_LOAD_NAMESPACE = 'ai.pane.modelLoad' as const
 
 // ---------------------------------------------------------------------------
 // ModelLoadFrame —— 与 D34 的对接形状(建议帧,本票不改 contract.ts)

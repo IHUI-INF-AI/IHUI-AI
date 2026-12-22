@@ -43,14 +43,6 @@ interface InvoiceVerifyProvider {
 /** 外部查验源注册位(默认没有:未配置就必须诚实落 unavailable) */
 const providers = new Map<string, InvoiceVerifyProvider>()
 
-export function registerInvoiceVerifyProvider(provider: InvoiceVerifyProvider) {
-  providers.set(provider.id, provider)
-}
-
-export function listInvoiceVerifyProviders() {
-  return [...providers.values()].map((p) => ({ id: p.id, label: p.label }))
-}
-
 export async function verifyInvoice(invoiceId: string, providerId?: string) {
   const [invoice] = await db.select().from(finInvoice).where(eq(finInvoice.id, invoiceId))
   if (!invoice || invoice.deletedAt) {

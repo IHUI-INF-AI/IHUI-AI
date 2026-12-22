@@ -114,9 +114,6 @@ function renderHints(cols: number): FrameLine {
 }
 
 /** 分隔线:用背景色反白的细线,不画 ASCII 横线(横线在 CJK 下会抖)。 */
-export function renderRule(cols: number, tone: Tone = 'dim'): FrameLine {
-  return fitLine(plainLine('─'.repeat(cols), tone), cols)
-}
 
 /**
  * 合成整屏。返回恰好 size.rows 行、每行恰好 size.cols 列。

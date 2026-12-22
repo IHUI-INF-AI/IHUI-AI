@@ -321,22 +321,6 @@ export async function extendTaskLease(
 }
 
 /** 设备回写 AgentCore 会话 id(断点续跑用;不影响状态机) */
-export async function bindAgentSession(
-  deviceId: string,
-  taskId: string,
-  agentSessionId: string,
-): Promise<void> {
-  await db
-    .update(deviceTasks)
-    .set({ agentSessionId: agentSessionId.slice(0, 64) })
-    .where(
-      and(
-        eq(deviceTasks.id, taskId),
-        eq(deviceTasks.targetDeviceId, deviceId),
-        eq(deviceTasks.status, 'running'),
-      ),
-    )
-}
 
 /** 现有进度打底(缺省是认领帧),审批要覆盖的只是 stage / lastEvent */
 function progressBase(raw: unknown): DeviceTaskProgress {
