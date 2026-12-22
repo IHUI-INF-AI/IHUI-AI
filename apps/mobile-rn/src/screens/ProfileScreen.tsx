@@ -141,7 +141,6 @@ import {
   Star,
   TriangleAlert,
   Wallet,
-  X,
 } from 'lucide-react-native'
 import Drawer, { type DrawerConversationItem, type DrawerTab } from '../components/Drawer'
 import { NavBar } from '../components/NavBar'
@@ -166,6 +165,7 @@ import { rpx } from '../utils/rpx'
 import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import {
   Button,
+  CloseButton,
   cardSurface,
   Avatar,
   AppImage,
@@ -2227,15 +2227,13 @@ function VideoPlayerModal({ url, visible, onClose }: VideoPlayerModalProps): Rea
               </View>
             )}
           </View>
-          <Button
-            variant="overlay-soft"
-            size="md"
+          <CloseButton
+            tone="overlay"
+            size="xl"
             onPress={onClose}
             style={styles.videoModalClose}
             accessibilityLabel={t('common.close')}
-          >
-            <X size={ICON_SIZES.md} color={rnCssLight.white98} />
-          </Button>
+          />
         </View>
       </View>
     </AppModal>

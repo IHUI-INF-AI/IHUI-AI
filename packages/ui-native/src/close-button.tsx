@@ -10,8 +10,9 @@
  * - muted(默认):亮/暗底通用弱化前景色
  * - primary:标题栏正文前景色
  * - onDark:图片/视频查看器等深色遮罩上使用白字
+ * - overlay:图片/视频弹层上的半透明白底关闭钮(继承 Button overlay-soft)
  *
- * 交互、按压反馈、禁用态与无障碍角色全部继承共享 Button(variant="icon-muted")。
+ * 交互、按压反馈、禁用态与无障碍角色全部继承共享 Button(variant="icon-muted" / overlay-soft)。
  */
 import { X } from 'lucide-react-native'
 import { ICON_SIZES, rnCssLight, rnDarkTokens, rnLightTokens } from '@ihui/design-tokens'
@@ -19,7 +20,7 @@ import { Button, type ButtonProps } from './button'
 import { useAppColorScheme } from './color-scheme'
 
 export type CloseButtonSize = '3xs' | '2xs' | 'sm' | 'lg' | 'xl'
-export type CloseButtonTone = 'muted' | 'primary' | 'onDark'
+export type CloseButtonTone = 'muted' | 'primary' | 'onDark' | 'overlay'
 
 export interface CloseButtonProps extends Omit<
   ButtonProps,
@@ -50,16 +51,18 @@ export function CloseButton({
   const scheme = useAppColorScheme()
   const tk = scheme === 'dark' ? rnDarkTokens : rnLightTokens
   const color =
-    tone === 'onDark'
-      ? rnCssLight.white95
-      : tone === 'primary'
-        ? tk.text.primary
-        : tk.text.secondary
+    tone === 'overlay'
+      ? rnCssLight.white98
+      : tone === 'onDark'
+        ? rnCssLight.white95
+        : tone === 'primary'
+          ? tk.text.primary
+          : tk.text.secondary
 
   return (
     <Button
       {...rest}
-      variant="icon-muted"
+      variant={tone === 'overlay' ? 'overlay-soft' : 'icon-muted'}
       size={CLOSE_BUTTON_SIZE_CLASS[size]}
       accessibilityLabel={accessibilityLabel}
     >
