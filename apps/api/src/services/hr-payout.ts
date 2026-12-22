@@ -17,6 +17,22 @@
  *   · 工资条快照生成时冻结,后续改薪资配置不影响已发月份。
  */
 
+import { createHash } from 'node:crypto'
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
+
+import { db } from '../db/index.js'
+import { createNotificationIdempotent } from '../db/notification-queries.js'
+import { deliverNotificationPush } from './business-notify.js'
+import { AppError } from '../errors/AppError.js'
+import {
+  hrEmployee,
+  hrPayrollItem,
+  hrPayrollPeriod,
+  hrPayrollPayout,
+  hrPayslip,
+} from '@ihui/database'
+import { fromCents, toCents } from './fin-accounting/money.js'
+
 const ACCOUNT_RE = /^\d{8,32}$/
 
 /** 卡号脱敏:前 4 + **** + 后 4(长度不足 8 位则整体打码) */
@@ -529,5 +545,11 @@ export async function bankCoverage(periodMonth?: string) {
 }
 
 /** 保留:供 sql 聚合的计数工具(避免各调用方各写一份) */
-
+export async function countPayslips(periodMonth: string, status: string) {
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(hrPayslip)
+    .where(and(eq(hrPayslip.periodMonth, periodMonth), eq(hrPayslip.status, status)))
+  return r?.n ?? 0
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

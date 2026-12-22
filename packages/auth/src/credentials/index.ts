@@ -9,6 +9,41 @@
  * 降级比没有更危险,因为它会让人以为"已经存进保险箱了"。
  */
 
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+
+import { WindowsDpapiProtector } from './dpapi.js'
+import { FileCredentialStore } from './file-store.js'
+import { CredentialStoreError, type CredentialProtector, type CredentialStore } from './types.js'
+
+interface CreateCredentialStoreOptions {
+  /** 覆盖落盘目录(测试/多实例隔离用);缺省 `%LOCALAPPDATA%\IHUI-AI\credentials`。 */
+  dir?: string
+  /** 覆盖保护器(测试用假保护器,生产不要传)。 */
+  protector?: CredentialProtector
+  cacheTtlMs?: number
+}
+
+function defaultCredentialDir(): string {
+  const base = process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local')
+  return join(base, 'IHUI-AI', 'credentials')
+}
+
+export function createCredentialStore(options: CreateCredentialStoreOptions = {}): CredentialStore {
+  const protector = options.protector ?? new WindowsDpapiProtector()
+  if (!options.protector && process.platform !== 'win32') {
+    throw new CredentialStoreError(
+      'unsupported-platform',
+      `当前平台(${process.platform})没有可用的 OS 凭据保护器`,
+    )
+  }
+  return new FileCredentialStore({
+    dir: options.dir ?? defaultCredentialDir(),
+    protector,
+    cacheTtlMs: options.cacheTtlMs,
+  })
+}
+
 export { FileCredentialStore } from './file-store.js'
 export { WindowsDpapiProtector } from './dpapi.js'
 export {

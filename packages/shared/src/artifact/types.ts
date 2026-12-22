@@ -20,6 +20,8 @@
  * 包根导出;两者语义不同族(那是渲染分型,这是交付物种类),各自唯一,不互相覆盖。
  */
 
+import { z } from 'zod'
+
 // ------------------------------------------------------------------ kind ----
 
 /** 交付物五型(与 apps/ai-service create_artifact 工具白名单逐字一致)。 */
@@ -48,6 +50,13 @@ export const ARTIFACT_EXT_BY_KIND: Readonly<Record<DeliverableKind, string>> = {
 }
 
 /** kind → MIME(下载端点 Content-Type 与元数据 mime 字段的唯一词表)。 */
+export const ARTIFACT_MIME_BY_KIND: Readonly<Record<DeliverableKind, string>> = {
+  html_report: 'text/html; charset=utf-8',
+  slides: 'application/json',
+  sheet: 'application/json',
+  doc: 'text/markdown; charset=utf-8',
+  video_ref: 'application/json',
+}
 
 // ----------------------------------------------------------- payload 结构 ----
 

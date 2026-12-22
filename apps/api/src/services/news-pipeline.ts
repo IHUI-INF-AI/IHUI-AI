@@ -8,6 +8,55 @@
  * 模型调用只走本机 `/v1/chat/completions` 账号池通道（零付费），
  * 模型不可用或预算耗尽时自动回退到共享规则内核，保证流水线始终可用。
  */
+import { desc, eq, inArray, sql } from 'drizzle-orm'
+import {
+  newsCrawlerArticles,
+  newsCrawlerSources,
+  newsEngineArticleFeedback,
+  newsEnginePipelineRuns,
+  newsEnginePipelineSettings,
+  type NewsCrawlerArticle,
+  type NewsCrawlerSource,
+} from '@ihui/database'
+import {
+  NEWS_PIPELINE_VERSION,
+  buildHeuristicNewsWriting,
+  buildNewsPipelineModelWriting,
+  classifyNewsPipelineCategory,
+  combineNewsPipelineDualScore,
+  evaluateNewsSelectBench,
+  estimateNewsModelTokens,
+  normalizeNewsPipelineConfig,
+  parseNewsPipelineJson,
+  parseNewsPipelineScorePass,
+  parseNewsPipelineWritingPayload,
+  prefilterNewsItem,
+  rankNewsSelectBenchModels,
+  scoreNewsPassHeuristic,
+  validateNewsPipelineWriting,
+  type NewsEngineSourceTier,
+  type NewsPipelineConfig,
+  type NewsPipelineDualScore,
+  type NewsPipelineFactCheckResult,
+  type NewsPipelineHumanReview,
+  type NewsPipelineInput,
+  type NewsPipelineJudgment,
+  type NewsPipelineModelStep,
+  type NewsPipelineScorePass,
+  type NewsPipelineWriting,
+  type NewsSelectBenchResult,
+  type NewsSelectBenchSample,
+} from '@ihui/shared/news'
+import { config as apiConfig } from '../config/index.js'
+import { db } from '../db/index.js'
+import { buildInternalCallHeaders } from '../utils/internal-call-headers.js'
+import {
+  ACCOUNT_POOL_CHAT_SCOPE,
+  ACCOUNT_POOL_ONLY_HEADER,
+  ACCOUNT_POOL_SERVICE_SUBJECT,
+} from './account-pool-gateway.js'
+import { parseNewsEngineConfig } from './news-engine.js'
+import { recordNewsModelCall } from './news-model-telemetry.js'
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -915,3 +964,6 @@ export async function runNewsSelectBenchModelComparison(input: {
   }
 }
 
+export function classifyPipelineCategoryForTest(text: string): string {
+  return classifyNewsPipelineCategory(text)
+}

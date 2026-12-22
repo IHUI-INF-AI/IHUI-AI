@@ -11,6 +11,24 @@
  * - 遇到 429/503/566/567 立即停手整轮，不再打剩余服务，保留上次成功快照并记录 last_error；
  * - 合并口径：事件按 id 去重、recent 覆盖 full；动态按 id 去重，最多留 200 条。
  */
+import { Agent, fetch as undiciFetch } from 'undici'
+import { eq } from 'drizzle-orm'
+import { db } from '../db/index.js'
+import { newsResetSnapshots } from '@ihui/database'
+import {
+  NEWS_RESET_PROVIDERS,
+  compareResetEventsDesc,
+  normalizeNewsResetSnapshot,
+  newsResetDayKey,
+  type NewsResetProviderId,
+  type NewsResetSnapshot,
+} from '@ihui/shared/news'
+import {
+  aihotCooldownState,
+  assertAihotNotCoolingDown,
+  isAihotCoolingDown,
+  noteAihotRateLimitStatus,
+} from './aihot-rate-gate.js'
 
 const AIHOT_API_BASE = (process.env.AIHOT_API_BASE ?? 'https://aihot.news/api/v1').replace(/\/$/, '')
 const AIHOT_UA =
@@ -209,3 +227,6 @@ export function isNewsResetSnapshotStale(fetchedAt: Date | null, nowMs: number =
 }
 
 /** 北京时间「今天」日键（测试/展示共用）。 */
+export function newsResetTodayKey(nowMs: number = Date.now()): string {
+  return newsResetDayKey(new Date(nowMs).toISOString()) ?? ''
+}

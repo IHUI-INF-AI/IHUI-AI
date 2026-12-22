@@ -53,14 +53,19 @@
  * 照常放行,正是本条要禁的语义。"恢复成空清单"永远不是成功,只是留证后的一个事实。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { readFileSync, existsSync, renameSync, statSync } from 'node:fs'
+import { join, resolve, isAbsolute } from 'node:path'
+import { homedir } from 'node:os'
 // 规范化器只认这一份实现(AGENTS「两处算同一 key 必须共用一份实现」):
 // apps/cli/src/stream-tool-ledger.ts 的 canonicalizeArgs(递归按 key 排序)。
 // 规格 A20 建议把它提到 packages/shared —— 实测该路径在本仓既不在磁盘也不在 git,
 // 且共享层不在本票受影响文件清单内,故复用现存唯一实现;外提是另一票的动作。
 // 摘要算法本身在配置层(index.ts),这里只用规范化器序列化"逐条摘要表"。
-
+import { canonicalizeArgs } from '../stream-tool-ledger.js'
 // 写盘只认这一份出口(同目录 tmp+rename / 读后写校验 / 不跟随重解析点)——不得在本文件里再写
 // 第二套 tmp+rename 重试(两处实现必漂移,而漂移的表现为"看起来都在原子写")。
+import { captureWriteBaseline, commitAtomicWrite, WriteConflictError } from '../util/atomic-write.js'
 
 /**
  * 旧格式信任记录(升级前落盘的裸目录行)的摘要占位值。
@@ -867,6 +872,23 @@ export function checkFolderContentTrust(
 }
 
 /** 目录级 + 内容级合并判定;`hookName` / `declarationDigest` 省略时只比束摘要 */
+export function isFolderContentTrusted(
+  folderPath: string,
+  bundleDigest: string,
+  hookName?: string,
+  declarationDigest?: string,
+  trustFileText?: string,
+  trustFilePath?: string,
+): boolean {
+  return checkFolderContentTrust(
+    folderPath,
+    bundleDigest,
+    hookName,
+    declarationDigest,
+    trustFileText,
+    trustFilePath,
+  ).allowed
+}
 
 // ==================== 派发 gate ====================
 

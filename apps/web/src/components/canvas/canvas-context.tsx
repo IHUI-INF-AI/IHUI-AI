@@ -4,6 +4,9 @@
 
 'use client'
 
+import * as React from 'react'
+import type { CanvasNode, CanvasStore } from '@ihui/shared/canvas'
+
 /** 画布工作台上下文:节点卡片与侧栏共享同一个 store 实例 */
 export interface CanvasWorkbenchContextValue {
   store: CanvasStore
@@ -26,5 +29,20 @@ export function useCanvasWorkbench(): CanvasWorkbenchContextValue {
  * 文本输入合并撤销:聚焦时开事务、失焦时收事务;变更实时写入 store(不进逐步历史)。
  * 供节点标题/正文/提示词与工具条标题输入框复用。
  */
-
+export function useTransientTextCommit(
+  node: CanvasNode | null,
+  field: 'title' | 'text' | 'prompt' | 'url',
+) {
+  const { store, beginEdit, endEdit } = useCanvasWorkbench()
+  const value = node ? String((field === 'title' ? node.title : node.data[field]) ?? '') : ''
+  const onChange = React.useCallback(
+    (next: string) => {
+      if (!node) return
+      if (field === 'title') store.updateNode(node.id, { title: next }, { history: false })
+      else store.setNodeData(node.id, { [field]: next }, { history: false })
+    },
+    [store, node, field],
+  )
+  return { value, onChange, beginEdit, endEdit }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

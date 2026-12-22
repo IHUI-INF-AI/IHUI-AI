@@ -2,7 +2,197 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { getServerRedis } from '../utils/server-redis.js'
+import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
+import { z } from 'zod'
+import type { Redis } from 'ioredis'
+import { hashPassword, verifyPassword, verifyPasswordStrict } from '../utils/password-crypto.js'
+import { verifyLoginPassword } from '../utils/login-verify.js'
+import { loginRateLimit } from '../services/account-lockout.js'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { secretsEqual } from '../plugins/internal-service-token.js'
+import { eq, and } from 'drizzle-orm'
+import { generateShortCode } from '../utils/crypto-random.js'
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyRefreshToken,
+  createFamilyId,
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_TTL_SECONDS,
+  type JWTPayload,
+  createOidcProvider,
+  createDiscordProvider,
+  createTelegramProvider,
+  isOidcConfigured,
+  isDiscordConfigured,
+  isTelegramConfigured,
+  buildOidcAuthorizationUrl,
+  generateTelegramAuthToken,
+  // O7(2026-09-21):OAuth 2.1 AS 补齐 —— PKCE 唯一真相源 + 客户端凭证校验
+  evaluatePkce,
+  extractClientCredentials,
+  isPublicClientApp,
+  isModernOAuthClientApp,
+  pkcePolicyFromEnv,
+  resolveGrantedScopes,
+  validatePkceChallenge,
+  verifyClientSecret,
+  isRefreshTokenReused,
+  isRefreshTokenExpired,
+  signM2MAccessToken,
+  type OAuth2Client,
+} from '@ihui/auth'
+import { authenticate } from '../plugins/auth.js'
+import { CHALLENGE_TOKEN_TTL_SECONDS, signChallengeToken } from '../services/totp-service.js'
+import { success, error } from '../utils/response.js'
+import { setAuthCookies } from '../utils/auth-cookies.js'
+import { encryptJSON, decryptJSON } from '../utils/crypto.js'
+import { db } from '../db/index.js'
+import { recordSecurityEvent } from '../db/security-logs-queries.js'
+import { config } from '../config/index.js'
+import { users } from '@ihui/database'
+import { toUserFriendlyMessage } from '@ihui/shared'
+import { publicUser, resolveUserPermissions } from './auth.js'
+import {
+  generateSecret,
+  verifyTotp,
+  verifyTotpCounter,
+  buildOtpauthUri,
+  generateQrCodeDataUrl,
+  generateBackupCodes,
+  hashBackupCode,
+  verifyBackupCode,
+  base32Encode,
+  verifyChallengeToken,
+} from '../services/totp-service.js'
+import {
+  recordLoginFailure,
+  clearLoginFailures,
+  getLockRemainingMs,
+  ACCOUNT_LOCKOUT_CONFIG,
+} from '../services/account-lockout.js'
+import {
+  STEP_UP_WINDOW_SEC,
+  recordTwoFactorStepUp,
+  consumeTotpCounter,
+} from '../services/two-factor-step-up-store.js'
+import { transparentlyUpgradePasswordHash } from '../services/login-hash-upgrade.js'
+import {
+  findUserByPhone,
+  findUserByEmail,
+  findUserByUsername,
+  findUserById,
+  createUser,
+  updateUser,
+  isSystemAdminUser,
+  revokeAllUserRefreshTokens,
+  checkPhoneExists,
+  checkEmailExists,
+  cancelUserAccount,
+  saveRefreshToken,
+  findRefreshToken,
+  revokeRefreshToken,
+  revokeRefreshTokenFamily,
+} from '../db/queries.js'
+import {
+  findOAuthAppByClientId,
+  createOAuthApp,
+  listOAuthApps,
+  deleteOAuthApp,
+  createOAuthSession,
+  findSessionByCode,
+  markSessionUsed,
+  listUserSessions,
+  deleteSession,
+  listActiveScopeMeta,
+  findThirdPartyAccount,
+  adoptLegacyTenantBinding,
+  listUserBindings,
+  createThirdPartyBinding,
+  removeBinding,
+  removeBindingByPlatform,
+  createUserSk,
+  listUserSk,
+  updateUserSk,
+  deleteUserSk,
+  createAuditLog,
+} from '../db/oauth-queries.js'
+import { claimAuthorizationCode } from '../db/oauth-token-queries.js'
+import { sendSmsCode, isSmsConfigured, extractSmsSendGuard } from '../services/sms.js'
+import { sendNoticeSmsToUser } from '../services/sms-notify.js'
+import { assessRefreshReplay } from '../services/refresh-replay-policy.js'
+import {
+  OAUTH_AGREEMENT_REQUIRED,
+  OAUTH_CONSENT_KEY_PREFIX,
+  OAUTH_CONSENT_TTL_SECONDS,
+  isOAuthConsentRecorded,
+  type OAuthConsentState,
+} from '../services/oauth-consent.js'
+import { resolveLoginRegion } from '../services/login-region.js'
+import { verifyAppleIdToken } from '../services/apple-id-token.js'
+import { sendVerificationEmail, type EmailCodeScene } from '../services/email-service.js'
+import {
+  getCodeEntry,
+  putCodeEntry,
+  generateCode,
+  verifyCode,
+  CODE_TTL_MS,
+  CODE_RESEND_INTERVAL_MS,
+} from '../utils/code-store.js'
+import {
+  generateCaptchaKey,
+  generateCaptchaCode,
+  generateCaptchaImage,
+  verifyCaptcha,
+} from '../services/captcha.js'
+import { saveCaptcha, findCaptcha, deleteCaptcha } from '../db/captcha-queries.js'
+import {
+  exchangeGoogleCode,
+  verifyGoogleIdToken,
+  isGoogleConfigured,
+  jscode2session,
+  getPhoneNumber,
+  isWechatMiniConfigured,
+  wecomCode2session,
+  wecomPcCode2session,
+  isWecomSuiteConfigured,
+  resolveWecomTenant,
+  buildDingtalkAuthUrl,
+  exchangeDingtalkCode,
+  getDingtalkUserInfo,
+  isAlipayLoginConfigured,
+  exchangeAlipayCode,
+  getAlipayUserInfo,
+  getFeishuAccessToken,
+  getFeishuUserInfo,
+  generateState,
+  generateAuthCode,
+  generateClientId,
+  generateClientSecret,
+  generateUserSk,
+} from '../services/oauth-providers.js'
+import type { WecomAppCredentials } from '../services/oauth-providers.js'
+import { resolveRequestTenant } from '../plugins/tenant.js'
+import {
+  buildTenantPlatformStatuses,
+  listTenantPlatformApps,
+  resolveTenantPlatformCredentials,
+  TenantPlatformAppError,
+  type TenantPlatformId,
+} from '../services/tenant-platform-apps.js'
+import { buildResponseSchema } from '../utils/api-schemas.js'
+import { sanitizeUgcInput } from '../db/sensitive-words-queries.js'
 // ihui_auth_* 指标:buildTokenPair 是模块级函数(不持 server),走模块级桥接
+import {
+  recordAuthJwtIssued,
+  recordAuthLoginAttempt,
+  recordAuthLoginSuccess,
+  recordAuthLoginFailed,
+  recordAuth2faUsed,
+} from '../plugins/business-metrics.js'
+import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js'
+import { UPSTREAM_API_BASE } from '../lib/upstream-config.js'
 
 /**
  * 登录链路按请求所属租户取平台应用凭据（2026-11-23）。
@@ -136,6 +326,16 @@ function looksLikeKdfHash(stored: string | null | undefined): stored is string {
 }
 
 /** 把 oauth_apps 行映射为 @ihui/auth 的 OAuth2Client 视图。 */
+export function toOAuth2Client(app: OAuthAppRow): OAuth2Client {
+  return {
+    clientId: app.clientId,
+    clientSecret: app.clientSecret,
+    clientSecretHash: app.clientSecretHash ?? null,
+    redirectUris: Array.isArray(app.redirectUris) ? (app.redirectUris as string[]) : [],
+    scopes: Array.isArray(app.scopes) ? (app.scopes as string[]) : [],
+    name: app.name,
+  }
+}
 
 type OAuthClientAuth =
   | { ok: true; app: OAuthAppRow; publicClient: boolean }

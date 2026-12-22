@@ -213,6 +213,16 @@ export interface BudgetCheckResult {
 }
 
 /** 用量记录 */
+export interface UsageRecord {
+  pillar: Pillar
+  model: string
+  input_tokens: number
+  output_tokens: number
+  cost_usd: number
+  timestamp: string
+  request_id: string
+  action: string
+}
 
 /** 用量汇总 */
 export interface UsageSummary {
@@ -251,12 +261,22 @@ export interface CostBreakdown {
 }
 
 /** 预算配置更新请求 */
+export interface BudgetConfigUpdate {
+  daily_token_limit?: number
+  daily_cost_limit_usd?: number
+  hourly_token_limit?: number
+  warning_threshold?: number
+  critical_threshold?: number
+  auto_degrade_at?: number
+  hard_stop_at?: number
+}
 
 // ---------------------------------------------------------------------------
 // 统一遥测
 // ---------------------------------------------------------------------------
 
 /** Metric 类型 */
+type MetricType = 'counter' | 'gauge' | 'histogram'
 
 /** Metric 值 */
 export interface MetricValue {
@@ -265,6 +285,13 @@ export interface MetricValue {
 }
 
 /** Metric 定义 */
+export interface MetricDefinition {
+  name: string
+  type: MetricType
+  help: string
+  labels: string[]
+  values: MetricValue[]
+}
 
 /** Span 状态 */
 type SpanStatus = 'ok' | 'error'

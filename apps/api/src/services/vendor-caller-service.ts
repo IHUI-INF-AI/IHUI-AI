@@ -15,6 +15,13 @@
  * 签名要求：业务路由文件（ai-vendors.ts）调用此服务后无需关心签名细节，
  * 也无需感知数据库是否可用（由 FALLBACK_VENDORS 兜底）。
  */
+import { fetchWithTimeout } from '../utils/fetch-with-timeout.js'
+import type { FastifyReply } from 'fastify'
+import { resolveVendor, getVendorCredentials } from './ai-vendor-config-service.js'
+import { authStrategyFactory } from './vendor-auth-strategies.js'
+import { VendorErrorHandler } from './vendor-error-handler.js'
+import { VENDORS } from '../routes/ai-vendors/_shared.js'
+import { generateCompactId } from '../utils/crypto-random.js'
 
 /** 调用上下文 */
 interface CallVendorContext {
@@ -159,5 +166,19 @@ export async function callVendor(
  * 异步调用厂商 API（用于立即返回 taskId、由前端轮询状态的场景）。
  * 与 callVendor 的区别：忽略 body，统一返回 { taskId, status, raw } 包装。
  */
-
+export async function callVendorAsync(
+  vendorCode: string,
+  ctx: Omit<CallVendorContext, 'method'>,
+  reply: FastifyReply,
+): Promise<{ taskId: string; status: string; raw: unknown } | null> {
+  const data = await callVendor(vendorCode, { ...ctx, method: 'POST' }, reply)
+  if (data === null) return null
+  return {
+    // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成 taskId
+    // 风险:可预测 taskId → 攻击者枚举其他用户的 AI 生成任务 → 越权查询结果
+    taskId: generateCompactId('task'),
+    status: 'pending',
+    raw: data,
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

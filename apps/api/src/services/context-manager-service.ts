@@ -15,6 +15,11 @@
  * - 上下文截断：超限时保留最近 N 条消息
  */
 
+import { and, desc, eq, gte, sql } from 'drizzle-orm'
+import { db, dbRead } from '../db/index.js'
+import { zhsUserAgentContext } from '@ihui/database'
+import { logger } from '../utils/logger.js'
+
 // =============================================================================
 // 类型定义
 // =============================================================================
@@ -191,6 +196,10 @@ function truncateByTokens(messages: ChatMessage[], maxTokens: number): ChatMessa
  * @param messages 原始消息列表
  * @param keepLast 保留的最近消息条数
  */
+export function truncateByCount(messages: ChatMessage[], keepLast: number): ChatMessage[] {
+  if (messages.length <= keepLast) return [...messages]
+  return messages.slice(-keepLast)
+}
 
 // =============================================================================
 // 上下文格式化

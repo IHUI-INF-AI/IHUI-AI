@@ -16,6 +16,8 @@
  * Web 把 tone 映射到 class 串、RN 映射到 theme tokens，各自在宿主里做 —— 平台样式不进契约层。
  */
 
+import type { RunStatus } from './contracts'
+
 // ---------------------------------------------------------------------------
 // 运行账本视图（读 `GET /api/agent-registry/runs` 及其 logs 子资源）
 // ---------------------------------------------------------------------------
@@ -307,6 +309,7 @@ export function masterStatusTone(status?: string | null): MasterStatusTone {
 }
 
 /** 该状态是否可直接「暂停/继续」：blocked 是等人工确认，对它显暂停按钮只会误导。 */
+export const PAUSABLE_RUN_STATUSES: readonly RunStatus[] = ['queued', 'running', 'paused']
 
 /**
  * 哪些编排模式支持暂停/续跑（与 ai-service `ops._PAUSABLE_RUN_MODES` 同一份白名单，

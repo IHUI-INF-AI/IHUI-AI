@@ -11,6 +11,17 @@
  *   这里是唯一的外部工具目录与参数映射层，保证与 /api/news/agent/* 单一真相源。
  */
 
+import { NEWS_RESET_PROVIDERS } from '@ihui/shared/news'
+import {
+  McpInvalidParamsError,
+  McpToolExecutionError,
+  dispatchMcpMessage,
+  dispatchMcpPayload,
+  type StreamableMcpDispatchConfig,
+  type StreamableMcpToolCallResult,
+  type StreamableMcpToolDefinition,
+} from './mcp-streamable.js'
+
 const NEWS_MCP_SERVER_NAME = 'ihui-ai-news'
 const NEWS_MCP_SERVER_TITLE = 'IHUI AI 情报 MCP'
 const NEWS_MCP_SERVER_VERSION = '1.0.0'
@@ -36,6 +47,19 @@ interface NewsMcpToolRequest {
   tool: string
   method: 'GET'
   url: string
+}
+
+interface NewsMcpJsonRpcError {
+  code: number
+  message: string
+  data?: unknown
+}
+
+export interface NewsMcpJsonRpcResponse {
+  jsonrpc: '2.0'
+  id: string | number | null
+  result?: unknown
+  error?: NewsMcpJsonRpcError
 }
 
 export interface NewsMcpToolCallResult {

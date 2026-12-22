@@ -16,6 +16,10 @@
  * 单位:全部统一为 **分/千 token(成本价)**。用户实付 = 成本 × PROFIT_FACTOR(由调用方乘)。
  * 汇率:`AI_PRICE_USD_TO_CNY`(默认 7.2),与 litellm-price-sync 同源。
  */
+import { sql } from 'drizzle-orm'
+import { roundCents as round6 } from '../utils/math.js'
+import { logger } from '../utils/logger.js'
+import { lookupOfficialPrice, type OfficialPriceEntry } from './pricing/official-price-catalog.js'
 
 /** 成本 → 用户实付的统一利润系数(机主 2026-11-13 拍板:×3) */
 export const PROFIT_FACTOR = 3
@@ -483,6 +487,13 @@ export function resolveAuthoritativePrice(
   return null
 }
 
+interface SweepResult {
+  scanned: number
+  resolved: number
+  unresolved: string[]
+  byTier: Record<string, number>
+}
+
 /**
  * 巡检并补齐零价模型(2026-11-13 立)。**这是唯一允许「让模型从零价变成有价」的批量出口**,
  * 由定时任务与运维脚本共用。
@@ -494,6 +505,109 @@ export function resolveAuthoritativePrice(
  *
  * @returns 巡检统计;unresolved 列出连兜底都拿不到的模型(调用方应告警)
  */
+export async function sweepUnpricedModels(
+  db: {
+    execute: (q: unknown) => Promise<unknown>
+  },
+  applyPricing: (args: {
+    modelId: string
+    inputTokenPrice: number
+    outputTokenPrice: number
+    billingMode: 'token'
+  }) => Promise<unknown>,
+  opts: { dryRun?: boolean } = {},
+): Promise<SweepResult> {
+  const sources = await getPriceSources()
+  const rows = (await db.execute(sql`
+    select m.id, m.config_id, m.model_id, c.provider_code,
+           coalesce(m.cost_input_price_per_1k, 0) as existing_cost_input,
+           coalesce(m.cost_output_price_per_1k, 0) as existing_cost_output
+    from ai_model_config_models m
+    join ai_model_config c on c.id = m.config_id
+    where m.enabled = true
+      and coalesce(m.input_price_per_1k, 0) = 0
+      and coalesce(m.output_price_per_1k, 0) = 0
+      and not exists (
+        select 1 from ai_pricing p
+        where p.model_id = lower(m.model_id)
+          and (p.input_token_price > 0 or p.output_token_price > 0)
+      )
+      -- 动态成本模型零单价是合法状态,巡检不得当作"无价"下架(2026-11-14)
+      and not exists (
+        select 1 from ai_pricing dp
+        where dp.model_id = lower(m.model_id)
+          and dp.billing_mode in ('dynamic_cost', 'per_call', 'per_image', 'per_video')
+      )
+  `)) as unknown as Array<{
+    id: number
+    config_id: number
+    model_id: string
+    provider_code: string
+    existing_cost_input?: string | number | null
+    existing_cost_output?: string | number | null
+  }>
+  const list = (Array.isArray(rows) ? rows : ((rows as { rows?: unknown[] }).rows ?? [])) as Array<{
+    id: number
+    config_id: number
+    model_id: string
+    provider_code: string
+    existing_cost_input?: string | number | null
+    existing_cost_output?: string | number | null
+  }>
+
+  const byTier: Record<string, number> = {}
+  const unresolved: string[] = []
+  let resolved = 0
+
+  for (const r of list) {
+    const price = resolveModelPrice(r.model_id, sources, r.provider_code)
+    if (!price) {
+      unresolved.push(r.model_id)
+      if (!opts.dryRun) {
+        await db.execute(
+          sql`update ai_model_config_models set enabled = false, updated_at = now() where id = ${Number(r.id)} and config_id = ${Number(r.config_id)}`,
+        )
+      }
+      continue
+    }
+    byTier[price.tier] = (byTier[price.tier] ?? 0) + 1
+    resolved++
+    if (opts.dryRun) continue
+
+    const costIn = Math.max(price.inputPer1k, Number(r.existing_cost_input ?? 0))
+    const costOut = Math.max(price.outputPer1k, Number(r.existing_cost_output ?? 0))
+    const inP = salePricePer1k(costIn)
+    const outP = salePricePer1k(costOut)
+    await applyPricing({
+      modelId: r.model_id.toLowerCase(),
+      inputTokenPrice: inP,
+      outputTokenPrice: outP,
+      billingMode: 'token',
+    })
+    await db.execute(
+      sql`update ai_model_config_models set input_price_per_1k = ${String(inP)}, output_price_per_1k = ${String(outP)}, cost_input_price_per_1k = ${String(costIn)}, cost_output_price_per_1k = ${String(costOut)}, updated_at = now() where id = ${Number(r.id)} and config_id = ${Number(r.config_id)}`,
+    )
+    const meta = JSON.stringify({
+      priceSource: {
+        tier: price.tier,
+        source: price.source,
+        refModel: price.refModel ?? null,
+        profitFactor: PROFIT_FACTOR,
+        resolvedAt: new Date().toISOString(),
+      },
+    }).replace(/'/g, "''")
+    await db.execute(
+      sql.raw(
+        `update ai_model_config_models set metadata = coalesce(metadata, '{}'::jsonb) || '${meta}'::jsonb where id = ${Number(r.id)} and config_id = ${Number(r.config_id)}`,
+      ),
+    )
+  }
+
+  logger.info(
+    `[price-resolver] 零价巡检完成 scanned=${list.length} resolved=${resolved} unresolved=${unresolved.length}`,
+  )
+  return { scanned: list.length, resolved, unresolved, byTier }
+}
 
 // =============================================================================
 // 占位价重定价(2026-11-14 立)

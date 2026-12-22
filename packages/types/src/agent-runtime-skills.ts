@@ -8,6 +8,7 @@
 // 逐名等值 —— @ihui/types 主入口、api-contracts、mobile-rn mock 的消费面均不受影响。
 // 守门静态锚定的词汇域(权限模式词表 / AGENT_INSTANCE_STATES / AGENT_TASK_STATUSES /
 // AGENT_TURN_STOP_REASONS / AgentSSEEvent / CONNECTION_CAPABILITY_FIELDS)仍实体留在 agent-runtime.ts。
+import type { SkillCapabilityTiers } from './skill-tiers.js'
 
 export type CapabilityMode = 'read-only' | 'read-write' | 'execute' | 'all'
 
@@ -103,8 +104,43 @@ export interface SkillDefinition {
 // ============================================================================
 
 /** Skill 自进化评估请求(任务结束后 LLM 自评是否提炼可复用模式) */
+export interface SkillEvolutionRequest {
+  /** 触发任务 ID */
+  taskId: string
+  /** 会话 ID */
+  sessionId: string
+  /** 任务目标 */
+  goal: string
+  /** 任务执行步骤(含 LLM 输出 + 工具调用) */
+  steps: Array<{
+    iteration: number
+    type: 'llm' | 'tool'
+    content: string
+    toolName?: string
+    toolArgs?: unknown
+    toolResult?: unknown
+  }>
+  /** 最终结果 */
+  finalResult: string
+  /** 现有 skill 名列表(避免重复生成) */
+  existingSkills: string[]
+}
 
 /** Skill 自进化评估结果 */
+export interface SkillEvolutionResult {
+  /** 是否提炼出新 skill */
+  shouldCreate: boolean
+  /** 新 skill 名(shouldCreate=true 时有值) */
+  skillName?: string
+  /** 新 skill 描述 */
+  description?: string
+  /** 生成的 SKILL.md 完整内容(含 frontmatter) */
+  skillContent?: string
+  /** 提炼理由(为何值得沉淀为 skill) */
+  reason?: string
+  /** 关联的现有 skill(用于 relatedSkills 字段) */
+  relatedSkills?: string[]
+}
 
 // ============================================================================
 // Skill 跨端同步契约(P1-4)
@@ -151,19 +187,132 @@ export interface SkillSyncResponse {
 // ============================================================================
 
 /** Skill 测试用例 */
+interface SkillTestCase {
+  /** 测试名 */
+  name: string
+  /** 测试输入 */
+  input: string
+  /** 期望输出(包含的关键词或正则) */
+  expectedPattern: string
+  /** 是否正则匹配(默认 false,字符串包含) */
+  isRegex?: boolean
+}
 
 /** Skill 测试请求 */
+export interface SkillTestRequest {
+  /** skill 名 */
+  skillName: string
+  /** skill 内容(SKILL.md 正文) */
+  skillContent: string
+  /** 测试用例列表 */
+  testCases: SkillTestCase[]
+  /** 测试超时(秒,默认 30) */
+  timeoutSeconds?: number
+}
 
 /** 单个测试用例结果 */
+interface SkillTestCaseResult {
+  /** 测试名 */
+  name: string
+  /** 实际输出 */
+  actualOutput: string
+  /** 是否通过 */
+  passed: boolean
+  /** 失败原因(passed=false 时) */
+  failureReason?: string
+  /** 执行时长(ms) */
+  durationMs: number
+}
 
 /** Skill 测试结果 */
+interface SkillTestResult {
+  /** skill 名 */
+  skillName: string
+  /** 测试用例结果列表 */
+  results: SkillTestCaseResult[]
+  /** 通过数 */
+  passed: number
+  /** 总数 */
+  total: number
+  /** 通过率(0-1) */
+  passRate: number
+  /** 总耗时(ms) */
+  totalDurationMs: number
+  /** 是否全部通过 */
+  allPassed: boolean
+}
 
 /** Skill 使用反馈(单次使用记录) */
+export interface SkillUsageFeedback {
+  /** skill 名 */
+  skillName: string
+  /** 使用任务 ID */
+  taskId: string
+  /** 使用时间(ISO) */
+  usedAt: string
+  /** 是否成功完成 */
+  success: boolean
+  /** 用户满意度(0-1,可选,来自用户反馈) */
+  userSatisfaction?: number
+  /** 执行时长(ms) */
+  durationMs: number
+  /** 失败原因(success=false 时) */
+  failureReason?: string
+}
 
 /** Skill 使用统计 */
+interface SkillUsageStats {
+  /** skill 名 */
+  skillName: string
+  /** 总使用次数 */
+  totalUses: number
+  /** 成功次数 */
+  successCount: number
+  /** 成功率(0-1) */
+  successRate: number
+  /** 平均满意度(0-1) */
+  avgSatisfaction: number
+  /** 平均执行时长(ms) */
+  avgDurationMs: number
+  /** 最后使用时间(ISO) */
+  lastUsedAt: string
+  /** 当前版本 */
+  currentVersion: string
+  /** 迭代历史 */
+  iterationHistory: Array<{
+    version: string
+    iteratedAt: string
+    reason: string
+    previousPassRate: number
+    newPassRate: number
+  }>
+}
 
 /** Skill 迭代请求(基于反馈优化 skill) */
+export interface SkillIterationRequest {
+  /** skill 名 */
+  skillName: string
+  /** 当前 skill 内容 */
+  currentContent: string
+  /** 使用统计 */
+  usageStats: SkillUsageStats
+  /** 失败案例(用于改进) */
+  failureCases: Array<{ input: string; actualOutput: string; failureReason: string }>
+  /** 当前测试结果 */
+  currentTestResult: SkillTestResult
+}
 
 /** Skill 迭代结果 */
-
+export interface SkillIterationResult {
+  /** 是否生成新版本 */
+  shouldIterate: boolean
+  /** 新版本号(shouldIterate=true 时) */
+  newVersion?: string
+  /** 新 skill 内容 */
+  newContent?: string
+  /** 迭代理由 */
+  reason: string
+  /** 预期改进点 */
+  expectedImprovements: string[]
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

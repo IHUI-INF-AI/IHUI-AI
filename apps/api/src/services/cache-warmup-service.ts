@@ -18,6 +18,7 @@
  *   await runWarmup()  // 启动时调用
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
 type WarmerPriority = 'critical' | 'normal' | 'lazy'
 
 /** 缓存后端接口（与 ioredis 兼容）。 */
@@ -53,8 +54,29 @@ const tasks = new Map<string, ScheduledTask>()
 let backend: CacheBackend | null = null
 
 /** 注入缓存后端（在 server 启动时调用，传入 server.redis 包装）。 */
+export function setCacheBackend(b: CacheBackend): void {
+  backend = b
+}
 
 /** 包装 ioredis 实例为 CacheBackend。 */
+export function wrapRedis(redis: {
+  get(key: string): Promise<string | null>
+  set(key: string, value: string, mode?: string, ttl?: number): Promise<unknown>
+  del(...keys: string[]): Promise<number>
+}): CacheBackend {
+  return {
+    async get(key) {
+      return redis.get(key)
+    },
+    async set(key, value, ttlSec) {
+      if (ttlSec) await redis.set(key, value, 'EX', ttlSec)
+      else await redis.set(key, value)
+    },
+    async del(key) {
+      await redis.del(key)
+    },
+  }
+}
 
 /** 注册一个预热任务。 */
 export function registerWarmer(task: WarmerTask): void {
@@ -110,6 +132,13 @@ export async function runWarmup(priority?: WarmerPriority): Promise<{
 }
 
 /** 启动定时预热任务（为所有配置了 intervalMs 的任务启动定时器）。 */
+export function startScheduledWarmup(): void {
+  for (const task of tasks.values()) {
+    if (task.intervalMs && !task.timer) {
+      task.timer = setInterval(() => void runTask(task), task.intervalMs)
+    }
+  }
+}
 
 /** 停止所有定时预热任务。 */
 export function stopScheduledWarmup(): void {
@@ -122,7 +151,29 @@ export function stopScheduledWarmup(): void {
 }
 
 /** 获取所有预热任务的运行状态。 */
+export function getWarmerStatus(): Array<{
+  name: string
+  priority: WarmerPriority
+  lastRunAt: Date | null
+  lastKeysWritten: number
+  lastError: string | null
+  scheduled: boolean
+}> {
+  return Array.from(tasks.values()).map((t) => ({
+    name: t.name,
+    priority: t.priority,
+    lastRunAt: t.lastRunAt,
+    lastKeysWritten: t.lastKeysWritten,
+    lastError: t.lastError,
+    scheduled: t.timer !== null,
+  }))
+}
 
 /** 移除一个预热任务。 */
-
+export function unregisterWarmer(name: string): boolean {
+  const task = tasks.get(name)
+  if (!task) return false
+  if (task.timer) clearInterval(task.timer)
+  return tasks.delete(name)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

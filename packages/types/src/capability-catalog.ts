@@ -17,6 +17,17 @@
  * 新增对外端点或工具必须在此登记;未登记由 scripts/check-capability-catalog.mjs
  * 与运行期断言双重拦截(默认拒绝,而非默认放行)。
  */
+import { API_KEY_PERMISSIONS, type ApiKeyPermission } from './api-key.js'
+import {
+  EXTENSION_CONTRIBUTION_KINDS,
+  validateExtensionManifest,
+  type ExtensionActivationEvent,
+  type ExtensionContributionKind,
+  type ExtensionContributions,
+  type ExtensionManifest,
+  type ExtensionManifestIssue,
+  type ExtensionModelTiers,
+} from './capability-extensions.js'
 
 /** 数据访问类别:决定「功能开放」是否连带「数据开放」。 */
 export const CAPABILITY_DATA_CLASSES = [
@@ -1213,12 +1224,31 @@ export function requireCapabilityOrThrow(scope: ApiKeyPermission): CapabilityEnt
   return entry
 }
 
+export function allScopes(): ApiKeyPermission[] {
+  return [...INDEX.keys()]
+}
+
 /** 已登记 scope 之外、枚举里存在的 scope(用于校验目录覆盖度)。 */
 export function unregisteredScopes(): ApiKeyPermission[] {
   return API_KEY_PERMISSIONS.filter((s) => !INDEX.has(s))
 }
 
+export function scopesByDomain(domain: CapabilityDomain): CapabilityEntry[] {
+  return [...INDEX.values()].filter((e) => e.domain === domain)
+}
+
+export function thirdPartyEligibleScopes(): ApiKeyPermission[] {
+  return [...INDEX.values()]
+    .filter((e) => e.thirdPartyEligible)
+    .map((e) => e.scope)
+    .sort()
+}
+
 /** 该 scope 生效的限流画像(取 entry.risk 档)。 */
+export function rateProfileOf(scope: ApiKeyPermission): RateProfile {
+  const entry = INDEX.get(scope)
+  return RATE_PROFILES[entry ? entry.risk : 'critical']
+}
 
 /**
  * 机器凭据能否触达该 scope:
@@ -1233,6 +1263,9 @@ export function isM2MAllowed(scope: ApiKeyPermission): boolean {
 }
 
 /** 校验用:端点模式前缀(用于 check-capability-catalog 比对实际路由清单)。 */
+export function declaredRoutePatterns(): string[] {
+  return [...INDEX.values()].flatMap((e) => e.routes.map((r) => `${e.scope}\t${r}`))
+}
 
 /**
  * ============================================================================
@@ -1389,6 +1422,9 @@ export function listExtensionManifests(): ExtensionManifest[] {
 }
 
 /** 按激活事件查询扩展(catalog 查询面;未注册任何扩展时返回空数组)。 */
+export function extensionsByActivationEvent(event: ExtensionActivationEvent): ExtensionManifest[] {
+  return listExtensionManifests().filter((manifest) => manifest.activationEvents.includes(event))
+}
 
 /** 逐 scope 的数据类判定依据(可 diff、可入库审计的正面凭据)。 */
 interface ExtensionDataClassBasis {
@@ -1453,6 +1489,15 @@ export function extensionMayTouchDataClass(
 }
 
 /** 扩展贡献的工具名 → scope(与静态目录同形的反向索引)。 */
+export function extensionToolScopeMap(): Record<string, ApiKeyPermission> {
+  const map: Record<string, ApiKeyPermission> = {}
+  for (const manifest of listExtensionManifests()) {
+    for (const tool of manifest.contributes.tools ?? []) {
+      map[tool.name] = tool.capability as ApiKeyPermission
+    }
+  }
+  return map
+}
 
 /** 导出的清单形态(capabilities.json / ai-service 启动期消费)。 */
 export interface CapabilityManifest {

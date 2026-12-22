@@ -9,6 +9,16 @@
  * 而宿主（CLI / 扩展 background / Node 侧）才是决定"这一轮给模型看多少"的那一方。
  * 两层分工的另一个好处是截断规则可被纯函数测试覆盖，不依赖任何浏览器。
  */
+import {
+  SNAPSHOT_ROW_DROP_ORDER,
+  SNAPSHOT_ROW_FIELD_ORDER,
+  SNAPSHOT_ROW_PROTECTED_FIELDS,
+  type PageElementRow,
+  type PageSnapshotBudget,
+  type PageSnapshotRaw,
+  type PageSnapshotResult,
+} from './contract.js'
+import { truncateByGrapheme, graphemeLength } from '@ihui/shared/utils/truncate'
 
 /** 行渲染时已丢弃的字段集合。 */
 type Dropped = Set<string>
@@ -148,6 +158,9 @@ export function renderSnapshot(result: PageSnapshotResult): string {
 }
 
 /** 一步到位的便捷入口（页内宿主与 CLI 共用）。 */
+export function snapshotToText(raw: PageSnapshotRaw, budget: PageSnapshotBudget): string {
+  return renderSnapshot(serializeSnapshotResult(raw, budget))
+}
 
 /** 空表 / 结构缺失时的降级文本：显式说明"没抓到"，不交付空串。 */
 export function renderEmptySnapshot(reason: string): string {
@@ -155,5 +168,7 @@ export function renderEmptySnapshot(reason: string): string {
 }
 
 /** 丢弃阶梯的自检出口：受保护字段必须永不出现在丢弃集里。 */
-
+export function protectedRowFields(): readonly (keyof PageElementRow)[] {
+  return SNAPSHOT_ROW_PROTECTED_FIELDS
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

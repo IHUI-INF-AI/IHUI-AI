@@ -19,6 +19,10 @@
  * - 把「上游已发票」写成「已入池」⇒ `authorized` 与 `imported` 严格分档（迁移表在这里定义）。
  * - 把票当 device_code 再打一次 token 端点 ⇒ 把手明文带 `v0/v1` 标签，混读在解析那一刻就暴露。
  */
+import { createHash } from 'node:crypto'
+import type { AuthSessionKind, AuthSessionStatus } from '@ihui/database'
+import type { ImportAccountInput } from './relay-account-pool-service.js'
+import type { AuthCapability } from './relay-auth-capabilities.js'
 
 /** RFC 8628 §3.4 的 grant_type 全名（只认规范形态，不给「同义写法」留空间） */
 export const DEVICE_GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:device_code'
@@ -286,7 +290,13 @@ export function buildQrPayload(
 }
 
 /** 授权形态档位（IO 层与路由共用这一份，别处不得自造字符串） */
-
+const SESSION_KINDS_FOR_UI = [
+  'device_flow',
+  'pat',
+  'redirect_pkce',
+  'cookie_exchange',
+] as const
+export type SessionKindForUi = (typeof SESSION_KINDS_FOR_UI)[number]
 export type { AuthSessionKind }
 
 export const __test__ = {

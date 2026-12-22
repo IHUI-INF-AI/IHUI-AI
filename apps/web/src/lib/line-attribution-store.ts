@@ -11,6 +11,20 @@
  * 的 workspacePath 判据互不干扰 —— 客户端只展示自己有权访问的 handle 里的文件。
  */
 
+import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
+import {
+  applyHumanEdit,
+  normalizePathSegments,
+  recordAiAttribution,
+  resolveLineSources,
+  type AttributionOrigin,
+  type AttributionRange,
+  type AttributionSource,
+  type LineAttribution,
+} from '@ihui/shared/attribution'
+
+import { resolveLocalStorage as storage } from './safe-kv'
+
 const STORAGE_KEY = 'ihui.line-attribution.v1'
 const listeners = new Set<() => void>()
 let version = 0
@@ -108,6 +122,27 @@ export function saveFileAttribution(
  * 一次写入的归因入口(AI 工具写入 / 用户手动保存共用):
  * 只以 before/after 的真实 diff 标记,不整文件认领。
  */
+export function recordFileWrite(input: {
+  workspace: string
+  file: string
+  before: string
+  after: string
+  origin: AttributionOrigin
+  mode: 'ai' | 'human'
+}): AttributionRange[] {
+  const old = getFileAttribution(input.workspace, input.file)
+  const ranges =
+    input.mode === 'human'
+      ? applyHumanEdit(old, input.before, input.after, {
+          filePath: fileKey(input.file),
+          at: input.origin.at,
+        })
+      : recordAiAttribution(old, input.before, input.after, input.origin, {
+          filePath: fileKey(input.file),
+        })
+  saveFileAttribution(input.workspace, input.file, ranges)
+  return ranges
+}
 
 /** 工具调用参数里的目标路径(非写工具返回空串,归因旁路会自然跳过)。 */
 export function filePathOfArgs(args: unknown): string {
@@ -119,5 +154,13 @@ export function filePathOfArgs(args: unknown): string {
 }
 
 /** 清空某文件归属(文件被删除时用)。 */
-
+export function clearFileAttribution(workspace: string, file: string): void {
+  const snapshot = loadSnapshot()
+  const files = snapshot[workspace]
+  if (!files) return
+  delete files[fileKey(file)]
+  snapshot[workspace] = files
+  persist(snapshot)
+  notify()
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

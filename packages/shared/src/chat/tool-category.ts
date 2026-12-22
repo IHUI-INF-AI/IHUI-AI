@@ -8,6 +8,9 @@
 // 「正在 X」/「已 X」双时态动词。两模块共用 taskStatus 命名空间下的双时态词表,
 // 不得各建一套(台账 B4g 明文纪律)。认不出的工具落 'custom'(不编造)。
 
+import { toolDisplayKey } from './tool-display'
+import { looksLikeUnrenderedIcu } from './tool-activity'
+
 /** 活动条目五大类目(对象维度) */
 export type ActivityCategory = 'file' | 'image' | 'search' | 'thinking' | 'custom'
 
@@ -154,16 +157,56 @@ export function summarizeToolActivity(
  * 状态 → 时态。**error / cancelled 一律 null**:
  * 失败或被撤回的调用显示"已 X"是假陈述,宁可只显示中性功能名。
  */
+function toolCategoryState(status: ToolActivityStatus): 'running' | 'completed' | null {
+  if (status === 'running') return 'running'
+  if (status === 'success') return 'completed'
+  return null
+}
+
+interface DescribeToolCategoryActivityInput {
+  toolName: string
+  status: ToolActivityStatus
+  /** 端内取词函数:必须接受 params 第二参(web=next-intl t、miniapp/rn/cli=共享 translate 包装) */
+  translate: (key: string, params?: Record<string, string | number>) => string
+}
+
+function isUsable(text: string, key: string): boolean {
+  return text !== key && text.trim() !== '' && !looksLikeUnrenderedIcu(text)
+}
 
 /** 中性功能名(键缺失或该端取不到值时返回空串) */
+function resolveNeutralName(
+  toolName: string,
+  translate: DescribeToolCategoryActivityInput['translate'],
+): string {
+  const baseKey = toolDisplayKey(toolName)
+  if (!baseKey) return ''
+  const neutral = translate(baseKey)
+  return isUsable(neutral, baseKey) ? neutral : ''
+}
 
 /**
  * 类目双时态动词:running/success 出类目「正在 X / 已 X」,
  * error/cancelled 只出中性功能名(不假称"已完成")。取词失败(缺键 / ICU 未渲染)回落中性名,
  * 连中性名也取不到时回落原始工具码名(绝不喷键名到界面)。
  */
+export function describeToolCategoryActivity({
+  toolName,
+  status,
+  translate,
+}: DescribeToolCategoryActivityInput): string {
+  const state = toolCategoryState(status)
+  if (!state) return resolveNeutralName(toolName, translate) || toolName
+  const key = TOOL_CATEGORY_ACTIVITY_KEYS[toolCategory(toolName)]
+  const rendered = translate(key, { state })
+  if (isUsable(rendered, key)) return rendered
+  return resolveNeutralName(toolName, translate) || toolName
+}
 
 /** 期望类目活动键清单(覆盖率判据与"还剩多少类目待补"计数用) */
+export function toolCategoryKeyList(): string[] {
+  return [...new Set(Object.values(TOOL_CATEGORY_ACTIVITY_KEYS))]
+}
 
 // 曾在此处放 `toolActivitySearchQuery`(D81 第③项),2026-09-25 删除。它是 `tool-display.ts`
 // 里 `SUBJECT_KEYS.query` 的**严格子集**(实测 7 键 ⊂ 10 键,差的 description/selector/target

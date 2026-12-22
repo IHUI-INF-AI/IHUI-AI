@@ -53,6 +53,16 @@ export interface MemoryEntry {
 }
 
 /** 统一记忆读写请求 */
+export interface MemorySyncRequest {
+  /** 用户 ID(必填,隔离不同用户记忆) */
+  userId: string
+  /** 作用域(缺省 session) */
+  scope?: MemoryScope
+  /** 会话 ID(scope=session 时必填) */
+  sessionId?: string
+  /** 项目标识(scope=project 时必填,如 "IHUI-AI-<hash8>") */
+  projectKey?: string
+}
 
 /**
  * `GET /api/memory` 查询参数 —— 后端 `apps/api/src/routes/memory.ts` 的 `listQuerySchema`
@@ -93,6 +103,7 @@ export interface MemoryDeleteResponse {
 }
 
 /** 统一记忆读写响应 —— 与 `MemoryListResponse` 同一形状,现互为别名而非两份定义。 */
+export type MemorySyncResponse = MemoryListResponse
 
 // ============================================================================
 // 记忆系统深度层契约(P3-1,2026-07-22 立)
@@ -100,22 +111,108 @@ export interface MemoryDeleteResponse {
 // ============================================================================
 
 /** 记忆检索引擎(双引擎) */
+type MemoryRetrievalEngine = 'fts5' | 'vector' | 'hybrid'
 
 /** 记忆检索请求 */
+export interface MemoryRetrievalRequest {
+  /** 用户 ID */
+  userId: string
+  /** 查询文本(语义检索 + 关键词) */
+  query: string
+  /** 检索引擎(默认 hybrid) */
+  engine?: MemoryRetrievalEngine
+  /** 作用域过滤 */
+  scope?: MemoryScope
+  /** 返回条数(默认 10) */
+  topK?: number
+  /** 相似度阈值(0-1,默认 0.7) */
+  similarityThreshold?: number
+  /** 是否包含已衰减记忆(默认 false) */
+  includeDecayed?: boolean
+}
 
 /** 记忆检索结果项 */
+interface MemoryRetrievalResultItem {
+  /** 记忆条目 */
+  entry: MemoryEntry
+  /** 相似度分数(0-1,向量检索) */
+  similarity?: number
+  /** FTS5 rank(全文检索) */
+  ftsRank?: number
+  /** 综合得分(hybrid 模式) */
+  combinedScore?: number
+  /** 命中原因 */
+  matchedBy: 'vector' | 'fts5' | 'hybrid' | 'exact'
+}
 
 /** 记忆检索响应 */
+export interface MemoryRetrievalResponse {
+  items: MemoryRetrievalResultItem[]
+  total: number
+  engine: MemoryRetrievalEngine
+  /** 检索耗时(ms) */
+  durationMs: number
+}
 
 /** 记忆衰减配置 */
+export interface MemoryDecayConfig {
+  /** 衰减策略 */
+  strategy: 'time' | 'access_frequency' | 'combined'
+  /** 半衰期(天,time 策略) */
+  halfLifeDays: number
+  /** 最小保留分数(低于此值标记为 decayed) */
+  minRetentionScore: number
+  /** 访问加分(每次访问 +x,access_frequency 策略) */
+  accessBoost: number
+}
 
 /** 记忆衰减状态 */
+export interface MemoryDecayState {
+  /** 记忆条目 ID */
+  entryId: string
+  /** 当前衰减分数(0-1) */
+  retentionScore: number
+  /** 上次访问时间(ISO) */
+  lastAccessedAt: string
+  /** 访问次数 */
+  accessCount: number
+  /** 是否已衰减(retentionScore < minRetentionScore) */
+  isDecayed: boolean
+}
 
 /** 用户画像维度 */
- // 领域知识
+type UserProfileDimension =
+  | 'preference' // 偏好(技术栈/工具/风格)
+  | 'expertise' // 专业能力
+  | 'communication_style' // 沟通风格
+  | 'workflow' // 工作流习惯
+  | 'domain' // 领域知识
 
 /** 用户画像条目 */
+interface UserProfileEntry {
+  /** 用户 ID */
+  userId: string
+  /** 画像维度 */
+  dimension: UserProfileDimension
+  /** 画像内容(如 "偏好 TypeScript,常用 React") */
+  content: string
+  /** 置信度(0-1,基于支持记忆数) */
+  confidence: number
+  /** 支持该画像的记忆 ID 列表 */
+  supportingMemoryIds: string[]
+  /** 最后更新时间(ISO) */
+  updatedAt: string
+}
 
 /** 用户画像聚合结果 */
-
+export interface UserProfileAggregate {
+  userId: string
+  entries: UserProfileEntry[]
+  /** 记忆总数 */
+  totalMemories: number
+  /** 画像完整度(0-1,基于各维度覆盖) */
+  completeness: number
+  /** 上次更新时间(ISO) */
+  updatedAt: string
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,8 +8,10 @@
  */
 
 /** AI 能力模式 */
+export type AICapabilityMode = 'model' | 'agent' | 'agentic' | 'mcp' | 'generation'
 
 /** AI 能力类型（统一编排用） */
+type AICapabilityType = 'model' | 'agent' | 'agentic' | 'mcp' | 'hybrid'
 
 /** 模型分类 */
 export type ModelCategory = 'talk' | 'image' | 'video' | 'audio' | 'videoa' | 'other'
@@ -214,7 +216,19 @@ export interface DiffLine {
 }
 
 /** 统一 AI 调用响应 */
+export interface UnifiedAIResponse {
+  success: boolean
+  data?: unknown
+  error?: string
+  capabilityId?: string
+  capabilityType?: AICapabilityType
+  timestamp: number
+}
 
 /** 能力组合模板 */
-
+export interface CapabilityComposition {
+  id: string
+  name: string
+  description: string
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

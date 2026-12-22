@@ -9,6 +9,12 @@
  *   plugins/audit.ts 仅在 onResponse 钩子中自动落库写操作。
  */
 
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import { eq, and, desc, sql, gte, lte, lt } from 'drizzle-orm'
+import { db } from '../db/index.js'
+import { auditLogs, type AuditLog } from '@ihui/database'
+import { logger } from '../utils/logger.js'
+
 interface AuditLogInput {
   userId?: string
   action: string
@@ -28,6 +34,12 @@ interface AuditLogQuery {
   endDate?: Date
   page?: number
   pageSize?: number
+}
+
+interface AuditLogStats {
+  total: number
+  byAction: Record<string, number>
+  byResourceType: Record<string, number>
 }
 
 /**
@@ -86,6 +98,38 @@ export async function getLogs(
 /**
  * 审计日志统计：总数、按操作类型分组、按资源类型分组。
  */
+export async function getLogStats(startDate?: Date, endDate?: Date): Promise<AuditLogStats> {
+  const conds = []
+  if (startDate) conds.push(gte(auditLogs.createdAt, startDate))
+  if (endDate) conds.push(lte(auditLogs.createdAt, endDate))
+  const where = conds.length ? and(...conds) : undefined
+
+  const totalRows = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(auditLogs)
+    .where(where)
+  const total = totalRows[0]?.count ?? 0
+
+  const byActionRows = await db
+    .select({ action: auditLogs.action, count: sql<number>`count(*)::int` })
+    .from(auditLogs)
+    .where(where)
+    .groupBy(auditLogs.action)
+  const byAction: Record<string, number> = {}
+  for (const r of byActionRows) byAction[r.action] = r.count
+
+  const byTypeRows = await db
+    .select({ type: auditLogs.resourceType, count: sql<number>`count(*)::int` })
+    .from(auditLogs)
+    .where(where)
+    .groupBy(auditLogs.resourceType)
+  const byResourceType: Record<string, number> = {}
+  for (const r of byTypeRows) {
+    if (r.type) byResourceType[r.type] = r.count
+  }
+
+  return { total, byAction, byResourceType }
+}
 
 /** 单批删除上限:积压时避免一条 DELETE 全量删除(长事务/长锁/WAL 膨胀)。 */
 const DELETE_OLD_LOGS_BATCH_SIZE = 5000

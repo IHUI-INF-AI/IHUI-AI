@@ -13,6 +13,10 @@
 // `packages/shared/src/sse/contract.ts`(解析通道在 `@ihui/api-client` 的 onFormRequest)。
 // 本文件只在其之上加"端内可见的状态位"(status / 应答留痕),不重定义字段表。
 
+import { create } from 'zustand'
+
+import { BUSINESS_FORM_KINDS, type BusinessFormKind } from '@ihui/shared/chat/business-forms'
+
 /**
  * D77 收口格(2026-10-23):表单应答的**持久裁决态**,来自 ai-service 读口
  * `GET /llm/complete/stream/{session_id}/form-response?request_id=…` 的回显。
@@ -61,7 +65,12 @@ interface BusinessFormState {
   clearFormsForMessages: (messageIds: readonly string[]) => void
 }
 
+function isKnownKind(value: string): value is BusinessFormKind {
+  return (BUSINESS_FORM_KINDS as readonly string[]).includes(value)
+}
+
 /** 判定字符串是否为契约已知表单种类(未知 kind 不渲染 —— 不给一张填不了的表单) */
+export const isBusinessFormKindValue = isKnownKind
 
 export const useBusinessFormStore = create<BusinessFormState>((set) => ({
   byMessage: {},
@@ -109,5 +118,10 @@ export const useBusinessFormStore = create<BusinessFormState>((set) => ({
 }))
 
 /** 取某条消息上的表单请求(渲染宿主按消息 id 拉取) */
-
+export function selectFormsForMessage(
+  messageId: string,
+  byMessage: Record<string, BusinessFormEntry[]>,
+): BusinessFormEntry[] {
+  return byMessage[messageId] ?? []
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

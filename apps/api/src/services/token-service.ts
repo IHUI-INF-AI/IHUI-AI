@@ -22,6 +22,19 @@
  * - REFRESH_TTL_MS 从 30d 改为读取 @ihui/auth 的 REFRESH_TOKEN_TTL_SECONDS(默认仍 30d)
  */
 
+import {
+  signAccessToken,
+  signRefreshToken,
+  verifyAccessToken,
+  createFamilyId,
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_TTL_SECONDS,
+  type JWTPayload,
+  type TokenBlacklist,
+} from '@ihui/auth'
+import { type TokenPair } from '@ihui/types'
+import { saveRefreshToken } from '../db/queries.js'
+
 /** access token TTL(毫秒),从 @ihui/auth 同步,默认 15min。 */
 const ACCESS_TTL_MS = ACCESS_TOKEN_TTL_SECONDS * 1000
 /** refresh token TTL(毫秒),从 @ihui/auth 同步,默认 30d。 */
@@ -90,7 +103,12 @@ export async function revokeUserTokens(userId: string, blacklist: TokenBlacklist
 }
 
 /** 检查 token 是否在黑名单中。 */
+export async function isTokenRevoked(token: string, blacklist: TokenBlacklist): Promise<boolean> {
+  return blacklist.has(token)
+}
 
 /** 生成新的 familyId（用于登录/注册时的 token family）。 */
-
+export function generateFamilyId(): string {
+  return createFamilyId()
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

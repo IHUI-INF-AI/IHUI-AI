@@ -14,6 +14,23 @@
  *   - 缺失行:只登记不启用(enabled=false,isRelayPublic=false),沿用全收费闸门
  * 上游取不到 ⇒ 明确返回 ok=false,绝不拿推断值或本机旧缓存覆盖 DB。
  */
+import { stopScheduledTask } from './scheduled-task-control.js'
+import { errorMessage } from '@ihui/shared/utils/error-messages'
+import cron, { type ScheduledTask } from 'node-cron'
+import { and, asc, eq } from 'drizzle-orm'
+
+import { db } from '../db/index.js'
+import { aiModelConfig, aiModelConfigModels, aiRelayAccountPool } from '@ihui/database'
+import { logger } from '../utils/logger.js'
+import { decryptAccountCredentials } from '../services/relay-account-pool-service.js'
+import {
+  fetchTraeUpstreamCatalog,
+  mergeTraeCatalogEntries,
+  type TraeUpstreamModelEntry,
+} from '../services/upstream-adapters/trae-upstream-catalog.js'
+import { inferPointsMultiplier } from '../services/points-multiplier.js'
+import { isPointsMultiplierLocked } from './relay-models-sync.js'
+import { classifyModelKind, shouldDisableOnMissingCost } from '../services/model-kind-classifier.js'
 
 interface TraeUpstreamCatalogSyncStats {
   ok: boolean
@@ -293,4 +310,7 @@ export function startTraeUpstreamCatalogSyncScheduler(): void {
   )
 }
 
+export function stopTraeUpstreamCatalogSyncScheduler(): void {
+  scheduledTask = stopScheduledTask(scheduledTask)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -17,10 +17,17 @@
  * - config_id 为空或 <= 0 的流水无法归属到任何配置行,单列 unattributed,不摊进任何一行;
  * - 管理端连通测试(metadata.isTestCall=true)不计入任何读数,避免人工探测污染质量评级。
  */
+import { toFiniteNumberOrNull as toNullableNumber } from '@ihui/shared/utils/number-guard'
+import { and, gte, lte, sql } from 'drizzle-orm'
+import { llmCallLogs } from '@ihui/database'
+import { dbRead } from '../db/index.js'
+import { toSafeCount } from '../utils/safe-count.js'
+import { toIso } from '../utils/iso-date.js'
 
 /** 页面展示区间:最近 60 分钟。 */
-
+const TELEMETRY_WINDOW_MINUTES = 60
 /** 实时窗口:QPS / Token 速率按最近 5 分钟算,避免 1 小时均值把突发抹平。 */
+const TELEMETRY_REALTIME_MINUTES = 5
 
 const MINUTE_MS = 60_000
 
@@ -177,4 +184,178 @@ export function gradeRuntime(input: {
   return { tier, score, sample }
 }
 
+function round1(value: number | null): number | null {
+  return value === null ? null : Number(value.toFixed(1))
+}
+
+function round0(value: number | null): number | null {
+  return value === null ? null : Math.round(value)
+}
+
+export async function collectAiModelTelemetry(now: Date = new Date()): Promise<AiModelTelemetry> {
+  const nowMs = now.getTime()
+  const windowStart = new Date(alignWindowStart(nowMs, TELEMETRY_WINDOW_MINUTES))
+  const realtimeStart = new Date(nowMs - TELEMETRY_REALTIME_MINUTES * MINUTE_MS)
+
+  // 管理端"测试连通"流水(metadata.isTestCall=true)是人工探测,不是真实负载:
+  // 计入 QPS/错误率会把一次手动失败算成模型运行质量,故统计口径统一排除。
+  const nonTestCall = sql`(${llmCallLogs.metadata} ->> 'isTestCall') is distinct from 'true'`
+  const windowWhere = and(
+    gte(llmCallLogs.createdAt, windowStart),
+    lte(llmCallLogs.createdAt, now),
+    nonTestCall,
+  )
+  const realtimeWhere = and(
+    gte(llmCallLogs.createdAt, realtimeStart),
+    lte(llmCallLogs.createdAt, now),
+    nonTestCall,
+  )
+
+  const [totalRows, configRows, realtimeRows, realtimeConfigRows, seriesRows] = await Promise.all([
+    dbRead
+      .select({
+        calls: sql<number>`count(*)::int`,
+        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+        promptTokens: sql<number>`coalesce(sum(${llmCallLogs.promptTokens}), 0)::bigint`,
+        completionTokens: sql<number>`coalesce(sum(${llmCallLogs.completionTokens}), 0)::bigint`,
+        errors: sql<number>`count(*) filter (where ${llmCallLogs.status} = 'error')::int`,
+        avgLatencyMs: sql<
+          number | null
+        >`avg(${llmCallLogs.latencyMs}) filter (where ${llmCallLogs.latencyMs} > 0)`,
+        p95LatencyMs: sql<
+          number | null
+        >`percentile_cont(0.95) within group (order by ${llmCallLogs.latencyMs}) filter (where ${llmCallLogs.latencyMs} > 0)`,
+        unattributedCalls: sql<number>`count(*) filter (where ${llmCallLogs.configId} is null or ${llmCallLogs.configId} <= 0)::int`,
+        unattributedTokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}) filter (where ${llmCallLogs.configId} is null or ${llmCallLogs.configId} <= 0), 0)::bigint`,
+      })
+      .from(llmCallLogs)
+      .where(windowWhere),
+    dbRead
+      .select({
+        configId: llmCallLogs.configId,
+        calls: sql<number>`count(*)::int`,
+        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+        errors: sql<number>`count(*) filter (where ${llmCallLogs.status} = 'error')::int`,
+        p95LatencyMs: sql<
+          number | null
+        >`percentile_cont(0.95) within group (order by ${llmCallLogs.latencyMs}) filter (where ${llmCallLogs.latencyMs} > 0)`,
+        lastCallAt: sql<Date | string | null>`max(${llmCallLogs.createdAt})`,
+      })
+      .from(llmCallLogs)
+      .where(and(windowWhere, sql`${llmCallLogs.configId} > 0`))
+      .groupBy(llmCallLogs.configId),
+    dbRead
+      .select({
+        calls: sql<number>`count(*)::int`,
+        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+      })
+      .from(llmCallLogs)
+      .where(realtimeWhere),
+    dbRead
+      .select({
+        configId: llmCallLogs.configId,
+        calls: sql<number>`count(*)::int`,
+        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+      })
+      .from(llmCallLogs)
+      .where(and(realtimeWhere, sql`${llmCallLogs.configId} > 0`))
+      .groupBy(llmCallLogs.configId),
+    dbRead
+      .select({
+        bucket: sql<number>`(extract(epoch from date_trunc('minute', ${llmCallLogs.createdAt}))::bigint)`,
+        calls: sql<number>`count(*)::int`,
+        tokens: sql<number>`coalesce(sum(${llmCallLogs.totalTokens}), 0)::bigint`,
+      })
+      .from(llmCallLogs)
+      .where(windowWhere)
+      .groupBy(sql`1`)
+      .orderBy(sql`1`),
+  ])
+
+  const total = totalRows[0]
+  const calls = toSafeCount(total?.calls)
+  const tokens = toSafeCount(total?.tokens)
+  const promptTokens = toSafeCount(total?.promptTokens)
+  const completionTokens = toSafeCount(total?.completionTokens)
+  const errors = toSafeCount(total?.errors)
+  const unattributedCalls = toSafeCount(total?.unattributedCalls)
+  const unattributedTokens = toSafeCount(total?.unattributedTokens)
+
+  const byConfig: Record<string, ConfigTelemetry> = {}
+  for (const row of configRows) {
+    const id = toSafeCount(row.configId)
+    if (id <= 0) continue
+    const calls = toSafeCount(row.calls)
+    const errors = toSafeCount(row.errors)
+    const p95LatencyMs = round0(toNullableNumber(row.p95LatencyMs))
+    byConfig[String(id)] = {
+      calls,
+      tokens: toSafeCount(row.tokens),
+      calls5m: 0,
+      tokens5m: 0,
+      errors,
+      p95LatencyMs,
+      lastCallAt: toIso(row.lastCallAt),
+      grade: gradeRuntime({ calls, errors, p95LatencyMs }),
+    }
+  }
+  for (const row of realtimeConfigRows) {
+    const id = toSafeCount(row.configId)
+    if (id <= 0) continue
+    const entry = (byConfig[String(id)] ??= {
+      calls: 0,
+      tokens: 0,
+      calls5m: 0,
+      tokens5m: 0,
+      errors: 0,
+      p95LatencyMs: null,
+      lastCallAt: null,
+      grade: gradeRuntime({ calls: 0, errors: 0, p95LatencyMs: null }),
+    })
+    entry.calls5m = toSafeCount(row.calls)
+    entry.tokens5m = toSafeCount(row.tokens)
+  }
+
+  const realtime = realtimeRows[0]
+  const realtimeCalls = toSafeCount(realtime?.calls)
+  const realtimeTokens = toSafeCount(realtime?.tokens)
+  const p95LatencyMs = round0(toNullableNumber(total?.p95LatencyMs))
+
+  return {
+    generatedAt: now.toISOString(),
+    windowMinutes: TELEMETRY_WINDOW_MINUTES,
+    realtimeMinutes: TELEMETRY_REALTIME_MINUTES,
+    totals: {
+      calls,
+      tokens,
+      promptTokens,
+      completionTokens,
+      errors,
+      errorRate: ratio(errors, calls),
+      avgLatencyMs: round1(toNullableNumber(total?.avgLatencyMs)),
+      p95LatencyMs,
+      activeConfigs: Object.keys(byConfig).length,
+      unattributedCalls,
+      unattributedTokens,
+      attributedRate: ratio(calls - unattributedCalls, calls),
+      grade: gradeRuntime({ calls, errors, p95LatencyMs }),
+    },
+    realtime: {
+      calls: realtimeCalls,
+      tokens: realtimeTokens,
+      qps: perSecond(realtimeCalls, TELEMETRY_REALTIME_MINUTES),
+      tps: perSecond(realtimeTokens, TELEMETRY_REALTIME_MINUTES),
+    },
+    series: fillMinuteSeries(
+      seriesRows.map((row) => ({
+        bucket: toSafeCount(row.bucket),
+        calls: toSafeCount(row.calls),
+        tokens: toSafeCount(row.tokens),
+      })),
+      nowMs,
+      TELEMETRY_WINDOW_MINUTES,
+    ),
+    byConfig,
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

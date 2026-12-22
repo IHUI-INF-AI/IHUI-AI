@@ -12,6 +12,14 @@
  *
  * 复用 @/lib/api 的 fetchApi(自动注入 token + base url + 重试 + 熔断)。
  */
+import { fetchApi } from '@/lib/api'
+import { downloadBlob } from '@/lib/download'
+import type {
+  DesignComment,
+  DesignPreview,
+  DesignPreviewResponse,
+} from '@ihui/shared/design/element'
+import { deriveComponentName, exportCode as convertCode } from './code-exporter'
 
 export type { ExportFormat } from './code-exporter'
 
@@ -22,6 +30,10 @@ interface DesignCommentsResponse {
 }
 
 /** GET /design/previews 返回结构。 */
+interface DesignPreviewsResponse {
+  previews: DesignPreview[]
+  total: number
+}
 
 /** 列出指定预览的所有评论(最新在头部)。 */
 export async function listComments(previewId: string): Promise<DesignComment[]> {
@@ -47,6 +59,11 @@ export async function createComment(
 }
 
 /** 列出当前用户所有预览。 */
+export async function listPreviews(): Promise<DesignPreview[]> {
+  const res = await fetchApi<DesignPreviewsResponse>('/design/previews')
+  if (res.success) return res.data.previews ?? []
+  throw new Error(res.error)
+}
 
 /** 保存预览。 */
 export async function savePreview(name: string, html: string): Promise<DesignPreview> {

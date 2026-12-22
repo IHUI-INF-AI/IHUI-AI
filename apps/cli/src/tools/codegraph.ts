@@ -17,10 +17,25 @@
  *   - 重载/泛型的精确解析
  */
 
+import { escapeRegExp as escapeRegex } from '@ihui/shared/utils/escape-regexp'
+import { errorCodeOrUnknown as fsErrorCode } from '@ihui/shared/utils/error-code'
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { Tool, ToolResult } from './index.js';
 import { runPreToolCall, runPostToolCall } from '../hooks/index.js';
+import {
+  CodeGraphIndex,
+  IndexManager,
+  loadCache,
+  saveCache,
+  getDefaultCachePath,
+  type FileEvent,
+} from '../codegraph/index.js';
+import {
+  assertWorkspaceIndexBudget,
+  clearWorkspaceIndex,
+  resolveWorkspaceIndexMode,
+} from '../codegraph/workspace-index.js';
 
 const CODE_EXTS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs']);
 const IGNORED_DIRS = new Set([
@@ -223,6 +238,10 @@ export async function enableCodegraphIncremental(workspaceRoot: string): Promise
 }
 
 /** 一键清除当前工作区的本地索引产物(外部缓存),并清空内存态。 */
+export function clearCodegraphWorkspaceIndex(workspaceRoot: string): { removed: boolean; dir: string } {
+  disableCodegraphIncremental();
+  return clearWorkspaceIndex(workspaceRoot);
+}
 
 /** 禁用增量索引(清空模块级状态) */
 function disableCodegraphIncremental(): void {
@@ -232,6 +251,11 @@ function disableCodegraphIncremental(): void {
 }
 
 /** 通知文件变更(供 hooks 调用,增量更新索引) */
+export function notifyCodegraphFileEvent(event: FileEvent): void {
+  if (incrementalEnabled && incrementalManager) {
+    incrementalManager.handleEvent(event);
+  }
+}
 
 /** 持久化缓存(CLI 退出时调用) */
 export async function persistCodegraphCache(workspaceRoot: string): Promise<void> {
@@ -242,6 +266,9 @@ export async function persistCodegraphCache(workspaceRoot: string): Promise<void
 }
 
 /** 查询是否启用增量索引 */
+export function isCodegraphIncrementalEnabled(): boolean {
+  return incrementalEnabled;
+}
 
 /**
  * 读取文件指定行的预览(用于增量索引命中时填充 preview 字段,保持输出格式一致)。

@@ -20,6 +20,13 @@
  *   · 应纳税额 = 算薪逐人 income_tax,已缴税额 = 0(本期预扣),应补退 = 应纳税额。
  */
 
+import { eq } from 'drizzle-orm'
+
+import { db } from '../../db/index.js'
+import { hrEmployee, hrPayrollItem, hrPayrollPeriod } from '@ihui/database'
+import { AppError } from '../../errors/AppError.js'
+import { fromCents, toCents } from './money.js'
+
 const IIT_TEMPLATE_VERSION = '扣缴端明细(通用列) v1'
 
 /** 列顺序即扣缴端"正常工资薪金"导入页的阅读顺序,别随意调换。 */
@@ -219,5 +226,42 @@ export function buildIitCsv(payload: IitExportPayload): string {
 }
 
 /** 取数:只认 approved/paid 的当期批次;没有批次/没有明细一律 fail-closed。 */
+export async function loadIitExport(period: string): Promise<IitExportPayload> {
+  iitPeriodBounds(period)
+  const [periodRow] = await db
+    .select()
+    .from(hrPayrollPeriod)
+    .where(eq(hrPayrollPeriod.periodMonth, period))
+  if (!periodRow || (periodRow.status !== 'approved' && periodRow.status !== 'paid')) {
+    throw new AppError(
+      `个税导出需要 ${period} 工资批次处于已批准/已发放(当前:${periodRow ? periodRow.status : '无批次'})`,
+      409,
+      'FIN_IIT_EXPORT_NO_PAYROLL',
+    )
+  }
+  const items = await db
+    .select({
+      employeeNo: hrEmployee.employeeNo,
+      name: hrEmployee.name,
+      idNumber: hrEmployee.idNumber,
+      grossPay: hrPayrollItem.grossPay,
+      insurancePersonal: hrPayrollItem.insurancePersonal,
+      housingFundPersonal: hrPayrollItem.housingFundPersonal,
+      otherDeduction: hrPayrollItem.otherDeduction,
+      taxableIncome: hrPayrollItem.taxableIncome,
+      incomeTax: hrPayrollItem.incomeTax,
+    })
+    .from(hrPayrollItem)
+    .innerJoin(hrEmployee, eq(hrEmployee.id, hrPayrollItem.employeeId))
+    .where(eq(hrPayrollItem.periodId, periodRow.id))
+    .orderBy(hrEmployee.employeeNo)
+  if (items.length === 0) {
+    throw new AppError(`${period} 工资批次已批准但没有明细行,无法导出`, 409, 'FIN_IIT_EXPORT_EMPTY')
+  }
+  return summarizeIitRows(mapIitRows(items, period), period)
+}
 
 /** 文件名:扣缴端_YYYY-MM.csv(中文名走 RFC 5987,ASCII 兜底 iit-YYYY-MM.csv)。 */
+export function iitExportFilename(period: string): { ascii: string; utf8: string } {
+  return { ascii: `iit-${period}.csv`, utf8: `扣缴端明细_${period}.csv` }
+}

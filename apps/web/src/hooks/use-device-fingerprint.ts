@@ -6,6 +6,10 @@
 
 // 平台特有:依赖 DOM API(Canvas/WebGL/screen/navigator),不适合共享
 
+import * as React from 'react'
+import { createDeviceFingerprintCollector, type DeviceFingerprintInput } from '@ihui/types'
+import { isTauriRuntime } from '@/lib/api-base-url'
+
 /* -------------------------------------------------------------------------- */
 /* Hash 工具(djb2,内联实现,零依赖)                                          */
 /* -------------------------------------------------------------------------- */
@@ -213,10 +217,40 @@ export const webDeviceFingerprintCollector = createDeviceFingerprintCollector({
 /* React Hook                                                                 */
 /* -------------------------------------------------------------------------- */
 
+interface UseDeviceFingerprintReturn {
+  /** 设备指纹(32 字符 hash),首次挂载完成前为 null */
+  fingerprint: string | null
+  /** 是否正在采集(首次挂载时为 true,采集完成后置 false) */
+  loading: boolean
+}
+
 /**
  * 设备指纹 Hook:首次挂载时调 collector.get(),返回 { fingerprint, loading }。
  * 用于需要在组件内读取指纹的场景(如展示设备标识、调试)。
  * 指纹本身由 api-client 全局注入到 x-device-fingerprint header,无需调用此 hook。
  */
+export function useDeviceFingerprint(): UseDeviceFingerprintReturn {
+  const [fingerprint, setFingerprint] = React.useState<string | null>(null)
+  const [loading, setLoading] = React.useState(true)
 
+  React.useEffect(() => {
+    let cancelled = false
+    webDeviceFingerprintCollector
+      .get()
+      .then((result) => {
+        if (cancelled) return
+        setFingerprint(result.fingerprint)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return { fingerprint, loading }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

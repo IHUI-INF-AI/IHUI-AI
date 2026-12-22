@@ -38,17 +38,332 @@
  * 发起不新造 LLM 调用链:onSubmit 抛出一条**普通用户消息**,页面侧跳聊天页
  * 由其既有 sendMessage(→ api/index 的 chatStream)发出,历史里的导入记录即本轮上下文。
  */
+import { useCallback, useMemo, useState } from 'react'
+import { View, Text, ScrollView } from '@tarojs/components'
+import LineIcon from '@/components/LineIcon'
+import ThemeRoot from '@/components/ThemeRoot'
+import { FocusInput } from '@/components/FocusField'
+import { buildAnalysisPrompt, type ImportSource } from '@ihui/shared/import-analysis'
+import {
+  listCategories,
+  listScenarios,
+  recommendedScenarios,
+  type ImportAnalysisCategory,
+  type ImportAnalysisScenario,
+} from '@ihui/shared/import-analysis/scenarios-slim'
+import type { TtFn } from '@/i18n'
+
+interface ImportAnalysisPanelProps {
+  visible: boolean
+  onClose: () => void
+  /** 导入来源(决定推荐场景);null = 非导入会话,只给全库 */
+  source: ImportSource | null
+  tt: TtFn
+  /** 发起:拼好的分析指令,页面侧跳聊天页由既有通道发出 */
+  onSubmit: (prompt: string) => void
+}
 
 /**
  * 目录(投影)是**同步常量**:静态 import 之后没有加载态可言。
  * 保留 phase 联合是为了让"目录不可用"有一个可展示的失败面 —— 与 web/RN 的
  * dynamic import 不同,这里 phase 恒为 'ready',catalogUnavailable 恒为 false。
  */
+type CatalogState =
+  | { phase: 'loading' }
+  | {
+      phase: 'ready'
+      categories: readonly ImportAnalysisCategory[]
+      recommended: ImportAnalysisScenario[]
+      all: readonly ImportAnalysisScenario[]
+    }
+  | { phase: 'error'; message: string }
+
+export function ImportAnalysisPanel({
+  visible,
+  onClose,
+  source,
+  tt,
+  onSubmit,
+}: ImportAnalysisPanelProps) {
+  // 目录静态可得,useMemo 缓存一次即可(210 条 filter/recommend 每次渲染重算没有必要)
+  const catalog = useMemo<CatalogState>(() => {
+    try {
+      return {
+        phase: 'ready',
+        categories: listCategories(),
+        recommended: recommendedScenarios(source),
+        all: listScenarios(),
+      }
+    } catch (e) {
+      return { phase: 'error', message: e instanceof Error ? e.message : String(e) }
+    }
+    // source 变化即换一个推荐集;catalog 本身是模块级常量,不参与依赖
+  }, [source])
+
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [categoryId, setCategoryId] = useState<string | null>(null)
+  const [variables, setVariables] = useState<Record<string, string>>({})
+  const [browseOpen, setBrowseOpen] = useState(false)
+
+  // 未填变量的占位提示(i18n 一处,发起时共用同一个函数)
+  const pendingLabel = useCallback(
+    (name: string) => tt('conversationImport.analysisPendingVar', '（待补充：{name}）', { name }),
+    [tt],
+  )
+
+  const selected: ImportAnalysisScenario | null =
+    catalog.phase === 'ready' && selectedId !== null
+      ? (catalog.all.find((s) => s.id === selectedId) ?? null)
+      : null
+
+  const inCategory =
+    catalog.phase === 'ready' && categoryId !== null
+      ? catalog.all.filter((s) => s.categoryId === categoryId)
+      : []
+
+  const handleSubmit = () => {
+    if (!selected) return
+    onSubmit(buildAnalysisPrompt(selected, variables, pendingLabel))
+  }
+
+  if (!visible) return null
+
+  return (
+    <View className="fixed inset-none z-[100] flex flex-col bg-black/45">
+      <ThemeRoot className="mt-auto max-h-[85vh] flex flex-col bg-background rounded-t-lg px-[32rpx] pt-[32rpx] pb-[40rpx]">
+        {/* 头部:标题 + 关闭 */}
+        <View className="flex items-center justify-between mb-[16rpx]">
+          <Text className="text-title text-foreground font-semibold">
+            {tt('conversationImport.analysisTitle', '用场景分析')}
+          </Text>
+          <View onClick={onClose} hoverClass="opacity-60" className="py-[8rpx] px-[16rpx]">
+            <Text className="text-body-sm leading-[normal] text-muted-foreground">
+              {tt('conversationImport.analysisClose', '关闭')}
+            </Text>
+          </View>
+        </View>
+        <Text className="block text-label text-muted-foreground mb-[20rpx]">
+          {tt(
+            'conversationImport.analysisDesc',
+            '选一个场景、填写变量，分析指令会作为一条消息发进本会话——本会话的导入记录就是它的上下文。',
+          )}
+        </Text>
+
+        <ScrollView className="max-h-[52vh] h-none" scrollY>
+          {catalog.phase === 'error' && (
+            <ThemeRoot className="flex items-start gap-[12rpx] p-[20rpx] mb-[20rpx] bg-card rounded-lg">
+              <View className="flex-shrink-0 mt-[4rpx]">
+                <LineIcon name="triangle-alert" size={26} color="var(--color-destructive)" />
+              </View>
+              <Text className="flex-1 text-label text-destructive">
+                {tt('conversationImport.analysisLoadFailed', '场景库加载失败：{error}', {
+                  error: catalog.message,
+                })}
+              </Text>
+            </ThemeRoot>
+          )}
+
+          {catalog.phase === 'ready' && (
+            <View>
+              {/* ① 选场景:推荐区(按来源给默认)+ 全库浏览 */}
+              <Text className="block text-body-sm leading-[normal] text-foreground font-semibold mb-[12rpx]">
+                {tt('conversationImport.analysisScenarioLabel', '① 选择分析场景')}
+              </Text>
+              {catalog.recommended.length > 0 && (
+                <>
+                  <Text className="block text-caption text-muted-foreground mb-[12rpx]">
+                    {tt('conversationImport.analysisRecommended', '推荐（按导入来源）')}
+                  </Text>
+                  {catalog.recommended.map((s) => (
+                    <ScenarioRow
+                      key={s.id}
+                      title={s.title}
+                      subtitle={s.useCase}
+                      active={selectedId === s.id}
+                      onClick={() => {
+                        setSelectedId(s.id)
+                        setVariables({})
+                      }}
+                    />
+                  ))}
+                </>
+              )}
+
+              <View
+                onClick={() => setBrowseOpen((v) => !v)}
+                hoverClass="opacity-60"
+                className="py-[16rpx]"
+              >
+                <Text className="text-label text-primary">
+                  {tt('conversationImport.analysisBrowseAll', '浏览全部场景（{count}）', {
+                    count: catalog.all.length,
+                  })}
+                </Text>
+              </View>
+
+              {browseOpen && (
+                <View className="mb-[20rpx]">
+                  <Text className="block text-caption text-muted-foreground mb-[12rpx]">
+                    {tt('conversationImport.analysisCategoryLabel', '场景分类')}
+                  </Text>
+                  <View className="flex flex-wrap gap-[12rpx] mb-[16rpx]">
+                    <CategoryChip
+                      label={tt('conversationImport.analysisAllCategories', '全部分类')}
+                      active={categoryId === null}
+                      onClick={() => setCategoryId(null)}
+                    />
+                    {catalog.categories.map((c) => (
+                      <CategoryChip
+                        key={c.id}
+                        label={`${c.categoryZh}(${c.count})`}
+                        active={categoryId === c.id}
+                        onClick={() => setCategoryId(c.id)}
+                      />
+                    ))}
+                  </View>
+                  {categoryId !== null &&
+                    inCategory.map((s) => (
+                      <ScenarioRow
+                        key={s.id}
+                        title={s.title}
+                        subtitle=""
+                        active={selectedId === s.id}
+                        onClick={() => {
+                          setSelectedId(s.id)
+                          setVariables({})
+                        }}
+                      />
+                    ))}
+                </View>
+              )}
+
+              {/* ② 填 variables */}
+              {selected && (
+                <View className="mb-[20rpx]">
+                  <Text className="block text-body-sm leading-[normal] text-foreground font-semibold mb-[12rpx]">
+                    {tt('conversationImport.analysisVariablesLabel', '② 填写变量：{title}', {
+                      title: selected.title,
+                    })}
+                  </Text>
+                  {selected.variables.length === 0 ? (
+                    <Text className="block text-caption text-muted-foreground">
+                      {tt('conversationImport.analysisNoVariables', '该场景无需填写变量。')}
+                    </Text>
+                  ) : (
+                    selected.variables.map((name) => (
+                      <View key={name} className="mb-[16rpx]">
+                        <Text className="block text-caption text-muted-foreground mb-[8rpx]">
+                          {name}
+                        </Text>
+                        <FocusInput
+                          className="h-[72rpx] px-[20rpx] text-body-sm leading-[normal] text-foreground bg-card rounded-md border border-line-container"
+                          value={variables[name] ?? ''}
+                          placeholder={tt(
+                            'conversationImport.analysisVarPlaceholder',
+                            '填写 {name}（可留空）',
+                            { name },
+                          )}
+                          placeholderClass="text-[var(--color-text-tertiary)]"
+                          onInput={(e) =>
+                            setVariables((prev) => ({ ...prev, [name]: e.detail.value }))
+                          }
+                        />
+                      </View>
+                    ))
+                  )}
+                  <Text className="block text-caption text-muted-foreground">
+                    {tt(
+                      'conversationImport.analysisOptionalHint',
+                      '变量可留空：留空的部分会明确标为「待补充」，不会被静默丢弃。',
+                    )}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+        </ScrollView>
+
+        {/* ③ 发起 */}
+        {catalog.phase === 'ready' && (
+          <View className="mt-[20rpx] pt-[20rpx]">
+            <Text className="block text-caption text-muted-foreground mb-[16rpx]">
+              {selected
+                ? tt(
+                    'conversationImport.analysisEstimate',
+                    '预计约 {tokens} tokens · 难度 {difficulty}',
+                    { tokens: selected.estimatedTokens, difficulty: selected.difficulty },
+                  )
+                : tt('conversationImport.analysisPickFirst', '请先选择一个场景')}
+            </Text>
+            <View
+              onClick={handleSubmit}
+              hoverClass="opacity-80"
+              className={`h-[88rpx] flex items-center justify-center gap-[8rpx] rounded-md ${
+                selected ? 'bg-primary' : 'bg-muted'
+              }`}
+            >
+              <LineIcon name="sparkles" size={28} color="var(--color-foreground)" />
+              <Text className="text-body text-foreground font-semibold">
+                {tt('conversationImport.analysisSubmit', '发起分析')}
+              </Text>
+            </View>
+          </View>
+        )}
+      </ThemeRoot>
+    </View>
+  )
+}
 
 /** 一个可选场景(推荐区与全库浏览共用同一种行形态) */
+function ScenarioRow({
+  title,
+  subtitle,
+  active,
+  onClick,
+}: {
+  title: string
+  subtitle: string
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <ThemeRoot
+      className={`p-[20rpx] mb-[12rpx] rounded-md border border-line-container bg-card ${
+        active ? 'border-line-container-strong' : 'border-line-container'
+      }`}
+    >
+      <View onClick={onClick} hoverClass="opacity-80">
+        <Text className="block text-body-sm leading-[normal] text-foreground font-semibold">
+          {title}
+        </Text>
+        {subtitle !== '' && (
+          <Text className="block text-caption text-muted-foreground mt-[6rpx]">{subtitle}</Text>
+        )}
+      </View>
+    </ThemeRoot>
+  )
+}
 
 /** 分类胶囊 */
-
+function CategoryChip({
+  label,
+  active,
+  onClick,
+}: {
+  label: string
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <View
+      onClick={onClick}
+      hoverClass="opacity-80"
+      className={`px-[20rpx] py-[10rpx] rounded-md border border-line-container ${
+        active ? 'bg-primary border-line-container-strong' : 'bg-card border-line-container'
+      }`}
+    >
+      <Text className="text-caption text-foreground">{label}</Text>
+    </View>
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-export {}

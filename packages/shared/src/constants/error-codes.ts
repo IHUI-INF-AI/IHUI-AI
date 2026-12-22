@@ -51,6 +51,10 @@ export function isSuccess(code: number | string): boolean {
   return (ERROR_CODES.SUCCESS as readonly number[]).includes(numCode)
 }
 
+export function isBadRequest(code: number): boolean {
+  return (ERROR_CODES.BAD_REQUEST as readonly number[]).includes(code)
+}
+
 export function isForbidden(code: number): boolean {
   return (ERROR_CODES.FORBIDDEN as readonly number[]).includes(code)
 }
@@ -59,6 +63,66 @@ export function isNotFound(code: number): boolean {
   return (ERROR_CODES.NOT_FOUND as readonly number[]).includes(code)
 }
 
-/** 错误码 -> i18n key 映射（供前端展示） */
+function isInternalServerError(code: number): boolean {
+  return (ERROR_CODES.INTERNAL_SERVER_ERROR as readonly number[]).includes(code)
+}
 
+function isServiceUnavailable(code: number): boolean {
+  return (ERROR_CODES.SERVICE_UNAVAILABLE as readonly number[]).includes(code)
+}
+
+function isAccountLocked(code: number): boolean {
+  return (ERROR_CODES.ACCOUNT_LOCKED as readonly number[]).includes(code)
+}
+
+function isAccountDisabled(code: number): boolean {
+  return (ERROR_CODES.ACCOUNT_DISABLED as readonly number[]).includes(code)
+}
+
+function isAccountDeleted(code: number): boolean {
+  return (ERROR_CODES.ACCOUNT_DELETED as readonly number[]).includes(code)
+}
+
+function isPasswordExpired(code: number): boolean {
+  return (ERROR_CODES.PASSWORD_EXPIRED as readonly number[]).includes(code)
+}
+
+function isPasswordWrong(code: number): boolean {
+  return (ERROR_CODES.PASSWORD_WRONG as readonly number[]).includes(code)
+}
+
+function isCaptchaExpired(code: number): boolean {
+  return (ERROR_CODES.CAPTCHA_EXPIRED as readonly number[]).includes(code)
+}
+
+function isCaptchaWrong(code: number): boolean {
+  return (ERROR_CODES.CAPTCHA_WRONG as readonly number[]).includes(code)
+}
+
+function isPhoneNotVerified(code: number): boolean {
+  return (ERROR_CODES.PHONE_NOT_VERIFIED as readonly number[]).includes(code)
+}
+
+function isTooManyRequests(code: number): boolean {
+  return (ERROR_CODES.TOO_MANY_REQUESTS as readonly number[]).includes(code)
+}
+
+/** 错误码 -> i18n key 映射（供前端展示） */
+export function getErrorMessage(code: number): string {
+  if (isAccountLocked(code)) return 'errors.accountLocked'
+  if (isAccountDisabled(code)) return 'errors.accountDisabled'
+  if (isAccountDeleted(code)) return 'errors.accountDeleted'
+  if (isPasswordExpired(code)) return 'errors.passwordExpired'
+  if (isPasswordWrong(code)) return 'errors.passwordWrong'
+  if (isCaptchaExpired(code)) return 'errors.captchaExpired'
+  if (isCaptchaWrong(code)) return 'errors.captchaWrong'
+  if (isPhoneNotVerified(code)) return 'errors.phoneNotVerified'
+  if (isTooManyRequests(code)) return 'errors.tooManyRequests'
+  if (isTokenExpired(code)) return 'errors.tokenExpired'
+  if (isForbidden(code)) return 'errors.forbidden'
+  if (isNotFound(code)) return 'errors.notFound'
+  if (isInternalServerError(code)) return 'errors.serverError'
+  if (isServiceUnavailable(code)) return 'errors.serviceUnavailable'
+  return 'errors.unknown'
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

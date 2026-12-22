@@ -17,8 +17,18 @@
  * 2. 目录存在性 —— `requireCapabilityOrThrow` 拦未登记 scope;
  * 3. 语义 —— `dataClass=platform` / `thirdPartyEligible=false` / `isM2MAllowed=false` 一律拒登记。
  */
-
+import { escapeRegExp } from '@ihui/shared/utils/escape-regexp'
+import {
+  effectiveDataClass,
+  getCapability,
+  isM2MAllowed,
+  requireCapabilityOrThrow,
+  type ApiKeyPermission,
+  type CapabilityDataClass,
+  type CapabilityEntry,
+} from '@ihui/types'
 // 仅取类型(编译期擦除),不构成 config → utils 的运行时依赖。
+import type { CapabilityRule } from '../utils/capability-guard.js'
 
 /**
  * 可对第三方机器凭据开放的能力闭包。
@@ -344,3 +354,6 @@ export function openCapabilityRules(...keys: OpenCapabilityKey[]): CapabilityRul
 }
 
 /** 供文档 / 自检核对:scope 与目录是否仍一致(漂移时 getCapability 返回 undefined)。 */
+export function isRegistryEntryInCatalog(entry: OpenCapabilityEntry): boolean {
+  return getCapability(entry.scope) === entry.capability
+}
