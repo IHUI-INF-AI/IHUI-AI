@@ -25,6 +25,11 @@ export function DesktopOpenedFileHost() {
   React.useEffect(
     () =>
       subscribeDesktopOpenedFile((file: DesktopOpenedFileRequest) => {
+        // 文档进入主工作区时收起右侧浏览器停靠面板，让文档占满工作区；
+        // 之后外部链接抵达仍会由 Rust 自动重新展开停靠浏览器。
+        void import('@/lib/tauri-bridge').then(({ closeDockedBrowser }) =>
+          closeDockedBrowser().catch(() => {}),
+        )
         setTarget({
           name: file.name,
           subtitle: file.path,

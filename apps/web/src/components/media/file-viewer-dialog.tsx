@@ -191,9 +191,34 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
       <DialogContent
         overlayClassName={isWorkspace ? '!hidden' : undefined}
         data-testid={isWorkspace ? 'desktop-file-workspace' : undefined}
+        style={
+          isWorkspace
+            ? {
+                position: 'fixed',
+                left: 0,
+                right: 0,
+                top: 44,
+                bottom: 0,
+                width: 'auto',
+                maxWidth: 'none',
+                height: 'auto',
+                maxHeight: 'none',
+                transform: 'none',
+                zIndex: 70,
+                display: 'grid',
+                gridTemplateRows: 'auto minmax(0, 1fr)',
+                gap: 0,
+                borderRadius: 0,
+                border: 'none',
+                padding: 0,
+                boxShadow: 'none',
+                overflow: 'hidden',
+              }
+            : undefined
+        }
         className={cn(
           isWorkspace
-            ? '!fixed !inset-x-0 !bottom-0 !top-11 !left-0 !right-0 !z-[70] !grid !h-auto !max-h-none !w-auto !max-w-none !translate-x-0 !translate-y-0 !grid-rows-[auto_minmax(0,1fr)] !gap-0 !rounded-none !border-0 !bg-background !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
+            ? '!z-[70] !gap-0 !rounded-none !border-0 !bg-background !p-0 !shadow-none min-[640px]:!gap-0 min-[640px]:!rounded-none'
             : panel === 'revision'
               ? 'h-[92vh] max-w-[min(96vw,112rem)] grid-rows-[auto_minmax(0,1fr)]'
               : expanded
