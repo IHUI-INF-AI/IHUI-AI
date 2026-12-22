@@ -18,21 +18,17 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { usePathname, useRouter } from 'next/navigation'
 
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterPulseRail } from './MasterPulseRail'
-import { MasterScheduleDialog } from './MasterScheduleDialog'
 import type { WebMasterTaskStatusGroup as MasterTaskStatusGroup } from './WebMasterTasksPanel'
 import type { ConsoleView } from './MasterRegistryConsole'
 import { isMasterOpsView, type MasterOpsView } from './registry-console-shared'
 import { MasterCockpitHeader, type CockpitPane } from './master-cockpit-header'
-import { MasterCockpitWorkspace } from './master-cockpit-workspace'
 import { MasterFirstRunGuide } from './MasterFirstRunGuide'
 import { MasterQuickAsk } from './MasterQuickAsk'
-import { MasterMemoryDialog, MasterPersonaDialog } from './master-cockpit-dialogs'
-import { MasterProjectDialog } from './MasterProjectDialog'
-import { MasterOperationLogDialog } from './MasterOperationLogDialog'
 import { MasterPaneHandle } from './master-pane-handle'
 import { usePaneResize } from './use-pane-resize'
 import { useAiPanelStore } from '@/stores/ai-panel'
@@ -41,6 +37,40 @@ import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMasterPersona } from '@/hooks/use-master-persona'
 import { openLoginDialogOnce } from '@/lib/login-dialog-trigger'
 import { cn } from '@/lib/utils'
+
+/** 运营工作区 / 弹窗均为按需打开:懒加载后不打开就绝不下载对应分包,削减总管页入口包体。 */
+function CockpitLoading() {
+  return (
+    <div className="flex min-h-[120px] flex-1 items-center justify-center" aria-hidden="true">
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+    </div>
+  )
+}
+
+const MasterCockpitWorkspace = dynamic(
+  () => import('./master-cockpit-workspace').then((m) => m.MasterCockpitWorkspace),
+  { loading: CockpitLoading },
+)
+const MasterScheduleDialog = dynamic(
+  () => import('./MasterScheduleDialog').then((m) => m.MasterScheduleDialog),
+  { loading: () => null },
+)
+const MasterMemoryDialog = dynamic(
+  () => import('./master-cockpit-dialogs').then((m) => m.MasterMemoryDialog),
+  { loading: () => null },
+)
+const MasterPersonaDialog = dynamic(
+  () => import('./master-cockpit-dialogs').then((m) => m.MasterPersonaDialog),
+  { loading: () => null },
+)
+const MasterProjectDialog = dynamic(
+  () => import('./MasterProjectDialog').then((m) => m.MasterProjectDialog),
+  { loading: () => null },
+)
+const MasterOperationLogDialog = dynamic(
+  () => import('./MasterOperationLogDialog').then((m) => m.MasterOperationLogDialog),
+  { loading: () => null },
+)
 
 /** 进 /master 自动铺开对话面板的最小视口：停靠档起点 1280（2026-12-15 起）。 */
 const AUTO_OPEN_PANEL_MIN_WIDTH = 1280
@@ -305,23 +335,25 @@ export function MasterCockpit({
         />
       ) : null}
 
-      <MasterMemoryDialog open={memoryOpen} onClose={() => setMemoryOpen(false)} />
-      <MasterOperationLogDialog
-        open={auditOpen}
-        onClose={() => setAuditOpen(false)}
-        guest={personaGuest}
-      />
+      {memoryOpen ? <MasterMemoryDialog open onClose={() => setMemoryOpen(false)} /> : null}
+      {auditOpen ? (
+        <MasterOperationLogDialog open onClose={() => setAuditOpen(false)} guest={personaGuest} />
+      ) : null}
 
       {/* 2026-12-19：项目档案 / 项目切换弹层（白名单项目列表 + 只读档案 + 交给总管）。 */}
-      <MasterProjectDialog open={projectOpen} onClose={closeProject} guest={personaGuest} />
+      {projectOpen ? (
+        <MasterProjectDialog open onClose={closeProject} guest={personaGuest} />
+      ) : null}
 
-      <MasterPersonaDialog
-        open={personaOpen}
-        onClose={() => setPersonaOpen(false)}
-        persona={persona}
-        onSave={savePersona}
-        guest={personaGuest}
-      />
+      {personaOpen ? (
+        <MasterPersonaDialog
+          open
+          onClose={() => setPersonaOpen(false)}
+          persona={persona}
+          onSave={savePersona}
+          guest={personaGuest}
+        />
+      ) : null}
     </div>
   )
 }

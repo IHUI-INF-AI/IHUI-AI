@@ -4,23 +4,59 @@
 
 'use client'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations } from 'next-intl'
 import { useIDEWorkspace } from '@/stores/ide-workspace'
 import { useIDEShortcuts } from '@/hooks/use-ide-shortcuts'
 import { IDETopBar } from './ide-top-bar'
 import { ActivityBar } from './activity-bar'
-import { FileExplorer } from './file-explorer'
-import { SearchPanel } from './search-panel'
-import { SourceControlPanel } from './source-control-panel'
-import { DebugPanel } from './debug-panel'
-import { ApplicationsPanel } from './applications-panel'
-import { CodeEditorPane } from './code-editor-pane'
-import { DiffViewerPane } from './diff-viewer-pane'
 import { StatusBar } from './status-bar'
-import { TerminalPanel } from './terminal-panel'
-import { AgentPane } from './agent-pane'
-import { McpPane } from './mcp-pane'
-import { IDEFilePreviewDialog } from './file-preview-dialog'
+
+/** 面板懒加载占位:仅切换瞬间可能出现,避免把全部 IDE 面板与文档预览栈塞进入口包。 */
+function PanelLoading() {
+  return (
+    <div className="flex min-h-[120px] flex-1 items-center justify-center" aria-hidden="true">
+      <span className="h-5 w-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-foreground" />
+    </div>
+  )
+}
+
+const FileExplorer = dynamic(() => import('./file-explorer').then((m) => m.FileExplorer), {
+  loading: PanelLoading,
+})
+const SearchPanel = dynamic(() => import('./search-panel').then((m) => m.SearchPanel), {
+  loading: PanelLoading,
+})
+const SourceControlPanel = dynamic(
+  () => import('./source-control-panel').then((m) => m.SourceControlPanel),
+  { loading: PanelLoading },
+)
+const DebugPanel = dynamic(() => import('./debug-panel').then((m) => m.DebugPanel), {
+  loading: PanelLoading,
+})
+const ApplicationsPanel = dynamic(
+  () => import('./applications-panel').then((m) => m.ApplicationsPanel),
+  { loading: PanelLoading },
+)
+const CodeEditorPane = dynamic(() => import('./code-editor-pane').then((m) => m.CodeEditorPane), {
+  loading: PanelLoading,
+})
+const DiffViewerPane = dynamic(() => import('./diff-viewer-pane').then((m) => m.DiffViewerPane), {
+  loading: PanelLoading,
+})
+const TerminalPanel = dynamic(() => import('./terminal-panel').then((m) => m.TerminalPanel), {
+  loading: PanelLoading,
+})
+const AgentPane = dynamic(() => import('./agent-pane').then((m) => m.AgentPane), {
+  loading: PanelLoading,
+})
+const McpPane = dynamic(() => import('./mcp-pane').then((m) => m.McpPane), {
+  loading: PanelLoading,
+})
+const IDEFilePreviewDialog = dynamic(
+  () => import('./file-preview-dialog').then((m) => m.IDEFilePreviewDialog),
+  { loading: PanelLoading },
+)
 
 /** 根据活动视图渲染左侧面板 */
 function SidePanel() {
@@ -89,6 +125,7 @@ export function IDELayout() {
   useIDEShortcuts()
   const {
     workspacePath,
+    previewFile,
     setWorkspacePath,
     restoreExpandedFolders,
     fetchFileTree,
@@ -131,7 +168,7 @@ export function IDELayout() {
         </div>
       </div>
       <StatusBar />
-      <IDEFilePreviewDialog />
+      {previewFile ? <IDEFilePreviewDialog /> : null}
     </div>
   )
 }

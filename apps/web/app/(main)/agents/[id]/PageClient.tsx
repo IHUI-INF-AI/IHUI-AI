@@ -6,6 +6,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { formatLocalDateTime } from '@/lib/date-utils'
 import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -21,15 +22,7 @@ import { Avatar, VipBadge } from '@/components/data'
 import { DescriptionList } from '@/components/data/DescriptionList'
 import { AgentPublicPanel } from '@/components/agents/agent-public-panel'
 import { AgentProgressPanel } from '@/components/ai/agent-progress-panel'
-import { PlanReviewPanel } from '@/components/ai/plan-review-panel'
 import { TaskListPanel } from '@/components/ai/task-list-panel'
-import { SubAgentActivityFeed } from '@/components/ai/sub-agent-activity-feed'
-import { BackgroundAgentsPanel } from '@/components/ai/background-agents-panel'
-import { AgentSwarmMonitor } from '@/components/ai/agent-swarm-monitor'
-import { PermissionConfirmDialog } from '@/components/ai/permission-confirm-dialog'
-import { CheckpointHistoryPanel } from '@/components/ai/checkpoint-history-panel'
-import { AgentRuntimePanel } from '@/components/ai/agent-runtime-panel'
-import { DispatchSubagentDialog } from '@/components/ai/dispatch-subagent-dialog'
 import type { SwarmData, BackgroundAgent } from '@/components/ai/types'
 import { getAgentPermission } from '@ihui/api-client'
 import type { AgentPublicCapabilities } from '@ihui/types'
@@ -40,6 +33,48 @@ import { createCurrencyFormatter } from '@/lib/format'
 
 const RUNTIME_POLL_MS = 5_000
 const RUNTIME_POLL_HIDDEN_MS = 30_000
+
+/** 仅当前打开的标签页才需要对应面板代码;非首标签的监控/计划/运行时面板按需拆包加载。 */
+function AgentPanelLoading() {
+  return (
+    <div className="flex min-h-[120px] items-center justify-center" aria-hidden="true">
+      <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
+    </div>
+  )
+}
+
+const AgentSwarmMonitor = dynamic(
+  () => import('@/components/ai/agent-swarm-monitor').then((m) => m.AgentSwarmMonitor),
+  { loading: AgentPanelLoading },
+)
+const CheckpointHistoryPanel = dynamic(
+  () => import('@/components/ai/checkpoint-history-panel').then((m) => m.CheckpointHistoryPanel),
+  { loading: AgentPanelLoading },
+)
+const PlanReviewPanel = dynamic(
+  () => import('@/components/ai/plan-review-panel').then((m) => m.PlanReviewPanel),
+  { loading: AgentPanelLoading },
+)
+const SubAgentActivityFeed = dynamic(
+  () => import('@/components/ai/sub-agent-activity-feed').then((m) => m.SubAgentActivityFeed),
+  { loading: AgentPanelLoading },
+)
+const BackgroundAgentsPanel = dynamic(
+  () => import('@/components/ai/background-agents-panel').then((m) => m.BackgroundAgentsPanel),
+  { loading: AgentPanelLoading },
+)
+const PermissionConfirmDialog = dynamic(
+  () => import('@/components/ai/permission-confirm-dialog').then((m) => m.PermissionConfirmDialog),
+  { loading: () => null },
+)
+const AgentRuntimePanel = dynamic(
+  () => import('@/components/ai/agent-runtime-panel').then((m) => m.AgentRuntimePanel),
+  { loading: AgentPanelLoading },
+)
+const DispatchSubagentDialog = dynamic(
+  () => import('@/components/ai/dispatch-subagent-dialog').then((m) => m.DispatchSubagentDialog),
+  { loading: () => null },
+)
 
 interface Agent {
   agentId: string
@@ -249,7 +284,9 @@ export default function AgentDetailPage() {
       </div>
 
       {/* 2026-08-06: 派单入口带 agentId,运行轨迹持久化到 agent_tasks(5 Tab 真实数据) */}
-      <DispatchSubagentDialog open={dispatchOpen} onOpenChange={setDispatchOpen} agentId={id} />
+      {dispatchOpen ? (
+        <DispatchSubagentDialog open onOpenChange={setDispatchOpen} agentId={id} />
+      ) : null}
 
       {isLoading ? (
         <div className="flex items-center justify-center py-20 text-muted-foreground">
@@ -268,7 +305,7 @@ export default function AgentDetailPage() {
           <div className="overflow-hidden rounded-lg">
             <div className="relative h-32 w-full bg-muted">
               {agent.cover ? (
-                <Image src={agent.cover} alt={agent.name} fill loading="eager" className="object-cover" />
+                <Image src={agent.cover} alt={agent.name} fill className="object-cover" />
               ) : (
                 <div className="flex h-full items-center justify-center text-muted-foreground/40">
                   <Sparkles className="h-10 w-10" />
