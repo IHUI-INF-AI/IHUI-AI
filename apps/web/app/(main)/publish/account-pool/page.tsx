@@ -18,6 +18,7 @@
 
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -47,8 +48,13 @@ import {
 import { PlatformIcon } from '@/components/publish/platform-icon'
 import { useToast } from '@/hooks/use-toast'
 import { cn } from '@/lib/utils'
-import { ScanLoginDialog } from '../accounts/ScanLoginDialog'
 import { PageShell } from '@/components/common'
+
+/** 重新授权扫码弹窗仅在点击重新授权时按需加载。 */
+const ScanLoginDialog = dynamic(
+  () => import('../accounts/ScanLoginDialog').then((m) => m.ScanLoginDialog),
+  { loading: () => null },
+)
 import { Tooltip } from '@/components/feedback'
 
 type KeeperStatus = {
@@ -499,19 +505,21 @@ export default function AccountPoolPage() {
         </CardContent>
       </Card>
 
-      <ScanLoginDialog
-        open={Boolean(reauth)}
-        onOpenChange={(open) => {
-          if (!open) setReauth(null)
-        }}
-        defaultPlatform={reauth?.platform}
-        accountId={reauth?.accountId}
-        onSuccess={() => {
-          setReauth(null)
-          toast.success(t('loginSuccess'))
-          void load()
-        }}
-      />
+      {reauth ? (
+        <ScanLoginDialog
+          open={Boolean(reauth)}
+          onOpenChange={(open) => {
+            if (!open) setReauth(null)
+          }}
+          defaultPlatform={reauth?.platform}
+          accountId={reauth?.accountId}
+          onSuccess={() => {
+            setReauth(null)
+            toast.success(t('loginSuccess'))
+            void load()
+          }}
+        />
+      ) : null}
     </PageShell>
   )
 }

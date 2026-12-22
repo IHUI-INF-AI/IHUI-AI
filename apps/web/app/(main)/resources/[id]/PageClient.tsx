@@ -6,15 +6,28 @@
 
 import { useParams } from 'next/navigation'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, BookOpen, Download, Eye, FileText, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { SafeHtml, Empty } from '@/components/common'
+import { Empty } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { ImageViewer, CodeViewer } from '@/components/media'
+
+/** 图片/代码/富文本三种资源查看器按资源类型按需加载,入口不再预打包全部查看器。 */
+const ImageViewer = dynamic(
+  () => import('@/components/media/ImageViewer').then((m) => m.ImageViewer),
+  { loading: () => null },
+)
+const CodeViewer = dynamic(
+  () => import('@/components/media/CodeViewer').then((m) => m.CodeViewer),
+  { loading: () => null },
+)
+const SafeHtml = dynamic(() => import('@/components/common/SafeHtml').then((m) => m.SafeHtml), {
+  loading: () => null,
+})
 import { formatDateOnly as fmtDate } from '@/lib/date-utils'
 import { formatFileSizeOrDash } from '@/lib/file-size'
 
@@ -87,8 +100,6 @@ export default function ResourceDetailPage() {
     queryKey: ['resources', 'detail', id],
     queryFn: () => apiOrThrow<DetailResponse>(`/api/resources/${id}`),
   })
-
-  
 
   if (isLoading)
     return (

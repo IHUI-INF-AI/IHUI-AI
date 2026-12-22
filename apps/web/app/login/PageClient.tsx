@@ -5,14 +5,13 @@
 'use client'
 
 import { useEffect } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import { useLoginDialogStore } from '@/stores/login-dialog'
-import { QrTab } from '@ihui/ui-react'
-import type { ThirdPartyPlatform } from '@ihui/types'
-import { QrCodeLogin } from '@/components/login/QrCodeLogin'
-import { QR_PLATFORMS } from '@/components/login/LoginFormContent'
 import { resolveSafeRedirectTarget } from '@/lib/sso-redirect-guard'
+
+/** 扫码面板及其完整登录表单依赖只在 method=qr 时按需加载。 */
+const LoginQrPanel = dynamic(() => import('./LoginQrPanel'), { loading: () => null })
 
 /**
  * /login 软路由客户端(2026-07-31 立,2026-08-04 加嵌入式二维码模式)。
@@ -48,12 +47,8 @@ export default function LoginPageClient() {
   const embed = searchParams.get('embed') === 'true'
   const refreshKeyParam = searchParams.get('refreshKey')
   const refreshKey = refreshKeyParam ? Number(refreshKeyParam) || 0 : 0
-  const t = useTranslations()
-
-  // QR 模式:从 URL 参数读取初始平台
-  const platformParam = searchParams.get('platform') as ThirdPartyPlatform | null
-  const defaultPlatform =
-    platformParam && QR_PLATFORMS.some((p) => p.key === platformParam) ? platformParam : 'wechat'
+  // QR 模式:从 URL 参数读取初始平台(由按需加载的扫码面板校验)
+  const platformParam = searchParams.get('platform')
 
   useEffect(() => {
     // QR 嵌入模式:不打开弹窗,直接渲染页面内容
@@ -98,43 +93,9 @@ export default function LoginPageClient() {
     return () => cancelAnimationFrame(raf)
   }, [router, redirect, isQrMode])
 
-  // 纯二维码嵌入模式:只渲染 QrCodeLogin(280x280),无外层容器、无平台切换 tab
-  // 供 mobile-rn WebView / iframe 嵌入,mobile-rn 端已有自己的平台切换 tab
-  if (isQrMode && embed) {
-    return (
-      <div
-        style={{
-          margin: 0,
-          padding: 0,
-          width: 280,
-          height: 280,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'transparent',
-        }}
-      >
-        <QrCodeLogin platform={defaultPlatform} refreshKey={refreshKey} embed />
-      </div>
-    )
-  }
-
-  // QR 完整模式:渲染带平台切换 tab 的二维码面板
+  // QR 模式(嵌入或完整面板):按需加载独立分包;普通软路由不下载二维码代码。
   if (isQrMode) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-3">
-        <div className="w-full max-w-sm">
-          <QrTab
-            t={t}
-            platforms={QR_PLATFORMS}
-            defaultPlatform={defaultPlatform}
-            QrComponent={({ platform, refreshKey }) => (
-              <QrCodeLogin platform={platform} refreshKey={refreshKey} />
-            )}
-          />
-        </div>
-      </div>
-    )
+    return <LoginQrPanel platform={platformParam} refreshKey={refreshKey} embed={embed} />
   }
 
   return null
