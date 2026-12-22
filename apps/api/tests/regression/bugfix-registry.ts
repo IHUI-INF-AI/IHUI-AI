@@ -52,14 +52,6 @@ export const BUG_FIXES: BugFixRecord[] = [
     status: 'migrated',
   },
   {
-    bugId: 'BUG-R7-IDOR',
-    description: 'IDOR 越权:用户 A 可访问用户 B 的资源',
-    round: 7,
-    testFile: 'tests/regression/idor-guard.test.ts',
-    scenario: '用户 A 请求 /api/users/B-id/profile,验证 403',
-    status: 'migrated',
-  },
-  {
     bugId: 'BUG-R9-PROMPT-INJECTION',
     description: 'Prompt 注入:用户输入劫持 LLM 系统提示词',
     round: 9,

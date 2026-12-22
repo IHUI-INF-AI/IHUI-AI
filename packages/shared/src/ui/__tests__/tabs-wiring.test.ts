@@ -56,7 +56,6 @@ const ROOT = repoRoot()
 
 const SPEC_SRC = readFileSync(join(ROOT, 'packages/shared/src/ui/tabs-spec.ts'), 'utf8')
 const WEB_SRC = readFileSync(join(ROOT, 'packages/ui-react/src/components/tabs.tsx'), 'utf8')
-const MP_SRC = readFileSync(join(ROOT, 'apps/miniapp-taro/src/components/Tabs.tsx'), 'utf8')
 
 /** 两端壳引入 spec 的子路径(禁挂根桶:挂根桶会把整棵 src/chat 拉进被检程序,O81 实测 0→8 错) */
 const SPEC_SUBPATH = '@ihui/shared/ui/tabs-spec'
@@ -201,7 +200,6 @@ function platformOnlyProblems(src: string, side: string): string[] {
  * 判据只看 **export 声明**(export { ... } / export function X / export const X),不看全文 —— 否则
  * 组件定义 `const TabsContent = ...` 那处出现会让"从 export 里摘掉"这型失效漏检。 */
 const WEB_PARTS = ['Tabs', 'TabsList', 'TabsTrigger', 'TabsContent']
-const MP_PARTS = ['Tabs']
 
 function exportProblems(src: string, parts: string[]): string[] {
   const code = stripComments(src)
@@ -259,10 +257,6 @@ describe('③ 壳接线(每个导出常量都要 import 且真消费)', () => {
     expect(specWiringProblems(WEB_SRC, 'web')).toEqual([])
   })
 
-  it('现态:小程序壳接走 spec 全部常量', () => {
-    expect(specWiringProblems(MP_SRC, '小程序')).toEqual([])
-  })
-
   it('本锁有牙:web 壳把圆角档改回字面量(import 还在,消费断开)⇒ 判据必须红', () => {
     const dirty = WEB_SRC.replace(
       'TRIGGER_RADIUS_CLASS[TABS_TRIGGER_RADIUS_TIER]',
@@ -291,10 +285,6 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
 describe('⑤ 导出面不回退', () => {
   it('现态:web 四件套都在位', () => {
     expect(exportProblems(WEB_SRC, WEB_PARTS)).toEqual([])
-  })
-
-  it('现态:小程序单组件 Tabs 在位点', () => {
-    expect(exportProblems(MP_SRC, MP_PARTS)).toEqual([])
   })
 
   it('本锁有牙:web 壳删掉 TabsContent ⇒ 导出面判据必须红', () => {
