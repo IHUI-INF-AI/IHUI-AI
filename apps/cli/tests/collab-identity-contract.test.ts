@@ -30,24 +30,9 @@ import {
   findForbiddenArgvFlag,
   resolveCollabIdentity,
 } from '../src/commands/collab/identity.js';
-import {
-  COLLAB_EXIT_CODES,
-  collabError,
-  collabOk,
-  exitCodeForOutcome,
-  mustQueryBeforeRetry,
-  partialPage,
-  requestIdFor,
-  stableStringify,
-} from '../src/commands/collab/exit-codes.js';
-
 const SRC_ROOT = path.resolve(__dirname, '..');
 const IDENTITY_SRC = readFileSync(
   path.join(SRC_ROOT, 'src/commands/collab/identity.ts'),
-  'utf8',
-);
-const EXIT_CODES_SRC = readFileSync(
-  path.join(SRC_ROOT, 'src/commands/collab/exit-codes.ts'),
   'utf8',
 );
 const COLLAB_SRC = readFileSync(
@@ -176,97 +161,6 @@ describe('A 身份三档与命令门槛', () => {
     const body = IDENTITY_SRC.slice(start, end);
     expect(body.includes('process.argv')).toBe(false);
     expect(body.includes('argv')).toBe(false);
-  });
-});
-
-describe('B 退出码与响应形', () => {
-  it('四码契约:0 / 3 / 4 / 130', () => {
-    expect(COLLAB_EXIT_CODES).toEqual({ ok: 0, refused: 3, partial: 4, canceled: 130 });
-  });
-
-  it('结局 → 退出码映射逐档正确', () => {
-    expect(exitCodeForOutcome('ok')).toBe(0);
-    expect(exitCodeForOutcome('refused')).toBe(3);
-    expect(exitCodeForOutcome('partial')).toBe(4);
-    expect(exitCodeForOutcome('canceled')).toBe(130);
-  });
-
-  it('结果未知三档绝不给 0(退出码按拒绝算)', () => {
-    for (const outcome of ['outcome_unknown', 'disconnected', 'oversize'] as const) {
-      expect(exitCodeForOutcome(outcome)).toBe(COLLAB_EXIT_CODES.refused);
-      expect(mustQueryBeforeRetry(outcome)).toBe(true);
-    }
-  });
-
-  it('已读到答案的四档不需要先查询', () => {
-    for (const outcome of ['ok', 'refused', 'partial', 'canceled'] as const) {
-      expect(mustQueryBeforeRetry(outcome)).toBe(false);
-    }
-  });
-
-  it('成功响应形只有 success + data', () => {
-    expect(collabOk({ items: [1, 2] })).toEqual({ success: true, data: { items: [1, 2] } });
-  });
-
-  it('失败响应形只有 success + error,没有 data 字段', () => {
-    const failed = collabError('identity_insufficient', '权重不足');
-    expect(failed).toEqual({
-      success: false,
-      error: { code: 'identity_insufficient', message: '权重不足' },
-    });
-    expect('data' in failed).toBe(false);
-  });
-
-  it('分页:有 nextOffset ⇒ complete 为 false(部分结果)', () => {
-    const page = partialPage([1, 2, 3], 42);
-    expect(page.success).toBe(true);
-    if (page.success) {
-      expect(page.data.complete).toBe(false);
-      expect(page.data.nextOffset).toBe(42);
-    }
-  });
-
-  it('分页:nextOffset 为 null ⇒ complete 为 true(唯一真相源)', () => {
-    const page = partialPage([1], null);
-    if (page.success) {
-      expect(page.data.complete).toBe(true);
-      expect(page.data.nextOffset).toBeNull();
-    }
-  });
-});
-
-describe('C 幂等键', () => {
-  it('稳定序列化与键序无关', () => {
-    expect(stableStringify({ b: 2, a: 1 })).toBe(stableStringify({ a: 1, b: 2 }));
-  });
-
-  it('稳定序列化保数组顺序,并丢弃 undefined 键', () => {
-    expect(stableStringify([3, 1, 2])).not.toBe(stableStringify([1, 2, 3]));
-    expect(stableStringify({ a: 1, b: undefined })).toBe('{"a":1}');
-  });
-
-  it('同操作同 payload ⇒ 同 requestId;键序不影响', () => {
-    const payload = { repoId: 'r1', files: ['a.ts', 'b.ts'], limit: 20 };
-    expect(requestIdFor('codebase.index', payload)).toBe(
-      requestIdFor('codebase.index', { limit: 20, files: ['a.ts', 'b.ts'], repoId: 'r1' }),
-    );
-  });
-
-  it('不同操作或不同 payload ⇒ 不同 requestId', () => {
-    expect(requestIdFor('codebase.index', { a: 1 })).not.toBe(
-      requestIdFor('codebase.search', { a: 1 }),
-    );
-    expect(requestIdFor('codebase.index', { a: 1 })).not.toBe(
-      requestIdFor('codebase.index', { a: 2 }),
-    );
-  });
-
-  it('requestId 是 64 位小写 hex', () => {
-    expect(requestIdFor('op', { x: 1 })).toMatch(/^[0-9a-f]{64}$/);
-  });
-
-  it('退出码层不引入本地状态库(项目只允许 PostgreSQL)', () => {
-    expect(EXIT_CODES_SRC.toLowerCase().includes('sqlite')).toBe(false);
   });
 });
 

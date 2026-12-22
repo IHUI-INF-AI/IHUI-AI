@@ -185,15 +185,6 @@ const WHITELIST = [
   // 合并会改用户可见文字、改变安全语义或改变返回结构 —— 这些不是"第二套",是两件事恰好同名。
   // 真正的逐字同逻辑副本本轮已全部改成转出(见 2026-12-15 收口提交),不进这张表。
 
-  // ---- A1:CLI 侧同名不同义(参数口径/返回结构/终止集不同) ----
-  {
-    app: 'cli',
-    name: 'canonicalJson',
-    file: 'apps/cli/src/acp/message-identity.ts',
-    reason:
-      'undefined 口径不同:CLI 数组内 undefined→null、对象键直接剔除;shared 版不剔除。合并会改 ACP 消息指纹',
-    reviewBy: '2027-06-30',
-  },
   {
     app: 'cli',
     name: 'projectChangeIndex',
