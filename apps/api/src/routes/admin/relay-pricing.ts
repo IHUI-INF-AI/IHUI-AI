@@ -102,14 +102,14 @@ const updateDiscountBodySchema = z.object({
 const adminRelayPricingRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAdminWithoutTotp)
 
-  // ===== 0. GET /api/admin/ai-pricing/live — 模型经营实时大屏 =====
+  // ===== 0. GET /api/admin/ai-pricing/live — 模型成本利润实时监控 =====
   // 平台运维的模型与定价运营面,走 requireAdminWithoutTotp(2026-12-22 机主决定),
   // 与下方价格/折扣管理同权限口径;原先挂在 routes/admin.ts 会被全局 TOTP 闸 403 挡住。
   server.get(
     '/ai-pricing/live',
     {
       schema: {
-        summary: '模型经营实时利润大屏',
+        summary: '模型成本利润实时监控',
         description:
           '按窗口 today/24h/7d 实时聚合:LLM 中转实收与已留痕成本、平台网关上游成本、媒体实收与成本、消费端 AI 积分收支;' +
           '成本未知部分只计收入不计毛利,明示成本覆盖率与缺口。',

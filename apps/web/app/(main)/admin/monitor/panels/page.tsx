@@ -98,7 +98,7 @@ function MonitorViewSwitch() {
         数据大屏
       </TabsTrigger>
       <TabsTrigger value="pnl" className={TRIGGER_CLS}>
-        模型经营
+        成本利润
       </TabsTrigger>
     </TabsList>
   )
@@ -145,7 +145,7 @@ export default function MonitorPanelsPage() {
         >
           <WallboardView headerExtra={headerExtra} />
         </TabsContent>
-        {/* 模型经营实时大屏:本层滚动,与监控面板/数据大屏同页切换 */}
+        {/* 模型成本利润实时监控:本层滚动,与监控面板/数据大屏同页切换 */}
         <TabsContent
           value="pnl"
           className="wb-scroll-host mt-0 flex min-h-0 flex-1 flex-col overflow-y-auto"

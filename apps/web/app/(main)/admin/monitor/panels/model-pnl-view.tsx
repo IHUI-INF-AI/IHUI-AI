@@ -5,7 +5,7 @@
 'use client'
 
 /**
- * 模型经营实时大屏(/admin/monitor/panels?view=pnl)。
+ * 模型成本利润实时监控(/admin/monitor/panels?view=pnl)。
  * 数据面:GET /api/admin/ai-pricing/live(5s 轮询),与监控面板/数据大屏同页切换。
  * 口径分三账:Node 中转计费实收/成本、ai-service 网关上游成本、媒体实收/成本。
  */
@@ -267,6 +267,13 @@ function PnlTrendChart({ trend, profitCents }: { trend: LiveProfitTrendPoint[]; 
 
 export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode }) {
   const [win, setWin] = React.useState<LiveWindow>('today')
+  React.useEffect(() => {
+    const prev = document.title
+    document.title = '模型成本利润实时监控 — IHUI AI'
+    return () => {
+      document.title = prev
+    }
+  }, [])
   const query = useQuery({
     queryKey: ['admin-model-pnl', win],
     queryFn: async () => {
@@ -297,10 +304,10 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
           </div>
           <div className="min-w-0">
             <h1 className="truncate text-size-strong font-bold leading-tight text-foreground">
-              模型经营实时大屏
+              模型成本利润实时监控
             </h1>
             <p className="truncate text-size-badge text-muted-foreground">
-              成本 · 实收 · 毛利 · 5 秒自动刷新
+              基于生产调用记录实时汇总 · 实收 / 成本 / 毛利 · 5 秒刷新
             </p>
           </div>
         </div>
@@ -450,9 +457,9 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
 
             <div className="overflow-hidden rounded-lg border border-line-container bg-shell-panel">
               <div className="flex flex-wrap items-center gap-2 border-b border-line-container px-3 py-2">
-                <h2 className="text-label font-medium text-foreground">模型经营明细</h2>
+                <h2 className="text-label font-medium text-foreground">模型成本与利润明细</h2>
                 <span className="text-size-badge text-muted-foreground">
-                  对外经营与平台自用成本分账展示 · 共 {data.rows.length} 个模型
+                  对外计费与平台自用成本分账展示 · 共 {data.rows.length} 个模型
                 </span>
               </div>
               {data.rows.length === 0 ? (
@@ -563,11 +570,13 @@ export function ModelPnlView({ headerExtra }: { headerExtra?: React.ReactNode })
             </div>
 
             <p className="text-size-badge leading-relaxed text-muted-foreground">
-              口径说明：中转计费统计 Node 中转成功调用，实收 = 对客扣费，成本 = metadata.providerCostCents；
-              平台自用统计 ai-service 网关上游成本（cost_cents），单列成本中心不参与毛利；
-              媒体生成来自 ai_cost_records 的 media_* 行，实收取智汇值消耗、成本取落账成本；
-              消费端 AI 单列展示智汇值支出（排除已计媒体口径）与 ai_cost_records 非媒体成本，同引用成本自动去重，不混入中转/媒体的对外毛利合计。
-              成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示（零收入自用调用不拉低经营覆盖率）。
+              口径说明：中转计费统计模型中转成功调用，实收为对客扣费，成本为上游采购成本；
+              平台自用统计平台网关上游成本，单列为成本中心，不参与毛利；
+              媒体生成统计图像、视频等媒体生成记录，实收按实际扣除的智汇值计、成本按落账采购成本计；
+              消费端 AI 单列展示用户 AI 消耗的智汇值与对应成本，重复成本自动去重，
+              不混入对外毛利合计。
+              成本未知的调用只计收入、不计毛利，缺口在收入成本覆盖率中明示
+              （零收入自用调用不拉低收入成本覆盖率）。
             </p>
           </>
         ) : null}
