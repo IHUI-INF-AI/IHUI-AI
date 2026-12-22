@@ -11,7 +11,7 @@ import {
   Button,
   buttonForeground,
   Loading,
-  Tappable,
+  OptionChip,
   badgeTextStyle,
 } from '@ihui/ui-native'
 import { useNavigation } from '@react-navigation/native'
@@ -300,20 +300,18 @@ export default function LearnReviewScreen() {
                     <Text style={styles.answerLabel}>{t('learnReview.selfAssess')}</Text>
                     <View style={styles.qualityRow}>
                       {QUALITY_OPTIONS.map((option) => (
-                        <Tappable
+                        <OptionChip
                           key={option.value}
-                          style={[
-                            styles.qualityBtn,
-                            { backgroundColor: option.bg },
-                            submitting && styles.disabled,
-                          ]}
-                          onPress={() => void submitQuality(option.value)}
+                          role="button"
+                          selected={false}
+                          bordered={false}
                           disabled={submitting}
-                        >
-                          <Text style={[styles.qualityText, { color: option.fg }]}>
-                            {t(option.labelKey)}
-                          </Text>
-                        </Tappable>
+                          label={t(option.labelKey)}
+                          accessibilityLabel={t(option.labelKey)}
+                          palette={{ inactiveBg: option.bg, inactiveText: option.fg }}
+                          textStyle={styles.qualityText}
+                          onPress={() => void submitQuality(option.value)}
+                        />
                       ))}
                     </View>
                     {submitting ? (
@@ -418,13 +416,7 @@ const styles = StyleSheet.create({
   answerArea: { gap: rnSpacing.sm },
   answerLabel: { fontSize: rnType.label.size, color: tokens.text.secondary },
   qualityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['xs-loose'] },
-  qualityBtn: {
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
-  },
   qualityText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold },
-  disabled: { opacity: 0.5 },
   inlineLoading: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
   resultArea: { gap: rnSpacing['sm-loose'] },
   resultGrid: { flexDirection: 'row', gap: rnSpacing['xs-loose'] },
