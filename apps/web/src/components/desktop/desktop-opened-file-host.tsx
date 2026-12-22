@@ -29,6 +29,8 @@ export function DesktopOpenedFileHost() {
         // 复用工作面板既有收窗事件：关闭工作区里的 docked Tab 与面板，原生层随面板卸载一起收掉。
         // 之后外部链接抵达仍会由 Rust 自动重新展开停靠浏览器。
         window.dispatchEvent(new Event('ihui:close-docked-browser'))
+        // 同时销毁原生停靠层：只收前端面板不清理原生标签时，页签对账会把停靠浏览器自动重新展开并盖住文档。
+        void import('@/lib/tauri-bridge').then(({ destroyDockedBrowser }) => destroyDockedBrowser())
         setTarget({
           name: file.name,
           subtitle: file.path,
