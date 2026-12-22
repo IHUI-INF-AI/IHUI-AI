@@ -10055,5 +10055,29 @@
     "list": {
       "loadFail": "載入失敗"
     }
+  },
+  "plazaScreen": {
+    "statusWaiting": "待接單",
+    "statusDeveloping": "開發中",
+    "statusCompleted": "已完成",
+    "statusMine": "我的任務",
+    "unitDay": "日",
+    "unitWeek": "週",
+    "unitMonth": "月",
+    "unitYear": "年",
+    "tenThousandShort": "{n}萬",
+    "anonymous": "匿名",
+    "cycleTime": "週期時間:{cycle}",
+    "chat": "聊一聊",
+    "projectCompleted": "專案已完成",
+    "developingDots": "開發中...",
+    "searchPlaceholder": "搜尋需求",
+    "retry": "重試",
+    "marketCurrent": "當前賽道",
+    "marketBlank": "千萬級空白市場",
+    "marketNoDev": "不會開發?發布需求",
+    "marketGrab": "快來搶佔市場!",
+    "publish": "發布需求",
+    "loadingMore": "載入更多..."
   }
 }

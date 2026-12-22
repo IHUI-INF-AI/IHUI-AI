@@ -10055,5 +10055,29 @@
     "list": {
       "loadFail": "加载失败"
     }
+  },
+  "plazaScreen": {
+    "statusWaiting": "待接单",
+    "statusDeveloping": "开发中",
+    "statusCompleted": "已完成",
+    "statusMine": "我的任务",
+    "unitDay": "日",
+    "unitWeek": "周",
+    "unitMonth": "月",
+    "unitYear": "年",
+    "tenThousandShort": "{n}万",
+    "anonymous": "匿名",
+    "cycleTime": "周期时间:{cycle}",
+    "chat": "聊一聊",
+    "projectCompleted": "项目已完成",
+    "developingDots": "开发中...",
+    "searchPlaceholder": "搜索需求",
+    "retry": "重试",
+    "marketCurrent": "当前赛道",
+    "marketBlank": "千万级空白市场",
+    "marketNoDev": "不会开发?发布需求",
+    "marketGrab": "快来抢占市场!",
+    "publish": "发布需求",
+    "loadingMore": "加载更多..."
   }
 }

@@ -8002,5 +8002,29 @@
   "appearanceSettings": {
     "presetBuiltinInk": "Ink Landscape",
     "presetBuiltinInkDesc": "Rice-paper walls, grey tiles and ink-wash mountains — a living Chinese landscape"
+  },
+  "plazaScreen": {
+    "statusWaiting": "Waiting for orders",
+    "statusDeveloping": "In progress",
+    "statusCompleted": "Completed",
+    "statusMine": "My tasks",
+    "unitDay": "day",
+    "unitWeek": "week",
+    "unitMonth": "month",
+    "unitYear": "year",
+    "tenThousandShort": "{n}0k",
+    "anonymous": "Anonymous",
+    "cycleTime": "Cycle: {cycle}",
+    "chat": "Chat",
+    "projectCompleted": "Project completed",
+    "developingDots": "In progress...",
+    "searchPlaceholder": "Search requests",
+    "retry": "Retry",
+    "marketCurrent": "Current track",
+    "marketBlank": "A huge untapped market",
+    "marketNoDev": "Can't build it? Post a request",
+    "marketGrab": "Claim your market share now!",
+    "publish": "Post a request",
+    "loadingMore": "Loading more..."
   }
 }

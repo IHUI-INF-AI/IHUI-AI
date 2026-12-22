@@ -8002,5 +8002,29 @@
   "appearanceSettings": {
     "presetBuiltinInk": "水墨山水",
     "presetBuiltinInkDesc": "宣紙の白壁、灰色の瓦、墨の山——息づく中国山水画"
+  },
+  "plazaScreen": {
+    "statusWaiting": "受付待ち",
+    "statusDeveloping": "開発中",
+    "statusCompleted": "完了",
+    "statusMine": "自分のタスク",
+    "unitDay": "日",
+    "unitWeek": "週",
+    "unitMonth": "月",
+    "unitYear": "年",
+    "tenThousandShort": "{n}万",
+    "anonymous": "匿名",
+    "cycleTime": "期間:{cycle}",
+    "chat": "チャット",
+    "projectCompleted": "プロジェクト完了",
+    "developingDots": "開発中...",
+    "searchPlaceholder": "依頼を検索",
+    "retry": "再試行",
+    "marketCurrent": "現在のトラック",
+    "marketBlank": "千万級の空白市場",
+    "marketNoDev": "開発できない？依頼を投稿",
+    "marketGrab": "今すぐ市場を掴もう！",
+    "publish": "依頼を投稿",
+    "loadingMore": "さらに読み込む..."
   }
 }

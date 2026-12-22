@@ -8002,5 +8002,29 @@
   "appearanceSettings": {
     "presetBuiltinInk": "수묵 산하",
     "presetBuiltinInkDesc": "한지 흰 벽과 회색 기와, 먹빛 산—숨 쉬는 중국 산수화"
+  },
+  "plazaScreen": {
+    "statusWaiting": "접수 대기",
+    "statusDeveloping": "개발 중",
+    "statusCompleted": "완료",
+    "statusMine": "내 작업",
+    "unitDay": "일",
+    "unitWeek": "주",
+    "unitMonth": "월",
+    "unitYear": "년",
+    "tenThousandShort": "{n}만",
+    "anonymous": "익명",
+    "cycleTime": "주기 시간:{cycle}",
+    "chat": "채팅하기",
+    "projectCompleted": "프로젝트 완료",
+    "developingDots": "개발 중...",
+    "searchPlaceholder": "요청 검색",
+    "retry": "다시 시도",
+    "marketCurrent": "현재 트랙",
+    "marketBlank": "거대한 블루오션",
+    "marketNoDev": "개발 못해요? 요청 등록",
+    "marketGrab": "시장을 선점하세요!",
+    "publish": "요청 등록",
+    "loadingMore": "더 불러오는 중..."
   }
 }

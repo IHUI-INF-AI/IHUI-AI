@@ -37,23 +37,18 @@ import { Avatar, cardSurface, AppImage, Button, Refreshable, Tappable } from '@i
 import { PlazaIdentitySheet } from './PlazaIdentitySheet'
 import { PlazaDetailModal } from './PlazaDetailModal'
 
-const STATUS_CHIPS: readonly StatusChip[] = [
-  { label: '待接单', value: 'waiting' },
-  { label: '开发中', value: 'developing' },
-  { label: '已完成', value: 'completed' },
-  { label: '我的任务', value: 'mine' },
+const STATUS_CHIP_KEYS: ReadonlyArray<{ labelKey: string; value: StatusChip['value'] }> = [
+  { labelKey: 'plazaScreen.statusWaiting', value: 'waiting' },
+  { labelKey: 'plazaScreen.statusDeveloping', value: 'developing' },
+  { labelKey: 'plazaScreen.statusCompleted', value: 'completed' },
+  { labelKey: 'plazaScreen.statusMine', value: 'mine' },
 ] as const
 
-const STATUS_CHIP_ITEMS: readonly CategoryItem[] = STATUS_CHIPS.map((c) => ({
-  id: c.value,
-  label: c.label,
-}))
-
-const CYCLE_UNITS: Readonly<Record<string, string>> = {
-  '0': '日',
-  '1': '周',
-  '2': '月',
-  '3': '年',
+const CYCLE_UNIT_KEYS: Readonly<Record<string, string>> = {
+  '0': 'plazaScreen.unitDay',
+  '1': 'plazaScreen.unitWeek',
+  '2': 'plazaScreen.unitMonth',
+  '3': 'plazaScreen.unitYear',
 }
 
 const PLACEHOLDER_AVATAR = User
@@ -61,10 +56,13 @@ const PLACEHOLDER_AVATAR = User
 /** 双列瀑布流:FlatList 只渲染一「行」(内含左右两列),用占位数据驱动滚动/分页/刷新 */
 const COLUMN_ROW_DATA: readonly number[] = [0]
 
-function formatPrice(price: string | number | undefined): string {
+function formatPrice(
+  price: string | number | undefined,
+  t: PlazaScreenProps['t'],
+): string {
   const n = Number(price)
   if (!Number.isFinite(n)) return '0'
-  if (n >= 10000) return `${(n / 10000).toFixed(0)}万`
+  if (n >= 10000) return t('plazaScreen.tenThousandShort', { n: (n / 10000).toFixed(0) })
   if (n >= 1000) return `${(n / 1000).toFixed(0)}K`
   return String(n)
 }
@@ -107,6 +105,10 @@ export function PlazaScreen({
 }: PlazaScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const statusChipItems: readonly CategoryItem[] = useMemo(
+    () => STATUS_CHIP_KEYS.map((c) => ({ id: c.value, label: t(c.labelKey) })),
+    [t],
+  )
 
   const initialLoading = loading && items.length === 0 && !refreshing
 
@@ -136,7 +138,7 @@ export function PlazaScreen({
   )
 
   const renderCard = ({ item }: { item: PlazaItem }) => {
-    const author = (item.creator as string | undefined) || '匿名'
+    const author = (item.creator as string | undefined) || t('plazaScreen.anonymous')
     const desc = (item.description as string | undefined) || ''
     const createdAt = (item.createdAt as string | undefined) || ''
     const closingTime = item['closingTime'] as string | undefined
@@ -187,7 +189,11 @@ export function PlazaScreen({
           </Text>
           {cycle ? (
             <Text style={[styles.cardCycle, scaleText(styles.cardCycle)]} allowFontScaling={false}>
-              {`周期时间:${cycle}${CYCLE_UNITS[cycleUnit ?? ''] ?? ''}`}
+              {t('plazaScreen.cycleTime', {
+                cycle: `${cycle}${
+                  CYCLE_UNIT_KEYS[cycleUnit ?? ''] ? t(CYCLE_UNIT_KEYS[cycleUnit ?? '']) : ''
+                }`,
+              })}
             </Text>
           ) : null}
           <View style={styles.cardMeta}>
@@ -210,7 +216,7 @@ export function PlazaScreen({
               allowFontScaling={false}
             >
               <Text style={styles.priceUnit}>￥</Text>
-              {`${formatPrice(lowestPrice)}-${formatPrice(peakPrice)}`}
+              {`${formatPrice(lowestPrice, t)}-${formatPrice(peakPrice, t)}`}
             </Text>
             {isWaiting ? (
               // 同上(守门 131):chatBtn 的 padding/底色档随 pressed 落内层;外层在 cardFooter
@@ -226,13 +232,13 @@ export function PlazaScreen({
                     onPressItem(item)
                   }
                 }}
-                accessibilityLabel="聊一聊"
+                accessibilityLabel={t('plazaScreen.chat')}
               >
                 <Text
                   style={[styles.chatBtnText, scaleText(styles.chatBtnText)]}
                   allowFontScaling={false}
                 >
-                  聊一聊
+                  {t('plazaScreen.chat')}
                 </Text>
               </Button>
             ) : isCompleted ? (
@@ -240,14 +246,14 @@ export function PlazaScreen({
                 style={[styles.statusDone, scaleText(styles.statusDone)]}
                 allowFontScaling={false}
               >
-                项目已完成
+                {t('plazaScreen.projectCompleted')}
               </Text>
             ) : isDeveloping ? (
               <Text
                 style={[styles.statusDev, scaleText(styles.statusDev)]}
                 allowFontScaling={false}
               >
-                开发中...
+                {t('plazaScreen.developingDots')}
               </Text>
             ) : null}
           </View>
@@ -266,7 +272,7 @@ export function PlazaScreen({
             <SearchInput
               value={search}
               onChangeText={onSearchChange}
-              placeholder="搜索需求"
+              placeholder={t('plazaScreen.searchPlaceholder')}
               onSubmit={onSubmitSearch}
               colorScheme={colorScheme}
             />
@@ -274,7 +280,7 @@ export function PlazaScreen({
         ) : null}
         {/* 状态切换 chips */}
         <CategoryMenu
-          items={STATUS_CHIP_ITEMS}
+          items={statusChipItems}
           selectedId={status}
           onSelect={onStatusChange}
           colorScheme={colorScheme}
@@ -297,24 +303,26 @@ export function PlazaScreen({
               <ErrorState
                 message={error}
                 onRetry={onRetry}
-                retryLabel={t('common.ok') || '重试'}
+                retryLabel={t('plazaScreen.retry')}
                 colorScheme={colorScheme}
               />
             ) : (
               <View style={styles.marketClaimWrap}>
                 <Globe size={DISPLAY_GLYPH_SIZES.md} color={tk.text.medium} />
-                <Text style={styles.marketClaimText}>当前赛道</Text>
-                <Text style={styles.marketClaimStrong}>千万级空白市场</Text>
-                <Text style={styles.marketClaimText}>不会开发?发布需求</Text>
-                <Text style={styles.marketClaimText}>快来抢占市场!</Text>
+                <Text style={styles.marketClaimText}>{t('plazaScreen.marketCurrent')}</Text>
+                <Text style={styles.marketClaimStrong}>{t('plazaScreen.marketBlank')}</Text>
+                <Text style={styles.marketClaimText}>{t('plazaScreen.marketNoDev')}</Text>
+                <Text style={styles.marketClaimText}>{t('plazaScreen.marketGrab')}</Text>
                 <Button style={styles.marketClaimBtn} onPress={onPublish}>
-                  发布需求
+                  {t('plazaScreen.publish')}
                 </Button>
               </View>
             )
           }
           ListFooterComponent={
-            loadingMore ? <Text style={styles.loadingMoreText}>加载更多...</Text> : null
+            loadingMore ? (
+              <Text style={styles.loadingMoreText}>{t('plazaScreen.loadingMore')}</Text>
+            ) : null
           }
         />
       )}
@@ -325,7 +333,7 @@ export function PlazaScreen({
           variant="default"
           size="icon-lg"
           onPress={onPublish}
-          accessibilityLabel="发布需求"
+          accessibilityLabel={t('plazaScreen.publish')}
           style={styles.fabCircle}
           pressedStyle={styles.fabPressed}
         >
