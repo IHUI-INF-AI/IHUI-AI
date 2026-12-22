@@ -204,6 +204,7 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
                 height: 'auto',
                 maxHeight: 'none',
                 transform: 'none',
+                translate: 'none',
                 zIndex: 70,
                 display: 'grid',
                 gridTemplateRows: 'auto minmax(0, 1fr)',
