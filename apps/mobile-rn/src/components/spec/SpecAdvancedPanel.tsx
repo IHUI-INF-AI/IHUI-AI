@@ -97,13 +97,6 @@ export function SpecAdvancedPanel({
 }: SpecAdvancedPanelProps) {
   const { resolvedTheme } = useTheme()
   const [tool, setTool] = useState<SpecAdvancedTool | null>(null)
-  // 聚焦反馈(门 212):本面板的输入框是 nativewind className 型,不能走 TextField 的内联样式;
-  // 聚焦时只换描边颜色、不换宽度,取 tokens.line.focus(全项目唯一允许取墨的描边角色)
-  const [focusField, setFocusField] = useState<string | null>(null)
-  const focusStyle = (key: string) => ({
-    backgroundColor: tokens.surface.inputBg,
-    borderColor: focusField === key ? tokens.line.focus : tokens.line.container,
-  })
   const [impactInput, setImpactInput] = useState('')
   const [impactBusy, setImpactBusy] = useState(false)
   const [impactError, setImpactError] = useState('')
@@ -494,18 +487,15 @@ export function SpecAdvancedPanel({
         <View className="mt-1 rounded-lg p-3">
           <Text className="text-xs font-semibold text-foreground">{t('spec.impactTitle')}</Text>
           <Input
-            plain
             value={impactInput}
             onChangeText={setImpactInput}
-            onFocus={() => setFocusField('impact')}
-            onBlur={() => setFocusField(null)}
-            style={focusStyle('impact')}
+           
+           
+           
             multiline
             numberOfLines={4}
             textAlignVertical="top"
-            placeholder={t('spec.impactPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
-            className="mt-2 min-h-24 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+            placeholder={t('spec.impactPlaceholder')} className="mt-2 min-h-24"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton
@@ -726,15 +716,12 @@ export function SpecAdvancedPanel({
               </View>
               {reviewStatus === 'pending_review' ? (
                 <Input
-                  plain
                   value={reviewComment}
                   onChangeText={setReviewComment}
-                  onFocus={() => setFocusField('review')}
-                  onBlur={() => setFocusField(null)}
-                  style={focusStyle('review')}
-                  placeholder={t('spec.reviewCommentPlaceholder')}
-                  placeholderTextColor={tokens.text.secondary}
-                  className="mt-1 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+                 
+                 
+                 
+                  placeholder={t('spec.reviewCommentPlaceholder')} className="mt-1"
                 />
               ) : null}
               {reviewStatus === 'approved' || reviewStatus === 'rejected' ? (
@@ -864,31 +851,25 @@ export function SpecAdvancedPanel({
             </View>
           ) : null}
           <Input
-            plain
             value={branchName}
             onChangeText={setBranchName}
-            onFocus={() => setFocusField('branchName')}
-            onBlur={() => setFocusField(null)}
-            style={focusStyle('branchName')}
+           
+           
+           
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder={t('spec.branchNamePlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
-            className="mt-2 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+            placeholder={t('spec.branchNamePlaceholder')} className="mt-2"
           />
           <Text className="mt-2 text-xs text-muted-foreground">{t('spec.branchBaseVersion')}</Text>
           <Input
-            plain
             value={branchBaseVersion}
             onChangeText={setBranchBaseVersion}
-            onFocus={() => setFocusField('branchBase')}
-            onBlur={() => setFocusField(null)}
-            style={focusStyle('branchBase')}
+           
+           
+           
             autoCapitalize="none"
             autoCorrect={false}
-            placeholder={t('spec.branchBaseVersionPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
-            className="mt-1 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+            placeholder={t('spec.branchBaseVersionPlaceholder')} className="mt-1"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton

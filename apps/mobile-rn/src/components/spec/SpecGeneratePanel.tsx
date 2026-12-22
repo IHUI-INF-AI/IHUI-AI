@@ -77,7 +77,6 @@ const EMPTY_STATS = { files: 0, symbols: 0, endpoints: 0, schemas: 0 }
 export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [workspacePath, setWorkspacePath] = useState('')
   // 聚焦态:描边换墨档,几何不变(守门 102 要求有 JSX 站点就带 onFocus/focused)。
-  const [focusedField, setFocusedField] = useState<string | null>(null)
   const [preparing, setPreparing] = useState(true)
   const [scopeType, setScopeType] = useState<SpecScopeType>('workspace')
   const [scopePath, setScopePath] = useState('')
@@ -430,18 +429,12 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           {t('spec.workspaceLabel')}
         </Text>
         <Input
-          plain
           value={workspacePath}
           onChangeText={setWorkspacePath}
           editable={!preparing && !busy}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder={t('spec.workspacePlaceholder')}
-          placeholderTextColor={tokens.text.secondary}
-          onFocus={() => setFocusedField('workspace')}
-          onBlur={() => setFocusedField(null)}
-          style={focusedField === 'workspace' ? { borderColor: tokens.line.focus } : undefined}
-          className="mt-1 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+          placeholder={t('spec.workspacePlaceholder')} className="mt-1"
         />
         {preparing ? (
           <View className="mt-2 flex-row items-center">
@@ -470,18 +463,12 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         </View>
         {scopeType !== 'workspace' ? (
           <Input
-            plain
             value={scopePath}
             onChangeText={setScopePath}
             editable={!busy}
             autoCapitalize="none"
             autoCorrect={false}
             placeholder={t('spec.scopePathPlaceholder')}
-            placeholderTextColor={tokens.text.secondary}
-            onFocus={() => setFocusedField('scopePath')}
-            onBlur={() => setFocusedField(null)}
-            style={focusedField === 'scopePath' ? { borderColor: tokens.line.focus } : undefined}
-            className="rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
           />
         ) : null}
 
@@ -749,23 +736,13 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 })}
               </View>
               <Input
-                plain
                 value={requirement}
                 onChangeText={setRequirement}
                 editable={!requirementBusy}
                 multiline
                 numberOfLines={5}
                 textAlignVertical="top"
-                placeholder={t('spec.requirementPlaceholder')}
-                placeholderTextColor={tokens.text.secondary}
-                onFocus={() => setFocusedField('requirement')}
-                onBlur={() => setFocusedField(null)}
-                style={{
-                  backgroundColor: tokens.surface.inputBg,
-                  borderColor:
-                    focusedField === 'requirement' ? tokens.line.focus : tokens.line.container,
-                }}
-                className="mt-1 min-h-28 rounded-md border border-line-container px-3 py-2 text-sm text-foreground"
+                placeholder={t('spec.requirementPlaceholder')} className="mt-1 min-h-28"
               />
               <Button
                 className="mt-2"

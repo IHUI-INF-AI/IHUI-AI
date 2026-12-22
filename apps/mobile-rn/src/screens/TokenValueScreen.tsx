@@ -15,7 +15,7 @@ import {
   type TokenValueBalance,
   type TokenValueRecord,
 } from '@ihui/rn-app'
-import { STROKE_WIDTH, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 import { Input } from '@ihui/ui-native'
 import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
@@ -77,8 +77,6 @@ export default function TokenValueScreen() {
   const [balance, setBalance] = useState<TokenValueBalance | null>(null)
   // 时间范围(对齐 web 默认 7d) + 自定义 from/to
   const [range, setRange] = useState<RangeKey>('7d')
-  const [fromFocused, setFromFocused] = useState(false)
-  const [toFocused, setToFocused] = useState(false)
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
   // 输入框草稿与已生效区间分离:RN TextInput 每次按键都触发 onChangeText,
@@ -206,45 +204,35 @@ export default function TokenValueScreen() {
               {range === 'custom' ? (
                 <View style={styles.customRangeRow}>
                   <Input
-                    plain
-                    style={[
-                      styles.dateInput,
-                      fromFocused && styles.dateInputFocused,
-                      { color: tokens.text.primary },
-                    ]}
+                   
                     value={customFrom}
                     onChangeText={setCustomFrom}
-                    onFocus={() => setFromFocused(true)}
-                    onBlur={() => setFromFocused(false)}
+                   
+                   
                     onEndEditing={() => setAppliedFrom(customFrom.trim())}
                     accessibilityLabel={t('tokenValue.fromDate')}
                     placeholder="YYYY-MM-DD"
-                    placeholderTextColor={tokens.text.medium}
+                   
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="numbers-and-punctuation"
-                  />
+                   style={styles.dateInput} />
                   <Text style={[styles.rangeTilde, { color: tokens.text.secondary }]}>~</Text>
                   <Input
-                    plain
-                    style={[
-                      styles.dateInput,
-                      toFocused && styles.dateInputFocused,
-                      { color: tokens.text.primary },
-                    ]}
+                   
                     value={customTo}
                     onChangeText={setCustomTo}
-                    onFocus={() => setToFocused(true)}
-                    onBlur={() => setToFocused(false)}
+                   
+                   
                     onEndEditing={() => setAppliedTo(customTo.trim())}
                     onSubmitEditing={() => setAppliedTo(customTo.trim())}
                     accessibilityLabel={t('tokenValue.toDate')}
                     placeholder="YYYY-MM-DD"
-                    placeholderTextColor={tokens.text.medium}
+                   
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="numbers-and-punctuation"
-                  />
+                   style={styles.dateInput} />
                 </View>
               ) : null}
             </View>
@@ -277,19 +265,8 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
     gap: rnSpacing.xs,
   },
-  dateInput: {
-    flex: 1,
-    height: rpx(40),
-    borderWidth: STROKE_WIDTH.base,
-    borderColor: tokens.line.containerStrong,
-    borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.surface.inputBg,
-    paddingHorizontal: rnSpacing['xs-loose'],
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-  },
-  dateInputFocused: { borderColor: tokens.line.selected },
-  rangeTilde: {
+  dateInput: { flex: 1 },
+rangeTilde: {
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     paddingHorizontal: rnSpacing['2xs'],

@@ -13,7 +13,6 @@
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnType,
@@ -158,22 +157,10 @@ export function KnowledgeGraphScreen() {
       ) : (
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Input
-            plain
             value={text}
             onChangeText={setText}
             multiline
-            placeholder="粘贴一段文本，抽取实体与关系"
-            placeholderTextColor={tk.text.medium}
-            style={[
-              styles.textarea,
-              {
-                borderWidth: STROKE_WIDTH.base,
-                color: tk.text.primary,
-                borderColor: tk.line.divider,
-                backgroundColor: tk.surface.inputBg,
-              },
-            ]}
-          />
+            placeholder="粘贴一段文本，抽取实体与关系" style={styles.textarea} />
           <View style={styles.actions}>
             <Button
               variant="default"
@@ -260,13 +247,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
     gap: rnSpacing.sm,
   },
-  textarea: {
-    borderRadius: rnRadiusFor.card,
-    paddingVertical: rnSpacing.md,
-    minHeight: 100,
-    textAlignVertical: 'top',
-    fontSize: rnType.body.size,
-  },
+  textarea: { minHeight: 100, textAlignVertical: 'top' },
   actions: { flexDirection: 'row', gap: rnSpacing['sm-loose'], alignItems: 'center' },
   message: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
   section: {

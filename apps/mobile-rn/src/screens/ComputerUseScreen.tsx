@@ -170,22 +170,13 @@ export function ComputerUseScreen() {
         </Text>
 
         <Input
-          plain
           value={url}
           onChangeText={setUrl}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="https://…"
-          placeholderTextColor={tk.text.tertiary}
-          style={[
-            styles.input,
-            {
-              borderWidth: STROKE_WIDTH.base,
-              backgroundColor: tk.surface.inputBg,
-              borderColor: tk.line.container,
-              color: tk.text.primary,
-            },
-          ]}
+         
+         
         />
 
         <View style={styles.row}>
@@ -346,14 +337,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacingFor.pageBottom,
   },
   lead: { fontSize: rnType.bodySm.size, lineHeight: rnType.bodySm.lineHeight },
-  input: {
-    borderRadius: rnRadiusFor.control,
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
-    paddingHorizontal: rnSpacing.sm,
-    paddingVertical: rnSpacing.xs,
-  },
-  row: { flexDirection: 'row', gap: rnSpacing.sm },
+row: { flexDirection: 'row', gap: rnSpacing.sm },
   card: { borderRadius: rnRadiusFor.card, gap: rnSpacing.xs, padding: rnSpacing.md },
   item: {
     alignItems: 'center',

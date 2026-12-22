@@ -118,7 +118,6 @@ function PipelineResultView({
 export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: SpecOpsPanelProps) {
   const [tool, setTool] = useState<OpsTool>('pipeline')
   // 聚焦态:描边换墨档,几何不变(守门 102 要求有 JSX 站点就带 onFocus/focused)。
-  const [focusedField, setFocusedField] = useState<string | null>(null)
   const [autoCommit, setAutoCommit] = useState(false)
   const [pipelineConfirm, setPipelineConfirm] = useState(false)
   const [pipelineBusy, setPipelineBusy] = useState(false)
@@ -434,22 +433,12 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
             </Text>
             <View className="mt-1 flex-row items-center">
               <Input
-                plain
                 value={statusId}
                 onChangeText={setStatusId}
                 editable={!statusBusy}
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder={t('spec.pipelineStatusPlaceholder')}
-                placeholderTextColor={tokens.text.secondary}
-                onFocus={() => setFocusedField('statusId')}
-                onBlur={() => setFocusedField(null)}
-                style={{
-                  backgroundColor: tokens.surface.inputBg,
-                  borderColor:
-                    focusedField === 'statusId' ? tokens.line.focus : tokens.line.container,
-                }}
-                className="mr-2 flex-1 rounded-md border border-line-container px-3 py-2 text-xs text-foreground"
+                placeholder={t('spec.pipelineStatusPlaceholder')} className="mr-2 flex-1"
               />
               <Button
                 variant="tertiary"

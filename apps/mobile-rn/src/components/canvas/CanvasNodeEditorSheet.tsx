@@ -73,14 +73,13 @@ export function CanvasNodeEditorSheet({
     <CanvasSheet title={`节点 · ${spec.label}`} onClose={onClose}>
       <Text style={panelStyles.fieldLabel}>标题</Text>
       <Input
-        plain
         value={node.title}
         onChangeText={(value) => store.updateNode(node.id, { title: value }, { history: false })}
         onFocus={focusTransaction}
         onBlur={blurTransaction}
         placeholder="节点标题"
-        placeholderTextColor={tk.text.tertiary}
-        style={panelStyles.field}
+       
+       
       />
       <View style={panelStyles.row}>
         <Button
@@ -131,7 +130,6 @@ export function CanvasNodeEditorSheet({
               <View key={field.key}>
                 <Text style={panelStyles.fieldLabel}>{field.label}</Text>
                 <Input
-                  plain
                   multiline={field.kind === 'textarea'}
                   keyboardType={field.kind === 'number' ? 'numeric' : 'default'}
                   value={value}
@@ -153,12 +151,9 @@ export function CanvasNodeEditorSheet({
                   onFocus={focusTransaction}
                   onBlur={blurTransaction}
                   placeholder={field.placeholder}
-                  placeholderTextColor={tk.text.tertiary}
-                  style={[
-                    panelStyles.field,
-                    field.kind === 'textarea' ? panelStyles.fieldTall : null,
-                  ]}
-                />
+                 
+                 
+                 style={field.kind === 'textarea' ? panelStyles.fieldTall : undefined} />
               </View>
             )
           })}
@@ -192,7 +187,6 @@ export function CanvasNodeEditorSheet({
         <>
           <Text style={panelStyles.fieldLabel}>内容</Text>
           <Input
-            plain
             multiline
             value={textValue}
             onChangeText={(value) =>
@@ -201,9 +195,9 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="输入文本或脚本内容"
-            placeholderTextColor={tk.text.tertiary}
-            style={[panelStyles.field, panelStyles.fieldTall]}
-          />
+           
+           
+           style={panelStyles.fieldTall} />
         </>
       ) : null}
 
@@ -211,7 +205,6 @@ export function CanvasNodeEditorSheet({
         <>
           <Text style={panelStyles.fieldLabel}>提示词</Text>
           <Input
-            plain
             multiline
             value={promptValue}
             onChangeText={(value) =>
@@ -220,22 +213,21 @@ export function CanvasNodeEditorSheet({
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="描述想要的画面、镜头或配音"
-            placeholderTextColor={tk.text.tertiary}
-            style={[panelStyles.field, panelStyles.fieldTall]}
-          />
+           
+           
+           style={panelStyles.fieldTall} />
           <Text style={panelStyles.fieldLabel}>素材地址(URL)</Text>
           <Input
-            plain
             value={urlValue}
             onChangeText={(value) => store.setNodeData(node.id, { url: value }, { history: false })}
             onFocus={focusTransaction}
             onBlur={blurTransaction}
             placeholder="https://"
-            placeholderTextColor={tk.text.tertiary}
+           
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
-            style={panelStyles.field}
+           
           />
           {node.type === 'image' && urlValue ? (
             <AppImage
