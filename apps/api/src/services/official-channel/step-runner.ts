@@ -11,11 +11,13 @@
  * 这样可以“校准一次、以后自动”,而不是把某个页面的 DOM 路径写死在代码里
  * —— 写死的路径在官网改版后必然点错,点错的就是缴款按钮。
  */
-import { existsSync } from 'node:fs'
+import { existsSync } from 'node:fs';
 
-import { pad2 } from '@ihui/shared/utils/pad'
 
-import type { CdpSession } from './cdp-client.js'
+
+
+import type { CdpSession } from './cdp-client.js';
+
 
 /**
  * 与 packages/database/src/schema/social-insurance-official-job.ts 的 OfficialStep 同构。

@@ -3,23 +3,39 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // 端内独立实现:本路由是 AI 工具详情,与学员积分详情类共享屏业务对象不同,不参与镜像对账
-import { pickField as pick } from './field-pick'
-import { useI18n, type TtFn } from '@/i18n'
-import { logger } from '@/utils/logger'
-import { View, Text, Image, ScrollView } from '@tarojs/components'
-import Taro, { useRouter, useDidShow } from '@tarojs/taro'
-import { useRef, useState, useCallback, useMemo } from 'react'
-import * as api from '@/api'
-import { DrawerComponent } from '@/components'
-import ThemeRoot from '@/components/ThemeRoot'
-import EmptyState from '@/components/EmptyState'
-import { ScreenSkeleton } from '@/components/ScreenStates.taro'
-import ScrollEdgeFades from '@/components/ScrollEdgeFades'
-import { useAppTheme } from '@/lib/theme'
-import { COLORS } from '@/constants/style'
+import { pickField as pick } from './field-pick';
+
+import { useI18n, type TtFn } from '@/i18n';
+
+import { logger } from '@/utils/logger';
+
+import { View, Text, Image, ScrollView } from '@tarojs/components';
+
+import Taro, { useRouter, useDidShow } from '@tarojs/taro';
+
+import { useState, useCallback, useMemo } from 'react';
+
+import * as api from '@/api';
+
+import { DrawerComponent } from '@/components';
+
+import ThemeRoot from '@/components/ThemeRoot';
+
+import EmptyState from '@/components/EmptyState';
+
+import { ScreenSkeleton } from '@/components/ScreenStates.taro';
+
+import ScrollEdgeFades from '@/components/ScrollEdgeFades';
+
+import { useAppTheme } from '@/lib/theme';
+
+import { COLORS } from '@/constants/style';
+
 import './detail.css'
-import { onToast } from '@/host/on-toast'
-import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade'
+import { onToast } from '@/host/on-toast';
+
+import { useDrawerScrollBump } from '@/lib/use-drawer-scroll-fade';
+
 
 /** 排行榜详情数据(字段从列表项中筛选,后端无单条详情接口时走列表 find) */
 interface RankingDetail {

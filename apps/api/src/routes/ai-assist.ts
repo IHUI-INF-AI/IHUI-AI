@@ -38,7 +38,6 @@ export const AI_ASSIST_CHANNELS = [
 export type AiAssistChannel = (typeof AI_ASSIST_CHANNELS)[number]
 
 const LOCALES = UI_LOCALES
-type AiAssistLocale = (typeof LOCALES)[number]
 
 const diagnoseBodySchema = z.object({
   channel: z.enum(AI_ASSIST_CHANNELS),

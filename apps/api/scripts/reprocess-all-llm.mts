@@ -16,9 +16,12 @@
  * 预计耗时(5 路并发,每条 ~25s):1660 / 5 * 25s ≈ 8300s ≈ 2.3 小时
  */
 import 'dotenv/config'
-import { eq, isNull, desc, sql } from 'drizzle-orm'
-import { createDb, aiFeedHotItem } from '@ihui/database'
-import { processLlmBatch } from '../src/services/ai-feed-service.js'
+import { sql } from 'drizzle-orm';
+
+import { createDb, aiFeedHotItem } from '@ihui/database';
+
+import { processLlmBatch } from '../src/services/ai-feed-service.js';
+
 
 const db = createDb(process.env.DATABASE_URL!)
 const CONCURRENCY = 5
