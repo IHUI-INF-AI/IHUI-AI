@@ -17,6 +17,7 @@ import { createCourseSectionHeader } from '../../components/CourseSectionHeader'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-native'
 import type { LearnCategory, LearnScreenProps } from '../../types'
+import { CATEGORY_LABEL_KEYS } from '../course-tab/category-label-keys'
 
 import {
   ICON_SIZES,
@@ -38,13 +39,6 @@ const CATEGORIES: readonly LearnCategory[] = [
   { id: 'content', name: '', icon: PenLine },
   { id: 'data', name: '', icon: BarChart3 },
 ] as const
-
-const CATEGORY_LABEL_KEYS: Record<string, string> = {
-  douyin: 'courseTab.categoryDouyin',
-  private: 'courseTab.categoryPrivate',
-  content: 'courseTab.categoryContent',
-  data: 'courseTab.categoryData',
-}
 
 const DIFFICULTY_LABEL_KEYS: Record<string, string> = {
   beginner: 'learnScreen.difficultyBeginner',
