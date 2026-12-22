@@ -674,6 +674,7 @@ export default function NewsScreenWrapper() {
             ]}
           >
             <NewsTopicsBoard
+              t={t}
               colorScheme={resolvedTheme}
               header={deskHeader}
               onOpenArticle={handleOpenArticle}
@@ -693,7 +694,7 @@ export default function NewsScreenWrapper() {
               },
             ]}
           >
-            <NewsEngineBoard colorScheme={resolvedTheme} header={deskHeader} />
+            <NewsEngineBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'resets' ? (
           <View
@@ -705,7 +706,7 @@ export default function NewsScreenWrapper() {
               },
             ]}
           >
-            <NewsResetsBoard colorScheme={resolvedTheme} header={deskHeader} />
+            <NewsResetsBoard t={t} colorScheme={resolvedTheme} header={deskHeader} />
           </View>
         ) : deskView === 'agent' ? (
           <View

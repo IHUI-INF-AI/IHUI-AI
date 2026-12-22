@@ -7,21 +7,28 @@ import { ScrollView, Text, View } from 'react-native'
 import { Button, openExternal, Refreshable } from '@ihui/ui-native'
 import { useNewsEngine } from '@ihui/shared/hooks/use-news-engine'
 import { newsEngineSourceTypeLabel } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
 import { NewsMonitorMetric } from './NewsMonitorMetric'
 import { formatNewsTime as formatTime } from './news-format'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
 }
 
 /** RN 版「AI 信源雷达」：与 Web 共用 useNewsEngine，展示统计、热点聚簇、最新入库与信源清单。 */
-export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
+export function NewsEngineBoard({ t, colorScheme = 'light', header }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsMonitorStyles(tk), [tk])
   const { data, isLoading, error, refresh } = useNewsEngine()
+  const sourceTypeLabel = (kind: Parameters<typeof newsEngineSourceTypeLabel>[0]) => {
+    const key = `aiNews.newsEngine.sourceTypes.${kind}.label`
+    const value = t(key)
+    return value === key ? newsEngineSourceTypeLabel(kind) : value
+  }
 
   return (
     <ScrollView
@@ -30,21 +37,25 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
     >
       {header}
       <View style={styles.hero}>
-        <Text style={styles.title}>AI 信源雷达</Text>
+        <Text style={styles.title}>{t('aiNews.newsEngine.rnTitle')}</Text>
         <Text style={styles.desc}>
-          只看自有信源直采：零付费直连、透明评分、事件聚簇与一手信号同屏可查。
+          {t('aiNews.newsEngine.rnDesc')}
         </Text>
         {data ? (
           <>
             <View style={styles.metricGrid}>
-              <NewsMonitorMetric value={`${data.stats.enabledSources}/${data.stats.sources}`} label="启用信源" styles={styles} />
-              <NewsMonitorMetric value={String(data.stats.items)} label="入库条目" styles={styles} />
-              <NewsMonitorMetric value={String(data.stats.selectedItems)} label="精选条目" styles={styles} />
-              <NewsMonitorMetric value={String(data.stats.clusters)} label="事件聚簇" styles={styles} />
+              <NewsMonitorMetric value={`${data.stats.enabledSources}/${data.stats.sources}`} label={t('aiNews.newsEngine.rnEnabledSources')} styles={styles} />
+              <NewsMonitorMetric value={String(data.stats.items)} label={t('aiNews.newsEngine.rnItems')} styles={styles} />
+              <NewsMonitorMetric value={String(data.stats.selectedItems)} label={t('aiNews.newsEngine.rnSelectedItems')} styles={styles} />
+              <NewsMonitorMetric value={String(data.stats.clusters)} label={t('aiNews.newsEngine.statsClusters')} styles={styles} />
             </View>
             <Text style={styles.metaLine}>
-              最近抓取：{formatTime(data.stats.lastFetchedAt) || '暂无记录'}
-              {data.stats.editorialItems > 0 ? ` · 精选池 ${data.stats.editorialItems} 条` : ''}
+              {t('aiNews.newsEngine.rnLastFetched', {
+                time: formatTime(data.stats.lastFetchedAt) || t('aiNews.newsEngine.rnNoRecord'),
+              })}
+              {data.stats.editorialItems > 0
+                ? t('aiNews.newsEngine.rnEditorialPool', { count: data.stats.editorialItems })
+                : ''}
             </Text>
           </>
         ) : null}
@@ -52,23 +63,25 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
 
       {isLoading && !data ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>正在加载信源雷达…</Text>
+          <Text style={styles.stateText}>{t('aiNews.newsEngine.rnLoading')}</Text>
         </View>
       ) : error && !data ? (
         <View style={styles.stateCard}>
           <Text style={styles.stateText}>{error}</Text>
           <View style={styles.actionRow}>
             <Button variant="tertiary" size="mini" onPress={refresh}>
-              <Text style={styles.actionText}>重试</Text>
+              <Text style={styles.actionText}>{t('aiNews.newsEngine.reload')}</Text>
             </Button>
           </View>
         </View>
       ) : data ? (
         <>
-          <Text style={styles.sectionTitle}>热点聚簇 · {data.clusters.length}</Text>
+          <Text style={styles.sectionTitle}>
+            {t('aiNews.newsEngine.rnClusterSectionTitle', { count: data.clusters.length })}
+          </Text>
           {data.clusters.length === 0 ? (
             <View style={styles.stateCard}>
-              <Text style={styles.stateText}>暂无聚簇事件，等下一轮采集后再看。</Text>
+              <Text style={styles.stateText}>{t('aiNews.newsEngine.rnClusterEmpty')}</Text>
             </View>
           ) : (
             data.clusters.slice(0, 8).map((cluster) => (
@@ -85,11 +98,19 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                   </Text>
                 ) : null}
                 <Text style={styles.metaLine}>
-                  热度 {Math.round(cluster.hotness)} · {cluster.sourceCount} 家来源 · {cluster.itemCount} 条报道
-                  {typeof cluster.growthRate === 'number' ? ` · 涨速 ${cluster.growthRate > 0 ? '+' : ''}${cluster.growthRate}%` : ''}
+                  {t('aiNews.newsEngine.rnClusterMeta', {
+                    hotness: Math.round(cluster.hotness),
+                    sources: cluster.sourceCount,
+                    items: cluster.itemCount,
+                  })}
+                  {typeof cluster.growthRate === 'number'
+                    ? t('aiNews.newsEngine.rnClusterGrowth', {
+                        rate: `${cluster.growthRate > 0 ? '+' : ''}${cluster.growthRate}`,
+                      })
+                    : ''}
                 </Text>
                 <Text style={styles.metaLine} numberOfLines={1}>
-                  代表来源：{cluster.representativeSource}
+                  {t('aiNews.newsEngine.rnRepSource', { source: cluster.representativeSource })}
                 </Text>
                 {cluster.representativeUrl ? (
                   <View style={styles.actionRow}>
@@ -98,7 +119,7 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                       size="mini"
                       onPress={() => void openExternal(cluster.representativeUrl)}
                     >
-                      <Text style={styles.actionText}>查看代表报道</Text>
+                      <Text style={styles.actionText}>{t('aiNews.newsEngine.clusterReadRep')}</Text>
                     </Button>
                   </View>
                 ) : null}
@@ -106,10 +127,12 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
             ))
           )}
 
-          <Text style={styles.sectionTitle}>最新入库 · {data.latest.length}</Text>
+          <Text style={styles.sectionTitle}>
+            {t('aiNews.newsEngine.latestTitle')} · {data.latest.length}
+          </Text>
           {data.latest.length === 0 ? (
             <View style={styles.stateCard}>
-              <Text style={styles.stateText}>暂无最新入库条目。</Text>
+              <Text style={styles.stateText}>{t('aiNews.newsEngine.rnLatestEmpty')}</Text>
             </View>
           ) : (
             data.latest.slice(0, 10).map((item) => (
@@ -117,11 +140,15 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                 <View style={styles.cardHead}>
                   {item.selected ? (
                     <View style={[styles.badge, styles.badgeSuccess]}>
-                      <Text style={[styles.badgeText, styles.badgeSuccessText]}>精选</Text>
+                      <Text style={[styles.badgeText, styles.badgeSuccessText]}>
+                        {t('aiNews.newsEngine.latestSelected')}
+                      </Text>
                     </View>
                   ) : null}
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>{item.score} 分</Text>
+                    <Text style={styles.badgeText}>
+                    {t('aiNews.newsEngine.clusterScore', { score: item.score })}
+                  </Text>
                   </View>
                   <Text style={styles.cardTitle}>{item.title}</Text>
                 </View>
@@ -140,12 +167,12 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                   </View>
                 ) : null}
                 <Text style={styles.metaLine}>
-                  {item.sourceName} · {newsEngineSourceTypeLabel(item.sourceKind)}
+                  {item.sourceName} · {sourceTypeLabel(item.sourceKind)}
                   {item.publishedAt ? ` · ${formatTime(item.publishedAt)}` : ''}
                 </Text>
                 {item.scoreReason ? (
                   <Text style={styles.metaLine} numberOfLines={2}>
-                    评分说明：{item.scoreReason}
+                    {t('aiNews.newsEngine.rnScoreReason', { reason: item.scoreReason })}
                   </Text>
                 ) : null}
                 {item.url ? (
@@ -155,7 +182,7 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                       size="mini"
                       onPress={() => void openExternal(item.url)}
                     >
-                      <Text style={styles.actionText}>读原文</Text>
+                      <Text style={styles.actionText}>{t('aiNews.newsEngine.rnReadArticle')}</Text>
                     </Button>
                   </View>
                 ) : null}
@@ -163,13 +190,17 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
             ))
           )}
 
-          <Text style={styles.sectionTitle}>信源清单 · {data.sources.length}</Text>
+          <Text style={styles.sectionTitle}>
+            {t('aiNews.newsEngine.rnSourcesSectionTitle', { count: data.sources.length })}
+          </Text>
           {data.sources.map((source) => (
             <View key={source.id} style={styles.card}>
               <View style={styles.cardHead}>
                 <View style={[styles.badge, source.enabled ? styles.badgeSuccess : null]}>
                   <Text style={[styles.badgeText, source.enabled ? styles.badgeSuccessText : null]}>
-                    {source.enabled ? '已启用' : '已停用'}
+                    {source.enabled
+                      ? t('aiNews.newsEngine.rnSourceEnabled')
+                      : t('aiNews.newsEngine.rnSourceDisabled')}
                   </Text>
                 </View>
                 <View style={styles.badge}>
@@ -178,13 +209,16 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                 <Text style={styles.cardTitle}>{source.name}</Text>
               </View>
               <Text style={styles.metaLine}>
-                {newsEngineSourceTypeLabel(source.kind)} · 已入库 {source.itemCount} 条 · 最近状态{' '}
-                {source.lastFetchStatus || '暂无'}
+                {sourceTypeLabel(source.kind)} ·{' '}
+                {t('aiNews.newsEngine.rnSourceMeta', {
+                  count: source.itemCount,
+                  status: source.lastFetchStatus || t('aiNews.newsEngine.rnNone'),
+                })}
                 {source.lastFetchAt ? ` · ${formatTime(source.lastFetchAt)}` : ''}
               </Text>
               {source.lastError ? (
                 <Text style={[styles.metaLine, styles.badgeWarnText]} numberOfLines={3}>
-                  最近错误：{source.lastError}
+                  {t('aiNews.newsEngine.sourceFailure', { error: source.lastError })}
                 </Text>
               ) : null}
               <View style={styles.actionRow}>
@@ -194,7 +228,7 @@ export function NewsEngineBoard({ colorScheme = 'light', header }: Props) {
                     size="mini"
                     onPress={() => void openExternal(source.url)}
                   >
-                    <Text style={styles.actionText}>打开信源</Text>
+                    <Text style={styles.actionText}>{t('aiNews.newsEngine.rnOpenSource')}</Text>
                   </Button>
                 ) : null}
               </View>

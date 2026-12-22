@@ -7,25 +7,22 @@ import { ScrollView, Text, View } from 'react-native'
 import { Button, OptionChip, Refreshable } from '@ihui/ui-native'
 import { openNewsUrl } from './news-open-url'
 import { useNewsResets, type NewsResetProviderId } from '@ihui/shared/hooks/use-news-resets'
-import {
-  NEWS_RESET_CONFIDENCE_LABELS,
-  NEWS_RESET_PROVIDERS,
-  NEWS_RESET_STATUS_LABELS,
-  isNewsResetEventPending,
-} from '@ihui/shared/news'
+import { NEWS_RESET_PROVIDERS, isNewsResetEventPending } from '@ihui/shared/news'
+import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { createNewsMonitorStyles } from './news-monitor-styles'
 import { NewsMonitorMetric } from './NewsMonitorMetric'
 import { formatNewsTime as formatTime } from './news-format'
 
 interface Props {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   header?: ReactNode
   onOpenLink?: (url: string) => void
 }
 
 /** RN 版「AI 额度重置日历」：与 Web 共用 useNewsResets，支持五家切换、统计/预测、日历筛选与跨服务时间线。 */
-export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: Props) {
+export function NewsResetsBoard({ t, colorScheme = 'light', header, onOpenLink }: Props) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createNewsMonitorStyles(tk), [tk])
   const [provider, setProvider] = useState<NewsResetProviderId>('codex')
@@ -41,6 +38,31 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
   const pendingEvents = events.filter((event) => isNewsResetEventPending(event, Date.now()))
   const summaryById = new Map(overview.providers.map((item) => [item.id, item]))
   const prediction = detail.prediction
+  const PROVIDER_DESC_KEYS: Record<string, string> = {
+    codex: 'providerDescCodex',
+    antigravity: 'providerDescAntigravity',
+    claude: 'providerDescClaude',
+    'grok-bot': 'providerDescGrok',
+    minimax: 'providerDescMinimax',
+  }
+  const STATUS_KEYS: Record<string, string> = {
+    confirmed: 'statusConfirmed',
+    scheduled: 'statusScheduled',
+    rumored: 'statusRumored',
+    expired: 'statusExpired',
+    unknown: 'statusUnknown',
+  }
+  const CONFIDENCE_KEYS: Record<string, string> = {
+    high: 'confidenceHigh',
+    medium: 'confidenceMedium',
+    low: 'confidenceLow',
+  }
+  const confidenceKey = prediction ? CONFIDENCE_KEYS[prediction.confidence] : undefined
+  const confidenceLabel = prediction
+    ? confidenceKey
+      ? t(`aiNews.resetMonitor.${confidenceKey}`)
+      : prediction.confidence
+    : ''
 
   return (
     <ScrollView
@@ -49,9 +71,9 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
     >
       {header}
       <View style={styles.hero}>
-        <Text style={styles.title}>AI 额度重置日历</Text>
+        <Text style={styles.title}>{t('aiNews.resetMonitor.rnTitle')}</Text>
         <Text style={styles.desc}>
-          五家 AI 服务的额度重置与重置卡动态，按天聚合、跨服务对照，并给出参考预测窗口。
+          {t('aiNews.resetMonitor.rnDesc')}
         </Text>
         <View style={styles.chipRow}>
           {NEWS_RESET_PROVIDERS.map((meta) => {
@@ -73,16 +95,21 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
           })}
         </View>
         <Text style={styles.metaLine}>
-          {detail.provider.service} · {detail.provider.description}
+          {detail.provider.service} ·{' '}
+          {PROVIDER_DESC_KEYS[detail.provider.id]
+            ? t(`aiNews.resetMonitor.${PROVIDER_DESC_KEYS[detail.provider.id]}`)
+            : detail.provider.description}
         </Text>
         {detail.stale ? (
           <Text style={[styles.metaLine, styles.badgeWarnText]}>
-            数据可能滞后：最近成功同步于 {formatTime(detail.fetchedAt) || '未知时间'}
+            {t('aiNews.resetMonitor.rnDataStale', {
+              time: formatTime(detail.fetchedAt) || t('aiNews.resetMonitor.syncNever'),
+            })}
           </Text>
         ) : null}
         <View style={styles.actionRow}>
           <Button variant="tertiary" size="mini" disabled={isLoading} onPress={refresh}>
-            <Text style={styles.actionText}>{isLoading ? '刷新中…' : '刷新'}</Text>
+            <Text style={styles.actionText}>{isLoading ? t('aiNews.resetMonitor.rnRefreshing') : t('aiNews.resetMonitor.refresh')}</Text>
           </Button>
         </View>
       </View>
@@ -94,57 +121,66 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
       ) : null}
 
       <View style={styles.metricGrid}>
-        <NewsMonitorMetric value={String(detail.stats.resetCount)} label="历史重置次数" styles={styles} />
-        <NewsMonitorMetric value={String(detail.stats.creditCount)} label="重置卡次数" styles={styles} />
+        <NewsMonitorMetric value={String(detail.stats.resetCount)} label={t('aiNews.resetMonitor.rnStatResetCount')} styles={styles} />
+        <NewsMonitorMetric value={String(detail.stats.creditCount)} label={t('aiNews.resetMonitor.rnStatCreditCount')} styles={styles} />
         <NewsMonitorMetric
           value={detail.stats.avgIntervalDays === null ? '—' : String(detail.stats.avgIntervalDays)}
-          label="平均间隔（天）"
+          label={t('aiNews.resetMonitor.rnStatAvgInterval')}
           styles={styles}
         />
-        <NewsMonitorMetric value={detail.stats.lastResetDay || '—'} label="最近重置日" styles={styles} />
+        <NewsMonitorMetric value={detail.stats.lastResetDay || '—'} label={t('aiNews.resetMonitor.rnStatLastReset')} styles={styles} />
       </View>
 
       {prediction ? (
         <View style={styles.card}>
-          <Text style={styles.sectionTitle}>下次重置参考窗口</Text>
+          <Text style={styles.sectionTitle}>{t('aiNews.resetMonitor.rnPredictionTitle')}</Text>
           <Text style={styles.cardTitle}>
             {prediction.windowStartDay} ~ {prediction.windowEndDay}
           </Text>
           <Text style={styles.metaLine}>
-            最可能日期：{prediction.pointDay} · 置信度 {NEWS_RESET_CONFIDENCE_LABELS[prediction.confidence]} · 样本{' '}
-            {prediction.sampleSize} 次
+            {t('aiNews.resetMonitor.rnPredictionMeta', {
+              day: prediction.pointDay,
+              confidence: confidenceLabel,
+              count: prediction.sampleSize,
+            })}
           </Text>
-          <Text style={styles.metaLine}>仅基于历史间隔统计，非官方预告。</Text>
+          <Text style={styles.metaLine}>{t('aiNews.resetMonitor.rnPredictionNote')}</Text>
         </View>
       ) : (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>历史样本不足，暂不给出下次重置预测。</Text>
+          <Text style={styles.stateText}>{t('aiNews.resetMonitor.rnPredictionInsufficient')}</Text>
         </View>
       )}
 
       {pendingEvents.length > 0 ? (
         <View style={styles.noticeCard}>
-          <Text style={styles.sectionTitle}>待确认 / 预告 · {pendingEvents.length}</Text>
+          <Text style={styles.sectionTitle}>
+            {t('aiNews.resetMonitor.rnPendingTitle', { count: pendingEvents.length })}
+          </Text>
           {pendingEvents.slice(0, 4).map((event) => (
             <Text key={event.id} style={styles.metaLine}>
-              {event.displayLabel || event.title || (event.kind === 'credit' ? '重置卡' : '额度重置')}
+              {event.displayLabel ||
+                event.title ||
+                (event.kind === 'credit'
+                  ? t('aiNews.resetMonitor.kindCredit')
+                  : t('aiNews.resetMonitor.kindReset'))}
               {event.schedule?.label
                 ? ` · ${event.schedule.label}`
                 : event.day
                   ? ` · ${event.day}`
-                  : ' · 时间待定'}
+                  : ` · ${t('aiNews.resetMonitor.timeTbd')}`}
             </Text>
           ))}
         </View>
       ) : null}
 
       <View style={styles.chipRow}>
-        <Text style={styles.filterLabel}>按日期</Text>
+        <Text style={styles.filterLabel}>{t('aiNews.resetMonitor.rnDateFilter')}</Text>
         <OptionChip
           selected={selectedDay === null}
           role="tab"
           variant="soft"
-          label="全部"
+          label={t('aiNews.resetMonitor.rnAll')}
           onPress={() => setSelectedDay(null)}
         />
         {dayOptions.map((day) => (
@@ -161,17 +197,19 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
 
       {isLoading && events.length === 0 ? (
         <View style={styles.stateCard}>
-          <Text style={styles.stateText}>正在加载额度重置记录…</Text>
+          <Text style={styles.stateText}>{t('aiNews.resetMonitor.rnLoading')}</Text>
         </View>
       ) : visibleEvents.length === 0 ? (
         <View style={styles.stateCard}>
           <Text style={styles.stateText}>
-            {selectedDay ? `${selectedDay} 暂无记录，换个日期或查看全部。` : '暂无额度重置记录。'}
+            {selectedDay
+              ? t('aiNews.resetMonitor.rnEmptyDay', { day: selectedDay })
+              : t('aiNews.resetMonitor.rnEmptyAll')}
           </Text>
           {selectedDay ? (
             <View style={styles.actionRow}>
               <Button variant="tertiary" size="mini" onPress={() => setSelectedDay(null)}>
-                <Text style={styles.actionText}>查看全部</Text>
+                <Text style={styles.actionText}>{t('aiNews.resetMonitor.rnViewAll')}</Text>
               </Button>
             </View>
           ) : null}
@@ -179,42 +217,57 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
       ) : (
         visibleEvents.map((event) => {
           const title =
-            event.displayLabel || event.title || (event.kind === 'credit' ? '重置卡' : '额度重置')
-          const statusLabel = NEWS_RESET_STATUS_LABELS[event.statusKey] || '状态未知'
+            event.displayLabel ||
+            event.title ||
+            (event.kind === 'credit'
+              ? t('aiNews.resetMonitor.kindCredit')
+              : t('aiNews.resetMonitor.kindReset'))
+          const statusKey = STATUS_KEYS[event.statusKey]
+          const statusLabel = statusKey
+            ? t(`aiNews.resetMonitor.${statusKey}`)
+            : t('aiNews.resetMonitor.rnStatusUnknown')
           const success = event.statusKey === 'confirmed'
           return (
             <View key={event.id} style={styles.card}>
               <View style={styles.cardHead}>
                 <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{event.kind === 'credit' ? '重置卡' : '额度重置'}</Text>
+                  <Text style={styles.badgeText}>
+                    {event.kind === 'credit'
+                      ? t('aiNews.resetMonitor.kindCredit')
+                      : t('aiNews.resetMonitor.kindReset')}
+                  </Text>
                 </View>
                 <View style={[styles.badge, success ? styles.badgeSuccess : null]}>
                   <Text style={[styles.badgeText, success ? styles.badgeSuccessText : null]}>
                     {statusLabel}
                   </Text>
                 </View>
-                <Text style={styles.metaLine}>{event.day || '日期待定'}</Text>
+                <Text style={styles.metaLine}>{event.day || t('aiNews.resetMonitor.rnDateTbd')}</Text>
               </View>
               <Text style={styles.cardTitle}>{title}</Text>
-              {event.scope ? <Text style={styles.metaLine}>适用范围：{event.scope}</Text> : null}
+              {event.scope ? (
+                <Text style={styles.metaLine}>
+                  {t('aiNews.resetMonitor.scope', { scope: event.scope })}
+                </Text>
+              ) : null}
               {event.schedule?.label ? (
                 <Text style={styles.metaLine}>{event.schedule.label}</Text>
               ) : null}
               {event.posts.slice(0, 2).map((post, index) => (
                 <View key={post.id ?? `${event.id}-post-${index}`} style={styles.postBox}>
                   <Text style={styles.postMeta}>
-                    {post.author ? `@${post.author}` : '来源'}
+                    {post.author ? `@${post.author}` : t('aiNews.resetMonitor.rnSource')}
                     {post.publishedAt ? ` · ${formatTime(post.publishedAt)}` : ''}
                   </Text>
                   <Text style={styles.postText}>
-                    {post.text || post.originalText || '（无正文）'}
+                    {post.text || post.originalText || t('aiNews.resetMonitor.rnNoBody')}
                   </Text>
                 </View>
               ))}
               <View style={styles.actionRow}>
                 {event.url ? (
                   <Button variant="tertiary" size="mini" onPress={() => openNewsUrl(event.url as string, onOpenLink)}>
-                    <Text style={styles.actionText}>记录页</Text>
+                    <Text style={styles.actionText}>{t('aiNews.resetMonitor.recordPage')}</Text>
                   </Button>
                 ) : null}
                 {event.posts[0]?.url ? (
@@ -223,7 +276,7 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
                     size="mini"
                     onPress={() => openNewsUrl(event.posts[0]?.url as string, onOpenLink)}
                   >
-                    <Text style={styles.actionText}>查看原文</Text>
+                    <Text style={styles.actionText}>{t('aiNews.resetMonitor.rnViewOriginal')}</Text>
                   </Button>
                 ) : null}
               </View>
@@ -234,14 +287,14 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
 
       {overview.timeline.length > 0 ? (
         <>
-          <Text style={styles.sectionTitle}>跨服务时间线</Text>
+          <Text style={styles.sectionTitle}>{t('aiNews.resetMonitor.rnTimelineTitle')}</Text>
           {overview.timeline.slice(0, 12).map((item) => (
             <View key={`${item.provider}-${item.eventId}`} style={styles.card}>
               <View style={styles.cardHead}>
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>{item.label}</Text>
                 </View>
-                <Text style={styles.metaLine}>{item.day || formatTime(item.time) || '日期待定'}</Text>
+                <Text style={styles.metaLine}>{item.day || formatTime(item.time) || t('aiNews.resetMonitor.rnDateTbd')}</Text>
               </View>
               <Text style={styles.cardTitle}>{item.title}</Text>
               <View style={styles.actionRow}>
@@ -253,7 +306,9 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
                     setSelectedDay(null)
                   }}
                 >
-                  <Text style={styles.actionText}>切到 {item.label}</Text>
+                  <Text style={styles.actionText}>
+                    {t('aiNews.resetMonitor.rnSwitchTo', { label: item.label })}
+                  </Text>
                 </Button>
               </View>
             </View>
@@ -262,7 +317,7 @@ export function NewsResetsBoard({ colorScheme = 'light', header, onOpenLink }: P
       ) : null}
 
       <Text style={styles.metaLine}>
-        监控来源：{detail.provider.monitors.join('、')} · 数据为公开信息聚合，仅供参考。
+        {t('aiNews.resetMonitor.rnFooter', { monitors: detail.provider.monitors.join(', ') })}
       </Text>
     </ScrollView>
   )
