@@ -8,7 +8,9 @@ import { z } from 'zod'
 import {
   LEADERBOARD_RULES,
   LEADERBOARD_SLICES,
+  buildLeaderboardCategoryMarkdown,
   buildLeaderboardMarkdown,
+  buildLeaderboardPricesMarkdown,
   buildLeaderboardVendorIndex,
   summarizeLeaderboardInsights,
 } from '@ihui/shared/news'
@@ -45,6 +47,18 @@ function sendConditional(input: {
     return reply.status(304).send()
   }
   return reply.header('Content-Type', contentType).send(body)
+}
+
+function latestEntryUpdatedAt(entries: ReadonlyArray<{ updatedAt?: string | Date | null }>): string | undefined {
+  const latest = entries.reduce<number>((max, entry) => {
+    const ts = entry.updatedAt ? new Date(entry.updatedAt).getTime() : 0
+    return Number.isFinite(ts) && ts > max ? ts : max
+  }, 0)
+  return latest > 0 ? new Date(latest).toISOString() : undefined
+}
+
+function publicWebOrigin(): string {
+  return (config.PUBLIC_BASE_URL || 'https://www.aizhs.top').replace(/\/+$/, '')
 }
 
 // =============================================================================
@@ -100,13 +114,10 @@ const leaderboardRoutes: FastifyPluginAsync = async (server) => {
   // GET /model-leaderboard/markdown — 模型榜情报版 Markdown（ETag + 304）
   server.get('/model-leaderboard/markdown', async (request, reply) => {
     const entries = await listAllLeaderboardEntries()
-    const latest = entries.reduce<number>((max, entry) => {
-      const ts = entry.updatedAt ? new Date(entry.updatedAt).getTime() : 0
-      return Number.isFinite(ts) && ts > max ? ts : max
-    }, 0)
-    const generatedAt = latest > 0 ? new Date(latest).toISOString() : undefined
-    const origin = (config.PUBLIC_BASE_URL || 'https://www.aizhs.top').replace(/\/+$/, '')
-    const body = buildLeaderboardMarkdown(entries, { generatedAt, origin })
+    const body = buildLeaderboardMarkdown(entries, {
+      generatedAt: latestEntryUpdatedAt(entries),
+      origin: publicWebOrigin(),
+    })
     return sendConditional({
       request,
       reply,
@@ -114,6 +125,40 @@ const leaderboardRoutes: FastifyPluginAsync = async (server) => {
       contentType: 'text/markdown; charset=utf-8',
     })
   })
+
+  // GET /model-leaderboard/prices/markdown — 完整价格对比 Markdown（ETag + 304）
+  server.get('/model-leaderboard/prices/markdown', async (request, reply) => {
+    const entries = await listAllLeaderboardEntries()
+    const body = buildLeaderboardPricesMarkdown(entries, {
+      generatedAt: latestEntryUpdatedAt(entries),
+      origin: publicWebOrigin(),
+    })
+    return sendConditional({
+      request,
+      reply,
+      body,
+      contentType: 'text/markdown; charset=utf-8',
+    })
+  })
+
+  // GET /model-leaderboard/category/:category/markdown — 分类榜 Markdown（ETag + 304）
+  server.get<{ Params: { category: string } }>(
+    '/model-leaderboard/category/:category/markdown',
+    async (request, reply) => {
+      const entries = await listAllLeaderboardEntries()
+      const body = buildLeaderboardCategoryMarkdown(entries, request.params.category, {
+        generatedAt: latestEntryUpdatedAt(entries),
+        origin: publicWebOrigin(),
+      })
+      if (body === null) return reply.status(404).send(error(404, '未知的分类榜'))
+      return sendConditional({
+        request,
+        reply,
+        body,
+        contentType: 'text/markdown; charset=utf-8',
+      })
+    },
+  )
 
   // GET /model-leaderboard/:modelId — 模型详情
   server.get<{ Params: { modelId: string } }>(

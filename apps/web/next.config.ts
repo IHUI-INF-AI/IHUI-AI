@@ -1180,6 +1180,8 @@ const nextConfig: NextConfig = {
         { source: '/news/story/:id.md', destination: `${IHUI_API_PROXY_TARGET}/api/news/agent/stories/:id` },
         { source: '/news/agent/skill.md', destination: `${IHUI_API_PROXY_TARGET}/api/news/agent/skill` },
         { source: '/news/leaderboard.md', destination: `${IHUI_API_PROXY_TARGET}/api/model-leaderboard/markdown` },
+        { source: '/news/leaderboard/prices.md', destination: `${IHUI_API_PROXY_TARGET}/api/model-leaderboard/prices/markdown` },
+        { source: '/news/leaderboard/category/:category.md', destination: `${IHUI_API_PROXY_TARGET}/api/model-leaderboard/category/:category/markdown` },
         { source: '/news/free-tokens.md', destination: `${IHUI_API_PROXY_TARGET}/api/news/agent/free-tokens` },
         { source: '/news/reset.md', destination: `${IHUI_API_PROXY_TARGET}/api/news/agent/resets` },
         { source: '/news/story/:id', destination: '/news/ai-news?desk=story&storyId=:id' },

@@ -32,7 +32,7 @@ describe('news-agent-openapi', () => {
     expect(spec.info.version).toBe('3.6.0')
   })
 
-  it('覆盖统一入口、专用短地址、重置监控与 recent 兼容入口、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP 与自动成刊共 41 条路径', () => {
+  it('覆盖统一入口、专用短地址、重置监控与 recent 兼容入口、镜像同步、OpenAPI、多流订阅矩阵、公开 MCP、自动成刊与模型榜 Markdown 家族共 44 条路径', () => {
     expect(Object.keys(spec.paths)).toEqual([
       '/api/news/agent',
       '/api/news/agent/guide',
@@ -75,8 +75,12 @@ describe('news-agent-openapi', () => {
       '/api/news/engine/issues',
       '/api/news/engine/issues/{kind}/{period}',
       '/api/news/mcp',
+      '/api/model-leaderboard/markdown',
+      '/api/model-leaderboard/prices/markdown',
+      '/api/model-leaderboard/category/{category}/markdown',
     ])
     const paramsOf = (path: string) => spec.paths[path]?.get?.parameters?.map((p) => p.name) ?? []
+    expect(paramsOf('/api/model-leaderboard/category/{category}/markdown')).toEqual(['category'])
     expect(paramsOf('/api/news/agent')).toEqual(
       expect.arrayContaining(['type', 'format', 'since', 'cursor', 'topic', 'selected', 'limit']),
     )
@@ -152,9 +156,10 @@ describe('news-agent-openapi', () => {
     }
   })
 
-  it('文档口径与当前能力一致：20 个 MCP 工具、41 条路径，指南 3.6 列出 recent 与重置工具', () => {
+  it('文档口径与当前能力一致：20 个 MCP 工具、44 条路径，指南 3.6 列出 recent 与重置工具', () => {
     expect(spec.info.description).toContain('当前 20 个工具')
-    expect(spec.info.description).toContain('OpenAPI 共 41 条路径')
+    expect(spec.info.description).toContain('OpenAPI 共 44 条路径')
+    expect(spec.info.description).toContain('/api/model-leaderboard/prices/markdown')
     expect(spec.info.description).not.toContain('16 个工具')
     expect(spec.paths['/api/news/mcp']?.get?.summary).toContain('20 个工具')
     const guideSource = readFileSync(
@@ -168,6 +173,8 @@ describe('news-agent-openapi', () => {
     expect(guideSource).toContain('/api/news/agent/free-tokens')
     expect(guideSource).toContain('/news/free-tokens.md')
     expect(guideSource).toContain('/news/leaderboard.md')
+    expect(guideSource).toContain('/news/leaderboard/prices.md')
+    expect(guideSource).toContain('/news/leaderboard/category/coding.md')
     expect(guideSource).not.toContain('18 个工具')
   })
 })

@@ -310,6 +310,9 @@ function markdownTable(headers: string[], rows: Array<Array<string | number | nu
 const CATEGORY_LABELS: Record<string, string> = {
   overall: '总榜',
   llm: '语言模型',
+  general: '通用',
+  coding: '编程',
+  reasoning: '推理',
   image: '图像生成',
   video: '视频生成',
   multimodal: '多模态',
@@ -340,6 +343,299 @@ function topCategoryLeader(entries: readonly LeaderboardInsightEntry[], category
     if (ra !== rb) return ra - rb
     return (b.arenaScore ?? -Infinity) - (a.arenaScore ?? -Infinity)
   })[0]!
+}
+
+export interface BuildLeaderboardPricesMarkdownOptions extends BuildLeaderboardMarkdownOptions {}
+
+export interface BuildLeaderboardCategoryMarkdownOptions extends BuildLeaderboardMarkdownOptions {}
+
+function formatUsdValue(usd: number | null | undefined, free = false): string {
+  if (usd === null || usd === undefined) return '-'
+  if (free || usd === 0) return '免费'
+  const rounded = Math.round(usd * 100) / 100
+  return `$${Number.isInteger(rounded) ? rounded : rounded.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}`
+}
+
+function formatPriceRatio(inputUsd: number | null, outputUsd: number | null): string {
+  if (inputUsd === null || outputUsd === null) return '-'
+  if (inputUsd === 0) return outputUsd === 0 ? '免费' : '输入免费'
+  const ratio = Math.round((outputUsd / inputUsd) * 10) / 10
+  return `${ratio}x`
+}
+
+function modelCell(entry: LeaderboardInsightEntry, origin?: string): string {
+  const slug = entry.modelId || entry.id
+  return origin && slug ? `[${entry.modelName}](${origin}/news/models/${encodeURIComponent(slug)})` : entry.modelName
+}
+
+function dedupModels(entries: readonly LeaderboardInsightEntry[]): LeaderboardInsightEntry[] {
+  return Array.from(new Map(entries.map((entry) => [entry.modelId || entry.id, entry])).values())
+}
+
+function compareByRankAndScore(a: LeaderboardInsightEntry, b: LeaderboardInsightEntry): number {
+  const ra = a.arenaRank ?? Infinity
+  const rb = b.arenaRank ?? Infinity
+  if (ra !== rb) return ra - rb
+  return (b.arenaScore ?? -Infinity) - (a.arenaScore ?? -Infinity)
+}
+
+/** 生成完整价格对比 Markdown（供 /api/model-leaderboard/prices/markdown 与 /news/leaderboard/prices.md 使用）。 */
+export function buildLeaderboardPricesMarkdown(
+  entries: readonly LeaderboardInsightEntry[],
+  options: BuildLeaderboardPricesMarkdownOptions = {},
+): string {
+  const unique = Array.from(new Map(entries.map((entry) => [entry.id, entry])).values())
+  const models = dedupModels(unique.filter((entry) => !entry.isOverall))
+  const priced = models
+    .map((entry) => {
+      const input = parseLeaderboardPrice(entry.inputPrice)
+      const output = parseLeaderboardPrice(entry.outputPrice)
+      return { entry, input, output }
+    })
+    .filter((item) => item.input.usd !== null || item.output.usd !== null)
+    .sort((a, b) => {
+      const ai = a.input.usd ?? a.output.usd ?? Infinity
+      const bi = b.input.usd ?? b.output.usd ?? Infinity
+      if (ai !== bi) return ai - bi
+      const ao = a.output.usd ?? Infinity
+      const bo = b.output.usd ?? Infinity
+      if (ao !== bo) return ao - bo
+      return (b.entry.arenaScore ?? -Infinity) - (a.entry.arenaScore ?? -Infinity)
+    })
+  const freeCount = priced.filter((item) => item.input.free || item.input.usd === 0).length
+  const lowCostCount = priced.filter((item) => item.input.usd !== null && item.input.usd <= 3).length
+  const buckets = [
+    { label: '免费', test: (usd: number | null) => usd === 0 },
+    { label: '≤ $0.5 / 百万 tokens', test: (usd: number | null) => usd !== null && usd > 0 && usd <= 0.5 },
+    { label: '≤ $1 / 百万 tokens', test: (usd: number | null) => usd !== null && usd > 0.5 && usd <= 1 },
+    { label: '≤ $3 / 百万 tokens', test: (usd: number | null) => usd !== null && usd > 1 && usd <= 3 },
+    { label: '> $3 / 百万 tokens', test: (usd: number | null) => usd !== null && usd > 3 },
+  ].map((bucket) => ({
+    label: bucket.label,
+    count: priced.filter((item) => bucket.test(item.input.usd)).length,
+  }))
+
+  const byVendor = new Map<
+    string,
+    { vendor: string; count: number; minInput: number | null; minModel: string; minOutput: number | null }
+  >()
+  for (const item of priced) {
+    const vendor = item.entry.vendor?.trim() || '未知厂商'
+    const current = byVendor.get(vendor) ?? {
+      vendor,
+      count: 0,
+      minInput: null,
+      minModel: item.entry.modelName,
+      minOutput: null,
+    }
+    current.count += 1
+    if (item.input.usd !== null && (current.minInput === null || item.input.usd < current.minInput)) {
+      current.minInput = item.input.usd
+      current.minModel = item.entry.modelName
+      current.minOutput = item.output.usd
+    }
+    byVendor.set(vendor, current)
+  }
+  const vendorRows = Array.from(byVendor.values())
+    .sort((a, b) => {
+      if (a.minInput !== null && b.minInput !== null && a.minInput !== b.minInput) return a.minInput - b.minInput
+      if (a.minInput !== null && b.minInput === null) return -1
+      if (a.minInput === null && b.minInput !== null) return 1
+      return b.count - a.count
+    })
+    .slice(0, 15)
+
+  const lines: string[] = []
+  lines.push('# AI 大模型 API 价格对比（Markdown）')
+  lines.push('')
+  lines.push(
+    '> 按 IHUI AI 模型榜现有官方标价整理：列出输入价、输出价、折算美元、输出/输入倍数、上下文与 Arena 分，方便横向比较成本。价格来自模型榜条目，不抓第三方新数据、不编造价格。',
+  )
+  if (options.generatedAt) lines.push(`> 数据更新时间：${options.generatedAt}`)
+  if (options.origin) {
+    lines.push(`> 在线模型中心：${options.origin}/news/leaderboard`)
+    lines.push(`> 总榜 Markdown：${options.origin}/news/leaderboard.md`)
+    lines.push(`> 价格对比本页：${options.origin}/news/leaderboard/prices.md`)
+  }
+  lines.push('')
+  lines.push('## 概览')
+  lines.push('')
+  lines.push(`- 有标价可比较的模型：${priced.length} 个（覆盖 ${byVendor.size} 家厂商）`)
+  lines.push(`- 免费模型：${freeCount} 个`)
+  lines.push(`- 低价档（输入价 ≤ $3 / 百万 tokens）：${lowCostCount} 个`)
+  if (priced[0]) {
+    lines.push(
+      `- 输入价最低：${priced[0].entry.modelName}（${priced[0].entry.vendor}，${priced[0].input.raw || '-'}，折算 ${formatUsdValue(priced[0].input.usd, priced[0].input.free)} / 百万 tokens）`,
+    )
+  }
+  lines.push('')
+  lines.push('## 价格档位分布')
+  lines.push('')
+  lines.push(...markdownTable(['输入价档位', '模型数'], buckets.map((bucket) => [bucket.label, bucket.count])))
+  lines.push('')
+  lines.push(`## 完整价格表（${priced.length} 个模型，按输入价从低到高）`)
+  lines.push('')
+  lines.push(
+    ...markdownTable(
+      ['名次', '模型', '厂商', '分类', '输入价', '输出价', '输入（USD）', '输出（USD）', '输出/输入', '上下文', 'Arena 分'],
+      priced.map((item, index) => [
+        index + 1,
+        modelCell(item.entry, options.origin),
+        item.entry.vendor ?? '-',
+        leaderboardInsightCategoryLabel(item.entry.category),
+        item.input.raw || '-',
+        item.output.raw || '-',
+        formatUsdValue(item.input.usd, item.input.free),
+        formatUsdValue(item.output.usd, item.output.free),
+        formatPriceRatio(item.input.usd, item.output.usd),
+        item.entry.contextWindow ?? '-',
+        item.entry.arenaScore ?? '-',
+      ]),
+    ),
+  )
+  lines.push('')
+  lines.push('## 按厂商最低输入价 Top 15')
+  lines.push('')
+  lines.push(
+    ...markdownTable(
+      ['厂商', '有标价模型数', '最低输入价模型', '最低输入（USD）', '对应输出（USD）'],
+      vendorRows.map((row) => [
+        row.vendor,
+        row.count,
+        row.minModel,
+        formatUsdValue(row.minInput),
+        formatUsdValue(row.minOutput),
+      ]),
+    ),
+  )
+  lines.push('')
+  lines.push('## 口径说明')
+  lines.push('')
+  lines.push('- 价格统一折算为美元 / 百万 tokens：$ 原值保留，¥ 按 1 USD = 7.2 CNY 近似换算；「开源 / N/A / 空」不进入数字价格排序。')
+  lines.push('- 输出/输入倍数 = 输出价 ÷ 输入价，用来判断长输出场景的真实成本；输入免费时单列标注。')
+  lines.push('- 模型名链接指向 IHUI AI 模型独立详情页；分类与 Arena 分沿用模型榜原始字段。')
+  lines.push('')
+  return lines.join('\n')
+}
+
+export const LEADERBOARD_CATEGORY_KEYS = [
+  'overall',
+  'llm',
+  'general',
+  'coding',
+  'reasoning',
+  'image',
+  'video',
+  'multimodal',
+  'audio',
+  'embedding',
+  'agent',
+] as const
+
+export type LeaderboardCategoryKey = (typeof LEADERBOARD_CATEGORY_KEYS)[number]
+
+export function isLeaderboardCategoryKey(value: string): value is LeaderboardCategoryKey {
+  return (LEADERBOARD_CATEGORY_KEYS as readonly string[]).includes(value)
+}
+
+export function leaderboardCategoryTitle(key: LeaderboardCategoryKey): string {
+  if (key === 'general') return '通用语言模型'
+  if (key === 'coding') return '编程大模型'
+  if (key === 'reasoning') return '推理大模型'
+  return leaderboardInsightCategoryLabel(key)
+}
+
+/** 生成分类榜 Markdown（供 /api/model-leaderboard/category/:category/markdown 与 /news/leaderboard/category/:category.md 使用）；未知分类返回 null。 */
+export function buildLeaderboardCategoryMarkdown(
+  entries: readonly LeaderboardInsightEntry[],
+  categoryKey: string,
+  options: BuildLeaderboardCategoryMarkdownOptions = {},
+): string | null {
+  const key = categoryKey.trim().toLowerCase()
+  if (!isLeaderboardCategoryKey(key)) return null
+  const unique = Array.from(new Map(entries.map((entry) => [entry.id, entry])).values())
+  const categoryModels = dedupModels(unique.filter((entry) => !entry.isOverall))
+  let models: LeaderboardInsightEntry[]
+  if (key === 'overall') {
+    const overall = unique.filter((entry) => entry.isOverall)
+    models = dedupModels(overall.length > 0 ? overall : categoryModels).sort(compareByRankAndScore)
+  } else if (key === 'general' || key === 'coding' || key === 'reasoning') {
+    models = dedupModels(
+      unique.filter((entry) => !entry.isOverall && entry.category === 'llm' && entry.subcategory === key),
+    ).sort(compareByRankAndScore)
+  } else {
+    models = dedupModels(
+      unique.filter((entry) => !entry.isOverall && entry.category === key),
+    ).sort(compareByRankAndScore)
+  }
+  const title = leaderboardCategoryTitle(key)
+  const vendors = new Set(models.map((entry) => entry.vendor).filter(Boolean))
+  const best = models[0] ?? null
+  const vendorRows = buildLeaderboardVendorIndex(models).slice(0, 15)
+  const lines: string[] = []
+  lines.push(`# 分类榜 · ${title}（Markdown）`)
+  lines.push('')
+  lines.push(
+    `> IHUI AI 模型榜「${title}」分类的机器可读版本：列出完整排名、厂商、Arena 分、许可证、官方标价与上下文，供 AI Agent 与脚本直接读取。`,
+  )
+  if (options.generatedAt) lines.push(`> 数据更新时间：${options.generatedAt}`)
+  if (options.origin) {
+    lines.push(`> 在线模型中心：${options.origin}/news/leaderboard`)
+    lines.push(`> 总榜 Markdown：${options.origin}/news/leaderboard.md`)
+    lines.push(`> 价格对比 Markdown：${options.origin}/news/leaderboard/prices.md`)
+    lines.push(`> 本分类机器可读入口：${options.origin}/news/leaderboard/category/${key}.md`)
+  }
+  lines.push('')
+  lines.push('## 概览')
+  lines.push('')
+  lines.push(`- 收录模型：${models.length} 个（覆盖 ${vendors.size} 家厂商）`)
+  if (best) {
+    lines.push(`- 榜首：${best.modelName}（${best.vendor}，Arena 分 ${best.arenaScore ?? '-'}）`)
+  }
+  lines.push(`- 分类口径：${key === 'overall' ? '模型榜总榜' : key === 'general' || key === 'coding' || key === 'reasoning' ? `语言模型 · ${title}` : title}`)
+  lines.push('')
+  lines.push(`## 完整排名（${models.length} 个模型）`)
+  lines.push('')
+  lines.push(
+    ...markdownTable(
+      ['名次', '模型', '厂商', '子分类', 'Arena 分', '许可证', '输入价', '输出价', '上下文'],
+      models.map((entry, index) => [
+        entry.arenaRank ?? index + 1,
+        modelCell(entry, options.origin),
+        entry.vendor ?? '-',
+        entry.subcategory ? leaderboardInsightCategoryLabel(entry.subcategory) : leaderboardInsightCategoryLabel(entry.category),
+        entry.arenaScore ?? '-',
+        entry.license ?? '-',
+        entry.inputPrice ?? '-',
+        entry.outputPrice ?? '-',
+        entry.contextWindow ?? '-',
+      ]),
+    ),
+  )
+  lines.push('')
+  lines.push('## 厂商分布 Top 15')
+  lines.push('')
+  lines.push(
+    ...markdownTable(
+      ['厂商', '模型数', '最佳排名', '均分', '开源数', '国产'],
+      vendorRows.map((row) => [
+        row.vendor,
+        row.count,
+        row.bestRank ?? '-',
+        row.avgScore ?? '-',
+        row.openCount,
+        row.domestic ? '是' : '否',
+      ]),
+    ),
+  )
+  lines.push('')
+  lines.push('## 口径说明')
+  lines.push('')
+  lines.push('- 分类榜按模型榜现有分类 / 子分类字段筛选，排名沿用榜单原始名次，缺名次时按 Arena 分降序。')
+  lines.push('- 价格保留模型榜原始标价；需要横向对比美元价与输出/输入倍数请看 /news/leaderboard/prices.md。')
+  lines.push('- 本页只整理模型榜已有字段，不抓第三方新数据、不编造评分或价格。')
+  lines.push('')
+  return lines.join('\n')
 }
 
 /** 生成模型榜 Markdown（供 /api/model-leaderboard/markdown 与页面 .md 版本使用）。 */

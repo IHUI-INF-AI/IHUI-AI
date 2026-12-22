@@ -6,9 +6,14 @@ import { describe, expect, it } from 'vitest'
 import {
   LEADERBOARD_RULES,
   applyLeaderboardSlice,
+  buildLeaderboardCategoryMarkdown,
   buildLeaderboardMarkdown,
+  buildLeaderboardPricesMarkdown,
   buildLeaderboardVendorIndex,
+  isLeaderboardCategoryKey,
+  leaderboardCategoryTitle,
   leaderboardEntryTraits,
+  leaderboardInsightCategoryLabel,
   parseLeaderboardPrice,
   summarizeLeaderboardInsights,
   type LeaderboardInsightEntry,
@@ -152,5 +157,49 @@ describe('leaderboard insights', () => {
     expect(md).toContain('https://www.aizhs.top/news/leaderboard')
     expect(md).toContain('https://www.aizhs.top/news/models/{modelId}')
     for (const rule of LEADERBOARD_RULES) expect(md).toContain(rule)
+  })
+
+  it('生成完整价格对比 Markdown：按输入价排序、折算美元、计算输出输入倍数', () => {
+    const md = buildLeaderboardPricesMarkdown(entries, {
+      generatedAt: '2026-12-21T00:00:00.000Z',
+      origin: 'https://www.aizhs.top',
+    })
+    expect(md).toContain('# AI 大模型 API 价格对比（Markdown）')
+    expect(md).toContain('有标价可比较的模型：3 个（覆盖 3 家厂商）')
+    expect(md).toContain('低价档（输入价 ≤ $3 / 百万 tokens）：2 个')
+    expect(md).toContain('## 完整价格表（3 个模型，按输入价从低到高）')
+    expect(md).toContain('[Kimi K3](https://www.aizhs.top/news/models/kimi-k3)')
+    expect(md).toContain('$0.42')
+    expect(md).toContain('| 1 | [Kimi K3]')
+    expect(md).toContain('4x')
+    expect(md).not.toContain('BGE-M3')
+    expect(md).toContain('https://www.aizhs.top/news/leaderboard/prices.md')
+    expect(md).toContain('## 按厂商最低输入价 Top 15')
+  })
+
+  it('生成分类榜 Markdown：支持总榜、子分类与未知分类返回 null', () => {
+    const coding = buildLeaderboardCategoryMarkdown(entries, 'coding', {
+      origin: 'https://www.aizhs.top',
+    })
+    expect(coding).toContain('# 分类榜 · 编程大模型（Markdown）')
+    expect(coding).toContain('收录模型：1 个')
+    expect(coding).toContain('GPT-5.6')
+    expect(coding).toContain('编程')
+    expect(coding).not.toContain('Kimi K3')
+    expect(coding).toContain('https://www.aizhs.top/news/leaderboard/category/coding.md')
+
+    const general = buildLeaderboardCategoryMarkdown(entries, 'general')
+    expect(general).toContain('收录模型：2 个')
+    expect(general!.indexOf('Claude Fable 5')).toBeLessThan(general!.indexOf('Kimi K3'))
+
+    const overall = buildLeaderboardCategoryMarkdown(entries, 'overall')
+    expect(overall).toContain('收录模型：1 个')
+    expect(overall).toContain('Claude Fable 5')
+
+    expect(buildLeaderboardCategoryMarkdown(entries, 'unknown')).toBeNull()
+    expect(isLeaderboardCategoryKey('coding')).toBe(true)
+    expect(isLeaderboardCategoryKey('unknown')).toBe(false)
+    expect(leaderboardCategoryTitle('coding')).toBe('编程大模型')
+    expect(leaderboardInsightCategoryLabel('coding')).toBe('编程')
   })
 })
