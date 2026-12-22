@@ -41,7 +41,9 @@ import {
   aiModelConfig,
 } from '@ihui/database'
 import { normalizeModelId, toOfficialModelName } from '@ihui/shared'
+import { RELAY_PROVIDERS } from '@ihui/types'
 import type {
+  RelayProviderCode,
   V1AgentInfo,
   V1AgentsListResponse,
   V1AgentCallResponse,
@@ -1121,17 +1123,29 @@ function extractStreamUsage(line: string): Record<string, unknown> | null {
  * <m>(不是原样回传),不会回环,且这条兜底是它的唯一通路(8802 本地无 ihui_relay
  * 渠道候选,直连返回 502)。把它拦掉会造成整族不可用。
  */
+// 账号池渠道句柄的中文展示名；键集由 RELAY_PROVIDERS 强制穷尽(新增平台漏配编译即红)。
+const RELAY_LOOPBACK_LABELS: Record<RelayProviderCode, string> = {
+  trae: 'Trae',
+  workbuddy: 'WorkBuddy',
+  codearts: 'CodeArts',
+  qoder: 'Qoder',
+  codex: 'Codex',
+  opencode: 'OpenCode',
+  minimax: 'MiniMax',
+  zcode: 'ZCode',
+  loomy: 'Loomy',
+  doubao: '豆包',
+  lingma: 'Lingma',
+  grokbot: 'Grok Bot',
+  raccoon: '小浣熊 Raccoon',
+  cursor: 'Cursor',
+}
 const RELAY_LOOPBACK_MODEL_FAMILIES = [
-  { prefix: 'workbuddy/', label: 'WorkBuddy' },
-  { prefix: 'raccoon/', label: '小浣熊 Raccoon' },
+  // 2026-12-23:单一真相源接 RELAY_PROVIDERS —— ai-service account_pool_route 的
+  // _OFFICIAL_VENDOR_PREFIXES 承接全部账号池平台句柄；号池失败再回落 ai-service 会
+  // api→ai-service→api 回环并吞掉真实原因(只剩 AI service unavailable 503)，族内就地如实返回。
+  ...RELAY_PROVIDERS.map((code) => ({ prefix: `${code}/`, label: RELAY_LOOPBACK_LABELS[code] })),
   { prefix: 'swiftapi/', label: 'SwiftAPI' },
-  // 2026-12-21:ai-service 的 account_pool_route 已把 trae/ 等账号池渠道句柄改写回
-  // 本网关 /v1；号池失败（尤其 5xx/网络错）再回落 ai-service 会 api→ai-service→api
-  // 来回打转，外挂评测的 60s 503 与上游会话堆积正来自这条回环。族内就地如实返回。
-  { prefix: 'trae/', label: 'Trae' },
-  // 2026-12-23:ai-service account_pool_route 的 POOL_PREFIXES 已含 doubao/,豆包账号池
-  // 失败后兜底 ai-service 同样会回环,并吞掉真实失败原因(只剩 AI service unavailable 503)。
-  { prefix: 'doubao/', label: '豆包' },
 ] as const
 
 function relayLoopbackFamily(model: string): { prefix: string; label: string } | null {
