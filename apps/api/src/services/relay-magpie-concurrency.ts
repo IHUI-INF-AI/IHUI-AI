@@ -52,8 +52,16 @@ interface MagpieConcurrencySnapshot {
   active: GatewayActiveView[]
 }
 
+export interface MagpieGatewayIdleState {
+  active: number
+  waiting: number
+  /** 最近一次网关请求开始或结束的时间（ISO）；进程启动后尚无请求时为 null（视为已空闲）。 */
+  lastActivityAt: string | null
+}
+
 const activeRequests = new Map<string, GatewayActiveRequest>()
 let sequence = 0
+let lastGatewayActivityAt = 0
 
 function nextRequestId(): string {
   sequence = (sequence + 1) % 1_000_000
@@ -79,6 +87,7 @@ export function beginGatewayRequest(input: {
     ...(input.phase ? { phase: input.phase } : {}),
   }
   activeRequests.set(id, row)
+  lastGatewayActivityAt = Date.now()
   recordGatewayRouteStart({
     id,
     agent: row.agent,
@@ -108,6 +117,7 @@ export function updateGatewayRequest(
 
 export function endGatewayRequest(id: string, patch: GatewayRouteEndPatch = {}): void {
   activeRequests.delete(id)
+  lastGatewayActivityAt = Date.now()
   recordGatewayRouteEnd(id, {
     ...(patch.status !== undefined ? { status: patch.status } : {}),
     ...(patch.failed !== undefined ? { failed: patch.failed } : {}),
@@ -153,8 +163,19 @@ export function snapshotMagpieConcurrency(now = Date.now()): MagpieConcurrencySn
   return buildMagpieConcurrencySnapshot(activeRequests.values(), now)
 }
 
+/** 更新空闲重启判据（只读）：在途/排队数与最近请求活动时间，不含任何请求内容。 */
+export function getMagpieGatewayIdleState(): MagpieGatewayIdleState {
+  return {
+    active: activeRequests.size,
+    waiting: 0,
+    lastActivityAt:
+      lastGatewayActivityAt > 0 ? new Date(lastGatewayActivityAt).toISOString() : null,
+  }
+}
+
 export function resetGatewayConcurrencyForTest(): void {
   activeRequests.clear()
   sequence = 0
+  lastGatewayActivityAt = 0
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

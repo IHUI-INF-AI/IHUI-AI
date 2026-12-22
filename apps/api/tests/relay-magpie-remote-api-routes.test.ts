@@ -22,6 +22,9 @@ const mocks = vi.hoisted(() => ({
   usageSummary: vi.fn(),
   usageRequests: vi.fn(),
   concurrency: vi.fn(),
+  inspectInstall: vi.fn(),
+  applyUpdatePush: vi.fn(),
+  fetchManifest: vi.fn(),
 }))
 
 vi.mock('../src/plugins/api-key-auth.js', () => ({
@@ -82,6 +85,30 @@ vi.mock('../src/services/relay-magpie-concurrency.js', () => ({
   snapshotMagpieConcurrency: mocks.concurrency,
 }))
 
+vi.mock('../src/services/relay-magpie-update-verify.js', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../src/services/relay-magpie-update-verify.js')>()
+  return { ...actual, inspectMagpieUpdateInstall: mocks.inspectInstall }
+})
+
+vi.mock('../src/services/relay-magpie-update-install.js', () => {
+  class MagpieUpdateInstallError extends Error {
+    statusCode: number
+    code: string
+    constructor(message: string, code: string, statusCode = 400) {
+      super(message)
+      this.statusCode = statusCode
+      this.code = code
+    }
+  }
+  return {
+    MagpieUpdateInstallError,
+    applyMagpieUpdatePush: mocks.applyUpdatePush,
+    fetchMagpieReleaseManifest: mocks.fetchManifest,
+    requestMagpieProcessRestart: () => {},
+  }
+})
+
 describe('Magpie 远端只读接口 HTTP', () => {
   const api = Fastify({ logger: false })
 
@@ -108,6 +135,13 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.usageSummary.mockReset()
     mocks.usageRequests.mockReset()
     mocks.concurrency.mockReset()
+    mocks.inspectInstall.mockReset().mockReturnValue({
+      supported: false,
+      mode: 'source',
+      why: 'source',
+    })
+    mocks.applyUpdatePush.mockReset()
+    mocks.fetchManifest.mockReset()
   })
 
   it('GET limit 返回 Key 自身限额，未带 Key 401，响应 no-store', async () => {
@@ -267,6 +301,128 @@ describe('Magpie 远端只读接口 HTTP', () => {
     })
     expect(readOnly.statusCode).toBe(403)
     expect(readOnly.json()).toMatchObject({ error: 'gateway_key_read_only' })
+  })
+
+  it('update-push 在发布形态拉取清单并执行安装，返回 updated 与空闲重启信息', async () => {
+    const prevKey = process.env.MAGPIE_UPDATE_PUBLIC_KEY
+    process.env.MAGPIE_UPDATE_PUBLIC_KEY = 'update-public-key'
+    try {
+      mocks.fullAccess.mockResolvedValueOnce(undefined)
+      mocks.inspectInstall.mockReturnValueOnce({ supported: true, mode: 'release' })
+      mocks.fetchManifest.mockResolvedValueOnce({
+        baseUrl: 'https://releases.example',
+        checksums: 'SUM',
+        signature: 'SIG',
+      })
+      const sha = 'a'.repeat(64)
+      mocks.applyUpdatePush.mockResolvedValueOnce({
+        ok: true,
+        code: 'updated',
+        version: '2.0.0',
+        file: 'magpie-linux',
+        sha256: sha,
+        bytes: 123,
+        replaced: true,
+        backupPath: '/opt/magpie/magpie-linux.previous',
+        restart: 'pending_idle',
+        restartStatus: {
+          state: 'waiting',
+          version: '2.0.0',
+          file: 'magpie-linux',
+          startedAt: '2026-12-22T10:00:00.000Z',
+          deadlineAt: '2026-12-22T10:05:00.000Z',
+          idleAfterMs: 15_000,
+        },
+      })
+      const res = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/update-push',
+        headers: { authorization: 'Bearer test' },
+        payload: {
+          version: '2.0.0',
+          file: 'magpie-linux',
+          currentVersion: '1.0.0',
+          releaseBaseUrl: 'https://releases.example/',
+        },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.headers['cache-control']).toBe('no-store')
+      expect(res.json()).toEqual({
+        code: 'updated',
+        version: '2.0.0',
+        file: 'magpie-linux',
+        sha256: sha,
+        bytes: 123,
+        restart: 'pending_idle',
+        idleAfterMs: 15_000,
+      })
+      expect(mocks.fetchManifest).toHaveBeenCalledWith({
+        baseUrl: 'https://releases.example/',
+      })
+      expect(mocks.applyUpdatePush).toHaveBeenCalledWith(
+        expect.objectContaining({
+          appDir: expect.any(String),
+          currentVersion: '1.0.0',
+          version: '2.0.0',
+          checksums: 'SUM',
+          signature: 'SIG',
+          publicKey: 'update-public-key',
+          file: 'magpie-linux',
+          artifactUrl: 'https://releases.example/magpie-linux',
+          waitForIdle: true,
+          env: process.env,
+        }),
+      )
+    } finally {
+      if (prevKey === undefined) delete process.env.MAGPIE_UPDATE_PUBLIC_KEY
+      else process.env.MAGPIE_UPDATE_PUBLIC_KEY = prevKey
+    }
+  })
+
+  it('update-push 缺公钥与安装具名错误按状态码原样返回', async () => {
+    const prevKey = process.env.MAGPIE_UPDATE_PUBLIC_KEY
+    delete process.env.MAGPIE_UPDATE_PUBLIC_KEY
+    try {
+      mocks.fullAccess.mockResolvedValue(undefined)
+      mocks.inspectInstall.mockReturnValue({ supported: true, mode: 'release' })
+      const noKey = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/update-push',
+        headers: { authorization: 'Bearer test' },
+        payload: { version: '2.0.0', file: 'magpie-linux', currentVersion: '1.0.0' },
+      })
+      expect(noKey.statusCode).toBe(400)
+      expect(noKey.json()).toMatchObject({ error: 'update_public_key_required' })
+
+      process.env.MAGPIE_UPDATE_PUBLIC_KEY = 'update-public-key'
+      const mod = await import('../src/services/relay-magpie-update-install.js')
+      mocks.applyUpdatePush.mockRejectedValueOnce(
+        new mod.MagpieUpdateInstallError('哈希不符', 'update_download_hash_mismatch', 400),
+      )
+      const mismatch = await api.inject({
+        method: 'POST',
+        url: '/v1/magpie/update-push',
+        headers: { authorization: 'Bearer test' },
+        payload: {
+          version: '2.0.0',
+          file: 'magpie-linux',
+          currentVersion: '1.0.0',
+          checksums: 'SUM',
+          signature: 'SIG',
+          artifactUrl: 'https://releases.example/magpie-linux',
+        },
+      })
+      expect(mismatch.statusCode).toBe(400)
+      expect(mismatch.json()).toMatchObject({
+        code: 400,
+        error: 'update_download_hash_mismatch',
+        errorCode: 'update_download_hash_mismatch',
+        message: '哈希不符',
+      })
+    } finally {
+      if (prevKey === undefined) delete process.env.MAGPIE_UPDATE_PUBLIC_KEY
+      else process.env.MAGPIE_UPDATE_PUBLIC_KEY = prevKey
+    }
   })
 
   it('codex-reset 传递账号与 credit、未带 Key 401、服务错误码原样返回', async () => {

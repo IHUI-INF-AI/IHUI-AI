@@ -24,15 +24,6 @@
 
 import { fetchApi } from '../client.js';
 
-/** 合法记忆类型(与后端 MEMORY_TYPES 逐字对齐) */
-export const LONGTERM_MEMORY_TYPES = [
-  'user_preference',
-  'project_convention',
-  'lesson_learned',
-  'resolved_issue',
-  'goal',
-] as const
-
 /** 类型 → 中文标签(与后端 TYPE_LABELS 对齐) */
 export const LONGTERM_MEMORY_TYPE_LABELS: Record<string, string> = {
   user_preference: '用户偏好',
@@ -66,16 +57,6 @@ interface LongTermMemoryListResult {
   items: LongTermMemoryEntry[]
 }
 
-/** POST /api/longterm-memory/entries 请求体 */
-interface CreateLongTermMemoryPayload {
-  type?: string
-  content: string
-  keywords?: string[]
-  tags?: string[]
-}
-
-/** POST /api/longterm-memory/extract 响应 data */
-
 /**
  * 拉取当前用户长期记忆列表。
  * @param type 记忆类型过滤(空串 = 不过滤)
@@ -94,18 +75,6 @@ export async function listLongTermMemories(
     `/api/longterm-memory/entries?${qs.toString()}`,
   )
   if (!r.success) throw new Error(r.error || '加载长期记忆失败')
-  return r.data
-}
-
-/** 新增一条长期记忆。 */
-export async function createLongTermMemory(
-  payload: CreateLongTermMemoryPayload,
-): Promise<{ memory_id: string; entry: LongTermMemoryEntry }> {
-  const r = await fetchApi<{ memory_id: string; entry: LongTermMemoryEntry }>(
-    '/api/longterm-memory/entries',
-    { method: 'POST', body: JSON.stringify(payload) },
-  )
-  if (!r.success) throw new Error(r.error || '新增记忆失败')
   return r.data
 }
 
@@ -129,7 +98,5 @@ export async function markLongTermMemoryImportant(
   if (!r.success) throw new Error(r.error || '提升重要度失败')
   return r.data
 }
-
-/** 从会话消息抽取并批量导入长期记忆,返回导入统计。 */
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

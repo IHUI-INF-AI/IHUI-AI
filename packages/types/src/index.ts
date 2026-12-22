@@ -76,8 +76,6 @@ export * from './capability-extensions.js'
 export * from './capability-app.js'
 // 智能体组合契约(2026-11-14):组合记录 / 校验 / 宽松解析
 export * from './agent-combo.js'
-// 会话消息检索契约(2026-11-13 立):命中片段 + 总数(api-client 共享)
-export * from './chat-search.js'
 // 思维链翻译契约(2026-11-13 立):语言枚举 + 长度上限 + 响应体(前后端共用判据)
 export * from './reasoning-translation.js'
 // 变更请求台账契约(F-Forge,2026-11-13 立):快照/四态/CI 聚合 + 纯函数判据

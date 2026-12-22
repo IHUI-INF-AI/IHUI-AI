@@ -10,6 +10,7 @@
  * 全部返回 `Cache-Control: no-store`，只输出标识/模型/配额，绝不输出账号 Token 或 Key 密文。
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { basename } from 'node:path'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import {
   MagpieGatewayApiError,
@@ -38,7 +39,16 @@ import {
   appendReportedUsageBatchForCaller,
   MagpieUsageRecordError,
 } from '../services/relay-magpie-usage-extras.js'
-import { inspectMagpieUpdateInstall } from '../services/relay-magpie-update-verify.js'
+import {
+  inspectMagpieUpdateInstall,
+  MagpieUpdateVerifyError,
+} from '../services/relay-magpie-update-verify.js'
+import {
+  applyMagpieUpdatePush,
+  fetchMagpieReleaseManifest,
+  MagpieUpdateInstallError,
+  requestMagpieProcessRestart,
+} from '../services/relay-magpie-update-install.js'
 import { snapshotMagpieConcurrency } from '../services/relay-magpie-concurrency.js'
 import {
   getMagpieRouteEventsAfter,
@@ -329,7 +339,8 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
   )
 
   // 自动更新接口（对标 Magpie `/v1/magpie/update` 与 `/v1/magpie/update-push`）：
-  // 按当前安装形态如实回答（容器/包管理器/源码树/目录不可写），不在原地自更新；
+  // `/update` 按当前安装形态如实回答；`/update-push` 在源码/容器/包管理器/不可写形态拒绝，
+  // 只有发布包形态才执行真正的清单拉取、签名与哈希校验、替换安装和空闲后重启。
   // 仍按 Magpie 规则要求完整权限的网关 Key，且永不回答浏览器页面。
   const handleUpdateAsk = async (request: FastifyRequest, reply: FastifyReply) => {
     const caller = callerOf(request, reply)
@@ -353,8 +364,110 @@ export async function v1MagpieRemoteRoutes(server: FastifyInstance): Promise<voi
       return sendError(reply, err)
     }
   }
+  const handleUpdatePush = async (request: FastifyRequest, reply: FastifyReply) => {
+    const caller = callerOf(request, reply)
+    if (!caller) return reply
+    if (hasBrowserHeaders((request.headers ?? {}) as Record<string, unknown>)) {
+      return sendError(
+        reply,
+        new MagpieGatewayApiError('更新接口不接受浏览器请求', 403, 'browser_forbidden'),
+      )
+    }
+    try {
+      await assertMagpieFullAccess(caller)
+      const install = inspectMagpieUpdateInstall()
+      if (!install.supported) {
+        return reply.send({
+          code: 'unsupported',
+          why: install.why ?? 'source',
+          ...(install.manager ? { manager: install.manager } : {}),
+          ...(install.command ? { command: install.command } : {}),
+        })
+      }
+      const body =
+        request.body && typeof request.body === 'object' && !Array.isArray(request.body)
+          ? (request.body as Record<string, unknown>)
+          : {}
+      const env = process.env
+      const publicKey = String(env.MAGPIE_UPDATE_PUBLIC_KEY ?? '').trim()
+      if (!publicKey) {
+        throw new MagpieUpdateVerifyError('缺少更新验签公钥', 'update_public_key_required')
+      }
+      const version = queryText(body.version ?? env.MAGPIE_UPDATE_VERSION, 80)
+      const file = queryText(body.file ?? env.MAGPIE_UPDATE_FILE, 200) || basename(process.execPath)
+      const currentVersion = queryText(
+        body.currentVersion ?? env.MAGPIE_VERSION ?? env.npm_package_version,
+        80,
+      )
+      if (!currentVersion) {
+        throw new MagpieUpdateInstallError('缺少当前版本号', 'update_current_version_required', 400)
+      }
+      if (!version) {
+        throw new MagpieUpdateInstallError('缺少发布版本号', 'update_version_required', 400)
+      }
+      const releaseBaseUrl = queryText(
+        body.releaseBaseUrl ?? body.baseUrl ?? env.MAGPIE_UPDATE_RELEASE_BASE_URL,
+        2000,
+      )
+      let checksums = typeof body.checksums === 'string' ? body.checksums.slice(0, 2_000_000) : ''
+      let signature = queryText(body.signature, 4096)
+      let artifactUrl = queryText(
+        body.artifactUrl ?? body.downloadUrl ?? body.url ?? env.MAGPIE_UPDATE_ARTIFACT_URL,
+        2000,
+      )
+      if ((!checksums || !signature) && releaseBaseUrl) {
+        const manifest = await fetchMagpieReleaseManifest({ baseUrl: releaseBaseUrl })
+        if (!checksums) checksums = manifest.checksums
+        if (!signature) signature = manifest.signature
+      }
+      if (!artifactUrl) {
+        if (!releaseBaseUrl) {
+          throw new MagpieUpdateInstallError(
+            '缺少更新产物下载地址',
+            'update_artifact_url_required',
+            400,
+          )
+        }
+        artifactUrl = `${releaseBaseUrl.replace(/\/+$/, '')}/${encodeURIComponent(file)}`
+      }
+      const waitRaw = body.waitForIdle
+      const waitForIdle = !(waitRaw === false || waitRaw === 'false' || waitRaw === 0)
+      const result = await applyMagpieUpdatePush({
+        appDir: process.cwd(),
+        currentVersion,
+        version,
+        checksums,
+        signature,
+        publicKey,
+        file,
+        artifactUrl,
+        waitForIdle,
+        restart: requestMagpieProcessRestart,
+        env,
+      })
+      return reply.send({
+        code: 'updated',
+        version: result.version,
+        file: result.file,
+        sha256: result.sha256,
+        bytes: result.bytes,
+        restart: result.restart,
+        ...(result.restartStatus ? { idleAfterMs: result.restartStatus.idleAfterMs } : {}),
+      })
+    } catch (err) {
+      if (err instanceof MagpieUpdateInstallError || err instanceof MagpieUpdateVerifyError) {
+        return reply.status(err.statusCode).send({
+          code: err.statusCode,
+          error: err.code,
+          errorCode: err.code,
+          message: err.message,
+        })
+      }
+      return sendError(reply, err)
+    }
+  }
   server.post('/v1/magpie/update', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
-  server.post('/v1/magpie/update-push', { preHandler: [requireApiKeyAuth] }, handleUpdateAsk)
+  server.post('/v1/magpie/update-push', { preHandler: [requireApiKeyAuth] }, handleUpdatePush)
 
   // 会话路由状态（第 239 批，对标 Magpie `GET /v1/magpie/route?session=<id>`）：
   // 返回该会话最近一轮请求的路由状态；after=<seq>&wait=<秒，最大 60> 长轮询等待变化。

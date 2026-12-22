@@ -210,7 +210,6 @@ export type SubagentPersona = 'researcher' | 'coder' | 'reviewer' | 'planner' | 
 export * from './agent-runtime-skills.js'
 export * from './agent-runtime-memory.js'
 export * from './agent-runtime-integrations.js'
-export * from './agent-runtime-orchestration.js'
 
 // ============================================================================
 // 多 Agent 并行执行契约(2026-07-22 立,对齐 Hermes Kanban + Claude Agent Teams)

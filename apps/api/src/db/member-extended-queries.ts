@@ -287,25 +287,6 @@ export async function findTypeList(
   return { list, total: totalRows[0]?.count ?? 0, page, pageSize }
 }
 
-interface UpdateTypeInput {
-  name?: string
-  code?: string | null
-  sort?: number
-  status?: string
-}
-
-export async function updateType(
-  id: string,
-  patch: UpdateTypeInput,
-): Promise<MemberType | undefined> {
-  const rows = await db
-    .update(memberTypes)
-    .set({ ...patch, updatedAt: new Date() })
-    .where(eq(memberTypes.id, id))
-    .returning()
-  return rows[0]
-}
-
 // =============================================================================
 // 企业类型 CompanyTypes
 // =============================================================================

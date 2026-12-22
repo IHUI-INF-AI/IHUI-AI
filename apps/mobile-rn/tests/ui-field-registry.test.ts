@@ -65,6 +65,7 @@ function mountFake(spec: Partial<RnFieldSpec> & { kind?: RnFieldSpec['kind'] }) 
 
 beforeEach(() => {
   resetRnFieldRegistry()
+  setFieldGroupProvider(null)
 })
 
 describe('register — 安全面黑名单', () => {
@@ -336,6 +337,22 @@ describe('上限与诚实计数', () => {
     expect(countRegisteredFields()).toBe(65)
   })
 
+  it('当前屏控件优先进入快照:历史屏残留登记不会把本屏控件挤出上限', () => {
+    setFieldGroupProvider(() => 'Profile')
+    for (let i = 0; i < 65; i += 1) mountFake({ label: () => `旧屏字段${i}` })
+    setFieldGroupProvider(() => 'Settings')
+    mountFake({ label: () => '当前屏字段甲' })
+    mountFake({ label: () => '当前屏字段乙' })
+
+    const snapshot = snapshotFields(60)
+    expect(snapshot.elements.slice(0, 2).map((el) => el.label)).toEqual([
+      '当前屏字段甲',
+      '当前屏字段乙',
+    ])
+    expect(snapshot.elements).toHaveLength(60)
+    expect(snapshot.suppressed).toBe(7)
+  })
+
   it('groupProvider 注入后每个控件都带上分组,控件自己给的 group 优先', () => {
     setFieldGroupProvider(() => 'Wallet')
     mountFake({ label: () => '金额' })
@@ -437,6 +454,37 @@ describe('真组件:ui-native Input / Button 挂载即注册、卸载即摘除',
       'AI 写入的文本',
     )
     expect(snapshotFields().elements[0]?.value).toBe('AI 写入的文本')
+  })
+
+  it('Button 内嵌元素包裹的文字也能提取成标签,空标签不再出现', () => {
+    let pressed = 0
+    const nested = render(
+      createElement(
+        Button,
+        { onPress: () => (pressed += 1) },
+        createElement('span', null, '保存设置'),
+      ),
+    )
+    const element = snapshotFields().elements[0]
+    expect(element).toMatchObject({ label: '保存设置', pressable: true })
+    expect(pressField('保存设置').ok).toBe(true)
+    expect(pressed).toBe(1)
+    nested.unmount()
+    expect(countRegisteredFields()).toBe(0)
+  })
+
+  it('嵌套文字命中敏感/破坏性词表时整枚按钮拒绝入表(不再靠空标签漏过)', () => {
+    let pressed = 0
+    const destructive = render(
+      createElement(
+        Button,
+        { onPress: () => (pressed += 1) },
+        createElement('span', null, '删除账号'),
+      ),
+    )
+    expect(snapshotFields().elements).toEqual([])
+    expect(pressed).toBe(0)
+    destructive.unmount()
   })
 
   it('删除/支付类按钮即使带了 onPress 也不暴露给 AI', () => {
