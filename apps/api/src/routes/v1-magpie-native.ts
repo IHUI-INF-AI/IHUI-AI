@@ -319,6 +319,9 @@ export async function v1MagpieNativeRoutes(server: FastifyInstance): Promise<voi
     ) => {
       done(null, body)
     }
+    // 根实例已注册自定义 application/json(空体容错 parser),子作用域继承同名 parser ⇒
+    // 直接 add 会抛 FST_ERR_CTP_ALREADY_PRESENT,必须先 remove 再 add(与 server.ts/routes/live.ts 同约定)。
+    scope.removeContentTypeParser('application/json')
     scope.addContentTypeParser('application/json', parserOpts, bufferParser)
     scope.addContentTypeParser('*', parserOpts, bufferParser)
     const routeOpts = {
