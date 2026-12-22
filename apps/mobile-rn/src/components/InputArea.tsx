@@ -84,7 +84,7 @@ import {
   withAlpha,
 } from '@ihui/design-tokens'
 import { MASTER_COMPOSER_SPEC } from '@ihui/shared/ui/master-composer-spec'
-import { TextField } from '@ihui/rn-app'
+import { InputShellProvider, TextField } from '@ihui/rn-app'
 // 放大钮内缩 / 命中外扩 / 计数浮层距底 / 语音钮间距 —— 唯一源在
 // @ihui/shared/ui/input-area-spec(与小程序端同档;上一轮只搬小程序侧的 6 造成台账 23→24,
 // 两侧必须同枚改指本文件)。机制通道(hitSlop 仅 RN 有)各端保留,数值不再端内自定。
@@ -396,8 +396,8 @@ export function InputArea({
   /** 用户拖拽/无障碍调节后的固定高度；null 表示跟随内容自动撑高（与 Web customHeight 同义）。 */
   const [resizedHeight, setResizedHeight] = useState<number | null>(null)
   const inputMaxHeight = isAiCard ? MASTER_COMPOSER_SPEC.input.maxHeight : MAX_INPUT_HEIGHT
-  // 输入框聚焦态(2026-12-18):对齐 web 生产实测 —— 外层 fieldShell 叠双层紫辉光,
-  // 内层 TextField 沿用共享聚焦墨档描边(不是透明),两层同时可见。
+  // 输入框聚焦态(2026-12-18):外层 fieldShell 唯一承担 1px 描边与双层紫辉光;
+  // 内层 TextField 经 InputShellProvider 透明无框(与 Web message-input 同源),避免双圈。
   const [textFocused, setTextFocused] = useState(false)
   // Android 的 onContentSizeChange 在文本收缩时不再回调,清空后输入框会卡在多行
   // 高度上(计数随之误显)。value 清空时主动复位到默认高度。
@@ -742,39 +742,43 @@ export function InputArea({
                     accessibilityLabel={placeholder ?? t('home.inputPlaceholder')}
                   >
                     <View pointerEvents="none" style={styles.inputColumn}>
-                      <TextField
-                        colorScheme={currentRnTheme()}
-                        ref={inputRef}
-                        // 2026-12-05 真机:Android 的 TextInput 不触发 onContentSizeChange,
-                        // 固定 height 会让输入框永远停在单行高、多行文字溢出压住工具条。
-                        // 改成 minHeight/maxHeight 区间让文本自己撑高(6 行封顶后内部滚动)。
-                        style={[styles.inputBare, textHeightStyle]}
-                        value={value}
-                        onChangeText={onChangeText}
-                        autoFocus={autoFocus}
-                        onFocus={() => {
-                          setTextFocused(true)
-                          onFocus?.()
-                        }}
-                        onBlur={() => {
-                          setTextFocused(false)
-                          onBlur?.()
-                        }}
-                        onContentSizeChange={(e) =>
-                          handleContentSizeChange(
-                            e.nativeEvent.contentSize.width,
-                            e.nativeEvent.contentSize.height,
-                          )
-                        }
-                        placeholder={placeholder}
-                        placeholderTextColor={withAlpha(
-                          tokens.text.secondary,
-                          MASTER_COMPOSER_SPEC.input.placeholderOpacity,
-                        )}
-                        multiline
-                        textAlignVertical="top"
-                        editable={!disabled}
-                      />
+                      {/* 外层 fieldShell 独占描边与聚焦紫光(与 Web .ai-input-shell 的 InputShellProvider 同形),
+                          内层输入框透明无框,避免双层描边。 */}
+                      <InputShellProvider>
+                        <TextField
+                          colorScheme={currentRnTheme()}
+                          ref={inputRef}
+                          // 2026-12-05 真机:Android 的 TextInput 不触发 onContentSizeChange,
+                          // 固定 height 会让输入框永远停在单行高、多行文字溢出压住工具条。
+                          // 改成 minHeight/maxHeight 区间让文本自己撑高(6 行封顶后内部滚动)。
+                          style={[styles.inputBare, textHeightStyle]}
+                          value={value}
+                          onChangeText={onChangeText}
+                          autoFocus={autoFocus}
+                          onFocus={() => {
+                            setTextFocused(true)
+                            onFocus?.()
+                          }}
+                          onBlur={() => {
+                            setTextFocused(false)
+                            onBlur?.()
+                          }}
+                          onContentSizeChange={(e) =>
+                            handleContentSizeChange(
+                              e.nativeEvent.contentSize.width,
+                              e.nativeEvent.contentSize.height,
+                            )
+                          }
+                          placeholder={placeholder}
+                          placeholderTextColor={withAlpha(
+                            tokens.text.secondary,
+                            MASTER_COMPOSER_SPEC.input.placeholderOpacity,
+                          )}
+                          multiline
+                          textAlignVertical="top"
+                          editable={!disabled}
+                        />
+                      </InputShellProvider>
                     </View>
                   </Tappable>
                   {/* 清除钮 + 字符计数：对齐 Web 文本区右上角 Brush 与右下角 badge 计数。
@@ -1213,7 +1217,6 @@ const styles = StyleSheet.create({
     lineHeight: MASTER_COMPOSER_SPEC.input.lineHeight,
     includeFontPadding: false,
     color: tokens.text.primary,
-    backgroundColor: 'transparent',
   },
   voiceAreaInShell: {
     flex: 1,
@@ -1282,8 +1285,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.muted,
     borderColor: tokens.line.containerStrong,
   },
-  // 大输入框聚焦:外层描边保持 field 灰只叠双层紫辉光,内层 TextField 按共享基座
-  // 显示 line.focus 聚焦墨档描边(2026-12-18 实测 web 为「外圈紫辉光 + 内圈墨黑聚焦框」)。
+  // 大输入框聚焦:描边与聚焦反馈只由外层 fieldShell 承担(叠双层紫辉光),
+  // 内层 TextField 经 InputShellProvider 清零边框与底色,结构上杜绝双圈。
   fieldShellFocused: {
     borderColor: tokens.line.container,
     boxShadow: AI_INPUT_GLOW_SHADOW,

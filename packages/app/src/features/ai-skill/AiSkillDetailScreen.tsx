@@ -277,11 +277,8 @@ export function AiSkillDetailScreen({
                         maxLength={getMaxLen(key)}
                         multiline={long}
                         numberOfLines={long ? 4 : 1}
-                        style={[
-                          styles.input,
-                          long ? styles.inputMultiline : null,
-                          isMissing ? styles.inputMissing : null,
-                        ]}
+                        invalid={isMissing}
+                        style={[styles.input, long ? styles.inputMultiline : null]}
                       />
                     </View>
                   )
@@ -489,7 +486,6 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 96,
       textAlignVertical: 'top',
     },
-    inputMissing: {},
     /* 结果 / 提示 */
     resultBox: {
       ...cardSurface(tk),
