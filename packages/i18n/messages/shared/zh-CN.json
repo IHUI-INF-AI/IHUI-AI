@@ -8281,70 +8281,104 @@
     }
   },
   "aiCareerQuestions": {
-    "school.title": "1. 孩子目前就读的学校",
-    "school.opt0": "普通公办学校",
-    "school.opt1": "普通民办学校",
-    "school.opt2": "市重点学校",
-    "classLevel.title": "2. 孩子班级整体水平大概是什么情况",
-    "classLevel.opt0": "普通班",
-    "classLevel.opt1": "尖子班",
-    "scoreRange.title": "3. 孩子最近几次语文和英语考试的大概分数范围",
-    "scoreRange.placeholder": "请输入分数范围，比如：80-90",
-    "languageDifficulty.title": "4. 在语文和英语学习上，您觉得孩子目前最大的困难是什么",
-    "languageDifficulty.opt0": "阅读速度",
-    "languageDifficulty.opt1": "理解能力",
-    "languageDifficulty.opt2": "词汇量",
-    "languageDifficulty.opt3": "作文表达",
-    "scienceCharacteristics.title": "5. 关于理科方面，您是否观察到孩子在思考与解决问题的表现上有什么特点？",
-    "scienceCharacteristics.placeholder": "请输入您的观察...",
-    "learningObstacle.title": "6. 对于孩子在日常学习的过程中，您觉得最影响他学习的因素是什么？",
-    "learningObstacle.opt0": "孩子痴迷游戏",
-    "learningObstacle.opt1": "学习时溜号发呆",
-    "learningObstacle.opt2": "拖延症",
-    "learningObstacle.opt3": "学习效率低",
-    "hobbies.title": "7. 平时在没有学习任务的时候，孩子最喜欢做的事是什么？有没有长期坚持的兴趣或特长？",
-    "hobbies.placeholder": "比如：音乐，绘画",
-    "personality.title": "8. 孩子在人际关系和性格方面大致是什么样的？遇到挫折时通常会怎么反应？",
-    "personality.opt0": "性格内向",
-    "personality.opt1": "性格外向",
-    "personality.opt2": "擅长解决问题",
-    "personality.opt3": "不擅长面对挫折",
-    "extraTime.title": "9. 每周除了学校任务之外，您觉得孩子还能有多少余力来用于课外学习或培训班？",
-    "extraTime.opt0": "孩子学校学习任务很重",
-    "extraTime.opt1": "孩子有充足的空余时间",
-    "pressureTolerance.title": "10. 在安排学习和培训时，您觉得孩子对压力的承受度如何？",
-    "pressureTolerance.opt0": "适合轻松的训练",
-    "pressureTolerance.opt1": "适合有挑战性的训练",
-    "pressureTolerance.opt2": "适中的训练",
-    "learningGoal.title": "11. 如果用 1-5 分来打分，您对孩子未来三到五年在学习上的目标期待大概是几分？",
-    "personalityTest1.title": "【性格测试】您的孩子在学校或同龄人聚会中通常：",
-    "personalityTest1.opt0": "容易主动融入群体，与多个同龄人互动，经常成为话题中心",
-    "personalityTest1.opt1": "倾向于和一两个熟悉的朋友一起，或更喜欢自己安静活动",
-    "personalityTest2.title": "【性格测试】您的孩子在学习或思考时更常表现为：",
-    "personalityTest2.opt0": "注重事实、步骤、老师的明确要求；喜欢\"具体的东西\"",
-    "personalityTest2.opt1": "会提出超出课本的问题、跳跃联想、喜欢探索\"概念\"和可能性",
-    "personalityTest3.title": "【性格测试】您的孩子遇到矛盾或选择时通常：",
-    "personalityTest3.opt0": "注重逻辑、公平原则，会表达\"理由\"和\"根据\"",
-    "personalityTest3.opt1": "更看重自己或别人的感受，容易因为情绪影响决定",
-    "personalityTest4.title": "【性格测试】在学习安排或日常作息方面，孩子更像：",
-    "personalityTest4.opt0": "喜欢提前规划（如整理书桌、写学习计划），按顺序完成任务",
-    "personalityTest4.opt1": "常常挺随性，需要提醒才开始行动，对突发变化不太抗拒",
-    "personalityTest5.title": "【性格测试】当孩子累了或压力大时，他/她更倾向于：",
-    "personalityTest5.opt0": "找朋友聊天、出去活动、参与社交来放松",
-    "personalityTest5.opt1": "想把自己安静下来，例如听音乐、独处、做个人兴趣爱好",
-    "required.school": "孩子目前就读的学校",
-    "required.classLevel": "孩子班级整体水平",
-    "required.scoreRange": "语文和英语考试分数范围",
-    "required.languageDifficulty": "语文和英语学习困难",
-    "required.learningObstacle": "影响学习的因素",
-    "required.personality": "人际关系和性格",
-    "required.extraTime": "课外学习余力",
-    "required.pressureTolerance": "压力承受度",
-    "required.learningGoal": "学习目标期待",
-    "required.personalityTest1": "性格测试1",
-    "required.personalityTest2": "性格测试2",
-    "required.personalityTest3": "性格测试3",
-    "required.personalityTest4": "性格测试4",
-    "required.personalityTest5": "性格测试5"
+    "school": {
+      "title": "1. 孩子目前就读的学校",
+      "opt0": "普通公办学校",
+      "opt1": "普通民办学校",
+      "opt2": "市重点学校"
+    },
+    "classLevel": {
+      "title": "2. 孩子班级整体水平大概是什么情况",
+      "opt0": "普通班",
+      "opt1": "尖子班"
+    },
+    "scoreRange": {
+      "title": "3. 孩子最近几次语文和英语考试的大概分数范围",
+      "placeholder": "请输入分数范围，比如：80-90"
+    },
+    "languageDifficulty": {
+      "title": "4. 在语文和英语学习上，您觉得孩子目前最大的困难是什么",
+      "opt0": "阅读速度",
+      "opt1": "理解能力",
+      "opt2": "词汇量",
+      "opt3": "作文表达"
+    },
+    "scienceCharacteristics": {
+      "title": "5. 关于理科方面，您是否观察到孩子在思考与解决问题的表现上有什么特点？",
+      "placeholder": "请输入您的观察..."
+    },
+    "learningObstacle": {
+      "title": "6. 对于孩子在日常学习的过程中，您觉得最影响他学习的因素是什么？",
+      "opt0": "孩子痴迷游戏",
+      "opt1": "学习时溜号发呆",
+      "opt2": "拖延症",
+      "opt3": "学习效率低"
+    },
+    "hobbies": {
+      "title": "7. 平时在没有学习任务的时候，孩子最喜欢做的事是什么？有没有长期坚持的兴趣或特长？",
+      "placeholder": "比如：音乐，绘画"
+    },
+    "personality": {
+      "title": "8. 孩子在人际关系和性格方面大致是什么样的？遇到挫折时通常会怎么反应？",
+      "opt0": "性格内向",
+      "opt1": "性格外向",
+      "opt2": "擅长解决问题",
+      "opt3": "不擅长面对挫折"
+    },
+    "extraTime": {
+      "title": "9. 每周除了学校任务之外，您觉得孩子还能有多少余力来用于课外学习或培训班？",
+      "opt0": "孩子学校学习任务很重",
+      "opt1": "孩子有充足的空余时间"
+    },
+    "pressureTolerance": {
+      "title": "10. 在安排学习和培训时，您觉得孩子对压力的承受度如何？",
+      "opt0": "适合轻松的训练",
+      "opt1": "适合有挑战性的训练",
+      "opt2": "适中的训练"
+    },
+    "learningGoal": {
+      "title": "11. 如果用 1-5 分来打分，您对孩子未来三到五年在学习上的目标期待大概是几分？"
+    },
+    "personalityTest1": {
+      "title": "【性格测试】您的孩子在学校或同龄人聚会中通常：",
+      "opt0": "容易主动融入群体，与多个同龄人互动，经常成为话题中心",
+      "opt1": "倾向于和一两个熟悉的朋友一起，或更喜欢自己安静活动"
+    },
+    "personalityTest2": {
+      "title": "【性格测试】您的孩子在学习或思考时更常表现为：",
+      "opt0": "注重事实、步骤、老师的明确要求；喜欢\"具体的东西\"",
+      "opt1": "会提出超出课本的问题、跳跃联想、喜欢探索\"概念\"和可能性"
+    },
+    "personalityTest3": {
+      "title": "【性格测试】您的孩子遇到矛盾或选择时通常：",
+      "opt0": "注重逻辑、公平原则，会表达\"理由\"和\"根据\"",
+      "opt1": "更看重自己或别人的感受，容易因为情绪影响决定"
+    },
+    "personalityTest4": {
+      "title": "【性格测试】在学习安排或日常作息方面，孩子更像：",
+      "opt0": "喜欢提前规划（如整理书桌、写学习计划），按顺序完成任务",
+      "opt1": "常常挺随性，需要提醒才开始行动，对突发变化不太抗拒"
+    },
+    "personalityTest5": {
+      "title": "【性格测试】当孩子累了或压力大时，他/她更倾向于：",
+      "opt0": "找朋友聊天、出去活动、参与社交来放松",
+      "opt1": "想把自己安静下来，例如听音乐、独处、做个人兴趣爱好"
+    },
+    "required": {
+      "school": "孩子目前就读的学校",
+      "classLevel": "孩子班级整体水平",
+      "scoreRange": "语文和英语考试分数范围",
+      "languageDifficulty": "语文和英语学习困难",
+      "learningObstacle": "影响学习的因素",
+      "personality": "人际关系和性格",
+      "extraTime": "课外学习余力",
+      "pressureTolerance": "压力承受度",
+      "learningGoal": "学习目标期待",
+      "personalityTest1": "性格测试1",
+      "personalityTest2": "性格测试2",
+      "personalityTest3": "性格测试3",
+      "personalityTest4": "性格测试4",
+      "personalityTest5": "性格测试5"
+    }
   }
 }

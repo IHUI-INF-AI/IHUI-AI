@@ -8281,70 +8281,104 @@
     }
   },
   "aiCareerQuestions": {
-    "school.title": "1. お子様が現在通っている学校",
-    "school.opt0": "一般公立学校",
-    "school.opt1": "一般私立学校",
-    "school.opt2": "市の重点校",
-    "classLevel.title": "2. お子様のクラスの全体レベルはどの程度ですか",
-    "classLevel.opt0": "普通クラス",
-    "classLevel.opt1": "特別クラス",
-    "scoreRange.title": "3. お子様の最近の国語と英語の試験のおおよその点数範囲",
-    "scoreRange.placeholder": "点数の範囲を入力してください（例：80-90）",
-    "languageDifficulty.title": "4. 国語と英語の学習で、お子様が現在最も苦労していることは何ですか",
-    "languageDifficulty.opt0": "読解スピード",
-    "languageDifficulty.opt1": "理解力",
-    "languageDifficulty.opt2": "語彙力",
-    "languageDifficulty.opt3": "作文表現",
-    "scienceCharacteristics.title": "5. 理科について、お子様の思考や問題解決の様子にどんな特徴が見られますか？",
-    "scienceCharacteristics.placeholder": "観察したことを入力してください...",
-    "learningObstacle.title": "6. 日常の学習で、お子様の学習に最も影響を与えている要因は何だと思いますか？",
-    "learningObstacle.opt0": "ゲームに夢中",
-    "learningObstacle.opt1": "学習中にぼんやりする",
-    "learningObstacle.opt2": "先延ばし癖",
-    "learningObstacle.opt3": "学習効率が低い",
-    "hobbies.title": "7. 学習課題がないとき、お子様が最も好きなことは何ですか？長く続けている趣味や特技はありますか？",
-    "hobbies.placeholder": "例：音楽、絵画",
-    "personality.title": "8. お子様の人間関係や性格はどのような感じですか？挫折したときは普段どう反応しますか？",
-    "personality.opt0": "内向的",
-    "personality.opt1": "外向的",
-    "personality.opt2": "問題解決が得意",
-    "personality.opt3": "挫折に弱い",
-    "extraTime.title": "9. 毎週学校の課題以外に、お子様は課外学習や塾に使える余力がどれくらいありますか？",
-    "extraTime.opt0": "学校の課題が非常に多い",
-    "extraTime.opt1": "十分な自由時間がある",
-    "pressureTolerance.title": "10. 学習や習い事を組み立てる際、お子様のストレス耐性はどの程度だと思いますか？",
-    "pressureTolerance.opt0": "ゆったりした訓練が合う",
-    "pressureTolerance.opt1": "挑戦的な訓練が合う",
-    "pressureTolerance.opt2": "ほどよい訓練",
-    "learningGoal.title": "11. 1〜5点で表すと、今後3〜5年のお子様の学習目標への期待は何点くらいですか？",
-    "personalityTest1.title": "【性格テスト】お子様は学校や同年代の集まりで普段：",
-    "personalityTest1.opt0": "集団に自然に溶け込み、多くの同年代と交流し、よく話題の中心になる",
-    "personalityTest1.opt1": "仲のいい友達1〜2人と一緒か、一人で静かに過ごすのを好む",
-    "personalityTest2.title": "【性格テスト】お子様は学習や思考の際、より頻繁に：",
-    "personalityTest2.opt0": "事実・手順・先生の明確な指示を重視し、「具体的なもの」が好き",
-    "personalityTest2.opt1": "教科書を超える質問や飛躍した連想をし、「概念」や可能性を探るのが好き",
-    "personalityTest3.title": "【性格テスト】お子様は葛藤や選択に直面したとき普段：",
-    "personalityTest3.opt0": "論理と公平さを重視し、「理由」や「根拠」を説明する",
-    "personalityTest3.opt1": "自分や相手の気持ちをより重視し、感情に流されやすい",
-    "personalityTest4.title": "【性格テスト】学習の段取りや日常生活のリズムでは、お子様はどちらに近いですか：",
-    "personalityTest4.opt0": "事前に計画を立て（机の整理や学習計画づくりなど）、順番に課題を終えるのが好き",
-    "personalityTest4.opt1": "わりと気まぐれで、声をかけられてから動き、急な変化にも比較的柔軟",
-    "personalityTest5.title": "【性格テスト】疲れているときやストレスが大きいとき、お子様はどちらかというと：",
-    "personalityTest5.opt0": "友達と話したり外出したり、人と関わってリラックスする",
-    "personalityTest5.opt1": "音楽を聴く、一人になる、自分の趣味に没頭するなど、静かに過ごしたい",
-    "required.school": "お子様が現在通っている学校",
-    "required.classLevel": "お子様のクラスの全体レベル",
-    "required.scoreRange": "国語と英語の試験の点数範囲",
-    "required.languageDifficulty": "国語と英語の学習の困難",
-    "required.learningObstacle": "学習に影響する要因",
-    "required.personality": "人間関係と性格",
-    "required.extraTime": "課外学習の余力",
-    "required.pressureTolerance": "ストレス耐性",
-    "required.learningGoal": "学習目標への期待",
-    "required.personalityTest1": "性格テスト1",
-    "required.personalityTest2": "性格テスト2",
-    "required.personalityTest3": "性格テスト3",
-    "required.personalityTest4": "性格テスト4",
-    "required.personalityTest5": "性格テスト5"
+    "school": {
+      "title": "1. お子様が現在通っている学校",
+      "opt0": "一般公立学校",
+      "opt1": "一般私立学校",
+      "opt2": "市の重点校"
+    },
+    "classLevel": {
+      "title": "2. お子様のクラスの全体レベルはどの程度ですか",
+      "opt0": "普通クラス",
+      "opt1": "特別クラス"
+    },
+    "scoreRange": {
+      "title": "3. お子様の最近の国語と英語の試験のおおよその点数範囲",
+      "placeholder": "点数の範囲を入力してください（例：80-90）"
+    },
+    "languageDifficulty": {
+      "title": "4. 国語と英語の学習で、お子様が現在最も苦労していることは何ですか",
+      "opt0": "読解スピード",
+      "opt1": "理解力",
+      "opt2": "語彙力",
+      "opt3": "作文表現"
+    },
+    "scienceCharacteristics": {
+      "title": "5. 理科について、お子様の思考や問題解決の様子にどんな特徴が見られますか？",
+      "placeholder": "観察したことを入力してください..."
+    },
+    "learningObstacle": {
+      "title": "6. 日常の学習で、お子様の学習に最も影響を与えている要因は何だと思いますか？",
+      "opt0": "ゲームに夢中",
+      "opt1": "学習中にぼんやりする",
+      "opt2": "先延ばし癖",
+      "opt3": "学習効率が低い"
+    },
+    "hobbies": {
+      "title": "7. 学習課題がないとき、お子様が最も好きなことは何ですか？長く続けている趣味や特技はありますか？",
+      "placeholder": "例：音楽、絵画"
+    },
+    "personality": {
+      "title": "8. お子様の人間関係や性格はどのような感じですか？挫折したときは普段どう反応しますか？",
+      "opt0": "内向的",
+      "opt1": "外向的",
+      "opt2": "問題解決が得意",
+      "opt3": "挫折に弱い"
+    },
+    "extraTime": {
+      "title": "9. 毎週学校の課題以外に、お子様は課外学習や塾に使える余力がどれくらいありますか？",
+      "opt0": "学校の課題が非常に多い",
+      "opt1": "十分な自由時間がある"
+    },
+    "pressureTolerance": {
+      "title": "10. 学習や習い事を組み立てる際、お子様のストレス耐性はどの程度だと思いますか？",
+      "opt0": "ゆったりした訓練が合う",
+      "opt1": "挑戦的な訓練が合う",
+      "opt2": "ほどよい訓練"
+    },
+    "learningGoal": {
+      "title": "11. 1〜5点で表すと、今後3〜5年のお子様の学習目標への期待は何点くらいですか？"
+    },
+    "personalityTest1": {
+      "title": "【性格テスト】お子様は学校や同年代の集まりで普段：",
+      "opt0": "集団に自然に溶け込み、多くの同年代と交流し、よく話題の中心になる",
+      "opt1": "仲のいい友達1〜2人と一緒か、一人で静かに過ごすのを好む"
+    },
+    "personalityTest2": {
+      "title": "【性格テスト】お子様は学習や思考の際、より頻繁に：",
+      "opt0": "事実・手順・先生の明確な指示を重視し、「具体的なもの」が好き",
+      "opt1": "教科書を超える質問や飛躍した連想をし、「概念」や可能性を探るのが好き"
+    },
+    "personalityTest3": {
+      "title": "【性格テスト】お子様は葛藤や選択に直面したとき普段：",
+      "opt0": "論理と公平さを重視し、「理由」や「根拠」を説明する",
+      "opt1": "自分や相手の気持ちをより重視し、感情に流されやすい"
+    },
+    "personalityTest4": {
+      "title": "【性格テスト】学習の段取りや日常生活のリズムでは、お子様はどちらに近いですか：",
+      "opt0": "事前に計画を立て（机の整理や学習計画づくりなど）、順番に課題を終えるのが好き",
+      "opt1": "わりと気まぐれで、声をかけられてから動き、急な変化にも比較的柔軟"
+    },
+    "personalityTest5": {
+      "title": "【性格テスト】疲れているときやストレスが大きいとき、お子様はどちらかというと：",
+      "opt0": "友達と話したり外出したり、人と関わってリラックスする",
+      "opt1": "音楽を聴く、一人になる、自分の趣味に没頭するなど、静かに過ごしたい"
+    },
+    "required": {
+      "school": "お子様が現在通っている学校",
+      "classLevel": "お子様のクラスの全体レベル",
+      "scoreRange": "国語と英語の試験の点数範囲",
+      "languageDifficulty": "国語と英語の学習の困難",
+      "learningObstacle": "学習に影響する要因",
+      "personality": "人間関係と性格",
+      "extraTime": "課外学習の余力",
+      "pressureTolerance": "ストレス耐性",
+      "learningGoal": "学習目標への期待",
+      "personalityTest1": "性格テスト1",
+      "personalityTest2": "性格テスト2",
+      "personalityTest3": "性格テスト3",
+      "personalityTest4": "性格テスト4",
+      "personalityTest5": "性格テスト5"
+    }
   }
 }
