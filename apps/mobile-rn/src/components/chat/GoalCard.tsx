@@ -10,6 +10,7 @@
 //  - 本文件只做渲染与两个必须打服务端的动作(暂停/恢复);
 //  - 顶栏目标条 `GoalBanner` 是会话内常驻入口,不占顶栏图标位(顶栏已有 5 个图标)。
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -165,7 +166,7 @@ export function GoalCard(props: GoalCardProps) {
       else props.notify('error', t('goalCard.resumeFailed', { message: ack.reason ?? '' }))
     } catch (e) {
       props.onSetStatus(previous)
-      props.notify('error', t('goalCard.resumeFailed', { message: (e as Error)?.message ?? '' }))
+      props.notify('error', t('goalCard.resumeFailed', { message: toFriendlyOr(e, '') }))
     } finally {
       setBusy(null)
     }

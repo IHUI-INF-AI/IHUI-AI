@@ -14,6 +14,7 @@
  * 契约:onUploadProgress 收到的是 0-100 的整数百分比,来源必须是传输层回调;
  * 上传结束/失败由调用方清理进度,不得用定时器续命。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import {
   getToken,
@@ -96,7 +97,7 @@ async function parseUploadResult(status: number, body: string): Promise<ApiResul
     return { success: false, error: `上传失败(${status})`, status }
   }
   if (status < 200 || status >= 300 || json.code !== 0) {
-    return { success: false, error: json.message || `上传失败(${status})`, status }
+    return { success: false, error: toUserFriendlyMessage(json.message || `上传失败(${status})`), status }
   }
   const uploaded = json.data?.file
   if (!uploaded) return { success: false, error: '上传响应缺少文件数据', status }

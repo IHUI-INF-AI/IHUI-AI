@@ -16,6 +16,7 @@
  * 共享包不 import 任何平台 API。详细介绍在 App 侧按纯文本编辑（web 端是富文本编辑器，排版能力留在桌面端），
  * 保存时仍写入同一字段，不做格式伪造。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -156,7 +157,7 @@ export function ResourceEditScreen({
         setFileUrl(d.fileUrl ?? '')
         setFileName(d.fileUrl ? (String(d.fileUrl).split('/').pop() ?? '') : '')
       } catch (e) {
-        if (!cancelled) setToastError(e instanceof Error ? e.message : t('resourceEdit.loadFailed'))
+        if (!cancelled) setToastError(toFriendlyOr(e, t('resourceEdit.loadFailed')))
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -195,7 +196,7 @@ export function ResourceEditScreen({
         setFileType(picked.mimeType ?? '')
         setFileName(picked.name ?? '')
       } catch (e) {
-        setToastError(e instanceof Error ? e.message : t('resourceEdit.uploadFailed'))
+        setToastError(toFriendlyOr(e, t('resourceEdit.uploadFailed')))
       } finally {
         setUploading(false)
       }
@@ -239,7 +240,7 @@ export function ResourceEditScreen({
         }
         onSaved()
       } catch (e) {
-        setToastError(e instanceof Error ? e.message : t('resourceEdit.saveFailed'))
+        setToastError(toFriendlyOr(e, t('resourceEdit.saveFailed')))
       } finally {
         setSaving(false)
       }

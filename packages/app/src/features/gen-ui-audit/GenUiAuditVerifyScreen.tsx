@@ -14,6 +14,7 @@
  *
  * `GEN_UI_VERIFY_REASONS` 与 web 的 `REASON_TEXT` 十六个原因码逐条同值，单测直接读 web 文件比对。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useMemo, useState } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import {
@@ -114,7 +115,7 @@ export function GenUiAuditVerifyScreen({
     void loadPublicKey()
       .then((text) => setPublicKey(text))
       .catch((e: unknown) =>
-        setPublicKeyError(e instanceof Error ? e.message : t('genUiVerify.error')),
+        setPublicKeyError(toFriendlyOr(e, t('genUiVerify.error'))),
       )
       .finally(() => setPublicKeyBusy(false))
   }, [loadPublicKey, publicKey, publicKeyBusy, t])
@@ -146,7 +147,7 @@ export function GenUiAuditVerifyScreen({
           }
           setResult(res.data)
         } catch (e) {
-          setError(e instanceof Error ? e.message : t('genUiVerify.error'))
+          setError(toFriendlyOr(e, t('genUiVerify.error')))
         } finally {
           setBusy(false)
         }
@@ -162,7 +163,7 @@ export function GenUiAuditVerifyScreen({
         const picked = await pickJson()
         if (picked) verify(picked)
       } catch (e) {
-        setError(e instanceof Error ? e.message : t('genUiVerify.error'))
+        setError(toFriendlyOr(e, t('genUiVerify.error')))
       }
     })()
   }, [busy, pickJson, t, verify])

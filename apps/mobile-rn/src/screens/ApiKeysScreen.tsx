@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -71,7 +72,7 @@ export default function ApiKeysScreen() {
       setList(res.data?.list ?? [])
     } catch (e) {
       setList([])
-      setLoadError(e instanceof Error && e.message ? e.message : t('apiKeys.loadFailed'))
+      setLoadError(toFriendlyOr(e, t('apiKeys.loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -95,7 +96,7 @@ export default function ApiKeysScreen() {
         setSecret({ value: res.data.secret, source: 'create' })
         await load()
       } catch (e) {
-        const msg = e instanceof Error && e.message ? e.message : t('apiKeys.createFailed')
+        const msg = toFriendlyOr(e, t('apiKeys.createFailed'))
         setCreateError(msg)
         throw e
       } finally {
@@ -115,7 +116,7 @@ export default function ApiKeysScreen() {
       } catch (e) {
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('apiKeys.rotateFailed'),
+          toFriendlyOr(e, t('apiKeys.rotateFailed')),
         )
         throw e
       } finally {
@@ -137,7 +138,7 @@ export default function ApiKeysScreen() {
       } catch (e) {
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('apiKeys.deleteFailed'),
+          toFriendlyOr(e, t('apiKeys.deleteFailed')),
         )
         throw e
       } finally {

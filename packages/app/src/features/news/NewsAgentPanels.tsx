@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]: news-agent-panels-rn-20261221
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Button, OptionChip } from '@ihui/ui-native'
@@ -351,7 +352,7 @@ export function NewsAgentPlayground(ctx: PanelContext) {
       setResult({ status: response.status, ms, bytes: body.length, body: body.slice(0, 4000) })
     } catch (err) {
       setResult(null)
-      setError(err instanceof Error ? err.message : t('newsAgentHub.rnRequestFailed'))
+      setError(toFriendlyOr(err, t('newsAgentHub.rnRequestFailed')))
     } finally {
       setLoading(false)
     }

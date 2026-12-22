@@ -10,6 +10,7 @@
  * 端点:`GET/PUT/DELETE /api/tenant-platform-apps/...`,`X-Tenant-Id` 指定租户。
  * 平台元数据与 Web 侧 `settings/tenant-apps/types.ts` 同文(web 目录不可跨端 import)。
  */
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -137,7 +138,7 @@ export function TenantAppsScreen() {
       setApps(res.data?.apps ?? [])
       setMessage(null)
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message || '读取租户应用凭据失败' })
+      setMessage({ type: 'error', text: toFriendlyOr(e, '读取租户应用凭据失败') })
     } finally {
       setLoading(false)
     }
@@ -193,7 +194,7 @@ export function TenantAppsScreen() {
       })
       await load()
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message || '保存失败' })
+      setMessage({ type: 'error', text: toFriendlyOr(e, '保存失败') })
     } finally {
       setBusy('')
     }
@@ -223,7 +224,7 @@ export function TenantAppsScreen() {
               }
               await load()
             } catch (e) {
-              setMessage({ type: 'error', text: (e as Error).message || '删除失败' })
+              setMessage({ type: 'error', text: toFriendlyOr(e, '删除失败') })
             } finally {
               setBusy('')
             }
@@ -250,7 +251,7 @@ export function TenantAppsScreen() {
       })
       await load()
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message || '导入失败' })
+      setMessage({ type: 'error', text: toFriendlyOr(e, '导入失败') })
     } finally {
       setBusy('')
     }

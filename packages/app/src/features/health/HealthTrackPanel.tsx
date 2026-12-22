@@ -4,6 +4,7 @@
 
 // AI 健康 · 指标跟踪面板：异常提示、最新指标、手动记录、最近记录（设备同步数据同一汇总口径）。
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useMemo, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Input, OptionChip } from '@ihui/ui-native'
@@ -105,7 +106,7 @@ export function HealthTrackPanel({
       onToast?.(t('health.saveSuccess'))
       await onReload()
     } catch (err) {
-      setToastError(err instanceof Error ? err.message : t('health.saveFail'))
+      setToastError(toFriendlyOr(err, t('health.saveFail')))
     } finally {
       setSaving(false)
     }
@@ -130,7 +131,7 @@ export function HealthTrackPanel({
       }
       await onReload()
     } catch (err) {
-      setToastError(err instanceof Error ? err.message : t('health.deleteFail'))
+      setToastError(toFriendlyOr(err, t('health.deleteFail')))
     } finally {
       setDeletingId(null)
     }

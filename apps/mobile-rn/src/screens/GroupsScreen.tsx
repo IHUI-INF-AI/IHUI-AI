@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useCallback, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
@@ -57,7 +58,7 @@ export default function GroupsScreen() {
       setGroups(res.data?.list ?? [])
     } catch (e) {
       setGroups([])
-      setError(e instanceof Error && e.message ? e.message : t('groups.loadFailed'))
+      setError(toFriendlyOr(e, t('groups.loadFailed')))
     } finally {
       setLoading(false)
     }
@@ -89,7 +90,7 @@ export default function GroupsScreen() {
       } catch (e) {
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('groups.saveFailed'),
+          toFriendlyOr(e, t('groups.saveFailed')),
         )
         throw e
       }
@@ -109,7 +110,7 @@ export default function GroupsScreen() {
       } catch (e) {
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('groups.saveFailed'),
+          toFriendlyOr(e, t('groups.saveFailed')),
         )
         throw e
       }
@@ -126,7 +127,7 @@ export default function GroupsScreen() {
       } catch (e) {
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('groups.deleteFailed'),
+          toFriendlyOr(e, t('groups.deleteFailed')),
         )
         throw e
       }
@@ -147,7 +148,7 @@ export default function GroupsScreen() {
       } catch (e) {
         appAlert(
           t('common.error'),
-          e instanceof Error && e.message ? e.message : t('groups.memberAddFailed'),
+          toFriendlyOr(e, t('groups.memberAddFailed')),
         )
         throw e
       }

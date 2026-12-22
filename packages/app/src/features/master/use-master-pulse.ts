@@ -12,6 +12,7 @@
  *
  * 纪律：任一维取不到就落 null，绝不沿用上一轮数字冒充当前状态。
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MasterPulseCounts } from '@ihui/shared'
 
@@ -41,7 +42,7 @@ const ACTIVE = new Set(['queued', 'running', 'paused', 'blocked'])
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 
 function errorReason(error: unknown): string {
-  if (error instanceof Error && error.message.trim()) return error.message.trim()
+  if (error instanceof Error && error.message.trim()) return toUserFriendlyMessage(error).trim()
   return ''
 }
 
