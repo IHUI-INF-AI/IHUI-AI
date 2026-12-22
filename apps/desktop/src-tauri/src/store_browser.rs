@@ -22,13 +22,20 @@ const STORE_WINDOW_PREFIX: &str = "store-account-";
 /// 已打开账号窗口的静默保活间隔:太密会触发平台风控,太疏起不到滑动续期作用。
 const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(600);
 
-/// 内置浏览器里「商店后台标签」的映射:标签 id → 平台码。
+/// 内置浏览器里「发布平台后台标签」的映射:标签 id → 平台码。
 ///
 /// 默认形态是**程序自己的内置浏览器一窗多标签**(用户口径 2026-11-15:
 /// "不要跳出程序外单独开这么多窗口")。标签共享内置浏览器那一份 profile,
 /// 靠 Cookie 域天然隔离各平台;这份映射只用于两件事 —— 心跳续期时按平台
 /// 定位标签、关窗回写种子时知道哪些 Cookie 该抄进哪个平台槽。
 static STORE_TABS: Mutex<Vec<(u64, String)>> = Mutex::new(Vec::new());
+
+/// 账号 profile 键 → 内置浏览器标签 id。
+///
+/// 号池页面按 profile 键查询 URL / Cookie 摘要 / 保活接口 / 请求分析;默认形态下
+/// 这些内容住在停靠浏览器的子 webview 里(不是独立 WebviewWindow),必须靠本映射
+/// 把查询路由到对应标签。没有这层映射时,面板会把已打开的标签误报成「未打开」。
+static STORE_TAB_PROFILES: Mutex<Vec<(String, u64)>> = Mutex::new(Vec::new());
 
 /// 已完成种子注入的标签 id。
 ///
@@ -50,6 +57,66 @@ fn store_tab_id(platform_code: &str) -> Option<u64> {
         .iter()
         .find(|(_, code)| code.as_str() == platform_code)
         .map(|(id, _)| *id)
+}
+
+/// 记下「账号 profile 键 → 内置浏览器标签 id」。同键重开时覆盖成新标签。
+fn remember_store_profile(profile_key: &str, tab_id: u64) {
+    let key = profile_key.trim();
+    if key.is_empty() {
+        return;
+    }
+    let mut guard = STORE_TAB_PROFILES.lock().unwrap_or_else(|e| e.into_inner());
+    guard.retain(|(k, _)| k != key);
+    guard.push((key.to_string(), tab_id));
+}
+
+fn store_tab_profile_key(tab_id: u64) -> Option<String> {
+    let guard = STORE_TAB_PROFILES.lock().unwrap_or_else(|e| e.into_inner());
+    guard
+        .iter()
+        .find(|(_, id)| *id == tab_id)
+        .map(|(key, _)| key.clone())
+}
+
+/// 按 account profile 键取内置浏览器标签的 webview。
+fn store_tab_webview(app: &AppHandle, profile_key: &str) -> Option<tauri::webview::Webview> {
+    let id = {
+        let guard = STORE_TAB_PROFILES.lock().unwrap_or_else(|e| e.into_inner());
+        guard
+            .iter()
+            .find(|(k, _)| k == profile_key)
+            .map(|(_, id)| *id)?
+    };
+    app.get_webview(&crate::embedded_browser::tab_webview_label(id))
+}
+
+/// 号池面板查登录态/保活接口/分析报告时的统一取 webview 入口:
+/// 默认先找停靠标签(现行形态),找不到再回落旧的独立账号窗口(兼容旧桌面壳)。
+fn resolve_store_account_webview(
+    app: &AppHandle,
+    profile_key: &str,
+) -> Option<tauri::webview::Webview> {
+    let key = sanitize_profile_key(profile_key);
+    if key.is_empty() {
+        return None;
+    }
+    store_tab_webview(app, &key).or_else(|| app.get_webview(&window_label(&key)))
+}
+
+/// 清除某个标签的运行时映射(关闭/销毁时调用)。
+fn forget_store_tab(tab_id: u64) {
+    STORE_TABS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|(id, _)| *id != tab_id);
+    STORE_TAB_PROFILES
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|(_, id)| *id != tab_id);
+    SEEDED_TABS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|id| *id != tab_id);
 }
 
 /// 取某平台当前登录态的 Cookie 罐。
@@ -82,6 +149,13 @@ const STORE_PLATFORM_LOGIN_HOSTS: &[(&str, &str)] = &[
     ("honor-store", "developer.honor.com"),
     ("yyb-store", "app.open.qq.com"),
     ("google-play", "play.google.com"),
+    ("wechat-mp", "mp.weixin.qq.com"),
+    ("alipay-open", "open.alipay.com"),
+    ("douyin-open", "developer.open-douyin.com"),
+    ("baidu-miniapp", "smartprogram.baidu.com"),
+    ("kuaishou-open", "open.kuaishou.com"),
+    ("app-store-connect", "appstoreconnect.apple.com"),
+    ("chrome-web-store", "chrome.google.com"),
 ];
 
 /// 本机会话种子目录:优先环境变量,其次常见同步盘盘符(与项目密钥纪律同口径)。
@@ -756,16 +830,38 @@ fn dump_store_sessions(app: &AppHandle) -> usize {
         if arr.is_empty() {
             continue;
         }
-        if let Some(slot) = root
-            .get_mut("systems")
-            .and_then(|v| v.as_object_mut())
-            .and_then(|m| m.get_mut(p.provider_code))
-            .and_then(|v| v.as_object_mut())
-        {
-            slot.insert("cookies".to_string(), serde_json::Value::Array(arr));
-            slot.insert("savedAt".to_string(), serde_json::Value::Number(now.into()));
-            written += 1;
+        if root.get("systems").and_then(|v| v.as_object()).is_none() {
+            if let Some(obj) = root.as_object_mut() {
+                obj.insert(
+                    "systems".to_string(),
+                    serde_json::Value::Object(serde_json::Map::new()),
+                );
+            }
         }
+        let Some(systems) = root.get_mut("systems").and_then(|v| v.as_object_mut()) else {
+            return 0;
+        };
+        let slot_value = systems
+            .entry(p.provider_code.to_string())
+            .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+        let Some(slot) = slot_value.as_object_mut() else {
+            continue;
+        };
+        if slot
+            .get("cookieDomain")
+            .and_then(|v| v.as_str())
+            .map(|s| s.trim().is_empty())
+            .unwrap_or(true)
+            && !domain.is_empty()
+        {
+            slot.insert(
+                "cookieDomain".to_string(),
+                serde_json::Value::String(domain.clone()),
+            );
+        }
+        slot.insert("cookies".to_string(), serde_json::Value::Array(arr));
+        slot.insert("savedAt".to_string(), serde_json::Value::Number(now.into()));
+        written += 1;
     }
     if written > 0 {
         if let Ok(text) = serde_json::to_string_pretty(&root) {
@@ -1127,11 +1223,13 @@ pub async fn open_store_accounts_as_tabs(
             }
         }
         // 已有标签 ⇒ 切过去(重复点「打开」不该堆出第二枚同名标签)
+        let profile_key = format!("{}__{}", p.provider_code, fnv1a_base36(p.default_uid));
         if let Some(id) = store_tab_id(p.provider_code) {
             if app
                 .get_webview(&crate::embedded_browser::tab_webview_label(id))
                 .is_some()
             {
+                remember_store_profile(&profile_key, id);
                 first_id.get_or_insert(id);
                 opened += 1;
                 continue;
@@ -1151,6 +1249,7 @@ pub async fn open_store_accounts_as_tabs(
             continue;
         };
         remember_store_tab(id, p.provider_code);
+        remember_store_profile(&profile_key, id);
         first_id.get_or_insert(id);
         // 种子注入**不在这里做**:child webview 刚建时 CoreWebView2 还没就绪,
         // set_cookie 会返回 Ok 但被静默丢弃。统一由 `on_browser_page_loaded` 在
@@ -1194,6 +1293,7 @@ pub async fn open_single_account_tab(
     url: &str,
     platform_code: &str,
     title: &str,
+    profile_key: Option<&str>,
 ) -> Result<(), String> {
     ensure_keepalive(app);
     if let Some(id) = store_tab_id(platform_code) {
@@ -1201,6 +1301,9 @@ pub async fn open_single_account_tab(
             .get_webview(&crate::embedded_browser::tab_webview_label(id))
             .is_some()
         {
+            if let Some(key) = profile_key {
+                remember_store_profile(key, id);
+            }
             crate::embedded_browser::activate_tab(app.clone(), id).await;
             return Ok(());
         }
@@ -1213,6 +1316,9 @@ pub async fn open_single_account_tab(
     };
     if !platform_code.is_empty() {
         remember_store_tab(id, platform_code);
+    }
+    if let Some(key) = profile_key {
+        remember_store_profile(key, id);
     }
     // 种子注入同上:交给 `on_browser_page_loaded`(等 CoreWebView2 就绪)
     Ok(())
@@ -1255,6 +1361,10 @@ pub fn flush_store_tabs_on_close(app: &AppHandle) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clear();
+    STORE_TAB_PROFILES
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
     SEEDED_TABS
         .lock()
         .unwrap_or_else(|e| e.into_inner())
@@ -1292,14 +1402,7 @@ pub fn flush_store_tab_before_close(app: &AppHandle, tab_id: u64) {
             );
         }
     }
-    STORE_TABS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .retain(|(i, _)| *i != tab_id);
-    SEEDED_TABS
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .retain(|i| *i != tab_id);
+    forget_store_tab(tab_id);
 }
 
 /// 内置浏览器的某个标签**页面加载完成**时调用:把登录态回写种子。
@@ -1339,33 +1442,50 @@ pub fn on_browser_page_loaded(app: &AppHandle, tab_id: u64, wv: &tauri::webview:
                 .iter()
                 .find(|p| p.provider_code == code.as_str())
             {
-                if let Some(seed) = load_session_seed(&code) {
-                    let domain = platform_domain(p);
-                    let want = seed
-                        .get("cookies")
-                        .and_then(|v| v.as_array())
-                        .map(|a| a.len())
-                        .unwrap_or(0);
-                    let before = wv.jar_cookies().map(|c| c.len()).unwrap_or(0);
-                    let (applied, skipped) = seed_native_cookies(wv, &domain, &seed);
-                    let after = wv.jar_cookies().map(|c| c.len()).unwrap_or(0);
-                    log::info!(
-                        "[store-browser] 标签 {} 就绪后注入 {}/{} 枚(已有 {} 跳过),Cookie 罐 {} -> {}",
-                        code,
-                        applied,
-                        want,
-                        skipped,
-                        before,
-                        after
-                    );
-                    if applied > 0 && after > before {
-                        // 注入真的落库了 ⇒ reload 一次让首帧带票;再触发时不重复注入
-                        let _ = wv.reload();
-                        return;
+                let default_key = format!("{}__{}", p.provider_code, fnv1a_base36(p.default_uid));
+                let is_default_profile = store_tab_profile_key(tab_id)
+                    .map(|k| k == default_key)
+                    .unwrap_or(true);
+                if is_default_profile {
+                    if let Some(seed) = load_session_seed(&code) {
+                        let domain = platform_domain(p);
+                        let want = seed
+                            .get("cookies")
+                            .and_then(|v| v.as_array())
+                            .map(|a| a.len())
+                            .unwrap_or(0);
+                        let before = wv.jar_cookies().map(|c| c.len()).unwrap_or(0);
+                        let (applied, skipped) = seed_native_cookies(wv, &domain, &seed);
+                        let after = wv.jar_cookies().map(|c| c.len()).unwrap_or(0);
+                        log::info!(
+                            "[store-browser] 标签 {} 就绪后注入 {}/{} 枚(已有 {} 跳过),Cookie 罐 {} -> {}",
+                            code,
+                            applied,
+                            want,
+                            skipped,
+                            before,
+                            after
+                        );
+                        if applied > 0 && after > before {
+                            // 注入真的落库了 ⇒ reload 一次让首帧带票;再触发时不重复注入
+                            let _ = wv.reload();
+                            return;
+                        }
                     }
                 }
             }
         }
+    }
+    // ①.5 安装平台保活/接口分析脚本:默认停靠标签没有旧独立窗的页面脚本,不装这一份
+    // 面板「分析」永远抓不到请求,10 分钟心跳也只会改 Cookie 过期时间、不会真的访问平台。
+    // 每次文档加载完成都重装一次(新文档会丢掉上一个页面的 window 钩子;脚本自带幂等哨兵)。
+    if let Some(p) = STORE_AUTO_OPEN
+        .iter()
+        .find(|p| p.provider_code == code.as_str())
+    {
+        let hosts: Vec<String> = p.api_hosts.iter().map(|h| (*h).to_string()).collect();
+        let script = render_store_page_script(hosts, p.keepalive_hint);
+        let _ = wv.eval(script);
     }
     // ② 回写种子(节流:同一平台 20 秒内只落盘一次 —— 一次加载会连带若干子导航)
     {
@@ -1413,8 +1533,7 @@ fn ensure_keepalive(app: &AppHandle) {
         for (id, code) in tabs {
             let Some(wv) = app.get_webview(&crate::embedded_browser::tab_webview_label(id)) else {
                 // 标签已被用户关掉 ⇒ 摘掉映射,生命周期在这里自然收敛
-                let mut guard = STORE_TABS.lock().unwrap_or_else(|e| e.into_inner());
-                guard.retain(|(i, _)| *i != id);
+                forget_store_tab(id);
                 continue;
             };
             let domain = STORE_AUTO_OPEN
@@ -1425,6 +1544,9 @@ fn ensure_keepalive(app: &AppHandle) {
             if domain.is_empty() {
                 continue;
             }
+            // 真访问一次平台接口(带 Cookie),让服务端会话真的续期;只改本地 Cookie 过期时间
+            // 救不了服务端空闲超时。脚本没装上(页面尚未加载完)时是空操作,下一轮再试。
+            let _ = wv.eval("window.__ihuiStoreKeepalive && window.__ihuiStoreKeepalive()");
             let renewed = renew_store_cookies(&wv, true, Some(domain.as_str()));
             if renewed > 0 {
                 log::info!("[store-browser] 标签 {} 续期 {} 枚 Cookie", code, renewed);
@@ -1531,24 +1653,84 @@ const STORE_AUTO_OPEN: &[AutoOpenPlatform] = &[
         ],
         keepalive_hint: "/console/developers",
     },
+    AutoOpenPlatform {
+        provider_code: "wechat-mp",
+        login_url: "https://mp.weixin.qq.com/",
+        default_uid: "wx27028e276ffdbc5d",
+        label: "微信公众平台",
+        api_hosts: &["mp.weixin.qq.com"],
+        keepalive_hint: "/",
+    },
+    AutoOpenPlatform {
+        provider_code: "alipay-open",
+        login_url: "https://open.alipay.com/develop/manage",
+        default_uid: "2021006179680080",
+        label: "支付宝开放平台",
+        api_hosts: &["open.alipay.com", "auth.alipay.com"],
+        keepalive_hint: "/develop/manage",
+    },
+    AutoOpenPlatform {
+        provider_code: "douyin-open",
+        login_url: "https://developer.open-douyin.com/console",
+        default_uid: "李春川",
+        label: "抖音开放平台",
+        api_hosts: &["developer.open-douyin.com"],
+        keepalive_hint: "/console",
+    },
+    AutoOpenPlatform {
+        provider_code: "baidu-miniapp",
+        login_url: "https://smartprogram.baidu.com/developer/applist.html",
+        default_uid: "李春川",
+        label: "百度智能小程序",
+        api_hosts: &["smartprogram.baidu.com"],
+        keepalive_hint: "/developer/applist.html",
+    },
+    AutoOpenPlatform {
+        provider_code: "kuaishou-open",
+        login_url: "https://open.kuaishou.com/",
+        default_uid: "李春川",
+        label: "快手开放平台",
+        api_hosts: &["open.kuaishou.com"],
+        keepalive_hint: "/",
+    },
+    AutoOpenPlatform {
+        provider_code: "app-store-connect",
+        login_url: "https://appstoreconnect.apple.com/",
+        default_uid: "李春川",
+        label: "App Store Connect",
+        api_hosts: &["appstoreconnect.apple.com"],
+        keepalive_hint: "/apps",
+    },
+    AutoOpenPlatform {
+        provider_code: "chrome-web-store",
+        login_url: "https://chrome.google.com/webstore/devconsole",
+        default_uid: "ok502319984@gmail.com",
+        label: "Chrome 应用商店",
+        api_hosts: &["chrome.google.com", "chromewebstore.google.com"],
+        keepalive_hint: "/webstore/devconsole",
+    },
 ];
 
 /// 组装账号窗口的页面脚本:在 STORE_PAGE_SCRIPT 前注入登录态种子(若本机密钥库有该平台种子)。
 ///
 /// 种子只能用于该平台自己的域,否则拒绝打开(防 XSS 远程页借命令把 Cookie 注入任意站点)。
 /// `platform_code` 为空时只返回基础页面脚本(无种子)。
+fn render_store_page_script(hosts: Vec<String>, hint: &str) -> String {
+    let hosts_json =
+        serde_json::to_string(&hosts).unwrap_or_else(|_| "[]".to_string());
+    let hint_json = serde_json::to_string(hint).unwrap_or_else(|_| "\"\"".to_string());
+    STORE_PAGE_SCRIPT
+        .replace("__IHUI_API_HOSTS__", &hosts_json)
+        .replace("__IHUI_KEEPALIVE_HINT__", &hint_json)
+}
+
 fn build_store_page_script(
     parsed: &tauri::Url,
     platform_code: &str,
     hosts: Vec<String>,
     hint: String,
 ) -> Result<String, String> {
-    let hosts_json =
-        serde_json::to_string(&hosts).unwrap_or_else(|_| "[]".to_string());
-    let hint_json = serde_json::to_string(&hint).unwrap_or_else(|_| "\"\"".to_string());
-    let mut page_script = STORE_PAGE_SCRIPT
-        .replace("__IHUI_API_HOSTS__", &hosts_json)
-        .replace("__IHUI_KEEPALIVE_HINT__", &hint_json);
+    let mut page_script = render_store_page_script(hosts, &hint);
     if !platform_code.is_empty() {
         if let Some(seed) = load_session_seed(platform_code) {
             // 种子只能用于该平台自己的域:防止被 XSS 的线上页借命令把 Cookie 注入任意站点
@@ -1872,7 +2054,7 @@ pub async fn store_account_open(
             .iter()
             .find(|(code, _)| *code == platform)
             .map(|(_, host)| *host)
-            .ok_or_else(|| "未知商店平台,已拒绝打开".to_string())?;
+            .ok_or_else(|| "未知发布平台,已拒绝打开".to_string())?;
         let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
         if !(host == allowed_host || host.ends_with(&format!(".{allowed_host}"))) {
             return Err("登录页域名与该平台不匹配,已拒绝打开".to_string());
@@ -1917,7 +2099,14 @@ pub async fn store_account_open(
     }
     // 默认形态:在程序自己的内置浏览器里开一个标签(不新建独立窗口)
     if store_tabs_mode() {
-        return open_single_account_tab(&app, parsed.as_str(), platform, &title).await;
+        return open_single_account_tab(
+            &app,
+            parsed.as_str(),
+            platform,
+            &title,
+            Some(key.as_str()),
+        )
+        .await;
     }
     open_store_window(&app, &parsed, &key, &title, page_script, false, false)
 }
@@ -1928,14 +2117,10 @@ pub async fn store_account_url(
     app: AppHandle,
     profile_key: String,
 ) -> Result<Option<String>, String> {
-    let key = sanitize_profile_key(&profile_key);
-    if key.is_empty() {
-        return Ok(None);
-    }
-    let Some(win) = app.get_webview_window(&window_label(&key)) else {
+    let Some(webview) = resolve_store_account_webview(&app, &profile_key) else {
         return Ok(None);
     };
-    match win.url() {
+    match webview.url() {
         Ok(url) => Ok(Some(url.to_string())),
         Err(_) => Ok(None),
     }
@@ -1947,14 +2132,10 @@ pub async fn store_account_session(
     app: AppHandle,
     profile_key: String,
 ) -> Result<Option<StoreCookieSummary>, String> {
-    let key = sanitize_profile_key(&profile_key);
-    if key.is_empty() {
-        return Ok(None);
-    }
-    let Some(win) = app.get_webview_window(&window_label(&key)) else {
+    let Some(webview) = resolve_store_account_webview(&app, &profile_key) else {
         return Ok(None);
     };
-    let cookies = win
+    let cookies = webview
         .cookies()
         .map_err(|e| format!("读取账号 Cookie 失败:{e}"))?;
     let now = SystemTime::now()
@@ -2010,21 +2191,18 @@ pub async fn store_account_keepalive_target(
     app: AppHandle,
     profile_key: String,
 ) -> Result<Option<String>, String> {
-    let key = sanitize_profile_key(&profile_key);
-    if key.is_empty() {
-        return Ok(None);
-    }
-    let Some(win) = app.get_webview_window(&window_label(&key)) else {
+    let Some(webview) = resolve_store_account_webview(&app, &profile_key) else {
         return Ok(None);
     };
     let (tx, rx) = std::sync::mpsc::channel::<String>();
-    win.eval_with_callback(
-        "window.__ihuiStoreKeepaliveDisplay || null",
-        move |raw| {
-            let _ = tx.send(raw);
-        },
-    )
-    .map_err(|e| format!("读取保活接口失败:{e}"))?;
+    webview
+        .eval_with_callback(
+            "window.__ihuiStoreKeepaliveDisplay || null",
+            move |raw| {
+                let _ = tx.send(raw);
+            },
+        )
+        .map_err(|e| format!("读取保活接口失败:{e}"))?;
     let received = tauri::async_runtime::spawn_blocking(move || {
         rx.recv_timeout(Duration::from_secs(2))
     })
@@ -2042,21 +2220,18 @@ pub async fn store_account_probe(
     app: AppHandle,
     profile_key: String,
 ) -> Result<Option<serde_json::Value>, String> {
-    let key = sanitize_profile_key(&profile_key);
-    if key.is_empty() {
-        return Ok(None);
-    }
-    let Some(win) = app.get_webview_window(&window_label(&key)) else {
+    let Some(webview) = resolve_store_account_webview(&app, &profile_key) else {
         return Ok(None);
     };
     let (tx, rx) = std::sync::mpsc::channel::<String>();
-    win.eval_with_callback(
-        "window.__ihuiStoreProbeReport ? window.__ihuiStoreProbeReport() : null",
-        move |raw| {
-            let _ = tx.send(raw);
-        },
-    )
-    .map_err(|e| format!("读取接口分析失败:{e}"))?;
+    webview
+        .eval_with_callback(
+            "window.__ihuiStoreProbeReport ? window.__ihuiStoreProbeReport() : null",
+            move |raw| {
+                let _ = tx.send(raw);
+            },
+        )
+        .map_err(|e| format!("读取接口分析失败:{e}"))?;
     let received = tauri::async_runtime::spawn_blocking(move || {
         rx.recv_timeout(Duration::from_secs(2))
     })
