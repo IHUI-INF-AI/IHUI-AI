@@ -258,7 +258,7 @@ export function AiNewsCard({
             alt={item.title}
             sizes="(max-width: 640px) 100vw, 196px"
             priority={priority}
-            loading={priority ? 'eager' : 'lazy'}
+            loading="eager"
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         </Link>

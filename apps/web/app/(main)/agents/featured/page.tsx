@@ -94,6 +94,7 @@ export default function FeaturedAgentsPage() {
                   {agent.cover ? (
                     <Image
                       fill
+                      loading="eager"
                       src={agent.cover}
                       alt={agent.name}
                       className="h-full w-full object-cover"

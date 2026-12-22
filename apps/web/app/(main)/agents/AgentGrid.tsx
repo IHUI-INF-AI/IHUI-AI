@@ -43,6 +43,7 @@ function AgentCoverImage({ src, name }: { src?: string | null; name: string }) {
     <Image
       fill
       unoptimized
+      loading="eager"
       src={toMediaImageUrl(src)}
       alt=""
       onError={() => setFailed(true)}

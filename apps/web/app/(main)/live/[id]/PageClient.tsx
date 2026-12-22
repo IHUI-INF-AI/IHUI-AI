@@ -142,6 +142,7 @@ export default function LiveDetailPage() {
             {channel.coverImage ? (
               <Image
                 fill
+                loading="eager"
                 src={channel.coverImage}
                 alt={channel.title}
                 className="absolute inset-0 h-full w-full object-cover"

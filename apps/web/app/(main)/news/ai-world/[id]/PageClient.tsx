@@ -411,6 +411,7 @@ export default function AiWorldDetailPage() {
                               width={64}
                               height={64}
                               unoptimized
+                              loading="eager"
                               className={
                                 item.coverImage
                                   ? 'h-12 w-12 object-contain'

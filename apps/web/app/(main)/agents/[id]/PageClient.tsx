@@ -268,7 +268,7 @@ export default function AgentDetailPage() {
           <div className="overflow-hidden rounded-lg">
             <div className="relative h-32 w-full bg-muted">
               {agent.cover ? (
-                <Image src={agent.cover} alt={agent.name} fill className="object-cover" />
+                <Image src={agent.cover} alt={agent.name} fill loading="eager" className="object-cover" />
               ) : (
                 <div className="flex h-full items-center justify-center text-muted-foreground/40">
                   <Sparkles className="h-10 w-10" />

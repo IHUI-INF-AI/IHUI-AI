@@ -58,6 +58,7 @@ function CourseCardImpl({
             src={toMediaImageUrl(cover)}
             alt={title}
             fill
+            loading="eager"
             className="object-cover transition-transform group-hover:scale-105"
           />
         ) : (

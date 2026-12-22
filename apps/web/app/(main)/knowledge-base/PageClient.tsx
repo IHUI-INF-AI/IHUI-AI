@@ -188,6 +188,7 @@ export default function KnowledgeBasePageClient() {
                             src={item.coverImage}
                             alt={item.title}
                             fill
+                            loading="eager"
                             sizes="(max-width: 640px) 100vw, 160px"
                             className="object-cover"
                           />

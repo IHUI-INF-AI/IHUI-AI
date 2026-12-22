@@ -86,7 +86,7 @@ export default function AiWorldFavoritesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-          {items.map((item, index) => {
+          {items.map((item) => {
             const cover = resolveAiWorldCover(item.coverImage, item.kind, item.id)
             return (
               <Link key={item.id} href={`/news/ai-world/${item.id}`} className="group block">
@@ -99,7 +99,7 @@ export default function AiWorldFavoritesPage() {
                         fill
                         sizes="64px"
                         unoptimized
-                        priority={index < 4}
+                        loading="eager"
                         className={item.kind === 'tool' ? 'object-contain p-2' : 'object-cover'}
                       />
                     </div>
