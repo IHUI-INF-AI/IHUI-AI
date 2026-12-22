@@ -24,6 +24,7 @@ const MASTER_SHARED_ZH: Record<string, string> = {
   "opsVersionRange": "第 {from} 版 → 第 {to} 版",
   "opsVersion": "第 {version} 版",
   "opsExecFailed": "这次没有执行成功",
+  "reports.title": "值班汇报",
   "reportKindAlwaysOn": "7×24 常驻",
   "reportKindSchedule": "定时任务",
   "reportKindAutomation": "自动化",
@@ -104,5 +105,12 @@ function interpolate(template: string, params?: Record<string, string | number>)
 
 export function resolveMasterText(t?: MasterTextFn | null): MasterTextFn {
   if (t) return t
-  return (key, params) => interpolate(MASTER_SHARED_ZH[key] ?? key, params)
+  return (key, params) => {
+    const bareKey = key.startsWith('master.shared.')
+      ? key.slice('master.shared.'.length)
+      : key.startsWith('master.')
+        ? key.slice('master.'.length)
+        : key
+    return interpolate(MASTER_SHARED_ZH[bareKey] ?? key, params)
+  }
 }
