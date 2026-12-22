@@ -39,17 +39,23 @@ MODEL_TIER_FAST: Final = "fast"
 MODEL_TIER_STRONG: Final = "strong"
 MODEL_TIER_VALUES: Final = (MODEL_TIER_AUTO, MODEL_TIER_FAST, MODEL_TIER_STRONG)
 
-# 总管默认档（2026-12-21 深夜实测）：账号池免费模型各有"偏科"——同上下文下
-# Doubao-Seed-2.1-Pro 做清单类工具调用 19.9s，但要求生成 html_report 时 150s 仍超时；
-# qwen3.8-max 同样在 html 生成上 150s 超时；deepseek-v4-pro 在 html 生成上 35.9s
-# 可返回 tool_calls，但在「查智能体→建文档」这类提示上 75s 超时；只有
-# Doubao-Seed-2.1-Turbo 两项都实测出包（18.7s / 74.9s），故作为默认腿。
-# 默认不再指向弱模型 gemini/gemini-flash-lite-latest。
-DEFAULT_MASTER_CHAT_MODEL: Final = "Doubao-Seed-2.1-Turbo"
-# 主模型调用异常/空回包时的降级顺序：deepseek 擅长长内容生成（html 35.9s），排第一；
-# Doubao-Seed-2.1-Pro 擅长清单/短工具调用（19.9s），qwen3.8-max 补充 30s 级回包能力；
-# 其余免费候选当下多为 503/429，排后但保留兜底。统一在这里维护，不在端点里另抄。
+# 总管默认档（2026-12-22 生产实测收口）：Trae / WorkBuddy 运营号池因上游
+# 欠费、额度用尽整池不可调度，原默认 Doubao-Seed-2.1-Turbo 与后续 deepseek 等
+# 官方裸名全部落到「未配置上游渠道」/ 额度冷却。管理员名下 9 个健康豆包账号已
+# 共享到运营池，实测带完整工具清单的流式总管请求：
+#   doubao/person-glm-5-4          9.48s 正常中文回复
+#   doubao/person-kimi-k3-1-pro    7.24s 正常中文回复
+#   doubao/person-qwen3-8-flash    6.26s 正常中文回复
+# 裸模型名不会进入账号池通道（account_pool_route 只改写官方厂商形态/带平台前缀的句柄），
+# 默认档必须使用带 doubao/ 前缀的号池模型 id，才能命中 8802 账号池网关。
+DEFAULT_MASTER_CHAT_MODEL: Final = "doubao/person-glm-5-4"
+# 主模型调用异常/空回包时的降级顺序：先排同一批已验证可用的豆包号池模型
+# （同一组 9 个运营号，不额外引入外部厂商），再保留原候选兜底。
+# 统一在这里维护，不在端点里另抄。
 MASTER_FALLBACK_MODELS: Final[tuple[str, ...]] = (
+    "doubao/person-kimi-k3-1-pro-261111",
+    "doubao/person-qwen3-8-flash",
+    "doubao/person-qwen4-max",
     "deepseek-v4-pro",
     "Doubao-Seed-2.1-Pro",
     "qwen3.8-max",
@@ -107,7 +113,7 @@ def master_fallback_models(
     if explicit and explicit.strip():
         return []
     primary_key = _canonical_model_id(primary or "")
-    # 默认档 Doubao-Seed-2.1-Turbo 是当前长上下文工具调用最稳的免费模型：主模型
+    # 默认档 doubao/person-glm-5-4 是当前生产可用的豆包号池模型：主模型
     # 不是它时，降级链先试它，再排其它候选（主模型就是它时自动去重）。
     ordered = (DEFAULT_MASTER_CHAT_MODEL, *MASTER_FALLBACK_MODELS)
     out: list[str] = []
