@@ -14,7 +14,7 @@ import { sleep } from '../../scripts/lib/sleep.mjs'
 import net from 'node:net'
 import zlib from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mkdirSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, unlinkSync, appendFileSync, mkdirSync, statSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
@@ -35,6 +35,7 @@ const EDGE_SCRIPT = process.env.IHUI_EDGE_WATCH_EDGE_SCRIPT || join(HERE, 'ihui-
 const EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_EDGE_HASH_STATE || join(HERE, 'public-edge', '.edge-script.sha')
 const LOCAL_EDGE_SERVICE = process.env.IHUI_EDGE_WATCH_LOCAL_SERVICE || 'IHUI-LOCAL-EDGE'
 const LOCAL_EDGE_HASH_STATE = process.env.IHUI_EDGE_WATCH_LOCAL_EDGE_HASH_STATE || join(HERE, 'public-edge', '.local-edge-script.sha')
+const EDGE_LIB_DIR = join(HERE, 'lib')
 const DRY_RUN = process.env.IHUI_EDGE_WATCH_DRY_RUN === '1'
 const NODE = process.execPath
 const BASE = 'http://127.0.0.1:8801'
@@ -181,7 +182,15 @@ function runWithoutPipeWait(cmd, args, timeoutMs) {
 }
 
 function edgeScriptHash() {
-  return createHash('sha256').update(readFileSync(EDGE_SCRIPT)).digest('hex')
+  const h = createHash('sha256')
+  h.update(readFileSync(EDGE_SCRIPT))
+  let libNames = []
+  try { libNames = readdirSync(EDGE_LIB_DIR).filter((n) => n.endsWith('.mjs')).sort() } catch {}
+  for (const n of libNames) {
+    h.update('\0' + n + '\0')
+    h.update(readFileSync(join(EDGE_LIB_DIR, n)))
+  }
+  return h.digest('hex')
 }
 
 // 边缘主程序不随蓝绿切流自动重启：记录上次已加载的脚本哈希，发现入口代码更新就重启一次，
