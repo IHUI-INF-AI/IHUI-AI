@@ -163,6 +163,7 @@ describe('Magpie 设置 MCP /mcp/magpie/settings', () => {
   let root: string
   let adminDir: string
   let warmupFile: string
+  let statsFile: string
   let agentHome: string
   const envBackup: Record<string, string | undefined> = {}
 
@@ -170,18 +171,21 @@ describe('Magpie 设置 MCP /mcp/magpie/settings', () => {
     root = mkdtempSync(path.join(tmpdir(), 'ihui-magpie-settings-mcp-'))
     adminDir = path.join(root, 'magpie-admin')
     warmupFile = path.join(root, 'warmup.json')
+    statsFile = path.join(root, 'stats.json')
     agentHome = path.join(root, 'agent-home')
     mkdirSync(adminDir, { recursive: true })
     mkdirSync(agentHome, { recursive: true })
     for (const key of [
       'IHUI_MAGPIE_ADMIN_DIR',
       'RELAY_MAGPIE_WARMUP_FILE',
+      'RELAY_MAGPIE_STATS_FILE',
       'IHUI_AGENT_CONFIG_HOME',
     ]) {
       envBackup[key] = process.env[key]
     }
     process.env.IHUI_MAGPIE_ADMIN_DIR = adminDir
     process.env.RELAY_MAGPIE_WARMUP_FILE = warmupFile
+    process.env.RELAY_MAGPIE_STATS_FILE = statsFile
     process.env.IHUI_AGENT_CONFIG_HOME = agentHome
     app = Fastify({ logger: false })
     await app.register(magpieSettingsMcpRoutes)
@@ -280,7 +284,7 @@ describe('Magpie 设置 MCP /mcp/magpie/settings', () => {
     expect(JSON.stringify(data)).not.toContain('sk-secret-should-not-leak')
     const groups = data.routing_groups as Array<Record<string, unknown>>
     expect(groups[0]).toMatchObject({ slug: 'coding', displayName: 'Coding', enabled: true })
-    expect((data.settings as unknown[]).length).toBe(6)
+    expect((data.settings as unknown[]).length).toBe(8)
     expect(hoisted.recordCalls).toHaveLength(1)
     expect(hoisted.recordCalls[0]).toMatchObject({
       model: 'mcp-tool-get_config',
@@ -308,7 +312,7 @@ describe('Magpie 设置 MCP /mcp/magpie/settings', () => {
     expect(invalid.text).toContain('limit')
   })
 
-  it('list_settings 返回六项可设置项与当前值', async () => {
+  it('list_settings 返回八项可设置项与当前值', async () => {
     const { result, text } = await callTool('list_settings')
     expect(result.isError).toBeUndefined()
     const rows = (result.structuredContent as { settings: Array<Record<string, unknown>> }).settings
@@ -319,9 +323,41 @@ describe('Magpie 设置 MCP /mcp/magpie/settings', () => {
       'warmup.enabled',
       'warmup.hourUtc',
       'warmup.minuteUtc',
+      'privacy.countMe',
+      'privacy.shareUsage',
     ])
     expect(text).toContain('routing.sink = false')
     expect(text).toContain('warmup.hourUtc = 3')
+    expect(text).toContain('privacy.countMe = false')
+    expect(text).toContain('privacy.shareUsage = true')
+  })
+
+  it('privacy 匿名统计开关可设置并写本机文件，非法值返回 isError', async () => {
+    const on = await callTool('set_setting', { key: 'privacy.countMe', value: true })
+    expect(on.result.isError).toBeUndefined()
+    expect(on.result.structuredContent).toMatchObject({ key: 'privacy.countMe', value: true })
+    const shareOff = await callTool('set_setting', {
+      key: 'privacy.shareUsage',
+      value: false,
+    })
+    expect(shareOff.result.structuredContent).toMatchObject({
+      key: 'privacy.shareUsage',
+      value: false,
+    })
+    const saved = JSON.parse(readFileSync(statsFile, 'utf8')) as Record<string, unknown>
+    expect(saved.countMe).toBe(true)
+    expect(saved.shareUsage).toBe(false)
+    expect(typeof saved.installId).toBe('string')
+    expect(String(saved.installId).length).toBeGreaterThanOrEqual(8)
+
+    const list = await callTool('list_settings')
+    const rows = (list.result.structuredContent as { settings: Array<Record<string, unknown>> })
+      .settings
+    expect(rows.find((r) => r.key === 'privacy.countMe')?.value).toBe(true)
+    expect(rows.find((r) => r.key === 'privacy.shareUsage')?.value).toBe(false)
+
+    const bad = await callTool('set_setting', { key: 'privacy.countMe', value: 'yes-please' })
+    expect(bad.result.isError).toBe(true)
   })
 
   it('set_setting 修改路由默认值并持久化，非法值/未知键返回 isError', async () => {

@@ -15,6 +15,11 @@ import {
   readMagpieWarmupSettings,
   updateMagpieWarmupSettings,
 } from './relay-magpie-daily-warmup.js'
+import {
+  readMagpieStatsSettings,
+  updateMagpieStatsSettings,
+  type MagpieStatsSettings,
+} from './relay-magpie-stats.js'
 import { parseRelayAgentConfigJson, runRelayAgentConfigCli } from './relay-agent-config-cli.js'
 import {
   isMcpRecord,
@@ -36,6 +41,8 @@ export type MagpieSettingKey =
   | 'warmup.enabled'
   | 'warmup.hourUtc'
   | 'warmup.minuteUtc'
+  | 'privacy.countMe'
+  | 'privacy.shareUsage'
 
 const SETTING_KEYS: readonly MagpieSettingKey[] = [
   'routing.sink',
@@ -44,6 +51,8 @@ const SETTING_KEYS: readonly MagpieSettingKey[] = [
   'warmup.enabled',
   'warmup.hourUtc',
   'warmup.minuteUtc',
+  'privacy.countMe',
+  'privacy.shareUsage',
 ]
 
 export interface MagpieSettingRow {
@@ -113,7 +122,7 @@ export const MAGPIE_SETTINGS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] =
     name: 'list_settings',
     title: '列出可设置项',
     description:
-      '列出可通过 set_setting 修改的设置项当前值与类型说明（路由组默认值、每日预热时间）。',
+      '列出可通过 set_setting 修改的设置项当前值与类型说明（路由组默认值、每日预热时间、本机匿名统计隐私开关）。',
     inputSchema: objectSchema({}),
     annotations: READ_ANNOTATIONS,
   },
@@ -121,7 +130,7 @@ export const MAGPIE_SETTINGS_MCP_TOOLS: readonly StreamableMcpToolDefinition[] =
     name: 'set_setting',
     title: '修改单个设置',
     description:
-      '修改一个可设置项：routing.sink（布尔）、routing.firstToken / routing.patience（0–86400 整数）、warmup.enabled（布尔）、warmup.hourUtc（0–23 整数）、warmup.minuteUtc（0–59 整数）。只改指定项，不删除任何配置。',
+      '修改一个可设置项：routing.sink（布尔）、routing.firstToken / routing.patience（0–86400 整数）、warmup.enabled（布尔）、warmup.hourUtc（0–23 整数）、warmup.minuteUtc（0–59 整数）、privacy.countMe（布尔，本机匿名统计开关）、privacy.shareUsage（布尔，是否记录供应商/模型/路由名）。只改指定项，不删除任何配置。',
     inputSchema: objectSchema(
       {
         key: {
@@ -248,6 +257,7 @@ function parseIntegerValue(
 function buildSettingRows(
   routing: Awaited<ReturnType<typeof readRoutingDefaults>>,
   warmup: ReturnType<typeof readMagpieWarmupSettings>,
+  stats: MagpieStatsSettings,
 ): MagpieSettingRow[] {
   return [
     {
@@ -294,13 +304,28 @@ function buildSettingRows(
       minimum: 0,
       maximum: 59,
     },
+    {
+      key: 'privacy.countMe',
+      value: stats.countMe,
+      type: 'boolean',
+      description: stats.disabledByEnv
+        ? '本机匿名统计总开关（当前被 DO_NOT_TRACK / MAGPIE_NO_STATS 强制关闭；只写本机文件，不外发）'
+        : '本机匿名统计总开关（只写本机文件，不外发；默认关闭）',
+    },
+    {
+      key: 'privacy.shareUsage',
+      value: stats.shareUsage,
+      type: 'boolean',
+      description: '开启匿名统计时是否记录供应商、模型、路由名称（只写本机文件）',
+    },
   ]
 }
 
 async function loadSettingRows(): Promise<MagpieSettingRow[]> {
   const routing = await readRoutingDefaults()
   const warmup = readMagpieWarmupSettings()
-  return buildSettingRows(routing, warmup)
+  const stats = readMagpieStatsSettings()
+  return buildSettingRows(routing, warmup, stats)
 }
 
 function formatSettingValue(row: MagpieSettingRow): string {
@@ -439,6 +464,16 @@ async function setSetting(args: Record<string, unknown>): Promise<MagpieSettings
     case 'warmup.minuteUtc': {
       value = parseIntegerValue(args.value, 'warmup.minuteUtc', 0, 59)
       updateMagpieWarmupSettings({ minuteUtc: value })
+      break
+    }
+    case 'privacy.countMe': {
+      value = parseBooleanValue(args.value, 'privacy.countMe')
+      updateMagpieStatsSettings({ countMe: value })
+      break
+    }
+    case 'privacy.shareUsage': {
+      value = parseBooleanValue(args.value, 'privacy.shareUsage')
+      updateMagpieStatsSettings({ shareUsage: value })
       break
     }
   }

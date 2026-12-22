@@ -7,6 +7,7 @@
 /**
  * P1-2.2: SaaS 租户管理 — 主列表页
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Plus, Server } from 'lucide-react'
@@ -183,7 +184,7 @@ export default function AdminSaasPage() {
           <Skeleton variant="list" count={5} />
         ) : error ? (
           <div className="rounded-lg bg-rose-500/10 px-4 py-3 text-body text-rose-600 dark:text-rose-500">
-            {error.message}
+            {toUserFriendlyMessage(error)}
           </div>
         ) : (
           <TenantTable

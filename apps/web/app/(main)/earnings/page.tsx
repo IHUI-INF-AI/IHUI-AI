@@ -10,6 +10,7 @@
  * 4 概览卡片 + BYOK 抽成趋势 + 引流统计 + 转化漏斗 + 配置 BYOK CTA
  * emerald 色系(挣钱主题),数据来自 useEarnings hook(/api/earnings/* 真实聚合)
  */
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Coins, KeyRound, Loader2, ArrowRight, Sparkles } from 'lucide-react'
@@ -81,7 +82,7 @@ export default function EarningsPage() {
           ctx={{ channel: 'list', errorCode: 'page.earnings.error' }}
           variant="danger"
           title="加载失败"
-          description={error.message}
+          description={toUserFriendlyMessage(error)}
         />
       )}
 

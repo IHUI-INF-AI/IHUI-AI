@@ -24,7 +24,7 @@
  * 缓存价 + 高峰时段提示 + "获取 API Key"快捷入口。
  */
 import type { FastifyPluginAsync } from 'fastify'
-import { eq, and, sql, desc, isNull } from 'drizzle-orm'
+import { eq, and, sql, asc, desc, isNull } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { aiModelConfigModels, aiModelConfig, aiPricing, plans } from '@ihui/database'
 import { normalizeModelId } from '@ihui/shared'

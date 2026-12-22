@@ -8,6 +8,7 @@
  */
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import { SaasBackBar } from '../../BackBar'
 import * as React from 'react'
 import { RowDeleteButton } from '@/components/common/row-delete-button'
@@ -244,7 +245,7 @@ export default function TenantBackupsPage() {
               loading={isLoading}
               errorState={
                 error ? (
-                  <span className="block rounded-lg bg-rose-500/10 px-4 py-3">{error.message}</span>
+                  <span className="block rounded-lg bg-rose-500/10 px-4 py-3">{toUserFriendlyMessage(error)}</span>
                 ) : undefined
               }
               emptyState={t('empty')}

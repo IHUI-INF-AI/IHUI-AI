@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Loader2, Users, UserPlus, ArrowRight } from 'lucide-react'
@@ -37,7 +38,7 @@ export function TeamList({ data, isLoading, error }: Props) {
         </div>
       ) : error ? (
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {error.message}
+          {toUserFriendlyMessage(error)}
         </div>
       ) : data && data.length > 0 ? (
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
