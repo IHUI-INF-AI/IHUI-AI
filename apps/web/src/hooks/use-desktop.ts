@@ -687,6 +687,9 @@ export function useTrayStatus(isStreaming: boolean, unreadCount: number): void {
   const ipcReady = useTauriIpcReady()
   React.useEffect(() => {
     if (!ipcReady) return
+    // 2026-12-22:本 hook 有自己的 IPC 轮询,可能比 useDesktopEvents 先判定就绪;
+    // 不先放开闸门的话,setDesktopBadge 会以「未就绪」静默跳过,任务栏角标要等下一次未读数变化才出现。
+    markDesktopPrefsIpcReady()
     if (isStreaming) {
       void setTrayStatus('thinking', unreadCount)
     } else if (unreadCount > 0) {

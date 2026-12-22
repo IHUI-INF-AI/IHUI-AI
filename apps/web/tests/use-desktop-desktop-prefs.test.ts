@@ -213,18 +213,23 @@ describe('useTrayStatus — 徽标与 tooltip 报同一个条数', () => {
     enterDesktop()
     renderHook(() => useTrayStatus(false, 3))
     await waitFor(() => expect(setTrayStatusMock).toHaveBeenCalledWith('new_message', 3))
+    // 2026-12-22:徽标走桌面偏好桥的 IPC 闸门,这里只挂 useTrayStatus(不挂 useDesktopEvents),
+    // 也必须真正把同一读数送到 set_desktop_badge —— 否则首屏登录后角标会静默缺席。
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_desktop_badge', { unread: 3 }))
   })
 
   it('流式中 ⇒ 主态 thinking,条数照样带过去(不吞未读)', async () => {
     enterDesktop()
     renderHook(() => useTrayStatus(true, 5))
     await waitFor(() => expect(setTrayStatusMock).toHaveBeenCalledWith('thinking', 5))
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_desktop_badge', { unread: 5 }))
   })
 
   it('零未读 ⇒ idle 且条数显式归零(不留上一次的残留数)', async () => {
     enterDesktop()
     renderHook(() => useTrayStatus(false, 0))
     await waitFor(() => expect(setTrayStatusMock).toHaveBeenCalledWith('idle', 0))
+    await waitFor(() => expect(invokeMock).toHaveBeenCalledWith('set_desktop_badge', { unread: 0 }))
   })
 })
 
