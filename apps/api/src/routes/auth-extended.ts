@@ -8,7 +8,6 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 
 import { z } from 'zod';
 
-
 import { hashPassword, verifyPassword, verifyPasswordStrict } from '../utils/password-crypto.js';
 import { rejectSystemAdminPasswordChange } from '../utils/system-admin-password-guard.js';
 
@@ -100,7 +99,6 @@ import { recordAuthJwtIssued, recordAuthLoginAttempt, recordAuthLoginSuccess, re
 import { gateLoginIpWhitelist } from './user/ip-whitelist-guard.js';
 
 import { UPSTREAM_API_BASE } from '../lib/upstream-config.js';
-
 
 /**
  * 登录链路按请求所属租户取平台应用凭据（2026-11-23）。
@@ -234,7 +232,6 @@ function looksLikeKdfHash(stored: string | null | undefined): stored is string {
 }
 
 /** 把 oauth_apps 行映射为 @ihui/auth 的 OAuth2Client 视图。 */
-
 
 type OAuthClientAuth =
   | { ok: true; app: OAuthAppRow; publicClient: boolean }
@@ -688,7 +685,7 @@ function decryptTwoFactorSecret(stored: Buffer | null): Buffer | null {
  *
  * 新支路只能接这里，不得再自己写 `if (user.twoFactorEnabled)`。
  */
-export async function twoFactorLoginGate(
+async function twoFactorLoginGate(
   user: {
     id: string
     phone?: string | null

@@ -27,7 +27,7 @@ export const useAiPaidConsentDialogStore = create<AiPaidConsentDialogState>((set
   close: () => set({ request: null }),
 }))
 
-export const PAID_CHANNEL_NOT_AUTHORIZED = 'PAID_CHANNEL_NOT_AUTHORIZED'
+const PAID_CHANNEL_NOT_AUTHORIZED = 'PAID_CHANNEL_NOT_AUTHORIZED'
 
 /**
  * 从流式/HTTP 错误中识别「付费通道未授权」，并弹出确认与模型选择弹窗。

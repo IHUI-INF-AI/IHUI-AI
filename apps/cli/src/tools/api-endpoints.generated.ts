@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 239577fc46d230e40e05b18a88edd0bf1517a3f9
-// inputsSha256: 9a0c4e81cb0d7ad120a413376581909f1fa51df43eba5bc24ca554f773a3152d
+// sourceCommit: 190d9100c037cec9cce71fb5ce911a739ee059df
+// inputsSha256: 994454a0c08c5496f311759307a5b817603d620a25b706409b05a316a8c1a67e
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -209,7 +209,7 @@
 // input: apps/api/src/routes/audit.ts aeccde11c91afebe08cab6318f4e0691ac02b50b92c88640e8085f4827a37ff3
 // input: apps/api/src/routes/auth-carrier.ts dae32d20dd53fdfd7a0cdfa9e60d11383f54c61cdd06a4e6ad4564fd4c301b8e
 // input: apps/api/src/routes/auth-codes.ts 0b1d3f0f2259d9384446ac7c37739c38ef3bdeb166d0d6da737e2e758a29bf4a
-// input: apps/api/src/routes/auth-extended.ts 78c14f4251922fa03b342a627527f377de6ca5fc664d482134942d4c2e3ea7d3
+// input: apps/api/src/routes/auth-extended.ts e652b42cb7db463bddabf2340e4b2cb8cb4c8d3e57640538fb59a32385e08f69
 // input: apps/api/src/routes/auth-identity.ts da25970bea6e69874c38b2f540338acc5a706aeddc9d2baa886c0fc6f2275905
 // input: apps/api/src/routes/auth-passkey.ts dbb9ad879d5c908c3d43ffee98218b015e4d281386272c6fcb17248d3d0f6484
 // input: apps/api/src/routes/auth-sso.ts fa0fc430c9e833b2e03ee10ab0f0d30eb06a5473f0a1c83d1786cdaa175470af
@@ -594,7 +594,7 @@
 // input: packages/design-tokens/src/index.ts 381ea46bc6c5ab32b1880ea858af774a1860ad2e0b387087390f2d89226dc6a5
 // files: 582
 // endpoints: 6177
-// generatedAt: 2026-12-22T05:46:02.088Z
+// generatedAt: 2026-12-22T06:03:38.423Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact

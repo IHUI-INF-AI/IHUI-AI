@@ -144,28 +144,6 @@ function readUploadReply(reply: UploadReply, fileName: string): UploadResult {
   }
 }
 
-export function chooseImages(maxCount = 9): Promise<string[]> {
-  return new Promise((resolve, reject) => {
-    Taro.chooseImage({
-      count: maxCount,
-      sizeType: ['original', 'compressed'],
-      sourceType: ['album', 'camera'],
-      success: (res) => {
-        const paths = Array.isArray(res.tempFilePaths) ? res.tempFilePaths : []
-        resolve(paths)
-      },
-      fail: (err) => {
-        const msg = String(err?.errMsg || '').toLowerCase()
-        if (msg.includes('cancel')) {
-          resolve([])
-          return
-        }
-        reject(err)
-      },
-    })
-  })
-}
-
 export async function uploadImage(filePath: string, url = '/files/upload'): Promise<UploadResult> {
   const ext = fileExtOf(filePath) || 'jpg'
   const fileName = `img_${Date.now()}.${ext}`

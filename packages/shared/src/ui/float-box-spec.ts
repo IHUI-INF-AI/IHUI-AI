@@ -83,7 +83,6 @@ export const FLOAT_BOX_TOAST_ROW_GAP_PX = rnSpacing.sm
  * 多条 toast 堆叠步进 8:由上层按 index 在 TOP_OFFSET 基础上累加(对外导出名
  * FLOAT_BOX_STACK_GAP 保持不变)。小程序端无此堆叠机制。
  */
-export const FLOAT_BOX_TOAST_STACK_GAP_PX = rnSpacing.sm
 
 /* ───────── 未收进本表的残留(如实登记,不是遗漏) ───────── */
 

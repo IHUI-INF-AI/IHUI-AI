@@ -122,9 +122,7 @@
       // 到期复核 2027-01-31:路由两个要么挂进 server.ts(并删本条)、要么按产品定档删除;
       // attendance-sync 两个若确认并入 job 流程则删本条;helpers 一件到期直接删文件。
       "ignore": [
-        "src/routes/agent-combos.ts",
         "src/routes/hr-salary-config.ts",
-        "src/services/attendance-sync/index.ts",
         "src/services/attendance-sync/sync-cursor.ts",
       ],
     },
@@ -822,14 +820,11 @@
         "src/pkg-user/fans/index.config.ts",
         "src/pkg-user/checkin-assistant/index.tsx",
         "src/pkg-user/account-pool/index.tsx",
-        "src/pkg-user/account-pool/add-form.tsx",
-        "src/pkg-user/account-pool/pool-row.tsx",
         "src/pkg-ai/dev-space/index.config.ts",
         "src/components/ScreenStates.taro.tsx",
         "src/components/ScrollJumpButton.tsx",
         "src/pages/distribution/company/company-constants.ts",
         "src/pkg-about/about/aboutSections.ts",
-        "src/components/Collapsible.tsx",
         "src/components/Sheet.tsx",
         "src/components/Tabs.tsx",
         // 2026-10-26(Knip 棘轮 files 超基线,归因席 s27-knip 逐条现读后登记,分两族):
@@ -858,12 +853,9 @@
         "src/pkg-user/edu-child/schedule/index.tsx",
         "src/pkg-user/edu-child/study-plans/index.tsx",
         "src/pkg-user/edu-child/records-page.tsx",
-        "src/components/Badge.tsx",
         "src/components/Button.tsx",
-        "src/components/Card.tsx",
         "src/components/Input.tsx",
         "src/components/Switch.tsx",
-        "src/components/VipBadge.tsx",
         "src/constants/web-portal.ts",
         // 2026-11-20(Knip 棘轮 files 维归因,15 件):`src/platform/**` 是**上一代平台适配层**,
         // 已被 `src/rn-compat/**` 取代(rn-compat 里 native-asset/native-audio/native-secure/
@@ -888,15 +880,10 @@
         "src/components/LevelBadge.tsx",
         "src/components/LoadingSpinner.tsx",
         "src/components/ProgressBar.tsx",
-        "src/components/SkeletonCard.tsx",
         "src/components/TagInput.tsx",
-        "src/components/Toast.tsx",
-        "src/components/VipPayConfirm.tsx",
         "src/components/VipUpgradeToast.tsx",
         "src/pages/exam/host-overlays.tsx",
         "src/pages/register/agreement-row.tsx",
-        "src/pkg-ai/ai/conversation-import-analysis.tsx",
-        "src/pkg-ai/ai/question-card-core.ts",
         "src/pkg-user/patrol/index.tsx",
         // 2026-11-20:两件的判据面与上面「未接线」族不同 ——
         //   · src/utils/index.ts 是本端 utils 的 barrel,产品侧零 import;它只以 `input:` 哈希行
