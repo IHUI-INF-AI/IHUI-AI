@@ -32,7 +32,14 @@ import { Button, SelectableChip } from '@ihui/ui-react'
 import { formatPrice, toFriendlyOr } from '@ihui/shared/utils'
 import { cn } from '@/lib/utils'
 
-const fmtYuan = (cents: number) => `¥${formatPrice(cents)}`
+const fmtYuan = (cents: number) => {
+  if (!cents || Number.isNaN(cents)) return '¥0.00'
+  const yuan = cents / 100
+  // 模型采购成本常低于 1 分钱，沿用两位小数会把真实成本四舍五入成 ¥0.00，
+  // 与正实收并列时看起来像“没有成本/算错了”；小额自适应保留 6 位小数。
+  if (Math.abs(yuan) < 0.01) return `¥${yuan.toFixed(6)}`
+  return `¥${formatPrice(cents)}`
+}
 const fmtPct = (v: number) => `${(v * 100).toFixed(1)}%`
 
 type LiveWindow = 'today' | '24h' | '7d'

@@ -1292,7 +1292,7 @@ export async function backfillCallCosts(args?: {
     }
   }
 
-  // ① token/按次/按图/按视频/按积分:按模型采购成本反推
+  // ① token/dynamic_cost 降级/按次/按图/按视频/按积分:按模型采购成本计算/反推
   const costedRes = await db.execute(sql`
     with ${modelCostCte()},
     pending as (
@@ -1302,7 +1302,7 @@ export async function backfillCallCosts(args?: {
         mc.basis,
         round(
           case
-            when coalesce(l.metadata->>'billingMode', 'token') = 'token'
+            when coalesce(l.metadata->>'billingMode', 'token') in ('token', 'dynamic_cost')
               and (mc.cost_in is not null or mc.cost_out is not null)
               then coalesce(l.prompt_tokens, 0) / 1000.0 * coalesce(mc.cost_in, 0)
                  + coalesce(l.completion_tokens, 0) / 1000.0 * coalesce(mc.cost_out, 0)
