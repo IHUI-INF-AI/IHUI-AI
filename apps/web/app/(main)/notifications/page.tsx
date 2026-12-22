@@ -326,9 +326,9 @@ export default function NotificationsPage() {
             size="sm"
             onClick={scrollToTop}
             aria-label={t('backToTop')}
-            className="pointer-events-auto shadow-elevation-md"
+            className="pointer-events-auto"
           >
-            <ArrowUp className="mr-1.5 h-4 w-4 shrink-0" />
+            <ArrowUp />
             {t('backToTop')}
           </Button>
         </div>
