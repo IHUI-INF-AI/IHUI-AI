@@ -19,19 +19,10 @@
  * VIP 存储快照(从 storage / API 响应中读取的部分字段)。
  * 字段均可空,函数内做缺省处理。
  */
-interface VipStatusSnapshot {
-  vipExpireTime?: string
-  vipLevel?: number
-}
 
 /**
  * VIP 状态计算结果。
  */
-interface VipStatusResult {
-  isVip: boolean
-  level: number
-  expireTime: string
-}
 
 /**
  * 永久会员判定的最小 durationDays。
@@ -75,14 +66,6 @@ export function isVipActive(expireTime: string): boolean {
  * @param snapshot 存储快照(可空字段)
  * @returns 标准化 VIP 状态(isVip 用 isVipActive 判断,level 默认 0,expireTime 默认空串)
  */
-export function getVipStatusFromSnapshot(snapshot: VipStatusSnapshot): VipStatusResult {
-  const expireTime = snapshot.vipExpireTime || ''
-  return {
-    isVip: isVipActive(expireTime),
-    level: snapshot.vipLevel || 0,
-    expireTime,
-  }
-}
 
 /**
  * VIP 剩余天数计算(支持秒/毫秒时间戳 + ISO 字符串)。

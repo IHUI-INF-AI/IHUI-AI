@@ -6,7 +6,7 @@ import type { FastifyReply } from 'fastify'
 import { isSystemAdminUser } from '../db/queries.js'
 import { error } from './response.js'
 
-export const SYSTEM_ADMIN_PASSWORD_FROZEN_MESSAGE =
+const SYSTEM_ADMIN_PASSWORD_FROZEN_MESSAGE =
   '系统内置管理员密码已冻结，禁止通过接口修改；仅允许运维命令 reset:admin-password 轮换'
 
 /**

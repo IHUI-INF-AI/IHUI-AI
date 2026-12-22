@@ -6,12 +6,12 @@ import { SignJWT } from 'jose'
 import { config } from '../config/index.js'
 
 /** 运行时单次付费模型同意票：短时效、绑定用户、限定模型集合，不改全局授权策略。 */
-export const PAID_CONSENT_AUDIENCE = 'ihui-paid-channel-consent'
-export const PAID_CONSENT_TYPE = 'paid-channel-consent'
-export const PAID_CONSENT_TTL_SECONDS = 120
+const PAID_CONSENT_AUDIENCE = 'ihui-paid-channel-consent'
+const PAID_CONSENT_TYPE = 'paid-channel-consent'
+const PAID_CONSENT_TTL_SECONDS = 120
 const MAX_ALLOWED_MODELS = 64
 
-export interface PaidConsentModelEntry {
+interface PaidConsentModelEntry {
   providerCode: string
   modelId: string
 }

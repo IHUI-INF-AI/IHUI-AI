@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { SignJWT, exportJWK, importPKCS8, importSPKI, jwtVerify, type JWK } from 'jose';
+import { SignJWT, exportJWK, importSPKI, jwtVerify, type JWK } from 'jose'
+
 import type IORedis from 'ioredis';
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri';
 import { ACCESS_TOKEN_TTL_SECONDS, AUDIENCE, getJwtSecret } from './jwt';
@@ -1010,50 +1011,11 @@ export function isRefreshTokenExpired(record: { expiresAt?: Date | string | null
 export const OPENID_SCOPE = 'openid'
 
 /** ID Token 默认有效期(秒);OIDC 建议短于 access token 亦可,这里取 1h。 */
-const ID_TOKEN_TTL_SECONDS = 3600
-
-interface IdTokenInput {
-  issuer: string
-  /** 用户标识(oauth token 的 sub,同一 OP 下对所有 client 相同 → subject_type=public) */
-  subject: string
-  /** audience = client_id(OIDC Core §2:ID Token 的 aud 必须包含 RP 的 client_id) */
-  audience: string
-  /** authorize 请求带下来的 nonce,原样回填(防重放) */
-  nonce?: string | null
-  /** 用户认证时刻(秒);无会话时刻时退化为 iat */
-  authTimeSec?: number
-  /** profile scope 授予后的自定义 claims */
-  claims?: Record<string, string | number | undefined>
-  expiresInSec?: number
-}
 
 /**
  * 用 oauth_private_keys 的 RSA 私钥(PKCS8 PEM)签 RS256 ID Token。
  * kid 进 header,与 /oauth/jwks 暴露的公钥 kid 一一对应(轮换时新旧并存即可)。
  */
-export async function signIdToken(
-  input: IdTokenInput,
-  privateKeyPem: string,
-  kid: string,
-): Promise<string> {
-  const key = await importPKCS8(privateKeyPem, 'RS256')
-  const now = Math.floor(Date.now() / 1000)
-  const payload: Record<string, string | number | undefined> = {
-    auth_time: input.authTimeSec ?? now,
-    ...(input.claims ?? {}),
-  }
-  if (input.nonce) payload.nonce = input.nonce
-  const expiresInSec = input.expiresInSec ?? ID_TOKEN_TTL_SECONDS
-  return new SignJWT(payload)
-    .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
-    .setSubject(input.subject)
-    .setIssuer(input.issuer)
-    .setAudience(input.audience)
-    .setIssuedAt(now)
-    .setJti(randomUUID())
-    .setExpirationTime(`${expiresInSec}s`)
-    .sign(key)
-}
 
 /** JWKS 单条(允许字段为 string | undefined,与 jose JWK 形状兼容)。 */
 type JwkEntry = JWK & { kid: string; use: 'sig'; alg: 'RS256' }

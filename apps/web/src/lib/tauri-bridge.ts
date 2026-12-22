@@ -8,7 +8,6 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages';
 
 import { invoke } from '@tauri-apps/api/core';
 
-
 import { getCurrentWindow } from '@tauri-apps/api/window';
 
 import { open as openDialog, save as saveDialog } from '@tauri-apps/plugin-dialog';
@@ -18,10 +17,7 @@ import { isTauriRuntime } from './api-base-url';
 // L05:命令名统一从注册表取,调用点不再写字面量
 import { DESKTOP_COMMANDS } from './desktop-commands';
 
-
-
 import { isNativeBridgeCommandAvailable, isNativeBridgeFeaturesEnabled } from './native-bridge-state';
-
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -78,24 +74,8 @@ export async function setWindowTitle(title: string): Promise<void> {
  * Browser Hub WS,拿帧/任务条/检查点/phase,因此桌面端也能看到与网页版同源的
  * 只读监看和「已处理,继续」,而不是把 Browser Hub 任务硬塞进本地浏览器。
  */
-export async function openAiPipWindow(
-  sessionId: string,
-  accessToken: string,
-  show?: boolean,
-): Promise<void> {
-  requireTauri()
-  // 0.1.96 旧壳不认 show 字段;只在预建路径显式传,普通点击保持旧三参调用,
-  // 这样前端可以先上线而不会打挂旧桌面端。
-  await invoke(DESKTOP_COMMANDS.openBrowserPipWindow, {
-    sessionId,
-    accessToken,
-    ...(show === undefined ? {} : { show }),
-  })
-}
 
 /** R11 预建窗最低桌面版本；低于它的旧壳不认 show/onlyHidden 字段。 */
-
-
 
 /**
  * 当前桌面壳是否支持隐藏预建（0.1.97+）。
@@ -103,7 +83,6 @@ export async function openAiPipWindow(
  * 前端先上线时，0.1.96 旧壳必须继续走原来的「点击才建窗」路径；否则
  * `show=false` 会被旧命令当成普通打开，检查点一出现就弹窗。
  */
-
 
 /**
  * 预建隐藏画中画窗（2026-11-26 R11）。
@@ -114,9 +93,7 @@ export async function openAiPipWindow(
  * 返回 false 表示当前壳版本不支持，调用方不应保留「已预建」记录。
  */
 
-
 /** 关闭预建但未显示的画中画窗；已经显示的用户窗不动。 */
-
 
 /** 关闭桌面端 AI 画中画监看窗。传 sessionId 只关该会话;不传则关闭全部。 */
 export async function closeAiPipWindow(sessionId?: string): Promise<void> {
@@ -131,7 +108,6 @@ export async function closeAiPipWindow(sessionId?: string): Promise<void> {
  * 把窗口压到 32px 标题条(不改变置顶、不隐藏),再点同一枚按钮还原;
  * 关闭或重开时仍沿用上次完整尺寸,不会把 32px 当成新尺寸记下去。
  */
-
 
 /** 切换收起/展开,不依赖页面本地 state;刷新后也能正确还原。 */
 export async function toggleAiPipCollapsed(): Promise<boolean> {
@@ -194,10 +170,9 @@ function requireTauri(): void {
 export const IPC_ERROR_CODES = ['not_found', 'permission', 'network', 'internal'] as const
 
 /** 桌面 IPC 错误身份档(闭集的字面量联合)。 */
-export type IpcErrorCode = (typeof IPC_ERROR_CODES)[number]
+type IpcErrorCode = (typeof IPC_ERROR_CODES)[number]
 
 /** wire 上 Rust 侧 `IpcError` 的序列化形状:`{ code, message }`。 */
-
 
 /**
  * 归一后的桌面 IPC 错误。`code` 是渲染层唯一该读的判据输入。
@@ -437,7 +412,6 @@ export async function openDefaultBrowserSettings(): Promise<boolean> {
 
 /** 显示主窗口(用于 TS 侧主动唤起,如托盘菜单的 TS 调用)。 */
 
-
 /**
  * 把主窗口带到前台(更新就绪自动弹提示用)。
  *
@@ -466,9 +440,7 @@ export async function bringMainWindowToFront(): Promise<void> {
 
 /** 隐藏主窗口(最小化到托盘)。 */
 
-
 /** 切换主窗口显示/隐藏(用于全局快捷键的 TS 侧调用,如果需要)。 */
-
 
 /** 最小化主窗口。非 Tauri 环境静默忽略。 */
 export async function minimizeWindow(): Promise<void> {
@@ -505,9 +477,7 @@ export async function setCaptionButtonTheme(darkBg: boolean): Promise<void> {
 
 /** 最大化主窗口(已最大化则无变化)。非 Tauri 环境静默忽略。 */
 
-
 /** 还原最大化窗口。非 Tauri 环境静默忽略。 */
-
 
 /** 主窗显示态。全屏也算"已展开"——两者都该显示"还原"图标。 */
 type WindowDisplayState = 'normal' | 'maximized' | 'fullscreen'
@@ -1479,7 +1449,7 @@ export async function saveDockedBrowserMarkdown(
   }
 }
 
-export interface DockedBrowserSessionResult {
+interface DockedBrowserSessionResult {
   ok: boolean
   operation?: 'export' | 'import'
   scope?: string
@@ -1927,9 +1897,7 @@ export async function closeEmbeddedBrowser(): Promise<void> {
 
 /** 内嵌浏览器窗口状态(与 Rust `embedded_browser_state` 对齐;`open`/`url` 向后兼容)。 */
 
-
 /** 查询内嵌浏览器状态(窗口在不在、标签列表、当前标签)。 */
-
 
 /**
  * AI 操控内置浏览器(2026-11-30 立,Rust `embedded_browser_agent` 对齐)。
@@ -1956,9 +1924,7 @@ export async function embeddedBrowserAgent(
 
 /** 在内嵌浏览器里新建标签页(不传 url 则去主页;窗口不在则直接开窗)。 */
 
-
 /** 打开内嵌浏览器当前标签页的开发者工具(WebView2 DevTools)。 */
-
 
 /**
  * 订阅「内嵌浏览器元素点选」事件(Rust 端 `emit_to("main", "embedded-browser://element-picked", json)`)。
@@ -2035,7 +2001,6 @@ export function dockedBrowserNewTab(url?: string, container?: string): Promise<s
 
 /** 切到某身份容器后新建标签页（一步到位）。 */
 
-
 /** 拉取停靠浏览器完整状态（标签 + 身份容器）。 */
 export async function getDockedBrowserState(): Promise<DockedBrowserState> {
   if (!isTauri()) return { tabs: [], containers: [], activeContainer: 'default' }
@@ -2089,12 +2054,6 @@ export function dockedBrowserDuplicateTab(id?: number): Promise<string | null> {
   )
 }
 
-
-
-
-
-
-
 /** 切换停靠标签页(原生侧 hide/show,页面状态不丢)。 */
 export function dockedBrowserSwitchTab(id: number): Promise<string | null> {
   return invokeDockAction('embedded_browser_dock_switch_tab', { id })
@@ -2117,7 +2076,6 @@ export async function getDockedBrowserTabs(): Promise<DockedBrowserTab[]> {
 }
 
 /** 「切换为独立窗口」(独立窗口的唯一入口):当前标签交给独立窗后销毁停靠层。 */
-
 
 /** 监听停靠标签页列表变化（同步带上身份容器与当前容器）。 */
 export async function onDockedBrowserTabs(
@@ -2238,20 +2196,13 @@ export function decideDockedBrowserPermission(
 
 /** 收藏 / 历史快照(与独立窗口**共用**同一份 Rust 存储)。 */
 
-
-
-
 /** 拉取停靠档的收藏 / 历史(停靠档工具条渲染用)。 */
-
 
 /** 切换当前标签的收藏状态,返回新快照。 */
 
-
 /** 从收藏夹移除一项,返回新快照。 */
 
-
 /** 清空历史,返回新快照。 */
-
 
 // ================== 完整书签 / 历史(与 Chrome/Edge 导入共用一份存储) ==================
 
@@ -2663,8 +2614,6 @@ interface ReadTextResult {
   size: number
 }
 
-
-
 interface DirListResult {
   entries: FileInfo[]
 }
@@ -2687,7 +2636,6 @@ export async function readTextFile(path: string): Promise<ReadTextResult> {
 }
 
 /** 读取二进制文件,返回 base64 + MIME(用于图片/附件预览)。非 Tauri 环境抛错。 */
-
 
 /** 写入文本文件(覆盖)。父目录不存在时自动创建。非 Tauri 环境抛错。 */
 export async function writeTextFile(path: string, content: string): Promise<void> {
@@ -3373,7 +3321,6 @@ export async function workspaceFsRead(
 
 /** stat(可选带内容指纹)。 */
 
-
 /** 写文本文件(可选前像校验 + 自动建父目录)。 */
 export async function workspaceFsWrite(
   path: string,
@@ -3723,7 +3670,6 @@ export async function checkinResetDeviceIds(
 /** 一键解决风控(傻瓜式向导主入口):全 14 层全开(MachineGuid 自动备份后改写),
  *  可选层环境不允许时降级记录不拦流程。 */
 
-
 /** 全平台聚合一键重置单平台摘要(与 Rust `OneClickPlatformSummary` 对齐;
  *  executed=false = 本机未装/无特征目录,照实 skipped)。 */
 interface CheckinOneClickPlatformSummary {
@@ -3789,57 +3735,35 @@ export async function checkinGetPublicIp(): Promise<{
 // 目标=WorkBuddy Desktop(Electron)本地状态;三档能力与 Rust workbuddy_reset.rs 一一对应。
 // 边界:只做本地状态清理;服务端设备解绑/限制解除走 WorkBuddy 官方渠道,不做指纹伪造。
 
-
-
-
-
-
 /** 探针:扫描 ~/.workbuddy 顶层条目,分类(可再生缓存/登录态/设备身份/用户资产)并算体量。重 I/O,后端 spawn_blocking。 */
-
 
 /** 执行进度事件(逐条目经 Tauri Channel 回传)。 */
 
-
-
 /** 计划预览单条动作。 */
-
-
 
 /** 隔离区信息(列表)。 */
 
-
 /** 历史台账条目。 */
 
-
-
-
 /** 计划预览:与执行层共用同一份判据,返回"会动什么/多大"的精确清单(执行前展示给用户)。 */
-
 
 /** 维护清理:只删可再生缓存与日志(logs/traces/tmp/webview 缓存/Crashpad 等,本机实测 ~12.4GB),
  *  保留登录态、记忆、技能、连接器、工作区。kill_running=true 时先强杀 WorkBuddy 进程。
  *  onProgress 逐条目回传执行进度。 */
 
-
 /** 登出重置:app/session 搬入隔离区(下次启动回登录页,可一键恢复);includeDeviceId=true
  *  连带隔离 device-id(本地清除→应用自行重新注册,不做指纹伪造;服务端限制不受影响)。 */
-
 
 /** 出厂重置:~/.workbuddy 顶层条目整体搬移到同卷隔离目录(rename,秒级、零数据丢失、可逆),
  *  应用下次启动按首次安装重建。manifest 记录全部条目——隔离区管理卡一键恢复。 */
 
-
 /** 隔离区列表:扫描用户根目录同卷的全部 .workbuddy-quarantine-<ts>(出厂后根目录为空壳也能列)。 */
-
 
 /** 从隔离区一键恢复:按 manifest 原样搬回;目标已存在拒绝覆盖(绝不静默覆盖现有数据)。 */
 
-
 /** 删除隔离区(数据确认不要后的人工清理出口;护栏:目录名格式+父目录必须匹配用户根)。 */
 
-
 /** 历史台账:每次重置操作留档(reset-history/*.json,按时间倒序)。 */
-
 
 // ================== Qoder 程序一键重置(2026-10-10 立) ==================
 // 目标=Qoder CN 双根:~/.qoder-cn(agent 核心)+ %APPDATA%/com.qodercn.app.stable(Electron 壳)。
@@ -3847,50 +3771,35 @@ export async function checkinGetPublicIp(): Promise<{
 
 /** Qoder 探针:双根逐条目分类(维护/登录态/设备身份/用户资产)并算体量。 */
 
-
 /** Qoder 计划预览单条动作(比 Wb 版多中文 reason,分层扩展 2026-10-11)。 */
-
 
 /** 资产保护层条目(任何档位都不动的用户资产)。 */
 
-
 /** Qoder 计划预览报告。 */
-
 
 /** Qoder 残留审计单条目(只读清点,不读内容)。 */
 
-
 /** Qoder 残留审计报告(签到/登录残留只读清点)。 */
 
-
 /** Qoder 计划预览:与执行层共用判据,执行前精确列出"会动什么/为什么/保护什么"。 */
-
 
 /** Qoder 维护清理:清 logs/tmp/file-history(可再生编辑历史)/shell-snapshots 等子条目 +
  *  壳面 Cache/Code Cache/GPUCache;登录态(.auth)、聊天记录(main.sqlite)、项目不动。 */
 
-
 /** Qoder 登出重置:.auth + Partitions(webview 登录态)搬入隔离区(可一键恢复);
  *  includeDeviceId=true 连带隔离 installation_id + umid-cache.json(本地清除→应用自行重注册)。 */
 
-
 /** Qoder 出厂重置:两根顶层条目分别整体搬移到各自同卷隔离目录(rename,秒级、零丢失、可逆)。 */
-
 
 /** Qoder 隔离区列表:扫描两根各自同卷的 .qoder-quarantine-<ts>(同父去重)。 */
 
-
 /** Qoder 从隔离区一键恢复(按 manifest 原样搬回;目标已存在拒绝覆盖)。 */
-
 
 /** Qoder 删除隔离区(护栏:目录名格式+父目录必须匹配两根之一)。 */
 
-
 /** Qoder 历史台账(根① reset-history/*.json,按时间倒序,上限 50)。 */
 
-
 /** Qoder 残留审计:双根只读清点签到/登录相关残留坐标(存在性+路径,不读内容、不删除)。 */
-
 
 /** 备份指定账号的 9 类 TRAE 现场文件到应用数据目录快照区。 */
 export async function checkinSnapshotBackup(userId: string): Promise<CheckinBackupReport> {

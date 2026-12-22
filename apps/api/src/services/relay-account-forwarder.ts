@@ -286,7 +286,7 @@ type FailureKind =
 /** 账号级连续失败计数(进程级启发式;冷却到期本身走 shared-state 跨实例共享) */
 const failureCounts = new Map<string, number>()
 /** 一个可调度的号池端口;upstreamModel = 该端口自己的真实上游模型名 */
-export interface ResolvedPoolProvider {
+interface ResolvedPoolProvider {
   providerCode: RelayProviderCode
   configId: number
   upstreamModel?: string
@@ -447,7 +447,7 @@ function normalizePoolPreferenceModelId(rawModel: string): string {
     .toLowerCase()
 }
 
-export interface PoolProviderPreference {
+interface PoolProviderPreference {
   providerOrder: readonly RelayProviderCode[]
   siblingModels: readonly { providerCode: RelayProviderCode; upstreamModel: string }[]
 }

@@ -7,7 +7,7 @@
  */
 export type MasterTextFn = (key: string, params?: Record<string, string | number>) => string
 
-export const MASTER_SHARED_ZH: Record<string, string> = {
+const MASTER_SHARED_ZH: Record<string, string> = {
   "opsActionCreated": "新增了智能体",
   "opsActionUpdated": "修改了智能体",
   "opsActionEnabled": "启用了智能体",

@@ -367,7 +367,6 @@ export const QRS: readonly Qr[] = [
 ]
 
 // 跑马灯专用:模型 + 推广平台拼接(24 张无缝循环)
-export const MARQUEE_BRANDS: readonly Icon[] = [...MODELS, ...PROMOTIONS]
 
 // 2026-07-20 恢复:原未改架构前的跑马灯图片(15 槽位,brand4.svg 已丢失 → 实际 14 张)
 // 单一数据源:public/brands/* + home.marquee.* i18n(5 语言已 parity)。
@@ -378,26 +377,5 @@ export const MARQUEE_BRANDS: readonly Icon[] = [...MODELS, ...PROMOTIONS]
 // 解法:BrandMarquee 的 MarqueeRow 组件在取名时去掉 `marquee.` 前缀。
 // 2026-07-30:显式列字段而不是 Omit<Icon, 'nameKey'>,因为 Icon 后续可能加新可选字段,
 //   Omit 会强制要求新字段显式声明,会引发 typecheck 报错。Pick<Icon, ...> + nameKey 更稳。
-export const SCHOOL_BRANDS: readonly {
-  nameKey: string
-  src: string
-  href?: string
-  mono?: boolean
-  darkInvert?: boolean
-}[] = [
-  { nameKey: 'bbxLogo', src: '/brands/bbx.svg' },
-  // brand4.svg 在架构变更中丢失,跳过
-  { nameKey: 'zhipu', src: '/brands/zhipu-160.webp' },
-  { nameKey: 'brand8', src: '/brands/brand8-160.webp' },
-  { nameKey: 'ali', src: '/brands/ali-160.webp?v=20261021' },
-  { nameKey: 'baidu', src: '/brands/baidu.svg' },
-  { nameKey: 'dbsfdx', src: '/brands/dbsfdx-160.webp?v=20261021' },
-  { nameKey: 'gork', src: '/brands/gork-160.webp', darkInvert: true },
-  { nameKey: 'huawei', src: '/brands/huawei.svg' },
-  { nameKey: 'jldx', src: '/brands/jldx-160.webp' },
-  { nameKey: 'openai', src: '/brands/openai-160.webp', darkInvert: true },
-  { nameKey: 'tencent', src: '/brands/tencent-160.webp' },
-  { nameKey: 'yuanbaoxiang', src: '/brands/ybx-160.webp' },
-  { nameKey: 'yushu', src: '/brands/yushu-160.webp?v=20261021', darkInvert: true },
-]
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
