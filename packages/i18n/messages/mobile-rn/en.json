@@ -4432,7 +4432,8 @@
       "order": "Order",
       "social": "Social",
       "system": "System"
-    }
+    },
+    "unreadOnly": "Unread only"
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",

@@ -153,5 +153,51 @@ describe('D195 通知归档流', () => {
     await waitFor(() => expect(screen.getByText('unavailable')).toBeTruthy())
     expect(screen.queryByText('noData')).toBeNull()
   })
+
+  it('⑧ 只看未读:请求带 unread=true,已读行被兜底过滤,总数取未读计数', async () => {
+    h.getNotifications.mockResolvedValue({
+      success: true,
+      data: { list: ROWS, total: 2, page: 1, pageSize: 20, unread: 1 },
+    })
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={qc}>
+        <NotificationFeed tab="all" partition="active" view="list" unreadOnly />
+      </QueryClientProvider>,
+    )
+    await waitFor(() => expect(screen.getByText('系统一')).toBeTruthy())
+    expect(h.getNotifications.mock.calls[0]?.[0]).toMatchObject({ unread: true, page: 1 })
+    // 即使后端旧版忽略 unread 参数把已读行也回回来,也不得把已读冒充成未读展示
+    expect(screen.queryByText('关注二')).toBeNull()
+    expect(screen.getByText('showingCount')).toBeTruthy()
+  })
+
+  it('⑨ 加载更多:翻到第 2 页后按 id 去重追加,并保留首屏已有行', async () => {
+    const p1 = Array.from({ length: 20 }, (_, i) => ({
+      ...ROWS[0],
+      id: `p1-${i}`,
+      title: `第一页-${i}`,
+    }))
+    const p2 = [
+      { ...ROWS[0], id: 'p2-0', title: '第二页-0' },
+      { ...ROWS[0], id: 'p1-0', title: '重复行' },
+    ]
+    h.getNotifications
+      .mockResolvedValueOnce({
+        success: true,
+        data: { list: p1, total: 22, page: 1, pageSize: 20, unread: 22 },
+      })
+      .mockResolvedValueOnce({
+        success: true,
+        data: { list: p2, total: 22, page: 2, pageSize: 20, unread: 22 },
+      })
+    renderFeed('active')
+    await waitFor(() => expect(screen.getAllByText('hide').length).toBe(20))
+    fireEvent.click(screen.getByText('loadMore'))
+    await waitFor(() => expect(h.getNotifications.mock.calls[1]?.[0]).toMatchObject({ page: 2 }))
+    await waitFor(() => expect(screen.getByText('第二页-0')).toBeTruthy())
+    expect(screen.getAllByText('第一页-0').length).toBe(1)
+    expect(screen.queryByText('重复行')).toBeNull()
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

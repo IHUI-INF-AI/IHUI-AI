@@ -4432,7 +4432,8 @@
       "order": "注文",
       "social": "ソーシャル",
       "system": "システム"
-    }
+    },
+    "unreadOnly": "未読のみ"
   },
   "orderDetail": {
     "actionFailed": "操作に失敗しました。もう一度お試しください",

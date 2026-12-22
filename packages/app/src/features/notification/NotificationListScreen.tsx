@@ -60,6 +60,11 @@ export function NotificationListScreen({
   activeView = 'list',
   onViewChange,
   groupUnread,
+  unreadOnly,
+  onUnreadOnlyChange,
+  hasMore,
+  loadingMore,
+  onLoadMore,
   unreadTitle,
   emptyTitle,
   emptyDescription,
@@ -180,6 +185,21 @@ export function NotificationListScreen({
         />
       ) : null}
 
+      {onUnreadOnlyChange ? (
+        <View style={styles.filterRow}>
+          <Button
+            variant={unreadOnly ? 'default' : 'outline'}
+            size="mini"
+            accessibilityRole="button"
+            accessibilityState={{ selected: unreadOnly === true }}
+            onPress={() => onUnreadOnlyChange(!unreadOnly)}
+            testID="notification-unread-only"
+          >
+            {t('notificationList.unreadOnly')}
+          </Button>
+        </View>
+      ) : null}
+
       {tabs && tabs.length > 0 ? (
         <View style={styles.filterRow}>
           <CategoryMenu
@@ -248,6 +268,20 @@ export function NotificationListScreen({
         ) : (
           items.map(rowOf)
         )}
+        {hasMore && onLoadMore ? (
+          <View style={styles.loadMoreWrap}>
+            <Button
+              variant="outline"
+              size="regular"
+              loading={loadingMore === true}
+              accessibilityRole="button"
+              onPress={onLoadMore}
+              testID="notification-load-more"
+            >
+              {t('common.loadMore')}
+            </Button>
+          </View>
+        ) : null}
       </ScrollView>
     </PageShell>
   )
@@ -272,6 +306,10 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
     },
     partitionTabs: { marginBottom: rnSpacing.sm },
+    loadMoreWrap: {
+      alignItems: 'center',
+      paddingVertical: rnSpacing.lg,
+    },
     filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

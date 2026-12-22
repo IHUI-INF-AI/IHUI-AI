@@ -4432,7 +4432,8 @@
       "order": "订单",
       "social": "互动",
       "system": "系统"
-    }
+    },
+    "unreadOnly": "只看未读"
   },
   "orderDetail": {
     "actionFailed": "操作失败，请重试",

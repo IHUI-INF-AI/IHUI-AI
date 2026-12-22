@@ -183,6 +183,13 @@ export interface NotificationListScreenProps {
    * archived 分区恒不分组 —— 那里的组织维度是"何时收走的",未读只是行的一个属性。
    */
   groupUnread?: boolean
+  /** 只看未读筛选(与后端 unread=true 同口径);给了回调才在屏内渲染切换钮 */
+  unreadOnly?: boolean
+  onUnreadOnlyChange?: (value: boolean) => void
+  /** 分页加载更多:hasMore 为真时在列表尾部渲染按钮 */
+  hasMore?: boolean
+  loadingMore?: boolean
+  onLoadMore?: () => void
   /** 「需要了解」节标题;缺省取 notificationList.unreadTitle */
   unreadTitle?: string
   /** 空态标题覆盖(宿主要"暂无消息 + 说明"两行形态时传;不传按分区用屏默认标题) */

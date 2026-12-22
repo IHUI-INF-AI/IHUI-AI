@@ -53,6 +53,7 @@ export default function NotificationsPage() {
   const [tab, setTab] = React.useState<'all' | NotificationTabType>('all')
   const [view, setView] = React.useState<NotificationView>('list')
   const [partition, setPartition] = React.useState<NotificationPartition>('active')
+  const [unreadOnly, setUnreadOnly] = React.useState(false)
   const [readAllFailed, setReadAllFailed] = React.useState(false)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
@@ -93,20 +94,41 @@ export default function NotificationsPage() {
           )}
         </div>
         {allow && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => readAllMut.mutate()}
-            disabled={unread === 0 || readAllMut.isPending}
-            className="shrink-0 whitespace-nowrap"
-          >
-            {readAllMut.isPending ? (
-              <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
-            ) : (
-              <CheckCheck className="mr-1.5 h-4 w-4 shrink-0" />
-            )}
-            {t('markAllRead')}
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={unreadOnly}
+              onClick={() => setUnreadOnly((v) => !v)}
+              className={cn(
+                'inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-body font-medium transition-colors',
+                unreadOnly
+                  ? 'bg-primary text-primary-foreground shadow-elevation-sm hover:bg-primary/90'
+                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+              )}
+            >
+              <span
+                className={cn(
+                  'h-2 w-2 shrink-0 rounded-full transition-colors',
+                  unreadOnly ? 'bg-primary-foreground' : 'bg-muted-foreground/40',
+                )}
+              />
+              {t('unreadOnly')}
+            </button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => readAllMut.mutate()}
+              disabled={unread === 0 || readAllMut.isPending}
+              className="shrink-0 whitespace-nowrap"
+            >
+              {readAllMut.isPending ? (
+                <Loader2 className="mr-1.5 h-4 w-4 shrink-0 animate-spin" />
+              ) : (
+                <CheckCheck className="mr-1.5 h-4 w-4 shrink-0" />
+              )}
+              {t('markAllRead')}
+            </Button>
+          </div>
         )}
       </div>
       {readAllFailed && <p className="text-label text-destructive">{t('markAllReadFailed')}</p>}
@@ -118,6 +140,8 @@ export default function NotificationsPage() {
           {(['active', 'archived'] as const).map((p) => (
             <button
               key={p}
+              type="button"
+              aria-pressed={partition === p}
               onClick={() => setPartition(p)}
               className={cn(
                 'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
@@ -131,10 +155,12 @@ export default function NotificationsPage() {
             </button>
           ))}
         </div>
-        <div className="flex flex-1 flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-muted/30 p-0.5">
+        <div className="flex min-w-80 flex-1 flex-nowrap gap-0.5 overflow-x-auto rounded-lg border bg-muted/30 p-0.5">
           {TABS.map((tabItem) => (
             <button
               key={tabItem.value}
+              type="button"
+              aria-pressed={tab === tabItem.value}
               onClick={() => setTab(tabItem.value)}
               className={cn(
                 'inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-2.5 py-1 text-body font-medium transition-colors',
@@ -147,8 +173,10 @@ export default function NotificationsPage() {
             </button>
           ))}
         </div>
-        <div className="flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
+        <div className="ml-auto flex shrink-0 flex-nowrap gap-0.5 rounded-lg border bg-muted/30 p-0.5">
           <button
+            type="button"
+            aria-pressed={view === 'list'}
             onClick={() => setView('list')}
             className={cn(
               'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
@@ -160,6 +188,8 @@ export default function NotificationsPage() {
             {t('viewList')}
           </button>
           <button
+            type="button"
+            aria-pressed={view === 'timeline'}
             onClick={() => setView('timeline')}
             className={cn(
               'inline-flex items-center rounded-md px-2.5 py-1 text-body font-medium transition-colors',
@@ -177,7 +207,7 @@ export default function NotificationsPage() {
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看消息通知" />
       ) : (
-        <NotificationFeed tab={tab} partition={partition} view={view} />
+        <NotificationFeed tab={tab} partition={partition} view={view} unreadOnly={unreadOnly} />
       )}
     </div>
   )

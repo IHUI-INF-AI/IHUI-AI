@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils'
 
 interface NotificationItemProps {
   icon?: React.ComponentType<{ className?: string }>
+  /** 图标底盒配色(按通知类型/已读状态分档);不传回落到主色浅底。 */
+  iconTone?: string
   title: string
   content?: string
   time: string
@@ -23,6 +25,7 @@ interface NotificationItemProps {
 
 export function NotificationItem({
   icon: Icon,
+  iconTone,
   title,
   content,
   time,
@@ -44,20 +47,31 @@ export function NotificationItem({
         }
       }}
       className={cn(
-        'flex items-start gap-2.5 px-3 py-2 transition-colors',
+        'group flex items-start gap-2.5 px-3 py-2 transition-colors',
         onClick && 'cursor-pointer hover:bg-muted/50',
         !read && 'bg-primary/5',
         className,
       )}
     >
       {Icon && (
-        <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <div
+          className={cn(
+            'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md',
+            iconTone ?? 'bg-primary/10 text-primary',
+          )}
+        >
           <Icon className="h-3.5 w-3.5" />
         </div>
       )}
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-2">
-          <span className={cn('truncate text-body font-medium leading-5', !read && 'text-primary')}>
+          <span
+            className={cn(
+              'truncate text-body font-medium leading-5 transition-colors',
+              !read && 'text-primary',
+              onClick && 'group-hover:text-primary',
+            )}
+          >
             {title}
           </span>
           {!read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}

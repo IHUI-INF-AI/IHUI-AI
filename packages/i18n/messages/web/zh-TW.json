@@ -20110,8 +20110,7 @@
       "protocolAnthropic": "Anthropic 相容",
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "展開全部 {count} 個平臺",
-      "quickShowLess": "收起"
-    ,
+      "quickShowLess": "收起",
       "platformTitle": "平臺公共模型通道",
       "platformBadge": "管理員可見",
       "platformSummary": "共 {total} 個通道 · {enabled} 個已啟用 · {keyed} 個已儲存金鑰",
@@ -20124,7 +20123,8 @@
       "platformKeyNone": "未存金鑰",
       "platformModels": "{count} 個模型",
       "emptyPersonalTitle": "你名下還沒有個人 API 設定",
-      "emptyPersonalDesc": "平臺公共通道已在上方顯示；下方可繼續新增自己的金鑰，平臺不收手續費。"}
+      "emptyPersonalDesc": "平臺公共通道已在上方顯示；下方可繼續新增自己的金鑰，平臺不收手續費。"
+    }
   },
   "market": {
     "allCapabilities": "全部能力",
@@ -26120,7 +26120,10 @@
       "markAllReadFailed": "未能把動態標為已讀，請重試。",
       "emptyDescription": "評論、提及和訂閱的變化會出現在這裡。",
       "emptyArchivedDescription": "你隱藏的動態會保留在這裡，隨時可以恢復。",
-      "unavailable": "載入失敗"
+      "unavailable": "載入失敗",
+      "unreadOnly": "只看未讀",
+      "loadMore": "載入更多",
+      "showingCount": "已顯示 {shown} / 共 {total} 條"
     },
     "profile": {
       "accountInfo": "賬號信息",

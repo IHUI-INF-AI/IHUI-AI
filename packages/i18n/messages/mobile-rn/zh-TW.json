@@ -4432,7 +4432,8 @@
       "order": "訂單",
       "social": "互動",
       "system": "系統"
-    }
+    },
+    "unreadOnly": "只看未讀"
   },
   "orderDetail": {
     "actionFailed": "操作失敗，請重試",

@@ -31,6 +31,8 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 import { copyText } from '../lib/clipboard-copy'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
+const PAGE_SIZE = 20
+
 /** 后端列表项(契约面)→ 共享屏的展示项;两边字段名不同形,不映射就会静默失真。 */
 function toListItem(n: NotificationItem): NotificationListItem {
   return {
@@ -57,36 +59,62 @@ export function NotificationListScreen() {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [partition, setPartition] = useState<NotificationPartition>('active')
+  const [unreadOnly, setUnreadOnly] = useState(false)
+  const [page, setPage] = useState(1)
+  const [rawTotal, setRawTotal] = useState(0)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [rowStatus, setRowStatus] = useState<Record<string, NotificationRowStatus | undefined>>({})
   /** 2026-11-27 三端统一:点通知行 = 打开全文抽屉(与消息中心/Web 同一份 NoticeDetailSheet) */
   const [noticeDetail, setNoticeDetail] = useState<NoticeDetailData | null>(null)
 
-  const load = useCallback(async () => {
-    setError('')
-    try {
-      // 后端 GET /notifications 回分页信封(notifications.ts 的列表 handler：
-      // success({ list, total, page, pageSize, unread }))，此前本屏把整个信封当数组用
-      // ⇒ 通知列表永远空,且没有任何一层会红。
-      // D195:分区必须带上 —— 后端缺省 active,不带参数就是"隐藏后仍能在原处看见它"。
-      const res = await getNotifications({ page: 1, pageSize: 20, partition })
-      if (!res.success) throw apiFailureToError(res)
-      setItems((res.data?.list ?? []).map(toListItem))
-    } catch {
-      setError(t('notificationList.loadFailed'))
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [t, partition])
+  const load = useCallback(
+    async (targetPage: number, append: boolean) => {
+      if (append) setLoadingMore(true)
+      else setLoading(true)
+      setError('')
+      try {
+        // 后端 GET /notifications 回分页信封(notifications.ts 的列表 handler：
+        // success({ list, total, page, pageSize, unread }))，此前本屏把整个信封当数组用
+        // ⇒ 通知列表永远空,且没有任何一层会红。
+        // D195:分区必须带上 —— 后端缺省 active,不带参数就是"隐藏后仍能在原处看见它"。
+        const query: {
+          page: number
+          pageSize: number
+          partition: NotificationPartition
+          unread?: boolean
+        } = { page: targetPage, pageSize: PAGE_SIZE, partition }
+        if (unreadOnly) query.unread = true
+        const res = await getNotifications(query)
+        if (!res.success) throw apiFailureToError(res)
+        const rawList = (res.data?.list ?? []).map(toListItem)
+        // 只看未读再兜一层行级过滤:后端已按 unread=true 过滤,旧服务若忽略该参数也不把已读冒充未读。
+        const next = unreadOnly ? rawList.filter((item) => !item.read) : rawList
+        setItems((prev) => {
+          if (!append) return next
+          const seen = new Set(prev.map((item) => item.id))
+          return [...prev, ...next.filter((item) => !seen.has(item.id))]
+        })
+        setPage(targetPage)
+        setRawTotal(res.data?.total ?? 0)
+      } catch {
+        setError(t('notificationList.loadFailed'))
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+        setLoadingMore(false)
+      }
+    },
+    [t, partition, unreadOnly],
+  )
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
-  // 换分区即换行集,上一次失败回显不再有意义 ⇒ 整表清掉,不留着串台。
+  // 换分区/未读筛选即换行集:清空旧行再取第 1 页,避免旧筛选的行留在屏上串台。
   useEffect(() => {
     setRowStatus({})
-  }, [partition])
+    setItems([])
+    setPage(1)
+    setRawTotal(0)
+    void load(1, false)
+  }, [load])
 
   const setStatus = (id: string, status: NotificationRowStatus | undefined) => {
     setRowStatus((prev) => ({ ...prev, [id]: status }))
@@ -107,10 +135,11 @@ export function NotificationListScreen() {
       return
     }
     setStatus(item.id, undefined)
-    await load()
+    // 归档/恢复会改变后端行集:重取第 1 页,避免 offset 分页在"删除一行后翻页"时漏掉一条。
+    await load(1, false)
   }
 
-  /** 详情抽屉内的删除:物理删除后关抽屉并重取列表,失败保留抽屉并显式标红。 */
+  /** 详情抽屉内的删除:物理删除后关抽屉并摘掉该行,失败保留抽屉并显式标红。 */
   const removeNotice = async (id: string) => {
     setStatus(id, { text: t('notificationList.deleting'), tone: 'muted', pending: true })
     const res = await deleteNotification(id)
@@ -123,7 +152,7 @@ export function NotificationListScreen() {
     }
     setNoticeDetail(null)
     setStatus(id, undefined)
-    await load()
+    await load(1, false)
   }
 
   // 点击通知行 = 打开全文抽屉 + 未读标已读(2026-11-27 三端统一口径;
@@ -147,7 +176,19 @@ export function NotificationListScreen() {
       setError(res.error || t('notificationList.loadFailed'))
       return
     }
-    await load()
+    // 就地更新已读态:普通列表行集不变,不整表重取,已加载的分页与列表位置不丢。
+    if (unreadOnly) {
+      // 只看未读下列表成员发生变化(这条应离开行集),重取第 1 页避免 offset 翻页漏行。
+      await load(1, false)
+    } else {
+      setItems((prev) => prev.map((row) => (row.id === item.id ? { ...row, read: true } : row)))
+    }
+  }
+
+  const hasMore = rawTotal > page * PAGE_SIZE
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore) return
+    void load(page + 1, true)
   }
 
   return (
@@ -160,13 +201,18 @@ export function NotificationListScreen() {
         error={error}
         onRefresh={() => {
           setRefreshing(true)
-          void load()
+          void load(1, false)
         }}
         onPressItem={(item) => void handlePressItem(item)}
         onBack={() => navigation.goBack()}
         colorScheme={resolvedTheme}
         partition={partition}
         onPartitionChange={setPartition}
+        unreadOnly={unreadOnly}
+        onUnreadOnlyChange={setUnreadOnly}
+        hasMore={hasMore}
+        loadingMore={loadingMore}
+        onLoadMore={handleLoadMore}
         onArchive={(item) => void move(item, 'archived')}
         onRestore={(item) => void move(item, 'active')}
         rowStatus={rowStatus}

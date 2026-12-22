@@ -20110,8 +20110,7 @@
       "protocolAnthropic": "Anthropic compatible",
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "Show all {count} platforms",
-      "quickShowLess": "Show less"
-    ,
+      "quickShowLess": "Show less",
       "platformTitle": "Platform shared channels",
       "platformBadge": "Admin only",
       "platformSummary": "{total} channels · {enabled} enabled · {keyed} with saved keys",
@@ -20124,7 +20123,8 @@
       "platformKeyNone": "No key saved",
       "platformModels": "{count} models",
       "emptyPersonalTitle": "No personal API configuration under your account",
-      "emptyPersonalDesc": "Shared platform channels are shown above. Add your own key below if needed. No platform fees."}
+      "emptyPersonalDesc": "Shared platform channels are shown above. Add your own key below if needed. No platform fees."
+    }
   },
   "market": {
     "allCapabilities": "All Capabilities",
@@ -26120,7 +26120,10 @@
       "markAllReadFailed": "Failed to mark items as read. Please try again.",
       "emptyDescription": "Updates from comments, mentions, and subscriptions will appear here.",
       "emptyArchivedDescription": "Your hidden items stay here. Restore them anytime.",
-      "unavailable": "Failed to load"
+      "unavailable": "Failed to load",
+      "unreadOnly": "Unread only",
+      "loadMore": "Load more",
+      "showingCount": "Showing {shown} of {total}"
     },
     "profile": {
       "accountInfo": "Account Info",

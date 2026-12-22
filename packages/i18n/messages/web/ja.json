@@ -20144,8 +20144,7 @@
       "protocolAnthropic": "Anthropic 互換",
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "全 {count} 件のプラットフォームを表示",
-      "quickShowLess": "閉じる"
-    ,
+      "quickShowLess": "閉じる",
       "platformTitle": "プラットフォーム共通モデルチャネル",
       "platformBadge": "管理者のみ表示",
       "platformSummary": "全 {total} チャネル · {enabled} 有効 · {keyed} キー保存済み",
@@ -20158,7 +20157,8 @@
       "platformKeyNone": "キー未保存",
       "platformModels": "モデル {count} 件",
       "emptyPersonalTitle": "このアカウントに個人 API 設定はまだありません",
-      "emptyPersonalDesc": "プラットフォーム共通チャネルは上に表示されています。必要に応じて下から個人キーを追加できます。プラットフォーム手数料はかかりません。"}
+      "emptyPersonalDesc": "プラットフォーム共通チャネルは上に表示されています。必要に応じて下から個人キーを追加できます。プラットフォーム手数料はかかりません。"
+    }
   },
   "market": {
     "allCapabilities": "すべての機能",
@@ -25944,7 +25944,10 @@
       "markAllReadFailed": "既読としてマークできません。再試行してください。",
       "emptyDescription": "コメント、メンション、購読の更新がここに表示されます。",
       "emptyArchivedDescription": "非表示にしたアクティビティはここに表示されます。いつでも復元できます。",
-      "unavailable": "読み込みに失敗しました"
+      "unavailable": "読み込みに失敗しました",
+      "unreadOnly": "未読のみ",
+      "loadMore": "さらに読み込む",
+      "showingCount": "{shown} / {total} 件を表示"
     },
     "profile": {
       "accountInfo": "アカウント",
