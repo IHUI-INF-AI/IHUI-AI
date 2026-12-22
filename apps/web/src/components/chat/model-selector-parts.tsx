@@ -368,7 +368,7 @@ export function ModelOptionRow({
           />
         </Button>
       </div>
-      {detailsOpen && <ModelDetailPanel opt={opt} showScope={platformIconFallback} />}
+      {detailsOpen && <ModelDetailPanel opt={opt} />}
     </DropdownMenu.Item>
   )
 }
@@ -414,15 +414,9 @@ export function ModelCapsBadges({ opt }: { opt: ModelOption }) {
 }
 
 /** 模型详情面板:点名称右侧的箭头展开,把能力、上下文、价格、接入档一次看全。 */
-export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showScope: boolean }) {
+export function ModelDetailPanel({ opt }: { opt: ModelOption }) {
   const t = useTranslations('chat')
   const routeCount = opt.routeCount ?? opt.routes?.length ?? 1
-  const scopeLabel =
-    showScope && opt.channel === 'pool'
-      ? opt.poolScope === 'personal'
-        ? t('modelPoolPersonal')
-        : t('modelPoolOps')
-      : null
   return (
     <div
       // pl-8 = 图标 22px + 行内间距 10px,展开后的能力徽章与模型名左对齐。
@@ -431,12 +425,11 @@ export function ModelDetailPanel({ opt, showScope }: { opt: ModelOption; showSco
       onPointerUp={(e) => e.stopPropagation()}
     >
       <ModelCapsBadges opt={opt} />
-      {showScope && (scopeLabel || routeCount > 1) && (
+      {routeCount > 1 ? (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-body text-muted-foreground/70">
-          {scopeLabel ? <span>{scopeLabel}</span> : null}
-          {routeCount > 1 ? <span>{t('modelRouteCount', { count: routeCount })}</span> : null}
+          <span>{t('modelRouteCount', { count: routeCount })}</span>
         </div>
-      )}
+      ) : null}
       {opt.healthError ? (
         <div className="break-words text-body text-destructive">{opt.healthError}</div>
       ) : null}
