@@ -85,7 +85,6 @@ vi.mock('@/components/ThemeRoot', () => {
 
 import UpgradePage from '../src/pkg-shop/vip/upgrade'
 import { buildUpgradeLevels, buildUpgradeRights } from '../src/pkg-shop/vip/upgrade-props'
-import { mapCompareRows } from '../src/pkg-shop/vip/details-props'
 
 const UPGRADE_SOURCE = readFileSync(resolve('src/pkg-shop/vip/upgrade.tsx'), 'utf8')
 
@@ -121,19 +120,6 @@ describe('纯段', () => {
     ])
   })
 
-  it('对比表:feature 键翻译 + 三档取值,未登记键原样透出', () => {
-    const rows = mapCompareRows(
-      [
-        { feature: 'chats', basic: '10', premium: '100', enterprise: '300' },
-        { feature: 'unknown_key', basic: 'a', premium: 'b', enterprise: 'c' },
-      ] as never,
-      (k) => (k === 'chats' ? '每日对话次数' : k),
-    )
-    expect(rows).toEqual([
-      { label: '每日对话次数', values: ['10', '100', '300'] },
-      { label: 'unknown_key', values: ['a', 'b', 'c'] },
-    ])
-  })
 })
 
 describe('升级页壳', () => {

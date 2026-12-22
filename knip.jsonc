@@ -248,7 +248,6 @@
         //   · 残留 1 件:FloatingActionButton —— 2026-11-04 曾按真死代码删过,现又回到树里,
         //     属回潮件;本条只免 files 维,不改变"该删"的判断(下次清理优先处理它)。
         // 到期复核 2027-01-31:接入导航/屏幕后删本条;FloatingActionButton 到期即删文件。
-        "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
       ],
       // @lobehub/icons 由 brand-icon.web.tsx 以深路径 default 导入(react-native-web 平台扩展 .web.tsx),
@@ -872,7 +871,6 @@
         //   · 纯函数/工具 2 件:pkg-ai/ai/{conversation-import-analysis,question-card-core}
         // 这一族与「判据面盲区」不同:它们是**真没接线**,不是 knip 看不见装载机制。
         // 到期复核 2027-01-31:要么接进 pages/子包并从这里删掉,要么按 §7 三问删除文件。
-        "src/components/ProgressBar.tsx",
         "src/pages/exam/host-overlays.tsx",
         "src/pages/register/agreement-row.tsx",
         "src/pkg-user/patrol/index.tsx",
