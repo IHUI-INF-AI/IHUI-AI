@@ -170,6 +170,26 @@ function probeTotalViaResolvedEdge(url, timeoutMs = PROBE_TIMEOUT_MS) {
         },
         (res) => {
           const status = res.statusCode || 0
+          if ([301, 302, 303, 307, 308].includes(status)) {
+            const location = res.headers.location
+            res.resume()
+            res.destroy()
+            if (!location) {
+              console.log(`[probe-public-edge] ${url} -> HTTP ${status} 无 Location`)
+              resolve(null)
+              return
+            }
+            let nextUrl = null
+            try { nextUrl = new URL(String(location), u).toString() } catch {}
+            if (!nextUrl) {
+              console.log(`[probe-public-edge] ${url} -> 非法 Location: ${location}`)
+              resolve(null)
+              return
+            }
+            console.log(`[probe-public-edge] ${url} -> HTTP ${status} -> ${nextUrl}`)
+            probeTotal(nextUrl, globalThis.fetch, timeoutMs).then(resolve)
+            return
+          }
           if (status !== 200 && status !== 206) {
             console.log(`[probe-public-edge] ${url} -> HTTP ${status}`)
             res.resume()
