@@ -114,7 +114,6 @@ describe('频道分类栏背景条与单源回归锁', () => {
       'app/(main)/teams/[id]/PageClient.tsx',
       'app/(main)/assets/page.tsx',
       'src/components/layout/FamilyNavBar.tsx',
-      'src/components/common/pill-subnav.tsx',
       'src/components/common/page-index-switcher.tsx',
       'src/components/shared-ai-world-page.tsx',
       'src/components/company/department-detail.tsx',
@@ -138,8 +137,6 @@ describe('频道分类栏背景条与单源回归锁', () => {
       'utf8',
     )
     expect(indexSwitcher).not.toMatch(/brand-accent-deep|line-container|rnRadius/)
-    const pillSubnav = readFileSync(join(webRoot, 'src/components/common/pill-subnav.tsx'), 'utf8')
-    expect(pillSubnav).not.toMatch(/brand-accent-deep|line-container|PILL_BASE/)
     const deptDetail = readFileSync(
       join(webRoot, 'src/components/company/department-detail.tsx'),
       'utf8',

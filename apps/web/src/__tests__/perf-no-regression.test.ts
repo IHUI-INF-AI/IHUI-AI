@@ -238,8 +238,6 @@ describe('流式正文每帧不得新建插件数组或白算隐藏操作栏(对
     expect(item).toMatch(/const moreItems: MessageMoreMenuItem\[\] = \[\]\s*\n\s*if \(actionBarVisible\) \{/)
     expect(item).toMatch(/\{actionBarVisible && \(/)
     expect(item).not.toMatch(/\{!streamingThis && m\.content\.length > 0 && \(showTimestamps \|\| showUsage \|\| showActions\) && \(/)
-    const link = read('src/components/chat/message-list/master-definition-link.tsx')
-    expect(link).toMatch(/export const MasterDefinitionLink = React\.memo\(MasterDefinitionLinkImpl\)/)
   })
 })
 

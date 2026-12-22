@@ -355,8 +355,6 @@
     "apps/web/src/components/workspace/file-list.tsx::Eye",
     "apps/web/src/features/assets/views/points/tabs/PointsSignInTab.tsx::Flame",
     "apps/web/src/gen-app/blocks.tsx::ExternalLink",
-    "apps/web/src/gen-app/result-card.tsx::ArrowUpRight",
-    "apps/web/src/gen-app/result-card.tsx::ExternalLink",
     "apps/web/src/gen-app/settings.tsx::ExternalLink",
     "apps/web/src/gen-app/workspace-host.tsx::ChevronDown",
     "apps/web/src/gen-app/workspace-host.tsx::ExternalLink",
