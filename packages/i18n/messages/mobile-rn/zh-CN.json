@@ -1895,7 +1895,8 @@
     "tagsPlaceholder": "多个标签用逗号分隔",
     "submit": "发布",
     "saveFailed": "保存失败",
-    "titleRequired": "请输入标题"
+    "titleRequired": "请输入标题",
+    "addImage": "添加图片"
   },
   "bankCard": {
     "title": "银行卡",
@@ -10327,5 +10328,9 @@
     "fans": "粉丝",
     "followed": "已关注",
     "followAdd": "+ 关注"
+  },
+  "banner": {
+    "carouselLabel": "轮播图",
+    "carouselItemLabel": "轮播图 {index}"
   }
 }

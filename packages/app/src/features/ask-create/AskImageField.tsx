@@ -96,6 +96,8 @@ interface AskImageFieldProps {
    * 会让 zh 用户听到英文,反而比没有更糟。
    */
   removeLabel?: (index: number) => string
+  /** 添加入口的读屏文案,由宿主注入(与 removeLabel 同口径) */
+  addLabel?: string
 }
 
 /** 配图共享段:缩略图网格 + 删除角标 + 添加入口。 */
@@ -109,6 +111,7 @@ export function AskImageField({
   maxCount = ASK_IMAGE_MAX,
   colorScheme = 'light',
   removeLabel,
+  addLabel,
 }: AskImageFieldProps) {
   const tk = getTokens(colorScheme)
   const styles = createStyles(tk)
@@ -143,7 +146,7 @@ export function AskImageField({
           style={styles.add}
           onPress={handleAdd}
           accessibilityRole="button"
-          accessibilityLabel="添加图片"
+          accessibilityLabel={addLabel}
         >
           <Text style={styles.addIcon}>+</Text>
         </Tappable>

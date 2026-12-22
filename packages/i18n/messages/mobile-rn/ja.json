@@ -1895,7 +1895,8 @@
     "tagsPlaceholder": "複数のタグはカンマで区切ります",
     "submit": "投稿",
     "saveFailed": "保存に失敗",
-    "titleRequired": "タイトルを入力してください"
+    "titleRequired": "タイトルを入力してください",
+    "addImage": "画像を追加"
   },
   "bankCard": {
     "title": "銀行カード",
@@ -10327,5 +10328,9 @@
     "fans": "フォロワー",
     "followed": "フォロー中",
     "followAdd": "+ フォロー"
+  },
+  "banner": {
+    "carouselLabel": "カルーセル",
+    "carouselItemLabel": "カルーセル {index}"
   }
 }

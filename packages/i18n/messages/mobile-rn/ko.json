@@ -1895,7 +1895,8 @@
     "tagsPlaceholder": "여러 태그는 쉼표로 구분",
     "submit": "작성",
     "saveFailed": "저장 실패",
-    "titleRequired": "제목을 입력하세요"
+    "titleRequired": "제목을 입력하세요",
+    "addImage": "이미지 추가"
   },
   "bankCard": {
     "title": "은행 카드",
@@ -10327,5 +10328,9 @@
     "fans": "팔로워",
     "followed": "팔로잉 중",
     "followAdd": "+ 팔로우"
+  },
+  "banner": {
+    "carouselLabel": "캐러셀",
+    "carouselItemLabel": "캐러셀 {index}"
   }
 }

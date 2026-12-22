@@ -2986,7 +2986,8 @@
     "tagsLabel": "タグ",
     "tagsPlaceholder": "複数のタグはカンマで区切ります",
     "submit": "投稿",
-    "titleLabel": "タイトル"
+    "titleLabel": "タイトル",
+    "addImage": "画像を追加"
   },
   "liveCalendar": {
     "d1": "今すぐ視聴",
@@ -8224,5 +8225,9 @@
     "fans": "フォロワー",
     "followed": "フォロー中",
     "followAdd": "+ フォロー"
+  },
+  "banner": {
+    "carouselLabel": "カルーセル",
+    "carouselItemLabel": "カルーセル {index}"
   }
 }

@@ -111,7 +111,7 @@ export function CoursePlanetScreen({
         >
           {bannerImages?.length ? (
             <View style={styles.bannerWrap}>
-              <BannerCarousel images={bannerImages} />
+              <BannerCarousel t={t} images={bannerImages} />
             </View>
           ) : null}
           {/* 收费类型切换走全仓唯一分段页签 */}

@@ -234,6 +234,7 @@ export function AskCreateScreen({
           onToast={onToast}
           onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
           onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
+          addLabel={t('askCreate.addImage')}
         />
         <View style={styles.fieldGap}>
           <FieldError message={error} colorScheme={colorScheme} />
