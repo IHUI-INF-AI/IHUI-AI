@@ -9,9 +9,11 @@
  *  - POST /api/mcp/directory/{key}/register  → 目录一键注册(缺 env 400 / 已存在 409 / 成功 201)
  *  - GET  /api/mcp/external/servers          → 已注册外部 Server 列表(含连接状态)
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 // ===================== 类型定义 =====================
 
@@ -65,19 +67,10 @@ export interface McpScoreDetail {
 export type McpReviewStatus = 'pending' | 'approved' | 'rejected'
 
 /** 审核动作(POST /mcp/store/{key}/review,admin-only) */
-type McpReviewAction = 'approve' | 'reject'
+
 
 /** 市场审核记录(GET /mcp/store/{key}/review) */
-interface McpStoreReview {
-  key: string
-  status: McpReviewStatus
-  /** 审核人标识(user_id,默认条目为空) */
-  reviewed_by: string
-  /** 审核时间戳(默认条目为空) */
-  reviewed_at: string
-  /** 审核备注(驳回原因等) */
-  note: string
-}
+
 
 /** 单 server 运行时派生指标(看板明细;无调用数据时各"率"为 null) */
 interface McpServerRuntimeMetrics {
@@ -113,26 +106,10 @@ export interface McpQualityDashboardResponse {
 }
 
 /** 内置 MCP Server 目录条目(商店列表项) */
-interface McpDirectoryEntry {
-  /** 唯一标识(URL path 安全,小写连字符) */
-  key: string
-  /** 展示名 */
-  name: string
-  /** 用途说明 */
-  description: string
-  /** 来源:official / community */
-  source: McpDirectorySource
-  /** 传输模式:stdio / sse */
-  transport: McpServerTransport
-  /** 需用户配置的环境变量名(缺则无法一键注册) */
-  env_required: string[]
-}
+
 
 /** 目录列表响应 */
-interface McpDirectoryResponse {
-  servers: McpDirectoryEntry[]
-  count: number
-}
+
 
 /** 已注册外部 MCP Server 摘要(含连接状态,不含敏感 env) */
 export interface McpRegisteredServer {
@@ -242,30 +219,12 @@ interface McpStoreActionResult {
 }
 
 /** 目录一键注册请求参数(后端会用目录条目 command/args 兜底,前端仅需 env 与可选 args) */
-interface RegisterDirectoryServerInput {
-  /** 注册名(通常为 `mcp:{key}`) */
-  name: string
-  /** 传输模式(与目录条目一致) */
-  transport: McpServerTransport
-  /** stdio 启动命令(后端会用目录条目默认值覆盖) */
-  command: string
-  /** stdio 命令参数(如 filesystem 的 workspace path) */
-  args?: string[]
-  /**
-   * 环境变量覆盖(如 DATABASE_URL / GITHUB_PERSONAL_ACCESS_TOKEN)。
-   *
-   * 2026-11-07 收紧:只允许目录条目自己声明过的键(后端按 `env_required` 白名单校验),
-   * 未声明的键会返回 400 `ENV_OVERRIDE_DENIED` 并在 `error` 里列出允许键。
-   */
-  env?: Record<string, string>
-}
+
 
 // ===================== 接口函数 =====================
 
 /** 获取内置 MCP Server 目录(MCP 商店种子数据) */
-export async function getMcpDirectory(): Promise<ApiResult<McpDirectoryResponse>> {
-  return fetchApi<McpDirectoryResponse>('/api/mcp/directory')
-}
+
 
 /**
  * 目录一键注册:把内置条目转换为 MCP Server 并连接。
@@ -274,15 +233,7 @@ export async function getMcpDirectory(): Promise<ApiResult<McpDirectoryResponse>
  * 403 `ROLE_DENIED`;`env` 只允许条目声明过的键(400 `ENV_OVERRIDE_DENIED`);
  * 解析出的可执行文件必须落在部署级 `MCP_STDIO_COMMAND_ALLOWLIST`(403 `COMMAND_NOT_ALLOWED`)。
  */
-export async function registerDirectoryServer(
-  key: string,
-  input: RegisterDirectoryServerInput,
-): Promise<ApiResult<McpRegisteredServer>> {
-  return fetchApi<McpRegisteredServer>(`/api/mcp/directory/${encodeURIComponent(key)}/register`, {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 获取已注册的外部 MCP Server 列表(含连接状态) */
 export async function listExternalServers(): Promise<ApiResult<McpExternalServersResponse>> {
@@ -359,24 +310,10 @@ export async function getMcpQualityDashboard(): Promise<ApiResult<McpQualityDash
 }
 
 /** 查询单个市场条目的审核状态(pending/approved/rejected) */
-export async function getMcpStoreReview(key: string): Promise<ApiResult<McpStoreReview>> {
-  return fetchApi<McpStoreReview>(`/api/mcp/store/${encodeURIComponent(key)}/review`)
-}
+
 
 /** 审核市场条目(admin-only;approve/reject,可选备注如驳回原因) */
-export async function reviewMcpStoreServer(
-  key: string,
-  action: McpReviewAction,
-  note = '',
-): Promise<ApiResult<McpStoreReview & { ok: boolean }>> {
-  return fetchApi<McpStoreReview & { ok: boolean }>(
-    `/api/mcp/store/${encodeURIComponent(key)}/review`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ action, note }),
-    },
-  )
-}
+
 
 // ===================== 能力市场(P2-8 供给侧,2026-09 立) =====================
 

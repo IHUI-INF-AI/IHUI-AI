@@ -2,36 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import {
-  appendResumeEventIdHeader,
-  deriveFailureFromBody,
-  fetchApi,
-  fetchAiServiceJson,
-  fetchWithAuthRefresh,
-  isAbortError,
-} from '../client.js'
-import { ACP_METHODS, acpMethodHeaders } from '../agent-protocol.js'
+import { appendResumeEventIdHeader, deriveFailureFromBody, fetchApi, fetchAiServiceJson, fetchWithAuthRefresh, isAbortError } from '../client.js';
+
+import { ACP_METHODS, acpMethodHeaders } from '../agent-protocol.js';
+
 // G-693(2026-10-01 立):读环空闲判据 —— 唯一实现在本包 packages/api-client/src/stream-idle.ts,
 // shared 通过兼容出口转出;行为与共享出口由 tests/g-693-stream-idle-parity.test.ts 钉住。
-import {
-  isModelStreamIdleError,
-  MODEL_STREAM_IDLE_CODE,
-  raceStreamRead,
-  resolveStreamIdleMs,
-} from '../stream-idle.js'
-import type {
-  ApiResult,
-  ApiResponse,
-  PermissionMode,
-  PermissionDecision,
-  DangerLevel,
-  SessionStatus,
-  SessionState,
-  ToolApprovalDecision,
-  ToolApprovalRequest,
-  ToolApprovalResponse,
-  ToolApprovalScope,
-} from '@ihui/types'
+import { isModelStreamIdleError, MODEL_STREAM_IDLE_CODE, raceStreamRead, resolveStreamIdleMs } from '../stream-idle.js';
+
+import type { ApiResult, ApiResponse, PermissionMode, PermissionDecision, DangerLevel, SessionStatus, SessionState, ToolApprovalDecision, ToolApprovalRequest, ToolApprovalResponse, ToolApprovalScope } from '@ihui/types';
+
 
 // ============================================================================
 // 本地类型定义(后续可由主线程统一抽取到 packages/types 共享层)
@@ -393,12 +373,7 @@ interface A2ATaskStatus {
   [key: string]: unknown
 }
 
-interface A2ATaskResult {
-  task_id: string
-  result: unknown
-  status: string
-  [key: string]: unknown
-}
+
 
 // ---- MCP ----
 
@@ -460,9 +435,7 @@ export async function executeAgent(params: AgentExecuteRequest) {
   })
 }
 
-export async function getAgentStatus(taskId: string) {
-  return fetchAiServiceJson<AgentTaskStatus>(`/agents/${encodeURIComponent(taskId)}/status`)
-}
+
 
 export async function cancelAgent(taskId: string) {
   return fetchAiServiceJson<AgentCancelResult>(`/agents/${encodeURIComponent(taskId)}/cancel`, {
@@ -470,15 +443,9 @@ export async function cancelAgent(taskId: string) {
   })
 }
 
-export async function listAgentSessions() {
-  return fetchAiServiceJson<AgentSessionList>('/agents/sessions')
-}
 
-export async function getAgentSession(sessionId: string) {
-  return fetchAiServiceJson<AgentSession>(
-    `/agents/sessions/${encodeURIComponent(sessionId)}/messages`,
-  )
-}
+
+
 
 /**
  * 按**会话**从暂停点续跑(V3 #65)。
@@ -522,9 +489,7 @@ export async function getA2ATaskStatus(taskId: string) {
   return fetchAiServiceJson<A2ATaskStatus>(`/a2a/tasks/${encodeURIComponent(taskId)}/status`)
 }
 
-export async function getA2ATaskResult(taskId: string) {
-  return fetchAiServiceJson<A2ATaskResult>(`/a2a/tasks/${encodeURIComponent(taskId)}/result`)
-}
+
 
 export async function listA2AAgents() {
   return fetchAiServiceJson<A2AAgentList>('/a2a/agents')

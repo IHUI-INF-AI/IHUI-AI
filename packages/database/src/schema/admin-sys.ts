@@ -1,21 +1,5 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, boolean, integer, timestamp, serial, bigint, bigserial, unique, index } from 'drizzle-orm/pg-core';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  boolean,
-  integer,
-  timestamp,
-  serial,
-  bigint,
-  bigserial,
-  unique,
-  index,
-} from 'drizzle-orm/pg-core'
 
 /**
  * 菜单权限表（sys_menu）。
@@ -244,27 +228,14 @@ export const sysOperlog = pgTable('sys_operlog', {
 })
 
 export type SysMenu = typeof sysMenus.$inferSelect
-export type NewSysMenu = typeof sysMenus.$inferInsert
-export type SysRoleMenu = typeof sysRoleMenu.$inferSelect
-export type NewSysRoleMenu = typeof sysRoleMenu.$inferInsert
 export type SysLogininfor = typeof sysLogininfor.$inferSelect
-export type NewSysLogininfor = typeof sysLogininfor.$inferInsert
 export type SysNotice = typeof sysNotices.$inferSelect
-export type NewSysNotice = typeof sysNotices.$inferInsert
 export type SysJob = typeof sysJobs.$inferSelect
-export type NewSysJob = typeof sysJobs.$inferInsert
 export type SysJobLog = typeof sysJobLogs.$inferSelect
-export type NewSysJobLog = typeof sysJobLogs.$inferInsert
 export type SysDept = typeof sysDepts.$inferSelect
-export type NewSysDept = typeof sysDepts.$inferInsert
 export type SysPost = typeof sysPosts.$inferSelect
-export type NewSysPost = typeof sysPosts.$inferInsert
 export type SysConfig = typeof sysConfigs.$inferSelect
-export type NewSysConfig = typeof sysConfigs.$inferInsert
 export type SysDictType = typeof sysDictTypes.$inferSelect
-export type NewSysDictType = typeof sysDictTypes.$inferInsert
 export type SysDictData = typeof sysDictData.$inferSelect
-export type NewSysDictData = typeof sysDictData.$inferInsert
 export type SysOperlog = typeof sysOperlog.$inferSelect
-export type NewSysOperlog = typeof sysOperlog.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

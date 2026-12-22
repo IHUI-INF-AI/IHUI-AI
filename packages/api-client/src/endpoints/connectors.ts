@@ -17,9 +17,11 @@
  *
  * 注意:后端绝不返回 app_id/app_secret 明文,前端只通过 configured 判断是否已配置。
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 // ===================== 类型定义 =====================
 
@@ -497,15 +499,7 @@ export async function listWecomRobotTools(): Promise<
 }
 
 /** 调用企微机器人 MCP 工具 */
-export async function invokeWecomRobotTool(
-  tool: string,
-  arguments_: Record<string, unknown> = {},
-): Promise<ApiResult<{ ok: boolean; tool: string; result: unknown }>> {
-  return fetchApi('/api/connectors/wecom-robot/invoke', {
-    method: 'POST',
-    body: JSON.stringify({ tool, arguments: arguments_ }),
-  })
-}
+
 
 /** 同步连接器数据源,返回条目列表 */
 export async function syncConnector(key: string): Promise<ApiResult<ConnectorSyncResult>> {

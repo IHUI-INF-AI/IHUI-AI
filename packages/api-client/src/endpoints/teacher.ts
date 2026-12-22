@@ -11,10 +11,13 @@
  *      GET /teacher/:id/reviews、POST /teacher/:id/follow
  */
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs, type PageData } from '../utils.js';
+
 
 export interface Teacher {
   id: string | number
@@ -64,12 +67,9 @@ interface TeacherListQuery {
 }
 
 /** 课程/评价接口响应兼容「数组」或「{ list }」两种返回结构 */
-type ListRes<T> = T[] | { list?: T[] }
 
-function normalizeList<T>(data: ListRes<T> | undefined): T[] {
-  if (Array.isArray(data)) return data
-  return data?.list ?? []
-}
+
+
 
 /** 讲师分页列表 — GET /teacher/list?page&pageSize&keyword */
 export async function getTeacherList(
@@ -84,27 +84,11 @@ export async function getTeacherDetail(id: string | number): Promise<ApiResult<T
 }
 
 /** 讲师主讲课程 — GET /teacher/:id/courses(响应兼容数组与 { list } 两种结构) */
-export async function getTeacherCourses(id: string | number): Promise<ApiResult<TeacherCourse[]>> {
-  const res = await fetchApi<ListRes<TeacherCourse>>(`/teacher/${encodeURIComponent(id)}/courses`)
-  if (!res.success) return res
-  return { success: true, data: normalizeList(res.data) }
-}
+
 
 /** 讲师学员评价 — GET /teacher/:id/reviews(响应兼容数组与 { list } 两种结构) */
-export async function getTeacherReviews(id: string | number): Promise<ApiResult<TeacherReview[]>> {
-  const res = await fetchApi<ListRes<TeacherReview>>(`/teacher/${encodeURIComponent(id)}/reviews`)
-  if (!res.success) return res
-  return { success: true, data: normalizeList(res.data) }
-}
+
 
 /** 关注/取消关注讲师 — POST /teacher/:id/follow,body { follow } */
-export async function followTeacher(
-  id: string | number,
-  follow: boolean,
-): Promise<ApiResult<unknown>> {
-  return fetchApi<unknown>(`/teacher/${encodeURIComponent(id)}/follow`, {
-    method: 'POST',
-    body: JSON.stringify({ follow }),
-  })
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

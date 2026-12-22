@@ -110,9 +110,7 @@ export function MessageCenterScreen({
    * 已入 shared 五语言词条;缺键时(旧包/自定义 t)回落中文,不给读屏用户回显裸 key。
    */
   const pinActionLabel = (pinned: boolean | undefined): string => {
-    const key = pinned ? 'messageCenter.unpin' : 'messageCenter.pin'
-    const label = t(key)
-    return label === key ? (pinned ? '取消置顶' : '置顶') : label
+    return t(pinned ? 'messageCenter.unpin' : 'messageCenter.pin')
   }
 
   return (

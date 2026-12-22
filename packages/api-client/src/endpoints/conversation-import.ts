@@ -13,9 +13,11 @@
  * 注意: /parse 的响应是 ai-service 裸 JSON(无 {code:0} 包装),
  * fetchApi 对 code === undefined 的响应整体作为 data 返回,与本地类型直接对应。
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 // =============================================================================
 // Types
@@ -138,14 +140,7 @@ interface ConversationToKnowledgeResult {
 }
 
 /** GET /knowledge-status 响应 data(status: none 表示从未尝试过入库) */
-interface ConversationKnowledgeStatusResult {
-  conversationId: string
-  ingested: boolean
-  status: string
-  chunkCount: number
-  errorMessage: string | null
-  importedAt: string | null
-}
+
 
 // =============================================================================
 // Endpoints
@@ -218,13 +213,5 @@ export async function addConversationToKnowledge(
 }
 
 /** 查某会话的知识库入库状态(用于结果区回显已入库/可重试) */
-export async function getConversationKnowledgeStatus(
-  conversationId: string,
-): Promise<ApiResult<ConversationKnowledgeStatusResult>> {
-  const qs = `?conversationId=${encodeURIComponent(conversationId)}`
-  return fetchApi<ConversationKnowledgeStatusResult>(
-    `/api/user/conversation-import/knowledge-status${qs}`,
-    { method: 'GET' },
-  )
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

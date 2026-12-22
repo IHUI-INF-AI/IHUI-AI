@@ -1,30 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, boolean, timestamp, numeric, index, unique, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
+import { studyPlans } from './study.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  boolean,
-  timestamp,
-  numeric,
-  index,
-  unique,
-  type AnyPgColumn,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
-// ↓ 报名 → 学习计划的外键列需要 studyPlans(见 lessonSignUps.studyPlanId)。
-// study.ts 已经 import 本文件的 lessons ⇒ 这里构成**双向 import**。可行,因为:
-//   ① ESM 只 import 绑定,study.ts 在 import 期不读本文件的任何导出;
-//   ② drizzle 的 references() 把 ref 包进 ForeignKeyBuilder 惰性求值
-//      (drizzle-orm/pg-core/columns/common.js:33-40 —— buildForeignKeys 只登记,
-//      真正 ref() 在 getTableConfig()/建表时),故 TDZ 不会在模块求值期被触发。
-// 显式标 AnyPgColumn 与 resource.ts / comments.ts 的既有写法一致,也是 TS 打破
-// 跨文件循环推断的必要标注。
-import { studyPlans } from './study.js'
 
 /**
  * 课程分类表
@@ -163,13 +140,8 @@ export const lessonSignUps = pgTable(
 )
 
 export type LearnCategory = typeof learnCategories.$inferSelect
-export type NewLearnCategory = typeof learnCategories.$inferInsert
 export type Lesson = typeof lessons.$inferSelect
-export type NewLesson = typeof lessons.$inferInsert
 export type LessonChapter = typeof lessonChapters.$inferSelect
-export type NewLessonChapter = typeof lessonChapters.$inferInsert
 export type LessonChapterSection = typeof lessonChapterSections.$inferSelect
-export type NewLessonChapterSection = typeof lessonChapterSections.$inferInsert
 export type LessonSignUp = typeof lessonSignUps.$inferSelect
-export type NewLessonSignUp = typeof lessonSignUps.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -8,9 +8,9 @@
  * 安装台账(来自 webhook installation 事件落库)+ webhook/App 凭据配置状态布尔。
  * 后端契约:config 只回布尔,绝不回任何 secret 值。
  */
-import type { ApiResult } from '@ihui/types'
 
-import { fetchApi } from '../client.js'
+
+
 
 // ===================== 类型定义 =====================
 
@@ -27,21 +27,11 @@ export interface GithubAppInstallation {
 }
 
 /** webhook secret / App 凭据配置状态(只报已配置与否,无任何值) */
-interface GithubAppConfigStatus {
-  webhookSecretConfigured: boolean
-  appCredentialsConfigured: boolean
-}
 
-interface GithubAppInstallationsData {
-  installations: GithubAppInstallation[]
-  config: GithubAppConfigStatus
-}
+
+
 
 // ===================== GET /api/github-app/installations =====================
 
-export async function listAdminGithubAppInstallations(): Promise<
-  ApiResult<GithubAppInstallationsData>
-> {
-  return fetchApi<GithubAppInstallationsData>('/api/github-app/installations')
-}
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

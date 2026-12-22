@@ -12637,7 +12637,8 @@
     "filterAll": "すべて",
     "filterUnresolved": "未解決",
     "filterResolved": "解決済み",
-    "pageTitle": "質問"
+    "pageTitle": "質問",
+    "deleteSuccess": "削除しました"
   },
   "asksEditFormPage": {
     "cancel": "キャンセル",
@@ -15256,7 +15257,9 @@
     "prevPage": "前へ",
     "nextPage": "次へ",
     "pageOf": "{page} / {total} ページ",
-    "comingSoon": "近日公開"
+    "comingSoon": "近日公開",
+    "saved": "保存しました",
+    "noResults": "結果が見つかりません"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -38668,6 +38671,7 @@
     "author": "投稿者",
     "views": "{count} 回閲覧",
     "likes": "いいね {count}",
-    "replies": "コメント {count}"
+    "replies": "コメント {count}",
+    "anonymous": "匿名"
   }
 }

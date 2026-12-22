@@ -2,10 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs, type PageData } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs, type PageData } from '../utils.js';
+
 
 export interface Exam {
   id: string
@@ -206,11 +209,7 @@ export async function getExamResultSummary(id: string): Promise<ApiResult<ExamRe
   return fetchApi<ExamResultSummary>(`/exam/${encodeURIComponent(id)}/result`)
 }
 
-export async function getWrongBook(
-  query: { page?: number; pageSize?: number; examId?: string } = {},
-): Promise<ApiResult<PageData<WrongQuestion>>> {
-  return fetchApi<PageData<WrongQuestion>>(`/exam/wrong/list${buildQs(query)}`)
-}
+
 
 export interface ExamChapter {
   id: string
@@ -320,21 +319,11 @@ export async function checkSubmitted(examId: string): Promise<ApiResult<boolean>
   return fetchApi<boolean>(`/exam/records/check-submitted${buildQs({ examId })}`)
 }
 
-export async function getFavoriteExams(
-  query: { page?: number; pageSize?: number } = {},
-): Promise<ApiResult<PageData<Exam>>> {
-  return fetchApi<PageData<Exam>>(`/exam/papers${buildQs({ ...query, favorite: '1' })}`)
-}
 
-export async function getRecommendExams(
-  query: { limit?: number } = {},
-): Promise<ApiResult<Exam[]>> {
-  return fetchApi<Exam[]>(`/exam/papers${buildQs({ ...query, recommend: '1' })}`)
-}
 
-export async function getHotExams(query: { limit?: number } = {}): Promise<ApiResult<Exam[]>> {
-  return fetchApi<Exam[]>(`/exam/papers${buildQs({ ...query, hot: '1' })}`)
-}
+
+
+
 
 /** 卷详情 — GET /api/exam/papers/:id */
 export async function getExamPaper<T = { paper: Exam }>(examId: string): Promise<ApiResult<T>> {

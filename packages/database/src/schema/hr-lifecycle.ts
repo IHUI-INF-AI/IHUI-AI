@@ -1,23 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, numeric, date, jsonb, timestamp, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { hrEmployee, hrDepartment } from './hr-ai-management.js';
+import { users } from './users.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  numeric,
-  date,
-  jsonb,
-  timestamp,
-  index,
-  uniqueIndex,
-  type AnyPgColumn,
-} from 'drizzle-orm/pg-core'
-import { hrEmployee, hrDepartment } from './hr-ai-management.js'
-import { users } from './users.js'
 
 /**
  * 人事生命周期(2026-11-23 立,补齐"招聘 → 入职 → 合同 → 试用转正 → 离职"主干)。
@@ -33,10 +17,6 @@ import { users } from './users.js'
 /** 合同类型:fixed(固定期限) / indefinite(无固定期限) / internship(实习) / parttime(非全日制) / labor(劳务) */
 export const HR_CONTRACT_TYPES = ['fixed', 'indefinite', 'internship', 'parttime', 'labor'] as const
 export type HrContractType = (typeof HR_CONTRACT_TYPES)[number]
-
-/** 合同状态:draft(待签) / signed(生效) / expiring(即将到期,派生态不落库) / expired / terminated(解除) / renewed(已续签) */
-const HR_CONTRACT_STATUS = ['draft', 'signed', 'expired', 'terminated', 'renewed'] as const
-export type HrContractStatus = (typeof HR_CONTRACT_STATUS)[number]
 
 /**
  * 劳动合同表 (hr_contract)。
@@ -88,10 +68,6 @@ export const hrContract = pgTable(
   }),
 )
 
-/** 转正评估结果:pass(通过) / extend(延长试用) / fail(不予转正) */
-const HR_PROBATION_RESULTS = ['pass', 'extend', 'fail'] as const
-export type HrProbationResult = (typeof HR_PROBATION_RESULTS)[number]
-
 /**
  * 试用期转正评估表 (hr_probation_review)。
  * pass 且落库成功时,服务层同笔写 hr_employee.regular_date = decided_at 当日;
@@ -122,21 +98,6 @@ export const hrProbationReview = pgTable(
     resultIdx: index('ix_hr_probation_result').on(t.result),
   }),
 )
-
-/** 离职原因:voluntary(主动) / contract_end(合同到期) / dismissal(辞退) / mutual(协商一致) / retire(退休) / other */
-const HR_RESIGN_REASONS = [
-  'voluntary',
-  'contract_end',
-  'dismissal',
-  'mutual',
-  'retire',
-  'other',
-] as const
-export type HrResignReason = (typeof HR_RESIGN_REASONS)[number]
-
-/** 离职状态:applied(申请) / approved(已批) / settled(已办结) / cancelled(撤销) */
-const HR_RESIGN_STATUS = ['applied', 'approved', 'settled', 'cancelled'] as const
-export type HrResignStatus = (typeof HR_RESIGN_STATUS)[number]
 
 /**
  * 离职申请表 (hr_resignation)。
@@ -179,10 +140,6 @@ export const hrResignation = pgTable(
   }),
 )
 
-/** 招聘岗位状态:draft / open(在招) / paused(暂停) / closed(关闭) */
-const HR_OPENING_STATUS = ['draft', 'open', 'paused', 'closed'] as const
-export type HrOpeningStatus = (typeof HR_OPENING_STATUS)[number]
-
 /**
  * 招聘岗位表 (hr_job_opening)。
  * 一个岗位一条记录,head_count 为计划人数,hired_count 在录用闭环时自增;
@@ -219,18 +176,6 @@ export const hrJobOpening = pgTable(
     statusIdx: index('ix_hr_opening_status').on(t.status),
   }),
 )
-
-/** 候选人阶段:applied(已投递) / screening(筛选中) / interview(面试中) / offer(已发 offer) / hired(已入职) / rejected(淘汰) / withdrawn(放弃) */
-const HR_CANDIDATE_STAGES = [
-  'applied',
-  'screening',
-  'interview',
-  'offer',
-  'hired',
-  'rejected',
-  'withdrawn',
-] as const
-export type HrCandidateStage = (typeof HR_CANDIDATE_STAGES)[number]
 
 /**
  * 候选人表 (hr_candidate)。
@@ -269,10 +214,6 @@ export const hrCandidate = pgTable(
   }),
 )
 
-/** 面试轮次结果:pending / pass / fail */
-const HR_INTERVIEW_RESULTS = ['pending', 'pass', 'fail'] as const
-export type HrInterviewResult = (typeof HR_INTERVIEW_RESULTS)[number]
-
 /** 面试方式:onsite(现场) / phone(电话) / video(视频) */
 export const HR_INTERVIEW_MODES = ['onsite', 'phone', 'video'] as const
 
@@ -309,15 +250,8 @@ export const hrInterview = pgTable(
 )
 
 export type HrContract = typeof hrContract.$inferSelect
-export type NewHrContract = typeof hrContract.$inferInsert
 export type HrProbationReview = typeof hrProbationReview.$inferSelect
-export type NewHrProbationReview = typeof hrProbationReview.$inferInsert
 export type HrResignation = typeof hrResignation.$inferSelect
-export type NewHrResignation = typeof hrResignation.$inferInsert
-export type HrJobOpening = typeof hrJobOpening.$inferSelect
-export type NewHrJobOpening = typeof hrJobOpening.$inferInsert
 export type HrCandidate = typeof hrCandidate.$inferSelect
-export type NewHrCandidate = typeof hrCandidate.$inferInsert
 export type HrInterview = typeof hrInterview.$inferSelect
-export type NewHrInterview = typeof hrInterview.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

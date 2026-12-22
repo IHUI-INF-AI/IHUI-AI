@@ -2,9 +2,11 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 // =============================================================================
 // 认证核心类型
@@ -301,29 +303,11 @@ export async function getMe(): Promise<ApiResult<{ user: AuthUser }>> {
 // 换绑手机(已有功能)
 // =============================================================================
 
-export async function sendChangePhoneOldCode(): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/auth/change-phone/send-old-code', {
-    method: 'POST',
-  })
-}
 
-export async function verifyChangePhoneOldCode(
-  code: string,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/auth/change-phone/verify-old-code', {
-    method: 'POST',
-    body: JSON.stringify({ code }),
-  })
-}
 
-export async function sendChangePhoneNewCode(
-  phone: string,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>('/api/auth/change-phone/send-new-code', {
-    method: 'POST',
-    body: JSON.stringify({ phone }),
-  })
-}
+
+
+
 
 export async function changePhone(
   phone: string,
@@ -339,9 +323,7 @@ export async function changePhone(
 // 钉钉 / 企业微信 扫码登录
 // =============================================================================
 
-export async function getDingtalkAuthUrl(): Promise<ApiResult<{ authUrl: string }>> {
-  return fetchApi<{ authUrl: string }>('/api/auth/dingtalk/auth-url')
-}
+
 
 export async function dingtalkLogin(code: string): Promise<ApiResult<LoginResult>> {
   return fetchApi<LoginResult>(`/api/auth/dingtalk/login?code=${encodeURIComponent(code)}`)
@@ -373,15 +355,7 @@ export async function confirmQrLogin(ticket: string): Promise<ApiResult<{ confir
 // =============================================================================
 
 /** 用户名密码登录 — POST /auth/login/username */
-export async function loginByUsername(
-  username: string,
-  password: string,
-): Promise<ApiResult<LoginResult>> {
-  return fetchApi<LoginResult>('/api/auth/login/username', {
-    method: 'POST',
-    body: JSON.stringify({ username, password }),
-  })
-}
+
 
 /**
  * 发送验证码(手机/邮箱通用) — POST /auth/send-code

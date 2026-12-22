@@ -2,23 +2,13 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type {
-  ApiResult,
-  DeviceApprovalDecision,
-  DeviceTaskApprovalRecord,
-  DeviceTaskApprovalRequest,
-  DeviceTaskDiffSummary,
-  DeviceTaskExecutionPayload,
-  DeviceTaskProgress,
-  PlanStep,
-  RegisterDeviceTokenInput,
-  RegisterDeviceTokenResponse,
-  TerminalTask,
-  ToolCall,
-} from '@ihui/types'
+import type { ApiResult, DeviceApprovalDecision, DeviceTaskApprovalRecord, DeviceTaskApprovalRequest, DeviceTaskDiffSummary, DeviceTaskExecutionPayload, DeviceTaskProgress, PlanStep, RegisterDeviceTokenInput, RegisterDeviceTokenResponse, TerminalTask, ToolCall } from '@ihui/types';
 
-import { fetchApi, normalizeUrlPublic } from '../client.js'
-import { getTransport } from '../transport.js'
+
+import { fetchApi, normalizeUrlPublic } from '../client.js';
+
+import { getTransport } from '../transport.js';
+
 
 /**
  * 设备推送令牌端点(2026-09-06 立,mobile-cap 推送链路,跨端共享)
@@ -308,17 +298,7 @@ export async function deviceClaimNextTask(
 }
 
 /** 上报进度(running 态更新 result_summary) */
-export async function deviceTaskProgress(
-  deviceToken: string,
-  taskId: string,
-  summary: DeviceCapabilities,
-): Promise<ApiResult<DeviceTaskRow>> {
-  return fetchDeviceApi<DeviceTaskRow>(
-    deviceToken,
-    `/api/devices/tasks/${encodeURIComponent(taskId)}/progress`,
-    { method: 'POST', body: JSON.stringify({ summary }) },
-  )
-}
+
 
 /** 上报完成(终态) */
 export async function deviceTaskComplete(
@@ -501,14 +481,7 @@ export async function decideDeviceTaskApproval(
 }
 
 /** 用户侧任务详情(含设备名) */
-export async function getDeviceTask(
-  taskId: string,
-): Promise<ApiResult<{ task: DeviceTaskRow; conversationId: string; deviceName: string | null }>> {
-  return fetchApi<{ task: DeviceTaskRow; conversationId: string; deviceName: string | null }>(
-    `/api/devices/tasks/${encodeURIComponent(taskId)}`,
-    { method: 'GET' },
-  )
-}
+
 
 /** 用户取消任务(未认领直落 failed;已认领置取消意图,等设备收口) */
 export async function cancelDeviceTask(

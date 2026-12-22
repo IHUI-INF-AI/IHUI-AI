@@ -4384,20 +4384,14 @@
       "course": "Course",
       "order": "Order",
       "social": "Social",
-      "system": "System",
-      "project": "Projects",
-      "comment": "Comments",
-      "follow": "Follows",
-      "mention": "Mentions"
+      "system": "System"
     },
     "unreadOnly": "Unread only",
     "allRead": "All caught up",
+    "markAllReadFailed": "Failed to mark all as read. Please try again.",
     "all": "All",
-    "viewList": "List View",
-    "viewTimeline": "Timeline View",
-    "unreadTitle": "To be aware of",
-    "markAllRead": "Mark all read",
-    "markAllReadFailed": "Failed to mark items as read. Please try again."
+    "viewList": "List",
+    "viewTimeline": "Timeline"
   },
   "orderDetail": {
     "actionFailed": "Action failed, please try again",
@@ -4915,7 +4909,13 @@
     "invokeFailed": "Skill invocation failed, please retry",
     "duration": "Took {{ms}} ms",
     "share": "Share",
-    "empty": "No generation/publish records"
+    "empty": "No generation/publish records",
+    "tabWechat": "Official Account",
+    "tabKoubo": "Voiceover",
+    "wechatAssistantTitle": "Official Account Assistant",
+    "kouboAssistantTitle": "Voiceover Assistant",
+    "wechatAssistantDesc": "Create, review and publish Official Account drafts here, with recent drafts and statuses listed below.",
+    "kouboAssistantDesc": "Generate and review voiceover scripts here, with recent items and results listed below."
   },
   "context": {
     "title": "Context Engine",
@@ -8746,7 +8746,8 @@
     "firstPartyBadge": "Official",
     "firstPartyCount": "{count} official",
     "sectionItems": "{count} items",
-    "readMinutes": "About {count} min read"
+    "readMinutes": "About {count} min read",
+    "tocTitle": "Contents"
   },
   "newsChannels": {
     "aria": "News channels",

@@ -118,8 +118,8 @@ export function PaymentScreen({
               onPress={() => onChannelChange(key)}
               label={
                 key === 'wechat'
-                  ? t('payment.channelWechat') || '微信支付'
-                  : t('payment.channelAlipay') || '支付宝'
+                  ? t('payment.channelWechat')
+                  : t('payment.channelAlipay')
               }
               variant="outline"
               palette={{

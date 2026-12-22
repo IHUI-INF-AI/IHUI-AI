@@ -19,10 +19,13 @@
  * - downloadResource → GET (非 POST)
  * - 删除 likeResource (后端无此端点)
  */
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
-import { buildQs, type PageData, type PageQuery } from '../utils.js'
+
+import { fetchApi } from '../client.js';
+
+import { buildQs, type PageData, type PageQuery } from '../utils.js';
+
 
 // ===================== 类型定义 =====================
 
@@ -170,23 +173,13 @@ export async function downloadResource(
 // ===================== certificate（证书） =====================
 
 /** 获取证书列表 */
-export async function getCertificates(
-  query: PageQuery & { userId?: string; type?: string; status?: Certificate['status'] } = {},
-): Promise<ApiResult<PageData<Certificate>>> {
-  return fetchApi<PageData<Certificate>>(`/api/certificates${buildQs(query)}`)
-}
+
 
 /** 获取证书详情 */
-export async function getCertificateDetail(id: string): Promise<ApiResult<Certificate>> {
-  return fetchApi<Certificate>(`/api/certificates/${id}`)
-}
+
 
 /** 获取我的证书 */
-export async function getMyCertificates(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<Certificate>>> {
-  return fetchApi<PageData<Certificate>>(`/api/certificates/my${buildQs(query)}`)
-}
+
 
 /** 颁发证书 */
 export async function issueCertificate(input: {
@@ -205,72 +198,27 @@ export async function issueCertificate(input: {
 }
 
 /** 撤销证书 */
-export async function revokeCertificate(
-  id: string,
-  reason?: string,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/certificates/${id}/revoke`, {
-    method: 'POST',
-    body: JSON.stringify({ reason }),
-  })
-}
+
 
 /** 验证证书 */
-export async function verifyCertificate(
-  certificateNo: string,
-): Promise<ApiResult<{ valid: boolean; certificate?: Certificate }>> {
-  return fetchApi<{ valid: boolean; certificate?: Certificate }>(
-    `/api/certificates/verify${buildQs({ certificateNo })}`,
-  )
-}
+
 
 // ===================== certificate templates（证书模板） =====================
 
 /** 获取证书模板列表 */
-export async function getCertificateTemplates(
-  query: PageQuery = {},
-): Promise<ApiResult<PageData<CertificateTemplate>>> {
-  return fetchApi<PageData<CertificateTemplate>>(
-    `/api/admin/certificates/templates${buildQs(query)}`,
-  )
-}
+
 
 /** 获取证书模板详情 */
-export async function getCertificateTemplateDetail(
-  id: string,
-): Promise<ApiResult<CertificateTemplate>> {
-  return fetchApi<CertificateTemplate>(`/api/admin/certificates/templates/${id}`)
-}
+
 
 /** 创建证书模板 */
-export async function createCertificateTemplate(
-  input: Partial<CertificateTemplate>,
-): Promise<ApiResult<CertificateTemplate>> {
-  return fetchApi<CertificateTemplate>('/api/admin/certificates/templates', {
-    method: 'POST',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 更新证书模板 */
-export async function updateCertificateTemplate(
-  id: string,
-  input: Partial<CertificateTemplate>,
-): Promise<ApiResult<CertificateTemplate>> {
-  return fetchApi<CertificateTemplate>(`/api/admin/certificates/templates/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
+
 
 /** 删除证书模板 */
-export async function deleteCertificateTemplate(
-  id: string,
-): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/admin/certificates/templates/${id}`, {
-    method: 'DELETE',
-  })
-}
+
 
 // ===================== knowledge（知识库）=====================
 
@@ -282,9 +230,7 @@ export async function getKnowledgeList(
 }
 
 /** 获取知识库详情*/
-export async function getKnowledgeDetail(id: string): Promise<ApiResult<Knowledge>> {
-  return fetchApi<Knowledge>(`/api/knowledge/${id}`)
-}
+
 
 /** 创建知识库条目*/
 export async function createKnowledge(input: Partial<Knowledge>): Promise<ApiResult<Knowledge>> {
@@ -311,9 +257,7 @@ export async function deleteKnowledge(id: string): Promise<ApiResult<{ success: 
 }
 
 /** 点赞知识库*/
-export async function likeKnowledge(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/knowledge/${id}/like`, { method: 'POST' })
-}
+
 
 // ===================== skills（技能） =====================
 
@@ -339,9 +283,7 @@ export async function getSkills(
 }
 
 /** 获取技能详情*/
-export async function getSkillDetail(id: string): Promise<ApiResult<Skill>> {
-  return fetchApi<Skill>(`/api/skills/${id}`)
-}
+
 
 /** 创建技能*/
 export async function createSkill(input: Partial<Skill>): Promise<ApiResult<Skill>> {

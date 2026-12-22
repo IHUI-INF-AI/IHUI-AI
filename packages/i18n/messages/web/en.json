@@ -12607,7 +12607,8 @@
     "filterAll": "All",
     "filterUnresolved": "Open",
     "filterResolved": "Resolved",
-    "pageTitle": "Q&A"
+    "pageTitle": "Q&A",
+    "deleteSuccess": "Deleted successfully"
   },
   "asksEditFormPage": {
     "cancel": "Cancel",
@@ -15222,7 +15223,9 @@
     "loginRequired": "Please sign in first",
     "prevPage": "Previous",
     "nextPage": "Next",
-    "pageOf": "Page {page} of {total}"
+    "pageOf": "Page {page} of {total}",
+    "saved": "Saved",
+    "noResults": "No results found"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -38664,6 +38667,7 @@
     "author": "Author",
     "views": "{count} views",
     "likes": "{count} likes",
-    "replies": "{count} comments"
+    "replies": "{count} comments",
+    "anonymous": "Anonymous"
   }
 }

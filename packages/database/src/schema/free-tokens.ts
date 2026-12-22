@@ -1,46 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, text, integer, smallint, boolean, timestamp, jsonb, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  integer,
-  smallint,
-  boolean,
-  timestamp,
-  jsonb,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-
-import { users } from './users.js'
-
-/**
- * 免费额度雷达（Token 羊毛）—— 五张表，对应「雷达 / 核实 / 巡查 / 领取 / 卡册」五层。
- *
- * 设计取舍（2026-11-30 立）：
- * 1. 线索与上架条目分离。线索(candidates)是抓到的原始噪声，一次抓取可能提出多条活动；
- *    上架条目(offers)是人工/规则确认后对外可见的正式条目，二者生命周期不同，
- *    混在一张表会让"被毙掉的噪声"长期污染对外查询。
- * 2. 原话快照(quoteSnapshot)是巡查的判据，不是装饰。上架时照抄厂商页面 1-3 句原话，
- *    每日两次比对；找不到连续两次才降级，避免厂商改版一次误杀。
- * 3. 卡牌等级是"用户的"不是"条目的"。同一份羊毛，新用户领一次是蓝卡、连领 30 天是闪卡，
- *    所以等级算在 free_token_cards 上；offers 只存一个 baseLevel 供未领状态展示。
- * 4. 金额一律用整数分(amountCents)存，禁止浮点。折价口径见 rules.ts 的 doc 注释，
- *    页面必须能把"怎么折的"讲清楚，否则用户会觉得数字是编的。
- */
-
-/** 信源类型：官方活动页 / 官方账号 / 羊毛博主 / 社区合集。 */
-const FREE_TOKEN_SOURCE_TYPES = [
-  'official_page',
-  'official_account',
-  'blogger',
-  'community',
-] as const
-export type FreeTokenSourceType = (typeof FREE_TOKEN_SOURCE_TYPES)[number]
 
 /**
  * 信源表。tier 决定这个源说的话算不算数：
@@ -122,10 +82,6 @@ export const freeTokenCandidates = pgTable(
 /** 领取节奏：每天 / 每周 / 每月 / 一次性。 */
 export const FREE_TOKEN_CADENCES = ['daily', 'weekly', 'monthly', 'once'] as const
 export type FreeTokenCadence = (typeof FREE_TOKEN_CADENCES)[number]
-
-/** 一次性福利的再分类，用于"其他福利"分组下的细分筛选。 */
-const FREE_TOKEN_CATEGORIES = ['newcomer', 'limited_free', 'long_free', 'other'] as const
-export type FreeTokenCategory = (typeof FREE_TOKEN_CATEGORIES)[number]
 
 /**
  * 上架条目表：对外可见的一份免费额度。
@@ -388,19 +344,9 @@ export const freeTokenClaimRuns = pgTable(
     statusHeartbeatIdx: index('ix_free_token_claim_runs_status').on(t.status, t.heartbeatAt),
   }),
 )
-
-export type FreeTokenSource = typeof freeTokenSources.$inferSelect
-export type FreeTokenSourceInsert = typeof freeTokenSources.$inferInsert
 export type FreeTokenCandidate = typeof freeTokenCandidates.$inferSelect
-export type FreeTokenCandidateInsert = typeof freeTokenCandidates.$inferInsert
 export type FreeTokenOffer = typeof freeTokenOffers.$inferSelect
-export type FreeTokenOfferInsert = typeof freeTokenOffers.$inferInsert
-export type FreeTokenClaim = typeof freeTokenClaims.$inferSelect
-export type FreeTokenClaimInsert = typeof freeTokenClaims.$inferInsert
 export type FreeTokenCard = typeof freeTokenCards.$inferSelect
-export type FreeTokenCardInsert = typeof freeTokenCards.$inferInsert
 export type FreeTokenReport = typeof freeTokenReports.$inferSelect
-export type FreeTokenReportInsert = typeof freeTokenReports.$inferInsert
 export type FreeTokenClaimRun = typeof freeTokenClaimRuns.$inferSelect
-export type FreeTokenClaimRunInsert = typeof freeTokenClaimRuns.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

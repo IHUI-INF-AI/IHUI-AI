@@ -1,19 +1,7 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, varchar, integer, timestamp, numeric, index, unique } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
+import { orders } from './billing.js';
 
-import {
-  pgTable,
-  uuid,
-  varchar,
-  integer,
-  timestamp,
-  numeric,
-  index,
-  unique,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
-import { orders } from './billing.js'
 
 /**
  * 教育平台订单表（与 billing.orders 区分：本表承载课程/会员卡等教育订单）。
@@ -184,15 +172,10 @@ export const eduInvoiceApplications = pgTable(
 )
 
 export type EduOrder = typeof eduOrders.$inferSelect
-export type NewEduOrder = typeof eduOrders.$inferInsert
 export type EduPayment = typeof eduPayments.$inferSelect
-export type NewEduPayment = typeof eduPayments.$inferInsert
 export type EduRefund = typeof eduRefunds.$inferSelect
-export type NewEduRefund = typeof eduRefunds.$inferInsert
 export type EduInvoiceTitle = typeof eduInvoiceTitles.$inferSelect
-export type NewEduInvoiceTitle = typeof eduInvoiceTitles.$inferInsert
 export type EduInvoiceApplication = typeof eduInvoiceApplications.$inferSelect
-export type NewEduInvoiceApplication = typeof eduInvoiceApplications.$inferInsert
 
 /**
  * 订单明细表 - 订单包含的具体商品行项。

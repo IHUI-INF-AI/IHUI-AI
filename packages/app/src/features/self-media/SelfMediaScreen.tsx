@@ -165,8 +165,8 @@ export function SelfMediaScreen({
         items={[
           { id: 'skills', label: t('selfMedia.tabSkills') },
           { id: 'records', label: t('selfMedia.tabRecords') },
-          { id: 'wechat', label: '公众号' },
-          { id: 'koubo', label: '口播' },
+          { id: 'wechat', label: t('selfMedia.tabWechat') },
+          { id: 'koubo', label: t('selfMedia.tabKoubo') },
         ]}
         value={tab}
         onChange={(id) => onTabChange(id as SelfMediaTab)}
@@ -272,11 +272,11 @@ export function SelfMediaScreen({
         ) : tab === 'wechat' || tab === 'koubo' ? (
           <View style={styles.stackGapLg}>
             <View style={styles.card}>
-              <Text style={styles.skillName}>{tab === 'wechat' ? '公众号助手' : '口播助手'}</Text>
+              <Text style={styles.skillName}>{tab === 'wechat' ? t('selfMedia.wechatAssistantTitle') : t('selfMedia.kouboAssistantTitle')}</Text>
               <Text style={styles.skillDesc}>
                 {tab === 'wechat'
-                  ? '这里可生成、校验与发布公众号稿件，下方同时保留最近处理的稿件与状态。'
-                  : '这里可生成口播稿并校验，下方同时保留最近处理的项目与结果。'}
+                  ? t('selfMedia.wechatAssistantDesc')
+                  : t('selfMedia.kouboAssistantDesc')}
               </Text>
             </View>
             {channelExtra}

@@ -1,30 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+import { pgTable, uuid, text, varchar, integer, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core';
+import { vector1536 } from './knowledge-rag.js';
 
-/**
- * 代码库语义索引表 (2026-07-22 新增)
- *
- * - codebase_chunks  代码片段(含 pgvector 1536 维向量,HNSW 索引)
- * - codebase_entities / codebase_edges  符号实体与关系边(2026-11-23,P0-8 第二批)
- * - codebase_index_states  索引配置指纹与幂等标记(同一口径同上)
- *
- * 用于 AI 自然语言代码搜索:tree-sitter AST 切片 → embedding → pgvector ANN 检索。
- * 与 knowledge-rag 的区别:知识库存文档,本表存代码符号(function/class/method/module 级切片)。
- *
- * 复用 knowledge-rag.ts 的 vector1536 customType + HNSW 索引模式。
- */
-import {
-  pgTable,
-  uuid,
-  text,
-  varchar,
-  integer,
-  timestamp,
-  index,
-  uniqueIndex,
-} from 'drizzle-orm/pg-core'
-import { vector1536 } from './knowledge-rag.js'
 
 /**
  * 代码库切片表。
@@ -85,9 +61,6 @@ export const codebaseChunks = pgTable(
     expiresAtIdx: index('ix_codebase_chunks_expires_at').on(t.expiresAt),
   }),
 )
-
-export type CodebaseChunk = typeof codebaseChunks.$inferSelect
-export type CodebaseChunkInsert = typeof codebaseChunks.$inferInsert
 
 /**
  * 代码实体表(2026-11-23,P0-8 第二批):符号级实体,与切片解耦。
@@ -220,13 +193,4 @@ export const codebaseRepos = pgTable(
     ownerRepoUniqueIdx: uniqueIndex('ux_codebase_repos_owner_repo').on(t.ownerUuid, t.repoId),
   }),
 )
-
-export type CodebaseEntity = typeof codebaseEntities.$inferSelect
-export type CodebaseEntityInsert = typeof codebaseEntities.$inferInsert
-export type CodebaseEdge = typeof codebaseEdges.$inferSelect
-export type CodebaseEdgeInsert = typeof codebaseEdges.$inferInsert
-export type CodebaseIndexStateRow = typeof codebaseIndexStates.$inferSelect
-export type CodebaseIndexStateInsert = typeof codebaseIndexStates.$inferInsert
-export type CodebaseRepoRow = typeof codebaseRepos.$inferSelect
-export type CodebaseRepoInsert = typeof codebaseRepos.$inferInsert
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

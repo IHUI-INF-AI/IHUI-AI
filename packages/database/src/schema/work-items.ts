@@ -1,27 +1,6 @@
-// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-/**
- * 个人中枢工作项表（2026-11-30 立，个人智能体批次 0）。
- *
- * 一张卡 = 一件用户看得懂的事。它是 super-agent 工单（**判定真相**）的单向投影：
- * 面板投影推动本表更新，本表不回写工单、不参与授权与派单判定、不另存第二份判据。
- *
- * 为什么单独落一张：会话是执行痕迹，工单是判定账，两者都不是用户视角。
- * 用户只问"我那件事到哪一步了"，所以需要一张只读的用户面读模型（read model）。
- */
-import {
-  pgTable,
-  uuid,
-  varchar,
-  text,
-  boolean,
-  timestamp,
-  jsonb,
-  index,
-  type AnyPgColumn,
-} from 'drizzle-orm/pg-core'
-import { users } from './users.js'
+import { pgTable, uuid, varchar, text, boolean, timestamp, jsonb, index, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { users } from './users.js';
+
 
 /** 用户可见阶段：与 `@ihui/shared/super-agent` 的 `ticketStage()` 折叠结果一一对应。 */
 const WORK_ITEM_STAGES = ['person', 'working', 'idle', 'ended'] as const
@@ -42,10 +21,6 @@ const WORK_ITEM_CHANNELS = [
   'api',
 ] as const
 export type WorkItemChannel = (typeof WORK_ITEM_CHANNELS)[number]
-
-/** 执行位置。批次 0 只落 local；批次 2 起 cloud 才有真实执行体（本列先占位）。 */
-const WORK_ITEM_EXECUTORS = ['local', 'cloud'] as const
-export type WorkItemExecutor = (typeof WORK_ITEM_EXECUTORS)[number]
 
 export const workItems = pgTable(
   'work_items',

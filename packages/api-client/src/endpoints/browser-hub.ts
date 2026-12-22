@@ -12,9 +12,11 @@
  * WebSocket:/api/browser/ws/{sessionId}(前端直连 ai-service:8803,不走 Next.js rewrites)
  */
 
-import type { ApiResult } from '@ihui/types'
+import type { ApiResult } from '@ihui/types';
 
-import { fetchApi } from '../client.js'
+
+import { fetchApi } from '../client.js';
+
 
 /** Browser Hub 会话信息 */
 interface BrowserSessionInfo {
@@ -45,11 +47,7 @@ export interface BrowserCookie {
 }
 
 /** 导航结果 */
-interface BrowserNavigateResult {
-  url?: string
-  title?: string
-  [key: string]: unknown
-}
+
 
 /** Browser Hub 会话列表(2026-11-25 补:桌面自动监看需要发现服务端新会话) */
 interface BrowserSessionList {
@@ -124,28 +122,10 @@ export async function closeBrowserSession(
 }
 
 /** 导航到指定 URL */
-export async function navigateBrowser(
-  sessionId: string,
-  url: string,
-  waitUntil: string = 'domcontentloaded',
-): Promise<ApiResult<BrowserNavigateResult>> {
-  return fetchApi<BrowserNavigateResult>(`/api/browser/sessions/${sessionId}/navigate`, {
-    method: 'POST',
-    body: JSON.stringify({ url, wait_until: waitUntil }),
-  })
-}
+
 
 /** 获取会话 cookies(可选按 URL 过滤) */
-export async function getBrowserCookies(
-  sessionId: string,
-  urls?: string[],
-): Promise<ApiResult<{ cookies: BrowserCookie[]; count: number }>> {
-  const query = urls && urls.length > 0 ? `?urls=${encodeURIComponent(urls.join(','))}` : ''
-  return fetchApi<{ cookies: BrowserCookie[]; count: number }>(
-    `/api/browser/sessions/${sessionId}/cookies${query}`,
-    { method: 'GET' },
-  )
-}
+
 
 /** 后退 */
 export async function browserHubBack(
@@ -239,14 +219,7 @@ interface BrowserTaskSnapshot {
   created_at: string | null
 }
 
-interface BindBrowserTaskRequest {
-  template_id?: string
-  goal?: string
-  requirements?: string[]
-  checkpoints?: Array<{ id: string; label: string; match?: string | null }>
-  /** 覆盖模板默认的检查点等待上限(秒),范围 60..3600。 */
-  checkpoint_timeout_seconds?: number
-}
+
 
 /** 按模板开监看:没有现成会话时由服务端自动创建 */
 interface StartBrowserTaskTemplateRequest {
@@ -309,15 +282,7 @@ export async function deleteBrowserTaskTemplate(
 }
 
 /** 给会话绑定任务模板 */
-export async function bindBrowserTask(
-  sessionId: string,
-  req: BindBrowserTaskRequest,
-): Promise<ApiResult<{ task: BrowserTaskSnapshot }>> {
-  return fetchApi<{ task: BrowserTaskSnapshot }>(`/api/browser/sessions/${sessionId}/task`, {
-    method: 'POST',
-    body: JSON.stringify(req),
-  })
-}
+
 
 /**
  * 构建 Browser Hub WebSocket URL。
