@@ -7322,5 +7322,39 @@
     "loadingMore": "加载更多...",
     "planetTitle": "知识星球",
     "enterPlanet": "进入星球"
+  },
+  "courseTab": {
+    "totalCourses": "总课程数",
+    "completed": "已完成",
+    "learningHours": "学习时长(小时)",
+    "pathsTitle": "学习路径",
+    "emptyPaths": "暂无学习路径",
+    "categoriesTitle": "课程分类",
+    "categoryDouyin": "抖音实战",
+    "categoryPrivate": "私域运营",
+    "categoryContent": "内容创作",
+    "categoryData": "数据分析",
+    "popularTitle": "热门课程",
+    "lessons": "{count}课时",
+    "students": "{count} 人学过",
+    "allCourses": "全部课程",
+    "searchPlaceholder": "搜索课程",
+    "emptyCourses": "暂无课程",
+    "nextPage": "下一页"
+  },
+  "learnScreen": {
+    "pageTitle": "学习",
+    "difficultyBeginner": "入门",
+    "difficultyIntermediate": "进阶",
+    "difficultyAdvanced": "高级",
+    "minutes": "{count}分钟",
+    "hours": "{count}小时",
+    "hoursMinutes": "{hours}小时{minutes}分钟",
+    "totalCourses": "总课程数",
+    "learningHours": "学习时长(小时)",
+    "pathsTitle": "学习路径",
+    "categoriesTitle": "课程分类",
+    "recommendedTitle": "推荐课程",
+    "emptyRecommended": "暂无推荐"
   }
 }

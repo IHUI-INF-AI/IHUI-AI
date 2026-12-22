@@ -9903,5 +9903,39 @@
     "loadingMore": "さらに読み込む...",
     "planetTitle": "ナレッジプラネット",
     "enterPlanet": "プラネットに入る"
+  },
+  "courseTab": {
+    "totalCourses": "総コース数",
+    "completed": "完了",
+    "learningHours": "学習時間（時間）",
+    "pathsTitle": "学習パス",
+    "emptyPaths": "学習パスはまだありません",
+    "categoriesTitle": "コース分類",
+    "categoryDouyin": "Douyin実践",
+    "categoryPrivate": "プライベート集客",
+    "categoryContent": "コンテンツ制作",
+    "categoryData": "データ分析",
+    "popularTitle": "人気コース",
+    "lessons": "{count} レッスン",
+    "students": "{count} 人が受講",
+    "allCourses": "すべてのコース",
+    "searchPlaceholder": "コースを検索",
+    "emptyCourses": "コースがありません",
+    "nextPage": "次のページ"
+  },
+  "learnScreen": {
+    "pageTitle": "学習",
+    "difficultyBeginner": "入門",
+    "difficultyIntermediate": "中級",
+    "difficultyAdvanced": "上級",
+    "minutes": "{count}分",
+    "hours": "{count}時間",
+    "hoursMinutes": "{hours}時間{minutes}分",
+    "totalCourses": "総コース数",
+    "learningHours": "学習時間（時間）",
+    "pathsTitle": "学習パス",
+    "categoriesTitle": "コース分類",
+    "recommendedTitle": "おすすめコース",
+    "emptyRecommended": "おすすめはまだありません"
   }
 }

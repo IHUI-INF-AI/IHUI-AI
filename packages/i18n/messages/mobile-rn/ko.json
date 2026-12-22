@@ -9903,5 +9903,39 @@
     "loadingMore": "더 불러오는 중...",
     "planetTitle": "지식 플래닛",
     "enterPlanet": "플래닛 입장"
+  },
+  "courseTab": {
+    "totalCourses": "전체 코스 수",
+    "completed": "완료",
+    "learningHours": "학습 시간(시간)",
+    "pathsTitle": "학습 경로",
+    "emptyPaths": "아직 학습 경로가 없습니다",
+    "categoriesTitle": "코스 분류",
+    "categoryDouyin": "더우인 실전",
+    "categoryPrivate": "프라이빗 트래픽 운영",
+    "categoryContent": "콘텐츠 제작",
+    "categoryData": "데이터 분석",
+    "popularTitle": "인기 코스",
+    "lessons": "{count} 레슨",
+    "students": "{count}명 수강",
+    "allCourses": "전체 코스",
+    "searchPlaceholder": "코스 검색",
+    "emptyCourses": "아직 코스가 없습니다",
+    "nextPage": "다음 페이지"
+  },
+  "learnScreen": {
+    "pageTitle": "학습",
+    "difficultyBeginner": "입문",
+    "difficultyIntermediate": "중급",
+    "difficultyAdvanced": "고급",
+    "minutes": "{count}분",
+    "hours": "{count}시간",
+    "hoursMinutes": "{hours}시간 {minutes}분",
+    "totalCourses": "전체 코스 수",
+    "learningHours": "학습 시간(시간)",
+    "pathsTitle": "학습 경로",
+    "categoriesTitle": "코스 분류",
+    "recommendedTitle": "추천 코스",
+    "emptyRecommended": "아직 추천이 없습니다"
   }
 }

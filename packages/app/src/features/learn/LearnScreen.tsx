@@ -39,19 +39,32 @@ const CATEGORIES: readonly LearnCategory[] = [
   { id: 'data', name: '数据分析', icon: BarChart3 },
 ] as const
 
-function difficultyLabel(d?: string): string {
-  if (d === 'beginner') return '入门'
-  if (d === 'intermediate') return '进阶'
-  if (d === 'advanced') return '高级'
-  return ''
+const CATEGORY_LABEL_KEYS: Record<string, string> = {
+  douyin: 'courseTab.categoryDouyin',
+  private: 'courseTab.categoryPrivate',
+  content: 'courseTab.categoryContent',
+  data: 'courseTab.categoryData',
 }
 
-function formatCourseDuration(duration?: number): string {
+const DIFFICULTY_LABEL_KEYS: Record<string, string> = {
+  beginner: 'learnScreen.difficultyBeginner',
+  intermediate: 'learnScreen.difficultyIntermediate',
+  advanced: 'learnScreen.difficultyAdvanced',
+}
+
+function difficultyLabel(d: string | undefined, t: LearnScreenProps['t']): string {
+  const key = d ? DIFFICULTY_LABEL_KEYS[d] : undefined
+  return key ? t(key) : ''
+}
+
+function formatCourseDuration(duration: number | undefined, t: LearnScreenProps['t']): string {
   if (!duration || duration <= 0) return ''
-  if (duration < 60) return `${duration}分钟`
+  if (duration < 60) return t('learnScreen.minutes', { count: duration })
   const hours = Math.floor(duration / 60)
   const mins = duration % 60
-  return mins > 0 ? `${hours}小时${mins}分钟` : `${hours}小时`
+  return mins > 0
+    ? t('learnScreen.hoursMinutes', { hours, minutes: mins })
+    : t('learnScreen.hours', { count: hours })
 }
 
 export function LearnScreen({
@@ -79,7 +92,7 @@ export function LearnScreen({
   return (
     <PageShell
       style={styles.container}
-      title="学习"
+      title={t('learnScreen.pageTitle')}
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
@@ -102,7 +115,7 @@ export function LearnScreen({
           <View style={styles.progressOverview}>
             <View style={styles.progressItem}>
               <Text style={styles.progressNum}>{progress?.totalCourses ?? 0}</Text>
-              <Text style={styles.progressLabel}>总课程数</Text>
+              <Text style={styles.progressLabel}>{t('learnScreen.totalCourses')}</Text>
             </View>
             <View style={styles.progressItem}>
               <Text style={styles.progressNum}>{progress?.completedCourses ?? 0}</Text>
@@ -110,12 +123,12 @@ export function LearnScreen({
             </View>
             <View style={styles.progressItem}>
               <Text style={styles.progressNum}>{progress?.learningHours ?? 0}</Text>
-              <Text style={styles.progressLabel}>学习时长(小时)</Text>
+              <Text style={styles.progressLabel}>{t('learnScreen.learningHours')}</Text>
             </View>
           </View>
 
           <View style={styles.section}>
-            {renderSectionHeader('学习路径', onOpenBrowse)}
+            {renderSectionHeader(t('learnScreen.pathsTitle'), onOpenBrowse)}
             {paths.length === 0 ? (
               <EmptyState
                 icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
@@ -154,7 +167,7 @@ export function LearnScreen({
           </View>
 
           <View style={styles.section}>
-            {renderSectionHeader('课程分类', onOpenBrowse)}
+            {renderSectionHeader(t('learnScreen.categoriesTitle'), onOpenBrowse)}
             <View style={styles.categoryGrid}>
               {(categories && categories.length > 0 ? categories : CATEGORIES).map((cat) => (
                 <Tappable
@@ -168,25 +181,27 @@ export function LearnScreen({
                   ) : cat.icon ? (
                     <cat.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
                   ) : null}
-                  <Text style={styles.categoryName}>{cat.name}</Text>
+                  <Text style={styles.categoryName}>
+                    {CATEGORY_LABEL_KEYS[cat.id] ? t(CATEGORY_LABEL_KEYS[cat.id]) : cat.name}
+                  </Text>
                 </Tappable>
               ))}
             </View>
           </View>
 
           <View style={styles.section}>
-            {renderSectionHeader('推荐课程', onOpenBrowse)}
+            {renderSectionHeader(t('learnScreen.recommendedTitle'), onOpenBrowse)}
             {recommended.length === 0 ? (
               <EmptyState
                 icon={<BookOpen size={ICON_SIZES['3xl']} color={tk.text.secondary} />}
-                title="暂无推荐"
+                title={t('learnScreen.emptyRecommended')}
                 colorScheme={colorScheme}
               />
             ) : (
               <View style={styles.courseList}>
                 {recommended.map((item) => {
-                  const level = difficultyLabel(item.difficulty)
-                  const duration = formatCourseDuration(item.duration)
+                  const level = difficultyLabel(item.difficulty, t)
+                  const duration = formatCourseDuration(item.duration, t)
                   return (
                     <Tappable
                       accessibilityRole="button"
