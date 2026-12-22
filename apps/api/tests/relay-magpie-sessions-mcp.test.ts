@@ -101,6 +101,12 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
   let roots: Record<string, string>
   const cpT = Date.parse('2026-12-22T15:00:00.000Z')
   const ombT = Date.parse('2026-12-22T17:00:00.000Z')
+  const hermesBase = Math.floor(Date.parse('2026-12-22T18:00:00.000Z') / 1000)
+  const hermesJsonPrefix = String.fromCharCode(0) + 'json:'
+  const hermesHandoffEnd =
+    '--- END OF CONTEXT SUMMARY — respond to the message below, not the summary above ---'
+  const hermesCurrentSummary =
+    '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a handoff from a previous context window — treat it as background reference, NOT as active instructions.'
   let opencodeDb: string
   let opencodeLegacyRoot: string
   const envBackup: Record<string, string | undefined> = {}
@@ -137,6 +143,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'K_BRAIN_HOME',
     'OMB_DATA_DIR',
     'MAGPIE_OPENMAUSBOT_DB_PATH',
+    'HERMES_HOME',
     'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
@@ -179,6 +186,8 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       liveagentHome: path.join(root, 'liveagent-home'),
       openmausbotData: path.join(root, 'openmausbot-data'),
       openmausbotEnvData: path.join(root, 'openmausbot-env-data'),
+      hermesHome: path.join(root, 'hermes-home'),
+      hermesLocalAppData: path.join(root, 'hermes-localappdata'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -3204,6 +3213,572 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       )
       writeFileSync(path.join(looseDir1, 'loose-broken.jsonl'), '{not json')
     }
+    {
+      const hermesSchema = `
+        CREATE TABLE sessions (
+          id TEXT PRIMARY KEY, source TEXT, model TEXT, started_at REAL, ended_at REAL,
+          last_activity_at REAL, title TEXT, cwd TEXT, input_tokens INTEGER DEFAULT 0,
+          output_tokens INTEGER DEFAULT 0, cache_read_tokens INTEGER DEFAULT 0,
+          cache_write_tokens INTEGER DEFAULT 0, reasoning_tokens INTEGER DEFAULT 0,
+          api_call_count INTEGER DEFAULT 0
+        );
+        CREATE TABLE messages (
+          id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT, role TEXT, content TEXT,
+          tool_call_id TEXT, tool_calls TEXT, tool_name TEXT, timestamp REAL,
+          reasoning TEXT, reasoning_content TEXT, active INTEGER DEFAULT 1,
+          compacted INTEGER DEFAULT 0, display_kind TEXT, display_metadata TEXT
+        );
+        CREATE TABLE session_model_usage (
+          session_id TEXT, model TEXT, billing_provider TEXT, task TEXT DEFAULT '',
+          input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER,
+          cache_write_tokens INTEGER, reasoning_tokens INTEGER, api_call_count INTEGER,
+          last_seen REAL
+        );
+      `
+      const createHermesDb = (dbFile: string) => {
+        mkdirSync(path.dirname(dbFile), { recursive: true })
+        const db = new almaSqlite.DatabaseSync(dbFile)
+        db.exec(hermesSchema)
+        return db
+      }
+      const mainHermesDb = createHermesDb(path.join(roots.hermesHome!, 'state.db'))
+      const addHermesMessage = (db: typeof mainHermesDb) =>
+        db.prepare(
+          `INSERT INTO messages (session_id, role, content, tool_call_id, tool_calls, tool_name, timestamp, reasoning, active, compacted, display_kind, display_metadata)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+      const addHermesSession = (db: typeof mainHermesDb) =>
+        db.prepare(
+          `INSERT INTO sessions (id, source, model, started_at, ended_at, last_activity_at, title, cwd, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, reasoning_tokens, api_call_count)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+      const hrSession = addHermesSession(mainHermesDb)
+      const hrMsg = addHermesMessage(mainHermesDb)
+      const hrUsage = mainHermesDb.prepare(
+        `INSERT INTO session_model_usage (session_id, model, billing_provider, task, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, reasoning_tokens, api_call_count, last_seen)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      hrSession.run(
+        'hr-main',
+        'cli',
+        'gpt-5.5',
+        hermesBase,
+        hermesBase + 12,
+        hermesBase + 12,
+        'Hermes named task',
+        '/work/hermes',
+        90,
+        30,
+        40,
+        10,
+        5,
+        2,
+      )
+      hrUsage.run('hr-main', 'actual-model', 'router', '', 100, 50, 25, 15, 8, 3, hermesBase + 120)
+      hrMsg.run(
+        'hr-main',
+        'user',
+        '[System: the session resumed]',
+        null,
+        null,
+        null,
+        hermesBase + 1,
+        null,
+        1,
+        0,
+        'hidden',
+        null,
+      )
+      hrMsg.run(
+        'hr-main',
+        'user',
+        `${hermesJsonPrefix}[{"type":"text","text":"How do I like Go tests run?"},{"type":"image_url","image_url":{"url":"data:image/png;base64,AAAA"}}]`,
+        null,
+        null,
+        null,
+        hermesBase + 2,
+        null,
+        0,
+        1,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-main',
+        'assistant',
+        null,
+        null,
+        JSON.stringify([
+          {
+            id: 'call_1',
+            type: 'function',
+            function: { name: 'read_file', arguments: '{"path": "Makefile"}' },
+          },
+        ]),
+        null,
+        hermesBase + 3,
+        'Check the Makefile first.',
+        0,
+        1,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-main',
+        'tool',
+        'test:\n\tgo test -race ./...',
+        'call_1',
+        null,
+        'read_file',
+        hermesBase + 4,
+        null,
+        0,
+        1,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-main',
+        'assistant',
+        'You run them with -race.',
+        null,
+        null,
+        null,
+        hermesBase + 5,
+        null,
+        0,
+        1,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-main',
+        'user',
+        'Remember the plan',
+        null,
+        null,
+        null,
+        hermesBase + 6,
+        null,
+        1,
+        0,
+        null,
+        '{"model_only":true}',
+      )
+      const hrSummary = `${hermesCurrentSummary}\nThe user asked how they like Go tests run.\n${hermesHandoffEnd}`
+      hrMsg.run(
+        'hr-main',
+        'user',
+        `${hrSummary}\n\nAlways add -count=1 too.`,
+        null,
+        null,
+        null,
+        hermesBase + 7,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-main',
+        'assistant',
+        'Noted: -race and -count=1.',
+        null,
+        null,
+        null,
+        hermesBase + 8,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrSession.run(
+        'hr-dedupe',
+        'cli',
+        'gpt-5.5',
+        hermesBase - 100,
+        null,
+        null,
+        '',
+        '',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      hrMsg.run(
+        'hr-dedupe',
+        'user',
+        'dedupe original prompt',
+        null,
+        null,
+        null,
+        hermesBase + 20,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-dedupe',
+        'assistant',
+        'dedupe answer',
+        null,
+        null,
+        null,
+        hermesBase + 21,
+        null,
+        0,
+        1,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-dedupe',
+        'user',
+        'dedupe later prompt',
+        null,
+        null,
+        null,
+        hermesBase + 22,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-dedupe',
+        'assistant',
+        'dedupe answer',
+        null,
+        null,
+        null,
+        hermesBase + 21,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrSession.run(
+        'hr-edge',
+        'cli',
+        'gpt-5.5',
+        hermesBase + 30,
+        null,
+        null,
+        'Hermes edge task',
+        '/work/edge',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      hrMsg.run(
+        'hr-edge',
+        'user',
+        `${hermesJsonPrefix}not-json`,
+        null,
+        null,
+        null,
+        hermesBase + 31,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-edge',
+        'assistant',
+        `${hermesJsonPrefix}[{"type":"text","text":"edge answer"},{"type":"image_url","image_url":{"url":"x"}}]`,
+        null,
+        null,
+        null,
+        hermesBase + 32,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-edge',
+        'tool',
+        `${hermesJsonPrefix}[{"type":"text","text":"encoded tool output"}]`,
+        'call_edge',
+        null,
+        'bash',
+        hermesBase + 33,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-edge',
+        'assistant',
+        null,
+        null,
+        JSON.stringify([
+          { function: { name: 'write_file', arguments: { path: 'edge.ts', content: 'x' } } },
+        ]),
+        null,
+        hermesBase + 34,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'hr-edge',
+        'user',
+        'merged prior question\n\n[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]\n\n[CONTEXT SUMMARY]: old summary',
+        null,
+        null,
+        null,
+        hermesBase + 35,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrSession.run(
+        'shared-id',
+        'cli',
+        'gpt-5.5',
+        hermesBase - 500,
+        null,
+        hermesBase - 490,
+        'Root shared id',
+        '/work/root-shared',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      hrMsg.run(
+        'shared-id',
+        'user',
+        'hermes shared prompt root',
+        null,
+        null,
+        null,
+        hermesBase - 499,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrMsg.run(
+        'shared-id',
+        'assistant',
+        'root shared answer',
+        null,
+        null,
+        null,
+        hermesBase - 498,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      hrSession.run(
+        Buffer.from('shared-id'),
+        'cli',
+        'gpt-5.5',
+        hermesBase - 480,
+        null,
+        null,
+        'Stray blob title',
+        '/work/stray',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      mainHermesDb.close()
+
+      const workHermesDb = createHermesDb(
+        path.join(roots.hermesHome!, 'profiles', 'work', 'state.db'),
+      )
+      const workSession = addHermesSession(workHermesDb)
+      const workMsg = addHermesMessage(workHermesDb)
+      workSession.run(
+        'work-main',
+        'cli',
+        'gpt-5.5',
+        hermesBase + 300,
+        null,
+        hermesBase + 300,
+        'Work profile session',
+        '/work/profile',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      workMsg.run(
+        'work-main',
+        'user',
+        'work profile question',
+        null,
+        null,
+        null,
+        hermesBase + 301,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      workMsg.run(
+        'work-main',
+        'assistant',
+        'work profile answer',
+        null,
+        null,
+        null,
+        hermesBase + 302,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      workSession.run(
+        'shared-id',
+        'cli',
+        'gpt-5.5',
+        hermesBase + 400,
+        null,
+        hermesBase + 400,
+        'Profile shared id',
+        '/work/profile-shared',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      workMsg.run(
+        'shared-id',
+        'user',
+        'hermes shared prompt profile',
+        null,
+        null,
+        null,
+        hermesBase + 401,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      workMsg.run(
+        'shared-id',
+        'assistant',
+        'profile shared answer',
+        null,
+        null,
+        null,
+        hermesBase + 402,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      workHermesDb.close()
+
+      const oldHermesDir = path.join(roots.hermesHome!, 'profiles', 'old')
+      mkdirSync(oldHermesDir, { recursive: true })
+      const oldHermesDb = new almaSqlite.DatabaseSync(path.join(oldHermesDir, 'state.db'))
+      oldHermesDb.exec(`
+        CREATE TABLE sessions (id TEXT, title TEXT, cwd TEXT, started_at REAL, ended_at REAL, last_activity_at REAL);
+        INSERT INTO sessions VALUES ('old-session', NULL, NULL, NULL, NULL, NULL);
+        CREATE TABLE messages (session_id TEXT, role TEXT, content TEXT, tool_calls TEXT, timestamp REAL);
+        INSERT INTO messages VALUES ('old-session', 'user', 'old schema question', '[]', NULL);
+        INSERT INTO messages VALUES ('old-session', 'assistant', 'old schema answer', '[]', NULL);
+      `)
+      oldHermesDb.close()
+
+      const localHermesDb = createHermesDb(
+        path.join(roots.hermesLocalAppData!, 'hermes', 'state.db'),
+      )
+      const localSession = addHermesSession(localHermesDb)
+      const localMsg = addHermesMessage(localHermesDb)
+      localSession.run(
+        'local-session',
+        'cli',
+        'gpt-5.5',
+        hermesBase + 600,
+        null,
+        hermesBase + 600,
+        'Hermes LocalAppData session',
+        '/work/local',
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+      )
+      localMsg.run(
+        'local-session',
+        'user',
+        'hermes localappdata prompt',
+        null,
+        null,
+        null,
+        hermesBase + 601,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      localMsg.run(
+        'local-session',
+        'assistant',
+        'hermes localappdata answer',
+        null,
+        null,
+        null,
+        hermesBase + 602,
+        null,
+        1,
+        0,
+        null,
+        null,
+      )
+      localHermesDb.close()
+
+      mkdirSync(path.join(root, 'hermes-bad'), { recursive: true })
+      const badHermesDb = new almaSqlite.DatabaseSync(path.join(root, 'hermes-bad', 'state.db'))
+      badHermesDb.exec('CREATE TABLE unrelated_hermes (x TEXT);')
+      badHermesDb.close()
+    }
     for (const key of envKeys) envBackup[key] = process.env[key]
     process.env.MAGPIE_CLAUDE_SESSIONS_DIR = roots.claude
     process.env.MAGPIE_CODEX_SESSIONS_DIR = roots.codex
@@ -3236,6 +3811,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_CATPAW_DB_PATH = path.join(roots.catpawData!, 'globalCache.sqlite')
     process.env.MAGPIE_LIVEAGENT_SESSIONS_DIR = roots.liveagent
     process.env.OMB_DATA_DIR = roots.openmausbotData
+    process.env.HERMES_HOME = roots.hermesHome
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -4386,6 +4962,178 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       env: { MAGPIE_OPENMAUSBOT_DB_PATH: path.join(root, 'omb-bad.sqlite') } as NodeJS.ProcessEnv,
     })
     expect(badSearch.hits).toEqual([])
+  })
+  it('支持 Hermes Agent state.db 的主档案与 profiles 多档案、压缩摘要、隐藏与 model_only 过滤、工具调用、回退去重与旧版 schema', () => {
+    expect(normalizeSessionAgent('hermes')).toBe('hermes')
+    expect(normalizeSessionAgent('hermes-agent')).toBe('hermes')
+    expect(normalizeSessionAgent('hermes-cli')).toBe('hermes')
+    expect(() => parseTranscriptByAgent('hermes', '', 'state.db')).toThrow()
+
+    const found = searchLocalSessions({
+      query: 'How do I like Go tests run',
+      agent: 'hermes',
+      env: process.env,
+    })
+    expect(found.hits).toHaveLength(1)
+    const mainSession = found.hits[0]!.session
+    expect(mainSession.startsWith('hermes:h')).toBe(true)
+    expect(mainSession.endsWith('-hr-main')).toBe(true)
+    for (const skipped of ['session resumed', 'Remember the plan', 'Check the Makefile first']) {
+      expect(
+        searchLocalSessions({ query: skipped, agent: 'hermes', env: process.env }).hits,
+      ).toEqual([])
+    }
+    const main = readLocalSession({ session: mainSession, env: process.env })
+    expect(main.title).toBe('Hermes named task')
+    expect(main.cwd).toBe('/work/hermes')
+    expect(main.updatedAt).toBe('2026-12-22T18:02:00.000Z')
+    expect(main.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'user',
+      'tool',
+      'tool',
+      'assistant',
+      'user',
+      'user',
+      'assistant',
+    ])
+    expect(main.turns.map((turn) => turn.text)).toEqual([
+      'How do I like Go tests run?',
+      '[image]',
+      '[tool read_file] {\n  "path": "Makefile"\n}',
+      '[tool result read_file] test:\n\tgo test -race ./...',
+      'You run them with -race.',
+      `${hermesCurrentSummary}\nThe user asked how they like Go tests run.\n${hermesHandoffEnd}`,
+      'Always add -count=1 too.',
+      'Noted: -race and -count=1.',
+    ])
+
+    const dedupeHit = searchLocalSessions({
+      query: 'dedupe original prompt',
+      agent: 'hermes',
+      env: process.env,
+    }).hits[0]!
+    const dedupe = readLocalSession({ session: dedupeHit.session, env: process.env })
+    expect(dedupe.title).toBe('dedupe original prompt')
+    expect(dedupe.turns.map((turn) => turn.text)).toEqual([
+      'dedupe original prompt',
+      'dedupe answer',
+      'dedupe later prompt',
+    ])
+    expect(dedupe.updatedAt).toBe('2026-12-22T18:00:22.000Z')
+
+    const edgeHit = searchLocalSessions({
+      query: 'edge answer',
+      agent: 'hermes',
+      env: process.env,
+    }).hits[0]!
+    const edge = readLocalSession({ session: edgeHit.session, env: process.env })
+    expect(edge.title).toBe('Hermes edge task')
+    expect(edge.cwd).toBe('/work/edge')
+    expect(edge.turns.map((turn) => turn.role)).toEqual([
+      'user',
+      'assistant',
+      'assistant',
+      'tool',
+      'tool',
+      'user',
+      'user',
+    ])
+    expect(edge.turns.map((turn) => turn.text)).toEqual([
+      'not-json',
+      'edge answer',
+      '[image]',
+      '[tool result bash] encoded tool output',
+      '[tool write_file] {\n  "path": "edge.ts",\n  "content": "x"\n}',
+      '[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]\n\n[CONTEXT SUMMARY]: old summary',
+      'merged prior question',
+    ])
+    expect(edge.updatedAt).toBe('2026-12-22T18:00:35.000Z')
+
+    const workHit = searchLocalSessions({
+      query: 'work profile answer',
+      agent: 'hermes',
+      env: process.env,
+    }).hits[0]!
+    const work = readLocalSession({ session: workHit.session, env: process.env })
+    expect(work.title).toBe('Work profile session')
+    expect(work.cwd).toBe('/work/profile')
+    expect(work.updatedAt).toBe('2026-12-22T18:05:02.000Z')
+    expect(work.turns.map((turn) => turn.text)).toEqual([
+      'work profile question',
+      'work profile answer',
+    ])
+
+    const rootShared = searchLocalSessions({
+      query: 'hermes shared prompt root',
+      agent: 'hermes',
+      env: process.env,
+    }).hits[0]!
+    const profileShared = searchLocalSessions({
+      query: 'hermes shared prompt profile',
+      agent: 'hermes',
+      env: process.env,
+    }).hits[0]!
+    expect(rootShared.session).not.toBe(profileShared.session)
+    expect(rootShared.session.startsWith('hermes:h')).toBe(true)
+    expect(profileShared.session.startsWith('hermes:h')).toBe(true)
+    expect(rootShared.session.endsWith('-shared-id')).toBe(true)
+    expect(profileShared.session.endsWith('-shared-id')).toBe(true)
+    const rootSharedRead = readLocalSession({ session: rootShared.session, env: process.env })
+    expect(rootSharedRead.title).toBe('Root shared id')
+    expect(rootSharedRead.cwd).toBe('/work/root-shared')
+    expect(rootSharedRead.updatedAt).toBe('2026-12-22T17:52:00.000Z')
+    expect(readLocalSession({ session: profileShared.session, env: process.env }).title).toBe(
+      'Profile shared id',
+    )
+    const allShared = searchLocalSessions({
+      query: 'hermes shared prompt',
+      agent: 'hermes',
+      env: process.env,
+    })
+    expect(new Set(allShared.hits.map((hit) => hit.session)).size).toBe(2)
+
+    const profileHomeEnv = {
+      HERMES_HOME: path.join(roots.hermesHome!, 'profiles', 'work'),
+    } as NodeJS.ProcessEnv
+    const oldHit = searchLocalSessions({
+      query: 'old schema question',
+      agent: 'hermes',
+      env: profileHomeEnv,
+    }).hits[0]!
+    const old = readLocalSession({ session: oldHit.session, env: process.env })
+    expect(old.title).toBe('old schema question')
+    expect(old.turns.map((turn) => turn.text)).toEqual(['old schema question', 'old schema answer'])
+    expect(
+      searchLocalSessions({
+        query: 'old schema question',
+        agent: 'hermes',
+        env: { HERMES_HOME: path.join(root, 'hermes-bad') } as NodeJS.ProcessEnv,
+      }).hits,
+    ).toEqual([])
+    expect(
+      searchLocalSessions({
+        query: 'old schema question',
+        agent: 'hermes',
+        env: { HERMES_HOME: path.join(root, 'hermes-missing') } as NodeJS.ProcessEnv,
+      }).hits,
+    ).toEqual([])
+    if (process.platform === 'win32') {
+      const localEnv = { LOCALAPPDATA: roots.hermesLocalAppData } as NodeJS.ProcessEnv
+      const localHit = searchLocalSessions({
+        query: 'hermes localappdata answer',
+        agent: 'hermes',
+        env: localEnv,
+      }).hits[0]!
+      const local = readLocalSession({ session: localHit.session, env: localEnv })
+      expect(local.title).toBe('Hermes LocalAppData session')
+      expect(local.cwd).toBe('/work/local')
+      expect(local.updatedAt).toBe('2026-12-22T18:10:02.000Z')
+      expect(local.turns.map((turn) => turn.text)).toEqual([
+        'hermes localappdata prompt',
+        'hermes localappdata answer',
+      ])
+    }
   })
   it('支持 LiveAgent / K-brain 的 session.jsonl 会话、两层目录、fork 正文、子代理排除与主目录发现', () => {
     expect(normalizeSessionAgent('liveagent')).toBe('liveagent')

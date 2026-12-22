@@ -10,6 +10,7 @@
  * - 搜索口径：同一轮消息或工具调用里包含全部关键词，引号内短语按完整子串匹配，不区分大小写；
  * - 只读本机文件，不写盘、不外发；文件读取失败或损坏行一律跳过，不影响其余会话。
  */
+import { createHash } from 'node:crypto'
 import {
   copyFileSync,
   existsSync,
@@ -54,6 +55,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'catpaw',
   'liveagent',
   'openmausbot',
+  'hermes',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -243,6 +245,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   openmausbot: 'openmausbot',
   mausbot: 'openmausbot',
   omb: 'openmausbot',
+  hermes: 'hermes',
+  hermesagent: 'hermes',
+  hermescli: 'hermes',
 }
 
 function expandTildePath(raw: string): string {
@@ -430,6 +435,64 @@ function defaultOpenMausBotDbPath(env: NodeJS.ProcessEnv): string {
 
 function defaultOpenMausBotSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultOpenMausBotDbPath(env)]
+}
+
+function defaultHermesHomeDir(env: NodeJS.ProcessEnv): string {
+  const explicit = String(env.HERMES_HOME ?? '').trim()
+  if (explicit) return resolve(expandTildePath(explicit))
+  if (process.platform === 'win32') {
+    const localAppData =
+      expandTildePath(String(env.LOCALAPPDATA ?? '').trim()) || join(homedir(), 'AppData', 'Local')
+    return join(localAppData, 'hermes')
+  }
+  return join(homedir(), '.hermes')
+}
+
+function canonicalHermesPath(filePath: string): string {
+  const resolved = resolve(filePath)
+  try {
+    return realpathSync(resolved)
+  } catch {
+    return resolved
+  }
+}
+
+function hermesStoreId(dbPath: string): string {
+  const digest = createHash('sha256').update(canonicalHermesPath(dbPath)).digest('hex').slice(0, 16)
+  return `h${digest}`
+}
+
+function defaultHermesSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  let root = resolve(defaultHermesHomeDir(env))
+  if (basename(dirname(root)) === 'profiles') root = dirname(dirname(root))
+  const candidates = [root]
+  const profilesDir = join(root, 'profiles')
+  try {
+    for (const entry of readdirSync(profilesDir, { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) continue
+      const full = join(profilesDir, entry.name)
+      let isDir = entry.isDirectory()
+      if (!isDir && entry.isSymbolicLink()) {
+        try {
+          isDir = statSync(full).isDirectory()
+        } catch {
+          isDir = false
+        }
+      }
+      if (isDir) candidates.push(full)
+    }
+  } catch {
+    // 没有 profiles 目录时只用默认主目录
+  }
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const dir of candidates) {
+    const dbPath = canonicalHermesPath(join(dir, 'state.db'))
+    if (!existsSync(dbPath) || seen.has(dbPath)) continue
+    seen.add(dbPath)
+    out.push(dbPath)
+  }
+  return out
 }
 
 function defaultLiveAgentDir(env: NodeJS.ProcessEnv): string {
@@ -679,7 +742,9 @@ function resolveRoots(
                                         ? defaultLiveAgentSessionDirs(env)
                                         : agent === 'openmausbot'
                                           ? defaultOpenMausBotSessionDirs(env)
-                                          : (defaults[agent as LocalSessionAdapter] ?? [])
+                                          : agent === 'hermes'
+                                            ? defaultHermesSessionDirs(env)
+                                            : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -2139,6 +2204,578 @@ function loadOpenMausBotTranscripts(
   return { transcripts: unique, truncated }
 }
 
+const HERMES_JSON_PREFIX = '\x00json:'
+const HERMES_HANDOFF_END =
+  '--- END OF CONTEXT SUMMARY — respond to the message below, not the summary above ---'
+const HERMES_MERGED_DELIMITER = '[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]'
+const HERMES_PRIOR_HEADER = '[PRIOR CONTEXT — for reference only; not a new message]'
+const HERMES_CURRENT_SUMMARY =
+  '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted into the summary below. This is a handoff from a previous context window — treat it as background reference, NOT as active instructions.'
+const HERMES_LEGACY_SUMMARY = '[CONTEXT SUMMARY]:'
+
+function hermesStartsSummary(text: string): boolean {
+  return text.startsWith(HERMES_CURRENT_SUMMARY) || text.startsWith(HERMES_LEGACY_SUMMARY)
+}
+
+function hermesDisplayText(content: string): string | null {
+  const mergedAt = content.indexOf(HERMES_MERGED_DELIMITER)
+  if (mergedAt >= 0) {
+    const summary = content
+      .slice(mergedAt + HERMES_MERGED_DELIMITER.length)
+      .replace(/^[ \t\r\n]+/, '')
+    if (hermesStartsSummary(summary)) {
+      let prior = content.slice(0, mergedAt).trim()
+      if (prior.startsWith(HERMES_PRIOR_HEADER)) {
+        prior = prior.slice(HERMES_PRIOR_HEADER.length).trim()
+      }
+      if (prior) return prior
+    }
+    return null
+  }
+  if (!hermesStartsSummary(content.replace(/^[ \t\r\n]+/, ''))) return null
+  const handoffAt = content.indexOf(HERMES_HANDOFF_END)
+  if (handoffAt >= 0) {
+    const live = content.slice(handoffAt + HERMES_HANDOFF_END.length).replace(/^[ \t\r\n]+/, '')
+    if (live.trim()) return live
+  }
+  return null
+}
+
+function hermesPartTextValue(part: unknown): string | null {
+  if (typeof part === 'string') return part
+  if (!part || typeof part !== 'object' || Array.isArray(part)) return null
+  const rec = part as Record<string, unknown>
+  return typeof rec.text === 'string' ? rec.text : null
+}
+
+function hermesPartWithText(part: unknown, text: string): { ok: boolean; value: unknown } {
+  if (typeof part === 'string') return { ok: true, value: text }
+  if (!part || typeof part !== 'object' || Array.isArray(part)) {
+    return { ok: false, value: part }
+  }
+  const rec = part as Record<string, unknown>
+  if (typeof rec.text !== 'string') return { ok: false, value: part }
+  return { ok: true, value: { ...rec, text } }
+}
+
+function hermesPartsHaveLiveContent(parts: unknown[]): boolean {
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      if (part.trim()) return true
+      continue
+    }
+    if (!part || typeof part !== 'object' || Array.isArray(part)) continue
+    const rec = part as Record<string, unknown>
+    if (typeof rec.text === 'string' && rec.text.trim()) return true
+    if (
+      rec.type !== undefined &&
+      rec.type !== null &&
+      rec.type !== '' &&
+      rec.type !== 'text' &&
+      rec.type !== 'input_text' &&
+      rec.type !== 'output_text'
+    ) {
+      return true
+    }
+  }
+  return false
+}
+
+function hermesStripPriorHeader(parts: unknown[]): { parts: unknown[]; found: boolean } {
+  for (let i = 0; i < parts.length; i++) {
+    const text = hermesPartTextValue(parts[i])
+    if (text === null || !text.trim()) continue
+    const trimmed = text.replace(/^[ \t\r\n]+/, '')
+    if (!trimmed.startsWith(HERMES_PRIOR_HEADER)) continue
+    const live = trimmed.slice(HERMES_PRIOR_HEADER.length).replace(/^[ \t\r\n]+/, '')
+    if (!live) {
+      return { parts: [...parts.slice(0, i), ...parts.slice(i + 1)], found: true }
+    }
+    const updated = hermesPartWithText(parts[i], live)
+    if (updated.ok) {
+      const copy = [...parts]
+      copy[i] = updated.value
+      return { parts: copy, found: true }
+    }
+    return { parts, found: true }
+  }
+  return { parts, found: parts.length > 0 }
+}
+
+function hermesDisplayParts(parts: unknown[]): unknown[] | null {
+  const texts = parts.map((part) => {
+    if (typeof part === 'string') return part
+    if (!part || typeof part !== 'object' || Array.isArray(part)) return ''
+    const rec = part as Record<string, unknown>
+    return typeof rec.text === 'string' ? rec.text : ''
+  })
+  const allText = texts.join('\n')
+  const mergedAt = allText.indexOf(HERMES_MERGED_DELIMITER)
+  if (mergedAt >= 0) {
+    const summary = allText
+      .slice(mergedAt + HERMES_MERGED_DELIMITER.length)
+      .replace(/^[ \t\r\n]+/, '')
+    if (!hermesStartsSummary(summary)) return null
+    const out: unknown[] = []
+    for (let idx = 0; idx < parts.length; idx++) {
+      const at = texts[idx]!.indexOf(HERMES_MERGED_DELIMITER)
+      if (at < 0) {
+        out.push(parts[idx])
+        continue
+      }
+      const prefix = texts[idx]!.slice(0, at)
+      if (prefix.trim()) {
+        const updated = hermesPartWithText(parts[idx], prefix)
+        if (!updated.ok) return null
+        out.push(updated.value)
+      }
+      break
+    }
+    const stripped = hermesStripPriorHeader(out)
+    if (stripped.found && hermesPartsHaveLiveContent(stripped.parts)) {
+      return stripped.parts
+    }
+    return null
+  }
+  if (!hermesStartsSummary(allText.replace(/^[ \t\r\n]+/, ''))) return null
+  const marker = allText.indexOf(HERMES_HANDOFF_END)
+  if (marker < 0) return null
+  const out: unknown[] = []
+  let consumed = 0
+  for (let idx = 0; idx < parts.length; idx++) {
+    const text = texts[idx]!
+    if (consumed + text.length < marker + HERMES_HANDOFF_END.length) {
+      consumed += text.length + 1
+      continue
+    }
+    const start = Math.max(0, marker + HERMES_HANDOFF_END.length - consumed)
+    if (start < text.length) {
+      const live = text.slice(start).replace(/^[ \t\r\n]+/, '')
+      const updated = hermesPartWithText(parts[idx], live)
+      if (!updated.ok) return null
+      if (live.trim()) out.push(updated.value)
+    }
+    for (let later = idx + 1; later < parts.length; later++) out.push(parts[later])
+    break
+  }
+  return hermesPartsHaveLiveContent(out) ? out : null
+}
+
+function hermesDisplayContent(raw: string, displayKind: string): string {
+  if (displayKind && displayKind !== 'hidden') return raw
+  if (!raw.startsWith(HERMES_JSON_PREFIX)) {
+    return hermesDisplayText(raw) ?? raw
+  }
+  const encoded = raw.slice(HERMES_JSON_PREFIX.length)
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(encoded)
+  } catch {
+    return raw
+  }
+  if (!Array.isArray(parsed)) return raw
+  const result = hermesDisplayParts(parsed)
+  if (!result) return raw
+  return `${HERMES_JSON_PREFIX}${JSON.stringify(result)}`
+}
+
+function hermesText(raw: string): string {
+  if (!raw.startsWith(HERMES_JSON_PREFIX)) return raw
+  const encoded = raw.slice(HERMES_JSON_PREFIX.length)
+  try {
+    const parsed = JSON.parse(encoded) as unknown
+    if (Array.isArray(parsed)) {
+      const texts: string[] = []
+      for (const item of parsed) {
+        const rec = asRecord(item)
+        if (rec.type !== 'text') continue
+        const text = rec.text
+        texts.push(typeof text === 'string' ? text : text == null ? '' : String(text))
+      }
+      return texts.join('\n')
+    }
+  } catch {
+    // 非 JSON 内容按原文展示
+  }
+  return encoded
+}
+
+function hermesSaidTurns(
+  role: 'user' | 'assistant',
+  rawContent: string,
+  time: string | undefined,
+): SessionTurn[] {
+  let text = rawContent
+  const images: string[] = []
+  if (rawContent.startsWith(HERMES_JSON_PREFIX)) {
+    const encoded = rawContent.slice(HERMES_JSON_PREFIX.length)
+    let parsed: unknown
+    let isArray = false
+    try {
+      parsed = JSON.parse(encoded)
+      isArray = Array.isArray(parsed)
+    } catch {
+      isArray = false
+    }
+    if (!isArray) return [turnWithTime(role, encoded, time)]
+    const words: string[] = []
+    for (const item of parsed as unknown[]) {
+      if (typeof item === 'string') {
+        words.push(item)
+        continue
+      }
+      const rec = asRecord(item)
+      const type = asText(rec.type)
+      if (type === 'text' || type === 'input_text' || type === 'output_text') {
+        words.push(typeof rec.text === 'string' ? rec.text : '')
+      } else if (type === 'image_url' || type === 'image' || type === 'input_image') {
+        images.push('[image]')
+      }
+    }
+    text = words.join('\n')
+  }
+  const turns: SessionTurn[] = []
+  const live = hermesDisplayText(text)
+  if (live !== null) {
+    turns.push(turnWithTime(role, text.replace(live, ''), time))
+    turns.push(turnWithTime(role, live, time))
+  } else {
+    turns.push(turnWithTime(role, text, time))
+  }
+  for (const image of images) turns.push(turnWithTime(role, image, time))
+  return turns
+}
+
+function hermesPrettyJson(raw: unknown): string {
+  if (raw === undefined) return ''
+  if (raw === null) return 'null'
+  try {
+    const compact = JSON.stringify(raw)
+    if (!compact) return ''
+    if (compact.length > 4000) return compact
+    return JSON.stringify(raw, null, 2) ?? compact
+  } catch {
+    return ''
+  }
+}
+
+function hermesArguments(raw: unknown): string {
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw) as unknown
+      if (raw.length > 4000) return raw
+      return JSON.stringify(parsed, null, 2) ?? raw
+    } catch {
+      return raw
+    }
+  }
+  return hermesPrettyJson(raw)
+}
+
+function parseHermesToolCalls(raw: string): Array<{ name: string; args: string }> {
+  if (!raw.trim()) return []
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    if (!Array.isArray(parsed)) return []
+    const out: Array<{ name: string; args: string }> = []
+    for (const item of parsed) {
+      const fn = asRecord(asRecord(item).function)
+      const name = asText(fn.name, 120)
+      if (!name) continue
+      out.push({ name, args: hermesArguments(fn.arguments) })
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
+function hermesNullableText(value: unknown): string | null {
+  if (value === null || value === undefined) return null
+  if (typeof value === 'string') return value
+  if (value instanceof Uint8Array) return Buffer.from(value).toString('utf8')
+  return String(value)
+}
+
+function hermesSecondsToMs(value: unknown): number | undefined {
+  const n = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(n) || n <= 0) return undefined
+  return Math.floor(n * 1000)
+}
+
+function hermesIsoFromSeconds(value: unknown): string | undefined {
+  const ms = hermesSecondsToMs(value)
+  return ms === undefined ? undefined : new Date(ms).toISOString()
+}
+
+interface HermesSessionCandidate {
+  dbPath: string
+  storeId: string
+  sid: string
+  idType: string
+  title: string
+  cwd: string
+  maxSeconds: number
+  activityMs: number
+  dbMtimeMs: number
+}
+
+interface HermesPickedMessage {
+  role: string
+  content: string | null
+  tools: string
+  toolName: string
+  displayKind: string
+  at: number
+  id: number
+}
+
+function buildHermesTranscript(
+  db: OpenCodeSqliteDatabase,
+  candidate: HermesSessionCandidate,
+  msgCols: Set<string>,
+): LocalTranscript | null {
+  if (!msgCols.has('session_id') || !msgCols.has('role')) return null
+  const column = (name: string): string => (msgCols.has(name) ? `CAST(${name} AS BLOB)` : 'NULL')
+  let where = 'WHERE session_id = ?'
+  if (msgCols.has('active')) {
+    where += msgCols.has('compacted')
+      ? ' AND (COALESCE(active, 1) != 0 OR COALESCE(compacted, 0) != 0)'
+      : ' AND COALESCE(active, 1) != 0'
+  }
+  const rowIdExpr = msgCols.has('id') ? 'COALESCE(id, rowid)' : 'rowid'
+  const rows = querySqliteRows(
+    db,
+    `SELECT ${column('role')} AS role, ${column('content')} AS content,
+      ${column('tool_calls')} AS tool_calls, ${column('tool_call_id')} AS tool_call_id,
+      ${column('tool_name')} AS tool_name, ${column('display_kind')} AS display_kind,
+      ${column('display_metadata')} AS display_metadata,
+      ${msgCols.has('timestamp') ? 'COALESCE(timestamp, 0)' : '0'} AS at,
+      ${msgCols.has('active') ? 'COALESCE(active, 1)' : '1'} AS active,
+      ${rowIdExpr} AS row_id
+    FROM messages ${where} ORDER BY ${rowIdExpr}`,
+    candidate.sid,
+  )
+  const picked: Array<{ msg: HermesPickedMessage; active: number }> = []
+  const seen = new Map<string, number>()
+  for (const row of rows) {
+    const metaRaw = hermesNullableText(row.display_metadata)
+    if (metaRaw) {
+      const meta = parseJsonRecord(metaRaw)
+      if (meta && meta.model_only) continue
+    }
+    const rawRole = hermesNullableText(row.role)
+    const rawContent = hermesNullableText(row.content)
+    const rawTools = hermesNullableText(row.tool_calls)
+    const rawToolID = hermesNullableText(row.tool_call_id)
+    const rawToolName = hermesNullableText(row.tool_name)
+    const rawDisplayKind = hermesNullableText(row.display_kind)
+    const role = rawRole ?? ''
+    const displayKind = rawDisplayKind ?? ''
+    const atNumber = Number(row.at ?? 0)
+    const at = Number.isFinite(atNumber) ? atNumber : 0
+    const activeNumber = Number(row.active ?? 1)
+    const active = Number.isFinite(activeNumber) ? activeNumber : 1
+    const idNumber = Number(row.row_id ?? 0)
+    const id = Number.isFinite(idNumber) ? idNumber : 0
+    const keyContent =
+      role === 'user' && rawContent !== null
+        ? hermesDisplayContent(rawContent, displayKind)
+        : rawContent
+    const key = JSON.stringify([rawRole, keyContent, rawTools, rawToolID, rawToolName, at])
+    const msg: HermesPickedMessage = {
+      role,
+      content: rawContent,
+      tools: rawTools ?? '',
+      toolName: rawToolName ?? '',
+      displayKind,
+      at,
+      id,
+    }
+    const existingIndex = seen.get(key)
+    if (existingIndex !== undefined) {
+      const current = picked[existingIndex]!
+      if (active > current.active || (active === current.active && id > current.msg.id)) {
+        picked[existingIndex] = { msg, active }
+      }
+    } else {
+      seen.set(key, picked.length)
+      picked.push({ msg, active })
+    }
+  }
+  const turns: SessionTurn[] = []
+  let fallbackTitle = ''
+  let maxSeconds = candidate.maxSeconds
+  for (const rep of picked) {
+    const msg = rep.msg
+    if (Number.isFinite(msg.at) && msg.at > 0) {
+      maxSeconds = Math.max(maxSeconds, msg.at)
+    }
+    if (!fallbackTitle && msg.role === 'user') {
+      fallbackTitle = hermesText(msg.content ?? '').trim()
+    }
+    if (msg.displayKind === 'hidden') continue
+    const time = hermesIsoFromSeconds(msg.at)
+    const content = msg.content ?? ''
+    if (msg.role === 'user') {
+      turns.push(...hermesSaidTurns('user', content, time))
+    } else if (msg.role === 'assistant') {
+      turns.push(...hermesSaidTurns('assistant', content, time))
+      for (const call of parseHermesToolCalls(msg.tools)) {
+        turns.push(
+          turnWithTime('tool', `[tool ${call.name}]${call.args ? ` ${call.args}` : ''}`, time),
+        )
+      }
+    } else if (msg.role === 'tool') {
+      const output = hermesText(content)
+      const label = msg.toolName ? `tool result ${msg.toolName}` : 'tool result'
+      turns.push(turnWithTime('tool', `[${label}]${output ? ` ${output}` : ''}`, time))
+    }
+  }
+  if (turns.length === 0) return null
+  const transcript = finalizeTranscript('hermes', candidate.dbPath, candidate.dbMtimeMs, {
+    id: `${candidate.storeId}-${candidate.sid}`,
+    cwd: candidate.cwd,
+    title: candidate.title.trim() ? candidate.title : fallbackTitle,
+    turns,
+  })
+  const activityMs = hermesSecondsToMs(maxSeconds) ?? candidate.dbMtimeMs
+  if (activityMs > 0) transcript.updatedAt = new Date(activityMs).toISOString()
+  return transcript
+}
+
+function loadHermesTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const override = (rootsOverride ?? [])
+    .map((item) => resolve(expandTildePath(item)))
+    .flatMap((item) => {
+      const lower = item.toLowerCase()
+      if (lower.endsWith('.db') || lower.endsWith('.sqlite')) return [item]
+      return [join(item, 'state.db')]
+    })
+  const dbPaths = (override.length > 0 ? override : defaultHermesSessionDirs(env)).map(
+    canonicalHermesPath,
+  )
+  const uniquePaths = [...new Set(dbPaths)]
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const opened: Array<{ cleanup: () => void }> = []
+  const dbState = new Map<
+    string,
+    { db: OpenCodeSqliteDatabase; dbMtimeMs: number; msgCols: Set<string> }
+  >()
+  const candidates: HermesSessionCandidate[] = []
+  let truncated = false
+  try {
+    for (const dbPath of uniquePaths) {
+      if (!existsSync(dbPath)) continue
+      const handle = openCursorSqliteCopy(dbPath, 'ihui-hermes-', 'state.db', true)
+      if (!handle) continue
+      opened.push(handle)
+      let dbMtimeMs = Date.now()
+      try {
+        dbMtimeMs = statSync(dbPath).mtimeMs
+      } catch {
+        // 使用当前时间兜底
+      }
+      const sessionsCols = tableColumns(handle.db, 'sessions')
+      if (!sessionsCols.has('id')) continue
+      const msgCols = tableColumns(handle.db, 'messages')
+      dbState.set(dbPath, { db: handle.db, dbMtimeMs, msgCols })
+      const usageCols = tableColumns(handle.db, 'session_model_usage')
+      const sessionExpr = (name: string, fallback: string): string =>
+        sessionsCols.has(name)
+          ? `COALESCE(sessions.${name}, ${fallback}) AS ${name}`
+          : `${fallback} AS ${name}`
+      let messageLastExpr = '0 AS message_last'
+      let usageLastExpr = '0 AS usage_last'
+      let joins = ''
+      if (msgCols.has('session_id') && msgCols.has('timestamp')) {
+        messageLastExpr = 'COALESCE(ml.last, 0) AS message_last'
+        joins +=
+          ' LEFT JOIN (SELECT session_id, MAX(timestamp) AS last FROM messages GROUP BY session_id) ml ON ml.session_id = sessions.id'
+      }
+      if (usageCols.has('session_id') && usageCols.has('last_seen')) {
+        usageLastExpr = 'COALESCE(ul.last, 0) AS usage_last'
+        joins +=
+          ' LEFT JOIN (SELECT session_id, MAX(last_seen) AS last FROM session_model_usage GROUP BY session_id) ul ON ul.session_id = sessions.id'
+      }
+      const rows = querySqliteRows(
+        handle.db,
+        `SELECT sessions.id AS sid, typeof(sessions.id) AS id_type,
+          ${sessionExpr('title', "''")}, ${sessionExpr('cwd', "''")},
+          ${sessionExpr('started_at', '0')}, ${sessionExpr('ended_at', '0')},
+          ${sessionExpr('last_activity_at', '0')},
+          ${messageLastExpr}, ${usageLastExpr}
+        FROM sessions${joins}`,
+      )
+      const storeId = hermesStoreId(dbPath)
+      const bySession = new Map<string, HermesSessionCandidate>()
+      for (const row of rows) {
+        const sid = hermesNullableText(row.sid) ?? ''
+        if (!sid) continue
+        const idType = asText(row.id_type)
+        const started = Number(row.started_at ?? 0)
+        const ended = Number(row.ended_at ?? 0)
+        const lastActivity = Number(row.last_activity_at ?? 0)
+        const messageLast = Number(row.message_last ?? 0)
+        const usageLast = Number(row.usage_last ?? 0)
+        const seconds = [
+          Number.isFinite(started) ? started : 0,
+          Number.isFinite(ended) ? ended : 0,
+          Number.isFinite(lastActivity) ? lastActivity : 0,
+          Number.isFinite(messageLast) ? messageLast : 0,
+          Number.isFinite(usageLast) ? usageLast : 0,
+        ]
+        const maxSeconds = Math.max(...seconds.filter((n) => n > 0), 0)
+        const existing = bySession.get(sid)
+        if (!existing) {
+          const activityMs = hermesSecondsToMs(maxSeconds) ?? dbMtimeMs
+          bySession.set(sid, {
+            dbPath,
+            storeId,
+            sid,
+            idType,
+            title: hermesNullableText(row.title) ?? '',
+            cwd: hermesNullableText(row.cwd) ?? '',
+            maxSeconds,
+            activityMs,
+            dbMtimeMs,
+          })
+        } else {
+          existing.maxSeconds = Math.max(existing.maxSeconds, maxSeconds)
+          existing.activityMs = hermesSecondsToMs(existing.maxSeconds) ?? dbMtimeMs
+          if (idType === 'text' && existing.idType !== 'text') {
+            existing.idType = idType
+            existing.title = hermesNullableText(row.title) ?? ''
+            existing.cwd = hermesNullableText(row.cwd) ?? ''
+          }
+        }
+      }
+      for (const candidate of bySession.values()) candidates.push(candidate)
+    }
+    candidates.sort((a, b) => b.activityMs - a.activityMs)
+    if (candidates.length > limit) truncated = true
+    const transcripts: LocalTranscript[] = []
+    for (const candidate of candidates.slice(0, limit)) {
+      const state = dbState.get(candidate.dbPath)
+      if (!state) continue
+      try {
+        const transcript = buildHermesTranscript(state.db, candidate, state.msgCols)
+        if (transcript) transcripts.push(transcript)
+      } catch {
+        // 损坏或版本不兼容的会话跳过
+      }
+    }
+    transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+    return { transcripts, truncated }
+  } finally {
+    for (const handle of opened) handle.cleanup()
+  }
+}
+
 function liveagentText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!Array.isArray(value)) return ''
@@ -3545,6 +4182,8 @@ export function parseTranscriptByAgent(
       throw new Error('LiveAgent sessions live in session.jsonl; use the LiveAgent loader')
     case 'openmausbot':
       throw new Error('OpenMausBot sessions live in messages.db; use the OpenMausBot loader')
+    case 'hermes':
+      throw new Error('Hermes sessions live in state.db; use the Hermes loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -5253,6 +5892,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'hermes') {
+      const loaded = loadHermesTranscripts(env, options.roots?.hermes, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'liveagent') {
       const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
       if (loaded.truncated) truncated = true
@@ -5491,6 +6148,14 @@ export function findLocalTranscript(
     const loaded = loadOpenMausBotTranscripts(
       env,
       options.roots?.openmausbot,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'hermes') {
+    const loaded = loadHermesTranscripts(
+      env,
+      options.roots?.hermes,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
