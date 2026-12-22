@@ -11278,7 +11278,7 @@
       "openapi": "OpenAPI spec",
       "openapiDesc": "Machine-readable full API definition",
       "mcp": "MCP server",
-      "mcpDesc": "Anonymous read-only · 20 tools",
+      "mcpDesc": "Anonymous read-only · 16 tools",
       "skill": "Agent Skill package",
       "skillDesc": "Complete integration notes you can save as SKILL.md",
       "legacy": "Legacy single Atom feed",
@@ -20111,7 +20111,20 @@
       "protocolOpenaiResponses": "OpenAI Responses",
       "quickShowAll": "Show all {count} platforms",
       "quickShowLess": "Show less"
-    }
+    ,
+      "platformTitle": "Platform shared channels",
+      "platformBadge": "Admin only",
+      "platformSummary": "{total} channels · {enabled} enabled · {keyed} with saved keys",
+      "platformManage": "Manage",
+      "platformShowAll": "Show all {count}",
+      "platformShowLess": "Show less",
+      "platformEnabled": "Enabled",
+      "platformDisabled": "Disabled",
+      "platformKeySaved": "Key saved",
+      "platformKeyNone": "No key saved",
+      "platformModels": "{count} models",
+      "emptyPersonalTitle": "No personal API configuration under your account",
+      "emptyPersonalDesc": "Shared platform channels are shown above. Add your own key below if needed. No platform fees."}
   },
   "market": {
     "allCapabilities": "All Capabilities",

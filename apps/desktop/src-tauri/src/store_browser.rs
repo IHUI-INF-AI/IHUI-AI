@@ -2054,7 +2054,7 @@ pub async fn store_account_open(
             .iter()
             .find(|(code, _)| *code == platform)
             .map(|(_, host)| *host)
-            .ok_or_else(|| "未知发布平台,已拒绝打开".to_string())?;
+            .ok_or_else(|| "未知程序发布平台,已拒绝打开".to_string())?;
         let host = parsed.host_str().unwrap_or("").to_ascii_lowercase();
         if !(host == allowed_host || host.ends_with(&format!(".{allowed_host}"))) {
             return Err("登录页域名与该平台不匹配,已拒绝打开".to_string());

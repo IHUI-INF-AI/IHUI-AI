@@ -546,7 +546,21 @@ function dynamicBundleRoutePath(req) {
   return { pathname, key }
 }
 
-function sendBundleEarlyHints(res, bundleKey) {
+// 103 的字体预加载必须与实际 HTML 一致：公开路由按 locale 取精确子集，应用路由才回落到 Full 常用字子集。
+// 此前一律预加载 PublicFull（212KB），浏览器随后又按 HTML 里的路由子集再下一次（如 /community 仅 21KB），白耗 10 倍字体流量。
+function earlyHintFontFacesFor(req, bundleKey) {
+  if (!publicFontManifest) return null
+  const routeLocales = publicFontManifest.routeFaces && publicFontManifest.routeFaces[bundleKey]
+  if (routeLocales) {
+    const localeRaw = req && req.headers ? parseCookieMap(req.headers.cookie).locale : ''
+    const locale = HOME_LOCALES.has(localeRaw) ? localeRaw : 'zh-CN'
+    const faces = routeLocales[locale] || routeLocales['zh-CN']
+    if (faces) return faces
+  }
+  return publicFontManifest.faces
+}
+
+function sendBundleEarlyHints(req, res, bundleKey) {
   try {
     const route = jsBundleManifest && jsBundleManifest.routes && jsBundleManifest.routes[bundleKey]
     if (!route || !route.head || !route.tail || typeof res.writeEarlyHints !== 'function' || res.headersSent || res._ihuiEarlyHintsSent) return
@@ -554,9 +568,10 @@ function sendBundleEarlyHints(res, bundleKey) {
     for (const name of [route.head, route.extra, route.tail].filter(Boolean)) {
       links.push(`<${JS_BUNDLE_PREFIX}${name}>; rel=preload; as=script`)
     }
-    if (publicFontManifest && publicFontManifest.faces) {
+    const fontFaces = earlyHintFontFacesFor(req, bundleKey)
+    if (fontFaces) {
       for (const weight of PUBLIC_FONT_WEIGHTS) {
-        const face = publicFontManifest.faces[weight]
+        const face = fontFaces[weight]
         if (face && face.url) links.push(`<${face.url}>; rel=preload; as="font"; crossorigin="anonymous"; type="font/woff2"`)
       }
     }
@@ -946,7 +961,7 @@ function refreshDynamicHtmlInBackground(req, bundleKey, cacheKey, entry) {
 function serveDynamicBundleHtml(req, res, started, match) {
   const bundleKey = match.key
   // 第十轮：动态页在回源 HTML 到达前就能确定路由 JS 与字体子集，先发 103 让浏览器并行预加载。
-  sendBundleEarlyHints(res, bundleKey)
+  sendBundleEarlyHints(req, res, bundleKey)
   const cacheKey = dynamicHtmlCacheKey(req)
   if (cacheKey) {
     const hit = readDynamicHtmlCache(cacheKey)
@@ -3332,7 +3347,7 @@ function serveLogin(req, res, key, started) {
   if (isDynamicPublicCacheKey(key)) {
     const dynamicEntry = publicPageRouteOfKey(key)
     const dynamicBundleKey = dynamicEntry ? resolveBundleRouteKey(dynamicEntry.path) : null
-    if (dynamicBundleKey) sendBundleEarlyHints(res, dynamicBundleKey)
+    if (dynamicBundleKey) sendBundleEarlyHints(req, res, dynamicBundleKey)
   }
   refreshLogin(key, isHomeCacheKey(key) || isLoginCacheKey(key) || isPublicPageCacheKey(key) ? fetchHeadersForKey(req, key) : loginFetchHeaders(req))
     .then((result) => {
