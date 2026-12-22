@@ -5,19 +5,26 @@
 'use client'
 
 import { useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { useParams, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import ReactMarkdown from 'react-markdown'
 import { BookOpen, ChevronLeft, ChevronRight, Eye, Loader2 } from 'lucide-react'
 
 import { getHelpArticle, listHelpArticles } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { PageShell } from '@/components/common'
 import { cn } from '@/lib/utils'
-import { extractToc, markdownComponents } from '@/lib/content'
+import { extractToc } from '@/lib/content'
 import { createDateFormatter, formatWithDateFormatter } from '@/lib/date-format'
+
+const MarkdownBody = dynamic(
+  () => import('@/components/docs/markdown-body').then((m) => m.MarkdownBody),
+  {
+    loading: () => null,
+  },
+)
 
 interface HelpArticleRaw {
   slug?: string
@@ -138,8 +145,8 @@ export default function HelpArticlePage() {
       </header>
 
       <div className="flex flex-col gap-8 min-[1024px]:flex-row">
-        <article className="prose prose-sm min-w-0 flex-1 max-w-none dark:prose-invert">
-          <ReactMarkdown components={markdownComponents}>{article.content ?? ''}</ReactMarkdown>
+        <article className="min-w-0 flex-1">
+          <MarkdownBody content={article.content ?? ''} />
         </article>
 
         {toc.length > 0 || relatedItems.length > 0 ? (

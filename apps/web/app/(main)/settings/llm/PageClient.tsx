@@ -19,6 +19,7 @@
  */
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -46,17 +47,32 @@ import {
 
 import { GroupSidebar } from './GroupSidebar'
 import { ProviderCardV2 } from './ProviderCardV2'
-import { ProviderFormDialog } from './ProviderFormDialog'
-import { ModelFormDialog } from './ModelFormDialog'
-import { BulkImportExportDialog } from './BulkImportExportDialog'
-import { CompareModelsDialog } from './CompareModelsDialog'
-import { CopyModelDialog } from './CopyModelDialog'
 import { fetchProvidersV2, fetchTemplatesV2, fetchGroupsV2 } from './helpers-v2'
 import { FALLBACK_FREE_CHANNELS, fetchFreeChannels } from './free-channels'
 import type { FreeChannelItem } from './free-channels'
 import type { PlatformTemplate } from './types'
 import type { ProviderGroup, UserLlmModel, UserLlmProvider } from './types-v2'
 import type { ProviderFormState } from './types-v2'
+
+/** 五个重型表单/对比/导入弹窗仅在打开时加载,模型设置首屏不再下载全部弹窗代码。 */
+const ProviderFormDialog = dynamic(
+  () => import('./ProviderFormDialog').then((m) => m.ProviderFormDialog),
+  { loading: () => null },
+)
+const ModelFormDialog = dynamic(() => import('./ModelFormDialog').then((m) => m.ModelFormDialog), {
+  loading: () => null,
+})
+const BulkImportExportDialog = dynamic(
+  () => import('./BulkImportExportDialog').then((m) => m.BulkImportExportDialog),
+  { loading: () => null },
+)
+const CompareModelsDialog = dynamic(
+  () => import('./CompareModelsDialog').then((m) => m.CompareModelsDialog),
+  { loading: () => null },
+)
+const CopyModelDialog = dynamic(() => import('./CopyModelDialog').then((m) => m.CopyModelDialog), {
+  loading: () => null,
+})
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** 免费渠道注册表 provider_code → 官方平台模板 code 的别名映射 */
@@ -779,48 +795,58 @@ export default function UserLlmConfigsPage() {
       </div>
 
       {/* Provider create/edit dialog */}
-      <ProviderFormDialog
-        open={provDialogOpen}
-        provider={editingProvider}
-        templates={templates}
-        existingGroups={existingGroups}
-        prefill={prefill}
-        onClose={() => {
-          setProvDialogOpen(false)
-          setPrefill(null)
-        }}
-        onSaved={refreshAll}
-      />
+      {provDialogOpen ? (
+        <ProviderFormDialog
+          open={provDialogOpen}
+          provider={editingProvider}
+          templates={templates}
+          existingGroups={existingGroups}
+          prefill={prefill}
+          onClose={() => {
+            setProvDialogOpen(false)
+            setPrefill(null)
+          }}
+          onSaved={refreshAll}
+        />
+      ) : null}
 
       {/* Model create/edit dialog */}
-      <ModelFormDialog
-        open={modelDialogOpen}
-        provider={modelDialogProvider}
-        model={editingModel}
-        onClose={() => setModelDialogOpen(false)}
-        onSaved={refreshAll}
-      />
+      {modelDialogOpen ? (
+        <ModelFormDialog
+          open={modelDialogOpen}
+          provider={modelDialogProvider}
+          model={editingModel}
+          onClose={() => setModelDialogOpen(false)}
+          onSaved={refreshAll}
+        />
+      ) : null}
 
       {/* Bulk import/export */}
-      <BulkImportExportDialog open={bulkOpen} onClose={() => setBulkOpen(false)} />
+      {bulkOpen ? (
+        <BulkImportExportDialog open={bulkOpen} onClose={() => setBulkOpen(false)} />
+      ) : null}
 
       {/* Cross-provider model compare */}
-      <CompareModelsDialog
-        open={compareOpen}
-        providers={allProviders}
-        initialSelectedIds={compareSelectedIds}
-        onClose={() => setCompareOpen(false)}
-      />
+      {compareOpen ? (
+        <CompareModelsDialog
+          open={compareOpen}
+          providers={allProviders}
+          initialSelectedIds={compareSelectedIds}
+          onClose={() => setCompareOpen(false)}
+        />
+      ) : null}
 
       {/* Copy model to other provider */}
-      <CopyModelDialog
-        open={Boolean(copySource)}
-        sourceProvider={copySource?.prov ?? null}
-        sourceModel={copySource?.m ?? null}
-        allProviders={allProviders}
-        onClose={() => setCopySource(null)}
-        onSaved={refreshAll}
-      />
+      {copySource ? (
+        <CopyModelDialog
+          open={Boolean(copySource)}
+          sourceProvider={copySource?.prov ?? null}
+          sourceModel={copySource?.m ?? null}
+          allProviders={allProviders}
+          onClose={() => setCopySource(null)}
+          onSaved={refreshAll}
+        />
+      ) : null}
     </Container>
   )
 }

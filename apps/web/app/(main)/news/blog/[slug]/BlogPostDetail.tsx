@@ -4,14 +4,19 @@
 
 'use client'
 
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { ArrowLeft, Calendar, Clock, Tag, BookOpen } from 'lucide-react'
 import { useTranslations, useLocale } from 'next-intl'
 
 import { Badge, Card, CardContent } from '@ihui/ui-react'
 import type { BlogPost, BlogPostMeta } from '@/lib/blog'
-import { BlogPostContent } from './BlogPostContent'
 import { createDateFormatter } from '@/lib/date-format'
+
+/** 博客正文 Markdown 栈按需加载,文章壳与标题信息先行渲染。 */
+const BlogPostContent = dynamic(() => import('./BlogPostContent').then((m) => m.BlogPostContent), {
+  loading: () => null,
+})
 
 /**
  * 博客详情 UI（客户端组件，2026-12-11 立）。
