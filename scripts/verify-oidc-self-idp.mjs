@@ -125,7 +125,7 @@ function maskSecret(value) {
 }
 
 /** 非秘密标识(clientId / 令牌)脱敏:前 8 + 长度。 */
-export function maskId(value) {
+function maskId(value) {
   if (typeof value !== 'string' || value.length === 0) return '(空)'
   return `${value.slice(0, 8)}…(len=${value.length})`
 }

@@ -77,12 +77,6 @@ type HostApiDriftKind =
   | 'type-added'
   | 'type-removed'
 
-export interface HostApiDrift {
-  readonly kind: HostApiDriftKind
-  readonly path: string
-  readonly message: string
-}
-
 export class HostApiContractError extends Error {
   readonly issues: readonly HostApiIssue[]
 

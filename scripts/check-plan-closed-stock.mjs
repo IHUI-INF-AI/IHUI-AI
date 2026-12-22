@@ -71,7 +71,7 @@ const C = {
  * 未勾行永不入本册(门 71 的保护面,本门零射程),故同号未勾副本也不得遮蔽已勾拷贝的检出。
  * @returns {Map<string,Array<{line:number,raw:string}>>} 身份 → 该主键的全部命中行(按行序)
  */
-export function closedRowsOf(content) {
+function closedRowsOf(content) {
   const out = new Map()
   let rows
   try {

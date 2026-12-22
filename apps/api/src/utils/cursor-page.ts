@@ -64,7 +64,7 @@ export interface CursorBinding {
 }
 
 type CursorReject = 'malformed' | 'signature' | 'foreign-scope'
-export type CursorDecode = { ok: true; id: string } | { ok: false; reason: CursorReject }
+type CursorDecode = { ok: true; id: string } | { ok: false; reason: CursorReject }
 
 /** 分页请求(路由层解析出来的内核入参)。 */
 export interface PageRequest {

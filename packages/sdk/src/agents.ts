@@ -20,8 +20,7 @@
  * - POST /v1/agents/decompose
  */
 
-import type { BaseClient } from './base.js'
-import { parseAgentStream, type AgentStreamEvent } from './streaming.js'
+import { type AgentStreamEvent } from './streaming.js'
 import type {
   V1AgentsListResponse,
   V1AgentInfo,
@@ -70,32 +69,4 @@ export interface AgentsModule {
   decompose(req: V1AgentExecuteRequest): Promise<V1AgentDecomposeResponse>
 }
 
-export function createAgentsModule(client: BaseClient): AgentsModule {
-  return {
-    list: () => client.request<V1AgentsListResponse>('GET', '/agents'),
-    get: (id) => client.request<V1AgentInfo>('GET', `/agents/${encodeURIComponent(id)}`),
-    call: (id, req) =>
-      client.request<V1AgentCallResponse>('POST', `/agents/${encodeURIComponent(id)}/call`, req),
-    execute: (req) => client.request<V1AgentExecuteResponse>('POST', '/agents/execute', req),
-
-    async *executeStream(req) {
-      const stream = await client.requestStream('POST', '/agents/execute/stream', req)
-      yield* parseAgentStream(stream)
-    },
-
-    getTaskStatus: (taskId) =>
-      client.request<V1AgentTaskStatusResponse>(
-        'GET',
-        `/agents/tasks/${encodeURIComponent(taskId)}/status`,
-      ),
-    cancelTask: (taskId) =>
-      client.request<void>('POST', `/agents/tasks/${encodeURIComponent(taskId)}/cancel`),
-    listSessions: () => client.request<V1AgentSessionsResponse>('GET', '/agents/sessions'),
-    deleteSession: (id) =>
-      client.request<void>('DELETE', `/agents/sessions/${encodeURIComponent(id)}`),
-    pipeline: (req) => client.request<V1AgentPipelineResponse>('POST', '/agents/pipeline', req),
-    parallel: (req) => client.request<V1AgentParallelResponse>('POST', '/agents/parallel', req),
-    decompose: (req) => client.request<V1AgentDecomposeResponse>('POST', '/agents/decompose', req),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -120,7 +120,7 @@ function nameTokens(name) {
 }
 
 /** 头词元(一个元素名字的语义重心);空名返回 null。 */
-export function headToken(name) {
+function headToken(name) {
   const toks = nameTokens(name)
   return toks.length ? toks[toks.length - 1] : null
 }

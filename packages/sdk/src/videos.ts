@@ -11,7 +11,6 @@
  * - POST /v1/videos/compose
  */
 
-import type { BaseClient } from './base.js'
 import type {
   V1VideoGenerationsRequest,
   V1VideoGenerationsResponse,
@@ -29,13 +28,4 @@ export interface VideosModule {
   compose(req: V1VideoComposeRequest): Promise<V1VideoComposeResponse>
 }
 
-export function createVideosModule(client: BaseClient): VideosModule {
-  return {
-    generations: (req) =>
-      client.request<V1VideoGenerationsResponse>('POST', '/videos/generations', req),
-    getTask: (taskId) =>
-      client.request<V1VideoTaskResponse>('GET', `/videos/tasks/${encodeURIComponent(taskId)}`),
-    compose: (req) => client.request<V1VideoComposeResponse>('POST', '/videos/compose', req),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

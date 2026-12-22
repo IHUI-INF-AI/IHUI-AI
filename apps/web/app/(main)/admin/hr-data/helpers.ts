@@ -26,7 +26,6 @@ export const PAYROLL_PERM = 'hr:payroll:manage'
 /** 金额格式化:统一两位小数 + 千分位,避免各页面各写一套。 */
 
 /** 待办严重度 → 语义色。blocker 用 danger 强制提示(不能继续),warn 用 warning。 */
-export type TodoSeverity = 'blocker' | 'warn' | 'info'
 
 export function severityTone(severity: string): 'danger' | 'warn' | 'muted' {
   if (severity === 'blocker') return 'danger'

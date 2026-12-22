@@ -58,7 +58,7 @@ export interface ProviderUsageResolution {
   reason: string
 }
 
-export interface TokenAnchor {
+interface TokenAnchor {
   revision: string
   totalTokens: number
   heuristicTokens: number

@@ -16,7 +16,6 @@
  * - GET  /v1/usage/:vendor(厂商用量)
  */
 
-import type { BaseClient } from './base.js'
 import type {
   V1UserInfo,
   V1ProjectsResponse,
@@ -51,24 +50,4 @@ export interface UserModule {
   getVendorUsage(vendor: string): Promise<V1VendorUsageResponse>
 }
 
-export function createUserModule(client: BaseClient): UserModule {
-  return {
-    me: () => client.request<V1UserInfo>('GET', '/me'),
-    listProjects: () => client.request<V1ProjectsResponse>('GET', '/projects'),
-    listProjectFiles: (projectId) =>
-      client.request<V1ProjectFilesResponse>(
-        'GET',
-        `/projects/${encodeURIComponent(projectId)}/files`,
-      ),
-    getWorkflow: (id) =>
-      client.request<V1WorkflowInfo>('GET', `/workflows/${encodeURIComponent(id)}`),
-    runWorkflow: (req) =>
-      client.request<V1RunWorkflowResponse>('POST', '/workflows/instances', req),
-    runAgentWorkflow: (req) =>
-      client.request<V1RunAgentWorkflowResponse>('POST', '/workflows/agent/run', req),
-    getUsage: () => client.request<V1UsageResponse>('GET', '/usage'),
-    getVendorUsage: (vendor) =>
-      client.request<V1VendorUsageResponse>('GET', `/usage/${encodeURIComponent(vendor)}`),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

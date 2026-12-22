@@ -24,7 +24,6 @@
  * - POST /v1/screenshot
  */
 
-import type { BaseClient } from './base.js'
 import type {
   V1ToolsResponse,
   V1ToolCallRequest,
@@ -148,28 +147,4 @@ export interface ToolsModule {
   screenshot(req: V1ScreenshotRequest): Promise<V1ScreenshotResponse>
 }
 
-export function createToolsModule(client: BaseClient): ToolsModule {
-  return {
-    list: () => client.request<V1ToolsResponse>('GET', '/tools'),
-    call: (req) => client.request<V1ToolCallResponse>('POST', '/tools/call', req),
-    listResources: () => client.request<V1ResourcesResponse>('GET', '/resources'),
-    getResource: (uri) =>
-      client.request<V1ResourceDetail>('GET', `/resources/${encodeURIComponent(uri)}`),
-    listPrompts: () => client.request<V1PromptsResponse>('GET', '/prompts'),
-    invokePrompt: (req) => client.request<V1PromptInvokeResponse>('POST', '/prompts/invoke', req),
-    listSkills: () => client.request<V1SkillsResponse>('GET', '/skills'),
-    listSlashCommands: () => client.request<V1SlashCommandsResponse>('GET', '/slash-commands'),
-    invokeSlashCommand: (req) =>
-      client.request<V1InvokeSlashCommandResponse>('POST', '/slash-commands', req),
-    sampling: (req) => client.request<V1SamplingResponse>('POST', '/sampling', req),
-    listPersonas: () => client.request<V1PersonasResponse>('GET', '/personas'),
-    getPersona: (name) =>
-      client.request<V1PersonaDetail>('GET', `/personas/${encodeURIComponent(name)}`),
-    searchCodebase: (req) =>
-      client.request<V1SearchCodebaseResponse>('POST', '/tools/search-codebase', req),
-    searchWeb: (req) => client.request<V1SearchWebResponse>('POST', '/tools/search-web', req),
-    analyzeCode: (req) => client.request<V1AnalyzeCodeResponse>('POST', '/tools/analyze-code', req),
-    screenshot: (req) => client.request<V1ScreenshotResponse>('POST', '/screenshot', req),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

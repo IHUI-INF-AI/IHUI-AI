@@ -40,7 +40,7 @@ export interface NormalizedAttendanceRecord {
   externalId: string | null
 }
 
-export interface AttendanceSyncError {
+interface AttendanceSyncError {
   provider: string
   kind: string
   message: string

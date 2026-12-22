@@ -22,20 +22,20 @@ import { isRecord } from '@ihui/shared/utils/record-guard'
 export const REMOTE_AGENT_IDS = ['codex', 'claude-code', 'opencode', 'dsh'] as const
 export type RemoteAgentId = (typeof REMOTE_AGENT_IDS)[number]
 
-export interface AgentConfigFile {
+interface AgentConfigFile {
   path: string
   content: string
   mode: string
 }
 
-export interface AgentConfigFilesResult {
+interface AgentConfigFilesResult {
   agent: RemoteAgentId
   model: string
   files: AgentConfigFile[]
   notes: string[]
 }
 
-export interface BuildAgentConfigFilesInput {
+interface BuildAgentConfigFilesInput {
   agent: RemoteAgentId
   gateway: string
   keyEnv: string

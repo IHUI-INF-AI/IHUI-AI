@@ -18,8 +18,7 @@
  * - GET/POST/PUT/DELETE /v1/user/models
  */
 
-import type { BaseClient } from './base.js'
-import { parseChatStream, type ChatStreamChunk } from './streaming.js'
+import { type ChatStreamChunk } from './streaming.js'
 import type {
   V1ChatCompletionRequest,
   V1ChatCompletionResponse,
@@ -70,37 +69,4 @@ export interface AiModule {
   deleteUserModel(id: string): Promise<void>
 }
 
-export function createAiModule(client: BaseClient): AiModule {
-  return {
-    completions: (req) =>
-      client.request<V1ChatCompletionResponse>('POST', '/chat/completions', req),
-
-    async *completionsStream(req) {
-      const stream = await client.requestStream('POST', '/chat/completions', {
-        ...req,
-        stream: true,
-      })
-      yield* parseChatStream(stream)
-    },
-
-    embeddings: (req) => client.request<V1EmbeddingsResponse>('POST', '/embeddings', req),
-    chatVision: (req) => client.request<V1ChatVisionResponse>('POST', '/chat/vision', req),
-    chatMoa: (req) => client.request<V1ChatMoaResponse>('POST', '/chat/moa', req),
-    listModels: () => client.request<V1ModelsResponse>('GET', '/models'),
-    getModel: (id) => client.request<V1ModelInfo>('GET', `/models/${encodeURIComponent(id)}`),
-    listVendorModels: (vendor) =>
-      client.request<V1VendorModelsResponse>(
-        'GET',
-        `/vendors/${encodeURIComponent(vendor)}/models`,
-      ),
-    listMoaPresets: () => client.request<V1MoaPresetsResponse>('GET', '/moa-presets'),
-    createMoaPreset: (req) => client.request<V1MoaPresetsResponse>('POST', '/moa-presets', req),
-    listUserModels: () => client.request<V1UserModelsResponse>('GET', '/user/models'),
-    createUserModel: (req) => client.request<V1UserModelConfig>('POST', '/user/models', req),
-    updateUserModel: (id, req) =>
-      client.request<V1UserModelConfig>('PUT', `/user/models/${encodeURIComponent(id)}`, req),
-    deleteUserModel: (id) =>
-      client.request<void>('DELETE', `/user/models/${encodeURIComponent(id)}`),
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
