@@ -189,6 +189,12 @@ const PROVIDER_CACHE_MAX = 1_000
 const PROXY_AGENT_MAX = 64
 /** 上游响应头超时:只约束「拿到响应」这一段,流式正文不受影响 */
 const UPSTREAM_TIMEOUT_MS = 120_000
+/**
+ * executeChat 且客户端要的是非流式时,适配器会把整段 SSE 聚合成一个 JSON 才返回:
+ * 这一段耗时是完整推理时长,不是「响应头」等待,不能套 120s 响应头超时。
+ * 上限与评测客户端 http_timeout(=900s)对齐;过程中 Node/适配器还有 SSE 空闲看门狗(600s)兜底。
+ */
+const EXECUTE_CHAT_NONSTREAM_TIMEOUT_MS = 900_000
 
 /**
  * 风控敏感族的请求节奏(2026-12-12 立)。
@@ -1066,7 +1072,10 @@ function kindForStreamInterrupt(adapter: RelayUpstreamAdapter, err: unknown): Fa
 }
 
 /** 区分「上游响应超时」与「客户端断开」:仅约束响应头阶段,流式正文不受限 */
-function withUpstreamTimeout(parent: AbortSignal | undefined): {
+function withUpstreamTimeout(
+  parent: AbortSignal | undefined,
+  timeoutMs: number = UPSTREAM_TIMEOUT_MS,
+): {
   signal: AbortSignal
   timedOut: () => boolean
   clear: () => void
@@ -1076,7 +1085,7 @@ function withUpstreamTimeout(parent: AbortSignal | undefined): {
   const timer = setTimeout(() => {
     fired = true
     controller.abort()
-  }, UPSTREAM_TIMEOUT_MS)
+  }, timeoutMs)
   timer.unref?.()
   const onParentAbort = (): void => controller.abort()
   if (parent) {
@@ -1920,7 +1929,8 @@ async function attemptWithAccount(
   if (adapter.executeChat) {
     const credentials = decryptAccountCredentials(row)
     const ctx: AdapterAccountContext = { row, credentials }
-    const timed = withUpstreamTimeout(req.signal)
+    const executeTimeoutMs = req.stream ? UPSTREAM_TIMEOUT_MS : EXECUTE_CHAT_NONSTREAM_TIMEOUT_MS
+    const timed = withUpstreamTimeout(req.signal, executeTimeoutMs)
     try {
       const result = await adapter.executeChat(ctx, normReq, {
         signal: timed.signal,
@@ -1945,7 +1955,7 @@ async function attemptWithAccount(
       if (adapter.isAuthError?.(err)) {
         const refreshed = await refreshRowInPlace(row, adapter)
         if (refreshed) {
-          const retryTimed = withUpstreamTimeout(req.signal)
+          const retryTimed = withUpstreamTimeout(req.signal, executeTimeoutMs)
           try {
             const retry = await adapter.executeChat(
               { row: refreshed, credentials: decryptAccountCredentials(refreshed) },
@@ -2425,6 +2435,10 @@ export async function forwardToAccountPool(
       if (attempt.ok && attempt.response) {
         const terminal = attempt.terminal
         const isStream = terminal !== undefined
+        // 非流式成功时上游完整正文已读完(tap 只做用量记账,不承载上游在途);
+        // 必须当场归还单号并发额度。此前只靠 tap 回调异步归还，成功响应路径实测漏还，
+        // 同一账号计数长期停在 1,后续请求被自己的泄漏计数挡住并层叠成全池假满载。
+        if (!isStream) releaseOnce()
         // 非流式:代理成功照旧当场记(body 已读完,没有"之后才断"这一格)
         if (proxy && !isStream) void reportProxySuccess(proxy)
         // 用量台账:tap 响应流提取 usage(恰好一次;无 usage 记 0/0),永不阻塞/影响主路径

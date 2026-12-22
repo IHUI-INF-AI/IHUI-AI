@@ -9,7 +9,6 @@
  * 增量字段探测、token 过期宽松解析、ExchangeToken 报文形状等。
  * 网络调用与错误语义全部留在 trae-adapter.ts 里。
  */
-import { asNonEmptyStringOrUndefined as nonEmptyString, asNonEmptyStringOrUndefined as str } from '@ihui/shared/utils/trim-string'
 import { createHash, randomBytes, sign as cryptoSign } from 'node:crypto'
 import type { ReadableStreamReadResult } from 'node:stream/web'
 
@@ -290,6 +289,10 @@ export function deriveBizSessionId(accountId: string, model: string, scope = '')
 // custom_model 描述符(线上 web 客户端 buildSendMessageRequest 实证)
 // =============================================================================
 
+function nonEmptyString(v: unknown): string | undefined {
+  return typeof v === 'string' && v !== '' ? v : undefined
+}
+
 /**
  * reasoning 等级裁决(以 model_list 的 reasoning_effort_config 为权威枚举):
  * - 未请求 / 显式 support_thinking=false / 无枚举 → 不发
@@ -450,9 +453,12 @@ export function splitSseBlocks(buffer: string): { events: TraeSseEvent[]; rest: 
  * SSE 事件流的空闲看门狗(2026-12-09 立):上游久久不发下一个事件(网络 hang/上游挂起)
  * 时中断,避免网关与客户端一起无限等待。当日实证:bench 因上游挂住卡 20+ 分钟无任何
  * 超时——withUpstreamTimeout 只约束响应头阶段,流式正文完全不受限。
- * 正常单次推理帧间隔通常 <60s,180s 给长思考留足余量。
+ * 2026-12-22 实测:deepseek-v4.1-flash 长思考 + 工具调用单回合静默可超过 180s,
+ * 180s 阈值会在正常推理中途杀掉 SSE 流,上游回合却仍在跑,后续同号请求随即撞
+ * 409 operation_in_progress / 429 solo_agent_parallel_limit,三个号一起进冷却。
+ * 放宽到 10 分钟:仍能兜住真正挂死的上游,又不会误杀合法的长思考静默。
  */
-export const SSE_IDLE_TIMEOUT_MS = 180_000
+export const SSE_IDLE_TIMEOUT_MS = 600_000
 
 /** 上游 SSE 事件流空闲超时(区别于响应头阶段超时,调用方可按 network 类失败处理)。 */
 export class TraeSseIdleTimeoutError extends Error {
@@ -490,18 +496,34 @@ function readWithIdleDeadline(
  */
 export async function* iterateSseEvents(
   body: ReadableStream<Uint8Array>,
-  opts: { idleTimeoutMs?: number } = {},
+  opts: {
+    idleTimeoutMs?: number
+    /** 动态空闲阈值：检测到终态输出后可缩短，避免为等 usage/done 多卡几十秒。 */
+    idleTimeoutMsOf?: () => number
+    /** 终态已拿到时，空闲超时按正常结束处理（不再抛错）。 */
+    finishOnIdle?: () => boolean
+  } = {},
 ): AsyncGenerator<TraeSseEvent> {
   const reader = body.getReader()
   const decoder = new TextDecoder('utf-8')
-  const idleMs =
-    opts.idleTimeoutMs !== undefined && opts.idleTimeoutMs > 0
+  const resolveIdleMs = (): number => {
+    const dynamic = opts.idleTimeoutMsOf?.()
+    if (dynamic !== undefined && dynamic > 0) return dynamic
+    return opts.idleTimeoutMs !== undefined && opts.idleTimeoutMs > 0
       ? opts.idleTimeoutMs
       : SSE_IDLE_TIMEOUT_MS
+  }
   let buffer = ''
   try {
     for (;;) {
-      const { done, value } = await readWithIdleDeadline(reader, idleMs)
+      let readResult: ReadableStreamReadResult<Uint8Array>
+      try {
+        readResult = await readWithIdleDeadline(reader, resolveIdleMs())
+      } catch (err) {
+        if (opts.finishOnIdle?.() && err instanceof TraeSseIdleTimeoutError) break
+        throw err
+      }
+      const { done, value } = readResult
       if (done) break
       if (value) buffer += decoder.decode(value, { stream: true })
       const { events, rest } = splitSseBlocks(buffer)
@@ -731,6 +753,10 @@ export function extractTraePlanId(body: unknown): number | null {
 
 function num(v: unknown): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
+function str(v: unknown): string | undefined {
+  return typeof v === 'string' && v !== '' ? v : undefined
 }
 
 /**
@@ -1150,6 +1176,8 @@ export function classifyExchangeReject(text: string): TraeExchangeRejectKind | n
 export interface StopSequenceFilter {
   /** 喂入增量,返回可安全下发的文本;hit=true 表示命中 stop,应立即终止 */
   feed(delta: string): { emit: string; hit: boolean }
+  /** 查看当前被扣留的尾部余量(不消费):工具模式要在流结束前识别完整 JSON 收尾对象 */
+  peek(): string
   /** 流正常结束:放出扣留的尾部余量(命中 stop 后为空) */
   flush(): string
 }
@@ -1195,6 +1223,9 @@ export function createStopSequenceFilter(
       const emit = buf.slice(0, buf.length - keep)
       pending = buf.slice(buf.length - keep)
       return { emit, hit: false }
+    },
+    peek(): string {
+      return hitDone ? '' : pending
     },
     flush(): string {
       if (hitDone) return ''
