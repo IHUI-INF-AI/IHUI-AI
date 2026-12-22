@@ -13,7 +13,7 @@ import {
   type ComponentType,
   type ReactNode,
 } from 'react'
-import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { AppModal } from '../components/common/AppModal'
 import { appAlert } from '../components/BottomPops'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -106,7 +106,7 @@ import { rnAuthStore } from '../stores/auth-store'
 // 顶层类型导入(用于 navigation 类型推断)
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
-import { CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
+import { AppImage, CloseButton, Button, KeyboardAware, Tappable } from '@ihui/ui-native'
 
 /**
  * mobile-rn 登录页(2026-07-30 重构:3-tab + 协议同意 + 第三方登录区 + 忘记密码 + 注册链接)
@@ -1206,7 +1206,7 @@ export function LoginScreen() {
             // 不传 onSsoLogin ⇒ 共享登录屏不渲染该入口;原生端也不再跳浏览器授权。
             colorScheme={resolvedTheme}
             logoNode={
-              <Image
+              <AppImage
                 source={LOGO_IMAGE}
                 style={styles.logoImage}
                 resizeMode="contain"

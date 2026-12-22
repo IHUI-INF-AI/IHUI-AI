@@ -17,7 +17,6 @@ import ShareZhuanmiImage from '../../assets/images/common/share-zhuanmi.png'
 import {
   Animated,
   Easing,
-  Image,
   Keyboard,
   ScrollView,
   StyleSheet,
@@ -173,6 +172,7 @@ import {
 } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_BAR_HEIGHT } from '../components/NavChrome'
 import {
+  AppImage,
   CloseButton,
   Button,
   KeyboardAware,
@@ -2135,7 +2135,7 @@ export function HomeScreen() {
               accessibilityRole="imagebutton"
               accessibilityLabel={t('home.qrLongPressA11y')}
             >
-              <Image source={QrCodeImage} style={shellStyles.qrImage} resizeMode="contain" />
+              <AppImage source={QrCodeImage} style={shellStyles.qrImage} resizeMode="contain" />
             </Tappable>
             <Text style={shellStyles.qrTitle}>{t('home.qrHint')}</Text>
             <CloseButton

@@ -21,7 +21,7 @@ import { useI18n } from '../i18n'
  * - 图标 72rpx=36dp,文字 28rpx=14dp 加粗(text.primary)
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, Image, StyleSheet, Text, View, type ViewStyle } from 'react-native'
+import { Animated, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 import { ChevronsLeft, ChevronsRight } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 
@@ -35,7 +35,7 @@ import {
   rnSpacing,
   TYPE_TRACKING,
 } from '@ihui/design-tokens'
-import { Button, Tappable } from '@ihui/ui-native'
+import { AppImage, Button, Tappable } from '@ihui/ui-native'
 import { selectIsAuthenticated, useAuthStore } from '../stores/auth-store'
 
 interface GlobalFloatBoxProps {
@@ -150,7 +150,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
           accessibilityRole="button"
           accessibilityLabel={t('globalBox.earn')}
         >
-          <Image source={ICON_TUIGUANG} style={styles.icon} resizeMode="contain" />
+          <AppImage source={ICON_TUIGUANG} style={styles.icon} resizeMode="contain" />
           <Text style={[styles.label, styles.labelPromote]}>{tStatic('uiText.earnMoney')}</Text>
         </Tappable>
         <Tappable
@@ -159,7 +159,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
           accessibilityRole="button"
           accessibilityLabel={t('globalBox.support')}
         >
-          <Image source={ICON_KF} style={styles.icon} resizeMode="contain" />
+          <AppImage source={ICON_KF} style={styles.icon} resizeMode="contain" />
           <Text style={styles.label}>{tStatic('uiText.customerService')}</Text>
         </Tappable>
         <Tappable
@@ -168,7 +168,7 @@ export function GlobalFloatBox({ onPromote, onConsult, onFeedback }: GlobalFloat
           accessibilityRole="button"
           accessibilityLabel={t('globalBox.feedback')}
         >
-          <Image source={ICON_FANKUI} style={styles.icon} resizeMode="contain" />
+          <AppImage source={ICON_FANKUI} style={styles.icon} resizeMode="contain" />
           <Text style={styles.label}>{tStatic('uiText.feedback')}</Text>
         </Tappable>
       </View>
