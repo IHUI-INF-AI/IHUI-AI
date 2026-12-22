@@ -218,6 +218,8 @@ describe('OTLP traces / metrics 载荷', () => {
       'ihui.relay.tokens',
       'ihui.relay.cost_cents',
       'ihui.relay.latency_ms',
+      'gen_ai.client.operation.duration',
+      'gen_ai.client.token.usage',
     ])
     const calls = metrics[0]!['sum'] as { dataPoints: Array<Record<string, unknown>> }
     expect(calls.dataPoints).toHaveLength(2)
@@ -233,6 +235,35 @@ describe('OTLP traces / metrics 载荷', () => {
     expect(okHist['max']).toBe(60000)
     const counts = okHist['bucketCounts'] as string[]
     expect(counts.reduce((sum, n) => sum + Number(n), 0)).toBe(2)
+
+    expect(metrics[4]!['unit']).toBe('s')
+    const duration = metrics[4]!['histogram'] as { dataPoints: Array<Record<string, unknown>> }
+    expect(duration.dataPoints).toHaveLength(2)
+    const okDuration = duration.dataPoints.find(
+      (p) => attrMap(p['attributes'] as never)['magpie.agent'] === '',
+    )!
+    expect(okDuration['count']).toBe('2')
+    expect(okDuration['sum']).toBeCloseTo(60.12, 5)
+    const failedDuration = duration.dataPoints.find(
+      (p) => attrMap(p['attributes'] as never)['error.type'] === 'stream_error',
+    )!
+    expect(failedDuration['count']).toBe('1')
+    expect(failedDuration['explicitBounds']).toEqual([
+      0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92,
+    ])
+    expect(metrics[5]!['unit']).toBe('{token}')
+    const tokenUsage = metrics[5]!['histogram'] as { dataPoints: Array<Record<string, unknown>> }
+    const inputPoint = tokenUsage.dataPoints.find((p) => {
+      const a = attrMap(p['attributes'] as never)
+      return a['gen_ai.token.type'] === 'input' && a['error.type'] === undefined
+    })!
+    expect(inputPoint['count']).toBe('2')
+    expect(inputPoint['sum']).toBe(24)
+    expect(
+      tokenUsage.dataPoints.some(
+        (p) => attrMap(p['attributes'] as never)['gen_ai.token.type'] === 'output',
+      ),
+    ).toBe(true)
   })
 })
 

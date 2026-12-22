@@ -684,6 +684,60 @@ export function buildOtlpTracePayload(
 }
 
 const LATENCY_BOUNDS = [25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 30000]
+const SEMCONV_DURATION_BOUNDS = [
+  0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.24, 20.48, 40.96, 81.92,
+]
+const SEMCONV_TOKEN_BOUNDS = [1, 4, 16, 64, 256, 1024, 4096, 16384, 65536, 262144, 1048576]
+
+function metricBaseAttrs(record: RelayOtelCapture): KeyValue[] {
+  const attrs: KeyValue[] = [
+    kv('gen_ai.operation.name', record.callType || 'chat'),
+    kv('gen_ai.provider.name', record.providerCode || 'ihui-relay'),
+    kv('gen_ai.request.model', record.model),
+    kv('magpie.agent', record.agent ?? ''),
+  ]
+  if (record.gatewayKeyName) attrs.push(kv('magpie.gateway_key.name', record.gatewayKeyName))
+  if (record.servedModel) attrs.push(kv('gen_ai.response.model', record.servedModel))
+  if (isFailedOtelStatus(record)) {
+    const errorType =
+      typeof record.httpStatus === 'number' && record.httpStatus >= 400
+        ? String(record.httpStatus)
+        : 'stream_error'
+    attrs.push(kv('error.type', errorType))
+  }
+  return attrs
+}
+
+function histogramDataPoint(
+  attributes: KeyValue[],
+  values: number[],
+  bounds: number[],
+  startNs: string,
+  timeNs: string,
+): Record<string, unknown> {
+  const bucketCounts = new Array<number>(bounds.length + 1).fill(0)
+  let sum = 0
+  let min = Number.POSITIVE_INFINITY
+  let max = 0
+  for (const value of values) {
+    sum += value
+    min = Math.min(min, value)
+    max = Math.max(max, value)
+    const idx = bounds.findIndex((bound) => value <= bound)
+    bucketCounts[idx === -1 ? bounds.length : idx] += 1
+  }
+  return {
+    attributes,
+    startTimeUnixNano: startNs,
+    timeUnixNano: timeNs,
+    count: String(values.length),
+    sum,
+    bucketCounts: bucketCounts.map((n) => String(n)),
+    explicitBounds: bounds,
+    min: min === Number.POSITIVE_INFINITY ? 0 : min,
+    max,
+  }
+}
 
 interface MetricBucket {
   calls: number
@@ -789,6 +843,56 @@ export function buildOtlpMetricsPayload(
         : points.map((p) => ({ ...p, asDouble: p['asInt'] ?? p['asDouble'] })),
     },
   })
+  const semGroups = new Map<
+    string,
+    {
+      attrs: KeyValue[]
+      latencyMs: number[]
+      inputTokens: number[]
+      outputTokens: number[]
+    }
+  >()
+  for (const record of records) {
+    const attrs = metricBaseAttrs(record)
+    const key = JSON.stringify(attrs)
+    let group = semGroups.get(key)
+    if (!group) {
+      group = { attrs, latencyMs: [], inputTokens: [], outputTokens: [] }
+      semGroups.set(key, group)
+    }
+    group.latencyMs.push(Math.max(0, record.latencyMs || 0))
+    group.inputTokens.push(
+      (record.promptTokens || 0) + (record.cacheReadTokens || 0) + (record.cacheCreationTokens || 0),
+    )
+    group.outputTokens.push(record.completionTokens || 0)
+  }
+  const durationPoints: DataPoint[] = []
+  const tokenUsagePoints: DataPoint[] = []
+  for (const group of semGroups.values()) {
+    durationPoints.push(
+      histogramDataPoint(
+        group.attrs,
+        group.latencyMs.map((ms) => ms / 1000),
+        SEMCONV_DURATION_BOUNDS,
+        startNs,
+        timeNs,
+      ),
+    )
+    for (const [kind, values] of [
+      ['input', group.inputTokens],
+      ['output', group.outputTokens],
+    ] as const) {
+      tokenUsagePoints.push(
+        histogramDataPoint(
+          [...group.attrs, kv('gen_ai.token.type', kind)],
+          values,
+          SEMCONV_TOKEN_BOUNDS,
+          startNs,
+          timeNs,
+        ),
+      )
+    }
+  }
   const metrics: Record<string, unknown>[] = [
     sumMetric('ihui.relay.calls', '{call}', callsPoints, true),
     sumMetric('ihui.relay.tokens', '{token}', tokenPoints, true),
@@ -803,6 +907,22 @@ export function buildOtlpMetricsPayload(
       histogram: {
         aggregationTemporality: 1,
         dataPoints: latencyPoints,
+      },
+    },
+    {
+      name: 'gen_ai.client.operation.duration',
+      unit: 's',
+      histogram: {
+        aggregationTemporality: 1,
+        dataPoints: durationPoints,
+      },
+    },
+    {
+      name: 'gen_ai.client.token.usage',
+      unit: '{token}',
+      histogram: {
+        aggregationTemporality: 1,
+        dataPoints: tokenUsagePoints,
       },
     },
   ]
