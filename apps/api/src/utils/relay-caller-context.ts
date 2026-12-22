@@ -10,9 +10,9 @@
  */
 import type { RelayMiddlewareCaller } from '../services/relay-plugin-middleware.js'
 
-function headerValue(headers: Record<string, unknown>, names: string[]): string {
+function headerValue(headers: Record<string, unknown> | undefined, names: string[]): string {
   const lower = new Map<string, unknown>()
-  for (const [key, value] of Object.entries(headers)) lower.set(key.toLowerCase(), value)
+  for (const [key, value] of Object.entries(headers ?? {})) lower.set(key.toLowerCase(), value)
   for (const name of names) {
     const raw = lower.get(name.toLowerCase())
     const value = Array.isArray(raw) ? raw[0] : raw
@@ -25,7 +25,7 @@ function clip(value: string, max: number): string {
   return value.length > max ? value.slice(0, max) : value
 }
 
-export function callerFromHeaders(headers: Record<string, unknown>): RelayMiddlewareCaller | undefined {
+export function callerFromHeaders(headers: Record<string, unknown> | undefined): RelayMiddlewareCaller | undefined {
   const agent = headerValue(headers, ['x-ihui-caller-agent', 'x-magpie-caller-agent'])
   const name = headerValue(headers, ['x-ihui-caller-name', 'x-magpie-caller-name'])
   const viaRaw = headerValue(headers, ['x-ihui-caller-via', 'x-magpie-caller-via'])
