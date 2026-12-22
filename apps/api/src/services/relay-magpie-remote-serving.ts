@@ -15,6 +15,8 @@ import { eq } from 'drizzle-orm'
 import { developerApiKeys } from '@ihui/database'
 import { dbRead } from '../db/index.js'
 import { listMagpieProviders, type MagpieProviderView } from './relay-magpie-admin-providers.js'
+import { recordMagpieQuotaHistory } from './relay-magpie-quota-history.js'
+import { normalizeQuotaWindows } from './relay-magpie-quota-windows.js'
 import { permissionsOf } from './relay-magpie-admin-auth.js'
 import {
   MagpieCodexResetError,
@@ -32,6 +34,8 @@ import {
   type RoutingGroupWithMembers,
   type UpdateRoutingGroupInput,
 } from './relay-routing-group.js'
+
+export { normalizeQuotaWindows }
 
 export class MagpieGatewayApiError extends Error {
   statusCode: number
@@ -258,38 +262,6 @@ export function buildAccountRows(
         ...(opts.includeModels ? { models } : {}),
       })
     }
-  }
-  return out
-}
-
-export function normalizeQuotaWindows(raw: unknown): JsonRecord[] {
-  if (!Array.isArray(raw)) return []
-  const out: JsonRecord[] = []
-  for (const item of raw.slice(0, 20)) {
-    const w = asRecord(item)
-    const name = String(w.name ?? w.label ?? w.window ?? '').trim()
-    const usedRaw = finiteNumber(w.used ?? w.usedPercent ?? w.used_percent)
-    const remainingRaw = finiteNumber(w.remaining ?? w.remainingPercent ?? w.remaining_percent)
-    const used =
-      usedRaw !== null
-        ? clampPercent(usedRaw)
-        : remainingRaw !== null
-          ? clampPercent(100 - remainingRaw)
-          : null
-    const remaining =
-      remainingRaw !== null
-        ? clampPercent(remainingRaw)
-        : used !== null
-          ? clampPercent(100 - used)
-          : null
-    const resetsAt = w.resetsAt ?? w.resets_at ?? w.resetAt ?? w.reset_at ?? null
-    if (!name && used === null && remaining === null && !resetsAt) continue
-    out.push({
-      name: name || 'window',
-      ...(used !== null ? { used } : {}),
-      ...(remaining !== null ? { remaining } : {}),
-      ...(resetsAt ? { resetsAt: String(resetsAt) } : {}),
-    })
   }
   return out
 }
@@ -694,33 +666,43 @@ export function filterProvidersForQuotaScope(
     }))
 }
 
-export async function listMagpieQuotasForCaller(
+export async function listMagpieQuotaProvidersForCaller(
   caller: MagpieGatewayCaller,
-  shape: 'entries' | 'cards',
-): Promise<JsonRecord[]> {
+): Promise<MagpieProviderView[]> {
   const row = await getGatewayKeyRow(caller.id)
   assertQuotaVisible(row)
   const { allowedModels } = policyOf(row)
   const providers = await listMagpieProviders()
-  let scoped = providers
   const allowed = allowedModels ?? []
-  if (allowed.length > 0 && !unrestrictedAllowed(allowed)) {
-    let groups: QuotaRoutingGroupLike[] = []
-    try {
-      groups = await listRoutingGroups()
-    } catch {
-      groups = []
-    }
-    scoped = filterProvidersForQuotaScope(providers, allowed, groups)
-    if (scoped.length === 0) {
-      throw new MagpieGatewayApiError(
-        '该网关 Key 未被允许查看任何配额卡片',
-        403,
-        'gateway_key_held',
-      )
-    }
+  if (allowed.length === 0 || unrestrictedAllowed(allowed)) return providers
+  let groups: QuotaRoutingGroupLike[] = []
+  try {
+    groups = await listRoutingGroups()
+  } catch {
+    groups = []
   }
+  const scoped = filterProvidersForQuotaScope(providers, allowed, groups)
+  if (scoped.length === 0) {
+    throw new MagpieGatewayApiError('该网关 Key 未被允许查看任何配额卡片', 403, 'gateway_key_held')
+  }
+  return scoped
+}
+
+export async function listMagpieQuotasForCaller(
+  caller: MagpieGatewayCaller,
+  shape: 'entries' | 'cards',
+): Promise<JsonRecord[]> {
+  const scoped = await listMagpieQuotaProvidersForCaller(caller)
   return shape === 'cards' ? buildQuotaCards(scoped) : buildQuotaEntries(scoped)
+}
+
+/** 读取当前配额快照并尽力写入配额历史（不向厂商发请求，失败不抛出）。 */
+export async function recordMagpieQuotaHistoryForCaller(
+  caller: MagpieGatewayCaller,
+  nowMs: number = Date.now(),
+): Promise<void> {
+  const scoped = await listMagpieQuotaProvidersForCaller(caller)
+  await recordMagpieQuotaHistory(scoped, nowMs)
 }
 
 /**

@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   getLimit: vi.fn(),
   listAccounts: vi.fn(),
   listQuotas: vi.fn(),
+  listQuotaProviders: vi.fn(),
+  recordQuotaHistory: vi.fn(),
   listGroups: vi.fn(),
   createGroup: vi.fn(),
   updateGroup: vi.fn(),
@@ -54,7 +56,9 @@ vi.mock('../src/services/relay-magpie-remote-serving.js', () => {
     MagpieGatewayApiError,
     getMagpieLimitStatus: mocks.getLimit,
     listMagpieAccountsForCaller: mocks.listAccounts,
+    listMagpieQuotaProvidersForCaller: mocks.listQuotaProviders,
     listMagpieQuotasForCaller: mocks.listQuotas,
+    recordMagpieQuotaHistoryForCaller: mocks.recordQuotaHistory,
     listMagpieRoutingGroupsForCaller: mocks.listGroups,
     createMagpieRoutingGroupForCaller: mocks.createGroup,
     updateMagpieRoutingGroupForCaller: mocks.updateGroup,
@@ -125,6 +129,8 @@ describe('Magpie 远端只读接口 HTTP', () => {
     mocks.getLimit.mockReset()
     mocks.listAccounts.mockReset()
     mocks.listQuotas.mockReset()
+    mocks.listQuotaProviders.mockReset()
+    mocks.recordQuotaHistory.mockReset().mockResolvedValue(undefined)
     mocks.listGroups.mockReset()
     mocks.createGroup.mockReset()
     mocks.updateGroup.mockReset()
@@ -234,6 +240,74 @@ describe('Magpie 远端只读接口 HTTP', () => {
     })
     expect(forbidden.statusCode).toBe(403)
     expect(forbidden.json()).toMatchObject({ error: 'gateway_key_held' })
+  })
+
+  it('GET quotas/history 记录当前快照并按 provider/user/days 返回历史，受限 Key 403', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'magpie-quota-history-'))
+    const prevDir = process.env.IHUI_MAGPIE_ADMIN_DIR
+    process.env.IHUI_MAGPIE_ADMIN_DIR = dir
+    try {
+      mocks.listQuotaProviders.mockResolvedValue([
+        {
+          id: 'codex',
+          accounts: [
+            {
+              id: 'a1',
+              name: 'a@x.com',
+              windows: [
+                { name: '5 hours', used: 20, resetsAt: '2030-01-01T05:00:00Z' },
+                { name: 'Weekly', used: 60 },
+              ],
+            },
+          ],
+        },
+      ])
+      const res = await api.inject({
+        method: 'GET',
+        url: '/v1/magpie/quotas/history?provider=codex&user=A@x.com&days=2',
+        headers: { authorization: 'Bearer test' },
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.headers['cache-control']).toBe('no-store')
+      const body = res.json()
+      expect(body.data).toHaveLength(1)
+      expect(body.data[0].provider).toBe('codex')
+      expect(body.data[0].user).toBe('a@x.com')
+      const fiveHours = body.data[0].lines.find((l: { name: string }) => l.name === '5 hours')
+      expect(fiveHours.points[0]).toMatchObject({
+        left: 80,
+        resetsAt: '2030-01-01T05:00:00Z',
+        start: '2030-01-01T00:00:00Z',
+      })
+      const weekly = body.data[0].lines.find((l: { name: string }) => l.name === 'Weekly')
+      expect(weekly.points[0]).toMatchObject({ left: 40 })
+
+      const stored = JSON.parse(readFileSync(join(dir, 'quota-history.json'), 'utf8'))
+      expect(stored['codex|a@x.com']['5 hours']).toHaveLength(1)
+      expect(mocks.listQuotaProviders).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'key-1' }),
+      )
+
+      const { MagpieGatewayApiError } =
+        await import('../src/services/relay-magpie-remote-serving.js')
+      mocks.listQuotaProviders.mockRejectedValueOnce(
+        new MagpieGatewayApiError('该网关 Key 未被允许查看任何配额卡片', 403, 'gateway_key_held'),
+      )
+      const denied = await api.inject({
+        method: 'GET',
+        url: '/v1/magpie/quotas/history',
+        headers: { authorization: 'Bearer test' },
+      })
+      expect(denied.statusCode).toBe(403)
+      expect(denied.json()).toMatchObject({ error: 'gateway_key_held' })
+
+      const anon = await api.inject({ method: 'GET', url: '/v1/magpie/quotas/history' })
+      expect(anon.statusCode).toBe(401)
+    } finally {
+      if (prevDir === undefined) delete process.env.IHUI_MAGPIE_ADMIN_DIR
+      else process.env.IHUI_MAGPIE_ADMIN_DIR = prevDir
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('GET routing-groups 返回调用者可见路由组且 no-store，未带 Key 401', async () => {
