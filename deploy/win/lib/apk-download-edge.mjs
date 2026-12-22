@@ -11,7 +11,8 @@
  *   · 这里让边缘直接读 server-root/downloads/mobile 下的版本化 APK，并把文件缓存到内存：
  *     同一个地址 16 路 Range 只从内存切片响应，不碰业务路由、不反复扫盘（Defender/构建抢占盘 IO 也不影响）。
  *
- * 只处理 `/downloads/**` 与旧别名 `/remote-images/download/**`；其它路径一律不碰。
+ * 只处理 `/downloads/**`、旧别名 `/remote-images/download/**` 与历史公开地址
+ * `/apk/ihui-ai-latest.apk`；其它路径一律不碰。
  * 文件缺失/指针不合法时返回 false 交给调用方回源 cdn-server，保持 404/302 语义不变。
  */
 
@@ -19,6 +20,12 @@ import { readFile as defaultReadFile, stat as defaultStat } from 'node:fs/promis
 import { basename, join } from 'node:path'
 
 export const DOWNLOAD_PATH_PREFIXES = ['/downloads/', '/remote-images/download/']
+/**
+ * 2026-08-06 至 2026-12-16 期间对用户承诺过的官方 APK 固定地址（原由 apps/web/public/apk 承载）。
+ * 实体文件 2026-12-16 删除后，收藏/老外链仍会访问它（2026-12-22 实测 404）⇒ 当
+ * `/downloads/mobile/ihui-ai-latest.apk` 的兼容别名，统一走指针 302 到最新版本化包。
+ */
+export const LEGACY_PUBLIC_APK_PATH = '/apk/ihui-ai-latest.apk'
 /** 单文件缓存上限（默认 300MB），超过的不进内存，回落磁盘流式代理。 */
 export const MAX_CACHED_APK_BYTES = 300 * 1024 * 1024
 /** 缓存最近几个版本：当前包 + 回退包，足够覆盖灰度/回滚，不把内存吃光。 */
@@ -48,6 +55,7 @@ export function downloadPathname(rawUrl) {
 export function isDirectDownloadPath(rawUrl) {
   const pathname = downloadPathname(rawUrl)
   if (!pathname) return false
+  if (pathname === LEGACY_PUBLIC_APK_PATH) return true
   return DOWNLOAD_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))
 }
 
@@ -62,6 +70,7 @@ export function cacheableApkFileName(rawUrl) {
   if (pathname.startsWith('/downloads/mobile/')) name = pathname.slice('/downloads/mobile/'.length)
   else if (pathname.startsWith('/remote-images/download/'))
     name = pathname.slice('/remote-images/download/'.length)
+  else if (pathname === LEGACY_PUBLIC_APK_PATH) name = 'ihui-ai-latest.apk'
   else return null
   if (!name || name.includes('/')) return null
   if (!APK_ASSET_RE.test(name)) return null

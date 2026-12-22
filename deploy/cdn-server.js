@@ -247,6 +247,11 @@ function serveStatic(req, res, root) {
   if (url === LEGACY_DOWNLOAD_URL_PREFIX || url.startsWith(LEGACY_DOWNLOAD_URL_PREFIX + '/')) {
     url = DOWNLOAD_URL_PREFIX + url.slice(LEGACY_DOWNLOAD_URL_PREFIX.length)
   }
+  // 2026-12-22:旧公开固定地址 `/apk/ihui-ai-latest.apk`(原 apps/web/public/apk 实体文件 2026-12-16 已删)
+  // 老链接/收藏仍会访问 ⇒ 归并到同一指针腿,302 到最新版本化包,不再 404。
+  if (url === '/apk/ihui-ai-latest.apk') {
+    url = DOWNLOAD_URL_PREFIX + '/ihui-ai-latest.apk'
+  }
   // 安全:禁止路径穿越
   if (url.includes('..')) {
     res.writeHead(403)

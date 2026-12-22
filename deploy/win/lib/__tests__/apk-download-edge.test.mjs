@@ -38,6 +38,9 @@ test('下载路径分流：只接管 downloads 与旧别名，路径穿越一律
   assert.equal(isDirectDownloadPath('/downloads/mobile/ihui-ai-1.34.3-103403000.apk'), true)
   assert.equal(isDirectDownloadPath('/remote-images/download/ihui-ai-latest.apk?x=1'), true)
   assert.equal(isDirectDownloadPath('/api/app-version/latest?platform=android'), false)
+  // 2026-12-22:历史公开地址 /apk/ihui-ai-latest.apk 归并到下载腿(其它 /apk/* 不接管)
+  assert.equal(isDirectDownloadPath('/apk/ihui-ai-latest.apk?x=1'), true)
+  assert.equal(isDirectDownloadPath('/apk/other.apk'), false)
   assert.equal(isDirectDownloadPath('/downloads/../api/secret'), false)
   assert.equal(isDirectDownloadPath('/downloads/mobile/..%2fsecret'), false)
   assert.equal(isDirectDownloadPath('https://fast.aizhs.top/downloads/mobile/a.apk'), false)
@@ -52,6 +55,8 @@ test('缓存文件名白名单：版本化 APK/IPA 可缓存，越界/多级路�
     cacheableApkFileName('/remote-images/download/ihui-ai-latest.apk'),
     'ihui-ai-latest.apk',
   )
+  assert.equal(cacheableApkFileName('/apk/ihui-ai-latest.apk'), 'ihui-ai-latest.apk')
+  assert.equal(cacheableApkFileName('/apk/ihui-ai-latest.apk.txt'), null)
   assert.equal(cacheableApkFileName('/downloads/mobile/other.apk'), null)
   assert.equal(cacheableApkFileName('/downloads/mobile/ihui-ai-1.0.apk/../x'), null)
   assert.equal(cacheableApkFileName('/downloads/mobile/sub/ihui-ai-1.0.apk'), null)
@@ -168,6 +173,15 @@ test('内存直出：整包/分片/HEAD/指针/文件替换后重读，全部字
     assert.equal(resPtr.status, 302)
     assert.equal(
       resPtr.headers.Location,
+      'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.2.3-100.apk',
+    )
+    // 2026-12-22:历史公开地址 /apk/ihui-ai-latest.apk 必须走同一指针 302,不再 404
+    const reqLegacy = { method: 'GET', url: '/apk/ihui-ai-latest.apk', headers: {} }
+    const resLegacy = fakeRes()
+    assert.equal(await serveEdgeApkDownload(reqLegacy, resLegacy, { rootDir: root, cache }), true)
+    assert.equal(resLegacy.status, 302)
+    assert.equal(
+      resLegacy.headers.Location,
       'https://fast.aizhs.top:8443/downloads/mobile/ihui-ai-1.2.3-100.apk',
     )
 
