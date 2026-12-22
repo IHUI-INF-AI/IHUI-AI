@@ -99,6 +99,48 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
   /** 右侧面板:AI 解读 / AI 修订稿 / 版本历史。三者互斥,避免同一份文件出现两套请求。 */
   const [panel, setPanel] = React.useState<'ai' | 'revision' | 'versions' | null>(null)
   const [reloadKey, setReloadKey] = React.useState(0)
+  const [workspaceBounds, setWorkspaceBounds] = React.useState<{
+    left: number
+    top: number
+    width: number
+    height: number
+  } | null>(null)
+
+  // workspace 形态只铺在主工作区内容容器内(不侵占左侧 AI 面板)；
+  // 面板收合/窗口缩放时跟随实际工作区矩形更新。
+  React.useEffect(() => {
+    if (!isWorkspace) return
+    const measure = () => {
+      const host =
+        document.querySelector<HTMLElement>('[data-work-area-content]') ??
+        document.getElementById('work-area-portal-root')
+      if (!host) return
+      const r = host.getBoundingClientRect()
+      if (r.width < 1 || r.height < 1) return
+      setWorkspaceBounds((prev) =>
+        prev &&
+        Math.abs(prev.left - r.left) < 0.5 &&
+        Math.abs(prev.top - r.top) < 0.5 &&
+        Math.abs(prev.width - r.width) < 0.5 &&
+        Math.abs(prev.height - r.height) < 0.5
+          ? prev
+          : { left: r.left, top: r.top, width: r.width, height: r.height },
+      )
+    }
+    measure()
+    const host =
+      document.querySelector<HTMLElement>('[data-work-area-content]') ??
+      document.getElementById('work-area-portal-root')
+    const ro = host ? new ResizeObserver(measure) : null
+    if (host && ro) ro.observe(host)
+    const root = document.getElementById('work-area-portal-root')
+    if (root && ro) ro.observe(root)
+    window.addEventListener('resize', measure)
+    return () => {
+      ro?.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [isWorkspace])
 
   React.useEffect(() => {
     setExpanded(false)
@@ -195,13 +237,24 @@ export function FileViewerDialog({ target, onClose, annotations, variant = 'dial
           isWorkspace
             ? {
                 position: 'fixed',
-                left: 'var(--sidebar-width, 160px)',
-                right: 0,
-                top: 50,
-                bottom: 0,
-                width: 'auto',
+                ...(workspaceBounds
+                  ? {
+                      left: workspaceBounds.left,
+                      top: workspaceBounds.top,
+                      width: workspaceBounds.width,
+                      height: workspaceBounds.height,
+                      right: 'auto',
+                      bottom: 'auto',
+                    }
+                  : {
+                      left: 'var(--sidebar-width, 160px)',
+                      right: 0,
+                      top: 50,
+                      bottom: 0,
+                      width: 'auto',
+                      height: 'auto',
+                    }),
                 maxWidth: 'none',
-                height: 'auto',
                 maxHeight: 'none',
                 transform: 'none',
                 translate: 'none',
