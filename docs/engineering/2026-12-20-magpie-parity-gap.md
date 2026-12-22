@@ -1163,3 +1163,13 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Qoder 与 Qoder CN 的 Claude 兼容 projects 会话及子代理过滤」用例，用隔离目录构造 Qoder 主会话（`summary` 标题、工具调用/结果）、子代理转录、`journal.jsonl` 噪音与 Qoder CN `ai-title` 会话，覆盖别名归一、搜索/读取、标题/工作目录、子代理读取、journal 忽略与跨 Agent 检索。
 - **验证读数**：隔离 Vitest 2 文件 **27/27 通过**（会话 MCP 16/16、设置 MCP 11/11 回归）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 5 条均为既有项）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Qoder 会话沿用 Claude 兼容 JSONL 解析，不读取 Qoder 私有数据库或配额数据；读取范围限定项目目录与子代理转录，`journal.jsonl` 等非会话日志不纳入；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 274 批（2026-12-22）：会话 MCP 支持 Droid（Factory）会话与 fork 复制前缀跳过
+
+- **缺口与目标**：Factory 的 Droid 把会话保存在 `$FACTORY_HOME_OVERRIDE/.factory/sessions` 或 `~/.factory/sessions` 下（直接 `<id>.jsonl` 或按工作目录 `<cwd>/<id>.jsonl`），首行是 `session_start`（`id` / `title` / `cwd` / `lastCwd` / `forkedAtMessageId`），后续 `type: "message"` 携带 Anthropic 风格 `message.role` 与 `content`。fork 会把来源会话的历史行先复制到转录开头，需要用 `forkedAtMessageId` 跳过已复制前缀；Droid 默认标题 `"New Session"` 不算用户命名，纯 `<...>` 用户上下文块不应当成提问。会话 MCP 尚未读取 Droid 存储。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：`SUPPORTED_SESSION_AGENTS` 新增 `droid`，别名 `droid` / `factory` / `factory-droid` → `droid`；新增 `defaultDroidSessionDirs`（`MAGPIE_DROID_SESSIONS_DIR` 直接覆盖，否则 `FACTORY_HOME_OVERRIDE/.factory/sessions` 或 `~/.factory/sessions`）；新增 `parseDroidTranscript`：解析 `session_start` 的 id/标题/工作目录/`forkedAtMessageId`，跳过 fork 复制前缀直至并包含匹配消息 id，读取 `message` 行的 user/assistant 文本块与工具调用（`flattenBlocks` 合并工具调用文本），跳过纯 context 用户块与空白消息，`New Session` 标题按未命名处理回退首条用户提问；`parseTranscriptByAgent` 接入 `droid`。同时修复真实隔离类型检查发现的三处既有诊断：Cursor 编辑器气泡批量查询改用 `querySqliteRows` 统一返回类型，移除未使用的 Grok Desktop 上下文标签常量。
+  - `apps/api/src/services/relay-magpie-sessions-mcp.ts`：工具说明、agent 参数说明与服务卡片加入 Droid（Factory）（`droid / factory`）。
+  - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Droid 会话与 fork 复制前缀跳过」用例，用隔离目录构造嵌套工作目录主会话（`session_start` + 用户/助手文本与 `tool_use` + context 用户块 + 末尾回答）与根目录 fork 会话（`New Session` 标题、`forkedAtMessageId` 复制前缀、后续新提问/回答），覆盖别名归一、搜索/读取、标题/工作目录、工具调用合并、context 过滤、fork 前缀跳过、旧前缀检索不命中与跨 Agent 检索。
+- **验证读数**：隔离 Vitest 2 文件 **28/28 通过**（会话 MCP 17/17、设置 MCP 11/11 回归）；修复隔离 TypeScript 检查脚本路径口径后，对第 274 批隔离源码复跑 **新增/改动服务 0 诊断**（依赖图既有基线诊断 6 条均为既有项）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Droid 会话读取覆盖直接与按工作目录两层的 `.jsonl` 转录，不读取 `.settings.json` 的费用/令牌统计；子代理转录按独立 Droid 会话列出，不折叠进父会话；`forkedAtMessageId` 只跳过复制前缀，不改变来源会话本身；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。

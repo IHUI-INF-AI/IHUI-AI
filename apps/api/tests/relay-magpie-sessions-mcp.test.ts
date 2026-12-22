@@ -120,6 +120,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_GROK_DESKTOP_SESSIONS_DIR',
     'MAGPIE_QODER_SESSIONS_DIR',
     'MAGPIE_QODER_CN_SESSIONS_DIR',
+    'MAGPIE_DROID_SESSIONS_DIR',
   ]
 
   beforeAll(async () => {
@@ -138,6 +139,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       cursor: path.join(root, 'cursor-chats'),
       qoder: path.join(root, 'qoder-projects'),
       qoderCn: path.join(root, 'qoder-cn-projects'),
+      droid: path.join(root, 'droid-sessions'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -212,6 +214,88 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         sessionId: 'qoder-journal',
         message: { role: 'user', content: 'Qoder workflow journal noise' },
       }),
+    )
+    const droidProject = path.join(roots.droid!, 'work-droid')
+    mkdirSync(droidProject, { recursive: true })
+    writeFileSync(
+      path.join(droidProject, 'droid-sess-1.jsonl'),
+      jsonl(
+        {
+          type: 'session_start',
+          id: 'droid-sess-1',
+          title: 'Droid widget session',
+          cwd: '/work/droid',
+        },
+        {
+          type: 'message',
+          id: 'm-1',
+          timestamp: '2026-12-20T10:00:00.000Z',
+          message: { role: 'user', content: 'Investigate droid widget' },
+        },
+        {
+          type: 'message',
+          id: 'm-2',
+          timestamp: '2026-12-20T10:00:01.000Z',
+          message: {
+            role: 'assistant',
+            content: [
+              { type: 'text', text: 'Checking droid widget' },
+              { type: 'tool_use', name: 'read_file', input: { path: 'droid.ts' } },
+            ],
+          },
+        },
+        {
+          type: 'message',
+          id: 'm-3',
+          message: {
+            role: 'user',
+            content: [{ type: 'text', text: '<system_reminder>droid noise</system_reminder>' }],
+          },
+        },
+        {
+          type: 'message',
+          id: 'm-4',
+          timestamp: '2026-12-20T10:00:02.000Z',
+          message: { role: 'assistant', content: 'Droid answer' },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.droid!, 'droid-fork-1.jsonl'),
+      jsonl(
+        {
+          type: 'session_start',
+          id: 'droid-fork-1',
+          title: 'New Session',
+          cwd: '/work/droid-fork',
+          forkedAtMessageId: 'f-copy',
+        },
+        {
+          type: 'message',
+          id: 'f-old',
+          message: { role: 'user', content: 'Copied stale droid prompt' },
+        },
+        {
+          type: 'message',
+          id: 'f-copy',
+          message: { role: 'assistant', content: 'Copied stale droid answer' },
+        },
+        {
+          type: 'message',
+          id: 'f-new',
+          timestamp: '2026-12-21T10:00:00.000Z',
+          message: { role: 'user', content: 'Droid fork follow-up' },
+        },
+        {
+          type: 'message',
+          id: 'f-new-2',
+          timestamp: '2026-12-21T10:00:01.000Z',
+          message: {
+            role: 'assistant',
+            content: [{ type: 'text', text: 'Droid fork answer' }],
+          },
+        },
+      ),
     )
     const qoderCnProject = path.join(roots.qoderCn!, 'proj-cn')
     mkdirSync(qoderCnProject, { recursive: true })
@@ -1395,6 +1479,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_GROK_DESKTOP_SESSIONS_DIR = grokDesktopRoot
     process.env.MAGPIE_QODER_SESSIONS_DIR = roots.qoder
     process.env.MAGPIE_QODER_CN_SESSIONS_DIR = roots.qoderCn
+    process.env.MAGPIE_DROID_SESSIONS_DIR = roots.droid
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -2075,6 +2160,45 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     ])
     const crossAgent = searchLocalSessions({ query: 'qoder cn answer', env: process.env })
     expect(crossAgent.hits.some((hit) => hit.session === 'qoder-cn:qoder-cn-sess-1')).toBe(true)
+  })
+  it('支持 Droid 会话与 fork 复制前缀跳过', () => {
+    expect(normalizeSessionAgent('factory')).toBe('droid')
+    expect(normalizeSessionAgent('Factory Droid')).toBe('droid')
+    const droidSearch = searchLocalSessions({
+      query: 'investigate droid widget',
+      agent: 'droid',
+      env: process.env,
+      now: Date.parse('2026-12-22T12:00:00.000Z'),
+    })
+    expect(droidSearch.hits.map((hit) => hit.session)).toEqual(['droid:droid-sess-1'])
+    expect(droidSearch.hits[0]!.role).toBe('user')
+    const droidRead = readLocalSession({ session: 'droid:droid-sess-1', env: process.env })
+    expect(droidRead.title).toBe('Droid widget session')
+    expect(droidRead.cwd).toBe('/work/droid')
+    expect(droidRead.turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'assistant'])
+    expect(droidRead.turns.map((turn) => turn.text)).toEqual([
+      'Investigate droid widget',
+      'Checking droid widget\n[tool read_file] {"path":"droid.ts"}',
+      'Droid answer',
+    ])
+    expect(droidRead.text).not.toContain('droid noise')
+
+    const forkRead = readLocalSession({ session: 'droid:droid-fork-1', env: process.env })
+    expect(forkRead.title).toBe('Droid fork follow-up')
+    expect(forkRead.cwd).toBe('/work/droid-fork')
+    expect(forkRead.turns.map((turn) => turn.text)).toEqual([
+      'Droid fork follow-up',
+      'Droid fork answer',
+    ])
+    expect(forkRead.text).not.toContain('Copied stale')
+    const staleSearch = searchLocalSessions({
+      query: 'copied stale droid',
+      agent: 'droid',
+      env: process.env,
+    })
+    expect(staleSearch.hits).toEqual([])
+    const crossAgent = searchLocalSessions({ query: 'droid fork answer', env: process.env })
+    expect(crossAgent.hits.some((hit) => hit.session === 'droid:droid-fork-1')).toBe(true)
   })
   it('read_session 支持 find/from/max_chars/full 与错误边界', () => {
     const byFind = readLocalSession({

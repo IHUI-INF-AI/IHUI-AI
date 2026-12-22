@@ -42,6 +42,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'workbuddy',
   'qoder',
   'qoder-cn',
+  'droid',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -199,6 +200,9 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   qodercli: 'qoder',
   qodercn: 'qoder-cn',
   qoderclicn: 'qoder-cn',
+  droid: 'droid',
+  factory: 'droid',
+  factorydroid: 'droid',
 }
 
 function expandTildePath(raw: string): string {
@@ -227,6 +231,19 @@ function defaultQoderSessionDirs(env: NodeJS.ProcessEnv, agent: 'qoder' | 'qoder
     ? expandTildePath(baseRaw)
     : join(homedir(), agent === 'qoder-cn' ? '.qoder-cn' : '.qoder')
   return [join(base, 'projects')]
+}
+
+function defaultDroidSessionDirs(env: NodeJS.ProcessEnv): string[] {
+  const split = (value: string | undefined): string[] =>
+    String(value ?? '')
+      .split(/[;,]/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  const override = split(env.MAGPIE_DROID_SESSIONS_DIR)
+  if (override.length > 0) return override.map((item) => expandTildePath(item))
+  const factoryHome = String(env.FACTORY_HOME_OVERRIDE ?? '').trim()
+  const base = factoryHome ? expandTildePath(factoryHome) : homedir()
+  return [join(base, '.factory', 'sessions')]
 }
 
 function defaultGrokSessionDirs(env: NodeJS.ProcessEnv): string[] {
@@ -367,7 +384,9 @@ function resolveRoots(
                   ? defaultCursorSessionDirs(env)
                   : agent === 'qoder' || agent === 'qoder-cn'
                     ? defaultQoderSessionDirs(env, agent)
-                    : (defaults[agent as LocalSessionAdapter] ?? [])
+                    : agent === 'droid'
+                      ? defaultDroidSessionDirs(env)
+                      : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -589,6 +608,66 @@ function parseClaudeCompatibleTranscript(
     turns.push(turnWithTime(role, text, isoTime(row.timestamp ?? msg.timestamp)))
   }
   return finalizeTranscript(agent, filePath, mtimeMs, { id, cwd, title, turns })
+}
+
+function droidMessageText(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (!Array.isArray(value)) return ''
+  const parts: string[] = []
+  for (const item of value) {
+    if (typeof item === 'string') {
+      if (item.trim()) parts.push(item.trim())
+      continue
+    }
+    const rec = asRecord(item)
+    if (asText(rec.type) === 'text') {
+      const text = asText(rec.text, MAX_TURN_CHARS)
+      if (text) parts.push(text)
+    }
+  }
+  return parts.join('\n').trim()
+}
+
+export function parseDroidTranscript(
+  content: string,
+  filePath: string,
+  mtimeMs = Date.now(),
+): LocalTranscript {
+  const rows = parseJsonLines(content)
+  let id = ''
+  let cwd = ''
+  let title = ''
+  let forkSkipId = ''
+  const turns: SessionTurn[] = []
+  for (const row of rows) {
+    const type = asText(row.type)
+    if (type === 'session_start') {
+      if (!id) id = asText(row.id, 200)
+      if (!cwd) cwd = asText(row.lastCwd, 500) || asText(row.cwd, 500)
+      if (!title) {
+        const rawTitle = asText(row.title, 500)
+        if (rawTitle && rawTitle.toLowerCase() !== 'new session') title = rawTitle
+      }
+      forkSkipId = asText(row.forkedAtMessageId, 200)
+      continue
+    }
+    if (type !== 'message') continue
+    const rowId = asText(row.id, 200)
+    if (forkSkipId) {
+      if (rowId === forkSkipId) forkSkipId = ''
+      continue
+    }
+    const msg = asRecord(row.message)
+    const role = (asText(msg.role) || asText(row.role)).toLowerCase()
+    if (role !== 'user' && role !== 'assistant') continue
+    const contentValue = msg.content ?? row.content
+    const text = role === 'user' ? droidMessageText(contentValue) : flattenBlocks(contentValue)
+    if (!text.trim()) continue
+    if (role === 'user' && text.trimStart().startsWith('<')) continue
+    const time = isoTime(row.timestamp ?? row.time ?? row.createdAt ?? msg.timestamp)
+    turns.push(turnWithTime(role, text, time))
+  }
+  return finalizeTranscript('droid', filePath, mtimeMs, { id, cwd, title, turns })
 }
 
 export function parseCodexTranscript(
@@ -1410,6 +1489,8 @@ export function parseTranscriptByAgent(
     case 'qoder':
     case 'qoder-cn':
       return parseClaudeCompatibleTranscript(agent, content, filePath, mtimeMs)
+    case 'droid':
+      return parseDroidTranscript(content, filePath, mtimeMs)
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -2127,14 +2208,11 @@ function parseCursorEditorTranscript(
     }
     if (keys.length === 0) continue
     const placeholders = keys.map(() => '?').join(',')
-    let rows
-    try {
-      rows = db
-        .prepare(`SELECT key, value FROM cursorDiskKV WHERE key IN (${placeholders})`)
-        .all(...keys)
-    } catch {
-      continue
-    }
+    const rows = querySqliteRows(
+      db,
+      `SELECT key, value FROM cursorDiskKV WHERE key IN (${placeholders})`,
+      ...keys,
+    )
     const values = new Map<string, unknown>()
     for (const row of rows) {
       const key = asText(row.key, 300)
@@ -2545,18 +2623,6 @@ function loadCursorTranscripts(
   transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
   return { transcripts, truncated }
 }
-
-const GROK_DESKTOP_CONTEXT_TAGS = new Set([
-  ...CURSOR_CONTEXT_TAGS.split('|'),
-  'timestamp',
-  'mcp_listing',
-  'uploaded_documents',
-  'image_files',
-  'external_file_contents',
-  'cursor_commands',
-  'available_subagent_types',
-  'conversation_summary',
-])
 
 function grokDesktopContextBody(rest: string, tag: string): { body: string; tail: string } | null {
   let depth = 1
