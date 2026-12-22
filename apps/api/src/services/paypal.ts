@@ -139,7 +139,7 @@ interface CreateOrderParams {
   cancelUrl?: string
 }
 
-export interface CreateOrderResult {
+interface CreateOrderResult {
   id: string // PAYID-...
   status: string // 'CREATED' / 'APPROVED' / 'COMPLETED'
   links: Array<{ href: string; rel: string; method: string }>

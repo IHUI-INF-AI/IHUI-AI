@@ -123,7 +123,6 @@
       // attendance-sync 两个若确认并入 job 流程则删本条;helpers 一件到期直接删文件。
       "ignore": [
         "src/routes/hr-salary-config.ts",
-        "src/services/attendance-sync/sync-cursor.ts",
       ],
     },
     "apps/web": {

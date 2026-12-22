@@ -38,7 +38,7 @@ export interface WechatPayContract {
   updatedAt: string
 }
 
-export interface SignContractResponse {
+interface SignContractResponse {
   signUrl: string
   contractId: string
 }

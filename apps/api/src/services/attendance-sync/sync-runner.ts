@@ -19,11 +19,8 @@
  */
 
 import { escapeCsvCell } from '../../utils/csv-utils.js'
-import { saveFile } from '../storage-service.js'
-import { createAnyImportBatch } from '../hr-import-entry.js'
-import { loadPlatformCredentials } from './im-adapter-credentials.js'
-import type { SyncKind, SyncRow, AttendanceProvider } from './types.js'
-import { AppError } from '../../errors/AppError.js'
+
+import type { SyncKind, SyncRow } from './types.js'
 
 /**
  * 各类记录的 CSV 标准表头(顺序固定)。
@@ -121,19 +118,6 @@ export function buildSyncCsv(kind: SyncKind, rows: SyncRow[]): string {
   return lines.join('\n')
 }
 
-export interface SyncRunResult {
-  source: AttendanceProvider['source']
-  importKind: SyncKind
-  periodMonth: string
-  /** 0 行时不建批次,直接返回 */
-  batchId: string | null
-  fetchedRows: number
-  matchedRows: number
-  conflictRows: number
-  notFoundRows: number
-  nextCursor: string | null
-}
-
 /**
  * 执行一次同步:拉取 → CSV → 存文件 → 走现有暂存流水线。
  *
@@ -141,78 +125,5 @@ export interface SyncRunResult {
  * 幂等由 createAnyImportBatch 的 SHA-256 判重兜底:同一批数据重复拉取会被拒(409),
  * 调用方(cron)应捕获并视为「已同步过,正常」。
  */
-export async function runSyncForKind(params: {
-  provider: AttendanceProvider
-  importKind: SyncKind
-  periodMonth: string
-  userId: string
-  cursor: string | null
-}): Promise<SyncRunResult> {
-  const { provider, importKind, periodMonth, userId, cursor } = params
 
-  if (!/^\d{4}-\d{2}$/.test(periodMonth)) {
-    throw new AppError('考勤月份格式必须是 YYYY-MM', 400, 'SYNC_BAD_PERIOD')
-  }
-
-  // 凭证单源:从 IM 适配器读(未启用/缺凭证会抛,由 cron 决定是否跳过该平台)
-  const creds = await loadPlatformCredentials(userId, provider.source)
-
-  // 1. 拉取(端点实现藏在 provider 内,本层不感知)
-  const { rows, nextCursor } = await provider.fetchBatch({
-    userId,
-    creds,
-    importKind,
-    cursor,
-    periodMonth,
-  })
-
-  if (rows.length === 0) {
-    return {
-      source: provider.source,
-      importKind,
-      periodMonth,
-      batchId: null,
-      fetchedRows: 0,
-      matchedRows: 0,
-      conflictRows: 0,
-      notFoundRows: 0,
-      nextCursor,
-    }
-  }
-
-  // 2. 规范化成标准 CSV
-  const csv = buildSyncCsv(importKind, rows)
-  const buffer = Buffer.from(csv, 'utf8')
-  const fileName = `sync-${provider.source}-${importKind}-${periodMonth}.csv`
-
-  // 3. 存文件(满足批次 storageFileId/fileHash notNull;同步无真实上传件,用合成件)
-  const stored = saveFile(buffer, undefined, {
-    purpose: 'hr-attendance-sync',
-    source: provider.source,
-    importKind,
-    periodMonth,
-  })
-
-  // 4. 走现有暂存流水线(判重/解析/匹配/暂存全复用,不复制)
-  const result = await createAnyImportBatch({
-    periodMonth,
-    importKind,
-    fileName,
-    storageFileId: stored.id,
-    buffer,
-    uploadedBy: userId,
-  })
-
-  return {
-    source: provider.source,
-    importKind,
-    periodMonth,
-    batchId: result.batch.id,
-    fetchedRows: rows.length,
-    matchedRows: result.batch.matchedRows,
-    conflictRows: result.batch.conflictRows,
-    notFoundRows: result.batch.notFoundRows,
-    nextCursor,
-  }
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

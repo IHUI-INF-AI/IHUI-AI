@@ -14,53 +14,9 @@
  */
 
 import { padNumber } from '@ihui/shared/utils/pad'
-import type { AttendanceProvider, PlatformCredentials, SyncKind, SyncRow } from './types.js'
-import { AppError } from '../../errors/AppError.js'
-import { resolveFeishuEmployeeNos } from './feishu-employee-source.js'
-
-const TOKEN_URL = 'https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal'
-const USER_TASKS_QUERY_URL = 'https://open.feishu.cn/open-apis/attendance/v1/user_tasks/query'
-const USER_APPROVALS_QUERY_URL =
-  'https://open.feishu.cn/open-apis/attendance/v1/user_approvals/query'
+import type { SyncKind, SyncRow } from './types.js'
 
 /** token 内存缓存(单进程 cron 足够;tenant_access_token ~2h,提前 5min 刷新) */
-let cachedToken: { token: string; expireAt: number } | null = null
-
-async function getTenantAccessToken(creds: PlatformCredentials): Promise<string> {
-  const now = Date.now()
-  if (cachedToken && cachedToken.expireAt > now) return cachedToken.token
-
-  const res = await fetch(TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({ app_id: creds.appId, app_secret: creds.appSecret }),
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (!res.ok) {
-    throw new AppError(
-      `飞书 tenant_access_token 获取失败:HTTP ${res.status}`,
-      502,
-      'SYNC_FEISHU_TOKEN_HTTP',
-    )
-  }
-  const data = (await res.json()) as {
-    code: number
-    msg?: string
-    tenant_access_token?: string
-    expire?: number
-  }
-  if (data.code !== 0 || !data.tenant_access_token) {
-    throw new AppError(
-      `飞书 tenant_access_token 获取失败:${data.msg ?? `code ${data.code}`}`,
-      502,
-      'SYNC_FEISHU_TOKEN_API',
-    )
-  }
-  // expire 单位秒;提前 5min 过期
-  const ttlMs = Math.max(60, (data.expire ?? 7200) - 300) * 1000
-  cachedToken = { token: data.tenant_access_token, expireAt: now + ttlMs }
-  return cachedToken.token
-}
 
 /**
  * periodMonth(YYYY-MM)→ [起始 yyyyMMdd, 结束 yyyyMMdd](整月,含当月天数)。
@@ -118,29 +74,6 @@ export function feishuApprovalStatusText(status: number): string | null {
 }
 
 /** 秒级时间戳(字符串)→ HH:mm(本地时区);空/非法 → null */
-function tsToHHmm(value: unknown): string | null {
-  if (typeof value !== 'string' && typeof value !== 'number') return null
-  const n = Number(value)
-  if (!Number.isFinite(n) || n <= 0) return null
-  const d = new Date(n * 1000)
-  return `${padNumber(d.getHours())}:${padNumber(d.getMinutes())}`
-}
-
-interface FeishuRecord {
-  check_in_record?: { check_time?: string | number } | null
-  check_out_record?: { check_time?: string | number } | null
-}
-interface FeishuUserTaskResult {
-  user_id?: string
-  employee_name?: string
-  day?: number
-  records?: FeishuRecord[]
-}
-interface FeishuUserTasksResp {
-  code: number
-  msg?: string
-  data?: { user_task_results?: FeishuUserTaskResult[] }
-}
 
 // ── 审批 user_approval/query 接口(2026-11-14 核实,见 design §7.4) ──
 
@@ -199,13 +132,6 @@ interface FeishuUserApprovalEntry {
 }
 
 /** user_approvals/query 响应 */
-interface FeishuUserApprovalsResp {
-  code: number
-  msg?: string
-  data?: {
-    user_approvals?: FeishuUserApprovalEntry[]
-  }
-}
 
 /** 飞书时间字符串(yyyy-MM-dd HH:mm:ss)→ HH:mm(取时:分);非法 → null */
 function datetimeToHHmm(value: string | undefined): string | null {
@@ -233,71 +159,6 @@ function i18nToText(obj: FeishuI18nName | undefined): string | null {
  * 用工号(employee_no)作为 user_ids,系统与飞书按工号对齐,免额外查用户映射。
  * 每条 user_task_result 的 records[0] 取上班(check_in)/下班(check_out)打卡时间。
  */
-async function fetchAttendance(
-  token: string,
-  employeeNos: string[],
-  periodMonth: string,
-): Promise<SyncRow[]> {
-  const { from, to } = monthRangeToYmdInt(periodMonth)
-  // 目标工号由 resolveFeishuEmployeeNos 提供(名册全量 ∩ 可选白名单,见 feishu-employee-source.ts)。
-  // 空 → 返回 0 行空批次(不报错),由调用方决定是否跳过。
-
-  if (employeeNos.length === 0) return []
-
-  const res = await fetch(`${USER_TASKS_QUERY_URL}?employee_type=employee_no`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json; charset=utf-8',
-    },
-    body: JSON.stringify({
-      user_ids: employeeNos,
-      check_date_from: from,
-      check_date_to: to,
-      need_overtime_result: false,
-    }),
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) {
-    throw new AppError(`飞书打卡结果查询失败:HTTP ${res.status}`, 502, 'SYNC_FEISHU_ATT_HTTP')
-  }
-  const data = (await res.json()) as FeishuUserTasksResp
-  if (data.code !== 0) {
-    throw new AppError(
-      `飞书打卡结果查询失败:${data.msg ?? `code ${data.code}`}`,
-      502,
-      'SYNC_FEISHU_ATT_API',
-    )
-  }
-
-  const rows: SyncRow[] = []
-  for (const result of data.data?.user_task_results ?? []) {
-    const rec = result.records?.[0]
-    if (!result.day) continue
-    // day 为 yyyyMMdd(int)→ YYYY-MM-DD
-    const dayStr = String(result.day)
-    const date = `${dayStr.slice(0, 4)}-${dayStr.slice(4, 6)}-${dayStr.slice(6, 8)}`
-    rows.push({
-      employeeNo: result.user_id ?? null,
-      employeeName: result.employee_name ?? null,
-      date,
-      startDate: null,
-      endDate: null,
-      checkInTime: tsToHHmm(rec?.check_in_record?.check_time),
-      checkOutTime: tsToHHmm(rec?.check_out_record?.check_time),
-      typeText: null,
-      durationText: null,
-      totalDays: null,
-      destination: null,
-      reason: null,
-      // 飞书 user_tasks/query 不返回迟到/早退判定 → 留空,由现有导入按打卡时间判定
-      statusText: null,
-      // 打卡无平台单号;record_id 在 records 内,此处不细分(判重靠日期+工号)
-      externalId: null,
-    })
-  }
-  return rows
-}
 
 /**
  * 拉取飞书审批数据(leave/overtime/outgoing kind)。
@@ -312,65 +173,8 @@ async function fetchAttendance(
  *   · 假别(i18n_names.ch)透传中文原文,由现有 normalizeLeaveType 正则匹配(年假/事假/病假...),
  *     不写死假别枚举(企业自定义假期类型)。
  */
-async function fetchApproval(
-  token: string,
-  employeeNos: string[],
-  periodMonth: string,
-  importKind: SyncKind,
-): Promise<SyncRow[]> {
-  if (employeeNos.length === 0) return []
-
-  const rows: SyncRow[] = []
-  for (const slice of approvalDateSlices(periodMonth)) {
-    for (const status of FEISHU_APPROVAL_PULL_STATUSES) {
-      rows.push(...(await queryApprovalSlice(token, employeeNos, slice, status, importKind)))
-    }
-  }
-  return rows
-}
 
 /** 请假/加班可查询的两种已结论状态(官方:仅支持已通过、已撤回) */
-const FEISHU_APPROVAL_PULL_STATUSES = [2, 3] as const
-
-async function queryApprovalSlice(
-  token: string,
-  employeeNos: string[],
-  slice: { from: number; to: number },
-  status: number,
-  importKind: SyncKind,
-): Promise<SyncRow[]> {
-  const res = await fetch(`${USER_APPROVALS_QUERY_URL}?employee_type=employee_no`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json; charset=utf-8',
-    },
-    body: JSON.stringify({
-      user_ids: employeeNos,
-      check_date_from: slice.from,
-      check_date_to: slice.to,
-      check_date_type: 'PeriodTime',
-      status,
-    }),
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) {
-    throw new AppError(`飞书审批查询失败:HTTP ${res.status}`, 502, 'SYNC_FEISHU_APPROVAL_HTTP')
-  }
-  const data = (await res.json()) as FeishuUserApprovalsResp
-  if (data.code !== 0) {
-    throw new AppError(
-      `飞书审批查询失败:${data.msg ?? `code ${data.code}`}`,
-      502,
-      'SYNC_FEISHU_APPROVAL_API',
-    )
-  }
-  return mapApprovalEntriesToRows(
-    importKind,
-    data.data?.user_approvals ?? [],
-    feishuApprovalStatusText(status),
-  )
-}
 
 /**
  * 飞书审批响应容器 → SyncRow[](纯函数,供测试直用生产实现)。
@@ -441,32 +245,5 @@ function toRow(
  * attendance 已实现;审批三类的端点/状态枚举/容器结构已按官方文档核实(design §7.4),
  * 假别/加班/外出字段透传交现有 normalize 系列函数/人工裁决,不写死假别枚举。
  */
-export const feishuProvider: AttendanceProvider = {
-  source: 'feishu',
 
-  async fetchBatch(params: {
-    userId: string
-    creds: PlatformCredentials
-    importKind: SyncKind
-    cursor: string | null
-    periodMonth: string
-  }): Promise<{ rows: SyncRow[]; nextCursor: string | null }> {
-    const { userId, creds, importKind, cursor, periodMonth } = params
-
-    const token = await getTenantAccessToken(creds)
-    // 目标工号:名册全量 ∩ 可选白名单(见 feishu-employee-source.ts),空 → 0 行空批次
-    const employeeNos = await resolveFeishuEmployeeNos(userId)
-
-    // 审批类(leave/overtime/outgoing):走 user_approvals/query 并按 30 天窗口分片(见 design §7.4)
-    if (importKind !== 'attendance') {
-      const rows = await fetchApproval(token, employeeNos, periodMonth, importKind)
-      return { rows, nextCursor: cursor }
-    }
-
-    const rows = await fetchAttendance(token, employeeNos, periodMonth)
-
-    // 打卡按整月窗口拉取,无平台游标;下次游标沿用入参(增量后续接 check_date 推进)
-    return { rows, nextCursor: cursor }
-  },
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
