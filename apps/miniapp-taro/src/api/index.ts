@@ -5,157 +5,111 @@
 /**
  * API 接口定义 - 对接新架构后端 http://localhost:8801/api
  */
-import { normalizeVipMine, type VipMineRow } from './vip-mine'
-import { normalizeOrderDetail, type OrderDetailRow } from './order-normalize'
-import { normalizeDistributionOverview } from './distribution-normalize'
-import { BASE_URL } from '../utils/api-config'
-import { getMiniappVersion } from '../utils/app-version'
-import { t } from '../i18n'
-import { type UserInfo, type LoginResult, isLoggedIn } from '../utils/auth'
-import type { SSEEvent } from '../utils/sse-parse'
-import { formatDateByTemplate } from '@ihui/shared'
+import { normalizeVipMine, type VipMineRow } from './vip-mine';
+
+import { normalizeOrderDetail, type OrderDetailRow } from './order-normalize';
+
+import { normalizeDistributionOverview } from './distribution-normalize';
+
+import { BASE_URL } from '../utils/api-config';
+
+
+import { t } from '../i18n';
+
+import { type UserInfo, type LoginResult, isLoggedIn } from '../utils/auth';
+
+import type { SSEEvent } from '../utils/sse-parse';
+
+
 // 差距①(2026-11-13 立):发送准入回执的类型与判据都住在共享层(send-admission.ts)。
 // 本文件只透传类型;解析腿在 lib/tool-approval-frame.ts 的 parseAdmissionLine,
 // 那里调用共享 readSendAdmissionReceipt —— 端内不复制四档值域判据。
-import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission'
+import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission';
+
 // 账号级 AI 回复风格(2026-12-05):与 Web / RN 同一份编译器(@ihui/shared/chat),
 // 同一份云端快照(/settings/appearance)。本文件负责拉取与写入缓存,发送时同步取。
-import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
+import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style';
+
 // 界面语言兜底(2026-12-05):"auto + 未勾跟随提问"时用当前界面语言补一条语言约束。
 // 语言值由调用方经 `MiniappStreamOptions.aiFallbackLocale` 传入 —— 本文件是纯函数模块,
 // 直接 import i18n 的 getCurrentLocale 会让既有 17 条 `vi.mock('@/i18n')` 测试整体炸掉。
-import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client'
+import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client';
+
 // #12 小程序 AI 增强,D138(承 V4 #96)收口:传输层收敛到 src/lib/sse.ts 薄壳 +
 // @ihui/api-client 的 runResumableSSEStream(重连/退避/读超时/续传游标的唯一实现);
 // 仅本端保留读超时常量传参。
-import { STREAM_READ_TIMEOUT_MS } from '@ihui/shared/constants'
+import { STREAM_READ_TIMEOUT_MS } from '@ihui/shared/constants';
+
 // VIP 权益摊平的唯一实现(2026-11-22 立:译名键表此前本文件自持一份 Set,
 // 与 RN 端内自拼两份口径 ⇒ 收敛到共享层,端内不再维护键表)
-import { toVipBenefitItems, type VipLevelRow } from '@ihui/shared/utils/vip-benefit-projection'
+import { toVipBenefitItems, type VipLevelRow } from '@ihui/shared/utils/vip-benefit-projection';
+
 // W5:chatStream 传输层经 src/lib/sse.ts 薄壳接入共享 runner(传输介质:
 // weapp enableChunked / H5 fetch,由 utils/taro-stream-transport.ts 注入 api-client)
-import { streamSSE } from '@/lib/sse'
-import { resolveAgentTools } from '@/lib/ui-control-tools'
-import type {
-  FetchModelsResult,
-  AgentPermission,
-  VipLevel,
-  SignContractResponse,
-  AlipayMiniappPayResponse,
-  ExamQuestion,
-  // 共享类型(从 api-client 下沉,直接 re-export)
-  Banner,
-  Teacher,
-  MemberInfo,
-  VipOrderResult,
-  StudyRecord,
-  ExamPaper,
-  ExamRecord,
-  ChatOptions,
-  ChatResult,
-  // W5:流式事件负载类型(复用 api-client 导出,禁止本端重复定义,保证字段与 web 端一致)
-  InjectionAppliedEvent,
-  RetryScheduledEvent,
-  CitationsEvent,
-  SteerEvent,
-  ToolCallEvent,
-  ToolSummaryEvent,
-  FallbackEvent,
-  ToolDelegateEvent,
-  SubagentSpawnEvent,
-  SubagentEndEvent,
-  SubagentProgressEvent,
-  // G-425:done 帧 finishReason 透传事件(载荷口径与 web 端 streamChat.onFinishReason 同一份契约)
-  FinishReasonEvent,
-  // 批次 3:预算档位帧(warning/critical/stopped)载荷类型复用 api-client
-  BudgetEvent,
-  // api-client 已有类型(用于本地映射,字段差异见各 mapped type 注释)
-  Course as ApiCourse,
-  Live as ApiLive,
-  Order as ApiOrder,
-} from '@ihui/api-client'
+import { streamSSE } from '@/lib/sse';
+
+import { resolveAgentTools } from '@/lib/ui-control-tools';
+
+import type { FetchModelsResult, AgentPermission, VipLevel, SignContractResponse, AlipayMiniappPayResponse, ExamQuestion, Banner, Teacher, MemberInfo, VipOrderResult, StudyRecord, ExamPaper, ExamRecord, ChatOptions, ChatResult, InjectionAppliedEvent, RetryScheduledEvent, CitationsEvent, SteerEvent, ToolCallEvent, ToolSummaryEvent, FallbackEvent, ToolDelegateEvent, SubagentSpawnEvent, SubagentEndEvent, SubagentProgressEvent, FinishReasonEvent, BudgetEvent, Course as ApiCourse, Live as ApiLive, Order as ApiOrder } from '@ihui/api-client';
+
 // D19:terminal_delta 载荷类型复用 @ihui/api-client(与共享 sse-parse 产出 evt.terminalDelta 同一份契约),
 // 禁止端内再声明第二份同名接口(§3 共享层优先)。
-import type { TerminalDeltaEvent } from '@ihui/api-client'
+import type { TerminalDeltaEvent } from '@ihui/api-client';
+
 // D113:tool-delta(工具流中 diff 预览)同一纪律 —— 载荷口径以 api-client 为唯一真值。
-import type { ToolDeltaEvent } from '@ihui/api-client'
+import type { ToolDeltaEvent } from '@ihui/api-client';
+
 // 模型列表统一接口:后端 GET /api/chat/models(平台目录 + 号池合并,行带 channel);端内不再直拼裸路径。
-import { fetchModels as fetchModelsShared } from '@ihui/api-client'
+import { fetchModels as fetchModelsShared } from '@ihui/api-client';
+
 // 2026-11-10 立:个人号池模型(「我的号池」)与平台模型合并下发,对话页与 pkg-ai 页零改动
 // 2026-12-03:合并已下沉到服务端统一目录 /chat/models,端内不再单独拉号池接口。
 // D151:terminal_interaction(命令在等键盘输入)同一纪律;本端**只渲染降级文案**,不接输入口。
-import type { TerminalInteractionEvent } from '@ihui/api-client'
+import type { TerminalInteractionEvent } from '@ihui/api-client';
+
 // D152(2026-09-29 立):goal_updated(会话目标的服务端主副本变了)同一纪律 —— 载荷类型复用
 // @ihui/api-client 的 GoalUpdateEvent,本端不得抄第二份字段(§3 共享层优先)。
-import type { GoalUpdateEvent } from '@ihui/api-client'
+import type { GoalUpdateEvent } from '@ihui/api-client';
+
 // D136(2026-10-01 立,承 V4 #94/D84):高危工具审批(tool-approval)载荷类型同纪律。
-import type { ToolApprovalEvent } from '@ihui/api-client'
+import type { ToolApprovalEvent } from '@ihui/api-client';
+
 // D136:tool-approval 帧的端内认领层(共享解析面不认领该帧族,见该文件头注)。
-import {
-  parseToolApprovalLine,
-  parseQuestionLine,
-  parseAdmissionLine,
-  parseHookFailureLine,
-} from '@/lib/tool-approval-frame'
-import {
-  parseBudgetStopData,
-  parseCompactBoundary,
-  parseCompactionBoundaryLine,
-  parseContextLedgerRow,
-  parseUsageContextLedgerLine,
-  type BudgetStopView,
-  type ContextLedgerEntry,
-} from '@/lib/chat-budget-ledger-frames'
+import { parseToolApprovalLine, parseQuestionLine, parseAdmissionLine, parseHookFailureLine } from '@/lib/tool-approval-frame';
+
+import { parseBudgetStopData, parseCompactBoundary, parseCompactionBoundaryLine, parseContextLedgerRow, parseUsageContextLedgerLine, type BudgetStopView, type ContextLedgerEntry } from '@/lib/chat-budget-ledger-frames';
+
 // D77(2026-10-17 落地小程序腿 / 2026-10-19 收编):form_request 帧的**认领层 + 投影**单源在共享层
 // (@ihui/shared/chat/form-request-frame)。端内**不再走 onRawLine 二次认领**:共享解析面
 // (@ihui/shared/utils/sse-parse)已于 2026-10-18 在 meta 泛化兜底之前认领该帧族,
 // 原先"共享面不认领 ⇒ 不走旁路该帧会被折成 meta、kind/fields/actions 全丢"的前提已不成立;
 // 留着旁路就是同一条帧两处认领 —— 共享面改了字段口径时端内这份会静默比它旧。
 // 投影层仍从该共享件取(与 web/RN 同一份判定),只是接线改由 dispatch 承接已认领的事件。
-import type { CompactBoundary, ContextLedger, FormRequestFramePayload } from '@ihui/shared'
+import type { CompactBoundary, ContextLedger, FormRequestFramePayload } from '@ihui/shared';
+
 // D155(2026-11-13):告警记录的收敛形状。类型取自共享判据层(唯一真相源),
 // 端内不重定义一份 —— 两份就会在加字段时静默漂开。
-import type { StreamAlertRecord } from '@ihui/shared'
-import type { ChatMessage as BaseChatMessage } from '@ihui/shared'
-import type {
-  PlanUpdateEvent,
-  TerminalStartEvent,
-  TerminalEndEvent,
-  // D130(2026-09-30 立):推理强度档位封闭集 —— 值域唯一源在 @ihui/types,端内不抄第二份
-  ReasoningEffort,
-} from '@ihui/types'
-import type { AICardsData } from '@/pkg-ai/ai/cards/types'
-import {
-  fetchApi,
-  signRecurringContract as _signRecurringContract,
-  listRecurringContracts as _listRecurringContracts,
-  getRecurringContract as _getRecurringContract,
-  cancelRecurringContract as _cancelRecurringContract,
-  getSubscriptionStatus as _getSubscriptionStatus,
-  loginBySms as _loginBySms,
-  loginByPhone as _loginByPhone,
-  loginByEmailCode as _loginByEmailCode,
-  sendEmailCode as _sendEmailCode,
-  sendSmsCode as _sendSmsCode,
-  confirmQrLogin as _confirmQrLogin,
-  getBalance as _getBalance,
-  createAlipayMiniappPayment as _createAlipayMiniappPayment,
-} from '@ihui/api-client'
+import type { StreamAlertRecord } from '@ihui/shared';
+
+import type { ChatMessage as BaseChatMessage } from '@ihui/shared';
+
+import type { PlanUpdateEvent, TerminalStartEvent, TerminalEndEvent, ReasoningEffort } from '@ihui/types';
+
+import type { AICardsData } from '@/pkg-ai/ai/cards/types';
+
+import { fetchApi, signRecurringContract as _signRecurringContract, listRecurringContracts as _listRecurringContracts, getRecurringContract as _getRecurringContract, cancelRecurringContract as _cancelRecurringContract, getSubscriptionStatus as _getSubscriptionStatus, loginBySms as _loginBySms, loginByPhone as _loginByPhone, loginByEmailCode as _loginByEmailCode, sendEmailCode as _sendEmailCode, sendSmsCode as _sendSmsCode, confirmQrLogin as _confirmQrLogin, getBalance as _getBalance, createAlipayMiniappPayment as _createAlipayMiniappPayment } from '@ihui/api-client';
+
 // D49① + D111:评价(rateChatMessage)/审批(sendToolApprovalResponse)共享端点 re-export(§3 共享层优先,
 // 端内经 @ihui/api-client,不另起传输层);与 web / mobile-rn / extension 三端共用同一把函数。
-import {
-  rateChatMessage as _rateChatMessage,
-  sendToolApprovalResponse as _sendToolApprovalResponse,
-} from '@ihui/api-client'
+import { rateChatMessage as _rateChatMessage, sendToolApprovalResponse as _sendToolApprovalResponse } from '@ihui/api-client';
+
 // 门 300 存量 A 类收口(2026-11-05):等级总览 / 帮助文章走共享端点,端内不再直拼路径。
-import {
-  getCurrentLevel,
-  listHelpArticles,
-  getHelpArticle as fetchHelpArticle,
-} from '@ihui/api-client'
+import { listHelpArticles, getHelpArticle as fetchHelpArticle } from '@ihui/api-client';
+
 // HTTP 方法助手(get/post/put/patch/del)与 unwrapApi 统一来自 api-bridge,
 // 替代原 utils/request.ts,内部走 @ihui/api-client fetchApi + Taro transport。
-import { unwrapApi, get, post, put, patch, del } from '../utils/api-bridge'
+import { unwrapApi, get, post, put, patch, del } from '../utils/api-bridge';
+
 export type { UserInfo }
 // HTTP 方法 re-export:保持外部 `import { get, post, ... } from '@/api'` 引用不变
 export { get, post, put, patch, del }
@@ -277,8 +231,7 @@ export const getCourseList = (params?: { page?: number; pageSize?: number; keywo
   get<{ list: Course[]; total: number }>('/api/content/course/list', params)
 
 /** 课程详情(与列表同投影,额外带 outline 章节大纲) */
-export const getCourseDetail = (id: string | number) =>
-  get<Course>(`/api/content/course/${encodeURIComponent(String(id))}`)
+
 
 /* ============ 直播 ============ */
 
@@ -298,7 +251,7 @@ export type Live = Pick<ApiLive, 'title'> & {
 }
 
 /** 直播详情 */
-export const getLiveDetail = (id: string | number) => get<Live>(`/live/${encodeURIComponent(id)}`)
+
 
 // 直播订阅端点已下沉 @ihui/api-client(endpoints/live.ts),端内不再自拼路径。
 // 显式具名再导出:本文件历史上有同名本地 getLiveList(已删),为防未来重名仍不能用 export * 整模块转出。
@@ -1140,16 +1093,7 @@ export const upgradeVip = (vipLevelId: string) =>
 // 调用方零改动:integral ← points.points、growth ← experience、level ← current.name,
 // 与 web points/page.tsx 的 levelQ 同源;coupons 后端无用户侧查询端点(现读零命中)⇒ 恒 0,
 // 与调用方 catch 空对象的既有显示一致。
-export const getMemberInfo = (): Promise<MemberInfo> =>
-  unwrapApi(getCurrentLevel()).then((r) => ({
-    level: r.current?.name ?? '',
-    // 会员页“积分”= 永久余额 + 今日赠送剩余:只读 points.points 会让“账上 0 但今天能花 100”显示成 0。
-    integral: r.availableCents ?? 0,
-    growth: r.experience ?? 0,
-    coupons: 0,
-    // 会员页提示行要"赠送多少/今天还剩多少";回包没有该字段就留 undefined,页面不渲染。
-    dailyCredit: r.dailyCredit,
-  }))
+
 export const getMemberBenefits = () =>
   get<{ list: Array<{ id: string; title: string; desc: string; icon?: string }> }>(
     '/member/benefits',
@@ -1159,27 +1103,7 @@ export const getMemberBenefits = () =>
 // 映射成调用方 IntegralItem 契约(页内零改动,同 RN PointHistoryScreen 口径):
 // type ← description ?? source(description 可空回落 source,不读空串)、
 // amount ← type=spend 取负(后端 amount 恒正)、time ← createdAt 格式化。
-export const getIntegral = (params?: { page?: number; pageSize?: number }) =>
-  get<{
-    list: Array<{
-      id: string
-      type: string
-      source: string
-      amountCents: number
-      description: string | null
-      createdAt: string
-    }>
-    total: number
-  }>('/api/zhihui-value/transactions', params).then((r) => ({
-    list: (r.list ?? []).map((row) => ({
-      id: row.id,
-      type: row.description ?? row.source,
-      // 统一流水 amountCents 已带符号(入账为正、出账为负)，单位「分」
-      amount: Number(row.amountCents ?? 0),
-      time: formatDateByTemplate(row.createdAt, 'YYYY-MM-DD HH:mm:ss'),
-    })),
-    total: r.total ?? 0,
-  }))
+
 export const getCouponList = (params?: { status?: string }) =>
   get<{
     list: Array<{
@@ -1266,10 +1190,7 @@ export const getPayResult = async (orderNo: string) => {
  * 订单详情 — 对接后端 GET /orders/:orderNo(支持 orderNo 或 UUID id 查询)。
  * 后端响应 `{ order: EduOrder }`,此处解包返回 Order 本体,保持调用方签名不变。
  */
-export const getOrderDetail = (id: string | number) =>
-  get<{ order: Order }>(`/orders/${encodeURIComponent(id)}`).then((r) =>
-    normalizeOrderDetail((r.order ?? r) as unknown as Record<string, unknown>),
-  )
+
 /**
  * 申请退款 — 对接后端 POST /orders/:id/refund(参数 :id 必须是 UUID)。
  * 后端响应 `{ refund: EduRefund }`,此处仅返回 void(调用方不读取返回值)。
@@ -1340,21 +1261,7 @@ export const getDistributionTeam = (params?: { page?: number; pageSize?: number 
     }>
     total: number
   }>('/distribution/invited-users', params)
-export const getWithdrawalRecords = (params?: { page?: number; pageSize?: number }) =>
-  get<{
-    list: Array<{
-      id: string
-      amount: number
-      originalAmount: number
-      fee: number
-      status: number
-      method: string
-      rejectReason: string | null
-      processedAt: string | null
-      createdAt: string
-    }>
-    total: number
-  }>('/distribution/withdrawals', params)
+
 export const withdraw = (data: { amount: number; type: string }) =>
   post('/distribution/withdraw', { amount: data.amount, method: data.type })
 export const getDistributionRank = () =>
@@ -1405,23 +1312,18 @@ export const getNewsList = (params?: {
   keyword?: string
   categoryId?: string
 }) => get<{ list: News[]; total: number }>('/news/articles', params)
-export const getNewsDetail = (id: string | number) =>
-  get<News>(`/news/articles/${encodeURIComponent(id)}`)
+
 /**
  * 相关新闻推荐 — 复用 GET /news/articles/recommended(后端暂无 :id/related 端点,
  * 返回运营推荐位文章列表,语义最接近"相关推荐")。
  * 失败由调用方(detail.tsx) catch 后 fallback 为空数组。
  */
-export const getRelatedNews = (
-  _id: string | number,
-  params?: { page?: number; pageSize?: number },
-) => get<{ list: News[]; total: number }>('/news/articles/recommended', params)
+
 /**
  * 点赞资讯 — POST /news/articles/:id/like(后端已实现,复用 resource_likes 表 toggleLike,
  * 返回 { liked, likeCount })。调用方 detail.tsx 按返回回滚 UI 状态。
  */
-export const likeNews = (id: string | number) =>
-  post<{ liked?: boolean; likeCount?: number }>(`/news/articles/${encodeURIComponent(id)}/like`)
+
 
 /** 圈子(group)—— GET /circles 的真实业务对象(与 web /circles 同字段) */
 interface CircleGroup {
@@ -1453,13 +1355,8 @@ export interface CirclePost {
 
 export const getCircleList = (params?: { page?: number; pageSize?: number; search?: string }) =>
   get<{ list: CircleGroup[]; total: number }>('/circles', params)
-export const getCircleDetail = (id: string | number) =>
-  // 数据缺失时显式回 null(逼调用方处理)而非伪装成 undefined 的正常返回,崩溃点后移到页面层
-  get<{ circle: CircleGroup }>(`/circles/${encodeURIComponent(id)}`).then((r) => r?.circle ?? null)
-export const getCirclePosts = (
-  id: string | number,
-  params?: { page?: number; pageSize?: number },
-) => get<{ list: CirclePost[]; total: number }>(`/circles/${encodeURIComponent(id)}/posts`, params)
+
+
 /** 建圈子(group)—— POST /circles 后端 zod 要求 name,可选 description */
 export const createCircle = (data: { name: string; description?: string }) => post('/circles', data)
 
@@ -1475,44 +1372,27 @@ export interface Ask {
 }
 export const getAskList = (params?: { page?: number; pageSize?: number; keyword?: string }) =>
   get<{ list: Ask[]; total: number }>('/asks', params)
-export const getAskDetail = (id: string | number) =>
-  // 数据缺失时显式回 null(逼调用方处理)而非伪装成 undefined 的正常返回
-  get<{ ask: Ask }>(`/asks/${encodeURIComponent(id)}`).then((r) => r?.ask ?? null)
+
 // POST /asks 的同名薄封装已退役:唯一消费方 apps/miniapp-taro/src/pages/ask/create.tsx 改打
 // @ihui/api-client 的 createAsk(endpoints/community.ts),与 web 的 asks/edit 页、RN 的
 // AskCreateScreen 同一份端点真相源(§3 共享层优先:端内不得留第二份同名封装)。
 
 /* Ask 模块扩展（M-64 + D7/D8 端点） */
-export const getAskCategories = () =>
-  get<{ list: Array<{ id: string; name: string }> }>('/asks/categories')
-export const likeAsk = (id: string | number) =>
-  post<{ id: string; liked: boolean }>(`/asks/${encodeURIComponent(id)}/like`)
-export const favoriteAsk = (id: string | number) =>
-  post<{ id: string; favorited: boolean }>(`/asks/${encodeURIComponent(id)}/favorite`)
-export const getAskComments = (id: string | number) =>
-  get<{
-    list: Array<{ id: string; content: string; userId: string; createdAt: string }>
-    total: number
-  }>(`/asks/${encodeURIComponent(id)}/comments`)
-export const createAskComment = (id: string | number, data: { content: string; pid?: string }) =>
-  post(`/asks/${encodeURIComponent(id)}/comments`, data)
-export const updateAskAnswer = (id: string, data: { content: string }) =>
-  patch(`/asks/answers/${encodeURIComponent(id)}`, data)
-export const deleteAskAnswer = (id: string) => del(`/asks/answers/${encodeURIComponent(id)}`)
-export const getAskMemberAnswers = (params: { userId: string; page?: number; pageSize?: number }) =>
-  get<{
-    list: Array<{ id: string; content: string; askId: string; createdAt: string }>
-    page: number
-    pageSize: number
-  }>('/asks/member/answers', params)
+
+
+
+
+
+
+
+
 
 export const getTopicList = (params?: { page?: number; pageSize?: number }) =>
   get<{
     list: Array<{ id: string; name: string; count: number; coverUrl?: string }>
     total: number
   }>('/topics', params)
-export const getTopicDetail = (id: string | number) =>
-  get<{ id: string; name: string; posts: CirclePost[] }>(`/topics/${encodeURIComponent(id)}`)
+
 
 /* ============ 教育扩展 ============ */
 
@@ -1547,13 +1427,7 @@ export interface Exam {
   categoryName?: string | null
   createdAt?: string
 }
-export const getExamList = (params?: {
-  page?: number
-  pageSize?: number
-  search?: string
-  categoryId?: string
-  paperType?: 'normal' | 'random' | 'mock' | 'exam'
-}) => get<{ list: Exam[]; total: number }>('/exam/papers', params)
+
 // 题型词表与作答判据的单一来源:@ihui/api-client(endpoints/exam.ts) 的
 // ShellQuestionType / toShellQuestionType / toShellOptionTexts / toShellOptionKeys /
 // serializeExamAnswers,三端同一份。端内不再自留 'multi_choice'/'fill_blank' 那套旧词表 ——
@@ -1603,38 +1477,20 @@ export const getExamResult = (id: string | number) =>
   )
 
 /* Exam 模块扩展（D1/D2 端点） */
-export const getExamSignups = (params?: {
-  examId?: string
-  userId?: string
-  page?: number
-  pageSize?: number
-}) =>
-  get<{
-    list: Array<{ id: string; paperId: string; userId: string }>
-    total: number
-    page: number
-    pageSize: number
-  }>('/exam/signups', params)
-export const createExamSignup = (data: { examId: string; userId: string }) =>
-  post<{ id: string; paperId: string; userId: string }>('/api/legacy/exam/signups', data)
+
+
 /**
  * 单条报名详情 —— 在册的是 GET /api/legacy/exam/signups/{id}
  * (同族 create/cancel/check 三条一直打在 legacy 前缀上，只有这条写成
  * `/exam/signups/${encodeURIComponent(id)}`；裸前缀那条只注册了列表 GET /api/exam/signups，
  * 没有 /:id ⇒ 这一调用此前必 404)。id 一并过 encodeURIComponent。
  */
-export const getExamSignup = (id: string) =>
-  get<{ id: string; paperId: string; userId: string }>(
-    `/api/legacy/exam/signups/${encodeURIComponent(id)}`,
-  )
-export const cancelExamSignup = (id: string) =>
-  del<{ deleted: boolean }>(`/api/legacy/exam/signups/${encodeURIComponent(id)}`)
-export const checkExamSignup = (params: { examId: string; userId: string }) =>
-  get<{ signed: boolean; signup: { id: string } | null }>('/api/legacy/exam/signups/check', params)
-export const getExamRecommend = () => get<{ list: Exam[] }>('/api/legacy/exam/recommend')
-export const getExamHot = () => get<{ list: Exam[] }>('/api/legacy/exam/hot')
-export const getExamFavorites = (userId: string) =>
-  get<{ list: Exam[] }>('/api/legacy/exam/favorites', { userId })
+
+
+
+
+
+
 export const deleteExamWrongQuestion = (id: string) =>
   del<{ deleted: boolean }>(`/api/legacy/exam/wrong-questions/${encodeURIComponent(id)}`)
 
@@ -1780,23 +1636,7 @@ export const getTeacherDetail = (id: string | number) =>
  * (服务端版本号不是用户看到的 App 版本)，logo 缺省由页面用本地图 `/pkg-about/assets/images/logo.png`。
  * 未发布时后端如实 404 ⇒ 这里抛出，页面保留既有"加载失败"提示而不是显示编出来的文案。
  */
-export const getAbout = async (): Promise<{
-  name: string
-  version: string
-  intro: string
-  logo?: string
-}> => {
-  const r = await get<{ doc: { title: string; content: string } }>('/api/about')
-  const firstBlock = (r?.doc?.content ?? '')
-    .split(/\n\s*\n/)
-    .map((s) => s.trim())
-    .find((s) => s.length > 0)
-  return {
-    name: r?.doc?.title ?? '',
-    version: getMiniappVersion(),
-    intro: (firstBlock ?? '').replace(/^#{1,6}\s*/, ''),
-  }
-}
+
 export const getHelp = () =>
   unwrapApi(listHelpArticles()).then((r) => ({
     list: r.list.map((h) => ({
@@ -1809,7 +1649,7 @@ export const getHelp = () =>
     })),
   }))
 export const getHelpArticleDetail = (slug: string) => unwrapApi(fetchHelpArticle(slug))
-export const getPrivacy = () => get<{ content: string }>('/privacy')
+
 export const getContact = () =>
   get<{ phone: string; email: string; address: string; qq?: string }>('/contact')
 export const getNotificationSettings = () =>
@@ -1826,7 +1666,7 @@ export const getNotificationSettingsKv = () =>
 export const updateNotificationSettingsKv = (data: Record<string, unknown>) =>
   put('/settings/notifications', data)
 export const clearCache = () => post('/settings/cache/clear')
-export const clearCacheSize = () => get<{ size: string }>('/settings/cache/size')
+
 export const setLanguage = (lang: string) => post('/settings/language', { language: lang })
 /**
  * 拉账号级外观快照里的 AI 回复风格(2026-12-05 立)。
@@ -1866,68 +1706,13 @@ export const collectAgent = (id: string) => post(`/agents/${encodeURIComponent(i
 export const likeAgent = (id: string) => post(`/agents/${encodeURIComponent(id)}/like`)
 export const recordAgentUse = (id: string) => post(`/agents/${encodeURIComponent(id)}/use`)
 export const getAgentUseHistory = () => get('/agents/use-history')
-export const getAgentCollections = () => get('/agents/collections')
+
 
 /* ============ 消息中心 ============ */
-interface AggregateMessages {
-  announcements: Array<{
-    id: string
-    title: string
-    content: string | null
-    isPublished: boolean
-    status: number
-    createdAt: string
-  }>
-  privateMessages: Array<{
-    id: number
-    senderId: string
-    receiverId: string
-    content: string
-    isRead: boolean
-    readTime: string | null
-    createdAt: string
-  }>
-  systemNotices: Array<{
-    id: string
-    title: string
-    content: string | null
-    type: string | null
-    createdAt: string
-  }>
-  unreadCount: {
-    total: number
-    announcements: number
-    private: number
-    system: number
-  }
-}
-export const getMessageRooms = () => get<AggregateMessages>('/messages/aggregate')
-export const getSystemNotices = (params?: { page?: number; pageSize?: number }) =>
-  get<{
-    list: Array<{
-      id: string
-      title: string
-      content: string | null
-      type: string | null
-      createdAt: string
-    }>
-    page: number
-    pageSize: number
-  }>('/messages/system-notice/list', params)
-export const getPrivateMessages = (params?: { page?: number; pageSize?: number }) =>
-  get<{
-    list: Array<{
-      id: number
-      senderId: string
-      receiverId: string
-      content: string
-      isRead: boolean
-      readTime: string | null
-      createdAt: string
-    }>
-    page: number
-    pageSize: number
-  }>('/messages/private/list', params)
+
+
+
+
 export const getRoomHistory = (roomId: string, page = 1) =>
   get(`/messages/rooms/${encodeURIComponent(roomId)}/history`, { page })
 export const markRoomRead = (roomId: string) =>
@@ -1980,7 +1765,7 @@ export const getAigcList = (params?: { page?: number; pageSize?: number }) =>
 export const publishAigc = (data: unknown) => post('/aigc/publish', data)
 
 /* ============ 模型广场 ============ */
-export const getModelPlazaList = () => get('/models/plaza')
+
 
 /**
  * 获取可用模型列表 — GET /chat/models(2026-12-03 统一目录)。
@@ -1996,11 +1781,10 @@ export const getRankingList = (type?: string) => get('/ranking', { type })
 
 /* ============ Token 智汇值 ============ */
 export const getTokenBalance = () => get<Record<string, unknown>>('/api/zhihui-value/account')
-export const getTokenRecords = (page = 1) =>
-  get<Record<string, unknown>>('/api/zhihui-value/transactions', { page, pageSize: 20 })
+
 
 /* ============ 开发者 ============ */
-export const getDeveloperIncome = () => get('/developer/income')
+
 export const getDeveloperWithdrawalList = () => get('/developer/withdrawals')
 
 export interface DeveloperPricing {
@@ -2024,25 +1808,13 @@ export interface DeveloperSubscription {
   autoRenew: number
   orderId: string | null
 }
-export const getDeveloperPricingList = () => get<{ list: DeveloperPricing[] }>('/developer/price')
-export const subscribeDeveloper = (data: {
-  pricingId: string
-  period?: 'monthly' | 'yearly'
-  paymentMethod?: string
-}) =>
-  post<{ orderId: string; orderNo: string; amount: number; pricingId: string; period: string }>(
-    '/developer/subscribe',
-    data,
-  )
+
+
 export const getDeveloperDevInfo = () =>
   get<{ subscription: DeveloperSubscription | null }>('/developer/dev-info')
 
 /* ============ 名片 ============ */
-export const getBusinessCard = async () => {
-  const res = await get<{ list?: Array<Record<string, unknown>> }>('/api/business-card/mine')
-  const card = res.list?.[0] ?? {}
-  return { ...card, qrcode: (card['qrCode'] as string) ?? '' }
-}
+
 
 /** 名片管理列表:我的名片 / 收藏的名片(与 RN BusinessCardManage 同一组端点) */
 export const getBusinessCardMine = (params?: { page?: number; pageSize?: number }) =>
@@ -2071,8 +1843,8 @@ export const unfavoriteBusinessCard = (id: string) =>
 export const updateBusinessCard = (data: unknown) => post('/business-card/me', data)
 
 /* ============ 知识星球 ============ */
-export const getKnowledgePlanetInfo = () => get('/knowledge-planet/info')
-export const getKnowledgePlanetNews = (page = 1) => get('/knowledge-planet/news', { page })
+
+
 
 /* ============ 课程星球 ============ */
 export const getCoursePlanet = () => get('/course-planet')
@@ -2086,75 +1858,71 @@ export const changePassword = (data: unknown) => put('/auth/password', data)
 export const accountCancel = () => del('/auth/account')
 
 /* ============ 学习扩展 ============ */
-export const getStudyGroups = () => get('/study/groups')
-export const getStudyGroupDetail = (id: string) => get(`/study/groups/${encodeURIComponent(id)}`)
+
+
 export const getVideoDetail = (id: string) => get(`/study/videos/${encodeURIComponent(id)}`)
-export const getStudyRanking = () => get('/study/ranking')
+
 
 /* ============ 分销扩展 ============ */
-export const getSubordinates = () => get('/distribution/subordinates')
-export const getInviteeOrders = () => get('/distribution/invitee-orders')
+
+
 
 /* ============ 设置扩展 ============ */
-export const getSettings = () => get('/settings')
-export const getPrivacyPolicy = () => get('/settings/privacy')
-export const getUserAgreement = () => get('/settings/agreement')
+
+
+
 
 /* ============ 智能体对话上下文 ============ */
 type ApiParams = Record<string, unknown>
 
 /** 获取智能体 token */
-export const getAgentTokens = (params: ApiParams) => get('/agent/tokens', params)
+
 /** 保存对话上下文 */
-export const postContext = (data: unknown) => post('/agent/context', data)
+
 /** 获取用户对话上下文 */
-export const getUserContext = (params: ApiParams) => get('/agent/context', params)
+
 /** 获取用户对话上下文某个字段 */
-export const getUserContextField = (field: string) =>
-  get<{ field: string; value: unknown }>(`/agent/context/${encodeURIComponent(field)}`)
+
 /** 删除用户对话上下文某个字段 */
-export const removeContextField = (field: string) =>
-  del<{ success: boolean; deleted: number }>(`/agent/context/${encodeURIComponent(field)}`)
+
 /** 保存聊天记录 */
-export const saveChatHistory = (data: unknown) => post('/chat/history', data)
+
 /** 删除聊天记录 */
-export const removeChatHistory = (id: string) => del(`/chat/history/${encodeURIComponent(id)}`)
+
 /** 查询智能体上下文 */
-export const queryAgentContext = (params: ApiParams) => get('/agent/context/query', params)
+
 /** 创建模型对话 */
-export const createModelChat = (data: unknown) => post('/model/chat', data)
+
 /** 删除模型对话 */
 export const removeModelChat = (id: string) => del(`/model/chat/${encodeURIComponent(id)}`)
 
 /* ============ 语音转文字 ============ */
 /** 语音转文字（调用 DashScope Paraformer / qwen3-asr） */
-export const fetchAudioText = (audioUrl: string) =>
-  post<{ text: string }>('/ai/audio/recognize', { audio_url: audioUrl })
+
 
 /* ============ AIGC 多媒体生成（后端 aiVendorRoutes 注册于 /api/ai 前缀） ============ */
 /** 通义万相 - 图片生成（POST /api/ai/dashscope/image） */
-export const generateImageDashscope = (data: unknown) => post('/ai/dashscope/image', data)
+
 /** 通义万相 - 图片编辑（POST /api/ai/dashscope/image-edit） */
-export const editImageDashscope = (data: unknown) => post('/ai/dashscope/image-edit', data)
+
 /** 通义万相 - 视频生成（POST /api/ai/dashscope/video） */
 export const generateVideoDashscope = (data: unknown) => post('/ai/dashscope/video', data)
 /** 腾讯混元3D - 提交生成（POST /api/ai/tencent/hunyuan3d/submit） */
-export const generate3dTencent = (data: unknown) => post('/ai/tencent/hunyuan3d/submit', data)
+
 /** 豆包 - 图片生成（POST /api/ai/doubao/image） */
-export const generateImageDoubao = (data: unknown) => post('/ai/doubao/image', data)
+
 /** 豆包 - 图片编辑（POST /api/ai/doubao/image-edit） */
-export const editImageDoubao = (data: unknown) => post('/ai/doubao/image-edit', data)
+
 /** 豆包 - 视频生成（POST /api/ai/doubao/video） */
 export const generateVideoDoubao = (data: unknown) => post('/ai/doubao/video', data)
 /** 即梦 - 图片生成（POST /api/ai/volcengine/jimeng/image） */
-export const generateImageJimeng = (data: unknown) => post('/ai/volcengine/jimeng/image', data)
+
 /** 火山引擎 - 图片生成（POST /api/ai/volcengine/visual/generate，匹配 :reqKey 路由） */
-export const generateImageVolcengine = (data: unknown) =>
-  post('/ai/volcengine/visual/generate', data)
+
 /** 可灵 - 视频生成（POST /api/ai/kling/task/create，对口型 lip-sync 任务） */
 export const generateVideoKling = (data: unknown) => post('/ai/kling/task/create', data)
 /** 可灵 - 图片生成（POST /api/ai/kling/image，后端暂无此路由，调用将返回 404） */
-export const generateImageKling = (data: unknown) => post('/ai/kling/image', data)
+
 
 /* ============ 课程 / 视频内容管理 ============ */
 /** 课程分组详情 */
@@ -2162,42 +1930,40 @@ export const getGroupDetail = (id: string) => get(`/learn/group/${encodeURICompo
 /** 新增课程分组 */
 export const addGroup = (data: unknown) => post('/learn/group', data)
 /** 更新课程 */
-export const coursePut = (id: string, data: unknown) =>
-  put(`/learn/course/${encodeURIComponent(id)}`, data)
+
 /** 删除课程 */
-export const courseDelete = (id: string) => del(`/learn/course/${encodeURIComponent(id)}`)
+
 /** 新增视频 */
 export const addVideo = (data: unknown) => post('/learn/video', data)
 /** 更新视频 */
-export const videoPut = (id: string, data: unknown) =>
-  put(`/learn/video/${encodeURIComponent(id)}`, data)
+
 /** 删除视频 */
-export const videoDelete = (id: string) => del(`/learn/video/${encodeURIComponent(id)}`)
+
 /** 发布课程 */
-export const issueCourse = (id: string) => post(`/learn/course/${encodeURIComponent(id)}/issue`)
+
 /** 下架课程 */
-export const delistCourse = (id: string) => post(`/learn/course/${encodeURIComponent(id)}/delist`)
+
 /** 视频评论列表 */
-export const getVideoCommentList = (params: ApiParams) => get('/learn/video/comments', params)
+
 /** 新增视频评论 */
-export const addVideoComment = (data: unknown) => post('/learn/video/comment', data)
+
 /** 视频日志操作 */
-export const videoLogOperate = (data: unknown) => post('/learn/video/log', data)
+
 
 /* ============ 分销高级功能 ============ */
 /** 获取微信二维码 */
 export const getWxCode = (params: ApiParams) => get('/distribution/wx-code', params)
 /** 分销流量列表 */
-export const getFlowList = (params: ApiParams) => get('/distribution/flow', params)
+
 /** 分销流量订单列表 */
-export const getFlowOrderList = (params: ApiParams) => get('/distribution/flow/orders', params)
+
 /** 提现状态查询 */
 export const getWithdrawalStatus = (id: string) =>
   get(`/distribution/withdrawal/${encodeURIComponent(id)}/status`)
 
 /* ============ 分享功能 ============ */
 /** 智能体创建分享 */
-export const agentCreationShare = (data: unknown) => post('/agent/creation/share', data)
+
 /** 首次分享状态查询 */
 export const checkFirstShareStatus = () => get('/agent/creation/share/first-status')
 /** 首次分享 */
@@ -2258,7 +2024,7 @@ export const getInformationCategory = () => get('/news/categories')
 /** 商品选择列表 */
 export const selectGoods = (params: ApiParams) => get('/goods/select', params)
 /** 商品详情 */
-export const getProduct = (id: string) => get(`/goods/${encodeURIComponent(id)}`)
+
 
 /* ============ 智能体收费配置 ============ */
 /** 根据智能体 ID 获取收费配置 */
@@ -2306,28 +2072,28 @@ export const soraRequestEnd = (data: unknown) => post('/api/ai/sora/request/end'
 
 /* ============ 智能体列表变体 ============ */
 /** 获取智能体列表（base1） */
-export const getAgentListBase1 = (params: ApiParams) => get('/agents/base1-list', params)
+
 /** 获取智能体列表（全部） */
-export const getAgentListAll = (params: ApiParams) => get('/agents/all-list', params)
+
 /** 获取智能体信息 */
-export const getAgentInfo = (params: ApiParams) => get('/agents/info', params)
+
 
 /* ============ 智汇值消耗记录 ============ */
 /** 获取智汇值消耗记录 */
-export const getZHZ = (params: ApiParams) => get('/agents/zhz', params)
+
 /** 获取智汇值消耗详情 */
-export const getZHZDMX = (params: ApiParams) => get('/agents/zhz-detail', params)
+
 
 /* ============ 登录变体 ============ */
 /** 微信小程序登录(获取 openId)— 对齐后端 GET /auth/wechat/mini/login */
 export const openId = (code: string) => get('/auth/wechat/mini/login', { code })
 /* ============ 学习 / 视频管理扩展 ============ */
 /** 获取智能体列表（学习用） */
-export const getAgentsAlllist = (params: ApiParams) => get('/agents/all-list-study', params)
+
 
 /* ============ 名片变体 ============ */
 /** 上传名片（变体 a） */
-export const uploadBusinessCarda = (data: unknown) => post('/business-card/upload-a', data)
+
 
 /* ============ 其他 ============ */
 

@@ -65,14 +65,7 @@ export function formatCommunityDate(
 }
 
 /** 数字按当前语言格式化（1,234）。 */
-export function formatCommunityNumber(n: number | null | undefined, locale: string): string {
-  const safe = typeof n === 'number' && Number.isFinite(n) ? n : 0
-  try {
-    return new Intl.NumberFormat(locale).format(safe)
-  } catch {
-    return String(safe)
-  }
-}
+
 
 /** 分页总页数（至少 1 页，便于 UI 判边界）。 */
 export function totalPagesOf(total: number, pageSize: number): number {

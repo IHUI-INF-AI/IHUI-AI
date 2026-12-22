@@ -10,8 +10,10 @@
  * "刚才总管到底做了什么"的本地凭据，配合已有批量撤销与智能体回收站使用。
  */
 
-import { notifyListeners, subscribeListener } from '@ihui/shared/utils/listener-set'
-import { createClientId } from '@/lib/client-id'
+import { notifyListeners } from '@ihui/shared/utils/listener-set';
+
+import { createClientId } from '@/lib/client-id';
+
 
 export type MasterAuditTone = 'default' | 'danger' | 'success'
 
@@ -97,9 +99,7 @@ export function getMasterAuditSnapshot(): MasterAuditEntry[] {
   return entries
 }
 
-export function subscribeMasterAudit(listener: () => void): () => void {
-  return subscribeListener(listeners, listener)
-}
+
 
 /** 测试用：从 localStorage 重新读取并通知订阅者。 */
 export function reloadMasterAuditLog(): void {

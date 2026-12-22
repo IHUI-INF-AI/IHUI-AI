@@ -76,16 +76,7 @@ export interface ContextEditorState {
 }
 
 /** enrich 请求体 */
-export interface EnrichInput {
-  userMessage: string
-  conversationId: string
-  mentions: Mention[]
-  messages?: Array<{ role: string; content: string }>
-  totalBudget: number
-  userId?: string
-  /** 编辑器状态(可选,2026-11-01 立;ai-service 侧受 ENGINE_EDITOR_STATE_ENABLED 门控,默认关) */
-  editorState?: ContextEditorState
-}
+
 
 /** enrich 响应 */
 export interface EnrichResult {

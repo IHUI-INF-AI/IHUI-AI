@@ -5,14 +5,8 @@ import { users } from './users.js';
 
 
 export const PERF_CYCLE_TYPES = ['month', 'quarter', 'half', 'year'] as const
-export const PERF_CYCLE_STATUSES = ['draft', 'open', 'reviewing', 'closed'] as const
-export const PERF_REVIEW_STATUSES = [
-  'pending',
-  'self_done',
-  'reviewed',
-  'confirmed',
-  'refused',
-] as const
+
+
 
 export const hrPerfCycle = pgTable(
   'hr_perf_cycle',

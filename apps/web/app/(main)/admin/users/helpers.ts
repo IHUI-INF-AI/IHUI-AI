@@ -2,8 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow } from '@/lib/api'
-import type { DeptItem, UsersData } from './types'
+import { apiOrThrow } from '@/lib/api';
+
+import type { DeptItem } from './types';
+
 
 export const PAGE_SIZE = 10
 
@@ -11,20 +13,7 @@ export { selectClassCompactAuto as selectClass } from '@/lib/form-styles'
 
 export { apiOrThrow as api }
 
-export function fetchUsers(params: {
-  page: number
-  search: string
-  role: string
-  status: string
-  deptId?: string | null
-}): Promise<UsersData> {
-  const qs = new URLSearchParams({ page: String(params.page), pageSize: String(PAGE_SIZE) })
-  if (params.search) qs.set('search', params.search)
-  if (params.role !== 'all') qs.set('role', params.role)
-  if (params.status !== 'all') qs.set('status', params.status)
-  if (params.deptId) qs.set('deptId', params.deptId)
-  return apiOrThrow<UsersData>(`/api/admin/users?${qs.toString()}`)
-}
+
 
 export function fetchDeptList(): Promise<{ list: DeptItem[]; total: number }> {
   return apiOrThrow<{ list: DeptItem[]; total: number }>('/api/admin/dept/list')

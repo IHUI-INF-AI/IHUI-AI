@@ -14,7 +14,7 @@ import { rnType, rnSpacing } from '@ihui/design-tokens';
 export type GeometryUnit<U extends string | number> = (px: number) => U
 
 /** 每行列数:两端默认值都是 4,收进一处后改一端即改两端。 */
-export const MENU_DEFAULT_COLUMNS = 4
+
 
 /** 标签字号 12:两端现值已同(小程序 `text-xs` / RN `fontSize: 12`)。 */
 export const MENU_LABEL_FONT_PX = rnType.label.size

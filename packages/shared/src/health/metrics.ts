@@ -212,16 +212,7 @@ export interface HealthProfile {
   updatedAt?: string
 }
 
-export const EMPTY_HEALTH_PROFILE: HealthProfile = {
-  heightCm: null,
-  birthYear: null,
-  sex: null,
-  bloodType: null,
-  allergies: null,
-  chronicConditions: null,
-  medications: null,
-  familyHistory: null,
-}
+
 
 /** 健康对话里的寒暄/纯道谢不写入健康档案；其余有效提问与症状描述自动记录。 */
 export function isAutoRecordableHealthMessage(message: string): boolean {

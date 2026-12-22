@@ -38,15 +38,7 @@ export type HookTriggerEvent =
 
 
 /** 全部合法 Hook 触发事件(用于 Zod enum + 前端下拉) */
-export const HOOK_TRIGGER_EVENTS: readonly HookTriggerEvent[] = [
-  'tool.before',
-  'tool.after',
-  'message.send',
-  'message.receive',
-  'session.start',
-  'session.end',
-  'error',
-] as const
+
 
 // ================== Hook 动作 ==================
 
@@ -173,12 +165,7 @@ export type HookAction =
   | { type: 'log'; config: LogActionConfig }
 
 /** 全部合法动作类型(用于 Zod enum + 前端下拉) */
-export const HOOK_ACTION_TYPES: readonly HookActionType[] = [
-  'webhook',
-  'script',
-  'log',
-  'notify',
-] as const
+
 
 // ================== Hook 主体 ==================
 
