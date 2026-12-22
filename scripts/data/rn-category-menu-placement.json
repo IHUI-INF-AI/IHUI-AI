@@ -10,357 +10,557 @@
   "entries": [
     {
       "file": "apps/mobile-rn/src/components/admin-extra-ui.tsx",
-      "placements": ["local"],
+      "placements": [
+        "local"
+      ],
       "note": "管理后台各区扩展页共用状态/时长筛选封装 SegChips 已委托 CategoryMenu;位于宿主分区内容内"
     },
     {
       "file": "apps/mobile-rn/src/components/CapabilityDocList.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/components/chat/StreamInspectorSheet.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/components/chat/VoiceNote.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/components/MaterialList.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/components/spec/SpecAdvancedPanel.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/components/WorkbuddyTaskSection.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/AdminConsoleScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/AgentKanbanScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/AgentScreen.tsx",
-      "placements": ["local", "local"]
+      "placements": [
+        "local",
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/AppSquareScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/ArticleEditScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/BusinessCardEditScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/CapabilityMarketScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/CheckinAssistantScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/CliImportPanel.tsx",
-      "placements": ["local", "local"]
+      "placements": [
+        "local",
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/DeveloperConsoleScreen.tsx",
-      "placements": ["header", "local"]
+      "placements": [
+        "header",
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/EduCanteenProcurementScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/EduHomeworkManagementScreen.tsx",
-      "placements": ["multiFilter", "multiFilter", "multiFilter"]
+      "placements": [
+        "multiFilter",
+        "multiFilter",
+        "multiFilter"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/GroupsScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/McpProjectsScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/MemoryNewScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/NewsScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "local"
+      ],
+      "note": "由顶栏 LayoutGrid 图标受控呼出(hideTrigger),节点在页面根而非标题栏槽,按 local 登记"
     },
     {
       "file": "apps/mobile-rn/src/screens/ProfileScreen.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/PublishNewScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/ResourcesScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/StudyIndexScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/TeamMemoryScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/TokenValueScreen.tsx",
-      "placements": ["multiFilter"]
+      "placements": [
+        "multiFilter"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/TopicListScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/VipScreen.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/VoiceSttScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "apps/mobile-rn/src/screens/WorkspaceScreen.tsx",
-      "placements": ["local"]
-    },
-    {
-      "file": "packages/app/src/components/GenericListScreen.tsx",
-      "placements": ["multiFilter"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/account-pool/AccountPoolScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/agent-edit/AgentEditScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/agent-screen/AgentScreen.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/agent-teams/AgentTeamsScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/ai-assistant/AiAssistantScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/ai-world/AiWorldEditScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/ai-world/AiWorldScreen.tsx",
-      "placements": ["local", "local", "local", "local"]
+      "placements": [
+        "local",
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/aigc-list/AigcListScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/article-list/ArticleListScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/ask-create/AskCreateScreen.tsx",
-      "placements": ["field", "field"]
-    },
-    {
-      "file": "packages/app/src/features/chat/ChatPickers.tsx",
-      "placements": ["local"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/chat/ConversationHistoryScreen.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/community-home/CommunityHomeScreen.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/community/CirclePostScreen.tsx",
-      "placements": ["field"]
+      "placements": [
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/company/CompanyCapabilitiesScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/company/CompanyDepartmentScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/conversation-import/ImportAnalysisSheet.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/course-filter/CourseFilterScreen.tsx",
-      "placements": ["multiFilter", "multiFilter", "multiFilter"]
+      "placements": [
+        "multiFilter",
+        "multiFilter",
+        "multiFilter"
+      ]
     },
     {
       "file": "packages/app/src/features/edu-ai/EduAiHubScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/edu-grade-trend/EduGradeTrendScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header",
+        "header",
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/edu/EduLeaveScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/favorite/FavoriteScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/groups/GroupsScreen.tsx",
-      "placements": ["local"],
+      "placements": [
+        "local"
+      ],
       "note": "共享屏内兜底筛选:RN宿主 GroupsScreen 已把 all/mine 放 NavBar 右侧并传 hideFilter=true;未接页头的宿主回退渲染"
     },
     {
       "file": "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/llm-settings/LlmSettingsScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/master/MasterHealthScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/master/MasterScheduleScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/mcp-store/McpStoreScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/memory/MemoryScreen.tsx",
-      "placements": ["multiFilter", "multiFilter", "field", "field"],
-      "placementKeys": ["multiFilter", "multiFilter", "field", "field"]
+      "placements": [
+        "multiFilter",
+        "multiFilter",
+        "field",
+        "field"
+      ],
+      "placementKeys": [
+        "multiFilter",
+        "multiFilter",
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/model-plaza/ModelPlazaScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/notification/NotificationListScreen.tsx",
-      "placements": ["multiFilter", "multiFilter"]
+      "placements": [
+        "multiFilter",
+        "multiFilter"
+      ]
     },
     {
       "file": "packages/app/src/features/order/OrderScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/plan/PlanListScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header",
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/plaza/PlazaScreen.tsx",
-      "placements": ["local", "local"]
+      "placements": [
+        "local",
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/ranking/RankingScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/resources/ResourceEditScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/set-need/SetNeedScreen.tsx",
-      "placements": ["field", "field", "field", "field"]
+      "placements": [
+        "field",
+        "field",
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/skills-market/SkillMarketListScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header",
+        "header",
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/study-index/StudyIndexScreen.tsx",
-      "placements": ["local"],
+      "placements": [
+        "local"
+      ],
       "note": "共享屏内兜底分类条:宿主 mobile-rn StudyIndexScreen 已把赛道分类放 NavBar 右侧并传 hideCategoryMenu=true;未接页头的宿主才回退渲染"
     },
     {
       "file": "packages/app/src/features/study-publish/StudyPublishScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/support/SupportScreen.tsx",
-      "placements": ["field", "field"]
+      "placements": [
+        "field",
+        "field"
+      ]
     },
     {
       "file": "packages/app/src/features/team-knowledge/TeamKnowledgeScreen.tsx",
-      "placements": ["local"],
+      "placements": [
+        "local"
+      ],
       "note": "团队知识条目类型筛选:位于当前空间条目区标题右侧,只筛该空间条目列表"
     },
     {
       "file": "packages/app/src/features/team/TeamScreen.tsx",
-      "placements": ["header"],
+      "placements": [
+        "header"
+      ],
       "note": "订单数排序/邀请日期筛选合并为单轴页头 CategoryMenu"
     },
     {
       "file": "packages/app/src/features/teams/TeamWorkspaceScreen.tsx",
-      "placements": ["local"]
+      "placements": [
+        "local"
+      ]
     },
     {
       "file": "packages/app/src/features/token-value/TokenValueScreen.tsx",
-      "placements": ["multiFilter"]
+      "placements": [
+        "multiFilter"
+      ]
     },
     {
       "file": "packages/app/src/features/workflows/WorkflowInstanceDetailScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header",
+        "header",
+        "header"
+      ]
     },
     {
       "file": "packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx",
-      "placements": ["header"]
+      "placements": [
+        "header"
+      ]
     }
   ]
 }
