@@ -1705,6 +1705,54 @@ class LoopIteration:
     usage: dict[str, Any] | None = None
 
 
+def _receipt_fallback_text(successful: list[Any], iterations: list[Any]) -> str:
+    """末轮模型总结不可用时，把已成功执行的工具回执整理成中文答复。
+
+    2026-12-22 立：此前直接拼原始 JSON 回执（最长 1200 字），用户看到的是一串
+    机器码。现在优先复用总管对话层唯一的回执摘要器（conversation.
+    _tool_receipt_summary），拿不到摘要时退回「完成了哪些工具」的中文说明，
+    绝不直出 JSON 原文；摘要器异常也不能丢掉已成功的工具成果。
+    """
+    args_by_call: dict[str, dict[str, Any]] = {}
+    for it in iterations or []:
+        for tc in getattr(it, "tool_calls", None) or []:
+            call_id = str(getattr(tc, "id", "") or "")
+            if not call_id:
+                continue
+            args = getattr(tc, "args", None)
+            args_by_call[call_id] = args if isinstance(args, dict) else {}
+    try:
+        from types import SimpleNamespace
+
+        from .conversation import _tool_receipt_summary
+
+        summary = _tool_receipt_summary(
+            [
+                SimpleNamespace(
+                    tool=getattr(tr, "name", ""),
+                    arguments=args_by_call.get(
+                        str(getattr(tr, "tool_call_id", "") or ""), {}
+                    ),
+                    ok=True,
+                    result=getattr(tr, "result", None),
+                )
+                for tr in successful or []
+            ]
+        )
+        if summary and "{" not in summary and "}" not in summary:
+            return summary
+    except Exception:  # noqa: BLE001 - 摘要器不可用时退回纯动作清单
+        logger.warning("tool receipt humanizer unavailable; fallback to tool list")
+    names = list(
+        dict.fromkeys(
+            str(getattr(tr, "name", "") or "").strip()
+            for tr in successful or []
+            if str(getattr(tr, "name", "") or "").strip()
+        )
+    )
+    return f"已完成工具调用：{'、'.join(names)[:300]}（共 {len(successful or [])} 次）。"
+
+
 def derive_step_evidence(
     tool_name: str,
     args: dict[str, Any],
@@ -11990,26 +12038,9 @@ class AgentLoopV2:
                             if self._tool_result_succeeded(tr)
                         ]
                         if _successful_prior:
-                            _tool_names = list(
-                                dict.fromkeys(
-                                    str(tr.name or "").strip()
-                                    for tr in _successful_prior
-                                    if str(tr.name or "").strip()
-                                )
+                            _fallback_response = _receipt_fallback_text(
+                                _successful_prior, iterations
                             )
-                            _last_success = _successful_prior[-1]
-                            _receipt_raw = _last_success.result
-                            if isinstance(_receipt_raw, (dict, list)):
-                                _receipt_text = json.dumps(
-                                    _receipt_raw, ensure_ascii=False
-                                )
-                            else:
-                                _receipt_text = str(_receipt_raw or "")
-                            _fallback_response = (
-                                f"已完成工具调用：{'、'.join(_tool_names)[:300]}\n"
-                                "（末轮模型总结不可用，以下为工具执行回执）\n\n"
-                                f"{_receipt_text[:1200]}"
-                            ).strip()
                             return AgentLoopResult(
                                 compaction_events=self._compaction_events,
                                 success=True,
@@ -13065,24 +13096,9 @@ class AgentLoopV2:
                     except Exception as _auto_err:  # noqa: BLE001 - 兜底补步失败不掩盖原错误
                         logger.warning("异常收口前确定性补步失败(跳过): %s", _auto_err)
                 if _successful_prior:
-                    _ok_names = list(
-                        dict.fromkeys(
-                            str(tr.name or "").strip()
-                            for tr in _successful_prior
-                            if str(tr.name or "").strip()
-                        )
+                    _fallback_response = _receipt_fallback_text(
+                        _successful_prior, iterations
                     )
-                    _last_ok = _successful_prior[-1]
-                    _receipt_raw = _last_ok.result
-                    if isinstance(_receipt_raw, (dict, list)):
-                        _receipt_text = json.dumps(_receipt_raw, ensure_ascii=False)
-                    else:
-                        _receipt_text = str(_receipt_raw or "")
-                    _fallback_response = (
-                        f"已完成工具调用：{'、'.join(_ok_names)[:300]}\n"
-                        "（末轮模型总结不可用，以下为工具执行回执）\n\n"
-                        f"{_receipt_text[:1200]}"
-                    ).strip()
                     return AgentLoopResult(
                         compaction_events=self._compaction_events,
                         success=True,

@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import asyncio
+import ast
 import contextlib
 import logging
 import os
@@ -107,6 +108,57 @@ def _memory_enabled(memory_policy: dict[str, Any]) -> bool:
     关＝无状态智能体:loop_v2 关长期记忆 load/save,旧环关会话历史读存,两路结果一致。
     """
     return memory_policy.get("enabled") is not False
+
+
+def _receipt_snippet(receipt: str, limit: int = 300) -> str:
+    """把 framed 工具回执剥成一句人能看懂的摘录（优先取 result/message 字段）。"""
+    body_lines: list[str] = []
+    for raw in str(receipt or "").splitlines():
+        line = raw.strip()
+        if (
+            not line
+            or line.startswith("<ihui-external-data")
+            or line.startswith("</ihui-external-data")
+            or line.startswith("[以下为外部数据")
+        ):
+            continue
+        body_lines.append(line)
+    body = " ".join(body_lines).strip()
+    if not body:
+        return ""
+    try:
+        parsed = ast.literal_eval(body)
+    except (ValueError, SyntaxError, MemoryError):
+        parsed = None
+    if isinstance(parsed, dict):
+        for key in ("result", "message", "summary", "text", "output"):
+            value = parsed.get(key)
+            if isinstance(value, str) and value.strip():
+                body = value.strip()
+                break
+    if len(body) > limit:
+        body = body[: limit - 1].rstrip() + "…"
+    return body
+
+
+def _receipt_fallback_text(tool_calls: list[dict[str, Any]], receipt: str = "") -> str:
+    """子智能体末轮模型总结不可用时的中文收口（2026-12-22 立）。
+
+    此前把原始回执文本直接当输出（「以下是工具执行回执」+ 1200 字机器内容），
+    交给总管/用户看的是一串机器码。现在只说明实际完成了哪些工具动作，并摘一句
+    人能看懂的回执要点（优先 result/message 字段），不再直出原始回执文本。
+    """
+    ok_tools = [
+        str(tc.get("tool") or "").strip()
+        for tc in (tool_calls or [])
+        if isinstance(tc, dict) and tc.get("ok")
+    ]
+    names = [name for name in dict.fromkeys(ok_tools) if name]
+    if not names:
+        return ""
+    head = f"已完成工具调用：{'、'.join(names)[:300]}（共 {len(ok_tools)} 次）。"
+    snippet = _receipt_snippet(receipt)
+    return f"{head}回执要点：{snippet}" if snippet else head
 
 
 @dataclass
@@ -3566,7 +3618,7 @@ class AgentOrchestrator:
             if not output.strip() and tool_calls:
                 # 工具已经成功执行过,但末轮模型总结失败/空回复:绝不能把它判成
                 # 「子智能体没有产出结果」并把已完成的工作丢掉,也不能重跑(重复副作用)。
-                # 用工具回执直接收口为 completed,与总管侧 _tool_activity_summary 同口径。
+                # 用中文工具清单收口为 completed（不再直出原始回执 JSON）。
                 ok_tools = [str(tc.get("tool") or "") for tc in tool_calls if tc.get("ok")]
                 if ok_tools:
                     last_receipt = ""
@@ -3575,11 +3627,7 @@ class AgentOrchestrator:
                             last_receipt = str(msg.get("content") or "").strip()
                             if last_receipt:
                                 break
-                    tool_summary = "\n".join(dict.fromkeys(ok_tools))[:300]
-                    output = (
-                        f"已完成工具调用：{tool_summary}\n"
-                        f"（末轮模型总结不可用，以下为工具执行回执）\n\n{last_receipt[:1200]}"
-                    ).strip()
+                    output = _receipt_fallback_text(tool_calls, last_receipt)
 
             if not output.strip():
                 reason = last_model_error or "上游模型没有返回任何内容"
@@ -3624,11 +3672,7 @@ class AgentOrchestrator:
                         last_receipt = str(msg.get("content") or "").strip()
                         if last_receipt:
                             break
-                tool_summary = "\n".join(dict.fromkeys(ok_tools))[:300]
-                receipt_output = (
-                    f"已完成工具调用：{tool_summary}\n"
-                    f"（末轮模型总结不可用，以下为工具执行回执）\n\n{last_receipt[:1200]}"
-                ).strip()
+                receipt_output = _receipt_fallback_text(tool_calls, last_receipt)
                 return AgentStepResult(
                     agent_name=agent.name,
                     input=user_input,

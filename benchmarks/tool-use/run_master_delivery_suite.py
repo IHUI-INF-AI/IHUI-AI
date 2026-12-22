@@ -289,6 +289,35 @@ def _is_llm_failure_response(data: dict[str, Any], final_text: str) -> bool:
     return final_text.startswith("[LLM 调用失败]")
 
 
+_MACHINE_FALLBACK_MARKERS = (
+    "末轮模型总结不可用",
+    "以下是工具执行回执",
+)
+
+
+def _is_machine_fallback(final_text: str) -> bool:
+    """最终答复是否退化成机器回执兜底（2026-12-22 立）。
+
+    实证：2026-12-22 09:21 交付评测里 read-agent-inventory、read-agent-registry-schema、
+    precheck-delete-agent 三条把原始 JSON 回执原文当最终答复（耗时 101–220 秒）。
+    判据两条：① 出现兜底哨兵字句；② 整段答复就是一把裸 JSON 对象/数组。
+    """
+    text = (final_text or "").strip()
+    if not text:
+        return False
+    if any(marker in text for marker in _MACHINE_FALLBACK_MARKERS):
+        return True
+    if text.startswith("```"):
+        text = text.strip("`").strip()
+    if text[:1] in "{[" and text[-1:] in "}]":
+        try:
+            parsed = json.loads(text)
+        except (ValueError, TypeError):
+            return False
+        return isinstance(parsed, (dict, list))
+    return False
+
+
 def _tool_error_text(tc: dict[str, Any]) -> str:
     result = _as_dict(tc.get("result"))
     for key in ("message", "errorCode", "error", "detail"):
@@ -423,6 +452,7 @@ def evaluate_case(
         "tool_calls": [],
         "artifact": None,
         "hallucinated_completion": False,
+        "machine_fallback": False,
         "final_chars": 0,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
@@ -435,6 +465,7 @@ def evaluate_case(
     payload = data or {}
     final_text = str(payload.get("final_response") or "").strip()
     row["final_chars"] = len(final_text)
+    row["machine_fallback"] = _is_machine_fallback(final_text)
     row["duration_ms"] = duration_ms if duration_ms is not None else payload.get("duration_ms")
     row["iterations"] = payload.get("iterations")
     row["model"] = payload.get("model")
@@ -480,6 +511,8 @@ def evaluate_case(
 
     if not final_text:
         errors.append("最终答复为空")
+    if row.get("machine_fallback"):
+        errors.append("最终答复退化为机器回执兜底")
     if expect.get("kind") == "artifact":
         expected_kind = str(expect.get("artifact_kind") or "")
         candidates = [
@@ -534,6 +567,8 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
                 reasons["交付物篇幅不足"] += 1
             elif err.startswith("交付物缺少关键内容"):
                 reasons["交付物缺少关键内容"] += 1
+            elif err.startswith("最终答复退化为机器回执兜底"):
+                reasons["最终答复退化为机器回执兜底"] += 1
             elif err.startswith("最终答复"):
                 reasons["最终答复为空或过短"] += 1
             elif err.startswith("缺少成功的必需工具调用"):
@@ -564,6 +599,7 @@ def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "passed": len(passed),
         "pass_rate": round(len(passed) / len(valid), 4) if valid else None,
         "hallucinated_completions": sum(1 for row in valid if row.get("hallucinated_completion")),
+        "machine_fallback_runs": sum(1 for row in valid if row.get("machine_fallback")),
         "by_domain": by_domain,
         "failure_reasons": dict(reasons.most_common()),
         "avg_duration_ms": round(sum(durations) / len(durations), 1) if durations else None,

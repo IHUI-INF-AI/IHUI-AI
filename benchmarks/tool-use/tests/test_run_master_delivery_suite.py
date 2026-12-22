@@ -1,5 +1,6 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 from __future__ import annotations
 
@@ -468,4 +469,51 @@ def test_summary_buckets_failure_reasons() -> None:
     assert summary["passed"] == 0
     assert summary["pass_rate"] == 0.0
     assert summary["failure_reasons"]["交付物篇幅不足"] == 1
+
+
+def test_machine_fallback_marker_fails_task() -> None:
+    case = _case(kind="tool_only")
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": (
+                "已完成工具调用：agent_registry\n"
+                "（末轮模型总结不可用，以下为工具执行回执）\n\n"
+                '{"ok": true, "items": [{"displayName": "数据助手"}]}'
+            ),
+            "tool_calls": [{"tool": "agent_registry", "ok": True, "result": {"ok": True}}],
+        },
+    )
+    assert row["task_pass"] is False
+    assert row["machine_fallback"] is True
+    assert any("最终答复退化为机器回执兜底" in err for err in row["errors"])
+    summary = suite.summarize([row])
+    assert summary["machine_fallback_runs"] == 1
+    assert summary["failure_reasons"]["最终答复退化为机器回执兜底"] == 1
+
+
+def test_raw_json_only_final_response_counts_as_machine_fallback() -> None:
+    case = _case(kind="tool_only")
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": '{"ok": true, "data": {"items": []}}',
+            "tool_calls": [{"tool": "agent_registry", "ok": True, "result": {"ok": True}}],
+        },
+    )
+    assert row["machine_fallback"] is True
+    assert row["task_pass"] is False
+
+
+def test_humanized_fallback_does_not_trigger_machine_fallback() -> None:
+    case = _case(kind="tool_only")
+    row = suite.evaluate_case(
+        case,
+        {
+            "final_response": "已按实际工具回执为你整理结果：\n\n智能体清单共 2 个（本页返回 2 条）。",
+            "tool_calls": [{"tool": "agent_registry", "ok": True, "result": {"ok": True}}],
+        },
+    )
+    assert row["machine_fallback"] is False
+    assert row["task_pass"] is True
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
