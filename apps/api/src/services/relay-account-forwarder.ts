@@ -1618,11 +1618,13 @@ async function aggregateSseToCompletion(
   let finishReason: string | null = null
   let usage: Record<string, unknown> | null = null
   const toolSlots = new Map<number, ToolCallSlot>()
+  let sawTranslated = false
 
   for await (const line of readSseDataLines(upstream, signal)) {
     if (isSseDone(line)) break
     const translated = adapter.translateStreamChunk(ctx, line, state)
     if (!translated) continue
+    sawTranslated = true
     const chunk = translated.openaiChunk
     if (typeof chunk.id === 'string' && !id) id = chunk.id
     if (typeof chunk.created === 'number') created = chunk.created
@@ -1647,6 +1649,11 @@ async function aggregateSseToCompletion(
       toolSlots.set(idx, slot)
     }
     if (translated?.done) break
+  }
+  // 整条流只有握手/回显/[DONE]、没有任何可翻译帧 ⇒ 上游空回包,必须抛错走换号与罚号,
+  // 不能聚合成 content="" 的 200 成功(2026-12-23:豆包号只回 SSE_ACK 时曾伪装成功并续亲和)。
+  if (!sawTranslated) {
+    throw new Error('上游流未产出任何有效帧即结束(仅握手/空回包)')
   }
 
   const message: Record<string, unknown> = { role: 'assistant', content }
