@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.line.container,
     backgroundColor: tokens.surface.inputBg,
     padding: rnSpacing.sm,
-    gap: 2,
+    gap: rnSpacing['2xs'],
   },
   caption: {
     color: tokens.text.secondary,
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.sm,
-    paddingVertical: 4,
+    paddingVertical: rnSpacing.xs,
   },
   modelTextWrap: {
     flex: 1,
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
     fontSize: rnType.caption.size,
   },
   expandBtn: {
-    paddingVertical: 4,
+    paddingVertical: rnSpacing.xs,
   },
   linkText: {
     color: tokens.text.secondary,
