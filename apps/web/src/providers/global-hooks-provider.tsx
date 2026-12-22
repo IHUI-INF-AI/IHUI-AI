@@ -34,11 +34,25 @@ const CommandPalette = dynamic(
   () => import('@/components/layout/CommandPalette').then((m) => m.CommandPalette),
   { ssr: false },
 )
-import { CloseChoiceDialog } from '@/components/common/CloseChoiceDialog'
-import { DailyCheckInPrompt } from '@/components/common/DailyCheckInPrompt'
+// 性能:以下均为无首屏可见性的全局挂件,拆出首屏核心包并在首帧稳定后空闲挂载,
+// 避免把它们(及其查询/轮询)塞进每页首屏水合与请求风暴。
+const CloseChoiceDialog = dynamic(
+  () => import('@/components/common/CloseChoiceDialog').then((m) => m.CloseChoiceDialog),
+  { ssr: false, loading: () => null },
+)
+const DailyCheckInPrompt = dynamic(
+  () => import('@/components/common/DailyCheckInPrompt').then((m) => m.DailyCheckInPrompt),
+  { ssr: false, loading: () => null },
+)
 // O37/O38 全站 AI 接力(2026-12-03 立):登录态翻转后把失败页/空态留下的待续上下文交给 AI。
-import { AiAssistResumer } from '@/components/ai/ai-assist'
-import { MasterGlobalNotifier } from '@/components/master/MasterGlobalNotifier'
+const AiAssistResumer = dynamic(
+  () => import('@/components/ai/ai-assist').then((m) => m.AiAssistResumer),
+  { ssr: false, loading: () => null },
+)
+const MasterGlobalNotifier = dynamic(
+  () => import('@/components/master/MasterGlobalNotifier').then((m) => m.MasterGlobalNotifier),
+  { ssr: false, loading: () => null },
+)
 import { useChatStore } from '@/stores/chat'
 import { hydrateAiPanelStore } from '@/stores/ai-panel'
 import { useAuthStore } from '@/stores/auth'
@@ -49,6 +63,11 @@ import { appVersionGateCheck } from '@/lib/app-version-gate'
 
 /** 设置页路由。桌面端托盘「打开设置」与 Ctrl+Shift+, 快捷键共用同一入口。 */
 const SETTINGS_PATH = '/settings'
+
+type IdleCallbackWindow = Window & {
+  requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number
+  cancelIdleCallback?: (id: number) => void
+}
 
 /** 浮层层栈 id(见 @/lib/overlay-stack):Ctrl+/ 帮助面板是全页最上层 */
 const SHORTCUT_HELP_OVERLAY_ID = 'global-shortcut-help-panel'
@@ -124,6 +143,57 @@ function BroadcastSyncBridge() {
   return null
 }
 
+/**
+ * 托盘/任务栏角标桥(浏览器端 no-op,仅 Tauri 生效)。
+ * 独立叶子订阅流式状态与未读数,避免数字变化把 GlobalHooksProvider 及其子树整体重渲染。
+ */
+function TrayStatusBridge() {
+  const trayStreaming = useChatStore((s) => s.isStreaming)
+  const trayNotificationUnread = useNotificationStore((s) => s.unreadCount)
+  const trayAuthed = useAuthStore((s) => s.isAuthenticated)
+  const trayUnread = trayAuthed ? normalizeUnreadCount(trayNotificationUnread) : 0
+  useTrayStatus(trayStreaming, trayUnread)
+  return null
+}
+
+/**
+ * 首屏稳定后再挂载的非可见全局挂件(签到弹窗/总管轻通知/AI 接力)。
+ * 等首帧水合与关键请求落定后由空闲回调拉起,切换登录态或路由不重置挂载时机。
+ */
+function DeferredGlobalWidgets() {
+  const [ready, setReady] = React.useState(false)
+  React.useEffect(() => {
+    let cancelled = false
+    const enable = () => {
+      if (!cancelled) setReady(true)
+    }
+    const idleWindow = window as IdleCallbackWindow
+    let idleId: number | undefined
+    let timer: number | undefined
+    timer = window.setTimeout(() => {
+      if (cancelled) return
+      if (typeof idleWindow.requestIdleCallback === 'function') {
+        idleId = idleWindow.requestIdleCallback(enable, { timeout: 1800 })
+      } else {
+        enable()
+      }
+    }, 350)
+    return () => {
+      cancelled = true
+      if (timer !== undefined) window.clearTimeout(timer)
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId)
+    }
+  }, [])
+  if (!ready) return null
+  return (
+    <>
+      <AiAssistResumer />
+      <MasterGlobalNotifier />
+      <DailyCheckInPrompt />
+    </>
+  )
+}
+
 export function GlobalHooksProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const t = useTranslations('chat')
@@ -183,15 +253,8 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   // 托盘 tooltip + 任务栏未读徽章(2026-07-29 立的 useTrayStatus **一直没有挂载点**,
   // 2026-09-28 的「未读提醒」开关也挂在这条链上 —— 不在此处挂,设置项就是能拨但永远不亮)。
   // 2026-12-22 李总定档:任务栏角标必须与用户头像右上角角标**同一数字** ——
-  // 只读 `useNotificationStore.unreadCount`(服务端 /notifications/unread-count 的
-  // `notification` 字段,WS 增量 + 状态翻转后由服务端覆写),不再叠加站内消息 `message`
-  // 或总管待确认数(叠加后数字比头像大,用户看到的就不是真实读数)。退出登录/未登录一律归零,
-  // 避免旧账号的角标残留到登录页或下一个账号。浏览器端 isTauri()=false ⇒ 整条链 no-op。
-  const trayStreaming = useChatStore((s) => s.isStreaming)
-  const trayNotificationUnread = useNotificationStore((s) => s.unreadCount)
-  const trayAuthed = useAuthStore((s) => s.isAuthenticated)
-  const trayUnread = trayAuthed ? normalizeUnreadCount(trayNotificationUnread) : 0
-  useTrayStatus(trayStreaming, trayUnread)
+  // 只读 `useNotificationStore.unreadCount`,不再叠加站内消息 `message` 或总管待确认数。
+  // 订阅下沉到 TrayStatusBridge(见上方),避免未读/流式状态变化带动整个 Provider 重渲染。
   // Web 端 UI 控制桥:上报 endpoint:'web' 能力 + 消费 agent.action(category:'ui')指令,
   // 让 AI 经 web_ui_* 工具操作本站页面(Tauri 端 no-op,让位 useAgentControl)
   useUiControlBridge()
@@ -203,7 +266,25 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   // 决策经 window CustomEvent('app-version-gate:decision') 广播给 UI 钩子,
   // 端点失败 fail-open 不拦启动(详见 lib/app-version-gate.ts 头注)。
   React.useEffect(() => {
-    void appVersionGateCheck()
+    let cancelled = false
+    const run = () => {
+      if (!cancelled) void appVersionGateCheck()
+    }
+    const idleWindow = window as IdleCallbackWindow
+    let idleId: number | undefined
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      if (typeof idleWindow.requestIdleCallback === 'function') {
+        idleId = idleWindow.requestIdleCallback(run, { timeout: 1800 })
+      } else {
+        run()
+      }
+    }, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      if (idleId !== undefined) idleWindow.cancelIdleCallback?.(idleId)
+    }
   }, [])
   const { resolvedTheme, setTheme } = useTheme()
   const [showCommandPalette, setShowCommandPalette] = React.useState(false)
@@ -296,22 +377,13 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
     <>
       {children}
       <BroadcastSyncBridge />
-      {/* O37/O38:整站挂一次,消费登录前失败页留下的待续诊断上下文(无待续时零渲染) */}
-      <AiAssistResumer />
-      {/* 总管全局轻通知:离开总管区时,任务终态/待确认新增弹一条,点击直达(2026-12-09) */}
-      <MasterGlobalNotifier />
+      <TrayStatusBridge />
+      <CloseChoiceDialog />
+      {/* 非可见全局挂件(AI 接力/总管轻通知/每日签到)待首屏稳定后空闲挂载 */}
+      <DeferredGlobalWidgets />
       {showCommandPalette && (
         <CommandPalette open={showCommandPalette} onOpenChange={setShowCommandPalette} />
       )}
-      {/*
-        关闭询问弹窗挂在全局宿主,而不是设置页里那张卡片:用户选了「每次询问」之后,
-        在任意页面点 × 都必须真的被问到 —— 挂在卡片里时只有人在 /settings 才看得到弹框,
-        其余场景会静默走到 Rust 侧 3 秒兜底(表现就是"设了询问却从来不问")。
-        组件自身在非 Tauri 环境直接 no-op,不注册监听、不渲染 DOM。
-      */}
-      <CloseChoiceDialog />
-      {/* 每日签到自动弹窗：登录用户每天首次进入未签到时弹出一次，关闭/签到后当天不再打扰 */}
-      <DailyCheckInPrompt />
       {showHelpPanel && (
         <div
           role="presentation"

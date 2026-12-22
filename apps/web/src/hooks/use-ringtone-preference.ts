@@ -69,8 +69,31 @@ export function usePreferenceSyncOnLogin(): void {
   React.useEffect(() => {
     if (!isAuthenticated) return
     if (syncedRef.current) return
-    syncedRef.current = true
-    void syncPreferencesFromServer()
+    let cancelled = false
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    let idleId: number | undefined
+    const run = () => {
+      if (cancelled || syncedRef.current) return
+      syncedRef.current = true
+      void syncPreferencesFromServer()
+    }
+    // 首屏稳定后的空闲期再校正铃声/声音偏好:首屏不发非关键 GET,也不抢占水合后的主线程。
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(run, { timeout: 1800 })
+      } else {
+        run()
+      }
+    }, 350)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+      if (idleId !== undefined) w.cancelIdleCallback?.(idleId)
+    }
   }, [isAuthenticated])
 }
 

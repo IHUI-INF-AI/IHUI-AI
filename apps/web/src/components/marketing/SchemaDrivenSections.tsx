@@ -50,17 +50,22 @@ const LazySiteFooter = React.lazy(() =>
   import('@/components/marketing/SiteFooter').then((m) => ({ default: m.SiteFooter })),
 )
 
-const DEFERRED_PRELOADERS: readonly (() => Promise<unknown>)[] = [
-  () => import('@/components/marketing/HomeCapabilityAtlas'),
-  () => import('@/components/marketing/HomePersonas'),
-  () => import('@/components/marketing/HomeFeatureGrid'),
-  () => import('@/components/marketing/HomeScenarios'),
-  () => import('@/components/marketing/HomeRoi'),
-  () => import('@/components/marketing/HomeComparison'),
-  () => import('@/components/marketing/HomePage4Pricing'),
-  () => import('@/components/marketing/HomePage3Magazine'),
-  () => import('@/components/marketing/SiteFooter'),
-]
+// 只预取当前 schema 真正会用到、且紧邻下一屏的组件;不再在空闲期把 9 个分包
+// (含当前默认 schema 未使用的 featureGrid/scenarios)一次性全拉一遍,减少首屏网络与后台长任务。
+const SECTION_PRELOADERS: Partial<Record<SectionComponentType, () => Promise<unknown>>> = {
+  capabilityAtlas: () => import('@/components/marketing/HomeCapabilityAtlas'),
+  personas: () => import('@/components/marketing/HomePersonas'),
+  featureGrid: () => import('@/components/marketing/HomeFeatureGrid'),
+  scenarios: () => import('@/components/marketing/HomeScenarios'),
+  roi: () => import('@/components/marketing/HomeRoi'),
+  comparison: () => import('@/components/marketing/HomeComparison'),
+  pricing: () => import('@/components/marketing/HomePage4Pricing'),
+  magazine: () =>
+    Promise.all([
+      import('@/components/marketing/HomePage3Magazine'),
+      import('@/components/marketing/SiteFooter'),
+    ]),
+}
 
 /**
  * Server-Driven UI 渲染器(P3-4.3)。
@@ -305,15 +310,19 @@ const SECTION_LABEL: Record<SectionComponentType, { labelKey: string; fallback: 
 function DeferredSectionGate({
   pageIndex,
   component,
+  onReveal,
   children,
 }: {
   pageIndex: number
   component: SectionComponentType
+  onReveal?: () => void
   children: React.ReactNode
 }) {
   const t = useTranslations('marketing')
   const [visible, setVisible] = React.useState(false)
   const holderRef = React.useRef<HTMLElement>(null)
+  const onRevealRef = React.useRef(onReveal)
+  onRevealRef.current = onReveal
 
   React.useEffect(() => {
     if (visible) return
@@ -326,6 +335,7 @@ function DeferredSectionGate({
     const reveal = () => {
       if (done) return
       done = true
+      onRevealRef.current?.()
       setVisible(true)
     }
     const check = () => {
@@ -395,30 +405,52 @@ export const SchemaDrivenSections = React.memo(function SchemaDrivenSections({
   schema,
   showFooter = true,
 }: SchemaDrivenSectionsProps) {
-  // 首屏水合提交后，趁浏览器空闲把非首屏区块的 chunk 预热好；真正翻到该屏时只做渲染不等网络。
+  const orderedComponents = React.useMemo(
+    () =>
+      schema.sections
+        .filter((section) => section.enabled && sectionRegistry[section.component])
+        .map((section) => section.component),
+    [schema.sections],
+  )
+  const nextByComponent = React.useMemo(() => {
+    const map = new Map<SectionComponentType, SectionComponentType>()
+    for (let i = 0; i < orderedComponents.length - 1; i += 1) {
+      const current = orderedComponents[i]
+      const next = orderedComponents[i + 1]
+      if (current && next) map.set(current, next)
+    }
+    return map
+  }, [orderedComponents])
+
+  // 首屏水合提交后只预取「下一屏」(第 2 屏)的分包;后续屏在上一屏真正挂载时再接力预取,
+  // 避免空闲期一次性加载全部 9 个分包造成网络与解析长任务。
   React.useEffect(() => {
+    const next = orderedComponents.find((component) => component !== 'hero')
+    if (!next) return
     let cancelled = false
     const preload = () => {
       if (cancelled) return
-      for (const load of DEFERRED_PRELOADERS) void load().catch(() => undefined)
+      void SECTION_PRELOADERS[next]?.().catch(() => undefined)
     }
     const w = window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number
       cancelIdleCallback?: (id: number) => void
     }
     let idleId: number | undefined
-    let timer: number | undefined
-    if (typeof w.requestIdleCallback === 'function') {
-      idleId = w.requestIdleCallback(preload, { timeout: 1500 })
-    } else {
-      timer = window.setTimeout(preload, 600)
-    }
+    const timer = window.setTimeout(() => {
+      if (cancelled) return
+      if (typeof w.requestIdleCallback === 'function') {
+        idleId = w.requestIdleCallback(preload, { timeout: 1500 })
+      } else {
+        preload()
+      }
+    }, 350)
     return () => {
       cancelled = true
+      window.clearTimeout(timer)
       if (idleId !== undefined) w.cancelIdleCallback?.(idleId)
-      if (timer !== undefined) window.clearTimeout(timer)
     }
-  }, [])
+  }, [orderedComponents])
 
   let pageIndex = 0
   return (
@@ -432,7 +464,15 @@ export const SchemaDrivenSections = React.memo(function SchemaDrivenSections({
           return <SectionComponent key={section.id} showFooter={showFooter} pageIndex={pageIndex} />
         }
         return (
-          <DeferredSectionGate key={section.id} pageIndex={pageIndex} component={section.component}>
+          <DeferredSectionGate
+            key={section.id}
+            pageIndex={pageIndex}
+            component={section.component}
+            onReveal={() => {
+              const next = nextByComponent.get(section.component)
+              if (next) void SECTION_PRELOADERS[next]?.().catch(() => undefined)
+            }}
+          >
             <SectionComponent showFooter={showFooter} pageIndex={pageIndex} />
           </DeferredSectionGate>
         )
