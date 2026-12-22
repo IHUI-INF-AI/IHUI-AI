@@ -850,7 +850,6 @@
         "src/pkg-user/edu-child/study-plans/index.tsx",
         "src/pkg-user/edu-child/records-page.tsx",
         "src/components/Button.tsx",
-        "src/components/Input.tsx",
         "src/constants/web-portal.ts",
         // 2026-11-20(Knip 棘轮 files 维归因,15 件):`src/platform/**` 是**上一代平台适配层**,
         // 已被 `src/rn-compat/**` 取代(rn-compat 里 native-asset/native-audio/native-secure/
