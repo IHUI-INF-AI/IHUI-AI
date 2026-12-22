@@ -10,7 +10,6 @@
  *  - Y-93 useSuperAgentPanel.refresh:void refresh()/setInterval 无 catch ⇒ unhandled rejection;
  * 全部用 mock 底层 API reject 真实驱动,断言不抛且状态被更新。
  */
-import { renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const M = vi.hoisted(() => ({

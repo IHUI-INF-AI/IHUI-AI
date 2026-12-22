@@ -35,6 +35,8 @@ import {
   selectActivePointsPromotion,
   toPublicPointsPromotion,
 } from '../services/points-promotion.js'
+import { isSplitTokenBillingModel } from '../services/ai-points-billing.js'
+import { getLlmPointsRates } from '../services/llm-points-pricing.js'
 
 /**
  * 2026-12-21:公开模型定价与用户实际扣费同源。
@@ -59,40 +61,82 @@ async function withMultiplierPricing<
     getActivePointsPromotions(),
     loadMediaModelPricingMap(),
   ])
-  return items.map((item) => {
-    const promo = selectActivePointsPromotion(promotions, item.modelId)
-    // 非 token 的媒体模型按单位价展示活动价,与 media-billing 实际扣费同源。
-    if (item.billingMode && item.billingMode !== 'token') {
-      if (typeof item.perUnitPrice !== 'number' || !promo) return item
-      const mediaCost = lookupMediaModelPricing(mediaPricing, item.modelId)?.costUnitPrice ?? null
-      const discounted = applyPromotionToUnitPrice(
-        item.perUnitPrice,
-        promo.discountMultiplier,
-        mediaCost,
+  return Promise.all(
+    items.map(async (item) => {
+      const promo = selectActivePointsPromotion(promotions, item.modelId)
+      // 非 token 的媒体模型按单位价展示活动价,与 media-billing 实际扣费同源。
+      if (item.billingMode && item.billingMode !== 'token') {
+        if (typeof item.perUnitPrice !== 'number' || !promo) return item
+        const mediaCost = lookupMediaModelPricing(mediaPricing, item.modelId)?.costUnitPrice ?? null
+        const discounted = applyPromotionToUnitPrice(
+          item.perUnitPrice,
+          promo.discountMultiplier,
+          mediaCost,
+        )
+        if (discounted === item.perUnitPrice) return item
+        return {
+          ...item,
+          perUnitPrice: discounted,
+          basePerUnitPrice: item.perUnitPrice,
+          promotion: toPublicPointsPromotion(promo),
+        }
+      }
+      // 2026-12-22:TTS/:batch 按输入/输出分项费率扣费,价目接口必须展示真实分项费率
+      // (含成本×1.8 活动保底),不能用单一 points_multiplier 覆盖成同价。
+      if (
+        (!item.billingMode || item.billingMode === 'token') &&
+        isSplitTokenBillingModel(item.modelId)
+      ) {
+        const splitRates = await getLlmPointsRates(item.modelId)
+        if (splitRates) {
+          const effectiveInput = applyPromotionToUnitPrice(
+            splitRates.inputPointsPer1k,
+            promo?.discountMultiplier,
+            splitRates.costBasis === 'config' ? splitRates.inputCostPer1k : null,
+          )
+          const effectiveOutput = applyPromotionToUnitPrice(
+            splitRates.outputPointsPer1k,
+            promo?.discountMultiplier,
+            splitRates.costBasis === 'config' ? splitRates.outputCostPer1k : null,
+          )
+          const splitChanged =
+            effectiveInput !== splitRates.inputPointsPer1k ||
+            effectiveOutput !== splitRates.outputPointsPer1k
+          return {
+            ...item,
+            inputPrice: effectiveInput,
+            outputPrice: effectiveOutput,
+            currency: 'CNY',
+            ...(promo && splitChanged
+              ? {
+                  baseInputPrice: splitRates.inputPointsPer1k,
+                  baseOutputPrice: splitRates.outputPointsPer1k,
+                  promotion: toPublicPointsPromotion(promo),
+                }
+              : {}),
+          }
+        }
+      }
+      const base = resolvePointsMultiplierWithOverride(
+        item.modelId,
+        lookupPointsMultiplierOverride(overrides, item.modelId),
       )
-      if (discounted === item.perUnitPrice) return item
+      const multiplier = applyPromotionToMultiplier(base, promo?.discountMultiplier)
       return {
         ...item,
-        perUnitPrice: discounted,
-        basePerUnitPrice: item.perUnitPrice,
-        promotion: toPublicPointsPromotion(promo),
+        inputPrice: multiplier,
+        outputPrice: multiplier,
+        currency: 'CNY',
+        ...(promo && multiplier !== base
+          ? {
+              baseInputPrice: base,
+              baseOutputPrice: base,
+              promotion: toPublicPointsPromotion(promo),
+            }
+          : {}),
       }
-    }
-    const base = resolvePointsMultiplierWithOverride(
-      item.modelId,
-      lookupPointsMultiplierOverride(overrides, item.modelId),
-    )
-    const multiplier = applyPromotionToMultiplier(base, promo?.discountMultiplier)
-    return {
-      ...item,
-      inputPrice: multiplier,
-      outputPrice: multiplier,
-      currency: 'CNY',
-      ...(promo && multiplier !== base
-        ? { baseInputPrice: base, baseOutputPrice: base, promotion: toPublicPointsPromotion(promo) }
-        : {}),
-    }
-  })
+    }),
+  )
 }
 
 // =============================================================================

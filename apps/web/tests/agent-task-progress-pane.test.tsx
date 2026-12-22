@@ -466,7 +466,6 @@ import {
 } from '../src/components/ai/progress-sections/connection-status'
 import type {
   AgentToolCall,
-  Subagent,
   AgentChange,
   TerminalTask,
   AgentOverview,

@@ -2392,6 +2392,15 @@ function storeNotFoundCache(key, status, headers, body, epoch, firstVariant) {
     notFoundCache.delete(oldest[0])
     notFoundCacheBytes -= oldest[1].bytes
   }
+  warmNotFoundVariants(entry)
+}
+function warmNotFoundVariants(entry) {
+  for (const kind of ['br', 'gzip']) {
+    if (entry.variants.has(kind)) continue
+    compressBuffer(entry.body, kind, 4)
+      .then((buf) => { if (entry.expiresAt > Date.now()) entry.variants.set(kind, buf) })
+      .catch(() => {})
+  }
 }
 function serveNotFoundCacheHit(req, res, entry, started) {
   const enc = pickEncoding(req.headers['accept-encoding'])
@@ -2452,51 +2461,71 @@ function proxyResponse(req, res, up, started) {
     !headers['content-encoding'] &&
     !headers['set-cookie']
   ) {
+    // 首访边回源边压缩边下发（不把整页攒完再压，避免把 404 首次 TTFB 拖慢），
+    // 同时旁路收集原始体与压缩体写入短缓存，后续复访零回源直出。
     const epoch = notFoundCacheEpoch
-    const chunks = []
-    let total = 0
-    let overflow = false
+    const rawChunks = []
+    let rawTotal = 0
+    let rawOverflow = false
     up.on('data', (chunk) => {
-      total += chunk.length
-      if (!overflow && total <= NOT_FOUND_CACHE_MAX_BODY_BYTES) chunks.push(chunk)
-      else { overflow = true; chunks.length = 0 }
+      if (rawOverflow) return
+      rawTotal += chunk.length
+      if (rawTotal <= NOT_FOUND_CACHE_MAX_BODY_BYTES) rawChunks.push(chunk)
+      else { rawOverflow = true; rawChunks.length = 0 }
     })
-    up.on('error', () => { if (!res.headersSent) sendBadGateway(res, new Error('upstream 404 error')); else if (!res.writableEnded) res.destroy() })
-    up.on('end', () => {
-      if (res.headersSent || res.writableEnded || res.destroyed) return
-      if (overflow) {
-        sendBadGateway(res, new Error('404 response too large'))
-        return
-      }
-      const raw = Buffer.concat(chunks)
-      const finish = (buf, encoding) => {
-        const out = { ...headers }
-        delete out['content-length']
-        delete out.etag
-        if (encoding) {
-          out['content-encoding'] = encoding
-          out['x-ihui-edge-encoding'] = encoding
-          appendVary(out, 'Accept-Encoding')
-        }
-        out['content-length'] = String(buf.length)
-        out['x-ihui-edge-cache'] = 'NOTFOUND-MISS'
-        applyAltSvc(out)
-        res.writeHead(status, out)
-        res.end(buf)
-        const stored = { ...headers }
-        delete stored['content-length']
-        delete stored.etag
-        delete stored.date
-        delete stored['x-ihui-edge-encoding']
-        delete stored['x-ihui-edge-cache']
-        storeNotFoundCache(nfKey, status, stored, raw, epoch, encoding ? { [encoding]: buf } : null)
+    const outHeaders = { ...headers }
+    delete outHeaders['content-length']
+    delete outHeaders.etag
+    outHeaders['x-ihui-edge-cache'] = 'NOTFOUND-MISS'
+    const stored = { ...headers }
+    delete stored['content-length']
+    delete stored.etag
+    delete stored.date
+    delete stored['x-ihui-edge-encoding']
+    delete stored['x-ihui-edge-cache']
+    const storeCaptured = (compressedBody, encoding) => {
+      if (rawOverflow || !rawTotal) return
+      const raw = Buffer.concat(rawChunks)
+      const firstVariant = encoding && compressedBody ? { [encoding]: compressedBody } : null
+      storeNotFoundCache(nfKey, status, stored, raw, epoch, firstVariant)
+    }
+    if (!enc) {
+      up.on('error', () => { if (!res.headersSent) sendBadGateway(res, new Error('upstream 404 error')); else if (!res.writableEnded) res.destroy() })
+      res.writeHead(status, outHeaders)
+      up.pipe(res)
+      up.on('end', () => {
+        storeCaptured(null, null)
         if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
-          console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms${encoding ? ` ${encoding}` : ''} notfound-miss ${buf.length}`)
+          console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms notfound-miss ${rawTotal}`)
         }
-      }
-      if (enc) compressBuffer(raw, enc, 4).then((buf) => finish(buf, enc)).catch((err) => sendBadGateway(res, err))
-      else finish(raw, null)
+      })
+      return
+    }
+    const compChunks = []
+    let compTotal = 0
+    let compOverflow = false
+    const z = compressionStream(enc)
+    z.on('data', (chunk) => {
+      if (compOverflow) return
+      compTotal += chunk.length
+      if (compTotal <= NOT_FOUND_CACHE_MAX_BODY_BYTES) compChunks.push(chunk)
+      else { compOverflow = true; compChunks.length = 0 }
     })
+    up.on('error', () => { if (!res.headersSent) sendBadGateway(res, new Error('upstream 404 error')); else if (!z.destroyed) z.destroy() })
+    z.on('error', () => { if (!res.writableEnded) res.destroy() })
+    res.on('close', () => {
+      if (!up.destroyed) up.destroy()
+      if (!z.destroyed) z.destroy()
+    })
+    z.on('end', () => {
+      const compressed = !compOverflow && compTotal > 0 ? Buffer.concat(compChunks) : null
+      storeCaptured(compressed, enc)
+      if (process.env.IHUI_LOCAL_EDGE_LOG === '1') {
+        console.log(`${new Date().toISOString()} ${req.method} ${req.url} ${status} ${Date.now() - started}ms ${enc} notfound-miss ${compTotal}`)
+      }
+    })
+    res.writeHead(status, compressionHeaders(outHeaders, enc))
+    up.pipe(z).pipe(res)
     return
   }
   // R63：RSC 导航（非预取路径）同样改写 chunk 地址，否则核心 chunk 会被重新拉一遍。

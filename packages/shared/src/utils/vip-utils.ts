@@ -53,7 +53,7 @@ export function isPermanentVipDuration(durationDays: number | null | undefined):
  * @param expireTime 过期时间字符串(ISO 或 Date.parse 可识别格式)
  * @returns true=有效;false=空串/无效日期/已过期
  */
-function isVipActive(expireTime: string): boolean {
+export function isVipActive(expireTime: string): boolean {
   if (!expireTime) return false
   const time = new Date(expireTime).getTime()
   if (Number.isNaN(time)) return false

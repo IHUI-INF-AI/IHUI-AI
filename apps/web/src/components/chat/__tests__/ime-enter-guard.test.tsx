@@ -16,7 +16,7 @@ vi.mock('@/components/chat/conversation-folder-admin', () => ({
 }))
 
 describe('输入法组合态 Enter 守卫(W-04/W-05)', () => {
-:组合态 Enter/逗号不会把半截标签加进去', () => {
+  it('会话组织弹窗:组合态 Enter/逗号不会把半截标签加进去', () => {
     render(
       <ConversationOrgDialog
         open

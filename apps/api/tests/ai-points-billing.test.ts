@@ -12,6 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
+  applySplitTokenPromotion,
   computeLlmPoints,
   isSplitTokenBillingModel,
   readMaxCompletionTokens,
@@ -138,6 +139,53 @@ describe('computeLlmPoints', () => {
         outputPointsPer1k: -3,
       }),
     ).toBe(0)
+  })
+})
+
+describe('applySplitTokenPromotion', () => {
+  it('按真实成本做 1.8 倍活动保底,日常价已低于保底时不放大也不打折', () => {
+    expect(
+      applySplitTokenPromotion(
+        {
+          inputPointsPer1k: 1,
+          outputPointsPer1k: 1,
+          inputCostPer1k: 1,
+          outputCostPer1k: 1,
+          costBasis: 'config',
+        },
+        0.6,
+      ),
+    ).toEqual({ inputPointsPer1k: 1, outputPointsPer1k: 1 })
+  })
+
+  it('正常成本 3 倍基线折后仍为成本 1.8 倍', () => {
+    expect(
+      applySplitTokenPromotion(
+        {
+          inputPointsPer1k: 0.324,
+          outputPointsPer1k: 0.972,
+          inputCostPer1k: 0.036,
+          outputCostPer1k: 0.108,
+          costBasis: 'config',
+        },
+        0.6,
+      ),
+    ).toEqual({ inputPointsPer1k: 0.19, outputPointsPer1k: 0.58 })
+  })
+
+  it('无采购成本时只按零售价基线打折,不把零售价当成本二次放大', () => {
+    expect(
+      applySplitTokenPromotion(
+        {
+          inputPointsPer1k: 0.324,
+          outputPointsPer1k: 0.972,
+          inputCostPer1k: 0.324,
+          outputCostPer1k: 0.972,
+          costBasis: 'points_3x',
+        },
+        0.6,
+      ),
+    ).toEqual({ inputPointsPer1k: 0.19, outputPointsPer1k: 0.58 })
   })
 })
 

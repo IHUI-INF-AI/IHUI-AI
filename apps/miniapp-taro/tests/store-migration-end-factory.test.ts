@@ -79,7 +79,7 @@ describe('小程序 store 持久化装配点 ⇒ 端工厂单点', () => {
     callLog.length = 0
   })
 
-(夹具，不碰生产面):端内重抄形态迁移照样成功 ⇒ 承重的是"取工厂"那条断言', async () => {
+  it('M3 变异对照(夹具，不碰生产面):端内重抄形态迁移照样成功 ⇒ 承重的是"取工厂"那条断言', async () => {
     const { createSyncTransport } = await import('@ihui/shared/stores')
     taroStorage['probe_legacy'] = '{"p":1}'
     const before = callLog.length

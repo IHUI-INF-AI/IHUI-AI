@@ -25,11 +25,10 @@ import * as React from 'react'
 import { collectPaneLeaves, type PaneNode } from '@ihui/shared/chat/multi-pane'
 import { disposeChatStoreForPane } from '@/stores/chat-panes'
 // 票60 普查批(2026-10-21):伴生 store 与 chat store 同一生命周期 —— 叶子消失时
-// 五座窗格实例一并回收,否则实例表只增不减(与 disposeChatStoreForPane 同一理由)。
+// 四座窗格实例一并回收,否则实例表只增不减(与 disposeChatStoreForPane 同一理由)。
 // 各 dispose 均按键收窄,不动根单例与 localStorage 快照。
 import { disposeAiToolsPanelForPane } from '@/stores/ai-tools-panel'
 import { disposeContextMentionForPane } from '@/stores/context-mention'
-import { disposeConversationDetailModeForPane } from '@/stores/conversation-detail-mode'
 import { disposeTimelineStoreForPane } from '@/stores/timeline-store'
 
 /** 一个窗格的全部实例回收(chat store + 四座伴生 store),两个回收点共用一份清单 */
@@ -37,7 +36,6 @@ function disposePaneInstances(paneId: string): void {
   disposeChatStoreForPane(paneId)
   disposeAiToolsPanelForPane(paneId)
   disposeContextMentionForPane(paneId)
-  disposeConversationDetailModeForPane(paneId)
   disposeTimelineStoreForPane(paneId)
 }
 

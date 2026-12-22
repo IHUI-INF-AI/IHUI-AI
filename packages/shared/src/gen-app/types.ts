@@ -9,7 +9,6 @@ import { z } from 'zod'
 // ---------------------------------------------------------------- constants ----
 
 const GEN_APP_STATUSES = ['draft', 'published', 'archived', 'deleted'] as const
-export type GenAppStatus = (typeof GEN_APP_STATUSES)[number]
 
 const GEN_APP_ROLES = ['owner', 'data_manager', 'visitor'] as const
 export type GenAppRole = (typeof GEN_APP_ROLES)[number]
@@ -70,32 +69,11 @@ const GEN_APP_FIELD_TYPES = [
   'relation',
   'formula',
 ] as const
-export type GenAppFieldType = (typeof GEN_APP_FIELD_TYPES)[number]
 
 const GEN_APP_RECORD_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const
 export type GenAppRecordStatus = (typeof GEN_APP_RECORD_STATUSES)[number]
 
-const GEN_APP_JOB_STATUSES = [
-  'queued',
-  'running',
-  'succeeded',
-  'failed',
-  'cancelled',
-] as const
-export type GenAppJobStatus = (typeof GEN_APP_JOB_STATUSES)[number]
-
-const GEN_APP_JOB_TYPES = [
-  'generate',
-  'update',
-  'schema_migration',
-  'import',
-  'compile',
-  'publish',
-] as const
-export type GenAppJobType = (typeof GEN_APP_JOB_TYPES)[number]
-
 const GEN_APP_AI_DATA_ACCESS = ['none', 'aggregate', 'masked', 'full'] as const
-export type GenAppAiDataAccess = (typeof GEN_APP_AI_DATA_ACCESS)[number]
 
 // ------------------------------------------------------------------ theme ----
 
@@ -106,7 +84,6 @@ const genAppThemeSchema = z.object({
   font: z.string().max(64).optional(),
   custom: z.record(z.string(), z.unknown()).optional(),
 })
-export type GenAppTheme = z.infer<typeof genAppThemeSchema>
 
 // ------------------------------------------------------------------ fields ----
 
@@ -126,7 +103,6 @@ const genAppFieldValidationSchema = z.object({
   unique: z.boolean().optional(),
   message: z.string().max(200).optional(),
 })
-export type GenAppFieldValidation = z.infer<typeof genAppFieldValidationSchema>
 
 const genAppFieldSchema = z.object({
   key: z
@@ -229,7 +205,6 @@ const genAppVisitorPermissionsSchema = z.object({
   viewOwn: z.boolean().default(true),
   viewOthers: z.boolean().default(false),
 })
-export type GenAppVisitorPermissions = z.infer<typeof genAppVisitorPermissionsSchema>
 
 const genAppDataManagerPermissionsSchema = z.object({
   viewAll: z.boolean().default(true),
@@ -237,7 +212,6 @@ const genAppDataManagerPermissionsSchema = z.object({
   updateStatus: z.boolean().default(true),
   export: z.boolean().default(false),
 })
-export type GenAppDataManagerPermissions = z.infer<typeof genAppDataManagerPermissionsSchema>
 
 const genAppPermissionsSchema = z.object({
   visitor: genAppVisitorPermissionsSchema.default({
@@ -289,7 +263,6 @@ export const genAppPermissionManifestSchema = z.object({
     .default([]),
   storage: z.enum(['none', 'asset']).default('none'),
 })
-export type GenAppPermissionManifest = z.infer<typeof genAppPermissionManifestSchema>
 
 // ---------------------------------------------------------------- AppSpec ----
 
@@ -322,23 +295,6 @@ export const genAppSpecSchema = z.object({
 export type GenAppSpec = z.infer<typeof genAppSpecSchema>
 
 // --------------------------------------------------------------- summary ----
-
-const genAppSummarySchema = z.object({
-  id: z.uuid(),
-  name: z.string(),
-  slug: z.string(),
-  shortCode: z.string(),
-  status: z.enum(GEN_APP_STATUSES),
-  ownerId: z.uuid(),
-  tenantId: z.uuid(),
-  version: z.number().int().nonnegative(),
-  pageCount: z.number().int().nonnegative(),
-  collectionCount: z.number().int().nonnegative(),
-  createdAt: z.string(),
-  updatedAt: z.string(),
-  publishedAt: z.string().nullable().optional(),
-})
-export type GenAppSummary = z.infer<typeof genAppSummarySchema>
 
 export const genAppListQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

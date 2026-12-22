@@ -27,7 +27,6 @@ vi.mock('../src/commands/settings.js', () => ({
 import { auditLog } from '../src/audit.js';
 
 const IS_POSIX = process.platform !== 'win32';
-const SHA = 'a'.repeat(40);
 
 let scratch = '';
 let homeDir = '';

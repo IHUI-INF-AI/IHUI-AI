@@ -16,7 +16,6 @@
 
 import { padNumber } from '@ihui/shared/utils/pad'
 import ExcelJS from 'exceljs'
-import { fileExtOf, mimeOfFile } from '@ihui/shared/utils'
 
 // =============================================================================
 // 类型定义
@@ -221,13 +220,4 @@ function formatDate(d: Date): string {
 
 /** 将单元格值强制转换为期望的 Python/JS 类型。 */
 
-/**
- * 根据文件扩展名猜测 Content-Type(唯一 MIME 源 shared file-mime;仅 3D 资产例外)。
- */
-export function guessContentType(filename: string): string {
-  const ext = fileExtOf(filename)
-  if (ext === 'obj' || ext === 'stl') return 'application/octet-stream'
-  if (ext === 'glb') return 'model/gltf-binary'
-  return mimeOfFile(filename, 'application/octet-stream')
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

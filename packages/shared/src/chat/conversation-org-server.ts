@@ -101,7 +101,6 @@ export const EMPTY_MEMBERSHIP: Record<string, string | null> = Object.freeze({})
   string,
   string | null
 >
-export const EMPTY_FOLDER_LIST: readonly ConversationFolder[] = Object.freeze([])
 
 type OrgStore = OrgServerState & OrgServerActions
 
@@ -306,13 +305,6 @@ export const useOrgServerStore = create<OrgStore>((set, get) => ({
     }
   },
 }))
-
-/** 分组名列表(供文件夹筛选器/联想用)。未 ready 时回稳定空数组。 */
-export function useOrgFolderNames(): string[] {
-  const ready = useOrgServerStore((s) => s.ready)
-  const folders = useOrgServerStore((s) => s.folders)
-  return ready ? folders.map((f) => f.name) : []
-}
 
 /** groupId → 分组名;调用方拿 membership 里的 id 还原成名字。 */
 export function folderNameById(

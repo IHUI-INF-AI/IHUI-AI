@@ -36,7 +36,7 @@ const LLM_MIN_POINTS_PER_1K = 0.1
 /** 无成本价模型的结算兜底：30 积分/千 token（只用于上游已发生、又找不到定价的异步回调）。 */
 export const LLM_UNKNOWN_POINTS_PER_1K = 30
 
-interface LlmPointsRates {
+export interface LlmPointsRates {
   /** 输入侧：积分/千 token */
   inputPointsPer1k: number
   /** 输出侧：积分/千 token */

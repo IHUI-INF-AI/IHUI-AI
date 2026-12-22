@@ -19,6 +19,8 @@ import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
 import webZhCN from '@ihui/i18n/messages/web/zh-CN.json'
 import { DUAL_SOURCE_KEYS, pickHomeMessages } from '../route-messages'
 import { mergeNamespace } from '../merge-namespace'
+import shellNs from '../shell-ns.json'
+import routeNsMap from '../route-ns-map.json'
 
 const shared = sharedZhCN as unknown as AbstractIntlMessages
 // 服务端 full 的真实口径：shared 为底、web 深度覆盖（与服务端 mergeMessages 同义）
@@ -66,6 +68,27 @@ describe('首页首屏词库裁剪', () => {
     // web 侧 97 个子键的大命名空间绝不能随首屏下发。
     expect(homeAdmin?.aiModels).toBeUndefined()
     expect(Object.keys(homeAdmin ?? {}).sort()).toEqual(Object.keys(sharedAdmin ?? {}).sort())
+  })
+
+  it('壳级命名空间必须取 shared+web 深合并后的完整版本，首页不得退回 shared 旧版', () => {
+    const home = pickHomeMessages(full, shared)
+    for (const ns of shellNs as string[]) {
+      if (full[ns] === undefined) continue
+      expect(home[ns], `首页切片缺壳命名空间 ${ns}`).toEqual(full[ns])
+    }
+    expect(Object.keys((home.ai as Record<string, unknown>) ?? {}).length).toBeGreaterThan(
+      Object.keys((shared.ai as Record<string, unknown>) ?? {}).length,
+    )
+  })
+
+  it('首页路由映射的命名空间一个不少，且不再铺底无关 shared 大词库', () => {
+    const home = pickHomeMessages(full, shared)
+    for (const ns of routeNsMap['/'] ?? []) {
+      if (full[ns] === undefined) continue
+      expect(home[ns], `首页切片缺路由映射命名空间 ${ns}`).toEqual(full[ns])
+    }
+    // 首页静态闭包不取 master 等 shared 大词库，不再整本铺底（省约 89KB RSC 载荷）
+    expect(home['master']).toBeUndefined()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

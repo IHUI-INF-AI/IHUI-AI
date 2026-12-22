@@ -6,7 +6,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { renderToStaticMarkup } from 'react-dom/server'
 
 /**
  * D20「小程序会话列表读服务端 + 置顶可用」的行为测试。

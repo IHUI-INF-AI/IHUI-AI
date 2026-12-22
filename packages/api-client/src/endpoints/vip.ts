@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ApiResult, VipCompareRow } from '@ihui/types';
+import type { ApiResult } from '@ihui/types';
 
 import { fetchApi } from '../client.js';
 
@@ -111,16 +111,6 @@ interface ReferralOverview {
  */
 export async function getMyReferral(): Promise<ApiResult<ReferralOverview>> {
   return fetchApi<ReferralOverview>('/api/vip/referral/me')
-}
-
-/**
- * GET /api/vip-compare —— 三档 VIP 权益对比行。
- * 后端真身 apps/api/src/routes/vip.ts:250-256:`success(rows)`,rows 为裸数组
- * (feature + basic/premium/enterprise 三列取值 ✓/—),行类型复用 @ihui/types 的
- * VipCompareRow(app-growth.ts:89)⇒ data = VipCompareRow[],与 RN 共享屏同一份契约。
- */
-export async function getVipCompare(): Promise<ApiResult<VipCompareRow[]>> {
-  return fetchApi<VipCompareRow[]>('/api/vip-compare')
 }
 
 /** 后端 user_vips 行(字段名与 MembershipInfo 不同,必须在此归一)。 */

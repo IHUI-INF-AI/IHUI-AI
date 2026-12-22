@@ -14,7 +14,6 @@
  * 文件内替身把 RN 基础组件映射到 DOM 标签，TextInput 单独映射成 input 以承接 onChangeText。
  */
 import { describe, it, expect, vi } from 'vitest'
-import React from 'react'
 import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { getRnTokens } from '@ihui/design-tokens'
 
