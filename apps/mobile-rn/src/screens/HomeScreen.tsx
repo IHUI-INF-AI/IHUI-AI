@@ -8,7 +8,6 @@ import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import { mapMyCreationItem, formatDetailValue } from '../lib/creation-item'
 import { DIALOG_HEIGHT_RATIOS, adaptiveDialogContentHeight } from '../lib/dialog-geometry'
 import { useDialogHeightStyle, useDialogMaxHeightStyle } from '../lib/use-dialog-height'
-import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import { MATERIAL_DETAIL_FIELDS } from '../lib/material-detail-fields'
 import { DEFAULT_MODEL_CONFIG } from '../lib/model-config'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -54,8 +53,6 @@ import {
   Trophy,
   MessageSquare,
   Image as ImageIcon,
-  Music,
-  Video,
   Settings,
   Palette,
   Film,
@@ -66,7 +63,6 @@ import {
   SlidersHorizontal,
   X as CloseIcon,
 } from 'lucide-react-native'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { RootNav } from '../navigation/root-nav'
 import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
@@ -79,7 +75,6 @@ import {
   deleteFavorite,
   getActiveCarousels,
   getAllStudyProgress,
-  getAgents,
   getCourses,
   getLiveList,
   getMyCreation,
@@ -88,7 +83,6 @@ import {
   fetchChatModels,
   resolveFileUrl,
   uploadFileMultipart,
-  type Agent,
   type Course,
   type Live,
   type MyCreationType,
@@ -109,7 +103,7 @@ import { scrollJumpCenteredAnchor, scrollJumpInsetPx } from '@ihui/shared/ui/scr
 /** 2026-12-14 单一源迁移:居中锚点只认 spec 的 scrollJumpCenteredAnchor,端内不再取旧常量。 */
 const JUMP_CENTER = scrollJumpCenteredAnchor((px: number): number => px)
 import { HOME_PAGE_GUTTER_X_PX } from '@ihui/shared/ui/home-layout-spec'
-import type { AiModelData, AppIcon, ChatModelType } from '@ihui/types'
+import type { AiModelData, ChatModelType } from '@ihui/types'
 import { apiFailureToText, toUserFriendlyMessage, UPLOAD_DOCUMENT_MIMES } from '@ihui/shared/utils'
 import { formatZhihui } from '@ihui/shared/utils/format'
 import { publicModelLabel, resolveModelVendorAsset } from '@ihui/shared/model-vendor'
@@ -137,15 +131,11 @@ import MaterialList, {
   type MaterialItem,
   type MaterialType,
 } from '../components/MaterialList'
-// 对齐 Uniapp toggleSkillsPopup → AgentList 智能体选择列表(技能弹窗真实数据源)
-import AgentList, { type AgentListItem } from '../components/AgentList'
 import ModelConfigDialog, {
   type ModelConfig,
   type ModelType as ConfigModelType,
 } from '../components/ModelConfigDialog'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
-// 输入区「技能」弹窗的智能体条目契约(商品列表本身由 AI 应用商店页承载)
-import type { AgentShopItem } from '../components/AgentShopList'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useNotificationStore } from '../stores/notification'
@@ -160,7 +150,6 @@ import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
 import {
-  STROKE_WIDTH,
   ICON_SIZES,
   FONT_WEIGHTS,
   rnRadius,
@@ -178,7 +167,6 @@ import {
   KeyboardAware,
   Loading,
   log,
-  OptionChip,
   Refreshable,
   Tappable,
 } from '@ihui/ui-native'
@@ -282,12 +270,16 @@ function toPopularCourseItems(
  */
 type ModelType = ChatModelType
 
-/** 模型类型按钮配置(对应 Uniapp model-type-btn:icon + label + active 态) */
-interface ModelTypeOption {
-  type: ModelType
-  label: string
-  icon: AppIcon | string
-}
+/** 模型选择弹窗内的用途分组顺序(对齐 Web ModelSelector 按用途分组；不再渲染横滑分类按钮行) */
+const MODEL_TYPE_ORDER: readonly ModelType[] = [
+  'talk',
+  'image',
+  'video',
+  'audio',
+  'videoa',
+  'other',
+  'sck',
+]
 
 /** 当前选中的模型(对齐 Uniapp modelName/modelNameEN/modelId 三元组,简化为 type+id+name) */
 interface SelectedModel {
@@ -304,8 +296,7 @@ interface MaterialCard {
   type: MaterialType
 }
 
-/** 8 种模型类型按钮(顺序与图标含义对齐 Uniapp ai_index 行 44-97)
- *  文案 2026-10-24 走 i18n(§19):渲染源 = 组件内 modelTypeOptions useMemo,键 = home.model* */
+/** 模型用途展示名(弹窗内分组标题用;文案 2026-10-24 起走 i18n,键 = home.model*) */
 
 /**
  * 模型数字类型(0 其他/1 对话/2 图片/3 视频/4 音频/5 数字人,ModelListItem.type) →
@@ -514,44 +505,6 @@ const PLACEHOLDER_MODELS: Record<ModelType, ModelListGroup[]> = {
   ],
 }
 
-// ── 智能体条目映射(仅供输入区「技能」弹窗;商品列表由 AI 应用商店页承载) ──
-
-/** Agent → AgentShopItem 映射(2026-10-20 契约根治:主键是 agentId 而非 id,
- *  作者名取 userName(后端无 author 对象);点赞数后端无字段,省略由卡片显示 0 占位) */
-function toAgentShopItem(a: Agent): AgentShopItem {
-  return {
-    id: a.agentId,
-    name: a.name,
-    avatar: resolveWebAssetUrl(a.avatar) ?? undefined,
-    description: a.description,
-    isCollect: false,
-    collectCount: a.collectCount,
-    usageCount: a.usageCount,
-    userNickname: a.userName ?? undefined,
-  }
-}
-
-/** AgentShopItem → AgentListItem 映射(技能弹窗复用 AgentList,字段契约逐一对齐;tags 不入列表) */
-function toAgentListItem(a: AgentShopItem): AgentListItem {
-  return {
-    id: a.id,
-    name: a.name,
-    avatar: a.avatar,
-    isNew: a.isNew,
-    description: a.description,
-    type: a.type,
-    source: a.source,
-    isCollect: a.isCollect,
-    isThumbs: a.isThumbs,
-    collectCount: a.collectCount,
-    likeCount: a.likeCount,
-    usageCount: a.usageCount,
-    isHot: a.isHot,
-    userNickname: a.userNickname,
-    userAvatar: a.userAvatar,
-  }
-}
-
 /** Local do-not-disturb flag for the first-share reward popup (timestamp string). */
 const SHARE_FIRST_DISMISSED_KEY = 'share_first_dismissed'
 
@@ -668,17 +621,17 @@ export function HomeScreen() {
     ],
     [t],
   )
-  const modelTypeOptions = useMemo<ModelTypeOption[]>(
-    () => [
-      { type: 'skills', label: t('home.modelSkills'), icon: semanticIconComponent('skill') },
-      { type: 'talk', label: t('home.modelTalk'), icon: MessageSquare },
-      { type: 'image', label: t('home.modelImage'), icon: ImageIcon },
-      { type: 'video', label: t('home.modelVideo'), icon: Clapperboard },
-      { type: 'audio', label: t('home.modelAudio'), icon: Music },
-      { type: 'videoa', label: t('home.modelVideoa'), icon: Video },
-      { type: 'other', label: t('home.modelOther'), icon: Settings },
-      { type: 'sck', label: t('home.modelSck'), icon: BookOpen },
-    ],
+  const modelTypeLabels = useMemo<Record<ModelType, string>>(
+    () => ({
+      skills: t('home.modelSkills'),
+      talk: t('home.modelTalk'),
+      image: t('home.modelImage'),
+      video: t('home.modelVideo'),
+      audio: t('home.modelAudio'),
+      videoa: t('home.modelVideoa'),
+      other: t('home.modelOther'),
+      sck: t('home.modelSck'),
+    }),
     [t],
   )
   const materialCategories = useMemo<MaterialCategory[]>(
@@ -729,7 +682,7 @@ export function HomeScreen() {
   const [toastMessage, setToastMessage] = useState('')
   // ── InputArea 底部输入区(对齐 Uniapp BottomActionBar 输入部分) ──
   const [inputValue, setInputValue] = useState('')
-  // ── 模型选择(对齐 web ModelSelector:输入区模型钮 → 同一弹窗,弹窗内 8 分类 tab 切换) ──
+  // ── 模型选择(对齐 web ModelSelector:输入区模型钮 → 同一弹窗,弹窗内按用途分组展示) ──
   // selectedModel:已选模型(显示在输入区小标签)
   const [selectedModel, setSelectedModel] = useState<SelectedModel | null>(null)
   // 真实模型列表(fetchModels,按 provider 分组;加载成功替换 PLACEHOLDER_MODELS 占位样例)
@@ -745,11 +698,9 @@ export function HomeScreen() {
   const homeAliveRef = useRef(true)
   // ── 模型参数配置弹窗(对齐 Uniapp ai_index showModelaConfig → ModelConfigDialog) ──
   const [showModelConfig, setShowModelConfig] = useState(false)
-  // 模型选择弹窗(2026-10-15 用户定:弹窗内顶部横向分类 tab,点击切换对应分类模型列表)
+  // 模型选择弹窗(按用途分组展示,与 ChatScreen ModelPickerList / Web ModelSelector 同形态)
   const [showModelSelect, setShowModelSelect] = useState(false)
-  /** 弹窗内当前分类 tab(打开时按已选模型类型预选,默认「对话」) */
-  const [modelModalTab, setModelModalTab] = useState<ModelType>('talk')
-  /** 弹窗内搜索词(非空时跨全部分类搜索模型名/厂商,web ModelSelector 同语义) */
+  /** 弹窗内搜索词(非空时跨全部分组搜索模型名/厂商,web ModelSelector 同语义) */
   const [modelSearch, setModelSearch] = useState('')
   /** 搜索框展开态(头部右侧图标开关;收起时清空搜索词) */
   const [showModelSearch, setShowModelSearch] = useState(false)
@@ -805,8 +756,6 @@ export function HomeScreen() {
     level: (user?.isVip === 1 ? 'vip' : 'normal') as 'vip' | 'normal',
   }
 
-  // ── 智能体列表(仅供输入区「技能」弹窗选取,首页不再渲染商品列表) ──
-  const [agentItems, setAgentItems] = useState<AgentShopItem[]>([])
   // ── toodown 返回顶部(对齐 Uniapp onPageScroll > 阈值显示,RN 端 >600 显示) ──
   const [showBackTop, setShowBackTop] = useState(false)
   const scrollRef = useRef<ScrollView>(null)
@@ -1035,19 +984,16 @@ export function HomeScreen() {
     setModelSearch('')
     setShowModelSearch(false)
   }
-  /** 打开模型选择弹窗(tab 预选:入口可带分类,如九宫格技能入口 → 'skills') */
-  const openModelModal = (tab: ModelType = selectedModel?.type ?? 'talk'): void => {
+  /** 打开模型选择弹窗 */
+  const openModelModal = (): void => {
     // 首屏不再预拉模型目录,打开弹窗才是真实需求点(占位列表先渲染,目录到达后替换)
     ensureChatModels()
-    setModelModalTab(tab)
     setShowModelSelect(true)
   }
   /**
-   * 弹窗内模型分组:搜索词非空时跨全部分类按 名称/id/厂商 过滤(web 同语义,忽略 tab);
-   * 否则按 category(与 web 同源字段,缺失兜底 chat)过滤 vendor 分组;该分类无真实模型
-   * 命中时回落 PLACEHOLDER_MODELS 占位(与既有兜底策略一致)。
-   * skills tab 渲染真实智能体列表(AgentList),不走模型过滤(搜索态除外)。
-   * 两个分支统一走 foldLegacyGroups:legacy 档收编进尾部「历史模型(N)」分组。
+   * 弹窗内模型分组:搜索词非空时按 名称/id/厂商 过滤(web 同语义);
+   * 否则按 category(与 web 同源字段,缺失兜底 chat)归入用途分组,分组顺序同 Web;
+   * 真实目录为空时回落 PLACEHOLDER_MODELS 占位。legacy 档统一由 foldLegacyGroups 摘除。
    */
   const modalModelGroups = useMemo<ModelListGroup[]>(() => {
     /** 占位模型组 vendor/name/description 存的是 i18n 键,进列表渲染前本地化为展示词 */
@@ -1076,19 +1022,40 @@ export function HomeScreen() {
         .filter((g) => g.models.length > 0)
       return foldLegacyGroups(hit)
     }
-    if (modelModalTab === 'skills') return []
-    const filtered = realModelGroups
-      .map((g) => ({
+    if (realModelGroups.length > 0) {
+      const byType = new Map<ModelType, ModelListGroup['models']>()
+      for (const group of realModelGroups) {
+        for (const model of group.models) {
+          const type = MODEL_CATEGORY_TO_TAB[model.category ?? 'chat'] ?? 'other'
+          const list = byType.get(type) ?? []
+          list.push(model)
+          byType.set(type, list)
+        }
+      }
+      const grouped = MODEL_TYPE_ORDER.flatMap((type) => {
+        const models = byType.get(type)
+        if (!models || models.length === 0) return []
+        return [
+          {
+            vendor: modelTypeLabels[type],
+            models: [...models].sort(
+              (a, b) =>
+                (MODEL_TIER_ORDER[a.modelTier ?? 'latest'] ?? 0) -
+                (MODEL_TIER_ORDER[b.modelTier ?? 'latest'] ?? 0),
+            ),
+          },
+        ]
+      })
+      if (grouped.length > 0) return foldLegacyGroups(grouped)
+    }
+    const placeholderGroups = MODEL_TYPE_ORDER.flatMap((type) =>
+      localizePlaceholderGroups(PLACEHOLDER_MODELS[type] ?? []).map((g) => ({
         ...g,
-        models: g.models.filter(
-          (m) => MODEL_CATEGORY_TO_TAB[m.category ?? 'chat'] === modelModalTab,
-        ),
-      }))
-      .filter((g) => g.models.length > 0)
-    return filtered.length > 0
-      ? foldLegacyGroups(filtered)
-      : foldLegacyGroups(localizePlaceholderGroups(PLACEHOLDER_MODELS[modelModalTab]))
-  }, [modelModalTab, realModelGroups, modelSearch, t])
+        vendor: modelTypeLabels[type],
+      })),
+    )
+    return foldLegacyGroups(placeholderGroups)
+  }, [modelTypeLabels, realModelGroups, modelSearch, t])
   const modalModelCount = useMemo(
     () => modalModelGroups.reduce((n, g) => n + g.models.length, 0),
     [modalModelGroups],
@@ -1566,47 +1533,6 @@ export function HomeScreen() {
     }
   }, [])
 
-  // ── 智能体列表加载(仅供输入区「技能」弹窗;首页不再渲染商品列表,AI 应用商店页承载) ──
-  const loadAgentList = useCallback(
-    async (isCancelled: () => boolean = () => false): Promise<void> => {
-      const res = await getAgents({
-        status: 'published',
-        pageSize: 20,
-      })
-      // 跨 await 写状态:卸载后不再落盘(与上面 load 同一纪律)
-      if (isCancelled()) return
-      if (res.success) {
-        setAgentItems((res.data.list ?? []).map(toAgentShopItem))
-      }
-    },
-    [],
-  )
-
-  useEffect(() => {
-    let cancelled = false
-    void loadAgentList(() => cancelled)
-    return () => {
-      cancelled = true
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-
-  // ── 技能弹窗智能体列表(对齐 Uniapp toggleSkillsPopup → AgentList;与 ai-list 同源 agentItems) ──
-  const skillAgentItems: AgentListItem[] = useMemo(
-    () => agentItems.map(toAgentListItem),
-    [agentItems],
-  )
-
-  /** 技能弹窗智能体点击(对齐 Uniapp handleAgentPitch → ai_assistant 对话页;跳转后关闭弹窗) */
-  const handleSkillAgentPress = useCallback(
-    (id: string): void => {
-      const agent = agentItems.find((a) => a.id === id)
-      setShowModelSelect(false)
-      rootNav?.navigate('AgentChat', { agentId: id, name: agent?.name ?? '' })
-    },
-    [agentItems, rootNav],
-  )
-
   // ── toodown 返回顶部(对齐 Uniapp handleToodownVisibility/backToTop,RN 端阈值 600) ──
   const handleScroll = useCallback((e: NativeSyntheticEvent<NativeScrollEvent>): void => {
     setShowBackTop(e.nativeEvent.contentOffset.y > 600)
@@ -1875,8 +1801,8 @@ export function HomeScreen() {
       />
       {/* FloatBox toast(对齐 Uniapp uni.showToast 顶部悬浮提示) */}
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
-      {/* ModelList Modal(对齐 web ModelSelector:底部 sheet + 弹窗内 8 分类 tab 切换模型列表)
-       *  入口:输入区模型钮/九宫格技能入口 → openModelModal(tab);选模型后填充输入区小标签 */}
+      {/* ModelList Modal(对齐 web ModelSelector:底部 sheet + 按用途分组的模型列表)
+       *  入口:输入区模型钮 → openModelModal();选模型后填充输入区小标签 */}
       <AppModal visible={showModelSelect} variant="slide" onRequestClose={closeModelModal}>
         {/* 模型选择弹层里有搜索框(下面第 3 个 TextInput),没有避让层时键盘盖住搜索框与结果列表 */}
         <KeyboardAware style={shellStyles.modelModalBackdrop}>
@@ -1898,9 +1824,7 @@ export function HomeScreen() {
                   <Text style={shellStyles.modelModalSubtitle} numberOfLines={1}>
                     {modelSearch.trim()
                       ? t('home.modelSelectSearchCount', { count: modalModelCount })
-                      : modelModalTab === 'skills'
-                        ? t('home.modelSelectAgentCount', { count: skillAgentItems.length })
-                        : t('home.modelSelectGroupCount', { count: modalModelCount })}
+                      : t('home.modelSelectGroupCount', { count: modalModelCount })}
                   </Text>
                 </View>
                 {/* 模型参数配置:原先在输入卡工具条上的滑杆钮(2026-12-07 收进模型弹层,
@@ -1961,68 +1885,20 @@ export function HomeScreen() {
                   containerStyle={shellStyles.modelSearchBox}
                 />
               ) : null}
-              {/* 分类 tab:8 分类横向滚动,active 品牌实心底;与列表间发丝线分层 */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={shellStyles.modelModalTabRow}
-                contentContainerStyle={shellStyles.modelModalTabContent}
-              >
-                {modelTypeOptions.map((mt) => {
-                  const active = !modelSearch.trim() && modelModalTab === mt.type
-                  const Icon = mt.icon
-                  return (
-                    <OptionChip
-                      key={mt.type}
-                      role="tab"
-                      selected={active}
-                      inactiveSurface="muted"
-                      leading={
-                        <Icon
-                          size={ICON_SIZES.sm}
-                          color={active ? tokens.brand.ctaForeground : tokens.text.secondary}
-                        />
-                      }
-                      label={mt.label}
-                      accessibilityLabel={mt.label}
-                      onPress={() => {
-                        setModelSearch('')
-                        setModelModalTab(mt.type)
-                      }}
-                    />
-                  )
-                })}
-              </ScrollView>
             </View>
-            {/* 技能 tab 渲染真实智能体列表(对齐 Uniapp toggleSkillsPopup → AgentList);
-                搜索态跨全部分类渲染模型列表;其余 tab 渲染分类过滤后的模型列表 */}
             {/* 列表样式:实测内容高(封顶 70% - 内边距 - 固定区)即确定像素高度的弹性契约;
                 未测得(null)时该项被 RN 忽略,列表退回自然高度以铺开并上报内容尺寸 */}
-            {modelModalTab === 'skills' && !modelSearch.trim() ? (
-              <AgentList
-                style={[
-                  shellStyles.modelModalListBody,
-                  modelModalListHeight ? { height: modelModalListHeight } : null,
-                ]}
-                items={skillAgentItems}
-                onItemClick={handleSkillAgentPress}
-                isLoading={false}
-                emptyText={t('home.noAgentsHint')}
-                onContentSizeChange={(_w, h) => setModelModalContentHeight(h)}
-              />
-            ) : (
-              <ModelList
-                style={[
-                  shellStyles.modelModalListBody,
-                  modelModalListHeight ? { height: modelModalListHeight } : null,
-                ]}
-                groups={modalModelGroups}
-                selectionMode="single"
-                selectedIds={selectedModel ? [selectedModel.id] : []}
-                onSelectChange={handleModelSelect}
-                onContentSizeChange={(_w, h) => setModelModalContentHeight(h)}
-              />
-            )}
+            <ModelList
+              style={[
+                shellStyles.modelModalListBody,
+                modelModalListHeight ? { height: modelModalListHeight } : null,
+              ]}
+              groups={modalModelGroups}
+              selectionMode="single"
+              selectedIds={selectedModel ? [selectedModel.id] : []}
+              onSelectChange={handleModelSelect}
+              onContentSizeChange={(_w, h) => setModelModalContentHeight(h)}
+            />
           </View>
         </KeyboardAware>
       </AppModal>
@@ -2417,13 +2293,6 @@ const shellStyles = {
     color: tokens.text.medium,
     marginTop: rnSpacing['2xs'],
   } as const,
-  modelModalTabRow: {
-    // 横向 tab 行:纵向不收缩,滚动交由内容
-    flexGrow: 0,
-    // 固定 chrome 永不被 flex 压缩:此前列表未约束 flex,自然高度撑爆 sheet 的
-    // maxHeight 时 tab 行被 shrink 压扁(33→14px,背景条比文字矮 → 图标/文字穿帮错位)
-    flexShrink: 0,
-  } as const,
   modelModalListBody: {
     // 列表高度由调用处按「实测内容高,封顶 = 70% - 内边距 - 固定区」写成像素 height
     // (SectionList/ScrollView 需要确定高度父容器才能渲染并滚动,RN 0.86 Fabric)。
@@ -2431,11 +2300,6 @@ const shellStyles = {
     flexGrow: 0,
     flexShrink: 1,
     minHeight: 0,
-  } as const,
-  modelModalTabContent: {
-    gap: rnSpacing['xs-loose'],
-    paddingHorizontal: rnSpacing.lg,
-    paddingBottom: rnSpacing.sm,
   } as const,
   // ── 弹窗内搜索(头部图标开关 + 展开态胶囊输入框)──
   modelSearchToggle: {
