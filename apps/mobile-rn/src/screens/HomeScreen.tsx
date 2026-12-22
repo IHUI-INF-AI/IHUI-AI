@@ -150,6 +150,7 @@ import type { AgentShopItem } from '../components/AgentShopList'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { useNotificationStore } from '../stores/notification'
+import { useAuthStore } from '../stores/auth-store'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { DRAWER_TAB_TO_RN_TAB, mainScreenForTab, navigateTabBar } from '../navigation/tab-utils'
@@ -691,6 +692,8 @@ export function HomeScreen() {
   )
   const navigation = useNavigation<NavigationProp>()
   const { user, token } = useAuth()
+  // 管理员/开发者才看四个数值采样参数的高级入口(与 Web 同判据:roleId ≥ 1)
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const { resolvedTheme } = useTheme()
   const { connected, unreadCount, setVisible } = useNotificationStore()
   // 离线横条由 App.tsx 全局挂载(见该处 OfflineBanner);此处曾另挂一份,
@@ -1815,6 +1818,13 @@ export function HomeScreen() {
         }}
         items={[
           {
+            // 2026-12-22 李总拍板:「回答风格」入口从模型弹层挪到 + 面板第一层,人人可用
+            key: 'answer-style',
+            label: t('chat.sampling.trigger'),
+            icon: <Palette size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+            onPress: () => setShowModelConfig(true),
+          },
+          {
             key: 'camera',
             label: t('home.addCamera'),
             icon: <Camera size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
@@ -1893,22 +1903,24 @@ export function HomeScreen() {
                   </Text>
                 </View>
                 {/* 模型参数配置:原先在输入卡工具条上的滑杆钮(2026-12-07 收进模型弹层,
-                    三屏工具条同序);点它先关列表再开配置,避免两层 Modal 叠着。 */}
-                <Button
-                  variant="icon-muted"
-                  size="icon-xl"
-                  onPress={() => {
-                    // 两个 Modal 不能在同一帧里一关一开(iOS 会报 presentation in progress;
-                    // Android 偶发新弹层被旧弹层的 dismiss 动画带回)。先关列表,等一帧再开配置。
-                    closeModelModal()
-                    setTimeout(() => setShowModelConfig(true), 220)
-                  }}
-                  hitSlop={8}
-
-                  accessibilityLabel={t('chat.modelConfig')}
-                >
-                  <SlidersHorizontal size={ICON_SIZES.xl} color={tokens.text.secondary} />
-                </Button>
+                    三屏工具条同序);点它先关列表再开配置,避免两层 Modal 叠着。
+                    2026-12-22 李总拍板:四个数值参数只给管理员/开发者,普通用户走 + 面板的「回答风格」。 */}
+                {isAdmin ? (
+                  <Button
+                    variant="icon-muted"
+                    size="icon-xl"
+                    onPress={() => {
+                      // 两个 Modal 不能在同一帧里一关一开(iOS 会报 presentation in progress;
+                      // Android 偶发新弹层被旧弹层的 dismiss 动画带回)。先关列表,等一帧再开配置。
+                      closeModelModal()
+                      setTimeout(() => setShowModelConfig(true), 220)
+                    }}
+                    hitSlop={8}
+                    accessibilityLabel={t('chat.modelConfig')}
+                  >
+                    <SlidersHorizontal size={ICON_SIZES.xl} color={tokens.text.secondary} />
+                  </Button>
+                ) : null}
                 {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
                 <Button
                   variant="icon-muted"

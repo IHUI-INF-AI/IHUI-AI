@@ -188,6 +188,29 @@ export function samplingFieldsFor(platform: SamplingPlatform): SamplingField[] {
   return SAMPLING_FIELDS.filter((field) => field.platforms.includes(platform))
 }
 
+/**
+ * 仅管理员/开发者可调的四个数值采样参数(2026-12-22 李总拍板)。
+ *
+ * 普通用户界面完全不出现这四个键：他们只需要「回答风格 / 补充要求 / 知识库增强」；
+ * 温度、候选词范围、候选词数量、最大输出长度留给懂模型行为的开发者。
+ * Web 聊天弹窗、Web 设置卡片与 RN 模型配置弹窗共用这一份判据,不得各写一份名单。
+ */
+export const SAMPLING_DEVELOPER_KEYS = ['temperature', 'topP', 'topK', 'maxTokens'] as const
+
+/** 该键是否属于「仅管理员/开发者可见」的数值采样参数 */
+export function isSamplingDeveloperKey(key: string): boolean {
+  return (SAMPLING_DEVELOPER_KEYS as readonly string[]).includes(key)
+}
+
+/** 按观看者角色裁剪字段(普通用户剔除开发者数值参数,管理员全量) */
+export function samplingFieldsForAudience(
+  platform: SamplingPlatform,
+  isAdmin: boolean,
+): SamplingField[] {
+  const fields = samplingFieldsFor(platform)
+  return isAdmin ? fields : fields.filter((field) => !isSamplingDeveloperKey(field.key))
+}
+
 /** 按 key 取字段(找不到即抛:字段表与调用方漂开时当场炸,不静默) */
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

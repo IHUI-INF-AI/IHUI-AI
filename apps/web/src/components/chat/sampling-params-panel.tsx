@@ -5,33 +5,28 @@
 'use client'
 
 /**
- * SamplingParamsPanel — 高级参数面板(P1-7,2026-09-13 立)
+ * 回答风格面板(2026-12-22 李总拍板重构，前身为「采样参数」面板 P1-7)
  *
- * 对齐 CodeX / Qoder / Trae / WorkBuddy 的「模型高级参数」入口:
- * 此前 IHUI-AI 输入区只有模型选择器,温度/top_p/top_k/max_tokens 与自定义 system prompt
- * 无任何可见入口(api-client 早已支持这些字段,但前端不传 → 参数永远是模型默认)。
+ * 为什么改:
+ * - 普通用户根本用不上 temperature / top_p / top_k / max_tokens 四个数值旋钮,
+ *   一枚无文字的滑杆图标按钮又常被误认成「系统设置」;
+ * - 拆成「人人可用的回答风格」+「仅管理员/开发者可见的高级参数」:
+ *   · 回答风格 = 六张风格卡片(预填 systemPrompt) + 补充要求(可改) + 知识库增强开关;
+ *   · 高级参数 = 原四个数值参数,仅 roleId≥1 可见,默认折叠在面板底部;
+ *   · 入口从模型弹层底部的图标钮挪到「+」菜单的「回答风格」设置行(图标 + 文字 + 当前风格),
+ *     与权限 / Agent 设置行同一形态。
  *
- * 组成:
- * - 触发器:滑块图标按钮(与左侧 / @ 截图按钮同尺寸风格),已自定义时高亮 + 左上角小圆点
- * - 弹层(Dialog):四组采样参数数字输入 + 自定义 system prompt 文本域
- * - 每个参数独立「清除」按钮(回到模型默认),底部「全部重置 / 完成」
- *
- * 数据流:
+ * 数据流不变:
  * - 读:useSamplingParamsStore(resolve = 全局默认 + 会话覆盖)
  * - 写:setParam(conversationId, key, value) —— 有会话写会话覆盖,无会话写全局默认
- * - 下发:send-message / send-answer 在发送时调 getSamplingParams(conversationId)
+ * - 下发:send-message / send-answer 发送时 getSamplingParams(conversationId)
  *   → api-client streamChat(temperature/topP/topK/maxTokens + extraBody.systemPrompt)
- *   → apps/api chatStreamSchema → ai-service LLMCompleteRequest → LLM 网关
- *
- * 范围语义(「按会话生效」):
- * - 当前会话已建 → 改动只影响本会话(byConversation[conversationId])
- * - 未建会话(新会话首条消息前) → 改动落到全局默认
- * - 底部「设为所有会话默认」把当前会话参数提升为全局默认
  */
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { Check, Palette, RotateCcw } from 'lucide-react'
+import { ChevronDown } from '@/components/icons/lucide-safe'
 import {
   Button,
   Dialog,
@@ -39,28 +34,48 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  NativeSelect,
+  Label,
+  Switch,
+  Textarea,
 } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
-import { Tooltip } from '@/components/feedback'
-import { SamplingParamsFields } from '@/components/settings/sampling-params-fields'
 import {
+  SAMPLING_DEVELOPER_KEYS,
+  SAMPLING_LIMITS,
   SAMPLING_NUMBER_INPUT_HEIGHT_PX,
   SAMPLING_NUMBER_INPUT_WIDTH_PX,
 } from '@ihui/shared/ui/sampling-params-spec'
+import { SamplingNumberFields } from '@/components/settings/sampling-params-fields'
 import {
-  PERSONALITY_PRESETS,
-  type PersonalityPresetId,
-} from '@/components/chat/personality-presets'
+  PersonalityPresetPicker,
+  activePersonalityPreset,
+  usePersonalityPresetCopy,
+} from '@/components/chat/personality-preset-picker'
+import {
+  COMPOSER_MENU_ROW_CHEVRON_CLASS,
+  COMPOSER_MENU_ROW_CLASS,
+  COMPOSER_MENU_ROW_ICON_CLASS,
+  COMPOSER_MENU_ROW_VALUE_CLASS,
+} from '@/lib/composer-menu-row'
+import { useAuthStore } from '@/stores/auth'
 import { usePaneChatStore } from '@/stores/chat-pane-context'
 import {
   resolveSamplingParams,
   useSamplingParamsStore,
   type SamplingParamKey,
+  type SamplingParams,
 } from '@/stores/sampling-params'
 
-/** 高级参数面板(受控) */
+/** 管理员/开发者才看得到的高级参数(普通用户界面完全不出现) */
+function useDeveloperParamCount(params: SamplingParams, isAdmin: boolean): number {
+  return React.useMemo(
+    () => (isAdmin ? SAMPLING_DEVELOPER_KEYS.filter((key) => params[key] !== undefined).length : 0),
+    [isAdmin, params],
+  )
+}
+
+/** 回答风格面板(受控) */
 export function SamplingParamsPanel({
   open,
   onOpenChange,
@@ -69,7 +84,7 @@ export function SamplingParamsPanel({
   onOpenChange: (open: boolean) => void
 }) {
   const t = useTranslations('chat.sampling')
-  const tPresets = useTranslations('chat.personalityPresets')
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
   const chatStore = usePaneChatStore()
   const conversationId = chatStore((s) => s.conversationId)
   const defaults = useSamplingParamsStore((s) => s.defaults)
@@ -89,27 +104,16 @@ export function SamplingParamsPanel({
     [conversationId, setParam],
   )
 
+  const [advancedOpen, setAdvancedOpen] = React.useState(false)
   const systemPrompt = params.systemPrompt ?? ''
-
-  // V2 #29:当前 systemPrompt 精确匹配哪个预设的 prompt 文本;自定义文本 → undefined
-  const activePreset = React.useMemo(
-    () => PERSONALITY_PRESETS.find((p) => tPresets(`${p.id}.prompt`) === systemPrompt)?.id,
-    [systemPrompt, tPresets],
-  )
-
-  const applyPreset = React.useCallback(
-    (id: PersonalityPresetId) => {
-      set('systemPrompt')(tPresets(`${id}.prompt`))
-    },
-    [set, tPresets],
-  )
+  const developerCount = useDeveloperParamCount(params, isAdmin)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg" data-testid="sampling-params-panel">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+            <Palette className="h-4 w-4" aria-hidden="true" />
             {t('title')}
           </DialogTitle>
           <DialogDescription>{t('desc')}</DialogDescription>
@@ -133,38 +137,105 @@ export function SamplingParamsPanel({
         </div>
 
         <div className="max-h-[60vh] space-y-4 overflow-y-auto pr-1">
-          <SamplingParamsFields
-            namespace="chat.sampling"
-            params={params}
-            set={set}
-            numberInputClassName="text-label"
-            numberInputStyle={{
-              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
-              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-            }}
-            knowledgeContextId="sampling-knowledge-context"
-            knowledgeContextTestId="sampling-knowledge-context"
-            promptTextareaRows={4}
-            promptTextareaClassName={cn(
-              'w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed',
-              'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
-            )}
-            beforePromptTextarea={
-              <NativeSelect
-                data-testid="sampling-personality-preset"
-                value={activePreset ?? 'custom'}
-                onChange={(e) => applyPreset(e.target.value as PersonalityPresetId)}
-                className="w-full rounded-md border border-line-container bg-transparent px-2 py-1.5 text-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
+          <div className="space-y-1.5">
+            <p className="text-label font-medium">{t('styleSection')}</p>
+            <PersonalityPresetPicker
+              value={systemPrompt}
+              onChange={set('systemPrompt')}
+              ariaLabel={t('styleSection')}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="sampling-system-prompt" className="text-label font-medium">
+                {t('systemPrompt')}
+              </Label>
+              <span className="text-size-caption tabular-nums text-muted-foreground">
+                {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
+              </span>
+            </div>
+            <Textarea
+              id="sampling-system-prompt"
+              data-testid="sampling-system-prompt"
+              value={systemPrompt}
+              maxLength={SAMPLING_LIMITS.systemPromptMax}
+              placeholder={t('systemPromptPlaceholder')}
+              onChange={(e) => set('systemPrompt')(e.target.value)}
+              rows={3}
+              className={cn(
+                'w-full resize-y rounded-md border border-line-container bg-transparent px-2.5 py-2 text-label leading-relaxed',
+                'placeholder:text-muted-foreground focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus',
+              )}
+            />
+            <p className="text-size-caption leading-snug text-muted-foreground">
+              {t('systemPromptHint')}
+            </p>
+          </div>
+
+          {/* 知识库增强:checked = knowledgeContext !== false(undefined/true 均为默认开) */}
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0 space-y-1">
+              <Label htmlFor="sampling-knowledge-context" className="text-label font-medium">
+                {t('knowledgeContext')}
+              </Label>
+              <p className="text-size-caption leading-snug text-muted-foreground">
+                {t('knowledgeContextHint')}
+              </p>
+            </div>
+            <Switch
+              id="sampling-knowledge-context"
+              data-testid="sampling-knowledge-context"
+              checked={params.knowledgeContext !== false}
+              onCheckedChange={(checked) => set('knowledgeContext')(checked)}
+            />
+          </div>
+
+          {/* 高级参数:仅管理员/开发者可见,默认折叠,避免普通用户被专业参数吓到 */}
+          {isAdmin ? (
+            <div>
+              <button
+                type="button"
+                aria-expanded={advancedOpen}
+                data-testid="sampling-advanced-toggle"
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="flex w-full items-center justify-between gap-2 rounded-md py-1 text-left focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-line-focus"
               >
-                <option value="custom">{t('personalityCustom')}</option>
-                {PERSONALITY_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {tPresets(`${p.id}.label`)}
-                  </option>
-                ))}
-              </NativeSelect>
-            }
-          />
+                <span className="flex items-center gap-1.5 text-label font-medium">
+                  {t('advancedSection')}
+                  {developerCount > 0 ? (
+                    <span className="rounded-full bg-muted px-1.5 py-0.5 text-size-caption font-normal text-muted-foreground">
+                      {t('advancedBadge', { count: developerCount })}
+                    </span>
+                  ) : null}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-4 w-4 shrink-0 text-muted-foreground transition-transform',
+                    advancedOpen && 'rotate-180',
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+              {advancedOpen ? (
+                <div className="mt-3 space-y-3" data-testid="sampling-advanced-fields">
+                  <p className="text-size-caption leading-snug text-muted-foreground">
+                    {t('advancedSectionHint')}
+                  </p>
+                  <SamplingNumberFields
+                    namespace="chat.sampling"
+                    params={params}
+                    set={set}
+                    numberInputClassName="text-label"
+                    numberInputStyle={{
+                      width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
+                      height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+                    }}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div className="flex items-center justify-between gap-2">
@@ -190,8 +261,11 @@ export function SamplingParamsPanel({
   )
 }
 
-/** 工具栏触发器(只负责开面板;面板由宿主挂在模型弹层之外,避免被弹层盖住/随弹层卸载) */
-export function SamplingParamsButton({
+/**
+ * 「+」菜单第一层的「回答风格」设置行(与权限 / Agent / 工具 / 任务中心同一形态)。
+ * 只负责开面板;面板由宿主挂在菜单之外,避免菜单关闭时随之卸载。
+ */
+export function AnswerStyleRow({
   disabled = false,
   onOpen,
 }: {
@@ -199,46 +273,46 @@ export function SamplingParamsButton({
   onOpen: () => void
 }) {
   const t = useTranslations('chat.sampling')
+  const presetCopy = usePersonalityPresetCopy()
   const chatStore = usePaneChatStore()
   const conversationId = chatStore((s) => s.conversationId)
   const defaults = useSamplingParamsStore((s) => s.defaults)
   const byConversation = useSamplingParamsStore((s) => s.byConversation)
 
-  const activeCount = React.useMemo(() => {
-    const params = resolveSamplingParams(defaults, byConversation, conversationId)
-    return Object.keys(params).length
-  }, [byConversation, conversationId, defaults])
+  const params = React.useMemo(
+    () => resolveSamplingParams(defaults, byConversation, conversationId),
+    [byConversation, conversationId, defaults],
+  )
+  const systemPrompt = params.systemPrompt ?? ''
+  const activePreset = activePersonalityPreset(systemPrompt, presetCopy)
+  // 只有「回答风格」相关项(systemPrompt / 知识库增强)才算自定义;推理强度属于另一条轴,不算
+  const isCustomized = systemPrompt.trim().length > 0 || params.knowledgeContext === false
+  const summary = activePreset
+    ? presetCopy[activePreset].label
+    : systemPrompt
+      ? t('triggerValueCustom')
+      : t('triggerValueDefault')
 
   return (
-    <Tooltip
-      content={activeCount > 0 ? t('triggerActive', { count: activeCount }) : t('trigger')}
-      side="top"
+    <button
+      type="button"
+      data-testid="sampling-params-trigger"
+      data-active={isCustomized ? 'true' : 'false'}
+      aria-haspopup="dialog"
+      aria-label={`${t('trigger')} · ${summary}`}
+      disabled={disabled}
+      onClick={onOpen}
+      className={COMPOSER_MENU_ROW_CLASS}
     >
-      <span className="inline-flex">
-        <Button
-          size="icon"
-          data-testid="sampling-params-trigger"
-          data-active={activeCount > 0 ? 'true' : 'false'}
-          aria-label={t('triggerAria')}
-          aria-haspopup="dialog"
-          disabled={disabled}
-          onClick={onOpen}
-          className={cn(
-            'relative bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-            activeCount > 0 && 'text-primary ring-1 ring-line-selected',
-          )}
-          variant="icon-muted"
-        >
-          <SlidersHorizontal aria-hidden="true" />
-          {activeCount > 0 && (
-            <span
-              className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-primary"
-              aria-hidden="true"
-            />
-          )}
-        </Button>
+      <Palette className={COMPOSER_MENU_ROW_ICON_CLASS} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">{t('trigger')}</span>
+      <span
+        className={cn(COMPOSER_MENU_ROW_VALUE_CLASS, isCustomized && 'font-medium text-primary')}
+      >
+        {summary}
       </span>
-    </Tooltip>
+      <ChevronDown className={COMPOSER_MENU_ROW_CHEVRON_CLASS} aria-hidden />
+    </button>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

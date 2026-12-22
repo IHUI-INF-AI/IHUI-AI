@@ -20,6 +20,7 @@ import {
   Image as ImageIcon,
   Library,
   MessageCircle,
+  Palette,
   Scissors,
   Slash,
   SquareFunction,
@@ -122,6 +123,16 @@ export function ChatInputBar(props: ChatInputBarProps) {
 
   // 低频能力:原先散在输入条上方的辅助行,现在全进「+」面板(一步可达,不再挤输入卡)
   const extraItems: AddPanelItem[] = []
+  // 回答风格(2026-12-22 李总拍板):入口从隐藏长按挪到「+」面板第一层,人人可用
+  const openAnswerStyle = props.onShowModelConfig
+  if (openAnswerStyle !== undefined) {
+    extraItems.push({
+      key: 'answer-style',
+      label: t('chat.sampling.trigger'),
+      icon: <Palette size={ICON_SIZES['2xl']} color={tokens.text.secondary} />,
+      onPress: openAnswerStyle,
+    })
+  }
   if (props.onAddFile !== undefined) {
     extraItems.push({
       key: 'add-file',

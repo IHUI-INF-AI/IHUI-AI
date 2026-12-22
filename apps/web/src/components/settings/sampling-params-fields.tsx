@@ -6,7 +6,6 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Label, Switch, Textarea } from '@ihui/ui-react'
 
 import { SamplingNumberField } from './sampling-number-field'
 import {
@@ -15,32 +14,29 @@ import {
   type SamplingParams,
 } from '@/stores/sampling-params'
 
-/** 采样参数四项、知识库开关与 system prompt 的统一表单区(聊天面板与设置卡片共用)。 */
-export function SamplingParamsFields({
-  namespace,
-  params,
-  set,
-  numberInputClassName,
-  numberInputStyle,
-  knowledgeContextId,
-  knowledgeContextTestId,
-  promptTextareaRows,
-  promptTextareaClassName,
-  beforePromptTextarea,
-}: {
+interface SamplingNumberFieldsProps {
   namespace: 'chat.sampling' | 'settings.sampling'
   params: SamplingParams
   set: (key: SamplingParamKey) => (value: boolean | number | string | undefined) => void
   numberInputClassName: string
   numberInputStyle?: React.CSSProperties
-  knowledgeContextId: string
-  knowledgeContextTestId: string
-  promptTextareaRows: number
-  promptTextareaClassName: string
-  beforePromptTextarea?: React.ReactNode
-}) {
+}
+
+/**
+ * 四个数值采样参数(温度 / 候选词范围 / 候选词数量 / 最大输出长度)。
+ *
+ * 仅管理员/开发者可见(判据唯一源 = @ihui/shared/ui/sampling-params-spec 的
+ * SAMPLING_DEVELOPER_KEYS);聊天「回答风格」弹窗的高级参数区与设置页卡片共用本组件,
+ * 普通用户界面不渲染这一块。
+ */
+export function SamplingNumberFields({
+  namespace,
+  params,
+  set,
+  numberInputClassName,
+  numberInputStyle,
+}: SamplingNumberFieldsProps) {
   const t = useTranslations(namespace)
-  const systemPrompt = params.systemPrompt ?? ''
 
   return (
     <>
@@ -96,50 +92,6 @@ export function SamplingParamsFields({
         step={SAMPLING_LIMITS.maxTokens.step}
         onChange={set('maxTokens')}
       />
-
-      {/* P1 #26(2026-09-16 立):知识库默认注入开关。checked = knowledgeContext !== false
-          (undefined/true 均为默认开);打开即回默认(不落盘),关闭显式存 false。 */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <Label htmlFor={knowledgeContextId} className="text-label font-medium">
-            {t('knowledgeContext')}
-          </Label>
-          <p className="text-size-caption leading-snug text-muted-foreground">
-            {t('knowledgeContextHint')}
-          </p>
-        </div>
-        <Switch
-          id={knowledgeContextId}
-          data-testid={knowledgeContextTestId}
-          checked={params.knowledgeContext !== false}
-          onCheckedChange={(checked) => set('knowledgeContext')(checked)}
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="sampling-system-prompt" className="text-label font-medium">
-            {t('systemPrompt')}
-          </Label>
-          <span className="text-size-caption tabular-nums text-muted-foreground">
-            {systemPrompt.length}/{SAMPLING_LIMITS.systemPromptMax}
-          </span>
-        </div>
-        {beforePromptTextarea}
-        <Textarea
-          id="sampling-system-prompt"
-          data-testid="sampling-system-prompt"
-          value={systemPrompt}
-          maxLength={SAMPLING_LIMITS.systemPromptMax}
-          placeholder={t('systemPromptPlaceholder')}
-          onChange={(e) => set('systemPrompt')(e.target.value)}
-          rows={promptTextareaRows}
-          className={promptTextareaClassName}
-        />
-        <p className="text-size-caption leading-snug text-muted-foreground">
-          {t('systemPromptHint')}
-        </p>
-      </div>
     </>
   )
 }

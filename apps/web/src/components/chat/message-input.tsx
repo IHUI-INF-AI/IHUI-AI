@@ -4,7 +4,7 @@
 
 'use client'
 
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useCallback } from 'react'
 import dynamic from 'next/dynamic'
 import { ArrowUp, Square, Zap, ListFilter, ListTodo, Monitor } from 'lucide-react'
 import {
@@ -32,7 +32,7 @@ import { captureWorkspaceContext } from '@/lib/workspace-context'
 // ContextSelectorPopover / SlashCommandPalette 的挂载与触发一律原样保留。
 import { WebInputCore } from './web-input-core'
 import { AgentProgressShortcutHost } from '@/components/ai/agent-progress-trigger'
-import { SamplingParamsButton } from '@/components/chat/sampling-params-panel'
+import { AnswerStyleRow } from '@/components/chat/sampling-params-panel'
 import { TaskCenterToggle, ToolsPanelToggle } from '@/components/chat/tools-panel-toggle'
 // D130(2026-09-30 立):推理强度第三轴 —— 输入区的档位控件。摘掉下面 JSX 里那一行挂载,
 // 档位就永远进不了请求(展示件、store、发送链全都还在,typecheck/lint 一路绿),
@@ -366,24 +366,6 @@ function MessageInputImpl(props: MessageInputProps) {
     ),
     [model, isStreaming, autoResolvedModel, t],
   )
-  const modelSelectorFooter = useMemo(
-    () => (
-      <>
-        {/* 高级参数入口(P1-7,2026-09-13):temperature/top_p/top_k/max_tokens +
-            自定义 system prompt,会话级持久化,随请求下发 LLM 网关。
-            2026-11-15:先关模型弹层再开面板(面板挂在本组件,不挂在菜单里)。 */}
-        <SamplingParamsButton
-          disabled={isStreaming}
-          onOpen={() => {
-            setModelMenuOpen(false)
-            setSamplingOpen(true)
-          }}
-        />
-      </>
-    ),
-    [isStreaming, setModelMenuOpen, setSamplingOpen],
-  )
-
   return (
     <div>
       <div
@@ -839,6 +821,17 @@ function MessageInputImpl(props: MessageInputProps) {
                           variant="row"
                         />
                         <AgentPicker variant="row" />
+                        {/* 2026-12-22 李总拍板:「回答风格」从模型弹层底部图标钮挪到 + 菜单,
+                            带图标 + 名称 + 当前风格,和权限 / Agent 设置行同形态。
+                            原采样参数四个数值旋钮只对管理员/开发者展示,收进面板底部折叠区。 */}
+                        <AnswerStyleRow
+                          disabled={isStreaming}
+                          onOpen={() => {
+                            setAddMenuOpen(false)
+                            setAddMenuMode('menu')
+                            setSamplingOpen(true)
+                          }}
+                        />
                         <ToolsPanelToggle disabled={isStreaming} />
                         <TaskCenterToggle disabled={isStreaming} />
                       </div>
@@ -934,7 +927,6 @@ function MessageInputImpl(props: MessageInputProps) {
                       menuOpen={modelMenuOpen}
                       onMenuOpenChange={setModelMenuOpen}
                       header={modelSelectorHeader}
-                      footer={modelSelectorFooter}
                     />
                   )}
                   {samplingOpen ? (

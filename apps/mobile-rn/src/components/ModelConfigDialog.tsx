@@ -39,6 +39,7 @@ import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import { MODEL_CONFIG_ASPECT_RATIOS } from '@ihui/shared'
 import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
+import { useAuthStore } from '../stores/auth-store'
 
 const toUnit = (px: number) => px
 
@@ -380,42 +381,35 @@ interface ModelParamsBodyProps {
   variables: ModelConfigVariable[]
 }
 
-/** 基础参数 + 图片/视频/音色条件参数 + 动态配置项 */
-function ModelParamsBody(props: ModelParamsBodyProps) {
-  const {
-    config,
-    update,
-    isImage,
-    isVideo,
-    isAudio,
-    isVideoModel,
-    voiceList,
-    timbreOpen,
-    setTimbreOpen,
-    variables,
-  } = props
+/** 管理员/开发者专属:四个数值采样参数(普通用户界面完全不出现,2026-12-22 李总拍板) */
+function DeveloperSamplingFields({
+  config,
+  update,
+}: {
+  config: ModelConfig
+  update: (patch: Partial<ModelConfig>) => void
+}) {
   const { t } = useI18n()
-
   useUiTextField({
-    label: 'Temperature',
+    label: t('chat.sampling.temperature'),
     value: String(config.temperature),
     setValue: (v) => update({ temperature: Number(v) || 0 }),
     keyboardType: 'numeric',
   })
   useUiTextField({
-    label: 'Max Tokens',
+    label: t('chat.sampling.maxTokens'),
     value: String(config.maxTokens),
     setValue: (v) => update({ maxTokens: Number(v) || 0 }),
     keyboardType: 'numeric',
   })
   useUiTextField({
-    label: 'Top P',
+    label: t('chat.sampling.topP'),
     value: String(config.topP),
     setValue: (v) => update({ topP: Number(v) || 0 }),
     keyboardType: 'numeric',
   })
   useUiTextField({
-    label: 'Top K',
+    label: t('chat.sampling.topK'),
     value: config.topK === undefined ? '' : String(config.topK),
     setValue: (v) => {
       const n = Number(v)
@@ -423,16 +417,17 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
     },
     keyboardType: 'numeric',
   })
-  useUiTextField({
-    label: t('profile.cfgSysPromptPh'),
-    value: config.systemPrompt,
-    setValue: (v) => update({ systemPrompt: v }),
-    multiline: true,
-  })
 
   return (
     <>
-      <Row label="Temperature">
+      <Text className="mb-1 mt-1 text-xs font-medium" style={{ color: tokens.text.medium }}>
+        {t('chat.sampling.advancedSection')}
+      </Text>
+      <Text className="mb-3 text-xs" style={{ color: tokens.text.secondary }}>
+        {t('chat.sampling.advancedSectionHint')}
+      </Text>
+
+      <Row label={t('chat.sampling.temperature')}>
         <View className="flex-row items-center">
           <TextField
             colorScheme={currentRnTheme()}
@@ -452,7 +447,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
         </View>
       </Row>
 
-      <Row label="Max Tokens">
+      <Row label={t('chat.sampling.maxTokens')}>
         <TextField
           colorScheme={currentRnTheme()}
           value={String(config.maxTokens)}
@@ -467,7 +462,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
         />
       </Row>
 
-      <Row label="Top P">
+      <Row label={t('chat.sampling.topP')}>
         <TextField
           colorScheme={currentRnTheme()}
           value={String(config.topP)}
@@ -482,7 +477,7 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
         />
       </Row>
 
-      <Row label="Top K">
+      <Row label={t('chat.sampling.topK')}>
         <View className="flex-row items-center">
           <TextField
             colorScheme={currentRnTheme()}
@@ -505,8 +500,39 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           </Text>
         </View>
       </Row>
+    </>
+  )
+}
 
-      <Row label={t('profile.cfgPersonality')}>
+/** 基础参数 + 图片/视频/音色条件参数 + 动态配置项 */
+function ModelParamsBody(props: ModelParamsBodyProps) {
+  const {
+    config,
+    update,
+    isImage,
+    isVideo,
+    isAudio,
+    isVideoModel,
+    voiceList,
+    timbreOpen,
+    setTimbreOpen,
+    variables,
+  } = props
+  const { t } = useI18n()
+  const isAdmin = useAuthStore((s) => (s.user?.roleId ?? 0) >= 1)
+
+  useUiTextField({
+    label: t('chat.sampling.systemPrompt'),
+    value: config.systemPrompt,
+    setValue: (v) => update({ systemPrompt: v }),
+    multiline: true,
+  })
+
+  const activePreset = PERSONALITY_PRESETS.find((p) => config.systemPrompt === t(p.promptKey))
+
+  return (
+    <>
+      <Row label={t('chat.sampling.styleSection')}>
         <View className="flex-row flex-wrap">
           {PERSONALITY_PRESETS.map((preset) => {
             const prompt = t(preset.promptKey)
@@ -521,14 +547,19 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
             )
           })}
         </View>
+        {activePreset ? (
+          <Text className="mt-1.5 text-xs" style={{ color: tokens.text.secondary }}>
+            {t(activePreset.descriptionKey)}
+          </Text>
+        ) : null}
       </Row>
 
-      <Row label="System Prompt">
+      <Row label={t('chat.sampling.systemPrompt')}>
         <TextField
           colorScheme={currentRnTheme()}
           value={config.systemPrompt}
           onChangeText={(v) => update({ systemPrompt: v })}
-          placeholder={t('profile.cfgSysPromptPh')}
+          placeholder={t('chat.sampling.systemPromptPlaceholder')}
           multiline
           className="rounded-md p-2 text-xs"
           style={{
@@ -537,7 +568,13 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
             minHeight: MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
           }}
         />
+        <Text className="mt-1.5 text-xs" style={{ color: tokens.text.secondary }}>
+          {t('chat.sampling.systemPromptHint')}
+        </Text>
       </Row>
+
+      {/* 四个数值采样参数只给管理员/开发者,普通用户只见风格与补充要求 */}
+      {isAdmin ? <DeveloperSamplingFields config={config} update={update} /> : null}
 
       {isImage ? (
         <>
@@ -662,7 +699,7 @@ function BasicModelConfigDialog({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title={t('agent.config')}
+      title={modelType === 'text' ? t('chat.sampling.title') : t('agent.config')}
       // 参数体自带滚动容器(max-h 60%),底座不再套第二层;内容行自带间距
       scroll={false}
       contentGap={false}
