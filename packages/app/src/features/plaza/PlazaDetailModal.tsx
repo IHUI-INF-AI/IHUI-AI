@@ -30,10 +30,6 @@ export function PlazaDetailModal({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   if (!item) return null
-  const tr = (key: string, fallback: string) => {
-    const v = t(key)
-    return v === key ? fallback : v
-  }
   const rawImgs = item['imgs']
   const rawCover = item['cover']
   const cover =
@@ -45,11 +41,11 @@ export function PlazaDetailModal({
   const rawStatus = item['taskStatus'] ?? item['status']
   const status =
     rawStatus === 'completed' || rawStatus === 2
-      ? tr('plaza.index.tabDone', '已完成')
+      ? t('plaza.index.tabDone')
       : rawStatus === 'developing' || rawStatus === 1
-        ? tr('plaza.index.tabOngoing', '进行中')
-        : tr('plaza.index.tabAll', '全部')
-  const author = item.creator || tr('plaza.index.anonymous', '匿名')
+        ? t('plaza.index.tabOngoing')
+        : t('plaza.index.tabAll')
+  const author = item.creator || t('plaza.index.anonymous')
   return (
     <Dialog
       visible={visible}
@@ -66,22 +62,22 @@ export function PlazaDetailModal({
         <Button variant="default" size="md"
           style={styles.btn}
           onPress={() => onOpenDetail(item)}
-          accessibilityLabel={tr('plaza.index.viewDetail', '查看详情')}
+          accessibilityLabel={t('plaza.index.viewDetail')}
         >
-          <Text style={styles.btnText}>{tr('plaza.index.viewDetail', '查看详情')}</Text>
+          <Text style={styles.btnText}>{t('plaza.index.viewDetail')}</Text>
         </Button>
       }
     >
       {cover ? <AppImage source={{ uri: cover }} style={styles.cover} resizeMode="cover" /> : null}
       {desc ? <Text style={styles.desc}>{desc}</Text> : null}
       <Text style={styles.meta}>
-        {tr('plaza.index.detailTrack', '赛道')}:{track}
+        {t('plaza.index.detailTrack')}:{track}
       </Text>
       <Text style={styles.meta}>
-        {tr('plaza.index.detailStatus', '状态')}:{status}
+        {t('plaza.index.detailStatus')}:{status}
       </Text>
       <Text style={styles.meta}>
-        {tr('plaza.index.detailAuthor', '发布人')}:{author}
+        {t('plaza.index.detailAuthor')}:{author}
       </Text>
     </Dialog>
   )
