@@ -21,4 +21,18 @@ export function isCovered(value: CellValue): boolean {
 export function countIhuiCovered(rows: CompareRow[]): number {
   return rows.filter((row) => isCovered(row.ihui)).length
 }
+
+/** 明确表示「不支持」的单元格文案（仅数据判定，不用于展示）。 */
+const UNSUPPORTED_VALUES = new Set(['不支持', '否'])
+
+/** 表示「能力有限/部分支持」的竞品单元格文案（仅数据判定，不用于展示）。 */
+const LIMITED_VALUES = new Set(['基础', '有限', '受限', '部分'])
+
+export function isUnsupportedValue(value: CellValue): boolean {
+  return typeof value === 'string' && UNSUPPORTED_VALUES.has(value.trim())
+}
+
+export function isLimitedValue(value: CellValue): boolean {
+  return typeof value === 'string' && (LIMITED_VALUES.has(value.trim()) || value.includes('only'))
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

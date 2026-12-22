@@ -10,6 +10,8 @@ import {
   COMPARE_GROUPS,
   COMPETITORS,
   countIhuiCovered,
+  isLimitedValue,
+  isUnsupportedValue,
   type CellValue,
   type CompetitorConfig,
 } from '@ihui/shared/data/compare-content'
@@ -38,7 +40,7 @@ function valueText(value: CellValue, t: TFunction): string {
 }
 
 function isSupported(value: CellValue): boolean {
-  return value === true || (typeof value === 'string' && value !== '不支持' && value !== '否')
+  return value === true || (typeof value === 'string' && !isUnsupportedValue(value))
 }
 
 /**
@@ -97,14 +99,7 @@ function CompareDetail({
 }) {
   const yesCount = countIhuiCovered(config.rows)
   const competitorYesCount = config.rows.filter((r) => r.competitor === true).length
-  const competitorLimitedCount = config.rows.filter(
-    (r) =>
-      r.competitor === '基础' ||
-      r.competitor === '有限' ||
-      r.competitor === '受限' ||
-      r.competitor === '部分' ||
-      (typeof r.competitor === 'string' && r.competitor.includes('only')),
-  ).length
+  const competitorLimitedCount = config.rows.filter((r) => isLimitedValue(r.competitor)).length
 
   return (
     <>
