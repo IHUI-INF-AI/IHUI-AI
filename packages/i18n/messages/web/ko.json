@@ -11308,7 +11308,7 @@
       "openapi": "OpenAPI 명세",
       "openapiDesc": "기계 판독 가능한 전체 API 정의",
       "mcp": "MCP 서버",
-      "mcpDesc": "익명 읽기 전용 · 16개 도구",
+      "mcpDesc": "익명 읽기 전용 · 20개 도구",
       "skill": "Agent Skill 패키지",
       "skillDesc": "SKILL.md로 저장할 수 있는 전체 연동 안내",
       "legacy": "구형 단일 Atom 피드",
