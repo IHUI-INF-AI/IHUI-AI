@@ -1094,4 +1094,81 @@ def test_tool_receipt_summary_formats_inventory_in_chinese() -> None:
     assert '"items"' not in text
 
 
+@pytest.mark.asyncio
+async def test_read_only_tool_summary_uses_short_budget_and_chinese_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """只读工具成功后末轮总结卡住：短预算收口并给出中文结果，不再拖满整链。"""
+    import asyncio
+    import time
+
+    from app.services import conversation as conversation_module
+    from app.services.conversation import _tool_receipt_summary
+    from app.core.llm_gateway import llm_gateway
+    from app.services.mcp_server import mcp_server
+
+    seen_calls: list[str] = []
+
+    async def fake_call_tool(
+        name, arguments=None, *, user_role=0, user_id=None, session_id=None
+    ):
+        return {
+            "ok": True,
+            "action": "list",
+            "data": {
+                "total": 2,
+                "count": 2,
+                "items": [
+                    {"displayName": "数据助手", "statusLabel": "能用", "sourceLabel": "我创建的"},
+                    {"displayName": "周报助手", "statusLabel": "停用", "sourceLabel": "我创建的"},
+                ],
+            },
+        }
+
+    async def fake_complete(messages, model=None, **kwargs):
+        if not seen_calls:
+            seen_calls.append("tool")
+            return {
+                "content": "",
+                "model": "stub",
+                "stub": True,
+                "tool_calls": [{
+                    "id": "call_1",
+                    "type": "function",
+                    "function": {
+                        "name": "agent_registry",
+                        "arguments": json.dumps({"action": "list"}),
+                    },
+                }],
+            }
+        await asyncio.sleep(5)
+        return {"content": "不应该等到这里", "model": "stub", "stub": True}
+
+    monkeypatch.setattr(mcp_server, "call_tool", fake_call_tool)
+    monkeypatch.setattr(llm_gateway, "complete", fake_complete)
+    monkeypatch.setattr(
+        conversation_module, "_model_fallback_attempt_timeout_seconds", lambda: 0.2
+    )
+    started = time.monotonic()
+    result = await ConversationService().chat(
+        user_input="请查看我的智能体清单。",
+        session_id="read-only-short-budget",
+        model="primary-model",
+        allowed_tools=["agent_registry"],
+        skip_intent=True,
+        max_iterations=4,
+        strict_tool_use=True,
+        fallback_models=["fallback-model"],
+    )
+    elapsed = time.monotonic() - started
+    assert elapsed < 2.0
+    assert result.tool_calls[0].ok is True
+    assert result.final_response
+    assert "智能体清单共 2 个（本页返回 2 条）" in result.final_response
+    assert "数据助手、周报助手" in result.final_response
+    assert '"items"' not in result.final_response
+    assert "末轮模型总结不可用" not in result.final_response
+    assert _tool_receipt_summary(result.tool_calls) == result.final_response
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
