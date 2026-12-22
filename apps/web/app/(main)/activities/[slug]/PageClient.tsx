@@ -109,7 +109,7 @@ export default function ActivityDetailPage() {
         </button>
         <ErrorState
           message={error ? tc('loadFailed') : t('notFound')}
-          hint={toFriendlyOr(error, undefined)}
+          hint={toFriendlyOr(error, '')}
           onRetry={error ? () => void refetch() : undefined}
           retryLabel={tc('retry')}
         />

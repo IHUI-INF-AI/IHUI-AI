@@ -146,7 +146,7 @@ export default function I18nComparePage() {
         ) : error ? (
           <ErrorState
             message={tc('loadFailed')}
-            hint={toFriendlyOr(error, undefined)}
+            hint={toFriendlyOr(error, '')}
             onRetry={() => void refetch()}
             retryLabel={tc('retry')}
           />
