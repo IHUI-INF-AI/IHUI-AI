@@ -875,6 +875,8 @@ export function resolveProviderCost(args: {
   completionTokens: number
   totalCostCents: number
   dynamicCostUsd?: number | null
+  cacheReadTokens?: number
+  cacheCreationTokens?: number
 }): { providerCostCents: number; providerCostBasis: 'actual' } | Record<string, never> {
   const dynamicUsd =
     typeof args.dynamicCostUsd === 'number' &&
@@ -894,8 +896,20 @@ export function resolveProviderCost(args: {
   if (costIn === null && costOut === null) return {}
 
   if (args.billingMode === 'token') {
+    // 采购成本与销售侧同口径拆分缓存读写:缓存命中按 0.1×入价、缓存写入按 1.25×入价,
+    // 不再把缓存命中的全部 prompt 按原价计成本,避免毛利监控对缓存型调用虚报亏损。
+    const promptTokens = Math.max(0, args.promptTokens)
+    const cacheReadTokens = Math.min(Math.max(0, args.cacheReadTokens ?? 0), promptTokens)
+    const cacheCreationTokens = Math.min(
+      Math.max(0, args.cacheCreationTokens ?? 0),
+      Math.max(0, promptTokens - cacheReadTokens),
+    )
+    const normalInputTokens = Math.max(0, promptTokens - cacheReadTokens - cacheCreationTokens)
     const providerCostCents = roundCents(
-      (args.promptTokens / 1000) * (costIn ?? 0) + (args.completionTokens / 1000) * (costOut ?? 0),
+      (normalInputTokens / 1000) * (costIn ?? 0) +
+        (cacheReadTokens / 1000) * (costIn ?? 0) * 0.1 +
+        (cacheCreationTokens / 1000) * (costIn ?? 0) * 1.25 +
+        (args.completionTokens / 1000) * (costOut ?? 0),
     )
     return { providerCostCents, providerCostBasis: 'actual' }
   }
@@ -1262,6 +1276,8 @@ export async function calculateCost(
       promptTokens,
       completionTokens,
       totalCostCents,
+      cacheReadTokens,
+      cacheCreationTokens,
     }),
   }
 }
