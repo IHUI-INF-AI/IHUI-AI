@@ -56,6 +56,8 @@ export const SUPPORTED_SESSION_AGENTS = [
   'liveagent',
   'openmausbot',
   'hermes',
+  'agy',
+  'antigravity',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -248,6 +250,13 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   hermes: 'hermes',
   hermesagent: 'hermes',
   hermescli: 'hermes',
+  agy: 'agy',
+  antigravitycli: 'agy',
+  antigravityclient: 'agy',
+  antigravity: 'antigravity',
+  antigravityapp: 'antigravity',
+  antigravityide: 'antigravity',
+  antigravitydesktop: 'antigravity',
 }
 
 function expandTildePath(raw: string): string {
@@ -493,6 +502,58 @@ function defaultHermesSessionDirs(env: NodeJS.ProcessEnv): string[] {
     out.push(dbPath)
   }
   return out
+}
+
+function defaultAgyDataDirs(env: NodeJS.ProcessEnv): string[] {
+  const list = String(env.MAGPIE_AGY_DATA_DIRS ?? '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (list.length > 0) return list.map((item) => resolve(expandTildePath(item)))
+  const explicit = String(env.MAGPIE_AGY_DIR ?? '').trim()
+  const dir = explicit
+    ? resolve(expandTildePath(explicit))
+    : join(homedir(), '.gemini', 'antigravity-cli')
+  const acpOverride = String(env.MAGPIE_AGY_ACP_DIR ?? '').trim()
+  const acpDir = acpOverride
+    ? resolve(expandTildePath(acpOverride))
+    : join(dirname(dir), 'antigravity-acp')
+  return [dir, acpDir]
+}
+
+function defaultAgySessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return defaultAgyDataDirs(env)
+}
+
+function defaultAntigravityDataDirs(
+  env: NodeJS.ProcessEnv,
+): Array<{ dir: string; insiders: boolean }> {
+  const list = String(env.MAGPIE_ANTIGRAVITY_DATA_DIRS ?? '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (list.length > 0) {
+    return list.map((item) => {
+      const dir = resolve(expandTildePath(item))
+      return { dir, insiders: basename(dir).toLowerCase().includes('insiders') }
+    })
+  }
+  const explicit = String(env.MAGPIE_ANTIGRAVITY_DIR ?? '').trim()
+  const stable = explicit
+    ? resolve(expandTildePath(explicit))
+    : join(homedir(), '.gemini', 'antigravity')
+  const insidersOverride = String(env.MAGPIE_ANTIGRAVITY_INSIDERS_DIR ?? '').trim()
+  const insiders = insidersOverride
+    ? resolve(expandTildePath(insidersOverride))
+    : join(dirname(stable), 'antigravity-insiders')
+  return [
+    { dir: stable, insiders: false },
+    { dir: insiders, insiders: true },
+  ]
+}
+
+function defaultAntigravitySessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return defaultAntigravityDataDirs(env).map((item) => item.dir)
 }
 
 function defaultLiveAgentDir(env: NodeJS.ProcessEnv): string {
@@ -744,7 +805,11 @@ function resolveRoots(
                                           ? defaultOpenMausBotSessionDirs(env)
                                           : agent === 'hermes'
                                             ? defaultHermesSessionDirs(env)
-                                            : (defaults[agent as LocalSessionAdapter] ?? [])
+                                            : agent === 'agy'
+                                              ? defaultAgySessionDirs(env)
+                                              : agent === 'antigravity'
+                                                ? defaultAntigravitySessionDirs(env)
+                                                : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -2776,6 +2841,471 @@ function loadHermesTranscripts(
   }
 }
 
+interface AgySummaryRow {
+  title: string
+  preview: string
+  cwd: string
+  parent: string
+  lastMs: number
+}
+
+function agyText(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (value instanceof Uint8Array) return Buffer.from(value).toString('utf8')
+  return ''
+}
+
+function agyTimestamp(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    return value < 1e11 ? Math.round(value * 1000) : Math.round(value)
+  }
+  if (value instanceof Date) return value.getTime()
+  if (value instanceof Uint8Array) return agyTimestamp(Buffer.from(value).toString('utf8'))
+  const raw = typeof value === 'string' ? value.trim() : ''
+  if (!raw) return 0
+  const match = raw.match(
+    /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:?\d{2})?$/,
+  )
+  if (match) {
+    const frac = (match[3] ?? '').slice(0, 3).padEnd(3, '0')
+    let zone = match[4] ?? 'Z'
+    if (/^[+-]\d{4}$/.test(zone)) zone = `${zone.slice(0, 3)}:${zone.slice(3)}`
+    const parsed = Date.parse(`${match[1]}T${match[2]}.${frac}${zone}`)
+    if (Number.isFinite(parsed)) return parsed
+  }
+  const parsed = Date.parse(raw)
+  return Number.isFinite(parsed) ? parsed : 0
+}
+
+function agyFolder(uri: string): string {
+  let parsed: URL
+  try {
+    parsed = new URL(uri)
+  } catch {
+    return ''
+  }
+  if (parsed.protocol !== 'file:' || !parsed.pathname) return ''
+  let pathname = parsed.pathname
+  try {
+    pathname = decodeURIComponent(pathname)
+  } catch {
+    // 保留原始路径
+  }
+  if (!pathname) return ''
+  if (process.platform !== 'win32') {
+    if (parsed.hostname && parsed.hostname !== 'localhost') return ''
+    return pathname
+  }
+  if (parsed.hostname && parsed.hostname !== 'localhost') {
+    return `\\\\${parsed.hostname}${pathname.replace(/\//g, '\\')}`
+  }
+  if (/^\/[A-Za-z]:/.test(pathname)) {
+    pathname = pathname[1]!.toUpperCase() + pathname.slice(2)
+  }
+  return pathname.replace(/\//g, '\\')
+}
+
+function readAgySummaries(dbPath: string): Map<string, AgySummaryRow> {
+  const out = new Map<string, AgySummaryRow>()
+  if (!existsSync(dbPath)) return out
+  const handle = openCursorSqliteCopy(
+    dbPath,
+    'ihui-agy-summary-',
+    'conversation_summaries.db',
+    true,
+  )
+  if (!handle) return out
+  try {
+    const cols = tableColumns(handle.db, 'conversation_summaries')
+    if (!cols.has('conversation_id')) return out
+    const select = [
+      'conversation_id AS id',
+      cols.has('title') ? 'title AS title' : "'' AS title",
+      cols.has('preview') ? 'preview AS preview' : "'' AS preview",
+      cols.has('workspace_uris') ? 'workspace_uris AS workspace_uris' : "'' AS workspace_uris",
+      cols.has('last_modified_time')
+        ? 'last_modified_time AS last_modified_time'
+        : '0 AS last_modified_time',
+      cols.has('parent_conversation_id')
+        ? 'parent_conversation_id AS parent_id'
+        : "'' AS parent_id",
+    ]
+    const rows = querySqliteRows(
+      handle.db,
+      `SELECT ${select.join(', ')} FROM conversation_summaries`,
+    )
+    for (const row of rows) {
+      const id = agyText(row.id).trim()
+      if (!id) continue
+      let cwd = ''
+      const urisRaw = agyText(row.workspace_uris)
+      if (urisRaw) {
+        try {
+          const uris = JSON.parse(urisRaw) as unknown
+          if (Array.isArray(uris)) {
+            for (const item of uris) {
+              if (typeof item !== 'string') continue
+              const folder = agyFolder(item)
+              if (folder) {
+                cwd = folder
+                break
+              }
+            }
+          }
+        } catch {
+          // 工作目录列表损坏时只保留标题与时间
+        }
+      }
+      out.set(id, {
+        title: agyText(row.title).trim(),
+        preview: agyText(row.preview).trim(),
+        cwd,
+        parent: agyText(row.parent_id).trim(),
+        lastMs: agyTimestamp(row.last_modified_time),
+      })
+    }
+    return out
+  } finally {
+    handle.cleanup()
+  }
+}
+
+interface AgyStep {
+  atMs: number
+  source: string
+  type: string
+  content: string
+  toolCalls: Array<{ name: string; args: string }>
+}
+
+function agyRequest(content: string): string {
+  const start = content.indexOf('<USER_REQUEST>')
+  if (start < 0) return content.trim()
+  const rest = content.slice(start + '<USER_REQUEST>'.length)
+  const end = rest.indexOf('</USER_REQUEST>')
+  return (end >= 0 ? rest.slice(0, end) : rest).trim()
+}
+
+function parseAgyTranscriptFile(transcriptPath: string): {
+  turns: SessionTurn[]
+  lastMs: number
+} {
+  const steps = new Map<number, AgyStep>()
+  let text = ''
+  try {
+    const st = statSync(transcriptPath)
+    if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) {
+      return { turns: [], lastMs: 0 }
+    }
+    text = readFileSync(transcriptPath, 'utf8')
+  } catch {
+    return { turns: [], lastMs: 0 }
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(trimmed)
+    } catch {
+      continue
+    }
+    const rec = asRecord(parsed)
+    const stepIndex =
+      typeof rec.step_index === 'number'
+        ? rec.step_index
+        : typeof rec.step_index === 'string'
+          ? Number(rec.step_index)
+          : NaN
+    if (!Number.isFinite(stepIndex)) continue
+    if (typeof rec.created_at !== 'string') continue
+    const atMs = agyTimestamp(rec.created_at)
+    if (!atMs) continue
+    const toolCalls: Array<{ name: string; args: string }> = []
+    if (Array.isArray(rec.tool_calls)) {
+      for (const item of rec.tool_calls) {
+        const call = asRecord(item)
+        const name = asText(call.name, 120)
+        if (!name) continue
+        let args = ''
+        if (typeof call.args === 'string') args = call.args.trim()
+        else if (call.args !== undefined) args = safeJson(call.args)
+        toolCalls.push({ name, args })
+      }
+    }
+    // Map 的 set 会保留首次插入位置并覆盖同一步的新内容，对应上游按 step_index 去重。
+    steps.set(stepIndex, {
+      atMs,
+      source: asText(rec.source),
+      type: asText(rec.type),
+      content: typeof rec.content === 'string' ? rec.content : '',
+      toolCalls,
+    })
+  }
+  const turns: SessionTurn[] = []
+  let lastMs = 0
+  for (const step of steps.values()) {
+    lastMs = Math.max(lastMs, step.atMs)
+    const time = new Date(step.atMs).toISOString()
+    if (step.source === 'USER_EXPLICIT' && step.type === 'USER_INPUT') {
+      const request = agyRequest(step.content)
+      if (request) turns.push({ role: 'user', text: request, time })
+      continue
+    }
+    if (step.source === 'MODEL' && step.type === 'PLANNER_RESPONSE') {
+      if (step.content.trim()) turns.push({ role: 'assistant', text: step.content.trim(), time })
+      for (const call of step.toolCalls) {
+        turns.push({
+          role: 'tool',
+          text: `[tool ${call.name}]${call.args ? ` ${call.args}` : ''}`,
+          time,
+        })
+      }
+      continue
+    }
+    if (step.source === 'MODEL' && step.content.trim()) {
+      let result = step.content
+      for (const header of ['Created At:', 'Completed At:']) {
+        if (result.startsWith(header)) {
+          const nl = result.indexOf('\n')
+          result = nl >= 0 ? result.slice(nl + 1) : ''
+        }
+      }
+      result = result.trim()
+      if (result) turns.push({ role: 'tool', text: `[tool result] ${result}`, time })
+    }
+  }
+  return { turns, lastMs }
+}
+
+function agyHasListedParent(
+  id: string,
+  rows: Map<string, AgySummaryRow>,
+  listed: Set<string>,
+): boolean {
+  let current = id
+  const visited = new Set<string>([id])
+  for (let n = 0; n < 64; n++) {
+    const parent = (rows.get(current)?.parent ?? '').trim()
+    if (!parent || !listed.has(parent)) return current !== id
+    if (visited.has(parent)) return false
+    visited.add(parent)
+    current = parent
+  }
+  return false
+}
+
+function agyMaxMtime(paths: string[], base: number): number {
+  let value = base
+  for (const path of paths) {
+    try {
+      const st = statSync(path)
+      if (st.mtimeMs > value) value = st.mtimeMs
+    } catch {
+      // 关联数据库或 WAL 不存在时忽略
+    }
+  }
+  return value
+}
+
+function loadAgyTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const dirs =
+    rootsOverride && rootsOverride.length > 0
+      ? rootsOverride.map((item) => resolve(expandTildePath(item)))
+      : defaultAgyDataDirs(env)
+  const candidates = new Map<
+    string,
+    { id: string; transcriptPath: string; mtimeMs: number; summary?: AgySummaryRow }
+  >()
+  for (const dir of dirs) {
+    if (!existsSync(dir)) continue
+    const rows = readAgySummaries(join(dir, 'conversation_summaries.db'))
+    const brain = join(dir, 'brain')
+    let entries: import('node:fs').Dirent[] = []
+    try {
+      entries = readdirSync(brain, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    const found: Array<{ id: string; transcriptPath: string; mtimeMs: number }> = []
+    const transcriptIds = new Set<string>()
+    for (const entry of entries) {
+      let isDir = entry.isDirectory()
+      if (!isDir && entry.isSymbolicLink()) {
+        try {
+          isDir = statSync(join(brain, entry.name)).isDirectory()
+        } catch {
+          isDir = false
+        }
+      }
+      if (!isDir) continue
+      const id = entry.name
+      const transcriptPath = join(brain, id, '.system_generated', 'logs', 'transcript_full.jsonl')
+      let st
+      try {
+        st = statSync(transcriptPath)
+      } catch {
+        continue
+      }
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) continue
+      const dbPath = join(dir, 'conversations', `${id}.db`)
+      found.push({
+        id,
+        transcriptPath,
+        mtimeMs: agyMaxMtime([dbPath, `${dbPath}-wal`], st.mtimeMs),
+      })
+      transcriptIds.add(id)
+    }
+    const listed = new Set(transcriptIds)
+    for (const rowId of rows.keys()) {
+      if (!/^[0-9A-Za-z_-]+$/.test(rowId)) continue
+      if (existsSync(join(dir, 'conversations', `${rowId}.db`))) listed.add(rowId)
+    }
+    for (const item of found) {
+      if (agyHasListedParent(item.id, rows, listed)) continue
+      const existing = candidates.get(item.id)
+      if (existing && existing.mtimeMs >= item.mtimeMs) continue
+      candidates.set(item.id, {
+        ...item,
+        summary: rows.get(item.id),
+      })
+    }
+  }
+  const ordered = [...candidates.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const truncated = ordered.length > limit
+  const transcripts: LocalTranscript[] = []
+  for (const candidate of ordered.slice(0, limit)) {
+    const parsed = parseAgyTranscriptFile(candidate.transcriptPath)
+    if (parsed.turns.length === 0) continue
+    const summary = candidate.summary
+    const transcript = finalizeTranscript('agy', candidate.transcriptPath, candidate.mtimeMs, {
+      id: candidate.id,
+      cwd: summary?.cwd ?? '',
+      title: summary?.title || summary?.preview || '',
+      turns: parsed.turns,
+    })
+    const latestMs = Math.max(
+      parsed.lastMs,
+      summary?.lastMs ?? 0,
+      transcript.turns
+        .map((turn) => (turn.time ? Date.parse(turn.time) : NaN))
+        .filter(Number.isFinite)
+        .reduce((a, b) => Math.max(a, b), 0),
+    )
+    if (latestMs > 0) transcript.updatedAt = new Date(latestMs).toISOString()
+    transcripts.push(transcript)
+  }
+  transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts, truncated }
+}
+
+function loadAntigravityTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const dirs: Array<{ dir: string; insiders: boolean }> =
+    rootsOverride && rootsOverride.length > 0
+      ? rootsOverride.map((item) => {
+          const dir = resolve(expandTildePath(item))
+          return { dir, insiders: basename(dir).toLowerCase().includes('insiders') }
+        })
+      : defaultAntigravityDataDirs(env)
+  const safeId = /^[0-9A-Za-z_-]+$/
+  const candidates = new Map<
+    string,
+    { id: string; transcriptPath: string; mtimeMs: number; summary?: AgySummaryRow }
+  >()
+  for (const { dir, insiders } of dirs) {
+    if (!existsSync(dir)) continue
+    const summaries = readAgySummaries(join(dir, 'conversation_summaries.db'))
+    const conversations = join(dir, 'conversations')
+    let entries: import('node:fs').Dirent[] = []
+    try {
+      entries = readdirSync(conversations, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      let isFile = entry.isFile()
+      if (!isFile && entry.isSymbolicLink()) {
+        try {
+          isFile = statSync(join(conversations, entry.name)).isFile()
+        } catch {
+          isFile = false
+        }
+      }
+      if (!isFile) continue
+      if (!entry.name.endsWith('.db')) continue
+      const id = entry.name.slice(0, -3)
+      if (!safeId.test(id)) continue
+      const transcriptPath = join(
+        dir,
+        'brain',
+        id,
+        '.system_generated',
+        'logs',
+        'transcript_full.jsonl',
+      )
+      let st
+      let dbStat
+      try {
+        st = statSync(transcriptPath)
+        dbStat = statSync(join(conversations, entry.name))
+      } catch {
+        continue
+      }
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) continue
+      const dbPath = join(conversations, entry.name)
+      const mtimeMs = agyMaxMtime([dbPath, `${dbPath}-wal`], Math.max(st.mtimeMs, dbStat.mtimeMs))
+      const rawId = insiders ? `insiders-${id}` : id
+      candidates.set(rawId, {
+        id: rawId,
+        transcriptPath,
+        mtimeMs,
+        summary: summaries.get(id),
+      })
+    }
+  }
+  const ordered = [...candidates.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const truncated = ordered.length > limit
+  const transcripts: LocalTranscript[] = []
+  for (const candidate of ordered.slice(0, limit)) {
+    const parsed = parseAgyTranscriptFile(candidate.transcriptPath)
+    if (parsed.turns.length === 0) continue
+    const summary = candidate.summary
+    const transcript = finalizeTranscript(
+      'antigravity',
+      candidate.transcriptPath,
+      candidate.mtimeMs,
+      {
+        id: candidate.id,
+        cwd: summary?.cwd ?? '',
+        title: summary?.title || summary?.preview || '',
+        turns: parsed.turns,
+      },
+    )
+    const latestMs = Math.max(
+      parsed.lastMs,
+      summary?.lastMs ?? 0,
+      transcript.turns
+        .map((turn) => (turn.time ? Date.parse(turn.time) : NaN))
+        .filter(Number.isFinite)
+        .reduce((a, b) => Math.max(a, b), 0),
+    )
+    if (latestMs > 0) transcript.updatedAt = new Date(latestMs).toISOString()
+    transcripts.push(transcript)
+  }
+  transcripts.sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  return { transcripts, truncated }
+}
+
 function liveagentText(value: unknown): string {
   if (typeof value === 'string') return value
   if (!Array.isArray(value)) return ''
@@ -4184,6 +4714,12 @@ export function parseTranscriptByAgent(
       throw new Error('OpenMausBot sessions live in messages.db; use the OpenMausBot loader')
     case 'hermes':
       throw new Error('Hermes sessions live in state.db; use the Hermes loader')
+    case 'agy':
+      throw new Error('Antigravity CLI sessions live in brain/<id> transcripts; use the agy loader')
+    case 'antigravity':
+      throw new Error(
+        'Antigravity app sessions live in conversations/<id>.db; use the Antigravity loader',
+      )
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -5910,6 +6446,42 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'agy') {
+      const loaded = loadAgyTranscripts(env, options.roots?.agy, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
+    if (currentAgent === 'antigravity') {
+      const loaded = loadAntigravityTranscripts(env, options.roots?.antigravity, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'liveagent') {
       const loaded = loadLiveAgentTranscripts(env, options.roots?.liveagent, maxFiles)
       if (loaded.truncated) truncated = true
@@ -6156,6 +6728,22 @@ export function findLocalTranscript(
     const loaded = loadHermesTranscripts(
       env,
       options.roots?.hermes,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'agy') {
+    const loaded = loadAgyTranscripts(
+      env,
+      options.roots?.agy,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'antigravity') {
+    const loaded = loadAntigravityTranscripts(
+      env,
+      options.roots?.antigravity,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
