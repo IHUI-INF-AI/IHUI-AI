@@ -10195,7 +10195,9 @@
     "statusCompleted": "已完成",
     "statusShipped": "已發貨",
     "statusCancelled": "已取消",
-    "statusRefunding": "退款中"
+    "statusRefunding": "退款中",
+    "statusFailed": "支付失敗",
+    "filterTitle": "訂單狀態"
   },
   "plazaCover": {
     "title": "AI 需求廣場",

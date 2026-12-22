@@ -10195,7 +10195,9 @@
     "statusCompleted": "완료",
     "statusShipped": "배송 준비 완료",
     "statusCancelled": "취소됨",
-    "statusRefunding": "환불 처리 중"
+    "statusRefunding": "환불 처리 중",
+    "statusFailed": "결제 실패",
+    "filterTitle": "주문 상태"
   },
   "plazaCover": {
     "title": "AI 요청 광장",
