@@ -12,6 +12,7 @@
  */
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import { useTranslations, useLocale } from 'next-intl'
 import { Monitor, Globe, Languages, Check, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -28,24 +29,78 @@ import {
 import { useDesktop } from '@/hooks/use-desktop'
 import { clearWebViewCache } from '@/lib/tauri-bridge'
 import { useLanguageStore, type Language } from '@/stores/language'
-import { SamplingParamsCard } from '@/components/settings/sampling-params-card'
-import { FoldPolicyCard } from '@/components/settings/fold-policy-card'
-import { TitleUpdateCard } from '@/components/settings/title-update-card'
-import { WebSearchCard } from '@/components/settings/web-search-card'
-import { PredictiveEditCard } from '@/components/settings/predictive-edit-card'
-import { EngineModeCard } from '@/components/settings/engine-mode-card'
-import { NavTierCard } from '@/components/settings/nav-tier-card'
-import { CustomThemeCard } from '@/components/settings/appearance/custom-theme-card'
-import { PresetCard } from '@/components/settings/appearance/preset-card'
-import { ScopeCard } from '@/components/settings/appearance/scope-card'
-import { ThemeCard } from '@/components/settings/appearance/theme-card'
-import { TypographyCard } from '@/components/settings/appearance/typography-card'
-import { LayoutCard } from '@/components/settings/appearance/layout-card'
-import { ReadingCard } from '@/components/settings/appearance/reading-card'
-import { AiStyleCard } from '@/components/settings/appearance/ai-style-card'
-import { AccessibilityCard, DataCard } from '@/components/settings/appearance/misc-cards'
 import { PageShell } from '@/components/common'
 import { useSidebarCollapsed } from '@/hooks/use-sidebar-collapsed'
+
+/** 长页下方各偏好卡片按需分包:首屏先出语言/侧栏等顶部设置,其余卡片异步补齐。 */
+const NavTierCard = dynamic(
+  () => import('@/components/settings/nav-tier-card').then((m) => m.NavTierCard),
+  { loading: () => null },
+)
+const SamplingParamsCard = dynamic(
+  () => import('@/components/settings/sampling-params-card').then((m) => m.SamplingParamsCard),
+  { loading: () => null },
+)
+const FoldPolicyCard = dynamic(
+  () => import('@/components/settings/fold-policy-card').then((m) => m.FoldPolicyCard),
+  { loading: () => null },
+)
+const TitleUpdateCard = dynamic(
+  () => import('@/components/settings/title-update-card').then((m) => m.TitleUpdateCard),
+  { loading: () => null },
+)
+const WebSearchCard = dynamic(
+  () => import('@/components/settings/web-search-card').then((m) => m.WebSearchCard),
+  { loading: () => null },
+)
+const PredictiveEditCard = dynamic(
+  () => import('@/components/settings/predictive-edit-card').then((m) => m.PredictiveEditCard),
+  { loading: () => null },
+)
+const EngineModeCard = dynamic(
+  () => import('@/components/settings/engine-mode-card').then((m) => m.EngineModeCard),
+  { loading: () => null },
+)
+const ThemeCard = dynamic(
+  () => import('@/components/settings/appearance/theme-card').then((m) => m.ThemeCard),
+  { loading: () => null },
+)
+const PresetCard = dynamic(
+  () => import('@/components/settings/appearance/preset-card').then((m) => m.PresetCard),
+  { loading: () => null },
+)
+const CustomThemeCard = dynamic(
+  () => import('@/components/settings/appearance/custom-theme-card').then((m) => m.CustomThemeCard),
+  { loading: () => null },
+)
+const TypographyCard = dynamic(
+  () => import('@/components/settings/appearance/typography-card').then((m) => m.TypographyCard),
+  { loading: () => null },
+)
+const LayoutCard = dynamic(
+  () => import('@/components/settings/appearance/layout-card').then((m) => m.LayoutCard),
+  { loading: () => null },
+)
+const ReadingCard = dynamic(
+  () => import('@/components/settings/appearance/reading-card').then((m) => m.ReadingCard),
+  { loading: () => null },
+)
+const AiStyleCard = dynamic(
+  () => import('@/components/settings/appearance/ai-style-card').then((m) => m.AiStyleCard),
+  { loading: () => null },
+)
+const ScopeCard = dynamic(
+  () => import('@/components/settings/appearance/scope-card').then((m) => m.ScopeCard),
+  { loading: () => null },
+)
+const AccessibilityCard = dynamic(
+  () => import('@/components/settings/appearance/misc-cards').then((m) => m.AccessibilityCard),
+  { loading: () => null },
+)
+const DataCard = dynamic(
+  () => import('@/components/settings/appearance/misc-cards').then((m) => m.DataCard),
+  { loading: () => null },
+)
 
 export default function PreferencesPage() {
   const t = useTranslations('settings')
