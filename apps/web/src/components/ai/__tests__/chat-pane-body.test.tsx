@@ -49,9 +49,6 @@ vi.mock('@/components/chat/message-list/MessageList', () => ({
 vi.mock('@/components/chat/message-input', () => ({
   MessageInput: () => <div data-testid="message-input" />,
 }))
-vi.mock('@/components/chat/question-dialog', () => ({
-  QuestionDialog: () => null,
-}))
 
 import { ChatPaneBody } from '@/components/ai/chat-pane-body'
 import { ChatPaneProvider } from '@/stores/chat-pane-context'

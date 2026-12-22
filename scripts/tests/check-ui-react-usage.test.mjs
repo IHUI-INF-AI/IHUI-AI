@@ -59,7 +59,7 @@ const WEB_REL = 'apps/web'
 /** 真仓 HEAD 在册路径(逐字取自 `git ls-tree -r HEAD --name-only -- apps/web` 等实测输出)。 */
 const SHARED_PAGE_SHELL_REL = 'packages/ui-react/src/page-shell.tsx'
 const WARN_HIT_REL = 'apps/web/src/components/ai/goal-card.tsx'
-const PASS_DIALOG_REL = 'apps/web/src/components/chat/question-dialog.tsx'
+const PASS_DIALOG_REL = 'apps/web/src/components/chat/conversation-org-dialog.tsx'
 const PASS_CARD_REL = 'apps/web/src/components/workspace/project-card.tsx'
 // 2026-11-04 换夹具:原 `AdminFilterBar.tsx` 在 105a55a40c 作为零消费死代码被删除,
 // 而本测试把它当 HEAD blob 夹具 —— 删除后 `head()` 的 `assert.equal(typeof text,'string')`
@@ -241,7 +241,7 @@ describe('check-ui-react-usage · §22c 镜像测试(判据一律走门体导出
       }
       assert.deepEqual(fails, [], `HEAD 面上存在 PageShell 独立实现:${fails.slice(0, 3).join(', ')} —— 门体此刻是红的,点名而不掩饰`)
       assert.ok(warns.includes(WARN_HIT_REL), `真面 ${WARN_HIT_REL} 应落 WARN 类`)
-      assert.ok(!warns.includes(PASS_DIALOG_REL), '真面 question-dialog.tsx 在 HEAD 上 import 了共享包,不该进 WARN')
+      assert.ok(!warns.includes(PASS_DIALOG_REL), '真面 conversation-org-dialog.tsx 在 HEAD 上 import 了共享包,不该进 WARN')
       assert.ok(!warns.includes(PASS_CARD_REL), '真面 project-card.tsx 同上')
       assert.ok(
         warns.every((p) => !gate.UI_REACT_IMPORT_RE.test(HEAD_SCOPE.blobs.get(`HEAD:${p}`))),
