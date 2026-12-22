@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  buildMedicalGatewayBody,
   buildMedicalRefreshBody,
   decryptMedicalEncryptedPayload,
   encryptMedicalPayload,
@@ -50,6 +51,23 @@ describe('medical gateway crypto', () => {
     const cipherHex = encryptMedicalPayload(payload)
     expect(cipherHex).not.toContain('a-token')
     expect(decryptMedicalEncryptedPayload(cipherHex)).toEqual(payload)
+  })
+
+  it('构造不包外层 data 的官方用户信息查询信封', () => {
+    const built = buildMedicalGatewayBody({}, 1797913629000, { wrapInData: false })
+    const parsed = JSON.parse(built.body) as Record<string, unknown>
+    expect(parsed.data).toBeUndefined()
+    expect(parsed).toMatchObject({
+      appCode: 'c2bc4c0e9c0b4a08836600c862fa2103',
+      version: '1.0.0',
+      timestamp: 1797913629,
+      encType: 'SM4',
+      signType: 'SM2',
+    })
+    expect(typeof parsed.encData).toBe('string')
+    expect(typeof parsed.signData).toBe('string')
+    expect(decryptMedicalEncryptedPayload(String(parsed.encData))).toEqual({})
+    expect(verifyMedicalSm2SignatureBase64(built.signString, String(parsed.signData))).toBe(true)
   })
 
   it('解开官方 SM4 加密响应信封并保留外层状态', () => {

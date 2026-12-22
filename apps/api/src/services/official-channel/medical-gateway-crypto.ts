@@ -237,15 +237,15 @@ export function decryptMedicalEncryptedPayload(cipherHex: string): unknown {
   return JSON.parse(decryptPadded(cipherHex, medicalGatewayKey()))
 }
 
-/** 构造与官方前端完全一致的医保刷新请求体：外层 { data: 加密信封 } */
-export function buildMedicalRefreshBody(
-  refreshToken: string,
+/** 构造医保官方网关加密信封；wrapInData 对应官方前端 post(url,{data}) 与直接 post(url,body) 两种形态 */
+export function buildMedicalGatewayBody(
+  payload: Record<string, unknown>,
   nowMs = Date.now(),
+  options: { wrapInData?: boolean } = {},
 ): { body: string; timestamp: number; signString: string } {
   const timestamp = Math.ceil(nowMs / 1000)
-  const plainData = { refreshToken }
-  const encData = encryptMedicalPayload(plainData)
-  const signString = buildMedicalSignString(plainData, timestamp)
+  const encData = encryptMedicalPayload(payload)
+  const signString = buildMedicalSignString(payload, timestamp)
   const signData = sm2SignBase64(signString)
   const envelope = {
     appCode: APP_ID,
@@ -256,7 +256,19 @@ export function buildMedicalRefreshBody(
     signData,
     encData,
   }
-  return { body: JSON.stringify({ data: envelope }), timestamp, signString }
+  return {
+    body: JSON.stringify(options.wrapInData === false ? envelope : { data: envelope }),
+    timestamp,
+    signString,
+  }
+}
+
+/** 构造与官方前端完全一致的医保刷新请求体：外层 { data: 加密信封 } */
+export function buildMedicalRefreshBody(
+  refreshToken: string,
+  nowMs = Date.now(),
+): { body: string; timestamp: number; signString: string } {
+  return buildMedicalGatewayBody({ refreshToken }, nowMs)
 }
 
 /** 官方响应若为 SM4 信封，把 data 解出来后替换回原响应供统一提取票据 */
