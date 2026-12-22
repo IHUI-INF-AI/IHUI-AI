@@ -74,6 +74,11 @@
       "import": "./src/auth/*.ts",
       "default": "./src/auth/*.ts"
     },
+    "./sse/*": {
+      "types": "./src/sse/*.ts",
+      "import": "./src/sse/*.ts",
+      "default": "./src/sse/*.ts"
+    },
     "./context": {
       "types": "./src/context/index.ts",
       "import": "./src/context/index.ts",
