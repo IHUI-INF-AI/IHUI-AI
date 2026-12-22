@@ -6,10 +6,11 @@
  * 官方网厅登录会话自动入池(2026-12-20)。
  *
  * 用户在内置浏览器里扫码登录税务/人社/医保网厅后,不必再打开业务页面触发探测:
- * 后台每 2 分钟巡检一次已打开的官方页面,确认已登录就把 Cookie 与本地存储
+ * 后台每 10 秒巡检一次已打开的官方页面,确认已登录就把 Cookie 与本地存储
  * 加密保存进账号池;下次会话过期或浏览器重启后自动恢复最近登录的账号。
+ * 医保扫码先落到 hallEnter 欢迎页时,这里会立即点“进入个人网厅”换发业务会话并入池。
  *
- * 只读取页面内容与浏览器自身 Cookie,不点击、不填表、不提交;没有官方页面时为空跑。
+ * 只读取页面内容与浏览器自身 Cookie;医保欢迎页除外,会点一次“进入个人网厅”完成登录流程;没有官方页面时为空跑。
  */
 import cron, { type ScheduledTask } from 'node-cron'
 
@@ -20,13 +21,18 @@ import {
   type OfficialChannel,
 } from '../services/official-channel/official-domains.js'
 import { classifyOfficialLogin } from '../services/official-channel/profile-hints.js'
-import { isLoggedInOfficialPage } from '../services/official-channel/portal-reader.js'
+import {
+  enterMedicalPersonalHallIfNeeded,
+  isLoggedInOfficialPage,
+} from '../services/official-channel/portal-reader.js'
 import { saveOfficialSessionFromTarget } from '../services/official-channel/official-session-vault.js'
 import { logger } from '../utils/logger.js'
 import { stopScheduledTask } from './scheduled-task-control'
 
 let task: ScheduledTask | null = null
 let running = false
+const lastSavedAt = new Map<string, number>()
+const SAVE_THROTTLE_MS = 60_000
 
 export interface OfficialSessionAutosaveResult {
   checked: number
@@ -52,21 +58,41 @@ export async function runOfficialSessionAutosaveOnce(): Promise<OfficialSessionA
       let session: CdpSession | null = null
       try {
         session = await CdpSession.open(target)
-        const info = await session.evaluate<{ url?: string; title?: string; text?: string }>(
+        let info = await session.evaluate<{ url?: string; title?: string; text?: string }>(
           "(() => ({ url: location.href, title: document.title, text: (document.body ? document.body.innerText : '').slice(0, 6000) }))()",
           8000,
         )
         checked += 1
-        const url = info?.url || target.url
-        const title = info?.title || target.title
-        const text = info?.text || ''
+        let url = info?.url || target.url
+        let title = info?.title || target.title
+        let text = info?.text || ''
+        // 医保扫码成功后先落在 hallEnter 欢迎页,这里立即点“进入个人网厅”换发业务会话再入池
+        if (
+          channel === 'medical' &&
+          !isLoggedInOfficialPage({ url, title, text }) &&
+          /进入个人网厅/.test(text) &&
+          !/personLogin|扫码登录/i.test(`${url} ${title}`)
+        ) {
+          const entered = await enterMedicalPersonalHallIfNeeded(session).catch(() => null)
+          if (entered) {
+            url = entered.url
+            title = entered.title
+            text = entered.text
+          }
+        }
         const loggedIn =
           channel === 'tax'
             ? classifyOfficialLogin({ url, title, text }) === true
             : isLoggedInOfficialPage({ url, title, text })
         if (!loggedIn) continue
+        const key = `${channel}:${target.id}:${url}`
+        if (Date.now() - (lastSavedAt.get(key) || 0) < SAVE_THROTTLE_MS) continue
         const meta = await saveOfficialSessionFromTarget(channel, session, { url, title, text })
-        if (meta) saved += 1
+        if (meta) {
+          saved += 1
+          lastSavedAt.set(key, Date.now())
+          logger.info('[official-session] 已自动入池', { channel, url: url.slice(0, 120) })
+        }
       } catch {
         // 单个页面不可达或正在跳转不影响其他页面
       } finally {
@@ -85,12 +111,12 @@ export function startOfficialSessionAutosaveScheduler(): void {
     return
   }
   if (task) return
-  task = cron.schedule('*/2 * * * *', () => {
+  task = cron.schedule('*/10 * * * * *', () => {
     void runOfficialSessionAutosaveOnce().catch((error: unknown) => {
       logger.warn('[official-session] 自动入池巡检失败', { err: (error as Error).message })
     })
   })
-  logger.info('[official-session] 自动入池已启动（每 2 分钟巡检一次）')
+  logger.info('[official-session] 自动入池已启动（每 10 秒巡检一次）')
   setTimeout(() => {
     void runOfficialSessionAutosaveOnce().catch(() => undefined)
   }, 15_000).unref?.()

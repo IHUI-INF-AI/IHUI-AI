@@ -494,71 +494,14 @@ async function runMedicalKeepalive(): Promise<OfficialKeepaliveChannelResult> {
     if (server.result) return server.result
     const serverFailure = server.failure
 
-    // 当前停在登录页但号池里有未过期的刷新票据:尝试用旧票据换新票并恢复业务页
-    if (!payload) {
-      return {
-        channel: 'medical',
-        action: 'idle',
-        ok: false,
-        message: '当前未登录且号池没有医保会话',
-        durationMs: Date.now() - startedAt,
-      }
-    }
-    const hasRefresh = payload.cookies.some(
-      (cookie) => cookie.name === 'service-mall-refreshtoken' && cookie.value.length > 0,
-    )
-    if (!hasRefresh) {
-      return {
-        channel: 'medical',
-        action: 'idle',
-        ok: false,
-        message: '号池医保会话缺少刷新票据',
-        durationMs: Date.now() - startedAt,
-      }
-    }
-    for (const cookie of payload.cookies) {
-      if (!/ybj\.jl\.gov\.cn$|user\.jl\.gov\.cn$/i.test(cookie.domain)) continue
-      await session.setCookie({ ...cookie }).catch(() => false)
-    }
-    const refreshed = await refreshMedicalInPage(session)
-    if (!refreshed.ok) {
-      return {
-        channel: 'medical',
-        action: 'idle',
-        ok: false,
-        code: refreshed.code || serverFailure?.code,
-        message: refreshed.message || serverFailure?.message || '医保旧票据无法续期，等待重新登录',
-        durationMs: Date.now() - startedAt,
-      }
-    }
-    await session
-      .send('Page.navigate', { url: OFFICIAL_SESSION_ENTRY_URLS.medical })
-      .catch(() => undefined)
-    await new Promise((resolve) => setTimeout(resolve, 5000))
-    let after = await readPageInfo(session)
-    if (/进入个人网厅/.test(after.text)) {
-      const entered = await enterMedicalPersonalHallIfNeeded(session).catch(() => null)
-      if (entered) after = { url: entered.url, title: entered.title, text: entered.text }
-    }
-    if (!isLoggedIn('medical', after)) {
-      return {
-        channel: 'medical',
-        action: 'refreshed',
-        ok: true,
-        code: refreshed.code,
-        message: '医保票据已刷新，页面尚未恢复登录态',
-        saved: false,
-        durationMs: Date.now() - startedAt,
-      }
-    }
-    const saved = await saveAfterKeepalive('medical', session, after, payload)
+    // 当前停在登录页时绝不把号池旧 Cookie 回写进页面,也不拿旧票据在页面里刷新:
+    // 用户可能刚扫码换发了新会话,旧票回写会把刚登录的页面重新顶掉。
     return {
       channel: 'medical',
-      action: 'restored',
-      ok: true,
-      code: refreshed.code,
-      message: '医保登录态已自动续期并恢复',
-      saved,
+      action: 'idle',
+      ok: false,
+      code: serverFailure?.code,
+      message: serverFailure?.message || '当前未登录，等待重新扫码登录',
       durationMs: Date.now() - startedAt,
     }
   } catch (error) {
