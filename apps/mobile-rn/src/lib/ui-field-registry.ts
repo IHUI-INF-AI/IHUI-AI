@@ -90,6 +90,8 @@ export const isDestructiveFieldText = isDestructiveText
 interface RegistryEntry {
   id: string
   spec: RnFieldSpec
+  /** 注册那一刻的当前屏名;describe 时当前屏控件优先,避免被栈里历史屏的残留登记挤出上限 */
+  screen?: string
 }
 
 const entries = new Map<string, RegistryEntry>()
@@ -120,6 +122,15 @@ function safeLabel(spec: RnFieldSpec): string {
   }
 }
 
+function activeScreen(): string | undefined {
+  try {
+    const name = groupProvider?.()
+    return name && name.trim() ? name.trim() : undefined
+  } catch {
+    return undefined
+  }
+}
+
 function groupOf(spec: RnFieldSpec): string | undefined {
   try {
     const own = spec.group?.()
@@ -127,7 +138,7 @@ function groupOf(spec: RnFieldSpec): string | undefined {
   } catch {
     /* 组件读分组抛错时退回宿主分组,不影响主用途 */
   }
-  return groupProvider?.() ?? undefined
+  return activeScreen()
 }
 
 /** 受控 / 无写入通道 / 无触发通道的判定集中在这里,handler 与 describe 读同一份结论 */
@@ -144,7 +155,7 @@ function register(spec: RnFieldSpec): RnFieldHandle | null {
   if (spec.sensitive?.() || isSensitiveFieldText(label) || isDestructiveFieldText(label)) {
     return null
   }
-  const entry: RegistryEntry = { id: nextId(spec.kind), spec }
+  const entry: RegistryEntry = { id: nextId(spec.kind), spec, screen: activeScreen() }
   entries.set(entry.id, entry)
   let disposed = false
   return {
@@ -165,7 +176,16 @@ export function snapshotFields(max: number = RN_FIELD_MAX_ELEMENTS): {
 } {
   const elements: AppUiElement[] = []
   let suppressed = 0
-  for (const { id, spec } of entries.values()) {
+  const all = [...entries.values()]
+  const currentScreen = activeScreen()
+  // 当前屏控件排在最前:栈里未卸载的旧屏仍留着登记,按插入顺序截断会把真正可用的控件挤掉
+  const ordered = currentScreen
+    ? [
+        ...all.filter((entry) => entry.screen === currentScreen),
+        ...all.filter((entry) => entry.screen !== currentScreen),
+      ]
+    : all
+  for (const { id, spec } of ordered) {
     if (elements.length >= max) {
       suppressed += 1
       continue
