@@ -4,7 +4,6 @@
 
 'use client'
 
-import * as React from 'react'
 import dynamic from 'next/dynamic'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2, ShieldCheck, Clock, XCircle } from 'lucide-react'
