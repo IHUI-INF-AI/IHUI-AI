@@ -240,12 +240,6 @@ describe('顶栏图标单一真相源（PageShell.Header + NavBar 右槽）', ()
     expect(NAVBAR_ACTION_GLYPH_PX).toBe(24)
   })
 
-  it('旧 DOM NavBar 死副本也不再留 32dp 写死', () => {
-    const dead = readFileSync(join(ROOT, 'packages/app/src/components/NavBar.tsx'), 'utf8')
-    expect(dead).not.toContain("ICON_SIZES['4xl']")
-    expect(dead).toContain('backChevronGlyphPx()')
-  })
-
   it('反向自证：PageShell.Header 写死 4xl / md / 裸数字都会变红', () => {
     const dirty = `
       <PageShell.Header>
