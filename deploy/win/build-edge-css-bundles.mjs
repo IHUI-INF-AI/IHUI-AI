@@ -34,7 +34,7 @@ const BASE =
   (startBuild.port ? `http://127.0.0.1:${startBuild.port}` : 'http://127.0.0.1:8801')
 const HOST = process.env.IHUI_EDGE_BUILD_HOST || 'fast.aizhs.top'
 const cssKeepAliveAgent = new http.Agent({ keepAlive: true, maxSockets: 8, keepAliveMsecs: 10000 })
-const ROUTES = [
+const BASE_ROUTES = [
   '/',
   '/en',
   '/pricing',
@@ -81,6 +81,19 @@ const ROUTES = [
   '/agent-canvas',
   '/login',
 ]
+
+// 2026-12-22：CSS 合并包不再只覆盖手写公开页清单；与 JS 合并包同口径复用其全部
+// 精确路由（排除 [id] 动态模板，边缘按实际路径精确匹配），登录后工作页同样只加载 1 个阻塞样式。
+function jsManifestExactRoutes() {
+  try {
+    const file = join(HERE, 'public-edge', 'js-bundles', 'manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8'))
+    return Object.keys(manifest.routes || {}).filter((route) => route.startsWith('/') && !route.includes('['))
+  } catch {
+    return []
+  }
+}
+const ROUTES = [...new Set([...BASE_ROUTES, ...jsManifestExactRoutes()])]
 
 function requestOnce(_client, path, headers) {
   return new Promise((resolve, reject) => {
