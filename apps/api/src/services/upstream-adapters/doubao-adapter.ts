@@ -34,6 +34,7 @@
  * - 工具调用 / 多模态:`content_block` 只发 10000 文本块,未实证 tool/image 块形状 ⇒ 不伪造。
  * - 国际版:豆包海外版 = Cici,DOUBAO_GLOBAL_BASE 常量预留(无本机取证,留位待实证)。
  */
+import { createHash } from 'node:crypto'
 import { errorMessage } from '@ihui/shared/utils/error-messages'
 import { resolveFetchImpl } from './proxy-fetch.js'
 import {
@@ -293,6 +294,26 @@ function listUnsafeCookieNames(ctx: AdapterAccountContext): string[] {
  */
 const DOUBAO_FALLBACK_DEVICE_ID = '7595255965021849098'
 
+/**
+ * 每号设备指纹:行内 deviceId 优先;未登记时按 uid(缺省用行 id)稳定派生,
+ * 与 ai-service checkin_doubao.doubao_client_device_id 同算法(sha256 前 14 字节取模拼 19 开头 16 位数字)。
+ * 根因:全池 9 个号 deviceId 为空时共用同一兜底 device_id,被豆包按共享设备指纹整池 710022004 限流。
+ */
+export function resolveDoubaoDeviceId(row: {
+  deviceId?: string | null
+  uid?: string | null
+  id?: string | null
+}): string {
+  const own = (row.deviceId ?? '').trim()
+  if (own) return own
+  const seed = (row.uid ?? row.id ?? '').trim()
+  if (!seed) return DOUBAO_FALLBACK_DEVICE_ID
+  const digest = createHash('sha256').update(`doubao-client:${seed}`).digest()
+  let digits = ''
+  for (let i = 0; i < 14; i++) digits += String(digest[i] % 10)
+  return `19${digits}`
+}
+
 /** 实证:浏览器真实 UA(推断的 "Mozilla/5.0 DoubaoDesktop" 会被风控当成非浏览器流量) */
 const DOUBAO_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36'
@@ -303,7 +324,6 @@ const DOUBAO_UA =
  * 补全 version_code/aid/real_aid/device_platform/device_id/pc_version 后立刻 code:0。
  */
 function doubaoWebQuery(ctx: AdapterAccountContext): string {
-  const own = (ctx.row.deviceId ?? '').trim()
   return new URLSearchParams({
     version_code: '20800',
     language: 'zh',
@@ -312,7 +332,7 @@ function doubaoWebQuery(ctx: AdapterAccountContext): string {
     aid: DOUBAO_AID,
     real_aid: DOUBAO_AID,
     pkg_type: 'release_version',
-    device_id: own || DOUBAO_FALLBACK_DEVICE_ID,
+    device_id: resolveDoubaoDeviceId(ctx.row),
     pc_version: DOUBAO_PC_VERSION,
   }).toString()
 }
@@ -511,11 +531,10 @@ async function listModelsDetailed(
 }
 
 function doubaoChatQuery(ctx: AdapterAccountContext): string {
-  const own = (ctx.row.deviceId ?? '').trim()
   return new URLSearchParams({
     aid: DOUBAO_AID,
     real_aid: DOUBAO_AID,
-    device_id: own || DOUBAO_FALLBACK_DEVICE_ID,
+    device_id: resolveDoubaoDeviceId(ctx.row),
     device_platform: 'web',
     doubao_device_platform: 'web',
     doubao_pc_version: DOUBAO_PC_VERSION,

@@ -33,6 +33,7 @@ import {
   extractDoubaoModelItems,
   doubaoAdapter,
   DoubaoUpstreamError,
+  resolveDoubaoDeviceId,
 } from '../src/services/upstream-adapters/doubao-adapter.js'
 
 // 提取器是仓级 scripts/lib 下的 .mjs(ESM);TS 测试经 createRequire 加载(避免模块解析面)
@@ -948,6 +949,20 @@ describe('doubao listModelsDetailed', () => {
     const r = await doubaoAdapter.listModelsDetailed!(makeCtx(), { fetchImpl: mockFetch as unknown as typeof fetch })
     expect(r.ok).toBe(false)
     expect(r.error).toContain('network down')
+  })
+})
+
+describe('resolveDoubaoDeviceId(每号独立设备指纹)', () => {
+  it('未登记 deviceId 时按 uid 稳定派生且各号互异,防整池共享设备号被 710022004 限流', () => {
+    const a = resolveDoubaoDeviceId({ uid: 'auto:96bb4fe7f999db4680cedcdbbc268d73', id: 'row-a' })
+    const b = resolveDoubaoDeviceId({ uid: 'auto:7afecd76643ee541976a6f6ea5c005f7', id: 'row-b' })
+    expect(a).toBe(resolveDoubaoDeviceId({ uid: 'auto:96bb4fe7f999db4680cedcdbbc268d73', id: 'row-a' }))
+    expect(a).not.toBe(b)
+    expect(a).toMatch(/^19\d{14}$/)
+    expect(b).toMatch(/^19\d{14}$/)
+    // uid 缺失才回落行 id;行内显式 deviceId 必优先
+    expect(resolveDoubaoDeviceId({ id: 'row-only' })).toMatch(/^19\d{14}$/)
+    expect(resolveDoubaoDeviceId({ deviceId: '1976300013104096', uid: 'auto:x' })).toBe('1976300013104096')
   })
 })
 
