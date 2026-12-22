@@ -1233,3 +1233,14 @@
   - `apps/api/tests/relay-magpie-sessions-mcp.test.ts`：新增「支持 Alma chat_threads.db 的 thread/message 解析、子代理与压缩注记过滤、工作目录与数据目录发现」用例，真实 `node:sqlite` 构造 `workspaces`/`chat_threads`/`chat_messages`/`usage_records` 表，覆盖命名会话标题与工作目录、`New Chat` 回退首条提问、隐身/元数据 Cron/旧式标题 Cron/空会话跳过、主对话用户/工具（静态 `tool-Bash`、`tool-Skill`、字符串参数 `tool-Task`、`dynamic-tool mcp_search`）/助手正文解析、子代理与压缩摘要过滤、坏 JSON 消息跳过、所有被过滤会话不可读取，以及 `MAGPIE_ALMA_DATA_DIR/chat_threads.db` 默认发现。
 - **验证读数**：隔离 Vitest 2 文件 **34/34 通过**（会话 MCP 23/23、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
 - **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；Alma 聊天库只读打开，不写原库；不解析 `usage_records` / `aux_usage_records` 的令牌与费用统计；不按 `metadata.activePath` 裁剪分支兄弟节点，按时间顺序读取主对话全部非子代理消息；仍沿用本机回环 + 完整权限网关 API Key 的边界；本批未更新 `apps/cli/src/tools/api-endpoints.generated.ts`。
+
+### 第 281 批（2026-12-22）：会话 MCP 支持 Cindy 的 Pi 会话与 Pi 子代理运行会话
+
+- **缺口与目标**：上游 Magpie 已读取 Cindy 桌面应用（Cindy 与其全局版 CindyGlobal）的数据目录，包括 Cindy 启动 Pi 时使用的 `<data>/pi-agent-home/sessions/*.jsonl`，以及 Cindy 为每个 Pi 子代理单独起的进程目录 `<data>/pi-agent-home/runtime/pi-subagent-runs/<父会话>/<运行>/sessions/*.jsonl`；两类文件均按 Pi 的 JSONL 格式读取，并统一归入 `cindy` Agent。会话 MCP 尚未接入 Cindy。
+- **实现**：
+  - `apps/api/src/services/relay-magpie-session-content.ts`：新增规范 Agent `cindy` 与 `cindy-desktop` 别名；`defaultCindyDataDirs` 支持 `MAGPIE_CINDY_DATA_DIRS`（分号/逗号分隔的 Cindy 应用数据目录），默认按平台取用户配置目录下 `Cindy` 与 `CindyGlobal`（Windows `%APPDATA%`、macOS `~/Library/Application Support`、Linux `$XDG_CONFIG_HOME` 或 `~/.config`）；`defaultCindySessionDirs` 映射为对应 `<data>/pi-agent-home/sessions`。
+  - `loadCindyTranscripts` 扫描每个会话根目录直属 `*.jsonl`，并精确扫描 `pi-agent-home/runtime/pi-subagent-runs/<父会话>/<运行>/sessions/*.jsonl` 两层的子代理文件；忽略非 `.jsonl`、空会话、损坏 JSONL、超过 32MB 的文件、更深层目录与不合层级目录，复用 `parsePiTranscriptLike`（类型扩展为 `'pi' | 'oh-my-pi' | 'stepcode' | 'cindy'`）解析 Pi v3 的 `session`、`message`、工具调用与工具输出；多文件按修改时间倒序截断。
+  - 接入 `parseTranscriptByAgent`、`resolveRoots`、`searchLocalSessions` 与 `findLocalTranscript` 的 `cindy` 分支；`relay-magpie-sessions-mcp.ts` 的工具说明、agent 参数说明和服务卡片加入 Cindy（`cindy / cindy-desktop`）。
+  - `api/tests/relay-magpie-sessions-mcp.test.ts`：新增 Cindy 用例，覆盖 `MAGPIE_CINDY_DATA_DIRS` 下的 Cindy/CindyGlobal 主会话、Pi 子代理运行目录会话、工作目录、工具调用正文拼接、非 JSONL/损坏文件/深层目录/错误层级目录/空会话边界，以及 Windows `%APPDATA%/Cindy` 默认目录发现。
+- **验证读数**：隔离 Vitest 2 文件 **35/35 通过**（会话 MCP 24/24、设置 MCP 11/11）；隔离 TypeScript 新增/改动服务 **0 诊断**（依赖图既有基线诊断 6 条）；Prettier 通过。
+- **边界说明**：本批为纯后端 MCP 能力，无 Web/RN 页面改动；只读扫描 Cindy 文件，不写原目录；Cindy 里运行的 Codex（`codex-home`、`codex-accounts`）和 Antigravity（`owners/<owner>/plugin-engine-accounts/.../agy`）会话仍分别归 Codex 与后续 Antigravity 接入处理，本批未把它们改归 Cindy；不修改 `~/.claude` 下 Cindy 的 Claude Code 会话归属。

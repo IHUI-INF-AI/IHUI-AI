@@ -50,6 +50,7 @@ export const SUPPORTED_SESSION_AGENTS = [
   'kirocrew',
   'stepcode',
   'alma',
+  'cindy',
   'grok-build',
 ] as const
 export type SupportedSessionAgent = (typeof SUPPORTED_SESSION_AGENTS)[number]
@@ -228,6 +229,8 @@ const SESSION_AGENT_ALIASES: Record<string, SupportedSessionAgent> = {
   stepcodingagent: 'stepcode',
   alma: 'alma',
   almachat: 'alma',
+  cindy: 'cindy',
+  cindydesktop: 'cindy',
 }
 
 function expandTildePath(raw: string): string {
@@ -399,6 +402,30 @@ function defaultAlmaDbPath(env: NodeJS.ProcessEnv): string {
 
 function defaultAlmaSessionDirs(env: NodeJS.ProcessEnv): string[] {
   return [defaultAlmaDbPath(env)]
+}
+
+function defaultCindyDataDirs(env: NodeJS.ProcessEnv): string[] {
+  const override = String(env.MAGPIE_CINDY_DATA_DIRS ?? '')
+    .split(/[;,]/)
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (override.length > 0) return override.map((item) => resolve(expandTildePath(item)))
+  let configBase = ''
+  if (process.platform === 'win32') {
+    const appData =
+      expandTildePath(String(env.APPDATA ?? '').trim()) || join(homedir(), 'AppData', 'Roaming')
+    configBase = appData
+  } else if (process.platform === 'darwin') {
+    configBase = join(homedir(), 'Library', 'Application Support')
+  } else {
+    const xdg = expandTildePath(String(env.XDG_CONFIG_HOME ?? '').trim())
+    configBase = xdg || join(homedir(), '.config')
+  }
+  return [join(configBase, 'Cindy'), join(configBase, 'CindyGlobal')]
+}
+
+function defaultCindySessionDirs(env: NodeJS.ProcessEnv): string[] {
+  return defaultCindyDataDirs(env).map((dir) => join(dir, 'pi-agent-home', 'sessions'))
 }
 
 function defaultStepCodeAgentDir(env: NodeJS.ProcessEnv): string {
@@ -577,7 +604,9 @@ function resolveRoots(
                                 ? defaultStepCodeSessionDirs(env)
                                 : agent === 'alma'
                                   ? defaultAlmaSessionDirs(env)
-                                  : (defaults[agent as LocalSessionAdapter] ?? [])
+                                  : agent === 'cindy'
+                                    ? defaultCindySessionDirs(env)
+                                    : (defaults[agent as LocalSessionAdapter] ?? [])
   }
   return out
 }
@@ -1751,6 +1780,79 @@ function loadStepCodeTranscripts(
   return { transcripts, truncated: all.length > selected.length }
 }
 
+function loadCindyTranscripts(
+  env: NodeJS.ProcessEnv,
+  rootsOverride: string[] | undefined,
+  maxFiles: number,
+): { transcripts: LocalTranscript[]; truncated: boolean } {
+  const limit = Math.max(1, Math.floor(maxFiles))
+  const found = new Map<string, TranscriptFile>()
+  const addFile = (full: string): void => {
+    if (!full.endsWith('.jsonl')) return
+    const path = resolve(full)
+    try {
+      const st = statSync(path)
+      if (!st.isFile() || st.size <= 0 || st.size > MAX_SESSION_FILE_BYTES) return
+      const existing = found.get(path)
+      if (existing && existing.mtimeMs >= st.mtimeMs) return
+      found.set(path, { path, size: st.size, mtimeMs: st.mtimeMs })
+    } catch {
+      // 跳过读不到元数据的文件
+    }
+  }
+  const listDirs = (dir: string): string[] => {
+    try {
+      return readdirSync(dir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(dir, entry.name))
+    } catch {
+      return []
+    }
+  }
+  const listJsonl = (dir: string): void => {
+    let entries
+    try {
+      entries = readdirSync(dir, { withFileTypes: true })
+    } catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.isFile()) addFile(join(dir, entry.name))
+    }
+  }
+  const scanSessionRoot = (sessionDir: string): void => {
+    const absRoot = resolve(expandTildePath(sessionDir))
+    listJsonl(absRoot)
+    // Cindy 给 Pi 子代理单独起进程：<pi-agent-home>/runtime/pi-subagent-runs/<父会话>/<运行>/sessions/*.jsonl
+    const runsRoot = join(dirname(absRoot), 'runtime', 'pi-subagent-runs')
+    for (const parent of listDirs(runsRoot)) {
+      for (const run of listDirs(parent)) {
+        listJsonl(join(run, 'sessions'))
+      }
+    }
+  }
+  const explicitRoots =
+    rootsOverride && rootsOverride.length > 0 ? rootsOverride : defaultCindySessionDirs(env)
+  for (const root of explicitRoots) scanSessionRoot(root)
+  const all = [...found.values()].sort((a, b) => b.mtimeMs - a.mtimeMs)
+  const selected = all.slice(0, limit)
+  const transcripts: LocalTranscript[] = []
+  for (const file of selected) {
+    try {
+      const transcript = parsePiTranscriptLike(
+        'cindy',
+        readFileSync(file.path, 'utf8'),
+        file.path,
+        file.mtimeMs,
+      )
+      if (transcript.turns.length > 0) transcripts.push(transcript)
+    } catch {
+      // 单个损坏文件跳过
+    }
+  }
+  return { transcripts, truncated: all.length > selected.length }
+}
+
 function almaMessageTurns(doc: Record<string, unknown>, time: string | undefined): SessionTurn[] {
   const role = asText(doc.role, 40).toLowerCase()
   if (role !== 'user' && role !== 'assistant') return []
@@ -2014,7 +2116,7 @@ export function parseCodexTranscript(
 }
 
 function parsePiTranscriptLike(
-  agent: 'pi' | 'oh-my-pi' | 'stepcode',
+  agent: 'pi' | 'oh-my-pi' | 'stepcode' | 'cindy',
   content: string,
   filePath: string,
   mtimeMs: number,
@@ -2780,6 +2882,8 @@ export function parseTranscriptByAgent(
       throw new Error('Step Code sessions live in Pi-format JSONL; use the Step Code loader')
     case 'alma':
       throw new Error('Alma chats live in chat_threads.db; use the Alma loader')
+    case 'cindy':
+      throw new Error('Cindy sessions live in Pi-format JSONL; use the Cindy loader')
     case 'grok-build':
       throw new Error('Grok Build sessions live in SQLite; use the Grok Build loader')
   }
@@ -4470,6 +4574,24 @@ export function searchLocalSessions(options: SearchLocalSessionsOptions): Sessio
       }
       continue
     }
+    if (currentAgent === 'cindy') {
+      const loaded = loadCindyTranscripts(env, options.roots?.cindy, maxFiles)
+      if (loaded.truncated) truncated = true
+      for (const transcript of loaded.transcripts) {
+        scanned += 1
+        collectTranscriptHits(transcript, currentAgent, terms, since, hits)
+        const approxBytes = transcript.turns.reduce(
+          (sum, turn) => sum + Buffer.byteLength(turn.text, 'utf8'),
+          0,
+        )
+        budget -= approxBytes
+        if (budget <= 0) {
+          truncated = true
+          break
+        }
+      }
+      continue
+    }
     if (currentAgent === 'stepcode') {
       const loaded = loadStepCodeTranscripts(env, options.roots?.stepcode, maxFiles)
       if (loaded.truncated) truncated = true
@@ -4646,6 +4768,14 @@ export function findLocalTranscript(
     const loaded = loadAlmaTranscripts(
       env,
       options.roots?.alma,
+      options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
+    )
+    return loaded.transcripts.find((transcript) => transcript.id === id) ?? null
+  }
+  if (agent === 'cindy') {
+    const loaded = loadCindyTranscripts(
+      env,
+      options.roots?.cindy,
       options.maxFilesPerAgent ?? MAX_FILES_PER_AGENT,
     )
     return loaded.transcripts.find((transcript) => transcript.id === id) ?? null

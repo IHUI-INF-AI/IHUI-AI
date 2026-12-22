@@ -127,6 +127,7 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     'MAGPIE_KIROCREW_SESSIONS_DIR',
     'MAGPIE_STEPCODE_SESSIONS_DIR',
     'MAGPIE_ALMA_DB_PATH',
+    'MAGPIE_CINDY_DATA_DIRS',
     'MAGPIE_ALMA_DATA_DIR',
     'STEP_CODING_AGENT_DIR',
     'STEPCODE_CONFIG_DIR',
@@ -159,6 +160,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       stepcodeEnvSessions: path.join(root, 'stepcode-env-agent', 'sessions', '--work-env--'),
       stepcodeFlat: path.join(root, 'stepcode-flat'),
       almaDataDir: path.join(root, 'alma-datadir'),
+      cindyData: path.join(root, 'cindy-data'),
+      cindy: path.join(root, 'cindy-data', 'Cindy', 'pi-agent-home', 'sessions'),
+      cindyGlobal: path.join(root, 'cindy-data', 'CindyGlobal', 'pi-agent-home', 'sessions'),
+      cindyAppData: path.join(root, 'cindy-appdata'),
     }
     for (const dir of Object.values(roots)) mkdirSync(dir, { recursive: true })
     mkdirSync(path.join(root, 'kimi-home'), { recursive: true })
@@ -863,6 +868,107 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
         { type: 'session', id: 'step-flat', cwd: '/work/step-flat' },
         { type: 'message', message: { role: 'user', content: 'step flat prompt' } },
         { type: 'message', message: { role: 'assistant', content: 'step flat answer' } },
+      ),
+    )
+    const cindyRuns = path.join(
+      path.dirname(roots.cindy!),
+      'runtime',
+      'pi-subagent-runs',
+      'cindy-main',
+      'run-7',
+      'sessions',
+    )
+    mkdirSync(cindyRuns, { recursive: true })
+    mkdirSync(path.join(roots.cindy!, 'deeper'), { recursive: true })
+    mkdirSync(path.join(cindyRuns, '..', 'extra', 'sessions'), { recursive: true })
+    writeFileSync(
+      path.join(roots.cindy!, '2026-12-22T14-00-00_cindy-main.jsonl'),
+      jsonl(
+        {
+          type: 'session',
+          version: 3,
+          id: 'cindy-main',
+          timestamp: '2026-12-22T14:00:00.000Z',
+          cwd: '/work/cindy',
+        },
+        {
+          type: 'message',
+          id: 'cm1',
+          timestamp: '2026-12-22T14:00:01.000Z',
+          message: { role: 'user', content: [{ type: 'text', text: 'cindy alpha prompt' }] },
+        },
+        {
+          type: 'message',
+          id: 'cm2',
+          timestamp: '2026-12-22T14:00:02.000Z',
+          message: {
+            role: 'assistant',
+            content: [
+              { type: 'text', text: 'cindy alpha answer' },
+              { type: 'toolCall', id: 'cc1', name: 'read', arguments: { path: 'cindy.ts' } },
+            ],
+          },
+        },
+        {
+          type: 'message',
+          id: 'cm3',
+          timestamp: '2026-12-22T14:00:03.000Z',
+          message: { role: 'assistant', content: [{ type: 'text', text: 'cindy final answer' }] },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(cindyRuns, '2026-12-22T14-01-00_cindy-child.jsonl'),
+      jsonl(
+        { type: 'session', id: 'cindy-child', cwd: '/work/cindy-child' },
+        {
+          type: 'message',
+          timestamp: '2026-12-22T14:01:00.000Z',
+          message: { role: 'user', content: 'cindy child prompt' },
+        },
+        {
+          type: 'message',
+          timestamp: '2026-12-22T14:01:01.000Z',
+          message: { role: 'assistant', content: 'cindy child answer' },
+        },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.cindyGlobal!, '2026-12-22T14-02-00_cindy-global.jsonl'),
+      jsonl(
+        { type: 'session', id: 'cindy-global', cwd: '/work/cindy-global' },
+        { type: 'message', message: { role: 'user', content: 'cindy global prompt' } },
+        { type: 'message', message: { role: 'assistant', content: 'cindy global answer' } },
+      ),
+    )
+    writeFileSync(path.join(roots.cindy!, 'notes.txt'), 'cindy notes secret\n')
+    writeFileSync(path.join(roots.cindy!, 'broken.jsonl'), '{not-json\n')
+    writeFileSync(
+      path.join(roots.cindy!, 'deeper', 'cindy-deep.jsonl'),
+      jsonl(
+        { type: 'session', id: 'cindy-deep' },
+        { type: 'message', message: { role: 'user', content: 'cindy deep secret' } },
+      ),
+    )
+    writeFileSync(
+      path.join(cindyRuns, '..', 'extra', 'sessions', 'deep-run.jsonl'),
+      jsonl(
+        { type: 'session', id: 'cindy-deep-run' },
+        { type: 'message', message: { role: 'user', content: 'cindy deep run secret' } },
+      ),
+    )
+    writeFileSync(
+      path.join(roots.cindy!, 'empty.jsonl'),
+      jsonl({ type: 'session', id: 'cindy-empty' }),
+    )
+    const cindyAppSessions = path.join(roots.cindyAppData!, 'Cindy', 'pi-agent-home', 'sessions')
+    mkdirSync(cindyAppSessions, { recursive: true })
+    writeFileSync(
+      path.join(cindyAppSessions, 'cindy-app.jsonl'),
+      jsonl(
+        { type: 'session', id: 'cindy-app', cwd: '/work/cindy-app' },
+        { type: 'message', message: { role: 'user', content: 'cindy appdata prompt' } },
+        { type: 'message', message: { role: 'assistant', content: 'cindy appdata answer' } },
       ),
     )
     const almaSqlite = createRequire(import.meta.url)('node:sqlite') as {
@@ -2500,6 +2606,10 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
     process.env.MAGPIE_KIROCREW_SESSIONS_DIR = roots.kirocrew
     process.env.MAGPIE_STEPCODE_SESSIONS_DIR = roots.stepcode
     process.env.MAGPIE_ALMA_DB_PATH = almaDb
+    process.env.MAGPIE_CINDY_DATA_DIRS = [
+      path.join(root, 'cindy-data', 'Cindy'),
+      path.join(root, 'cindy-data', 'CindyGlobal'),
+    ].join(';')
     resetSessionContentCacheForTest()
 
     app = Fastify({ logger: false })
@@ -3532,6 +3642,60 @@ describe('Magpie 会话 MCP /mcp/magpie/sessions', () => {
       } as NodeJS.ProcessEnv,
     })
     expect(relativeFlat.hits).toEqual([])
+  })
+  it('支持 Cindy 的 Pi 会话、子代理运行目录、数据目录发现与边界过滤', () => {
+    expect(normalizeSessionAgent('cindy')).toBe('cindy')
+    expect(normalizeSessionAgent('cindy-desktop')).toBe('cindy')
+    const found = searchLocalSessions({
+      query: 'cindy alpha answer',
+      agent: 'cindy',
+      env: process.env,
+    })
+    expect(found.hits.map((hit) => hit.session)).toEqual(['cindy:cindy-main'])
+    expect(found.hits[0]!.role).toBe('assistant')
+    for (const skipped of ['cindy notes secret', 'cindy deep secret', 'cindy deep run secret']) {
+      expect(
+        searchLocalSessions({ query: skipped, agent: 'cindy', env: process.env }).hits,
+      ).toEqual([])
+    }
+    const read = readLocalSession({ session: 'cindy:cindy-main', env: process.env })
+    expect(read.title).toBe('cindy alpha prompt')
+    expect(read.cwd).toBe('/work/cindy')
+    expect(read.turns.map((turn) => turn.role)).toEqual(['user', 'assistant', 'assistant'])
+    expect(read.turns[0]!.text).toBe('cindy alpha prompt')
+    expect(read.turns[1]!.text).toContain('cindy alpha answer')
+    expect(read.turns[1]!.text).toContain('[tool read]')
+    expect(read.turns[2]!.text).toBe('cindy final answer')
+    const child = searchLocalSessions({
+      query: 'cindy child answer',
+      agent: 'cindy',
+      env: process.env,
+    })
+    expect(child.hits.map((hit) => hit.session)).toEqual(['cindy:cindy-child'])
+    const childRead = readLocalSession({ session: 'cindy:cindy-child', env: process.env })
+    expect(childRead.cwd).toBe('/work/cindy-child')
+    expect(childRead.turns.map((turn) => turn.text)).toEqual([
+      'cindy child prompt',
+      'cindy child answer',
+    ])
+    const globalRead = readLocalSession({ session: 'cindy:cindy-global', env: process.env })
+    expect(globalRead.title).toBe('cindy global prompt')
+    expect(globalRead.cwd).toBe('/work/cindy-global')
+    expect(() => readLocalSession({ session: 'cindy:cindy-empty', env: process.env })).toThrow()
+    const isolated = searchLocalSessions({
+      query: 'cindy global prompt',
+      agent: 'cindy',
+      env: { MAGPIE_CINDY_DATA_DIRS: path.join(root, 'cindy-empty-data') } as NodeJS.ProcessEnv,
+    })
+    expect(isolated.hits).toEqual([])
+    if (process.platform === 'win32') {
+      const appDataSearch = searchLocalSessions({
+        query: 'cindy appdata answer',
+        agent: 'cindy',
+        env: { APPDATA: roots.cindyAppData } as NodeJS.ProcessEnv,
+      })
+      expect(appDataSearch.hits.map((hit) => hit.session)).toEqual(['cindy:cindy-app'])
+    }
   })
   it('支持 Alma chat_threads.db 的 thread/message 解析、子代理与压缩注记过滤、工作目录与数据目录发现', () => {
     expect(normalizeSessionAgent('alma')).toBe('alma')
