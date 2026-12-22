@@ -538,7 +538,7 @@ export function VipScreen() {
                 // 取消/未确认支付留在本页,仅提示,不产生跳转
                 navigateAfterVipPay(orderNo, onNavigate)
               } catch (err) {
-                const errMsg = toFriendlyOr(err, String(err))
+                const errMsg = toFriendlyOr(err, '操作失败，请稍后重试')
                 if (errMsg === 'WECHAT_NOT_INSTALLED') {
                   setToast(t('payment.wechatNotInstalled'))
                 } else if (errMsg === 'WECHAT_NATIVE_UNAVAILABLE') {

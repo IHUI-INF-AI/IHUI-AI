@@ -697,7 +697,7 @@ export default function AdminRelayAccountPoolPage() {
       report = await storeAccountProbe(storeProfileKey(row))
     } catch (e) {
       toast.error('接口分析命令不可用,桌面端可能还是旧版本', {
-        description: `${toFriendlyOr(e, String(e))};重新构建/更新桌面端后再试`,
+        description: `${toFriendlyOr(e, '操作失败，请稍后重试')};重新构建/更新桌面端后再试`,
       })
       return
     }

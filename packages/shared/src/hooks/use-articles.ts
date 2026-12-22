@@ -28,7 +28,7 @@
  * })
  * ```
  */
-import { errorMessage } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import * as React from 'react'
 
 /**
@@ -158,7 +158,7 @@ export function useArticles<TArticle extends Article = Article>(
       setTotal(res.total ?? 0)
       setPageState(1)
     } catch (err) {
-      setError(errorMessage(err))
+      setError(toFriendlyOr(err, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -175,7 +175,7 @@ export function useArticles<TArticle extends Article = Article>(
       setTotal(res.total ?? 0)
       setPageState(nextPage)
     } catch (err) {
-      setError(errorMessage(err))
+      setError(toFriendlyOr(err, '加载失败'))
     } finally {
       setLoadingMore(false)
     }

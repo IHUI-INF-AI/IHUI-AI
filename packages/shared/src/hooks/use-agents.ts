@@ -30,7 +30,7 @@
  * - web 版:createAgent 改造逻辑耦合,fetchApi 硬编码
  * - 本 hook:仅列表 + 选中态管理,createAgent 留给各端自实现(避免跨端 API 路径差异)
  */
-import { errorMessage } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import * as React from 'react'
 
 /**
@@ -127,7 +127,7 @@ export function useAgents<TAgent extends Agent = Agent>(
       const res = await fetchList()
       setAgents(res.list ?? [])
     } catch (err) {
-      setError(errorMessage(err))
+      setError(toFriendlyOr(err, '加载失败'))
     } finally {
       setLoading(false)
     }
@@ -149,7 +149,7 @@ export function useAgents<TAgent extends Agent = Agent>(
       }
       // 本地无则拉详情
       if (!fetchDetail) {
-        setError(`Agent ${id} not found in local list and no fetchDetail provided`)
+        setError('未找到该智能体，请稍后重试')
         return
       }
       setLoading(true)
@@ -158,7 +158,7 @@ export function useAgents<TAgent extends Agent = Agent>(
         const detail = await fetchDetail(id)
         setCurrentAgent(detail)
       } catch (err) {
-        setError(errorMessage(err))
+        setError(toFriendlyOr(err, '加载失败'))
       } finally {
         setLoading(false)
       }

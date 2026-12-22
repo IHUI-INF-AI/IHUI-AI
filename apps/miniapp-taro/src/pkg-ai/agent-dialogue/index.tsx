@@ -4,6 +4,7 @@
 
 // 镜像 packages/app/src/features/chat-room/ChatRoomScreen.tsx
 
+import { toFriendlyOr } from '@ihui/shared/utils'
 import { useI18n } from '@/i18n'
 import { logger } from '@/utils/logger'
 import { BASE_URL } from '@/utils/api-config'
@@ -316,7 +317,7 @@ export default function AgentDialogue() {
       if (data.event === 'room_message' || data.event === 'message') {
         addMessageToList(data)
       } else if (data.event === 'error') {
-        onToast(data.message || data.msg || tt('agentDialogue.sendFailed', '发送失败'), {
+        onToast(toFriendlyOr(data.message || data.msg, tt('agentDialogue.sendFailed', '发送失败')), {
           kind: 'error',
         })
       } else if (data.content && (data.user_uuid || data.sender_uuid)) {

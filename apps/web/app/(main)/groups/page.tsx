@@ -215,7 +215,7 @@ function EditGroupDialog({ group, open, onOpenChange, onSave }: EditGroupDialogP
       await onSave({ name: name.trim(), description: description.trim() || undefined })
       onOpenChange(false)
     } catch (err) {
-      setError(toFriendlyOr(err, String(err)))
+      setError(toFriendlyOr(err, '操作失败，请稍后重试'))
     } finally {
       setSaving(false)
     }

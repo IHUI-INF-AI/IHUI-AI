@@ -1795,7 +1795,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageScreenshotFailed', {
-          error: toFriendlyOr(e, String(e)),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
@@ -1843,7 +1843,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('sendScreenshotFailed', {
-          error: toFriendlyOr(e, String(e)),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }

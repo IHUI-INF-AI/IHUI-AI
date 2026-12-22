@@ -80,7 +80,7 @@ export function PluginMarketPanel() {
       if (!r.success) throw apiFailureToError(r)
       return true
     } catch (e) {
-      setErr(toFriendlyOr(e, String(e)))
+      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
       return false
     } finally {
       setBusy('')
@@ -128,7 +128,7 @@ export function PluginMarketPanel() {
       setNotice(`已刷新社区插件列表（${r.data.items.length} 个）`)
       await market.refetch()
     } catch (e) {
-      setErr(toFriendlyOr(e, String(e)))
+      setErr(toFriendlyOr(e, '操作失败，请稍后重试'))
     } finally {
       setBusy('')
     }
