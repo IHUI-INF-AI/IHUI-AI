@@ -1228,6 +1228,8 @@ async function streamChatCompletion(
   /** 格②(2026-09-26):首 token 处再取一次样本(原为墙钟 epoch firstTokenTime) */
   let ttftSample: ElapsedSample | null = null
   let upstreamHttpStatus: number | null = null
+  // 流式路径跨信封层重试/失败回退的候选尝试汇总（供 OTLP 父/子 span 瀑布）
+  const routeForwardAttempts: RelayForwardAttempt[] = []
 
   const writeChunk = (delta: Record<string, unknown>, finishReason: string | null) => {
     // legacy /v1/completions 流式:text_completion chunk(delta.content → text 字段)
@@ -1322,6 +1324,7 @@ async function streamChatCompletion(
         stream: true,
         // 已向客户端写出过帧后中断:区别于"零帧返回"的上游失败
         abortedMidStream: true,
+        ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
         ...(hasOutput ? { partialBilling: true } : {}),
         ...(params.clientDisconnected ? { clientDisconnected: true } : {}),
         ...(params.channel ? { channel: params.channel.groupName } : {}),
@@ -1422,6 +1425,7 @@ async function streamChatCompletion(
         deferStreamSuccess: true,
       }
       let fwd = await forwardToChannel(fwdRequest)
+      if (fwd) routeForwardAttempts.push(...(fwd.attempts ?? []))
       // 信封层重试(2026-11-17,对标对照站「双层瞬时故障重试」的信封层):
       // 上游已回 200、流已开着,但首帧信封投的是可重试瞬时档(418/429/5xx)且
       // 尚未向客户端写出任何字节 ⇒ 整条重开上游,≤2 次(1s/2s 退避)。
@@ -1474,6 +1478,7 @@ async function streamChatCompletion(
           envelopeAttempt += 1
           await new Promise((resolve) => setTimeout(resolve, envelopeAttempt === 1 ? 1_000 : 2_000))
           fwd = await forwardToChannel(fwdRequest)
+          if (fwd) routeForwardAttempts.push(...(fwd.attempts ?? []))
           continue
         }
         break
@@ -1581,7 +1586,7 @@ async function streamChatCompletion(
             metadata: {
               stream: true,
               channel: fwd.channel.groupName,
-              ...(fwd.attempts && fwd.attempts.length > 0 ? { otel_attempts: fwd.attempts } : {}),
+              ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
               ...(hasPartialOutput ? { partialBilling: true } : {}),
               ...(opts.magpieUsageMeta ?? {}),
               ...(typeof stats.httpStatus === 'number' ? { upstream_status: stats.httpStatus } : {}),
@@ -1888,6 +1893,7 @@ async function streamChatCompletion(
         errorMessage: streamError,
         metadata: {
           stream: true,
+          ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
           ...(opts.magpieUsageMeta ?? {}),
           ...(typeof upstreamHttpStatus === 'number' ? { upstream_status: upstreamHttpStatus } : {}),
           ...(status !== 'error' &&
@@ -2447,6 +2453,8 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
     const maxTokens = maxTokensCamel ?? max_tokens ?? max_completion_tokens
     // Magpie 用量行请求侧附加字段(asked_effort / request_type),供 llm_call_logs.metadata 持久化
     const magpieUsageMeta = deriveGatewayUsageMetadata(request.body, { stream: stream === true })
+    // 本次用户请求跨信封层重试/失败回退的候选尝试汇总（供 OTLP 父/子 span 瀑布）
+    const routeForwardAttempts: RelayForwardAttempt[] = []
     // fast mode(2026-12-20 立,2026-12-21 扩档对标 Magpie priority/fast/ultrafast):
     // Claude → Anthropic 原生 speed:"fast" + service_tier priority;ultrafast → service_tier ultrafast。
     const fastModePlan = resolveFastModePlan({
@@ -2813,7 +2821,6 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
       // 渠道直连(2026-09-12 立):relay 模式优先渠道路由直连上游(候选间逐请求 failover 内建);
       // 返回 null(无渠道配置)或 ok:false(全部候选失败)→ 回退 ai-service 既有链路(向后兼容)。
       let usedChannel: SelectedChannelKey | null = null
-      let forwardAttempts: RelayForwardAttempt[] | undefined
       let resp: Response | null = null
       let poolFailure: string | null = null
       // F-678:失败结果原样留底,最终按 lastHttpStatus 决定对外状态码
@@ -2886,8 +2893,9 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           if (fwd && fwd.ok) {
             resp = fwd.response
             usedChannel = fwd.channel
-            forwardAttempts = fwd.attempts
+            if (fwd.attempts) routeForwardAttempts.push(...fwd.attempts)
           } else {
+            if (fwd?.attempts) routeForwardAttempts.push(...fwd.attempts)
             poolFailure = fwd?.reason ?? 'no channel configured'
             channelFailure = fwd ?? null
           }
@@ -3281,9 +3289,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
               ? {
                   upstream_status: resp.status,
                   ...(rawUsage ? {} : { usage_unknown: true }),
-                  ...(forwardAttempts && forwardAttempts.length > 0
-                    ? { otel_attempts: forwardAttempts }
-                    : {}),
+                  ...(routeForwardAttempts.length > 0 ? { otel_attempts: routeForwardAttempts } : {}),
                 }
               : {}),
             ...(modelMappingMeta ?? {}),
@@ -3359,7 +3365,13 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
           status: 'error',
           errorMessage: (e as Error).message || 'AI service unavailable',
           // 本行原本不写 metadata ⇒ 只新增 latencyTrusted 一键,不得顺手带进 modelMappingMeta
-          metadata: { ...magpieUsageMeta, latencyTrusted: latency.latencyTrusted },
+          metadata: {
+            ...magpieUsageMeta,
+            ...(routeForwardAttempts.length > 0
+              ? { otel_attempts: routeForwardAttempts }
+              : {}),
+            latencyTrusted: latency.latencyTrusted,
+          },
           mode,
           providerCode: modelToProviderCode(billingModel),
           clientIp: request.ip,

@@ -649,3 +649,10 @@
 - **实现**：feed 元信息新增 `prunedBefore`：压缩时把本次滑出窗口记录的最大 `deletedAt` 持久化进 `usage-feed.jsonl.meta.json`；`readUsageFeed` 返回 `prunedBefore` 与 `expiredBefore`，压缩成功后刷新 meta。`relay-magpie-usage.ts` 新增导出 `assertUsageCursorFeedWindow`，`after` 游标时间早于 `prunedBefore` 时抛 `410 cursor_expired`，并在 `getMagpieUsageRequestsForCaller` 解析游标后立即校验。
 - **验证读数**：`relay-magpie-usage-feed.test.ts` 新增 1 条并共 7 条，连同用量测试共 15 条通过；3 文件 ESLint 0 错 0 告警。
 - **边界说明**：仅已压缩的过期记录进入 `prunedBefore`，未压缩但读取时已过期的记录会通过下次同步压缩落盘；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
+
+### 第 220 批（2026-12-22）：候选尝试历史覆盖流式信封重试与失败路径
+
+- **参考范围**：Magpie OTLP 父请求 span 下的 generation 子 span 瀑布——一次用户请求跨多次上游尝试（含信封层重试、最终失败）都应保留完整尝试历史，而不是只留最后一次尝试快照。
+- **实现**：`v1-public.ts` 在流式入口 `streamChatCompletion` 与非流式处理核 `processChatCompletion` 各维护一个请求级 `routeForwardAttempts` 数组：流式首轮转发、信封层重试转发、非流式成功/失败结果都追加 `fwd.attempts`。流式成功计费、流中途异常结算 `settleAbortedChannelStream`、`finally` 兜底计费、非流式成功计费以及最外层异常 `catch` 的计费 metadata 统一写入 `otel_attempts`，由既有计费链路透传进 OTLP 父子 span 瀑布。
+- **验证读数**：`relay-stream-first-token-timing.test.ts` 3 条通过；目标文件 ESLint 0 错 0 告警。
+- **边界说明**：账号池回落路径（`attemptAccountPool`）仍未产出 `otel_attempts`；非流式/账号池/Anthropic 原生事件仍未产出 `first_text_ms` / `first_reasoning_ms`；会话 trace/span 导出、Trae 桌面探针、Counting users（零付费不接）、`update-push` 真实覆盖安装与重启仍未落地。
