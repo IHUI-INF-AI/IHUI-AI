@@ -1435,7 +1435,8 @@
     "chat": {
       "title": "进入对话",
       "message": "即将与「{name}」开始对话"
-    }
+    },
+    "tenThousandShort": "{n}万"
   },
   "aiAssistantChat": {
     "terminalStatusRunning": "运行中",
@@ -1671,7 +1672,12 @@
     "compactTooFew": "对话消息太少，无需压缩",
     "compactIncompressible": "当前上下文已无可压缩空间",
     "compactFailed": "压缩失败",
-    "compactNoSession": "当前对话未关联会话，暂无法压缩"
+    "compactNoSession": "当前对话未关联会话，暂无法压缩",
+    "switchToKeyboard": "切换到键盘",
+    "switchToVoice": "切换到语音",
+    "exitFullscreen": "退出全屏",
+    "fullscreen": "全屏",
+    "addImage": "添加图片"
   },
   "share": {
     "creation": {
@@ -7489,7 +7495,9 @@
     "errorCircleRequired": "请选择圈子",
     "errorTitleContentRequired": "标题和内容不能为空",
     "uploadFailed": "上传失败",
-    "error": "加载失败"
+    "error": "加载失败",
+    "removeImage": "移除图片",
+    "addImage": "添加图片"
   },
   "invitationsPage": {
     "title": "邀请有奖",
@@ -10139,5 +10147,14 @@
     "tabRecommended": "推荐",
     "tabHot": "热门",
     "tabLatest": "最新"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} 家 · {items} 篇"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "收起多源报道",
+    "expandCoverage": "展开多源报道"
   }
 }

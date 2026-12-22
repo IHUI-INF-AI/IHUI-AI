@@ -2676,7 +2676,12 @@
     "addFile": "添付ファイルを追加",
     "document": "ドキュメント",
     "video": "動画",
-    "compactButton": "コンテキストを圧縮"
+    "compactButton": "コンテキストを圧縮",
+    "switchToKeyboard": "キーボードに切り替え",
+    "switchToVoice": "音声に切り替え",
+    "exitFullscreen": "全画面を終了",
+    "fullscreen": "全画面",
+    "addImage": "画像を追加"
   },
   "toolbar": {
     "ai": "AIチャット"
@@ -4691,7 +4696,8 @@
     "searchPlaceholder": "エージェントを検索",
     "subtitle": "エージェントを選んで対話を開始",
     "title": "AIアシスタント",
-    "useCount": "{count} 回使用"
+    "useCount": "{count} 回使用",
+    "tenThousandShort": "{n}万"
   },
   "aiWorldDetailPage": {
     "title": "詳細",
@@ -5382,7 +5388,9 @@
     "contentPlaceholder": "投稿内容を入力",
     "images": "画像",
     "submit": "送信",
-    "cancel": "キャンセル"
+    "cancel": "キャンセル",
+    "removeImage": "画像を削除",
+    "addImage": "画像を追加"
   },
   "invitationsPage": {
     "title": "APIテスト",
@@ -8053,5 +8061,14 @@
     "searchPlaceholder": "チャット履歴/連絡先/サービスアカウントを検索",
     "noMessages": "メッセージはありません",
     "noResults": "一致する結果がありません"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} 社 · {items} 本"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "マルチソース報道を折りたたむ",
+    "expandCoverage": "マルチソース報道を展開"
   }
 }

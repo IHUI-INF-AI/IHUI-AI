@@ -1435,7 +1435,8 @@
     "chat": {
       "title": "Start Chat",
       "message": "Starting a chat with \"{name}\""
-    }
+    },
+    "tenThousandShort": "{n}0k"
   },
   "aiAssistantChat": {
     "terminalStatusRunning": "Running",
@@ -1671,7 +1672,12 @@
     "compactTooFew": "Too few messages to compact",
     "compactIncompressible": "Nothing left to compact in this context",
     "compactFailed": "Compaction failed",
-    "compactNoSession": "Conversation not linked yet, compaction unavailable"
+    "compactNoSession": "Conversation not linked yet, compaction unavailable",
+    "switchToKeyboard": "Switch to keyboard",
+    "switchToVoice": "Switch to voice",
+    "exitFullscreen": "Exit fullscreen",
+    "fullscreen": "Fullscreen",
+    "addImage": "Add image"
   },
   "share": {
     "creation": {
@@ -7489,7 +7495,9 @@
     "errorCircleRequired": "Please select a circle",
     "errorTitleContentRequired": "Title and content cannot be empty",
     "uploadFailed": "Upload failed",
-    "error": "Failed to load"
+    "error": "Failed to load",
+    "removeImage": "Remove image",
+    "addImage": "Add image"
   },
   "invitationsPage": {
     "title": "Invitations",
@@ -10139,5 +10147,14 @@
     "tabRecommended": "Recommended",
     "tabHot": "Popular",
     "tabLatest": "Latest"
+  },
+  "newsDialog": {
+    "event": {
+      "coverageValue": "{sources} outlets · {items} articles"
+    }
+  },
+  "aiNewsFeed": {
+    "collapseCoverage": "Collapse coverage",
+    "expandCoverage": "Expand coverage"
   }
 }

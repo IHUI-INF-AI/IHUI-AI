@@ -151,7 +151,7 @@ export function CirclePostScreen({
                   size="icon-3xs"
 
                   style={styles.thumbRemove}
-                  accessibilityLabel="移除图片"
+                  accessibilityLabel={t('circlePostPage.removeImage')}
                   onPress={() => onRemoveImage(img.key)}
                   hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
                 >
@@ -164,7 +164,7 @@ export function CirclePostScreen({
                 variant="secondary"
                 size="lg"
                 style={styles.thumbAdd}
-                accessibilityLabel="添加图片"
+                accessibilityLabel={t('circlePostPage.addImage')}
                 onPress={onPickImage}
                 disabled={uploading || images.length >= MAX_IMAGES}
               >
