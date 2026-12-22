@@ -23,6 +23,8 @@ interface MediaModelPricing {
   /** 单位价(智汇值=分/单位):按张、按次或按秒 */
   perUnitPrice: number
   videoUnit: 'call' | 'second' | null
+  /** 平台上游成本价(分/单位);null=未配置。仅服务端活动折后保底计算使用,不对外输出。 */
+  costUnitPrice: number | null
 }
 
 const CACHE_TTL_MS = 30_000
@@ -57,6 +59,7 @@ export async function loadMediaModelPricingMap(
           modelId: aiPricing.modelId,
           billingMode: aiPricing.billingMode,
           perUnitPrice: aiPricing.perUnitPrice,
+          costUnitPrice: aiPricing.costUnitPrice,
           videoUnit: aiPricing.videoUnit,
         })
         .from(aiPricing)
@@ -75,15 +78,13 @@ export async function loadMediaModelPricingMap(
         if (!Number.isFinite(price) || price <= 0) continue
         const key = normalizeKey(row.modelId)
         if (!key || map.has(key)) continue
+        const cost = row.costUnitPrice === null ? null : Number(row.costUnitPrice)
         map.set(key, {
           billingMode: mode,
           perUnitPrice: price,
-          videoUnit:
-            mode === 'per_video'
-              ? row.videoUnit === 'second'
-                ? 'second'
-                : 'call'
-              : null,
+          videoUnit: mode === 'per_video' ? (row.videoUnit === 'second' ? 'second' : 'call') : null,
+          costUnitPrice:
+            typeof cost === 'number' && Number.isFinite(cost) && cost > 0 ? cost : null,
         })
       }
       return map

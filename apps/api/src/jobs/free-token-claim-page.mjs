@@ -12,8 +12,6 @@
  *
  * 拆出来后：
  * - 执行器照旧 import 这几个函数，行为一字未改；
- * - `free-token-claim-selftest.mjs` 可以在本地假页面上把它们真跑一遍，
- *   不需要真厂商账号、不需要人扫码。
  *
  * 注意：官方域名白名单是 rules.ts 里 OFFICIAL_VENDOR_HOSTS 的镜像，
  * 单测会逐项比对两边一致，改一边必须同步改另一边。

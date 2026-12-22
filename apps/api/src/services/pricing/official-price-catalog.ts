@@ -409,7 +409,7 @@ const siliconflow: OfficialPriceEntry[] = [
     providerCode: 'siliconflow',
     modelId: 'openmoss-team/moss-image',
     billingMode: 'per_image',
-    unitPriceCents: 15,
+    unitPriceCents: 30,
     unitBasis: '每张',
     source: SILICONFLOW_PRICING,
     retrievedAt: AT,
