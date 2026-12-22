@@ -18910,22 +18910,6 @@
       "slide3Title": "AI Smart Assessment",
       "switchTo": "Switch to slide {index}"
     },
-    "marquee": {
-      "ali": "Alibaba",
-      "baidu": "Baidu",
-      "bbxLogo": "BBX",
-      "brand8": "Brand 8",
-      "dbsfdx": "Northeast Normal University",
-      "gork": "Gork",
-      "huawei": "Huawei",
-      "jldx": "Jilin University",
-      "kouzi": "Agent",
-      "openai": "OpenAI",
-      "tencent": "Tencent",
-      "yuanbaoxiang": "Yuanbao Box",
-      "yushu": "Unitree Robotics",
-      "zhipu": "Zhipu AI"
-    },
     "memberCard": {
       "allCourses": "All courses",
       "askCommunity": "Q&A community",

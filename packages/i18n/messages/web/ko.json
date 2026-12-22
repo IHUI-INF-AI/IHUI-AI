@@ -18944,22 +18944,6 @@
       "slide3Title": "AI 스마트 평가",
       "switchTo": "제 {index} 장으로 전환"
     },
-    "marquee": {
-      "ali": "알리바바",
-      "baidu": "바이두",
-      "bbxLogo": "BBX",
-      "brand8": "브랜드 8",
-      "dbsfdx": "동북사범대학",
-      "gork": "Gork",
-      "huawei": "화웨이",
-      "jldx": "길림대학",
-      "kouzi": "코우즈",
-      "openai": "OpenAI",
-      "tencent": "텐센트",
-      "yuanbaoxiang": "위안바오상",
-      "yushu": "위수 테크",
-      "zhipu": "Zhipu AI"
-    },
     "memberCard": {
       "allCourses": "전체 코스",
       "askCommunity": "Q&A 커뮤니티",
