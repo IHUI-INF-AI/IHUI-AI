@@ -13,6 +13,8 @@ export interface AiPaidConsentRequest {
   /** 被拦截的 AI 回复消息 id；用户同意后派发重试事件续跑本轮。 */
   messageId?: string
   paneId?: string
+  /** 非聊天流场景（如生图）同意后原地续跑的专用回调。 */
+  onRetry?: () => void | Promise<void>
 }
 
 interface AiPaidConsentDialogState {
@@ -38,6 +40,7 @@ export function openPaidConsentFromError(
   info?: { providerCode?: string; modelId?: string },
   message?: string,
   messageId?: string,
+  onRetry?: () => void | Promise<void>,
 ): boolean {
   if (errorCode !== PAID_CHANNEL_NOT_AUTHORIZED) return false
   const quoted = message?.match(/「([^」]+)」/)?.[1]
@@ -46,6 +49,7 @@ export function openPaidConsentFromError(
     providerCode: info?.providerCode,
     modelId,
     messageId,
+    onRetry,
   })
   return true
 }

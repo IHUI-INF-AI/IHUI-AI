@@ -159,21 +159,27 @@ export function PaidConsentDialog() {
     onSuccess: (result) => {
       const req = request
       const willRetry = Boolean(
-        requestedEntry && selected.has(requestedEntry.key) && req?.messageId,
+        requestedEntry && selected.has(requestedEntry.key) && (req?.messageId || req?.onRetry),
       )
       const coversRequested = allowedModelsCover(result.allowedModels, req?.modelId)
       if (coversRequested) {
         storePaidConsentToken(result.token, result.expiresIn, result.allowedModels)
       }
       close()
-      if (willRetry && req?.messageId) {
+      if (willRetry && req) {
         toast.success('已同意，正在继续本次请求')
         window.setTimeout(() => {
-          window.dispatchEvent(
-            new CustomEvent('ihui:retry-message', {
-              detail: { messageId: req.messageId, paneId: req.paneId },
-            }),
-          )
+          if (req.onRetry) {
+            void Promise.resolve(req.onRetry()).catch(() => undefined)
+            return
+          }
+          if (req.messageId) {
+            window.dispatchEvent(
+              new CustomEvent('ihui:retry-message', {
+                detail: { messageId: req.messageId, paneId: req.paneId },
+              }),
+            )
+          }
         }, 80)
       } else {
         toast.success('已记录本次同意，仅对所选模型生效')
@@ -201,7 +207,7 @@ export function PaidConsentDialog() {
 
   const requestedSelected = Boolean(requestedEntry && selected.has(requestedEntry.key))
   const requestedMissing = Boolean(data && !requestedEntry)
-  const willRetry = requestedSelected && Boolean(request.messageId)
+  const willRetry = requestedSelected && Boolean(request.messageId || request.onRetry)
   const loadErrorText = isError ? (error instanceof Error ? error.message : '加载失败，请稍后重试') : ''
   const needsTotp = loadErrorText.includes('两步验证')
   const selectedCount = selected.size
