@@ -102,6 +102,7 @@ import {
 } from './lib/face-reader.mjs'
 import { extractSelectorBlocks as extractAllBlocks } from './lib/design-token-blocks.mjs'
 import { maskCssComments } from './lib/css-text.mjs'
+import { channelToHex } from './lib/color-luminance.mjs'
 
 // R9–R11(间距/字号/阴影 ↔ TS 源)的**取源路径、期望值推导、受管块标记与读取**全部 import 自
 // 生成器 scripts/sync-css-tokens.mjs。理由与 R6 import 插件登记表同一条:判据若自己再抄一遍
@@ -992,11 +993,7 @@ function hslToHex(h, s, l) {
     const k = (n + h / 30) % 12
     return l / 100 - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)))
   }
-  const hex = (x) =>
-    Math.round(x * 255)
-      .toString(16)
-      .padStart(2, '0')
-  return `#${hex(f(0))}${hex(f(8))}${hex(f(4))}`
+  return `#${channelToHex(f(0))}${channelToHex(f(8))}${channelToHex(f(4))}`
 }
 
 /**

@@ -10,3 +10,10 @@ export function relativeLuminance(c) {
   }
   return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
 }
+
+/** 0-1 颜色通道值转两位十六进制(颜色换算门共用)。 */
+export function channelToHex(x) {
+  return Math.round(x * 255)
+    .toString(16)
+    .padStart(2, '0')
+}

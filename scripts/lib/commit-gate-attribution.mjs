@@ -2,7 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { normalizeRepoRelativePath as normGatePath } from './script-utils.mjs'
+import {
+  normalizeDotSlashPath,
+  normalizeRepoRelativePath as normGatePath,
+} from './script-utils.mjs'
 
 /**
  * safe-commit 的"钩子失败归因"判据(2026-09-25 立)。
@@ -2071,12 +2074,8 @@ export function decideCommitMsgStageIndexFace({
   if (!Array.isArray(declaredFiles))
     return undetermined(`本枚声明集取不到,无法与私有索引面对账:${raw}`)
   // Windows 实测:git 输出正斜杠、声明集可能带反斜杠 —— 归一化只对齐形状,不比内容。
-  const norm = (p) =>
-    String(p ?? '')
-      .replace(/\\/g, '/')
-      .replace(/^\.\//, '')
-  const face = stagedFiles.map(norm)
-  const declared = declaredFiles.map(norm)
+  const face = stagedFiles.map((p) => normalizeDotSlashPath(p ?? ''))
+  const declared = declaredFiles.map((p) => normalizeDotSlashPath(p ?? ''))
   const faceSet = new Set(face)
   const declaredSet = new Set(declared)
   const missing = declared.filter((p) => !faceSet.has(p))

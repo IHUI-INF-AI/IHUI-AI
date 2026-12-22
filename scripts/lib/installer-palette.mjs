@@ -20,6 +20,7 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { channelToHex } from './color-luminance.mjs'
 
 /** `.dark { … }` 块:只取顶格 `}` 收口,块内注释不参与解析。 */
 const DARK_BLOCK_RE = /^\.dark\s*\{([\s\S]*?)^\}/m
@@ -57,9 +58,7 @@ export function normalizeColor(raw) {
   const s = Number(m[2]) / 100
   const l = Number(m[3]) / 100
   if (s === 0) {
-    const g = Math.round(l * 255)
-      .toString(16)
-      .padStart(2, '0')
+    const g = channelToHex(l)
     return `#${g}${g}${g}`
   }
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s
@@ -73,11 +72,7 @@ export function normalizeColor(raw) {
     if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6
     return p
   }
-  const toHex = (x) =>
-    Math.round(x * 255)
-      .toString(16)
-      .padStart(2, '0')
-  return `#${toHex(hue(h + 1 / 3))}${toHex(hue(h))}${toHex(hue(h - 1 / 3))}`
+  return `#${channelToHex(hue(h + 1 / 3))}${channelToHex(hue(h))}${channelToHex(hue(h - 1 / 3))}`
 }
 
 /** 从一份 tokens.css 文本里解析 `.dark` 块的全部自定义属性声明。 */
