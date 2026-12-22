@@ -14,7 +14,7 @@
  * 端口口径：共享屏全部 props 逐项真实接线；不回落空函数，不造 noop。
  */
 import { errorMessageOr } from '@ihui/shared/utils/error-messages'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'

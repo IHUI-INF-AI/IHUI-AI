@@ -306,16 +306,19 @@ export async function isCircleMember(circleId: string, userId: string): Promise<
  * F-176:始终带 status=1 —— 已下架/待审核/已软删的帖子按"不存在"处理(404),
  * 与列表读档(仅 status=1)对齐。管理端要读已下架行时用 findPostByIdForAdmin。
  */
+type CirclePostWithAuthor = CirclePost & { authorName: string | null }
+
 export async function findPostById(
   id: string,
   viewer?: PostViewer,
-): Promise<CirclePost | undefined> {
+): Promise<CirclePostWithAuthor | undefined> {
   const conds = [eq(circlePosts.id, id), eq(circlePosts.status, 1)]
   const vis = viewer ? postVisibilityCondition(viewer) : undefined
   if (vis) conds.push(vis)
   const rows = await dbRead
-    .select()
+    .select({ ...getTableColumns(circlePosts), authorName: users.nickname })
     .from(circlePosts)
+    .leftJoin(users, eq(users.id, circlePosts.userId))
     .where(and(...conds))
     .limit(1)
   return rows[0]

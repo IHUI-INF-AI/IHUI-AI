@@ -629,7 +629,16 @@ const circlesRoutes: FastifyPluginAsync = async (server) => {
       if (!post) {
         return reply.status(404).send(error(404, '帖子不存在'))
       }
-      return reply.send(success({ post }))
+      let liked = false
+      if (request.userId) {
+        const [likeRow] = await db
+          .select({ id: circlePostLikes.id })
+          .from(circlePostLikes)
+          .where(and(eq(circlePostLikes.postId, post.id), eq(circlePostLikes.userId, request.userId)))
+          .limit(1)
+        liked = !!likeRow
+      }
+      return reply.send(success({ post, liked }))
     },
   )
 
