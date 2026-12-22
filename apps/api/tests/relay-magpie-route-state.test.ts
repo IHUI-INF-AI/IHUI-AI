@@ -58,6 +58,45 @@ describe('Magpie 会话路由状态（第 239 批）', () => {
     expect(getMagpieSessionRoute('s2', { callerId: 'key-a', full: true })).not.toBeNull()
   })
 
+  it('记录路由组命中规则，后续阶段保留，换新请求可清空', () => {
+    touchMagpieSessionRoute('s4', {
+      asked: 'group/fast',
+      group: 'fast',
+      rule: {
+        ruleIndex: 2,
+        use: 'group/fast/strong',
+        useEffort: 'high',
+        intent: 'coding',
+      },
+      status: 'routing',
+      done: false,
+    })
+    const decided = getMagpieSessionRoute('s4', { full: true })
+    expect(decided).toMatchObject({
+      group: 'fast',
+      status: 'routing',
+      rule: { ruleIndex: 2, use: 'group/fast/strong', useEffort: 'high', intent: 'coding' },
+    })
+
+    touchMagpieSessionRoute('s4', {
+      model: 'group/fast/strong',
+      tries: [{ provider: 'trae', model: 'gpt-5' }],
+      status: 'running',
+    })
+    expect(getMagpieSessionRoute('s4', { full: true })?.rule).toMatchObject({
+      ruleIndex: 2,
+      use: 'group/fast/strong',
+    })
+
+    touchMagpieSessionRoute('s4', { asked: 'plain-model', rule: null })
+    expect(getMagpieSessionRoute('s4', { full: true })?.rule).toBeNull()
+
+    touchMagpieSessionRoute('s4', {
+      rule: { ruleIndex: -1, use: 'invalid-index' },
+    })
+    expect(getMagpieSessionRoute('s4', { full: true })?.rule).toBeNull()
+  })
+
   it('after/wait 在当前 seq 已超过 after 时立即返回，缺失会话返回 null', async () => {
     const row = touchMagpieSessionRoute('s3', { asked: 'm', done: true })
     const got = await waitForMagpieSessionRoute({

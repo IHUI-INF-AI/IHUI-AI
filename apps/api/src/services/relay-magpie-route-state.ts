@@ -18,11 +18,18 @@ export interface MagpieRouteTry {
   tier_served?: string
 }
 
-interface MagpieSessionRoute {
+export interface MagpieRouteRule {
+  ruleIndex: number
+  use: string
+  useEffort?: string
+  intent?: string
+}
+
+export interface MagpieSessionRoute {
   seq: number
   asked: string
   group: string | null
-  rule: null
+  rule: MagpieRouteRule | null
   model: string | null
   effort: string | null
   tries: MagpieRouteTry[]
@@ -35,6 +42,7 @@ interface MagpieSessionRoutePatch {
   callerId?: string
   asked?: string
   group?: string | null
+  rule?: MagpieRouteRule | null
   model?: string | null
   effort?: string | null
   tries?: MagpieRouteTry[]
@@ -57,12 +65,27 @@ function clean(value: unknown, max = 200): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : ''
 }
 
+function normalizeRule(value: MagpieRouteRule | null | undefined): MagpieRouteRule | null {
+  if (!value || typeof value !== 'object') return null
+  const use = clean(value.use, 200)
+  const ruleIndex = Number(value.ruleIndex)
+  if (!use || !Number.isInteger(ruleIndex) || ruleIndex < 0) return null
+  const useEffort = clean(value.useEffort, 64)
+  const intent = clean(value.intent, 100)
+  return {
+    ruleIndex,
+    use,
+    ...(useEffort ? { useEffort } : {}),
+    ...(intent ? { intent } : {}),
+  }
+}
+
 function snapshot(row: InternalSessionRoute): MagpieSessionRoute {
   return {
     seq: row.seq,
     asked: row.asked,
     group: row.group,
-    rule: null,
+    rule: row.rule ? { ...row.rule } : null,
     model: row.model,
     effort: row.effort,
     tries: row.tries.map((t) => ({ ...t })),
@@ -95,7 +118,8 @@ export function touchMagpieSessionRoute(
     seq: sequence,
     asked: patch.asked !== undefined ? clean(patch.asked, 200) : (prev?.asked ?? ''),
     group: patch.group !== undefined ? patch.group : (prev?.group ?? null),
-    rule: null,
+    rule:
+      patch.rule !== undefined ? normalizeRule(patch.rule) : prev?.rule ? { ...prev.rule } : null,
     model: patch.model !== undefined ? patch.model : (prev?.model ?? null),
     effort: patch.effort !== undefined ? patch.effort : (prev?.effort ?? null),
     tries: patch.tries !== undefined ? patch.tries.map((t) => ({ ...t })) : (prev?.tries ?? []),

@@ -41,7 +41,11 @@ import { assertRelayEgressSafe, directEgressDispatcher } from '../utils/relay-eg
 import { isRelayOutboundProxyInstalled } from './relay-outbound-proxy.js'
 import { detectEnvelopeError, type EnvelopeError } from './upstream-envelope-error.js'
 import { beginGatewayRequest, endGatewayRequest } from './relay-magpie-concurrency.js'
-import { touchMagpieSessionRoute, type MagpieRouteTry } from './relay-magpie-route-state.js'
+import {
+  touchMagpieSessionRoute,
+  type MagpieRouteRule,
+  type MagpieRouteTry,
+} from './relay-magpie-route-state.js'
 // 连接期守卫(守卫②)必须走包 undici 的 fetch:内置 globalThis.fetch 用自己那份 undici 实例,
 // npm undici 的 Agent 递进 dispatcher 会被拒(见 relay-account-forwarder.ts 同款注释)。
 import { fetch as undiciFetch } from 'undici'
@@ -182,9 +186,16 @@ export interface RelayForwardAttempt {
   error?: string
 }
 
+interface ForwardRouteMeta {
+  rule: MagpieRouteRule | null
+  effort?: string
+}
+
 interface ForwardSuccess {
   ok: true
   attempts?: RelayForwardAttempt[]
+  /** 路由组决策命中详情（供 /v1/magpie/route 的 rule/effort 回填，不发给上游） */
+  routeMeta?: ForwardRouteMeta
   /** 上游 Response(非流式:待 .json();流式:body 为 SSE 可读流) */
   response: Response
   channel: SelectedChannelKey
@@ -208,6 +219,8 @@ interface ForwardSuccess {
 interface ForwardFailure {
   ok: false
   attempts?: RelayForwardAttempt[]
+  /** 路由组决策命中详情（供 /v1/magpie/route 的 rule/effort 回填，不发给上游） */
+  routeMeta?: ForwardRouteMeta
   /** 全部候选均失败的原因摘要 */
   reason: string
   /** 最后一次上游 HTTP 状态(网络错误时为 undefined) */
@@ -693,16 +706,36 @@ export async function forwardToChannel(
         ? `${tries[tries.length - 1]?.provider}/${tries[tries.length - 1]?.model}`
         : req.model
     if (ok && tries.length > 0) tries[tries.length - 1]!.wire = ok.channel.upstreamModel
+    const meta = result?.routeMeta
+    const groupRequest = parseRoutingGroupModel(req.model) !== null
+    const effort =
+      meta?.effort ?? (req.reasoningEffort !== undefined ? String(req.reasoningEffort) : null)
     touchMagpieSessionRoute(req.routeSession, {
       ...(req.routeCallerId ? { callerId: req.routeCallerId } : {}),
       asked: req.model,
       group: parseRoutingGroupModel(req.model) ?? null,
+      // 路由组请求在分组决策时已写入 rule；无可用成员返回 null 时保留该命中详情，不覆盖回 null。
+      ...(groupRequest && !meta?.rule ? {} : { rule: meta?.rule ?? null }),
       model,
-      effort: req.reasoningEffort !== undefined ? String(req.reasoningEffort) : null,
+      effort,
       tries,
       done: !ok,
       status: ok ? 'running' : result === null ? 'no_channel' : 'error',
       served: ok ? model : null,
+    })
+  }
+  if (req.routeSession) {
+    touchMagpieSessionRoute(req.routeSession, {
+      ...(req.routeCallerId ? { callerId: req.routeCallerId } : {}),
+      asked: req.model,
+      group: parseRoutingGroupModel(req.model) ?? null,
+      rule: null,
+      model: null,
+      effort: req.reasoningEffort !== undefined ? String(req.reasoningEffort) : null,
+      tries: [],
+      done: false,
+      status: 'routing',
+      served: null,
     })
   }
   let outcomeStatus: number | null = null
@@ -761,7 +794,38 @@ async function forwardToChannelInner(
           ...(req.affinityKey ? { affinityKey: req.affinityKey } : {}),
         }),
     })
+    const groupRule: MagpieRouteRule | null = decision.trace.rule
+      ? {
+          ruleIndex: decision.trace.rule.ruleIndex,
+          use: decision.trace.rule.use,
+          ...(decision.trace.rule.useEffort ? { useEffort: decision.trace.rule.useEffort } : {}),
+          ...(decision.trace.rule.intent ? { intent: decision.trace.rule.intent } : {}),
+        }
+      : null
+    const tagRouteMeta = (value: ForwardResult): ForwardResult => {
+      if (!value) return value
+      const rule = groupRule ?? value.routeMeta?.rule ?? null
+      const effort = decision.effort ?? value.routeMeta?.effort
+      return {
+        ...value,
+        routeMeta: { rule, ...(effort ? { effort } : {}) },
+      }
+    }
     const ordered = decision.ordered
+    if (req.routeSession) {
+      touchMagpieSessionRoute(req.routeSession, {
+        ...(req.routeCallerId ? { callerId: req.routeCallerId } : {}),
+        asked: req.model,
+        group: groupSlug,
+        rule: groupRule,
+        model: ordered[0]?.model ?? null,
+        effort: String(decision.effort ?? req.reasoningEffort ?? '') || null,
+        tries: [],
+        done: false,
+        status: 'routing',
+        served: null,
+      })
+    }
     // 规则 useEffort：本轮强制推理强度（覆盖 Agent 原本传的值；未命中规则则不覆盖）
     const memberReq =
       decision.effort !== undefined
@@ -773,12 +837,12 @@ async function forwardToChannelInner(
         { ...memberReq, model: member.model },
         routingGroupDepth + 1,
       )
-      if (attempt && attempt.ok) return attempt
+      if (attempt && attempt.ok) return tagRouteMeta(attempt)
       if (attempt) last = attempt
       // stays=strict：锁定本轮成员，不做成员级故障转移（失败直接交还 Agent）
       if (decision.noFallback) break
     }
-    return last
+    return tagRouteMeta(last)
   }
   // auto/<model> 同名自动组（2026-12-20，对标 Magpie auto/<model>）：剥前缀交回原链路，
   // 裸模型名在账号池侧跨端口选号、渠道侧按模型名合并候选，即同名模型自动池化。

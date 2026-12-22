@@ -901,3 +901,11 @@
   - `CLI_AGENT_SPECS` 的 `grok-build` 与 `ante` 增加 `latest` 回调；`latestForUpdater` 的自更新分支优先调用规格 `latest` 并共用 15 分钟缓存；更新成功后的缓存清理同步删除 `self:<bin>` 键；测试支持注入 `grokReleaseBases` / `anteReleaseBase` 与 `fetchImpl`。
 - **验证读数**：`node --test scripts/tests/relay-agent-config-cli-update.test.mjs` **18/18** 通过（新增 Grok 通道文件读取/回退 GCS/非法版本、Ante latest→stable 与 nightly 未知、`checkAgentCli` 自更新最新版与可更新标记）；默认真实网络调用实测返回 `grok=1.0.116`、`ante=0.4.11`；两文件 Prettier 通过。
 - **边界说明**：Ante nightly 等非数字版本通道继续不伪造可更新判断；`update-push` 真实发布包服务器线上实弹与 Counting users（零付费不接外部遥测）仍未做，其余历史条目以最新批次为准。
+
+### 第 246 批（2026-12-22）：会话路由状态补齐规则命中与决策前中间态
+
+- **缺口与目标**：第 239 批 `/v1/magpie/route?session=<id>` 的 `rule` 字段固定返回 null，`effort` 只反映请求原始值、未反映路由组规则 `useEffort` 的覆盖，请求在路由组决策完成到首个上游尝试开始之间也没有 `routing` 中间态。本批把规则命中、生效 effort 与决策阶段前移到转发层真实写入，让长轮询在首 token 之前就能看到本轮命中的路由规则。
+- **实现（`apps/api/src/services/relay-magpie-route-state.ts`）**：`MagpieSessionRoute` / `MagpieRouteRule` 正式导出，`rule` 结构对齐路由决策 trace（`ruleIndex` / `use` / 可选 `useEffort` / 可选 `intent`）；`normalizeRule` 校验索引为非负整数且 `use` 非空，非法内容归一为 null；`touchMagpieSessionRoute` 支持 `rule` 增量写入与跨阶段保留（后续只更新 model/tries/status 不清空），新请求主动传 `rule:null` 可清空；快照返回规则对象副本，防止外部修改污染进程内状态。
+- **实现（`apps/api/src/services/relay-upstream-forwarder.ts`）**：结果类型新增可选 `routeMeta`（只在进程内传递，不进入上游请求）；最外层 `forwardToChannel` 一进入即写入 `status:'routing'` 初始态（asked/group 与原始 effort，model 为空）；路由组分支在 `planRoutingGroupDecision` 完成后、首个成员转发前写入 `rule`、首成员 `model` 与生效 effort（规则 `useEffort` 覆盖原值），并把 `rule/effort` 附到成员返回结果；最终结算保留规则命中，路由组无可用成员返回 `null` 时不清掉已命中的 rule，普通模型请求则清空 rule。
+- **验证读数**：`relay-magpie-route-state.test.ts` **5/5** 通过（新增规则命中/跨阶段保留/显式清空/非法索引归零断言）；隔离 TypeScript 检查两个改动服务文件 **MY_DIAGS 0**；三文件 Prettier 通过。
+- **边界说明**：本批只补齐 chat/completions 转发链路的规则命中、生效 effort 与决策前中间态；`tries` 的 `tier`/`tier_served` 仍需转发层附加档位证据，Responses/Messages 专用入口尚未全部接入会话路由状态；`update-push` 真实发布包服务器线上实弹与 Counting users（零付费不接外部遥测）仍未做，其余历史条目以最新批次为准。
