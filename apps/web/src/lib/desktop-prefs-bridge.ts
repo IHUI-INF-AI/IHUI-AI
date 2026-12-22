@@ -6,6 +6,7 @@
 // 只服务"桌面壳加载 apps/web"这一形态;浏览器与其他端没有对应能力,因此不进 packages/ 共享层。
 
 import { invoke } from '@tauri-apps/api/core'
+import { normalizeUnreadCount } from '@ihui/shared/ui/unread-badge-spec'
 import { isTauri } from '@/lib/tauri-bridge'
 // L05:命令名统一从注册表取
 import { DESKTOP_COMMANDS } from './desktop-commands'
@@ -305,31 +306,13 @@ export async function resolveCloseChoice(
 }
 
 /**
- * 任务栏角标要显示的「待处理总数」(2026-11-18 立,单一口径)。
- *
- * 口径 = 未读系统通知 + 未读站内消息。两路都是**服务端真值**
- * (`/notifications/unread-count` 初始化 + WS 增量),不是前端自己累加猜出来的数。
- *
- * 为什么不把"agent 任务完成"也算进来:那类事件目前只有 SSE 看板帧
- * (`task_completed`/`task_failed`),既没有落库的通知、也没有"看过没有"的已读位 ——
- * 前端拿内存里的这几次推送凑数,刷新一次就归零,那是编数字而不是统计。
- * 要并进来必须先有一条真通知(落库 + 已读),属于通知链路的事,不该在角标里假装。
- *
- * 非有限/负值逐项归零:任何一个源坏掉都不该把总数算成 NaN 或负数(那会让角标永远消失)。
- */
-export interface DesktopBadgeCounts {
-  notificationUnread: number
-  messageUnread: number
-}
-
-export function resolveDesktopBadgeCount(counts: DesktopBadgeCounts): number {
-  const clean = (value: number): number =>
-    Number.isFinite(value) && value > 0 ? Math.floor(value) : 0
-  return clean(counts.notificationUnread) + clean(counts.messageUnread)
-}
-
-/**
  * 同步未读徽章(Windows 任务栏 overlay icon)。
+ *
+ * 2026-12-22 李总定档:任务栏角标与用户头像右上角角标**同一数字、同一后端字段**
+ * (`/notifications/unread-count` 的 `notification` → `useNotificationStore.unreadCount`),
+ * 不再叠加站内消息(`message`)或总管待确认(`masterPending`)—— 那会让两处数字对不上。
+ * 未读数归一只走 `@ihui/shared/ui/unread-badge-spec` 的 `normalizeUnreadCount`
+ * (与头像角标文案 `formatUnreadBadgeText` 同源),封顶 999+ 由 Rust `badge_glyphs` 同口径绘制。
  *
  * 线上参数是**条数**而不是布尔:宿主签名 `set_desktop_badge(app, unread: u32)` ——
  * 给它传 `true` 会在 serde 反序列化那一层就报"invalid type: boolean, expected u32",
@@ -340,11 +323,9 @@ export function resolveDesktopBadgeCount(counts: DesktopBadgeCounts): number {
  */
 export async function setDesktopBadge(unreadCount: number): Promise<void> {
   if (!isDesktopPrefsAvailable()) return
-  // u32 上界钳一下:非有限值/负数按 0(清徽章),超出上限按上限(仍是"有未读")
-  const unread =
-    Number.isFinite(unreadCount) && unreadCount > 0
-      ? Math.min(Math.trunc(unreadCount), 0xffffffff)
-      : 0
+  // 与头像角标同一归一:0/非有限/负数按 0(清徽章);u32 上界钳一下(仍是"有未读")
+  const normalized = normalizeUnreadCount(unreadCount)
+  const unread = Math.min(normalized, 0xffffffff)
   try {
     await invoke(DESKTOP_COMMANDS.setDesktopBadge, { unread })
   } catch (error) {

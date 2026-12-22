@@ -241,5 +241,12 @@ describe('useTrayStatus 已挂载到全局宿主(装载证明)', () => {
     expect(src).toMatch(/useTrayStatus\(/)
     expect(src).toMatch(/useNotificationStore\(\(s\)\s*=>\s*s\.unreadCount\)/)
     expect(src).toMatch(/useChatStore\(\(s\)\s*=>\s*s\.isStreaming\)/)
+    // 2026-12-22 李总定档:任务栏角标与头像右上角同数字 —— 不再叠加站内消息/总管待确认,
+    // 且退出登录(未认证)必须归零,不能把上一个账号的未读数留在任务栏上。
+    expect(src).toMatch(/useAuthStore\(\(s\)\s*=>\s*s\.isAuthenticated\)/)
+    expect(src).not.toContain('resolveDesktopBadgeCount')
+    expect(src).not.toContain('unreadMessageCount')
+    expect(src).not.toContain('useMasterPendingCount')
+    expect(src).toMatch(/trayAuthed\s*\?\s*normalizeUnreadCount\(trayNotificationUnread\)\s*:\s*0/)
   })
 })

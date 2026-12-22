@@ -25,6 +25,7 @@ import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Bell, Languages, Sun } from 'lucide-react'
+import { formatUnreadBadgeText } from '@ihui/shared/ui/unread-badge-spec'
 import { SidebarRailActions, type SidebarRailAction } from '../SidebarRailActions'
 
 // Radix 浮层在 jsdom 下不需要真实弹出:这里只验"按钮有没有渲染出来",
@@ -91,13 +92,17 @@ describe('SidebarRailActions', () => {
     expect(screen.getByText('14')).toBeTruthy()
   })
 
-  it('⑥ 通知入口收敛到头像菜单:保留服务端真未读数字并超过 999 显示 999+,折叠条不再挂无数字小红点', () => {
+  it('⑥ 通知入口收敛到头像菜单:未读数字统一走 UnreadCountBadge + shared 口径(1–999 原样,>999 显示 999+),折叠条不再挂无数字小红点', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('const messagesItem: DropdownItem = {')
     expect(src).toContain("key: 'messages'")
-    expect(src).toContain("const unreadBadgeText = unreadCount > 999 ? '999+' : unreadCount")
+    expect(src).toContain('<UnreadCountBadge count={unreadCount} />')
+    expect(src).not.toContain('unreadBadgeText')
     expect(src).toContain('messagesViewAll')
     expect(src).not.toContain('h-1.5 w-1.5 rounded-full bg-red-500')
+    expect(formatUnreadBadgeText(23)).toBe('23')
+    expect(formatUnreadBadgeText(100)).toBe('100')
+    expect(formatUnreadBadgeText(1000)).toBe('999+')
   })
 
   it('⑦ 顶部标签栏不再挂通知铃铛:通知入口统一收口头像菜单(2026-12-22 李总定档)', () => {
@@ -106,10 +111,11 @@ describe('SidebarRailActions', () => {
     expect(topbar).not.toContain('topbar-notification-bell')
   })
 
-  it('⑧ 头像右上角显示真实未读消息数,超过 999 显示 999+(不再是无数字红点)', () => {
+  it('⑧ 头像右上角显示真实未读消息数,与菜单项共用 UnreadCountBadge,超过 999 显示 999+(不再是无数字红点)', () => {
     const src = readFileSync(join(HERE, '..', 'SidebarUserRow.tsx'), 'utf8')
     expect(src).toContain('data-testid="sidebar-avatar-unread-badge"')
-    expect(src).toContain('{unreadBadgeText}')
+    expect(src).toMatch(/<UnreadCountBadge[\s\S]*count=\{unreadCount\}/)
+    expect(src).not.toContain('unreadBadgeText')
     expect(src).not.toContain('h-2 w-2 rounded-full bg-red-500')
     expect(src).not.toMatch(/unreadCount\s*>\s*0\s*&&\s*\(\s*<span[^>]*rounded-full/)
   })

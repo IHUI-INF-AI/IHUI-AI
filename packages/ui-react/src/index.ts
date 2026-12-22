@@ -112,6 +112,10 @@ export type { TreeNode, TreeSelectLabels } from './components/tree-select'
 export { ThemeLogo } from './components/theme-logo'
 export { Sidebar, SidebarItem, SidebarGroup } from './components/sidebar'
 export { VipBadge } from './components/vip-badge'
+// 未读数字角标全站唯一组件(2026-12-22):头像右上角 / 站内消息菜单 trailing 共用,
+// 文案与封顶走 @ihui/shared/ui/unread-badge-spec,任务栏 overlay 同数字同封顶。
+export { UnreadCountBadge } from './components/unread-badge'
+export type { UnreadCountBadgeProps } from './components/unread-badge'
 export { Upload } from './components/Upload'
 // `UploadLabels` 是**对外契约**的一部分:`apps/web/src/hooks/use-upload-labels.ts` 按
 // `import type { UploadLabels } from '@ihui/ui-react'` 取它来钉住"标签必须由调用方注入"

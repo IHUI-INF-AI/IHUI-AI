@@ -29,6 +29,7 @@ import { useIntegrationsStore } from '../integrations'
 import { useGoalStore } from '../goal'
 import { useQuestsStore } from '../quests'
 import { useAgentHooksStore } from '../agent-hooks'
+import { useNotificationStore } from '../notification'
 
 /** 登出应清的私有 key 全集(manifest + 一个多窗格 chat 动态 key)。 */
 const PRIVATE_KEYS = [
@@ -42,6 +43,7 @@ const PRIVATE_KEYS = [
   'ihui-canvas',
   'ihui-d180-selection-annotations',
   'ihui-chat-pane-abc123', // 多窗格动态 key,按前缀清(Y-95)
+  'ihui-notification', // 旧版本未读计数落盘 key(2026-12-22 起不落盘,登出也清存量)
 ]
 
 /** 登出**不该**动的键:纯 UI 偏好 + 登录偏好。 */
@@ -101,6 +103,11 @@ describe('登出清收口(跨用户 persist 串号根治)', () => {
       draftInput: 'A-draft',
       messages: [{ id: 'c1', role: 'user', content: 'A-msg' } as never],
     })
+    useNotificationStore.setState({
+      notifications: [{ id: 'n1', title: 'A-notice' } as never],
+      unreadCount: 7,
+      unreadMessageCount: 3,
+    })
 
     useAuthStore.getState().logout()
 
@@ -113,6 +120,10 @@ describe('登出清收口(跨用户 persist 串号根治)', () => {
     expect(useChatStore.getState().conversationId).toBeNull()
     expect(useChatStore.getState().draftInput).toBeNull()
     expect(useChatStore.getState().messages).toEqual([])
+    // 未读角标同属账号私有读数:登出即归零(任务栏 overlay 随 useTrayStatus 清 0)
+    expect(useNotificationStore.getState().unreadCount).toBe(0)
+    expect(useNotificationStore.getState().unreadMessageCount).toBe(0)
+    expect(useNotificationStore.getState().notifications).toEqual([])
   })
 
   it('expireSession(被动失效)同样清私有持久化 —— 换人一样要清', () => {
@@ -155,6 +166,12 @@ function clearPrivateMirror(): void {
     },
     log: [],
     droppedLog: 0,
+  })
+  useNotificationStore.setState({
+    notifications: [],
+    unreadCount: 0,
+    messages: [],
+    unreadMessageCount: 0,
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

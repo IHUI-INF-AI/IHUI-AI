@@ -121,6 +121,19 @@ describe('已注入且已就绪 ⇒ 按契约的命令名与参数发出(阳性�
     expect(invokeMock).toHaveBeenLastCalledWith('set_desktop_badge', { unread: 0 })
   })
 
+  it('徽章入参与头像角标同一归一:小数向下取整、0/负数/NaN 传 0、超大值钳 u32', async () => {
+    const bridge = await readyBridge()
+    invokeMock.mockResolvedValue(null)
+    await bridge.setDesktopBadge(2.9)
+    expect(invokeMock).toHaveBeenLastCalledWith('set_desktop_badge', { unread: 2 })
+    await bridge.setDesktopBadge(-5)
+    expect(invokeMock).toHaveBeenLastCalledWith('set_desktop_badge', { unread: 0 })
+    await bridge.setDesktopBadge(Number.NaN)
+    expect(invokeMock).toHaveBeenLastCalledWith('set_desktop_badge', { unread: 0 })
+    await bridge.setDesktopBadge(1e20)
+    expect(invokeMock).toHaveBeenLastCalledWith('set_desktop_badge', { unread: 0xffffffff })
+  })
+
   it('宿主回的是 snake_case(它没做 camelCase 改名)⇒ 一样读得进,不落成默认档', async () => {
     const bridge = await readyBridge()
     invokeMock.mockResolvedValue({
@@ -209,35 +222,10 @@ describe('normalizeDesktopPrefs 对垃圾入参不崩', () => {
   })
 })
 
-describe('resolveDesktopBadgeCount 是角标的唯一计数口径(2026-11-18 立)', () => {
-  it('通知未读 + 站内消息未读相加', async () => {
+describe('任务栏角标与头像角标同口径(2026-12-22 立)', () => {
+  it('不再提供通知+站内消息相加的第二套计数口径', async () => {
     const bridge = await freshBridge()
-    expect(bridge.resolveDesktopBadgeCount({ notificationUnread: 2, messageUnread: 3 })).toBe(5)
-    expect(bridge.resolveDesktopBadgeCount({ notificationUnread: 0, messageUnread: 0 })).toBe(0)
-    // 只有一边有未读也要算 —— 旧口径只统计系统通知,站内消息来了角标不亮
-    expect(bridge.resolveDesktopBadgeCount({ notificationUnread: 0, messageUnread: 4 })).toBe(4)
-  })
-
-  it('坏值逐项归零,不让一个 NaN 把总数吞成 NaN(那会让角标永远消失)', async () => {
-    const bridge = await freshBridge()
-    expect(
-      bridge.resolveDesktopBadgeCount({
-        notificationUnread: Number.NaN,
-        messageUnread: 3,
-      }),
-    ).toBe(3)
-    expect(
-      bridge.resolveDesktopBadgeCount({
-        notificationUnread: -5,
-        messageUnread: -1,
-      }),
-    ).toBe(0)
-    expect(
-      bridge.resolveDesktopBadgeCount({
-        notificationUnread: 2.9,
-        messageUnread: 1.1,
-      }),
-    ).toBe(3)
+    expect('resolveDesktopBadgeCount' in bridge).toBe(false)
   })
 })
 

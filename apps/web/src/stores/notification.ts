@@ -3,7 +3,6 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
 
 import type { WSNotification } from '@/hooks/use-websocket'
 import type { NotificationItem, MessageItem } from '@ihui/api-client'
@@ -44,142 +43,141 @@ interface NotificationState {
   handleWsMessage: (msg: WSNotification | null) => void
 }
 
-export const useNotificationStore = create<NotificationState>()(
-  persist(
-    (set) => ({
-      notifications: [],
-      unreadCount: 0,
-      messages: [],
-      unreadMessageCount: 0,
+/**
+ * 未读计数**不落盘**(2026-12-22 立):
+ * 角标真相源是服务端 `/notifications/unread-count`(notification 字段),登录后重新拉取。
+ * 旧实现把 unreadCount/unreadMessageCount 写进 localStorage(`ihui-notification`),
+ * 导致退出账号/换号/冷启动未登录时仍把上一个会话的旧数字喂给头像与 Windows 任务栏角标
+ * —— 用户实报「退出了账号任务栏还显示数字」的根因。会话私有清收口同时把该旧 key 清掉。
+ */
+export const useNotificationStore = create<NotificationState>()((set) => ({
+  notifications: [],
+  unreadCount: 0,
+  messages: [],
+  unreadMessageCount: 0,
 
-      setNotifications: (notifications) =>
-        set({ notifications, unreadCount: notifications.filter((n) => !n.isRead).length }),
+  setNotifications: (notifications) =>
+    set({ notifications, unreadCount: notifications.filter((n) => !n.isRead).length }),
 
-      hydrateNotifications: (items) =>
-        set((s) => {
-          // WS 先到但还没进分页快照的条目保留下来,按时间倒序合并去重
-          const seen = new Set(items.map((n) => n.id))
-          const extra = s.notifications.filter((n) => !seen.has(n.id))
-          const merged = [...extra, ...items].sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-          )
-          return { notifications: merged }
-        }),
-
-      addNotification: (item) =>
-        set((s) => ({
-          notifications: [item, ...s.notifications],
-          unreadCount: s.unreadCount + (item.isRead ? 0 : 1),
-        })),
-
-      markAsRead: (id) =>
-        set((s) => {
-          let decremented = false
-          const notifications = s.notifications.map((n) => {
-            if (n.id === id && !n.isRead) {
-              decremented = true
-              return { ...n, isRead: true }
-            }
-            return n
-          })
-          return { notifications, unreadCount: Math.max(0, s.unreadCount - (decremented ? 1 : 0)) }
-        }),
-
-      // 批量翻转(状态翻转广播 / 重连权威快照用):只按服务端给的确切 ids 改条目,
-      // 不重算角标 —— 角标真相源是服务端 unread-count(调用方随后 getUnreadCount 覆盖)。
-      // 本地没有的 id 不猜、不新增:它可能是本页不显示的归档行。
-      markAsReadByIds: (ids) =>
-        set((s) => {
-          if (ids.length === 0) return s
-          const target = new Set(ids)
-          return {
-            notifications: s.notifications.map((n) =>
-              target.has(n.id) && !n.isRead ? { ...n, isRead: true } : n,
-            ),
-          }
-        }),
-
-      archiveByIds: (ids) =>
-        set((s) => {
-          if (ids.length === 0) return s
-          const target = new Set(ids)
-          const now = new Date().toISOString()
-          return {
-            notifications: s.notifications.map((n) =>
-              target.has(n.id) && !n.archivedAt ? { ...n, archivedAt: now } : n,
-            ),
-          }
-        }),
-
-      restoreByIds: (ids) =>
-        set((s) => {
-          if (ids.length === 0) return s
-          const target = new Set(ids)
-          return {
-            notifications: s.notifications.map((n) =>
-              target.has(n.id) && n.archivedAt ? { ...n, archivedAt: null } : n,
-            ),
-          }
-        }),
-
-      // 删除翻转(2026-11-24):只按服务端确切 ids 从本地列表移除,不重算角标
-      // (角标真相源是服务端 unread-count,调用方随后 getUnreadCount 覆盖)。
-      // delete-all 帧也带确切 ids,同样按 ids 过滤 —— 不用无条件清空,那会误删
-      // 本地尚未收到的新通知。本地没有的 id 不猜、不新增。
-      deleteByIds: (ids) =>
-        set((s) => {
-          if (ids.length === 0) return s
-          const target = new Set(ids)
-          return { notifications: s.notifications.filter((n) => !target.has(n.id)) }
-        }),
-
-      markAllAsRead: () =>
-        set((s) => ({
-          notifications: s.notifications.map((n) => ({ ...n, isRead: true })),
-          unreadCount: 0,
-        })),
-
-      setMessages: (messages) =>
-        set({ messages, unreadMessageCount: messages.filter((m) => !m.isRead).length }),
-
-      addMessage: (msg) =>
-        set((s) => ({
-          messages: [msg, ...s.messages],
-          unreadMessageCount: s.unreadMessageCount + (msg.isRead ? 0 : 1),
-        })),
-
-      markMessageAsRead: (id) =>
-        set((s) => {
-          let decremented = false
-          const messages = s.messages.map((m) => {
-            if (m.id === id && !m.isRead) {
-              decremented = true
-              return { ...m, isRead: true }
-            }
-            return m
-          })
-          return {
-            messages,
-            unreadMessageCount: Math.max(0, s.unreadMessageCount - (decremented ? 1 : 0)),
-          }
-        }),
-
-      clearAll: () => set({ notifications: [], unreadCount: 0 }),
-
-      setUnreadCounts: (counts) =>
-        set({ unreadCount: counts.notifications, unreadMessageCount: counts.messages }),
-
-      handleWsMessage: (msg) => {
-        const entry = transformWsNotification(msg as unknown as WsNotificationLike)
-        if (entry) {
-          useNotificationStore.getState().addNotification(entry as NotificationItem)
-        }
-      },
+  hydrateNotifications: (items) =>
+    set((s) => {
+      // WS 先到但还没进分页快照的条目保留下来,按时间倒序合并去重
+      const seen = new Set(items.map((n) => n.id))
+      const extra = s.notifications.filter((n) => !seen.has(n.id))
+      const merged = [...extra, ...items].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      )
+      return { notifications: merged }
     }),
-    {
-      name: 'ihui-notification',
-      partialize: (s) => ({ unreadCount: s.unreadCount, unreadMessageCount: s.unreadMessageCount }),
-    },
-  ),
-)
+
+  addNotification: (item) =>
+    set((s) => ({
+      notifications: [item, ...s.notifications],
+      unreadCount: s.unreadCount + (item.isRead ? 0 : 1),
+    })),
+
+  markAsRead: (id) =>
+    set((s) => {
+      let decremented = false
+      const notifications = s.notifications.map((n) => {
+        if (n.id === id && !n.isRead) {
+          decremented = true
+          return { ...n, isRead: true }
+        }
+        return n
+      })
+      return { notifications, unreadCount: Math.max(0, s.unreadCount - (decremented ? 1 : 0)) }
+    }),
+
+  // 批量翻转(状态翻转广播 / 重连权威快照用):只按服务端给的确切 ids 改条目,
+  // 不重算角标 —— 角标真相源是服务端 unread-count(调用方随后 getUnreadCount 覆盖)。
+  // 本地没有的 id 不猜、不新增:它可能是本页不显示的归档行。
+  markAsReadByIds: (ids) =>
+    set((s) => {
+      if (ids.length === 0) return s
+      const target = new Set(ids)
+      return {
+        notifications: s.notifications.map((n) =>
+          target.has(n.id) && !n.isRead ? { ...n, isRead: true } : n,
+        ),
+      }
+    }),
+
+  archiveByIds: (ids) =>
+    set((s) => {
+      if (ids.length === 0) return s
+      const target = new Set(ids)
+      const now = new Date().toISOString()
+      return {
+        notifications: s.notifications.map((n) =>
+          target.has(n.id) && !n.archivedAt ? { ...n, archivedAt: now } : n,
+        ),
+      }
+    }),
+
+  restoreByIds: (ids) =>
+    set((s) => {
+      if (ids.length === 0) return s
+      const target = new Set(ids)
+      return {
+        notifications: s.notifications.map((n) =>
+          target.has(n.id) && n.archivedAt ? { ...n, archivedAt: null } : n,
+        ),
+      }
+    }),
+
+  // 删除翻转(2026-11-24):只按服务端确切 ids 从本地列表移除,不重算角标
+  // (角标真相源是服务端 unread-count,调用方随后 getUnreadCount 覆盖)。
+  // delete-all 帧也带确切 ids,同样按 ids 过滤 —— 不用无条件清空,那会误删
+  // 本地尚未收到的新通知。本地没有的 id 不猜、不新增。
+  deleteByIds: (ids) =>
+    set((s) => {
+      if (ids.length === 0) return s
+      const target = new Set(ids)
+      return { notifications: s.notifications.filter((n) => !target.has(n.id)) }
+    }),
+
+  markAllAsRead: () =>
+    set((s) => ({
+      notifications: s.notifications.map((n) => ({ ...n, isRead: true })),
+      unreadCount: 0,
+    })),
+
+  setMessages: (messages) =>
+    set({ messages, unreadMessageCount: messages.filter((m) => !m.isRead).length }),
+
+  addMessage: (msg) =>
+    set((s) => ({
+      messages: [msg, ...s.messages],
+      unreadMessageCount: s.unreadMessageCount + (msg.isRead ? 0 : 1),
+    })),
+
+  markMessageAsRead: (id) =>
+    set((s) => {
+      let decremented = false
+      const messages = s.messages.map((m) => {
+        if (m.id === id && !m.isRead) {
+          decremented = true
+          return { ...m, isRead: true }
+        }
+        return m
+      })
+      return {
+        messages,
+        unreadMessageCount: Math.max(0, s.unreadMessageCount - (decremented ? 1 : 0)),
+      }
+    }),
+
+  clearAll: () => set({ notifications: [], unreadCount: 0 }),
+
+  setUnreadCounts: (counts) =>
+    set({ unreadCount: counts.notifications, unreadMessageCount: counts.messages }),
+
+  handleWsMessage: (msg) => {
+    const entry = transformWsNotification(msg as unknown as WsNotificationLike)
+    if (entry) {
+      useNotificationStore.getState().addNotification(entry as NotificationItem)
+    }
+  },
+}))
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

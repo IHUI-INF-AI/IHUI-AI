@@ -81,7 +81,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '@ihui/api-client'
-import { TapTarget } from '@ihui/ui-react'
+import { TapTarget, UnreadCountBadge } from '@ihui/ui-react'
 // 2026-12-15 李总实报「头像菜单里没有检查更新」:桌面壳版本由 update_v2 管,
 // 这里只做同一套检查的第二个入口 —— 与托盘「检查更新」派发同一个事件,
 // 不另写一份下载/重启逻辑。
@@ -486,9 +486,9 @@ export function SidebarUserRow({
     CONTENT_WIDTH_OPTIONS.find((o) => o.value === appearance.contentWidth)?.labelKey ??
     'widthStandard'
 
-  // 未读数字角标文案单源(2026-12-22 李总定档:头像右上角显示真实未读数,超过 999 显示 999+):
-  // 头像角标与站内消息菜单项 trailing 共用,避免两处封顶口径漂移。
-  const unreadBadgeText = unreadCount > 999 ? '999+' : unreadCount
+  // 未读数字角标统一走 @ihui/ui-react 的 UnreadCountBadge + @ihui/shared 的封顶口径
+  // (2026-12-22 李总定档:头像右上角、站内消息菜单项 trailing、Windows 任务栏 overlay
+  // 三处同数字/同封顶/同后端字段 notification,1–999 原样、超过 999 显示 999+)。
   // 工具项(2026-09-21 迁入):站内消息(未读徽标 + 二级菜单预览)/ 显示货币 / 下载客户端。
   // 2026-11-27 用户要求按分组式头像菜单整理:语言/明暗不再单列,统一收进「外观」子菜单。
   const messagesItem: DropdownItem = {
@@ -496,11 +496,7 @@ export function SidebarUserRow({
     label: t('messages'),
     icon: Bell,
     trailing:
-      unreadCount > 0 ? (
-        <span className="flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-badge font-medium text-white">
-          {unreadBadgeText}
-        </span>
-      ) : null,
+      unreadCount > 0 ? <UnreadCountBadge count={unreadCount} /> : null,
     contentClassName: 'w-80 p-2',
     // 空态也要保留「查看全部通知」入口 —— 绝不能因为没拉到条目就把整条消息入口做成死路。
     children: [
@@ -945,16 +941,15 @@ export function SidebarUserRow({
           fallback={collapsed ? user?.nickname?.trim().slice(0, 1) || 'U' : undefined}
           size="xs"
         />
-        {/* 未读数字角标(2026-12-22 李总定档):把原来的无数字红点换成真实未读消息数,
-            超过 999 显示 999+;通知入口统一收口头像菜单后,这里是全局唯一常驻未读提示 */}
+        {/* 未读数字角标(2026-12-22 李总定档):统一组件 UnreadCountBadge,数字/封顶与
+            任务栏 overlay 同一口径(服务端 unread-count.notification,>999 显示 999+);
+            通知入口统一收口头像菜单后,这里是全局唯一常驻未读提示 */}
         {unreadCount > 0 && (
-          <span
-            aria-hidden="true"
+          <UnreadCountBadge
+            count={unreadCount}
             data-testid="sidebar-avatar-unread-badge"
-            className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-red-500 px-1 text-size-badge font-semibold leading-none tabular-nums text-white ring-2 ring-background"
-          >
-            {unreadBadgeText}
-          </span>
+            className="absolute -right-1 -top-1 ring-2 ring-background"
+          />
         )}
       </span>
       {!collapsed && (

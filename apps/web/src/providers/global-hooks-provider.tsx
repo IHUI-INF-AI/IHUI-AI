@@ -39,9 +39,9 @@ import { AiAssistResumer } from '@/components/ai/ai-assist'
 import { MasterGlobalNotifier } from '@/components/master/MasterGlobalNotifier'
 import { useChatStore } from '@/stores/chat'
 import { hydrateAiPanelStore } from '@/stores/ai-panel'
+import { useAuthStore } from '@/stores/auth'
 import { useNotificationStore } from '@/stores/notification'
-import { resolveDesktopBadgeCount } from '@/lib/desktop-prefs-bridge'
-import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
+import { normalizeUnreadCount } from '@ihui/shared/ui/unread-badge-spec'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 import { appVersionGateCheck } from '@/lib/app-version-gate'
 
@@ -170,22 +170,16 @@ export function GlobalHooksProvider({ children }: { children: React.ReactNode })
   useAgentControl()
   // 托盘 tooltip + 任务栏未读徽章(2026-07-29 立的 useTrayStatus **一直没有挂载点**,
   // 2026-09-28 的「未读提醒」开关也挂在这条链上 —— 不在此处挂,设置项就是能拨但永远不亮)。
-  // 判定来源用 store 现成的那一份:流式 = chat.isStreaming,未读 = 通知 + 站内消息
-  // (2026-11-18 归一:角标只统计"系统通知"时,用户收到站内消息也看不到红点 ——
-  //  两路都是服务端真值,合起来才是"有事找你"的完整口径,见 resolveDesktopBadgeCount)。
-  // 浏览器端 isTauri()=false ⇒ 整条链 no-op,不发 IPC。
+  // 2026-12-22 李总定档:任务栏角标必须与用户头像右上角角标**同一数字** ——
+  // 只读 `useNotificationStore.unreadCount`(服务端 /notifications/unread-count 的
+  // `notification` 字段,WS 增量 + 状态翻转后由服务端覆写),不再叠加站内消息 `message`
+  // 或总管待确认数(叠加后数字比头像大,用户看到的就不是真实读数)。退出登录/未登录一律归零,
+  // 避免旧账号的角标残留到登录页或下一个账号。浏览器端 isTauri()=false ⇒ 整条链 no-op。
   const trayStreaming = useChatStore((s) => s.isStreaming)
   const trayNotificationUnread = useNotificationStore((s) => s.unreadCount)
-  const trayMessageUnread = useNotificationStore((s) => s.unreadMessageCount)
-  const trayUnread = resolveDesktopBadgeCount({
-    notificationUnread: trayNotificationUnread,
-    messageUnread: trayMessageUnread,
-  })
-  // 2026-12-05:任务栏徽章的语义是「有多少事等你处理」，删除申请也算一份。
-  // 与侧栏角标、悬浮窗状态条共用 useMasterPendingCount —— 三处数字同源；
-  // 取不到时是 null，按 0 并入（不回退成「假装没有」，只是不额外加）。
-  const trayMasterPending = useMasterPendingCount()
-  useTrayStatus(trayStreaming, trayUnread + (trayMasterPending ?? 0))
+  const trayAuthed = useAuthStore((s) => s.isAuthenticated)
+  const trayUnread = trayAuthed ? normalizeUnreadCount(trayNotificationUnread) : 0
+  useTrayStatus(trayStreaming, trayUnread)
   // Web 端 UI 控制桥:上报 endpoint:'web' 能力 + 消费 agent.action(category:'ui')指令,
   // 让 AI 经 web_ui_* 工具操作本站页面(Tauri 端 no-op,让位 useAgentControl)
   useUiControlBridge()

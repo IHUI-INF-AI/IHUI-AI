@@ -47,6 +47,7 @@ import { useSamplingParamsStore } from './sampling-params'
 import { usePictureInPicturePrefsStore } from './picture-in-picture-prefs'
 import { useAiPanelStore } from './ai-panel'
 import { useWorkPanelStore } from './work-panel'
+import { useNotificationStore } from './notification'
 
 /** 会话级私有 localStorage key(zustand persist 落盘 = 裸 name,见 d48 测试实测)。 */
 const PRIVATE_PERSIST_KEYS: readonly string[] = [
@@ -64,6 +65,7 @@ const PRIVATE_PERSIST_KEYS: readonly string[] = [
   'ihui-picture-in-picture-prefs', // hiddenConversationIds 私有会话 ID 集合(Y-97)
   'ihui-ai-panel', // conversationWorkspaces 会话-工作区绑定(Y-98)
   'ihui-work-panel', // conversationTabs 会话分桶标签(Y-99,桌面加密信封)
+  'ihui-notification', // 旧版本遗留的未读计数落盘 key(2026-12-22 起未读数不落盘,清掉存量防任务栏/头像残留)
 ]
 
 /** 多窗格 chat persist 走动态 key `ihui-chat-pane-<paneId>`(Y-95),按前缀清。 */
@@ -221,6 +223,18 @@ function resetPrivateInMemoryStores(): void {
       tabs: [],
       activeTabId: null,
       conversationId: null,
+    })
+  } catch {
+    /* 同上 */
+  }
+  try {
+    // 未读角标同属账号私有读数:登出/失效即归零,让头像角标与 Windows 任务栏 overlay
+    // 在登录页立刻消失(任务栏角标由 GlobalHooksProvider 的 useTrayStatus 随此值清 0)。
+    useNotificationStore.setState({
+      notifications: [],
+      unreadCount: 0,
+      messages: [],
+      unreadMessageCount: 0,
     })
   } catch {
     /* 同上 */

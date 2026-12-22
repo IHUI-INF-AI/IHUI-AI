@@ -5075,16 +5075,20 @@ fn resolve_close_choice(
 //   · 画布边长按系统小图标尺寸取:16 × scale_factor(96dpi=16 / 120=20 / 144=24 / 192=32),
 //     跨屏后由 ScaleFactorChanged 钩子按新 DPI 重建;
 //   · 徽标只占画布 ~70%(双字符 ~88% 宽),四周留透明边距,收回"红球盖图标"的观感;
-//   · 条数 ≤9 画单字符、10–99 画**真实两位数**、≥100 才折「9+」
-//     (三位字形在 16–32px 的 overlay 上放不下,精确条数让位给应用内角标);
+//   · 条数 1–999 原样画真实数字（单/双/三位），>999 折成「999+」—— 与 Web 头像右上角
+//     未读角标 `@ihui/shared/ui/unread-badge-spec` 同一数字、同一封顶（2026-12-22 李总定档）;
 //   · 数字用 5×7 点阵 + 每像素 4×4 采样,不引字体依赖,任何画布尺寸都有抗锯齿;
-//   · 颜色沿用品牌红 #DC2626 + 白字,外缘一圈深色描边,浅色任务栏/浅色图标上也咬得住。
+//   · 颜色与 Web 头像角标 Tailwind red-500（#EF4444）对齐 + 白字，外缘一圈深色描边，浅色任务栏/浅色图标上也咬得住。
 
 /// 最近一次推送的未读数(DPI 变化时要用它按新画布重建:命令本身不会再被调一次)。
 static LAST_BADGE_UNREAD: AtomicU32 = AtomicU32::new(0);
 
 /// 每像素的采样倍数(4×4 = 16 点)。16px 画布下也够把点阵边缘磨平。
 const BADGE_SUPERSAMPLE: u32 = 4;
+
+/// 任务栏角标封顶，必须与 `packages/shared/src/ui/unread-badge-spec.ts` 的
+/// `UNREAD_BADGE_MAX_COUNT = 999` 逐字对齐（头像角标与任务栏角标同数字同封顶）。
+const BADGE_MAX_UNREAD: u32 = 999;
 
 /// 任务栏 overlay 的目标边长(物理像素)。Windows 用 SM_CXSMICON 画 overlay:
 /// 96dpi=16 / 120=20 / 144=24 / 168=28 / 192=32 —— 正是 16 × scale_factor。
@@ -5116,21 +5120,24 @@ const BADGE_GLYPHS: [[u8; 7]; 11] = [
 
 /// 角标里画哪几个字形(左→右)。`unread == 0` ⇒ 空(调用方应清 overlay)。
 ///
-/// 1–9 单字;10–99 **画真实两位数**(十位+个位,2026-11-19 机主点名:"角标为啥不显示
-/// 十位数" —— 旧档把 10 条与 99 条一律压成「9+」,信息量等于零)。
-/// ≥100 仍折成「9+」:16–32px 的 overlay 里三位字形只剩 3~5px 宽,画出来是红糊糊一片,
-/// 精确条数留给应用内角标(那边有 99+ 的完整档位)。
+/// 2026-12-22 李总定档 — 与 Web 头像右上角未读角标同为真实读数:
+/// 1–999 原样逐位画(1 位/2 位/3 位),超过 999 才折成「999+」。
+/// 旧档 ≥100 一律压成「9+」,与头像上的真实数字对不上,正是用户实报「任务栏不是真实读数」的根因。
 fn badge_glyphs(unread: u32) -> Vec<usize> {
     if unread == 0 {
         return Vec::new();
     }
-    if unread <= 9 {
-        return vec![unread as usize];
+    if unread > BADGE_MAX_UNREAD {
+        return vec![9, 9, 9, 10];
     }
-    if unread <= 99 {
-        return vec![(unread / 10) as usize, (unread % 10) as usize];
+    let mut digits = Vec::with_capacity(3);
+    let mut n = unread;
+    while n > 0 {
+        digits.push((n % 10) as usize);
+        n /= 10;
     }
-    vec![9, 10]
+    digits.reverse();
+    digits
 }
 
 /// 画布够不够放下一个能认出来的数字。
@@ -5272,9 +5279,9 @@ fn build_badge_rgba(unread: u32, canvas: u32) -> (Vec<u8>, u32, u32) {
                         // 描边**往里收**,不往外扩:盒形尺寸就是最终尺寸,
                         // 否则 16px 画布上 1px 描边会把"70%"悄悄撑成 82%。
                         cov += 1.0;
-                        sum_r += 220.0;
-                        sum_g += 38.0;
-                        sum_b += 38.0;
+                        sum_r += 239.0;
+                        sum_g += 68.0;
+                        sum_b += 68.0;
                     } else if in_round_rect(x, y, bx, by, bx + bw, by + bh, bh * 0.5) {
                         cov += 1.0;
                         sum_r += 18.0;
@@ -5392,7 +5399,7 @@ mod desktop_badge_tests {
     }
 
     #[test]
-    fn 角标字形一位数原样_两位数逐位_百位才折成_9_加() {
+    fn 角标字形与头像角标同口径_1到999真实逐位_超过999才显示999加() {
         assert!(badge_glyphs(0).is_empty());
         assert_eq!(badge_glyphs(1), vec![1]);
         assert_eq!(badge_glyphs(9), vec![9]);
@@ -5400,9 +5407,13 @@ mod desktop_badge_tests {
         assert_eq!(badge_glyphs(10), vec![1, 0]);
         assert_eq!(badge_glyphs(23), vec![2, 3]);
         assert_eq!(badge_glyphs(99), vec![9, 9]);
-        // 三位放不下 ⇒ 仍折「9+」
-        assert_eq!(badge_glyphs(100), vec![9, 10]);
-        assert_eq!(badge_glyphs(999), vec![9, 10]);
+        // 2026-12-22 李总定档:三位数照真实数字画,与头像角标 1–999 原样一致
+        assert_eq!(badge_glyphs(100), vec![1, 0, 0]);
+        assert_eq!(badge_glyphs(123), vec![1, 2, 3]);
+        assert_eq!(badge_glyphs(999), vec![9, 9, 9]);
+        // 超过 999 统一封顶「999+」(与 @ihui/shared/ui/unread-badge-spec 同口径)
+        assert_eq!(badge_glyphs(1000), vec![9, 9, 9, 10]);
+        assert_eq!(badge_glyphs(123456), vec![9, 9, 9, 10]);
     }
 
     #[test]
@@ -5464,7 +5475,10 @@ mod desktop_badge_tests {
         assert_ne!(build_badge_rgba(23, 24).0, build_badge_rgba(42, 24).0);
         assert_ne!(build_badge_rgba(9, 24).0, build_badge_rgba(10, 24).0);
         assert_ne!(build_badge_rgba(99, 24).0, build_badge_rgba(100, 24).0);
-        assert_eq!(build_badge_rgba(100, 24).0, build_badge_rgba(999, 24).0);
+        assert_ne!(build_badge_rgba(100, 24).0, build_badge_rgba(123, 24).0);
+        assert_ne!(build_badge_rgba(123, 24).0, build_badge_rgba(999, 24).0);
+        assert_ne!(build_badge_rgba(999, 24).0, build_badge_rgba(1000, 24).0);
+        assert_eq!(build_badge_rgba(1000, 24).0, build_badge_rgba(123456, 24).0);
     }
 
     #[test]
