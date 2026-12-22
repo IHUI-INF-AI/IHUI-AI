@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import dynamic from 'next/dynamic'
 import Image from 'next/image'
 import { useParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
@@ -20,9 +21,19 @@ import { formatDate } from '@/lib/date-utils'
 import { Avatar, Button, Card, CardContent, ShareButton } from '@ihui/ui-react'
 import { PageShell, toast } from '@/components/common'
 import { ErrorState } from '@/components/common/ErrorState'
-import { TraceReplay } from '@/components/ai/trace-replay'
-import { ExportAuditReport } from './export-audit-report'
-import { ShareText } from './ShareText'
+
+/** 分享正文 Markdown 栈、轨迹回放与报告导出按需拆包,首屏骨架不再下载整包 Markdown 依赖。 */
+const TraceReplay = dynamic(
+  () => import('@/components/ai/trace-replay').then((m) => m.TraceReplay),
+  { loading: () => null },
+)
+const ExportAuditReport = dynamic(
+  () => import('./export-audit-report').then((m) => m.ExportAuditReport),
+  { loading: () => null },
+)
+const ShareText = dynamic(() => import('./ShareText').then((m) => m.ShareText), {
+  loading: () => null,
+})
 
 interface ShareVideo {
   url: string
@@ -154,9 +165,7 @@ export default function H5SharePage(): React.JSX.Element {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-body font-semibold">
-                        {data.modelName || 'AI'}
-                      </p>
+                      <p className="truncate text-body font-semibold">{data.modelName || 'AI'}</p>
                       {data.createdAt ? (
                         <p className="text-label text-muted-foreground">
                           {formatDate(data.createdAt)}
@@ -173,11 +182,7 @@ export default function H5SharePage(): React.JSX.Element {
                   {data.userName ? (
                     <div className="flex items-center gap-2 text-label text-muted-foreground">
                       {data.userAvatar ? (
-                        <Avatar
-                          src={data.userAvatar}
-                          name={data.userName}
-                          size="xs"
-                        />
+                        <Avatar src={data.userAvatar} name={data.userName} size="xs" />
                       ) : null}
                       <span className="truncate">{data.userName}</span>
                     </div>
