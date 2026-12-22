@@ -286,7 +286,7 @@ type FailureKind =
 /** 账号级连续失败计数(进程级启发式;冷却到期本身走 shared-state 跨实例共享) */
 const failureCounts = new Map<string, number>()
 /** 一个可调度的号池端口;upstreamModel = 该端口自己的真实上游模型名 */
-interface ResolvedPoolProvider {
+export interface ResolvedPoolProvider {
   providerCode: RelayProviderCode
   configId: number
   upstreamModel?: string
@@ -410,6 +410,79 @@ export function poolModelMatchKeys(rawModel: string): string[] {
   if (!lower) return []
   const base = lower.endsWith('-official') ? lower.slice(0, -'-official'.length) : lower
   return base === lower ? [lower, `${lower}-official`] : [lower, base]
+}
+
+/**
+ * 同模型跨平台路由偏好(2026-12-22 李总定规:DeepSeek V4.1 Flash 优先用豆包免费通道)。
+ *
+ * - 仅按「模型身份」生效,不按用户选择时点到哪一行生效:豆包行的
+ *   `person-deepseek-v4-1-flash-261017` 与 WorkBuddy 行的 `deepseek-v4.1-flash`
+ *   在目录里是两行,但发出去都要先走豆包,豆包无可用号时才回退 WorkBuddy。
+ * - `siblingModels` 用于补齐另一平台自己的真实上游模型名,避免拿 WorkBuddy 的
+ *   模型名去喂豆包上游。
+ */
+const PREFERRED_POOL_PROVIDER_RULES: ReadonlyArray<{
+  modelIdPattern: RegExp
+  providerOrder: readonly RelayProviderCode[]
+  siblingModels: readonly { providerCode: RelayProviderCode; upstreamModel: string }[]
+}> = [
+  {
+    modelIdPattern: /^deepseek-v4[.-]?1[.-]?flash(?:-[a-z0-9]+)*$/i,
+    providerOrder: ['doubao', 'workbuddy'],
+    siblingModels: [
+      { providerCode: 'doubao', upstreamModel: 'person-deepseek-v4-1-flash-261017' },
+      { providerCode: 'workbuddy', upstreamModel: 'deepseek-v4.1-flash' },
+    ],
+  },
+]
+
+/** 归一化用于匹配跨平台偏好的模型身份:去平台前缀/区段/平台私有前缀。 */
+function normalizePoolPreferenceModelId(rawModel: string): string {
+  const trimmed = rawModel.trim()
+  const provider = providerFromModelPrefix(trimmed)
+  const bare = provider ? stripPoolProviderPrefix(provider, trimmed) : trimmed
+  return bare
+    .trim()
+    .replace(/^(?:person|sn)-/i, '')
+    .toLowerCase()
+}
+
+export interface PoolProviderPreference {
+  providerOrder: readonly RelayProviderCode[]
+  siblingModels: readonly { providerCode: RelayProviderCode; upstreamModel: string }[]
+}
+
+export function poolProviderPreferenceForModel(rawModel: string): PoolProviderPreference | null {
+  const key = normalizePoolPreferenceModelId(rawModel)
+  if (!key) return null
+  return PREFERRED_POOL_PROVIDER_RULES.find((rule) => rule.modelIdPattern.test(key)) ?? null
+}
+
+/** 给候选平台补齐跨平台兄弟模型并按偏好排序(Doubao 第一,WorkBuddy 兜底)。 */
+export function applyPoolProviderPreference(
+  rawModel: string,
+  providers: ResolvedPoolProvider[],
+): ResolvedPoolProvider[] {
+  const preference = poolProviderPreferenceForModel(rawModel)
+  if (!preference) return providers
+  const next = providers.map((row) => ({ ...row }))
+  for (const sibling of preference.siblingModels) {
+    if (!isRelayProviderCode(sibling.providerCode)) continue
+    const existing = next.find((row) => row.providerCode === sibling.providerCode)
+    if (existing) {
+      if (!existing.upstreamModel) existing.upstreamModel = sibling.upstreamModel
+      continue
+    }
+    next.push({
+      providerCode: sibling.providerCode,
+      configId: 0,
+      upstreamModel: sibling.upstreamModel,
+    })
+  }
+  const rank = new Map(preference.providerOrder.map((code, index) => [code, index]))
+  const tail = preference.providerOrder.length
+  next.sort((a, b) => (rank.get(a.providerCode) ?? tail) - (rank.get(b.providerCode) ?? tail))
+  return next
 }
 
 /** 同一平台命中多行时的优先级:大小写精确同名 > 忽略大小写同名 > 带 `-official` 等价名。 */
@@ -541,7 +614,7 @@ async function resolvePoolProviders(
     }
     providers.push({ providerCode, configId: 0, upstreamModel })
   }
-  return providers
+  return applyPoolProviderPreference(rawModel, providers)
 }
 
 // =============================================================================
@@ -709,6 +782,21 @@ async function selectAccountCandidates(
       fallbacks: sel.fallbacks.join(','),
       poolSize: candidateRows.length,
     })
+  }
+  // 同模型跨平台偏好(2026-12-22):豆包全部可用号优先于 WorkBuddy,
+  // 只有豆包整池不可用时才自然回落到 WorkBuddy;不再按平台交错把 WorkBuddy 插到前面。
+  const providerPreference = poolProviderPreferenceForModel(rawModel)
+  if (providerPreference) {
+    const providerRank = new Map(
+      providerPreference.providerOrder.map((code, index) => [code, index]),
+    )
+    const tailRank = providerPreference.providerOrder.length
+    ordered.sort(
+      (a, b) =>
+        (providerRank.get(a.providerCode) ?? tailRank) -
+        (providerRank.get(b.providerCode) ?? tailRank),
+    )
+    return { rows: ordered, fallbacks: sel.fallbacks }
   }
   // 2026-12-17 李总定规:不设候选上限,号池里所有可调度账号都进入候选。
   // 2026-12-03 的跨平台交错仍保留:先按序每个反代平台取一个,再按序补齐其余账号,
@@ -2616,20 +2704,11 @@ export async function forwardToAccountPool(
     }
     // 已真正发起上游尝试(例如先遇到额度耗尽/409 的号)，最后仍被本池并发闸挡下时
     // 同样短等重选：否则候选里的配额耗尽号会把“还有空槽的号”掩盖成 502。
-    if (
-      req.signal?.aborted !== true &&
-      attemptedUpstream &&
-      /并发已达上限/.test(lastError)
-    ) {
+    if (req.signal?.aborted !== true && attemptedUpstream && /并发已达上限/.test(lastError)) {
       const retries = options?.busyRetryCount ?? 0
-      const maxRetries = Math.max(
-        0,
-        Number(process.env.IHUI_ACCOUNT_POOL_BUSY_WAIT_RETRIES ?? 20),
-      )
+      const maxRetries = Math.max(0, Number(process.env.IHUI_ACCOUNT_POOL_BUSY_WAIT_RETRIES ?? 20))
       if (retries < maxRetries) {
-        await new Promise((resolve) =>
-          setTimeout(resolve, 700 + Math.floor(Math.random() * 500)),
-        )
+        await new Promise((resolve) => setTimeout(resolve, 700 + Math.floor(Math.random() * 500)))
         return forwardToAccountPool(req, rawModel, {
           ...options,
           busyRetryCount: retries + 1,

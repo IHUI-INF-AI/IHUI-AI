@@ -137,8 +137,10 @@ vi.mock('node:dns/promises', () => ({
 }))
 
 import {
+  applyPoolProviderPreference,
   forwardToAccountPool,
   poolModelMatchKeys,
+  poolProviderPreferenceForModel,
   setRelaySocketFactory,
   __test__ as F,
   type ToolCallSlot,
@@ -447,10 +449,13 @@ describe('forwardToAccountPool', () => {
           status: 429,
         })
       }
-      return new Response(JSON.stringify({ id: 'cm-swap', object: 'chat.completion', choices: [] }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      })
+      return new Response(
+        JSON.stringify({ id: 'cm-swap', object: 'chat.completion', choices: [] }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      )
     })
     vi.stubGlobal('fetch', fetchMock)
     const req = { ...baseReq('workbuddy/hy4flash'), stream: false }
@@ -1642,6 +1647,61 @@ describe('账号池模型名等价键(2026-12-21)', () => {
     ])
     expect(poolModelMatchKeys('  glm-5.4  ')).toEqual(['glm-5.4', 'glm-5.4-official'])
     expect(poolModelMatchKeys('')).toEqual([])
+  })
+})
+
+describe('DeepSeek V4.1 Flash 优先豆包(2026-12-22)', () => {
+  it('豆包/WorkBuddy/第三方日期戳别名都命中同一偏好,其他模型不命中', () => {
+    for (const id of [
+      'deepseek-v4.1-flash',
+      'deepseek-v4-1-flash',
+      'person-deepseek-v4-1-flash-261017',
+      'doubao/person-deepseek-v4-1-flash-261017',
+      'deepseek-v4-1-flash-1214',
+      'deepseek-v41-flash-1017',
+      'sn-deepseek-v4-1-flash-1017',
+    ]) {
+      expect(poolProviderPreferenceForModel(id)?.providerOrder).toEqual(['doubao', 'workbuddy'])
+    }
+    expect(poolProviderPreferenceForModel('deepseek-v4-pro')).toBeNull()
+    expect(poolProviderPreferenceForModel('glm-5.4')).toBeNull()
+  })
+
+  it('补齐跨平台候选与各自真实上游名,豆包排第一', () => {
+    const wbOnly = applyPoolProviderPreference('deepseek-v4.1-flash', [
+      { providerCode: 'workbuddy', configId: 7 },
+    ])
+    expect(wbOnly.map((p) => p.providerCode)).toEqual(['doubao', 'workbuddy'])
+    expect(wbOnly[0]?.upstreamModel).toBe('person-deepseek-v4-1-flash-261017')
+    expect(wbOnly[1]?.upstreamModel).toBe('deepseek-v4.1-flash')
+
+    const doubaoOnly = applyPoolProviderPreference('person-deepseek-v4-1-flash-261017', [
+      { providerCode: 'doubao', configId: 8, upstreamModel: 'person-deepseek-v4-1-flash-261017' },
+    ])
+    expect(doubaoOnly.map((p) => p.providerCode)).toEqual(['doubao', 'workbuddy'])
+    expect(doubaoOnly[1]?.upstreamModel).toBe('deepseek-v4.1-flash')
+
+    const untouched = [{ providerCode: 'workbuddy' as const, configId: 7 }]
+    expect(applyPoolProviderPreference('glm-5.4', untouched)).toBe(untouched)
+  })
+
+  it('选号时豆包全部可用号压在 WorkBuddy 前,回退时才轮到 WorkBuddy', async () => {
+    const wb = accountRow('wb-pref', { providerCode: 'workbuddy', weight: 9 })
+    const db1 = accountRow('db-pref-1', { providerCode: 'doubao', weight: 1 })
+    const db2 = accountRow('db-pref-2', { providerCode: 'doubao', weight: 2 })
+    accountRows = [wb, db1, db2]
+    const base = { ...POLICY.DEFAULT_RELAY_POOL_POLICY }
+    const sel = await F.selectAccountCandidates(
+      baseReq('deepseek-v4.1-flash'),
+      'deepseek-v4.1-flash',
+      ['workbuddy', 'doubao'],
+      { policy: base },
+    )
+    expect(sel.rows.map((r: { providerCode: string }) => r.providerCode)).toEqual([
+      'doubao',
+      'doubao',
+      'workbuddy',
+    ])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
