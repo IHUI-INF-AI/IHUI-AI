@@ -3698,7 +3698,30 @@
     "catPrivate": "プライベートドメイン",
     "catContent": "コンテンツ制作",
     "catData": "データ分析",
-    "receiveFreeBody": "クリップボードにコピーしました"
+    "receiveFreeBody": "クリップボードにコピーしました",
+    "catAll": "すべて",
+    "tipText": "IHUI AI クラウド教育 / ショート動画 — AI 関連動画のアップロードと共有を歓迎します",
+    "myCollections": "マイコレクション",
+    "officialAuthor": "IHUI コミュニティ公式",
+    "searchPlaceholder": "動画を検索",
+    "recommendedCollections": "おすすめコースコレクション",
+    "more": "もっと見る",
+    "viewMoreModels": "モデルをもっと見る",
+    "free": "無料",
+    "paid": "有料",
+    "emptyModels": "モデルはまだありません",
+    "latestCourses": "新着コース",
+    "viewMoreCourses": "コースをもっと見る",
+    "publishVideo": "動画を投稿",
+    "askAi": "AI に聞く",
+    "askAiPrompt": "学習動画リストが空です。私に合った学習動画を推薦するか、動画のアップロード方法を教えてください。",
+    "closeSearch": "検索を閉じる",
+    "search": "検索",
+    "retry": "再試行",
+    "emptyVideos": "学習動画はまだありません",
+    "noMore": "これ以上ありません",
+    "loadingMore": "さらに読み込み中...",
+    "loadFailed": "読み込みに失敗しました。下に引っ張って更新してください。"
   },
   "studyProgress": {
     "title": "学習進捗",
@@ -8823,9 +8846,7 @@
     "firstPartyCount": "公式 {count} 件",
     "sectionItems": "{count} 件",
     "readMinutes": "約 {count} 分で読了",
-    "tocTitle": "目次",
-    "copyLink": "この号のリンクをコピー",
-    "copiedLink": "リンクをコピーしました"
+    "tocTitle": "目次"
   },
   "aiNews": {
     "newsStories": {

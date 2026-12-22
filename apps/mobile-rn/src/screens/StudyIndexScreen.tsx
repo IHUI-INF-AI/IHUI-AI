@@ -45,11 +45,11 @@ const API_PATH = '/api/study/videos'
 
 /** 赛道分类(对齐 Uniapp categoryDictionary 静态占位) */
 const TRACK_CATEGORIES = [
-  { id: 'all', name: '全部' },
-  { id: 'douyin', name: '抖音实战' },
-  { id: 'private', name: '私域运营' },
-  { id: 'content', name: '内容创作' },
-  { id: 'data', name: '数据分析' },
+  { id: 'all', name: '' },
+  { id: 'douyin', name: '' },
+  { id: 'private', name: '' },
+  { id: 'content', name: '' },
+  { id: 'data', name: '' },
 ] as const
 
 interface StudyVideoResponse {
@@ -92,11 +92,11 @@ export function StudyIndexScreen() {
         const detail = errorMessageOr(e, typeof e === 'string' ? e : '')
         return {
           success: false as const,
-          error: detail.trim() ? toUserFriendlyMessage(e) : '加载失败,请下拉刷新重试',
+          error: detail.trim() ? toUserFriendlyMessage(e) : t('studyIndex.loadFailed'),
         }
       }
     },
-    [activeCategory, search],
+    [activeCategory, search, t],
   )
 
   const list = usePaginatedList<StudyVideoItem>(fetcher, PAGE_SIZE, { dedupeBy: (item) => item.id })
@@ -138,18 +138,36 @@ export function StudyIndexScreen() {
     isFree: !m.input_price,
   }))
   const previewItems = list.items.slice(0, 3)
+  const trackCategories = useMemo(
+    () =>
+      TRACK_CATEGORIES.map((cat) => ({
+        ...cat,
+        name: t(
+          cat.id === 'all'
+            ? 'studyIndex.catAll'
+            : cat.id === 'douyin'
+              ? 'courseTab.categoryDouyin'
+              : cat.id === 'private'
+                ? 'courseTab.categoryPrivate'
+                : cat.id === 'content'
+                  ? 'courseTab.categoryContent'
+                  : 'courseTab.categoryData',
+        ),
+      })),
+    [t],
+  )
 
   return (
     <View style={styles.container}>
       <NavChrome>
         <NavBar
-          title="AI 视频"
+          title={t('studyIndex.title')}
           onBack={handleBack}
           rightAction={
             <View style={styles.headerActions}>
               {/* 页面级单轴赛道筛选统一放顶部标题栏右侧动作槽 */}
               <CategoryMenu
-                items={TRACK_CATEGORIES.map((cat) => ({ id: cat.id, label: cat.name }))}
+                items={trackCategories.map((cat) => ({ id: cat.id, label: cat.name }))}
                 selectedId={activeCategory}
                 onSelect={setActiveCategory}
                 colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
@@ -158,7 +176,7 @@ export function StudyIndexScreen() {
               <HeaderIconButton
                 icon={showSearch ? X : Search}
                 onPress={() => setShowSearch((v) => !v)}
-                accessibilityLabel={showSearch ? '关闭搜索' : '搜索'}
+                accessibilityLabel={showSearch ? t('studyIndex.closeSearch') : t('studyIndex.search')}
                 colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
               />
             </View>
@@ -167,10 +185,10 @@ export function StudyIndexScreen() {
       </NavChrome>
       <SharedStudyIndexScreen
         colorScheme={resolvedTheme}
-        askAiLabel="问 AI"
+        askAiLabel={t('studyIndex.askAi')}
         onAskAi={() =>
           navigation.navigate('Chat', {
-            autoSendPrompt: '学习视频列表是空的，帮我推荐适合我的学习视频或者告诉我怎么上传视频。',
+            autoSendPrompt: t('studyIndex.askAiPrompt'),
           })
         }
         items={list.items}
@@ -186,7 +204,8 @@ export function StudyIndexScreen() {
         previewModels={previewModels}
         previewItems={previewItems}
         initialLoading={list.loading && list.items.length === 0 && !list.refreshing}
-        trackCategories={TRACK_CATEGORIES}
+        t={t}
+        trackCategories={trackCategories}
         onRefresh={list.refresh}
         onEndReached={list.loadMore}
         onSubmitSearch={onSubmitSearch}
@@ -205,11 +224,11 @@ export function StudyIndexScreen() {
             title: item.title,
           })
         }}
-        retryText="重试"
-        emptyText="暂无学习视频"
-        noMoreText="没有更多了"
+        retryText={t('studyIndex.retry')}
+        emptyText={t('studyIndex.emptyVideos')}
+        noMoreText={t('studyIndex.noMore')}
         loadingText={t('common.loading')}
-        loadingMoreText="加载更多..."
+        loadingMoreText={t('studyIndex.loadingMore')}
       />
     </View>
   )

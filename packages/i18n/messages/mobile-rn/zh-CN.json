@@ -3698,7 +3698,30 @@
     "catPrivate": "私域运营",
     "catContent": "内容创作",
     "catData": "数据分析",
-    "receiveFreeBody": "链接已复制到剪贴板"
+    "receiveFreeBody": "链接已复制到剪贴板",
+    "catAll": "全部",
+    "tipText": "智汇AI 云教育/短视频  欢迎所有AI相关视频上传分享",
+    "myCollections": "我的合集",
+    "officialAuthor": "智汇社区-官方",
+    "searchPlaceholder": "搜索视频",
+    "recommendedCollections": "推荐课程合集",
+    "more": "更多",
+    "viewMoreModels": "查看更多模型",
+    "free": "免费",
+    "paid": "付费",
+    "emptyModels": "暂无模型",
+    "latestCourses": "最新课程",
+    "viewMoreCourses": "查看更多课程",
+    "publishVideo": "发布视频",
+    "askAi": "问 AI",
+    "askAiPrompt": "学习视频列表是空的，帮我推荐适合我的学习视频或者告诉我怎么上传视频。",
+    "closeSearch": "关闭搜索",
+    "search": "搜索",
+    "retry": "重试",
+    "emptyVideos": "暂无学习视频",
+    "noMore": "没有更多了",
+    "loadingMore": "加载更多...",
+    "loadFailed": "加载失败,请下拉刷新重试"
   },
   "studyProgress": {
     "title": "学习进度",
@@ -8799,9 +8822,7 @@
     "firstPartyCount": "官方 {count} 条",
     "sectionItems": "{count} 条",
     "readMinutes": "约 {count} 分钟读完",
-    "tocTitle": "目录",
-    "copyLink": "复制本期链接",
-    "copiedLink": "链接已复制"
+    "tocTitle": "目录"
   },
   "aiDraft": {
     "toneLabel": "语气"

@@ -32,6 +32,7 @@ import { SectionHeader } from '../../components/SectionHeader'
 import { CategoryMenu } from '../../components/category/CategoryMenu'
 import { Lightbulb, Play, Flame, Bot, Clapperboard, Plus } from 'lucide-react-native'
 import type { AppIcon, StudyTrackCategory, StudyVideoItem } from '@ihui/types'
+import type { TFunction } from '../../types'
 
 import {
   ICON_SIZES,
@@ -71,6 +72,7 @@ export interface StudyModelPreview {
 
 /** StudyIndexScreen props(wrapper 注入数据+回调) */
 export interface StudyIndexScreenProps {
+  t: TFunction
   colorScheme?: 'light' | 'dark'
   items: StudyVideoItem[]
   refreshing: boolean
@@ -123,9 +125,8 @@ const GRID_COVER_HEIGHT = 89
  * - 蓝色描边容器(#d9e6fd)+ 灰色内层(#eee)+ 圆角 15rpx≈7dp
  * - 左侧 tip 图标 + 中间滚动文字 + 右侧「我的合集」按钮
  */
-const TIP_TEXT = '智汇AI 云教育/短视频  欢迎所有AI相关视频上传分享'
-
 export function StudyIndexScreen({
+  t,
   colorScheme = 'light',
   items,
   refreshing,
@@ -194,8 +195,8 @@ export function StudyIndexScreen({
             <Animated.View
               style={[styles.tipTextWrapper, { transform: [{ translateX: animTranslateX }] }]}
             >
-              <Text style={styles.tipText}>{TIP_TEXT}</Text>
-              <Text style={styles.tipText}>{TIP_TEXT}</Text>
+              <Text style={styles.tipText}>{t('studyIndex.tipText')}</Text>
+              <Text style={styles.tipText}>{t('studyIndex.tipText')}</Text>
             </Animated.View>
           </View>
           <Button
@@ -204,9 +205,9 @@ export function StudyIndexScreen({
             className="px-0"
             style={styles.tipMyModel}
             onPress={onPressMyModel}
-            accessibilityLabel="我的合集"
+            accessibilityLabel={t('studyIndex.myCollections')}
           >
-            <Text style={styles.tipMyModelText}>我的合集</Text>
+            <Text style={styles.tipMyModelText}>{t('studyIndex.myCollections')}</Text>
           </Button>
         </View>
       </View>
@@ -215,7 +216,7 @@ export function StudyIndexScreen({
 
   const renderVideoItem = ({ item }: { item: StudyVideoItem }) => {
     const time = item.createdAt ? item.createdAt : ''
-    const author = item.teacherName || '智汇社区-官方'
+    const author = item.teacherName || t('studyIndex.officialAuthor')
     return (
       <Tappable
         style={styles.gridCard}
@@ -275,7 +276,7 @@ export function StudyIndexScreen({
           <SearchInput
             value={searchInput}
             onChangeText={onSearchInputChange}
-            placeholder="搜索视频"
+            placeholder={t('studyIndex.searchPlaceholder')}
             onSubmit={onSubmitSearch}
             colorScheme={colorScheme}
           />
@@ -306,13 +307,13 @@ export function StudyIndexScreen({
           {/* 推荐课程合集预览 */}
           <View style={styles.previewSection}>
             <SectionHeader
-              title="推荐课程合集"
+              title={t('studyIndex.recommendedCollections')}
               leading={
                 <Flame size={ICON_SIZES.xl} color={tk.text.medium} style={styles.previewIcon} />
               }
-              moreText="更多"
+              moreText={t('studyIndex.more')}
               onMore={onViewMoreModels}
-              accessibilityLabel="查看更多模型"
+              accessibilityLabel={t('studyIndex.viewMoreModels')}
               colorScheme={colorScheme}
               style={styles.previewHeader}
             />
@@ -348,20 +349,20 @@ export function StudyIndexScreen({
                         m.isFree ? styles.previewBadgeFreeText : styles.previewBadgePaidText,
                       ]}
                     >
-                      {m.isFree ? '免费' : '付费'}
+                      {m.isFree ? t('studyIndex.free') : t('studyIndex.paid')}
                     </Text>
                   </View>
                 </View>
               ))
             ) : (
-              <Text style={styles.previewEmpty}>暂无模型</Text>
+              <Text style={styles.previewEmpty}>{t('studyIndex.emptyModels')}</Text>
             )}
           </View>
 
           {/* 最新课程预览 */}
           <View style={styles.previewSection}>
             <SectionHeader
-              title="最新课程"
+              title={t('studyIndex.latestCourses')}
               leading={
                 <Clapperboard
                   size={ICON_SIZES.xl}
@@ -369,9 +370,9 @@ export function StudyIndexScreen({
                   style={styles.previewIcon}
                 />
               }
-              moreText="更多"
+              moreText={t('studyIndex.more')}
               onMore={onViewMoreCourses}
-              accessibilityLabel="查看更多课程"
+              accessibilityLabel={t('studyIndex.viewMoreCourses')}
               colorScheme={colorScheme}
               style={styles.previewHeader}
             />
@@ -449,7 +450,7 @@ export function StudyIndexScreen({
           // 悬浮发布钮是全屏最显眼的单一动作,按下必须立刻有回执(2026-11-13)。
           style={styles.fab}
 
-          accessibilityLabel="发布视频"
+          accessibilityLabel={t('studyIndex.publishVideo')}
         >
           <Plus size={ICON_SIZES.xl} color={tk.brand.ctaForeground} />
         </Button>

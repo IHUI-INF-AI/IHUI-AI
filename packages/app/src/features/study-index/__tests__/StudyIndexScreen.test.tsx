@@ -12,7 +12,13 @@ import { StudyIndexScreen, type StudyIndexScreenProps } from '../StudyIndexScree
  */
 const TEST_COLOR_SCHEME: 'light' | 'dark' = 'light'
 
+const testT = ((key: string) =>
+  (({
+    'studyIndex.publishVideo': '发布视频',
+  } as Record<string, string>)[key] ?? key)) as unknown as StudyIndexScreenProps['t']
+
 const baseProps: StudyIndexScreenProps = {
+  t: testT,
   items: [],
   refreshing: false,
   loadingMore: false,

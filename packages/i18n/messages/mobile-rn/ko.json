@@ -3698,7 +3698,30 @@
     "catPrivate": "프라이빗 운영",
     "catContent": "콘텐츠 제작",
     "catData": "데이터 분석",
-    "receiveFreeBody": "클립보드에 복사되었습니다"
+    "receiveFreeBody": "클립보드에 복사되었습니다",
+    "catAll": "전체",
+    "tipText": "IHUI AI 클라우드 교육 / 숏비디오 — 모든 AI 관련 영상 업로드와 공유를 환영합니다",
+    "myCollections": "내 컬렉션",
+    "officialAuthor": "IHUI 커뮤니티 공식",
+    "searchPlaceholder": "영상 검색",
+    "recommendedCollections": "추천 강좌 컬렉션",
+    "more": "더보기",
+    "viewMoreModels": "모델 더보기",
+    "free": "무료",
+    "paid": "유료",
+    "emptyModels": "모델이 없습니다",
+    "latestCourses": "최신 강좌",
+    "viewMoreCourses": "강좌 더보기",
+    "publishVideo": "영상 게시",
+    "askAi": "AI에게 묻기",
+    "askAiPrompt": "학습 영상 목록이 비어 있습니다. 저에게 맞는 학습 영상을 추천하거나 영상 업로드 방법을 알려주세요.",
+    "closeSearch": "검색 닫기",
+    "search": "검색",
+    "retry": "다시 시도",
+    "emptyVideos": "학습 영상이 없습니다",
+    "noMore": "더 이상 없습니다",
+    "loadingMore": "더 불러오는 중...",
+    "loadFailed": "불러오지 못했습니다. 아래로 당겨 새로고침하세요."
   },
   "studyProgress": {
     "title": "학습 진도",
@@ -8823,9 +8846,7 @@
     "firstPartyCount": "공식 {count}건",
     "sectionItems": "{count}개",
     "readMinutes": "약 {count}분 소요",
-    "tocTitle": "목차",
-    "copyLink": "이번 호 링크 복사",
-    "copiedLink": "링크 복사됨"
+    "tocTitle": "목차"
   },
   "aiNews": {
     "newsStories": {

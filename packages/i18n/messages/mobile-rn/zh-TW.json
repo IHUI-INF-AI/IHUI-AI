@@ -3698,7 +3698,30 @@
     "catPrivate": "私域運營",
     "catContent": "內容創作",
     "catData": "數據分析",
-    "receiveFreeBody": "連結已複製到剪貼簿"
+    "receiveFreeBody": "連結已複製到剪貼簿",
+    "catAll": "全部",
+    "tipText": "智匯AI 雲教育/短影音  歡迎所有AI相關影片上傳分享",
+    "myCollections": "我的合集",
+    "officialAuthor": "智匯社區-官方",
+    "searchPlaceholder": "搜尋影片",
+    "recommendedCollections": "推薦課程合集",
+    "more": "更多",
+    "viewMoreModels": "查看更多模型",
+    "free": "免費",
+    "paid": "付費",
+    "emptyModels": "暫無模型",
+    "latestCourses": "最新課程",
+    "viewMoreCourses": "查看更多課程",
+    "publishVideo": "發布影片",
+    "askAi": "問 AI",
+    "askAiPrompt": "學習影片列表是空的，幫我推薦適合我的學習影片或者告訴我怎麼上傳影片。",
+    "closeSearch": "關閉搜尋",
+    "search": "搜尋",
+    "retry": "重試",
+    "emptyVideos": "暫無學習影片",
+    "noMore": "沒有更多了",
+    "loadingMore": "載入更多...",
+    "loadFailed": "載入失敗，請下拉重新整理重試"
   },
   "studyProgress": {
     "title": "學習進度",
@@ -8823,9 +8846,7 @@
     "firstPartyCount": "官方 {count} 則",
     "sectionItems": "{count} 則",
     "readMinutes": "約 {count} 分鐘讀完",
-    "tocTitle": "目錄",
-    "copyLink": "複製本期連結",
-    "copiedLink": "連結已複製"
+    "tocTitle": "目錄"
   },
   "aiNews": {
     "newsStories": {
