@@ -8092,7 +8092,43 @@
       "countFiltered": "{total} / {all} 條",
       "noMatch": "沒有符合「{keyword}」的記憶",
       "groupCount": "{count} 條",
-      "moreHidden": "還有 {count} 條未展開"
+      "moreHidden": "還有 {count} 條未展開",
+      "scope": {
+        "working": "工作記憶",
+        "episodic": "情境記憶",
+        "semantic": "語義記憶",
+        "procedural": "程序記憶",
+        "user": "使用者畫像",
+        "project": "專案記憶",
+        "global": "全域記憶"
+      },
+      "loadFailedShort": "記憶沒取回來，稍後再試。",
+      "loadNetwork": "網路不通，記憶沒取回來。"
+    },
+    "chatFeed": {
+      "historyFailed": "上次的對話沒讀回來。",
+      "network": "網路不通,檢查一下連線。",
+      "untitledSession": "未命名對話",
+      "deleteFailed": "這條對話沒刪掉,稍後再試。",
+      "masterUnavailable": "總管暫時沒接上,稍後再試。",
+      "bubbleUnavailable": "這次沒接上。",
+      "bubbleNetwork": "網路不通。"
+    },
+    "approvals": {
+      "expired": "已到期",
+      "minutesLeft": "還剩 {count} 分鐘",
+      "hoursLeft": "還剩 {count} 小時",
+      "daysLeft": "還剩 {count} 天",
+      "itemCount": "{count} 項"
+    },
+    "tasksMeta": {
+      "justNow": "剛剛",
+      "minutesAgo": "{count} 分鐘前",
+      "hoursAgo": "{count} 小時前",
+      "daysAgo": "{count} 天前",
+      "milliseconds": "{count} 毫秒",
+      "seconds": "{count} 秒",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒"
     }
   }
 }

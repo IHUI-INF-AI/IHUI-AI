@@ -8092,7 +8092,43 @@
       "countFiltered": "{total} / {all} 条",
       "noMatch": "没有匹配「{keyword}」的记忆",
       "groupCount": "{count} 条",
-      "moreHidden": "还有 {count} 条未展开"
+      "moreHidden": "还有 {count} 条未展开",
+      "scope": {
+        "working": "工作记忆",
+        "episodic": "情景记忆",
+        "semantic": "语义记忆",
+        "procedural": "程序记忆",
+        "user": "用户画像",
+        "project": "项目记忆",
+        "global": "全局记忆"
+      },
+      "loadFailedShort": "记忆没取回来，稍后再试。",
+      "loadNetwork": "网络不通，记忆没取回来。"
+    },
+    "chatFeed": {
+      "historyFailed": "上次的对话没读回来。",
+      "network": "网络不通,检查一下连接。",
+      "untitledSession": "未命名对话",
+      "deleteFailed": "这条对话没删掉,稍后再试。",
+      "masterUnavailable": "总管暂时没接上,稍后再试。",
+      "bubbleUnavailable": "这次没接上。",
+      "bubbleNetwork": "网络不通。"
+    },
+    "approvals": {
+      "expired": "已到期",
+      "minutesLeft": "还剩 {count} 分钟",
+      "hoursLeft": "还剩 {count} 小时",
+      "daysLeft": "还剩 {count} 天",
+      "itemCount": "{count} 项"
+    },
+    "tasksMeta": {
+      "justNow": "刚刚",
+      "minutesAgo": "{count} 分钟前",
+      "hoursAgo": "{count} 小时前",
+      "daysAgo": "{count} 天前",
+      "milliseconds": "{count} 毫秒",
+      "seconds": "{count} 秒",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒"
     }
   }
 }

@@ -8092,7 +8092,43 @@
       "countFiltered": "{total} / {all} 件",
       "noMatch": "「{keyword}」に一致する記憶はありません",
       "groupCount": "{count} 件",
-      "moreHidden": "あと {count} 件未展開"
+      "moreHidden": "あと {count} 件未展開",
+      "scope": {
+        "working": "作業記憶",
+        "episodic": "エピソード記憶",
+        "semantic": "意味記憶",
+        "procedural": "手続き記憶",
+        "user": "ユーザープロフィール",
+        "project": "プロジェクト記憶",
+        "global": "グローバル記憶"
+      },
+      "loadFailedShort": "記憶を取得できませんでした。しばらくして再試行してください。",
+      "loadNetwork": "ネットワークエラーのため、記憶を取得できませんでした。"
+    },
+    "chatFeed": {
+      "historyFailed": "前回の会話を読み込めませんでした。",
+      "network": "ネットワークエラーです。接続を確認してください。",
+      "untitledSession": "無題の会話",
+      "deleteFailed": "この会話を削除できませんでした。しばらくして再試行してください。",
+      "masterUnavailable": "マスターに一時的につながりません。しばらくして再試行してください。",
+      "bubbleUnavailable": "今回は接続できませんでした。",
+      "bubbleNetwork": "ネットワークエラーです。"
+    },
+    "approvals": {
+      "expired": "期限切れ",
+      "minutesLeft": "残り {count} 分",
+      "hoursLeft": "残り {count} 時間",
+      "daysLeft": "残り {count} 日",
+      "itemCount": "{count} 件"
+    },
+    "tasksMeta": {
+      "justNow": "たった今",
+      "minutesAgo": "{count} 分前",
+      "hoursAgo": "{count} 時間前",
+      "daysAgo": "{count} 日前",
+      "milliseconds": "{count} ミリ秒",
+      "seconds": "{count} 秒",
+      "minutesSeconds": "{minutes} 分 {seconds} 秒"
     }
   }
 }

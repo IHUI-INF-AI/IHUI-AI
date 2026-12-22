@@ -8092,7 +8092,43 @@
       "countFiltered": "{total} / {all} items",
       "noMatch": "No memories match “{keyword}”",
       "groupCount": "{count} items",
-      "moreHidden": "{count} more not shown"
+      "moreHidden": "{count} more not shown",
+      "scope": {
+        "working": "Working memory",
+        "episodic": "Episodic memory",
+        "semantic": "Semantic memory",
+        "procedural": "Procedural memory",
+        "user": "User profile",
+        "project": "Project memory",
+        "global": "Global memory"
+      },
+      "loadFailedShort": "Could not load memories. Please try again later.",
+      "loadNetwork": "Network error; memories could not be loaded."
+    },
+    "chatFeed": {
+      "historyFailed": "Could not reload the last conversation.",
+      "network": "Network error; check your connection.",
+      "untitledSession": "Untitled chat",
+      "deleteFailed": "Could not delete this conversation. Please try again later.",
+      "masterUnavailable": "The Master is temporarily unavailable. Please try again later.",
+      "bubbleUnavailable": "Could not connect this time.",
+      "bubbleNetwork": "Network error."
+    },
+    "approvals": {
+      "expired": "Expired",
+      "minutesLeft": "{count}m left",
+      "hoursLeft": "{count}h left",
+      "daysLeft": "{count}d left",
+      "itemCount": "{count} items"
+    },
+    "tasksMeta": {
+      "justNow": "Just now",
+      "minutesAgo": "{count}m ago",
+      "hoursAgo": "{count}h ago",
+      "daysAgo": "{count}d ago",
+      "milliseconds": "{count}ms",
+      "seconds": "{count}s",
+      "minutesSeconds": "{minutes}m {seconds}s"
     }
   }
 }

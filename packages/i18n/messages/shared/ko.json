@@ -8092,7 +8092,43 @@
       "countFiltered": "{total} / {all}개",
       "noMatch": "“{keyword}”와 일치하는 기억이 없습니다",
       "groupCount": "{count}개",
-      "moreHidden": "{count}개 더 접힘"
+      "moreHidden": "{count}개 더 접힘",
+      "scope": {
+        "working": "작업 기억",
+        "episodic": "에피소드 기억",
+        "semantic": "의미 기억",
+        "procedural": "절차 기억",
+        "user": "사용자 프로필",
+        "project": "프로젝트 기억",
+        "global": "전역 기억"
+      },
+      "loadFailedShort": "기억을 가져오지 못했습니다. 잠시 후 다시 시도하세요.",
+      "loadNetwork": "네트워크 오류로 기억을 가져오지 못했습니다."
+    },
+    "chatFeed": {
+      "historyFailed": "지난 대화를 불러오지 못했습니다.",
+      "network": "네트워크 오류입니다. 연결을 확인하세요.",
+      "untitledSession": "제목 없는 대화",
+      "deleteFailed": "이 대화를 삭제하지 못했습니다. 잠시 후 다시 시도하세요.",
+      "masterUnavailable": "총괄에 일시적으로 연결되지 않습니다. 잠시 후 다시 시도하세요.",
+      "bubbleUnavailable": "이번에는 연결되지 않았습니다.",
+      "bubbleNetwork": "네트워크 오류입니다."
+    },
+    "approvals": {
+      "expired": "만료됨",
+      "minutesLeft": "{count}분 남음",
+      "hoursLeft": "{count}시간 남음",
+      "daysLeft": "{count}일 남음",
+      "itemCount": "{count}개 항목"
+    },
+    "tasksMeta": {
+      "justNow": "방금",
+      "minutesAgo": "{count}분 전",
+      "hoursAgo": "{count}시간 전",
+      "daysAgo": "{count}일 전",
+      "milliseconds": "{count}ms",
+      "seconds": "{count}초",
+      "minutesSeconds": "{minutes}분 {seconds}초"
     }
   }
 }
