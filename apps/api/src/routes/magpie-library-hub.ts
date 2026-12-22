@@ -12,6 +12,7 @@
 import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { authenticateApiKey } from '../plugins/api-key-auth.js'
 import {
+  McpInvalidParamsError,
   dispatchMcpPayload,
   negotiateMcpProtocolVersion,
   type StreamableMcpDispatchConfig,
@@ -24,6 +25,17 @@ import {
   startMcpHubIdleReaper,
   type HubToolCatalog,
 } from '../services/relay-mcp-hub.js'
+import {
+  filterHubToolsForKey,
+  keyMcpNoMcp,
+  keyMcpNoMcpMessage,
+  keyMcpServerAllowed,
+  keyMcpServerRefusedMessage,
+  keyMcpToolAllowed,
+  keyMcpToolRefusedMessage,
+  readKeyMcpPolicy,
+  type HubToolRef,
+} from '../services/relay-magpie-key-mcp.js'
 
 const AGENT_IDS = new Set(['claude-code', 'codex', 'gemini-cli', 'opencode', 'qwen-code'])
 
@@ -76,12 +88,25 @@ async function authenticateRemote(request: FastifyRequest): Promise<boolean> {
   }
 }
 
+function hubToolRefsOf(catalog: HubToolCatalog): HubToolRef[] {
+  return catalog.tools.map((def) => {
+    const hit = catalog.byName.get(def.name)
+    return { def, server: hit?.server.name ?? '', tool: hit?.toolName ?? def.name }
+  })
+}
+
 function hubDispatchConfig(
   agentId: string | undefined,
   catalog: HubToolCatalog,
+  permissions: readonly string[] | null | undefined,
+  keyName?: string | null,
 ): StreamableMcpDispatchConfig {
+  const policy = readKeyMcpPolicy(permissions)
+  const refs = hubToolRefsOf(catalog)
+  const tools = filterHubToolsForKey(refs, permissions)
+  const refByName = new Map(refs.map((r) => [r.def.name, r]))
   return {
-    tools: catalog.tools,
+    tools,
     buildInitializeResult: (params) => {
       const p = (params && typeof params === 'object' ? params : {}) as Record<string, unknown>
       return {
@@ -90,7 +115,20 @@ function hubDispatchConfig(
         serverInfo: { name: 'ihui-magpie-hub', version: '1.0.0' },
       }
     },
-    runTool: (name, args) => callHubTool(name, args, agentId),
+    runTool: (name, args) => {
+      if (policy.held) {
+        const ref = refByName.get(name)
+        if (!ref) return callHubTool(name, args, agentId)
+        if (keyMcpNoMcp(policy)) throw new McpInvalidParamsError(keyMcpNoMcpMessage(keyName))
+        if (!keyMcpServerAllowed(policy, ref.server).ok) {
+          throw new McpInvalidParamsError(keyMcpServerRefusedMessage(ref.server, keyName))
+        }
+        if (!keyMcpToolAllowed(policy, ref.server, ref.tool)) {
+          throw new McpInvalidParamsError(keyMcpToolRefusedMessage(ref.server, ref.tool, keyName))
+        }
+      }
+      return callHubTool(name, args, agentId)
+    },
   }
 }
 
@@ -100,6 +138,13 @@ const magpieLibraryHubRoutes: FastifyPluginAsync = async (server) => {
     if (hubAuthFails(request, reply)) return reply
     const ok = await authenticateRemote(request)
     if (!ok) return reply.status(401).send({ error: '无效的网关 API Key' })
+    const apiKey = request.apiKey
+    if (apiKey && keyMcpNoMcp(readKeyMcpPolicy(apiKey.permissions))) {
+      return reply
+        .status(403)
+        .header('Cache-Control', 'no-store')
+        .send({ error: keyMcpNoMcpMessage(apiKey.name), code: 'gateway_key_no_mcp' })
+    }
   })
 
   const handlePost = async (
@@ -120,9 +165,10 @@ const magpieLibraryHubRoutes: FastifyPluginAsync = async (server) => {
     if (catalog.errors.length > 0) {
       request.log.warn({ errors: catalog.errors }, 'MCP hub 部分服务器不可用')
     }
+    const apiKey = request.apiKey
     const { status, body } = await dispatchMcpPayload(
       request.body,
-      hubDispatchConfig(agent, catalog),
+      hubDispatchConfig(agent, catalog, apiKey?.permissions, apiKey?.name),
     )
     reply.header('Cache-Control', 'no-store')
     reply.header('X-Content-Type-Options', 'nosniff')
@@ -145,9 +191,11 @@ const magpieLibraryHubRoutes: FastifyPluginAsync = async (server) => {
     if (!doc.mcpHub) {
       return reply.status(403).send({ error: new McpHubDisabledError().message })
     }
+    const policy = readKeyMcpPolicy(request.apiKey?.permissions)
     const servers = doc.mcpServers
       .filter((s) => s.enabled !== false)
       .filter((s) => !agent || s.agents.length === 0 || s.agents.includes(agent))
+      .filter((s) => keyMcpServerAllowed(policy, s.name).ok)
       .map((s) => ({ name: s.name, transport: s.transport }))
     return reply.header('Cache-Control', 'no-store').send({
       name: 'ihui-magpie-hub',

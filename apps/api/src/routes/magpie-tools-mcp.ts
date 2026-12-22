@@ -33,6 +33,7 @@ import {
   buildPluginToolsServerCard,
   listPluginTools,
 } from '../services/relay-plugin-tools-service.js'
+import { applyKeyMcpPolicyToConfig, keyMcpServerGate } from '../services/relay-magpie-key-mcp.js'
 
 type ApiKeyContext = NonNullable<FastifyRequest['apiKey']>
 
@@ -201,9 +202,12 @@ const magpieToolsMcpRoutes: FastifyPluginAsync = async (server) => {
 
   const registerServer = (kind: MagpieMcpServerKind) => {
     const endpoint = `/mcp/magpie/${kind}`
+    const card = buildMagpieMcpServerCard(kind)
+    const serverName = typeof card.name === 'string' ? card.name : `ihui-magpie-${kind}`
     server.post(endpoint, async (request, reply) => {
       const apiKey = request.apiKey
       if (!apiKey) return reply.status(401).send({ error: 'API key authentication required' })
+      if (!keyMcpServerGate(apiKey.permissions, serverName, reply, apiKey.name)) return
       if (!isMcpToolsAllowed(apiKey.allowedModels)) {
         return reply
           .status(403)
@@ -216,26 +220,37 @@ const magpieToolsMcpRoutes: FastifyPluginAsync = async (server) => {
         if (denied) return reply.status(403).send({ error: denied })
         throw e
       }
-      const cfg = buildMagpieMcpDispatchConfig(kind, async (toolName, args) => {
-        return await callMagpieTool(request, apiKey, kind, toolName, args)
-      })
+      const cfg = applyKeyMcpPolicyToConfig(
+        buildMagpieMcpDispatchConfig(kind, async (toolName, args) => {
+          return await callMagpieTool(request, apiKey, kind, toolName, args)
+        }),
+        serverName,
+        apiKey.permissions,
+        apiKey.name,
+      )
       const { status, body } = await dispatchMcpPayload(request.body, cfg)
       reply.header('Cache-Control', 'no-store')
       reply.header('X-Content-Type-Options', 'nosniff')
       if (status === 202) return reply.status(202).send()
       return reply.status(200).send(body)
     })
-    server.get(endpoint, async (_request, reply) => {
-      return reply.header('Cache-Control', 'no-store').send(buildMagpieMcpServerCard(kind))
+    server.get(endpoint, async (request, reply) => {
+      const apiKey = request.apiKey
+      if (!apiKey) return reply.status(401).send({ error: 'API key authentication required' })
+      if (!keyMcpServerGate(apiKey.permissions, serverName, reply, apiKey.name)) return
+      return reply.header('Cache-Control', 'no-store').send(card)
     })
   }
 
   registerServer('search')
   registerServer('image')
 
+  const TOOLS_SERVER_NAME = 'ihui-magpie-tools'
+
   server.post('/mcp/magpie/tools', async (request, reply) => {
     const apiKey = request.apiKey
     if (!apiKey) return reply.status(401).send({ error: 'API key authentication required' })
+    if (!keyMcpServerGate(apiKey.permissions, TOOLS_SERVER_NAME, reply, apiKey.name)) return
     if (!isMcpToolsAllowed(apiKey.allowedModels)) {
       return reply
         .status(403)
@@ -249,7 +264,12 @@ const magpieToolsMcpRoutes: FastifyPluginAsync = async (server) => {
       throw e
     }
     const list = await listPluginTools()
-    const cfg = buildPluginToolsMcpConfig(list)
+    const cfg = applyKeyMcpPolicyToConfig(
+      buildPluginToolsMcpConfig(list),
+      TOOLS_SERVER_NAME,
+      apiKey.permissions,
+      apiKey.name,
+    )
     const baseRun = cfg.runTool
     cfg.runTool = async (toolName, args) => {
       const sw = startStopwatch()
@@ -284,7 +304,10 @@ const magpieToolsMcpRoutes: FastifyPluginAsync = async (server) => {
     if (status === 202) return reply.status(202).send()
     return reply.status(200).send(body)
   })
-  server.get('/mcp/magpie/tools', async (_request, reply) => {
+  server.get('/mcp/magpie/tools', async (request, reply) => {
+    const apiKey = request.apiKey
+    if (!apiKey) return reply.status(401).send({ error: 'API key authentication required' })
+    if (!keyMcpServerGate(apiKey.permissions, TOOLS_SERVER_NAME, reply, apiKey.name)) return
     const list = await listPluginTools()
     return reply.header('Cache-Control', 'no-store').send(buildPluginToolsServerCard(list))
   })

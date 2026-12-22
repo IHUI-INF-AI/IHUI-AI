@@ -8,7 +8,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { requireApiKeyAuth } from '../plugins/api-key-auth.js'
 import {
   MagpieGatewayApiError,
-  assertMagpieFullAccess,
+  assertMagpieMcpRouteAccess,
   type MagpieGatewayCaller,
 } from '../services/relay-magpie-remote-serving.js'
 import { magpieLocalMcpGate } from '../services/relay-magpie-local-mcp-gate.js'
@@ -16,9 +16,11 @@ import {
   buildMagpieMemoryMcpDispatchConfig,
   buildMagpieMemoryMcpServerCard,
   MEMORY_MCP_ENDPOINT,
+  MEMORY_MCP_SERVER_NAME,
   memoryCallerFromHeaders,
   rememberMemorySessionAgent,
 } from '../services/relay-magpie-memory-mcp.js'
+import { applyKeyMcpPolicyToConfig, keyMcpServerGate } from '../services/relay-magpie-key-mcp.js'
 import { dispatchMcpPayload } from '../utils/mcp-streamable.js'
 import { permissionDeniedMessage, requireEntryPermission } from '../services/permission-entries.js'
 import { recordCall } from '../services/relay-billing-service.js'
@@ -58,8 +60,9 @@ const magpieMemoryMcpRoutes: FastifyPluginAsync = async (server) => {
     if (!apiKey?.id || !caller) {
       return reply.status(401).send({ error: 'API key authentication required' })
     }
+    if (!keyMcpServerGate(apiKey.permissions, MEMORY_MCP_SERVER_NAME, reply, apiKey.name)) return
     try {
-      await assertMagpieFullAccess(caller)
+      await assertMagpieMcpRouteAccess(caller)
     } catch (err) {
       if (err instanceof MagpieGatewayApiError) {
         return reply.status(err.statusCode).send({ error: err.message, code: err.code })
@@ -74,11 +77,16 @@ const magpieMemoryMcpRoutes: FastifyPluginAsync = async (server) => {
       throw e
     }
 
-    const cfg = buildMagpieMemoryMcpDispatchConfig(() =>
-      memoryCallerFromHeaders(
-        (request.headers ?? {}) as Record<string, unknown>,
-        String(request.headers['mcp-session-id'] ?? ''),
+    const cfg = applyKeyMcpPolicyToConfig(
+      buildMagpieMemoryMcpDispatchConfig(() =>
+        memoryCallerFromHeaders(
+          (request.headers ?? {}) as Record<string, unknown>,
+          String(request.headers['mcp-session-id'] ?? ''),
+        ),
       ),
+      MEMORY_MCP_SERVER_NAME,
+      apiKey.permissions,
+      apiKey.name,
     )
     const baseRun = cfg.runTool
     cfg.runTool = async (toolName, args) => {
@@ -149,7 +157,10 @@ const magpieMemoryMcpRoutes: FastifyPluginAsync = async (server) => {
     return reply.status(200).send(body)
   })
 
-  server.get(MEMORY_MCP_ENDPOINT, { preHandler: authChain }, async (_request, reply) => {
+  server.get(MEMORY_MCP_ENDPOINT, { preHandler: authChain }, async (request, reply) => {
+    const apiKey = request.apiKey
+    if (!apiKey) return reply.status(401).send({ error: 'API key authentication required' })
+    if (!keyMcpServerGate(apiKey.permissions, MEMORY_MCP_SERVER_NAME, reply, apiKey.name)) return
     return reply.header('Cache-Control', 'no-store').send(buildMagpieMemoryMcpServerCard())
   })
 }

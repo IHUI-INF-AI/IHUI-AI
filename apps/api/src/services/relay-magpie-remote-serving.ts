@@ -428,6 +428,33 @@ export async function assertMagpieFullAccess(caller: MagpieGatewayCaller): Promi
   throw new MagpieGatewayApiError('该操作需要完整权限的网关 Key', 403, 'gateway_key_held')
 }
 
+/** 纯判据：该网关 Key 是否为「只用于 MCP」的 Key（models: none 且没有预算/窗口限额）。 */
+export function isMcpOnlyKeyRow(row: GatewayKeyPolicyRow): boolean {
+  const permissions = permissionsOf(row.permissions)
+  if (!permissions.includes('magpie:models:none')) return false
+  if (present(row.rateLimit5h) || present(row.rateLimit1d) || present(row.rateLimit7d)) return false
+  if (row.tokenBalance >= 0 || row.costBalanceCents >= 0) return false
+  return true
+}
+
+/**
+ * 本机 MCP 路由权限门：完整权限 Key 或「只用于 MCP」的 Key 可用；
+ * 只读 Key 与其他受限 Key 维持原拒绝口径（与既有安全边界一致）。
+ */
+export async function assertMagpieMcpRouteAccess(caller: MagpieGatewayCaller): Promise<void> {
+  const row = await getGatewayKeyRow(caller.id)
+  if (buildLimitPayload(row, []).full === true || isMcpOnlyKeyRow(row)) return
+  const permissions = permissionsOf(row.permissions)
+  if (permissions.includes('magpie:read') || permissions.includes('read')) {
+    throw new MagpieGatewayApiError(
+      '该操作需要完整权限，只读 Key 不可用',
+      403,
+      'gateway_key_read_only',
+    )
+  }
+  throw new MagpieGatewayApiError('该操作需要完整权限的网关 Key', 403, 'gateway_key_held')
+}
+
 /** 判断网关 Key 是否完整权限（未受预算/模型/有效期/禁用限制），供会话路由状态做归属隔离。 */
 export async function isMagpieCallerFullAccess(caller: MagpieGatewayCaller): Promise<boolean> {
   const row = await getGatewayKeyRow(caller.id)

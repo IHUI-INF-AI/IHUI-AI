@@ -31,6 +31,7 @@ import {
   permissionsOf,
   type MagpieAdminCaller,
 } from './relay-magpie-admin-auth.js'
+import { cleanKeyMcpList } from './relay-magpie-key-mcp.js'
 
 const MAGPIE_MODELS_NONE = '__magpie_none__'
 const PREFIX_ACCOUNTS = 'magpie:accounts:'
@@ -83,6 +84,37 @@ function normalizeModelsValue(raw: unknown): unknown {
     return raw.map((v) => String(v ?? '').trim()).filter(Boolean)
   }
   return raw
+}
+
+function normalizeMcpSetting(raw: unknown): string[] | null {
+  if (raw === null) return null
+  try {
+    if (typeof raw === 'string') {
+      const trimmed = raw.trim()
+      if (!trimmed || trimmed.toLowerCase() === 'all' || trimmed === '*') return null
+      const list = trimmed
+        .split(/[\s,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean)
+      const cleaned = cleanKeyMcpList(list)
+      return cleaned.length > 0 ? cleaned : null
+    }
+    if (Array.isArray(raw)) {
+      const cleaned = cleanKeyMcpList(raw)
+      return cleaned.length > 0 ? cleaned : null
+    }
+  } catch (e) {
+    throw new MagpieAdminError(
+      e instanceof Error ? e.message : 'mcp 白名单格式不正确',
+      400,
+      'invalid_mcp_list',
+    )
+  }
+  throw new MagpieAdminError(
+    'mcp 必须是数组、all、- 或 null（例如 ["ihui-magpie-search"] 或 ["ihui-magpie-artifacts/publish_artifact"]）',
+    400,
+    'invalid_mcp_list',
+  )
 }
 
 function modelListOf(row: DeveloperApiKey): string[] | null {
@@ -245,7 +277,8 @@ export async function addMagpieGatewayKey(
   }
   if (body.accounts !== undefined)
     permissions = setPrefixedPermission(permissions, PREFIX_ACCOUNTS, body.accounts)
-  if (body.mcp !== undefined) permissions = setPrefixedPermission(permissions, PREFIX_MCP, body.mcp)
+  if (body.mcp !== undefined)
+    permissions = setPrefixedPermission(permissions, PREFIX_MCP, normalizeMcpSetting(body.mcp))
   if (body.access !== undefined)
     permissions = setPrefixedPermission(permissions, PREFIX_ACCESS, body.access)
   if (body.kinds !== undefined)
@@ -388,10 +421,11 @@ export async function setMagpieGatewayKeyListSetting(
   field: 'accounts' | 'mcp' | 'access' | 'kinds',
 ): Promise<SerializedGatewayKey> {
   const existing = requireOwnedRow(await findKeyRow(requireKeyId(body.id)), caller)
-  const value = body[field] ?? body.value
-  if (value === undefined) {
+  const rawValue = body[field] ?? body.value
+  if (rawValue === undefined) {
     throw new MagpieAdminError(`${field} 不能为空`, 400, 'invalid_key_setting')
   }
+  const value = field === 'mcp' ? normalizeMcpSetting(rawValue) : rawValue
   const prefix =
     field === 'accounts'
       ? PREFIX_ACCOUNTS
