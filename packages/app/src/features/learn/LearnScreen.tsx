@@ -182,7 +182,7 @@ export function LearnScreen({
                     <cat.icon size={ICON_SIZES['4xl']} color={tk.text.primary} />
                   ) : null}
                   <Text style={styles.categoryName}>
-                    {CATEGORY_LABEL_KEYS[cat.id] ? t(CATEGORY_LABEL_KEYS[cat.id]) : cat.name}
+                    {CATEGORY_LABEL_KEYS[cat.id] ? t(CATEGORY_LABEL_KEYS[cat.id] ?? cat.name) : cat.name}
                   </Text>
                 </Tappable>
               ))}

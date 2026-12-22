@@ -113,7 +113,7 @@ export function MoreCourseScreen({
             </Text>
             <Text style={styles.studentCount}>
               {(item.studentCount ?? 0) > 0
-                ? t('moreCourse.students', { count: item.studentCount })
+                ? t('moreCourse.students', { count: item.studentCount ?? 0 })
                 : ''}
             </Text>
           </View>

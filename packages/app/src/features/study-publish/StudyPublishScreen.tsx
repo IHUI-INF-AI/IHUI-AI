@@ -224,7 +224,7 @@ function StagePicker({
     <View style={fieldStyles.wrap}>
       <Text style={fieldStyles.label}>{t('studyPublish.stageLabel')}</Text>
       <CategoryMenu
-        items={STAGE_IDS.map((id) => ({ id: String(id), label: t(STAGE_LABEL_KEYS[id]) }))}
+        items={STAGE_IDS.map((id) => ({ id: String(id), label: t(STAGE_LABEL_KEYS[id] ?? String(id)) }))}
         selectedId={String(selected)}
         onSelect={(id) => onSelect(Number(id))}
         colorScheme={colorScheme}
