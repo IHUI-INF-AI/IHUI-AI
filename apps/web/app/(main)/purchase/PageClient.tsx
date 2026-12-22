@@ -14,7 +14,7 @@
  * 底层支付与记账链路完全复用既有实现(零改动,零风险)。
  */
 import * as React from 'react'
-import { useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@ihui/ui-react'
@@ -26,6 +26,8 @@ type PurchaseTab = 'subscribe' | 'topup'
 
 export default function PurchasePageClient() {
   const t = useTranslations('purchase')
+  const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const [tab, setTab] = React.useState<PurchaseTab>(
     searchParams.get('tab') === 'topup' ? 'topup' : 'subscribe',
@@ -34,6 +36,20 @@ export default function PurchasePageClient() {
     setTab(searchParams.get('tab') === 'topup' ? 'topup' : 'subscribe')
   }, [searchParams])
 
+  // 切换 Tab 时同步地址栏，刷新/分享后仍停留在当前标签
+  const selectTab = React.useCallback(
+    (next: string) => {
+      const resolved: PurchaseTab = next === 'topup' ? 'topup' : 'subscribe'
+      setTab(resolved)
+      const params = new URLSearchParams(searchParams.toString())
+      if (resolved === 'topup') params.set('tab', 'topup')
+      else params.delete('tab')
+      const query = params.toString()
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
+    },
+    [pathname, router, searchParams],
+  )
+
   return (
     <PageShell className="mx-auto w-full max-w-3xl space-y-4">
       <div>
@@ -41,7 +57,7 @@ export default function PurchasePageClient() {
         <p className="page-subtitle">{t('subtitle')}</p>
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v === 'topup' ? 'topup' : 'subscribe')}>
+      <Tabs value={tab} onValueChange={selectTab}>
         <TabsList>
           <TabsTrigger value="subscribe">{t('tabSubscribe')}</TabsTrigger>
           <TabsTrigger value="topup">{t('tabTopup')}</TabsTrigger>

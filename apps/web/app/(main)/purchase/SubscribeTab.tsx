@@ -15,6 +15,7 @@
  * 窗口额度口径见 apps/api 的 subscription-window-service(UTC+8 日/周/月)。
  */
 import { unwrapApiResult } from '@/lib/api-result'
+import { errorMessageOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
@@ -171,7 +172,7 @@ export function SubscribeTab() {
   const toast = useToast()
   // 登录态门:未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['purchase', 'subscriptions'],
@@ -191,7 +192,7 @@ export function SubscribeTab() {
       toast.success(t('orderCreated', { orderNo: res.orderNo }))
       router.push(res.checkoutUrl)
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => toast.error(errorMessageOr(e, t('subscribeFailed'))),
   })
 
   const plans: PlanInfo[] = data?.plans ?? []
@@ -199,6 +200,15 @@ export function SubscribeTab() {
   const activePlan = status?.activePlan
   const subscription = status?.subscription
   const windows = status?.windows ?? []
+
+  if (!ready) {
+    return (
+      <div className="flex items-center justify-center py-12 text-muted-foreground">
+        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+        <span>{t('checkingAuth')}</span>
+      </div>
+    )
+  }
 
   if (!allow) {
     return <AuthGatePrompt message={tGate('loginRequired')} />
@@ -217,7 +227,7 @@ export function SubscribeTab() {
     <div className="space-y-4">
       <MemberOverviewPanel />
 
-      {error && (
+      {error ? (
         <ErrorState
           message={t('loadPlansFailed')}
           hint={(error as Error).message}
@@ -225,57 +235,59 @@ export function SubscribeTab() {
           retryLabel={t('retry')}
           dense
         />
-      )}
+      ) : (
+        <>
+          {subscription ? (
+            <Card className="bg-emerald-500/5">
+              <CardContent className="min-[640px]:p-3 space-y-3 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600">
+                      {t('currentSubscription')}
+                    </span>
+                    <span className="text-body font-medium">{subscription.planName}</span>
+                  </div>
+                  <span className="text-label text-muted-foreground">
+                    {t('expiresAt')} {formatDate(subscription.endAt, locale)}
+                  </span>
+                </div>
+                <p className="text-label text-muted-foreground">
+                  {t('remaining')}{' '}
+                  <span className="font-medium tabular-nums">
+                    {status?.remainingTokens === -1
+                      ? t('unlimited')
+                      : formatTokens(status?.remainingTokens ?? 0)}
+                  </span>
+                </p>
+                {windows.length > 0 && (
+                  <div className="grid gap-3 min-[640px]:grid-cols-3">
+                    {windows.map((w) => (
+                      <WindowRow key={w.windowType} w={w} />
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          ) : (
+            <p className="text-body text-muted-foreground">{t('noSubscription')}</p>
+          )}
 
-      {subscription ? (
-        <Card className="bg-emerald-500/5">
-          <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-label font-medium text-emerald-600">
-                  {t('currentSubscription')}
-                </span>
-                <span className="text-body font-medium">{subscription.planName}</span>
-              </div>
-              <span className="text-label text-muted-foreground">
-                {t('expiresAt')} {formatDate(subscription.endAt, locale)}
-              </span>
+          {plans.length === 0 ? (
+            <p className="py-10 text-center text-body text-muted-foreground">{t('noPlans')}</p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
+              {plans.map((plan) => (
+                <PlanCard
+                  key={plan.id}
+                  plan={plan}
+                  isCurrent={activePlan?.id === plan.id}
+                  pending={subscribeMutation.isPending}
+                  onSubscribe={(id) => subscribeMutation.mutate(id)}
+                />
+              ))}
             </div>
-            <p className="text-label text-muted-foreground">
-              {t('remaining')}{' '}
-              <span className="font-medium tabular-nums">
-                {status?.remainingTokens === -1
-                  ? t('unlimited')
-                  : formatTokens(status?.remainingTokens ?? 0)}
-              </span>
-            </p>
-            {windows.length > 0 && (
-              <div className="grid gap-3 min-[640px]:grid-cols-3">
-                {windows.map((w) => (
-                  <WindowRow key={w.windowType} w={w} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <p className="text-body text-muted-foreground">{t('noSubscription')}</p>
-      )}
-
-      {plans.length === 0 ? (
-        <p className="py-10 text-center text-body text-muted-foreground">{t('noPlans')}</p>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-          {plans.map((plan) => (
-            <PlanCard
-              key={plan.id}
-              plan={plan}
-              isCurrent={activePlan?.id === plan.id}
-              pending={subscribeMutation.isPending}
-              onSubscribe={(id) => subscribeMutation.mutate(id)}
-            />
-          ))}
-        </div>
+          )}
+        </>
       )}
     </div>
   )

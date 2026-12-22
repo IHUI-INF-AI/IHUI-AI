@@ -29960,7 +29960,10 @@
     "paymentChannelUnavailable": "支払いチャネルがまだ開かれていません (販売者の設定がありません)。管理者に問い合わせてください。",
     "countdownHoursMinutes": "{h}時間 {m}分",
     "countdownMinutesSeconds": "{m}分 {sec}秒",
-    "countdownSeconds": "{sec} 秒"
+    "countdownSeconds": "{sec} 秒",
+    "checkingAuth": "ログイン状態を確認中...",
+    "subscribeFailed": "サブスクリプションに失敗しました。しばらくしてから再度お試しください。",
+    "memberLoadFailed": "会員情報の読み込みに失敗しました"
   },
   "channelStatus": {
     "title": "チャネル状態",
