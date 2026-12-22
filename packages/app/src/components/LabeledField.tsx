@@ -26,7 +26,6 @@ export function LabeledField({
   containerStyle,
   style,
   multiline,
-  placeholderTextColor,
   ...rest
 }: LabeledFieldProps) {
   const tk = getTokens(colorScheme)
@@ -37,13 +36,7 @@ export function LabeledField({
         {...rest}
         multiline={multiline}
         colorScheme={colorScheme}
-        placeholderTextColor={placeholderTextColor ?? tk.text.secondary}
-        style={[
-          styles.input,
-          { backgroundColor: tk.surface.inputBg, color: tk.text.primary },
-          multiline ? styles.textarea : null,
-          style,
-        ]}
+        style={[multiline ? styles.textarea : null, style]}
       />
     </View>
   )
@@ -57,10 +50,6 @@ const styles = StyleSheet.create({
     fontSize: rnType.bodySm.size,
     lineHeight: rnType.bodySm.lineHeight,
     fontWeight: FONT_WEIGHTS.medium,
-  },
-  input: {
-    fontSize: rnType.bodySm.size,
-    lineHeight: rnType.bodySm.lineHeight,
   },
   textarea: {
     minHeight: 96,
