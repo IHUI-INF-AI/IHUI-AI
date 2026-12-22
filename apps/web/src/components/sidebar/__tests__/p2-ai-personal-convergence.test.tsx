@@ -310,7 +310,7 @@ afterEach(() => {
 })
 
 describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
-  it('① 两域顶层各只剩 1 枚域入口(14→1、5→1),NAV_GROUPS 仍 10 组', () => {
+  it('① 两域顶层各只剩 1 枚域入口(14→1、5→1),NAV_GROUPS 仍 11 组', () => {
     expect(aiGroup.items.map((i) => i.href)).toEqual(['/domains/ai'])
     expect(personalGroup.items.map((i) => i.href)).toEqual(['/domains/personal'])
     expect(aiGroup.items[0]?.labelKey).toBe('aiGroupLabel')
@@ -327,6 +327,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       // 广场降为社区内二级页签,companyGroup 不单独占组。
       // 〔2026-12-18〕李总定稿:/all 全部功能迁入 mainNav 第一位；生态市场聚合页下线后热门组整体移除。
       mainNav: 5,
+      // 〔2026-12-22〕AI 健康一级板块入侧栏:新增 healthGroup 1 枚(/hospital)
+      healthGroup: 1,
       hrGroup: 1,
       financeGroup: 2,
       aiGroupLabel: 1,
@@ -339,10 +341,11 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       // 迁入 ADMIN_ITEMS(它们是 admin 运营后台,不属于"接 API 的外部开发者"),本组回归单入口。
       developerGroup: 1,
     })
-    expect(NAV_GROUPS).toHaveLength(10)
+    expect(NAV_GROUPS).toHaveLength(11)
     // 〔2026-12-04〕/master 接入后顶层条目 +1,实跑 17
     // 〔2026-12-09〕/company 接入后顶层条目 +1,实跑 18
-    expect(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0)).toBe(15)
+    // 〔2026-12-22〕健康域入侧栏 +1,顶层条目实跑 16
+    expect(NAV_GROUPS.reduce((n, g) => n + g.items.length, 0)).toBe(16)
     // 条目没被删,只是不再平铺:域清单顶层条目数 == 收敛前两分组顶层条目数
     // 〔2026-10-30〕AI 域 +1(收敛后新入口 `/account-pool`,见上方快照注记)
     // 〔2026-11-16〕财务部 `/finance-ai` 移出到独立 financeGroup —— 它本不在本快照
@@ -485,7 +488,8 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       'experimental',
     ])
     // 〔2026-12-17〕同步 12-14 归位:设置入口移入个人域,去重后 19→20;本次零入口补登记 5 条 → 25。
-    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(25)
+    // 〔2026-12-22〕个人域清单退役一条重复入口,去重后实跑 24。
+    expect(domainHubHrefs(PERSONAL_HUB_ITEMS)).toHaveLength(24)
   })
 
   it('⑥ 文案独立:两域入口页各取本域命名空间的 title+subtitle,五语言齐备且不与分组头同名', () => {
