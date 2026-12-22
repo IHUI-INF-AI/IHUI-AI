@@ -25,7 +25,7 @@ import { sleep as sleepMs } from '@ihui/shared/utils/async'
 import { eq, and, sql, desc, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { logger } from '../utils/logger.js'
-import { captureRelayOtelCall } from './relay-otel-export-service.js'
+import { captureRelayOtelCall, type RelayOtelCostDetails } from './relay-otel-export-service.js'
 import { isFreeProviderModel } from './free-provider-prefixes.js'
 import {
   developerApiKeys,
@@ -276,6 +276,8 @@ export interface RecordCallResult {
    * 失败同时会写 llm_call_logs.metadata.billingSettlementPending 供人工对账)。
    */
   billingSettlement?: SettlePreDeductionResult
+  /** 网关账本成本拆分（分→元后的 input/output/total），仅供 OTLP 导出使用，不对外返回 */
+  otelCostDetails?: RelayOtelCostDetails
 }
 
 export interface CalculateCostResult {
@@ -1363,15 +1365,31 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
       })
     }
     try {
-      const metaProvider =
-        input.metadata && typeof input.metadata['provider_code'] === 'string'
-          ? (input.metadata['provider_code'] as string)
-          : undefined
+      const meta =
+        input.metadata && typeof input.metadata === 'object' ? input.metadata : {}
+      const metaStr = (...keys: string[]): string | undefined => {
+        for (const key of keys) {
+          const value = meta[key]
+          if (typeof value === 'string' && value.trim()) return value.trim()
+        }
+        return undefined
+      }
+      const metaNum = (...keys: string[]): number | undefined => {
+        for (const key of keys) {
+          const value = meta[key]
+          if (typeof value === 'number' && Number.isFinite(value)) return value
+        }
+        return undefined
+      }
+      const metaProvider = metaStr('provider_code')
       captureRelayOtelCall({
         apiKeyId: input.apiKeyId,
         userId: input.userId,
         model: input.model,
+        servedModel: metaStr('served_model', 'servedModel', 'upstream_model'),
         providerCode: input.providerCode ?? metaProvider,
+        agent: metaStr('agent', 'caller_agent', 'agent_id', 'agentId'),
+        gatewayKeyName: metaStr('gateway_key_name', 'gatewayKeyName', 'api_key_name'),
         prompt: input.prompt,
         response: input.response ?? '',
         promptTokens: input.promptTokens,
@@ -1383,11 +1401,18 @@ export async function recordCall(input: RecordCallInput): Promise<RecordCallResu
         conversationId: input.conversationId ?? undefined,
         mode: input.mode ?? 'relay',
         costCents: result.costCents,
+        costDetails: result.otelCostDetails,
         httpStatus: input.httpStatus,
         traceId: input.traceId ?? undefined,
+        traceparent: metaStr('traceparent'),
         callType: input.callType,
         cacheReadTokens: input.cacheReadTokens,
         cacheCreationTokens: input.cacheCreationTokens,
+        reasoningTokens: metaNum('reasoning_tokens', 'reasoningTokens'),
+        ttftMs: input.ttftMs,
+        routeId: metaNum('route_id', 'routeId'),
+        requestedModel: metaStr('requested_model', 'requestedModel', 'origin_model'),
+        requestedEffort: metaStr('reasoning_effort', 'requested_effort', 'asked_effort', 'effort'),
         metadata: input.metadata,
       })
     } catch (err) {
@@ -1437,6 +1462,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
   let platformFeeCents: number | undefined
   let commissionRate: number | undefined
   let relayCost: CalculateCostResult | undefined
+  let otelCostDetails: RelayOtelCostDetails | undefined
 
   if (isCacheHit) {
     // 缓存命中:成本为 0,不扣减余额,只记录流水供统计
@@ -1476,6 +1502,14 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     multiplier = cost.multiplier
     pricingSource = cost.source
     relayCost = cost
+    if (!failureZeroed && cost.source !== 'unavailable') {
+      const yuan = (cents: number): number => Math.round(cents * 100) / 10_000
+      otelCostDetails = {
+        input: yuan(cost.inputCostCents + cost.cacheReadCostCents + cost.cacheCreationCostCents),
+        output: yuan(cost.outputCostCents),
+        total: yuan(cost.totalCostCents),
+      }
+    }
   }
 
   // 2026-09-13 修复:写库 model 统一为归一值(与定价查表键空间一致,防用量统计按大小写分裂)
@@ -1912,6 +1946,7 @@ async function recordCallInternal(input: RecordCallInput): Promise<RecordCallRes
     newCostBalanceCents,
     ...(mode === 'byok' ? { upstreamCostCents, platformFeeCents } : {}),
     ...(billingSettlement ? { billingSettlement } : {}),
+    ...(otelCostDetails ? { otelCostDetails } : {}),
   }
 }
 

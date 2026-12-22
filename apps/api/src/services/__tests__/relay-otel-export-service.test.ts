@@ -6,16 +6,23 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
+  applyLangfuseOtelPreset,
   buildOtlpMetricsPayload,
   buildOtlpTracePayload,
   captureRelayOtelCall,
+  extractOtelReplyText,
   flushRelayOtelQueue,
   getRelayOtelStatus,
   normalizeOtelSettings,
   otelEndpointUrls,
   parseOtelHeaders,
+  parseOtelResourceAttributes,
+  parseRetryAfterMs,
+  parseW3cTraceparent,
   resetRelayOtelStateForTests,
+  resolveOtelResourceAttributes,
   resolveOtelSettings,
+  saveLangfuseOtelPreset,
   saveOtelSettings,
   sendRelayOtelBatch,
   testRelayOtelExport,
@@ -34,6 +41,7 @@ const ENV_KEYS = [
   'MAGPIE_OTEL_BODIES',
   'MAGPIE_OTEL_BODIES_WHOLE',
   'OTEL_RESOURCE_ATTRIBUTES',
+  'OTEL_SERVICE_NAME',
 ]
 
 function settings(overrides: Partial<RelayOtelSettings> = {}): RelayOtelSettings {
@@ -282,5 +290,228 @@ describe('OTLP 发送与队列', () => {
     saveOtelSettings({ ...settings(), enabled: false })
     captureRelayOtelCall(record())
     expect(getRelayOtelStatus().queueLength).toBe(0)
+  })
+})
+
+describe('OTLP 与 Magpie 行为对齐（第 208 批）', () => {
+  it('资源属性严格解析：百分号解码 / 重复键覆盖 / 整串非法回落默认 / SERVICE_NAME 覆盖', () => {
+    const parsed = parseOtelResourceAttributes(
+      'deployment.environment=prod%20cn,a+b=x+y,service.name=first,service.name=second,k=%E4%B8%AD%E6%96%87',
+    )
+    expect(parsed).toEqual({
+      ok: true,
+      values: {
+        'deployment.environment': 'prod cn',
+        'a+b': 'x+y',
+        'service.name': 'second',
+        k: '中文',
+      },
+    })
+    expect(parseOtelResourceAttributes('noequals').ok).toBe(false)
+    expect(parseOtelResourceAttributes('=empty-key').ok).toBe(false)
+    expect(parseOtelResourceAttributes('a=1,,b=2').ok).toBe(false)
+    expect(parseOtelResourceAttributes('a=%ZZ').ok).toBe(false)
+    expect(parseOtelResourceAttributes('a=%FF').ok).toBe(false)
+    const fallback = resolveOtelResourceAttributes({
+      OTEL_RESOURCE_ATTRIBUTES: 'a=1,bad',
+      OTEL_SERVICE_NAME: 'gateway-prod',
+    })
+    expect(fallback).toEqual({ 'service.name': 'gateway-prod' })
+    expect(
+      resolveOtelResourceAttributes({
+        OTEL_RESOURCE_ATTRIBUTES: 'service.name=custom,team=ai',
+        OTEL_SERVICE_NAME: '  ',
+      }),
+    ).toEqual({ 'service.name': 'custom', team: 'ai' })
+    expect(resolveOtelResourceAttributes({})).toEqual({ 'service.name': 'ihui-relay' })
+    expect(
+      resolveOtelResourceAttributes({
+        OTEL_RESOURCE_ATTRIBUTES: 'service.name=,team=ai',
+        OTEL_SERVICE_NAME: 'final',
+      }),
+    ).toEqual({ 'service.name': 'final', team: 'ai' })
+  })
+
+  it('设置校验拒绝带凭据/查询/片段的 endpoint 与非法/保留请求头', () => {
+    expect(() => normalizeOtelSettings({ endpoint: 'https://u:p@host/v1' })).toThrow(/凭据/)
+    expect(() => normalizeOtelSettings({ endpoint: 'https://host/v1?x=1' })).toThrow(/查询串/)
+    expect(() => normalizeOtelSettings({ endpoint: 'https://host/v1#frag' })).toThrow(/片段/)
+    expect(() => normalizeOtelSettings({ endpoint: 'http://', enabled: false })).toThrow()
+    expect(() => normalizeOtelSettings({ enabled: true, endpoint: '' })).toThrow(/endpoint/)
+    expect(() => normalizeOtelSettings({ headers: 'Bad Header=x' })).toThrow(/名称非法/)
+    expect(() => normalizeOtelSettings({ headers: 'Content-Type=text/plain' })).toThrow(/保留头/)
+    expect(() => normalizeOtelSettings({ headers: 'host=evil' })).toThrow(/保留头/)
+    expect(() => normalizeOtelSettings({ headers: 'X-A=%ZZ' })).toThrow(/百分号/)
+    expect(() => normalizeOtelSettings({ headers: 'X-A=a%00b' })).toThrow(/控制字符/)
+    expect(() => normalizeOtelSettings({ headers: 'X-A=a%0Ab' })).toThrow(/控制字符/)
+    expect(() => normalizeOtelSettings({ headers: 'X-A=1,noequals' })).toThrow(/name=value/)
+    expect(normalizeOtelSettings({ headers: 'X-Tab=a%09b,Authorization=Bearer%20ok' }).headers).toBe(
+      'X-Tab=a%09b,Authorization=Bearer%20ok',
+    )
+  })
+
+  it('Langfuse 预设：首次配置补版本头/关指标/开导出，后续改 Key/主机保留其他设置', () => {
+    const first = applyLangfuseOtelPreset(
+      settings({
+        enabled: false,
+        endpoint: 'http://collector:4318',
+        headers: 'X-Env=keep%20me',
+        metrics: true,
+        sessions: true,
+      }),
+      { host: 'https://cloud.langfuse.com/', publicKey: 'pk-1', secretKey: 'sk-1' },
+    )
+    expect(first.endpoint).toBe('https://cloud.langfuse.com/api/public/otel')
+    expect(first.enabled).toBe(true)
+    expect(first.metrics).toBe(false)
+    expect(first.sessions).toBe(true)
+    const firstHeaders = parseOtelHeaders(first.headers)
+    expect(firstHeaders['Authorization']).toBe(
+      `Basic ${Buffer.from('pk-1:sk-1', 'utf8').toString('base64')}`,
+    )
+    expect(firstHeaders['x-langfuse-ingestion-version']).toBe('4')
+    expect(firstHeaders['X-Env']).toBe('keep me')
+
+    const second = applyLangfuseOtelPreset(
+      { ...first, metrics: true, headers: `${first.headers},X-New=1` },
+      { host: 'https://other.langfuse.com/api/public/otel', publicKey: 'pk-2', secretKey: 'sk-2' },
+    )
+    expect(second.endpoint).toBe('https://other.langfuse.com/api/public/otel')
+    expect(second.metrics).toBe(true)
+    const secondHeaders = parseOtelHeaders(second.headers)
+    expect(secondHeaders['Authorization']).toBe(
+      `Basic ${Buffer.from('pk-2:sk-2', 'utf8').toString('base64')}`,
+    )
+    expect(secondHeaders['X-New']).toBe('1')
+    expect(secondHeaders['X-Env']).toBe('keep me')
+    expect(second.headers.match(/x-langfuse-ingestion-version/gi)).toHaveLength(1)
+    expect(() =>
+      applyLangfuseOtelPreset(first, { host: 'https://x', publicKey: '', secretKey: 'k' }),
+    ).toThrow(/key/)
+
+    const saved = saveLangfuseOtelPreset({
+      host: 'https://cloud.langfuse.com',
+      publicKey: 'pk-3',
+      secretKey: 'sk-3',
+    })
+    expect(saved.endpoint).toBe('https://cloud.langfuse.com/api/public/otel')
+    expect(resolveOtelSettings().headers).toContain('Authorization=')
+  })
+
+  it('trace 属性对齐：网关 Key 名称、智能体、served model、缓存/推理 token、错误类型、成本与 traceparent', () => {
+    expect(parseW3cTraceparent('00-0123456789ABCDEF0123456789abcdef-0123456789abcdef-01')).toEqual({
+      traceId: '0123456789abcdef0123456789abcdef',
+      parentSpanId: '0123456789abcdef',
+    })
+    expect(parseW3cTraceparent('00-00000000000000000000000000000000-0123456789abcdef-01')).toBeNull()
+    expect(parseW3cTraceparent('01-0123456789abcdef0123456789abcdef-0123456789abcdef-01')).toBeNull()
+    const payload = buildOtlpTracePayload(
+      [
+        record({
+          agent: 'claude-code',
+          gatewayKeyName: '李总的Key',
+          servedModel: 'deepseek-v4-served',
+          routeId: 42,
+          requestedModel: 'deepseek',
+          requestedEffort: 'high',
+          cacheReadTokens: 100,
+          cacheCreationTokens: 20,
+          reasoningTokens: 5,
+          ttftMs: 88.6,
+          status: 'error',
+          httpStatus: 503,
+          traceparent: '00-0123456789abcdef0123456789abcdef-abcdef0123456789-01',
+          costDetails: { input: 0.03, output: 0.02, total: 0.05 },
+        }),
+        record({ agent: 'library/demo' }),
+      ],
+      settings(),
+      [1_700_000_000_000, 1_700_000_001_000],
+    ) as {
+      resourceSpans: Array<{ scopeSpans: Array<{ spans: Array<Record<string, unknown>> }> }>
+    }
+    const spans = payload.resourceSpans[0]!.scopeSpans[0]!.spans
+    const attrs = attrMap(spans[0]!['attributes'] as never)
+    expect(attrs['gen_ai.provider.name']).toBe('deepseek')
+    expect(attrs['gen_ai.response.model']).toBe('deepseek-v4-served')
+    expect(attrs['magpie.agent']).toBe('claude-code')
+    expect(attrs['gen_ai.agent.name']).toBe('claude-code')
+    expect(attrs['magpie.gateway_key.name']).toBe('李总的Key')
+    expect(attrs['magpie.route.id']).toBe('42')
+    expect(attrs['magpie.requested_model']).toBe('deepseek')
+    expect(attrs['magpie.reasoning_effort']).toBe('high')
+    expect(attrs['gen_ai.usage.input_tokens']).toBe('132')
+    expect(attrs['gen_ai.usage.cache_read.input_tokens']).toBe('100')
+    expect(attrs['gen_ai.usage.cache_creation.input_tokens']).toBe('20')
+    expect(attrs['gen_ai.usage.reasoning.output_tokens']).toBe('5')
+    expect(attrs['magpie.ttft_ms']).toBe('89')
+    expect(attrs['error.type']).toBe('503')
+    expect(attrs['http.response.status_code']).toBe('503')
+    expect(JSON.parse(String(attrs['langfuse.observation.cost_details']))).toEqual({
+      input: 0.03,
+      output: 0.02,
+      total: 0.05,
+    })
+    expect(spans[0]!['traceId']).toBe('0123456789abcdef0123456789abcdef')
+    expect(spans[0]!['parentSpanId']).toBe('abcdef0123456789')
+    expect(String(spans[0]!['spanId'])).toHaveLength(16)
+    const libraryAttrs = attrMap(spans[1]!['attributes'] as never)
+    expect(libraryAttrs['magpie.agent']).toBe('library/demo')
+    expect(libraryAttrs['gen_ai.agent.name']).toBeUndefined()
+    expect(libraryAttrs['langfuse.observation.cost_details']).toBeUndefined()
+  })
+
+  it('SSE 回复抽取可见文本，正文属性保留原文', () => {
+    const sse = [
+      'data: {"choices":[{"delta":{"content":"你"}}]}',
+      'data: {"choices":[{"delta":{"content":"好"}}]}',
+      'data: [DONE]',
+    ].join('\n')
+    expect(extractOtelReplyText(sse)).toBe('你好')
+    expect(
+      extractOtelReplyText('data: {"type":"response.output_text.delta","delta":"A"}'),
+    ).toBe('A')
+    expect(
+      extractOtelReplyText(
+        'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"B"}}',
+      ),
+    ).toBe('B')
+    expect(extractOtelReplyText('plain')).toBe('plain')
+    const payload = buildOtlpTracePayload(
+      [record({ response: sse })],
+      settings({ bodies: true, bodiesWhole: false }),
+    ) as { resourceSpans: Array<{ scopeSpans: Array<{ spans: Array<{ attributes: never }> }> }> }
+    const attrs = attrMap(payload.resourceSpans[0]!.scopeSpans[0]!.spans[0]!['attributes'])
+    expect(attrs['langfuse.observation.output']).toBe('你好')
+    expect(String(attrs['ihui.response.body'])).toContain('data:')
+  })
+
+  it('重试仅限网络错误与 429/502/503/504、支持 Retry-After 与 partialSuccess，设置变更丢弃旧队列', async () => {
+    expect(parseRetryAfterMs('2')).toBe(2000)
+    expect(parseRetryAfterMs('999')).toBe(60_000)
+    expect(parseRetryAfterMs(new Date(1_700_000_010_000).toUTCString(), 1_700_000_000_000)).toBe(10_000)
+    expect(parseRetryAfterMs('not-a-date')).toBeNull()
+    let calls = 0
+    const retryFetch = (async () => {
+      calls += 1
+      if (calls === 1) return new Response('busy', { status: 503, headers: { 'Retry-After': '0' } })
+      return new Response('{"partialSuccess":{"rejectedSpans":2}}', { status: 200 })
+    }) as typeof fetch
+    const res = await sendRelayOtelBatch([record()], settings(), retryFetch)
+    expect(res.tracesStatus).toBe(200)
+    expect(calls).toBe(2)
+    expect(getRelayOtelStatus().stats.partialRejected).toBe(2)
+
+    saveOtelSettings(settings({ endpoint: 'http://a.example:4318' }))
+    captureRelayOtelCall(record())
+    saveOtelSettings(settings({ endpoint: 'http://b.example:4318' }))
+    let called = false
+    const spyFetch = (async () => {
+      called = true
+      return new Response('{}', { status: 200 })
+    }) as typeof fetch
+    expect(await flushRelayOtelQueue(spyFetch)).toBeNull()
+    expect(called).toBe(false)
+    expect(getRelayOtelStatus().stats.dropped).toBe(1)
   })
 })

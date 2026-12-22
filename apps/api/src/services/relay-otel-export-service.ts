@@ -1,6 +1,7 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​‌​​‌​​​‍‍​‌​​​​‌‍‍​‌​​‌​​‌‍‍​​‌‌​‌‍‍​‌​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌​‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌‌​​‌‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​​‌‌‌​‍​​‌‌​​‌‌‍‍​​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌‌​​‌‌‌​‍‍‌​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * Relay 网关 OTLP 导出（对标 Magpie Settings → Observability，2026-12-21）。
  *
@@ -24,10 +25,22 @@ export interface RelayOtelSettings {
   bodiesWhole: boolean
 }
 
+export interface RelayOtelCostDetails {
+  input: number
+  output: number
+  total: number
+}
+
 export interface RelayOtelCapture {
   apiKeyId?: string
   userId?: string
+  /** 调用方智能体标识（如 claude-code/codex），写入 magpie.agent；仅注册内置/插件智能体再写 gen_ai.agent.name */
+  agent?: string
+  /** 网关 Key 名称（只写名称，不写 Key id/明文），对应 magpie.gateway_key.name */
+  gatewayKeyName?: string
   model: string
+  /** 实际服务模型（若与请求模型不同） */
+  servedModel?: string
   providerCode?: string
   prompt?: string
   response?: string
@@ -40,11 +53,22 @@ export interface RelayOtelCapture {
   conversationId?: string
   mode?: string
   costCents?: number
+  /** Langfuse 成本明细（input/output/total，单位随账本币种，由调用方换算） */
+  costDetails?: RelayOtelCostDetails
   httpStatus?: number
   traceId?: string
+  /** 入站 W3C traceparent（version 00），用于把网关 span 接到调用方 trace */
+  traceparent?: string
   callType?: string
   cacheReadTokens?: number
   cacheCreationTokens?: number
+  reasoningTokens?: number
+  ttftMs?: number
+  /** 路由 ID（同一次用户请求的多次尝试共享） */
+  routeId?: number
+  /** 改写前客户端请求模型 / 原始推理强度 */
+  requestedModel?: string
+  requestedEffort?: string
   metadata?: Record<string, unknown>
 }
 
@@ -52,6 +76,7 @@ export interface RelayOtelExportStats {
   sent: number
   failed: number
   dropped: number
+  partialRejected: number
   lastFlushAt: string | null
   lastError: string | null
 }
@@ -71,13 +96,19 @@ const BODY_LIMIT_BYTES = 256 * 1024
 const WHOLE_BODY_LIMIT_BYTES = 2 * 1024 * 1024
 
 let queue: RelayOtelCapture[] = []
+let queuedSettingsKey: string | null = null
 let flushTimer: NodeJS.Timeout | null = null
 let stats: RelayOtelExportStats = {
   sent: 0,
   failed: 0,
   dropped: 0,
+  partialRejected: 0,
   lastFlushAt: null,
   lastError: null,
+}
+
+function otelSettingsKey(settings: RelayOtelSettings): string {
+  return JSON.stringify([settings.endpoint, settings.headers, settings.metrics])
 }
 
 function envBool(name: string, fallback: boolean): boolean {
@@ -103,6 +134,60 @@ export function otelConfigPath(): string {
   return join(homedir(), '.ihui-relay', 'observability.json')
 }
 
+const OTEL_HEADER_NAME_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/
+const OTEL_RESERVED_HEADERS = new Set(['content-type', 'content-length', 'host'])
+
+function decodeOtelHeaderValue(raw: string): string {
+  // 与解析端一致：空格/逗号等通过百分号编码传入；坏转义拒绝整个设置值。
+  const trimmed = raw.trim()
+  try {
+    return decodeURIComponent(trimmed)
+  } catch {
+    throw new Error('OTLP 请求头包含非法的百分号编码')
+  }
+}
+
+/** 严格校验 OTLP endpoint：http(s) 基础地址，不带凭据、查询串或片段。 */
+export function validateOtelEndpoint(endpoint: string): void {
+  if (!endpoint) return
+  let url: URL
+  try {
+    url = new URL(endpoint)
+  } catch {
+    throw new Error('OTLP endpoint 必须是 http:// 或 https:// 开头的合法地址')
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('OTLP endpoint 必须以 http:// 或 https:// 开头')
+  }
+  if (!url.hostname) throw new Error('OTLP endpoint 缺少主机名')
+  if (url.username || url.password) throw new Error('OTLP endpoint 不得包含凭据')
+  if (url.search) throw new Error('OTLP endpoint 不得包含查询串')
+  if (url.hash) throw new Error('OTLP endpoint 不得包含片段')
+}
+
+/** 严格校验逗号分隔的 name=value 请求头串（保存/环境变量入口用）；解析时保持容错。 */
+export function validateOtelHeaderString(raw: string): void {
+  if (!raw.trim()) return
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim()
+    if (!trimmed) throw new Error('OTLP 请求头含空条目')
+    const eq = trimmed.indexOf('=')
+    if (eq <= 0) throw new Error('OTLP 请求头必须是逗号分隔的 name=value')
+    const name = trimmed.slice(0, eq).trim()
+    if (!OTEL_HEADER_NAME_RE.test(name)) throw new Error(`OTLP 请求头名称非法：${name.slice(0, 40)}`)
+    if (OTEL_RESERVED_HEADERS.has(name.toLowerCase())) {
+      throw new Error(`OTLP 请求头不得覆盖保留头：${name}`)
+    }
+    const value = decodeOtelHeaderValue(trimmed.slice(eq + 1))
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i)
+      if ((code < 32 && code !== 9) || code === 127) {
+        throw new Error(`OTLP 请求头 ${name} 的值包含控制字符`)
+      }
+    }
+  }
+}
+
 export function normalizeOtelSettings(raw: unknown): RelayOtelSettings {
   const base = envDefaults()
   const input =
@@ -110,13 +195,15 @@ export function normalizeOtelSettings(raw: unknown): RelayOtelSettings {
   const boolOf = (key: keyof RelayOtelSettings, fallback: boolean): boolean =>
     typeof input[key] === 'boolean' ? (input[key] as boolean) : fallback
   const endpoint = typeof input['endpoint'] === 'string' ? input['endpoint'].trim() : base.endpoint
-  if (endpoint && !/^https?:\/\//i.test(endpoint)) {
-    throw new Error('OTLP endpoint 必须以 http:// 或 https:// 开头')
-  }
+  validateOtelEndpoint(endpoint)
+  const headers = typeof input['headers'] === 'string' ? input['headers'].trim() : base.headers
+  validateOtelHeaderString(headers)
+  const enabled = boolOf('enabled', base.enabled)
+  if (enabled && !endpoint) throw new Error('启用 OTLP 导出时必须填写 OTLP endpoint')
   return {
-    enabled: boolOf('enabled', base.enabled),
+    enabled,
     endpoint,
-    headers: typeof input['headers'] === 'string' ? input['headers'].trim() : base.headers,
+    headers,
     metrics: boolOf('metrics', base.metrics),
     sessions: boolOf('sessions', base.sessions),
     bodies: boolOf('bodies', base.bodies),
@@ -171,6 +258,88 @@ export function parseOtelHeaders(raw: string): Record<string, string> {
   return out
 }
 
+export interface LangfuseOtelPresetInput {
+  host: string
+  publicKey: string
+  secretKey: string
+}
+
+interface OtelHeaderEntry {
+  name: string
+  value: string
+}
+
+function forgivingHeaderEntries(raw: string): OtelHeaderEntry[] {
+  const out: OtelHeaderEntry[] = []
+  for (const part of raw.split(',')) {
+    const trimmed = part.trim()
+    if (!trimmed) continue
+    const eq = trimmed.indexOf('=')
+    if (eq <= 0) continue
+    const name = trimmed.slice(0, eq).trim()
+    let value = trimmed.slice(eq + 1).trim()
+    try {
+      value = decodeURIComponent(value)
+    } catch {
+      // 容错读取旧设置：保留原值，交给严格校验在保存时拒绝
+    }
+    if (name) out.push({ name, value })
+  }
+  return out
+}
+
+function serializeHeaderEntries(entries: OtelHeaderEntry[]): string {
+  return entries.map((e) => `${e.name}=${encodeURIComponent(e.value)}`).join(',')
+}
+
+/**
+ * 按 Magpie 的 Langfuse 一键预设生成 OTLP 设置（纯函数，不落盘）：
+ * - endpoint 规范为 `<host>/api/public/otel`，Authorization 写入 Basic(base64(public:secret))；
+ * - 首次设置（原 endpoint 不是 Langfuse）补 `x-langfuse-ingestion-version: 4`、关闭指标并开启导出；
+ * - 已有 Langfuse 配置上改 Key/主机时保留其它请求头与指标/导出选择；切自其它 collector 时保留其留下的其它头；
+ * - 任何时刻不落盘打印 secret。
+ */
+export function applyLangfuseOtelPreset(
+  currentRaw: unknown,
+  input: LangfuseOtelPresetInput,
+): RelayOtelSettings {
+  const current = normalizeOtelSettings(currentRaw ?? {})
+  const publicKey = String(input.publicKey ?? '').trim()
+  const secretKey = String(input.secretKey ?? '').trim()
+  if (!publicKey || !secretKey) throw new Error('Langfuse public key 与 secret key 都必须填写')
+  const rawHost = String(input.host ?? '').trim()
+  if (!rawHost) throw new Error('请填写 Langfuse host（例如 https://cloud.langfuse.com）')
+  const host = rawHost.replace(/\/+$/, '').replace(/\/api\/public\/otel$/i, '')
+  validateOtelEndpoint(host)
+  if (!/^https?:\/\//i.test(host)) throw new Error('Langfuse host 必须以 http:// 或 https:// 开头')
+  const endpoint = `${host}/api/public/otel`
+  const wasLangfuse = /\/api\/public\/otel\/?$/i.test(current.endpoint)
+  const existing = forgivingHeaderEntries(current.headers)
+  const auth = `Basic ${Buffer.from(`${publicKey}:${secretKey}`, 'utf8').toString('base64')}`
+  const others = existing.filter((e) => {
+    const lower = e.name.toLowerCase()
+    if (lower === 'authorization') return false
+    if (!wasLangfuse && lower === 'x-langfuse-ingestion-version') return false
+    return true
+  })
+  if (!wasLangfuse && !others.some((e) => e.name.toLowerCase() === 'x-langfuse-ingestion-version')) {
+    others.push({ name: 'x-langfuse-ingestion-version', value: '4' })
+  }
+  const headers = serializeHeaderEntries([{ name: 'Authorization', value: auth }, ...others])
+  return normalizeOtelSettings({
+    ...current,
+    enabled: true,
+    endpoint,
+    headers,
+    metrics: wasLangfuse ? current.metrics : false,
+  })
+}
+
+export function saveLangfuseOtelPreset(input: LangfuseOtelPresetInput): RelayOtelSettings {
+  const next = applyLangfuseOtelPreset(resolveOtelSettings(), input)
+  return saveOtelSettings(next)
+}
+
 export function otelEndpointUrls(endpoint: string): { traces: string; metrics: string } {
   const base = endpoint
     .trim()
@@ -197,21 +366,108 @@ function kv(key: string, value: string | number | boolean): KeyValue {
   return { key, value: { stringValue: value } }
 }
 
-function parseResourceAttributes(raw: string | undefined): Record<string, string> {
-  const out: Record<string, string> = { 'service.name': 'ihui-relay' }
-  if (!raw) return out
-  for (const part of raw.split(',')) {
-    const eq = part.indexOf('=')
-    if (eq <= 0) continue
-    const k = part.slice(0, eq).trim()
-    if (k) out[k] = part.slice(eq + 1).trim()
+function decodeResourcePart(raw: string): string {
+  const trimmed = raw.trim()
+  try {
+    // decodeURIComponent 保留 '+'（非表单编码），坏转义/非 UTF-8 会抛错，与 OTel SDK 规范一致。
+    return decodeURIComponent(trimmed)
+  } catch {
+    throw new Error('bad percent escape or invalid UTF-8')
   }
-  return out
+}
+
+/**
+ * 按 OpenTelemetry 规范解析 OTEL_RESOURCE_ATTRIBUTES：逗号分隔 key=value，键值 trim 后百分号解码，
+ * 重复键后者覆盖；任何非法条目（缺 '='、空键、坏转义、非 UTF-8、空条目）都丢弃整个变量值。
+ * 错误信息只报位置，绝不回显变量内容。
+ */
+export function parseOtelResourceAttributes(
+  raw: string | undefined,
+): { ok: true; values: Record<string, string> } | { ok: false; error: string } {
+  const values: Record<string, string> = {}
+  if (raw === undefined || raw.trim() === '') return { ok: true, values }
+  const parts = raw.split(',')
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i]!
+    const eq = entry.indexOf('=')
+    if (eq < 0) return { ok: false, error: `entry ${i + 1} has no '='` }
+    let key: string
+    let value: string
+    try {
+      key = decodeResourcePart(entry.slice(0, eq))
+    } catch {
+      return { ok: false, error: `entry ${i + 1} key has bad percent escape or invalid UTF-8` }
+    }
+    if (!key) return { ok: false, error: `entry ${i + 1} has an empty key` }
+    try {
+      value = decodeResourcePart(entry.slice(eq + 1))
+    } catch {
+      return { ok: false, error: `entry ${i + 1} value has bad percent escape or invalid UTF-8` }
+    }
+    values[key] = value
+  }
+  return { ok: true, values }
+}
+
+/**
+ * 导出资源属性：默认 service.name=ihui-relay；并入 OTEL_RESOURCE_ATTRIBUTES；
+ * 非空 OTEL_SERVICE_NAME 再覆盖 service.name（空 service.name 当未设置）。
+ * 非法 OTEL_RESOURCE_ATTRIBUTES 整串丢弃并回落默认资源，只记录位置不记录内容。
+ */
+export function resolveOtelResourceAttributes(
+  env: NodeJS.ProcessEnv = process.env,
+): Record<string, string> {
+  const parsed = parseOtelResourceAttributes(env['OTEL_RESOURCE_ATTRIBUTES'])
+  const values: Record<string, string> = parsed.ok ? { ...parsed.values } : {}
+  if (!parsed.ok) {
+    console.warn(`otel: OTEL_RESOURCE_ATTRIBUTES ignored: ${parsed.error}`)
+  }
+  if (!values['service.name']) values['service.name'] = 'ihui-relay'
+  const serviceName = (env['OTEL_SERVICE_NAME'] ?? '').trim()
+  if (serviceName) values['service.name'] = serviceName
+  return values
 }
 
 function resourceSpansAttributes(): KeyValue[] {
-  const attrs = parseResourceAttributes(process.env['OTEL_RESOURCE_ATTRIBUTES'])
-  return Object.entries(attrs).map(([k, v]) => kv(k, v))
+  const attrs = resolveOtelResourceAttributes()
+  return Object.keys(attrs)
+    .sort()
+    .map((k) => kv(k, attrs[k]!))
+}
+
+export function parseW3cTraceparent(
+  raw: string | undefined,
+): { traceId: string; parentSpanId: string } | null {
+  if (!raw) return null
+  const m = /^00-([0-9a-fA-F]{32})-([0-9a-fA-F]{16})-([0-9a-fA-F]{2})$/.exec(raw.trim())
+  if (!m) return null
+  const traceId = m[1]!.toLowerCase()
+  const parentSpanId = m[2]!.toLowerCase()
+  if (/^0+$/.test(traceId) || /^0+$/.test(parentSpanId)) return null
+  return { traceId, parentSpanId }
+}
+
+const REGISTERED_OTEL_AGENTS = new Set([
+  'claude-code',
+  'codex',
+  'gemini-cli',
+  'qwen-code',
+  'opencode',
+  'pi',
+  'oh-my-pi',
+  'cursor',
+  'windsurf',
+  'cline',
+  'roo-code',
+  'aider',
+  'goose',
+  'amp',
+])
+
+/** 仅已注册的内置/插件智能体名写标准 gen_ai.agent.name；magpie 路由标签与库名/未知客户端标签不写。 */
+export function isRegisteredOtelAgentName(agent: string | undefined): boolean {
+  const name = (agent ?? '').trim().toLowerCase()
+  return !!name && name !== 'magpie' && !name.startsWith('library/') && REGISTERED_OTEL_AGENTS.has(name)
 }
 
 function sanitizeTraceId(raw: string | undefined): string {
@@ -239,44 +495,134 @@ function stringifyBody(value: unknown): string {
   }
 }
 
+function isFailedOtelStatus(record: RelayOtelCapture): boolean {
+  return (
+    record.status === 'error' ||
+    record.status === 'failed' ||
+    record.status === 'stream_error' ||
+    (typeof record.httpStatus === 'number' && record.httpStatus >= 400)
+  )
+}
+
+/** 从 SSE 回复里抽取可见文本（Chat delta.content / Responses output_text.delta / Anthropic text_delta）。 */
+export function extractOtelReplyText(raw: string): string {
+  if (!raw || !raw.includes('data:')) return raw
+  const pieces: string[] = []
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) continue
+    const payload = trimmed.slice(5).trim()
+    if (!payload || payload === '[DONE]') continue
+    let obj: unknown
+    try {
+      obj = JSON.parse(payload)
+    } catch {
+      continue
+    }
+    if (!obj || typeof obj !== 'object') continue
+    const rec = obj as Record<string, unknown>
+    const choices = rec['choices']
+    if (Array.isArray(choices) && choices.length > 0) {
+      const first = choices[0] as Record<string, unknown> | undefined
+      const delta = first?.['delta'] as Record<string, unknown> | undefined
+      if (typeof delta?.['content'] === 'string') pieces.push(delta['content'] as string)
+    }
+    if (rec['type'] === 'response.output_text.delta' && typeof rec['delta'] === 'string') {
+      pieces.push(rec['delta'] as string)
+    }
+    const delta = rec['delta'] as Record<string, unknown> | undefined
+    if (
+      delta &&
+      (rec['type'] === 'content_block_delta' || typeof delta['text'] === 'string') &&
+      typeof delta['text'] === 'string'
+    ) {
+      pieces.push(delta['text'] as string)
+    }
+  }
+  return pieces.length > 0 ? pieces.join('') : raw
+}
+
 function spanAttributes(
   record: RelayOtelCapture,
   settings: RelayOtelSettings,
   capturedAt: number,
 ): KeyValue[] {
   const callType = record.callType || 'chat'
+  const cacheRead = record.cacheReadTokens || 0
+  const cacheWrite = record.cacheCreationTokens || 0
+  const inputTokens = (record.promptTokens || 0) + cacheRead + cacheWrite
+  const outputTokens = record.completionTokens || 0
   const attrs: KeyValue[] = [
     kv('gen_ai.system', record.providerCode || 'ihui-relay'),
+    kv('gen_ai.provider.name', record.providerCode || 'ihui-relay'),
     kv('gen_ai.operation.name', callType),
     kv('gen_ai.request.model', record.model),
-    kv('gen_ai.usage.input_tokens', record.promptTokens || 0),
-    kv('gen_ai.usage.output_tokens', record.completionTokens || 0),
-    kv('gen_ai.usage.total_tokens', record.totalTokens || 0),
+    kv('gen_ai.usage.input_tokens', inputTokens),
+    kv('gen_ai.usage.output_tokens', outputTokens),
+    kv('gen_ai.usage.total_tokens', record.totalTokens || inputTokens + outputTokens),
+    kv('langfuse.observation.type', 'generation'),
     kv('ihui.status', record.status),
     kv('ihui.latency_ms', record.latencyMs || 0),
     kv('ihui.cost_cents', record.costCents ?? 0),
     kv('ihui.mode', record.mode || 'relay'),
     kv('ihui.recorded_at_ms', capturedAt),
   ]
-  if (record.httpStatus) attrs.push(kv('ihui.http.status_code', record.httpStatus))
+  if (record.servedModel) attrs.push(kv('gen_ai.response.model', record.servedModel))
+  if (record.agent) attrs.push(kv('magpie.agent', record.agent))
+  if (isRegisteredOtelAgentName(record.agent)) attrs.push(kv('gen_ai.agent.name', record.agent!.trim()))
+  if (record.gatewayKeyName) attrs.push(kv('magpie.gateway_key.name', record.gatewayKeyName))
+  if (record.routeId !== undefined) attrs.push(kv('magpie.route.id', record.routeId))
+  if (record.requestedModel) attrs.push(kv('magpie.requested_model', record.requestedModel))
+  if (record.requestedEffort) attrs.push(kv('magpie.reasoning_effort', record.requestedEffort))
+  if (record.httpStatus) {
+    attrs.push(kv('ihui.http.status_code', record.httpStatus))
+    attrs.push(kv('http.response.status_code', record.httpStatus))
+  }
+  if (isFailedOtelStatus(record)) {
+    const errorType =
+      typeof record.httpStatus === 'number' && record.httpStatus >= 400
+        ? String(record.httpStatus)
+        : 'stream_error'
+    attrs.push(kv('error.type', errorType))
+  }
   if (record.apiKeyId) attrs.push(kv('ihui.api_key_id', record.apiKeyId))
   if (record.userId) attrs.push(kv('ihui.user_id', record.userId))
-  if (record.cacheReadTokens) attrs.push(kv('ihui.cache_read_tokens', record.cacheReadTokens))
-  if (record.cacheCreationTokens)
-    attrs.push(kv('ihui.cache_creation_tokens', record.cacheCreationTokens))
+  if (cacheRead) {
+    attrs.push(kv('ihui.cache_read_tokens', cacheRead))
+    attrs.push(kv('gen_ai.usage.cache_read.input_tokens', cacheRead))
+  }
+  if (cacheWrite) {
+    attrs.push(kv('ihui.cache_creation_tokens', cacheWrite))
+    attrs.push(kv('gen_ai.usage.cache_creation.input_tokens', cacheWrite))
+  }
+  if (record.reasoningTokens) {
+    attrs.push(kv('gen_ai.usage.reasoning.output_tokens', record.reasoningTokens))
+  }
+  if (typeof record.ttftMs === 'number' && Number.isFinite(record.ttftMs) && record.ttftMs > 0) {
+    attrs.push(kv('magpie.ttft_ms', Math.round(record.ttftMs)))
+  }
+  if (record.costDetails) {
+    const { input, output, total } = record.costDetails
+    if ([input, output, total].every((n) => typeof n === 'number' && Number.isFinite(n))) {
+      attrs.push(
+        kv('langfuse.observation.cost_details', JSON.stringify({ input, output, total })),
+      )
+    }
+  }
   if (settings.sessions && record.conversationId) {
     attrs.push(kv('gen_ai.conversation.id', record.conversationId))
   }
   if (settings.bodies) {
-    const input = truncateText(stringifyBody(record.prompt), settings.bodiesWhole)
-    const output = truncateText(stringifyBody(record.response), settings.bodiesWhole)
-    attrs.push(kv('langfuse.observation.type', 'generation'))
+    const rawInput = stringifyBody(record.prompt)
+    const rawOutput = truncateText(stringifyBody(record.response), settings.bodiesWhole)
+    const input = truncateText(rawInput, settings.bodiesWhole)
+    const output = truncateText(extractOtelReplyText(rawOutput), settings.bodiesWhole)
     if (input) {
       attrs.push(kv('ihui.request.body', input))
       attrs.push(kv('langfuse.observation.input', input))
     }
     if (output) {
-      attrs.push(kv('ihui.response.body', output))
+      attrs.push(kv('ihui.response.body', rawOutput))
       attrs.push(kv('langfuse.observation.output', output))
     }
   }
@@ -307,8 +653,9 @@ export function buildOtlpTracePayload(
           },
         ]
       : []
-    return {
-      traceId: sanitizeTraceId(record.traceId),
+    const parent = parseW3cTraceparent(record.traceparent)
+    const span: Record<string, unknown> = {
+      traceId: parent?.traceId ?? sanitizeTraceId(record.traceId),
       spanId: randomBytes(8).toString('hex'),
       name: `${record.callType || 'chat'} ${record.model}`.trim(),
       kind: 3,
@@ -318,6 +665,8 @@ export function buildOtlpTracePayload(
       events,
       status: isError ? { code: 2, message: record.errorMessage || 'error' } : { code: 1 },
     }
+    if (parent) span['parentSpanId'] = parent.parentSpanId
+    return span
   })
   return {
     resourceSpans: [
@@ -472,28 +821,74 @@ export function buildOtlpMetricsPayload(
   }
 }
 
+const OTEL_RETRYABLE_STATUS = new Set([429, 502, 503, 504])
+const OTEL_MAX_RETRIES = 3
+const OTEL_RETRY_CAP_MS = 60_000
+
+function sleepMs(ms: number): Promise<void> {
+  if (ms <= 0) return Promise.resolve()
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+/** 解析 Retry-After（秒数或 HTTP 日期），结果封顶 60 秒；无法解析返回 null。 */
+export function parseRetryAfterMs(raw: string | null | undefined, now = Date.now()): number | null {
+  const value = (raw ?? '').trim()
+  if (!value) return null
+  if (/^\d+$/.test(value)) return Math.min(OTEL_RETRY_CAP_MS, Number(value) * 1000)
+  const at = Date.parse(value)
+  if (Number.isNaN(at)) return null
+  return Math.max(0, Math.min(OTEL_RETRY_CAP_MS, at - now))
+}
+
 async function postOtlpJson(
   url: string,
   payload: Record<string, unknown>,
   headers: Record<string, string>,
   fetchImpl: typeof fetch,
-): Promise<number> {
-  const res = await fetchImpl(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...headers },
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-  })
-  if (!res.ok) {
+): Promise<{ status: number; rejected: number }> {
+  for (let attempt = 0; attempt <= OTEL_MAX_RETRIES; attempt += 1) {
+    let res: Response
+    try {
+      res = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      })
+    } catch (e) {
+      if (attempt >= OTEL_MAX_RETRIES) throw e
+      await sleepMs(Math.min(5_000, 500 * 2 ** attempt))
+      continue
+    }
+    if (res.ok) {
+      let rejected = 0
+      try {
+        const text = await res.text()
+        if (text) {
+          const body = JSON.parse(text) as {
+            partialSuccess?: { rejectedSpans?: number; rejectedDataPoints?: number }
+          }
+          rejected =
+            Number(body.partialSuccess?.rejectedSpans ?? 0) +
+            Number(body.partialSuccess?.rejectedDataPoints ?? 0)
+        }
+      } catch {
+        rejected = 0
+      }
+      return { status: res.status, rejected: Number.isFinite(rejected) ? rejected : 0 }
+    }
     let detail = ''
     try {
       detail = (await res.text()).slice(0, 300)
     } catch {
       detail = ''
     }
-    throw new Error(`OTLP 导出失败：HTTP ${res.status}${detail ? ` ${detail}` : ''}`)
+    const error = new Error(`OTLP 导出失败：HTTP ${res.status}${detail ? ` ${detail}` : ''}`)
+    if (!OTEL_RETRYABLE_STATUS.has(res.status) || attempt >= OTEL_MAX_RETRIES) throw error
+    const retryAfter = parseRetryAfterMs(res.headers?.get?.('retry-after') ?? null)
+    await sleepMs(retryAfter ?? Math.min(5_000, 500 * 2 ** attempt))
   }
-  return res.status
+  throw new Error('OTLP 导出失败')
 }
 
 export async function sendRelayOtelBatch(
@@ -509,15 +904,21 @@ export async function sendRelayOtelBatch(
   const urls = otelEndpointUrls(settings.endpoint)
   const headers = parseOtelHeaders(settings.headers)
   const tracePayload = buildOtlpTracePayload(records, settings, capturedAtByIndex)
-  const tracesStatus = await postOtlpJson(urls.traces, tracePayload, headers, fetchImpl)
+  const traces = await postOtlpJson(urls.traces, tracePayload, headers, fetchImpl)
   let metricsStatus: number | null = null
+  let rejected = traces.rejected
   if (settings.metrics) {
     const metricsPayload = buildOtlpMetricsPayload(records, capturedAtByIndex)
-    metricsStatus = await postOtlpJson(urls.metrics, metricsPayload, headers, fetchImpl)
+    const metrics = await postOtlpJson(urls.metrics, metricsPayload, headers, fetchImpl)
+    metricsStatus = metrics.status
+    rejected += metrics.rejected
+  }
+  if (rejected > 0) {
+    stats.partialRejected += rejected
   }
   return {
     ok: true,
-    tracesStatus,
+    tracesStatus: traces.status,
     metricsStatus,
     traceCount: records.length,
     metricCount: settings.metrics ? records.length : 0,
@@ -536,6 +937,13 @@ function scheduleOtelFlush(): void {
 export function captureRelayOtelCall(input: RelayOtelCapture): void {
   const settings = resolveOtelSettings()
   if (!settings.enabled || !settings.endpoint) return
+  const settingsKey = otelSettingsKey(settings)
+  if (queue.length > 0 && queuedSettingsKey !== settingsKey) {
+    // 目标/凭据/指标开关已变：不把旧队列记录发往新目标。
+    stats.dropped += queue.length
+    queue = []
+  }
+  queuedSettingsKey = settingsKey
   if (queue.length >= QUEUE_LIMIT) {
     queue.shift()
     stats.dropped += 1
@@ -554,7 +962,13 @@ export async function flushRelayOtelQueue(
   if (queue.length === 0) return null
   const settings = resolveOtelSettings()
   const records = queue.splice(0, queue.length)
+  const queuedKey = queuedSettingsKey
+  queuedSettingsKey = null
   if (!settings.enabled || !settings.endpoint) {
+    stats.dropped += records.length
+    return null
+  }
+  if (queuedKey !== otelSettingsKey(settings)) {
     stats.dropped += records.length
     return null
   }
@@ -612,5 +1026,7 @@ export function resetRelayOtelStateForTests(): void {
     flushTimer = null
   }
   queue = []
-  stats = { sent: 0, failed: 0, dropped: 0, lastFlushAt: null, lastError: null }
+  queuedSettingsKey = null
+  stats = { sent: 0, failed: 0, dropped: 0, partialRejected: 0, lastFlushAt: null, lastError: null }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

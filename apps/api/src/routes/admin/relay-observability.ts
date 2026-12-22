@@ -11,6 +11,7 @@ import { requireAdmin } from '../../plugins/require-permission.js'
 import {
   getRelayOtelStatus,
   resolveOtelSettings,
+  saveLangfuseOtelPreset,
   saveOtelSettings,
   testRelayOtelExport,
 } from '../../services/relay-otel-export-service.js'
@@ -24,6 +25,14 @@ const settingsPatchSchema = z
     sessions: z.boolean().optional(),
     bodies: z.boolean().optional(),
     bodiesWhole: z.boolean().optional(),
+  })
+  .strict()
+
+const langfusePresetSchema = z
+  .object({
+    host: z.string().trim().min(1).max(500),
+    publicKey: z.string().trim().min(1).max(300),
+    secretKey: z.string().trim().min(1).max(300),
   })
   .strict()
 
@@ -42,6 +51,20 @@ const relayObservabilityRoutes: FastifyPluginAsync = async (server) => {
     try {
       const merged = { ...resolveOtelSettings(), ...parsed.data }
       saveOtelSettings(merged)
+      return reply.send(success(getRelayOtelStatus()))
+    } catch (e) {
+      const message = e instanceof Error ? e.message : String(e)
+      return reply.status(400).send(error(400, message))
+    }
+  })
+
+  server.post('/relay/observability/langfuse-preset', async (request, reply) => {
+    const parsed = langfusePresetSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    try {
+      saveLangfuseOtelPreset(parsed.data)
       return reply.send(success(getRelayOtelStatus()))
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
