@@ -31,8 +31,9 @@ export function statusText(status: string, t: TFunction): string {
     case 'shipped':
       return t('distributionOrders.statusShipped')
     case 'cancelled':
-    case 'failed':
       return t('distributionOrders.statusCancelled')
+    case 'failed':
+      return t('distributionOrders.statusFailed')
     case 'refunding':
       return t('distributionOrders.statusRefunding')
     default:

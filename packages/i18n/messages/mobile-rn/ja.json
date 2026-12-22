@@ -10195,7 +10195,9 @@
     "statusCompleted": "完了",
     "statusShipped": "発送済み",
     "statusCancelled": "キャンセル済み",
-    "statusRefunding": "返金処理中"
+    "statusRefunding": "返金処理中",
+    "statusFailed": "支払い失敗",
+    "filterTitle": "注文ステータス"
   },
   "plazaCover": {
     "title": "AI 依頼広場",

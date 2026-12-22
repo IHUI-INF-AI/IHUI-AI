@@ -10195,7 +10195,9 @@
     "statusCompleted": "Completed",
     "statusShipped": "Shipped",
     "statusCancelled": "Cancelled",
-    "statusRefunding": "Refunding"
+    "statusRefunding": "Refunding",
+    "statusFailed": "Payment failed",
+    "filterTitle": "Order status"
   },
   "plazaCover": {
     "title": "AI Request Plaza",

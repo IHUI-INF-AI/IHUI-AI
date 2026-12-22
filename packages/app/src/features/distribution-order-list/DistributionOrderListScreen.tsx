@@ -23,15 +23,24 @@ import {
 import { formatPrice } from '@ihui/shared/utils'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { PageShell } from '../../components/PageShell'
-import { SegmentedTabs } from '../../components/common/SegmentedTabs'
+import { CategoryMenu } from '../../components/category/CategoryMenu'
 
 import { cardSurface, Loading, Tappable } from '@ihui/ui-native'
 /** DistributionOrderListScreen props re-export(单一来源 @ihui/types) */
-const TABS = [
+/**
+ * 订单状态筛选：与 Web `/distribution/orders` 的 8 个订单状态 + 全部对齐。
+ * 多于四格不再硬塞分段页签，统一改走全仓唯一的分类菜单（下拉选择 + 当前项回显）。
+ */
+const STATUS_FILTERS = [
   { key: 'all', labelKey: 'distributionOrders.tabAll' },
-  { key: '0', labelKey: 'distributionOrders.tabPending' },
-  { key: '1', labelKey: 'distributionOrders.tabRefund' },
-  { key: '2', labelKey: 'distributionOrders.tabCompleted' },
+  { key: 'pending', labelKey: 'distributionOrders.tabPending' },
+  { key: 'paid', labelKey: 'distributionOrders.statusPaid' },
+  { key: 'shipped', labelKey: 'distributionOrders.statusShipped' },
+  { key: 'completed', labelKey: 'distributionOrders.tabCompleted' },
+  { key: 'cancelled', labelKey: 'distributionOrders.statusCancelled' },
+  { key: 'refunding', labelKey: 'distributionOrders.statusRefunding' },
+  { key: 'refunded', labelKey: 'distributionOrders.tabRefund' },
+  { key: 'failed', labelKey: 'distributionOrders.statusFailed' },
 ] as const
 
 const STATUS_LABEL_KEYS: Record<string, string> = {
@@ -147,14 +156,17 @@ export function DistributionOrderListScreen({
           colorScheme={colorScheme}
         />
       </View>
-      {/* 订单状态切换走全仓唯一分段页签 */}
-      <SegmentedTabs
+      {/* 订单状态筛选与 Web 对齐 8 种状态，统一走全仓唯一分类菜单 */}
+      <CategoryMenu
         testID="distribution-order-tab-switch"
         colorScheme={colorScheme}
-        value={activeTab}
-        onChange={(id) => onTabChange(id)}
+        selectedId={activeTab}
+        onSelect={(id) => onTabChange(id)}
         style={styles.tabsSwitch}
-        items={TABS.map((tab) => ({ id: tab.key, label: t(tab.labelKey) }))}
+        items={STATUS_FILTERS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
+        placeholder={t('distributionOrders.tabAll')}
+        panelTitle={t('distributionOrders.filterTitle')}
+        triggerA11yLabel={t('distributionOrders.filterTitle')}
       />
       <FlatList
         data={filtered}

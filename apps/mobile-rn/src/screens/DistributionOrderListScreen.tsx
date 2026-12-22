@@ -17,7 +17,16 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-type TabValue = 'all' | '0' | '1' | '2'
+type TabValue =
+  | 'all'
+  | 'pending'
+  | 'paid'
+  | 'shipped'
+  | 'completed'
+  | 'cancelled'
+  | 'refunding'
+  | 'refunded'
+  | 'failed'
 
 const PAGE_SIZE = 10
 
