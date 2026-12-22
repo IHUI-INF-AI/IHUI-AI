@@ -6,8 +6,16 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { MoreCourseScreenProps, TFunction } from '@ihui/types'
 import { MoreCourseScreen } from '../MoreCourseScreen'
+import zhCN from '../../../../../i18n/messages/mobile-rn/zh-CN.json'
 
-const t = ((key: string) => key) as unknown as TFunction
+const dict = zhCN as Record<string, unknown>
+const t = ((key: string, params?: Record<string, string | number>) => {
+  let cur: unknown = dict
+  for (const part of key.split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[part] : undefined
+  const raw = typeof cur === 'string' ? cur : key
+  if (!params) return raw
+  return raw.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? `{${name}}`))
+}) as unknown as TFunction
 
 /**
  * 测试桩:共享屏只消费调用方解析好的明暗档案(真机值来自 ThemeContext.resolvedTheme);
