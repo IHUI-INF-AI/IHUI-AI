@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getNewsStory } from '@ihui/api-client'
 
-import { errorMessageOr } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import { normalizeNewsStoryDetail, type NewsStoryDetail } from '../news/intelligence'
 
 interface UseNewsStoryDetailResult {
@@ -47,7 +47,7 @@ export function useNewsStoryDetail(
         if (!detail) throw new Error('事件详情数据格式异常')
         if (!cancelled) setData(detail)
       } catch (err) {
-        if (!cancelled) setError(errorMessageOr(err, '事件详情加载失败'))
+        if (!cancelled) setError(toFriendlyOr(err, '事件详情加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

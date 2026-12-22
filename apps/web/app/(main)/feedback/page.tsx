@@ -119,7 +119,7 @@ export default function FeedbackPage() {
           dismissSubmissionJob(jobId)
         },
         onError: (err: Error) => {
-          job.fail(err.message)
+          job.fail(toUserFriendlyMessage(err))
           dismissSubmissionJob(jobId)
         },
       },

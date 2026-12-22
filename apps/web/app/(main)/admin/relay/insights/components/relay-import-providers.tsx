@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import { toUserFriendlyMessage } from '@ihui/shared/utils'
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
@@ -64,7 +65,7 @@ export function RelayImportProviders() {
           code,
           ok: false,
           status: 0,
-          error: err instanceof Error ? err.message : '查询余额失败',
+          error: toFriendlyOr(err, '查询余额失败'),
         },
       }))
     } finally {

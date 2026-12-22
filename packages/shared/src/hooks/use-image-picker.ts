@@ -38,7 +38,7 @@
  * ```
  */
 
-import { errorMessageOr } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import * as React from 'react'
 import {
   buildFileFromAsset,
@@ -142,7 +142,7 @@ export function createUseImagePicker(impl: ImagePickerImpl) {
           }
           return newFiles
         } catch (err: unknown) {
-          const msg = errorMessageOr(err, 'unknown')
+          const msg = toFriendlyOr(err, '选择图片失败')
           setError(msg)
           return []
         } finally {

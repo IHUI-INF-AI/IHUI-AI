@@ -53,7 +53,7 @@ export default function AdminDistributionOrdersPage() {
       {listQ.isError && (
         <ErrorState
           message="分销订单加载失败"
-          hint={toFriendlyOr(listQ.error, undefined)}
+          hint={toFriendlyOr(listQ.error, '')}
           onRetry={() => void listQ.refetch()}
           retryLabel="重试"
         />

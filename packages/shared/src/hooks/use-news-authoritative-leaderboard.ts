@@ -7,7 +7,7 @@
  *
  * 只负责调用 `GET /ai-world/authoritative-leaderboard` + 归一，页面 UI 由各端原生组件承担。
  */
-import { errorMessageOr } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getAuthoritativeLeaderboard } from '@ihui/api-client'
 import type { AiWorldAuthoritativeLeaderboard } from '@ihui/types'
@@ -47,7 +47,7 @@ export function useNewsAuthoritativeLeaderboard(): UseNewsAuthoritativeLeaderboa
         if (!normalized) throw new Error('权威榜格式异常')
         if (!cancelled) setData(normalized)
       } catch (err) {
-        if (!cancelled) setError(errorMessageOr(err, '权威榜加载失败'))
+        if (!cancelled) setError(toFriendlyOr(err, '权威榜加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

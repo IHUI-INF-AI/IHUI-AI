@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { Button } from '@ihui/ui-react'
 import { libraryRequest } from './agent-library-types'
@@ -55,7 +56,7 @@ export function RelayRemoteMagpieCard({ p }: { p: RemoteMagpieView }) {
         ...prev,
         loading: false,
         loaded: true,
-        error: e instanceof Error ? e.message : '读取远程配额失败',
+        error: toFriendlyOr(e, '读取远程配额失败'),
       }))
     }
   }

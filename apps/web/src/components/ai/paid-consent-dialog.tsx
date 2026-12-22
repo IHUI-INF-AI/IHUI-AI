@@ -335,7 +335,7 @@ export function PaidConsentDialog() {
     requiredEntries.length > 0 &&
     missingRequired.length === 0 &&
     Boolean(request.messageId || request.onRetry)
-  const loadErrorText = isError ? (error instanceof Error ? error.message : '加载失败，请稍后重试') : ''
+  const loadErrorText = isError ? toFriendlyOr(error, '加载失败，请稍后重试') : ''
   const needsTotp = loadErrorText.includes('两步验证')
   const selectedCount = selected.size
   const mustKeepRequested = missingRequired.length > 0

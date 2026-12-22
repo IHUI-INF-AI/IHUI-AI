@@ -7,7 +7,7 @@
  *
  * 只负责调用 `GET /news/trends` + 归一，界面呈现由 Web / RN 各端原生组件承担。
  */
-import { errorMessageOr } from '../utils/error-messages'
+import { toFriendlyOr } from '../utils/error-messages'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getNewsTrends } from '@ihui/api-client'
 
@@ -49,7 +49,7 @@ export function useNewsTrends(days: NewsTrendRange = 7): UseNewsTrendsResult {
         if (!res.success) throw new Error(res.error || '情报趋势加载失败')
         if (!cancelled) setData(normalizeNewsTrends(res.data))
       } catch (err) {
-        if (!cancelled) setError(errorMessageOr(err, '情报趋势加载失败'))
+        if (!cancelled) setError(toFriendlyOr(err, '情报趋势加载失败'))
       } finally {
         if (!cancelled) setIsLoading(false)
       }

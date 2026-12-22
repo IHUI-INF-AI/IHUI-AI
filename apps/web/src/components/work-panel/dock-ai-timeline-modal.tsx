@@ -3,6 +3,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import {
   Activity,
@@ -323,7 +324,7 @@ export function DockAiTimelineModal({
         setLoadError(null)
       } catch (err) {
         if (!mountedRef.current || seq !== requestSeqRef.current) return
-        setLoadError(err instanceof Error ? err.message : String(err))
+        setLoadError(toFriendlyOr(err, t('aiWorkflowUnknownError')))
       } finally {
         if (seq === requestSeqRef.current) {
           inFlightRef.current = false
@@ -380,7 +381,7 @@ export function DockAiTimelineModal({
   const workflowErrorMessage = (res: Record<string, unknown>): string => {
     const error = typeof res.error === 'string' ? res.error : ''
     const code = typeof res.code === 'string' ? res.code : ''
-    return error || code || t('aiWorkflowUnknownError')
+    return toFriendlyOr(error || code, t('aiWorkflowUnknownError'))
   }
 
   const handleRecordToggle = async () => {
@@ -412,7 +413,7 @@ export function DockAiTimelineModal({
     } catch (err) {
       toast.error(
         t('aiWorkflowRecordFailed', {
-          error: err instanceof Error ? err.message : String(err),
+          error: toFriendlyOr(err, t('aiWorkflowUnknownError')),
         }),
       )
     } finally {
@@ -438,7 +439,7 @@ export function DockAiTimelineModal({
       toast.error(
         t('aiWorkflowRunFailed', {
           step: 0,
-          error: err instanceof Error ? err.message : String(err),
+          error: toFriendlyOr(err, t('aiWorkflowUnknownError')),
         }),
       )
     } finally {
@@ -460,7 +461,7 @@ export function DockAiTimelineModal({
     } catch (err) {
       toast.error(
         t('aiWorkflowDeleteFailed', {
-          error: err instanceof Error ? err.message : String(err),
+          error: toFriendlyOr(err, t('aiWorkflowUnknownError')),
         }),
       )
     } finally {

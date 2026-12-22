@@ -1812,7 +1812,7 @@ export function WebWorkPanel() {
     } catch (e) {
       toast.error(
         twRef.current('pageFullScreenshotFailed', {
-          error: e instanceof Error ? e.message : String(e),
+          error: toFriendlyOr(e, '未知错误'),
         }),
       )
     }
