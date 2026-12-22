@@ -32,7 +32,9 @@ const NATIVE_MANIFEST = 'apps/desktop/src-tauri/src/native_bridge.rs'
 // 立因:这三条原本只由 Rust 托盘 match 分支直调,web 侧一条都不需要;李总定档"托盘只留
 // 偏好里勾选的项"后,「设为默认浏览器」搬到 设置 → 客户端卡,web 才第一次需要读状态/发起注册。
 // 它们是同一件事的三条生命周期命令(status/register/open_settings),不是三个新能力面。
-const BRIDGE_BUDGET = 31
+// 2026-12-23:增 read_opened_local_file(系统文件关联双击 → 主窗统一办公系统打开,
+// 仅读桌面壳登记白名单内文件),预算 31→32。
+const BRIDGE_BUDGET = 32
 
 function gitGrepLines(pattern, paths) {
   try {

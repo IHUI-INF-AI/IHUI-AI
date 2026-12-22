@@ -42,6 +42,7 @@ import {
   type DesktopPrefsPatch,
 } from '@/lib/desktop-prefs-bridge'
 import { logger } from '@/lib/logger'
+import { parseDesktopOpenFileDeepLink, requestDesktopOpenedFile } from '@/lib/desktop-open-file'
 import { readDocumentColorScheme, subscribeDocumentColorScheme } from './use-document-color-scheme'
 
 /**
@@ -613,6 +614,12 @@ export function useDesktopDeepLink(): void {
         if (!url) return
         // 先判管理页直达:这类深链不是 SSO,处理成功就结束;不能被后面的 code 提取吞掉。
         if (navigateFromDesktopDeepLink(url)) return
+        // 系统文件关联唤起:交给全局统一办公查看器打开,同样不是 SSO。
+        const openedFile = parseDesktopOpenFileDeepLink(url)
+        if (openedFile) {
+          requestDesktopOpenedFile(openedFile)
+          return
+        }
         const ok = await handleDesktopDeepLink(url)
         if (ok) {
           window.dispatchEvent(new CustomEvent('desktop-sso-success'))

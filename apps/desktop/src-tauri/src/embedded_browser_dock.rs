@@ -1807,9 +1807,23 @@ fn emit_open_request(app: &AppHandle, url: &str) {
 
 /// 点开宿主「浏览器」工作区页签。前端 TagsView 对账在「已有停靠 Tab 但面板收起」
 /// 时不会自动展开，原生页就会铺在首页上且看不到地址栏；直接点前端自己的
-/// `handleBrowserTagClick`（公开可测 DOM），延迟 1.2s/4.2s 覆盖首帧与慢加载。
+/// `handleBrowserTagClick`（公开可测 DOM）。
+///
+/// 2026-12-23:冷启动/外部唤起时 main 页面可能尚未加载完成 —— 之前直接 eval 的
+/// setTimeout 会随旧文档导航一起消失,浏览器标签永远切不过去。这里先等
+/// `MAIN_PAGE_READY`,再点立即/延时多次,覆盖首帧水合与慢加载。
 fn reveal_browser_tag(app: &AppHandle) {
-    if let Some(main) = app.get_webview("main") {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        for _ in 0..60 {
+            if crate::main_page_ready() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+        let Some(main) = app.get_webview("main") else {
+            return;
+        };
         // eval 是主线程专属调用；本函数也可能跑在 async 命令线程上，必须投递。
         let _ = app.run_on_main_thread(move || {
             let _ = main.eval(
@@ -1820,12 +1834,14 @@ fn reveal_browser_tag(app: &AppHandle) {
     el.click();
     return true;
   }
+  setTimeout(clickBrowser, 300);
   setTimeout(clickBrowser, 1200);
-  setTimeout(clickBrowser, 4200);
+  setTimeout(clickBrowser, 3000);
+  setTimeout(clickBrowser, 6000);
 })();"#,
             );
         });
-    }
+    });
 }
 
 fn update_tab(app: &AppHandle, id: u64, url: Option<String>, title: Option<String>) {
@@ -7802,6 +7818,12 @@ pub async fn open_link(app: AppHandle, url: String) -> Result<Value, String> {
         .parse()
         .map_err(|e| format!("地址解析失败: {e}"))?;
     let state = new_tab(&app, Some(parsed.to_string()))?;
+    // 外部链接抵达:必须先把主窗显示并带到前台,用户才能第一时间看到打开的页面。
+    crate::reveal_main_window(
+        &app,
+        "default_browser_open_link",
+        "默认浏览器/外部程序打开链接",
+    );
     reveal_browser_tag(&app);
     Ok(state)
 }

@@ -25,7 +25,7 @@ import { useQueueEdit } from '@ihui/shared/hooks/use-queue-edit'
 import { TextField } from '@ihui/rn-app'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
-import { Button, BUTTON_DISABLED_OPACITY } from '@ihui/ui-native'
+import { Button, BUTTON_DISABLED_OPACITY, cardSurface } from '@ihui/ui-native'
 
 /**
  * D38 队列语义完整交互 —— RN 队列项交互条(G-42;web 参照 apps/web 的
@@ -333,8 +333,7 @@ export function QueueInteractionBar({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: tokens.surface.card,
-    borderRadius: rnRadiusFor.popover,
+    ...cardSurface(tokens),
     padding: rnSpacing.sm,
     gap: rnSpacing['xs-loose'],
   },

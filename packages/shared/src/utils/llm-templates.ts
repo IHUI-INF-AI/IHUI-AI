@@ -2,71 +2,116 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import type { ByokApiFormat } from '../config/ai-generation-config'
+
 /**
  * Provider → LLM 平台模板代码映射
  *
  * 用途:model-selector / 模型广场页根据 model vendor 字段,
  *       判断该模型所属厂商是否在「LLM 配置中心」里有预置模板可以一键配置。
  *
- * 平台模板定义在 apps/api/src/routes/platform-templates.ts,共 15+ 预置。
- *  - openai / anthropic / google / deepseek / moonshot / zhipu / alibaba / baidu /
- *    bytedance / stepfun / groq / openrouter / ollama / lmstudio / custom
+ * 平台模板定义在 apps/api/src/utils/platform-templates.ts(66 个预置,含 65 个平台/厂商 + 自定义),
+ * 名称统一为模型厂商/品牌短名;本映射只负责把模型 vendor 归到对应模板 code。
  *
  * 映射原则:
  *  - 1:1 直接命中(大多数情况):openai ↔ openai, deepseek ↔ deepseek ...
  *  - 厂商别名合并:qwen ↔ alibaba, doubao ↔ bytedance, kimi ↔ moonshot, wenxin ↔ baidu,
  *    glm ↔ zhipu, glm-4 ↔ zhipu
- *  - 平台型 provider(如 openrouter/bedrock/azure)直接命中同名模板
+ *  - 云平台型 provider(如 openrouter/bedrock/azure)直接命中同名模板或走 OpenAI 兼容
  *  - 无预置模板的厂商返回 null(UI 引导用户到"自定义"模板自填 baseUrl)
  */
 const VENDOR_TO_TEMPLATE: Record<string, string> = {
-  // === 国际原厂(直接命中)===
+  // === 国际原厂 ===
   openai: 'openai',
   anthropic: 'anthropic',
   google: 'google',
+  gemini: 'google',
+  xai: 'xai',
+  mistral: 'mistral',
+  cohere: 'cohere',
+  meta: 'meta',
+  perplexity: 'perplexity',
+  ai21: 'ai21',
+  upstage: 'upstage',
+  writer: 'writer',
+  // === 国内原厂(别名合并) ===
   deepseek: 'deepseek',
-  // === 国内原厂(别名合并)===
-  qwen: 'alibaba', // 通义千问 → alibaba dashscope
-  zhipu: 'zhipu', // 智谱 GLM
+  moonshot: 'moonshot',
+  kimi: 'moonshot',
+  zhipu: 'zhipu',
   chatglm: 'zhipu',
   glm: 'zhipu',
-  moonshot: 'moonshot', // 月之暗面 Kimi
-  kimi: 'moonshot',
-  doubao: 'bytedance', // 字节豆包
-  bytedance: 'bytedance',
-  stepfun: 'stepfun', // 阶跃星辰
-  wenxin: 'baidu', // 百度文心
+  zai: 'zai',
+  alibaba: 'alibaba',
+  qwen: 'alibaba',
+  bailian: 'alibaba',
+  dashscope: 'alibaba',
+  alibaba_intl: 'alibaba_intl',
   baidu: 'baidu',
-  // === 国际推理平台(直接命中)===
+  wenxin: 'baidu',
+  bytedance: 'bytedance',
+  doubao: 'bytedance',
+  volcengine: 'bytedance',
+  stepfun: 'stepfun',
+  step: 'stepfun',
+  hunyuan: 'hunyuan',
+  minimax: 'minimax',
+  spark: 'spark',
+  baichuan: 'baichuan',
+  yi: 'yi',
+  lingyiwanwu: 'yi',
+  sensenova: 'sensenova',
+  skywork: 'skywork',
+  internlm: 'internlm',
+  siliconcloud: 'siliconcloud',
+  siliconflow: 'siliconcloud',
+  modelscope: 'modelscope',
+  agnes: 'agnes',
+  mimo: 'mimo',
+  longcat: 'longcat',
+  pangu: 'pangu',
+  infini: 'infini',
+  ai360: 'ai360',
+  openbmb: 'openbmb',
+  // === 推理平台 / 云聚合 ===
   groq: 'groq',
+  together: 'together',
+  togetherai: 'together',
+  fireworks: 'fireworks',
+  fireworksai: 'fireworks',
+  cerebras: 'cerebras',
+  sambanova: 'sambanova',
+  deepinfra: 'deepinfra',
+  huggingface: 'huggingface',
   openrouter: 'openrouter',
-  // === 云平台/聚合 ===
-  bedrock: 'openai', // Bedrock 走 OpenAI 兼容
-  azure: 'openai', // Azure OpenAI 走 OpenAI 兼容
+  vercel: 'vercel',
+  vercel_ai_gateway: 'vercel',
+  github: 'github',
+  github_models: 'github',
+  nvidia: 'nvidia',
+  nvidia_nim: 'nvidia',
+  novita: 'novita',
+  nebius: 'nebius',
+  hyperbolic: 'hyperbolic',
+  lambda: 'lambda',
+  baseten: 'baseten',
+  featherless: 'featherless',
+  parasail: 'parasail',
+  friendli: 'friendli',
+  scaleway: 'scaleway',
+  requesty: 'requesty',
+  crusoe: 'crusoe',
+  ovhcloud: 'ovhcloud',
+  bedrock: 'openai',
+  azure: 'openai',
   // === 本地 ===
   ollama: 'ollama',
-  openwebui: 'ollama', // OpenWebUI 兼容 Ollama / OpenAI
+  openwebui: 'ollama',
+  local: 'ollama',
   lmstudio: 'lmstudio',
-  local: 'ollama', // 通用 local 默认按 Ollama 走
-  // === 后端 /llm/models 返回的 provider_code 补充映射(2026-08-27 立)===
-  // 后端 ModelAvailabilityService 的 provider_code 与前端 vendor 命名不一致:
-  //  - gemini(后端 provider_code)→ google(平台模板 code)
-  // 否则这些真实可用模型会被 providerToTemplateCode 判定为 null(无模板),
-  // 在降级列表过滤中被误隐藏 / 误显示"未配置"警告徽章。
-  // 注意:cloudflare_workers_ai **不**加映射——ModelsMarketplace/QuickKeyDialog
-  // 用 hasPresetTemplate() 决定是否显示"一键配置"按钮,若映射到自身会让 CF 模型
-  // 显示"一键配置"但配置中心无该模板(已移出 PRESET_TEMPLATE_CODES)→ 创建失败。
-  // CF 内置免费的配额豁免由 model-selector 的 BACKEND_BUILTIN_FREE_CODES 处理。
-  gemini: 'google',
-  // === 无预置模板的厂商(返回 null,UI 提示用自定义模板)===
-  // meta / mistral / xai / cohere / nvidia / ai21 / microsoft / perplexity / ...
-  // together / fireworks / huggingface / replicate / stability / inflection / ibm
-  // cerebras / sambanova / snowflake / deepinfra / alephalpha / nous / vertexai
-  // gemma / copilot / bing / novita / lambda / baseten / crusoe / targon / centml
-  // nebius / upstage / leptonai / hyperbolic / featherless / parasail / friendli
-  // anyscale / infermatic / replit / siliconcloud / modelscope / ppio / volcengine
-  // bailian / baai / tii / liquid / ai2 / baichuan / spark / yi / sensenova / skywork
-  // internlm / minimax / hunyuan
+  llamacpp: 'llamacpp',
+  vllm: 'vllm',
+  xinference: 'xinference',
 }
 
 /**
@@ -99,6 +144,128 @@ export function hasPresetTemplate(vendor: string | null | undefined): boolean {
  *
  * 来源:apps/api/src/utils/platform-templates.ts PLATFORM_TEMPLATES。
  */
+export const PRESET_TEMPLATE_CODES: string[] = [
+  'deepseek',
+  'zhipu',
+  'alibaba',
+  'moonshot',
+  'bytedance',
+  'siliconcloud',
+  'modelscope',
+  'minimax',
+  'openai',
+  'anthropic',
+  'google',
+  'xai',
+  'baidu',
+  'hunyuan',
+  'stepfun',
+  'spark',
+  'baichuan',
+  'yi',
+  'sensenova',
+  'skywork',
+  'internlm',
+  'agnes',
+  'zai',
+  'mimo',
+  'longcat',
+  'pangu',
+  'infini',
+  'ai360',
+  'openbmb',
+  'mistral',
+  'cohere',
+  'meta',
+  'perplexity',
+  'ai21',
+  'upstage',
+  'writer',
+  'groq',
+  'together',
+  'fireworks',
+  'cerebras',
+  'sambanova',
+  'huggingface',
+  'openrouter',
+  'deepinfra',
+  'vercel',
+  'github',
+  'nvidia',
+  'novita',
+  'nebius',
+  'hyperbolic',
+  'lambda',
+  'baseten',
+  'featherless',
+  'parasail',
+  'friendli',
+  'scaleway',
+  'requesty',
+  'crusoe',
+  'ovhcloud',
+  'alibaba_intl',
+  'ollama',
+  'lmstudio',
+  'llamacpp',
+  'vllm',
+  'xinference',
+  'custom',
+]
+
+/** 模板选择所需的最小数据形状(API 模板、RN 视图模型均满足) */
+export interface LlmTemplatePickSource {
+  code: string
+  name: string
+  baseUrl: string
+  apiFormat?: string | null
+}
+
+export interface LlmTemplatePickPatch {
+  providerCode: string
+  name: string
+  baseUrlOverride: string
+  apiFormat: ByokApiFormat
+}
+
+/**
+ * 选中平台模板后自动填入的整组配置(Web 表单与 RN 共享表单唯一算法)。
+ * 切换模板即整组重置,不残留上一个模板的名称/地址/协议;找不到模板(如 custom)回落空地址。
+ */
+export function pickLlmTemplateConfig(
+  code: string,
+  templates: readonly LlmTemplatePickSource[],
+): LlmTemplatePickPatch {
+  const tpl = templates.find((t) => t.code === code)
+  const apiFormat =
+    tpl?.apiFormat === 'anthropic_messages' || tpl?.apiFormat === 'openai_responses'
+      ? tpl.apiFormat
+      : 'openai_chat'
+  return {
+    providerCode: code,
+    name: tpl?.name ?? '',
+    baseUrlOverride: tpl?.baseUrl ?? '',
+    apiFormat,
+  }
+}
+
+/** 上下文长度紧凑展示(128000 → 128K,1000000 → 1M) */
+export function formatLlmContextLength(n: number | null | undefined): string {
+  if (!Number.isFinite(n) || !n || n <= 0) return '—'
+  if (n >= 1_000_000) return `${Number((n / 1_000_000).toFixed(1))}M`
+  if (n >= 1000) return `${Math.round(n / 1000)}K`
+  return String(n)
+}
+
+export type LlmProtocolI18nKey =
+  'protocolOpenaiCompat' | 'protocolOpenaiResponses' | 'protocolAnthropic'
+
+/** 协议格式 → 既有五语文案键(位于 llmSettings.v2 命名空间,两端共用) */
+export function llmProtocolI18nKey(format: string | null | undefined): LlmProtocolI18nKey {
+  if (format === 'anthropic_messages') return 'protocolAnthropic'
+  if (format === 'openai_responses') return 'protocolOpenaiResponses'
+  return 'protocolOpenaiCompat'
+}
 
 /**
  * 后端内置免费 provider 代码(无需用户配置 API Key 即可使用,视为"已有配额")。

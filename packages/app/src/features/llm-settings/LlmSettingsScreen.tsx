@@ -63,7 +63,6 @@ import {
   Loading,
   Switch,
   Button,
-  CloseButton,
   OptionChip,
   BUTTON_DISABLED_OPACITY,
 } from '@ihui/ui-native'
@@ -75,9 +74,9 @@ import { formatPrice } from '@ihui/shared/utils/format'
 const MagicIcon = semanticIconComponent('aiMagic')
 
 /** 健康档封闭联合,直接派生自 `@ihui/types` PROVIDER_HEALTH_STATUSES(唯一真相源,不重述档位) */
-type LlmHealthStatus = ProviderHealthStatus
+export type LlmHealthStatus = ProviderHealthStatus
 
-interface LlmModelView {
+export interface LlmModelView {
   id: number | string
   modelId: string
   displayName?: string | null
@@ -105,19 +104,19 @@ export interface LlmProviderRowView {
   models?: LlmModelView[]
 }
 
-interface LlmGroupView {
+export interface LlmGroupView {
   group: string
   groupLabel: string
   /** 该分组下供应商数;不传则不显示计数 */
   count?: number
 }
 
-interface LlmUpstreamModelView {
+export interface LlmUpstreamModelView {
   id: string
   contextLength?: number | null
 }
 
-interface ByokProviderOption {
+export interface ByokProviderOption {
   code: string
   name: string
   baseUrl: string
@@ -130,9 +129,9 @@ export type ByokVerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'una
  * 操作进行中标记。键形如 `toggle:3` / `test:3` / `fetch:3` / `del-provider:3` /
  * `test-model:3:7` / `del-model:3:7`,按 provider / model 精确到条目,多卡片可并行转圈。
  */
-type LlmPendingKey = string
+export type LlmPendingKey = string
 
-interface LlmSettingsScreenProps {
+export interface LlmSettingsScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
   onBack: () => void
@@ -723,11 +722,15 @@ export function LlmSettingsScreen({
         >
           <View style={styles.header}>
             <Text style={styles.title}>{t('byok.title')}</Text>
-            <CloseButton
+            <Button
+              variant="tertiary"
               size="sm"
               onPress={onWizardClose}
-              accessibilityLabel={t('common.close')}
-            />
+              style={styles.minorBtn}
+              pressedStyle={styles.btnPressed}
+            >
+              <X size={ICON_SIZES.md} color={tk.text.primary} />
+            </Button>
           </View>
           <View style={styles.stepRow}>
             {[0, 1, 2, 3].map((i) => (

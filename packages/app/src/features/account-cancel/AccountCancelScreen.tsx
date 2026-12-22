@@ -15,13 +15,12 @@ import {
   rnType,
   rnCssLight,
   rnControlHeight,
-  rnRadiusFor,
   rnSpacingFor,
 } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { PageShell } from '../../components/PageShell'
 
-import { buttonForeground, AppModal, Button } from '@ihui/ui-native'
+import { buttonForeground, AppModal, Button, cardSurface } from '@ihui/ui-native'
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 
 export function AccountCancelScreen({
@@ -202,17 +201,15 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.lg,
     },
     desc: {
+      ...cardSurface(tk),
       ...rnType.body,
       color: tk.text.secondary,
-      backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.panel,
     },
     consequenceBox: {
+      ...cardSurface(tk),
       gap: rnSpacing.xs,
-      backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
-      borderRadius: rnRadiusFor.panel,
     },
     consequenceTitle: {
       ...rnType.title,

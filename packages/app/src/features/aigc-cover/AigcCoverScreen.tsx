@@ -22,7 +22,7 @@ import {
 } from '@ihui/design-tokens'
 import { PageShell } from '../../components/PageShell'
 
-import { badgeBox, AppImage, Button, Tappable, badgeTextStyle } from '@ihui/ui-native'
+import { badgeBox, AppImage, Button, Tappable, badgeTextStyle, cardSurface } from '@ihui/ui-native'
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
 const FILTERS: { key: AigcCoverFilter; labelKey: string }[] = [
@@ -170,11 +170,10 @@ function createStyles(tk: AppThemeTokens) {
     filterSwitch: { marginBottom: rnSpacing.md },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     coverItem: {
+      ...cardSurface(tk),
       width: '48%',
       flexGrow: 1,
-      borderRadius: rnRadiusFor.panel,
       overflow: 'hidden',
-      backgroundColor: tk.surface.card,
       paddingBottom: rnSpacing.sm,
     },
     coverImage: { width: '100%', aspectRatio: 1, backgroundColor: tk.surface.muted },

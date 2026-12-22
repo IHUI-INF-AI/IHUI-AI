@@ -187,6 +187,9 @@ fn main() {
             "set_desktop_badge",
             "take_pending_deep_links",
             "take_pending_tray_actions",
+            // 2026-12-23:系统文件关联双击 → 主窗统一办公系统打开;仅允许读取本次
+            // 桌面壳登记白名单内的文件(与 capabilities/default.json 同批登记)。
+            "read_opened_local_file",
             "checkin_detect_trae_dir",
             "checkin_capture_jwts",
             "checkin_capture_qoder",

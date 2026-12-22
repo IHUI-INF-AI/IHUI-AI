@@ -137,13 +137,33 @@ describe('ai paid channel policy', () => {
       providerCode: 'tencent',
       modelId: 'hunyuan3d',
     })
+    expect(
+      paidChannelDeniedResponse('dashscope', 'qwen-plus', undefined, [
+        { providerCode: 'dashscope', modelId: 'qwen-plus' },
+        { providerCode: 'dashscope', modelId: 'wanx-v1' },
+        { providerCode: 'dashscope', modelId: 'wan2.5-t2v-plus' },
+      ]),
+    ).toMatchObject({
+      errorCode: 'PAID_CHANNEL_NOT_AUTHORIZED',
+      modelId: 'qwen-plus',
+      requiredModels: [
+        { providerCode: 'dashscope', modelId: 'qwen-plus' },
+        { providerCode: 'dashscope', modelId: 'wanx-v1' },
+        { providerCode: 'dashscope', modelId: 'wan2.5-t2v-plus' },
+      ],
+    })
+  })
+
+  it('视频编排付费拦截一次带齐三个必需模型', () => {
+    const src = readFileSync(new URL('../../routes/ai-video-compose.ts', import.meta.url), 'utf8')
+    expect(src).toContain('const requiredModels = needed.map')
+    expect(src).toContain(
+      "paidChannelDeniedResponse('dashscope', model, undefined, requiredModels)",
+    )
   })
 
   it('AI 家教代理复用统一出站帮助器并保留付费拦截结构', () => {
-    const src = readFileSync(
-      new URL('../../routes/ai-tutor-routes.ts', import.meta.url),
-      'utf8',
-    )
+    const src = readFileSync(new URL('../../routes/ai-tutor-routes.ts', import.meta.url), 'utf8')
     expect(src).toContain('aiServiceFetch(request, pathWithPrefix')
     expect(src).not.toMatch(/await fetch\(/)
     expect(src).toContain("payloadObj?.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'")
@@ -158,15 +178,32 @@ describe('paid channel runtime consent token', () => {
       allowedModels: [{ providerCode: 'swiftapi_image', modelId: 'gpt-image-2' }],
     })
     expect(expiresIn).toBe(120)
-    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'gpt-image-2')).toBe(true)
     expect(
-      await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'swiftapi_image/gpt-image-2'),
+      await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'gpt-image-2'),
     ).toBe(true)
-    expect(await verifyPaidChannelConsentToken(token, 'user-b', 'swiftapi_image', 'gpt-image-2')).toBe(false)
-    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi', 'gpt-image-2')).toBe(false)
-    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'gpt-image-2.5')).toBe(false)
-    expect(await verifyPaidChannelConsentToken(undefined, 'user-a', 'swiftapi_image', 'gpt-image-2')).toBe(false)
-    expect(await verifyPaidChannelConsentToken(`${token}x`, 'user-a', 'swiftapi_image', 'gpt-image-2')).toBe(false)
+    expect(
+      await verifyPaidChannelConsentToken(
+        token,
+        'user-a',
+        'swiftapi_image',
+        'swiftapi_image/gpt-image-2',
+      ),
+    ).toBe(true)
+    expect(
+      await verifyPaidChannelConsentToken(token, 'user-b', 'swiftapi_image', 'gpt-image-2'),
+    ).toBe(false)
+    expect(await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi', 'gpt-image-2')).toBe(
+      false,
+    )
+    expect(
+      await verifyPaidChannelConsentToken(token, 'user-a', 'swiftapi_image', 'gpt-image-2.5'),
+    ).toBe(false)
+    expect(
+      await verifyPaidChannelConsentToken(undefined, 'user-a', 'swiftapi_image', 'gpt-image-2'),
+    ).toBe(false)
+    expect(
+      await verifyPaidChannelConsentToken(`${token}x`, 'user-a', 'swiftapi_image', 'gpt-image-2'),
+    ).toBe(false)
   })
 
   it('至少选择一个模型才签发', async () => {

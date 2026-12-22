@@ -5666,8 +5666,10 @@ function warmAll() {
   if (!(LOGIN_CACHE_TTL_MS > 0)) return Promise.resolve()
   // R62：核心桶（首页/登录页）每一轮都独立刷新并优先占上游；冷启动时等核心桶落缓存后再启动公开页/静态长预热。
   // 长预热在后台跑完后才允许下一轮，但绝不阻塞下个 30s 周期对首页/登录页的刷新。
-  const core = Promise.all([prewarmLogin(), prewarmHome(), prewarmNotFoundRoute()]).catch(() => {})
+  // 404 预热串行 4 发在冷构建上可达数秒：只后台并行跑，不并入 core，避免推迟最常用公开页与热门动态页的预热启动。
+  const core = Promise.all([prewarmLogin(), prewarmHome()]).catch(() => {})
   warmAllPromise = core
+  prewarmNotFoundRoute().catch(() => {})
   core.finally(() => { startHeavyWarmIfIdle() })
   return core
 }

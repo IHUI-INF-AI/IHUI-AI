@@ -37,7 +37,6 @@ import {
   type RefreshFailureKind,
 } from '@ihui/shared/auth/auto-login-policy'
 import { isSessionLoggedOut } from '@/lib/session-marker'
-import { waitForPaidConsentToken } from '@/stores/ai-paid-consent-dialog'
 
 /**
  * /auth/refresh 的显式超时(2026-10-12 立,根治"生产 PG 退化时 web 端干等 18s+")。
@@ -306,47 +305,13 @@ type WebFetchOptions = RequestInit & {
   params?: Record<string, string | number | boolean | undefined | null>
 }
 
-/**
- * 运行时付费模型统一兜底（2026-12-22）：任意经 fetchApi 发出的请求被授权门
- * 以 403 PAID_CHANNEL_NOT_AUTHORIZED 拦截时，弹出确认与模型选择弹窗；用户在
- * 弹窗里同意后取票并自动重试本次请求一次，避免每个页面各自手写一套拦截逻辑。
- * 用户取消/超时则原样返回 403 结果，由调用方按原错误路径提示。
- */
-async function retryAfterPaidConsent<T>(
-  url: string,
-  options: WebFetchOptions,
-  result: ApiResult<T>,
-): Promise<ApiResult<T>> {
-  if (typeof window === 'undefined') return result
-  const failed = result as ApiResult<T> & {
-    providerCode?: string
-    modelId?: string
-    errorCode?: string
-  }
-  if (failed.errorCode !== 'PAID_CHANNEL_NOT_AUTHORIZED') return result
-  const token = await waitForPaidConsentToken(
-    failed.errorCode,
-    { providerCode: failed.providerCode, modelId: failed.modelId ?? '' },
-    result.success ? undefined : result.error,
-  )
-  if (!token) return result
-  const headers = new Headers(options.headers)
-  headers.set('x-ihui-paid-consent', token)
-  return fetchApiShared<T>(url, { ...options, headers })
-}
-
+// 运行时付费模型统一兜底（2026-12-22）：由 @ihui/api-client 的全局 403 拦截与
+// 已注册的付费确认弹窗解析器统一处理，本层不再重复弹窗，避免拒绝后二次弹出。
 export async function fetchApi<T>(
   url: string,
   options: WebFetchOptions = {},
 ): Promise<ApiResult<T>> {
-  let result = await fetchApiShared<T>(url, options)
-  if (
-    !result.success &&
-    result.status === 403 &&
-    result.errorCode === 'PAID_CHANNEL_NOT_AUTHORIZED'
-  ) {
-    result = await retryAfterPaidConsent(url, options, result)
-  }
+  const result = await fetchApiShared<T>(url, options)
   if (!result.success && result.status === 401) {
     requestLoginDialogForUnauthorized((options.method ?? 'GET').toUpperCase(), url)
   }
@@ -383,11 +348,7 @@ export async function apiOrThrow<T>(
 }
 
 /** 同步解包 ApiResult：失败抛错，成功返回 data（兼容宽松 result 形态）。 */
-export function unwrapApiResultValue<T>(result: {
-  success: boolean
-  data?: T
-  error?: string
-}): T {
+export function unwrapApiResultValue<T>(result: { success: boolean; data?: T; error?: string }): T {
   if (!result.success) throw new Error(result.error)
   return result.data as T
 }
