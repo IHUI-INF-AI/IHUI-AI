@@ -61,7 +61,6 @@
     "apps/web/src/components/ai/agent-hooks-panel.tsx|tpl|agentHooks|event.${h.event}": "template",
     "apps/web/src/components/ai/business-form-card.tsx|tpl|ai.pane.businessForms|action.${submitIntent}": "template",
     "apps/web/src/components/ai/business-form-card.tsx|tpl|ai.pane.businessForms|aria.${kind}": "template",
-    "apps/web/src/components/ai/edit-resend-rollback-confirm.tsx|tpl|ai.pane.editResend|failure.${phase}": "template",
     "apps/web/src/components/ai/hook-summary-card.tsx|tpl|ai.pane|hookSummary.source.${s}": "template",
     "apps/web/src/components/ai/hook-summary-card.tsx|tpl|ai.pane|hookSummary.state.${view.state}": "template",
     "apps/web/src/components/ai/integrations-panel.tsx|tpl|integrations|event.${ev}": "template",

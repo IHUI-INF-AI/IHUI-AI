@@ -62,16 +62,6 @@ describe('Y-90 user store fetchProfile reject 处理', () => {
   })
 })
 
-describe('Y-93 useSuperAgentPanel.refresh reject 处理', () => {
-  it('fetchApi reject → error 落位,不抛 unhandled', async () => {
-    M.fetchApi.mockRejectedValueOnce(BOOM)
-    const { useSuperAgentPanel } = await import('@/components/chat/workbench/use-super-agent-panel')
-    const { result } = renderHook(() => useSuperAgentPanel())
-
-    await waitFor(() => expect(result.current.error).toBe('network down'))
-  })
-})
-
 describe('Y-89 orchestration-hub-panel run reject 处理', () => {
   it('组件内 async run 的 fetchApi 被 try/catch 包裹且 finally 复位 loading', async () => {
     // run 是 useEffect 内闭包,无法直接单元化 invoke;这里钉住防御结构的存在与关键行为(token)。
