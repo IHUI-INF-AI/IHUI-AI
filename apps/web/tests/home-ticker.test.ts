@@ -5,6 +5,7 @@
 //
 // 首页「最新动态」播报条装配纯函数回归锁(2026-12-19):
 // 公告类型→徽标、置顶/活动/上新排序、活动时间窗过滤、条数上限。
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
   buildHomeTickerItems,
@@ -269,5 +270,21 @@ describe('buildHomeTickerItems 首页动态播报装配', () => {
     )
     expect(items).toHaveLength(1)
     expect(items[0]?.id).toBe('auto-h1')
+  })
+})
+
+describe('首页动态播报条挂载防误删回归锁', () => {
+  const readSource = (relativeUrl: string) => readFileSync(new URL(relativeUrl, import.meta.url), 'utf8')
+
+  it('首屏 Hero 必须挂载顶部 Marquee 播报条,且 Marquee 保持接后台动态源', () => {
+    const sections = readSource('../src/components/marketing/SchemaDrivenSections.tsx')
+    const marquee = readSource('../src/components/marketing/Marquee.tsx')
+    // 之前「首屏瘦身」未确认就摘掉动态播报条;这条锁钉住首屏顶部挂载与后台数据接线。
+    expect(sections).toMatch(
+      /import\s*\{\s*Marquee\s*\}\s*from\s*['"]@\/components\/marketing\/Marquee['"]/,
+    )
+    const heroBlock = sections.match(/function HeroSection[\s\S]*?<TypewriterHeroSection/)?.[0] ?? ''
+    expect(heroBlock).toMatch(/<Marquee\s*\/>/)
+    expect(marquee).toMatch(/const\s+live\s*=\s*useHomeTickerItems\(\)/)
   })
 })
