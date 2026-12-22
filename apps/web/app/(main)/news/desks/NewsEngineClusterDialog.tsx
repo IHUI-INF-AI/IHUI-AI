@@ -4,6 +4,7 @@
 
 'use client'
 
+import { toFriendlyOr } from '@ihui/shared/utils/error-messages'
 import * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { GitMerge, Loader2, Lock, Trash2, WandSparkles } from 'lucide-react'
@@ -102,7 +103,7 @@ export function NewsEngineClusterDialog({
       setTone('ok')
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errLoad'))
+      setMessage(toFriendlyOr(err, t('errLoad')))
     } finally {
       setLoading(false)
     }
@@ -137,7 +138,7 @@ export function NewsEngineClusterDialog({
       onDone?.()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errTriage'))
+      setMessage(toFriendlyOr(err, t('errTriage')))
     } finally {
       setBusy('')
     }
@@ -162,7 +163,7 @@ export function NewsEngineClusterDialog({
       onDone?.()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errSave'))
+      setMessage(toFriendlyOr(err, t('errSave')))
     } finally {
       setBusy('')
     }
@@ -179,7 +180,7 @@ export function NewsEngineClusterDialog({
       onDone?.()
     } catch (err) {
       setTone('warn')
-      setMessage(err instanceof Error ? err.message : t('errUnlock'))
+      setMessage(toFriendlyOr(err, t('errUnlock')))
     } finally {
       setBusy('')
     }
